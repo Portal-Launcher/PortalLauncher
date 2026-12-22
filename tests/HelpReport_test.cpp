@@ -1,5 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
+#include <QJsonArray>
 #include <QTest>
+
+#include <algorithm>
+#include <optional>
 
 #include "portalsocial/HelpReport.h"
 
@@ -157,6 +161,164 @@ class HelpReportTest : public QObject {
         const QList<HelpLine> lines = helpLines(sent, nameOf);
         QVERIFY(std::none_of(lines.cbegin(), lines.cend(), [](const HelpLine& line) { return line.group == QLatin1String("chips") || line.group == QLatin1String("memory"); }));
         QCOMPARE(HelpReport::read(body), sent);
+    }
+
+    // Everything a report can hold, each with something in it.
+    static HelpReport full()
+    {
+        HelpReport one = played(48, 40, 33, 1800);
+        one.java = 21;
+        one.version = 8;
+        one.newest = 9;
+        one.more = QStringList{ QStringLiteral("m:AAAAAAA1"), QStringLiteral("m:AAAAAAA2"), QStringLiteral("m:AAAAAAA3"), QStringLiteral("m:AAAAAAA4"), QStringLiteral("m:AAAAAAA5"), QStringLiteral("m:AAAAAAA6") };
+        one.less = QStringList{ QStringLiteral("m:BBBBBBB1") };
+        one.off = QStringList{ QStringLiteral("m:CCCCCCC1") };
+        one.apart = QStringList{ QStringLiteral("m:DDDDDDD1") };
+        one.others = 2;
+        one.mods = 143;
+        one.processor = QStringLiteral("AMD Ryzen 7 5800X");
+        one.threads = 16;
+        one.used = one.chips.constLast();
+        one.render = 16;
+        one.simulation = 12;
+        one.frames = 144;
+        one.vsync = true;
+        one.shader = true;
+        one.start = 95;
+        one.ended = QStringLiteral("mods");
+        one.suspects = QStringList{ QStringLiteral("m:EEEEEEE1") };
+        one.otherSuspects = 1;
+        return one;
+    }
+
+    void whatIsSentIsWhatIsShown()
+    {
+        const NameOf plain = [](const QString& project) { return project; };
+        const auto text = [&](const HelpReport& one) {
+            QStringList out;
+            for (const HelpLine& line : helpLines(one, plain))
+                out.append(line.group + QLatin1Char(' ') + line.text);
+            return out;
+        };
+        const HelpReport all = full();
+        const QJsonObject body = all.json();
+        QCOMPARE(HelpReport::read(body), all);
+        // Every field a report has is in this one: a new one has to be added here, and to a line.
+        QCOMPARE(body.size(), 33);
+        const QStringList shown = text(all);
+        // Six added mods are six names, not four "and more".
+        for (const QString& project : all.more)
+            QVERIFY2(shown.join(QLatin1Char('\n')).contains(project), qPrintable(project));
+        QStringList groups;
+        for (const HelpLine& line : helpLines(all, plain))
+            groups.append(line.group);
+        for (const QString& key : body.keys()) {
+            // Another value in any one field reads differently.
+            QJsonObject other = body;
+            const QJsonValue was = body.value(key);
+            if (key == QLatin1String("minecraft"))
+                other.insert(key, QStringLiteral("1.20.1"));
+            else if (key == QLatin1String("loader"))
+                other.insert(key, QStringLiteral("forge"));
+            else if (key == QLatin1String("loaderVersion"))
+                other.insert(key, QStringLiteral("0.17.2"));
+            else if (key == QLatin1String("ended"))
+                other.insert(key, QStringLiteral("graphics"));
+            else if (was.isBool())
+                other.insert(key, !was.toBool());
+            else if (was.isDouble())
+                other.insert(key, key == QLatin1String("newest") || key == QLatin1String("version") ? was.toInt() + 3 : key == QLatin1String("collecting") ? 5 : was.toInt() * 2 % 100000);
+            else if (was.isString())
+                other.insert(key, QStringLiteral("Something else"));
+            else if (key == QLatin1String("chips"))
+                other.insert(key, QJsonArray{ QStringLiteral("Something else") });
+            else
+                other.insert(key, QJsonArray{ QStringLiteral("m:ZZZZZZZ9") });
+            const HelpReport changed = HelpReport::read(other);
+            QVERIFY2(!(changed == all), qPrintable(key));
+            QVERIFY2(text(changed) != shown, qPrintable(key));
+            // And it goes with one of the lines that can be taken out.
+            QVERIFY2(std::any_of(groups.cbegin(), groups.cend(), [&](const QString& group) { return !all.without({ group }).json().contains(key); }), qPrintable(key));
+        }
+        // With every line taken out nothing is left but the word that something was.
+        QCOMPARE(all.without(groups).json().keys(), QStringList{ QStringLiteral("left") });
+        QVERIFY(helpLines(all.without(groups), plain).isEmpty());
+    }
+
+    void aLimitOfOnesOwnIsNoTrouble()
+    {
+        HelpReport held = played(30, 0, 0, 0);
+        held.frames = 30;
+        QVERIFY(runsWell(held));
+        const HelpReport quick = played(144, 0, 0, 0);
+        QVERIFY(helpCauses(held, {}, nameOf, { quick }).isEmpty());
+        held.frames = 0;
+        QCOMPARE(helpCauses(held, {}, nameOf, { quick }).constFirst().key, QStringLiteral("slow"));
+    }
+
+    void whatTheGameSaidItselfComesFirst()
+    {
+        HelpReport one = laptop();
+        one.used.clear();
+        one.version = 7;
+        one.ended = QStringLiteral("crash");
+        const auto old = [](const HelpReport& report) {
+            const QList<HelpCause> causes = helpCauses(report, {}, nameOf);
+            const auto it = std::find_if(causes.cbegin(), causes.cend(), [](const HelpCause& cause) { return cause.key == QLatin1String("old"); });
+            return it == causes.cend() ? std::nullopt : std::optional(it->sure);
+        };
+        QCOMPARE(old(one), std::optional(HelpCause::Sure::Likely));
+        for (const char* own : { "memory", "system", "java", "graphics" }) {
+            one.ended = QString::fromLatin1(own);
+            QCOMPARE(old(one), std::optional(HelpCause::Sure::Maybe));
+        }
+    }
+
+    void onlyThoseWithNothingBesideThePackSaySo()
+    {
+        HelpReport one = laptop();
+        one.used.clear();
+        one.ended = QStringLiteral("crash");
+        one.more = QStringList{ QStringLiteral("m:AANobbMI"), QStringLiteral("m:YL57xq9U") };
+        const auto why = [&](const HelpReport& other) { return helpCauses(one, {}, nameOf, { other }).constFirst().why; };
+        const HelpReport plain = laptop();
+        QVERIFY(why(plain).contains(QLatin1String("only the pack")));
+        HelpReport more = plain;
+        more.more = QStringList{ QStringLiteral("m:P7dR8mSH") };
+        QVERIFY(!why(more).contains(QLatin1String("only the pack")));
+        // Whoever left that out is not spoken for.
+        QVERIFY(!why(plain.without({ QStringLiteral("pack") })).contains(QLatin1String("only the pack")));
+    }
+
+    void theModACrashNamesIsFoundByWhatItCallsItself()
+    {
+        const auto mod = [](const char* file, const char* id, const char* name, const QStringList& inside = {}) {
+            Runtime::ModFile out;
+            out.fileName = QString::fromLatin1(file);
+            Runtime::ModSays says;
+            says.id = QString::fromLatin1(id);
+            says.name = QString::fromLatin1(name);
+            out.says.mods.insert(QStringLiteral("fabric.mod.json"), { says });
+            QList<Runtime::ModSays> carried;
+            for (const QString& one : inside) {
+                Runtime::ModSays other;
+                other.id = one;
+                carried.append(other);
+            }
+            out.says.inside.insert(QStringLiteral("fabric.mod.json"), carried);
+            return out;
+        };
+        const QStringList both{ QStringLiteral("shared-library") };
+        const QList<Runtime::ModFile> mods{ mod("sodium-extra-0.6.jar", "sodium-extra", "Sodium Extra", both), mod("sodium-fabric-0.6.jar", "sodium", "Sodium", both), mod("better.jar", "create", "Create", { QStringLiteral("flywheel") }) };
+        const auto found = [&](const char* named) { return suspectFiles({ QString::fromLatin1(named) }, mods); };
+        // The one that starts with the same letters is another mod.
+        QCOMPARE(found("sodium"), QStringList{ QStringLiteral("sodium-fabric-0.6.jar") });
+        QCOMPARE(found("Create"), QStringList{ QStringLiteral("better.jar") });
+        QCOMPARE(found("flywheel"), QStringList{ QStringLiteral("better.jar") });
+        QCOMPARE(found("Sodium-Extra-0.6.jar"), QStringList{ QStringLiteral("sodium-extra-0.6.jar") });
+        // It could have come from either, or from nowhere: then nobody is named.
+        QVERIFY(found("shared-library").isEmpty());
+        QVERIFY(found("sod").isEmpty());
     }
 
     void nothingButTheFieldsGetsThrough()

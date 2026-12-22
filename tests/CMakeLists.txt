@@ -309,6 +309,9 @@ ecm_add_test(PackLive_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJO
 ecm_add_test(RunNotes_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME RunNotes)
 
+ecm_add_test(HelpNotes_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME HelpNotes)
+
 ecm_add_test(HelpReport_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME HelpReport)
 

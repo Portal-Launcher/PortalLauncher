@@ -6,6 +6,7 @@
 #include <QJsonObject>
 #include <QObject>
 #include <QPointer>
+#include <QSet>
 #include <QString>
 #include <QStringList>
 #include <QVariantList>
@@ -73,7 +74,9 @@ class PackCrew : public QObject {
     Q_INVOKABLE void change(const QString& instanceId, const QList<int>& which, const QString& why);
     Q_INVOKABLE void settle(const QList<int>& mine);
     Q_INVOKABLE void takeBack(const QString& share, int number);
-    // What it takes to have the pack as it was with that version: { ready, changes, live, differs, unknown }.
+    // Asks Modrinth for that version, to see what it takes to have the pack like that again. changed() when it is there.
+    Q_INVOKABLE void planBack(const QString& share, int version);
+    // What planBack() found: { ready, problem, changes, live, loose }. loose: files that can't be had from Modrinth.
     Q_INVOKABLE QVariantMap backTo(const QString& share, int version) const;
     // Does it, the way this player's changes go out: as a version, at once, or as a suggestion.
     Q_INVOKABLE void goBack(const QString& share, int version);
@@ -110,7 +113,11 @@ class PackCrew : public QObject {
     };
     void apart(const QString& instanceId, const std::function<void(const Apart&)>& then);
     // Brings back what is missing or on another version than the pack. What the player added stays, and nothing goes out.
-    void putRight(const QString& instanceId);
+    // `keep` gets what undoRight() needs to undo it, before anything is touched; when it says no, nothing is.
+    void putRight(const QString& instanceId, const std::function<bool(const QJsonObject& was)>& keep);
+    void undoRight(const QString& instanceId, const QJsonObject& was);
+    // Whether the last of these two got as far as changing files.
+    bool touched() const { return m_touched; }
     using Scanned = std::function<void(bool, const PortalSocial::PackNow&)>;
     // What is in an instance, with the projects Modrinth knows the files by.
     void scan(const QString& instanceId, const Scanned& then);
@@ -192,9 +199,8 @@ class PackCrew : public QObject {
         QString test;
         QList<PortalSocial::PackChange> changes;
         PortalSocial::PackNow now;
-        // The pack as it is without what was changed here, and the newest thing in its list then.
+        // The pack as it is without what was changed here.
         PortalSocial::PackNow before;
-        int seen = 0;
         bool behind = false;
     };
     // Changes on their way to everybody.
@@ -205,10 +211,29 @@ class PackCrew : public QObject {
         QString why;
         // The test they come from, which is over then.
         QString ends;
-        int seen = 0;
+        // The pack they are said of, and the instance that has their files, to see whether it would still start.
+        PortalSocial::PackNow before;
+        QString from;
+        bool checked = false;
+        // Changes of others that everybody has and that were looked at: in these files, or settled by the player.
+        QStringList known;
         int tries = 0;
-        // Those somebody else changed too, by their place in `changes`, with what is there now.
-        QList<std::pair<int, PortalSocial::PackChange>> against;
+        // Those somebody else changed too: their place in `changes`, what is there now, and which changes that were.
+        struct Against {
+            int index = 0;
+            PortalSocial::PackChange theirs;
+            QStringList places;
+        };
+        QList<Against> against;
+    };
+    // An earlier version somebody thinks of going back to.
+    struct Back {
+        QString share;
+        int version = 0;
+        bool ready = false;
+        QString problem;
+        QList<PortalSocial::PackChange> changes;
+        QStringList loose;
     };
     struct Work {
         QString share;
@@ -220,6 +245,11 @@ class PackCrew : public QObject {
         QStringList troubles;
         // Only this instance is put right; no version is made of it.
         bool onlyHere = false;
+        // Of the game folder, for that: files to switch on and off once everything else is in.
+        QStringList on;
+        QStringList off;
+        // Going back: what friends changed up to here stops counting right before the version goes out.
+        int stopLive = 0;
         // For the pack it goes out afterwards; for a test this is what it is then.
         std::optional<Note> note;
         QList<PortalSocial::PackChange> changes;
@@ -241,13 +271,26 @@ class PackCrew : public QObject {
     void learn(const QList<PortalSocial::PackChange>& changes);
     void announce(const Pack& one);
     void sendLive(Sending sending);
+    // Whether the pack would start with these in it. sendLive() goes on when it does, or when the player says so.
+    void tryOut(const Sending& sending);
     // Puts what this player wants of the pack on its way, whichever way that is for them.
     void wish(const QString& share, const QList<PortalSocial::PackChange>& changes, const QString& why, const QString& ends);
-    static int newest(const Pack& pack);
     bool busy() const;
-    // Everything that happened to the pack after a version, in the order it did. For its owner without what is in no
-    // version yet: that is not in their files either.
-    static QList<PortalSocial::PackChange> since(const Pack& pack, int version);
+    // A version of the pack as Modrinth has it. What `now` has under the same name counts as the file it is; the rest of
+    // what isn't on Modrinth is named. `problem` says why there is nothing to go by.
+    struct Version {
+        QString problem;
+        PortalSocial::PackNow what;
+        QString minecraft;
+        QStringList loose;
+    };
+    void versionOf(const QString& share, int number, const PortalSocial::PackNow& now, const std::function<void(const Version&)>& then);
+    // The pack as everybody has it, for whoever has it here.
+    void asShared(const QString& share, const std::function<void(const QString& problem, const PortalSocial::PackNow&)>& then);
+    // A version that went out without this window, on Play or while Portal had no answer: what changed with it is read
+    // off the two versions.
+    void noteVersion(const QString& share, int version);
+    void answer(const QString& list, const QList<QJsonObject>& bodies, int tries = 0);
     void sent(const QString& share, int version, bool beforeKnown, const PortalSocial::PackNow& before, const PortalSocial::PackNow& after);
 
     QVariantMap changeMap(const PortalSocial::PackChange& change) const;
@@ -255,6 +298,7 @@ class PackCrew : public QObject {
     QString nameOf(const PortalSocial::PackChange& change) const;
 
     static std::optional<Note> readNote(const QString& instanceRoot);
+    static QByteArray noteText(const Note& note);
     static bool writeNote(const QString& instanceRoot, const Note& note);
     QString rootOf(const QString& instanceId) const;
     const Note& noteOf(const QString& instanceId) const;
@@ -262,7 +306,7 @@ class PackCrew : public QObject {
     void makeTest(const Note& note);
     void finishTry(InstanceItem* item);
 
-    void begin(const QString& share, const QString& instanceId, const QList<PortalSocial::PackChange>& changes, const std::optional<Note>& note, bool onlyHere = false);
+    void begin(const QString& share, const QString& instanceId, const QList<PortalSocial::PackChange>& changes, const std::optional<Note>& note, bool onlyHere = false, int stopLive = 0);
     void findFiles(const PortalSocial::PackNow& now);
     void fill(const PortalSocial::PackNow& now, const QList<Discovery::WorldMatch>& found);
     void watch();
@@ -286,7 +330,14 @@ class PackCrew : public QObject {
     mutable QHash<QString, Note> m_tests;         // by instance; an empty one for those that are no test
     Work m_work;
     std::optional<Sending> m_sending;
+    // Waits for the player's word: the pack would not start with it.
+    std::optional<Sending> m_held;
+    Back m_back;
+    // The versions of packs whose changes were written down, or are being.
+    QSet<QString> m_noted;
+    QSet<QString> m_noting;
     int m_turn = 0;
+    bool m_touched = false;
     QPointer<DiscoverJob> m_job;
     QPointer<Discovery::WorldModsFind> m_find;
     // The test an instance is being made for.

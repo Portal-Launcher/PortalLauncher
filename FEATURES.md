@@ -165,7 +165,7 @@ Each of these works by itself. "Take it out" says what to remove when it is not 
 - *Can suggest* (what a friend gets first). The owner takes all of it or single mods. Portal fetches exactly those files from Modrinth, checks that the pack still starts, and makes the version.
 - *Can change it.* The change goes to everybody who plays the pack, also while the owner is away. Members get it the way they get the owner's own updates, with the name of who changed what. The owner is told, can take single changes out again, and can take the right away: what is in no version yet then stops counting.
 
-When two people changed the same mod, both sides are shown and somebody chooses; nothing is overwritten. Every version says who changed what. The owner can go back to an earlier version, which is a new version like any other, so that can be undone too.
+When two people changed the same mod, both sides are shown and somebody chooses; nothing is overwritten. Every version says who changed what. Before a change goes out, Portal tries whether the pack would still start with it. The owner can go back to an earlier version: Portal asks Modrinth what that version had, shows what changes, and makes a new version of it, so that can be undone too.
 
 **What it can't do.** Modrinth knows one owner per pack and nobody beside them. What a friend changes directly is kept by Portal's service, so friends who play the pack in the Modrinth App only get it with the owner's next version. Only files on Modrinth, by id and hash; CurseForge files and loose jars can only come from the owner. Somebody signed out of Portal keeps the pack as they last got it and hears of the next change once they sign in.
 
@@ -187,12 +187,12 @@ When two people changed the same mod, both sides are shown and somebody chooses;
 
 ## Help from a friend
 
-**What you get.** When a pack crashes or runs badly, a friend can look at it from their own launcher. You see every line they will read, and take out what you like. Portal compares it with how the pack runs for them, names the likely cause, and they send back what to change. Each change waits for your press and can be undone. Long pauses are measured while you play, and told apart from Java tidying up its memory. Friends with the same pack can be asked how it runs for them, so the cause is found by comparing; they too see every line first and can take it back. No log, no file names and no folders are ever sent.
+**What you get.** When a pack crashes or runs badly, a friend can look at it from their own launcher. You see every line they will read, and take out what you like. Portal compares it with how the pack runs for them, names the likely cause, and they send back what to change. Each change waits for your press. What help changed stays on the instance's page until you keep it or undo it, also after you played or closed Portal. Long pauses are measured while you play, told apart from Java tidying up its memory, and loading a world is not one of them. Friends with the same pack can be asked how it runs for them, so the cause is found by comparing; they too see every line first and can take it back. No log, no file names and no folders are ever sent.
 
-**What stays here.** The numbers of the last 20 games are in `portal-runs.json` in the instance's folder. They are measured on every start, they are not part of the statistics, and they leave this PC only as a line you saw and sent.
+**What stays here.** The numbers of the last 20 games are in `portal-runs.json` in the instance's folder. They are measured on every start, they are not part of the statistics, and they leave this PC only as a line you saw and sent. What a friend's help changed, and what was there before, is in `portal-help-undo.json` beside them until you keep it or undo it.
 
 **Where.** The crash on an instance's page, "Ask a friend"; the menu of an instance; "Offer help" beside somebody who looks after a pack with you.
 
-**Files.** `launcher/portalsocial/HelpReport.*`, `RunNotes.*`, the frame meter in `libraries/portal-agent`, `launcher/ui/shell/HelpDesk.*`, `launcher/qml/Portal/friends/HelpDialog.qml`. Service: the calls for help in `src/packs.ts`.
+**Files.** `launcher/portalsocial/HelpReport.*`, `HelpNotes.*`, `RunNotes.*`, the frame meter in `libraries/portal-agent`, `launcher/ui/shell/HelpDesk.*`, `launcher/qml/Portal/friends/HelpDialog.qml`. Service: the calls for help in `src/packs.ts`.
 
-**Take it out.** Remove those files, `helpRequested` in `ShareFlow.qml` and the three places above.
+**Take it out.** Remove those files, `helpRequested` in `ShareFlow.qml`, the row "helped" in `InstanceOverviewTab.qml` and the three places above.

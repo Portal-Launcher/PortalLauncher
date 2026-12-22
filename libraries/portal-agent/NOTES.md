@@ -209,6 +209,10 @@ It needs no mod, so it works the same under vanilla, Fabric, Quilt, Forge and Ne
 
 - Comment lines (`#`) come first: the JVM start as epoch milliseconds, and every launch marker as printed on stdout, so
   the file is a complete record of a launch on its own, also when nobody reads the game's output.
+- `# world MILLIS` stands right before the line of a second in which a world was joined, left or changed, or the resources
+  were read anew. Every game stands still then, and the launcher leaves half a minute from there out of the long pauses.
+  It is told by the threads Minecraft starts for it ("Server thread", "Server Connector #N", "Netty ... Client IO #N",
+  "Sound engine"), looked for once a second on the `portal-frames` thread; none of them is named by a loader or a mapping.
 - `# gc MILLIS PAUSED USED MOST` stands right before the line of a second in which Java stopped the game to tidy its
   memory: for how many milliseconds, and the megabytes of heap in use then and allowed at most. Work a collector does
   beside the game ("ZGC Cycles", "G1 Concurrent GC") is not counted. The launcher tells the two kinds of long pauses

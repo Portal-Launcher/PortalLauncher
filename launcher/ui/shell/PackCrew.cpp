@@ -8,11 +8,14 @@
 #include <QJsonDocument>
 #include <QRegularExpression>
 #include <QSaveFile>
+#include <QTemporaryDir>
+#include <QTimer>
 #include <QUuid>
 #include <QtConcurrentRun>
 
 #include <algorithm>
-#include <climits>
+#include <chrono>
+#include <filesystem>
 #include <memory>
 #include <utility>
 
@@ -30,6 +33,7 @@
 #include "ShellCatalog.h"
 #include "ShellLibrary.h"
 #include "ShellWindow.h"
+#include "StringUtils.h"
 #include "meta/Index.h"
 #include "meta/VersionList.h"
 #include "minecraft/MinecraftInstance.h"
@@ -38,6 +42,8 @@
 #include "portalaccount/Account.h"
 #include "portalaccount/Service.h"
 #include "portalaccount/Worlds.h"
+#include "portalsocial/HelpNotes.h"
+#include "portalsocial/PackLive.h"
 #include "portalsocial/PlayerLog.h"
 
 namespace Portal {
@@ -51,6 +57,8 @@ namespace {
 
 // So many of the last versions the window lists; the service keeps more.
 constexpr int kHistory = 40;
+// What the service takes in one call.
+constexpr int kAtOnce = 100;
 constexpr qint64 kBiggestNote = 4 * 1024 * 1024;
 
 QString str(const char* text)
@@ -73,10 +81,8 @@ bool isWord(const QString& text)
 QJsonObject nowJson(const PackNow& now)
 {
     QJsonArray files;
-    for (const SnapshotFile& file : now.files) {
-        if (!file.projectId.isEmpty())
-            files.append(QJsonObject{ { str("rel"), file.rel }, { str("sha1"), file.sha1 }, { str("source"), file.source }, { str("project"), file.projectId } });
-    }
+    for (const SnapshotFile& file : now.files)
+        files.append(QJsonObject{ { str("rel"), file.rel }, { str("sha1"), file.sha1 }, { str("source"), file.source }, { str("project"), file.projectId } });
     return { { str("files"), files }, { str("loader"), now.loader }, { str("loaderVersion"), now.loaderVersion } };
 }
 
@@ -95,6 +101,24 @@ PackNow readNow(const QJsonObject& from)
         out.files.append(next);
     }
     return out;
+}
+
+// Where a change is in the list of a pack.
+QString placeOf(int set, int index)
+{
+    return QString::number(set) + QLatin1Char('.') + QString::number(index);
+}
+
+// Which changes of friends are in the files of an instance.
+QStringList laidIn(const QString& root)
+{
+    const auto shared = Attachment::load(root);
+    return shared ? liveMark(shared->live).split(QLatin1Char(' '), Qt::SkipEmptyParts) : QStringList();
+}
+
+QString fileName(const QString& rel)
+{
+    return rel.section(QLatin1Char('/'), -1);
 }
 
 const SnapshotFile* fileOf(const QString& project, const PackNow& now)
@@ -123,7 +147,11 @@ PackCrew::PackCrew(Window* window, Library* library, App* app) : QObject(window)
     });
     connect(library, &Library::changed, this, [this] { m_tests.clear(); });
     if (Sharing* packs = sharing()) {
-        connect(packs, &Sharing::sentOut, this, &PackCrew::sent);
+        connect(packs, &Sharing::sentOut, this, [this](const QString& share, int version, bool beforeKnown, const PackNow& before, const PackNow& after) {
+            // Being read off the two versions already.
+            if (!m_noting.contains(share + QLatin1Char(' ') + QString::number(version)))
+                sent(share, version, beforeKnown, before, after);
+        });
         connect(packs, &Sharing::pushEnded, this, [this](const QString& share, bool went) {
             if (m_work.phase != QLatin1String("sending") || m_work.share != share)
                 return;
@@ -354,6 +382,12 @@ void PackCrew::read(const QString& list, const QJsonObject& body)
     announce(pack);
     ++m_revision;
     emit changed();
+    if (const SharedPack* shared = pack.mine ? this->pack(pack.share) : nullptr) {
+        const int version = shared->version();
+        const auto note = Attachment::load(rootOf(shared->instanceId()));
+        if (note && note->crewSent == list && std::none_of(pack.sets.cbegin(), pack.sets.cend(), [&](const Set& set) { return set.version == version; }))
+            noteVersion(pack.share, version);
+    }
 }
 
 void PackCrew::forget(const QString& list)
@@ -488,8 +522,8 @@ QVariantMap PackCrew::setMap(const Set& set, PackNow* running) const
         item.insert(str("state"), change.is == PackChange::Is::Open ? str("waiting") : change.is == PackChange::Is::In ? str("in") : change.is == PackChange::Is::No ? str("no") : change.is == PackChange::Is::Live ? str("live") : str("back"));
         live += change.is == PackChange::Is::Live ? 1 : 0;
         item.insert(str("version"), change.inVersion);
-        if (change.is == PackChange::Is::Open) {
-            ++waiting;
+        waiting += change.is == PackChange::Is::Open ? 1 : 0;
+        if (change.is == PackChange::Is::Open || (change.is == PackChange::Is::Live && running)) {
             const Stands stands = running ? howItStands(change, *running) : Stands::Fits;
             item.insert(str("stands"), stands == Stands::Fits ? str("fits") : stands == Stands::Done ? str("done") : str("differs"));
             // What the next one would find once this is in.
@@ -547,6 +581,22 @@ QVariantMap PackCrew::of(const QString& share) const
             already.prepend(map);
         } else {
             history.prepend(map);
+        }
+    }
+    // A version nobody noted anything about is still one to go back to.
+    if (one->inside && shared) {
+        QSet<int> there;
+        for (const QVariant& row : std::as_const(history))
+            there.insert(row.toMap().value(str("version")).toInt());
+        for (int version = std::max(1, shared->version() - kHistory + 1); version <= shared->version(); ++version) {
+            if (there.contains(version))
+                continue;
+            const auto before = std::find_if(history.begin(), history.end(), [&](const QVariant& row) {
+                const int other = row.toMap().value(str("version")).toInt();
+                return other > 0 && other < version;
+            });
+            history.insert(before, QVariantMap{ { str("n"), -version }, { str("version"), version }, { str("at"), 0 }, { str("why"), QString() }, { str("by"), QString() }, { str("me"), false },
+                                                { str("unnoted"), true }, { str("items"), QVariantList() } });
         }
     }
     // Two who want different things of the same mod: side by side, so that choosing one is seen to leave the other.
@@ -892,15 +942,6 @@ void PackCrew::compare(const QString& instanceId)
         Compared out;
         out.before = before;
         out.behind = behind;
-        // For telling what an earlier version would change. The owner's is read off their own files (look).
-        if (const Pack* known = packOf(share); test.isEmpty() && known) {
-            out.seen = newest(*known);
-            if (!known->mine) {
-                m_now.insert(share, before);
-                ++m_revision;
-                emit changed();
-            }
-        }
         out.share = share;
         out.test = test;
         out.now = now;
@@ -947,37 +988,84 @@ void PackCrew::compare(const QString& instanceId)
     });
 }
 
-void PackCrew::putRight(const QString& instanceId)
+void PackCrew::putRight(const QString& instanceId, const std::function<bool(const QJsonObject&)>& keep)
 {
+    m_touched = false;
     const auto shared = Attachment::load(rootOf(instanceId));
     const QString share = shared ? shared->id : QString();
-    apart(instanceId, [this, instanceId, share](const Apart& found) {
-        if (!found.problem.isEmpty()) {
-            emit told(share, str("right"), found.problem);
-            return;
-        }
-        BaseInstance* instance = APPLICATION->instances()->getInstanceById(instanceId);
-        if (!instance || instance->isRunning()) {
-            emit told(share, str("right"), tr("Close the game first."));
-            return;
-        }
+    apart(instanceId, [this, instanceId, share, keep](const Apart& found) {
+        const auto failed = [&](const QString& why) { emit told(share, str("right"), why); };
+        if (!found.problem.isEmpty())
+            return failed(found.problem);
+        const BaseInstance* instance = APPLICATION->instances()->getInstanceById(instanceId);
+        if (!instance || instance->isRunning())
+            return failed(tr("Close the game first."));
         const QString game = instance->gameRoot() + QLatin1Char('/');
         QList<PackChange> back;
+        QStringList on;
         for (PackChange change : found.what.changes) {
             if (change.what == PackChange::Do::Add)
                 continue;
             if (change.what == PackChange::Do::Remove) {
                 const SnapshotFile* was = fileOf(change.project, found.before);
-                const QString off = was ? game + was->rel + str(".disabled") : QString();
-                if (was && QFile::exists(off) && !QFile::exists(game + was->rel) && QFile::rename(off, game + was->rel))
+                if (was && QFile::exists(game + was->rel + str(".disabled")) && !QFile::exists(game + was->rel)) {
+                    on.append(was->rel);
                     continue;
+                }
                 change.what = PackChange::Do::Add;
             }
             std::swap(change.version, change.wasVersion);
             std::swap(change.sha1, change.wasSha1);
             back.append(change);
         }
+        if (!back.isEmpty() || !on.isEmpty()) {
+            QJsonArray changes;
+            for (const PackChange& change : wayBack(back))
+                changes.append(change.json());
+            if (!keep({ { str("changes"), changes }, { str("off"), QJsonArray::fromStringList(on) } }))
+                return failed(tr("Nothing was changed, because Portal could not write down how to undo it."));
+        }
+        const int turn = m_turn;
         begin(share, instanceId, back, std::nullopt, true);
+        // Unless something else is under way, and then it has said so.
+        if (turn != m_turn && busy())
+            m_work.on = on;
+    });
+}
+
+void PackCrew::undoRight(const QString& instanceId, const QJsonObject& was)
+{
+    m_touched = false;
+    const auto shared = Attachment::load(rootOf(instanceId));
+    const QString share = shared ? shared->id : QString();
+    scan(instanceId, [this, instanceId, share, was](bool ok, const PackNow& now) {
+        if (!ok) {
+            emit told(share, str("right"), tr("Modrinth could not be reached, so nothing was changed."));
+            return;
+        }
+        // Only what is still as it was put: anything changed since is somebody's own doing.
+        QList<PackChange> back;
+        for (const QJsonValue& value : was.value(str("changes")).toArray()) {
+            const auto change = PackChange::read(value.toObject());
+            if (!change)
+                continue;
+            const SnapshotFile* there = change->what == PackChange::Do::Loader ? nullptr : fileOf(change->project, now);
+            if (change->what == PackChange::Do::Loader ? now.loader == change->loader && now.loaderVersion == change->wasVersion : there && there->sha1 == change->wasSha1)
+                back.append(*change);
+        }
+        QStringList off;
+        for (const QJsonValue& value : was.value(str("off")).toArray()) {
+            if (std::any_of(now.files.cbegin(), now.files.cend(), [&](const SnapshotFile& file) { return file.rel == value.toString(); }))
+                off.append(value.toString());
+        }
+        if (back.isEmpty() && off.isEmpty()) {
+            emit told(share, str("right"), tr("It was changed again since, so it stays as it is."));
+            return;
+        }
+        const int turn = m_turn;
+        begin(share, instanceId, back, std::nullopt, true);
+        if (turn != m_turn && busy())
+            m_work.off = off;
     });
 }
 
@@ -1003,13 +1091,17 @@ void PackCrew::suggest(const QString& instanceId, const QList<int>& which, const
     QList<PackChange> chosen;
     QJsonArray items;
     for (const int index : which) {
-        if (index >= 0 && index < apart.changes.size() && items.size() < 100) {
+        if (index >= 0 && index < apart.changes.size()) {
             chosen.append(apart.changes.at(index));
             items.append(apart.changes.at(index).json());
         }
     }
     if (!one || items.isEmpty()) {
         emit told(apart.share, str("suggest"), one ? tr("Choose what to send first.") : tr("You don't look after this pack any more."));
+        return;
+    }
+    if (items.size() > kAtOnce) {
+        emit told(apart.share, str("suggest"), tr("More than 100 changes at once are too many. Send them in parts."));
         return;
     }
     QJsonObject body{ { str("items"), items }, { str("why"), why.simplified().left(200) } };
@@ -1030,14 +1122,6 @@ void PackCrew::suggest(const QString& instanceId, const QList<int>& which, const
     });
 }
 
-int PackCrew::newest(const Pack& pack)
-{
-    int out = 0;
-    for (const Set& set : pack.sets)
-        out = std::max(out, set.n);
-    return out;
-}
-
 bool PackCrew::busy() const
 {
     return !m_work.phase.isEmpty() && m_work.phase != QLatin1String("failed") && m_work.phase != QLatin1String("done") && m_work.phase != QLatin1String("trouble");
@@ -1052,7 +1136,9 @@ void PackCrew::change(const QString& instanceId, const QList<int>& which, const 
     next.share = it->share;
     next.instanceId = instanceId;
     next.why = why.simplified().left(200);
-    next.seen = it->seen;
+    next.before = it->before;
+    next.from = instanceId;
+    next.known = laidIn(rootOf(instanceId));
     for (const int index : which) {
         if (index >= 0 && index < it->changes.size())
             next.changes.append(it->changes.at(index));
@@ -1076,19 +1162,35 @@ void PackCrew::sendLive(Sending sending)
         emit told(share, str("change"), tr("The pack's owner says yes to changes. You can suggest this one."));
         return;
     }
-    if (sending.changes.size() > 100) {
+    if (sending.changes.size() > kAtOnce) {
         emit told(share, str("change"), tr("More than 100 changes at once are too many. Send them in parts."));
         return;
     }
-    // The last thing others did to the same mod, whether it is in a version or not.
+    // What counts already and isn't in these files, whoever was first. A newer version has to come here before anything
+    // is said about it.
     const QString me = Service::get()->id();
-    QHash<QString, std::pair<PackChange, QString>> theirs;
+    struct Theirs {
+        PackChange change;
+        QString by;
+        QStringList places;
+    };
+    QHash<QString, Theirs> theirs;
     for (const Set& set : one->sets) {
-        if (set.n <= sending.seen || !set.test.isEmpty() || (!set.who.isEmpty() && set.who == me))
+        if (!set.test.isEmpty())
             continue;
-        for (const auto& item : set.items) {
-            if (item.second.is == PackChange::Is::Live || item.second.is == PackChange::Is::In)
-                theirs.insert(item.second.subject(), { item.second, set.by });
+        if (set.version > shared->version()) {
+            emit told(share, str("change"), tr("Get the newest version of the pack first, then send this."));
+            return;
+        }
+        if (!set.who.isEmpty() && set.who == me)
+            continue;
+        for (const auto& [index, change] : set.items) {
+            if (change.is != PackChange::Is::Live || sending.known.contains(placeOf(set.n, index)))
+                continue;
+            Theirs& there = theirs[change.subject()];
+            there.change = change;
+            there.by = set.by;
+            there.places.append(placeOf(set.n, index));
         }
     }
     QVariantList about;
@@ -1097,10 +1199,10 @@ void PackCrew::sendLive(Sending sending)
         const auto other = theirs.constFind(mine.subject());
         if (other == theirs.cend())
             continue;
-        if (!clash(mine, other->first))
+        if (!clash(mine, other->change))
             continue;
-        sending.against.append({ i, other->first });
-        about.append(QVariantMap{ { str("index"), i }, { str("by"), other->second.isEmpty() ? tr("Somebody") : other->second }, { str("mine"), changeMap(mine) }, { str("theirs"), changeMap(other->first) } });
+        sending.against.append({ i, other->change, other->places });
+        about.append(QVariantMap{ { str("index"), i }, { str("by"), other->by.isEmpty() ? tr("Somebody") : other->by }, { str("mine"), changeMap(mine) }, { str("theirs"), changeMap(other->change) } });
     }
     if (!about.isEmpty()) {
         m_sending = sending;
@@ -1111,7 +1213,7 @@ void PackCrew::sendLive(Sending sending)
     for (const PackChange& mine : std::as_const(sending.changes)) {
         // Somebody did the very same meanwhile.
         const auto other = theirs.constFind(mine.subject());
-        if (other != theirs.cend() && !onTopOf(mine, other->first))
+        if (other != theirs.cend() && !onTopOf(mine, other->change))
             continue;
         items.append(mine.json());
     }
@@ -1120,6 +1222,8 @@ void PackCrew::sendLive(Sending sending)
         emit told(share, str("change"), {});
         return;
     }
+    if (!sending.checked && !sending.from.isEmpty())
+        return tryOut(sending);
     QJsonObject body{ { str("rev"), one->rev }, { str("base"), std::max(0, shared->version()) }, { str("items"), items }, { str("why"), sending.why } };
     if (!sending.ends.isEmpty())
         body.insert(str("ends"), sending.ends);
@@ -1133,7 +1237,7 @@ void PackCrew::sendLive(Sending sending)
         if (reply.error != QLatin1String("moved") || ++sending.tries > 3) {
             // The right may be gone since the window opened.
             lookAt(list);
-            emit told(share, str("change"), reply.error == QLatin1String("moved") ? tr("Get the newest version of the pack first, then send this.") : !reply.message.isEmpty() ? reply.message : tr("Portal could not be reached. Nothing was sent."));
+            emit told(share, str("change"), reply.error == QLatin1String("moved") ? tr("Get the newest version of the pack first, then send this.") : !reply.message.isEmpty() ? reply.message : tr("Portal did not answer, so this may or may not have gone out. Send it again: it can't go out twice."));
             return;
         }
         Service::get()->call(this, "GET", str("/packs/") + list, {}, [this, sending, share, list](const Reply& now) {
@@ -1147,6 +1251,80 @@ void PackCrew::sendLive(Sending sending)
     });
 }
 
+// The files of what goes out, side by side: what the pack has, with these changes and without anything else that is in the
+// instance. Friends would find out otherwise.
+void PackCrew::tryOut(const Sending& sending)
+{
+    const InstanceItem* item = m_library->itemFor(sending.from);
+    MinecraftInstance* instance = item ? item->instance() : nullptr;
+    Sending next = sending;
+    next.checked = true;
+    if (!instance)
+        return sendLive(next);
+    if (busy()) {
+        emit told(sending.share, str("change"), tr("Portal is still putting changes into another pack. Try again when it is done."));
+        return;
+    }
+    ++m_turn;
+    m_work = {};
+    m_work.share = sending.share;
+    m_work.instanceId = sending.instanceId;
+    phase(str("checking"), tr("Checking that it still starts"), 1);
+    PackNow wanted = sending.before;
+    for (const PackChange& change : sending.changes)
+        apply(change, &wanted);
+    const auto done = [this, turn = m_turn, next](const QStringList& troubles) {
+        if (turn != m_turn)
+            return;
+        if (troubles.isEmpty()) {
+            m_work = {};
+            emit workChanged();
+            return sendLive(next);
+        }
+        m_held = next;
+        m_work.troubles = troubles;
+        phase(str("trouble"));
+        emit told(next.share, str("held"), {});
+    };
+    scan(sending.from, [this, done, wanted, had = sending.before, id = sending.from, mods = instance->modsRoot(), game = instance->gameRoot(), facts = gameFactsOf(item)](bool ok, const PackNow& here) {
+        if (!ok)
+            return done({});
+        QStringList files;
+        bool whole = true;
+        for (const SnapshotFile& file : wanted.files) {
+            if (typeOfFolder(file.rel) != QLatin1String("mod"))
+                continue;
+            const auto same = std::find_if(here.files.cbegin(), here.files.cend(), [&](const SnapshotFile& other) { return other.sha1 == file.sha1 || (!file.projectId.isEmpty() && other.projectId == file.projectId); });
+            const SnapshotFile* was = same == here.files.cend() ? fileOf(file.projectId, had) : nullptr;
+            const QString path = same != here.files.cend() ? game + QLatin1Char('/') + same->rel : was ? game + QLatin1Char('/') + was->rel + str(".disabled") : QString();
+            whole = whole && !path.isEmpty() && QFile::exists(path);
+            files.append(path);
+        }
+        // Without all of its files nothing can be said about it.
+        if (!whole)
+            return done({});
+        (void)QtConcurrent::run([files, id, mods, game, facts] {
+            const QTemporaryDir beside(game + str("/.portal-check-XXXXXX"));
+            for (const QString& file : files) {
+                QString name = fileName(file);
+                if (name.endsWith(str(".disabled")))
+                    name.chop(9);
+                const QString to = beside.filePath(name);
+                std::error_code failed;
+                std::filesystem::create_hard_link(StringUtils::toStdString(file), StringUtils::toStdString(to), failed);
+                if (failed && !QFile::copy(file, to))
+                    return QStringList();
+            }
+            QStringList out;
+            if (beside.isValid()) {
+                for (const ModTrouble& one : modTroubles({}, beside.path(), game, facts, {}).list)
+                    out.append(one.title);
+            }
+            return out;
+        }).then(this, done);
+    });
+}
+
 void PackCrew::settle(const QList<int>& mine)
 {
     if (!m_sending)
@@ -1154,19 +1332,21 @@ void PackCrew::settle(const QList<int>& mine)
     Sending next = *std::exchange(m_sending, std::nullopt);
     QList<PackChange> keep;
     for (int i = 0; i < next.changes.size(); ++i) {
-        const auto other = std::find_if(next.against.cbegin(), next.against.cend(), [i](const auto& one) { return one.first == i; });
+        const auto other = std::find_if(next.against.cbegin(), next.against.cend(), [i](const auto& one) { return one.index == i; });
         if (other == next.against.cend()) {
             keep.append(next.changes.at(i));
-        } else if (mine.contains(i)) {
-            if (const auto on = onTopOf(next.changes.at(i), other->second))
+            continue;
+        }
+        next.known += other->places;
+        apply(other->theirs, &next.before);
+        if (mine.contains(i)) {
+            if (const auto on = onTopOf(next.changes.at(i), other->theirs))
                 keep.append(*on);
         }
     }
     next.changes = keep;
     next.against.clear();
     next.tries = 0;
-    if (const Pack* one = packOf(next.share))
-        next.seen = newest(*one);
     if (keep.isEmpty()) {
         emit told(next.share, str("change"), {});
         return;
@@ -1174,65 +1354,152 @@ void PackCrew::settle(const QList<int>& mine)
     sendLive(next);
 }
 
-QList<PackChange> PackCrew::since(const Pack& pack, int version)
+void PackCrew::versionOf(const QString& share, int number, const PackNow& now, const std::function<void(const Version&)>& then)
 {
-    // By the version it went in with; what is in none yet came last.
-    QList<std::pair<int, PackChange>> all;
-    for (const Set& set : pack.sets) {
-        if (!set.test.isEmpty())
-            continue;
-        for (const auto& item : set.items) {
-            if (item.second.is == PackChange::Is::Live && !pack.mine)
-                all.append({ INT_MAX, item.second });
-            else if (item.second.is == PackChange::Is::In && item.second.inVersion > version)
-                all.append({ item.second.inVersion, item.second });
-        }
+    const auto failed = [then](const QString& why) {
+        Version out;
+        out.problem = why;
+        then(out);
+    };
+    Friends* friends = Friends::forWindow(m_window);
+    if (!friends)
+        return failed(tr("Modrinth could not be reached. Try again in a moment."));
+    SocialApi* api = friends->packApi();
+    api->packVersion(this, share, number, [this, api, number, now, then, failed](const ModrinthShared::Response& res) {
+        if (!res.ok)
+            return failed(res.status == 404 ? tr("Modrinth does not have version %1 any more.").arg(number) : tr("Modrinth could not be reached. Try again in a moment."));
+        const auto remote = parseRemoteVersion(res.json);
+        if (!remote || !remote->ready || remote->version != number)
+            return failed(tr("Modrinth's answer about version %1 made no sense.").arg(number));
+        resolveVersions(api, this, remote->modrinthIds, [this, remote, now, then, failed](const Classification& known) {
+            for (auto it = known.facts.cbegin(); it != known.facts.cend(); ++it)
+                m_numbers.insert(it.key(), it->number);
+            for (auto it = known.titles.cbegin(); it != known.titles.cend(); ++it)
+                m_titles.insert(it.key(), it.value());
+            Version out;
+            out.minecraft = remote->gameVersion;
+            out.what = PortalSocial::packOf(*remote, known.facts);
+            for (SnapshotFile& file : out.what.files) {
+                if (!file.projectId.isEmpty())
+                    continue;
+                // The very same one is here, and that says what it is.
+                const auto same = std::find_if(now.files.cbegin(), now.files.cend(), [&](const SnapshotFile& other) { return other.source == file.source && !other.projectId.isEmpty(); });
+                // Without knowing what one of them is, it would look like it had never been there.
+                if (same == now.files.cend())
+                    return failed(tr("Modrinth does not have every mod of version %1 any more, or did not name them all just now.").arg(remote->version));
+                file = *same;
+            }
+            for (const ExternalFile& file : remote->externalFiles) {
+                const QString folder = file.type == QLatin1String("mod") ? str("mods/") : file.type == QLatin1String("resourcepack") ? str("resourcepacks/") : file.type == QLatin1String("shader") ? str("shaderpacks/") : QString();
+                if (folder.isEmpty())
+                    continue;
+                const auto same = std::find_if(now.files.cbegin(), now.files.cend(), [&](const SnapshotFile& other) { return other.rel == folder + file.name; });
+                if (same != now.files.cend())
+                    out.what.files.append(*same);
+                else
+                    out.loose.append(file.name);
+            }
+            then(out);
+        });
+    });
+}
+
+void PackCrew::asShared(const QString& share, const std::function<void(const QString&, const PackNow&)>& then)
+{
+    const SharedPack* shared = pack(share);
+    if (!shared)
+        return then(tr("This pack is not shared any more."), {});
+    if (shared->role() != QLatin1String("owner")) {
+        apart(shared->instanceId(), [then](const Apart& found) { then(!found.problem.isEmpty() ? found.problem : found.behind ? tr("Get the newest version of the pack first.") : QString(), found.before); });
+        return;
     }
-    std::stable_sort(all.begin(), all.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
-    QList<PackChange> out;
-    for (const auto& one : std::as_const(all))
-        out.append(one.second);
-    return out;
+    // The owner's own files can be ahead of what went out.
+    scan(shared->instanceId(), [this, share, version = shared->version(), then](bool ok, const PackNow& now) {
+        if (!ok || version < 1)
+            return then(ok ? QString() : tr("Modrinth could not be reached, so Portal can't tell what is in the pack."), now);
+        versionOf(share, version, now, [then](const Version& out) { then(out.problem, out.what); });
+    });
+}
+
+void PackCrew::planBack(const QString& share, int version)
+{
+    const Pack* one = packOf(share);
+    const SharedPack* shared = pack(share);
+    if (!one || !one->inside || !shared || version < 1)
+        return;
+    m_back = {};
+    m_back.share = share;
+    m_back.version = version;
+    ++m_revision;
+    emit changed();
+    const auto still = [this, share, version] { return m_back.share == share && m_back.version == version; };
+    const auto failed = [this, still](const QString& why) {
+        if (!still())
+            return;
+        m_back.problem = why;
+        ++m_revision;
+        emit changed();
+    };
+    BaseInstance* instance = APPLICATION->instances()->getInstanceById(shared->instanceId());
+    const QString minecraft = instance ? PortalAccount::gameOf(instance).minecraft : QString();
+    const auto from = [this, share, version, still, failed, minecraft](const PackNow& now) {
+        versionOf(share, version, now, [this, version, still, failed, minecraft, now](const Version& then) {
+            if (!still())
+                return;
+            if (!then.problem.isEmpty())
+                return failed(then.problem);
+            if (then.minecraft != minecraft)
+                return failed(tr("Version %1 was for Minecraft %2. Portal can't take a pack back to another Minecraft.").arg(version).arg(then.minecraft));
+            if (then.what.loader != now.loader)
+                return failed(tr("Version %1 ran on another mod loader. Portal can't take a pack back to that.").arg(version));
+            m_back.changes = packDifference(now, then.what).changes;
+            m_back.loose = then.loose;
+            m_back.ready = true;
+            ++m_revision;
+            emit changed();
+        });
+    };
+    // The owner's own files are what the next version is made of. For anybody else it is the pack as they have it.
+    if (one->mine) {
+        scan(shared->instanceId(), [from, failed](bool ok, const PackNow& now) { ok ? from(now) : failed(tr("Modrinth could not be reached. Try again in a moment.")); });
+        return;
+    }
+    asShared(share, [from, failed](const QString& problem, const PackNow& now) { problem.isEmpty() ? from(now) : failed(problem); });
 }
 
 QVariantMap PackCrew::backTo(const QString& share, int version) const
 {
     const Pack* one = packOf(share);
-    const auto now = m_now.constFind(share);
-    if (!one || !one->inside || now == m_now.cend())
-        return { { str("ready"), false }, { str("changes"), QVariantList() }, { str("differs"), QStringList() }, { str("unknown"), QStringList() } };
-    const GoingBack back = goingBack(since(*one, version), *now);
+    const bool here = one && m_back.share == share && m_back.version == version;
     QVariantList changes;
-    for (const PackChange& change : back.changes)
-        changes.append(changeMap(change));
-    QStringList differs;
-    for (const PackChange& change : back.differs)
-        differs.append(nameOf(change));
-    QStringList unknown;
-    for (const QString& project : back.unknown)
-        unknown.append(m_titles.value(project, tr("A mod")));
     int live = 0;
-    for (const Set& set : one->sets)
-        live += one->mine ? static_cast<int>(std::count_if(set.items.cbegin(), set.items.cend(), [](const auto& item) { return item.second.is == PackChange::Is::Live; })) : 0;
-    return { { str("ready"), true }, { str("changes"), changes }, { str("live"), live }, { str("differs"), differs }, { str("unknown"), unknown } };
+    if (here) {
+        for (const PackChange& change : m_back.changes)
+            changes.append(changeMap(change));
+        for (const Set& set : one->sets)
+            live += one->mine ? static_cast<int>(std::count_if(set.items.cbegin(), set.items.cend(), [](const auto& item) { return item.second.is == PackChange::Is::Live; })) : 0;
+    }
+    return { { str("ready"), here && m_back.ready }, { str("problem"), here ? m_back.problem : QString() }, { str("changes"), changes }, { str("live"), live }, { str("loose"), here ? m_back.loose : QStringList() } };
 }
 
 void PackCrew::goBack(const QString& share, int version)
 {
     const Pack* one = packOf(share);
-    const auto now = m_now.constFind(share);
-    if (!one || now == m_now.cend())
+    const SharedPack* shared = pack(share);
+    if (!one || !shared || m_back.share != share || m_back.version != version || !m_back.ready)
         return;
-    const QList<PackChange> changes = goingBack(since(*one, version), *now).changes;
-    // What friends made since and the owner has no version of yet goes first, or it would lie over the old one.
-    if (one->mine) {
-        for (const Set& set : one->sets) {
-            if (std::any_of(set.items.cbegin(), set.items.cend(), [](const auto& item) { return item.second.is == PackChange::Is::Live; }))
-                takeBack(share, set.n);
-        }
+    if (!one->mine) {
+        if (!m_back.changes.isEmpty())
+            wish(share, m_back.changes, tr("Back to version %1").arg(version), {});
+        return;
     }
-    if (!changes.isEmpty())
-        wish(share, changes, tr("Back to version %1").arg(version), {});
+    // What friends made since and the owner has no version of yet would lie over the old one.
+    int stopLive = 0;
+    for (const Set& set : one->sets) {
+        if (std::any_of(set.items.cbegin(), set.items.cend(), [](const auto& item) { return item.second.is == PackChange::Is::Live; }))
+            stopLive = std::max(stopLive, set.n);
+    }
+    begin(share, shared->instanceId(), m_back.changes, std::nullopt, false, stopLive);
 }
 
 void PackCrew::wish(const QString& share, const QList<PackChange>& changes, const QString& why, const QString& ends)
@@ -1258,7 +1525,13 @@ void PackCrew::wish(const QString& share, const QList<PackChange>& changes, cons
             next.instanceId = instanceId;
             next.why = why;
             next.ends = ends;
-            next.seen = newest(*still);
+            next.before = found.before;
+            next.known = laidIn(rootOf(instanceId));
+            // Of a test the files are in its own instance. An earlier version started when it went out.
+            for (const InstanceItem* item : m_library->instances()) {
+                if (!ends.isEmpty() && noteOf(item->instanceId()).test == ends)
+                    next.from = item->instanceId();
+            }
             for (const PackChange& change : changes) {
                 if (const auto said = saidOf(change, found.before))
                     next.changes.append(*said);
@@ -1271,7 +1544,7 @@ void PackCrew::wish(const QString& share, const QList<PackChange>& changes, cons
         });
         return;
     }
-    if (changes.size() > 100) {
+    if (changes.size() > kAtOnce) {
         emit told(share, str("suggest"), tr("More than 100 things are different. That is too much for one suggestion."));
         return;
     }
@@ -1410,11 +1683,12 @@ void PackCrew::dismiss()
 {
     if (m_work.phase == QLatin1String("failed") || m_work.phase == QLatin1String("done") || m_work.phase == QLatin1String("trouble")) {
         m_work = {};
+        m_held.reset();
         emit workChanged();
     }
 }
 
-void PackCrew::begin(const QString& share, const QString& instanceId, const QList<PackChange>& changes, const std::optional<Note>& note, bool onlyHere)
+void PackCrew::begin(const QString& share, const QString& instanceId, const QList<PackChange>& changes, const std::optional<Note>& note, bool onlyHere, int stopLive)
 {
     if (busy()) {
         emit told(share, note ? str("bring") : onlyHere ? str("right") : str("take"), tr("Portal is still putting changes into another pack. Try again when it is done."));
@@ -1427,6 +1701,8 @@ void PackCrew::begin(const QString& share, const QString& instanceId, const QLis
     m_work.changes = folded(changes);
     m_work.note = note;
     m_work.onlyHere = onlyHere;
+    m_work.stopLive = stopLive;
+    m_held.reset();
     const BaseInstance* instance = APPLICATION->instances()->getInstanceById(instanceId);
     if (!instance)
         return stop(tr("The instance is no longer in your library."));
@@ -1546,6 +1822,7 @@ void PackCrew::watch()
     if (now == QLatin1String("done")) {
         m_job->disconnect(this);
         m_job = nullptr;
+        m_touched = true;
         moveLoader();
     } else if (now == QLatin1String("failed")) {
         stop(m_job->error().isEmpty() ? tr("The download did not finish, so nothing was changed.") : m_job->error());
@@ -1575,6 +1852,7 @@ void PackCrew::moveLoader()
         if (!profile || !profile->getComponent(uid) || !profile->setComponentVersion(uid, version, true))
             return stop(tr("%1 could not be changed to %2. The mods are in already; nothing has gone out to friends.").arg(name, version));
         profile->saveNow();
+        m_touched = true;
         check();
     };
     const Meta::VersionList::Ptr list = APPLICATION->metadataIndex()->get(uid);
@@ -1610,8 +1888,14 @@ void PackCrew::check()
 
 void PackCrew::sendAnyway()
 {
-    if (m_work.phase == QLatin1String("trouble"))
-        goOut();
+    if (m_work.phase != QLatin1String("trouble"))
+        return;
+    if (!m_held)
+        return goOut();
+    const Sending next = *std::exchange(m_held, std::nullopt);
+    m_work = {};
+    emit workChanged();
+    sendLive(next);
 }
 
 void PackCrew::goOut()
@@ -1621,6 +1905,18 @@ void PackCrew::goOut()
     if (!packs || !shared)
         return stop(tr("This pack is not shared any more."));
     phase(str("sending"), tr("Making the new version"));
+    if (const Pack* one = packOf(m_work.share); one && m_work.stopLive > 0) {
+        Service::get()->call(this, "DELETE", QStringLiteral("/packs/%1/live/%2").arg(one->id).arg(m_work.stopLive), {}, [this, turn = m_turn](const Reply& reply) {
+            if (turn != m_turn)
+                return;
+            // Without this their changes would lie over the earlier version.
+            if (!reply.ok && reply.status != 404)
+                return stop(tr("Portal did not answer, so nothing went out to your friends. Your own copy is back at the earlier version already. Go back once more in a moment to send it."));
+            m_work.stopLive = 0;
+            goOut();
+        });
+        return;
+    }
     // What it says while it works is the pack's own.
     disconnect(shared, nullptr, this, nullptr);
     connect(shared, &SharedPack::progressChanged, this, [this, shared, turn = m_turn] {
@@ -1641,6 +1937,22 @@ void PackCrew::finished()
         m_tests.remove(m_work.instanceId);
         NoticeCentre::settle(str("crew.test.") + m_work.instanceId);
     }
+    if (m_work.onlyHere) {
+        const InstanceItem* item = m_library->itemFor(m_work.instanceId);
+        const QString game = item && item->instance() ? item->instance()->gameRoot() + QLatin1Char('/') : QString();
+        const auto turn = [&](const QStringList& files, const QString& from, const QString& to) {
+            return std::all_of(files.cbegin(), files.cend(), [&](const QString& rel) {
+                if (!QFile::exists(game + rel + from))
+                    return true;
+                if (QFile::exists(game + rel + to) || !QFile::rename(game + rel + from, game + rel + to))
+                    return false;
+                m_touched = true;
+                return true;
+            });
+        };
+        if (game.isEmpty() || !turn(m_work.on, str(".disabled"), {}) || !turn(m_work.off, {}, str(".disabled")))
+            return stop(tr("Not every file could be switched. Another program may have one open; try again in a moment."));
+    }
     ++m_revision;
     phase(str("done"));
     emit changed();
@@ -1654,6 +1966,9 @@ void PackCrew::sent(const QString& share, int version, bool beforeKnown, const P
     const Pack* one = packOf(share);
     if (!one || !one->mine || version <= 0)
         return;
+    if (!beforeKnown && version > 1)
+        return noteVersion(share, version);
+    m_noted.insert(share + QLatin1Char(' ') + QString::number(version));
     QJsonArray answers;
     QStringList theirs;
     // Of several one after the other the version holds the last, and the ones before it went in with that.
@@ -1687,17 +2002,65 @@ void PackCrew::sent(const QString& share, int version, bool beforeKnown, const P
         if (!out.isEmpty())
             answers.append(QJsonObject{ { str("n"), set.n }, { str("items"), out }, { str("yes"), false } });
     }
+    // The answers first; of the owner's own, as many calls as it takes.
+    QList<QJsonObject> bodies;
+    if (!answers.isEmpty())
+        bodies.append({ { str("answers"), answers }, { str("version"), version } });
     QJsonArray own;
+    const auto part = [&] {
+        if (!own.isEmpty())
+            bodies.append({ { str("answers"), QJsonArray() }, { str("version"), version }, { str("own"), std::exchange(own, {}) } });
+    };
     if (beforeKnown) {
-        for (const PackChange& change : packDifference(before, after).changes) {
-            if (!theirs.contains(change.subject()) && own.size() < 100)
-                own.append(change.json());
+        // Always in the same order: said twice, it has to be the same.
+        QList<PackChange> all = packDifference(before, after).changes;
+        std::sort(all.begin(), all.end(), [](const PackChange& a, const PackChange& b) { return a.subject() < b.subject(); });
+        for (const PackChange& change : std::as_const(all)) {
+            if (theirs.contains(change.subject()))
+                continue;
+            own.append(change.json());
+            if (own.size() == kAtOnce)
+                part();
         }
     }
-    if (answers.isEmpty() && own.isEmpty())
+    part();
+    answer(one->id, bodies);
+}
+
+void PackCrew::answer(const QString& list, const QList<QJsonObject>& bodies, int tries)
+{
+    if (bodies.isEmpty())
         return;
-    // Lost on the way it is asked for again by the next push: what is in the pack is in the pack.
-    Service::get()->call(this, "POST", QStringLiteral("/packs/%1/answer").arg(one->id), { { str("answers"), answers }, { str("version"), version }, { str("own"), own } }, [](const Reply&) {});
+    Service::get()->call(this, "POST", QStringLiteral("/packs/%1/answer").arg(list), bodies.constFirst(), [this, list, bodies, tries](const Reply& reply) {
+        if (reply.ok)
+            return answer(list, bodies.mid(1));
+        // The same said twice changes nothing, so an answer that got lost is no harm.
+        if ((reply.status == 0 || reply.status == 429 || reply.status >= 500) && tries < 5)
+            QTimer::singleShot(std::chrono::seconds(5) * (1 << (2 * tries)), this, [this, list, bodies, tries] { answer(list, bodies, tries + 1); });
+    });
+}
+
+void PackCrew::noteVersion(const QString& share, int version)
+{
+    const QString key = share + QLatin1Char(' ') + QString::number(version);
+    if (version < 2 || m_noted.contains(key))
+        return;
+    m_noting.insert(key);
+    m_noted.insert(key);
+    const auto failed = [this, key] {
+        m_noting.remove(key);
+        m_noted.remove(key);
+    };
+    versionOf(share, version - 1, {}, [this, share, version, key, failed](const Version& before) {
+        if (!before.problem.isEmpty())
+            return failed();
+        versionOf(share, version, {}, [this, share, version, key, failed, before](const Version& after) {
+            if (!after.problem.isEmpty())
+                return failed();
+            m_noting.remove(key);
+            sent(share, version, true, before.what, after.what);
+        });
+    });
 }
 
 // ---------------------------------------------------------------------------
@@ -1722,12 +2085,17 @@ std::optional<PackCrew::Note> PackCrew::readNote(const QString& instanceRoot)
     return out;
 }
 
-bool PackCrew::writeNote(const QString& instanceRoot, const Note& note)
+QByteArray PackCrew::noteText(const Note& note)
 {
     const QJsonObject out{ { str("list"), note.list }, { str("test"), note.test },         { str("share"), note.share }, { str("name"), note.name },
                            { str("packName"), note.packName }, { str("last"), note.last }, { str("then"), nowJson(note.then) } };
+    return QJsonDocument(out).toJson(QJsonDocument::Compact);
+}
+
+bool PackCrew::writeNote(const QString& instanceRoot, const Note& note)
+{
     QSaveFile file(ModrinthShared::testNotePath(instanceRoot));
-    return !instanceRoot.isEmpty() && file.open(QIODevice::WriteOnly) && file.write(QJsonDocument(out).toJson(QJsonDocument::Compact)) > 0 && file.commit();
+    return !instanceRoot.isEmpty() && file.open(QIODevice::WriteOnly) && file.write(noteText(note)) > 0 && file.commit();
 }
 
 const PackCrew::Note& PackCrew::noteOf(const QString& instanceId) const
@@ -1790,7 +2158,6 @@ void PackCrew::startTest(const QString& share, const QString& name, const QStrin
     note.test = newWord();
     note.name = called;
     note.packName = shared->name();
-    note.last = -1;
     withList(share, str("test"), [this, share, note, only, base = std::max(0, shared->version())](const QString& list) {
         Note made = note;
         made.list = list;
@@ -1825,7 +2192,6 @@ void PackCrew::tryTest(const QString& share, const QString& test)
     note.share = share;
     note.name = it->name;
     note.packName = shared->name();
-    note.last = -1;
     makeTest(note);
 }
 
@@ -1838,7 +2204,18 @@ void PackCrew::makeTest(const Note& note)
         return;
     }
     m_trying = note;
-    m_library->create({ { str("from"), str("instance") }, { str("sourceId"), shared->instanceId() }, { str("name"), tr("%1 (%2)").arg(note.packName, note.name) }, { str("copyWorlds"), false } });
+    // Measured against the pack, not against this copy of it: what is different here already is seen in the test too.
+    asShared(note.share, [this, note, instanceId = shared->instanceId()](const QString& problem, const PackNow& now) {
+        if (!m_trying)
+            return;
+        if (!problem.isEmpty() || m_library->creating()) {
+            m_trying.reset();
+            emit told(note.share, str("test"), problem.isEmpty() ? tr("Another instance is being made. Try again when it is done.") : problem);
+            return;
+        }
+        m_trying->then = now;
+        m_library->create({ { str("from"), str("instance") }, { str("sourceId"), instanceId }, { str("name"), tr("%1 (%2)").arg(note.packName, note.name) }, { str("copyWorlds"), false }, { str("testNote"), noteText(*m_trying) } });
+    });
 }
 
 void PackCrew::finishTry(InstanceItem* item)
@@ -1846,11 +2223,6 @@ void PackCrew::finishTry(InstanceItem* item)
     const auto note = std::exchange(m_trying, std::nullopt);
     if (!note || !item)
         return;
-    // The mark first. From here on it can't be shared by mistake, also when Portal is closed now.
-    if (!writeNote(rootOf(item->instanceId()), *note)) {
-        emit told(note->share, str("test"), tr("Portal could not write to the new instance. Check that the drive has room, then try again."));
-        return;
-    }
     m_tests.remove(item->instanceId());
     ++m_revision;
     emit changed();
@@ -1864,22 +2236,6 @@ void PackCrew::bring(const QString& instanceId)
     const auto note = readNote(root);
     if (!note)
         return;
-    // What it was copied from is written down once, so that everything after it is a change.
-    if (note->last < 0) {
-        scan(instanceId, [this, instanceId, root, note](bool ok, const PackNow& now) {
-            Note next = *note;
-            next.last = 0;
-            next.then = now;
-            if (!ok || !writeNote(root, next)) {
-                emit told(note->share, str("bring"), ok ? tr("Portal could not write to the new instance. Check that the drive has room, then try again.")
-                                                       : tr("Modrinth could not be reached. The test gets its changes when you open it again."));
-                return;
-            }
-            m_tests.remove(instanceId);
-            bring(instanceId);
-        });
-        return;
-    }
     const auto list = m_packs.constFind(note->list);
     if (list == m_packs.cend() || !list->read)
         return;

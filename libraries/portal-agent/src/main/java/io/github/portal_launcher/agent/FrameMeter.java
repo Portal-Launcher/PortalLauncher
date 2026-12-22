@@ -18,10 +18,13 @@ import java.util.Arrays;
  *   # marker NAME MILLIS                           (a launch marker, as printed on the game's stdout)
  *   MILLIS FRAMES P50 P99 MAX                    (one per second)
  *   # gc MILLIS PAUSED USED MOST                  (only after a second in which Java tidied its memory)
+ *   # world MILLIS                                (a world was joined, left or changed, or the resources read anew)
  *
  * PAUSED is how many milliseconds of that second the game stood still for it; USED and MOST are the
  * megabytes of heap in use afterwards and the most it may take. The line stands right before the one of
- * its second, so a long gap can be told from one that had another reason.
+ * its second, so a long gap can be told from one that had another reason. The world line is there because loading
+ * one makes every game stand still, which is nobody's trouble. Minecraft starts threads of its own for it, with the
+ * same names in every version and under every loader, so they are looked for once a second (see worldThread).
  *
  * Comment lines start with #. The launch markers are copied in so the file is a complete record of a
  * launch on its own, whether or not the launcher reads the game's output.
@@ -61,6 +64,8 @@ public final class FrameMeter implements Runnable, Timeline.Listener {
     private volatile boolean stopped;
     private java.util.List<java.lang.management.GarbageCollectorMXBean> collectors;  // guarded by writeLock, null before the first look
     private long collected;                // guarded by writeLock, milliseconds up to the last look
+    // guarded by writeLock, null before the first look: the threads that were there already
+    private java.util.Map<Thread, Boolean> worldThreads;
 
     private FrameMeter(Timeline timeline, OutputStream out) {
         this.timeline = timeline;
@@ -183,6 +188,7 @@ public final class FrameMeter implements Runnable, Timeline.Listener {
             }
             if (copy != null) {
                 Arrays.sort(copy);
+                writeWorlds();
                 writeCollections();
                 write(line(timeline.now(), swaps, copy, count));
             }
@@ -214,6 +220,44 @@ public final class FrameMeter implements Runnable, Timeline.Listener {
      */
     public static boolean pauses(String collector) {
         return collector != null && !collector.contains("Cycles") && !collector.contains("Concurrent GC");
+    }
+
+    /**
+     * Whether a thread of this name is one Minecraft starts when a world is joined, left or changed: its own server for
+     * a singleplayer world, the connection to somebody else's, and the sound, which starts over with every world and
+     * every reload of the resources (1.14 and later).
+     */
+    public static boolean worldThread(String name) {
+        return name != null && (name.equals("Server thread") || name.equals("Sound engine") || name.startsWith("Server Connector")
+                || (name.startsWith("Netty ") && name.contains("Client IO")));
+    }
+
+    /** Called with writeLock held, on the writer thread. The first look only remembers who is there. */
+    private void writeWorlds() {
+        try {
+            boolean first = worldThreads == null;
+            if (first) {
+                worldThreads = new java.util.WeakHashMap<Thread, Boolean>();
+            }
+            ThreadGroup all = Thread.currentThread().getThreadGroup();
+            while (all.getParent() != null) {
+                all = all.getParent();
+            }
+            Thread[] there = new Thread[all.activeCount() * 2 + 16];
+            int count = all.enumerate(there, true);
+            boolean started = false;
+            for (int i = 0; i < count; i++) {
+                if (worldThread(there[i].getName()) && worldThreads.put(there[i], Boolean.TRUE) == null) {
+                    started = true;
+                }
+            }
+            if (started && !first) {
+                write("# world " + timeline.now());
+            }
+        } catch (Throwable t) {
+            // not allowed to look: loading a world then counts like anything else
+            worldThreads = new java.util.WeakHashMap<Thread, Boolean>();
+        }
     }
 
     /** Called with writeLock held, on the writer thread. The first look only remembers where the counts stand. */

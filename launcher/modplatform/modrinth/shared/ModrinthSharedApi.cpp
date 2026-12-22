@@ -498,6 +498,11 @@ void getLatestVersion(QObject* ctx, const QString& id, Callback cb)
     getJson(ctx, serviceUrl("/instances/" + id + "/versions"), Auth::ServiceBearer, std::move(cb));
 }
 
+void getVersion(QObject* ctx, const QString& id, int number, Callback cb)
+{
+    getJson(ctx, serviceUrl("/instances/" + id + "/versions/" + QString::number(number)), Auth::ServiceBearer, std::move(cb));
+}
+
 void createVersion(QObject* ctx, const QString& id, const QJsonObject& payload, Callback cb)
 {
     sendJson(ctx, "POST", serviceUrl("/instances/" + id + "/versions"), payload, Auth::ServiceBearer, std::move(cb));

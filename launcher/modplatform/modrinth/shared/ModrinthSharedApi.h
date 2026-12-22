@@ -111,6 +111,7 @@ void getMembers(QObject* ctx, const QString& id, Callback cb);
 void addMembers(QObject* ctx, const QString& id, const QStringList& userIds, Callback cb);
 void removeMembers(QObject* ctx, const QString& id, const QStringList& userIds, Callback cb);
 void getLatestVersion(QObject* ctx, const QString& id, Callback cb);
+void getVersion(QObject* ctx, const QString& id, int number, Callback cb);  // GET /instances/{id}/versions/{number}
 void createVersion(QObject* ctx, const QString& id, const QJsonObject& payload, Callback cb);
 void uploadBytes(QObject* ctx, const QUrl& uploadUrl, const QByteArray& bytes, Callback cb);
 /** Streams a file from disk instead of reading it into memory first; use for

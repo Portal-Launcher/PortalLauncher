@@ -89,7 +89,7 @@ Item {
         x: nameLabel.x
         y: 28
         width: parent.width - x
-        text: row.removed ? qsTr("The pack has another version of it by now") : qsTr("The pack changed this too in the meantime. Taking it in uses this one.")
+        text: row.change.state === "live" ? qsTr("You changed this too. Making it a version uses this one.") : row.removed ? qsTr("The pack has another version of it by now") : qsTr("The pack changed this too in the meantime. Taking it in uses this one.")
         role: "small"
         color: Theme.warning
     }

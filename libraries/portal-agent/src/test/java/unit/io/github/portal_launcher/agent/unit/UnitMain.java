@@ -82,6 +82,10 @@ public final class UnitMain {
                 && FrameMeter.pauses("ZGC Major Pauses") && FrameMeter.pauses("PS MarkSweep") && FrameMeter.pauses("Shenandoah Pauses")
                 && !FrameMeter.pauses("ZGC Cycles") && !FrameMeter.pauses("ZGC Minor Cycles") && !FrameMeter.pauses("Shenandoah Cycles")
                 && !FrameMeter.pauses("G1 Concurrent GC") && !FrameMeter.pauses(null));
+        check("meter: the threads a world starts", FrameMeter.worldThread("Server thread") && FrameMeter.worldThread("Server Connector #3")
+                && FrameMeter.worldThread("Netty Client IO #2") && FrameMeter.worldThread("Netty Epoll Client IO #0") && FrameMeter.worldThread("Sound engine")
+                && !FrameMeter.worldThread("Render thread") && !FrameMeter.worldThread("Netty Server IO #1") && !FrameMeter.worldThread("Worker-Main-4")
+                && !FrameMeter.worldThread(null));
         check("meter: a second with one frame has no gap", FrameMeter.line(1000, 1, new long[0], 0).equals("1000 1 0.00 0.00 0.00"));
     }
 

@@ -58,6 +58,25 @@ class RunNotesTest : public QObject {
         QCOMPARE(run.longestMs, 2300);
     }
 
+    void goingIntoAWorldIsNoPause()
+    {
+        QHash<int, QByteArray> odd;
+        // Into another world: it stands still for four seconds, and a few times more while the land comes in.
+        odd.insert(100, "# world 220000\n220000 0 0.00 0.00 0.00\n");
+        odd.insert(103, "223000 20 10.00 12.00 3800.00\n");
+        odd.insert(110, "230000 60 10.00 12.00 400.00\n");
+        // Half a minute later it counts again.
+        odd.insert(130, "250000 60 10.00 12.00 500.00\n");
+        const Run run = runOf(game(10, odd));
+        QCOMPARE(run.pauses, 1);
+        QCOMPARE(run.longestMs, 500);
+        QCOMPARE(run.measured, 570);
+        // Nor is it one when the line of the world comes with the very frame that ends it.
+        QHash<int, QByteArray> quick;
+        quick.insert(100, "# world 220000\n220000 50 10.00 12.00 700.00\n");
+        QCOMPARE(runOf(game(10, quick)).pauses, 0);
+    }
+
     void tooShortOrBrokenSaysNothing()
     {
         QCOMPARE(runOf({}).measured, 0);

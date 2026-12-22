@@ -312,6 +312,19 @@ void RecordedApi::latestVersion(QObject* ctx, const QString& packId, Callback cb
     reply(ctx, cb, ok(QJsonDocument(version)), QStringLiteral("latestVersion"));
 }
 
+void RecordedApi::packVersion(QObject* ctx, const QString& packId, int number, Callback cb)
+{
+    const QJsonObject pack = m_packs.value(packId).toObject();
+    QJsonObject version = pack.value(QStringLiteral("version")).toObject();
+    if (version.value(QStringLiteral("version")).toInt(-1) != number)
+        version = pack.value(QStringLiteral("earlier")).toObject().value(QString::number(number)).toObject();
+    if (version.isEmpty()) {
+        reply(ctx, cb, failed(404, QStringLiteral("GET /instances/%1/versions/%2").arg(packId).arg(number)), QStringLiteral("packVersion"));
+        return;
+    }
+    reply(ctx, cb, ok(QJsonDocument(version)), QStringLiteral("packVersion"));
+}
+
 void RecordedApi::instanceInfo(QObject* ctx, const QString& packId, Callback cb)
 {
     const QJsonObject info = m_packs.value(packId).toObject().value(QStringLiteral("info")).toObject();

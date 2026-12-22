@@ -1789,6 +1789,8 @@ set(LAUNCHER_SOURCES
     portalsocial/PackChanges.h
     portalsocial/PackLive.cpp
     portalsocial/PackLive.h
+    portalsocial/HelpNotes.cpp
+    portalsocial/HelpNotes.h
     portalsocial/RunNotes.cpp
     portalsocial/RunNotes.h
     portalsocial/PackState.cpp

@@ -99,6 +99,8 @@ class SharedPack : public QObject {
     QString packId() const { return m_packId; }
     QString instanceId() const { return m_instanceId; }
     QString name() const { return m_name; }
+    // What everybody who has the pack knows it by, whatever it is called on this PC.
+    QString sharedName() const { return m_remoteName.isEmpty() ? m_name : m_remoteName; }
     QString role() const { return m_attachment.role; }
     QString ownerId() const { return m_ownerId; }
     QString ownerName() const { return m_ownerName; }

@@ -137,41 +137,46 @@ QString liveMark(const QJsonArray& live)
 
 LaidOver layOver(const QJsonObject& version, const QJsonArray& live, const QHash<QString, VersionFacts>& known, const QStringList& listed)
 {
-    PackNow now;
-    now.loader = version.value(str("loader")).toString();
-    now.loaderVersion = version.value(str("loader_version")).toString();
-    const QString game = version.value(str("game_version")).toString();
-    const int number = version.value(str("version")).toInt(-1);
-    for (const QJsonValue& id : version.value(str("modrinth_ids")).toArray()) {
-        // One Modrinth no longer knows keeps its place in the list, and nothing can be said about it.
-        const VersionFacts facts = known.value(id.toString());
-        SnapshotFile file;
-        file.source = str("modrinth:") + id.toString();
-        file.projectId = facts.projectId;
-        file.sha1 = facts.sha1;
-        now.files.append(file);
-    }
+    const RemoteVersion remote = parseRemoteVersion(QJsonDocument(version)).value_or(RemoteVersion{});
+    PackNow now = packOf(remote, known);
 
     LaidOver out;
     out.version = version;
-    for (const QJsonValue& one : live) {
-        QJsonObject item = one.toObject();
-        item.remove(str("laid"));
-        const auto change = PackChange::read(item);
-        const bool brings = change && (change->what == PackChange::Do::Add || change->what == PackChange::Do::Set);
-        bool right = change && change->is == PackChange::Is::Live && howItStands(*change, now) == Stands::Fits;
-        if (right && brings) {
-            const auto facts = known.constFind(change->version);
-            // The very file that was named, and nothing Modrinth took down. A pack that moved to another Minecraft
-            // since does not get what was meant for the old one.
-            right = facts != known.cend() && facts->projectId == change->project && facts->sha1 == change->sha1 && listed.contains(change->project) &&
-                    (change->madeFor == number || runsOn(*facts, change->type, game, now.loader));
+    for (qsizetype from = 0; from < live.size();) {
+        // What was sent together belongs together: a mod without the library that came with it would not start.
+        const int set = live.at(from).toObject().value(str("n")).toInt();
+        QJsonArray items;
+        PackNow trial = now;
+        bool right = true;
+        for (; from < live.size() && live.at(from).toObject().value(str("n")).toInt() == set; ++from) {
+            QJsonObject item = live.at(from).toObject();
+            item.remove(str("laid"));
+            const auto change = PackChange::read(item);
+            const Stands stands = change ? howItStands(*change, trial) : Stands::Differs;
+            bool fits = change && change->is == PackChange::Is::Live && stands != Stands::Differs;
+            if (fits && stands == Stands::Fits && (change->what == PackChange::Do::Add || change->what == PackChange::Do::Set)) {
+                const auto facts = known.constFind(change->version);
+                // The very file that was named, and nothing Modrinth took down. A pack that moved to another Minecraft
+                // since does not get what was meant for the old one.
+                fits = facts != known.cend() && facts->projectId == change->project && facts->sha1 == change->sha1 && listed.contains(change->project) &&
+                       (change->madeFor == remote.version || runsOn(*facts, change->type, remote.gameVersion, trial.loader));
+            }
+            right = right && fits;
+            // The owner's version can have it already. Then there is nothing to lay over it, and nothing against the rest.
+            if (right && stands == Stands::Fits) {
+                apply(*change, &trial);
+                item.insert(str("laid"), true);
+            }
+            items.append(item);
         }
-        if (right) {
-            apply(*change, &now);
-            item.insert(str("laid"), true);
+        if (right)
+            now = trial;
+        for (const QJsonValue& one : std::as_const(items)) {
+            QJsonObject item = one.toObject();
+            if (!right)
+                item.remove(str("laid"));
+            out.live.append(item);
         }
-        out.live.append(item);
     }
     QJsonArray ids;
     for (const SnapshotFile& file : std::as_const(now.files))
@@ -189,22 +194,25 @@ void withLive(QObject* ctx, const ModrinthShared::Attachment& here, const QJsonO
     static const QRegularExpression word(QStringLiteral("^[A-Za-z0-9_-]{16,64}$"));
     if (!version.value(str("ready")).toBool(true) || !word.match(here.crew).hasMatch())
         return then(version, {});
+    // Without an answer they stay over the version they are over already. A newer one of the owner's can have settled any
+    // of them, so nothing is laid over that until Portal says what still counts.
+    const QJsonArray known = version.value(str("version")).toInt(-1) == here.appliedVersion ? here.live : QJsonArray();
     if (!Service::available() || !Service::get()->signedIn())
-        return lay(ctx, here, version, here.live, then);
+        return lay(ctx, here, version, known, then);
     // The first of the two counts: the answer, or the end of the patience for it.
     auto open = std::make_shared<bool>(true);
     const auto answered = [open, ctx, here, version, then](const QJsonArray& live) {
         if (std::exchange(*open, false))
             lay(ctx, here, version, live, then);
     };
-    Service::get()->call(ctx, "GET", str("/packs/") + here.crew + str("/live"), {}, [answered, here](const PortalAccount::Reply& reply) {
+    Service::get()->call(ctx, "GET", str("/packs/") + here.crew + str("/live"), {}, [answered, here, known](const PortalAccount::Reply& reply) {
         // The owner ended the list, or somebody blocked somebody: nothing of it counts any more.
         if (reply.status == 404)
             return answered({});
         const bool ours = reply.ok && reply.body.value(str("share")).toString() == here.id;
-        answered(ours ? reply.body.value(str("items")).toArray() : here.live);
+        answered(ours ? reply.body.value(str("items")).toArray() : known);
     });
-    QTimer::singleShot(kPatience, ctx, [answered, here] { answered(here.live); });
+    QTimer::singleShot(kPatience, ctx, [answered, known] { answered(known); });
 }
 
 }  // namespace PortalSocial

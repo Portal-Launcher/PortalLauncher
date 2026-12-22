@@ -196,6 +196,10 @@ Item {
             helpSheet.active = true
             helpSheet.item.show(id)
         }
+        function onChangesWanted(instanceId) {
+            helpSheet.active = true
+            helpSheet.item.showChanges(instanceId)
+        }
         function onPackWanted(share) {
             const pack = Sharing.byId(share)
             if (helpSheet.item)
@@ -409,6 +413,8 @@ Item {
                 HelpDesk.showWanted(c.show)
             else if (c.ask)
                 ShareFlow.askForHelp(c.ask)
+            else if (c.changes)
+                HelpDesk.showChanges(c.changes)
             break
         case "crew":
             Crew.lab(c)
