@@ -86,17 +86,7 @@ SettingsSection {
                             Accessible.role: Accessible.StaticText
                             Accessible.name: qsTr("%1: %2").arg(modelData.name).arg(modelData.detail)
 
-                            Rectangle {
-                                x: 4
-                                anchors.verticalCenter: parent.verticalCenter
-                                width: 6
-                                height: 6
-                                radius: 3
-                                color: service.modelData.how === "works" ? Theme.positive : service.modelData.how === "slow" ? Theme.warning
-                                     : service.modelData.how === "failed" ? Theme.danger : Theme.textDim
-                            }
                             Label {
-                                x: 22
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: parent.width - x - how.width - 12
                                 text: service.modelData.name
@@ -109,7 +99,8 @@ SettingsSection {
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: service.modelData.detail
                                 role: "small"
-                                color: Theme.textMuted
+                                // What needs a look stands out; what works stays quiet.
+                                color: service.modelData.how === "slow" ? Theme.warning : service.modelData.how === "failed" ? Theme.danger : Theme.textMuted
                             }
                         }
                     }

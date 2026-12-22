@@ -112,7 +112,7 @@ Column {
     }
 
     width: parent ? parent.width : 0
-    spacing: 26
+    spacing: 32
 
     Column {
         width: parent.width
@@ -181,6 +181,6 @@ Column {
         // The order the groups were written in, while a search has them in another.
         property var natural: null
         width: parent.width
-        spacing: 30
+        spacing: 40
     }
 }
