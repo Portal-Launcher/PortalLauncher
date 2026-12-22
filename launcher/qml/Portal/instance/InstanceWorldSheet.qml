@@ -135,6 +135,11 @@ Dialog {
         }
     }
 
+    Item {
+        visible: gallery.visible
+        width: 1
+        height: 4
+    }
     Flow {
         width: parent.width
         spacing: 12

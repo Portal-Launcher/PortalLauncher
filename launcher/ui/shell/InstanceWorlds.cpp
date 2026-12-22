@@ -625,7 +625,8 @@ void InstanceWorlds::duplicate(QObject* world, const QString& name)
 void InstanceWorlds::saveAs(QObject* world)
 {
     WorldEntry* entry = entryFor(world);
-    if (!entry || !m_item || isOpen(entry, tr("A world cannot be saved to a file while Minecraft has it open.")))
+    const QString why = tr("A world cannot be saved to a file while Minecraft has it open.");
+    if (!entry || !m_item || isOpen(entry, why))
         return;
 #ifdef LAUNCHER_UI_DRIVER
     // A scripted run has no one to pick a place.
@@ -639,6 +640,9 @@ void InstanceWorlds::saveAs(QObject* world)
     QString file = QFileDialog::getSaveFileName(nullptr, tr("Save the world as"), place, tr("Worlds (*.zip)"));
     // The dialog runs its own loop; the page may show another instance by now.
     if (file.isEmpty() || !still)
+        return;
+    // Nor is it certain that the game stayed closed meanwhile.
+    if (isOpen(still, why))
         return;
     if (!file.endsWith(QLatin1String(".zip"), Qt::CaseInsensitive))
         file += QLatin1String(".zip");

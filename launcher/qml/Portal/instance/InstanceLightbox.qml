@@ -32,14 +32,17 @@ T.Popup {
     // Read from the file when the picture is looked at.
     readonly property size fullSize: shot && opened ? shots.sizeOf(shot) : Qt.size(0, 0)
 
-    // The window's own message about a deleted picture is behind this. The way back is offered here as well.
+    // The window's own message about a deleted picture would cover the buttons up here. The way back is offered below them.
     property int undoToken: 0
+    property string undoName: ""
+    signal undoLeft(string name, int token)
     property string undoId: ""
     Connections {
         target: box.shots
         enabled: box.visible
         function onRemoved(name, count, token) {
             box.undoToken = token
+            box.undoName = name
             if (token > 0)
                 undoTime.restart()
         }
@@ -155,6 +158,8 @@ T.Popup {
             place = index
     }
     onClosed: {
+        if (undoToken > 0)
+            undoLeft(undoName, undoToken)
         undoToken = 0
         wanted = ""
         const done = whenDone

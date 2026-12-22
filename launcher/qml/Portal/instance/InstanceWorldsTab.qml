@@ -269,18 +269,21 @@ Item {
                     MenuItem {
                         text: sortMenu.labels.played
                         checkable: true
+                        autoExclusive: true
                         checked: tab.sort !== "name" && tab.sort !== "size"
                         onTriggered: tab.setSort("played")
                     }
                     MenuItem {
                         text: sortMenu.labels.name
                         checkable: true
+                        autoExclusive: true
                         checked: tab.sort === "name"
                         onTriggered: tab.setSort("name")
                     }
                     MenuItem {
                         text: sortMenu.labels.size
                         checkable: true
+                        autoExclusive: true
                         checked: tab.sort === "size"
                         onTriggered: tab.setSort("size")
                     }

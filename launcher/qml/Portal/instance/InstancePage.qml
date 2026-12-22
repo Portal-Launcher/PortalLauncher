@@ -794,17 +794,24 @@ Item {
     InstanceLightbox {
         id: lightbox
         shots: info.screenshots
+        // Closed while its own Undo was still up: the window offers it from here.
+        onUndoLeft: (name, token) => page.offerShot(name, 1, token)
+    }
+    function offerShot(name, count, token) {
+        const said = count === 1 ? qsTr("Deleted %1").arg(name) : qsTr("Deleted %1 screenshots").arg(count)
+        // The file knows where it was, so this one works whichever instance is shown by then.
+        if (token > 0)
+            App.toastAction("success", said, "", qsTr("Undo"), "instance.undo:shot:" + token)
+        else
+            App.toast("success", said, "")
     }
     // A deleted screenshot goes to the recycle bin; the message says so and offers it back.
     Connections {
         target: info.screenshots
         function onRemoved(name, count, token) {
-            const said = count === 1 ? qsTr("Deleted %1").arg(name) : qsTr("Deleted %1 screenshots").arg(count)
-            // The file knows where it was, so this one works whichever instance is shown by then.
-            if (token > 0)
-                App.toastAction("success", said, "", qsTr("Undo"), "instance.undo:shot:" + token)
-            else
-                App.toast("success", said, "")
+            // The viewer says it itself, where the message would cover its buttons.
+            if (!lightbox.visible || token === 0)
+                page.offerShot(name, count, token)
         }
         // The recycle bin did not take them. They are still there, and only go for good when the player says so.
         function onRefused(ids) {

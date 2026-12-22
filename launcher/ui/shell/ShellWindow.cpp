@@ -252,6 +252,7 @@ bool Window::load()
     m_engine->addImageProvider(QStringLiteral("icon"), new IconImageProvider);
     m_engine->addImageProvider(QStringLiteral("face"), new FaceImageProvider);
     m_engine->addImageProvider(QStringLiteral("content"), new ContentImageProvider);
+    m_engine->addImageProvider(QStringLiteral("shot"), new ShotImageProvider);
     SkinKit::registerProviders(m_engine);
     m_discoverImages = new DiscoverImageProvider;
     m_engine->addImageProvider(QStringLiteral("discover"), m_discoverImages);
