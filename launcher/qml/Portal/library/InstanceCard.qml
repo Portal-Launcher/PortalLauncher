@@ -354,57 +354,41 @@ Item {
         }
     }
 
+    // What it runs on the left, when it was played on the right, on every page.
     Row {
         id: versionRow
         x: 47
         y: card.coverHeight + 33
         spacing: 7
+        // What is going on now goes before the version when there is no room for both.
+        opacity: card.line.length > 0 && !whenLabel.fits ? 0 : 1
 
         Label {
-            id: noteLabel
-            visible: card.line.length > 0
-            width: Math.min(implicitWidth, card.width - 49)
-            text: card.line
-            role: "small"
-            font.weight: card.instance !== null && card.instance.running ? Font.DemiBold : Font.Normal
-            color: card.instance !== null && card.instance.running ? Theme.text : Theme.textMuted
-        }
-        Label {
-            visible: card.line.length === 0
             text: card.instance ? card.instance.mcVersion : ""
             role: "meta"
             color: Theme.textMuted
         }
         Label {
-            visible: card.line.length === 0
             text: card.instance ? card.instance.loader : ""
             role: "meta"
             color: card.instance ? Theme.loaderColor(card.instance.loader) : Theme.textDim
         }
     }
-    // With a note in its place, what it runs stands at the end of the line, where there is room.
-    Label {
-        anchors.right: parent.right
-        anchors.rightMargin: 2
-        y: card.coverHeight + 33
-        visible: card.line.length > 0 && versionRow.visible && card.instance !== null && card.instance.versionKnown && implicitWidth < card.width - 65 - noteLabel.width
-        text: card.instance ? card.instance.mcVersion + "  " + card.instance.loader : ""
-        role: "small"
-        color: Theme.textMuted
-    }
 
-    // When it was last played stands beside the version. Under the pointer the last four weeks take
-    // its place, and say what they are.
+    // Under the pointer the last four weeks take the place of the time, and say what they are.
     readonly property real rest: card.width - versionRow.x - versionRow.width - 18
     Label {
         id: whenLabel
-        anchors.right: parent.right
-        anchors.rightMargin: 2
+        readonly property bool fits: implicitWidth <= card.rest
+        readonly property bool playing: card.instance !== null && card.instance.running
+        x: fits ? card.width - width - 2 : versionRow.x
         y: card.coverHeight + 33
-        visible: card.line.length === 0 && !weeks.visible && implicitWidth <= card.rest
-        text: card.when
+        width: Math.min(implicitWidth, card.width - versionRow.x - 2)
+        visible: card.line.length > 0 || (!weeks.visible && fits)
+        text: card.line.length > 0 ? card.line : card.when
         role: "small"
-        color: Theme.textMuted
+        font.weight: playing ? Font.DemiBold : Font.Normal
+        color: playing ? Theme.text : Theme.textMuted
     }
     StatsSparkline {
         id: weeks
