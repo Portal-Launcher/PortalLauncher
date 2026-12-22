@@ -71,6 +71,13 @@ QtObject {
         return own < 0 ? hashed(instance.instanceId) : own
     }
 
+    // The scene of something that is not in the library, such as a project without a picture: a place its
+    // name speaks of, else one by its id. Always the same one, and no instance's scene depends on it.
+    function suited(id, name) {
+        const place = places.find(p => p[0].test(name))
+        return place ? names.indexOf(place[1 + Math.abs(Theme.hash(id)) % (place.length - 1)]) : hashed(id)
+    }
+
     function picture(number) {
         return number < 0 ? "" : Qt.resolvedUrl("scenes/" + names[number] + ".jpg")
     }

@@ -44,7 +44,6 @@ Item {
         StoreArt {
             id: under
             anchors.fill: parent
-            layout: "hero"
             sideScrim: true
             decodeSize: Qt.size(1920, 1080)
             full: true
@@ -53,7 +52,6 @@ Item {
             id: over
             anchors.fill: parent
             hit: stage.hit
-            layout: "hero"
             hot: stage.hovered
             sideScrim: true
             decodeSize: Qt.size(1920, 1080)
