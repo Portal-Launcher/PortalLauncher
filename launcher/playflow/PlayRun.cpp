@@ -225,10 +225,14 @@ void PlayRun::runShared()
     setPhase(Phase::Updating);
     emit stage(tr("Updating the shared pack"), -1);
     const auto changes = shared.changes;
-    watch(shared.task, [this, task = QPointer<Task>(shared.task), changes] {
+    const auto trouble = shared.trouble;
+    watch(shared.task, [this, task = QPointer<Task>(shared.task), changes, trouble] {
         if (m_cancelled)
             return finish(QStringLiteral("cancelled"));
-        // An update that did not go through never stops the game: the version on disk is played.
+        // An update that did not go through never stops the game: the version on disk is whole and is played.
+        // The person hears of it, because friends in the pack may be a version ahead.
+        if (const QString why = trouble ? trouble() : QString(); !why.isEmpty())
+            emit sharedTrouble(why);
         if (task && task->wasSuccessful() && changes) {
             const QStringList log = changes();
             if (!log.isEmpty())

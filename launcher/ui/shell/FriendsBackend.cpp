@@ -1401,6 +1401,7 @@ void Friends::acceptInvite(QObject* object)
     emit invite->changed();
 
     auto* join = new PackJoin(m_packApi, invite->packId, invite->pack, invite->linkId, this);
+    join->setTrust(m_trustAsker);
     connect(join, &PackJoin::progress, invite, [invite](const QString& stage, double fraction) {
         invite->stage = stage;
         invite->progress = std::max(invite->progress, fraction);

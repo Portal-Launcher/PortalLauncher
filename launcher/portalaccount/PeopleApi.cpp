@@ -170,7 +170,7 @@ class PeopleApi : public SocialApi {
     void projects(QObject* ctx, const QStringList& projectIds, Callback cb) override { packs()->projects(ctx, projectIds, std::move(cb)); }
     void versionFiles(QObject* ctx, const QStringList& sha1s, Callback cb) override { packs()->versionFiles(ctx, sha1s, std::move(cb)); }
     Task* pushTask(BaseInstance* instance, const PortalSocial::PushOptions& options) override { return packs()->pushTask(instance, options); }
-    Task* updateTask(BaseInstance* instance, bool confirmed) override { return packs()->updateTask(instance, confirmed); }
+    Task* updateTask(BaseInstance* instance, int confirmedVersion) override { return packs()->updateTask(instance, confirmedVersion); }
 
    private:
     static SocialApi* packs() { return PortalSocial::liveApi(); }

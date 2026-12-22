@@ -34,6 +34,7 @@
 #include "modplatform/modrinth/shared/ModrinthSharedSyncTask.h"
 #include "playflow/PlayRun.h"
 #include "settings/SettingsObject.h"
+#include "store/ContentSwap.h"
 #ifdef LAUNCHER_UI_DRIVER
 #include "UiDriver.h"
 #endif
@@ -255,7 +256,11 @@ void Library::launch(QObject* object, const QVariantMap& target)
         PlayRun::Shared none;
         MinecraftInstance* inst = guard ? guard->instance() : nullptr;
         // A scripted run sends nothing to the shared-instance service.
-        if (!inst || test || scripted() || !ModrinthShared::isSignedIn())
+        if (!inst || test || scripted())
+            return none;
+        // An update the PC went off in the middle of is undone before anything is started, signed in or not.
+        ContentSwap::recover(inst->gameRoot());
+        if (!ModrinthShared::isSignedIn())
             return none;
         const auto attachment = ModrinthShared::Attachment::load(inst->instanceRoot());
         if (!attachment || !attachment->isMember())
@@ -269,7 +274,8 @@ void Library::launch(QObject* object, const QVariantMap& target)
             activity->track(task, QStringLiteral("share"), tr("Updating %1").arg(inst->name()), guard->instanceId());
         PlayRun::Shared out;
         out.task = task;
-        out.changes = [held] { return held ? held->changeLog() : QStringList(); };
+        out.changes = [held] { return held && held->updated() ? held->changeLog() : QStringList(); };
+        out.trouble = [held] { return held ? held->trouble() : QString(); };
         return out;
     };
     hooks.sharedPush = [guard, test]() -> Task* {
@@ -356,6 +362,11 @@ void Library::launch(QObject* object, const QVariantMap& target)
         if (changes.size() > 3)
             shown.append(tr("and %n more", nullptr, static_cast<int>(changes.size() - 3)));
         App::current()->toast(QStringLiteral("success"), tr("%1 has the owner's latest version").arg(name), shown.join(QStringLiteral(", ")));
+    });
+    connect(run, &PlayRun::sharedTrouble, this, [guard](const QString& reason) {
+        if (App::current())
+            App::current()->toast(QStringLiteral("warning"), tr("The update for %1 did not finish").arg(guard ? guard->name() : QString()),
+                                  reason);
     });
     connect(run, &PlayRun::pushTrouble, this, [guard](const QString& reason) {
         if (App::current())

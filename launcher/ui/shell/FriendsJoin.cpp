@@ -2,6 +2,7 @@
 #include "FriendsJoin.h"
 
 #include <QJsonDocument>
+#include <QTimer>
 
 #include <memory>
 
@@ -107,8 +108,16 @@ void PackJoin::download(const QString& instanceId)
     BaseInstance* instance = APPLICATION->instances()->getInstanceById(instanceId);
     if (!instance)
         return finish(false, tr("The instance is gone."));
-    // The first download has nothing to ask about: the whole pack is what was accepted.
-    Task* sync = m_api->updateTask(instance, /*confirmed*/ true);
+    Task* sync = m_api->updateTask(instance, -1);
+    // The invite was accepted before anybody could say what is in the pack. Files the owner uploaded, which
+    // nobody has checked, are asked about here like those of any other pack.
+    if (auto* live = qobject_cast<ModrinthSharedSyncTask*>(sync); live && m_trust) {
+        live->setAsker([this, trust = m_trust, name = m_name](const QStringList& files, const QStringList&, std::function<void(bool)> answer) {
+            emit progress(tr("Waiting for your answer"), 0.9);
+            // Not from inside the task: the question waits in a loop of its own, and the task may end meanwhile.
+            QTimer::singleShot(0, this, [trust, name, files, answer] { answer(trust(name, files)); });
+        });
+    }
     sync->setParent(this);
     m_task = sync;
     emit progress(tr("Getting the files"), 0.15);
@@ -124,8 +133,10 @@ void PackJoin::download(const QString& instanceId)
         m_task = nullptr;
         finish(true, QString(), instanceId);
     });
-    connect(sync, &Task::failed, this, [this, instanceId](const QString& reason) {
+    connect(sync, &Task::failed, this, [this, instanceId, sync](const QString& reason) {
         m_task = nullptr;
+        if (auto* live = qobject_cast<ModrinthSharedSyncTask*>(sync); live && live->declined())
+            return finish(false, tr("The pack is in your library without its files. Press Play on it to be asked again, or delete it."), instanceId);
         // The instance is in the library; the first press of Play tries the download again.
         finish(false, tr("The pack is in your library, but its files did not finish downloading: %1").arg(reason), instanceId);
     });

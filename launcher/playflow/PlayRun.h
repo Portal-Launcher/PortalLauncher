@@ -32,6 +32,8 @@ class PlayRun : public QObject {
         Task* task = nullptr;
         // What the update changed, read once it is done.
         std::function<QStringList()> changes;
+        // Why a newer version that is there did not go in; empty when nothing went wrong.
+        std::function<QString()> trouble;
     };
 
     struct Hooks {
@@ -82,6 +84,8 @@ class PlayRun : public QObject {
     // player chose to update first, and that update starts the game when it is done).
     void ended(const QString& how, const QString& detail, const QString& fix, const QString& fixLabel);
     void sharedChanged(const QStringList& changes);
+    // The owner has a newer version, and this instance still has the one before, all of it.
+    void sharedTrouble(const QString& reason);
     void pushTrouble(const QString& reason);
     // "Update and play" was chosen for a managed pack.
     void packUpdateWanted();
