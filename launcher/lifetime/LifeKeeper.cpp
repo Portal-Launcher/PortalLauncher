@@ -860,6 +860,8 @@ void LifeKeeper::joinAccount()
     // Statistics switched on again: from here on it is told.
     connect(account, &PortalAccount::Account::meChanged, sync, [sync, this, account] {
         const QJsonObject prefs = account->me().value(QStringLiteral("prefs")).toObject();
+        const QJsonValue there = account->me().value(QStringLiteral("card"));
+        m_cardThere = there.isDouble() ? static_cast<qint64>(there.toDouble()) : 0;
         // The account has the one answer to who may see the page, for every PC, and an account made anew has none.
         // Kept here for when it cannot be asked.
         if (const QJsonValue told = prefs.value(QStringLiteral("told")); told.isBool() && told.toBool() != account->box().note(account->id(), QStringLiteral("card:told")).toBool()) {
@@ -869,8 +871,6 @@ void LifeKeeper::joinAccount()
         }
         // The account says itself whether its page has a summary, whoever took it away and wherever: statistics switched
         // off and on, or an account deleted and made anew. What this PC sent before that is no longer there.
-        const QJsonValue there = account->me().value(QStringLiteral("card"));
-        m_cardThere = there.isDouble() ? static_cast<qint64>(there.toDouble()) : 0;
         if ((prefs.value(QStringLiteral("stats")) == QJsonValue(false) || (there.isDouble() && m_cardThere == 0))
             && !account->box().note(account->id(), QStringLiteral("card:sent")).toObject().value(QStringLiteral("card")).toObject().isEmpty()) {
             account->box().setNote(account->id(), QStringLiteral("card:sent"), QJsonValue());
@@ -888,8 +888,10 @@ void LifeKeeper::joinAccount()
     card.name = QStringLiteral("card");
     card.take = [this](const QString& who) { return cardDue(who); };
     // The first one goes right after the player said who may see it. A friend may be looking already.
-    card.soon = [account](const QString& who) { return account->box().note(who, QStringLiteral("card:sent")).toObject().isEmpty(); };
-    card.done = [account](const QString& who, const QJsonValue& sent, const QJsonValue& answer) {
+    card.soon = [this, account](const QString& who) {
+        return m_cardThere == 0 && account->box().note(who, QStringLiteral("card:sent")).toObject().value(QStringLiteral("card")).toObject().isEmpty();
+    };
+    card.done = [this, account](const QString& who, const QJsonValue& sent, const QJsonValue& answer) {
         const QString error = answer.toObject().value(QStringLiteral("error")).toString();
         if (error == QLatin1String("stats_off"))
             return;
@@ -897,6 +899,7 @@ void LifeKeeper::joinAccount()
         if (PortalAccount::Later::notNow(error)) {
             account->box().setNote(who, QStringLiteral("card:sent"),
                                    QJsonObject{ { QStringLiteral("at"), now() - kTellEvery + kTellAgain }, { QStringLiteral("card"), account->box().note(who, QStringLiteral("card:sent")).toObject().value(QStringLiteral("card")).toObject() } });
+            QTimer::singleShot(static_cast<int>(kTellAgain) + 1000, this, [] { PortalAccount::Later::get()->nudge(); });
             return;
         }
         // One that was turned down is not what the page shows, and is tried again when the next is due.
