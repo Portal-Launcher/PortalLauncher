@@ -50,7 +50,7 @@ Dialog {
                 required property int index
 
                 width: parent.width
-                height: 56
+                height: 70
                 radius: Theme.radius
                 color: hover.hovered || Pad.within(option) ? Theme.raised : "transparent"
 
@@ -64,22 +64,22 @@ Dialog {
                 InstanceArt {
                     x: 10
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 36
-                    height: 36
-                    radius: 8
+                    width: 88
+                    height: 50
+                    radius: Theme.radius
                     instance: Library.byId(option.modelData.instanceId)
-                    decodeSize: Qt.size(72, 72)
+                    decodeSize: Qt.size(192, 108)
                 }
                 Column {
-                    x: 58
-                    width: parent.width - 58 - pick.width - 22
+                    x: 112
+                    width: parent.width - 112 - pick.width - 22
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 2
 
                     Label {
                         width: parent.width
                         text: option.modelData.name
-                        role: "strong"
+                        role: "title"
                     }
                     Label {
                         width: parent.width

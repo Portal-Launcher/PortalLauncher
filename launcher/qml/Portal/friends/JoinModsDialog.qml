@@ -181,8 +181,8 @@ Dialog {
             visible: dialog.listed
             width: parent.width
             // Whole rows, and half of one more as a sign that there are more.
-            readonly property int fits: Math.max(3, Math.floor(((dialog.parent ? dialog.parent.height : 720) - 440) / 44))
-            height: visible ? (count <= fits ? count * 44 : fits * 44 + 22) : 0
+            readonly property int fits: Math.max(3, Math.floor(((dialog.parent ? dialog.parent.height : 720) - 440) / 52))
+            height: visible ? (count <= fits ? count * 52 : fits * 52 + 26) : 0
             clip: true
             boundsBehavior: Flickable.StopAtBounds
             model: dialog.listed ? dialog.rows : []
@@ -191,8 +191,8 @@ Dialog {
             Accessible.role: Accessible.List
             Accessible.name: qsTr("Mods of %1").arg(dialog.place)
 
-            Keys.onDownPressed: contentY = Math.min(contentY + 44, Math.max(0, contentHeight - height))
-            Keys.onUpPressed: contentY = Math.max(0, contentY - 44)
+            Keys.onDownPressed: contentY = Math.min(contentY + 52, Math.max(0, contentHeight - height))
+            Keys.onUpPressed: contentY = Math.max(0, contentY - 52)
 
             SmoothWheel {
                 flickable: list
@@ -216,7 +216,7 @@ Dialog {
                 readonly property bool stuck: !manual && (modelData.where === "notListed" || modelData.where === "unknown")
 
                 width: list.width - (list.contentHeight > list.height ? 14 : 0)
-                height: 44
+                height: 52
                 opacity: skipped ? 0.4 : 1
                 Behavior on opacity {
                     enabled: !Theme.reduceMotion
@@ -227,23 +227,23 @@ Dialog {
 
                 PixelGlyph {
                     y: 8
-                    width: 28
-                    height: 28
-                    cornerRadius: 7
+                    width: 36
+                    height: 36
+                    cornerRadius: 8
                     name: row.label
                 }
                 Label {
-                    x: 40
-                    y: 4
-                    width: parent.width - 40 - end.width - 10
+                    x: 50
+                    y: 6
+                    width: parent.width - 50 - end.width - 10
                     text: row.label
                     role: "strong"
                 }
                 Label {
                     id: under
-                    x: 40
-                    y: 23
-                    width: parent.width - 40 - end.width - 10
+                    x: 50
+                    y: 27
+                    width: parent.width - 50 - end.width - 10
                     role: "small"
                     color: row.stuck ? Theme.warning : Theme.textMuted
                     text: row.manual ? (row.found ? qsTr("Found in your Downloads folder") : row.modelData.name)
