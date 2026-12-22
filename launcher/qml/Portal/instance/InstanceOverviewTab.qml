@@ -14,6 +14,8 @@ Item {
     property var host: null
     readonly property var inst: host.instance
     readonly property var detail: host.detail
+    // Set by the page: rows come once the tab is finished, and leave before it does (see InstancePage).
+    property bool built: false
     readonly property real scrollY: flick.contentY - flick.originY + flick.topMargin
 
     readonly property int gap: 16
@@ -413,12 +415,12 @@ Item {
                     }
 
                     Repeater {
-                        model: tab.packProblems
+                        model: tab.built ? tab.packProblems : null
                         ProblemRow {}
                     }
 
                     Repeater {
-                        model: tab.otherProblems
+                        model: tab.built ? tab.otherProblems : null
                         ProblemRow {}
                     }
 
@@ -500,7 +502,7 @@ Item {
                         ]
 
                         Repeater {
-                            model: tab.pendingUpdates.slice(0, 3)
+                            model: tab.built ? tab.pendingUpdates.slice(0, 3) : null
 
                             Item {
                                 id: pending
@@ -631,7 +633,7 @@ Item {
                         width: parent.width
 
                         Repeater {
-                            model: tab.detail.worlds.all.slice(0, 4)
+                            model: tab.built ? tab.detail.worlds.all.slice(0, 4) : null
 
                             Item {
                                 id: worldRow
@@ -823,7 +825,7 @@ Item {
                     height: shots.cellHeight * 2 + 8
 
                     Repeater {
-                        model: shots.mosaic ? tab.detail.screenshots.all.slice(0, shots.placed) : []
+                        model: tab.built && shots.mosaic ? tab.detail.screenshots.all.slice(0, shots.placed) : []
 
                         Shot {
                             readonly property int place: index - 1
@@ -843,7 +845,7 @@ Item {
                     spacing: 8
 
                     Repeater {
-                        model: shots.mosaic ? [] : tab.detail.screenshots.all.slice(0, strip.fit)
+                        model: !tab.built || shots.mosaic ? [] : tab.detail.screenshots.all.slice(0, strip.fit)
 
                         Shot {
                             width: strip.thumbWidth

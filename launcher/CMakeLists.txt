@@ -360,6 +360,7 @@ set(MINECRAFT_SOURCES
     minecraft/ServersDat.cpp
     minecraft/World.h
     minecraft/World.cpp
+    minecraft/WorldFiles.h
     minecraft/WorldBackup.h
     minecraft/WorldBackup.cpp
     minecraft/WorldList.h

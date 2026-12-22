@@ -531,6 +531,21 @@ void World::loadFromLevelDat(QByteArray data)
 
     m_gameType = read_gametype(val, "GameType");
     m_hardcore = read_flag(val, "hardcore");
+    m_cheats = read_flag(val, "allowCommands");
+    m_difficulty.clear();
+    auto& fields = val.as<nbt::tag_compound>();
+    if (fields.has_key("difficulty_settings", nbt::tag_type::Compound)) {
+        // Since 26.1.
+        auto& settings = fields.at("difficulty_settings");
+        m_hardcore = m_hardcore || read_flag(settings, "hardcore");
+        if (settings.as<nbt::tag_compound>().has_key("difficulty", nbt::tag_type::String))
+            m_difficulty = read_string(settings, "difficulty").value_or(QString());
+    } else if (fields.has_key("Difficulty", nbt::tag_type::Byte)) {
+        static const char* const levels[] = { "peaceful", "easy", "normal", "hard" };
+        const int level = fields.at("Difficulty").as<nbt::tag_byte>().get();
+        if (level >= 0 && level < 4)
+            m_difficulty = QString::fromLatin1(levels[level]);
+    }
 
     optional<int64_t> randomSeed;
     try {

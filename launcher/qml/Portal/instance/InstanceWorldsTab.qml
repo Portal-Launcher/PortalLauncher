@@ -11,6 +11,8 @@ Item {
     property var host: null
     readonly property var inst: host.instance
     readonly property var worlds: host.detail.worlds
+    // Set by the page: rows come once the tab is finished, and leave before it does (see InstancePage).
+    property bool built: false
     // What Minecraft counted in each world, read off the interface thread; a line on each card.
     readonly property var counted: {
         Stats.revision
@@ -77,7 +79,7 @@ Item {
         visible: tab.worlds.all.length > 0
         topMargin: tab.host.fullInset + tab.barHeight
         bottomMargin: 28
-        model: tab.rows
+        model: tab.built ? tab.rows : null
         boundsBehavior: Flickable.StopAtBounds
         reuseItems: true
         // The arrows are for going from card to card; a list that took them would only move its
@@ -327,7 +329,7 @@ Item {
         readonly property var backups: world ? world.backups : []
 
         objectName: "restoreDialog"
-        width: Math.min(520, parent.width - 48)
+        width: Math.min(520, roomWide - 48)
         title: world ? qsTr("Restore \"%1\"").arg(world.name) : ""
         subtitle: qsTr("Pick a moment to go back to. The world as it is now is saved as a new backup first.")
 

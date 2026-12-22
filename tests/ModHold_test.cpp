@@ -192,6 +192,19 @@ class ModHoldTest : public QObject {
         QVERIFY(QFile::exists(outside(QStringLiteral("mods/deeper/inside.jar.disabled"))));
     }
 
+    // Another program has it open: not the same as no search. Here a folder in its place, which no system reads as a file.
+    void aJournalNobodyCanReadIsNoYes()
+    {
+        Rig rig;
+        rig.put(off(QStringLiteral("sodium.jar")));
+        QVERIFY(QDir().mkpath(ModHold::journalOf(rig.path())));
+        QVERIFY(ModHold::held(rig.path()));
+        QCOMPARE(ModHold::settle(rig.path(), rig.mods.path(), false), Answer::Unread);
+        QVERIFY(!ModHold::reason(Answer::Unread, {}).isEmpty());
+        QVERIFY(!ModHold::write(rig.path(), QJsonObject{ { "applied", false } }));
+        QVERIFY(rig.has(off(QStringLiteral("sodium.jar"))));
+    }
+
     void aDamagedJournalMovesNothing()
     {
         Rig rig;

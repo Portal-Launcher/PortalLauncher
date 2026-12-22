@@ -507,6 +507,8 @@ class SettingsBackendTest : public QObject {
         QFile mod(root + "/minecraft/mods/a.jar");
         QVERIFY(mod.open(QIODevice::ReadOnly));
         QCOMPARE(mod.readAll(), QByteArray(3000, 'j'));
+        // Windows deletes nothing that is open.
+        mod.close();
         QCOMPARE(QFileInfo(root + "/instance.cfg").size(), qint64(120));
         QCOMPARE(QFileInfo(root + "/minecraft/saves/world/level.dat").size(), qint64(800));
         // The archive is there until the one who asked lets go of it.

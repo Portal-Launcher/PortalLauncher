@@ -38,9 +38,11 @@
 
 #include "Application.h"
 #include "FileSystem.h"
+#include "StringUtils.h"
 #include "minecraft/mod/MetadataHandler.h"
 
 #include <QThread>
+#include <filesystem>
 #include <utility>
 
 ResourceFolderLoadTask::ResourceFolderLoadTask(const QDir& resourceDir,
@@ -158,7 +160,9 @@ void ResourceFolderLoadTask::adoptOtherSpelling(const QFileInfo& file)
     }
     const bool disabled = file.fileName().size() != id.size();
     const QFileInfo other(m_resource_dir.filePath(disabled ? known + ".disabled" : known));
-    if (!other.exists() || other.canonicalFilePath() != file.canonicalFilePath()) {
+    // Asked by what they are on the drive: Windows gives a path back in the capitals it was asked with.
+    std::error_code error;
+    if (!std::filesystem::equivalent(StringUtils::toStdString(other.absoluteFilePath()), StringUtils::toStdString(file.absoluteFilePath()), error)) {
         return;
     }
     const auto metadata = m_result->resources.value(known)->metadata();

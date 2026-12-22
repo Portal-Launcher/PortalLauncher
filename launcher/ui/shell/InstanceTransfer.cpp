@@ -25,11 +25,13 @@
 #include "archive/ExportToZipTask.h"
 #include "minecraft/Component.h"
 #include "minecraft/FolderSwap.h"
+#include "minecraft/InstanceReady.h"
 #include "minecraft/MinecraftInstance.h"
 #include "minecraft/PackProfile.h"
 #include "minecraft/VersionFile.h"
 #include "modplatform/flame/FlamePackExportTask.h"
 #include "modplatform/modrinth/ModrinthPackExportTask.h"
+#include "palette/ExportRules.h"
 #include "settings/SettingsObject.h"
 #ifdef LAUNCHER_UI_DRIVER
 #include "UiDriver.h"
@@ -279,15 +281,8 @@ bool InstanceTransfer::leftOut(const QString& relativePath, bool worlds, bool sc
 
 bool InstanceTransfer::leftOutOfZip(const QString& relative, const QString& game, bool worlds, bool screenshots, bool settings)
 {
-    // Everything but what another PC has no use for. The share attachment is this install's link
-    // to a shared pack: shipping it would hand whoever opens the zip a copy that claims the same share.
-    if (relative == QLatin1String("shared-instance.json"))
-        return true;
-    // A half-done search for a broken mod is about the files here.
-    if (relative == QLatin1String(".portal-hunt.json"))
-        return true;
-    // Nor an update that is not finished.
-    if (relative == QLatin1String(".portal-swap") || relative.startsWith(QLatin1String(".portal-swap/")))
+    // Everything but what another PC has no use for.
+    if (Export::staysHere(relative))
         return true;
     const QString half = game + QStringLiteral("/.portal-swap");
     if (relative == half || relative.startsWith(half + QLatin1Char('/')))
@@ -381,6 +376,10 @@ void InstanceTransfer::exportTo(const QString& format, const QString& file, cons
     };
 
     if (format == QLatin1String("zip")) {
+        if (const QString held = InstanceReady::unsettled(inst); !held.isEmpty()) {
+            finish(false, held);
+            return;
+        }
         const QString gamePrefix = QDir(root).relativeFilePath(gameRoot);
         auto excluded = [root, gamePrefix, worlds, screenshots, settings, unticked](const QFileInfo& info) {
             const QString relative = QDir(root).relativeFilePath(info.absoluteFilePath());

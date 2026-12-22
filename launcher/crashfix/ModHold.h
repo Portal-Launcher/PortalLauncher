@@ -23,7 +23,8 @@ bool write(const QString& instanceRoot, const QJsonObject& journal);
 // The files a journal says are switched off, by the name they have when on.
 QStringList offIn(const QJsonObject& journal);
 
-// Files are switched off by a search right now. One look at a small file, nothing when there is none.
+// Files are switched off by a search right now, or the journal is there and cannot be read, so they may be. One look at a
+// small file, nothing when there is none.
 bool held(const QString& instanceRoot);
 
 struct Released {
@@ -46,6 +47,7 @@ enum class Answer {
     Search,  // a search is open; what is off belongs to its test
     Busy,    // the game is running, so nothing can be renamed now
     Stuck,   // a file could not be put back
+    Unread,  // the journal is there and another program has it, so nobody knows
 };
 Answer settle(const QString& instanceRoot, const QString& modsDir, bool gameRunning, QStringList* stuck = nullptr);
 // The answer in words, empty for Free.

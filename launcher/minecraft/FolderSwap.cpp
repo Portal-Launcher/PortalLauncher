@@ -464,6 +464,11 @@ QString settle(const QString& live, bool* moved)
     return {};
 }
 
+bool unfinished(const QString& live)
+{
+    return underWay(live) || QFileInfo::exists(own(live, "swap.json"));
+}
+
 std::optional<QJsonObject> after(const QString& live)
 {
     // A swap.json wins: then the last word is that it has to be put back.

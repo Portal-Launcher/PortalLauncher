@@ -108,6 +108,13 @@ QString toml(const QString& fileName, const QString& version)
 
 }  // namespace
 
+// A path of its own. A drive is only one on Windows; elsewhere "C:" is a folder like any other.
+#ifdef Q_OS_WIN
+constexpr const char* kElsewhere = "C:/outside.txt";
+#else
+constexpr const char* kElsewhere = "//outside.txt";
+#endif
+
 class UpdatesTest : public QObject {
     Q_OBJECT
 
@@ -821,7 +828,7 @@ class UpdatesTest : public QObject {
             void executeTask() override {}
         } task;
         const QDir game(QDir::tempPath() + "/game");
-        QCOMPARE(task.of(game, { "mods/a.jar", "../../outside.txt", "mods/../../outside.txt", "C:/outside.txt", "/outside.txt", "..", ".", "",
+        QCOMPARE(task.of(game, { "mods/a.jar", "../../outside.txt", "mods/../../outside.txt", kElsewhere, "/outside.txt", "..", ".", "",
                                  "./config/b.toml" }),
                  QStringList({ game.absoluteFilePath("mods/a.jar"), game.absoluteFilePath("mods/a.jar.disabled"),
                                game.absoluteFilePath("./config/b.toml"), game.absoluteFilePath("./config/b.toml.disabled") }));
@@ -834,7 +841,7 @@ class UpdatesTest : public QObject {
         ModrinthShared::Attachment pack;
         pack.id = "Q8w2Lx7c";
         pack.role = "member";
-        for (const char* rel : { "mods/a.jar", "../../outside.txt", "C:/outside.txt", "/outside.txt", "mods/../../outside.txt", "" })
+        for (const char* rel : { "mods/a.jar", "../../outside.txt", kElsewhere, "/outside.txt", "mods/../../outside.txt", "" })
             pack.managedFiles.append({ rel, {}, 1, "external", {} });
         QVERIFY(pack.save(dir.path()));
         const auto read = ModrinthShared::Attachment::load(dir.path());

@@ -13,11 +13,7 @@
 #include <QUrl>
 #include <QtConcurrentRun>
 
-#include <io/stream_reader.h>
-#include <tag_primitive.h>
-#include <tag_string.h>
 #include <memory>
-#include <sstream>
 
 #include "ActivityLedger.h"
 #include "Application.h"
@@ -25,7 +21,6 @@
 #include "ContentImageProvider.h"
 #include "DesktopServices.h"
 #include "FileSystem.h"
-#include "GZip.h"
 #include "InstanceItem.h"
 #include "ShellApp.h"
 #include "ShellLibrary.h"
@@ -46,39 +41,6 @@ struct Found {
     QString folder;
     WorldEntry::Facts facts;
 };
-
-std::optional<int> byteOf(const nbt::tag_compound& data, const char* key)
-{
-    try {
-        if (data.has_key(key))
-            return static_cast<int>(data.at(key).as<nbt::tag_byte>().get());
-    } catch (...) {
-    }
-    return std::nullopt;
-}
-
-// Difficulty, hardcore and cheats are not in the launcher's own World class.
-void readLevel(const QString& levelDat, WorldEntry::Facts& facts)
-{
-    QFile file(levelDat);
-    QByteArray plain;
-    if (!file.open(QIODevice::ReadOnly) || !GZip::unzip(file.readAll(), plain))
-        return;
-    try {
-        std::istringstream stream(std::string(plain.constData(), static_cast<size_t>(plain.size())));
-        auto pair = nbt::io::read_compound(stream);
-        if (!pair.second || !pair.second->has_key("Data"))
-            return;
-        const auto& data = pair.second->at("Data").as<nbt::tag_compound>();
-        static const char* levels[] = { "peaceful", "easy", "normal", "hard" };
-        if (const auto difficulty = byteOf(data, "Difficulty"); difficulty && *difficulty >= 0 && *difficulty < 4)
-            facts.difficulty = QString::fromLatin1(levels[*difficulty]);
-        if (byteOf(data, "hardcore").value_or(0) != 0)
-            facts.gameMode = QStringLiteral("hardcore");
-        facts.cheats = byteOf(data, "allowCommands").value_or(0) != 0;
-    } catch (...) {
-    }
-}
 
 double folderSize(const QString& dir)
 {
@@ -135,7 +97,10 @@ QList<Found> scanSaves(const QString& saves, const QString& root)
             default:
                 break;
         }
-        readLevel(QDir(entry.absoluteFilePath()).filePath(QStringLiteral("level.dat")), facts);
+        if (world.hardcore())
+            facts.gameMode = QStringLiteral("hardcore");
+        facts.difficulty = world.difficulty();
+        facts.cheats = world.cheats();
         facts.lastPlayed = static_cast<double>(world.lastPlayed().toMSecsSinceEpoch());
         facts.size = folderSize(entry.absoluteFilePath());
         facts.backups = backupsOf(root, entry.fileName());

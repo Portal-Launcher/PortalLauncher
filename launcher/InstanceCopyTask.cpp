@@ -11,6 +11,9 @@
 #include "tasks/Task.h"
 #include "tasks/WorkerTask.h"
 
+// The lock belongs to the game that has the world open, and cannot be read meanwhile.
+static const QString OpenWorldLock = QStringLiteral("[\\\\/]session\\.lock$");
+
 InstanceCopyTask::InstanceCopyTask(BaseInstance* origInstance, const InstanceCopyPrefs& prefs)
     : m_origInstance(origInstance)
     , m_keepPlaytime(prefs.keepPlaytime)
@@ -20,21 +23,16 @@ InstanceCopyTask::InstanceCopyTask(BaseInstance* origInstance, const InstanceCop
     , m_linkRecursively(prefs.linkRecursively)
     , m_useClone(prefs.useClone)
 {
-    QString filters = prefs.getSelectedFiltersAsRegex();
-    if (m_useLinks || m_useHardLinks) {
-        if (!filters.isEmpty())
-            filters += "|";
-        filters += "instance.cfg";
-    }
+    QString filters = OpenWorldLock;
+    if (const QString chosen = prefs.getSelectedFiltersAsRegex(); !chosen.isEmpty())
+        filters += "|" + chosen;
+    if (m_useLinks || m_useHardLinks)
+        filters += "|instance.cfg";
 
     qDebug() << "CopyFilters:" << filters;
 
-    if (!filters.isEmpty()) {
-        // Set regex filter:
-        // FIXME: get this from the original instance type...
-        QRegularExpression regexp(filters, QRegularExpression::CaseInsensitiveOption);
-        m_matcher = Filters::regexp(regexp);
-    }
+    // FIXME: get this from the original instance type...
+    m_matcher = Filters::regexp(QRegularExpression(filters, QRegularExpression::CaseInsensitiveOption));
 }
 
 namespace {
@@ -74,7 +72,7 @@ bool copyInstance(const Copying& what, WorkerTask::Job& job)
             const QString stagingGame = dotMCDir.exists() && !mcDir.exists() ? dotMCDir.filePath() : mcDir.filePath();
 
             savesCopy = std::make_unique<FS::copy>(FS::PathCombine(what.game, "saves"), FS::PathCombine(stagingGame, "saves"));
-            savesCopy->stopWhen(stop);
+            savesCopy->matcher(Filters::regexp(QRegularExpression(OpenWorldLock))).stopWhen(stop);
             (*savesCopy)(true);
             total = savesCopy->totalCopied();
         }
