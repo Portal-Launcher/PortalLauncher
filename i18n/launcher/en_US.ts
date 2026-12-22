@@ -360,6 +360,44 @@ Are you sure?</numerusform>
     </message>
 </context>
 <context>
+    <name>Format</name>
+    <message numerus="yes">
+        <source>%Ln hours ago</source>
+        <translation>
+            <numerusform>%Ln hour ago</numerusform>
+            <numerusform>%Ln hours ago</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln days ago</source>
+        <translation>
+            <numerusform>%Ln day ago</numerusform>
+            <numerusform>%Ln days ago</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln weeks ago</source>
+        <translation>
+            <numerusform>%Ln week ago</numerusform>
+            <numerusform>%Ln weeks ago</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln months ago</source>
+        <translation>
+            <numerusform>%Ln month ago</numerusform>
+            <numerusform>%Ln months ago</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln years ago</source>
+        <translation>
+            <numerusform>%Ln year ago</numerusform>
+            <numerusform>%Ln years ago</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
     <name>FriendAvatarStack</name>
     <message numerus="yes">
         <source>%Ln members</source>
@@ -381,13 +419,6 @@ Are you sure?</numerusform>
 </context>
 <context>
     <name>FriendsPage</name>
-    <message numerus="yes">
-        <source>%Ln friends</source>
-        <translation>
-            <numerusform>%Ln friend</numerusform>
-            <numerusform>%Ln friends</numerusform>
-        </translation>
-    </message>
     <message numerus="yes">
         <source>Filter %Ln friends</source>
         <translation>
@@ -615,10 +646,24 @@ Are you sure?</numerusform>
         </translation>
     </message>
     <message numerus="yes">
+        <source>%Ln files</source>
+        <translation>
+            <numerusform>%Ln file</numerusform>
+            <numerusform>%Ln files</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
         <source>Added %Ln files</source>
         <translation>
             <numerusform>Added %Ln file</numerusform>
             <numerusform>Added %Ln files</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Removed %Ln files</source>
+        <translation>
+            <numerusform>Removed %Ln file</numerusform>
+            <numerusform>Removed %Ln files</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -767,6 +812,13 @@ Are you sure?</numerusform>
         <translation>
             <numerusform>Moved %Ln screenshot to the recycle bin</numerusform>
             <numerusform>Moved %Ln screenshots to the recycle bin</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Moved %Ln screenshots to the trash</source>
+        <translation>
+            <numerusform>Moved %Ln screenshot to the trash</numerusform>
+            <numerusform>Moved %Ln screenshots to the trash</numerusform>
         </translation>
     </message>
 </context>
@@ -984,7 +1036,27 @@ Are you sure?</numerusform>
     </message>
 </context>
 <context>
+    <name>InstanceStatsTab</name>
+    <message numerus="yes">
+        <source>days</source>
+        <translation>
+            <numerusform>day</numerusform>
+            <numerusform>days</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
     <name>InstanceTile</name>
+    <message numerus="yes">
+        <source>%Ln updates</source>
+        <translation>
+            <numerusform>%Ln update</numerusform>
+            <numerusform>%Ln updates</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>InstanceWords</name>
     <message numerus="yes">
         <source>%Ln updates</source>
         <translation>
@@ -1133,6 +1205,13 @@ Are you sure?</numerusform>
             <numerusform>%Ln instances</numerusform>
         </translation>
     </message>
+    <message numerus="yes">
+        <source>%Ln instances moved to %1</source>
+        <translation>
+            <numerusform>%Ln instance moved to %1</numerusform>
+            <numerusform>%Ln instances moved to %1</numerusform>
+        </translation>
+    </message>
 </context>
 <context>
     <name>MainWindow</name>
@@ -1200,27 +1279,6 @@ This may be permanent.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <source>This version changes %Ln settings files, and nobody else has checked them.</source>
-        <translation>
-            <numerusform>This version changes %Ln settings file, and nobody else has checked it.</numerusform>
-            <numerusform>This version changes %Ln settings files, and nobody else has checked them.</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln settings files come along, which nobody has checked either.</source>
-        <translation>
-            <numerusform>%Ln settings file comes along, which nobody has checked either.</numerusform>
-            <numerusform>%Ln settings files come along, which nobody has checked either.</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>You changed %Ln of the settings files yourself; your versions are kept in this instance&apos;s backups folder.</source>
-        <translation>
-            <numerusform>You changed %Ln of the settings files yourself; your version is kept in this instance&apos;s backups folder.</numerusform>
-            <numerusform>You changed %Ln of the settings files yourself; your versions are kept in this instance&apos;s backups folder.</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
         <source>%Ln files of your own are replaced; yours are kept in this instance&apos;s backups folder.</source>
         <translation>
             <numerusform>%Ln file of your own is replaced; yours is kept in this instance&apos;s backups folder.</numerusform>
@@ -1270,13 +1328,6 @@ This may be permanent.</numerusform>
         <translation>
             <numerusform>%Ln resource pack or shader that is a folder, not a zip file</numerusform>
             <numerusform>%Ln resource packs or shaders that are folders, not zip files</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln config files that are too big or not settings files</source>
-        <translation>
-            <numerusform>%Ln config file that is too big or not a settings file</numerusform>
-            <numerusform>%Ln config files that are too big or not settings files</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -1339,13 +1390,6 @@ This may be permanent.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <source>Left out: %Ln files among the settings that are not settings</source>
-        <translation>
-            <numerusform>Left out: %Ln file among the settings that is not a setting</numerusform>
-            <numerusform>Left out: %Ln files among the settings that are not settings</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
         <source>Left out: %Ln files that are not config files</source>
         <translation>
             <numerusform>Left out: %Ln file that is not a config file</numerusform>
@@ -1404,19 +1448,57 @@ This may be permanent.</numerusform>
     </message>
 </context>
 <context>
-    <name>NotificationsPopover</name>
+    <name>NoticeSources</name>
     <message numerus="yes">
-        <source>%2 %3 is out, and %Ln mod updates</source>
+        <source>%Ln mod updates</source>
         <translation>
-            <numerusform>%2 %3 is out, and %Ln mod update</numerusform>
-            <numerusform>%2 %3 is out, and %Ln mod updates</numerusform>
+            <numerusform>%Ln mod update</numerusform>
+            <numerusform>%Ln mod updates</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>Notices</name>
+    <message numerus="yes">
+        <source>%Ln wait for your answer</source>
+        <translation>
+            <numerusform>%Ln waits for your answer</numerusform>
+            <numerusform>%Ln wait for your answer</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <source>%Ln mod updates waiting</source>
+        <source>%Ln need a look</source>
         <translation>
-            <numerusform>%Ln mod update waiting</numerusform>
-            <numerusform>%Ln mod updates waiting</numerusform>
+            <numerusform>%Ln needs a look</numerusform>
+            <numerusform>%Ln need a look</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln updates</source>
+        <translation>
+            <numerusform>%Ln update</numerusform>
+            <numerusform>%Ln updates</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln things to know</source>
+        <translation>
+            <numerusform>%Ln thing to know</numerusform>
+            <numerusform>%Ln things to know</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln things came in</source>
+        <translation>
+            <numerusform>%Ln thing came in</numerusform>
+            <numerusform>%Ln things came in</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%1 and %Ln more</source>
+        <translation>
+            <numerusform>%1 and %Ln more</numerusform>
+            <numerusform>%1 and %Ln more</numerusform>
         </translation>
     </message>
 </context>
@@ -1463,23 +1545,9 @@ This may be permanent.</numerusform>
             <numerusform>and %Ln more</numerusform>
         </translation>
     </message>
-    <message numerus="yes">
-        <source>Add %Ln files that are not from Modrinth?</source>
-        <translation>
-            <numerusform>Add %Ln file that is not from Modrinth?</numerusform>
-            <numerusform>Add %Ln files that are not from Modrinth?</numerusform>
-        </translation>
-    </message>
 </context>
 <context>
     <name>PlayFlow::PlayRun</name>
-    <message numerus="yes">
-        <source>Add %Ln files that are not from Modrinth?</source>
-        <translation>
-            <numerusform>Add %Ln file that is not from Modrinth?</numerusform>
-            <numerusform>Add %Ln files that are not from Modrinth?</numerusform>
-        </translation>
-    </message>
     <message numerus="yes">
         <source>The update changes %Ln things in all.</source>
         <translation>
@@ -1857,6 +1925,117 @@ This may be permanent.</numerusform>
     </message>
 </context>
 <context>
+    <name>Portal::WorldMove</name>
+    <message numerus="yes">
+        <source>%Ln mods of %1 did not come along</source>
+        <translation>
+            <numerusform>%Ln mod of %1 did not come along</numerusform>
+            <numerusform>%Ln mods of %1 did not come along</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>Portal::WorldSpaceView</name>
+    <message numerus="yes">
+        <source>%Ln blocks north of spawn</source>
+        <translation>
+            <numerusform>%Ln block north of spawn</numerusform>
+            <numerusform>%Ln blocks north of spawn</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln blocks northeast of spawn</source>
+        <translation>
+            <numerusform>%Ln block northeast of spawn</numerusform>
+            <numerusform>%Ln blocks northeast of spawn</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln blocks east of spawn</source>
+        <translation>
+            <numerusform>%Ln block east of spawn</numerusform>
+            <numerusform>%Ln blocks east of spawn</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln blocks southeast of spawn</source>
+        <translation>
+            <numerusform>%Ln block southeast of spawn</numerusform>
+            <numerusform>%Ln blocks southeast of spawn</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln blocks south of spawn</source>
+        <translation>
+            <numerusform>%Ln block south of spawn</numerusform>
+            <numerusform>%Ln blocks south of spawn</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln blocks southwest of spawn</source>
+        <translation>
+            <numerusform>%Ln block southwest of spawn</numerusform>
+            <numerusform>%Ln blocks southwest of spawn</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln blocks west of spawn</source>
+        <translation>
+            <numerusform>%Ln block west of spawn</numerusform>
+            <numerusform>%Ln blocks west of spawn</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln blocks northwest of spawn</source>
+        <translation>
+            <numerusform>%Ln block northwest of spawn</numerusform>
+            <numerusform>%Ln blocks northwest of spawn</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln chunks cannot be read</source>
+        <translation>
+            <numerusform>%Ln chunk cannot be read</numerusform>
+            <numerusform>%Ln chunks cannot be read</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln region files could not be opened</source>
+        <translation>
+            <numerusform>%Ln region file could not be opened</numerusform>
+            <numerusform>%Ln region files could not be opened</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln region files are not on this PC</source>
+        <translation>
+            <numerusform>%Ln region file is not on this PC</numerusform>
+            <numerusform>%Ln region files are not on this PC</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln files were left alone, because something in them could not be read for certain.</source>
+        <translation>
+            <numerusform>%Ln file was left alone, because something in it could not be read for certain.</numerusform>
+            <numerusform>%Ln files were left alone, because something in them could not be read for certain.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln files were left alone, because they are write-protected, linked or only in the cloud.</source>
+        <translation>
+            <numerusform>%Ln file was left alone, because it is write-protected, linked or only in the cloud.</numerusform>
+            <numerusform>%Ln files were left alone, because they are write-protected, linked or only in the cloud.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln files could not be written just now and are as they were.</source>
+        <translation>
+            <numerusform>%Ln file could not be written just now and is as it was.</numerusform>
+            <numerusform>%Ln files could not be written just now and are as they were.</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
     <name>PortalReportDialog</name>
     <message numerus="yes">
         <source>%Ln minutes</source>
@@ -2050,6 +2229,13 @@ Are you sure?</numerusform>
 <context>
     <name>SettingsFilterHeader</name>
     <message numerus="yes">
+        <source>%Ln settings match &quot;%1&quot;</source>
+        <translation>
+            <numerusform>%Ln setting matches &quot;%1&quot;</numerusform>
+            <numerusform>%Ln settings match &quot;%1&quot;</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
         <source>%Ln settings differ from their defaults</source>
         <translation>
             <numerusform>%Ln setting differs from its default</numerusform>
@@ -2084,6 +2270,16 @@ Are you sure?</numerusform>
         <translation>
             <numerusform>%Ln session</numerusform>
             <numerusform>%Ln sessions</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>SettingsPaneMinecraft</name>
+    <message numerus="yes">
+        <source>instances set some of their own</source>
+        <translation>
+            <numerusform>instance sets some of its own</numerusform>
+            <numerusform>instances set some of their own</numerusform>
         </translation>
     </message>
 </context>
@@ -2142,6 +2338,34 @@ Are you sure?</numerusform>
         </translation>
     </message>
     <message numerus="yes">
+        <source>%Ln files had gone bad and were fetched again. Every instance that uses them has the good copy now.</source>
+        <translation>
+            <numerusform>%Ln file had gone bad and was fetched again. Every instance that uses it has the good copy now.</numerusform>
+            <numerusform>%Ln files had gone bad and were fetched again. Every instance that uses them has the good copy now.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln files were written to just now, so nothing was done there. Check again once that is over.</source>
+        <translation>
+            <numerusform>%Ln file was written to just now, so nothing was done there. Check again once that is over.</numerusform>
+            <numerusform>%Ln files were written to just now, so nothing was done there. Check again once that is over.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Next: %1, after %Ln more days without anything needing them.</source>
+        <translation>
+            <numerusform>Next: %1, after %Ln more day without anything needing them.</numerusform>
+            <numerusform>Next: %1, after %Ln more days without anything needing them.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln instances are not here right now, perhaps on a drive that is not plugged in. What was needed there is kept.</source>
+        <translation>
+            <numerusform>%Ln instance is not here right now, perhaps on a drive that is not plugged in. What was needed there is kept.</numerusform>
+            <numerusform>%Ln instances are not here right now, perhaps on a drive that is not plugged in. What was needed there is kept.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
         <source>%Ln backups</source>
         <translation>
             <numerusform>%Ln backup</numerusform>
@@ -2186,10 +2410,24 @@ Are you sure?</numerusform>
 <context>
     <name>SettingsSection</name>
     <message numerus="yes">
+        <source>%Ln settings in %1 are back to their defaults</source>
+        <translation>
+            <numerusform>%Ln setting in %1 is back to its default</numerusform>
+            <numerusform>%Ln settings in %1 are back to their defaults</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
         <source>%Ln matches</source>
         <translation>
             <numerusform>%Ln match</numerusform>
             <numerusform>%Ln matches</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln changed</source>
+        <translation>
+            <numerusform>%Ln changed</numerusform>
+            <numerusform>%Ln changed</numerusform>
         </translation>
     </message>
 </context>
@@ -2586,6 +2824,13 @@ Are you sure?</numerusform>
 <context>
     <name>StatsLife</name>
     <message numerus="yes">
+        <source>None in the %Ln games that say how they ended</source>
+        <translation>
+            <numerusform>None in the %Ln game that says how it ended</numerusform>
+            <numerusform>None in the %Ln games that say how they ended</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
         <source>%Ln added</source>
         <translation>
             <numerusform>%Ln added</numerusform>
@@ -2618,7 +2863,24 @@ Are you sure?</numerusform>
     </message>
 </context>
 <context>
+    <name>StatsPage</name>
+    <message numerus="yes">
+        <source>days</source>
+        <translation>
+            <numerusform>day</numerusform>
+            <numerusform>days</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
     <name>StatsTimeline</name>
+    <message numerus="yes">
+        <source>crashed %Ln times</source>
+        <translation>
+            <numerusform>crashed %Ln time</numerusform>
+            <numerusform>crashed %Ln times</numerusform>
+        </translation>
+    </message>
     <message numerus="yes">
         <source>%Ln mods added</source>
         <translation>
@@ -2638,6 +2900,72 @@ Are you sure?</numerusform>
         <translation>
             <numerusform>%Ln removed</numerusform>
             <numerusform>%Ln removed</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>StatsWords</name>
+    <message numerus="yes">
+        <source>days ago</source>
+        <translation>
+            <numerusform>day ago</numerusform>
+            <numerusform>days ago</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>weeks ago</source>
+        <translation>
+            <numerusform>week ago</numerusform>
+            <numerusform>weeks ago</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>months ago</source>
+        <translation>
+            <numerusform>month ago</numerusform>
+            <numerusform>months ago</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>years ago</source>
+        <translation>
+            <numerusform>year ago</numerusform>
+            <numerusform>years ago</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>About %Ln hours on foot</source>
+        <translation>
+            <numerusform>About %Ln hour on foot</numerusform>
+            <numerusform>About %Ln hours on foot</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>About %Ln Minecraft days</source>
+        <translation>
+            <numerusform>About %Ln Minecraft day</numerusform>
+            <numerusform>About %Ln Minecraft days</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln days</source>
+        <translation>
+            <numerusform>%Ln day</numerusform>
+            <numerusform>%Ln days</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln sessions</source>
+        <translation>
+            <numerusform>%Ln session</numerusform>
+            <numerusform>%Ln sessions</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln times</source>
+        <translation>
+            <numerusform>%Ln time</numerusform>
+            <numerusform>%Ln times</numerusform>
         </translation>
     </message>
 </context>
@@ -2726,6 +3054,13 @@ Are you sure?</numerusform>
         </translation>
     </message>
     <message numerus="yes">
+        <source>Deleted %Ln skins</source>
+        <translation>
+            <numerusform>Deleted %Ln skin</numerusform>
+            <numerusform>Deleted %Ln skins</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
         <source>%Ln skins picked</source>
         <translation>
             <numerusform>%Ln skin picked</numerusform>
@@ -2780,6 +3115,145 @@ Are you sure?</numerusform>
 These worlds may be gone forever (A LONG TIME).
 
 Are you sure?</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>WorldTest</name>
+    <message numerus="yes">
+        <source>%1 and %Ln more</source>
+        <translation>
+            <numerusform>%1 and %Ln more</numerusform>
+            <numerusform>%1 and %Ln more</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln chunks</source>
+        <translation>
+            <numerusform>%Ln chunk</numerusform>
+            <numerusform>%Ln chunks</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln kinds of blocks, in %1 or more (%2)</source>
+        <translation>
+            <numerusform>%Ln kind of block, in %1 or more (%2)</numerusform>
+            <numerusform>%Ln kinds of blocks, in %1 or more (%2)</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Portal read all %Ln chunks of your world and compared them with the mods for this version.</source>
+        <translation>
+            <numerusform>Portal read the %Ln chunk of your world and compared it with the mods for this version.</numerusform>
+            <numerusform>Portal read all %Ln chunks of your world and compared them with the mods for this version.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln mods have no version for it</source>
+        <translation>
+            <numerusform>%Ln mod has no version for it</numerusform>
+            <numerusform>%Ln mods have no version for it</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln stacks you carry are gone</source>
+        <translation>
+            <numerusform>%Ln stack you carry is gone</numerusform>
+            <numerusform>%Ln stacks you carry are gone</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>All %Ln stacks, your armor and your ender chest included.</source>
+        <translation>
+            <numerusform>The %Ln stack, your armor and your ender chest included.</numerusform>
+            <numerusform>All %Ln stacks, your armor and your ender chest included.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>The game threw %Ln chunks away</source>
+        <translation>
+            <numerusform>The game threw %Ln chunk away</numerusform>
+            <numerusform>The game threw %Ln chunks away</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>It said so %Ln times while the copy was open.</source>
+        <translation>
+            <numerusform>It said so %Ln time while the copy was open.</numerusform>
+            <numerusform>It said so %Ln times while the copy was open.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>The game itself opened %1 of %Ln chunks</source>
+        <translation>
+            <numerusform>The game itself opened %1 of %Ln chunk</numerusform>
+            <numerusform>The game itself opened %1 of %Ln chunks</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Nobody says whether %Ln mods fit this version</source>
+        <translation>
+            <numerusform>Nobody says whether %Ln mod fits this version</numerusform>
+            <numerusform>Nobody says whether %Ln mods fit this version</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln chunks or files of your world could not be read</source>
+        <translation>
+            <numerusform>%Ln chunk or file of your world could not be read</numerusform>
+            <numerusform>%Ln chunks or files of your world could not be read</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln mods have to be in the test</source>
+        <translation>
+            <numerusform>%Ln mod has to be in the test</numerusform>
+            <numerusform>%Ln mods have to be in the test</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>WorldTrialSheet</name>
+    <message numerus="yes">
+        <source>%Ln mods get the versions they were tried with.</source>
+        <translation>
+            <numerusform>%Ln mod gets the version it was tried with.</numerusform>
+            <numerusform>%Ln mods get the versions they were tried with.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln more come along, because they need them.</source>
+        <translation>
+            <numerusform>%Ln more comes along, because they need it.</numerusform>
+            <numerusform>%Ln more come along, because they need them.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%1 and %Ln more</source>
+        <translation>
+            <numerusform>%1 and %Ln more</numerusform>
+            <numerusform>%1 and %Ln more</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln mods did not come along</source>
+        <translation>
+            <numerusform>%Ln mod did not come along</numerusform>
+            <numerusform>%Ln mods did not come along</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Changing for real moves the whole instance, with the %Ln other worlds in it, which were not tried. The backups are the only way back to %1.</source>
+        <translation>
+            <numerusform>Changing for real moves the whole instance, with the %Ln other world in it, which was not tried. The backups are the only way back to %1.</numerusform>
+            <numerusform>Changing for real moves the whole instance, with the %Ln other worlds in it, which were not tried. The backups are the only way back to %1.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Back up the other %Ln worlds too</source>
+        <translation>
+            <numerusform>Back up the other %Ln world too</numerusform>
+            <numerusform>Back up the other %Ln worlds too</numerusform>
         </translation>
     </message>
 </context>

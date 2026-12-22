@@ -52,7 +52,7 @@ FocusScope {
     // Its size has not been measured yet.
     readonly property bool pending: !archived && row !== null && row.pending === true
     readonly property bool idleForLong: !archived && row !== null && row.stale === true
-    readonly property string when: archived ? qsTr("Archived %1").arg(Format.ago(row.archivedAt).toLowerCase())
+    readonly property string when: archived ? qsTr("Archived %1").arg(Format.agoInside(row.archivedAt))
                                             : Format.ago(row.lastPlayed)
     readonly property string meta: {
         let text = row.mcVersion + " " + row.loader
