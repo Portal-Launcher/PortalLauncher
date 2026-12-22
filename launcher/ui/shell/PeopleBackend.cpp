@@ -411,8 +411,9 @@ QVariantMap PeopleBackend::comparison(const QString& id)
         const QVariantMap who = m_mine.value(str("who")).toMap();
         const auto seen = [&who, kept](const char* part) { return kept && who.value(QLatin1String(part)).toString() != QLatin1String("nobody"); };
         const QVariantMap card = keeper->ownCard().toVariantMap();
-        for (const char* part : { "hours", "stats", "packs" }) {
-            if (!seen(part))
+        for (const char* part : { "hours", "stats", "firsts", "packs" }) {
+            // The firsts are part of the statistics, as on the profile.
+            if (!seen(qstrcmp(part, "firsts") == 0 ? "stats" : part))
                 me.remove(QLatin1String(part));
             else if (card.contains(QLatin1String(part)))
                 me.insert(QLatin1String(part), card.value(QLatin1String(part)));
