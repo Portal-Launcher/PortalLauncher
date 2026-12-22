@@ -27,6 +27,7 @@
 #include "ShellLibrary.h"
 #include "portalsettings/DiskScan.h"
 #include "portalsettings/StorageMath.h"
+#include "care/Housekeeper.h"
 #include "store/StoreKeeper.h"
 #ifdef LAUNCHER_UI_DRIVER
 #include "UiDriver.h"
@@ -247,6 +248,10 @@ Storage::Storage(App* app, Library* library, QObject* parent) : QObject(parent),
     bool given = false;
     const int delay = qEnvironmentVariableIntValue("PORTAL_STORE_DELAY", &given);
     m_keeper->start(given ? delay : 20 * 1000);
+    m_housekeeper = new Care::Housekeeper(APPLICATION->instances(), this);
+    connect(m_housekeeper, &Care::Housekeeper::changed, this, &Storage::housekeepingChanged);
+    connect(m_housekeeper, &Care::Housekeeper::cleaned, this, &Storage::measureCaches);
+    m_housekeeper->start(given ? delay : 4 * 60 * 1000);
 }
 
 Storage::~Storage()
@@ -632,6 +637,17 @@ void Storage::clearAllCaches()
 
 // ---- The shared mod store
 
+QVariantMap Storage::housekeeping() const
+{
+    return m_housekeeper ? m_housekeeper->about() : QVariantMap{};
+}
+
+void Storage::setHousekeeping(bool on)
+{
+    if (m_housekeeper)
+        m_housekeeper->setOn(on);
+}
+
 QString Storage::storeState() const
 {
     return m_keeper ? m_keeper->state() : QStringLiteral("idle");
@@ -899,6 +915,7 @@ void Storage::finishArchive(const QString& instanceId, PortalSettings::ArchiveIn
         fail(tr("The instance could not be moved to the recycle bin, so nothing was changed."));
         return;
     }
+    Care::Housekeeper::forget(root);
     m_sizes.remove(instanceId);
     // The launcher watches its folders, but asking makes it certain and quick.
     APPLICATION->instances()->loadList();
