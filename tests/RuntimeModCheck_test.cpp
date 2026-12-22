@@ -60,6 +60,13 @@ class RuntimeModCheckTest : public QObject {
         return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
     }
 
+    JarSays readJarOf(const Files& files)
+    {
+        const QString path = folder() + "/one.jar";
+        jar(path, files);
+        return readJar(path);
+    }
+
     static QString said(const QList<ModStop>& stops)
     {
         static const char* const words[] = { "missing", "off", "version", "refuses", "clash" };
@@ -132,6 +139,129 @@ class RuntimeModCheckTest : public QObject {
         jar(mods + "/new.jar", { { "fabric.mod.json", fabric("new", "1.0.0", R"({"fabricloader":">=0.17.0"})") } });
         // The one that cannot run here at all is not also asked what it is missing.
         QCOMPARE(said(modStops(readModFolder(mods), kFabric)), QString("refuses|Fabric Loader|0.17.0 or newer|0.16.10|new.jar|The new\nrefuses|Minecraft|~1.20.1|1.21.1|old.jar|The old"));
+    }
+
+    void twoThatDoNotGoTogether()
+    {
+        const QString mods = folder();
+        jar(mods + "/a.jar", { { "fabric.mod.json", fabric("a", "1.0.0", "{}", R"(,"breaks":{"b":"<2.0.0","c":"*","d":"1.x","gone":"*"})") } });
+        jar(mods + "/b.jar", { { "fabric.mod.json", fabric("b", "1.4.0+build.7") } });
+        QCOMPARE(said(modStops(readModFolder(mods), kFabric)), QString("clash|The b||1.4.0+build.7|b.jar|The a"));
+        jar(mods + "/b.jar", { { "fabric.mod.json", fabric("b", "2.0.0") } });
+        QCOMPARE(said(modStops(readModFolder(mods), kFabric)), QString());
+        // Written in a way that is not surely read the same by the loader: nothing is said.
+        jar(mods + "/b.jar", { { "fabric.mod.json", fabric("b", "1.4.0-beta.1") } });
+        QCOMPARE(said(modStops(readModFolder(mods), kFabric)), QString());
+
+        const QString neoMods = folder();
+        jar(neoMods + "/a.jar", { { "META-INF/neoforge.mods.toml", neo("a", "1.0", needs("a", "b", "[1,2)", "type=\"incompatible\"")) } });
+        jar(neoMods + "/b.jar", { { "META-INF/neoforge.mods.toml", neo("b", "1.5") } });
+        QCOMPARE(said(modStops(readModFolder(neoMods), kNeo)), QString("clash|The b||1.5|b.jar|The a"));
+        jar(neoMods + "/b.jar", { { "META-INF/neoforge.mods.toml", neo("b", "2.0") } });
+        QCOMPARE(said(modStops(readModFolder(neoMods), kNeo)), QString());
+    }
+
+    // A mod it can do without still has to be the right one when it is there.
+    void anOptionalOneInTheWrongVersion()
+    {
+        const QString mods = folder();
+        jar(mods + "/a.jar", { { "META-INF/neoforge.mods.toml", neo("a", "1.0", needs("a", "jei", "[19.0,)", "type=\"optional\"")) } });
+        QCOMPARE(said(modStops(readModFolder(mods), kNeo)), QString());
+        jar(mods + "/jei.jar", { { "META-INF/neoforge.mods.toml", neo("jei", "18.2") } });
+        QCOMPARE(said(modStops(readModFolder(mods), kNeo)), QString("version|The jei|19.0 or newer|18.2|jei.jar|The a"));
+        // The version a build tool was meant to write in, and did not.
+        jar(mods + "/jei.jar", { { "META-INF/neoforge.mods.toml", neo("jei", "${file.jarVersion}") } });
+        QCOMPARE(said(modStops(readModFolder(mods), kNeo)), QString());
+        // Another mod's table is not this one's word.
+        jar(mods + "/a.jar", { { "META-INF/neoforge.mods.toml", neo("a", "1.0", needs("somebody", "absent", "[1,)")) } });
+        QCOMPARE(said(modStops(readModFolder(mods), kNeo)), QString());
+    }
+
+    void whatEverybodyCanLiveWith()
+    {
+        const QString mods = folder();
+        jar(mods + "/a.jar", { { "fabric.mod.json", fabric("a", "1.0.0", R"({"malilib":"*"})") } });
+        jar(mods + "/b.jar", { { "fabric.mod.json", fabric("b", "1.0.0", R"({"malilib":">=0.21.0"})") } });
+        jar(mods + "/c.jar", { { "fabric.mod.json", fabric("c", "1.0.0", R"({"malilib":">=0.9.5"})") } });
+        QCOMPARE(said(modStops(readModFolder(mods), kFabric)), QString("missing|MaLiLib|0.21.0 or newer|||The a+The b+The c"));
+        QCOMPARE(modStops(readModFolder(mods), kFabric).first().ranges.size(), 3);
+        // The one that is there switched off is too old for one of them, so switching it on is no answer.
+        jar(mods + "/malilib.jar.disabled", { { "fabric.mod.json", fabric("malilib", "0.10.0") } });
+        const QList<ModStop> stops = modStops(readModFolder(mods), kFabric);
+        QCOMPARE(stops.size(), 1);
+        QCOMPARE(stops.first().kind, ModStop::Kind::Missing);
+        QCOMPARE(stops.first().byFiles.size(), 3);
+        QCOMPARE(stops.first().file, QString("malilib.jar"));
+        QCOMPARE(stops.first().ranges.size(), 3);
+    }
+
+    // Packs and players can rewrite what a mod asks for, and then its own word does not count.
+    void whatAPackHasRewritten()
+    {
+        const QString game = folder();
+        const QString mods = game + "/mods";
+        jar(mods + "/a.jar", { { "fabric.mod.json", fabric("a", "1.0.0", R"({"b":"*"})") } });
+        QCOMPARE(rewrittenMods(game, Loader::Fabric), std::optional<QStringList>(QStringList()));
+        const auto config = [&game](const QString& name, const QByteArray& text) {
+            QVERIFY(QDir().mkpath(game + "/config"));
+            QFile file(game + "/config/" + name);
+            QVERIFY(file.open(QIODevice::WriteOnly));
+            file.write(text);
+        };
+        config("fabric_loader_dependencies.json", R"({"version":1,"overrides":{"a":{"-depends":{"b":""}}}})");
+        const auto rewritten = rewrittenMods(game, Loader::Fabric);
+        QCOMPARE(rewritten, std::optional<QStringList>(QStringList{ "a" }));
+        QCOMPARE(modStops(readModFolder(mods), kFabric).size(), 1);
+        QCOMPARE(modStops(readModFolder(mods), kFabric, {}, *rewritten).size(), 0);
+        config("fabric_loader_dependencies.json", "{ half");
+        QVERIFY(!rewrittenMods(game, Loader::Fabric));
+
+        config("fml.toml", "earlyWindowControl = true\n[dependencyOverrides]\nb = [\"-jei\"]\n");
+        QCOMPARE(rewrittenMods(game, Loader::NeoForge), std::optional<QStringList>(QStringList{ "b" }));
+        config("fml.toml", "[dependencyOverrides\n");
+        QVERIFY(!rewrittenMods(game, Loader::NeoForge));
+        QCOMPARE(rewrittenMods(game, Loader::Forge), std::optional<QStringList>(QStringList()));
+    }
+
+    void oneModInTwoFiles()
+    {
+        const JarSays both = readJarOf({ { "fabric.mod.json", fabric("sodium", "1.0.0") }, { "META-INF/neoforge.mods.toml", neo("embeddium", "1.0") } });
+        const JarSays onFabric = readJarOf({ { "fabric.mod.json", fabric("sodium", "2.0.0") } });
+        const JarSays onForge = readJarOf({ { "META-INF/mods.toml", neo("embeddium", "2.0") } });
+        const JarSays library = readJarOf({ { "META-INF/mods.toml", "modLoader=\"lowcodefml\"\n" } });
+        QVERIFY(sameMod(both, onFabric, "fabric"));
+        QVERIFY(sameMod(both, onFabric, "quilt"));
+        QVERIFY(!sameMod(both, onFabric, "neoforge"));
+        // An older jar for NeoForge that only has Forge's file.
+        QVERIFY(sameMod(both, onForge, "neoforge"));
+        QVERIFY(!sameMod(both, onForge, "forge"));
+        // Nobody's mod is not the same as another that is nobody's.
+        QVERIFY(!sameMod(library, library, "forge"));
+    }
+
+    void aJarThatIsNotWhole()
+    {
+        const Files files{ { "fabric.mod.json", fabric("a", "1.0.0", R"({"b":"*"})") }, { "big.bin", QByteArray(200000, 'x') } };
+        const QByteArray whole = packed(files);
+        const auto readBytes = [](const QByteArray& bytes) {
+            return readJar([bytes](qint64 from, qint64 length) -> std::optional<QByteArray> { return bytes.mid(from, length); }, bytes.size());
+        };
+        QVERIFY(readBytes(whole).complete);
+        for (const qsizetype size : { qsizetype(0), qsizetype(3), qsizetype(30), whole.size() / 2, whole.size() - 30 })
+            QVERIFY2(!readBytes(whole.left(size)).complete, qPrintable(QString::number(size)));
+        QVERIFY(!readJarOf({ { "fabric.mod.json", "{\"id\":" } }).complete);
+        QVERIFY(!readJarOf({ { "META-INF/neoforge.mods.toml", "[[mods]\nmodId=" } }).complete);
+    }
+
+    void whoSaysItIsOnlyForTheScreen()
+    {
+        const auto fabricMod = readJarOf({ { "fabric.mod.json", fabric("a", "1", "{}", R"(,"environment":"client")") } }).mods.value("fabric.mod.json");
+        QCOMPARE(fabricMod.size(), 1);
+        QVERIFY(fabricMod.first().clientOnly);
+        QVERIFY(!readJarOf({ { "fabric.mod.json", fabric("a", "1") } }).mods.value("fabric.mod.json").first().clientOnly);
+        QVERIFY(readJarOf({ { "META-INF/mods.toml", neo("a", "1", "displayTest=\"IGNORE_ALL_VERSION\"\n") } }).mods.value("META-INF/mods.toml").first().clientOnly);
+        QVERIFY(readJarOf({ { "META-INF/mods.toml", "clientSideOnly=true\n" + neo("a", "1") } }).mods.value("META-INF/mods.toml").first().clientOnly);
+        QVERIFY(!readJarOf({ { "META-INF/mods.toml", neo("a", "1") } }).mods.value("META-INF/mods.toml").first().clientOnly);
     }
 
     void doubtSaysNothing()

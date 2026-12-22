@@ -9,6 +9,7 @@
 #include "modplatform/modrinth/shared/ModrinthSharedApi.h"
 #include "modplatform/modrinth/shared/ModrinthSharedAttachment.h"
 #include "modplatform/modrinth/shared/ModrinthSharedSettle.h"
+#include "minecraft/FolderSwap.h"
 #include "modplatform/modrinth/shared/ModrinthSharedTurn.h"
 
 using namespace ModrinthShared;
@@ -316,6 +317,33 @@ class ModrinthSharedTest : public QObject {
         turn->done(&other);
         QTRY_VERIFY(!turn->busy("C:/packs/a"));
         delete first;
+    }
+
+    // An update of the whole instance is putting its files in place while the shared pack wants to.
+    void test_waitsWhileTheFilesAreBeingSwapped()
+    {
+        QTemporaryDir dir;
+        const QString root = dir.path();
+        PackTurn* turn = PackTurn::get();
+        QVERIFY(FolderSwap::claim(root));
+        QStringList went;
+        auto* who = new QObject(this);
+        QVERIFY(turn->take(root, who, [&] { went << "pack"; }));
+        QTest::qWait(400);
+        QVERIFY(went.isEmpty());
+        FolderSwap::release(root);
+        QTRY_COMPARE_WITH_TIMEOUT(went, QStringList{ "pack" }, 5000);
+        QVERIFY(turn->busy(root));
+        turn->done(who);
+        QTRY_VERIFY(!turn->busy(root));
+        // Given up while it waited: nothing starts later.
+        QVERIFY(FolderSwap::claim(root));
+        QVERIFY(turn->take(root, who, [&] { went << "late"; }));
+        delete who;
+        FolderSwap::release(root);
+        QTest::qWait(1500);
+        QCOMPARE(went, QStringList{ "pack" });
+        QVERIFY(!turn->busy(root));
     }
 
     void test_attachmentRejectsBadId()

@@ -170,6 +170,28 @@ class ModHoldTest : public QObject {
     }
 #endif
 
+    // A journal says names in the mods folder. One that points anywhere else is not followed.
+    void aJournalNeverReachesOutOfTheFolder()
+    {
+        Rig rig;
+        const auto outside = [&rig](const QString& name) { return QDir(rig.path()).filePath(name); };
+        QVERIFY(QDir(rig.path()).mkpath(QStringLiteral("mods/deeper")));
+        for (const QString& name : { QStringLiteral("outside.jar.disabled"), QStringLiteral("mods/deeper/inside.jar.disabled") }) {
+            QFile file(outside(name));
+            QVERIFY(file.open(QIODevice::WriteOnly));
+        }
+        rig.put(off(QStringLiteral("sodium.jar")));
+        rig.journal({ QStringLiteral("../outside.jar"), QStringLiteral("..\\outside.jar"), outside(QStringLiteral("outside.jar")), QStringLiteral("deeper/inside.jar"),
+                      QStringLiteral("sodium.jar") });
+        const ModHold::Released released = ModHold::release(rig.path(), rig.mods.path());
+        QCOMPARE(released.back, 1);
+        QVERIFY(released.stuck.isEmpty());
+        QVERIFY(rig.has(QStringLiteral("sodium.jar")));
+        QVERIFY(QFile::exists(outside(QStringLiteral("outside.jar.disabled"))));
+        QVERIFY(!QFile::exists(outside(QStringLiteral("outside.jar"))));
+        QVERIFY(QFile::exists(outside(QStringLiteral("mods/deeper/inside.jar.disabled"))));
+    }
+
     void aDamagedJournalMovesNothing()
     {
         Rig rig;
