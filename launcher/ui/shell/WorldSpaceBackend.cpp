@@ -6,6 +6,7 @@
 #include <QFileInfo>
 #include <QHash>
 #include <QLocale>
+#include <QPointF>
 #include <QPointer>
 #include <QThreadPool>
 #include <QtQml>
@@ -14,6 +15,8 @@
 #include <atomic>
 #include <cmath>
 #include <memory>
+#include <numbers>
+#include <optional>
 
 #include "Application.h"
 #include "DesktopServices.h"
@@ -68,6 +71,86 @@ QHash<QString, std::shared_ptr<std::atomic_bool>>& packing()
 QString plain(const QByteArray& id)
 {
     return QString::fromUtf8(id).section(QLatin1Char(':'), -1).section(QLatin1Char('/'), -1).replace(QLatin1Char('_'), QLatin1Char(' '));
+}
+
+// "1,064 chests". What people build the most of has a word for many; the rest is counted by its name.
+QString manyOf(int count, const QByteArray& id)
+{
+    static const QHash<QString, const char*> many{
+        { "chest", QT_TRANSLATE_NOOP("WorldSpace", "%1 chests") },
+        { "trapped chest", QT_TRANSLATE_NOOP("WorldSpace", "%1 trapped chests") },
+        { "barrel", QT_TRANSLATE_NOOP("WorldSpace", "%1 barrels") },
+        { "shulker box", QT_TRANSLATE_NOOP("WorldSpace", "%1 shulker boxes") },
+        { "hopper", QT_TRANSLATE_NOOP("WorldSpace", "%1 hoppers") },
+        { "furnace", QT_TRANSLATE_NOOP("WorldSpace", "%1 furnaces") },
+        { "blast furnace", QT_TRANSLATE_NOOP("WorldSpace", "%1 blast furnaces") },
+        { "smoker", QT_TRANSLATE_NOOP("WorldSpace", "%1 smokers") },
+        { "dropper", QT_TRANSLATE_NOOP("WorldSpace", "%1 droppers") },
+        { "dispenser", QT_TRANSLATE_NOOP("WorldSpace", "%1 dispensers") },
+        { "comparator", QT_TRANSLATE_NOOP("WorldSpace", "%1 comparators") },
+        { "brewing stand", QT_TRANSLATE_NOOP("WorldSpace", "%1 brewing stands") },
+        { "sign", QT_TRANSLATE_NOOP("WorldSpace", "%1 signs") },
+        { "hanging sign", QT_TRANSLATE_NOOP("WorldSpace", "%1 hanging signs") },
+        { "banner", QT_TRANSLATE_NOOP("WorldSpace", "%1 banners") },
+        { "skull", QT_TRANSLATE_NOOP("WorldSpace", "%1 heads") },
+        { "bed", QT_TRANSLATE_NOOP("WorldSpace", "%1 beds") },
+        { "beehive", QT_TRANSLATE_NOOP("WorldSpace", "%1 beehives") },
+        { "campfire", QT_TRANSLATE_NOOP("WorldSpace", "%1 campfires") },
+        { "decorated pot", QT_TRANSLATE_NOOP("WorldSpace", "%1 decorated pots") },
+        { "chiseled bookshelf", QT_TRANSLATE_NOOP("WorldSpace", "%1 chiseled bookshelves") },
+        { "mob spawner", QT_TRANSLATE_NOOP("WorldSpace", "%1 spawners") },
+    };
+    const QString number = QLocale().toString(count);
+    QString name = plain(id);
+    if (const auto known = many.constFind(name); known != many.constEnd())
+        return QCoreApplication::translate("WorldSpace", known.value()).arg(number);
+    if (!name.isEmpty())
+        name[0] = name.at(0).toUpper();
+    return QStringLiteral("%1 × %2").arg(number, name);
+}
+
+// Where it is from where everybody comes in, the way one would tell somebody. North is towards smaller z.
+QString fromSpawn(double x, double z)
+{
+    const double away = std::hypot(x, z);
+    if (away < 200)
+        return WorldSpaceView::tr("Near spawn");
+    const int step = away < 1000 ? 50 : away < 10000 ? 100 : 1000;
+    const QString blocks = QLocale().toString(static_cast<int>(std::round(away / step)) * step);
+    // The nearest of the eight directions, from north and on with the sun.
+    const int which = (static_cast<int>(std::round(std::atan2(x, -z) / (std::numbers::pi / 4))) + 8) % 8;
+    switch (which) {
+        case 0:
+            return WorldSpaceView::tr("%1 blocks north of spawn").arg(blocks);
+        case 1:
+            return WorldSpaceView::tr("%1 blocks northeast of spawn").arg(blocks);
+        case 2:
+            return WorldSpaceView::tr("%1 blocks east of spawn").arg(blocks);
+        case 3:
+            return WorldSpaceView::tr("%1 blocks southeast of spawn").arg(blocks);
+        case 4:
+            return WorldSpaceView::tr("%1 blocks south of spawn").arg(blocks);
+        case 5:
+            return WorldSpaceView::tr("%1 blocks southwest of spawn").arg(blocks);
+        case 6:
+            return WorldSpaceView::tr("%1 blocks west of spawn").arg(blocks);
+        default:
+            return WorldSpaceView::tr("%1 blocks northwest of spawn").arg(blocks);
+    }
+}
+
+// Whose far view it is, for a player who has never heard the word.
+QString farViewMod(const QStringList& files)
+{
+    const bool voxy = std::any_of(files.cbegin(), files.cend(), [](const QString& file) { return file.startsWith(QLatin1String("voxy/")); });
+    const bool distant = std::any_of(files.cbegin(), files.cend(), [](const QString& file) { return !file.startsWith(QLatin1String("voxy/")); });
+    return voxy == distant ? QString() : voxy ? QStringLiteral("Voxy") : QStringLiteral("Distant Horizons");
+}
+
+QString farViewName(const QStringList& files)
+{
+    const QString mod = farViewMod(files);
+    return mod.isEmpty() ? WorldSpaceView::tr("Far view of your mods") : WorldSpaceView::tr("Far view of %1").arg(mod);
 }
 
 }  // namespace
@@ -238,7 +321,7 @@ void WorldSpaceView::takeList()
     for (int k = 0; k < KINDS; k++) {
         const qint64 size = content.kinds[static_cast<size_t>(k)];
         if (size > 0)
-            m_kinds.append(QVariantMap{ { "kind", wordOfKind(static_cast<Kind>(k)) }, { "name", nameOfKind(static_cast<Kind>(k)) }, { "bytes", static_cast<double>(size) } });
+            m_kinds.append(QVariantMap{ { "kind", wordOfKind(static_cast<Kind>(k)) }, { "name", static_cast<Kind>(k) == Kind::FarView ? farViewName(content.farView) : nameOfKind(static_cast<Kind>(k)) }, { "bytes", static_cast<double>(size) } });
     }
     std::sort(m_kinds.begin(), m_kinds.end(),
               [](const QVariant& a, const QVariant& b) { return a.toMap().value(QStringLiteral("bytes")).toDouble() > b.toMap().value(QStringLiteral("bytes")).toDouble(); });
@@ -281,9 +364,11 @@ void WorldSpaceView::find()
     }
     const qint64 farBytes = content.kinds[static_cast<size_t>(Kind::FarView)];
     if (!content.farView.isEmpty() && farBytes > 0) {
+        const QString mod = farViewMod(content.farView);
         out.append(QVariantMap{ { "kind", "farView" },
-                                { "title", tr("View into the distance") },
-                                { "detail", tr("A mod draws this again as you travel. Until then far places look empty.") },
+                                { "title", farViewName(content.farView) },
+                                { "detail", mod.isEmpty() ? tr("What far places look like, so that you see further than the game does. The mods draw it again as you travel.")
+                                                          : tr("What far places look like, so that you see further than the game does. %1 draws it again as you travel.").arg(mod) },
                                 { "bytes", static_cast<double>(farBytes) },
                                 { "action", "farView" },
                                 { "button", tr("To the recycle bin") } });
@@ -319,26 +404,25 @@ QVariantList WorldSpaceView::heavy(int dimension) const
     if (!m_scan || dimension < 0 || dimension >= m_dimensions.size())
         return out;
     const WorldScan::Totals totals = m_scan->totals(dimension);
+    // Only in the Overworld is spawn a place people know.
+    std::optional<QPointF> home;
+    if (const QVariantMap here = m_dimensions.at(dimension).toMap(); here.value(QStringLiteral("id")) == QLatin1String("minecraft:overworld"))
+        home = QPointF(here.value(QStringLiteral("spawnX")).toDouble(), here.value(QStringLiteral("spawnZ")).toDouble());
     for (const HeavyPlace& one : placesOf(totals.heavy, totals.used / std::max(1, totals.chunks))) {
-        QStringList why;
-        if (one.mostCount >= 16) {
-            QString name = plain(one.most);
-            if (!name.isEmpty())
-                name[0] = name.at(0).toUpper();
-            why.append(tr("%1 × %2").arg(QLocale().toString(one.mostCount), name));
-        } else if (one.things > 0) {
-            why.append(one.things == 1 ? tr("1 chest, sign or machine") : tr("%1 chests, signs and machines").arg(one.things));
-        } else {
-            why.append(tr("Many different blocks"));
-        }
-        if (one.chunks > 1)
-            why.append(tr("%1 chunks").arg(one.chunks));
-        out.append(QVariantMap{ { "x", (2 * one.chunkX + one.wide) * 8 },
-                                { "z", (2 * one.chunkZ + one.deep) * 8 },
+        const QString why = one.mostCount >= 16 ? manyOf(one.mostCount, one.most)
+                            : one.things == 1   ? tr("1 chest, sign or machine")
+                            : one.things > 0    ? tr("%1 chests, signs and machines").arg(one.things)
+                                                : tr("Many different blocks");
+        const int x = (2 * one.chunkX + one.wide) * 8;
+        const int z = (2 * one.chunkZ + one.deep) * 8;
+        const QString at = tr("%1, %2").arg(x).arg(z);
+        out.append(QVariantMap{ { "x", x },
+                                { "z", z },
                                 { "wide", one.wide * 16 },
                                 { "deep", one.deep * 16 },
                                 { "bytes", static_cast<double>(one.bytes) },
-                                { "why", why.join(QStringLiteral(", ")) } });
+                                { "why", why },
+                                { "where", !home ? tr("At %1").arg(at) : fromSpawn(x - home->x(), z - home->y()) + QStringLiteral("  ·  ") + at } });
     }
     return out;
 }

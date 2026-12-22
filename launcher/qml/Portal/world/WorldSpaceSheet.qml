@@ -177,31 +177,13 @@ T.Popup {
                 detail: space.state === "missing" ? qsTr("Its folder was moved or deleted.") : qsTr("Minecraft makes the land when somebody goes there.")
             }
 
-            // Name and layers
+            // Layers
             Item {
                 x: 16
                 y: 16
                 width: parent.width - 32
                 height: 40
 
-                Rectangle {
-                    id: nameplate
-                    height: 40
-                    width: Math.min(nameText.implicitWidth + 28, Math.max(120, parent.width - layers.width - 12))
-                    radius: Theme.radius
-                    color: Theme.artTag
-
-                    Label {
-                        id: nameText
-                        x: 14
-                        width: parent.width - 28
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: sheet.worldName
-                        role: "title"
-                        color: Theme.onArt
-                        elide: Text.ElideRight
-                    }
-                }
                 Segmented {
                     id: layers
                     objectName: "worldLayers"
@@ -350,7 +332,7 @@ T.Popup {
                     anchors.verticalCenter: parent.verticalCenter
                     // It keeps its words while it fades.
                     text: parent.said.length > 0 ? parent.said : last
-                    onTextChanged: if (parent.said.length > 0) last = text
+                    onTextChanged: { if (parent.said.length > 0) last = parent.said }
                     role: "small"
                     tabular: true
                     color: Theme.onArt
@@ -384,19 +366,34 @@ T.Popup {
                 Item {
                     x: 20
                     width: parent.width - 40
-                    height: 58
+                    height: lead.height
 
-                    Label {
-                        text: space.state === "ready" ? InstanceWords.bytes(space.bytes) : " "
-                        role: "display"
-                    }
-                    Label {
-                        anchors.bottom: parent.bottom
-                        width: parent.width
-                        text: space.minecraft.length > 0 ? qsTr("Last played in Minecraft %1").arg(space.minecraft) : ""
-                        role: "small"
-                        color: Theme.textMuted
-                        elide: Text.ElideRight
+                    Column {
+                        id: lead
+                        width: parent.width - 40
+                        spacing: 4
+
+                        Label {
+                            objectName: "worldName"
+                            width: parent.width
+                            text: sheet.worldName
+                            role: "display"
+                            wrapMode: Text.Wrap
+                            maximumLineCount: 2
+                        }
+                        Label {
+                            width: parent.width
+                            text: space.state === "ready" ? InstanceWords.bytes(space.bytes) : " "
+                            role: "heading"
+                            tabular: true
+                        }
+                        Label {
+                            width: parent.width
+                            visible: text.length > 0
+                            text: space.minecraft.length > 0 ? qsTr("Last played in Minecraft %1").arg(space.minecraft) : ""
+                            role: "small"
+                            color: Theme.textMuted
+                        }
                     }
                     IconButton {
                         anchors.right: parent.right
@@ -530,8 +527,8 @@ T.Popup {
                             required property var modelData
                             required property int index
                             objectName: "worldHeavy"
-                            title: qsTr("%1, %2").arg(modelData.x).arg(modelData.z)
-                            detail: modelData.why
+                            title: modelData.why
+                            detail: modelData.where
                             value: InstanceWords.bytes(modelData.bytes)
                             chosen: map.lit === index
                             tip: qsTr("Show it on the map")

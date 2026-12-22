@@ -257,7 +257,7 @@ QString nameOfKind(Kind kind)
         case Kind::Players:
             return tr("Players");
         case Kind::FarView:
-            return tr("View into the distance");
+            return tr("Far view of your mods");
         case Kind::Maps:
             return tr("Maps");
         case Kind::DataPacks:

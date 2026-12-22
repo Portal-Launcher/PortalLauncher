@@ -206,6 +206,18 @@ void WorldScan::work()
             QMetaObject::invokeMethod(self.data(), end, Qt::QueuedConnection);
             return;
         }
+        const auto outlines = [shared, book, left, say] {
+            for (qsizetype i = left.size() - 1; i >= 0 && !shared->stop; i--) {
+                if (book->outline(left.at(i).dimension, left.at(i).file))
+                    say(left.at(i).dimension, left.at(i).file.place);
+            }
+        };
+        // The shape of the whole world comes while the first of it is drawn. With one thread it goes first.
+        const bool beside = pool->maxThreadCount() > 1;
+        if (beside)
+            pool->start(outlines);
+        else
+            outlines();
         if (shared->colours.isEmpty()) {
             Colours learned = coloursFrom(jars, colours, &shared->stop);
             QHash<int, QByteArray> numbers = numbersOf(world);
