@@ -18,6 +18,10 @@
 #include "settings/INISettingsObject.h"
 #include "settings/Setting.h"
 
+#ifdef Q_OS_WIN
+#include <windows.h>
+#endif
+
 using State = SealedStore::State;
 
 namespace {
@@ -697,6 +701,48 @@ class SealedStoreTest : public QObject {
         QVERIFY(folder.plain());
         QCOMPARE(list.at(0)->accountState(), AccountState::Unchecked);
         QCOMPARE(list.at(1)->accountState(), AccountState::Expired);
+    }
+
+    // A virus scanner or a backup can have the list open for a moment. What is in it is not gone then.
+    void aListThatCannotBeReadIsNotWrittenOver()
+    {
+        Folder folder;
+        folder.write({ account(kAlex, "Alex", "a"), account(kBea, "Bea", "b") });
+        const QByteArray before = bytesOf(folder.list);
+#ifdef Q_OS_WIN
+        const HANDLE held = CreateFileW(reinterpret_cast<const wchar_t*>(folder.list.utf16()), GENERIC_READ, 0, nullptr, OPEN_EXISTING, 0, nullptr);
+        QVERIFY(held != INVALID_HANDLE_VALUE);
+#else
+        const auto rights = QFile::permissions(folder.list);
+        QVERIFY(QFile::setPermissions(folder.list, {}));
+        if (QFile(folder.list).open(QIODevice::ReadOnly))
+            QSKIP("nothing is out of reach for this user");
+#endif
+        AccountList list;
+        list.setListFilePath(folder.list, true);
+        QVERIFY(!list.loadList());
+        // Somebody signs in meanwhile.
+        QJsonObject cleo = account(kCleo, "Cleo", "c");
+        const MinecraftAccountPtr added = MinecraftAccount::loadFromJsonV3(cleo);
+        QVERIFY(added);
+        list.addAccount(added);
+        list.setDefaultAccount(added);
+        QVERIFY(!list.saveList());
+#ifdef Q_OS_WIN
+        CloseHandle(held);
+#else
+        QVERIFY(QFile::setPermissions(folder.list, rights));
+#endif
+        QCOMPARE(bytesOf(folder.list), before);
+
+        // It is read by itself before long, and then everybody is there.
+        QTRY_COMPARE_WITH_TIMEOUT(list.count(), 3, 15000);
+        QCOMPARE(list.defaultAccount(), added);
+        QStringList names;
+        for (const QJsonValue& one : folder.accounts())
+            names.append(one["profile"]["name"].toString());
+        names.sort();
+        QCOMPARE(names, QStringList({ "Alex", "Bea", "Cleo" }));
     }
 
     // ---- settings
