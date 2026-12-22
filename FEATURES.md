@@ -8,7 +8,7 @@ Each of these works by itself. "Take it out" says what to remove when it is not 
 
 **Where.** Your face at the bottom of the sidebar, any person's face or name, and the search bar.
 
-**Files.** `launcher/qml/Portal/people/`, `launcher/ui/shell/PeopleBackend.*`, `launcher/portalaccount/People.*`. Service: `src/people.ts`, `src/circle.ts`, `migrations/0007_people.sql`. Website: `src/help/38-your-profile.md`.
+**Files.** `launcher/qml/Portal/people/`, `launcher/ui/shell/PeopleBackend.*`, `launcher/portalaccount/People.*`. Service: `src/people.ts`, `src/circle.ts`, `migrations/0008_people.sql`. Website: `src/help/38-your-profile.md`.
 
 **Take it out.** Remove those files, the loader of `ProfilePage.qml` in `Main.qml`, `People.open` where it is called, and the chip's menu in `Sidebar.qml`. A friend from Modrinth still opens the older `FriendProfile`. Every feature below that names Profiles goes too.
 
@@ -34,7 +34,7 @@ Each of these works by itself. "Take it out" says what to remove when it is not 
 
 ## Hands on the game, and away
 
-**What you get.** How much of the time you were at the keyboard, judged by keys, clicks and sticks, so a fishing farm is still playing. Both count, and only you see the difference.
+**What you get.** How much of the time you were at the keyboard, judged by keys, clicks and sticks and not by whether you moved: reading a quest book is playing, a farm left running for an hour is not. Both count, and only you see the difference.
 
 **Where.** Under your lifetime hours, and beside Sessions on an instance's statistics.
 
