@@ -679,6 +679,14 @@ Item {
     // Removing an instance sends it to the recycle bin; the toast takes it back.
     Connections {
         target: Library
+        // The page of an instance keeps watching its folders, and Windows moves no folder that is being watched.
+        function onLeaving(instanceId) {
+            if (shell.page === "instance" && shell.pageArgs.id === instanceId)
+                shell.go("library", {})
+            const it = pages.itemFor("instance")
+            if (it && it.instance && it.instance.instanceId === instanceId)
+                it.instance = null
+        }
         function onRemoved(name, removal) {
             if (removal > 0)
                 App.toastAction("success", (Qt.platform.os === "windows" ? qsTr("%1 moved to the recycle bin") : qsTr("%1 moved to the trash")).arg(name), "", qsTr("Undo"), "library.undoRemove:" + removal)
