@@ -21,6 +21,7 @@
 #include "FileSystem.h"
 #include "HardwareInfo.h"
 #include "InstanceItem.h"
+#include "PlayMods.h"
 #include "LaunchController.h"
 #include "LaunchMode.h"
 #include "ShellApp.h"
@@ -36,6 +37,7 @@
 #include "modplatform/modrinth/shared/ModrinthSharedTurn.h"
 #include "playflow/PlayRun.h"
 #include "settings/SettingsObject.h"
+#include "tasks/WorkerTask.h"
 #ifdef LAUNCHER_UI_DRIVER
 #include "UiDriver.h"
 #endif
@@ -300,6 +302,9 @@ void Library::launch(QObject* object, const QVariantMap& target)
         out.mustNotPlay = [held] { return held ? held->mustNotPlay() : QString(); };
         return out;
     };
+    // Half a pack is what a test start is about, so what is missing from it is no news.
+    if (!test)
+        hooks.mods = lookAtMods(this, item);
     hooks.sharedPush = [guard, test]() -> Task* {
         MinecraftInstance* inst = guard ? guard->instance() : nullptr;
         if (!inst || test || scripted() || !ModrinthShared::isSignedIn())
@@ -607,6 +612,23 @@ void Library::stageAsk(QObject* object, const QString& what)
                 { QStringLiteral("Added: better-chunks-1.4.2.jar"), QStringLiteral("Added: owner-tweaks.zip"), QStringLiteral("Updated: Sodium 0.6.1") }, [](bool) {});
         return PlayRun::Shared();
     };
+    // The words for the mods, with made-up mods.
+    if (what.startsWith(QLatin1String("mods"))) {
+        hooks.mods.look = [] { return new WorkerTask([](WorkerTask::Job&) { return Result<>(); }); };
+        hooks.mods.question = [what] {
+            if (what == QLatin1String("modsMany"))
+                return PlayRun::ModQuestion{ tr("%1 things would stop the game before it opens").arg(4),
+                                             tr("Portal can put %1 of them right by itself.").arg(3),
+                                             { QStringLiteral("Fabric API is missing, for Sodium Extra, Litematica and 6 more"), QStringLiteral("MaLiLib is switched off, and Litematica can't run without it"),
+                                               QStringLiteral("Cloth Config 11.1.118 is too old for Better Statistics Screen"), QStringLiteral("Old Combat Mod is not made for Minecraft 1.21.1") },
+                                             tr("Fix what Portal can") };
+            return PlayRun::ModQuestion{ QStringLiteral("MaLiLib is missing"),
+                                         QStringLiteral("Litematica needs version 0.21.0 or newer, and it is not in this instance. The game would stop before it opens."),
+                                         {},
+                                         what == QLatin1String("modsStuck") ? QString() : QStringLiteral("Add it and play") };
+        };
+        hooks.mods.fix = []() -> Task* { return nullptr; };
+    }
     auto* run = new PlayRun(std::move(hooks), this);
     const QString instanceId = item->instanceId();
     const QString name = item->name();

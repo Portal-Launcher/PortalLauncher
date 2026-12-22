@@ -477,6 +477,17 @@ void FilesTask::putIn(const Twins& twins)
         if (!m_woken.contains(wake.title))
             m_woken.append(wake.title);
     }
+    for (const Wake& rest : std::as_const(m_rest)) {
+        const QDir folder(rest.folder);
+        if (!folder.exists(rest.fileName) || folder.exists(rest.fileName + kOff))
+            continue;
+        const QString root = rootOf(rest.folder);
+        if (swapFor(root)->blocked()) {
+            failWith(stillHalfWay());
+            return;
+        }
+        swapFor(root)->rename(relativeTo(root, rest.folder, rest.fileName), relativeTo(root, rest.folder, rest.fileName + kOff));
+    }
 
     for (const auto& swap : std::as_const(m_swaps)) {
         QString file;

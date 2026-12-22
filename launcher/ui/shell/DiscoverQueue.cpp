@@ -124,6 +124,8 @@ struct Discover::Run {
     // Many favorites into one instance: the projects asked for, and what was left out or went in as
     // a beta, for the message the job ends with.
     QStringList many;
+    // Asked for by a start that waits for it and says itself how it went.
+    bool forPlay = false;
     QStringList leftOut;
     QStringList betas;
     // Needed, there already and switched off.
@@ -284,6 +286,11 @@ QObject* Discover::installMany(const QStringList& keys, const QString& instanceI
     return job;
 }
 
+void Discover::markForPlay(const std::shared_ptr<Run>& run)
+{
+    run->forPlay = true;
+}
+
 QObject* Discover::updatePack(const QString& projectId, const QString& versionId)
 {
     const InstanceItem* item = packInstance(projectId);
@@ -441,6 +448,10 @@ void Discover::failJob(DiscoverJob* job, const QString& reason)
         pump();
         return;
     }
+    if (const auto run = runOf(job); run && run->forPlay) {
+        pump();
+        return;
+    }
     const QString headline = job->kind() == QLatin1String("update")     ? tr("%1 did not update").arg(job->title())
                              : job->kind() == QLatin1String("rollback") ? tr("%1 did not go back").arg(job->title())
                                                                          : tr("%1 did not install").arg(job->title());
@@ -463,6 +474,10 @@ void Discover::finishJob(DiscoverJob* job, const QString& stage)
     }
     if (job->kind() == QLatin1String("install"))
         PortalAccount::PlayLedger::count(QStringLiteral("discover.install"));
+    if (const auto asked = runOf(job); asked && asked->forPlay) {
+        pump();
+        return;
+    }
     const QString where = job->instanceName();
     QString title = tr("%1 installed").arg(job->title());
     QString detail = where.isEmpty() ? QString() : tr("Added to %1").arg(where);

@@ -166,10 +166,12 @@ Dialog {
                             anchors.verticalCenter: parent.verticalCenter
                             width: parent.width - 21
                             text: parent.modelData
-                            font.family: Theme.fontMono
-                            font.pixelSize: 12
+                            // File names stand in the type for file names; sentences do not.
+                            readonly property bool words: dialog.question !== null && dialog.question.what === "mods"
+                            font.family: words ? Theme.fontUi : Theme.fontMono
+                            font.pixelSize: words ? 13 : 12
                             color: Theme.text
-                            elide: Text.ElideMiddle
+                            elide: words ? Text.ElideRight : Text.ElideMiddle
                         }
                     }
                 }
@@ -219,6 +221,7 @@ Dialog {
                         : modelData.key === "update" ? "arrow-up"
                         : modelData.key === "stop" ? "square"
                         : modelData.key === "java" ? "coffee"
+                        : modelData.key === "mods" ? "package"
                         : ""
                 Component.onCompleted: {
                     if (modelData.tone === "primary" || modelData.tone === "danger")

@@ -66,6 +66,8 @@ class FilesTask : public Task {
         QString title;
     };
     void setWake(const QList<Wake>& wake) { m_wake = wake; }
+    // The other way round: these are switched off in the same change.
+    void setRest(const QList<Wake>& rest) { m_rest = rest; }
     // What was switched on, by name.
     QStringList woken() const { return m_woken; }
 
@@ -103,6 +105,7 @@ class FilesTask : public Task {
     QList<Place> m_places;
     QStringList m_alreadyThere;
     QList<Wake> m_wake;
+    QList<Wake> m_rest;
     QStringList m_woken;
     bool m_over = false;
 
