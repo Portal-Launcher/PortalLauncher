@@ -326,6 +326,7 @@ Item {
                     LifeLine {
                         width: parent.width
                         years: People.life.years || ({})
+                        total: People.life.total || 0
                         since: People.life.since || 0
                         firsts: (People.life.card || {}).firsts || []
                         tone: Theme.series[0]

@@ -10,6 +10,7 @@ Column {
 
     property var years: ({})           // { "2019": seconds }
     property var firsts: []            // [{ key, at }]
+    property real total: 0            // all of the hours, also those without a year
     property real since: 0
     property color tone: Theme.accent
     property bool byMonth: false       // strangers get the month of a date, not the day
@@ -29,6 +30,9 @@ Column {
     readonly property real peak: all.reduce((m, y) => Math.max(m, y.seconds), 1)
     readonly property int fullest: all.findIndex(y => y.seconds === peak)
     readonly property bool hasYears: Object.keys(years).length > 0
+
+    // Rounded ones never add up exactly, so little is not worth a word.
+    readonly property real rest: Math.floor(total / 3600) - Math.floor(Object.values(years).reduce((sum, s) => sum + s, 0) / 3600)
 
     property int hovered: -1
     property int picked: -1
@@ -159,6 +163,18 @@ Column {
             visible: plot.activeFocus
             anchors.margins: -6
         }
+    }
+
+    Label {
+        objectName: "lifeRest"
+        visible: line.hasYears && line.rest >= Math.max(1, line.total / 3600 * (line.byMonth ? 0.1 : 0.01))
+        width: parent.width
+        topPadding: 10
+        text: visible ? qsTr("%1 more from before Portal kept dates").arg(PeopleWords.hoursLong(line.rest * 3600)) : ""
+        role: "small"
+        color: Theme.textMuted
+        wrapMode: Text.WordWrap
+        elide: Text.ElideNone
     }
 
     Item { width: 1; height: 22; visible: line.hasYears && line.marks.length > 0 }
