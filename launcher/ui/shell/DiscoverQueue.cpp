@@ -16,6 +16,8 @@
 #include <QSet>
 #include <QtConcurrent>
 
+#include <utility>
+
 #include "Application.h"
 #include "BaseInstance.h"
 #include "DiscoverImageProvider.h"

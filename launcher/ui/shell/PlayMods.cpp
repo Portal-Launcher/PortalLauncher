@@ -57,7 +57,7 @@ struct Look {
     QList<QList<Fix>> fixes;
 };
 
-struct State {
+struct Looked {
     QPointer<Library> library;
     QPointer<InstanceItem> item;
     Look look;
@@ -99,7 +99,7 @@ Read readMods(const QString& instanceId, const QString& modsFolder, const QStrin
 
 class LookTask : public Task {
    public:
-    explicit LookTask(std::shared_ptr<State> state) : m_state(std::move(state)) { setAbortable(true); }
+    explicit LookTask(std::shared_ptr<Looked> state) : m_state(std::move(state)) { setAbortable(true); }
 
     bool abort() override
     {
@@ -223,7 +223,7 @@ class LookTask : public Task {
         emitSucceeded();
     }
 
-    std::shared_ptr<State> m_state;
+    std::shared_ptr<Looked> m_state;
     bool m_over = false;
 };
 
@@ -431,7 +431,7 @@ PlayFlow::PlayRun::Mods lookAtMods(Library* library, InstanceItem* item)
     MinecraftInstance* instance = item ? item->instance() : nullptr;
     if (!instance || !library)
         return out;
-    auto state = std::make_shared<State>();
+    auto state = std::make_shared<Looked>();
     state->library = library;
     state->item = item;
     out.look = [state]() -> Task* {
