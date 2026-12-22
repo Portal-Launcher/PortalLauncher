@@ -14,6 +14,7 @@ Item {
 
     readonly property var items: section.items
     property int at: 0
+    onSectionChanged: at = 0
     readonly property var entry: items[Math.min(at, items.length - 1)] || null
     readonly property var hit: entry ? entry.hit : null
     // Beside it on a wide window, below it on a narrow one.
