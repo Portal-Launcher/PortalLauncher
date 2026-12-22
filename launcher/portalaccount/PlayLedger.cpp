@@ -110,6 +110,19 @@ bool hasInstances()
     return launcher && launcher->instances() && launcher->instances()->count() > 0;
 }
 
+// Whether a game was played on this PC before anything of it was counted, by the time Portal keeps for each instance.
+bool hasPlayed()
+{
+    const Application* launcher = APPLICATION_DYN;
+    if (!launcher || !launcher->instances())
+        return false;
+    for (int i = 0; i < launcher->instances()->count(); ++i) {
+        if (launcher->instances()->at(i)->totalTimePlayed() > 0)
+            return true;
+    }
+    return false;
+}
+
 // What the service takes in one round, and what a PC keeps while it cannot send.
 constexpr qsizetype kInstancesAtOnce = 50;
 constexpr qsizetype kInstanceBytesAtOnce = 1536 * 1024;
@@ -524,8 +537,13 @@ QJsonObject PlayLedger::setupNow(const QString& account)
     }
     if (hasInstances() && !m_service->box().note(account, stepsNote()).toObject().contains(QStringLiteral("instance")))
         step(account, QStringLiteral("instance"));
-    if (const QJsonObject steps = m_service->box().note(account, stepsNote()).toObject(); !steps.isEmpty())
-        now.insert(QStringLiteral("steps"), steps);
+    // Somebody who said yes after they had played has played: the service must not take them for stuck.
+    if (hasPlayed() && !m_service->box().note(account, stepsNote()).toObject().contains(QStringLiteral("up"))) {
+        step(account, QStringLiteral("play"));
+        step(account, QStringLiteral("up"));
+    }
+    // Said when it is empty too: nothing done yet is not the same as a launcher that does not say.
+    now.insert(QStringLiteral("steps"), m_service->box().note(account, stepsNote()).toObject());
     now.insert(QStringLiteral("tag"), hashOf(now));
     return now;
 }
