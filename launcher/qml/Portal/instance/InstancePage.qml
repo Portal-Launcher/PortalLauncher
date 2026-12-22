@@ -715,7 +715,7 @@ Item {
             tabs: [
                 { key: "overview", label: qsTr("Overview") },
                 // A count shows once its list speaks for this instance, never the one left over from the last.
-                { key: "content", label: qsTr("Content"), count: !info.ready.content || info.content.loading ? undefined : Number(info.content.count).toLocaleString(Qt.locale(), "f", 0) },
+                { key: "content", label: qsTr("Content"), count: !info.ready.content || info.content.loading || info.content.count === 0 ? undefined : Number(info.content.count).toLocaleString(Qt.locale(), "f", 0) },
                 { key: "worlds", label: qsTr("Worlds"), count: info.ready.worlds && info.worlds.all.length > 0 ? info.worlds.all.length : undefined },
                 { key: "servers", label: qsTr("Servers"), count: info.ready.servers && info.servers.all.length > 0 ? info.servers.all.length : undefined },
                 { key: "screenshots", label: qsTr("Screenshots"), count: info.ready.screenshots && info.screenshots.all.length > 0 ? info.screenshots.all.length : undefined },
