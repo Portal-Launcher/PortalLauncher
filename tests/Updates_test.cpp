@@ -15,8 +15,10 @@
 
 #include <functional>
 
+#include "InstanceTask.h"
 #include "SafeNames.h"
 #include "discover/DiscoverHide.h"
+#include "modplatform/modrinth/shared/ModrinthSharedAttachment.h"
 #include "updates/UpdateFacts.h"
 #include "updates/UpdateSwap.h"
 
@@ -802,6 +804,41 @@ class UpdatesTest : public QObject {
         found.clear();
         QVERIFY(SafeNames::removeOwnWorkFiles(cut.root, &found));
         QVERIFY(found.isEmpty());
+    }
+
+    // What an update of a pack takes away is read from notes in the instance.
+    void aPackOnlyRemovesFilesOfItsInstance()
+    {
+        struct Removes : InstanceTask {
+            QStringList of(const QDir& game, const QStringList& paths)
+            {
+                for (const QString& path : paths)
+                    scheduleToDelete(nullptr, game, path, true);
+                return m_filesToRemove;
+            }
+            void executeTask() override {}
+        } task;
+        const QDir game(QDir::tempPath() + "/game");
+        QCOMPARE(task.of(game, { "mods/a.jar", "../../outside.txt", "mods/../../outside.txt", "C:/outside.txt", "/outside.txt", "..", ".", "",
+                                 "./config/b.toml" }),
+                 QStringList({ game.absoluteFilePath("mods/a.jar"), game.absoluteFilePath("mods/a.jar.disabled"),
+                               game.absoluteFilePath("./config/b.toml"), game.absoluteFilePath("./config/b.toml.disabled") }));
+    }
+
+    // A shared pack's files are taken away by the names in its notes, so only names of files in the game folder are read.
+    void aSharedPacksNotesOnlyNameFilesInTheGameFolder()
+    {
+        QTemporaryDir dir;
+        ModrinthShared::Attachment pack;
+        pack.id = "Q8w2Lx7c";
+        pack.role = "member";
+        for (const char* rel : { "mods/a.jar", "../../outside.txt", "C:/outside.txt", "/outside.txt", "mods/../../outside.txt", "" })
+            pack.managedFiles.append({ rel, {}, 1, "external", {} });
+        QVERIFY(pack.save(dir.path()));
+        const auto read = ModrinthShared::Attachment::load(dir.path());
+        QVERIFY(read.has_value());
+        QCOMPARE(read->managedFiles.size(), 1);
+        QCOMPARE(read->managedFiles.first().rel, QString("mods/a.jar"));
     }
 
     void finishingACutOffRunKeepsWhatItHadFetched()

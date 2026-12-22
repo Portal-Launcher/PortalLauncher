@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-#include "FileSystem.h"
+#include "SafeNames.h"
 #include "Json.h"
 #include "modplatform/ModIndex.h"
 #include "modplatform/flame/FlameAPI.h"
@@ -96,7 +96,7 @@ Result<ModPlatform::IndexedVersion> FlameMod::loadIndexedPackVersion(const QJson
         file.downloadUrl = FlameAPI::cdnFileUrl(file.fileId.toInt(), file.fileName);
         qDebug() << "CurseForge gives no download link for" << file.fileName << "so it comes from" << file.downloadUrl;
     }
-    file.fileName = FS::RemoveInvalidPathChars(file.fileName);
+    file.fileName = SafeNames::plain(file.fileName);
 
     TRY_INTO(const auto& releaseType, Json::requireInteger(obj, "releaseType"))
     ModPlatform::IndexedVersionType verType;
