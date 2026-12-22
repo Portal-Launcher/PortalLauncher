@@ -87,6 +87,18 @@ FocusScope {
         return list.slice(0, 5).map(e => e.friend)
     }
 
+    // The folded rows somebody opened ("crashes", "updatePacks"): each thing then has its own row, and its own way out.
+    property var unfolded: ({})
+
+    function unfold(kind) {
+        const next = Object.assign({}, unfolded)
+        next[kind] = true
+        unfolded = next
+    }
+
+    // Until the instances have been read there is nothing to lead with, and nothing to say about them.
+    readonly property bool waiting: heroInstance === null && (!Library.loaded || (!empty && Feed.scanned === false))
+
     // One row per thing. Three or more invites or crashes fold into one row.
     readonly property var attentionRows: {
         const invites = attention.filter(i => i.kind === "invite")
@@ -98,10 +110,10 @@ FocusScope {
             if (item.kind === "invite" && invites.length > 2) {
                 if (item === invites[0])
                     out.push({ itemId: "invites", kind: "invites", count: invites.length, names: qsTr("From %1").arg(listNames(invites.map(i => i.invite.from))) })
-            } else if (item.kind === "crash" && crashes.length > 2) {
+            } else if (item.kind === "crash" && crashes.length > 2 && !unfolded.crashes) {
                 if (item === crashes[0])
                     out.push({ itemId: "crashes", kind: "crashes", count: crashes.length, names: listNames(crashes.map(c => nameOf(c.instanceId))) })
-            } else if (item.kind === "update" && packs.length > 2) {
+            } else if (item.kind === "update" && packs.length > 2 && !unfolded.updatePacks) {
                 if (item === packs[0])
                     out.push({ itemId: "updatePacks", kind: "updatePacks", count: packs.length, names: listNames(packs.map(p => nameOf(p.instanceId))) })
             } else {
@@ -154,6 +166,13 @@ FocusScope {
         return null
     }
 
+    // The keyboard moved to a row: it is brought into view and said, since the focus itself stays on the list.
+    function arrive(row) {
+        page.reveal(row)
+        const more = String(row.Accessible.description || "")
+        row.Accessible.announce(row.Accessible.name + (more.length > 0 ? ". " + more : ""))
+    }
+
     function nameOf(instanceId) {
         const inst = Library.byId(instanceId)
         return inst ? inst.name : ""
@@ -201,7 +220,8 @@ FocusScope {
             break
         }
         case "crashes":
-            page.navigate("library", {})
+        case "updatePacks":
+            page.unfold(item.kind)
             break
         case "invite":
             if (item.invite.state === "installed") {
@@ -230,9 +250,6 @@ FocusScope {
             // Straight into the sign-in the Accounts section already has.
             page.navigate("settings", { section: "accounts" })
             Accounts.beginSignIn(item.block.accountId || "")
-            break
-        case "updatePacks":
-            page.navigate("library", {})
             break
         case "updates":
             // One run per instance, each in the queue and each one step in its History.
@@ -520,12 +537,22 @@ FocusScope {
             }
         }
 
+        // The same shapes the shell shows while a page is built, until the library has been read.
+        Loader {
+            active: page.waiting
+            width: flick.width
+            height: flick.height
+            source: active ? "../shell/PageSkeleton.qml" : ""
+            onLoaded: item.page = "home"
+        }
+
         Loader {
             id: sections
             y: 24
             width: flick.width
             active: !page.empty
             visible: active
+            opacity: page.waiting ? 0 : 1
             focus: !page.empty
             sourceComponent: Column {
                 spacing: 32
@@ -609,7 +636,7 @@ FocusScope {
                                 Accessible.role: Accessible.List
                                 Accessible.name: qsTr("Quick play")
 
-                                onCurrentIndexChanged: if (activeFocus && currentItem) page.reveal(currentItem)
+                                onCurrentIndexChanged: if (activeFocus && currentItem) page.arrive(currentItem)
                                 Keys.onReturnPressed: Feed.play(page.entries[currentIndex])
                                 Keys.onEnterPressed: Feed.play(page.entries[currentIndex])
                                 Keys.onSpacePressed: Feed.play(page.entries[currentIndex])
@@ -656,7 +683,7 @@ FocusScope {
                                     if (!event.isAutoRepeat && currentItem)
                                         currentItem.press()
                                 }
-                                onCurrentIndexChanged: if (activeFocus && currentItem) page.reveal(currentItem)
+                                onCurrentIndexChanged: if (activeFocus && currentItem) page.arrive(currentItem)
                                 Keys.onReturnPressed: event => enter(event)
                                 Keys.onEnterPressed: event => enter(event)
                                 Keys.onSpacePressed: event => enter(event)
@@ -675,7 +702,8 @@ FocusScope {
                         // Nothing waiting: one quiet line instead of an empty section.
                         Row {
                             objectName: "homeCaughtUp"
-                            visible: page.attentionRows.length === 0
+                            // Said only once everything has been looked at.
+                            visible: page.attentionRows.length === 0 && Library.loaded && Feed.scanned !== false
                             height: 28
                             spacing: 10
 
@@ -745,7 +773,7 @@ FocusScope {
                                         else
                                             page.navigate("friends", { userId: f.userId })
                                     }
-                                    onCurrentIndexChanged: if (activeFocus && currentItem) page.reveal(currentItem)
+                                    onCurrentIndexChanged: if (activeFocus && currentItem) page.arrive(currentItem)
                                     Keys.onReturnPressed: event => enter(event)
                                     Keys.onEnterPressed: event => enter(event)
                                     Keys.onSpacePressed: event => enter(event)
