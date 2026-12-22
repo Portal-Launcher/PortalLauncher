@@ -678,6 +678,17 @@ FocusScope {
                 }
             }
             Item { width: 1; height: 24; visible: page.own && page.seenAs === "self" && !page.editing && People.life.tell === true }
+            // The page is full, but only here: somebody else would find it empty.
+            ProfileNotice {
+                id: unkept
+                visible: page.own && page.mine.state === "ready" && People.life.kept === false
+                iconName: "chart-column"
+                title: qsTr("Only you see your hours and statistics")
+                detail: qsTr("Portal does not keep your play statistics with your account, so your profile has nothing of them to show anybody. You can turn that on in Settings.")
+                actionText: qsTr("Open Settings")
+                onActed: page.navigate("settings", { section: "portal", query: qsTr("Keep my play statistics") })
+            }
+            Item { width: 1; height: 18; visible: unkept.visible }
             ProfileNotice {
                 visible: page.own && page.mine.wordsHidden === true && page.seenAs === "self"
                 tone: "warning"

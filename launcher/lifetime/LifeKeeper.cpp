@@ -853,8 +853,11 @@ void LifeKeeper::joinAccount()
     // Statistics switched on again: from here on it is told.
     connect(account, &PortalAccount::Account::meChanged, sync, [sync, this, account] {
         const bool on = sharing(account->id());
-        if (std::exchange(m_shared, on) != on && on)
+        if (std::exchange(m_shared, on) == on)
+            return;
+        if (on)
             sync->back(QStringLiteral("life"));
+        emit changed();
     });
 
     PortalAccount::Later::Section card;
