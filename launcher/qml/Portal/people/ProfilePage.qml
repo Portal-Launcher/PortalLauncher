@@ -43,9 +43,10 @@ FocusScope {
     readonly property string state_: answer.state === "off" ? "offline" : answer.state || "loading"
     // Also when the account comes, or changes, while the page is open.
     readonly property bool wanting: own && People.available && !mine.state
-    onWantingChanged: if (wanting) People.loadMine()
+    onWantingChanged: if (wanting) Qt.callLater(People.loadMine)
     readonly property bool shown: facts.shown === true
     readonly property bool loading: state_ === "loading" && !shown
+    readonly property bool unanswered: loading || state_ === "offline" || state_ === "failed"
     readonly property var friend: own ? null : Friends.all.length >= 0 ? Friends.byId(personId) : null
     readonly property bool isFriend: friend !== null
     readonly property bool blocked: !own && Together.blocked.some(b => (b.userId || b.id) === personId)
@@ -100,7 +101,7 @@ FocusScope {
         return skin && skin.file ? skin : null
     }
     readonly property var worn: ownSkin || player.wearing
-    readonly property var light: worn.file && People.light ? People.light(worn.file) : ({})
+    readonly property var light: page.worn.file && People.light ? People.light(page.worn.file) : ({})
     readonly property color keyLight: light.key ? light.key : Theme.accent
     readonly property color fillLight: light.fill ? light.fill : keyLight
     // As ink on the page: light enough to read in the dark look, deep enough in the light one.
@@ -324,7 +325,7 @@ FocusScope {
                     objectName: "personName"
                     anchors.bottom: parent.bottom
                     // Its own width at full size, or what the badges leave of the row.
-                    width: Math.min(nameSize.advanceWidth(page.name.toUpperCase()) + page.name.length * 0.5 + 6, parent.width - (worn.width > 0 ? worn.width + 18 : 0))
+                    width: Math.min(nameSize.advanceWidth(page.name.toUpperCase()) + page.name.length * 0.5 + 6, parent.width - (badgeRow.width > 0 ? badgeRow.width + 18 : 0))
                     height: 88
                     text: page.name
                     role: "hero"
@@ -340,7 +341,7 @@ FocusScope {
                     font.pixelSize: 80
                 }
                 Row {
-                    id: worn
+                    id: badgeRow
                     anchors.left: heroName.right
                     anchors.leftMargin: 18
                     anchors.bottom: parent.bottom
@@ -451,7 +452,8 @@ FocusScope {
                 }
                 Button {
                     objectName: "personAdd"
-                    visible: !page.isFriend && !page.asks && !page.blocked && page.name.length > 0
+                    // Not while it is unknown whether they are one already.
+                    visible: !page.isFriend && !page.asks && !page.blocked && page.name.length > 0 && !page.unanswered
                     variant: "primary"
                     iconName: page.asked ? "clock" : "user-plus"
                     enabled: !page.asked
@@ -559,6 +561,7 @@ FocusScope {
                 actionText: qsTr("Try again")
                 onActed: page.own ? People.loadMine() : People.refresh(page.personId)
             }
+            Item { width: 1; height: 18; visible: page.state_ === "offline" || page.state_ === "failed" }
             // Once, before the first of it goes to anybody.
             Rectangle {
                 visible: page.own && page.seenAs === "self" && !page.editing && People.life.tell === true
@@ -608,7 +611,7 @@ FocusScope {
                 title: qsTr("Your line is not shown for now")
                 detail: qsTr("Several players reported it, so somebody at Portal reads it first. Nobody else sees it until then. Writing another one does not change that.")
             }
-            Item { width: 1; height: visible ? 18 : 0; visible: page.state_ === "offline" || page.state_ === "failed" }
+            Item { width: 1; height: 18; visible: page.own && page.mine.wordsHidden === true && page.seenAs === "self" }
 
             // Not in yet: the shapes it will have.
             Column {
@@ -686,6 +689,16 @@ FocusScope {
                     width: parent.width
                     text: qsTr("Your hours show here once Portal has counted some.")
                     color: Theme.textDim
+                }
+                Label {
+                    // The big number has every hour, the bars only those with a year. Rounded ones never add up exactly.
+                    readonly property real rest: page.life && page.life.years ? page.life.total - Object.values(page.life.years).reduce((sum, n) => sum + n, 0) : 0
+                    visible: rest >= Math.max(3600, page.life ? page.life.total * (page.stranger ? 0.1 : 0.01) : 0)
+                    width: parent.width
+                    text: visible ? qsTr("The bars leave out %1 from before Portal kept dates.").arg(PeopleWords.hoursLong(rest)) : ""
+                    color: Theme.textDim
+                    wrapMode: Text.WordWrap
+                    elide: Text.ElideNone
                 }
                 Item { width: 1; height: 6; visible: lifeLine.visible }
                 LifeLine {
@@ -1067,7 +1080,7 @@ FocusScope {
     }
 
     function saveSkin() {
-        const skin = skinOn || worn
+        const skin = skinOn || page.worn
         const saved = Wardrobe.addFromFile(skin.file, name)
         // The wardrobe says itself why a file could not go in.
         if (!saved)
