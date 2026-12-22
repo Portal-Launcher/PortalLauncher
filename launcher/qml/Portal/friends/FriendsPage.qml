@@ -1312,6 +1312,53 @@ Item {
                 }
             }
 
+            // The note that says which pack an instance belongs to cannot be read. It still plays.
+            Repeater {
+                model: Sharing.damaged
+
+                Rectangle {
+                    id: damaged
+
+                    required property var modelData
+
+                    objectName: "packDamaged-" + modelData.instanceId
+                    width: railColumn.width
+                    height: damagedColumn.height + 28
+                    radius: Theme.radiusLg
+                    color: Theme.surface
+                    border.width: 1
+                    border.color: Theme.line
+
+                    Column {
+                        id: damagedColumn
+                        x: 14
+                        y: 14
+                        width: parent.width - 28
+                        spacing: 10
+
+                        Label {
+                            width: parent.width
+                            text: damaged.modelData.name
+                            role: "strong"
+                        }
+                        Label {
+                            width: parent.width
+                            text: qsTr("The file that says which shared pack this is got damaged, so it gets no updates. The instance and your worlds are fine. Let go of the pack to share it again, or to join again with a new invite.")
+                            role: "small"
+                            color: Theme.textMuted
+                            wrapMode: Text.WordWrap
+                            elide: Text.ElideNone
+                            lineHeight: 1.3
+                        }
+                        Button {
+                            size: "sm"
+                            text: qsTr("Let go of the pack")
+                            onClicked: Sharing.forget(damaged.modelData.instanceId)
+                        }
+                    }
+                }
+            }
+
             // Nothing shared: the heading above already names the place, so it says what sharing does
             // and offers it, in the outline a shared pack's card would take. A picture and a second
             // title here made the rail a stack of posters under a list of people.

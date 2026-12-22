@@ -220,15 +220,21 @@ void PlayRun::runShared()
                 reply(key == QLatin1String("take"));
             });
     }) : Shared();
+    if (!shared.refused.isEmpty())
+        return finish(QStringLiteral("failed"), shared.refused);
     if (!shared.task)
         return next();
     setPhase(Phase::Updating);
     emit stage(tr("Updating the shared pack"), -1);
     const auto changes = shared.changes;
     const auto trouble = shared.trouble;
-    watch(shared.task, [this, task = QPointer<Task>(shared.task), changes, trouble] {
+    const auto mustNotPlay = shared.mustNotPlay;
+    watch(shared.task, [this, task = QPointer<Task>(shared.task), changes, trouble, mustNotPlay] {
         if (m_cancelled)
             return finish(QStringLiteral("cancelled"));
+        // Half of one version and half of another, or nothing at all yet.
+        if (const QString why = mustNotPlay ? mustNotPlay() : QString(); !why.isEmpty())
+            return finish(QStringLiteral("failed"), why);
         // An update that did not go through never stops the game: the version on disk is whole and is played.
         // The person hears of it, because friends in the pack may be a version ahead.
         if (const QString why = trouble ? trouble() : QString(); !why.isEmpty())

@@ -33,18 +33,34 @@ QString Attachment::filePath(const QString& instanceRoot)
     return FS::PathCombine(instanceRoot, "shared-instance.json");
 }
 
+namespace {
+
+// As it was before the last change. Read only when the file itself is there and damaged.
+QString copyPath(const QString& instanceRoot)
+{
+    return Attachment::filePath(instanceRoot) + QStringLiteral(".old");
+}
+
+QJsonObject readObject(const QString& path)
+{
+    QFile file(path);
+    return file.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(file.readAll()).object() : QJsonObject();
+}
+
+}  // namespace
+
 std::optional<Attachment> Attachment::load(const QString& instanceRoot)
 {
     QFile file(filePath(instanceRoot));
     if (!file.exists() || !file.open(QIODevice::ReadOnly))
         return std::nullopt;
+    file.close();
 
-    QJsonParseError parseError{};
-    auto doc = QJsonDocument::fromJson(file.readAll(), &parseError);
-    if (parseError.error != QJsonParseError::NoError || !doc.isObject())
+    QJsonObject obj = readObject(filePath(instanceRoot));
+    if (obj.isEmpty())
+        obj = readObject(copyPath(instanceRoot));
+    if (obj.isEmpty())
         return std::nullopt;
-
-    auto obj = doc.object();
     Attachment att;
     att.id = obj.value("id").toString();
     att.role = obj.value("role").toString();
@@ -59,6 +75,7 @@ std::optional<Attachment> Attachment::load(const QString& instanceRoot)
     for (const auto& value : obj.value("lastChangeLog").toArray())
         att.lastChangeLog.append(value.toString());
     att.lastChangeVersion = obj.value("lastChangeVersion").toInt(-1);
+    att.ended = obj.value("ended").toBool(false);
     att.lastInviteLink = obj.value("lastInviteLink").toString();
     for (const auto& value : obj.value("managedFiles").toArray()) {
         auto fileObj = value.toObject();
@@ -103,8 +120,7 @@ std::optional<Attachment> Attachment::load(const QString& instanceRoot)
 
 bool Attachment::unreadable(const QString& instanceRoot)
 {
-    QFile file(filePath(instanceRoot));
-    return file.exists() && !file.open(QIODevice::ReadOnly);
+    return QFile::exists(filePath(instanceRoot)) && !load(instanceRoot);
 }
 
 bool Attachment::save(const QString& instanceRoot) const
@@ -122,6 +138,8 @@ bool Attachment::save(const QString& instanceRoot) const
     obj["lastPushEnvironment"] = lastPushEnvironment;
     obj["lastChangeLog"] = QJsonArray::fromStringList(lastChangeLog);
     obj["lastChangeVersion"] = lastChangeVersion;
+    if (ended)
+        obj["ended"] = true;
     obj["lastInviteLink"] = lastInviteLink;
     QJsonArray files;
     for (const auto& mf : managedFiles) {
@@ -158,12 +176,16 @@ bool Attachment::save(const QString& instanceRoot) const
     }
     obj["sharedServers"] = servers;
 
-    return FS::write(filePath(instanceRoot), QJsonDocument(obj).toJson(QJsonDocument::Indented)).has_value();
+    const QString path = filePath(instanceRoot);
+    if (const QJsonObject before = readObject(path); !before.isEmpty())
+        (void)FS::write(copyPath(instanceRoot), QJsonDocument(before).toJson(QJsonDocument::Indented));
+    return FS::write(path, QJsonDocument(obj).toJson(QJsonDocument::Indented)).has_value();
 }
 
 void Attachment::remove(const QString& instanceRoot)
 {
     QFile::remove(filePath(instanceRoot));
+    QFile::remove(copyPath(instanceRoot));
 }
 
 ShareInfo cachedShareInfo(const QString& instanceRoot)

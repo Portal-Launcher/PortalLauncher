@@ -165,12 +165,16 @@ class PeopleApi : public SocialApi {
     }
     void acceptPendingInvite(QObject* ctx, const QString& packId, Callback cb) override { packs()->acceptPendingInvite(ctx, packId, std::move(cb)); }
     void declinePendingInvite(QObject* ctx, const QString& packId, Callback cb) override { packs()->declinePendingInvite(ctx, packId, std::move(cb)); }
+    void shareMeta(QObject* ctx, const QString& url, Callback cb) override { packs()->shareMeta(ctx, url, std::move(cb)); }
     void deletePack(QObject* ctx, const QString& packId, Callback cb) override { packs()->deletePack(ctx, packId, std::move(cb)); }
     void versions(QObject* ctx, const QStringList& versionIds, Callback cb) override { packs()->versions(ctx, versionIds, std::move(cb)); }
     void projects(QObject* ctx, const QStringList& projectIds, Callback cb) override { packs()->projects(ctx, projectIds, std::move(cb)); }
     void versionFiles(QObject* ctx, const QStringList& sha1s, Callback cb) override { packs()->versionFiles(ctx, sha1s, std::move(cb)); }
     Task* pushTask(BaseInstance* instance, const PortalSocial::PushOptions& options) override { return packs()->pushTask(instance, options); }
-    Task* updateTask(BaseInstance* instance, int confirmedVersion) override { return packs()->updateTask(instance, confirmedVersion); }
+    Task* updateTask(BaseInstance* instance, int confirmedVersion, const QStringList& confirmedFiles) override
+    {
+        return packs()->updateTask(instance, confirmedVersion, confirmedFiles);
+    }
 
    private:
     static SocialApi* packs() { return PortalSocial::liveApi(); }

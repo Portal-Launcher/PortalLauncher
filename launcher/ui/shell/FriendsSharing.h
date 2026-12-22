@@ -73,6 +73,10 @@ class SharedPack : public QObject {
     Q_PROPERTY(bool updateAvailable READ updateAvailable NOTIFY changed)
     // Member: the owner's newest push is still uploading.
     Q_PROPERTY(bool ownerUploading READ ownerUploading NOTIFY changed)
+    // Member: the pack is gone, or not shared with this account any more
+    Q_PROPERTY(bool ended READ ended NOTIFY changed)
+    // Member: whether there is a newer version could not be found out
+    Q_PROPERTY(bool unchecked READ unchecked NOTIFY changed)
     // Member: mods the owner marked optional. [{ modId, name, detail, enabled, fresh }]
     Q_PROPERTY(QVariantList optionalMods READ optionalMods NOTIFY changed)
     Q_PROPERTY(bool shareCrashes READ shareCrashes CONSTANT)
@@ -110,6 +114,8 @@ class SharedPack : public QObject {
     QVariant update() const;
     bool updateAvailable() const { return !m_update.isEmpty(); }
     bool ownerUploading() const { return m_ownerUploading; }
+    bool ended() const { return m_ended || m_attachment.ended; }
+    bool unchecked() const { return m_unchecked; }
     QVariantList optionalMods() const { return m_optionalMods; }
     bool shareCrashes() const { return false; }
     QVariantMap health() const;
@@ -154,6 +160,8 @@ class SharedPack : public QObject {
     // Member
     QVariantMap m_update;
     bool m_ownerUploading = false;
+    bool m_ended = false;
+    bool m_unchecked = false;
     int m_remoteAsked = -1;
     QVariantList m_optionalMods;
     QString m_busy;
@@ -236,6 +244,8 @@ class ShareJob : public QObject {
 class Sharing : public QObject {
     Q_OBJECT
     Q_PROPERTY(QVariantList packs READ packs NOTIFY changed)
+    // Instances whose note of the pack they belong to is damaged: [{ instanceId, name }]
+    Q_PROPERTY(QVariantList damaged READ damaged NOTIFY changed)
     Q_PROPERTY(int updateCount READ updateCount NOTIFY changed)
     Q_PROPERTY(int unpushedCount READ unpushedCount NOTIFY changed)
     Q_PROPERTY(Portal::ShareJob* job READ job CONSTANT)
@@ -251,6 +261,7 @@ class Sharing : public QObject {
     static Sharing* forWindow(Window* window);
 
     QVariantList packs() const;
+    QVariantList damaged() const { return m_damaged; }
     int updateCount() const;
     int unpushedCount() const;
     ShareJob* job() { return m_job; }
@@ -285,6 +296,10 @@ class Sharing : public QObject {
     // Member: apply the waiting update. Files in it that Modrinth cannot vouch for must have been
     // confirmed by the person before this is called.
     Q_INVOKABLE void update(QObject* pack);
+    // Member: the version from before stays, all of it.
+    Q_INVOKABLE void cancelUpdate(QObject* pack);
+    // Lets go of a damaged note, so the instance can be shared or joined again.
+    Q_INVOKABLE void forget(const QString& instanceId);
     // Member: turn one of the owner's optional mods on or off for yourself.
     Q_INVOKABLE void setOptional(QObject* pack, const QString& modId, bool enabled);
     // Member: keep the instance, stop getting updates.
@@ -326,13 +341,14 @@ class Sharing : public QObject {
     InstanceItem* itemOf(const QString& instanceId) const;
     PortalSocial::SocialApi* api() const;
     void reload(bool askModrinth);
-    void apply(const QList<Local>& locals, bool askModrinth);
+    void apply(const QList<Local>& locals, const QVariantList& damaged, bool askModrinth);
     void askAbout(SharedPack* pack);
     void askMembers(SharedPack* pack);
     void inviteThroughPortal(SharedPack* pack, const QString& friendId);
     void applyMembers(SharedPack* pack, const QStringList& ids, const QString& ownerId);
     void askVersion(SharedPack* pack);
     void describeUpdate(SharedPack* pack, const PortalSocial::RemoteVersion& remote);
+    void describeUpdate(SharedPack* pack, const PortalSocial::RemoteVersion& remote, const QHash<QString, QString>& hashes);
     void describeOptional(SharedPack* pack);
     void scanChanges(SharedPack* pack);
     void finishShare(const QString& instanceId);
@@ -350,6 +366,7 @@ class Sharing : public QObject {
     App* m_app;
     ShareJob* m_job;
     QList<SharedPack*> m_packs;
+    QVariantList m_damaged;
     QHash<QString, ShareManifest*> m_manifests;
     QTimer m_reloadTimer;
     QTimer m_pollTimer;

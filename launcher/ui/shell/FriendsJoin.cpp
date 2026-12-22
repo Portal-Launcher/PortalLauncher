@@ -108,7 +108,7 @@ void PackJoin::download(const QString& instanceId)
     BaseInstance* instance = APPLICATION->instances()->getInstanceById(instanceId);
     if (!instance)
         return finish(false, tr("The instance is gone."));
-    Task* sync = m_api->updateTask(instance, -1);
+    Task* sync = m_api->updateTask(instance, -1, {});
     // The invite was accepted before anybody could say what is in the pack. Files the owner uploaded, which
     // nobody has checked, are asked about here like those of any other pack.
     if (auto* live = qobject_cast<ModrinthSharedSyncTask*>(sync); live && m_trust) {

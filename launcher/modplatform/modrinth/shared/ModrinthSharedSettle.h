@@ -19,9 +19,15 @@ enum class ConfigChoice {
     Player,       // the player changed it and the owner did not: theirs stays
     PackOverOwn,  // both changed it: the owner's goes in, and the player's is kept beside the backups
 };
-// By content hash: what the pack last wrote (empty when that is not known), what is there now (empty for
-// no file), and what the new version brings.
+// By content hash: what the pack last wrote (empty when that is not known: then a file that is there may well
+// be the player's), what is there now (empty for no file), and what the new version brings.
 ConfigChoice chooseConfig(const QString& packWrote, const QString& here, const QString& coming);
+
+// From the file Portal sends along with a pack: "type/name" of what the owner uploaded -> its hash.
+QHash<QString, QString> uploadHashes(const QByteArray& meta);
+
+// A pack's settings are read by mods and never run. Anything else in the bundle is left out, whoever sent it.
+bool isSettingsFile(const QString& name);
 
 struct PackMod {
     QString rel;   // without ".disabled"
@@ -37,6 +43,10 @@ struct SettleQuestion {
     QList<PackMod> mods;
     // Files of the last version that this one does not have, with the hash they were written with.
     QHash<QString, QString> leaving;
+    // Every file of the last version: the id its mod gave itself, and the hash it was written with. Either may be
+    // empty, when that was not known.
+    QHash<QString, QString> idsBefore;
+    QHash<QString, QString> sha1Before;
     // The unpacked config bundle, and the hashes of what the last one wrote. Empty: no bundle.
     QString configFolder;
     QHash<QString, QString> configBefore;
@@ -60,7 +70,15 @@ struct SettleAnswer {
     QList<Double> doubles;
     // Leaving files the player has changed or put there themselves: not the pack's to delete.
     QStringList keep;
+    // Arriving mods the player had switched off, by the mod and not by the file's name: they stay off.
+    QStringList keepOff;
+    // Arriving files whose place has something of the player's own.
+    QStringList own;
+    // Mods that were on and that the new version does not have in any version. A world can lose what was made of them.
+    QStringList gone;
     QList<Config> configs;
+    // In the bundle, and not settings.
+    QStringList refused;
 };
 
 SettleAnswer settle(const SettleQuestion& question);

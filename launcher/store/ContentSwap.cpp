@@ -24,6 +24,10 @@ QString wasFolder(const QString& root)
 {
     return swapFolder(root) + QStringLiteral("/was/");
 }
+QString besideFolder(const QString& root)
+{
+    return swapFolder(root) + QStringLiteral("/beside/");
+}
 QString planFile(const QString& root)
 {
     return swapFolder(root) + QStringLiteral("/plan.json");
@@ -55,7 +59,38 @@ struct Plan {
     QStringList in;
     QStringList out;
     QList<QPair<QString, QString>> renames;
+    // Those of `in` that take the place of a file.
+    QStringList over;
+    // Files beside the game folder, and those of them that were there.
+    QStringList beside;
+    QStringList had;
 };
+
+bool readAll(const QString& path, QByteArray* bytes)
+{
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly))
+        return false;
+    *bytes = file.readAll();
+    return file.error() == QFileDevice::NoError;
+}
+
+bool writeAll(const QString& path, const QByteArray& bytes)
+{
+    QSaveFile file(path);
+    return file.open(QIODevice::WriteOnly) && file.write(bytes) == bytes.size() && file.commit();
+}
+
+bool removeFile(const QString& path)
+{
+    for (int attempt = 0; attempt < 4; attempt++) {
+        if (attempt > 0)
+            QThread::msleep(60 * attempt);
+        if (!QFile::exists(path) || QFile::remove(path))
+            return true;
+    }
+    return false;
+}
 
 // Works from what is on the disk, not from how far the swap thought it was. A file still in `in` was never
 // moved in, so whatever has its place is the player's own. A file no longer there was, and leaves again
@@ -71,6 +106,9 @@ bool undo(const QString& root, const Plan& plan)
     for (const QString& rel : plan.in) {
         const QString place = root + QLatin1Char('/') + rel;
         const QString waiting = inFolder(root) + rel;
+        // Neither the new file nor the old one was set aside: the new one is lost, and this is still the old one.
+        if (!QFile::exists(waiting) && plan.over.contains(rel) && !QFile::exists(wasFolder(root) + rel))
+            continue;
         if (!QFile::exists(waiting) && QFile::exists(place) && !move(place, waiting)) {
             all = false;
             continue;
@@ -93,12 +131,26 @@ bool undo(const QString& root, const Plan& plan)
     }
     for (const QString& rel : plan.out)
         back(rel);
+    for (const QString& name : plan.beside) {
+        const QString place = QFileInfo(root).path() + QLatin1Char('/') + name;
+        QByteArray before;
+        QByteArray now;
+        if (!plan.had.contains(name)) {
+            if (!removeFile(place))
+                all = false;
+        } else if (!readAll(besideFolder(root) + name, &before)) {
+            all = false;
+        } else if ((!readAll(place, &now) || now != before) && !writeAll(place, before)) {
+            all = false;
+        }
+    }
     return all;
 }
 
 }  // namespace
 
 int ContentSwap::s_cutAfter = -1;
+const QStringList ContentSwap::kBeside{ QStringLiteral("mmc-pack.json"), QStringLiteral("shared-instance.json") };
 
 QString ContentSwap::clean(const QString& rel)
 {
@@ -113,13 +165,13 @@ QString ContentSwap::clean(const QString& rel)
 
 ContentSwap::ContentSwap(const QString& gameRoot) : m_root(QDir::cleanPath(gameRoot))
 {
-    recover(m_root);
+    m_blocked = recover(m_root) == Recovered::Stuck;
 }
 
 QString ContentSwap::incoming(const QString& rel)
 {
     const QString path = clean(rel);
-    if (path.isEmpty())
+    if (path.isEmpty() || m_blocked)
         return {};
     const QString file = inFolder(m_root) + path;
     if (!QDir().mkpath(QFileInfo(file).path()))
@@ -146,41 +198,76 @@ void ContentSwap::rename(const QString& from, const QString& to)
         m_renames.append({ a, b });
 }
 
-bool ContentSwap::apply(QString* stuck)
+bool ContentSwap::landAs(const QString& rel, const QString& other)
 {
-    const auto fail = [&](const QString& rel) {
+    const QString from = clean(rel);
+    if (!m_in.contains(from))
+        return false;
+    const QString to = incoming(other);
+    if (to.isEmpty() || !QFile::rename(inFolder(m_root) + from, to))
+        return false;
+    m_in.removeAll(from);
+    return true;
+}
+
+void ContentSwap::alongside(const QString& name)
+{
+    if (kBeside.contains(name) && !m_beside.contains(name))
+        m_beside.append(name);
+}
+
+ContentSwap::Trouble ContentSwap::apply(QString* stuck)
+{
+    const auto name = [&](const QString& rel) {
         if (stuck)
             *stuck = rel;
-        // Put back in full, the note has done its work. Otherwise it stays, and recover() finishes the job.
-        if (undo(m_root, { m_in, m_out, m_renames }))
-            QFile::remove(planFile(m_root));
-        return false;
     };
+    // What a swap before this one had set aside would be written over, and lost.
+    if (m_blocked || QFile::exists(planFile(m_root)))
+        return Trouble::HalfWay;
     for (const QString& rel : std::as_const(m_in)) {
         if (!QFile::exists(inFolder(m_root) + rel)) {
-            if (stuck)
-                *stuck = rel;
-            return false;
+            name(rel);
+            return Trouble::Gone;
         }
-    }
-    if (isEmpty())
-        return true;
-
-    QJsonArray renames;
-    for (const auto& [from, to] : std::as_const(m_renames))
-        renames.append(QJsonArray{ from, to });
-    const QJsonObject plan{ { QStringLiteral("in"), QJsonArray::fromStringList(m_in) },
-                            { QStringLiteral("out"), QJsonArray::fromStringList(m_out) },
-                            { QStringLiteral("renames"), renames } };
-    QDir().mkpath(swapFolder(m_root));
-    QSaveFile note(planFile(m_root));
-    if (!note.open(QIODevice::WriteOnly) || note.write(QJsonDocument(plan).toJson(QJsonDocument::Compact)) < 0 || !note.commit()) {
-        if (stuck)
-            *stuck = QStringLiteral(".portal-swap");
-        return false;
     }
 
     const auto place = [&](const QString& rel) { return m_root + QLatin1Char('/') + rel; };
+    Plan plan{ m_in, m_out, m_renames, {}, m_beside, {} };
+    for (const QString& rel : std::as_const(m_in)) {
+        if (QFile::exists(place(rel)))
+            plan.over.append(rel);
+    }
+    if (!QDir().mkpath(besideFolder(m_root)))
+        return Trouble::CannotWrite;
+    for (const QString& one : std::as_const(m_beside)) {
+        const QString file = QFileInfo(m_root).path() + QLatin1Char('/') + one;
+        if (!QFile::exists(file))
+            continue;
+        QByteArray bytes;
+        if (!readAll(file, &bytes) || !writeAll(besideFolder(m_root) + one, bytes)) {
+            name(one);
+            return Trouble::CannotWrite;
+        }
+        plan.had.append(one);
+    }
+    QJsonArray renames;
+    for (const auto& [from, to] : std::as_const(m_renames))
+        renames.append(QJsonArray{ from, to });
+    const QJsonObject note{ { QStringLiteral("in"), QJsonArray::fromStringList(plan.in) },         { QStringLiteral("out"), QJsonArray::fromStringList(plan.out) },
+                            { QStringLiteral("renames"), renames },                                { QStringLiteral("over"), QJsonArray::fromStringList(plan.over) },
+                            { QStringLiteral("beside"), QJsonArray::fromStringList(plan.beside) }, { QStringLiteral("had"), QJsonArray::fromStringList(plan.had) } };
+    if (!writeAll(planFile(m_root), QJsonDocument(note).toJson(QJsonDocument::Compact)))
+        return Trouble::CannotWrite;
+    const auto fail = [&](const QString& rel, Trouble why = Trouble::InUse) {
+        name(rel);
+        // Put back in full, the note has done its work. Otherwise it stays, and recover() finishes the job.
+        if (undo(m_root, plan) && removeFile(planFile(m_root)))
+            return why;
+        m_blocked = true;
+        return Trouble::HalfWay;
+    };
+
     // First everything old steps aside. That is where an open file shows, before anything new is in.
     QStringList leaving = m_out + m_in;
     for (const auto& one : std::as_const(m_renames))
@@ -200,11 +287,18 @@ bool ContentSwap::apply(QString* stuck)
     }
     for (const QString& rel : std::as_const(m_in)) {
         if (!move(inFolder(m_root) + rel, place(rel)))
-            return fail(rel);
+            return fail(rel, QFile::exists(inFolder(m_root) + rel) ? Trouble::InUse : Trouble::Gone);
     }
+    return Trouble::None;
+}
+
+bool ContentSwap::keep()
+{
     // Without the note it is done: from here on nothing is put back.
-    if (!QFile::remove(planFile(m_root)))
-        return fail(QStringLiteral(".portal-swap"));
+    if (!removeFile(planFile(m_root))) {
+        m_blocked = recover(m_root) == Recovered::Stuck;
+        return false;
+    }
     discard();
     return true;
 }
@@ -217,19 +311,20 @@ void ContentSwap::discard()
     m_in.clear();
     m_out.clear();
     m_renames.clear();
+    m_beside.clear();
 }
 
-bool ContentSwap::recover(const QString& gameRoot)
+ContentSwap::Recovered ContentSwap::recover(const QString& gameRoot)
 {
     const QString root = QDir::cleanPath(gameRoot);
     if (!QFileInfo::exists(swapFolder(root)))
-        return false;
-    QFile note(planFile(root));
-    if (note.exists()) {
-        if (!note.open(QIODevice::ReadOnly))
-            return false;
-        const QJsonObject said = QJsonDocument::fromJson(note.readAll()).object();
-        note.close();
+        return Recovered::Nothing;
+    const bool planned = QFile::exists(planFile(root));
+    if (planned) {
+        QByteArray bytes;
+        if (!readAll(planFile(root), &bytes))
+            return Recovered::Stuck;
+        const QJsonObject said = QJsonDocument::fromJson(bytes).object();
         // The note lies in a folder anything on this PC can write to, so its paths are checked like any other.
         const auto paths = [&](const char* key) {
             QStringList out;
@@ -239,7 +334,12 @@ bool ContentSwap::recover(const QString& gameRoot)
             }
             return out;
         };
-        Plan plan{ paths("in"), paths("out"), {} };
+        const auto known = [&](const char* key) {
+            QStringList out = paths(key);
+            out.removeIf([](const QString& one) { return !kBeside.contains(one); });
+            return out;
+        };
+        Plan plan{ paths("in"), paths("out"), {}, paths("over"), known("beside"), known("had") };
         for (const auto& value : said.value(QStringLiteral("renames")).toArray()) {
             const QString from = clean(value.toArray().at(0).toString());
             const QString to = clean(value.toArray().at(1).toString());
@@ -247,9 +347,10 @@ bool ContentSwap::recover(const QString& gameRoot)
                 plan.renames.append({ from, to });
         }
         // Something is still held open: the note stays, and the next try carries on from here.
-        if (!undo(root, plan) || !QFile::remove(planFile(root)))
-            return false;
+        if (!undo(root, plan) || !removeFile(planFile(root)))
+            return Recovered::Stuck;
     }
     QDir(swapFolder(root)).removeRecursively();
-    return true;
+    // Only gathered and never begun: there was nothing to put back.
+    return planned ? Recovered::Done : Recovered::Nothing;
 }

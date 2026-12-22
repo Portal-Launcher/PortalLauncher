@@ -50,6 +50,8 @@ class ContentSwapTest : public QObject {
         put(swap.incoming("config/deep/b.toml"), "new b");
         swap.rename("mods/my-own-sodium.jar", "mods/my-own-sodium.jar.disabled");
     }
+    using Trouble = ContentSwap::Trouble;
+    using Recovered = ContentSwap::Recovered;
     static QMap<QString, QByteArray> after()
     {
         return { { "mods/sodium-0.6.jar", "sodium six" }, { "mods/lithium.jar", "lithium new" },
@@ -73,10 +75,11 @@ class ContentSwapTest : public QObject {
         QCOMPARE(gathered, before);
 
         QString stuck;
-        QVERIFY2(swap.apply(&stuck), qPrintable(stuck));
+        QVERIFY2(swap.apply(&stuck) == Trouble::None, qPrintable(stuck));
+        QVERIFY(swap.keep());
         QCOMPARE(tree(dir.path()), after());
         QVERIFY(!QFileInfo::exists(dir.path() + "/.portal-swap"));
-        QVERIFY(!ContentSwap::recover(dir.path()));
+        QCOMPARE(ContentSwap::recover(dir.path()), Recovered::Nothing);
     }
 
     // The PC goes off after the first move, the second, and so on to the last.
@@ -90,13 +93,15 @@ class ContentSwapTest : public QObject {
             ContentSwap swap(dir.path());
             plan(swap);
             ContentSwap::s_cutAfter = cuts;
-            const bool done = swap.apply();
+            const bool done = swap.apply() == Trouble::None;
             ContentSwap::s_cutAfter = -1;
             if (done) {
+                QVERIFY(swap.keep());
                 QCOMPARE(tree(dir.path()), after());
                 break;
             }
-            QVERIFY(ContentSwap::recover(dir.path()));
+            // cut before the first move there was nothing to put back
+            QCOMPARE(ContentSwap::recover(dir.path()), cuts == 0 ? Recovered::Nothing : Recovered::Done);
             const auto now = tree(dir.path());
             QVERIFY2(now == before, qPrintable(QStringLiteral("cut after %1: %2").arg(cuts).arg(QStringList(now.keys()).join(", "))));
         }
@@ -115,7 +120,7 @@ class ContentSwapTest : public QObject {
                 ContentSwap swap(dir.path());
                 plan(swap);
                 ContentSwap::s_cutAfter = first;
-                const bool done = swap.apply();
+                const bool done = swap.apply() == Trouble::None;
                 if (done)
                     continue;
                 ContentSwap::s_cutAfter = second;
@@ -142,7 +147,7 @@ class ContentSwapTest : public QObject {
         ContentSwap swap(dir.path());
         plan(swap);
         QString stuck;
-        QVERIFY(!swap.apply(&stuck));
+        QCOMPARE(swap.apply(&stuck), Trouble::InUse);
         QCOMPARE(stuck, QStringLiteral("mods/lithium.jar"));
         held.close();
         swap.discard();
@@ -162,7 +167,7 @@ class ContentSwapTest : public QObject {
         put(dir.path() + "/outside.txt", "safe");
         const QString game = dir.path() + "/game";
         put(game + "/.portal-swap/plan.json", R"({"in":["../outside.txt"],"out":[],"renames":[["a","../outside.txt"]]})");
-        QVERIFY(ContentSwap::recover(game));
+        QCOMPARE(ContentSwap::recover(game), Recovered::Done);
         QCOMPARE(tree(dir.path()), (QMap<QString, QByteArray>{ { "outside.txt", "safe" } }));
     }
 
@@ -175,10 +180,122 @@ class ContentSwapTest : public QObject {
         plan(swap);
         QVERIFY(!swap.incoming("mods/never-arrived.jar").isEmpty());
         QString stuck;
-        QVERIFY(!swap.apply(&stuck));
+        QCOMPARE(swap.apply(&stuck), Trouble::Gone);
         QCOMPARE(stuck, QStringLiteral("mods/never-arrived.jar"));
         swap.discard();
         QCOMPARE(tree(dir.path()), before);
+    }
+
+    // Which version it is lies beside the game folder. Off between the files and that: both go back.
+    void theVersionAndItsFilesStayTogether()
+    {
+        QTemporaryDir dir;
+        const QString game = dir.path() + "/minecraft";
+        player(game);
+        put(dir.path() + "/shared-instance.json", "version 4");
+        const auto before = tree(dir.path());
+        {
+            ContentSwap swap(game);
+            plan(swap);
+            swap.alongside("shared-instance.json");
+            swap.alongside("mmc-pack.json");
+            // never anything else, however it is asked for
+            swap.alongside("instance.cfg");
+            QCOMPARE(swap.apply(), Trouble::None);
+            put(dir.path() + "/shared-instance.json", "version 5");
+            put(dir.path() + "/mmc-pack.json", "there was none");
+        }
+        QCOMPARE(ContentSwap::recover(game), Recovered::Done);
+        QCOMPARE(tree(dir.path()), before);
+
+        ContentSwap swap(game);
+        plan(swap);
+        swap.alongside("shared-instance.json");
+        QCOMPARE(swap.apply(), Trouble::None);
+        put(dir.path() + "/shared-instance.json", "version 5");
+        QVERIFY(swap.keep());
+        QCOMPARE(ContentSwap::recover(game), Recovered::Nothing);
+        QCOMPARE(tree(dir.path()).value("shared-instance.json"), QByteArray("version 5"));
+    }
+
+    // A note that came with somebody's pack does not reach the instance's own settings.
+    void aForeignNoteStaysOffTheInstance()
+    {
+        QTemporaryDir dir;
+        const QString game = dir.path() + "/minecraft";
+        put(dir.path() + "/instance.cfg", "mine");
+        put(game + "/.portal-swap/beside/instance.cfg", "theirs");
+        put(game + "/.portal-swap/plan.json", R"({"in":[],"out":[],"renames":[],"beside":["instance.cfg","../instance.cfg"],"had":["instance.cfg"]})");
+        QCOMPARE(ContentSwap::recover(game), Recovered::Done);
+        QCOMPARE(tree(dir.path()), (QMap<QString, QByteArray>{ { "instance.cfg", "mine" } }));
+    }
+
+    // A scanner took the new file after the PC went off, before the old one had stepped aside.
+    void aLostNewFileDoesNotTakeTheOldOneWithIt()
+    {
+        QTemporaryDir dir;
+        player(dir.path());
+        const auto before = tree(dir.path());
+        ContentSwap swap(dir.path());
+        plan(swap);
+        ContentSwap::s_cutAfter = 0;
+        QVERIFY(swap.apply() != Trouble::None);
+        ContentSwap::s_cutAfter = -1;
+        QVERIFY(QFile::remove(dir.path() + "/.portal-swap/in/mods/lithium.jar"));
+        // the note as the cut left it, also when the undo above already ran
+        if (!QFile::exists(dir.path() + "/.portal-swap/plan.json"))
+            put(dir.path() + "/.portal-swap/plan.json", R"({"in":["mods/lithium.jar"],"out":[],"renames":[],"over":["mods/lithium.jar"]})");
+        QCOMPARE(ContentSwap::recover(dir.path()), Recovered::Done);
+        QCOMPARE(tree(dir.path()), before);
+    }
+
+    // What could not be put back is not forgotten: nothing new goes over it, and it goes on once it can.
+    void nothingNewGoesOverAHalfDoneChange()
+    {
+#ifndef Q_OS_WIN
+        QSKIP("only Windows keeps an open file in place");
+#else
+        QTemporaryDir dir;
+        player(dir.path());
+        const auto before = tree(dir.path());
+        {
+            ContentSwap swap(dir.path());
+            plan(swap);
+            // everything has stepped aside, nothing is in yet
+            ContentSwap::s_cutAfter = 3;
+            QCOMPARE(swap.apply(), Trouble::HalfWay);
+            ContentSwap::s_cutAfter = -1;
+        }
+        QFile held(dir.path() + "/.portal-swap/was/mods/my-own-sodium.jar");
+        QVERIFY(held.open(QIODevice::ReadOnly));
+        QCOMPARE(ContentSwap::recover(dir.path()), Recovered::Stuck);
+        ContentSwap next(dir.path());
+        QVERIFY(next.blocked());
+        QVERIFY(next.incoming("mods/new.jar").isEmpty());
+        next.remove("mods/minimap.jar");
+        QCOMPARE(next.apply(), Trouble::HalfWay);
+        next.discard();
+        held.close();
+        QCOMPARE(ContentSwap::recover(dir.path()), Recovered::Done);
+        QCOMPARE(tree(dir.path()), before);
+#endif
+    }
+
+    void aNewFileCanLandSwitchedOff()
+    {
+        QTemporaryDir dir;
+        player(dir.path());
+        ContentSwap swap(dir.path());
+        put(swap.incoming("mods/lithium.jar"), "lithium new");
+        swap.remove("mods/minimap.jar");
+        QVERIFY(swap.landAs("mods/lithium.jar", "mods/lithium.jar.disabled"));
+        QVERIFY(!swap.landAs("mods/lithium.jar", "mods/x.jar"));
+        QCOMPARE(swap.apply(), Trouble::None);
+        QVERIFY(swap.keep());
+        const auto now = tree(dir.path());
+        QCOMPARE(now.value("mods/lithium.jar.disabled"), QByteArray("lithium new"));
+        QCOMPARE(now.value("mods/lithium.jar"), QByteArray("lithium old"));
+        QVERIFY(!now.contains("mods/minimap.jar"));
     }
 };
 
