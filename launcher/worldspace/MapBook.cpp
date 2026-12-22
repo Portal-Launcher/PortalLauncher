@@ -360,10 +360,10 @@ std::shared_ptr<MapBook::Loaded> MapBook::loaded(int dimension, RegionPlace plac
     std::array<quint8, CHUNKS> there{};
     {
         const QMutexLocker locked(&m_lock);
-        const auto small = m_small.constFind(key);
-        if (small == m_small.constEnd())
+        const auto reduced = m_small.constFind(key);
+        if (reduced == m_small.constEnd())
             return {};
-        there = small->size;
+        there = reduced->size;
         if (auto* known = m_loaded.object(key); known && (!whole || !(*known)->land.isNull()))
             return *known;
     }
@@ -407,16 +407,16 @@ QImage MapBook::tile(int dimension, Layer layer, int level, int x, int z)
     const QList<QRgb> ramp = layer == Layer::Land ? QList<QRgb>() : rampOf(layer);
 
     const auto one = [&](int rx, int rz) {
-        Small small;
+        Small reduced;
         {
             const QMutexLocker locked(&m_lock);
             const auto known = m_small.constFind(keyOf(dimension, rx, rz));
             if (known == m_small.constEnd())
                 return;
-            small = *known;
+            reduced = *known;
         }
         const QRectF at((rx - x * along) * each, (rz - z * along) * each, each, each);
-        QImage land = small.land;
+        QImage land = reduced.land;
         if (each > 32) {
             if (const auto big = loaded(dimension, { rx, rz }, each > 128)) {
                 if (each > 128 && !big->land.isNull())
@@ -435,8 +435,8 @@ QImage MapBook::tile(int dimension, Layer layer, int level, int x, int z)
         for (int c = 0; c < CHUNKS; c++) {
             const auto i = static_cast<size_t>(c);
             QRgb colour = 0;
-            if (small.size[i] != 0) {
-                const quint8 value = layer == Layer::Size ? small.size[i] : small.lived[i];
+            if (reduced.size[i] != 0) {
+                const quint8 value = layer == Layer::Size ? reduced.size[i] : reduced.lived[i];
                 const bool nothing = layer == Layer::Lived && (value == 0 || value == 255);
                 const double share = (value - 1) / 253.0;
                 const QRgb full = nothing ? qRgb(12, 10, 19) : rampAt(ramp, share);
