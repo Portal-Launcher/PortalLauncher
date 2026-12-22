@@ -254,6 +254,17 @@ FocusScope {
                 onPicked: v => page.seenAs = v
             }
             Button {
+                objectName: "personFollows"
+                visible: page.own && !page.editing && page.seenAs === "self" && People.available && !page.narrow
+                variant: "ghost"
+                iconName: "users"
+                text: qsTr("Followers")
+                onClicked: {
+                    followsDialog.followers = true
+                    followsDialog.open()
+                }
+            }
+            Button {
                 objectName: "personEdit"
                 visible: page.own && People.available
                 variant: page.editing ? "primary" : "secondary"
@@ -1132,6 +1143,9 @@ FocusScope {
                 }
             }
         ]
+    }
+    FollowsDialog {
+        id: followsDialog
     }
     Dialog {
         id: nameMcDialog

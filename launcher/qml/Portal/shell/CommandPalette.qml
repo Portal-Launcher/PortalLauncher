@@ -49,6 +49,7 @@ T.Popup {
         { title: qsTr("Import a file or link"), hint: qsTr(".mrpack, .zip, share code"), icon: "download", keys: "", more: "add open url curseforge modrinth mrpack zip", run: () => commander.importRequested() },
         { title: qsTr("Import from another launcher"), hint: qsTr("Prism, MultiMC, CurseForge, Modrinth and more"), icon: "arrow-right-left", keys: "", more: "import migrate copy", run: () => available("onboarding") ? Setup.begin("import") : App.openLegacy("launchers") },
         { title: qsTr("Manage accounts"), hint: qsTr("Sign in, switch or remove"), icon: "user-round", keys: "", more: "microsoft login profile", run: () => commander.accountsRequested() },
+        { title: qsTr("Your profile"), hint: qsTr("What friends and others see of you"), icon: "user-round", keys: "", more: "me badge hours lifetime capes names followers", shown: People.available, run: () => People.open(People.myId, People.myName) },
         { title: qsTr("Add a friend"), hint: Friends.source === "portal" ? qsTr("By their Minecraft name") : qsTr("By their Modrinth name"), icon: "user-round-plus", keys: "", more: "invite request", shown: available("friends"), run: () => commander.navigate("friends", { add: true }) },
         { title: qsTr("Join a friend's shared pack"), hint: qsTr("Paste the invite link they sent"), icon: "users", keys: "", more: "code invite link", shown: available("friends"), run: () => commander.navigate("friends", { invite: true }) },
         { title: qsTr("Change skin"), hint: qsTr("Open the wardrobe"), icon: "shirt", keys: available("wardrobe") ? "Ctrl 4" : "", more: "cape outfit", run: () => available("wardrobe") ? commander.navigate("wardrobe", {}) : App.openLegacy("skins") },
@@ -386,7 +387,8 @@ T.Popup {
                     s: s, title: f.name,
                     hint: f.presence === "playing" ? qsTr("Playing now") : f.presence === "offline" ? qsTr("Offline") : qsTr("Online"),
                     icon: "user-round", image: f.avatar, keys: "", verb: verbOpen, altVerb: "",
-                    run: () => commander.navigate("friends", { userId: f.userId }), alt: null
+                    // A friend on Portal has a profile; one from Modrinth is found in the list.
+                    run: () => People.available && Friends.source === "portal" ? People.open(f.userId, f.name) : commander.navigate("friends", { userId: f.userId }), alt: null
                 })
             }
             add(7, qsTr("Friends"), 4, rows)
