@@ -910,6 +910,8 @@ void Storage::archive(const QString& instanceId)
             qApp,
             [self, info, root, ok, error, instanceId] {
                 FolderSwap::release(root);
+                if (ok)
+                    Care::Housekeeper::forget(root);
                 if (auto* sync = Sync::Service::instance(); ok && sync)
                     sync->forget(instanceId);
                 if (self)
@@ -938,7 +940,6 @@ void Storage::finishArchive(const QString& instanceId, const PortalSettings::Arc
         m_app->toast(QStringLiteral("error"), tr("%1 was not archived").arg(info.name), error);
         return;
     }
-    Care::Housekeeper::forget(root);
     m_sizes.remove(instanceId);
     // The launcher watches its folders, but asking makes it certain and quick.
     APPLICATION->instances()->loadList();
