@@ -9,7 +9,6 @@ set(TEST_SOURCES
     GradleSpecifier_test.cpp
     MojangVersionFormat_test.cpp
     Library_test.cpp
-    ResourceFolderModel_test.cpp
     ResourcePackParse_test.cpp
     TexturePackParse_test.cpp
     DataPackParse_test.cpp
@@ -120,6 +119,10 @@ ecm_add_test(HomeScan_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJO
 
 ecm_add_test(Wardrobe_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME Wardrobe)
+
+# a program of its own, so that a failure on Windows says why
+ecm_add_test(ResourceFolderModel_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME ResourceFolderModel)
 
 ecm_add_test(SettingsBackend_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME SettingsBackend)
@@ -285,6 +288,9 @@ ecm_add_test(CrashRepair_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_M
 
 ecm_add_test(WholeOrNot_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME WholeOrNot)
+
+ecm_add_test(Killed_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME Killed)
 
 ecm_add_test(FolderSwap_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME FolderSwap)

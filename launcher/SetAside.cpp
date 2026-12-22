@@ -106,6 +106,12 @@ void waiting(const QString& path, const QString& why)
     tell(QFileInfo(path).absoluteFilePath(), QString(), why, Kept::What::Unreadable);
 }
 
+void newer(const QString& path, const QString& why)
+{
+    QMutexLocker lock(&g_lock);
+    tell(QFileInfo(path).absoluteFilePath(), QString(), why, Kept::What::Newer);
+}
+
 void notSaved(const QString& path)
 {
     const QString why = QCoreApplication::translate(

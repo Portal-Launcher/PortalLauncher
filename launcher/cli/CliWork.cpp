@@ -108,8 +108,16 @@ ExportPlan planExport(const Places& places, const Command& command)
     }
     const Instance& instance = all.at(found.index);
     // Portal may be open and at work on it, so nothing is put right from here.
+    if (const QString why = FolderSwap::claimedBy(instance.root); !why.isEmpty()) {
+        plan.answer = Answer::failed(Failed, QStringLiteral("%1: %2").arg(instance.name, why));
+        return plan;
+    }
     if (FolderSwap::unfinished(instance.root)) {
         plan.answer = Answer::failed(Failed, QStringLiteral("An update of %1 is not finished. Open Portal, then try again.").arg(instance.name));
+        return plan;
+    }
+    if (!ModHold::readable(instance.root)) {
+        plan.answer = Answer::failed(Failed, QStringLiteral("%1: %2").arg(instance.name, ModHold::reason(ModHold::Answer::Unread, {})));
         return plan;
     }
     if (ModHold::held(instance.root)) {

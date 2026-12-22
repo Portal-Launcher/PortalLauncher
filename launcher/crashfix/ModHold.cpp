@@ -80,10 +80,17 @@ bool held(const QString& instanceRoot)
     return !journal || journal->value(QStringLiteral("applied")).toBool();
 }
 
-Released release(const QString& instanceRoot, const QString& modsDir)
+bool readable(const QString& instanceRoot)
+{
+    return look(instanceRoot, 5).has_value();
+}
+
+namespace {
+
+// By the journal the caller has read: a second look could find it held by another program, and say that nothing is off.
+Released putBack(const QString& instanceRoot, const QString& modsDir, QJsonObject journal)
 {
     Released out;
-    QJsonObject journal = read(instanceRoot);
     if (!journal.value(QStringLiteral("applied")).toBool())
         return out;
     const QDir dir(modsDir);
@@ -107,6 +114,13 @@ Released release(const QString& instanceRoot, const QString& modsDir)
     if (!write(instanceRoot, journal))
         qWarning() << "What a search for a broken mod had switched off is back, but that could not be written down in" << instanceRoot;
     return out;
+}
+
+}  // namespace
+
+Released release(const QString& instanceRoot, const QString& modsDir)
+{
+    return putBack(instanceRoot, modsDir, read(instanceRoot));
 }
 
 bool live(const QString& instanceRoot)
@@ -133,7 +147,7 @@ Answer settle(const QString& instanceRoot, const QString& modsDir, bool gameRunn
         return Answer::Free;
     if (gameRunning)
         return Answer::Busy;
-    const Released released = release(instanceRoot, modsDir);
+    const Released released = putBack(instanceRoot, modsDir, *journal);
     if (released.back > 0)
         qInfo() << "Put back" << released.back << "mods a search for a broken mod had left switched off in" << instanceRoot;
     if (released.stuck.isEmpty())
