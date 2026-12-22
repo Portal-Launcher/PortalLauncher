@@ -274,6 +274,7 @@ class Keeper : public QObject {
         QElapsedTimer since;
         QString problem;
         Wish wish = Wish::None;
+        qint64 wishedAt = 0;
         bool other = false;
         QByteArray back;
         // What the game does with it.

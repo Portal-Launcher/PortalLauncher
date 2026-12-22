@@ -988,7 +988,7 @@ void Shelf::sent(const Answer& answer)
         what->at = answer.received;
         emit changed(m_run->world);
         if (m_gently) {
-            QTimer::singleShot(kGentleWait, m_run->ctx, [this] { sendPart(); });
+            QTimer::singleShot(kGentleWait, m_run->ctx.data(), [this] { sendPart(); });
             return;
         }
         return sendPart();
@@ -1217,7 +1217,7 @@ void Shelf::fetchMore(const QString& world)
                     if (!m_gently)
                         return fetchMore(world);
                     // As much as fits beside a game.
-                    QTimer::singleShot(kGentleWait * 2, get->ctx, [this, world, round] {
+                    QTimer::singleShot(kGentleWait * 2, get->ctx.data(), [this, world, round] {
                         if (current(world, round))
                             fetchMore(world);
                     });
