@@ -52,6 +52,8 @@ class Together : public QObject {
     Q_PROPERTY(bool untold READ untold NOTIFY accountChanged)
     Q_PROPERTY(QString name READ name NOTIFY accountChanged)
     Q_PROPERTY(QString uuid READ uuid NOTIFY accountChanged)
+    // You, as your friends' list has you at this moment: { state: "offline", "online", "away" or "playing", playing }
+    Q_PROPERTY(QVariantMap shown READ shown NOTIFY shownChanged)
     Q_PROPERTY(bool online READ online NOTIFY accountChanged)
     // { requests: "everyone"|"nobody", presence, stats }, as the service keeps it.
     Q_PROPERTY(QVariantMap prefs READ prefs NOTIFY accountChanged)
@@ -117,6 +119,7 @@ class Together : public QObject {
     Q_INVOKABLE void mentioned();
     QString name() const;
     QString uuid() const;
+    QVariantMap shown() const;
     bool online() const;
     QVariantMap prefs() const;
     QVariantMap modrinth() const;
@@ -195,6 +198,7 @@ class Together : public QObject {
 
    signals:
     void accountChanged();
+    void shownChanged();
     void peopleChanged();
     void worldChanged();
     void visitChanged();

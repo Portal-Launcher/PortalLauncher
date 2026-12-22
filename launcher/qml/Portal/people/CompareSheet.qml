@@ -14,9 +14,11 @@ Dialog {
     property var page: null
     property string them
     property string pack: ""           // a pack both play, or "" for everything
+    property bool flying: false
 
     function show() {
         pack = ""
+        flying = false
         if (!People.mine.state)
             People.loadMine()
         open()
@@ -78,9 +80,11 @@ Dialog {
             name: People.myName
             stand: stage.stand
             running: sheet.opened
+            wings: sheet.flying
         }
         CompareFigure {
             id: theirFigure
+            wings: sheet.flying
             anchors.fill: parent
             first: false
             uuid: sheet.page ? sheet.page.personId : ""
@@ -148,6 +152,11 @@ Dialog {
                     width: parent.width
                     topPadding: index === 0 ? 0 : 12
 
+                    HoverHandler {
+                        enabled: sum.modelData.key === "flown"
+                        onHoveredChanged: sheet.flying = hovered
+                    }
+
                     Label {
                         width: parent.width
                         horizontalAlignment: Text.AlignHCenter
@@ -170,9 +179,10 @@ Dialog {
         }
     }
 
+    // Each under their own figure, on the same middle.
     Row {
         width: parent.width
-        spacing: 32
+        spacing: width - 2 * Math.round(stage.stand - 54)
         bottomPadding: 6
 
         Repeater {
@@ -184,9 +194,9 @@ Dialog {
             Column {
                 id: side
                 required property var modelData
-                readonly property int edge: modelData.left ? Text.AlignLeft : Text.AlignRight
+                readonly property int edge: Text.AlignHCenter
                 readonly property color tone: modelData.left ? mineFigure.tone : theirFigure.tone
-                width: (parent.width - 32) / 2
+                width: Math.round(stage.stand - 54)
                 spacing: 12
 
                 Label {
@@ -231,6 +241,7 @@ Dialog {
                 }
                 Button {
                     objectName: "compareChoose"
+                    anchors.horizontalCenter: parent.horizontalCenter
                     visible: side.modelData.left && sheet.mineMissing
                     text: qsTr("Choose who sees this")
                     onClicked: {
@@ -244,15 +255,21 @@ Dialog {
     }
 
     actions: [
+        // At the other end: it is not what somebody means who is done looking.
         Button {
+            id: stop
+            objectName: "compareStop"
             variant: "ghost"
             text: qsTr("Stop comparing")
-            onClicked: {
-                People.compare(sheet.page.personId, sheet.them, false)
-                sheet.close()
-            }
+            opacity: hovered || activeFocus ? 1 : 0.72
+            onClicked: sheet.page.askStop()
+        },
+        Item {
+            width: Math.max(0, sheet.width - 56 - stop.width - done.width - 16 + 12)
+            height: 1
         },
         Button {
+            id: done
             text: qsTr("Close")
             onClicked: sheet.close()
         }

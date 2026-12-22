@@ -112,6 +112,8 @@ class Service : public Account {
     // What the person is doing, for friends. Playing beats everything else.
     void startedPlaying(const QString& instanceId, const Game& game);
     void stoppedPlaying(const QString& instanceId);
+    // Nobody has touched the launcher for a while, and no game runs.
+    bool away() const { return m_idle; }
     Game playing() const { return m_playing.isEmpty() ? Game() : m_playing.constLast().second; }
     QString playingInstance() const { return m_playing.isEmpty() ? QString() : m_playing.constLast().first; }
     // The "show friends what I play" switch moved.
@@ -130,6 +132,8 @@ class Service : public Account {
     // `list`: people came or went, not only what they do.
     void peopleChanged(bool list);
     void lineChanged();
+    // What friends see of the person may be another thing now.
+    void shownChanged();
     // "Show friends what I play" was switched, and the service has been told.
     void sharingSaid();
     // The account was deleted somewhere else. It is switched off here and not made again by itself.

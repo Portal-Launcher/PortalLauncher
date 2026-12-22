@@ -108,7 +108,8 @@ FocusScope {
             said.push(qsTr("You share %1.").arg(shared[0].name))
         else if (shared.length > 1)
             said.push(qsTr("You share %1 packs.").arg(shared.length))
-        return said.join(" ")
+        // One of them alone is a line, not a sentence.
+        return said.length === 1 ? said[0].replace(/[.\u3002]$/, "") : said.join(" ")
     }
     readonly property bool bare: shown && !life && traits.length === 0 && firsts.length === 0 && packs.length === 0 && capes.length === 0
 
@@ -422,15 +423,18 @@ FocusScope {
 
             // The name as large as the page has, the badges beside it as things.
             Item {
+                id: hero
+                readonly property real full: nameSize.advanceWidth(page.name.toUpperCase()) + page.name.length * 0.5 + 6
+                // A name that would come out smaller than the numbers below it has the row for itself.
+                readonly property bool under: badgeRow.width > 0 && full * 0.6 > width - badgeRow.width - 18
                 width: parent.width
-                height: 88
+                height: under ? 88 + 70 : 88
 
                 Label {
                     id: heroName
                     objectName: "personName"
-                    anchors.bottom: parent.bottom
                     // Its own width at full size, or what the badges leave of the row.
-                    width: Math.min(nameSize.advanceWidth(page.name.toUpperCase()) + page.name.length * 0.5 + 6, parent.width - (badgeRow.width > 0 ? badgeRow.width + 18 : 0))
+                    width: Math.min(hero.full, parent.width - (badgeRow.width > 0 && !hero.under ? badgeRow.width + 18 : 0))
                     height: 88
                     text: page.name
                     role: "hero"
@@ -447,11 +451,9 @@ FocusScope {
                 }
                 Row {
                     id: badgeRow
-                    anchors.left: heroName.right
-                    anchors.leftMargin: 18
-                    anchors.bottom: parent.bottom
+                    x: hero.under ? -4 : heroName.width + 18
                     // On the line the name stands on, whatever size the name came out at.
-                    anchors.bottomMargin: Math.round(heroName.height - heroName.baselineOffset) - 4
+                    y: hero.under ? 94 : Math.round(heroName.baselineOffset) + 4 - height
                     spacing: 4
 
                     Repeater {
@@ -675,7 +677,7 @@ FocusScope {
                     width: parent.width - 36
                     spacing: 4
 
-                    Label { text: qsTr("Your friends get to see this page"); role: "title"; width: parent.width }
+                    Label { text: qsTr("Show this page to your friends?"); role: "title"; width: parent.width }
                     Label {
                         width: Math.min(parent.width, 620)
                         text: qsTr("Your hours, firsts, statistics and the packs you play. Nobody else does unless you say so, and nobody has seen any of it yet. You can change every part now or any time.")
@@ -798,8 +800,8 @@ FocusScope {
                     objectName: "lifeSplit"
                     visible: page.split !== null
                     width: parent.width
-                    text: !page.split ? "" : page.life.since > 0 ? qsTr("%1 with a date, since %3, and %2 from before or elsewhere").arg(PeopleWords.hours(page.split.dated)).arg(PeopleWords.hours(page.split.before)).arg(PeopleWords.month(page.life.since))
-                         : qsTr("%1 with a date and %2 from before or elsewhere").arg(PeopleWords.hours(page.split.dated)).arg(PeopleWords.hours(page.split.before))
+                    text: !page.split ? "" : page.life.since > 0 ? qsTr("%1 since %3, %2 from before or elsewhere").arg(PeopleWords.hours(page.split.dated)).arg(PeopleWords.hours(page.split.before)).arg(PeopleWords.month(page.life.since))
+                         : qsTr("%1 with a date, %2 from before or elsewhere").arg(PeopleWords.hours(page.split.dated)).arg(PeopleWords.hours(page.split.before))
                     color: Theme.textMuted
                 }
                 Label {
@@ -1170,7 +1172,7 @@ FocusScope {
                 height: visible ? implicitHeight : 0
                 text: qsTr("Stop comparing")
                 iconName: "scale"
-                onTriggered: People.compare(page.personId, page.name, false)
+                onTriggered: page.askStop()
             }
             MenuItem {
                 objectName: "personBlock"
@@ -1265,6 +1267,35 @@ FocusScope {
                     onClicked: {
                         People.compare(page.personId, page.name, true)
                         compareAsk.close()
+                    }
+                }
+            ]
+        }
+    }
+    // It ends for the other one too, so it is asked once.
+    function askStop() {
+        stopAsk.open()
+    }
+    LazyDialog {
+        id: stopAsk
+        dialog: Dialog {
+            id: stopDialog
+            objectName: "compareStopAsk"
+            title: qsTr("Stop comparing with %1?").arg(page.name)
+            subtitle: qsTr("It ends for both of you. To compare again, one of you asks and the other says yes.")
+            actions: [
+                Button {
+                    variant: "ghost"
+                    text: qsTr("Cancel")
+                    onClicked: stopDialog.close()
+                },
+                Button {
+                    objectName: "compareStopYes"
+                    text: qsTr("Stop comparing")
+                    onClicked: {
+                        People.compare(page.personId, page.name, false)
+                        stopDialog.close()
+                        compareStage.close()
                     }
                 }
             ]
