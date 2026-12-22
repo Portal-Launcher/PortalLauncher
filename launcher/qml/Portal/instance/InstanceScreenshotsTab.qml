@@ -65,6 +65,13 @@ FocusScope {
         return (name.charAt(0).toUpperCase() + name.slice(1)) + " " + d.getFullYear()
     }
 
+    function picking(ids) {
+        const out = {}
+        for (const id of ids)
+            out[id] = true
+        return out
+    }
+
     // `top`: another choice of pictures starts at its beginning; the same one that changed stays where it is.
     function rebuild(top) {
         const f = shots.favorites
@@ -102,7 +109,7 @@ FocusScope {
             cursorId = next.length > 0 && was >= 0 ? next[Math.min(was, next.length - 1)].shotId : ""
         const kept = Object.keys(selection).filter(id => byId[id] !== undefined)
         if (kept.length !== selectionCount)
-            selection = Object.fromEntries(kept.map(id => [id, true]))
+            selection = picking(kept)
         list.forceLayout()
         if (top)
             list.positionViewAtBeginning()
@@ -198,7 +205,7 @@ FocusScope {
             anchorId = id
     }
     function selectAll() {
-        selection = Object.fromEntries(pictures.map(s => [s.shotId, true]))
+        selection = picking(pictures.map(s => s.shotId))
     }
     function sectionPicked(row) {
         for (let i = row.start; i < row.start + row.count; i++)
@@ -302,7 +309,7 @@ FocusScope {
         if (c.what === "favorite")
             shots.favorite(pictures.slice(c.from || 0, (c.from || 0) + (c.count || 1)).map(s => s.shotId), c.on !== false)
         else if (c.what === "pick")
-            selection = Object.fromEntries(pictures.slice(c.from || 0, (c.from || 0) + (c.count || 1)).map(s => [s.shotId, true]))
+            selection = picking(pictures.slice(c.from || 0, (c.from || 0) + (c.count || 1)).map(s => s.shotId))
         else if (c.what === "only")
             showOnly(c.favorites === true, c.place !== undefined ? shots.places[c.place].key : "")
         else if (c.what === "deleteShots")
