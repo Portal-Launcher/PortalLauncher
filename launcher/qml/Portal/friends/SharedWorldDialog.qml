@@ -119,6 +119,32 @@ Dialog {
         width: parent ? parent.width : 0
         spacing: 14
 
+        // The place itself, as on its card: a window that opens from a picture opens on it.
+        Item {
+            id: place
+            readonly property bool pictured: dialog.there && String(dialog.world.picture).length > 0
+            visible: dialog.there && !dialog.making && (dialog.parent ? dialog.parent.height : 0) >= 640
+            width: parent.width
+            height: 132
+
+            Loader {
+                anchors.fill: parent
+                active: place.visible && !place.pictured
+                sourceComponent: InstanceArt {
+                    layout: "banner"
+                    instance: ({ instanceId: dialog.worldId, name: dialog.world.name || "", posterMark: "", cover: "", coverColor: Theme.obsidian })
+                }
+            }
+            Cover {
+                anchors.fill: parent
+                radius: Theme.radiusLg
+                visible: place.pictured
+                source: place.pictured ? dialog.world.picture : ""
+                pixelated: true
+                decodeSize: Qt.size(768, 432)
+            }
+        }
+
         // What the two kinds of yes mean, side by side, each with what it costs.
         Column {
             visible: dialog.offered

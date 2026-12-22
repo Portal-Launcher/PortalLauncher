@@ -30,10 +30,11 @@ Item {
         onTriggered: card.now = Date.now()
     }
 
-    // As tall as the worlds beside it on an instance's page, and with its picture in the same place.
+    // As tall as the worlds beside it on an instance's page, and with its picture in the same place. In a narrow
+    // column the picture gives way, and the words and what to do stay beside it.
     implicitHeight: 118
     readonly property bool roomy: width >= 460
-    readonly property int artWidth: roomy ? 210 : 116
+    readonly property int artWidth: roomy ? 210 : width >= 360 ? 132 : 108
     readonly property int wordsX: artWidth + 18
     visible: there
     activeFocusOnTab: true
@@ -77,7 +78,7 @@ Item {
     Item {
         id: tile
         width: card.artWidth
-        height: card.roomy ? 118 : 72
+        height: 118
         readonly property bool pictured: card.there && String(card.world.picture).length > 0
 
         Loader {
@@ -157,8 +158,9 @@ Item {
         id: go
         objectName: "sharedWorldGo-" + card.worldId
         visible: card.next !== null
-        x: card.roomy ? card.wordsX : 0
+        x: card.wordsX
         y: 82
+        width: Math.min(implicitWidth, more.x - 8 - x)
         size: "sm"
         iconName: card.next ? card.next.icon : ""
         text: card.next ? card.next.text : ""
@@ -224,9 +226,9 @@ Item {
 
     ProgressBar {
         visible: card.moving
-        x: card.roomy ? card.wordsX : 0
+        x: card.wordsX
         width: parent.width - x
-        y: card.roomy ? 72 : 76
+        y: 72
         implicitHeight: 3
         readonly property real part: !card.there ? 0 : card.giving ? card.world.givingProgress : card.world.progress
         indeterminate: part < 0
