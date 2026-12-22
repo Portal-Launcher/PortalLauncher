@@ -547,7 +547,7 @@ class LifetimeTest : public QObject {
         Ledger again;
         QVERIFY(again.read(ledger.toBytes()));
         QVERIFY(again == ledger);
-        for (const char* bad : { "", "{}", "[]", "{\"format\":2,\"sessions\":[]}", "{\"format\":1}", "half a fi" }) {
+        for (const char* bad : { "", "{}", "[]", "{\"format\":3,\"sessions\":[]}", "{\"format\":2}", "half a fi" }) {
             Ledger kept = ledger;
             QVERIFY(!kept.read(bad));
             QVERIFY(kept == ledger);
