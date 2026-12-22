@@ -63,6 +63,7 @@ bool zipWorld(const QString& worldDir, const QString& zipPath, QString* error)
         if (!writer.open()) {
             if (error)
                 *error = QObject::tr("Could not create %1").arg(tempPath);
+            QFile::remove(tempPath);
             return false;
         }
         QDirIterator it(worldDir, QDir::Files | QDir::Hidden, QDirIterator::Subdirectories);
@@ -140,6 +141,7 @@ bool backupOneWorld(const QString& instanceRoot, const QString& worldDir, int ke
             *error = QObject::tr("Could not create the backup folder for %1").arg(worldName);
         return false;
     }
+    FS::dropLeftParts(backupDir);
     const QString stamp = QDateTime::currentDateTime().toString("yyyy-MM-dd-HHmmss");
     const QString tag = reason.isEmpty() ? QString() : '-' + reason;
     // Two in one second: the second one does not take the place of the first.
