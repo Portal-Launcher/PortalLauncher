@@ -50,4 +50,11 @@ Item {
             PathRectangle { width: glow.width; height: glow.height }
         }
     }
+    // A light this soft has fewer shades than it is wide, and shows them as rings. This breaks them up; it is too fine to see.
+    ShaderEffect {
+        anchors.fill: parent
+        property real amount: 0.014
+        property vector2d size: Qt.vector2d(width, height)
+        fragmentShader: "../shaders/grain.frag.qsb"
+    }
 }

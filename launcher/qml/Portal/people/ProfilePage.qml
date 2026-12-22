@@ -46,6 +46,8 @@ FocusScope {
     onWantingChanged: if (wanting) Qt.callLater(People.loadMine)
     readonly property bool shown: facts.shown === true
     readonly property bool loading: state_ === "loading" && !shown
+    // The player turned it off. That is not a fault, and trying again would not help.
+    readonly property bool off: state_ === "offline" && !Together.enabled
     readonly property bool unanswered: loading || state_ === "offline" || state_ === "failed"
     readonly property var friend: own ? null : Friends.all.length >= 0 ? Friends.byId(personId) : null
     readonly property bool isFriend: friend !== null
@@ -548,10 +550,11 @@ FocusScope {
             ProfileNotice {
                 visible: page.state_ === "offline"
                 iconName: "wifi-off"
-                title: qsTr("Portal can't be reached right now")
-                detail: page.shown && page.answer.at > 0 ? qsTr("This is what it showed %1.").arg(Social.ago(page.answer.at)) : qsTr("The rest of the profile shows once it answers.")
-                actionText: qsTr("Try again")
-                onActed: page.own ? People.loadMine() : People.refresh(page.personId)
+                title: page.off ? qsTr("Your Portal account is off") : qsTr("Portal can't be reached right now")
+                detail: page.off ? (page.own ? qsTr("What is here comes from this PC, and nobody else can see it.") : qsTr("Other people's profiles come with it."))
+                      : page.shown && page.answer.at > 0 ? qsTr("This is what it showed %1.").arg(Social.ago(page.answer.at)) : qsTr("The rest of the profile shows once it answers.")
+                actionText: page.off ? qsTr("Open Settings") : qsTr("Try again")
+                onActed: page.off ? page.navigate("settings", { section: "portal" }) : page.own ? People.loadMine() : People.refresh(page.personId)
             }
             ProfileNotice {
                 visible: page.state_ === "failed"
@@ -690,16 +693,6 @@ FocusScope {
                     text: qsTr("Your hours show here once Portal has counted some.")
                     color: Theme.textDim
                 }
-                Label {
-                    // The big number has every hour, the bars only those with a year. Rounded ones never add up exactly.
-                    readonly property real rest: page.life && page.life.years ? page.life.total - Object.values(page.life.years).reduce((sum, n) => sum + n, 0) : 0
-                    visible: rest >= Math.max(3600, page.life ? page.life.total * (page.stranger ? 0.1 : 0.01) : 0)
-                    width: parent.width
-                    text: visible ? qsTr("The bars leave out %1 from before Portal kept dates.").arg(PeopleWords.hoursLong(rest)) : ""
-                    color: Theme.textDim
-                    wrapMode: Text.WordWrap
-                    elide: Text.ElideNone
-                }
                 Item { width: 1; height: 6; visible: lifeLine.visible }
                 LifeLine {
                     id: lifeLine
@@ -707,6 +700,7 @@ FocusScope {
                     width: parent.width
                     visible: page.life !== null && page.life.years !== undefined || page.firsts.length > 0
                     years: page.life && page.life.years ? page.life.years : ({})
+                    total: page.life ? page.life.total : 0
                     since: page.life && page.life.since ? page.life.since : 0
                     firsts: page.firsts
                     tone: page.tone
