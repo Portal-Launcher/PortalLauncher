@@ -128,6 +128,8 @@ class PeerLink : public QObject {
     static PeerLink* make(Side side, const QList<MeetingPoint>& points);
     // False in a build without the connection library.
     static bool supported();
+    static constexpr qsizetype kLongestWord = 64 * 1024;
+    static constexpr int kMostWords = 64;
     // The program is ending: every link there still is hangs up and is destroyed on the links' thread,
     // and then that thread stops. Waits for it. A link made after this does nothing.
     static void endAll();
@@ -144,6 +146,9 @@ class PeerLink : public QObject {
     // Host: the world will let in the connection from this port, or will not.
     void doorOpen(quint16 from);
     void doorShut(quint16 from);
+    // A few words to the other launcher itself, beside the game: what the world runs, how far a download is.
+    // Nothing before the link is up.
+    void tell(const QList<QByteArray>& words);
     void hangUp();
 
    signals:
@@ -158,6 +163,10 @@ class PeerLink : public QObject {
     void turnedAway();
     // Host: a connection to the world will come from this port of 127.0.0.1. Answer with doorOpen or doorShut.
     void wantsDoor(quint16 from);
+    // What the other launcher said, as it came. Written on somebody else's PC: whoever listens reads it as that.
+    // Never longer than kLongestWord, and never more of them than kMostWords in the life of a link: past either
+    // the link ends.
+    void told(const QByteArray& words);
     // It is over, for good. `reason` is empty for an ordinary end; else "unreachable" or "lost".
     void ended(const QString& reason);
 
@@ -165,6 +174,7 @@ class PeerLink : public QObject {
     PeerLink(Side side, const QList<MeetingPoint>& points);
     void flushNotes();
     void opened(const std::shared_ptr<rtc::DataChannel>& channel);
+    void listen(const std::shared_ptr<rtc::DataChannel>& channel);
     void addPipe(Pipe* pipe);
     void connectToWorld(Pipe* pipe);
     void up();
@@ -186,6 +196,11 @@ class PeerLink : public QObject {
     bool m_up = false;
     bool m_ended = false;
     bool m_turnedAway = false;
+    int m_said = 0;
+    // Where the library's own thread leaves what the other launcher says. It outlives the link, which a channel
+    // that was never taken up can too.
+    struct Ear;
+    std::shared_ptr<Ear> m_ear;
 };
 
 }  // namespace PortalAccount

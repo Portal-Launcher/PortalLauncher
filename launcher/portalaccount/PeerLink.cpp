@@ -263,6 +263,7 @@ void PeerLink::hear(const QString&) {}
 void PeerLink::worldAt(quint16) {}
 void PeerLink::doorOpen(quint16) {}
 void PeerLink::doorShut(quint16) {}
+void PeerLink::tell(const QList<QByteArray>&) {}
 void PeerLink::hangUp()
 {
     end({});
@@ -593,8 +594,17 @@ PeerLink* PeerLink::make(Side side, const QList<MeetingPoint>& points)
     return link;
 }
 
-PeerLink::PeerLink(Side side, const QList<MeetingPoint>& points) : m_side(side), m_points(points), m_noteTimer(this), m_patience(this)
+struct PeerLink::Ear {
+    QMutex lock;
+    PeerLink* link = nullptr;
+    int heard = 0;
+    bool shut = false;
+};
+
+PeerLink::PeerLink(Side side, const QList<MeetingPoint>& points)
+    : m_side(side), m_points(points), m_noteTimer(this), m_patience(this), m_ear(std::make_shared<Ear>())
 {
+    m_ear->link = this;
     {
         const QMutexLocker locker(&live().lock);
         live().links.append(this);
@@ -613,6 +623,10 @@ PeerLink::~PeerLink()
     {
         const QMutexLocker locker(&live().lock);
         live().links.removeAll(this);
+    }
+    {
+        const QMutexLocker locker(&m_ear->lock);
+        m_ear->link = nullptr;
     }
     if (m_control)
         m_control->resetCallbacks();
@@ -681,12 +695,59 @@ void PeerLink::start()
     if (m_side == Side::Host) {
         m_peer->onDataChannel([this](const std::shared_ptr<rtc::DataChannel>& channel) {
             QMetaObject::invokeMethod(this, [this, channel] { opened(channel); }, Qt::QueuedConnection);
+            // Now and not in opened(): whatever comes without somebody listening is kept by the library, unread.
+            if (channel->label() == "portal")
+                listen(channel);
         });
         return;
     }
     // The first channel carries nothing. Having one starts the connection, and it opening is how both sides know it works.
     m_control = m_peer->createDataChannel("portal");
+    listen(m_control);
     m_control->onOpen([this] { QMetaObject::invokeMethod(this, &PeerLink::up, Qt::QueuedConnection); });
+}
+
+// The channel beside the game. It is short and small by nature, so anything long or endless is not a launcher.
+void PeerLink::listen(const std::shared_ptr<rtc::DataChannel>& channel)
+{
+    channel->onMessage([ear = m_ear](rtc::message_variant data) {
+        const QMutexLocker locker(&ear->lock);
+        if (!ear->link || ear->shut)
+            return;
+        QByteArray words;
+        if (const auto* text = std::get_if<std::string>(&data); text && text->size() <= static_cast<size_t>(kLongestWord))
+            words = QByteArray(text->data(), static_cast<qsizetype>(text->size()));
+        // Counted here, so what is too much is never even queued on the link's thread.
+        ear->shut = words.isEmpty() || ++ear->heard > kMostWords;
+        QMetaObject::invokeMethod(
+            ear->link,
+            [link = ear->link, words, shut = ear->shut] {
+                if (shut) {
+                    qCWarning(linkLog) << "the other side said something no launcher says";
+                    link->end(QStringLiteral("lost"));
+                } else if (!link->m_ended) {
+                    emit link->told(words);
+                }
+            },
+            Qt::QueuedConnection);
+    });
+}
+
+void PeerLink::tell(const QList<QByteArray>& words)
+{
+    if (!m_up || m_ended || !m_control || m_said + words.size() > kMostWords)
+        return;
+    try {
+        for (const QByteArray& one : words) {
+            if (one.isEmpty() || one.size() > kLongestWord)
+                return;
+            ++m_said;
+            m_control->send(one.toStdString());
+        }
+    } catch (const std::exception& error) {
+        // The channel closing under it is the link ending, which is said elsewhere.
+        qCDebug(linkLog) << "tell:" << error.what();
+    }
 }
 
 void PeerLink::flushNotes()
@@ -772,6 +833,13 @@ void PeerLink::opened(const std::shared_ptr<rtc::DataChannel>& channel)
         return;
     }
     if (channel->label() == "portal") {
+        // A launcher opens one of these.
+        if (m_control) {
+            channel->resetCallbacks();
+            channel->close();
+            end(QStringLiteral("lost"));
+            return;
+        }
         m_control = channel;
         up();
         return;

@@ -1520,7 +1520,7 @@ Item {
             break
         }
         case "motion": Theme.reduceMotion = !c.on; break
-        case "friends": case "sharing": case "share": case "packUpdate":
+        case "friends": case "sharing": case "share": case "packUpdate": case "joinMods":
             if (social.item)
                 social.item.lab(c)
             break

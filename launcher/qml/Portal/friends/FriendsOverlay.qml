@@ -205,6 +205,12 @@ Item {
         floating: true
     }
 
+    // Made the first time it is needed; it opens by itself.
+    Loader {
+        active: JoinMods.phase.length > 0 || item !== null
+        sourceComponent: JoinModsDialog { parent: overlay }
+    }
+
     ChooseInstanceDialog {
         id: chooser
         onCreateRequested: preset => {
@@ -312,6 +318,7 @@ Item {
             Friends.lab(c)
             break
         case "sharing": Sharing.lab(c); break
+        case "joinMods": JoinMods.lab(c); break
         case "share": {
             const inst = c.id ? Library.byId(c.id) : c.index !== undefined ? Library.all[c.index] : null
             if (c.close)

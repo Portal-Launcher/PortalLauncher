@@ -126,6 +126,11 @@ struct Discover::Run {
     QStringList many;
     // Asked for by a start that waits for it and says itself how it went.
     bool forPlay = false;
+    // Settled by whoever asked: nothing is looked up, these go in.
+    bool isGiven = false;
+    QList<Discovery::InstallStep> given;
+    QList<int> givenByHand;
+    QList<Discovery::FilesTask::Wake> rest;
     QStringList leftOut;
     QStringList betas;
     // Needed, there already and switched off.
@@ -289,6 +294,37 @@ QObject* Discover::installMany(const QStringList& keys, const QString& instanceI
 void Discover::markForPlay(const std::shared_ptr<Run>& run)
 {
     run->forPlay = true;
+}
+
+QObject* Discover::addGiven(const QList<Discovery::InstallStep>& steps, const QList<int>& byHand, const QList<Discovery::FilesTask::Wake>& rest, const QString& instanceId, const QString& title)
+{
+    if (!m_library->itemFor(instanceId))
+        return nullptr;
+    const QString batch = QStringLiteral("given:%1").arg(instanceId);
+    DiscoverJob* job = makeJob(batch, QStringLiteral("install"), instanceId, title, QStringLiteral("mod"));
+    auto run = std::make_shared<Run>();
+    run->job = job;
+    run->key = batch;
+    run->instanceId = instanceId;
+    run->type = QStringLiteral("mod");
+    run->isGiven = true;
+    run->given = steps;
+    run->givenByHand = byHand;
+    run->rest = rest;
+    run->forPlay = true;
+    m_runs.insert(job, run);
+    changed();
+    pump();
+    return job;
+}
+
+void Discover::announce(QObject* job)
+{
+    const auto run = runOf(job);
+    if (!run || !std::exchange(run->forPlay, false))
+        return;
+    if (run->job->phase() == QLatin1String("blocked"))
+        emit manualDownloadNeeded(run->job);
 }
 
 QObject* Discover::updatePack(const QString& projectId, const QString& versionId)
@@ -546,6 +582,17 @@ void Discover::startResource(const std::shared_ptr<Run>& run)
         return;
     }
     run->target = targetOf(item);
+    if (run->isGiven) {
+        run->steps = run->given;
+        run->blocked.clear();
+        for (const int at : std::as_const(run->givenByHand))
+            run->blocked.insert(at, QString());
+        if (run->blocked.isEmpty())
+            startFiles(run);
+        else
+            blockJob(run);
+        return;
+    }
     run->folder = folderFor(item, run->type);
     const bool many = !run->many.isEmpty();
     if (run->folder.isEmpty() && !many) {
@@ -980,7 +1027,7 @@ void Discover::startFiles(const std::shared_ptr<Run>& run)
         m_allScannedAt = 0;
         finishJob(job, tr("Installed"));
     };
-    if (steps.isEmpty()) {
+    if (steps.isEmpty() && run->rest.isEmpty()) {
         done();
         return;
     }
@@ -990,6 +1037,7 @@ void Discover::startFiles(const std::shared_ptr<Run>& run)
     Discovery::FilesTask* task = run->files.get();
     const InstanceItem* item = m_library->itemFor(run->instanceId);
     task->setWake(run->wake);
+    task->setRest(run->rest);
     if (!item) {
         failJob(job, tr("The instance this was going into is no longer in the library."));
         return;
@@ -1087,7 +1135,9 @@ void Discover::blockJob(const std::shared_ptr<Run>& run)
     job->setStage(tr("Waiting for files"));
     job->setPhase(QStringLiteral("blocked"));
     changed();
-    emit manualDownloadNeeded(job);
+    // Whoever asked for these shows them itself.
+    if (!(run->isGiven && run->forPlay))
+        emit manualDownloadNeeded(job);
     m_downloadsTimer.start();
     checkDownloads();
     // The queue does not wait with it.

@@ -405,6 +405,26 @@ QString inOneLine(const ModStop& stop, const QString& minecraft)
 
 }  // namespace
 
+Runtime::LoaderFacts gameFactsOf(const InstanceItem* item)
+{
+    Runtime::LoaderFacts out;
+    MinecraftInstance* instance = item ? item->instance() : nullptr;
+    if (!instance)
+        return out;
+    out.loader = RuntimeLaunch::loaderOf(instance, &out.loaderVersion, &out.minecraftVersion);
+    if (!out.minecraftVersion.isEmpty() || !item->versionKnown())
+        return out;
+    // Its parts are only loaded when it is started or opened; the library read them from its file when it listed it.
+    static const QHash<QString, Runtime::Loader> loaders{ { QStringLiteral("fabric"), Runtime::Loader::Fabric },
+                                                          { QStringLiteral("quilt"), Runtime::Loader::Quilt },
+                                                          { QStringLiteral("forge"), Runtime::Loader::Forge },
+                                                          { QStringLiteral("neoforge"), Runtime::Loader::NeoForge } };
+    out.minecraftVersion = item->mcVersion();
+    out.loader = loaders.value(item->loader().toLower().remove(QLatin1Char(' ')), Runtime::Loader::Vanilla);
+    out.loaderVersion = out.loader == Runtime::Loader::Vanilla ? QString() : item->loaderVersion();
+    return out;
+}
+
 PlayFlow::PlayRun::Mods lookAtMods(Library* library, InstanceItem* item)
 {
     PlayFlow::PlayRun::Mods out;
@@ -419,7 +439,7 @@ PlayFlow::PlayRun::Mods lookAtMods(Library* library, InstanceItem* item)
         if (!inst)
             return nullptr;
         state->look = Look();
-        state->look.facts.loader = RuntimeLaunch::loaderOf(inst, &state->look.facts.loaderVersion, &state->look.facts.minecraftVersion);
+        state->look.facts = gameFactsOf(state->item);
         if (state->look.facts.loader == Runtime::Loader::Vanilla)
             return nullptr;
         state->look.modsFolder = inst->modsRoot();

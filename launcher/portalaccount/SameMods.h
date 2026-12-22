@@ -25,35 +25,58 @@ struct WorldMod {
     QString sha1;     // 40 hex digits, lower case
     QString sha512;   // 128 of them, or empty
     qint64 size = 0;
+    // CurseForge's own sum of it, 0 when not known. Only good for finding the file there: it is short enough to forge.
+    quint32 fingerprint = 0;
     Side side = Side::Unknown;
 
     bool operator==(const WorldMod& other) const = default;
 };
 
+// The name of a file in the mods folder and nothing else, on every system Portal runs on.
+bool isJarName(const QString& name);
+
 struct WorldMods {
     QString minecraft;
     QString loader;  // "fabric", "quilt", "forge", "neoforge" or "" for none
     QString loaderVersion;
-    // sharedMark() of the shared pack it is, or empty.
+    // sharedMark() of the shared pack it is, or empty, and what was mixed in: another one for every friend who asks,
+    // so the same pack does not leave the same mark everywhere.
     QString shared;
+    QString salt;
     QList<WorldMod> mods;
 
     bool operator==(const WorldMods& other) const = default;
 };
 
 // Says that two copies are of one shared pack to whoever has one, and nothing to anybody else.
-QString sharedMark(const QString& sharedPackId);
+QString sharedMark(const QString& sharedPackId, const QString& salt);
 
 // The messages that carry a list, in order. Empty when it is too long to be told.
 QList<QByteArray> tellMods(const WorldMods& world);
+// Instead of a list: the host keeps it to themselves, or there is none to tell.
+QByteArray tellNoMods();
+
+// What the friend's launcher says to the host's.
+struct FriendSays {
+    enum class Kind { Bad, Other, AskMods, Getting };
+    Kind kind = Kind::Bad;
+    // Getting: how far the mods are, 0 to 100.
+    int percent = 0;
+};
+QByteArray askMods();
+QByteArray tellGetting(int percent);
+// Bad: not what a launcher says. Other: something a newer one might, and nothing to this one.
+FriendSays readFriend(const QByteArray& message);
 
 // Puts a list together again. Too much, too long, out of order or not what it should be: Bad, for good.
 class ModsHeard {
    public:
-    enum class State { Waiting, Whole, Bad };
+    // None: the host said that there is no list.
+    enum class State { Waiting, Whole, None, Bad };
     static constexpr qsizetype kMessage = 64 * 1024;
     static constexpr int kMods = 3000;
-    static constexpr int kMessages = 64;
+    // Told twice on one link and still under what a link carries (PeerLink::kMostWords).
+    static constexpr int kMessages = 30;
 
     State hear(const QByteArray& message);
     State state() const { return m_state; }

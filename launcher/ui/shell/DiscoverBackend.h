@@ -251,6 +251,12 @@ class Discover : public QObject, public Discovery::Prompts {
     void whatTheyNeed(const QString& instanceId, const QStringList& sha1, std::function<void(const QHash<QString, QList<Discovery::Require>>&)> done);
     // Puts those in on the way to a start. The start says how it went, so the queue does not say it as well.
     QObject* addForPlay(const QStringList& keys, const QString& instanceId, const QString& title);
+    // Files that are already settled down to the build, as one job: the mods of a friend's world. `byHand` are the
+    // steps the person has to fetch on their site; `rest` is switched off in the same change. Whoever asked says
+    // how it went; see announce() for when they stop listening.
+    QObject* addGiven(const QList<Discovery::InstallStep>& steps, const QList<int>& byHand, const QList<Discovery::FilesTask::Wake>& rest, const QString& instanceId, const QString& title);
+    // The queue says itself how this one ends, from now on.
+    void announce(QObject* job);
 
     // For Favorites (FavoritesDiscover.cpp): takes in what was saved of a project not seen this
     // session, without writing over what Discover knows; whether an instance has a mod that loads
