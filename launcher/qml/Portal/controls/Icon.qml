@@ -18,6 +18,5 @@ Text {
     font.pixelSize: size
     horizontalAlignment: Text.AlignHCenter
     verticalAlignment: Text.AlignVCenter
-    textFormat: Text.PlainText
     renderType: Text.CurveRendering
 }
