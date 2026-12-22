@@ -62,6 +62,8 @@ class Discover : public QObject, public Discovery::Prompts {
     Q_PROPERTY(QVariantMap facets READ facets NOTIFY searchChanged)
     Q_PROPERTY(bool hasMore READ hasMore NOTIFY searchChanged)
     Q_PROPERTY(bool loadingMore READ loadingMore NOTIFY searchChanged)
+    // A later page did not come: { sources: [names], problem }, or empty. The results are not at their end then.
+    Q_PROPERTY(QVariantMap moreFailed READ moreFailed NOTIFY searchChanged)
 
     Q_PROPERTY(QString frontState READ frontState NOTIFY frontChanged)
     Q_PROPERTY(QVariantMap front READ front NOTIFY frontChanged)
@@ -120,6 +122,7 @@ class Discover : public QObject, public Discovery::Prompts {
     QVariantMap facets() const { return {}; }
     bool hasMore() const;
     bool loadingMore() const { return m_loadingMore; }
+    QVariantMap moreFailed() const;
 
     QString frontState() const { return m_frontState; }
     // Always with both lists: the page reads them in the same breath as the state, in either order.
@@ -155,6 +158,8 @@ class Discover : public QObject, public Discovery::Prompts {
 
     Q_INVOKABLE void search(const QString& query, const QVariantMap& filters);
     Q_INVOKABLE void loadMore();
+    // Asks again for the page that did not come, from where the list stopped.
+    Q_INVOKABLE void retryMore();
     Q_INVOKABLE void retrySearch();
     Q_INVOKABLE void loadFront(const QString& type);
 
@@ -195,6 +200,8 @@ class Discover : public QObject, public Discovery::Prompts {
     // "error"; `revision` moves when it changes. An empty version id means the one
     // an install would take.
     Q_INVOKABLE QVariantMap packContents(const QString& projectId, const QString& versionId);
+    // Reads again what is inside the open pack, when that failed.
+    Q_INVOKABLE void retryPackContents();
     // Opens Discover on the project an installed file came from, with its instance
     // as the place installs go; the web page when the file cannot be traced.
     Q_INVOKABLE void openInstalled(const QString& instanceId, const QString& fileName, const QString& link);
@@ -276,6 +283,8 @@ class Discover : public QObject, public Discovery::Prompts {
         int offset = 0;
         qint64 total = 0;
         bool done = false;
+        // Its last page did not come. It is not asked by itself again, and it is not at its end.
+        QString failed;
     };
     struct Search {
         quint64 serial = 0;

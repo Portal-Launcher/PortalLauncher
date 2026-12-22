@@ -285,7 +285,34 @@ Item {
 
         footer: Item {
             width: host.areaWidth
-            height: Discover.hasMore ? 56 : 0
+            height: Discover.hasMore || stopped ? 56 : 0
+
+            // A page that did not come is not the end of the list.
+            readonly property bool stopped: !Discover.hasMore && Discover.moreFailed.sources !== undefined
+
+            Row {
+                objectName: "discoverMoreFailed"
+                visible: parent.stopped
+                anchors.centerIn: parent
+                spacing: 12
+
+                Label {
+                    text: !parent.visible ? ""
+                        : Discover.moreFailed.problem === "offline" ? qsTr("The rest could not be loaded without a connection.")
+                        : Discover.moreFailed.problem === "rateLimited" ? qsTr("%1 asked for a short break. There is more to see.").arg(Discover.moreFailed.sources.join(qsTr(" and ")))
+                        : qsTr("%1 stopped answering. There is more to see.").arg(Discover.moreFailed.sources.join(qsTr(" and ")))
+                    color: Theme.textMuted
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+                Button {
+                    objectName: "discoverMoreRetry"
+                    size: "sm"
+                    iconName: "refresh-cw"
+                    text: qsTr("Try again")
+                    anchors.verticalCenter: parent.verticalCenter
+                    onClicked: Discover.retryMore()
+                }
+            }
 
             Row {
                 visible: Discover.hasMore

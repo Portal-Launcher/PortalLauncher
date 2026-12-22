@@ -31,6 +31,8 @@ class ContentSwap {
     // Where to write the new file for this place; its folder is made. Empty for a path that leaves the game
     // folder. The file has to be there when apply() is called.
     QString incoming(const QString& rel);
+    // It is not wanted after all.
+    void drop(const QString& rel);
     // This file goes away.
     void remove(const QString& rel);
     // This file is switched off or on: it keeps its bytes and gets the other name.
