@@ -301,10 +301,9 @@ void WorldTrialView::backUp(const QStringList& folders)
     m_left = 0;
     m_backingUp = true;
     emit changed();
-    const int keep = instance->settings()->get(QStringLiteral("WorldBackupKeep")).toInt();
     Discovery::offThread<QString>(
         this,
-        [root = instance->instanceRoot(), saves = instance->worldDir(), folders, keep] {
+        [root = instance->instanceRoot(), saves = instance->worldDir(), folders] {
             const QString open = tr("%1 is open in Minecraft. Close it first.");
             for (const QString& folder : folders) {
                 const QString world = QDir(saves).filePath(folder);
