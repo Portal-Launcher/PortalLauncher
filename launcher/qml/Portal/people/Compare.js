@@ -148,7 +148,10 @@ function chapters(me, them, pack, each) {
     const my = years(me)
     const their = years(them)
     if (my && their) {
-        const all = Object.keys(Object.assign({}, my, their)).filter(y => my[y] >= 3600 || their[y] >= 3600).sort().reverse()
+        // From the first year both have hours of. What somebody played before is in their total, without a year, and a
+        // nought there would be wrong.
+        const from = Math.max(...[my, their].map(one => Math.min(...Object.keys(one).map(Number))))
+        const all = Object.keys(Object.assign({}, my, their)).filter(y => y >= from && (my[y] >= 3600 || their[y] >= 3600)).sort().reverse()
         const most = all.reduce((m, y) => Math.max(m, my[y] || 0, their[y] || 0), 1)
         // The years share one measure, so the fullest of them all is the longest bar.
         if (all.length > 1)
