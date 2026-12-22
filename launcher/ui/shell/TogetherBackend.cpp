@@ -981,7 +981,7 @@ void Together::widenNow()
     if (!keeping().settings)
         return;
     const QJsonObject wanted = std::exchange(keeping().widen, {});
-    if (!signedIn() || Service::get()->id() != keeping().widenFor)
+    if (!Service::get()->signedIn() || Service::get()->id() != keeping().widenFor)
         return;
     for (auto it = wanted.begin(); it != wanted.end(); ++it)
         keeping().settings->setProperty(it.key().toLatin1().constData(), it.value().toVariant());
