@@ -11,6 +11,7 @@
 #include <QPointer>
 #include <QRegularExpression>
 #include <QScopeGuard>
+#include <QMap>
 #include <QSet>
 #include <QSignalSpy>
 #include <QTcpServer>
@@ -1734,12 +1735,17 @@ class PortalAccountTest : public QObject {
         account.signIn(who, QJsonObject{ { "prefs", QJsonObject{ { "stats", true }, { "help", true } } } });
         const auto uses = [&account, &who] { return account.box().note(who, "stats:uses").toObject(); };
         const auto taken = [&account, &who] { return account.box().note(who, "stats:usesTaken").toObject(); };
-        // The uses of every round sent since `from`, one after another.
-        const auto sentSince = [&account](qsizetype from) {
+        // The uses of every round sent since `from`, one after another. The mark that keeps two PCs' days apart is
+        // looked at on its own, below.
+        QMap<QString, QSet<QString>> parts;
+        const auto sentSince = [&account, &parts](qsizetype from) {
             QJsonArray all;
             for (qsizetype i = from; i < account.bundles.size(); ++i)
-                for (const auto& one : account.bundles.at(i).value("uses").toArray())
+                for (const auto& value : account.bundles.at(i).value("uses").toArray()) {
+                    QJsonObject one = value.toObject();
+                    parts[one.value("day").toString()].insert(one.take("part").toString());
                     all.append(one);
+                }
             return all;
         };
         const auto day = [](const QString& when, const QJsonObject& counts) { return QJsonObject{ { "day", when }, { "counts", counts } }; };
@@ -1784,6 +1790,16 @@ class PortalAccountTest : public QObject {
         QTRY_COMPARE(uses().keys(), (QStringList{ "2026-12-20" }));
         QCOMPARE(sentSince(from), (QJsonArray{ day("2026-12-05", { { "search.used", 1 } }), day("2026-12-20", { { "discover.open", 1 } }) }));
         QCOMPARE(taken().keys(), (QStringList{ "2026-12-20" }));
+
+        // Every round of a day said the same mark, and no two days share one.
+        QCOMPARE(parts.keys(), (QStringList{ "2026-12-01", "2026-12-05", "2026-12-20" }));
+        QSet<QString> marks;
+        for (const QSet<QString>& ofDay : std::as_const(parts)) {
+            QCOMPARE(ofDay.size(), 1);
+            QCOMPARE(ofDay.constBegin()->size(), 8);
+            marks.unite(ofDay);
+        }
+        QCOMPARE(marks.size(), 3);
     }
 
     // No jar is added to the game unless it is the one this launcher was built with: not one with the agent's name
@@ -2266,13 +2282,16 @@ class PortalAccountTest : public QObject {
             PortalAccount::PlayStats stats(&account, &later);
             stats.ledger()->setSetup(QJsonObject{ { "ramGb", 16 } });
             stats.ledger()->setParts(partsOf({}));
-            stats.ledger()->setFirstPlayed([first] { return first; });
+            // The history knows of a first game that died only once that game is over.
+            bool over = !died;
+            stats.ledger()->setFirstPlayed([first, &over] { return over ? first : 0; });
             account.signIn(who, said);
             if (!had.isEmpty())
                 account.box().setNote(who, "help:steps", had);
             if (died) {
                 stats.started("one", known(), dir.path());
                 stats.stopped("one", false, "crash");
+                over = true;
             }
             if (gaveUpAfter > 0) {
                 stats.setClock([&clock] { return clock; });
