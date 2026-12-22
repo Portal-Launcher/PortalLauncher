@@ -52,11 +52,22 @@ class FilesTask : public Task {
     struct Failure {
         int step = -1;
         int status = 0;
+        // Set when it was this PC that would not take the file: a full drive, a folder that may not be written to.
+        QString problem;
     };
     QList<Failure> failures() const { return m_failures; }
     const QList<InstallStep>& steps() const { return m_steps; }
     // What something else needed and turned out to be there already, from the other site or put in by hand.
     QStringList alreadyThere() const { return m_alreadyThere; }
+    // Something the install needs that is there and switched off. It is switched on in the same change.
+    struct Wake {
+        QString folder;
+        QString fileName;
+        QString title;
+    };
+    void setWake(const QList<Wake>& wake) { m_wake = wake; }
+    // What was switched on, by name.
+    QStringList woken() const { return m_woken; }
 
    protected:
     void executeTask() override;
@@ -70,7 +81,18 @@ class FilesTask : public Task {
     void gather();
     void finishFiles();
     void lookForTwins();
-    void putIn(const QSet<int>& there);
+    // A mod that is in the instance under another name or from another site, or twice in this very install.
+    struct Twins {
+        struct There {
+            QString fileName;
+            bool off = false;
+        };
+        QHash<int, There> there;
+        QSet<int> doubles;
+    };
+    void putIn(const Twins& twins);
+    QString rootOf(const QString& folder) const;
+    std::shared_ptr<ContentSwap> swapFor(const QString& root);
     void failWith(const QString& reason);
     // Whatever was gathered goes, and the next one may work on this instance.
     void letGo();
@@ -80,6 +102,8 @@ class FilesTask : public Task {
     QHash<QString, std::shared_ptr<ContentSwap>> m_swaps;
     QList<Place> m_places;
     QStringList m_alreadyThere;
+    QList<Wake> m_wake;
+    QStringList m_woken;
     bool m_over = false;
 
     QList<InstallStep> m_steps;

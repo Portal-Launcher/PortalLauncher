@@ -254,6 +254,24 @@ QList<ModFile> readModFolder(const QString& folder)
     });
 }
 
+bool sameMod(const JarSays& one, const JarSays& other, const QString& loader)
+{
+    const auto idsOf = [&loader](const JarSays& jar) {
+        QString which = kForge;
+        if (loader == QLatin1String("fabric") || loader == QLatin1String("quilt"))
+            which = kFabric;
+        else if (loader == QLatin1String("neoforge") && jar.mods.contains(kNeoForge))
+            which = kNeoForge;
+        QSet<QString> ids;
+        for (const ModSays& mod : jar.mods.value(which)) {
+            if (!mod.id.isEmpty())
+                ids.insert(mod.id);
+        }
+        return ids;
+    };
+    return idsOf(one).intersects(idsOf(other));
+}
+
 QList<ModStop> modStops(const QList<ModFile>& files, const LoaderFacts& facts, const QStringList& extra)
 {
     if (facts.loader == Loader::Vanilla)

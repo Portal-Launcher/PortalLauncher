@@ -335,9 +335,9 @@ Item {
                 Icon {
                     visible: entry.done
                     anchors.verticalCenter: parent.verticalCenter
-                    name: "circle-check"
+                    name: entry.job.missing.length > 0 ? "triangle-alert" : "circle-check"
                     size: 16
-                    color: Theme.positive
+                    color: entry.job.missing.length > 0 ? Theme.warning : Theme.positive
                 }
                 IconButton {
                     objectName: "queuePause"

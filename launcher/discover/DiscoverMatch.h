@@ -35,6 +35,8 @@ struct Installed {
     QString hash;
     QString hashFormat;
     QString type;
+    // Switched off: it is there, and the game does not see it.
+    bool off = false;
 };
 
 class InstalledSet {
@@ -64,6 +66,10 @@ struct Fit {
     QString reason;
     QString detail;
 };
+
+// What something another project needs is here. One Modrinth project can be both a mod and a data pack; then it
+// is what the one asking for it can use. `loaders` as the site lists them, `type` as it sorts the project.
+QString kindOfNeed(const QString& type, const QStringList& loaders, const QString& askerKind, const QString& targetLoader);
 
 // Whether a build made for these game versions and loaders runs on the target.
 bool versionFits(const QString& type, const QStringList& gameVersions, const QStringList& loaders, const Target& target);

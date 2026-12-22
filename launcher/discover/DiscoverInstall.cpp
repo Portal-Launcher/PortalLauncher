@@ -13,8 +13,7 @@
 #include "Application.h"
 #include "FileSystem.h"
 #include "minecraft/mod/MetadataHandler.h"
-#include "minecraft/mod/Mod.h"
-#include "minecraft/mod/tasks/LocalModParseTask.h"
+#include "minecraft/runtime/ModCheck.h"
 #include "modplatform/helpers/HashUtils.h"
 #include "modplatform/modrinth/shared/ModrinthSharedTurn.h"
 #include "net/ApiRequest.h"
@@ -129,13 +128,6 @@ void hideIndex([[maybe_unused]] const QString& path)
 #endif
 }
 
-// The id the loader knows a mod by, from inside the jar.
-QString modIdOf(const QString& path)
-{
-    Mod mod{ QFileInfo(path) };
-    return ModUtils::process(mod) ? mod.modId() : QString();
-}
-
 QString stillHalfWay()
 {
     return tr("An earlier change to this instance stopped half way, and a file that has to go back is held by another program. Close the game, then try again.");
@@ -162,8 +154,10 @@ QString downloadProblem(const QString& title, int status, const QString& raw)
         return tr("The server holding %1 had an error (%2). It usually clears up within minutes.").arg(title).arg(status);
     if (raw.contains(QLatin1String("checksum"), Qt::CaseInsensitive) || raw.contains(QLatin1String("hash"), Qt::CaseInsensitive))
         return tr("The download of %1 did not match its checksum, so it was thrown away.").arg(title);
-    if (status == 0)
+    if (status <= 0)
         return tr("%1 could not be downloaded. Check your connection.").arg(title);
+    if (status < 400)
+        return tr("The download of %1 broke off before all of it was here. Check your connection, then try again.").arg(title);
     return tr("%1 could not be downloaded (error %2).").arg(title).arg(status);
 }
 
@@ -240,24 +234,39 @@ void FilesTask::executeTask()
         setStatus(tr("Waiting for this instance's update"));
 }
 
+// A folder kept somewhere else (data packs for every world) is a place of its own.
+QString FilesTask::rootOf(const QString& folder) const
+{
+    const bool inside = !m_gameRoot.isEmpty() && !ContentSwap::clean(QDir(m_gameRoot).relativeFilePath(folder)).isEmpty();
+    return QDir::cleanPath(inside ? m_gameRoot : folder);
+}
+
+std::shared_ptr<ContentSwap> FilesTask::swapFor(const QString& root)
+{
+    if (!m_swaps.contains(root))
+        m_swaps.insert(root, std::make_shared<ContentSwap>(root));
+    return m_swaps.value(root);
+}
+
 void FilesTask::gather()
 {
     if (m_over)
         return;
     setStatus(tr("Downloading"));
+    // Deleted meanwhile: its folder must not come back with one mod in it, or the bin could not give it back.
+    if (!m_instanceRoot.isEmpty() && !QDir(m_instanceRoot).exists()) {
+        failWith(tr("The instance this was going into is no longer in the library."));
+        return;
+    }
     for (int i = 0; i < m_steps.size(); i++) {
         const InstallStep& step = m_steps.at(i);
         if (!FS::ensureFolderPathExists(step.folder)) {
             failWith(tr("The folder %1 could not be created.").arg(step.folder));
             return;
         }
-        // A folder kept somewhere else (data packs for every world) is a place of its own.
         Place place;
-        const bool inside = !m_gameRoot.isEmpty() && !ContentSwap::clean(QDir(m_gameRoot).relativeFilePath(step.folder)).isEmpty();
-        place.root = QDir::cleanPath(inside ? m_gameRoot : step.folder);
-        if (!m_swaps.contains(place.root))
-            m_swaps.insert(place.root, std::make_shared<ContentSwap>(place.root));
-        place.swap = m_swaps.value(place.root);
+        place.root = rootOf(step.folder);
+        place.swap = swapFor(place.root);
         if (place.swap->blocked()) {
             failWith(stillHalfWay());
             return;
@@ -317,6 +326,7 @@ void FilesTask::gather()
             Failure failure;
             failure.step = m_stepOf.value(request, -1);
             failure.status = request ? request->replyStatusCode() : 0;
+            failure.problem = request ? request->sinkProblem() : QString();
             missing.insert(failure.step);
             m_failures.append(failure);
         }
@@ -325,6 +335,12 @@ void FilesTask::gather()
             const InstallStep& step = m_steps.at(i);
             if (!m_pooled.value(i) && !missing.contains(i) && step.local.isEmpty() && hasHash(step.version) && QFile::exists(m_places.at(i).staged))
                 ContentCache::store(step.version.hashType, step.version.hash, m_places.at(i).staged);
+        }
+        // Said by whatever would not take the file, which is what the player can do something about.
+        const auto here = std::find_if(m_failures.cbegin(), m_failures.cend(), [](const Failure& failure) { return !failure.problem.isEmpty(); });
+        if (here != m_failures.cend()) {
+            failWith(here->problem);
+            return;
         }
         const int first = m_failures.isEmpty() ? -1 : m_failures.constFirst().step;
         const QString title = first >= 0 ? m_steps.at(first).title : tr("A file");
@@ -345,78 +361,82 @@ void FilesTask::finishFiles()
     lookForTwins();
 }
 
-// A mod that needs Fabric API names it by one site's number, and the instance may have it from the other site.
-// Only the mod's own id says that it is the same one, and that is known now that the file is here.
+// One mod can be there from the other site, under another file name, or put in by hand, and two favorites can need
+// the same one from two sites. Only the mod's own id says that it is the same, and that is known now that the file
+// is here. Something needed is left as it is there; the one that was asked for takes the place of what is there.
 void FilesTask::lookForTwins()
 {
-    QHash<int, QString> asked;
-    QHash<QString, QStringList> have;
+    struct Asked {
+        int step;
+        QString file;
+        QString folder;
+        bool dependency;
+        bool known;
+    };
+    QList<Asked> asked;
     for (int i = 0; i < m_steps.size(); i++) {
         const InstallStep& step = m_steps.at(i);
-        if (!step.dependency || !step.previousFile.isEmpty() || !step.version.fileName.endsWith(QLatin1String(".jar"), Qt::CaseInsensitive))
-            continue;
-        asked.insert(i, m_places.at(i).staged);
-        if (have.contains(step.folder))
-            continue;
-        // One with a record from the same site was looked for by its number already.
-        QSet<QString> known;
-        const QDir index(step.indexDir);
-        for (const QString& entry : index.entryList({ QStringLiteral("*.pw.toml") }, QDir::Files)) {
-            const auto mod = Metadata::get(index, entry);
-            if (mod.isValid() && mod.provider == step.pack.provider)
-                known.insert(mod.filename);
-        }
-        QStringList& files = have[step.folder];
-        for (const QFileInfo& file : QDir(step.folder).entryInfoList({ QStringLiteral("*.jar") }, QDir::Files)) {
-            if (!known.contains(file.fileName()))
-                files.append(file.filePath());
-        }
+        if (step.version.fileName.endsWith(QLatin1String(".jar"), Qt::CaseInsensitive))
+            asked.append({ i, m_places.at(i).staged, step.folder, step.dependency, !step.previousFile.isEmpty() });
     }
-    const bool any = std::any_of(have.cbegin(), have.cend(), [](const QStringList& files) { return !files.isEmpty(); });
-    if (asked.isEmpty() || !any) {
+    if (asked.isEmpty()) {
         putIn({});
         return;
     }
-    QHash<int, QString> folders;
-    for (auto it = asked.cbegin(); it != asked.cend(); ++it)
-        folders.insert(it.key(), m_steps.at(it.key()).folder);
-    auto* watcher = new QFutureWatcher<QSet<int>>(this);
-    connect(watcher, &QFutureWatcher<QSet<int>>::finished, this, [this, watcher] {
+    // What was asked for comes first, so of two in one install it is the one that stays.
+    std::stable_sort(asked.begin(), asked.end(), [](const Asked& a, const Asked& b) { return !a.dependency && b.dependency; });
+    auto* watcher = new QFutureWatcher<Twins>(this);
+    connect(watcher, &QFutureWatcher<Twins>::finished, this, [this, watcher] {
         watcher->deleteLater();
         putIn(watcher->result());
     });
-    watcher->setFuture(QtConcurrent::run([asked, have, folders] {
-        QHash<QString, QSet<QString>> ids;
-        for (auto it = have.cbegin(); it != have.cend(); ++it) {
-            for (const QString& file : it.value())
-                ids[it.key()].insert(modIdOf(file));
+    watcher->setFuture(QtConcurrent::run([asked, loader = m_loader] {
+        Twins out;
+        QHash<QString, QList<Runtime::ModFile>> folders;
+        QList<QPair<QString, Runtime::JarSays>> coming;
+        for (const Asked& one : asked) {
+            const Runtime::JarSays says = Runtime::readJar(one.file);
+            const bool twice = std::any_of(coming.cbegin(), coming.cend(), [&](const auto& earlier) { return earlier.first == one.folder && Runtime::sameMod(earlier.second, says, loader); });
+            if (twice) {
+                out.doubles.insert(one.step);
+                continue;
+            }
+            coming.append({ one.folder, says });
+            if (one.known)
+                continue;
+            if (!folders.contains(one.folder))
+                folders.insert(one.folder, Runtime::readModFolder(one.folder));
+            // One that is on says more than one that is off.
+            for (const Runtime::ModFile& file : folders.value(one.folder)) {
+                if (Runtime::sameMod(file.says, says, loader) && (file.on || !out.there.contains(one.step)))
+                    out.there.insert(one.step, { file.fileName, !file.on });
+            }
         }
-        QSet<int> there;
-        for (auto it = asked.cbegin(); it != asked.cend(); ++it) {
-            const QString id = modIdOf(it.value());
-            if (!id.isEmpty() && ids.value(folders.value(it.key())).contains(id))
-                there.insert(it.key());
-        }
-        return there;
+        return out;
     }));
 }
 
-void FilesTask::putIn(const QSet<int>& there)
+void FilesTask::putIn(const Twins& twins)
 {
     if (m_over)
         return;
     QStringList indexDirs;
     for (int i = 0; i < m_steps.size(); i++) {
-        const InstallStep& step = m_steps.at(i);
+        InstallStep& step = m_steps[i];
         const Place& place = m_places.at(i);
         const auto rel = [&](const QString& name) { return relativeTo(place.root, step.folder, name); };
         const auto entryRel = [&](const QString& name) { return relativeTo(place.root, step.indexDir, name); };
         const QString name = step.version.fileName;
-        if (there.contains(i)) {
+        const auto twin = twins.there.constFind(i);
+        if (twins.doubles.contains(i) || (step.dependency && twin != twins.there.cend())) {
             place.swap->drop(rel(name));
             m_alreadyThere.append(step.title);
+            if (twin != twins.there.cend() && twin->off)
+                m_wake.append({ step.folder, twin->fileName, step.title });
             continue;
         }
+        if (twin != twins.there.cend())
+            step.previousFile = twin->fileName;
         Entry entry = entryFor(step);
         const QString staged = entry.created.isValid() ? place.swap->incoming(entryRel(entryName(entry.created.slug))) : QString();
         bool written = false;
@@ -435,13 +455,27 @@ void FilesTask::putIn(const QSet<int>& there)
             place.swap->remove(rel(entry.before));
             place.swap->remove(rel(entry.before + kOff));
         }
-        // Switched off stays switched off.
-        if (entry.wasOff && !place.swap->landAs(rel(name), rel(name + kOff))) {
+        // Switched off stays switched off, unless it was asked for as something the instance did not have.
+        if (entry.wasOff && twin == twins.there.cend() && !place.swap->landAs(rel(name), rel(name + kOff))) {
             failWith(tr("%1 could not be saved in %2.").arg(name, step.folder));
             return;
         }
         if (!indexDirs.contains(step.indexDir))
             indexDirs.append(step.indexDir);
+    }
+
+    for (const Wake& wake : std::as_const(m_wake)) {
+        const QDir folder(wake.folder);
+        if (folder.exists(wake.fileName) || !folder.exists(wake.fileName + kOff))
+            continue;
+        const QString root = rootOf(wake.folder);
+        if (swapFor(root)->blocked()) {
+            failWith(stillHalfWay());
+            return;
+        }
+        swapFor(root)->rename(relativeTo(root, wake.folder, wake.fileName + kOff), relativeTo(root, wake.folder, wake.fileName));
+        if (!m_woken.contains(wake.title))
+            m_woken.append(wake.title);
     }
 
     for (const auto& swap : std::as_const(m_swaps)) {

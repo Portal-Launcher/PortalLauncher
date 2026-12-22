@@ -196,6 +196,8 @@ class Library : public ItemSource {
     void createFailed(const QString& reason);
     // `undoable` is true when the instance went to the recycle bin (undoRemove brings it back).
     void removed(const QString& name, bool undoable);
+    // It is on its way out: whoever still writes to it stops now.
+    void leaving(const QString& instanceId);
     // The same, with the id, for whoever asked for a removal and waits to hear how it went.
     void leftLibrary(const QString& instanceId, const QString& name, bool undoable);
     // The recycle bin would not take the instance, so it is still there.
