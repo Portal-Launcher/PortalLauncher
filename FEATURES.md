@@ -160,19 +160,26 @@ Each of these works by itself. "Take it out" says what to remove when it is not 
 
 ## Looking after a pack together
 
-**What you get.** The owner of a shared pack lets friends suggest changes. They change the pack in their own instance and send what is different, with a line why. The owner takes all of it or single mods, Portal fetches exactly those files from Modrinth, checks that the pack still starts, and makes the version. When two people changed the same mod, it says so before anything is taken. Every version says who changed what.
+**What you get.** The owner of a shared pack picks friends who look after it too. They change the pack in their own instance and send what is different, with a line why. For each friend the owner chooses:
 
-**What it can't do.** Modrinth takes a version from the owner only, so nothing goes out while the owner is away. Files that are not on Modrinth can only be added by the owner.
+- *Can suggest* (what a friend gets first). The owner takes all of it or single mods. Portal fetches exactly those files from Modrinth, checks that the pack still starts, and makes the version.
+- *Can change it.* The change goes to everybody who plays the pack, also while the owner is away. Members get it the way they get the owner's own updates, with the name of who changed what. The owner is told, can take single changes out again, and can take the right away: what is in no version yet then stops counting.
+
+When two people changed the same mod, both sides are shown and somebody chooses; nothing is overwritten. Every version says who changed what. The owner can go back to an earlier version, which is a new version like any other, so that can be undone too.
+
+**What it can't do.** Modrinth knows one owner per pack and nobody beside them. What a friend changes directly is kept by Portal's service, so friends who play the pack in the Modrinth App only get it with the owner's next version. Only files on Modrinth, by id and hash; CurseForge files and loose jars can only come from the owner. Somebody signed out of Portal keeps the pack as they last got it and hears of the next change once they sign in.
+
+**The owner of Portal can change this.** Letting a friend change a pack without a yes puts programs on other people's PCs, so it is given by name and never by itself. To have suggestions only: remove "Can change it" from the choice in `PackCrewDialog.qml`, and have `let` in `src/packs.ts` refuse it.
 
 **Where.** A shared pack, "Look after it together"; the bell when something waits.
 
-**Files.** `launcher/portalsocial/PackChanges.*`, `launcher/ui/shell/PackCrew.*`, `launcher/qml/Portal/friends/PackCrewDialog.qml`, `PackChange*.qml`. Service: `src/packs.ts`.
+**Files.** `launcher/portalsocial/PackChanges.*`, `PackLive.*`, `launcher/ui/shell/PackCrew.*`, `launcher/qml/Portal/friends/PackCrewDialog.qml`, `PackChange*.qml`. Service: `src/packs.ts`.
 
 **Take it out.** Remove those files and the buttons in `SharedPackCard.qml`, `ShareManageView.qml` and `PackUpdateDialog.qml`. Test versions and help from a friend go too.
 
 ## Test versions of a pack
 
-**What you get.** A mod tried beside the pack: an instance of its own, with your settings and without your worlds, that only those get who press "Try it". When it works, its changes become one suggestion for the pack.
+**What you get.** A mod tried beside the pack: an instance of its own, with your settings and without your worlds, that only those get who press "Try it". Whoever starts it picks who may, everybody or some friends. A world can be copied into it; the one of the pack is never opened. You see what differs, then bring it into the pack or throw it away, and anybody can leave the test again.
 
 **Where.** A shared pack, "Look after it together", Tests; the page of the test instance says what it is and what is new in it.
 
@@ -180,10 +187,12 @@ Each of these works by itself. "Take it out" says what to remove when it is not 
 
 ## Help from a friend
 
-**What you get.** When a pack crashes or runs badly, a friend can look at it from their own launcher. You see every line they will read, and take out what you like. Portal compares it with how the pack runs for them, names the likely cause, and they send back what to change. Each change waits for your press and can be undone. No log, no file names and no folders are ever sent.
+**What you get.** When a pack crashes or runs badly, a friend can look at it from their own launcher. You see every line they will read, and take out what you like. Portal compares it with how the pack runs for them, names the likely cause, and they send back what to change. Each change waits for your press and can be undone. Long pauses are measured while you play, and told apart from Java tidying up its memory. Friends with the same pack can be asked how it runs for them, so the cause is found by comparing; they too see every line first and can take it back. No log, no file names and no folders are ever sent.
+
+**What stays here.** The numbers of the last 20 games are in `portal-runs.json` in the instance's folder. They are measured on every start, they are not part of the statistics, and they leave this PC only as a line you saw and sent.
 
 **Where.** The crash on an instance's page, "Ask a friend"; the menu of an instance; "Offer help" beside somebody who looks after a pack with you.
 
-**Files.** `launcher/portalsocial/HelpReport.*`, `launcher/ui/shell/HelpDesk.*`, `launcher/qml/Portal/friends/HelpDialog.qml`. Service: the calls for help in `src/packs.ts`.
+**Files.** `launcher/portalsocial/HelpReport.*`, `RunNotes.*`, the frame meter in `libraries/portal-agent`, `launcher/ui/shell/HelpDesk.*`, `launcher/qml/Portal/friends/HelpDialog.qml`. Service: the calls for help in `src/packs.ts`.
 
 **Take it out.** Remove those files, `helpRequested` in `ShareFlow.qml` and the three places above.
