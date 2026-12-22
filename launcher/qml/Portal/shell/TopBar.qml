@@ -96,6 +96,9 @@ Item {
         height: Theme.controlHeight
         hoverEnabled: true
         focusPolicy: Qt.StrongFocus
+        // Qt presses a button on Space alone.
+        Keys.onReturnPressed: event => { if (!event.isAutoRepeat) click() }
+        Keys.onEnterPressed: event => { if (!event.isAutoRepeat) click() }
         onClicked: bar.paletteRequested()
 
         Accessible.role: Accessible.Button
