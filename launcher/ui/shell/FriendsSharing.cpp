@@ -3,6 +3,7 @@
 
 #include <QClipboard>
 #include <QDateTime>
+#include <QDir>
 #include <QFile>
 #include <QGuiApplication>
 #include <QJSEngine>
@@ -18,10 +19,12 @@
 #include "FriendsBackend.h"
 #include "InstanceItem.h"
 #include "InstanceList.h"
+#include "PrivateServers.h"
 #include "ShellApp.h"
 #include "ShellLibrary.h"
 #include "ShellNull.h"
 #include "ShellWindow.h"
+#include "minecraft/ServersDat.h"
 #include "modplatform/modrinth/shared/ModrinthSharedApi.h"
 #include "portalaccount/Service.h"
 #include "portalaccount/Worlds.h"
@@ -769,6 +772,7 @@ void Sharing::runJob()
     job->m_announced = 0;
     job->m_error.clear();
     job->m_stage.clear();
+    m_jobStartedAt = nowMs();
     for (int i = 0; i < job->m_files->count(); i++)
         job->m_files->set(i, QStringLiteral("status"), QStringLiteral("waiting"));
     job->setPhase(QStringLiteral("packing"));
@@ -904,6 +908,7 @@ void Sharing::finishShare(const QString& instanceId)
     // Written down now, because nothing else remembers when the push went out or what was in it.
     ShareNotes notes = ShareNotes::load(instance->instanceRoot());
     notes.lastPushAt = nowMs();
+    notes.serversAt = m_jobStartedAt;
     if (const auto attachment = Attachment::load(instance->instanceRoot())) {
         if (auto* manifest = m_manifests.value(instanceId)) {
             notes.snapshot = snapshotOf(manifest->items());
@@ -973,6 +978,23 @@ QString Sharing::portalLink(QObject* object) const
     if (!pack || pack->link().isEmpty())
         return {};
     return packLink(ModrinthShared::parseInviteRef(pack->link()));
+}
+
+QString Sharing::privateServerIn(QObject* object) const
+{
+    const SharedPack* pack = cast(object);
+    const PrivateServers::Store& kept = PrivateServers::Store::get();
+    if (!pack || !pack->m_attachment.isOwner() || kept.addresses().isEmpty())
+        return {};
+    const BaseInstance* instance = APPLICATION->instances()->getInstanceById(pack->m_instanceId);
+    if (!instance)
+        return {};
+    for (const ServersDat::Entry& entry : ServersDat::read(QDir(instance->gameRoot()).filePath(QStringLiteral("servers.dat")))) {
+        // Sent since: it went without.
+        if (kept.contains(entry.address) && static_cast<double>(kept.since(entry.address)) >= pack->m_notes.serversAt)
+            return entry.name.trimmed().isEmpty() ? entry.address : entry.name;
+    }
+    return {};
 }
 
 void Sharing::invite(QObject* object, const QStringList& userIds)
@@ -1116,6 +1138,7 @@ void Sharing::push(QObject* object, const QString&)
     task->setParent(this);
     pack->m_task = task;
     QPointer<SharedPack> guard(pack);
+    const double startedAt = nowMs();
     auto uploads = std::make_shared<int>(0);
     connect(task, &Task::status, this, [this, guard](const QString& status) {
         if (guard)
@@ -1134,10 +1157,11 @@ void Sharing::push(QObject* object, const QString&)
             fraction = 0.33 + 0.67 * static_cast<double>(current) / static_cast<double>(total);
         setBusy(guard, guard->m_busy, std::max(guard->m_progress, std::min(1.0, fraction)), guard->m_stage);
     });
-    connect(task, &Task::succeeded, this, [this, guard] {
+    connect(task, &Task::succeeded, this, [this, guard, startedAt] {
         if (!guard)
             return;
         ShareNotes notes = ShareNotes::load(guard->m_root);
+        notes.serversAt = startedAt;
         const auto attachment = Attachment::load(guard->m_root);
         if (attachment && attachment->appliedVersion != guard->m_attachment.appliedVersion) {
             notes.lastPushAt = nowMs();
@@ -1148,6 +1172,7 @@ void Sharing::push(QObject* object, const QString&)
             toast(QStringLiteral("success"), tr("Version %1 of %2 is out").arg(attachment->appliedVersion).arg(guard->m_name),
                   tr("Friends get it the next time they play."));
         } else {
+            notes.save(guard->m_root);
             toast(QStringLiteral("info"), tr("%1 was already up to date").arg(guard->m_name));
         }
         guard->m_scannedFingerprint.clear();

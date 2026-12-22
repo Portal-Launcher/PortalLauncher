@@ -14,6 +14,8 @@ namespace Sync {
 
 class ServersDatMerger : public WholeFileMerger {
    public:
+    // Servers that are kept private stay with the instance they are in.
+    std::optional<QByteArray> toShare(const QByteArray& file) override;
     int missingCount(const QString& from, const QString& into) override;
     bool merge(const QString& from, const QString& into, QString* error) override;
 };

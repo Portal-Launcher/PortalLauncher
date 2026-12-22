@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include <QCryptographicHash>
+#include <QDateTime>
 #include <QDir>
 #include <QFile>
 #include <QSignalSpy>
@@ -132,6 +133,62 @@ class PrivateServersTest : public QObject {
         QCOMPARE(out.size(), 2);
         QCOMPARE(out.at(0).name, QStringLiteral("One"));
         QCOMPARE(out.at(1).name, QStringLiteral("Two"));
+    }
+
+    void aNameGoesOutWithoutThem_data()
+    {
+        QTest::addColumn<QString>("name");
+        QTest::addColumn<QString>("shown");
+        const auto row = [](const char* name, const char* shown) { QTest::newRow(name) << QString(name) << QString(shown); };
+        row("Cobblestone Nights", "Cobblestone Nights");
+        row("  kept as typed ", "  kept as typed ");
+        row("home.example.com", "");
+        row("Home.Example.com:25570", "");
+        row("My pack (home.example.com)", "My pack");
+        row("home.example.com - modded", "modded");
+        row("Pack home.example.com 1.21", "Pack 1.21");
+        // Other servers, however alike.
+        row("myhome.example.com", "myhome.example.com");
+        row("home.example.com.net", "home.example.com.net");
+        row("a.home.example.com", "a.home.example.com");
+    }
+
+    void aNameGoesOutWithoutThem()
+    {
+        QFETCH(QString, name);
+        QFETCH(QString, shown);
+        QTemporaryDir dir;
+        Store store(dir.filePath("p.json"));
+        QVERIFY(store.set("home.example.com", true));
+        QCOMPARE(PrivateServers::nameWithout(name, store), shown);
+    }
+
+    // Since when, and a mark that changes with the choice: what a shared pack goes by to know it has to be sent again.
+    void rememberedSinceWhen()
+    {
+        QTemporaryDir dir;
+        const QString file = dir.filePath("p.json");
+        Store store(file);
+        QCOMPARE(PrivateServers::mark(store), QString());
+        const qint64 before = QDateTime::currentMSecsSinceEpoch();
+        QVERIFY(store.set("Home.example.com:25565", true));
+        QVERIFY(store.since("home.example.com") >= before);
+        QCOMPARE(store.since("other.example.com"), 0);
+        const QString mark = PrivateServers::mark(store);
+        QVERIFY(!mark.isEmpty());
+        QVERIFY(!mark.contains("home"));
+
+        const Store again(file);
+        QCOMPARE(again.since("home.example.com"), store.since("home.example.com"));
+        QCOMPARE(PrivateServers::mark(again), mark);
+
+        QVERIFY(store.set("two.example.com", true));
+        QVERIFY(PrivateServers::mark(store) != mark);
+        QVERIFY(store.set("two.example.com", false));
+        QCOMPARE(PrivateServers::mark(store), mark);
+        QVERIFY(store.set("home.example.com", false));
+        QCOMPARE(store.since("home.example.com"), 0);
+        QCOMPARE(PrivateServers::mark(store), QString());
     }
 
     void anExportGoesWithoutThem()

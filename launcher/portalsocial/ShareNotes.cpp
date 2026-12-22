@@ -33,6 +33,7 @@ QByteArray ShareNotes::toJson() const
                             { "linkDays", linkDays },
                             { "linkMaxUses", linkMaxUses },
                             { "lastPushAt", lastPushAt },
+                            { "serversAt", serversAt },
                             { "snapshotVersion", snapshotVersion },
                             { "snapshot", files } };
     return QJsonDocument(root).toJson(QJsonDocument::Compact);
@@ -47,6 +48,7 @@ ShareNotes ShareNotes::fromJson(const QByteArray& json)
     notes.linkDays = root.value(QStringLiteral("linkDays")).toInt();
     notes.linkMaxUses = root.value(QStringLiteral("linkMaxUses")).toInt();
     notes.lastPushAt = root.value(QStringLiteral("lastPushAt")).toDouble();
+    notes.serversAt = root.value(QStringLiteral("serversAt")).toDouble();
     notes.snapshotVersion = root.value(QStringLiteral("snapshotVersion")).toInt(-1);
     for (const QJsonValue& value : root.value(QStringLiteral("snapshot")).toArray()) {
         const QJsonObject object = value.toObject();

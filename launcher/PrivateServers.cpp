@@ -10,6 +10,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QMutexLocker>
+#include <QRegularExpression>
 
 #include <algorithm>
 
@@ -147,7 +148,8 @@ void Store::read() const
                         .arg(file.errorString());
         return;
     }
-    const QJsonValue servers = QJsonDocument::fromJson(bytes).object().value(QStringLiteral("servers"));
+    const QJsonObject root = QJsonDocument::fromJson(bytes).object();
+    const QJsonValue servers = root.value(QStringLiteral("servers"));
     m_read = true;
     if (!servers.isArray()) {
         m_damaged = true;
@@ -155,9 +157,14 @@ void Store::read() const
                        "private.");
         return;
     }
+    const QJsonObject since = root.value(QStringLiteral("since")).toObject();
     for (const QJsonValue& one : servers.toArray()) {
-        if (const QString address = key(one.toString()); !address.isEmpty())
-            m_keys.insert(address);
+        const QString address = key(one.toString());
+        if (address.isEmpty())
+            continue;
+        m_keys.insert(address);
+        if (const qint64 when = since.value(address).toInteger(); when > 0)
+            m_since.insert(address, when);
     }
 }
 
@@ -202,6 +209,21 @@ bool Store::hidesHost(const QString& address) const
     return !name.isEmpty() && std::any_of(m_keys.cbegin(), m_keys.cend(), [&name](const QString& one) { return host(one) == name; });
 }
 
+bool Store::hidesStatistics(const QString& id) const
+{
+    const QMutexLocker lock(&m_lock);
+    read();
+    return !m_trouble.isEmpty() ||
+           std::any_of(m_keys.cbegin(), m_keys.cend(), [&id](const QString& one) { return statisticsId(one) == id; });
+}
+
+qint64 Store::since(const QString& address) const
+{
+    const QMutexLocker lock(&m_lock);
+    read();
+    return m_since.value(key(address));
+}
+
 bool Store::isEmpty() const
 {
     const QMutexLocker lock(&m_lock);
@@ -244,17 +266,27 @@ bool Store::set(const QString& address, bool on, QString* error)
             }
         }
         QSet<QString> next = m_keys;
-        if (on)
+        QHash<QString, qint64> since = m_since;
+        if (on) {
             next.insert(wanted);
-        else
+            since.insert(wanted, QDateTime::currentMSecsSinceEpoch());
+        } else {
             next.remove(wanted);
-        const QJsonObject all{ { QStringLiteral("version"), 1 }, { QStringLiteral("servers"), QJsonArray::fromStringList(sorted(next)) } };
+            since.remove(wanted);
+        }
+        QJsonObject times;
+        for (auto it = since.cbegin(); it != since.cend(); ++it)
+            times.insert(it.key(), it.value());
+        const QJsonObject all{ { QStringLiteral("version"), 1 },
+                               { QStringLiteral("servers"), QJsonArray::fromStringList(sorted(next)) },
+                               { QStringLiteral("since"), times } };
         if (const auto written = FS::write(m_file, QJsonDocument(all).toJson()); !written) {
             if (error)
                 *error = written.error();
             return false;
         }
         m_keys = next;
+        m_since = since;
         m_damaged = false;
         m_trouble.clear();
     }
@@ -285,6 +317,46 @@ QList<ServersDat::Entry> without(const QList<ServersDat::Entry>& servers, const 
             out.append(entry);
     }
     return out;
+}
+
+QString mark()
+{
+    return mark(Store::get());
+}
+
+QString mark(const Store& store)
+{
+    if (store.isEmpty())
+        return {};
+    // A hash: this ends up in files that hold no addresses.
+    return QString::fromLatin1(
+        QCryptographicHash::hash(store.addresses().join(QLatin1Char('\n')).toUtf8(), QCryptographicHash::Sha256).toHex().left(16));
+}
+
+QString nameWithout(const QString& name)
+{
+    return nameWithout(name, Store::get());
+}
+
+QString nameWithout(const QString& name, const Store& store)
+{
+    if (store.isEmpty())
+        return name;
+    QString out = name;
+    for (const QString& one : store.hosts()) {
+        // "home" alone is a word like any other.
+        if (!one.contains(QLatin1Char('.')) || one.size() < 4)
+            continue;
+        const QRegularExpression address(QStringLiteral("(?<![\\w.-])") + QRegularExpression::escape(one) + QStringLiteral("\\.?(?::[0-9]{1,5})?(?![\\w-])(?!\\.\\w)"),
+                                         QRegularExpression::CaseInsensitiveOption | QRegularExpression::UseUnicodePropertiesOption);
+        out.remove(address);
+    }
+    if (out == name)
+        return name;
+    // What stood around it: "My pack (home.example.com)", "home.example.com - modded".
+    static const QRegularExpression emptied(QStringLiteral("\\(\\s*\\)|\\[\\s*\\]"));
+    static const QRegularExpression edges(QStringLiteral("^[\\s|:,/-]+|[\\s|:,/-]+$"));
+    return out.remove(emptied).simplified().remove(edges);
 }
 
 Travel travel(const QString& path, const QString& file, QByteArray* instead)
@@ -337,13 +409,7 @@ Travel travel(const QString& path, const QString& file, QByteArray* instead, con
     }
 
     if (lower.contains(QLatin1String(".portal/stats/")) && name.startsWith(QLatin1String("server-"))) {
-        if (!store.trouble().isEmpty())
-            return Travel::LeftOut;
-        const QStringList kept = store.addresses();
-        const bool one = std::any_of(kept.cbegin(), kept.cend(), [&name](const QString& address) {
-            return name == QStringLiteral("server-%1.json").arg(statisticsId(address));
-        });
-        return one ? Travel::LeftOut : Travel::AsItIs;
+        return store.hidesStatistics(name.mid(7).section(QLatin1Char('.'), 0, 0)) ? Travel::LeftOut : Travel::AsItIs;
     }
 
     const QStringList names = store.hosts();
