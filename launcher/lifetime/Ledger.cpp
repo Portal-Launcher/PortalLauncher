@@ -139,7 +139,7 @@ QJsonObject Share::toJson() const
     for (auto it = worlds.cbegin(); it != worlds.cend(); ++it)
         worldsOut.insert(it.key(), QJsonArray{ it->brought, it->pack, countsJson(it->counts) });
     return { { QStringLiteral("rev"), rev },         { QStringLiteral("from"), from },         { QStringLiteral("months"), monthsOut }, { QStringLiteral("origins"), originsOut },
-             { QStringLiteral("worlds"), worldsOut }, { QStringLiteral("since"), since },       { QStringLiteral("last"), last },         { QStringLiteral("on"), on },
+             { QStringLiteral("worlds"), worldsOut }, { QStringLiteral("since"), since },       { QStringLiteral("last"), last },         { QStringLiteral("closed"), closed ? 1 : 0 }, { QStringLiteral("on"), on },
              { QStringLiteral("off"), off },         { QStringLiteral("firsts"), firstsOut } };
 }
 
@@ -172,6 +172,7 @@ Share Share::fromJson(const QJsonObject& object)
     }
     out.since = whole(object.value(QLatin1String("since")));
     out.last = whole(object.value(QLatin1String("last")));
+    out.closed = object.value(QLatin1String("closed")).toInt() == 1;
     out.on = whole(object.value(QLatin1String("on")));
     out.off = whole(object.value(QLatin1String("off")));
     return out;
@@ -220,6 +221,7 @@ Share Share::merged(const Share& one, const Share& other)
         out.firsts[it.key()] = earlier(out.firsts.value(it.key()), it.value());
     out.since = earlier(out.since, b.since);
     out.last = std::max(out.last, b.last);
+    out.closed |= b.closed;
     out.on = std::max(out.on, b.on);
     out.off = std::max(out.off, b.off);
     return out;
@@ -230,14 +232,24 @@ Life lifeOf(const QList<Share>& shares)
     Life out;
     struct Sum {
         qint64 undated = -1, counter = 0, dated = 0, mine = 0;
+        bool closed = false;  // the undated time is what a closed share says
         bool owned = false;
         QString pack;
     };
     QHash<QString, Sum> origins;
     struct Carried {
         qint64 brought = -1;
+        bool closed = false;
         QString pack;
         QHash<QString, double> counts;
+    };
+    // The least that anybody says; but of one PC what it says now, not what it said under an earlier name.
+    const auto least = [](qint64& have, bool& closed, qint64 said, bool of) {
+        if (have < 0 || (closed && !of))
+            have = said;
+        else if (closed == of)
+            have = std::min(have, said);
+        closed = closed && of;
     };
     QHash<QString, Carried> worlds;
     for (const Share& share : shares) {
@@ -257,7 +269,8 @@ Life lifeOf(const QList<Share>& shares)
         out.off += share.off;
         for (auto it = share.origins.cbegin(); it != share.origins.cend(); ++it) {
             Sum& have = origins[it.key()];
-            have.undated = have.undated < 0 ? it->undated : std::min(have.undated, it->undated);
+            have.closed |= have.undated < 0;
+            least(have.undated, have.closed, it->undated, share.closed);
             have.counter = std::max(have.counter, it->counter);
             have.dated += it->dated;
             have.mine += it->mine;
@@ -267,8 +280,9 @@ Life lifeOf(const QList<Share>& shares)
         }
         for (auto it = share.worlds.cbegin(); it != share.worlds.cend(); ++it) {
             Carried& have = worlds[it.key()];
-            // Where it was played, it brought nothing: the least anybody says.
-            have.brought = have.brought < 0 ? it->brought : std::min(have.brought, it->brought);
+            // Where it was played, it brought nothing.
+            have.closed |= have.brought < 0;
+            least(have.brought, have.closed, it->brought, share.closed);
             if (have.pack.isEmpty())
                 have.pack = it->pack;
             most(have.counts, it->counts);
@@ -318,12 +332,21 @@ QStringList Ledger::names() const
 
 void Ledger::onMachine(const QString& machine, const QStringList& names)
 {
-    if (!m_pc.isEmpty() && m_machine == machine)
-        return;
     const QString name = names.value(0);
-    if (m_pc.isEmpty()) {
+    const auto takeBefore = [this, &names] {
+        m_before.clear();
         for (qsizetype i = 1; i + 1 < names.size(); i += 2)
             m_before.append({ names.at(i), names.at(i + 1).toLongLong() });
+    };
+    if (!m_pc.isEmpty() && m_machine == machine) {
+        if (names.size() > this->names().size() && pcOf(name) == pcOf(m_pc)) {
+            takeBefore();
+            m_pc = name;
+        }
+        return;
+    }
+    if (m_pc.isEmpty()) {
+        takeBefore();
     } else {
         qint64 last = 0;
         for (const Session& session : std::as_const(m_sessions))
@@ -952,8 +975,13 @@ QHash<QString, Share> Ledger::shares(const QString& player, bool told) const
         return share;
     };
     qint64 at = 0;
-    for (const auto& [pc, until] : m_before) {
-        out.insert(pc, make(at, until, false));
+    for (qsizetype i = 0; i < m_before.size(); ++i) {
+        const auto& [pc, until] = m_before.at(i);
+        Share share = make(at, until, false);
+        share.closed = pcOf(pc) == pcOf(m_pc);
+        for (qsizetype later = i + 1; later < m_before.size(); ++later)
+            share.closed |= pcOf(pc) == pcOf(m_before.at(later).first);
+        out.insert(pc, share);
         at = std::max(at, until);
     }
     out.insert(m_pc, make(at, std::numeric_limits<qint64>::max(), true));
@@ -1042,8 +1070,12 @@ bool Ledger::read(const QByteArray& data)
     };
     out.m_pc = object.value(QLatin1String("pc")).toString();
     out.m_machine = object.value(QLatin1String("machine")).toString();
-    for (const QJsonValue& one : object.value(QLatin1String("before")).toArray())
+    for (const QJsonValue& one : object.value(QLatin1String("before")).toArray()) {
+        // Before the first test build that wrote a time here it was a count.
+        if (whole(one.toArray().at(1)) < 1000000000000)
+            continue;
         out.m_before.append({ one.toArray().at(0).toString(), whole(one.toArray().at(1)) });
+    }
     out.m_players = strings(object.value(QLatin1String("players")));
     out.m_everyone = strings(object.value(QLatin1String("everyone")));
     const QJsonObject origins = object.value(QLatin1String("origins")).toObject();

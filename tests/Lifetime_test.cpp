@@ -573,6 +573,69 @@ class LifetimeTest : public QObject {
         QCOMPARE(again.pc(), own);
     }
 
+    void whatIsFoundUnderANewNameCounts()
+    {
+        const auto ahead = [](Ledger& ledger) {
+            Share account = ledger.shares(kMe, true).value(ledger.pc());
+            account.months.first() += 6 * kHour;
+            return account;
+        };
+        const auto with = [](const Ledger& ledger, const QString& name, const Share& account) {
+            QHash<QString, Share> shares = ledger.shares(kMe, true);
+            shares[name] = Share::merged(account, shares.value(name));
+            return lifeOf(shares.values()).total;
+        };
+        // A world in Minecraft's own folder is played on after the record went on under a new name.
+        Ledger ledger = fresh();
+        ledger.add(played("a", 1, 2 * kHour));
+        read(ledger, "minecraft-folder", { { "w", kMe, 100 * kHour, kThen - 900 * kDay, kThen, {}, {} } }, kThen, true);
+        const QString before = ledger.pc();
+        const Share account = ahead(ledger);
+        QVERIFY(ledger.catchUp(kMe, account));
+        QCOMPARE(with(ledger, before, account), 108 * kHour);
+        read(ledger, "minecraft-folder", { { "w", kMe, 150 * kHour, kThen - 900 * kDay, kThen + 9 * kDay, {}, {} } }, kThen + 9 * kDay, true);
+        QCOMPARE(with(ledger, before, account), 158 * kHour);
+        // And a question that is answered after it.
+        Ledger asked = fresh();
+        Seen mine = instance("a", 40 * kHour);
+        asked.add(played("b", 1, 2 * kHour));
+        told(mine, asked.look({ mine }, kThen));
+        Seen back = mine;
+        back.instance = QStringLiteral("back");
+        back.uuid = QStringLiteral("new");
+        back.counter += 50 * kHour;
+        asked.look({ mine, back }, kThen + kDay);
+        const QString name = asked.pc();
+        const Share known = ahead(asked);
+        QVERIFY(asked.catchUp(kMe, known));
+        QCOMPARE(with(asked, name, known), 48 * kHour);
+        QVERIFY(asked.countDoubt("back", 50 * kHour).has_value());
+        QCOMPARE(with(asked, name, known), 98 * kHour);
+    }
+
+    void aRecordOlderThanItsNamesTakesThem()
+    {
+        Ledger ledger = fresh();
+        ledger.add(played("a", 0, 2 * kHour));
+        const QByteArray old = ledger.toBytes();
+        Share account = ledger.shares(kMe, true).value(ledger.pc());
+        account.months.first() += 6 * kHour;
+        QVERIFY(ledger.catchUp(kMe, account));
+        // The launcher went down before the record was written, or somebody put the old one back.
+        Ledger again;
+        QVERIFY(again.read(old));
+        again.onMachine("pc", ledger.names());
+        QCOMPARE(again.names(), ledger.names());
+        QVERIFY(!again.catchUp(kMe, Share()));
+        again.add(played("a", 2, 3 * kHour));
+        ledger.add(played("a", 2, 3 * kHour));
+        QCOMPARE(again.shares(kMe, true), ledger.shares(kMe, true));
+        // What it wrote it reads.
+        Ledger third;
+        QVERIFY(third.read(again.toBytes()));
+        QCOMPARE(third.names(), again.names());
+    }
+
     void aMonthIsTheSameMonthInEveryZone()
     {
         // Late on the last evening of June in Chicago is July in UTC, whatever the PC's clock says.

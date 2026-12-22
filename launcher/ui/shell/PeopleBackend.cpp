@@ -122,7 +122,7 @@ void PeopleBackend::startOver()
     m_views.clear();
     m_mine.clear();
     m_mineKept.clear();
-    m_saving = 0;
+    m_saving.clear();
     m_follows.clear();
     m_followsAsking = false;
     emit mineChanged();
@@ -420,9 +420,7 @@ void PeopleBackend::takeMine(const QVariantMap& body)
 {
     m_mineKept = body;
     m_mineKept.insert(str("state"), str("ready"));
-    // While another change is on its way, what it chose stays on screen.
-    if (m_saving == 0)
-        m_mine = m_mineKept;
+    showMine();
     m_views.clear();
     emit mineChanged();
     bump();
@@ -449,45 +447,52 @@ void PeopleBackend::loadMine()
     });
 }
 
+// What the account has, with the choices that are still on their way: one that is refused is off the screen at once, also
+// while another is being saved.
+void PeopleBackend::showMine()
+{
+    m_mine = m_mineKept;
+    for (const auto& [id, change] : std::as_const(m_saving)) {
+        for (const char* key : { "who", "pins" }) {
+            if (!change.contains(str(key)))
+                continue;
+            QVariantMap value = m_mine.value(str(key)).toMap();
+            value.insert(change.value(str(key)).toMap());
+            m_mine.insert(str(key), value);
+        }
+        if (change.contains(str("words"))) {
+            QVariantMap profile = m_mine.value(str("profile")).toMap();
+            profile.insert(str("words"), change.value(str("words")));
+            m_mine.insert(str("profile"), profile);
+        }
+    }
+    if (!m_saving.isEmpty())
+        m_mine.insert(str("saving"), true);
+}
+
 void PeopleBackend::change(const QVariantMap& change)
 {
     if (!available())
         return;
     if (m_mineKept.isEmpty())
         m_mineKept = m_mine;
-    const auto merged = [&](const char* key) {
-        QVariantMap value = m_mine.value(str(key)).toMap();
-        const QVariantMap next = change.value(str(key)).toMap();
-        for (auto it = next.cbegin(); it != next.cend(); ++it)
-            value.insert(it.key(), it.value());
-        return value;
-    };
-    for (const char* key : { "who", "pins" }) {
-        if (change.contains(str(key)))
-            m_mine.insert(str(key), merged(key));
-    }
-    if (change.contains(str("words"))) {
-        QVariantMap profile = m_mine.value(str("profile")).toMap();
-        profile.insert(str("words"), change.value(str("words")));
-        m_mine.insert(str("profile"), profile);
-    }
-    m_saving++;
-    m_mine.insert(str("saving"), true);
+    const int id = ++m_choice;
+    m_saving.append({ id, change });
+    showMine();
     emit mineChanged();
     QVariantMap body = change;
     // Pins are kept whole, so one changed pin goes with the others.
     if (change.contains(str("pins")))
         body.insert(str("pins"), m_mine.value(str("pins")));
-    service()->call(this, "PATCH", str("/people/me"), QJsonObject::fromVariantMap(body), [this, account = m_account](const Reply& reply) {
+    service()->call(this, "PATCH", str("/people/me"), QJsonObject::fromVariantMap(body), [this, id, account = m_account](const Reply& reply) {
         if (account != m_account)
             return;
-        m_saving--;
+        m_saving.removeIf([id](const auto& one) { return one.first == id; });
         if (reply.ok) {
             takeMine(reply.body.toVariantMap());
             return;
         }
-        if (m_saving == 0)
-            m_mine = m_mineKept;
+        showMine();
         // Said before the old choice is back on the screen: whoever waits for a choice to be saved must not take that
         // for the answer.
         emit refused(reply.status == 0 ? tr("Portal could not be reached. Nothing was changed.") : reply.message);

@@ -291,6 +291,8 @@ void AccountSync::take(State& state, int rev, const Kept& there)
         if (state.source.cleared)
             state.source.cleared(there.cleared);
     }
+    if (state.source.before)
+        state.source.before(there.values);
     look(state);
     const Merged merged = mergeKept(state.here, there, state.source.join);
     QJsonObject changed;

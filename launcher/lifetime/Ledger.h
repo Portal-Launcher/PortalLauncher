@@ -175,6 +175,8 @@ struct Share {
     qint64 since = 0;
     // When the last session it has began, ms since 1970: what was played after that it knows nothing of.
     qint64 last = 0;
+    // This PC goes by a later name now, which has these worlds and undated hours too, and as they are today.
+    bool closed = false;
     qint64 on = 0;
     qint64 off = 0;
     bool operator==(const Share&) const = default;
@@ -217,7 +219,7 @@ class Ledger {
     // before stays under the old: a copied data folder is not a second life.
     QString pc() const { return m_pc; }
     // `names`: what names() said of this PC, when its record was lost: it goes on under them, and is not a second PC to
-    // the account.
+    // the account. Those of a record that was put back from before its last name are longer than its own, and count.
     void onMachine(const QString& machine, const QStringList& names = {});
     // The name it writes under now, then each one from before with the moment up to which the sessions are that one's.
     QStringList names() const;
