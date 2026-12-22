@@ -7,9 +7,16 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QFutureWatcher>
 #include <QJsonDocument>
+#include <QLocale>
 #include <QMessageBox>
 #include <QPointer>
+#include <QStorageInfo>
+#include <QtConcurrent>
+
+#include <algorithm>
+#include <optional>
 
 #include "Application.h"
 #include "icons/IconList.h"
@@ -18,6 +25,8 @@
 #include "ModrinthSharedApi.h"
 #include "minecraft/MinecraftInstance.h"
 #include "minecraft/PackProfile.h"
+#include "minecraft/WorldBackup.h"
+#include "settings/SettingsObject.h"
 #include "modplatform/helpers/HashUtils.h"
 #include "net/ChecksumValidator.h"
 #include "net/ContentCache.h"
@@ -34,6 +43,16 @@ QString folderForType(const QString& type)
     if (type == QLatin1String("datapack"))
         return "datapacks";
     return "mods";
+}
+
+// The name a jar gets when it is switched off, which must not be one an older copy already has.
+QString freeOffName(const QString& root, const QString& rel)
+{
+    const qsizetype dot = rel.lastIndexOf('.');
+    QString name = rel + ".disabled";
+    for (int i = 2; QFile::exists(FS::PathCombine(root, name)); i++)
+        name = QString("%1 (%2)%3.disabled").arg(rel.left(dot)).arg(i).arg(rel.mid(dot));
+    return name;
 }
 
 bool isSafeFileName(const QString& name)
@@ -71,15 +90,22 @@ bool ModrinthSharedSyncTask::bailIfAborted()
         return false;
     if (!m_abortEmitted) {
         m_abortEmitted = true;
+        if (m_swap)
+            m_swap->discard();
         emitAborted();
     }
     return true;
 }
 
-void ModrinthSharedSyncTask::softOrFail(const QString& message)
+void ModrinthSharedSyncTask::softOrFail(const QString& message, bool quiet)
 {
     if (bailIfAborted())
         return;
+    // Nothing of the player's was touched yet; what was gathered goes.
+    if (m_swap)
+        m_swap->discard();
+    if (m_newer && !quiet)
+        m_trouble = m_swapped ? message : tr("%1 You still have the version from before, all of it.").arg(message);
     if (m_soft) {
         setStatus(message);
         emitSucceeded();
@@ -101,6 +127,8 @@ void ModrinthSharedSyncTask::executeTask()
         return;
     }
     m_attachment = *att;
+    // An update the PC went off in the middle of is undone first, signed in or not.
+    ContentSwap::recover(m_instance->gameRoot());
 
     // Read now, because everything below depends on it: an unread list looks like vanilla, which would put
     // the mods in the wrong folders and record a game version that was never saved.
@@ -141,7 +169,7 @@ void ModrinthSharedSyncTask::onLatestVersion(const QJsonObject& version)
         return;
     }
     if (!version.value("ready").toBool(true)) {
-        softOrFail(tr("The owner's latest push is still uploading - keeping the current version."));
+        softOrFail(tr("The owner's latest push is still uploading - keeping the current version."), true);
         return;
     }
     if (remote == m_attachment.appliedVersion) {
@@ -162,6 +190,13 @@ void ModrinthSharedSyncTask::onLatestVersion(const QJsonObject& version)
         return;
     }
 
+    m_newer = true;
+    // What was agreed to is the version that was on screen. The owner may have pushed another one since.
+    m_externalConfirmed = m_confirmedVersion == remote;
+    if (m_confirmedVersion >= 0 && !m_externalConfirmed) {
+        softOrFail(tr("The owner sent version %1 while you were looking at version %2. Have a look at the new one first.").arg(remote).arg(m_confirmedVersion), true);
+        return;
+    }
     setStatus(tr("Updating shared pack to version %1…").arg(remote));
     m_versionIdsPending.clear();
     for (const auto& value : version.value("modrinth_ids").toArray())
@@ -237,6 +272,12 @@ void ModrinthSharedSyncTask::fetchShareMeta()
     ModrinthShared::fetchBytes(this, QUrl(m_shareMetaUrl), [this](const ModrinthShared::Response& res) {
         if (bailIfAborted())
             return;
+        // Without the list every mod the player switched off would come back on. Only a list that is not there
+        // means there is none.
+        if (!res.ok && res.status != 404) {
+            softOrFail(res.error);
+            return;
+        }
         if (res.ok && !res.body.isEmpty()) {
             const auto root = QJsonDocument::fromJson(res.body).object();
             const auto optional = root.value("optional").toObject();
@@ -272,7 +313,10 @@ void ModrinthSharedSyncTask::buildTargetsAndDownload()
         softOrFail(tr("The instance's components could not be read, so the shared pack was not updated."));
         return;
     }
-    const QString instanceLoader = [profile]() {
+    // The new version's loader, which is not the one that is there when the owner moved the pack to another.
+    static const QStringList loaderNames{ "fabric", "quilt", "forge", "neoforge", "vanilla" };
+    const QString theirLoader = m_remoteVersion.value("loader").toString();
+    const QString instanceLoader = loaderNames.contains(theirLoader) ? theirLoader : [profile]() {
         if (profile->getComponent("net.fabricmc.fabric-loader"))
             return QStringLiteral("fabric");
         if (profile->getComponent("org.quiltmc.quilt-loader"))
@@ -285,6 +329,7 @@ void ModrinthSharedSyncTask::buildTargetsAndDownload()
     }();
 
     m_targets.clear();
+    QSet<QString> resolved;
     for (const auto& value : m_resolvedVersions) {
         const auto version = value.toObject();
         const auto files = version.value("files").toArray();
@@ -327,6 +372,30 @@ void ModrinthSharedSyncTask::buildTargetsAndDownload()
         else if (m_optionalFiles.contains(fileName))
             target.optionalKey = fileName;
         m_targets.append(target);
+        resolved.insert(version.value("id").toString());
+    }
+    // A mod its author took off Modrinth is still in the owner's list and still on this PC: it stays. It is
+    // only gone when the owner takes it out.
+    int missing = 0;
+    for (const QString& id : std::as_const(m_versionIdsPending)) {
+        if (resolved.contains(id))
+            continue;
+        const QString source = "modrinth:" + id;
+        const auto had = std::find_if(m_attachment.managedFiles.cbegin(), m_attachment.managedFiles.cend(),
+                                      [&source](const ModrinthShared::ManagedFile& one) { return one.source == source; });
+        const QString there = had == m_attachment.managedFiles.cend() ? QString() : FS::PathCombine(m_instance->gameRoot(), had->rel);
+        if (there.isEmpty() || (!QFile::exists(there) && !QFile::exists(there + ".disabled"))) {
+            missing++;
+            continue;
+        }
+        TargetFile target;
+        target.rel = had->rel;
+        target.sha1 = had->sha1;
+        target.size = had->size;
+        target.source = source;
+        target.fileName = QFileInfo(had->rel).fileName();
+        target.optionalKey = had->optionalKey;
+        m_targets.append(target);
     }
 
     m_configBundleUrl.clear();
@@ -348,6 +417,7 @@ void ModrinthSharedSyncTask::buildTargetsAndDownload()
         target.size = static_cast<qint64>(ext.value("file_size").toDouble(-1));
         target.source = "external";
         target.fileName = fileName;
+        target.link = ModrinthShared::uploadLink(target.url);
         if (m_optionalFiles.contains(fileName))
             target.optionalKey = fileName;
         m_targets.append(target);
@@ -355,6 +425,9 @@ void ModrinthSharedSyncTask::buildTargetsAndDownload()
 
     // Validate every download URL before touching any local file.
     for (const auto& target : m_targets) {
+        // kept as it is, nothing is fetched for it
+        if (target.url.isEmpty() && target.source != QLatin1String("external"))
+            continue;
         if (!ModrinthShared::isTrustedDownloadUrl(QUrl(target.url))) {
             softOrFail(tr("Refusing to download %1 from an untrusted address (%2).").arg(target.rel, target.url));
             return;
@@ -422,121 +495,79 @@ void ModrinthSharedSyncTask::buildTargetsAndDownload()
                 m_changeLog.append(tr("Added: %1").arg(pretty));
             else if (!target.sha1.isEmpty() && oldByRel.value(target.rel).sha1 != target.sha1)
                 m_changeLog.append(tr("Updated: %1").arg(pretty));
-            else if (target.sha1.isEmpty() && target.size >= 0 && oldByRel.value(target.rel).size != target.size)
+            else if (target.sha1.isEmpty() && !ModrinthShared::sameUpload(oldByRel.value(target.rel), target.size, target.link))
                 m_changeLog.append(tr("Updated: %1").arg(pretty));
         }
         for (const auto& old : m_attachment.managedFiles) {
             if (!targetRels.contains(old.rel))
                 m_changeLog.append(tr("Removed: %1").arg(QFileInfo(old.rel).fileName()));
         }
-        if (!m_configBundleUrl.isEmpty())
-            m_changeLog.append(tr("Shared config files updated"));
     }
+    if (missing > 0)
+        m_changeLog.append(missing == 1 ? tr("Not there: 1 mod of this pack is not on Modrinth any more")
+                                        : tr("Not there: %1 mods of this pack are not on Modrinth any more").arg(missing));
 
-    // New external files are the one thing in an update Modrinth cannot vouch
-    // for (no project page, no hash database entry). Before touching any
-    // local file, show what the update does and let the user decline it.
-    if (!firstInstall) {
-        QStringList newExternal;
-        for (const auto& target : m_targets) {
-            if (target.source == QLatin1String("external") && !oldByRel.contains(target.rel))
-                newExternal.append(QFileInfo(target.rel).fileName());
-        }
-        if (!newExternal.isEmpty() && !m_externalConfirmed && m_asker) {
-            m_askPending = true;
-            QPointer<ModrinthSharedSyncTask> self(this);
-            m_asker(newExternal, m_changeLog, [self](bool take) {
-                if (!self || !self->m_askPending)
-                    return;
-                self->m_askPending = false;
-                if (self->bailIfAborted())
-                    return;
-                if (!take) {
-                    self->softOrFail(tr("Update skipped - the shared pack was left at version %1.")
-                                         .arg(self->m_attachment.appliedVersion < 0 ? tr("none") : QString::number(self->m_attachment.appliedVersion)));
-                    return;
-                }
-                // Everything up to here is worked out again from the same answers, now with the files allowed.
-                self->m_externalConfirmed = true;
-                self->buildTargetsAndDownload();
-            });
-            return;
-        }
-        if (!newExternal.isEmpty() && !m_externalConfirmed) {
-            QString text = tr("The owner's update for \"%1\" adds files that are not verified by Modrinth:\n\n%2\n\n")
-                               .arg(m_instance->name(), newExternal.join('\n'));
-            if (!m_changeLog.isEmpty())
-                text += tr("Full change list:\n%1\n\n").arg(m_changeLog.join('\n'));
-            text += tr("Only apply updates from owners you trust. Apply this update?");
-            QMessageBox confirm(QMessageBox::Question, tr("Apply shared pack update?"), text,
-                                QMessageBox::Yes | QMessageBox::No, QApplication::activeWindow());
-            confirm.setTextFormat(Qt::PlainText);
-            if (confirm.exec() != QMessageBox::Yes) {
-                softOrFail(tr("Update skipped - the shared pack was left at version %1.")
-                               .arg(m_attachment.appliedVersion < 0 ? tr("none") : QString::number(m_attachment.appliedVersion)));
-                return;
-            }
-        }
-    }
-
-    // Delete previously managed files that are gone from the share. A file a
-    // locked disk keeps alive (game running, antivirus, cloud sync) stays
-    // tracked so the next sync retries instead of orphaning it forever.
-    m_removalCarryover.clear();
+    // What is gone from the share leaves with the swap, at the very end.
+    m_leaving.clear();
     for (const auto& old : m_attachment.managedFiles) {
-        if (targetRels.contains(old.rel))
-            continue;
-        const QString abs = FS::PathCombine(gameRoot, old.rel);
-        const QString absDisabled = FS::PathCombine(gameRoot, old.rel + ".disabled");
-        QFile::remove(abs);
-        QFile::remove(absDisabled);
-        if (QFile::exists(abs) || QFile::exists(absDisabled)) {
-            m_removalCarryover.append(old);
-            m_changeLog.append(tr("Could not remove %1 (file in use) - it will be retried next time")
-                                   .arg(QFileInfo(old.rel).fileName()));
-        }
+        if (!targetRels.contains(old.rel))
+            m_leaving.insert(old.rel, old.sha1);
     }
 
+    // Everything new is fetched to one side and checked there. Until swapIn() the instance is the version the
+    // player has, complete, whatever goes wrong on the way.
+    m_swap = std::make_unique<ContentSwap>(gameRoot);
+    m_otherNames.clear();
+    m_downloadedFiles.clear();
     // No explicit limit: NetJob uses the NumberOfConcurrentDownloads setting.
     m_downloadJob = makeShared<NetJob>(tr("Shared pack update"), APPLICATION->network());
     int queued = 0;
-    for (const auto& target : m_targets) {
+    qint64 room = 0;
+    for (auto& target : m_targets) {
         const QString abs = FS::PathCombine(gameRoot, target.rel);
         const QString absDisabled = abs + ".disabled";
         const bool haveOld = oldByRel.contains(target.rel);
         const auto old = oldByRel.value(target.rel);
         const bool keepDisabled = !target.optionalKey.isEmpty() && disabledOptional.contains(target.optionalKey);
+        target.switchedOff = keepDisabled;
 
-        bool exists = QFile::exists(abs);
-        bool existsDisabled = !exists && QFile::exists(absDisabled);
+        const bool exists = QFile::exists(abs);
+        const bool existsDisabled = !exists && QFile::exists(absDisabled);
         if (exists || existsDisabled) {
             const bool sameByHash = !target.sha1.isEmpty() && haveOld && old.sha1 == target.sha1;
-            const bool sameByExternal = target.sha1.isEmpty() && haveOld && (target.size < 0 || old.size == target.size);
-            if (sameByHash || sameByExternal)
+            const bool sameByExternal = target.sha1.isEmpty() && haveOld && ModrinthShared::sameUpload(old, target.size, target.link);
+            if (sameByHash || sameByExternal) {
+                target.switchedOff = existsDisabled;
                 continue;
-            if (existsDisabled)
-                QFile::remove(absDisabled);
+            }
+            // Updates to an optional mod this user turned off land as .disabled,
+            // so the mod stays off without falling behind the pack.
+            if (existsDisabled != keepDisabled)
+                m_otherNames.append(existsDisabled ? target.rel + ".disabled" : target.rel);
         }
 
-        // Updates to an optional mod this user turned off land as .disabled,
-        // so the mod stays off without falling behind the pack.
-        const QString dest = keepDisabled ? absDisabled : abs;
+        target.staged = m_swap->incoming(keepDisabled ? target.rel + ".disabled" : target.rel);
+        if (target.staged.isEmpty()) {
+            softOrFail(tr("The folder of this instance cannot be written to."));
+            return;
+        }
 
         // Friends install the same mods; serve repeat downloads from the
         // local content pool when the hash matches. deploy() re-verifies and
         // drops corrupted entries, falling through to a fresh download.
         if (!target.sha1.isEmpty()) {
             const QString cached = ContentCache::find("sha1", target.sha1);
-            if (!cached.isEmpty() && ContentCache::deploy(cached, dest, "sha1", target.sha1))
+            if (!cached.isEmpty() && ContentCache::deploy(cached, target.staged, "sha1", target.sha1))
                 continue;
         }
 
-        auto download = Net::Request::makeFile(QUrl(target.url), dest);
+        auto download = Net::Request::makeFile(QUrl(target.url), target.staged);
         if (!target.sha1.isEmpty()) {
             download->addValidator(new Net::ChecksumValidator(QCryptographicHash::Sha1, target.sha1));
-            m_downloadedFiles.append({ dest, target.sha1 });
+            m_downloadedFiles.append({ target.staged, target.sha1 });
         }
         m_downloadJob->addNetAction(download);
+        room += std::max<qint64>(target.size, 0);
         queued++;
     }
     if (!m_configBundleUrl.isEmpty()) {
@@ -550,12 +581,18 @@ void ModrinthSharedSyncTask::buildTargetsAndDownload()
             Net::Request::makeFile(QUrl(m_configBundleUrl), FS::PathCombine(m_tempDir.path(), "configs.zip")));
         queued++;
     }
+    const QStorageInfo drive(gameRoot);
+    if (room > 0 && drive.isValid() && drive.bytesAvailable() >= 0 && drive.bytesAvailable() < room + 64 * 1024 * 1024) {
+        const QLocale locale;
+        softOrFail(tr("The update needs %1 and the drive has %2 left.").arg(locale.formattedDataSize(room), locale.formattedDataSize(drive.bytesAvailable())));
+        return;
+    }
 
     if (queued == 0) {
         afterDownloads();
         return;
     }
-    setStatus(tr("Downloading %1 files…").arg(queued));
+    setStatus(queued == 1 ? tr("Downloading 1 file…") : tr("Downloading %1 files…").arg(queued));
     connect(m_downloadJob.get(), &Task::succeeded, this, &ModrinthSharedSyncTask::afterDownloads);
     connect(m_downloadJob.get(), &Task::failed, this, [this](QString reason) { softOrFail(reason); });
     connect(m_downloadJob.get(), &Task::aborted, this, [this]() {
@@ -577,7 +614,203 @@ void ModrinthSharedSyncTask::afterDownloads()
         ContentCache::store("sha1", downloaded.second, downloaded.first);
     m_downloadedFiles.clear();
 
-    applyConfigBundle([this]() { adoptOwnerIcon([this]() { finish(); }); });
+    settle();
+}
+
+void ModrinthSharedSyncTask::settle()
+{
+    ModrinthShared::SettleQuestion question;
+    question.gameRoot = m_instance->gameRoot();
+    question.leaving = m_leaving;
+    question.configBefore = m_attachment.configHashes;
+    QHash<QString, QString> knownIds;
+    for (const auto& old : std::as_const(m_attachment.managedFiles))
+        knownIds.insert(old.rel, old.modId);
+    for (const auto& target : std::as_const(m_targets)) {
+        ModrinthShared::PackMod mod;
+        mod.rel = target.rel;
+        mod.arriving = !target.staged.isEmpty();
+        mod.switchedOff = target.switchedOff;
+        mod.external = target.source == QLatin1String("external");
+        mod.path = mod.arriving ? target.staged : FS::PathCombine(question.gameRoot, target.rel) + (target.switchedOff ? ".disabled" : "");
+        mod.modId = knownIds.value(target.rel);
+        question.mods.append(mod);
+    }
+    QString zip;
+    if (!m_configBundleUrl.isEmpty()) {
+        zip = FS::PathCombine(m_tempDir.path(), "configs.zip");
+        question.configFolder = FS::PathCombine(m_tempDir.path(), "config");
+    }
+    setStatus(tr("Checking the new files…"));
+
+    using Answer = std::optional<ModrinthShared::SettleAnswer>;
+    auto* watcher = new QFutureWatcher<Answer>(this);
+    connect(watcher, &QFutureWatcher<Answer>::finished, this, [this, watcher] {
+        watcher->deleteLater();
+        if (bailIfAborted())
+            return;
+        const Answer answer = watcher->result();
+        if (answer)
+            settled(*answer);
+        else
+            // Recording the version as applied anyway would mean the configs
+            // silently never arrive; fail so the whole update runs again.
+            softOrFail(tr("The shared config files could not be read."));
+    });
+    watcher->setFuture(QtConcurrent::run([question, zip]() -> Answer {
+        if (!zip.isEmpty()) {
+            FS::ensureFolderPathExists(question.configFolder);
+            if (!MMCZip::extractDir(zip, question.configFolder))
+                return std::nullopt;
+        }
+        return ModrinthShared::settle(question);
+    }));
+}
+
+void ModrinthSharedSyncTask::settled(const ModrinthShared::SettleAnswer& answer)
+{
+    m_settled = answer;
+    QStringList files;
+    for (const QString& rel : answer.unverified)
+        files.append(QFileInfo(rel).fileName());
+    askAboutUnverified(files, [this] { adoptOwnerIcon([this] { keepWorlds([this] { swapIn(); }); }); });
+}
+
+// A file the owner uploaded is the one thing in a pack Modrinth cannot vouch for: no project page, no hash
+// anybody could look up. It is asked about whenever its content is new here, also under a name that was
+// there before. It has been fetched by now, but only to one side, where nothing runs it.
+void ModrinthSharedSyncTask::askAboutUnverified(const QStringList& files, std::function<void()> yes)
+{
+    if (files.isEmpty() || m_externalConfirmed) {
+        yes();
+        return;
+    }
+    const auto declined = [this] {
+        m_declined = true;
+        softOrFail(m_attachment.appliedVersion < 0 ? tr("The pack was not installed.") : tr("Update skipped - the shared pack was left at version %1.").arg(m_attachment.appliedVersion),
+                   true);
+    };
+    if (m_asker) {
+        m_askPending = true;
+        QPointer<ModrinthSharedSyncTask> self(this);
+        m_asker(files, m_changeLog, [self, yes = std::move(yes), declined](bool take) {
+            if (!self || !self->m_askPending)
+                return;
+            self->m_askPending = false;
+            if (self->bailIfAborted())
+                return;
+            take ? yes() : declined();
+        });
+        return;
+    }
+    QString text = tr("The owner's version of \"%1\" has files that are not verified by Modrinth:\n\n%2\n\n").arg(m_instance->name(), files.join('\n'));
+    if (!m_changeLog.isEmpty())
+        text += tr("Full change list:\n%1\n\n").arg(m_changeLog.join('\n'));
+    text += tr("Only add them if you trust whoever shares this pack. Add them?");
+    QMessageBox confirm(QMessageBox::Question, tr("Files that are not from Modrinth"), text, QMessageBox::Yes | QMessageBox::No,
+                        QApplication::activeWindow());
+    confirm.setTextFormat(Qt::PlainText);
+    if (confirm.exec() == QMessageBox::Yes)
+        yes();
+    else
+        declined();
+}
+
+void ModrinthSharedSyncTask::keepWorlds(std::function<void()> next)
+{
+    const QString wanted = m_remoteVersion.value("game_version").toString();
+    auto* profile = m_instance->loadedPackProfile();
+    const QString saves = FS::PathCombine(m_instance->gameRoot(), "saves");
+    if (m_attachment.appliedVersion < 0 || wanted.isEmpty() || !profile || profile->getComponentVersion("net.minecraft") == wanted || !QDir(saves).exists()) {
+        next();
+        return;
+    }
+    setStatus(tr("Copying your worlds first…"));
+    auto* watcher = new QFutureWatcher<WorldBackup::Result>(this);
+    connect(watcher, &QFutureWatcher<WorldBackup::Result>::finished, this, [this, watcher, next = std::move(next)] {
+        watcher->deleteLater();
+        if (bailIfAborted())
+            return;
+        const WorldBackup::Result result = watcher->result();
+        if (!result.errors.isEmpty()) {
+            softOrFail(tr("The update moves the pack to another Minecraft version, and your worlds could not be copied first: %1").arg(result.errors.first()));
+            return;
+        }
+        if (result.backedUp > 0)
+            m_changeLog.append(result.backedUp == 1 ? tr("Copied: 1 world, before Minecraft changed") : tr("Copied: %1 worlds, before Minecraft changed").arg(result.backedUp));
+        next();
+    });
+    watcher->setFuture(QtConcurrent::run([root = m_instance->instanceRoot(), saves, keep = m_instance->settings()->get("WorldBackupKeep").toInt()] {
+        return WorldBackup::backupChangedWorlds(root, saves, keep);
+    }));
+}
+
+void ModrinthSharedSyncTask::swapIn()
+{
+    if (bailIfAborted())
+        return;
+    if (m_instance->isRunning()) {
+        softOrFail(tr("The game is running. The update goes in the next time you start it."), true);
+        return;
+    }
+    for (const auto& config : std::as_const(m_settled.configs)) {
+        if (config.choice == ModrinthShared::ConfigChoice::Same || config.choice == ModrinthShared::ConfigChoice::Player)
+            continue;
+        const QString rel = "config/" + config.rel;
+        const QString place = m_swap->incoming(rel);
+        if (place.isEmpty() || !QFile::copy(FS::PathCombine(m_tempDir.path(), rel), place)) {
+            softOrFail(tr("The shared config files could not be written."));
+            return;
+        }
+        // Both changed this one. The owner's has to be played, so the player's is put away, not lost.
+        if (config.choice == ModrinthShared::ConfigChoice::PackOverOwn) {
+            const QString kept = FS::PathCombine(m_instance->instanceRoot(), "backups/shared-configs", QString::number(m_attachment.appliedVersion), config.rel);
+            QFile::remove(kept);
+            if (!FS::ensureFilePathExists(kept) || !QFile::copy(FS::PathCombine(m_instance->gameRoot(), rel), kept)) {
+                softOrFail(tr("Your own version of %1 could not be put away first.").arg(config.rel));
+                return;
+            }
+        }
+    }
+    for (auto it = m_leaving.cbegin(); it != m_leaving.cend(); ++it) {
+        if (m_settled.keep.contains(it.key()))
+            continue;
+        m_swap->remove(it.key());
+        m_swap->remove(it.key() + ".disabled");
+    }
+    for (const QString& rel : std::as_const(m_otherNames))
+        m_swap->remove(rel);
+    for (const auto& own : std::as_const(m_settled.doubles))
+        m_swap->rename(own.rel, freeOffName(m_instance->gameRoot(), own.rel));
+
+    QString stuck;
+    if (!m_swap->apply(&stuck)) {
+        softOrFail(tr("%1 is in use by another program, so nothing was changed.").arg(QFileInfo(stuck).fileName()));
+        return;
+    }
+    m_swapped = true;
+    if (m_attachment.appliedVersion >= 0) {
+        int brought = 0;
+        int own = 0;
+        QStringList over;
+        for (const auto& config : std::as_const(m_settled.configs)) {
+            brought += config.choice == ModrinthShared::ConfigChoice::Pack ? 1 : 0;
+            own += config.choice == ModrinthShared::ConfigChoice::Player ? 1 : 0;
+            if (config.choice == ModrinthShared::ConfigChoice::PackOverOwn)
+                over.append(config.rel);
+        }
+        if (brought > 0)
+            m_changeLog.append(brought == 1 ? tr("Updated: 1 config file") : tr("Updated: %1 config files").arg(brought));
+        if (own > 0)
+            m_changeLog.append(own == 1 ? tr("Kept: 1 config file you changed yourself") : tr("Kept: %1 config files you changed yourself").arg(own));
+        for (const QString& rel : std::as_const(over))
+            m_changeLog.append(tr("%1 now has the owner's settings; yours is in this instance's backups folder").arg(rel));
+        for (const QString& rel : std::as_const(m_settled.keep))
+            m_changeLog.append(tr("Kept: %1, which you changed yourself").arg(QFileInfo(rel).fileName()));
+    }
+    for (const auto& own : std::as_const(m_settled.doubles))
+        m_changeLog.append(tr("Switched off your own copy of %1, because the pack has it too").arg(own.name));
+    finish();
 }
 
 void ModrinthSharedSyncTask::adoptOwnerIcon(std::function<void()> next)
@@ -621,36 +854,12 @@ void ModrinthSharedSyncTask::adoptOwnerIcon(std::function<void()> next)
     });
 }
 
-void ModrinthSharedSyncTask::applyConfigBundle(std::function<void()> next)
-{
-    if (m_configBundleUrl.isEmpty() || !m_tempDir.isValid()) {
-        next();
-        return;
-    }
-    const QString zipPath = FS::PathCombine(m_tempDir.path(), "configs.zip");
-    if (!QFile::exists(zipPath)) {
-        next();
-        return;
-    }
-    setStatus(tr("Applying shared configs…"));
-    const QString configRoot = FS::PathCombine(m_instance->gameRoot(), "config");
-    FS::ensureFolderPathExists(configRoot);
-    auto extracted = MMCZip::extractDir(zipPath, configRoot);
-    if (!extracted) {
-        // Recording the version as applied anyway would mean the configs
-        // silently never arrive; fail so the whole update runs again.
-        softOrFail(tr("The shared config files could not be applied. The update will run again next time."));
-        return;
-    }
-    m_attachment.managedConfigs.clear();
-    for (const auto& path : *extracted)
-        m_attachment.managedConfigs.append(QDir(configRoot).relativeFilePath(path));
-    next();
-}
-
 void ModrinthSharedSyncTask::finish()
 {
     // Track the new managed set.
+    QHash<QString, ModrinthShared::ManagedFile> had;
+    for (const auto& old : std::as_const(m_attachment.managedFiles))
+        had.insert(old.rel, old);
     m_attachment.managedFiles.clear();
     for (const auto& target : m_targets) {
         ModrinthShared::ManagedFile mf;
@@ -659,11 +868,21 @@ void ModrinthSharedSyncTask::finish()
         mf.size = target.size;
         mf.source = target.source;
         mf.optionalKey = target.optionalKey;
+        mf.modId = m_settled.modIds.value(target.rel);
+        mf.link = target.link;
+        // Modrinth gives no hash for a file the owner uploaded, so the one it had here is kept.
+        if (mf.sha1.isEmpty())
+            mf.sha1 = m_settled.sha1s.value(target.rel, had.value(target.rel).sha1);
         m_attachment.managedFiles.append(mf);
     }
-    // Files a locked disk would not let us delete stay tracked, so the next
-    // sync retries the removal instead of orphaning them forever.
-    m_attachment.managedFiles.append(m_removalCarryover);
+    if (!m_configBundleUrl.isEmpty()) {
+        m_attachment.managedConfigs.clear();
+        m_attachment.configHashes.clear();
+        for (const auto& config : std::as_const(m_settled.configs)) {
+            m_attachment.managedConfigs.append(config.rel);
+            m_attachment.configHashes.insert(config.rel, config.sha1);
+        }
+    }
 
     // Mirror the owner's optional lists so the Sharing page can describe them.
     m_attachment.optionalProjects = QStringList(m_optionalProjects.begin(), m_optionalProjects.end());
@@ -721,6 +940,11 @@ void ModrinthSharedSyncTask::finish()
             }
             profile->setComponentVersion(uid, loaderVersion, true);
             m_changeLog.append(tr("Loader switched to %1 %2").arg(loader, loaderVersion));
+        }
+    } else if (loader == QLatin1String("vanilla")) {
+        for (const QString& uid : loaderUids) {
+            if (profile->getComponent(uid) && profile->remove(uid))
+                m_changeLog.append(tr("Mod loader removed: the pack has no mods any more"));
         }
     }
     profile->saveNow();

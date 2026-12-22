@@ -647,6 +647,8 @@ set(MODRINTH_SOURCES
     modplatform/modrinth/shared/ModrinthSharedJoinTask.h
     modplatform/modrinth/shared/ModrinthSharedPublishTask.cpp
     modplatform/modrinth/shared/ModrinthSharedPublishTask.h
+    modplatform/modrinth/shared/ModrinthSharedSettle.cpp
+    modplatform/modrinth/shared/ModrinthSharedSettle.h
     modplatform/modrinth/shared/ModrinthSharedSyncTask.cpp
     modplatform/modrinth/shared/ModrinthSharedSyncTask.h
     modplatform/modrinth/shared/ModrinthFriends.cpp
@@ -1614,6 +1616,8 @@ SET(LAUNCHER_SOURCES
     # The shared mod store: every mod and pack kept once, whatever number of instances have it
     store/CloudFolders.cpp
     store/CloudFolders.h
+    store/ContentSwap.cpp
+    store/ContentSwap.h
     store/FolderMove.cpp
     store/FolderMove.h
     store/StoreFiles.cpp

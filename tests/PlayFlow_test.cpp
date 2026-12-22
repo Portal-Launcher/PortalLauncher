@@ -52,6 +52,7 @@ struct Rig {
     QVariantList people;
     HandTask* shared = nullptr;
     QStringList sharedLog;
+    QString sharedWhy;
     PlayRun::Asker asker;
     HandTask* push = nullptr;
     HandTask* signIn = nullptr;
@@ -71,6 +72,7 @@ struct Rig {
             PlayRun::Shared result;
             result.task = shared;
             result.changes = [this] { return sharedLog; };
+            result.trouble = [this] { return sharedWhy; };
             return result;
         };
         out.sharedPush = [this]() -> Task* { return push; };
@@ -615,6 +617,25 @@ class PlayFlowTest : public QObject {
         shared.succeed();
         QCOMPARE(changed.count(), 1);
         QCOMPARE(changed.at(0).at(0).toStringList(), QStringList{ QStringLiteral("Added: Sodium") });
+        QCOMPARE(rig.starts, 1);
+    }
+
+    // The game starts on the version that was there, and nothing claims it is the newest.
+    void aSharedUpdateThatFailedIsSaid()
+    {
+        Rig rig;
+        HandTask shared;
+        rig.shared = &shared;
+        rig.sharedWhy = QStringLiteral("The network went away.");
+        rig.startWhy = QStringLiteral("stop here");
+        PlayRun run(rig.hooks());
+        QSignalSpy changed(&run, &PlayRun::sharedChanged);
+        QSignalSpy trouble(&run, &PlayRun::sharedTrouble);
+        run.begin();
+        shared.succeed();
+        QCOMPARE(changed.count(), 0);
+        QCOMPARE(trouble.count(), 1);
+        QCOMPARE(trouble.at(0).at(0).toString(), rig.sharedWhy);
         QCOMPARE(rig.starts, 1);
     }
 

@@ -12,10 +12,21 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QRegularExpression>
+#include <QUrl>
 
 #include "FileSystem.h"
 
 namespace ModrinthShared {
+
+QString uploadLink(const QString& url)
+{
+    return QUrl(url).adjusted(QUrl::RemoveQuery | QUrl::RemoveFragment).toString();
+}
+
+bool sameUpload(const ManagedFile& here, qint64 size, const QString& link)
+{
+    return (size < 0 || here.size < 0 || here.size == size) && (here.link.isEmpty() || link.isEmpty() || here.link == link);
+}
 
 QString Attachment::filePath(const QString& instanceRoot)
 {
@@ -57,11 +68,16 @@ std::optional<Attachment> Attachment::load(const QString& instanceRoot)
         mf.size = static_cast<qint64>(fileObj.value("size").toDouble(-1));
         mf.source = fileObj.value("source").toString();
         mf.optionalKey = fileObj.value("optionalKey").toString();
+        mf.modId = fileObj.value("modId").toString();
+        mf.link = fileObj.value("link").toString();
         if (!mf.rel.isEmpty())
             att.managedFiles.append(mf);
     }
     for (const auto& value : obj.value("managedConfigs").toArray())
         att.managedConfigs.append(value.toString());
+    const auto hashes = obj.value("configHashes").toObject();
+    for (auto it = hashes.constBegin(); it != hashes.constEnd(); ++it)
+        att.configHashes.insert(it.key(), it.value().toString());
     for (const auto& value : obj.value("optionalProjects").toArray())
         att.optionalProjects.append(value.toString());
     for (const auto& value : obj.value("optionalFiles").toArray())
@@ -110,10 +126,20 @@ bool Attachment::save(const QString& instanceRoot) const
         fileObj["source"] = mf.source;
         if (!mf.optionalKey.isEmpty())
             fileObj["optionalKey"] = mf.optionalKey;
+        if (!mf.modId.isEmpty())
+            fileObj["modId"] = mf.modId;
+        if (!mf.link.isEmpty())
+            fileObj["link"] = mf.link;
         files.append(fileObj);
     }
     obj["managedFiles"] = files;
     obj["managedConfigs"] = QJsonArray::fromStringList(managedConfigs);
+    if (!configHashes.isEmpty()) {
+        QJsonObject hashes;
+        for (auto it = configHashes.constBegin(); it != configHashes.constEnd(); ++it)
+            hashes[it.key()] = it.value();
+        obj["configHashes"] = hashes;
+    }
     obj["optionalProjects"] = QJsonArray::fromStringList(optionalProjects);
     obj["optionalFiles"] = QJsonArray::fromStringList(optionalFiles);
     obj["disabledOptional"] = QJsonArray::fromStringList(disabledOptional);

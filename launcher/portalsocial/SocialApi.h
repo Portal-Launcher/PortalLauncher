@@ -75,8 +75,9 @@ class SocialApi {
     // are the ones of the launcher's tasks: a push counts 1..6 while it gets ready and then the files
     // it has uploaded; an update counts the bytes it has downloaded.
     virtual Task* pushTask(BaseInstance* instance, const PushOptions& options) = 0;
-    // `confirmed`: the person has seen which unverified files the update adds and agreed to them.
-    virtual Task* updateTask(BaseInstance* instance, bool confirmed) = 0;
+    // `confirmedVersion`: the person has seen what this version changes and which unverified files it adds, and
+    // agreed. -1 when nothing was shown yet.
+    virtual Task* updateTask(BaseInstance* instance, int confirmedVersion) = 0;
 };
 
 // Who is online and what they play. The live one reads the launcher's presence socket; a recorded

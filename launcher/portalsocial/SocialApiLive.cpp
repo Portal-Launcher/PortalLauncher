@@ -95,10 +95,10 @@ class LiveApi : public SocialApi {
             task->setOptional(options.optionalProjects, options.optionalFiles);
         return task;
     }
-    Task* updateTask(BaseInstance* instance, bool confirmed) override
+    Task* updateTask(BaseInstance* instance, int confirmedVersion) override
     {
         auto* task = new ModrinthSharedSyncTask(instance, /*softFail*/ false);
-        task->setExternalFilesConfirmed(confirmed);
+        task->setConfirmedVersion(confirmedVersion);
         return task;
     }
 };

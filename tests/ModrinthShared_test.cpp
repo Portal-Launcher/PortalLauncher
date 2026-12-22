@@ -1,14 +1,36 @@
 // SPDX-License-Identifier: GPL-3.0-only
-#include <QTest>
+#include <QCryptographicHash>
+#include <QDir>
+#include <QFile>
 #include <QTemporaryDir>
+#include <QTest>
 
+#include "archive/ArchiveWriter.h"
 #include "modplatform/modrinth/shared/ModrinthSharedApi.h"
 #include "modplatform/modrinth/shared/ModrinthSharedAttachment.h"
+#include "modplatform/modrinth/shared/ModrinthSharedSettle.h"
 
 using namespace ModrinthShared;
 
 class ModrinthSharedTest : public QObject {
     Q_OBJECT
+
+    static QString sha1(const QByteArray& bytes) { return QString::fromLatin1(QCryptographicHash::hash(bytes, QCryptographicHash::Sha1).toHex()); }
+    static void put(const QString& path, const QByteArray& bytes)
+    {
+        QVERIFY(QDir().mkpath(QFileInfo(path).path()));
+        QFile file(path);
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        file.write(bytes);
+    }
+    static void jar(const QString& path, const QByteArray& id, const QByteArray& name)
+    {
+        QVERIFY(QDir().mkpath(QFileInfo(path).path()));
+        MMCZip::ArchiveWriter zip(path);
+        QVERIFY(zip.open());
+        QVERIFY(zip.addFile("fabric.mod.json", R"({"schemaVersion":1,"id":")" + id + R"(","name":")" + name + R"(","version":"1"})"));
+        QVERIFY(zip.close());
+    }
 
    private slots:
     void test_parseInviteRef_data()
@@ -99,7 +121,10 @@ class ModrinthSharedTest : public QObject {
         mf.size = 12345;
         mf.source = "modrinth:abcd1234";
         mf.optionalKey = "AANobbMI";
+        mf.modId = "sodium";
+        mf.link = "https://cdn.modrinth.com/shared/1/sodium.jar";
         att.managedFiles.append(mf);
+        att.configHashes.insert("sodium.json", mf.sha1);
         att.managedConfigs.append("config/sodium.json");
 
         QVERIFY(att.save(root.path()));
@@ -126,6 +151,76 @@ class ModrinthSharedTest : public QObject {
         QCOMPARE(loaded->managedFiles[0].size, mf.size);
         QCOMPARE(loaded->managedFiles[0].source, mf.source);
         QCOMPARE(loaded->managedFiles[0].optionalKey, mf.optionalKey);
+        QCOMPARE(loaded->managedFiles[0].modId, mf.modId);
+        QCOMPARE(loaded->managedFiles[0].link, mf.link);
+        QCOMPARE(loaded->configHashes, att.configHashes);
+    }
+
+    void test_whoseConfigIsPlayed()
+    {
+        // never touched here, or never there: the pack's
+        QCOMPARE(chooseConfig("a", "a", "b"), ConfigChoice::Pack);
+        QCOMPARE(chooseConfig("a", "", "b"), ConfigChoice::Pack);
+        QCOMPARE(chooseConfig("", "", "b"), ConfigChoice::Pack);
+        // a pack from before the hashes were kept: as it always was
+        QCOMPARE(chooseConfig("", "x", "b"), ConfigChoice::Pack);
+        // changed or deleted by the player, and the owner left it alone
+        QCOMPARE(chooseConfig("a", "mine", "a"), ConfigChoice::Player);
+        QCOMPARE(chooseConfig("a", "", "a"), ConfigChoice::Player);
+        // changed by both
+        QCOMPARE(chooseConfig("a", "mine", "b"), ConfigChoice::PackOverOwn);
+        // both made the same change
+        QCOMPARE(chooseConfig("a", "b", "b"), ConfigChoice::Same);
+    }
+
+    void test_settlesWithWhatThePlayerDid()
+    {
+        QTemporaryDir dir;
+        const QString root = dir.path() + "/game";
+        const QString in = dir.path() + "/in";
+        // the pack has Sodium 0.6 now; the player had put 0.5 in themselves, and a minimap
+        jar(in + "/sodium-0.6.jar", "sodium", "Sodium");
+        jar(root + "/mods/sodium-0.5.jar", "Sodium", "Sodium");
+        jar(root + "/mods/minimap.jar", "xaerominimap", "Xaero's Minimap");
+        // an optional mod that is switched off, with the player's own build of it beside it
+        jar(root + "/mods/iris.jar.disabled", "iris", "Iris");
+        jar(root + "/mods/iris-mine.jar", "iris", "Iris");
+        // two that leave: one as the pack wrote it, one the player swapped for something else
+        put(root + "/mods/gone.jar", "gone");
+        put(root + "/mods/kept.jar", "not what the pack wrote");
+        // an upload under a name that was there before, with other bytes, and one that is the same
+        put(root + "/mods/custom.jar", "old bytes");
+        put(in + "/custom.jar", "new bytes");
+        put(root + "/mods/same.jar", "same bytes");
+        put(in + "/same.jar", "same bytes");
+        put(in + "/config/deep/a.toml", "owner's new");
+        put(in + "/config/b.toml", "b");
+        put(root + "/config/deep/a.toml", "owner's old");
+        put(root + "/config/b.toml", "mine");
+
+        SettleQuestion question;
+        question.gameRoot = root;
+        question.mods = { { "mods/sodium-0.6.jar", in + "/sodium-0.6.jar", "", false, true, false },
+                          { "mods/iris.jar", root + "/mods/iris.jar.disabled", "iris", false, false, true },
+                          { "mods/custom.jar", in + "/custom.jar", "", true, true, false },
+                          { "mods/same.jar", in + "/same.jar", "", true, true, false } };
+        question.leaving = { { "mods/gone.jar", sha1("gone") }, { "mods/kept.jar", sha1("kept") } };
+        question.configFolder = in + "/config";
+        question.configBefore = { { "deep/a.toml", sha1("owner's old") }, { "b.toml", sha1("b") } };
+
+        const SettleAnswer answer = settle(question);
+        QCOMPARE(answer.modIds.value("mods/sodium-0.6.jar"), QStringLiteral("sodium"));
+        QCOMPARE(answer.doubles.size(), 1);
+        QCOMPARE(answer.doubles[0].rel, QStringLiteral("mods/sodium-0.5.jar"));
+        QCOMPARE(answer.doubles[0].name, QStringLiteral("Sodium"));
+        QCOMPARE(answer.keep, QStringList{ "mods/kept.jar" });
+        QCOMPARE(answer.unverified, QStringList{ "mods/custom.jar" });
+        QCOMPARE(answer.sha1s.value("mods/custom.jar"), sha1("new bytes"));
+        QCOMPARE(answer.configs.size(), 2);
+        QCOMPARE(answer.configs[0].rel, QStringLiteral("b.toml"));
+        QCOMPARE(answer.configs[0].choice, ConfigChoice::Player);
+        QCOMPARE(answer.configs[1].rel, QStringLiteral("deep/a.toml"));
+        QCOMPARE(answer.configs[1].choice, ConfigChoice::Pack);
     }
 
     void test_attachmentRejectsBadId()

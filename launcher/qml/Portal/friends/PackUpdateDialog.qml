@@ -78,7 +78,7 @@ Dialog {
     subtitle: !pack ? "" : view === "confirm" ? qsTr("These did not come from Modrinth. %1 uploaded them, and nobody else has checked them. Only add them if you trust whoever shares this pack.").arg(dialog.ownerName)
             : view === "done" ? qsTr("You are on version %1, the newest one.").arg(pack.version)
             : view === "leave" ? qsTr("You keep the instance and your worlds. It stops updating and becomes an ordinary instance.")
-            : view === "working" ? qsTr("Your worlds and settings are not touched.")
+            : view === "working" ? qsTr("Your worlds and your own mods stay. Nothing changes until everything is here.")
             : firstInstall ? qsTr("The pack is in your library, but its files did not finish downloading. Version %1 is the newest.").arg(update.version)
             // Starting the pack pulls the owner's version in before the game opens, so this is
             // where to look at it first, not the only way it can arrive.

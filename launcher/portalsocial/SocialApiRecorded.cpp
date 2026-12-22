@@ -734,7 +734,7 @@ Task* RecordedApi::pushTask(BaseInstance* instance, const PushOptions& options)
     return new RecordedPush(this, instance, options);
 }
 
-Task* RecordedApi::updateTask(BaseInstance* instance, bool)
+Task* RecordedApi::updateTask(BaseInstance* instance, int)
 {
     m_calls[QStringLiteral("updateTask")]++;
     return new RecordedUpdate(this, instance);

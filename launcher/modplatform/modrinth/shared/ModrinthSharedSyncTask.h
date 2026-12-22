@@ -16,10 +16,13 @@
 #include <QTemporaryDir>
 #include <atomic>
 #include <functional>
+#include <memory>
 
 #include "ModrinthSharedAttachment.h"
+#include "ModrinthSharedSettle.h"
 #include "minecraft/ServersDat.h"
 #include "net/NetJob.h"
+#include "store/ContentSwap.h"
 #include "tasks/Task.h"
 
 class MinecraftInstance;
@@ -34,8 +37,16 @@ class ModrinthSharedSyncTask : public Task {
     ~ModrinthSharedSyncTask() override = default;
 
     bool updated() const { return m_updated; }
-    /** The caller already showed what the update adds and the user agreed, so the task does not ask again. */
-    void setExternalFilesConfirmed(bool confirmed) { m_externalConfirmed = confirmed; }
+    /** Why a newer version that is there did not go in. Empty when it did, when there is none, and when the
+     *  player said no. Says what the player has now, which is the version from before unless only the very
+     *  last step failed. */
+    QString trouble() const { return m_trouble; }
+    int appliedVersion() const { return m_attachment.appliedVersion; }
+    /** The caller already showed what this version adds and the user agreed, so the task does not ask again.
+     *  When the owner has pushed another one meanwhile, the task fails instead of putting that in unseen. */
+    void setConfirmedVersion(int version) { m_confirmedVersion = version; }
+    /** The player was asked about files Modrinth cannot vouch for and said no. */
+    bool declined() const { return m_declined; }
     /** The new window asks about files Modrinth cannot vouch for itself: with an asker set the
      *  task hands it the file names and the change list and waits for the answer instead of
      *  opening a message box. */
@@ -57,6 +68,9 @@ class ModrinthSharedSyncTask : public Task {
         QString fileName;
         QString projectId;    // Modrinth-hosted files only
         QString optionalKey;  // non-empty when the owner marked this optional
+        QString link;         // external files: the address without what changes from one request to the next
+        QString staged;       // where the new bytes are; empty when the file that is there is the right one
+        bool switchedOff = false;
     };
 
     void onLatestVersion(const QJsonObject& version);
@@ -65,11 +79,19 @@ class ModrinthSharedSyncTask : public Task {
     void fetchShareMeta();
     void buildTargetsAndDownload();
     void afterDownloads();
-    void applyConfigBundle(std::function<void()> next);
+    // Looks at what came and what is there, off the GUI thread, and then settled().
+    void settle();
+    void settled(const ModrinthShared::SettleAnswer& answer);
+    void askAboutUnverified(const QStringList& files, std::function<void()> yes);
     void adoptOwnerIcon(std::function<void()> next);
+    // Copies the worlds first when Minecraft itself changes, which a world does not come back from.
+    void keepWorlds(std::function<void()> next);
+    // The one moment anything of the player's instance changes.
+    void swapIn();
     void finish();
 
-    void softOrFail(const QString& message);
+    /** `quiet`: nothing went wrong, there is just no update to have. */
+    void softOrFail(const QString& message, bool quiet = false);
     /** True when the user aborted; emits aborted() exactly once. Call at the
      *  top of every async continuation so a task that was aborted during the
      *  resolution phase never emits succeeded or failed afterwards. */
@@ -77,11 +99,17 @@ class ModrinthSharedSyncTask : public Task {
 
     MinecraftInstance* m_instance = nullptr;
     bool m_soft = false;
+    int m_confirmedVersion = -1;
     bool m_externalConfirmed = false;
+    bool m_declined = false;
+    bool m_swapped = false;
     Asker m_asker;
     // Waiting for the asker's answer; an abort meanwhile ends the task at once.
     bool m_askPending = false;
     bool m_updated = false;
+    // The owner has a version this instance does not.
+    bool m_newer = false;
+    QString m_trouble;
     std::atomic_bool m_aborted{ false };
     bool m_abortEmitted = false;
 
@@ -93,7 +121,10 @@ class ModrinthSharedSyncTask : public Task {
     QJsonArray m_resolvedProjects;
 
     QList<TargetFile> m_targets;
-    QList<ModrinthShared::ManagedFile> m_removalCarryover;  // stale files a locked disk kept alive
+    std::unique_ptr<ContentSwap> m_swap;
+    QHash<QString, QString> m_leaving;  // files this version no longer has -> the hash they came with
+    QStringList m_otherNames;           // the other name (with or without .disabled) of a file that comes in
+    ModrinthShared::SettleAnswer m_settled;
     QList<QPair<QString, QString>> m_downloadedFiles;  // (path, sha1) fetched this run
     QString m_configBundleUrl;
     QString m_shareMetaUrl;

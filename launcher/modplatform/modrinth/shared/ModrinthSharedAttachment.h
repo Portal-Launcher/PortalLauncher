@@ -7,6 +7,7 @@
  */
 #pragma once
 
+#include <QHash>
 #include <QList>
 #include <QString>
 #include <QStringList>
@@ -20,6 +21,8 @@ struct ManagedFile {
     qint64 size = -1;
     QString source;       // "modrinth:<versionId>" or "external"
     QString optionalKey;  // non-empty when the owner marked this optional (project id or file name)
+    QString modId;  // the id the mod gives itself, so a copy of the player's own can be told apart
+    QString link;   // external files: where the owner's upload is, which moves when they upload another
 };
 
 /** A multiplayer server the pack's owner shares with everyone in the pack. */
@@ -27,6 +30,13 @@ struct SharedServer {
     QString name;
     QString address;
 };
+
+// The address of an owner's upload without what changes from one request to the next.
+QString uploadLink(const QString& url);
+// Whether the owner's upload is still the one that is here. Modrinth gives no hash for these, so it goes by the
+// size and by the address, which is another one for every upload. Packs from before the address was kept go by
+// the size alone.
+bool sameUpload(const ManagedFile& here, qint64 size, const QString& link);
 
 class Attachment {
    public:
@@ -45,6 +55,9 @@ class Attachment {
     QString lastInviteLink;     // owner only: the invite link minted most recently
     QList<ManagedFile> managedFiles;
     QStringList managedConfigs;
+    // Member only: the hash each config had when the pack last wrote it. A file that says something else now was
+    // changed by the player.
+    QHash<QString, QString> configHashes;
     // Optional mods: the owner picks which mods guests may keep disabled. Keys
     // are Modrinth project ids (optionalProjects) or plain file names
     // (optionalFiles). Owners edit these; members mirror them from the share.
