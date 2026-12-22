@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 #
 # Opens the unpacked AppImage on other Linux systems, each in a container with what any desktop of that system has
-# (a display, Mesa, a font) and nothing else, and says which libraries it misses there.
+# (a display, Mesa, a font, glib, certificates) and nothing else, and says which libraries it misses there.
 #
 #   linux-systems.sh <unpacked AppImage> <out folder> [system ...]
 #
@@ -20,14 +20,17 @@ inside='
 set -u
 case "$SYSTEM" in
   ubuntu*|debian*) export DEBIAN_FRONTEND=noninteractive
-    apt-get update -q && apt-get install -y -q --no-install-recommends xvfb xauth libgl1 libegl1 libgl1-mesa-dri fonts-dejavu-core dbus file ;;
-  fedora*) dnf install -y -q xorg-x11-server-Xvfb xorg-x11-xauth mesa-libGL mesa-libEGL mesa-dri-drivers dejavu-sans-fonts dbus-daemon findutils which file ;;
-  arch*) pacman -Syu --noconfirm --needed xorg-server-xvfb xorg-xauth mesa libglvnd ttf-dejavu dbus which file ;;
-  opensuse*) zypper -n -q install xvfb-run xauth Mesa-libGL1 Mesa-libEGL1 Mesa-dri dejavu-fonts dbus-1 which findutils file tar gzip ;;
+    apt-get update -q && apt-get install -y -q --no-install-recommends xvfb xauth libgl1 libegl1 libgl1-mesa-dri fonts-dejavu-core fontconfig libglib2.0-0 libudev1 ca-certificates dbus file ;;
+  fedora*) dnf install -y -q xorg-x11-server-Xvfb xorg-x11-xauth mesa-libGL mesa-libEGL mesa-dri-drivers dejavu-sans-fonts fontconfig glib2 dbus-daemon findutils which file ;;
+  arch*) pacman -Syu --noconfirm --needed xorg-server-xvfb xorg-xauth mesa libglvnd ttf-dejavu fontconfig glib2 dbus which file ;;
+  opensuse*) zypper -n -q install xvfb-run xauth Mesa-libGL1 Mesa-libEGL1 Mesa-dri dejavu-fonts fontconfig libgio-2_0-0 libgobject-2_0-0 libgmodule-2_0-0 dbus-1 which findutils file tar gzip ;;
 esac > /tmp/install.log 2>&1 || { echo "INSTALL FAILED"; tail -20 /tmp/install.log; exit 3; }
 echo "glibc: $(ldd --version 2>&1 | head -1)"
 useradd -m player
-su player -c "cd /tmp && RUNNER_TEMP=/tmp xvfb-run -a -s \"-screen 0 1600x1000x24\" bash /repo/.github/scripts/smoke-packaged-app.sh /app/AppRun"
+for f in /app/system/bin/portallauncher /app/system/bin/QtWebEngineProcess; do
+  [ -f $f ] && LC_ALL=C /lib64/ld-linux-x86-64.so.2 --list $f 2>&1 | grep -E "not found|system/lib/libQt6Core" | sed "s#^#$(basename $f) with the libraries of the system: #"
+done
+su player -c "cd /tmp && RUNNER_TEMP=/tmp LIBGL_DEBUG=verbose xvfb-run -a -s \"-screen 0 1600x1000x24\" bash /repo/.github/scripts/smoke-packaged-app.sh /app/AppRun"
 '
 pids=()
 names=()

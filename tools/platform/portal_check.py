@@ -263,7 +263,9 @@ class Portal:
     def __init__(self, program, data, out, name, env=None, args=()):
         self.program, self.data, self.args = program, data, list(args)
         self.log = os.path.join(out, "portal-%s.log" % name)
-        self.env = dict(os.environ, PORTAL_API_URL="http://127.0.0.1:9", PORTAL_NO_DESKTOP_ENTRY="1", **(env or {}))
+        # Portal keeps to itself which of its tasks failed and why; here it says so
+        self.env = dict(os.environ, PORTAL_API_URL="http://127.0.0.1:9", PORTAL_NO_DESKTOP_ENTRY="1",
+                        QT_LOGGING_RULES="launcher.task.warning=true;launcher.task.critical=true", **(env or {}))
         # A runner's own Qt must not lend the package a part it is missing
         for key in list(self.env):
             if key.startswith(("QT_ROOT", "QT_PLUGIN", "QML", "Qt6", "QTWEBENGINE", "DYLD_")) or key == "LD_LIBRARY_PATH":
@@ -300,6 +302,10 @@ class Portal:
         except subprocess.TimeoutExpired:
             return -1, "no answer in %d s" % limit
         return done.returncode, (done.stdout or done.stderr).strip()
+
+    def failures(self, since=0):
+        """What Portal's own tasks failed with, after the first `since` characters of what it said."""
+        return [m.group(0)[:400] for m in re.finditer(r"Task .*(?:failed|aborted).*", self.said()[since:])]
 
     def alive(self):
         return self.process is not None and self.process.poll() is None
@@ -362,6 +368,7 @@ class Game:
         latest = os.path.join(self.root, "minecraft", "logs", "latest.log")
         if os.path.exists(latest):
             os.remove(latest)
+        before = len(self.portal.said())
         code, answer = self.portal.ask("--launch", self.ident, "--offline", PLAYER, *target)
         if code != 0:
             return "Portal would not start it (exit %d): %s" % (code, answer[:300])
@@ -372,6 +379,11 @@ class Game:
                 return None
             if not self.portal.alive():
                 return "Portal went down while it got the game ready"
+            stopped = [line for line in self.portal.failures(before) if "LaunchTask" in line]
+            if stopped:
+                time.sleep(2)
+                picture(look or os.path.join(os.path.dirname(self.portal.log), "shots", self.ident + "-not-started.png"))
+                return "Portal gave up starting it: " + stopped[0]
             if look and time.time() > asked + 20:
                 picture(look)
                 look = None
@@ -478,6 +490,21 @@ def facts(text):
     return out
 
 
+def sounds_missing(data):
+    """Of the files the lists of sounds and languages name, how many are not there: "3 of 4000"."""
+    wanted = set()
+    lists = os.path.join(data, "assets", "indexes")
+    for name in os.listdir(lists) if os.path.isdir(lists) else []:
+        for thing in json.loads(read(os.path.join(lists, name)))["objects"].values():
+            wanted.add((thing["hash"], thing["size"]))
+    away = [h for h, size in wanted if file_size(os.path.join(data, "assets", "objects", h[:2], h)) != size]
+    return "%d of %d" % (len(away), len(wanted))
+
+
+def file_size(path):
+    return os.path.getsize(path) if os.path.isfile(path) else -1
+
+
 def play_case(args, portal, case, port):
     game, _, loader = case.partition("+")
     ident = root = None
@@ -496,6 +523,9 @@ def play_case(args, portal, case, port):
             return row
         made = json.loads(answer)["instance"]
         ident, root = made["id"], made["path"]
+        if portal.failures():
+            row["failed_tasks"] = portal.failures()[-6:]
+        row["sounds_missing"] = sounds_missing(portal.data)
         play.ident, play.root = ident, root
         row["fetched_s"] = round(time.time() - began)
         if vkey(game)[:2] == (1, 16):
@@ -898,6 +928,8 @@ def links(args):
     os.remove(os.path.join(data, ".portal-fixture"))
     portal = Portal(args.portal, data, args.out, "links")
     del portal.env["PORTAL_NO_DESKTOP_ENTRY"]
+    # The menu entry starts Portal on a player's own folder, which this one stands in for
+    portal.env["PORTALLAUNCHER_DATA_DIR"] = data
     why = portal.open()
     if why:
         say("::error::" + why)
