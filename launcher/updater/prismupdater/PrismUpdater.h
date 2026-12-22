@@ -89,7 +89,9 @@ class PrismUpdaterApp : public QApplication {
 #ifdef Q_OS_WIN
     bool verifySignature(const GitHubRelease& release, const GitHubReleaseAsset& asset, qint64 size, const QString& sha256);
 #endif
-    bool callAppImageUpdate();
+    // Changes the AppImage itself to this release; false, with the reason said, when it is left as it was.
+    bool updateAppImage(const GitHubRelease& release);
+    void openAppImage();
 
     void moveAndFinishUpdate(QDir target);
 

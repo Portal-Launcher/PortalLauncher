@@ -40,7 +40,8 @@ runs:
       shell: bash
       run: |
         rm -rf "$QT_PLUGIN_PATH"/printsupport
-        rm -rf "$QT_PLUGIN_PATH"/sqldrivers
+        # The Modrinth App's instances are read from its SQLite database; the other drivers need their own servers
+        find "$QT_PLUGIN_PATH"/sqldrivers -type f ! -name libqsqlite.so -delete
         rm -rf "$QT_PLUGIN_PATH"/help
         rm -rf "$QT_PLUGIN_PATH"/designer
         rm -rf "$QT_PLUGIN_PATH"/qmltooling
@@ -147,7 +148,9 @@ runs:
           "$UBUNTU_LIB_PATH/libssl.so.3"  # I hate official qt builds
         bash "$RUNNER_TEMP/write-qt-conf.sh" "$INSTALL_APPIMAGE_DIR"
 
-        cp ~/bin/AppImageUpdate.AppImage "$INSTALL_APPIMAGE_DIR"/bin/
+        # What puts a new version in place (PrismUpdater.cpp, updateAppImage)
+        cp ~/bin/appimageupdatetool.AppImage "$INSTALL_APPIMAGE_DIR"/bin/
+        chmod +x "$INSTALL_APPIMAGE_DIR"/bin/appimageupdatetool.AppImage
         # FIXME(@getchoo): gamemode doesn't seem to be very portable with DBus. Find a way to make it work!
         find "$INSTALL_APPIMAGE_DIR" -name '*gamemode*' -exec rm {} +
 
@@ -247,12 +250,16 @@ runs:
         fi
         unpacked=$(mktemp -d)
         (cd "$unpacked" && "$image" --appimage-extract > /dev/null)
-        for f in bin/AppImageUpdate.AppImage bin/portallauncher_updater share/applications/io.github.portal_launcher.PortalLauncher.desktop; do
+        for f in bin/appimageupdatetool.AppImage bin/portallauncher_updater share/applications/io.github.portal_launcher.PortalLauncher.desktop; do
           if [ ! -e "$unpacked/squashfs-root/$f" ]; then
             echo "::error::The AppImage has no $f"
             exit 1
           fi
         done
+        if [ -z "$(find "$unpacked/squashfs-root" -path '*/sqldrivers/libqsqlite.so' -print -quit)" ]; then
+          echo "::error::The AppImage has no SQLite driver, so the Modrinth App's instances are not found"
+          exit 1
+        fi
         xvfb-run --auto-servernum --server-args="-screen 0 1600x1000x24" \
           bash .github/scripts/smoke-packaged-app.sh "$unpacked/squashfs-root/AppRun"
 
