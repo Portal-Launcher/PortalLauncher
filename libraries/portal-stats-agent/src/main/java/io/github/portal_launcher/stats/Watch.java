@@ -406,13 +406,13 @@ final class Watch implements Runnable {
     }
 
     /**
-     * Whether everything a copy uses is loaded. Before 1.13 the class of a count is not, for a new player: the game
-     * loads it with the first count, which comes when the server is asked. Until then the counts are empty, and an
-     * empty copy needs nothing to read one with.
+     * Whether everything a copy uses is loaded. Before 1.13 the classes of a statistic and of its count may not be, for a
+     * new player: the game loads them with the first count at the latest, which comes when the server is asked. Until then
+     * the counts are empty, and an empty copy needs nothing to read one with.
      */
     private boolean copyReady(Session s) throws Throwable {
         for (String key : COPY_USES) {
-            if (game.has(key) && game.handle(key) == null && (s.unread || !key.equals(OLD_COUNT)))
+            if (game.has(key) && game.handle(key) == null && (s.unread || !key.equals(OLD_STAT) && !key.equals(OLD_COUNT)))
                 return false;
         }
         return true;
@@ -587,9 +587,9 @@ final class Watch implements Runnable {
         gameThread.execute(new OnGame(this, s, ask));
     }
 
-    static final String OLD_COUNT = "statValue.get";
+    static final String OLD_STAT = "stat.id", OLD_COUNT = "statValue.get";
     static final String[] COPY_USES = { "mc.player", "mc.connection", "player.stats", "listener.advancements", "counter.stats",
-        "counter.oldStats", "stat.id", OLD_COUNT, "item.registry", "registry.byId", "registry.name", "advancements.progress" };
+        "counter.oldStats", OLD_STAT, OLD_COUNT, "item.registry", "registry.byId", "registry.name", "advancements.progress" };
     static final String[] ASK_USES = { "mc.player", "mc.connection", "action.requestStats", "command.new" };
 
     // On the game's thread
@@ -671,7 +671,7 @@ final class Watch implements Runnable {
             int[] values = new int[n];
             String[] called = old ? new String[n] : null;
             MethodHandle number = old ? game.handle(OLD_COUNT) : null;
-            if (old && number == null && n > 0)
+            if (old && n > 0 && (number == null || game.handle(OLD_STAT) == null))
                 return null;
             for (Map.Entry<?, ?> e : m.entrySet()) {
                 if (i == n)
