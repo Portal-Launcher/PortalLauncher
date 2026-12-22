@@ -2254,12 +2254,12 @@ void Keeper::goOnWithout(const QString& world, const Told& then)
         });
 }
 
-void Keeper::bringBack(const QString& world, const Told& then)
+void Keeper::bringBack(const QString& world, int batch, const Told& then)
 {
     const RoomPtr one = room(world);
-    if (!one || !one->seen || !one->seen->mine() || one->seen->asideBatch < 0)
+    if (!one || !one->seen || !one->seen->mine() || std::ranges::none_of(one->seen->aside, [&](const auto& aside) { return aside.batch == batch; }))
         return then(tr("That can't be put back any more."));
-    say({ { QStringLiteral("t"), QStringLiteral("keep.undo") }, { QStringLiteral("world"), world }, { QStringLiteral("batch"), one->seen->asideBatch }, { QStringLiteral("turn"), one->seen->turn } }, plainly(then));
+    say({ { QStringLiteral("t"), QStringLiteral("keep.undo") }, { QStringLiteral("world"), world }, { QStringLiteral("batch"), batch }, { QStringLiteral("turn"), one->seen->turn } }, plainly(then));
 }
 
 void Keeper::useEvening(const QString& world)

@@ -38,8 +38,10 @@ class AccountStore {
     void forget(const QString& profileId);
     // Every sign-in goes, whoever it belongs to; the notes stay. Gives back what there was.
     QStringList takeTokens();
-    // Whom there is anything about.
+    // The players there is anything about. What is noted about the PC itself lies in the same file and is nobody's.
     QStringList accounts() const;
+    // Those of them who are not among `here`.
+    QStringList strangers(const QSet<QString>& here) const;
     // The notes of one account without its sign-in, to give back after an Undo.
     QJsonObject notes(const QString& profileId) const;
     void giveBack(const QString& profileId, const QJsonObject& notes);

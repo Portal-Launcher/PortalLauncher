@@ -952,7 +952,6 @@ void Storage::finishArchive(const QString& instanceId, const PortalSettings::Arc
         m_app->toast(QStringLiteral("error"), tr("%1 was not archived").arg(info.name), error);
         return;
     }
-    Care::Housekeeper::forget(root);
     m_sizes.remove(instanceId);
     // The launcher watches its folders, but asking makes it certain and quick.
     APPLICATION->instances()->loadList();

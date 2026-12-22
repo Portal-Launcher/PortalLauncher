@@ -133,7 +133,7 @@ class Service : public Account {
     void peopleChanged(bool list);
     void lineChanged();
     // That account is not on this PC any more, and nothing here speaks for it.
-    void accountGone(const QString& id);
+    void accountDropped(const QString& id);
     // It would not open, or closed before it was up.
     void lineFailed();
     // "Show friends what I play" was switched, and the service has been told.

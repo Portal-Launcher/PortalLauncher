@@ -162,7 +162,7 @@ class Keeper : public QObject {
     void playUnseen(const QString& world);
     void goOnWithout(const QString& world, const Told& then);
     // The owner puts back what somebody went on without. What was played since is kept beside it in the same way.
-    void bringBack(const QString& world, const Told& then);
+    void bringBack(const QString& world, int batch, const Told& then);
     // How much of shared worlds this PC has in the player's Google Drive.
     struct Shelved {
         int worlds = 0;
