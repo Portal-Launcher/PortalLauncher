@@ -864,7 +864,8 @@ void PrismUpdaterApp::performUpdate(const GitHubRelease& release)
 bool PrismUpdaterApp::verifyAssetChecksum(const GitHubRelease& release, const GitHubReleaseAsset& asset, const QFileInfo& file)
 {
     // Since 1.0.8 the release description carries the sha256 of every
-    // download in a hidden comment (see ReleaseChecksum.h). Older releases
+    // download in a hidden comment, and after 2.2.0 in a visible list too
+    // (see ReleaseChecksum.h). Older releases
     // published a "<asset>.sha256" file beside each download instead. Either
     // way the downloaded file has to match before anything is installed.
     QString expected = releaseBodyChecksum(release.body, asset.name);
