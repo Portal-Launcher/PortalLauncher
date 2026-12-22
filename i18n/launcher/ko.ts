@@ -2597,12 +2597,20 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
         <translation>Minecraft 플레이 시간</translation>
     </message>
     <message>
+        <source>%1 in 100 hours</source>
+        <translation>%1, 100시간당</translation>
+    </message>
+    <message>
         <source>Who was there first</source>
         <translation>누가 먼저였나</translation>
     </message>
     <message>
         <source>Hours, year by year</source>
         <translation>연도별 플레이 시간</translation>
+    </message>
+    <message>
+        <source>Earlier, or without a date</source>
+        <translation>그 이전 또는 날짜 없음</translation>
     </message>
     <message>
         <source>%1% farther</source>
@@ -2656,13 +2664,29 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
         <source>a day</source>
         <translation>하루</translation>
     </message>
-    <message>
-        <source>%1 days</source>
-        <translation>%1일</translation>
+    <message numerus="yes">
+        <source>%Ln days</source>
+        <translation>
+            <numerusform>%Ln일</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln months</source>
+        <translation>
+            <numerusform>%Ln개월</numerusform>
+        </translation>
     </message>
     <message>
-        <source>%1 months</source>
-        <translation>%1개월</translation>
+        <source>In 100 hours, %1</source>
+        <translation>100시간 기준: %1</translation>
+    </message>
+    <message>
+        <source>In an hour, %1</source>
+        <translation>1시간 기준: %1</translation>
+    </message>
+    <message>
+        <source>Counted over the hours in your own worlds, without servers.</source>
+        <translation>각자 자기 세계에서 보낸 시간을 기준으로 하고, 서버는 빼고 계산해요.</translation>
     </message>
     <message>
         <source>%1 years</source>
@@ -2713,10 +2737,6 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
         <translation>그해 %1 님의 플레이 시간이 %2.</translation>
     </message>
     <message>
-        <source>By the hours in your own worlds.</source>
-        <translation>각자 자기 세계에서 보낸 시간을 기준으로 해요.</translation>
-    </message>
-    <message>
         <source>Between you: %1</source>
         <translation>차이: %1</translation>
     </message>
@@ -2742,8 +2762,8 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
 <context>
     <name>CompareView</name>
     <message>
-        <source>Everything you played</source>
-        <translation>플레이한 전체</translation>
+        <source>Everything</source>
+        <translation>전체</translation>
     </message>
     <message>
         <source>Your play statistics are not kept with your account, so there is nothing to put against theirs.</source>
@@ -2820,6 +2840,10 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     <message>
         <source>Portal can&apos;t be reached right now.</source>
         <translation>지금은 Portal에 연결할 수 없어요.</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>다시 시도</translation>
     </message>
     <message>
         <source>There is nothing to compare here yet.</source>
@@ -27036,6 +27060,10 @@ Are you sure?</source>
         <translation>런던에서 파리까지 %1번</translation>
     </message>
     <message>
+        <source>Farther than from London to Paris</source>
+        <translation>런던에서 파리보다 먼 거리</translation>
+    </message>
+    <message>
         <source>From Paris to Berlin</source>
         <translation>파리에서 베를린까지</translation>
     </message>
@@ -27046,6 +27074,10 @@ Are you sure?</source>
     <message>
         <source>%1 times from Paris to Berlin</source>
         <translation>파리에서 베를린까지 %1번</translation>
+    </message>
+    <message>
+        <source>Farther than from Paris to Berlin</source>
+        <translation>파리에서 베를린보다 먼 거리</translation>
     </message>
     <message>
         <source>From Berlin to Rome</source>
@@ -27060,6 +27092,10 @@ Are you sure?</source>
         <translation>베를린에서 로마까지 %1번</translation>
     </message>
     <message>
+        <source>Farther than from Berlin to Rome</source>
+        <translation>베를린에서 로마보다 먼 거리</translation>
+    </message>
+    <message>
         <source>From New York to Los Angeles</source>
         <translation>뉴욕에서 로스앤젤레스까지</translation>
     </message>
@@ -27072,6 +27108,10 @@ Are you sure?</source>
         <translation>뉴욕에서 로스앤젤레스까지 %1번</translation>
     </message>
     <message>
+        <source>Farther than from New York to Los Angeles</source>
+        <translation>뉴욕에서 로스앤젤레스보다 먼 거리</translation>
+    </message>
+    <message>
         <source>From London to Tokyo</source>
         <translation>런던에서 도쿄까지</translation>
     </message>
@@ -27082,6 +27122,10 @@ Are you sure?</source>
     <message>
         <source>%1 times from London to Tokyo</source>
         <translation>런던에서 도쿄까지 %1번</translation>
+    </message>
+    <message>
+        <source>Farther than from London to Tokyo</source>
+        <translation>런던에서 도쿄보다 먼 거리</translation>
     </message>
     <message>
         <source>Once around the Earth</source>
@@ -27102,6 +27146,10 @@ Are you sure?</source>
     <message>
         <source>%1 times to the Moon</source>
         <translation>달까지 %1번</translation>
+    </message>
+    <message>
+        <source>Farther than from here to the Moon</source>
+        <translation>여기서 달보다 먼 거리</translation>
     </message>
     <message>
         <source>blocks mined</source>
