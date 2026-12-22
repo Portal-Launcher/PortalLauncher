@@ -12,6 +12,7 @@
 #include <QtConcurrentRun>
 
 #include <algorithm>
+#include <climits>
 #include <memory>
 #include <utility>
 
@@ -301,6 +302,7 @@ void PackCrew::read(const QString& list, const QJsonObject& body)
     pack.rev = body.value(str("rev")).toInt();
     pack.mine = body.value(str("mine")).toBool();
     pack.inside = body.value(str("inside")).toBool();
+    pack.change = body.value(str("change")).toBool();
     pack.ownerId = body.value(str("owner")).toObject().value(str("id")).toString();
     pack.ownerName = body.value(str("owner")).toObject().value(str("name")).toString();
     pack.read = true;
@@ -308,7 +310,7 @@ void PackCrew::read(const QString& list, const QJsonObject& body)
     for (const QJsonValue& one : body.value(str("people")).toArray()) {
         const QJsonObject from = one.toObject();
         const QString id = from.value(str("id")).toString();
-        pack.people.append(QVariantMap{ { str("id"), id }, { str("name"), from.value(str("name")).toString() }, { str("uuid"), dashedUuid(id) }, { str("me"), id == me }, { str("friend"), from.value(str("friend")).toBool() } });
+        pack.people.append(QVariantMap{ { str("id"), id }, { str("name"), from.value(str("name")).toString() }, { str("uuid"), dashedUuid(id) }, { str("me"), id == me }, { str("friend"), from.value(str("friend")).toBool() }, { str("change"), from.value(str("change")).toBool() } });
     }
     for (const QJsonValue& one : body.value(str("tests")).toArray()) {
         const QJsonObject from = one.toObject();
@@ -319,6 +321,8 @@ void PackCrew::read(const QString& list, const QJsonObject& body)
         test.base = from.value(str("base")).toInt();
         test.who = from.value(str("who")).toString();
         test.by = from.value(str("by")).toString();
+        for (const QJsonValue& id : from.value(str("only")).toArray())
+            test.only.append(id.toString());
         if (isWord(test.id))
             pack.tests.append(test);
     }
@@ -333,6 +337,7 @@ void PackCrew::read(const QString& list, const QJsonObject& body)
         set.who = from.value(str("who")).toString();
         set.by = from.value(str("by")).toString();
         set.version = from.value(str("version")).toInt();
+        set.direct = from.value(str("direct")).toBool();
         const QJsonArray items = from.value(str("items")).toArray();
         for (int i = 0; i < items.size(); i++) {
             if (const auto change = PackChange::read(items.at(i).toObject())) {
@@ -475,10 +480,12 @@ QVariantMap PackCrew::setMap(const Set& set, PackNow* running) const
 {
     QVariantList items;
     int waiting = 0;
+    int live = 0;
     for (const auto& [index, change] : set.items) {
         QVariantMap item = changeMap(change);
         item.insert(str("index"), index);
-        item.insert(str("state"), change.is == PackChange::Is::Open ? str("waiting") : change.is == PackChange::Is::In ? str("in") : change.is == PackChange::Is::No ? str("no") : str("back"));
+        item.insert(str("state"), change.is == PackChange::Is::Open ? str("waiting") : change.is == PackChange::Is::In ? str("in") : change.is == PackChange::Is::No ? str("no") : change.is == PackChange::Is::Live ? str("live") : str("back"));
+        live += change.is == PackChange::Is::Live ? 1 : 0;
         item.insert(str("version"), change.inVersion);
         if (change.is == PackChange::Is::Open) {
             ++waiting;
@@ -499,6 +506,8 @@ QVariantMap PackCrew::setMap(const Set& set, PackNow* running) const
              { str("me"), !set.who.isEmpty() && set.who == Service::get()->id() },
              { str("version"), set.version },
              { str("waiting"), waiting },
+             { str("direct"), set.direct },
+             { str("live"), live },
              { str("items"), items } };
 }
 
@@ -509,24 +518,43 @@ QVariantMap PackCrew::of(const QString& share) const
     const Pack* one = packOf(share);
     if (!one) {
         return { { str("known"), false }, { str("mine"), owns }, { str("inside"), owns }, { str("name"), shared ? shared->name() : QString() }, { str("owner"), QVariantMap() },
-                 { str("people"), QVariantList() }, { str("tests"), QVariantList() }, { str("waiting"), QVariantList() }, { str("history"), QVariantList() }, { str("open"), 0 }, { str("unsent"), false } };
+                 { str("people"), QVariantList() }, { str("tests"), QVariantList() }, { str("waiting"), QVariantList() }, { str("clashes"), QVariantList() }, { str("already"), QVariantList() }, { str("history"), QVariantList() }, { str("open"), 0 }, { str("live"), 0 }, { str("change"), false }, { str("unsent"), false } };
     }
     std::optional<PackNow> running;
     if (const auto now = m_now.constFind(share); one->mine && now != m_now.cend())
         running = *now;
     QVariantList waiting;
+    QVariantList already;
     QVariantList history;
     int open = 0;
+    int live = 0;
+    QList<Wish> wishes;
     for (const Set& set : one->sets) {
         if (!set.test.isEmpty())
             continue;
+        for (const auto& [index, change] : set.items) {
+            if (change.is == PackChange::Is::Open)
+                wishes.append({ set.n, index, set.by, change });
+            else if (change.is == PackChange::Is::Live)
+                ++live;
+        }
         const QVariantMap map = setMap(set, running ? &*running : nullptr);
         if (map.value(str("waiting")).toInt() > 0) {
             open += map.value(str("waiting")).toInt();
             waiting.append(map);
+        } else if (map.value(str("live")).toInt() > 0) {
+            already.prepend(map);
         } else {
             history.prepend(map);
         }
+    }
+    // Two who want different things of the same mod: side by side, so that choosing one is seen to leave the other.
+    QVariantList clashing;
+    for (const QList<Wish>& group : clashes(wishes)) {
+        QVariantList choices;
+        for (const Wish& wish : group)
+            choices.append(QVariantMap{ { str("n"), wish.set }, { str("index"), wish.index }, { str("by"), wish.who }, { str("change"), changeMap(wish.change) } });
+        clashing.append(QVariantMap{ { str("name"), nameOf(group.constFirst().change) }, { str("choices"), choices } });
     }
     QVariantList tests;
     for (const Test& test : one->tests) {
@@ -547,7 +575,7 @@ QVariantMap PackCrew::of(const QString& share) const
         }
         const bool own = !test.who.isEmpty() && test.who == Service::get()->id();
         tests.append(QVariantMap{ { str("id"), test.id }, { str("name"), test.name }, { str("at"), test.at }, { str("base"), test.base }, { str("by"), test.by }, { str("me"), own },
-                                  { str("mayEnd"), own || one->mine }, { str("items"), items }, { str("instanceId"), here } });
+                                  { str("mayEnd"), own || one->mine }, { str("only"), static_cast<int>(test.only.size()) }, { str("items"), items }, { str("instanceId"), here } });
     }
     const auto note = shared && one->mine ? Attachment::load(rootOf(shared->instanceId())) : std::nullopt;
     return { { str("known"), one->read },
@@ -558,9 +586,13 @@ QVariantMap PackCrew::of(const QString& share) const
              { str("owner"), QVariantMap{ { str("id"), one->ownerId }, { str("name"), one->ownerName }, { str("uuid"), one->ownerId.isEmpty() ? QString() : dashedUuid(one->ownerId) } } },
              { str("people"), one->people },
              { str("tests"), tests },
+             { str("change"), one->change },
              { str("waiting"), waiting },
+             { str("clashes"), clashing },
+             { str("already"), already },
              { str("history"), history.mid(0, kHistory) },
              { str("open"), open },
+             { str("live"), live },
              // The pack's players know of its list, and so of the tests, only from the next version on.
              { str("unsent"), note && note->crew != note->crewSent } };
 }
@@ -605,17 +637,17 @@ QVariantList PackCrew::friendsFor(const QString& share) const
     QVariantList others;
     for (const PortalAccount::Person& person : Service::get()->people().friends()) {
         if (!in.contains(person.id))
-            others.append(QVariantMap{ { str("id"), person.id }, { str("name"), person.name }, { str("uuid"), dashedUuid(person.id) }, { str("may"), false } });
+            others.append(QVariantMap{ { str("id"), person.id }, { str("name"), person.name }, { str("uuid"), dashedUuid(person.id) }, { str("may"), false }, { str("change"), false } });
     }
     std::sort(others.begin(), others.end(), [](const QVariant& a, const QVariant& b) { return QString::localeAwareCompare(a.toMap().value(str("name")).toString(), b.toMap().value(str("name")).toString()) < 0; });
     return first + others;
 }
 
-void PackCrew::let(const QString& share, const QString& who)
+void PackCrew::let(const QString& share, const QString& who, bool change)
 {
     if (!isWord(who))
         return;
-    withList(share, str("let"), [this, share, who](const QString& list) { call("PUT", QStringLiteral("/packs/%1/people/%2").arg(list, who), {}, share, str("let")); });
+    withList(share, str("let"), [this, share, who, change](const QString& list) { call("PUT", QStringLiteral("/packs/%1/people/%2").arg(list, who), { { str("change"), change } }, share, str("let")); });
 }
 
 void PackCrew::unlet(const QString& share, const QString& who)
@@ -669,17 +701,45 @@ void PackCrew::announce(const Pack& one)
     } else {
         NoticeCentre::settle(key + str("waiting"));
     }
+    // To the owner, too: what went to everybody without them.
+    QStringList by;
+    int live = 0;
+    int last = 0;
+    for (const Set& set : one.sets) {
+        const auto many = static_cast<int>(std::count_if(set.items.cbegin(), set.items.cend(), [](const auto& item) { return item.second.is == PackChange::Is::Live; }));
+        if (many == 0)
+            continue;
+        live += many;
+        last = std::max(last, set.n);
+        if (!set.by.isEmpty() && !by.contains(set.by))
+            by.append(set.by);
+    }
+    if (one.mine && live > 0) {
+        Notices::Notice notice;
+        notice.key = key + str("live");
+        notice.stamp = QString::number(last);
+        notice.act = Notices::Act::See;
+        notice.weight = Notices::Weight::Soon;
+        notice.title = by.size() == 1 ? tr("%1 made %2 to %3").arg(by.constFirst(), changes(live), one.name) : tr("Your friends made %1 to %2").arg(changes(live), one.name);
+        notice.detail = tr("Everybody gets them. Your own copy waits for you.");
+        notice.person = by.size() == 1 ? by.constFirst() : QString();
+        notice.button = tr("Take a look");
+        notice.action = str("crew.show:") + one.share;
+        NoticeCentre::tell(notice);
+    } else {
+        NoticeCentre::settle(key + str("live"));
+    }
     if (one.mine)
         return;
 
     if (one.inside) {
         Notices::Notice notice;
         notice.key = key + str("in");
-        notice.stamp = one.id;
+        notice.stamp = one.change ? one.id + str(".change") : one.id;
         notice.act = Notices::Act::See;
         notice.weight = Notices::Weight::Soon;
-        notice.title = tr("You look after %1 with %2 now").arg(one.name, one.ownerName);
-        notice.detail = tr("Change it in your own instance, then suggest what you changed.");
+        notice.title = one.change ? tr("%2 lets you change %1").arg(one.name, one.ownerName) : tr("You look after %1 with %2 now").arg(one.name, one.ownerName);
+        notice.detail = one.change ? tr("What you send goes to everybody at once, with your name on it.") : tr("Change it in your own instance, then suggest what you changed.");
         notice.person = one.ownerName;
         notice.button = tr("Take a look");
         notice.action = str("crew.show:") + one.share;
@@ -827,8 +887,19 @@ void PackCrew::compare(const QString& instanceId)
 {
     const QString root = rootOf(instanceId);
     const auto failed = [this, instanceId](const QString& why) { emit compared(instanceId, { { str("changes"), QVariantList() }, { str("unlisted"), QStringList() }, { str("failed"), why } }); };
-    const auto say = [this, instanceId](const QString& share, const QString& test, const PackNow& now, const PackDifference& apart, bool behind) {
+    const auto say = [this, instanceId](const QString& share, const QString& test, const PackNow& before, const PackNow& now, const PackDifference& apart, bool behind) {
         Compared out;
+        out.before = before;
+        out.behind = behind;
+        // For telling what an earlier version would change. The owner's is read off their own files (look).
+        if (const Pack* known = packOf(share); test.isEmpty() && known) {
+            out.seen = newest(*known);
+            if (!known->mine) {
+                m_now.insert(share, before);
+                ++m_revision;
+                emit changed();
+            }
+        }
         out.share = share;
         out.test = test;
         out.now = now;
@@ -839,8 +910,13 @@ void PackCrew::compare(const QString& instanceId)
                 if (set.who != Service::get()->id() || set.test != test)
                     continue;
                 for (const auto& item : set.items) {
-                    if (item.second.is == PackChange::Is::Open && test.isEmpty())
-                        sent.append(item.second);
+                    const bool open = item.second.is == PackChange::Is::Open || item.second.is == PackChange::Is::Live;
+                    if (!open || !test.isEmpty())
+                        continue;
+                    PackChange plain = item.second;
+                    plain.is = PackChange::Is::Open;
+                    plain.madeFor = 0;
+                    sent.append(plain);
                 }
             }
         }
@@ -858,7 +934,7 @@ void PackCrew::compare(const QString& instanceId)
         scan(instanceId, [note, say, failed](bool ok, const PackNow& now) {
             if (!ok)
                 return failed(tr("Modrinth could not be reached, so Portal can't tell what is different here."));
-            say(note->share, note->test, now, packDifference(note->then, now), false);
+            say(note->share, note->test, note->then, now, packDifference(note->then, now), false);
         });
         return;
     }
@@ -866,7 +942,7 @@ void PackCrew::compare(const QString& instanceId)
     apart(instanceId, [say, failed, share = shared ? shared->id : QString()](const Apart& found) {
         if (!found.problem.isEmpty())
             return failed(found.problem);
-        say(share, {}, found.now, found.what, found.behind);
+        say(share, {}, found.before, found.now, found.what, found.behind);
     });
 }
 
@@ -953,6 +1029,260 @@ void PackCrew::suggest(const QString& instanceId, const QList<int>& which, const
     });
 }
 
+int PackCrew::newest(const Pack& pack)
+{
+    int out = 0;
+    for (const Set& set : pack.sets)
+        out = std::max(out, set.n);
+    return out;
+}
+
+bool PackCrew::busy() const
+{
+    return !m_work.phase.isEmpty() && m_work.phase != QLatin1String("failed") && m_work.phase != QLatin1String("done") && m_work.phase != QLatin1String("trouble");
+}
+
+void PackCrew::change(const QString& instanceId, const QList<int>& which, const QString& why)
+{
+    const auto it = m_compared.constFind(instanceId);
+    if (it == m_compared.cend() || !it->test.isEmpty())
+        return;
+    Sending next;
+    next.share = it->share;
+    next.instanceId = instanceId;
+    next.why = why.simplified().left(200);
+    next.seen = it->seen;
+    for (const int index : which) {
+        if (index >= 0 && index < it->changes.size())
+            next.changes.append(it->changes.at(index));
+    }
+    if (it->behind) {
+        // Made on top of an older version it would undo what others did since.
+        emit told(it->share, str("change"), tr("Get the newest version of the pack first, then send this."));
+        return;
+    }
+    sendLive(next);
+}
+
+// Everybody gets these without anybody asking them, so what others did since this player last looked comes first.
+void PackCrew::sendLive(Sending sending)
+{
+    const QString share = sending.share;
+    const Pack* one = packOf(share);
+    const SharedPack* shared = pack(share);
+    m_sending.reset();
+    if (!one || !shared || !one->change) {
+        emit told(share, str("change"), tr("The pack's owner says yes to changes. You can suggest this one."));
+        return;
+    }
+    if (sending.changes.size() > 100) {
+        emit told(share, str("change"), tr("More than 100 changes at once are too many. Send them in parts."));
+        return;
+    }
+    // The last thing others did to the same mod, whether it is in a version or not.
+    const QString me = Service::get()->id();
+    QHash<QString, std::pair<PackChange, QString>> theirs;
+    for (const Set& set : one->sets) {
+        if (set.n <= sending.seen || !set.test.isEmpty() || (!set.who.isEmpty() && set.who == me))
+            continue;
+        for (const auto& item : set.items) {
+            if (item.second.is == PackChange::Is::Live || item.second.is == PackChange::Is::In)
+                theirs.insert(item.second.subject(), { item.second, set.by });
+        }
+    }
+    QVariantList about;
+    for (int i = 0; i < sending.changes.size(); ++i) {
+        const PackChange& mine = sending.changes.at(i);
+        const auto other = theirs.constFind(mine.subject());
+        if (other == theirs.cend())
+            continue;
+        if (!clash(mine, other->first))
+            continue;
+        sending.against.append({ i, other->first });
+        about.append(QVariantMap{ { str("index"), i }, { str("by"), other->second.isEmpty() ? tr("Somebody") : other->second }, { str("mine"), changeMap(mine) }, { str("theirs"), changeMap(other->first) } });
+    }
+    if (!about.isEmpty()) {
+        m_sending = sending;
+        emit clashed(share, about);
+        return;
+    }
+    QJsonArray items;
+    for (const PackChange& mine : std::as_const(sending.changes)) {
+        // Somebody did the very same meanwhile.
+        const auto other = theirs.constFind(mine.subject());
+        if (other != theirs.cend() && !onTopOf(mine, other->first))
+            continue;
+        items.append(mine.json());
+    }
+    if (items.isEmpty()) {
+        m_compared.remove(sending.instanceId);
+        emit told(share, str("change"), {});
+        return;
+    }
+    QJsonObject body{ { str("rev"), one->rev }, { str("base"), std::max(0, shared->version()) }, { str("items"), items }, { str("why"), sending.why } };
+    if (!sending.ends.isEmpty())
+        body.insert(str("ends"), sending.ends);
+    Service::get()->call(this, "POST", QStringLiteral("/packs/%1/live").arg(one->id), body, [this, sending, share, list = one->id](const Reply& reply) mutable {
+        if (reply.ok) {
+            m_compared.remove(sending.instanceId);
+            lookAt(list);
+            emit told(share, str("change"), {});
+            return;
+        }
+        if (reply.error != QLatin1String("moved") || ++sending.tries > 3) {
+            // The right may be gone since the window opened.
+            lookAt(list);
+            emit told(share, str("change"), reply.error == QLatin1String("moved") ? tr("Get the newest version of the pack first, then send this.") : !reply.message.isEmpty() ? reply.message : tr("Portal could not be reached. Nothing was sent."));
+            return;
+        }
+        Service::get()->call(this, "GET", str("/packs/") + list, {}, [this, sending, share, list](const Reply& now) {
+            if (!now.ok) {
+                emit told(share, str("change"), !now.message.isEmpty() ? now.message : tr("Portal could not be reached. Nothing was sent."));
+                return;
+            }
+            read(list, now.body);
+            sendLive(sending);
+        });
+    });
+}
+
+void PackCrew::settle(const QList<int>& mine)
+{
+    if (!m_sending)
+        return;
+    Sending next = *std::exchange(m_sending, std::nullopt);
+    QList<PackChange> keep;
+    for (int i = 0; i < next.changes.size(); ++i) {
+        const auto other = std::find_if(next.against.cbegin(), next.against.cend(), [i](const auto& one) { return one.first == i; });
+        if (other == next.against.cend()) {
+            keep.append(next.changes.at(i));
+        } else if (mine.contains(i)) {
+            if (const auto on = onTopOf(next.changes.at(i), other->second))
+                keep.append(*on);
+        }
+    }
+    next.changes = keep;
+    next.against.clear();
+    next.tries = 0;
+    if (const Pack* one = packOf(next.share))
+        next.seen = newest(*one);
+    if (keep.isEmpty()) {
+        emit told(next.share, str("change"), {});
+        return;
+    }
+    sendLive(next);
+}
+
+QList<PackChange> PackCrew::since(const Pack& pack, int version)
+{
+    // By the version it went in with; what is in none yet came last.
+    QList<std::pair<int, PackChange>> all;
+    for (const Set& set : pack.sets) {
+        if (!set.test.isEmpty())
+            continue;
+        for (const auto& item : set.items) {
+            if (item.second.is == PackChange::Is::Live && !pack.mine)
+                all.append({ INT_MAX, item.second });
+            else if (item.second.is == PackChange::Is::In && item.second.inVersion > version)
+                all.append({ item.second.inVersion, item.second });
+        }
+    }
+    std::stable_sort(all.begin(), all.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
+    QList<PackChange> out;
+    for (const auto& one : std::as_const(all))
+        out.append(one.second);
+    return out;
+}
+
+QVariantMap PackCrew::backTo(const QString& share, int version) const
+{
+    const Pack* one = packOf(share);
+    const auto now = m_now.constFind(share);
+    if (!one || !one->inside || now == m_now.cend())
+        return { { str("ready"), false }, { str("changes"), QVariantList() }, { str("differs"), QStringList() }, { str("unknown"), QStringList() } };
+    const GoingBack back = goingBack(since(*one, version), *now);
+    QVariantList changes;
+    for (const PackChange& change : back.changes)
+        changes.append(changeMap(change));
+    QStringList differs;
+    for (const PackChange& change : back.differs)
+        differs.append(nameOf(change));
+    QStringList unknown;
+    for (const QString& project : back.unknown)
+        unknown.append(m_titles.value(project, tr("A mod")));
+    int live = 0;
+    for (const Set& set : one->sets)
+        live += one->mine ? static_cast<int>(std::count_if(set.items.cbegin(), set.items.cend(), [](const auto& item) { return item.second.is == PackChange::Is::Live; })) : 0;
+    return { { str("ready"), true }, { str("changes"), changes }, { str("live"), live }, { str("differs"), differs }, { str("unknown"), unknown } };
+}
+
+void PackCrew::goBack(const QString& share, int version)
+{
+    const Pack* one = packOf(share);
+    const auto now = m_now.constFind(share);
+    if (!one || now == m_now.cend())
+        return;
+    const QList<PackChange> changes = goingBack(since(*one, version), *now).changes;
+    // What friends made since and the owner has no version of yet goes first, or it would lie over the old one.
+    if (one->mine) {
+        for (const Set& set : one->sets) {
+            if (std::any_of(set.items.cbegin(), set.items.cend(), [](const auto& item) { return item.second.is == PackChange::Is::Live; }))
+                takeBack(share, set.n);
+        }
+    }
+    if (!changes.isEmpty())
+        wish(share, changes, tr("Back to version %1").arg(version), {});
+}
+
+void PackCrew::wish(const QString& share, const QList<PackChange>& changes, const QString& why, const QString& ends)
+{
+    const Pack* one = packOf(share);
+    const SharedPack* shared = pack(share);
+    if (!one || !shared)
+        return;
+    // The owner goes back in their own instance, and that goes out as a version. A test of theirs is a suggestion they
+    // take in themselves, so that it is kept with its name.
+    if (one->mine && ends.isEmpty())
+        return begin(share, shared->instanceId(), changes, std::nullopt);
+    if (one->change) {
+        // Said of the pack as it is now: a test began at an older version of it.
+        apart(shared->instanceId(), [this, share, changes, why, ends, instanceId = shared->instanceId()](const Apart& found) {
+            const Pack* still = packOf(share);
+            if (!still || !found.problem.isEmpty() || found.behind) {
+                emit told(share, str("change"), found.behind ? tr("Get the newest version of the pack first, then send this.") : found.problem);
+                return;
+            }
+            Sending next;
+            next.share = share;
+            next.instanceId = instanceId;
+            next.why = why;
+            next.ends = ends;
+            next.seen = newest(*still);
+            for (const PackChange& change : changes) {
+                if (const auto said = saidOf(change, found.before))
+                    next.changes.append(*said);
+            }
+            if (next.changes.isEmpty()) {
+                emit told(share, str("change"), tr("The pack is like that already."));
+                return;
+            }
+            sendLive(next);
+        });
+        return;
+    }
+    if (changes.size() > 100) {
+        emit told(share, str("suggest"), tr("More than 100 things are different. That is too much for one suggestion."));
+        return;
+    }
+    QJsonArray items;
+    for (const PackChange& change : changes)
+        items.append(change.json());
+    QJsonObject body{ { str("items"), items }, { str("why"), why } };
+    if (!ends.isEmpty())
+        body.insert(str("ends"), ends);
+    call("POST", QStringLiteral("/packs/%1/changes").arg(one->id), body, share, str("suggest"));
+}
+
 void PackCrew::takeBack(const QString& share, int number)
 {
     if (const Pack* one = packOf(share))
@@ -975,6 +1305,56 @@ void PackCrew::decline(const QString& share, const QVariantList& picks)
     call("POST", QStringLiteral("/packs/%1/answer").arg(one->id), { { str("answers"), answers } }, share, str("decline"));
 }
 
+void PackCrew::choose(const QString& share, int number, int index)
+{
+    const Pack* one = packOf(share);
+    if (!one || !one->mine)
+        return;
+    if (busy()) {
+        emit told(share, str("take"), tr("Portal is still putting changes into another pack. Try again when it is done."));
+        return;
+    }
+    QList<Wish> wishes;
+    for (const Set& set : one->sets) {
+        for (const auto& [at, change] : set.items) {
+            if (set.test.isEmpty() && change.is == PackChange::Is::Open)
+                wishes.append({ set.n, at, set.by, change });
+        }
+    }
+    QVariantList others;
+    bool there = false;
+    for (const QList<Wish>& group : clashes(wishes)) {
+        const bool right = std::any_of(group.cbegin(), group.cend(), [&](const Wish& wish) { return wish.set == number && wish.index == index; });
+        there = there || right;
+        for (const Wish& wish : group) {
+            if (right && (wish.set != number || wish.index != index))
+                others.append(QVariantMap{ { str("n"), wish.set }, { str("items"), QVariantList{ wish.index } } });
+        }
+    }
+    if (!there)
+        return;
+    take(share, { QVariantMap{ { str("n"), number }, { str("items"), QVariantList{ index } } } });
+    decline(share, others);
+}
+
+void PackCrew::takeLive(const QString& share)
+{
+    const Pack* one = packOf(share);
+    if (!one)
+        return;
+    QVariantList picks;
+    for (const Set& set : one->sets) {
+        QVariantList items;
+        for (const auto& [index, change] : set.items) {
+            if (change.is == PackChange::Is::Live)
+                items.append(index);
+        }
+        if (!items.isEmpty())
+            picks.append(QVariantMap{ { str("n"), set.n }, { str("items"), items } });
+    }
+    take(share, picks);
+}
+
 void PackCrew::take(const QString& share, const QVariantList& picks)
 {
     const Pack* one = packOf(share);
@@ -989,7 +1369,7 @@ void PackCrew::take(const QString& share, const QVariantList& picks)
             continue;
         const QVariantList wanted = pick.value(str("items")).toList();
         for (const auto& [index, change] : set->items) {
-            if (change.is == PackChange::Is::Open && wanted.contains(index))
+            if ((change.is == PackChange::Is::Open || change.is == PackChange::Is::Live) && wanted.contains(index))
                 changes.append(change);
         }
     }
@@ -1035,8 +1415,7 @@ void PackCrew::dismiss()
 
 void PackCrew::begin(const QString& share, const QString& instanceId, const QList<PackChange>& changes, const std::optional<Note>& note, bool onlyHere)
 {
-    const bool busy = !m_work.phase.isEmpty() && m_work.phase != QLatin1String("failed") && m_work.phase != QLatin1String("done") && m_work.phase != QLatin1String("trouble");
-    if (busy) {
+    if (busy()) {
         emit told(share, note ? str("bring") : onlyHere ? str("right") : str("take"), tr("Portal is still putting changes into another pack. Try again when it is done."));
         return;
     }
@@ -1276,18 +1655,36 @@ void PackCrew::sent(const QString& share, int version, bool beforeKnown, const P
         return;
     QJsonArray answers;
     QStringList theirs;
+    // Of several one after the other the version holds the last, and the ones before it went in with that.
+    QStringList reached;
+    for (const Set& set : one->sets) {
+        for (const auto& item : set.items) {
+            if (set.test.isEmpty() && item.second.is == PackChange::Is::Live && howItStands(item.second, after) == Stands::Done)
+                reached.append(item.second.subject());
+        }
+    }
     for (const Set& set : one->sets) {
         if (!set.test.isEmpty())
             continue;
         QJsonArray in;
+        QJsonArray out;
         for (const auto& [index, change] : set.items) {
-            if (change.is != PackChange::Is::Open || howItStands(change, after) != Stands::Done)
+            const bool live = change.is == PackChange::Is::Live;
+            if (change.is != PackChange::Is::Open && !live)
                 continue;
-            in.append(index);
-            theirs.append(change.subject());
+            const Stands stands = howItStands(change, after);
+            if (stands == Stands::Done || (live && reached.contains(change.subject()))) {
+                in.append(index);
+                theirs.append(change.subject());
+            } else if (live && stands == Stands::Differs) {
+                // The version has something else there, and the owner's word counts.
+                out.append(index);
+            }
         }
         if (!in.isEmpty())
             answers.append(QJsonObject{ { str("n"), set.n }, { str("items"), in }, { str("yes"), true } });
+        if (!out.isEmpty())
+            answers.append(QJsonObject{ { str("n"), set.n }, { str("items"), out }, { str("yes"), false } });
     }
     QJsonArray own;
     if (beforeKnown) {
@@ -1381,7 +1778,7 @@ bool PackCrew::holds(const PackNow& now, const Set& set)
     return std::all_of(set.items.cbegin(), set.items.cend(), [&](const auto& item) { return howItStands(item.second, now) == Stands::Done; });
 }
 
-void PackCrew::startTest(const QString& share, const QString& name)
+void PackCrew::startTest(const QString& share, const QString& name, const QStringList& only)
 {
     const QString called = name.simplified().left(60);
     const SharedPack* shared = pack(share);
@@ -1393,10 +1790,13 @@ void PackCrew::startTest(const QString& share, const QString& name)
     note.name = called;
     note.packName = shared->name();
     note.last = -1;
-    withList(share, str("test"), [this, share, note, base = std::max(0, shared->version())](const QString& list) {
+    withList(share, str("test"), [this, share, note, only, base = std::max(0, shared->version())](const QString& list) {
         Note made = note;
         made.list = list;
-        call("PUT", QStringLiteral("/packs/%1/tests/%2").arg(list, note.test), { { str("name"), note.name }, { str("base"), base } }, share, str("test"), [this, made] {
+        QJsonObject body{ { str("name"), note.name }, { str("base"), base } };
+        if (!only.isEmpty())
+            body.insert(str("only"), QJsonArray::fromStringList(only));
+        call("PUT", QStringLiteral("/packs/%1/tests/%2").arg(list, note.test), body, share, str("test"), [this, made] {
             lookAt(made.list);
             makeTest(made);
         });
@@ -1515,19 +1915,13 @@ void PackCrew::testIntoPack(const QString& share, const QString& test)
         for (const auto& item : set.items)
             all.append(item.second);
     }
-    QJsonArray items;
-    for (const PackChange& change : folded(all))
-        items.append(change.json());
+    const QList<PackChange> changes = folded(all);
     const auto name = std::find_if(one->tests.cbegin(), one->tests.cend(), [&](const Test& it) { return it.id == test; });
-    if (items.isEmpty() || name == one->tests.cend()) {
+    if (changes.isEmpty() || name == one->tests.cend()) {
         emit told(share, str("suggest"), tr("Nothing is different in this test yet."));
         return;
     }
-    if (items.size() > 100) {
-        emit told(share, str("suggest"), tr("More than 100 things are different in this test. That is too much for one suggestion."));
-        return;
-    }
-    call("POST", QStringLiteral("/packs/%1/changes").arg(one->id), { { str("items"), items }, { str("why"), name->name }, { str("ends"), test } }, share, str("suggest"));
+    wish(share, changes, name->name, test);
 }
 
 void PackCrew::dropTest(const QString& share, const QString& test)
@@ -1561,6 +1955,11 @@ void PackCrew::lab(const QVariantMap& command)
     }
     ++m_revision;
     emit changed();
+    // What one's own instance would show, and somebody who was quicker.
+    if (command.contains(str("compared")))
+        emit compared(command.value(str("instanceId")).toString(), command.value(str("compared")).toMap());
+    if (command.contains(str("clash")))
+        emit clashed(command.value(str("share")).toString(), command.value(str("clash")).toList());
 #else
     Q_UNUSED(command)
 #endif
