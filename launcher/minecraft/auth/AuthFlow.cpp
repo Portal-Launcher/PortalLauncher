@@ -17,9 +17,26 @@
 
 #include <Application.h>
 
+#ifdef LAUNCHER_UI_DRIVER
+#include "ui/shell/UiDriver.h"
+#endif
+
+namespace {
+// The made-up player of a scripted run (tools/dev/real-library.mjs) has no Microsoft account behind them. Their
+// sign-in is always good, and nothing is asked of Microsoft for it. Builds for players do not have this.
+bool labPlayer([[maybe_unused]] const AccountData* data)
+{
+#ifdef LAUNCHER_UI_DRIVER
+    return Portal::UiDriver::requested() && data->msaClientID == QLatin1String("lab-player");
+#else
+    return false;
+#endif
+}
+}  // namespace
+
 AuthFlow::AuthFlow(AccountData* data, Action action) : Task(), m_data(data)
 {
-    if (data->type == AccountType::MSA) {
+    if (data->type == AccountType::MSA && !(action == Action::Refresh && labPlayer(data))) {
         if (action == Action::DeviceCode) {
             auto oauthStep = makeShared<MSADeviceCodeStep>(m_data);
             connect(oauthStep.get(), &MSADeviceCodeStep::authorizeWithBrowser, this, &AuthFlow::authorizeWithBrowserWithExtra);
