@@ -227,6 +227,11 @@ Item {
     }
 
     Loader {
+        id: testNews
+        active: false
+        sourceComponent: TestNewsDialog {}
+    }
+    Loader {
         id: crewSheet
         active: false
         sourceComponent: PackCrewDialog {
@@ -249,6 +254,10 @@ Item {
             if (crewSheet.item)
                 crewSheet.item.close()
             overlay.navigate("instance", { id: instanceId })
+        }
+        function onNewsWanted(instanceId) {
+            testNews.active = true
+            testNews.item.look(instanceId)
         }
         function onTold(share, what, problem) {
             // Its own window says it, when that is open.

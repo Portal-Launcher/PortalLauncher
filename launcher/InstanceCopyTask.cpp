@@ -44,6 +44,14 @@ InstanceCopyTask::InstanceCopyTask(BaseInstance* origInstance, const InstanceCop
     m_matcher = Filters::regexp(QRegularExpression(filters, QRegularExpression::CaseInsensitiveOption));
 }
 
+// A test of a pack never has a world of it, so it doesn't get the backups of those either.
+void InstanceCopyTask::setTestNote(const QByteArray& note)
+{
+    m_testNote = note;
+    if (!note.isEmpty())
+        m_matcher = [chosen = m_matcher, worlds = Filters::regexp(QRegularExpression(QStringLiteral("^backups[\\\\/]worlds(?:[\\\\/]|$)"), QRegularExpression::CaseInsensitiveOption))](const QString& path) { return chosen(path) || worlds(path); };
+}
+
 namespace {
 // Everything a copy needs, by value: the original can be removed and Portal closed while it is under way.
 struct Copying {

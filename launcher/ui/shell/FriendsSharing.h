@@ -105,6 +105,8 @@ class SharedPack : public QObject {
     // What everybody who has the pack knows it by, whatever it is called on this PC.
     QString sharedName() const { return m_remoteName.isEmpty() ? m_name : m_remoteName; }
     QString role() const { return m_attachment.role; }
+    // The list of who looks after it, as the pack itself names it.
+    QString crew() const { return m_attachment.crew; }
     QString ownerId() const { return m_ownerId; }
     QString ownerName() const { return m_ownerName; }
     QUrl ownerAvatar() const { return m_ownerAvatar; }

@@ -218,7 +218,7 @@ PackCrew::PackCrew(Window* window, Library* library, App* app) : QObject(window)
             if (action.startsWith(show))
                 emit showWanted(action.mid(show.size()));
             else if (action.startsWith(more))
-                bring(action.mid(more.size()));
+                emit newsWanted(action.mid(more.size()));
         });
     }
     m_offered = available();
@@ -439,7 +439,13 @@ void PackCrew::forget(const QString& list)
 
 const PackCrew::Pack* PackCrew::packOf(const QString& share) const
 {
-    const auto it = std::find_if(m_packs.cbegin(), m_packs.cend(), [&](const Pack& pack) { return pack.share == share; });
+    const SharedPack* shared = pack(share);
+    if (!shared)
+        return nullptr;
+    QList<PortalSocial::ListHere> lists;
+    for (const Pack& one : m_packs)
+        lists.append({ one.id, one.share, one.mine });
+    const auto it = m_packs.constFind(PortalSocial::listOf(lists, share, shared->role() == QLatin1String("owner"), shared->crew()));
     return it == m_packs.cend() ? nullptr : &*it;
 }
 
@@ -654,9 +660,15 @@ QVariantMap PackCrew::of(const QString& share) const
     QVariantList tests;
     for (const Test& test : one->tests) {
         QList<PackChange> changes;
+        QStringList others;
         for (const Set& set : one->sets) {
             if (set.test != test.id)
                 continue;
+            if (set.who != test.who || set.who.isEmpty()) {
+                const QString by = set.by.isEmpty() ? tr("somebody you don't know") : set.who == Service::get()->id() ? tr("you") : set.by;
+                if (!others.contains(by))
+                    others.append(by);
+            }
             for (const auto& item : set.items)
                 changes.append(item.second);
         }
@@ -670,7 +682,7 @@ QVariantMap PackCrew::of(const QString& share) const
         }
         const bool own = !test.who.isEmpty() && test.who == Service::get()->id();
         tests.append(QVariantMap{ { str("id"), test.id }, { str("name"), test.name }, { str("at"), test.at }, { str("base"), test.base }, { str("by"), test.by }, { str("me"), own },
-                                  { str("mayEnd"), own || one->mine }, { str("only"), static_cast<int>(test.only.size()) }, { str("items"), items }, { str("instanceId"), here } });
+                                  { str("mayEnd"), own || one->mine }, { str("only"), static_cast<int>(test.only.size()) }, { str("items"), items }, { str("others"), others }, { str("instanceId"), here } });
     }
     const auto note = shared && one->mine ? Attachment::load(rootOf(shared->instanceId())) : std::nullopt;
     return { { str("known"), one->read },
@@ -763,6 +775,9 @@ void PackCrew::end(const QString& share)
 void PackCrew::announce(const Pack& one)
 {
     if (!mine())
+        return;
+    // A list somebody started about a pack that names another one, or none: nothing is said of it.
+    if (const Pack* counts = packOf(one.share); !counts || counts->id != one.id)
         return;
     const QString me = Service::get()->id();
     const QString key = str("crew.") + one.id + QLatin1Char('.');
@@ -884,7 +899,7 @@ void PackCrew::announce(const Pack& one)
         notice.weight = Notices::Weight::Soon;
         notice.title = tr("%1 more in the test %2").arg(changes(news), test.value(str("name")).toString());
         notice.detail = tr("Only this instance changes. The pack stays as it is.");
-        notice.button = tr("Get them");
+        notice.button = tr("See what's new");
         notice.action = str("crew.bring:") + item->instanceId();
         NoticeCentre::tell(notice);
     }
@@ -2224,6 +2239,7 @@ QVariantMap PackCrew::testOf(const QString& instanceId) const
     bool there = false;
     int newest = 0;
     QList<PackChange> news;
+    QVariantList from;
     if (known) {
         there = std::any_of(list->tests.cbegin(), list->tests.cend(), [&](const Test& test) { return test.id == note.test; });
         for (const Set& set : list->sets) {
@@ -2233,10 +2249,16 @@ QVariantMap PackCrew::testOf(const QString& instanceId) const
             // One's own went in by hand before it was sent.
             if (set.n <= note.last || (!set.who.isEmpty() && set.who == Service::get()->id() && holds(note.then, set)))
                 continue;
-            for (const auto& item : set.items)
+            QVariantList items;
+            for (const auto& item : set.items) {
                 news.append(item.second);
+                items.append(changeMap(item.second));
+            }
+            from.append(QVariantMap{ { str("n"), set.n }, { str("by"), set.by }, { str("me"), !set.who.isEmpty() && set.who == Service::get()->id() }, { str("why"), set.why }, { str("items"), items } });
         }
     }
+    const QString me = Service::available() ? Service::get()->id() : QString();
+    const bool maker = known && !me.isEmpty() && std::any_of(list->tests.cbegin(), list->tests.cend(), [&](const Test& test) { return test.id == note.test && test.who == me; });
     return { { str("test"), note.test },
              { str("list"), note.list },
              { str("share"), note.share },
@@ -2245,7 +2267,9 @@ QVariantMap PackCrew::testOf(const QString& instanceId) const
              { str("known"), known },
              { str("over"), known && !there },
              // Those who look after the pack can put more into the test.
-             { str("inside"), known && list->inside },
+             // Others get what is put in here, so not everybody who may suggest can.
+             { str("mayAdd"), known && list->inside && (list->mine || list->change || maker) },
+             { str("from"), from },
              { str("news"), static_cast<int>(folded(news).size()) },
              { str("newest"), newest } };
 }
@@ -2300,6 +2324,10 @@ void PackCrew::tryTest(const QString& share, const QString& test)
     note.share = share;
     note.name = it->name;
     note.packName = shared->name();
+    for (const Set& set : one->sets) {
+        if (set.test == test)
+            note.shown = std::max(note.shown, set.n);
+    }
     makeTest(note);
 }
 
@@ -2335,10 +2363,10 @@ void PackCrew::finishTry(InstanceItem* item)
     ++m_revision;
     emit changed();
     emit told(note->share, str("test"), {});
-    bring(item->instanceId());
+    bring(item->instanceId(), note->shown);
 }
 
-void PackCrew::bring(const QString& instanceId)
+void PackCrew::bring(const QString& instanceId, int upTo)
 {
     const QString root = rootOf(instanceId);
     const auto note = readNote(root);
@@ -2350,7 +2378,7 @@ void PackCrew::bring(const QString& instanceId)
     Note next = *note;
     QList<PackChange> changes;
     for (const Set& set : list->sets) {
-        if (set.test != note->test)
+        if (set.test != note->test || set.n > upTo)
             continue;
         next.last = std::max(next.last, set.n);
         if (set.n <= note->last || holds(note->then, set))

@@ -107,7 +107,9 @@ class PackCrew : public QObject {
     Q_INVOKABLE void startTest(const QString& share, const QString& name, const QStringList& only = {});
     // Makes an instance of its own for it, or opens the one that is there.
     Q_INVOKABLE void tryTest(const QString& share, const QString& test);
-    Q_INVOKABLE void bring(const QString& instanceId);
+    // `upTo` is the newest one that was shown. What came in since waits until it was seen too.
+    Q_INVOKABLE void bring(const QString& instanceId, int upTo);
+    Q_INVOKABLE void showNews(const QString& instanceId) { emit newsWanted(instanceId); }
     // Its changes become a suggestion for the pack, and the test is over.
     Q_INVOKABLE void testIntoPack(const QString& share, const QString& test);
     Q_INVOKABLE void dropTest(const QString& share, const QString& test);
@@ -153,6 +155,8 @@ class PackCrew : public QObject {
     // The calls for help between friends, which come with the list of packs (see HelpDesk).
     void lettersRead(const QJsonArray& letters);
     void instanceWanted(const QString& instanceId);
+    // What is new in the test this instance is for, to be looked at before it goes in.
+    void newsWanted(const QString& instanceId);
 
    private:
     struct Set {
@@ -204,6 +208,8 @@ class PackCrew : public QObject {
         // The newest change that is in it, and what the test was then.
         int last = 0;
         PortalSocial::PackNow then;
+        // The newest one the player saw when they chose to try it. Not kept.
+        int shown = 0;
     };
     struct Compared {
         QString share;
