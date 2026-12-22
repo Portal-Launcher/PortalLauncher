@@ -509,12 +509,14 @@ void PeopleBackend::sendChoice()
         if (reply.ok) {
             takeMine(reply.body.toVariantMap());
         } else {
+            // Nobody knows whether it got there: until the account has been read again, what is here is only what was.
+            m_mineKept.insert(str("state"), str("loading"));
             showMine();
             // Said before the old choice is back on the screen: whoever waits for a choice to be saved must not take
             // that for the answer.
-            emit refused(reply.status == 0 ? tr("Portal could not be reached. Nothing was changed.") : reply.message);
+            emit refused(reply.status == 0 ? tr("Portal did not answer. What you chose is being read again.") : reply.message);
             emit mineChanged();
-            if (m_mine.value(str("state")) == str("loading"))
+            if (m_saving.isEmpty())
                 loadMine();
         }
         sendChoice();
