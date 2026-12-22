@@ -24,6 +24,7 @@
 #include <algorithm>
 #include <memory>
 
+#include "FriendNotes.h"
 #include "FriendsBusts.h"
 #include "FriendsJoin.h"
 #include "FriendsLinks.h"
@@ -69,6 +70,9 @@ bool scripted()
     return false;
 #endif
 }
+
+// The Undo of a player who was taken out of the ones met.
+const QString kShowPlayer = QStringLiteral("friends.showPlayer:");
 
 QVariant none()
 {
@@ -124,6 +128,12 @@ Friends::Friends(Library* library, App* app, QObject* parent) : QObject(parent),
             m_rebuildTimer.start(kRebuildSoon);
     });
 
+    if (m_library && m_library->store()) {
+        m_notes = FriendNotes::on(m_library->store());
+        // Later, because putting the list together can be what changed whose notes they are.
+        connect(m_notes, &FriendNotes::changed, this, [this] { rebuildPeople(); }, Qt::QueuedConnection);
+    }
+
     m_minuteTimer.setInterval(60 * 1000);
     connect(&m_minuteTimer, &QTimer::timeout, this, [this] {
         if (m_portal && m_playingCount > 0 && QGuiApplication::applicationState() == Qt::ApplicationActive)
@@ -146,6 +156,10 @@ Friends::Friends(Library* library, App* app, QObject* parent) : QObject(parent),
 
     if (m_app) {
         connect(m_app, &App::toastActionTriggered, this, [this](const QString& pressed) {
+            if (m_notes && pressed.startsWith(kShowPlayer)) {
+                m_notes->notThisPlayer(pressed.mid(kShowPlayer.size()), false);
+                return;
+            }
             // What is undone is undone for the account it was done with. "friends.undoRemove:<account>:<friend>"
             const bool named = pressed.startsWith(QLatin1String("friends.")) && pressed.count(QLatin1Char(':')) == 2;
             const QString account = named ? pressed.section(QLatin1Char(':'), 1, 1) : QString();
@@ -360,6 +374,11 @@ void Friends::useStandIn(SocialApi* api, PresenceFeed* presence)
     }
     emit sessionChanged();
     emit packSessionChanged();
+}
+
+QObject* Friends::notes() const
+{
+    return m_notes;
 }
 
 QString Friends::person() const
@@ -633,6 +652,8 @@ QVariantList Friends::recentPlayers() const
 {
     if (!m_library) return {};
     QVariantList result = m_library->store()->value(QStringLiteral("recentMinecraftPlayers")).toArray().toVariantList();
+    if (m_notes)
+        result.removeIf([this](const QVariant& one) { return m_notes->isNotOffered(one.toMap().value(QStringLiteral("uuid")).toString()); });
     const auto links = minecraftLinks();
     for (auto& value : result) {
         auto person = value.toMap();
@@ -655,6 +676,15 @@ QVariantList Friends::recentPlayers() const
     return result;
 }
 
+void Friends::hidePlayer(const QString& uuid, const QString& name)
+{
+    if (!m_notes || uuid.isEmpty())
+        return;
+    m_notes->notThisPlayer(uuid, true);
+    if (m_app)
+        m_app->toastAction(QStringLiteral("info"), tr("%1 is not shown here any more").arg(name), tr("Also when you meet them again."), tr("Undo"), kShowPlayer + uuid);
+}
+
 void Friends::recordPlayer(const QString& uuid, const QString& name, const QString& instance, const QString& instanceId)
 {
     if (!m_library) return;
@@ -664,15 +694,20 @@ void Friends::recordPlayer(const QString& uuid, const QString& name, const QStri
     const QString key = id.toString(QUuid::WithoutBraces);
     const qint64 now = QDateTime::currentMSecsSinceEpoch();
     auto recent = m_library->store()->value(QStringLiteral("recentMinecraftPlayers")).toArray().toVariantList();
+    // On how many different days they were in a game with the player, counted from the first time this was kept.
+    int days = 1;
     for (qsizetype i = 0; i < recent.size(); ++i) {
         const auto old = recent.at(i).toMap();
         if (old.value(QStringLiteral("uuid")).toString() != key) continue;
         if (old.value(QStringLiteral("name")).toString() == name && old.value(QStringLiteral("instance")).toString() == instance &&
             now - old.value(QStringLiteral("lastSeen")).toLongLong() < 60000) return;
+        // A game that goes on past midnight is still the same evening: a day begins at five in the morning.
+        const auto evening = [](qint64 at) { return QDateTime::fromMSecsSinceEpoch(at).addSecs(-5 * 3600).date(); };
+        days = std::max(1, old.value(QStringLiteral("days")).toInt()) + (evening(old.value(QStringLiteral("lastSeen")).toLongLong()) == evening(now) ? 0 : 1);
         recent.removeAt(i);
         break;
     }
-    QVariantMap entry{ { "uuid", key }, { "name", name }, { "instance", instance }, { "lastSeen", now } };
+    QVariantMap entry{ { "uuid", key }, { "name", name }, { "instance", instance }, { "lastSeen", now }, { "days", days } };
     if (!instanceId.isEmpty())
         entry.insert(QStringLiteral("instanceId"), instanceId);
     recent.prepend(entry);
@@ -1067,6 +1102,8 @@ void Friends::rebuildPeople(bool quiet)
 {
     // Whatever was waiting to ask for this is answered by it.
     m_rebuildTimer.stop();
+    if (m_notes)
+        m_notes->setAccount(signedIn() ? myId() : QString());
     const QHash<QString, QString> statuses = m_presence ? m_presence->statuses() : QHash<QString, QString>();
     const QList<PortalSocial::PackRef> packs = m_packs ? m_packs() : QList<PortalSocial::PackRef>();
     QList<PortalSocial::InviteRef> invites;
@@ -1079,6 +1116,8 @@ void Friends::rebuildPeople(bool quiet)
     QList<QVariantMap> requests;
     QList<QVariantMap> outgoing;
     QList<QVariantMap> started;
+    QList<QVariantMap> opened;
+    QSet<QString> openWorlds;
     QHash<QString, QString> presenceNow;
     QList<PortalAccount::Candidate> here;
     // The instance on this PC that is the same thing, for its picture.
@@ -1160,6 +1199,14 @@ void Friends::rebuildPeople(bool quiet)
         // When the request that made them friends was sent, as Modrinth keeps it; 0 when it does not say.
         person.insert(QStringLiteral("friendSince"), entry.sentAt);
         person.insert(QStringLiteral("gone"), m_gone.contains(entry.userId));
+        const QVariantMap notes = m_notes ? m_notes->of(entry.userId) : QVariantMap();
+        for (const char* field : { "favorite", "nick", "labels", "bell" })
+            person.insert(QString::fromLatin1(field), notes.value(QString::fromLatin1(field)));
+        if (!person.value(QStringLiteral("world")).toString().isEmpty()) {
+            openWorlds.insert(entry.userId);
+            if (m_listLoaded && !m_openWorlds.contains(entry.userId) && notes.value(QStringLiteral("bell")).toBool())
+                opened.append(person);
+        }
         if (presence == QLatin1String("playing"))
             playing++;
         presenceNow.insert(entry.userId, presence);
@@ -1206,6 +1253,9 @@ void Friends::rebuildPeople(bool quiet)
                       requestsNow == m_requests && outgoingNow == m_outgoing;
     m_presenceWasKnown = presenceKnown();
     m_lastPresence = presenceNow;
+    // With the line down nobody's world is known to be open. Coming back is no news about the ones that were.
+    if (presenceKnown())
+        m_openWorlds = openWorlds;
     if (same)
         return;
     m_all = allNow;
@@ -1216,6 +1266,8 @@ void Friends::rebuildPeople(bool quiet)
     emit changed();
     for (const QVariantMap& person : std::as_const(started))
         emit startedPlaying(person);
+    for (const QVariantMap& person : std::as_const(opened))
+        emit worldOpened(person);
 }
 
 // ---------------------------------------------------------------------------
