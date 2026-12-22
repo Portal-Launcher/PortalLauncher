@@ -28,7 +28,7 @@ Dialog {
     // As tall as the content, or as tall as whole rows fit: the review never
     // rests with a change or an optional mod cut in half.
     readonly property real reviewViewport: guard.fit(room - chrome)
-    readonly property real wanted: view === "review" ? reviewViewport + chrome : view === "confirm" ? 300 : view === "leave" ? 170 : 210
+    readonly property real wanted: view === "review" ? reviewViewport + chrome : view === "confirm" ? 300 : view === "leave" ? 170 : view === "done" ? 210 + (doneList.visible ? doneList.height + 14 : 0) : 210
     readonly property real bodyHeight: Math.max(170, Math.min(wanted, room))
     // What must not be cut at the top or bottom of the scrolling part, in its own coordinates.
     readonly property var snapRows: {
@@ -45,6 +45,13 @@ Dialog {
         }
         out.push([peopleRow.y, peopleRow.y + peopleRow.height])
         return out
+    }
+
+    // The owner may push another one while this is open. What was read and agreed to was the one before.
+    readonly property int updateVersion: update ? update.version : -1
+    onUpdateVersionChanged: {
+        if (view === "confirm")
+            view = "review"
     }
 
     signal navigate(string page, var args)
@@ -84,6 +91,8 @@ Dialog {
             // where to look at it first, not the only way it can arrive.
             : update && update.pushedAt > 0 ? qsTr("%1 pushed version %2 %3. It comes in the next time you play, or update now and look it over first.").arg(dialog.ownerName).arg(update.version).arg(Social.ago(update.pushedAt))
             : update ? qsTr("%1 pushed version %2. It comes in the next time you play, or update now and look it over first.").arg(dialog.ownerName).arg(update.version)
+            : pack.ended ? qsTr("This pack is not shared with you any more, or its owner took it down. It gets no more updates. You keep the instance and your worlds.")
+            : pack.unchecked ? qsTr("You are on version %1. Whether there is a newer one could not be found out just now.").arg(pack.version)
             : pack.ownerUploading ? qsTr("You are on version %1. A newer one is still being uploaded.").arg(pack.version)
             : pack.ownerName.length > 0 ? qsTr("Shared by %1. You are on version %2.").arg(pack.ownerName).arg(pack.version)
             : qsTr("You are on version %1.").arg(pack.version)
@@ -641,15 +650,24 @@ Dialog {
                     width: parent.width
                     height: 6
                     value: dialog.pack ? dialog.pack.progress : 0
+                    indeterminate: dialog.view === "working" && value <= 0
                 }
                 Label {
                     width: parent.width
                     horizontalAlignment: Text.AlignHCenter
-                    text: dialog.pack ? Math.round(dialog.pack.progress * 100) + "%" : ""
+                    text: dialog.pack && dialog.pack.progress > 0 ? Math.round(dialog.pack.progress * 100) + "%" : ""
                     role: "small"
                     tabular: true
                     color: Theme.textMuted
                 }
+            }
+            Button {
+                objectName: "packUpdateCancel"
+                visible: dialog.view === "working"
+                anchors.right: parent.right
+                anchors.bottom: parent.bottom
+                text: qsTr("Cancel")
+                onClicked: Sharing.cancelUpdate(dialog.pack)
             }
 
             // Done
@@ -683,6 +701,22 @@ Dialog {
                         horizontalAlignment: Text.AlignHCenter
                         text: qsTr("Ready to play with everyone again.")
                         color: Theme.textMuted
+                    }
+                    Item { width: 1; height: 14; visible: doneList.visible }
+                    // What happened to things of your own comes first in this list.
+                    Label {
+                        id: doneList
+                        objectName: "packDoneList"
+                        readonly property var lines: dialog.pack && dialog.pack.lastChangelog.length > 0 ? dialog.pack.lastChangelog.split("\n") : []
+                        visible: lines.length > 0
+                        width: parent.width
+                        horizontalAlignment: Text.AlignHCenter
+                        text: lines.slice(0, 4).concat(lines.length > 4 ? [qsTr("and %1 more").arg(lines.length - 4)] : []).join("\n")
+                        role: "small"
+                        color: Theme.textDim
+                        wrapMode: Text.WordWrap
+                        elide: Text.ElideNone
+                        lineHeight: 1.3
                     }
                 }
                 Row {

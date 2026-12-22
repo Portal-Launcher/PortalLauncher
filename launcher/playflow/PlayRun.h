@@ -34,6 +34,10 @@ class PlayRun : public QObject {
         std::function<QStringList()> changes;
         // Why a newer version that is there did not go in; empty when nothing went wrong.
         std::function<QString()> trouble;
+        // Why what is on disk must not be started as it is; empty when it can be. Read once the task is done.
+        std::function<QString()> mustNotPlay;
+        // The same, known without a task.
+        QString refused;
     };
 
     struct Hooks {

@@ -35,7 +35,6 @@
 #include "modplatform/modrinth/shared/ModrinthSharedTurn.h"
 #include "playflow/PlayRun.h"
 #include "settings/SettingsObject.h"
-#include "store/ContentSwap.h"
 #ifdef LAUNCHER_UI_DRIVER
 #include "UiDriver.h"
 #endif
@@ -261,12 +260,17 @@ void Library::launch(QObject* object, const QVariantMap& target)
             return none;
         // An update the PC went off in the middle of is undone before anything is started, signed in or not.
         // One that is running right now, from the Friends page, is no such thing: the task below waits for it.
-        if (!ModrinthShared::PackTurn::get()->busy(inst->instanceRoot()))
-            ContentSwap::recover(inst->gameRoot());
-        if (!ModrinthShared::isSignedIn())
-            return none;
+        if (!ModrinthShared::PackTurn::get()->busy(inst->instanceRoot())) {
+            if (!ModrinthSharedSyncTask::settleEarlier(inst)) {
+                none.refused = ModrinthSharedSyncTask::halfWayText();
+                return none;
+            }
+        }
         const auto attachment = ModrinthShared::Attachment::load(inst->instanceRoot());
         if (!attachment || !attachment->isMember())
+            return none;
+        // Signed out, a pack that was never downloaded still says why there is nothing to play.
+        if (!ModrinthShared::isSignedIn() && attachment->appliedVersion >= 0)
             return none;
         // The update runs on every press; one that does not go through never stops the game.
         auto* task = new ModrinthSharedSyncTask(inst, /*softFail*/ true);
@@ -279,6 +283,7 @@ void Library::launch(QObject* object, const QVariantMap& target)
         out.task = task;
         out.changes = [held] { return held && held->updated() ? held->changeLog() : QStringList(); };
         out.trouble = [held] { return held ? held->trouble() : QString(); };
+        out.mustNotPlay = [held] { return held ? held->mustNotPlay() : QString(); };
         return out;
     };
     hooks.sharedPush = [guard, test]() -> Task* {

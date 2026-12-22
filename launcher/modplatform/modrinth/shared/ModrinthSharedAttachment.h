@@ -52,6 +52,7 @@ class Attachment {
     QString lastPushEnvironment;  // owner only: game/loader versions + config spec at last push
     QStringList lastChangeLog;  // member: human-readable summary of the last applied update
     int lastChangeVersion = -1;
+    bool ended = false;         // member only: the pack is gone or not shared with this account, and that was said
     QString lastInviteLink;     // owner only: the invite link minted most recently
     QList<ManagedFile> managedFiles;
     QStringList managedConfigs;
@@ -74,7 +75,8 @@ class Attachment {
 
     static QString filePath(const QString& instanceRoot);
     static std::optional<Attachment> load(const QString& instanceRoot);
-    /** There is a file, and it cannot be opened right now: not the same as not being shared. */
+    /** There is a file, and it does not say which pack this is: held by another program, or damaged with no copy
+     *  of it left. Not the same as not being shared. */
     static bool unreadable(const QString& instanceRoot);
     bool save(const QString& instanceRoot) const;
     static void remove(const QString& instanceRoot);

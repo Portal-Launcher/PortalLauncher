@@ -17,10 +17,13 @@
 #include <QSaveFile>
 #include <QtConcurrent>
 
+#include <algorithm>
+
 #include "Application.h"
 #include "FileSystem.h"
 #include "icons/IconList.h"
 #include "ModrinthSharedApi.h"
+#include "ModrinthSharedSettle.h"
 #include "ModrinthSharedTurn.h"
 #include "archive/ArchiveWriter.h"
 #include "minecraft/Component.h"
@@ -41,9 +44,6 @@ const FolderType FOLDER_TYPES[] = {
     { "shaderpacks", "shader", ".zip" },
     { "datapacks", "datapack", ".zip" },
 };
-
-const QStringList CONFIG_EXTENSIONS = { "json", "json5", "jsonc", "yml",  "yaml",       "css", "toml",
-                                        "txt",  "ini",   "cfg",   "conf", "properties", "xml", "nbt" };
 
 QString hashFileSha1(const QString& path)
 {
@@ -191,7 +191,7 @@ void ModrinthSharedPublishTask::begin()
     // Not to be able to read which pack this is does not mean that it is none. Going on would make a second pack,
     // and friends would stay on the first one for good.
     if (!m_hasAttachment && ModrinthShared::Attachment::unreadable(m_instance->instanceRoot())) {
-        emitFailed(tr("The file that says which shared pack this is could not be opened, so nothing was sent. Another program may be using it; try again in a moment."));
+        emitFailed(tr("The file that says which shared pack this is could not be read, so nothing was sent. Try again in a moment; if it stays that way, the Friends page has a way out."));
         return;
     }
     if (m_hasAttachment) {
@@ -307,6 +307,9 @@ void ModrinthSharedPublishTask::afterScan(const ScanResult& scan)
     m_configHashLines = scan.configHashLines;
     m_sharedServers = scan.servers;
     m_skippedDisabled = scan.skippedDisabled;
+    m_unpacked = scan.unpacked;
+    m_nested = scan.nested;
+    m_configsLeft = scan.configsLeft;
 
     m_pendingHashes.clear();
     for (const auto& file : m_files)
@@ -357,41 +360,42 @@ ModrinthSharedPublishTask::ScanResult ModrinthSharedPublishTask::scanContent(con
             }
             result.files.append(file);
         }
+        for (const auto& info : dir.entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot)) {
+            const QString inside = info.absoluteFilePath();
+            if (QLatin1String(folderType.folder) == QLatin1String("mods"))
+                result.nested += static_cast<int>(QDir(inside).entryList({ "*.jar" }, QDir::Files).size());
+            else if (QFile::exists(inside + "/pack.mcmeta") || QDir(inside + "/shaders").exists())
+                result.unpacked++;
+        }
     }
 
     // Config selection
     const QString& spec = configSpec;
     if (!spec.isEmpty() && spec != QLatin1String("none")) {
         const QString configRoot = FS::PathCombine(gameRoot, "config");
-        QStringList allConfigs;
+        const QStringList prefixes = spec == QLatin1String("all") ? QStringList() : spec.split(',', Qt::SkipEmptyParts);
+        const auto chosen = [&](const QString& rel) {
+            return spec == QLatin1String("all") || std::any_of(prefixes.cbegin(), prefixes.cend(), [&rel](const QString& prefix) {
+                       return !prefix.trimmed().isEmpty() && rel.startsWith(prefix.trimmed(), Qt::CaseInsensitive);
+                   });
+        };
         QDirIterator it(configRoot, QDir::Files, QDirIterator::Subdirectories);
         while (it.hasNext()) {
             it.next();
             const auto info = it.fileInfo();
-            if (!CONFIG_EXTENSIONS.contains(info.suffix().toLower()))
+            const QString rel = QDir(configRoot).relativeFilePath(info.absoluteFilePath()).replace('\\', '/');
+            if (!chosen(rel))
                 continue;
-            if (info.size() > 16 * 1024 * 1024)
-                continue;
-            QString rel = QDir(configRoot).relativeFilePath(info.absoluteFilePath());
-            allConfigs.append(rel.replace('\\', '/'));
+            if (ModrinthShared::isSettingsFile(rel) && info.size() <= 16 * 1024 * 1024)
+                result.configPaths.append(rel);
+            else
+                result.configsLeft++;
         }
-        allConfigs.sort();
-        if (spec == QLatin1String("all")) {
-            result.configPaths = allConfigs;
-        } else {
-            const QStringList prefixes = spec.split(',', Qt::SkipEmptyParts);
-            for (const auto& rel : allConfigs) {
-                for (auto prefix : prefixes) {
-                    prefix = prefix.trimmed();
-                    if (!prefix.isEmpty() && rel.startsWith(prefix, Qt::CaseInsensitive)) {
-                        result.configPaths.append(rel);
-                        break;
-                    }
-                }
-            }
-        }
-        if (result.configPaths.size() > 4096)
+        result.configPaths.sort();
+        if (result.configPaths.size() > 4096) {
+            result.configsLeft += static_cast<int>(result.configPaths.size()) - 4096;
             result.configPaths = result.configPaths.mid(0, 4096);
+        }
 
         // Hash the selected configs here too, so computeSignature() later is
         // pure string work instead of a second read of every config file.
@@ -540,7 +544,7 @@ void ModrinthSharedPublishTask::createRemoteVersion()
         obj["file_type"] = "configs";
         externalData.append(obj);
     }
-    if (!m_attachment.optionalProjects.isEmpty() || !m_attachment.optionalFiles.isEmpty() || !m_sharedServers.isEmpty()) {
+    if (!m_attachment.optionalProjects.isEmpty() || !m_attachment.optionalFiles.isEmpty() || !m_sharedServers.isEmpty() || !m_externalFiles.isEmpty()) {
         QJsonObject obj;
         obj["file_name"] = ModrinthShared::SHARE_META_FILE_NAME;
         obj["file_type"] = "mod";
@@ -735,6 +739,18 @@ void ModrinthSharedPublishTask::finish(int version)
     emitSucceeded();
 }
 
+QStringList ModrinthSharedPublishTask::leftOut() const
+{
+    QStringList out;
+    if (m_nested > 0)
+        out.append(m_nested == 1 ? tr("1 mod in a folder inside the mods folder") : tr("%1 mods in folders inside the mods folder").arg(m_nested));
+    if (m_unpacked > 0)
+        out.append(m_unpacked == 1 ? tr("1 resource pack or shader that is a folder, not a zip file") : tr("%1 resource packs or shaders that are folders, not zip files").arg(m_unpacked));
+    if (m_configsLeft > 0)
+        out.append(m_configsLeft == 1 ? tr("1 config file that is too big or not a settings file") : tr("%1 config files that are too big or not settings files").arg(m_configsLeft));
+    return out;
+}
+
 QString ModrinthSharedPublishTask::computeSignature() const
 {
     QStringList parts;
@@ -788,6 +804,14 @@ QByteArray ModrinthSharedPublishTask::buildShareMetaBytes() const
         servers.append(serverObj);
     }
     root["servers"] = servers;
+    // Everything is uploaded anew with every version. With this, a friend's Portal knows the files it has. Not for
+    // what is made smaller on its way up: those are other bytes.
+    QJsonObject hashes;
+    for (const auto& file : m_externalFiles) {
+        if (!(PackSquash::canOptimize(file.type) && PackSquash::isAvailable()))
+            hashes[file.type + '/' + file.fileName] = file.sha1;
+    }
+    root["hashes"] = hashes;
     return QJsonDocument(root).toJson(QJsonDocument::Compact);
 }
 

@@ -164,7 +164,6 @@
 #include "cli/CliTalk.h"
 #include "cli/CliWork.h"
 #include "settings/InstanceDirList.h"
-#include "store/ContentSwap.h"
 #include "store/FolderMove.h"
 #include "settings/Setting.h"
 
@@ -2241,9 +2240,13 @@ bool Application::launch(MinecraftInstance* instance,
 
         // Shared instances: joined packs pull the owner's latest changes right
         // before launch; owners with auto-push publish their changes. Failures
-        // never block playing, and nothing runs when signed out.
-        if (!ModrinthShared::PackTurn::get()->busy(instance->instanceRoot()))
-            ContentSwap::recover(instance->gameRoot());
+        // never block playing what is whole, and nothing runs when signed out.
+        const auto refuse = [this, instance](const QString& why) {
+            QMessageBox::warning(m_mainWindow, tr("%1 can't be started yet").arg(instance->name()), why);
+            return false;
+        };
+        if (!ModrinthShared::PackTurn::get()->busy(instance->instanceRoot()) && !ModrinthSharedSyncTask::settleEarlier(instance))
+            return refuse(ModrinthSharedSyncTask::halfWayText());
         if (ModrinthShared::isSignedIn()) {
             if (auto attachment = ModrinthShared::Attachment::load(instance->instanceRoot())) {
                 if (attachment->isMember()) {
@@ -2251,6 +2254,8 @@ bool Application::launch(MinecraftInstance* instance,
                     ProgressDialog syncDialog(m_mainWindow);
                     syncDialog.showSkipButton(tr("Skip update"));
                     syncDialog.execWithTask(&syncTask);
+                    if (!syncTask.mustNotPlay().isEmpty())
+                        return refuse(syncTask.mustNotPlay());
                     if (syncTask.updated() && !syncTask.changeLog().isEmpty()) {
                         // Show what the owner changed before the game starts.
                         QMessageBox changesBox(m_mainWindow);

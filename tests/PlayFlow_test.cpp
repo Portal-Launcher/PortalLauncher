@@ -53,6 +53,8 @@ struct Rig {
     HandTask* shared = nullptr;
     QStringList sharedLog;
     QString sharedWhy;
+    QString sharedStop;
+    QString sharedRefused;
     PlayRun::Asker asker;
     HandTask* push = nullptr;
     HandTask* signIn = nullptr;
@@ -73,6 +75,8 @@ struct Rig {
             result.task = shared;
             result.changes = [this] { return sharedLog; };
             result.trouble = [this] { return sharedWhy; };
+            result.mustNotPlay = [this] { return sharedStop; };
+            result.refused = sharedRefused;
             return result;
         };
         out.sharedPush = [this]() -> Task* { return push; };
@@ -637,6 +641,31 @@ class PlayFlowTest : public QObject {
         QCOMPARE(trouble.count(), 1);
         QCOMPARE(trouble.at(0).at(0).toString(), rig.sharedWhy);
         QCOMPARE(rig.starts, 1);
+    }
+
+    // Part one version and part another, or never installed: nothing is started, and it says why.
+    void aPackThatIsNotWholeIsNotStarted()
+    {
+        for (const bool afterTask : { true, false }) {
+            Rig rig;
+            HandTask shared;
+            const QString why = QStringLiteral("Half of it is there.");
+            if (afterTask) {
+                rig.shared = &shared;
+                rig.sharedStop = why;
+            } else {
+                rig.sharedRefused = why;
+            }
+            PlayRun run(rig.hooks());
+            QSignalSpy ended(&run, &PlayRun::ended);
+            run.begin();
+            if (afterTask)
+                shared.succeed();
+            QCOMPARE(rig.starts, 0);
+            QCOMPARE(ended.count(), 1);
+            QCOMPARE(ended.at(0).at(0).toString(), QStringLiteral("failed"));
+            QCOMPARE(ended.at(0).at(1).toString(), why);
+        }
     }
 
     void unverifiedFilesAreAskedInTheWindow()

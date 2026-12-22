@@ -56,6 +56,7 @@ class LiveApi : public SocialApi {
     }
     void latestVersion(QObject* ctx, const QString& packId, Callback cb) override { ModrinthShared::getLatestVersion(ctx, packId, std::move(cb)); }
     void instanceInfo(QObject* ctx, const QString& packId, Callback cb) override { ModrinthShared::getInstanceInfo(ctx, packId, std::move(cb)); }
+    void shareMeta(QObject* ctx, const QString& url, Callback cb) override { ModrinthShared::fetchBytes(ctx, QUrl(url), std::move(cb)); }
     void createInvite(QObject* ctx, const QString& packId, int maxAgeSeconds, int maxUses, Callback cb) override
     {
         ModrinthShared::createInvite(ctx, packId, maxAgeSeconds, maxUses, std::move(cb));
@@ -95,10 +96,10 @@ class LiveApi : public SocialApi {
             task->setOptional(options.optionalProjects, options.optionalFiles);
         return task;
     }
-    Task* updateTask(BaseInstance* instance, int confirmedVersion) override
+    Task* updateTask(BaseInstance* instance, int confirmedVersion, const QStringList& confirmedFiles) override
     {
         auto* task = new ModrinthSharedSyncTask(instance, /*softFail*/ false);
-        task->setConfirmedVersion(confirmedVersion);
+        task->setConfirmed(confirmedVersion, confirmedFiles);
         return task;
     }
 };
