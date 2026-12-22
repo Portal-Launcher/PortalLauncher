@@ -57,8 +57,10 @@ permissions: {}
 
 jobs:
   # One call per platform, not a matrix: each gets only the permissions it needs, and says itself which files it made.
+  # A lab build is one Windows zip to try out, so it runs the Windows job and nothing else.
   linux:
     name: Build (Linux)
+    if: ${{ !inputs.ui-driver }}
     uses: $/.github/workflows/build-one.yml
     permissions:
       contents: read
@@ -101,6 +103,7 @@ jobs:
 
   macos:
     name: Build (macOS)
+    if: ${{ !inputs.ui-driver }}
     uses: $/.github/workflows/build-one.yml
     permissions:
       contents: read
@@ -121,6 +124,7 @@ jobs:
   # What a release is put together with: .github/scripts, against a small server on the runner
   scripts:
     name: Test (release scripts)
+    if: ${{ !inputs.ui-driver }}
     permissions:
       contents: read
     runs-on: ubuntu-slim
@@ -135,7 +139,7 @@ jobs:
   take:
     name: Test (taking the files)
     needs: [linux, windows, macos]
-    if: ${{ github.ref_type != 'tag' }}
+    if: ${{ github.ref_type != 'tag' && !inputs.ui-driver }}
     permissions:
       contents: read
       actions: read
@@ -163,6 +167,7 @@ jobs:
   # each release build. What gets shipped is still fully optimized.
   test:
     name: Test (${{ matrix.artifact-name }})
+    if: ${{ !inputs.ui-driver }}
 
     permissions:
       contents: read
