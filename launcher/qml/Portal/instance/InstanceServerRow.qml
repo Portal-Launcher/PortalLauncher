@@ -164,7 +164,7 @@ Item {
                 anchors.fill: parent
                 radius: Theme.radius
                 picture: picture.real ? row.place.last.thumbnail : ""
-                name: row.server ? row.server.address : ""
+                name: !row.server ? "" : row.unnamed ? row.server.address : row.server.name
                 zoom: pictureHover.hovered ? Theme.artZoom : 1
             }
             HoverHandler {

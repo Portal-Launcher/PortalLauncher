@@ -87,7 +87,7 @@ Item {
             anchors.fill: parent
             picture: String(card.chosen).length > 0 ? card.chosen : card.place ? card.place.last.thumbnail : ""
             icon: card.world ? card.world.icon : ""
-            name: card.world ? card.world.folder : ""
+            name: card.world ? card.world.name : ""
             zoom: tileHover.hovered || nameHover.hovered ? Theme.artZoom : 1
         }
         HoverHandler {
