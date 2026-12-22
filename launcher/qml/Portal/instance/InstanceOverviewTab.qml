@@ -16,10 +16,11 @@ Item {
     readonly property var detail: host.detail
     readonly property real scrollY: flick.contentY - flick.originY + flick.topMargin
 
-    readonly property int gap: 16
+    readonly property int gap: 40
+    readonly property int columnGap: 48
     readonly property bool wide: host.usable >= 780
-    readonly property real mainWidth: wide ? Math.round((host.usable - gap) * 0.62) : host.usable
-    readonly property real sideWidth: wide ? host.usable - gap - mainWidth : host.usable
+    readonly property real mainWidth: wide ? Math.round((host.usable - columnGap) * 0.62) : host.usable
+    readonly property real sideWidth: wide ? host.usable - columnGap - mainWidth : host.usable
 
     // Kept by the backend: asking the whole list of files for these would walk a thousand rows.
     readonly property var pendingUpdates: detail.content.updatable
@@ -186,7 +187,7 @@ Item {
                     y: 1
                     name: nowLine.mode === "fetching" ? "download" : nowLine.mode === "ready" ? "check" : nowLine.mode === "signIn" ? "log-in" : "play"
                     size: 17
-                    color: nowLine.mode === "fetching" ? tab.host.tint : nowLine.mode === "signIn" ? Theme.warning : Theme.positive
+                    color: nowLine.mode === "fetching" ? tab.host.tint : nowLine.mode === "signIn" ? Theme.warning : nowLine.mode === "ready" ? Theme.positive : Theme.text
                 }
                 Column {
                     id: nowWords
@@ -593,20 +594,12 @@ Item {
                 width: parent.width
                 spacing: 10
 
-                Item {
+                SectionHeading {
                     width: parent.width
-                    height: 28
+                    title: qsTr("Worlds")
 
-                    Label {
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: qsTr("Worlds")
-                        role: "title"
-                    }
                     Button {
-                        anchors.right: parent.right
-                        anchors.verticalCenter: parent.verticalCenter
                         variant: "ghost"
-                        size: "sm"
                         text: Format.count(tab.detail.worlds.all.length, qsTr("Open"), qsTr("All %1"))
                         trailingIconName: "arrow-right"
                         Accessible.name: qsTr("All worlds")
@@ -614,7 +607,7 @@ Item {
                     }
                 }
 
-                Panel {
+                Item {
                     width: parent.width
                     height: worldRows.height
 
@@ -632,10 +625,10 @@ Item {
                                 required property int index
                                 // The one played last is the one most people come for: bigger, with a real button.
                                 readonly property bool lead: index === 0
-                                readonly property int art: lead ? 56 : 32
+                                readonly property int art: lead ? 88 : 40
 
                                 width: worldRows.width
-                                height: lead ? Math.max(84, leadWords.height + 28) : 50
+                                height: lead ? Math.max(104, leadWords.height + 28) : 60
 
                                 Accessible.role: Accessible.ListItem
                                 Accessible.name: modelData.name
@@ -647,25 +640,24 @@ Item {
                                 Rectangle {
                                     visible: !worldRow.lead
                                     anchors.fill: parent
-                                    anchors.margins: 4
-                                    anchors.topMargin: 5
+                                    anchors.leftMargin: -10
+                                    anchors.rightMargin: -10
+                                    anchors.topMargin: 2
                                     radius: Theme.radius
                                     color: worldHover.hovered ? Theme.hover : "transparent"
                                 }
                                 Rectangle {
-                                    visible: worldRow.index > 0
-                                    x: 16
-                                    width: parent.width - 32
+                                    visible: worldRow.index > 1
+                                    width: parent.width
                                     height: 1
                                     color: Theme.line
                                 }
                                 Rectangle {
                                     id: worldArt
-                                    x: 16
                                     anchors.verticalCenter: parent.verticalCenter
                                     width: worldRow.art
                                     height: worldRow.art
-                                    radius: worldRow.lead ? 10 : 7
+                                    radius: worldRow.lead ? 14 : 8
                                     color: Theme.raised
 
                                     Loader {
@@ -686,16 +678,16 @@ Item {
                                 }
                                 Column {
                                     id: leadWords
-                                    x: worldArt.x + worldArt.width + (worldRow.lead ? 16 : 12)
+                                    x: worldArt.x + worldArt.width + (worldRow.lead ? 20 : 14)
                                     anchors.verticalCenter: parent.verticalCenter
-                                    width: parent.width - x - (worldRow.lead ? playWorld.width + 32 : 52)
+                                    width: parent.width - x - (worldRow.lead ? playWorld.width + 16 : 40)
                                     spacing: worldRow.lead ? 4 : 2
 
                                     Label {
                                         id: worldName
                                         width: parent.width
                                         text: worldRow.modelData.name
-                                        role: worldRow.lead ? "title" : "strong"
+                                        role: worldRow.lead ? "heading" : "strong"
                                         wrapMode: worldRow.lead ? Text.WordWrap : Text.NoWrap
                                         maximumLineCount: worldRow.lead ? 2 : 1
                                     }
@@ -717,7 +709,6 @@ Item {
                                     objectName: "playLastWorld"
                                     visible: worldRow.lead
                                     anchors.right: parent.right
-                                    anchors.rightMargin: 16
                                     anchors.verticalCenter: parent.verticalCenter
                                     iconName: "play"
                                     text: tab.mainWidth >= 520 ? qsTr("Play this world") : ""
@@ -727,7 +718,6 @@ Item {
                                 IconButton {
                                     visible: !worldRow.lead
                                     anchors.right: parent.right
-                                    anchors.rightMargin: 12
                                     anchors.verticalCenter: parent.verticalCenter
                                     iconName: "play"
                                     tip: qsTr("Play this world")
@@ -788,20 +778,12 @@ Item {
                     }
                 }
 
-                Item {
+                SectionHeading {
                     width: parent.width
-                    height: 28
+                    title: qsTr("Screenshots")
 
-                    Label {
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: qsTr("Screenshots")
-                        role: "title"
-                    }
                     Button {
-                        anchors.right: parent.right
-                        anchors.verticalCenter: parent.verticalCenter
                         variant: "ghost"
-                        size: "sm"
                         text: Format.count(tab.detail.screenshots.all.length, qsTr("Open"), qsTr("All %1"))
                         trailingIconName: "arrow-right"
                         Accessible.name: qsTr("All screenshots")
@@ -859,7 +841,7 @@ Item {
 
         Column {
             id: sideColumn
-            x: tab.wide ? tab.host.gutter + tab.mainWidth + tab.gap : tab.host.gutter
+            x: tab.wide ? tab.host.gutter + tab.mainWidth + tab.columnGap : tab.host.gutter
             y: tab.wide ? 0 : mainColumn.height + tab.gap
             width: tab.sideWidth
             spacing: tab.gap
@@ -952,11 +934,11 @@ Item {
             }
 
             // The facts that do not change from one day to the next, one per row.
-            Panel {
+            Item {
                 id: facts
                 objectName: "overviewFacts"
                 width: parent.width
-                height: factRows.height + 8
+                height: factRows.height - 12
 
                 readonly property var perf: tab.detail.performance
                 readonly property var prefs: tab.detail.settings
@@ -983,9 +965,9 @@ Item {
 
                 Column {
                     id: factRows
-                    x: 16
-                    y: 4
-                    width: parent.width - 32
+                    // The first fact's words in line with what stands beside them.
+                    y: -12
+                    width: parent.width
 
                     InstanceFactRow {
                         objectName: "factContent"
@@ -1110,13 +1092,12 @@ Item {
 
             Item {
                 width: parent.width
-                height: notesTitle.height + 8 + notesBox.height
+                height: notesTitle.height + 12 + notesBox.height
 
                 Label {
                     id: notesTitle
                     text: qsTr("Notes")
-                    role: "group"
-                    color: Theme.textMuted
+                    role: "heading"
                 }
                 Label {
                     anchors.right: parent.right
@@ -1133,7 +1114,7 @@ Item {
 
                 Rectangle {
                     id: notesBox
-                    y: notesTitle.height + 8
+                    y: notesTitle.height + 12
                     width: parent.width
                     height: Math.max(84, notes.contentHeight + 20)
                     radius: Theme.radius

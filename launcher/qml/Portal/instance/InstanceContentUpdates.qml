@@ -469,7 +469,7 @@ Dialog {
                     bits.push(Format.count(p.drops.length, qsTr("1 no longer needed"), qsTr("%1 no longer needed")))
                 if (p.risky > 0)
                     bits.push(Format.count(p.risky, qsTr("1 worth a look first"), qsTr("%1 worth a look first")))
-                return bits.filter(b => b.length > 0).join("  /  ")
+                return bits.filter(b => b.length > 0).join(", ")
             }
         }
     }

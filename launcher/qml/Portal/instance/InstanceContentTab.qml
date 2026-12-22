@@ -1411,7 +1411,7 @@ FocusScope {
                             bits.push(qsTr("%1/s").arg(updates.sizeText(j.speed)))
                         if (j.secondsLeft >= 0)
                             bits.push(j.secondsLeft < 60 ? qsTr("about %1 s left").arg(Math.max(1, j.secondsLeft)) : qsTr("about %1 min left").arg(Math.ceil(j.secondsLeft / 60)))
-                        return bits.join("  /  ")
+                        return bits.join(", ")
                     }
                     case "unfinished": return qsTr("Portal closed before they were in. Nothing was left halfway.")
                     case "failedRun": return j.error + "."
