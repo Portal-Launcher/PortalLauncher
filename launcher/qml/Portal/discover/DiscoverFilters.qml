@@ -290,7 +290,7 @@ Flickable {
                     Check {
                         required property var modelData
                         label: modelData.version
-                        note: Format.count(modelData.instances, qsTr("1 instance"), qsTr("%1 instances"))
+                        note: qsTr("%Ln instances", "", modelData.instances)
                         on: filters.host.versions.indexOf(modelData.version) >= 0
                         onToggled: filters.host.toggle("versions", modelData.version)
                     }

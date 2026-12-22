@@ -4,8 +4,15 @@
 "use strict";
 
 // The page is built into an installer that stays the same file for years, so no word here names a version,
-// a size or a date: those all come from the data. Counts are written the reader’s way (12,345).
-const N = (n) => (typeof n === "number" ? n.toLocaleString(document.documentElement.lang || undefined) : n);
+// a size or a date: those all come from the data. Counts are written the reader’s way (12,345): in the PC's
+// regional format, which app.js keeps in window.FORMAT_LOCALE.
+//
+// This is English, and the fallback for anything a language leaves out. The other languages are in words/<code>.js,
+// with the same keys; words/pick.js puts in the one that fits the PC (i18n/README.md in the repository says how to
+// add one). A word that changes with a number goes through P(n, { one, few, many, other }), so each language uses
+// its own plural rules: Russian needs one, few and many, Japanese only other.
+const N = (n) => (typeof n === "number" ? n.toLocaleString(window.FORMAT_LOCALE || document.documentElement.lang || undefined) : n);
+const P = (n, forms) => forms[new Intl.PluralRules(document.documentElement.lang || "en").select(n)] ?? forms.other;
 
 window.WORDS = {
   app: "Portal",
@@ -256,6 +263,9 @@ window.WORDS = {
     details: "Details",
     code: (c) => `Code ${c}`,
   },
+
+  // two sentences one after the other: English puts a space between them; Chinese and Japanese put none
+  sentences: (a, b) => `${a} ${b}`,
 
   // sizes and times
   units: ["bytes", "KB", "MB", "GB", "TB"],

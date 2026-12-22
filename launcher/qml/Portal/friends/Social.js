@@ -39,7 +39,7 @@ function timeLeft(seconds) {
     if (seconds < 60)
         return qsTr("About %1 s left").arg(seconds)
     const m = Math.round(seconds / 60)
-    return m === 1 ? qsTr("About 1 min left") : qsTr("About %1 min left").arg(m)
+    return qsTr("About %Ln min left", "", m)
 }
 
 // How long ago something happened, in a short lower case form for sentences.

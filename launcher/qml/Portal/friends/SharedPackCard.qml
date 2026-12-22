@@ -258,7 +258,7 @@ Item {
                 if (card.working)
                     return Math.round(card.pack.progress * 100) + "%"
                 if (card.owner)
-                    return card.pack.changeCount === 0 ? qsTr("All pushed") : card.pack.changesKnown ? Format.count(card.pack.changeCount, qsTr("1 change"), qsTr("%1 changes")) : qsTr("Changes to push")
+                    return card.pack.changeCount === 0 ? qsTr("All pushed") : card.pack.changesKnown ? qsTr("%Ln changes", "", card.pack.changeCount) : qsTr("Changes to push")
                 return card.pack.updateAvailable ? qsTr("Version %1").arg(card.pack.update.version) : card.pack.ownerUploading ? qsTr("Owner is uploading") : qsTr("Version %1").arg(card.pack.version)
             }
             role: "small"

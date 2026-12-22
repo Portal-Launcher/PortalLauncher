@@ -60,9 +60,9 @@ Popover {
             const s = Updates.stateFor(instance.instanceId)
             const mods = s.count || 0
             const pack = (s.packUpdate || "").length > 0
-            const detail = pack && mods > 0 ? Format.count(mods, qsTr("%2 %3 is out, and 1 mod update"), qsTr("%2 %3 is out, and %1 mod updates")).arg(s.packName).arg(s.packUpdate)
+            const detail = pack && mods > 0 ? qsTr("%2 %3 is out, and %Ln mod updates", "", mods).arg(s.packName).arg(s.packUpdate)
                          : pack ? qsTr("%1 %2 is out").arg(s.packName).arg(s.packUpdate)
-                         : Format.count(mods, qsTr("1 mod update waiting"), qsTr("%1 mod updates waiting"))
+                         : qsTr("%Ln mod updates waiting", "", mods)
             out.push({ kind: "update", key: "update-" + instance.instanceId, title: instance.name,
                        detail: detail, image: instance.icon, name: "", icon: "", target: instance })
         }

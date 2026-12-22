@@ -64,11 +64,11 @@ FocusScope {
         }
         const parts = []
         if (e.added > 0)
-            parts.push(e.added === 1 ? qsTr("1 mod added") : qsTr("%1 mods added").arg(e.added))
+            parts.push(qsTr("%Ln mods added", "", e.added))
         if (e.updated > 0)
-            parts.push(e.updated === 1 ? qsTr("1 updated") : qsTr("%1 updated").arg(e.updated))
+            parts.push(qsTr("%Ln updated", "", e.updated))
         if (e.removed > 0)
-            parts.push(e.removed === 1 ? qsTr("1 removed") : qsTr("%1 removed").arg(e.removed))
+            parts.push(qsTr("%Ln removed", "", e.removed))
         return qsTr("%1: %2").arg(when).arg(parts.join(", "))
     }
 
