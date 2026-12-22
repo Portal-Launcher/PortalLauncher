@@ -179,6 +179,10 @@ class ExportFilesTest : public QObject {
             QVERIFY(InstanceTransfer::leftOut(path, true, true, false));
             QVERIFY(!InstanceTransfer::leftOut(path, true, true, true));
         }
+        QVERIFY(InstanceTransfer::isSettings("Options.txt"));
+        QVERIFY(InstanceTransfer::isSettings("servers.dat_old"));
+        QVERIFY(!InstanceTransfer::isSettings("servers.dat backups/one.dat"));
+        QVERIFY(!InstanceTransfer::isSettings("config/options.txt"));
     }
 
     void groupsFollowTheTicks()

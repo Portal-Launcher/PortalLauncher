@@ -262,6 +262,13 @@ QString InstanceTransfer::withEnding(const QString& file, const QString& format)
     return file + ending;
 }
 
+bool InstanceTransfer::isSettings(const QString& relativePath)
+{
+    const QString file = relativePath.toLower();
+    return !file.contains(QLatin1Char('/')) && (file.startsWith(QLatin1String("options.txt")) || file == QLatin1String("optionsof.txt") ||
+                                                file.startsWith(QLatin1String("servers.dat")));
+}
+
 bool InstanceTransfer::leftOut(const QString& relativePath, bool worlds, bool screenshots, bool settings)
 {
     const QString path = relativePath.toLower();
@@ -280,7 +287,7 @@ bool InstanceTransfer::leftOut(const QString& relativePath, bool worlds, bool sc
         return true;
     if (!screenshots && under("screenshots"))
         return true;
-    if (!settings && (path.startsWith(QLatin1String("options.txt")) || path == QLatin1String("optionsof.txt") || path.startsWith(QLatin1String("servers.dat"))))
+    if (!settings && isSettings(path))
         return true;
     return false;
 }

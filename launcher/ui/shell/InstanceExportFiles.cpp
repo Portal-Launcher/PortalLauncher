@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "InstanceExportFiles.h"
 #include "InstanceCfgRules.h"
+#include "InstanceTransfer.h"
 
 #include <QCoreApplication>
 #include <QDir>
@@ -129,13 +130,10 @@ QList<int> InstanceExportFiles::groupNodes(const QString& group) const
     else if (group == QLatin1String("screenshots"))
         paths = { game + QStringLiteral("screenshots") };
     else if (group == QLatin1String("settings") && !m_tree.isEmpty()) {
-        // With the copies that lie beside them: servers.dat_old, or one that was damaged. As InstanceTransfer::leftOut has it.
         if (const int folder = m_gamePrefix.isEmpty() ? 0 : m_tree.find(m_gamePrefix); folder >= 0) {
             for (const int node : m_tree.at(folder).children) {
-                const QString& name = m_tree.at(node).name;
-                if (!m_tree.at(node).folder && (name.startsWith(QLatin1String("options.txt")) || name == QLatin1String("optionsof.txt") ||
-                                                name.startsWith(QLatin1String("servers.dat"))))
-                    paths.append(game + name);
+                if (!m_tree.at(node).folder && InstanceTransfer::isSettings(m_tree.at(node).name))
+                    paths.append(game + m_tree.at(node).name);
             }
         }
     }
