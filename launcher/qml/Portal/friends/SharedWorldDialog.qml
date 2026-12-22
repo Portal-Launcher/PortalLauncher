@@ -353,8 +353,7 @@ Dialog {
                         x: 56
                         anchors.verticalCenter: parent.verticalCenter
                         width: parent.width - 56 - putBack.width - 12
-                        text: left.modelData.saves === 1 ? qsTr("1 evening, %1").arg(Format.ago(left.modelData.at).toLowerCase())
-                                                         : qsTr("%1 evenings, the last %2").arg(left.modelData.saves).arg(Format.ago(left.modelData.at).toLowerCase())
+                        text: qsTr("%Ln evenings, the last %1", "", left.modelData.saves).arg(Format.ago(left.modelData.at).toLowerCase())
                         color: Theme.textMuted
                         wrapMode: Text.WordWrap
                         elide: Text.ElideNone

@@ -52,15 +52,15 @@ function ago(ms) {
         return qsTr("%1 min ago").arg(Math.round(m))
     const h = m / 60
     if (h < 24)
-        return Math.round(h) === 1 ? qsTr("1 hour ago") : qsTr("%1 hours ago").arg(Math.round(h))
+        return qsTr("%Ln hours ago", "", Math.round(h))
     const d = h / 24
     if (d < 2)
         return qsTr("yesterday")
     if (d < 14)
-        return qsTr("%1 days ago").arg(Math.round(d))
+        return qsTr("%Ln days ago", "", Math.round(d))
     if (d < 60)
-        return qsTr("%1 weeks ago").arg(Math.round(d / 7))
-    return qsTr("%1 months ago").arg(Math.round(d / 30))
+        return qsTr("%Ln weeks ago", "", Math.round(d / 7))
+    return qsTr("%Ln months ago", "", Math.round(d / 30))
 }
 
 // Time until a link runs out: "in 4 days", "in 6 hours".
@@ -72,8 +72,8 @@ function until(ms) {
     if (h < 1)
         return qsTr("in %1 min").arg(Math.max(1, Math.round(s / 60)))
     if (h < 36)
-        return Math.round(h) === 1 ? qsTr("in 1 hour") : qsTr("in %1 hours").arg(Math.round(h))
-    return qsTr("in %1 days").arg(Math.round(h / 24))
+        return qsTr("in %Ln hours", "", Math.round(h))
+    return qsTr("in %Ln days", "", Math.round(h / 24))
 }
 
 // A day as people write it: "3 Mar 2026".
@@ -108,8 +108,8 @@ function clip(text, max) {
 // A short stretch of time in words: "40 seconds", "3 minutes".
 function span(seconds) {
     if (seconds < 90)
-        return qsTr("%1 seconds").arg(Math.max(1, Math.round(seconds)))
-    return qsTr("%1 minutes").arg(Math.round(seconds / 60))
+        return qsTr("%Ln seconds", "", Math.max(1, Math.round(seconds)))
+    return qsTr("%Ln minutes", "", Math.round(seconds / 60))
 }
 
 // The owner's one-line read on a pack, from SharedPack.health:
@@ -119,12 +119,12 @@ function healthLine(h) {
         return ""
     const parts = []
     if (h.behind > 0)
-        parts.push(h.behind === 1 ? qsTr("1 of %1 is behind").arg(h.total) : qsTr("%1 of %2 are behind").arg(h.behind).arg(h.total))
+        parts.push(qsTr("%Ln of %1 are behind", "", h.behind).arg(h.total))
     if (h.crashed > 0) {
         if (h.behind > 0)
-            parts.push(qsTr("%1 crashed on version %2").arg(h.crashed).arg(h.latest))
+            parts.push(qsTr("%Ln crashed on version %1", "", h.crashed).arg(h.latest))
         else
-            parts.push(qsTr("%1 of %2 crashed on version %3").arg(h.crashed).arg(h.total).arg(h.latest))
+            parts.push(qsTr("%Ln of %1 crashed on version %2", "", h.crashed).arg(h.total).arg(h.latest))
     }
     if (parts.length === 0)
         return h.total === 1 ? qsTr("Your member is on version %1").arg(h.latest) : qsTr("Everyone is on version %1").arg(h.latest)
@@ -145,8 +145,7 @@ function peopleLine(names) {
     if (names.length === 2)
         return qsTr("%1 and %2").arg(names[0]).arg(names[1])
     const rest = names.length - 2
-    return rest === 1 ? qsTr("%1, %2 and 1 other").arg(names[0]).arg(names[1])
-                      : qsTr("%1, %2 and %3 others").arg(names[0]).arg(names[1]).arg(rest)
+    return qsTr("%1, %2 and %Ln others", "", rest).arg(names[0]).arg(names[1])
 }
 
 // Why a Join is there, and for the violet one why it is that one: the pack you
