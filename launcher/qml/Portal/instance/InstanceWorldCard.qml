@@ -16,6 +16,10 @@ Item {
     property var counted: null
     property bool showCounted: false
 
+    // What was photographed here ({ key, count, last }), when that is certain.
+    property var place: null
+
+    signal placeRequested()
     signal playRequested()
     signal backupRequested()
     signal menuRequested(Item anchor)
@@ -41,6 +45,10 @@ Item {
 
     HoverHandler {
         id: hover
+    }
+    TapHandler {
+        acceptedButtons: Qt.RightButton
+        onTapped: card.menuRequested(more)
     }
 
     Panel {
@@ -90,13 +98,32 @@ Item {
         y: 37
         spacing: 6
 
+        // A world that a newer game has saved is the one thing worth knowing before playing it here.
         Label {
+            visible: card.world !== null && card.world.newer
+            width: Math.min(implicitWidth, card.width - 84 - 14)
+            text: card.world ? qsTr("Saved by %1, newer than this instance").arg(card.world.version || qsTr("another version")) : ""
+            role: "small"
+            font.weight: Font.Medium
+            color: Theme.warning
+
+            HoverHandler {
+                id: newerHover
+            }
+            Tip {
+                text: qsTr("Playing it here can lose blocks and items this version does not know. Back it up first.")
+                shown: newerHover.hovered
+            }
+        }
+        Label {
+            visible: card.world !== null && !card.world.newer
             text: card.world ? InstanceWords.mode(card.world.gameMode) : ""
             role: "small"
             font.weight: Font.Medium
             color: card.world && card.world.gameMode === "hardcore" ? Theme.danger : Theme.textMuted
         }
         Label {
+            visible: card.world !== null && !card.world.newer
             text: card.world ? "/  " + InstanceWords.difficulty(card.world.difficulty) + (card.world.cheats ? "  /  " + qsTr("Cheats on") : "") : ""
             role: "small"
             color: Theme.textMuted
@@ -206,6 +233,14 @@ Item {
             enabled: !card.busy
             onClicked: card.backupRequested()
         }
+        IconButton {
+            objectName: "worldPictures"
+            visible: card.place !== null
+            extent: 28
+            iconName: "images"
+            tip: card.place ? Format.count(card.place.count, qsTr("1 screenshot from here"), qsTr("%1 screenshots from here")) : ""
+            onClicked: card.placeRequested()
+        }
     }
 
     Label {
@@ -226,6 +261,10 @@ Item {
                 return qsTr("Restoring")
             if (card.world.busy === "copy")
                 return qsTr("Copying")
+            if (card.world.busy === "rename")
+                return qsTr("Renaming")
+            if (card.world.busy === "zip")
+                return qsTr("Saving")
             const size = card.world.size >= 0 ? InstanceWords.bytes(card.world.size) + "  /  " : ""
             return size + (card.lastBackup ? qsTr("Backed up %1").arg(Format.ago(card.lastBackup.when).toLowerCase()) : qsTr("No backups"))
         }

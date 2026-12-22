@@ -16,6 +16,7 @@
 #include <QSet>
 #include <QStandardPaths>
 #include <QUrl>
+#include <QUrlQuery>
 #include <QtConcurrentRun>
 
 #include <io/stream_reader.h>
@@ -166,8 +167,13 @@ QList<Found> scanSaves(const QString& saves, const QString& root, const QString&
         WorldEntry::Facts& facts = found.facts;
         facts.name = world.name().isEmpty() ? entry.fileName() : world.name();
         const QString icon = QDir(entry.absoluteFilePath()).filePath(QStringLiteral("icon.png"));
-        if (QFile::exists(icon))
+        if (const QFileInfo picture(icon); picture.exists()) {
             facts.icon = ContentImageProvider::fileUrl(icon);
+            // Another picture in the same place is another address, or the old one would stay on screen.
+            QUrlQuery query(facts.icon);
+            query.addQueryItem(QStringLiteral("t"), QString::number(picture.lastModified().toMSecsSinceEpoch()));
+            facts.icon.setQuery(query);
+        }
         switch (world.gameType().type) {
             case GameType::Creative:
                 facts.gameMode = QStringLiteral("creative");

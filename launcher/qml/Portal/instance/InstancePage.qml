@@ -94,6 +94,14 @@ Item {
     function showShot(index) {
         lightbox.show(index)
     }
+    // `ids`: the pictures to step through, null for all; `done` is told which one was on at the end.
+    function showShots(ids, id, done) {
+        lightbox.showFrom(ids, id, done)
+    }
+    // The gallery with only what was taken in one place (a key of the screenshots' places).
+    function openPlace(key) {
+        openTab("screenshots", gallery => gallery.showPlace(key))
+    }
 
     function confirm(title, detailText, actionLabel, action) {
         confirmer.ask(title, detailText, actionLabel, action)
@@ -790,12 +798,19 @@ Item {
     // A deleted screenshot goes to the recycle bin; the message says so and offers it back.
     Connections {
         target: info.screenshots
-        function onRemoved(name, token) {
+        function onRemoved(name, count, token) {
+            const said = count === 1 ? qsTr("Deleted %1").arg(name) : qsTr("Deleted %1 screenshots").arg(count)
             // The file knows where it was, so this one works whichever instance is shown by then.
             if (token > 0)
-                App.toastAction("success", qsTr("Deleted %1").arg(name), "", qsTr("Undo"), "instance.undo:shot:" + token)
+                App.toastAction("success", said, "", qsTr("Undo"), "instance.undo:shot:" + token)
             else
-                App.toast("success", qsTr("Deleted %1").arg(name), "")
+                App.toast("success", said, "")
+        }
+        // The recycle bin did not take them. They are still there, and only go for good when the player says so.
+        function onRefused(ids) {
+            page.confirm(ids.length === 1 ? qsTr("Delete this screenshot for good?") : qsTr("Delete %1 screenshots for good?").arg(ids.length),
+                         qsTr("The recycle bin did not take %1. This cannot be undone.").arg(ids.length === 1 ? qsTr("it") : qsTr("them")),
+                         qsTr("Delete for good"), () => info.screenshots.removeForGood(ids))
         }
     }
 
