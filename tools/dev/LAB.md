@@ -89,6 +89,7 @@ pushing anything that touches the interface.
 | `tools/dev/real-library.mjs` | turns a fixture's made-up packs into real ones; run by itself the first time a fixture is used |
 | `tools/dev/run-ui-script.ps1` | one scripted run; `-FromSource`, `-Exe`, `-Plain`, `-LiveSites`, `-Account`. Ends with exit code 1 and a `BROKEN BINDINGS` list when a screen reads a name that is not there ("Unable to assign", `ReferenceError`, `TypeError`…): fix those before pushing, they are features silently missing. `-Lenient` only lists them |
 | `tools/dev/check.ps1 -NoBuild -NoTests -FromSource` | a walk of every page that fails on a warning, a slow frame or a page that keeps drawing |
+| `tools/dev/page-load-check.ps1` | breaks a page in a copy of the interface and checks that the window says so, and that "Try again" brings the page once the file is right |
 | `tools/dev/*-fixture.ps1` | dress a fixture for one area (friends, wardrobe, onboarding, skin history) |
 | `launcher/ui/shell/UiDriver.cpp` | the driver itself: every step is an `if (what == "...")` there |
 | `launcher/qml/Portal/shell/Main.qml`, `function lab(c)` | the commands a `call` step can give the window |
@@ -143,6 +144,10 @@ Things that go wrong:
 - **Exit code 3 and `"shell": "classic"`**: the interface did not load. With
   `-FromSource` that is a QML error or a missing index; the reason is in
   `stderr.txt`.
+- **"This page did not open"**: the page's QML has an error; `stderr.txt` names the file and line. Portal reads the
+  file again on "Try again", so it can be put right while the window is open.
+- **`Cannot install element ... into protected module`**: a run by hand with `PORTAL_QML_DIR`, an older lab build and
+  little free memory. Set `QML_DISK_CACHE=aot`, as `run-ui-script.ps1 -FromSource` does. `Window::load` says why.
 - **Exit code 2**: the run did not end in time, most often a native dialog nobody
   can answer.
 

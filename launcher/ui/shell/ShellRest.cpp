@@ -42,4 +42,12 @@ void App::rest()
 #endif
 }
 
+// Qt keeps every page it has read, also one that failed, and hands out the same failure again without
+// looking at the file. Only what nothing uses is dropped, so pages that are open or being built stay.
+void App::forgetFailedPages()
+{
+    if (QQmlEngine* engine = m_window ? qmlEngine(m_window) : nullptr)
+        engine->trimComponentCache();
+}
+
 }  // namespace Portal
