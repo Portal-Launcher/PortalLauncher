@@ -459,18 +459,25 @@ void InstanceScreenshots::show()
         }
         place["count"] = place.value("count").toInt() + 1;
     }
-    m_worldPictures.clear();
+    QVariantMap chosenPictures;
     for (const Shots::Book::World& world : std::as_const(m_worlds)) {
         const QString chosen = m_book ? m_book->pictureOf(world.folder, world.seed) : QString();
         if (chosen.isEmpty())
             continue;
         const QString file = pathFor(chosen);
-        m_worldPictures.insert(world.folder, file.isEmpty() ? QUrl() : ContentImageProvider::shotUrl(file));
+        chosenPictures.insert(world.folder, file.isEmpty() ? QUrl() : ContentImageProvider::shotUrl(file));
     }
-    m_all = all;
-    m_places.clear();
+    QVariantList inOrder;
     for (const QString& key : std::as_const(order))
-        m_places.append(places.value(key));
+        inOrder.append(places.value(key));
+    // The folder is looked at again after every change in it, also the page's own. A page with thousands of pictures
+    // is not made anew for what it shows already.
+    if (m_loading == m_toldLoading && all == m_all && inOrder == m_places && chosenPictures == m_worldPictures)
+        return;
+    m_toldLoading = m_loading;
+    m_all = all;
+    m_places = inOrder;
+    m_worldPictures = chosenPictures;
     emit allChanged();
 }
 
