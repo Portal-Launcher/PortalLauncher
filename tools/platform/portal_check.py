@@ -36,6 +36,7 @@ import urllib.request
 import zipfile
 
 MAC = sys.platform == "darwin"
+WINDOWS = sys.platform == "win32"  # the page walk only; games and links there are checked elsewhere
 META = "https://meta.prismlauncher.org/v1/"
 MANIFEST = "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json"
 PLAYER = "PortalTest"
@@ -227,7 +228,7 @@ class Portal:
                                         stdout=open(self.log, "w"), stderr=subprocess.STDOUT)
         end = time.time() + limit
         while time.time() < end:
-            text = read(self.log)
+            text = self.said()
             if "<> Shell: first frame." in text:
                 return None
             if "using the classic window" in text:
@@ -236,6 +237,10 @@ class Portal:
                 return "Portal ended by itself with code %s" % self.process.returncode
             time.sleep(0.5)
         return "Portal drew nothing in %d s" % limit
+
+    def said(self):
+        """What Portal has said. On Windows it has no console, and only its own log has it."""
+        return read(os.path.join(self.data, "logs", "PortalLauncher-0.log") if WINDOWS else self.log)
 
     def ask(self, *args, limit=60):
         """A second start with a request, which the open Portal answers. (exit code, what it printed)"""
@@ -582,7 +587,7 @@ def table(rows):
 
 # ---------------------------------------------------------------- the pages
 
-SETTINGS = ["general", "appearance", "minecraft", "performance", "mods", "folders", "network", "accounts", "portal", "sync",
+SETTINGS = ["general", "appearance", "minecraft", "java", "controller", "performance", "mods", "folders", "network", "accounts", "portal", "sync",
             "storage", "privacy", "shortcuts", "about"]
 TABS = ["overview", "content", "worlds", "servers", "screenshots", "logs", "settings"]
 PAGES = ["home", "library", "discover", "wardrobe", "friends"] + ["settings/" + s for s in SETTINGS] + ["instance/" + t for t in TABS]
@@ -677,7 +682,7 @@ def walk_language(args, language):
     portal = Portal(args.portal, data, args.out, "pages-" + name, {"PORTAL_QML_DIR": os.path.join(work, "qml")})
     why = portal.open()
     end = time.time() + 40 + len(steps) * args.interval / 1000 * 3
-    while not why and "PORTAL_CHECK finished" not in read(portal.log):
+    while not why and "PORTAL_CHECK finished" not in portal.said():
         if not portal.alive():
             why = "Portal went down on the way through its pages"
         elif time.time() > end:
@@ -686,7 +691,9 @@ def walk_language(args, language):
     if not why and args.screen:
         picture(os.path.join(args.out, "shots", "window-%s.png" % name))
     portal.close()
-    said = read(portal.log)
+    said = portal.said()
+    if WINDOWS:
+        write(portal.log, said)
     texts = {}
     for m in re.finditer(r"PORTAL_CHECK texts (\{.*\})", said):
         try:
