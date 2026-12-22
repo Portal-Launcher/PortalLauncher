@@ -899,7 +899,7 @@ void LifeKeeper::joinAccount()
         if (PortalAccount::Later::notNow(error)) {
             account->box().setNote(who, QStringLiteral("card:sent"),
                                    QJsonObject{ { QStringLiteral("at"), now() - kTellEvery + kTellAgain }, { QStringLiteral("card"), account->box().note(who, QStringLiteral("card:sent")).toObject().value(QStringLiteral("card")).toObject() } });
-            QTimer::singleShot(kTellAgain + 1000, this, [] { PortalAccount::Later::get()->nudge(); });
+            QTimer::singleShot(static_cast<int>(kTellAgain) + 1000, this, [] { PortalAccount::Later::get()->nudge(); });
             return;
         }
         // One that was turned down is not what the page shows, and is tried again when the next is due.
