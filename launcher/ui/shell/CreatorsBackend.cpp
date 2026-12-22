@@ -16,6 +16,7 @@
 #include "Application.h"
 #include "DiscoverBackend.h"
 #include "FileSystem.h"
+#include "NoticesBackend.h"
 #include "ShellWindow.h"
 #include "StorefrontBackend.h"
 #include "TogetherBackend.h"
@@ -220,6 +221,12 @@ CreatorsBackend* CreatorsBackend::of(Window* window)
     StorefrontBackend* store = StorefrontBackend::of(window);
     Discover* discover = Discover::active();
     return store && discover ? new CreatorsBackend(discover, store, window) : nullptr;
+}
+
+void CreatorsBackend::startFor(Window* window)
+{
+    if (window && QFile::exists(storePath()))
+        QTimer::singleShot(15 * 1000, window, [window] { of(window); });
 }
 
 QString CreatorsBackend::storePath()
@@ -486,15 +493,38 @@ void CreatorsBackend::take(const QList<Release>& found)
         const QJsonObject creator = m_all.value(one.creator).toObject();
         if (m_said <= 0 || one.when <= m_said || one.when <= creator.value(QStringLiteral("at")).toDouble())
             continue;
-        QVariantMap who = creator.toVariantMap();
-        who.insert(QStringLiteral("key"), one.creator);
-        emit released(who, one.hit, one.version, one.fresh);
+        announce(one, creator.value(QStringLiteral("name")).toString());
     }
     m_said = newest > 0 ? newest : now();
     saveReleases();
     m_store->liveChanged();
     m_revision++;
     emit changed();
+}
+
+// A project that did not exist before is worth a dot on the bell. A new version of one is only listed:
+// some of them bring one out every other day, and what is installed has its own row for updates.
+void CreatorsBackend::announce(const Release& release, const QString& name) const
+{
+    const QString id = release.hit.value(QStringLiteral("id")).toString();
+    const QString title = release.hit.value(QStringLiteral("title")).toString();
+    Notices::Notice n;
+    n.key = QStringLiteral("creator.") + id;
+    n.stamp = QString::number(static_cast<qint64>(release.when));
+    n.act = Notices::Act::See;
+    n.weight = release.fresh ? Notices::Weight::Soon : Notices::Weight::Quiet;
+    n.title = release.fresh ? tr("%1 made something new: %2").arg(name, title) : tr("%1 has a new version").arg(title);
+    n.detail = release.fresh ? release.hit.value(QStringLiteral("summary")).toString() : release.version.isEmpty() ? name : tr("%1, from %2").arg(release.version, name);
+    n.image = release.hit.value(QStringLiteral("icon")).toString();
+    n.button = tr("Show");
+    n.page = QStringLiteral("discover");
+    n.args = { { "projectId", id }, { "type", release.hit.value(QStringLiteral("type")) } };
+    n.fold = QStringLiteral("creators");
+    n.folded = tr("%1 releases from creators you follow");
+    n.foldedPage = QStringLiteral("discover");
+    n.at = static_cast<qint64>(release.when);
+    n.until = static_cast<qint64>(release.when + kNews);
+    NoticeCentre::tell(n);
 }
 
 // ---- one creator's page ----

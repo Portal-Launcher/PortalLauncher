@@ -39,6 +39,8 @@ class CreatorsBackend : public QObject {
 
     CreatorsBackend(Discover* discover, StorefrontBackend* store, QObject* parent = nullptr);
     static CreatorsBackend* of(Window* window);
+    // Somebody who follows nobody pays nothing: this makes one a while after the start, only when there is a list.
+    static void startFor(Window* window);
     static QString storePath();
 
     int revision() const { return m_revision; }
@@ -59,9 +61,6 @@ class CreatorsBackend : public QObject {
    signals:
     void changed();
     void pageChanged();
-    // A followed creator put out something new. `fresh` is a project that did not exist before,
-    // otherwise it is a new version of one.
-    void released(const QVariantMap& creator, const QVariantMap& hit, const QString& version, bool fresh);
     void full();
 
    private:
@@ -80,6 +79,7 @@ class CreatorsBackend : public QObject {
     void saveReleases() const;
     void set(const QString& key, const QJsonValue& value);
     void take(const QList<Release>& found);
+    void announce(const Release& release, const QString& name) const;
     void readVersions(const std::shared_ptr<Round>& round);
     void showPage(const QString& state);
     void findFace(const QString& key);
