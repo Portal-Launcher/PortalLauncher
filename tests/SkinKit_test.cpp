@@ -1205,6 +1205,40 @@ class SkinKitTest : public QObject {
         QVERIFY(std::abs(idle.parts[RightLeg].map(QVector3D(0, -12, 0)).x() + 2.0f) < 0.02f);
     }
 
+    // Legs beside each other, never through each other or the floor, and hands on them, not in them.
+    void sittingKeepsEveryLimbToItself()
+    {
+        const auto deepest = [](const Rig& rig, Part one, const QVector3D& low, const QVector3D& high, Part other) {
+            const QMatrix4x4 to = rig.parts[other].inverted() * rig.parts[one];
+            float in = -100;
+            for (int i = 0; i < 9 * 9 * 9; i++) {
+                const QVector3D at(float(i % 9) / 8, float(i / 9 % 9) / 8, float(i / 81) / 8);
+                const QVector3D p = to.map(low + (high - low) * at);
+                in = std::max(in, std::min({ p.x() + 2, 2 - p.x(), p.y() + 12, -p.y(), p.z() + 2, 2 - p.z() }));
+            }
+            return in;
+        };
+        const QVector3D legLow(-2, -12, -2);
+        const QVector3D legHigh(2, 0, 2);
+        for (const bool slim : { false, true }) {
+            for (int step = 0; step < 60; step++) {
+                RigInput in;
+                in.joints = evaluate(Pose::Sit, float(step) * 0.23f);
+                in.slim = slim;
+                const Rig rig = buildRig(in);
+                QVERIFY(deepest(rig, RightLeg, legLow, legHigh, LeftLeg) <= 0.01f);
+                const QVector3D rightLow(slim ? -2.0f : -3.0f, -10, -2);
+                const QVector3D leftHigh(slim ? 2.0f : 3.0f, 2, 2);
+                for (const Part leg : { RightLeg, LeftLeg }) {
+                    QVERIFY(deepest(rig, RightArm, rightLow, { 1, 2, 2 }, leg) <= 0.1f);
+                    QVERIFY(deepest(rig, LeftArm, { -1, -10, -2 }, leftHigh, leg) <= 0.1f);
+                }
+                // The feet point apart.
+                QVERIFY(rig.parts[RightLeg].map(QVector3D(0, -12, 0)).x() < -3 && rig.parts[LeftLeg].map(QVector3D(0, -12, 0)).x() > 3);
+            }
+        }
+    }
+
     void sittingRestsOnTheFloor()
     {
         RigInput input;

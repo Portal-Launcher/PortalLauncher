@@ -250,10 +250,12 @@ Joints evaluate(Pose pose, float t)
         case Pose::Sit:
             breathe(j, t);
             j.rise = -10.0f;
-            j.rightLeg = { -81.0f, 14.0f, 0 };
-            j.leftLeg = { -81.0f, -14.0f, 0 };
-            j.rightArm.setX(j.rightArm.x() - 34.0f);
-            j.leftArm.setX(j.leftArm.x() - 34.0f);
+            // Flat on the floor and a little apart, with the hips under the body and a hand resting on each leg.
+            j.rightLeg = { -90.0f, -14.0f, 0 };
+            j.leftLeg = { -90.0f, 14.0f, 0 };
+            j.legsBack = 1.5f;
+            j.rightArm.setX(j.rightArm.x() - 55.0f);
+            j.leftArm.setX(j.leftArm.x() - 55.0f);
             j.head = { -4.0f + std::sin(t * 0.6f) * 2.5f, std::sin(t * 0.37f) * 12.0f, 0 };
             j.tall = 31.0f;
             j.wide = 24.0f;
