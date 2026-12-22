@@ -154,18 +154,37 @@ Item {
         }
     }
     // Who is in there, standing in the picture and looking at what the card says. Only people whose skin is known:
-    // a letter has its place beside the names.
+    // a letter has its place beside the names. The words come first: as many stand there as leave the name whole.
+    TextMetrics {
+        id: nameSize
+        font: packName.font
+        text: card.lead ? card.title : ""
+    }
     Row {
         id: crowd
-        readonly property int stand: Math.round(Math.min(190, art.height * (figures.count > 1 ? 0.62 : 0.76)))
-        visible: card.lead && card.width >= 620
+        // A name may be set a little smaller for them, never cut.
+        readonly property real words: Math.max(nameSize.advanceWidth * 0.8, 240,
+                                               card.asks ? why.implicitWidth + onlyInstall.implicitWidth + decline.implicitWidth + 2 * foot.spacing
+                                                         : Math.min(340, why.implicitWidth + (address.visible ? address.implicitWidth + foot.spacing : 0)))
+        readonly property real room: action.x - 26 - 14 - body.x - words
+        readonly property var known: card.lead ? card.members.filter(m => String(m.minecraftUuid || "").length > 0).slice(0, 3) : []
+        // Shoulder to shoulder each takes less than its own width.
+        function wide(count) { return 1 + 0.78 * (count - 1) }
+        readonly property int many: {
+            let n = known.length
+            while (n > 0 && room / wide(n) < 112)
+                n--
+            return n
+        }
+        readonly property int stand: Math.round(Math.min(190, art.height * (many > 1 ? 0.62 : 0.76), room / wide(Math.max(1, many))))
+        visible: many > 0
         x: action.x - width - 26
         y: art.y + art.height - height
         spacing: -Math.round(stand * 0.22)
 
         Repeater {
             id: figures
-            model: card.lead && card.width >= 620 ? card.members.filter(m => String(m.minecraftUuid || "").length > 0).slice(0, 3) : []
+            model: crowd.known.slice(0, crowd.many)
 
             Item {
                 id: figure
@@ -248,7 +267,7 @@ Item {
             spacing: card.lead ? 6 : 4
 
             readonly property int room: Math.max(1, Math.floor((width - 120) / (face + spacing)))
-            readonly property int shown: Math.min(card.members.length, card.members.length > room ? room - 1 : room)
+            readonly property int shown: Math.min(card.members.length, card.members.length > room ? Math.max(1, room - 1) : room)
 
             Repeater {
                 id: faces
@@ -384,6 +403,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
             }
             Label {
+                id: why
                 width: Math.min(implicitWidth, parent.width - (address.visible ? address.width + 10 : 0))
                 text: card.reason
                 role: "small"
