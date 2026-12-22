@@ -370,6 +370,14 @@ Item {
                                 tip: qsTr("Forgets the answers so far. Your mods stay as they are.")
                                 onClicked: tab.detail.health.forgetHunt()
                             },
+                            Button {
+                                objectName: "crashAskFriend"
+                                visible: problem.crashed && tab.crashWays.length <= 1 && HelpDesk.available
+                                variant: "ghost"
+                                size: "sm"
+                                text: qsTr("Ask a friend")
+                                onClicked: ShareFlow.askForHelp(tab.inst.instanceId)
+                            },
                             // The rest, the same list the Logs tab has, without leaving the page.
                             Button {
                                 id: otherWays
@@ -401,6 +409,13 @@ Item {
                                             }
                                             onObjectAdded: (index, object) => ways.insertItem(index, object)
                                             onObjectRemoved: (index, object) => ways.removeItem(object)
+                                        }
+                                        MenuItem {
+                                            objectName: "overviewWay-friend"
+                                            visible: HelpDesk.available
+                                            text: qsTr("Ask a friend")
+                                            iconName: "life-buoy"
+                                            onTriggered: ShareFlow.askForHelp(tab.inst.instanceId)
                                         }
                                     }
                                 }

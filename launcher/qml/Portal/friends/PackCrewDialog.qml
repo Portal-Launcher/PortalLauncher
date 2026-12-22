@@ -572,10 +572,22 @@ Dialog {
                     }
                     Label {
                         x: 44
-                        width: parent.width - 44 - (may.visible ? may.width + 12 : 0)
+                        width: parent.width - 44 - (may.visible ? may.width + 12 : 0) - (offer.visible ? offer.width + 14 : 0)
                         anchors.verticalCenter: parent.verticalCenter
                         text: person.modelData.me ? qsTr("%1 (you)").arg(person.modelData.name) : person.modelData.name
                         role: "strong"
+                    }
+                    Button {
+                        id: offer
+                        visible: dialog.owner && person.modelData.may === true
+                        anchors.right: may.left
+                        anchors.rightMargin: 14
+                        anchors.verticalCenter: parent.verticalCenter
+                        size: "sm"
+                        variant: "ghost"
+                        text: qsTr("Offer help")
+                        tip: qsTr("Asks %1 to show you how the pack runs there").arg(person.modelData.name)
+                        onClicked: HelpDesk.ask(person.modelData.id, dialog.share, dialog.pack.name || dialog.shared.name)
                     }
                     Switch {
                         id: may

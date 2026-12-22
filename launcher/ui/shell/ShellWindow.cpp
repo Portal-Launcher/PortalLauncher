@@ -55,6 +55,7 @@
 #include "PortalUpdate.h"
 #include "SettingsSourceUpdate.h"
 #include "JoinMods.h"
+#include "HelpDesk.h"
 #include "PackCrew.h"
 #include "SharedWorlds.h"
 #include "TogetherBackend.h"
@@ -170,6 +171,7 @@ void registerBackend()
     qmlRegisterSingletonType<UpdatesBackend>(uri, 1, 0, "Updates", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(UpdatesBackend::of(Window::active())); });
     qmlRegisterSingletonType<JoinMods>(uri, 1, 0, "JoinMods", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(JoinMods::of(Window::active())); });
     qmlRegisterSingletonType<Together>(uri, 1, 0, "Together", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Together::of(Window::active())); });
+    qmlRegisterSingletonType<HelpDesk>(uri, 1, 0, "HelpDesk", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(HelpDesk::of(Window::active())); });
     qmlRegisterSingletonType<PackCrew>(uri, 1, 0, "Crew", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(PackCrew::of(Window::active())); });
     qmlRegisterSingletonType<SharedWorlds>(uri, 1, 0, "SharedWorlds", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(SharedWorlds::of(Window::active())); });
     qmlRegisterSingletonType<FavoritesBackend>(uri, 1, 0, "Favorites", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(FavoritesBackend::of(Window::active())); });

@@ -671,6 +671,24 @@ void InstanceSettings::setBoost(bool on)
     touch();
 }
 
+bool InstanceSettings::useFastChip()
+{
+    const QString id = QStringLiteral("RuntimeHighPerformanceGpu");
+    if (!base() || base()->settings()->get(id).toBool())
+        return false;
+    PortalSettings::setOwn(store(), kRuntimeGate, kRuntimeKeys, id, true);
+    touch();
+    return true;
+}
+
+void InstanceSettings::leaveChip()
+{
+    if (!base())
+        return;
+    PortalSettings::setOwn(store(), kRuntimeGate, kRuntimeKeys, QStringLiteral("RuntimeHighPerformanceGpu"), false);
+    touch();
+}
+
 // ---- Commands and variables
 
 QString InstanceSettings::preLaunchCommand() const

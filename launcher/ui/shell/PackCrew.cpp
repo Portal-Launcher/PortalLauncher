@@ -160,6 +160,8 @@ PackCrew::PackCrew(Window* window, Library* library, App* app) : QObject(window)
                 lookAt(id);
         } else if (kind == QLatin1String("pack.gone")) {
             forget(id);
+        } else if (kind == QLatin1String("help")) {
+            refresh();
         }
     });
     if (NoticeCentre* centre = NoticeCentre::get()) {
@@ -273,6 +275,7 @@ void PackCrew::readList(const QJsonObject& body)
     }
     ++m_revision;
     emit changed();
+    emit lettersRead(body.value(str("help")).toArray());
 }
 
 void PackCrew::lookAt(const QString& list)
@@ -760,56 +763,28 @@ void PackCrew::scan(const QString& instanceId, const Scanned& then)
     });
 }
 
-void PackCrew::compare(const QString& instanceId)
+void PackCrew::apart(const QString& instanceId, const std::function<void(const Apart&)>& then)
 {
-    const QString root = rootOf(instanceId);
-    const auto failed = [this, instanceId](const QString& why) { emit compared(instanceId, { { str("changes"), QVariantList() }, { str("unlisted"), QStringList() }, { str("failed"), why } }); };
-    const auto note = readNote(root);
-    const auto shared = Attachment::load(root);
-    if (root.isEmpty() || (!note && !shared))
+    const auto shared = Attachment::load(rootOf(instanceId));
+    const auto failed = [then](const QString& why) {
+        Apart out;
+        out.problem = why;
+        then(out);
+    };
+    if (!shared)
         return failed(tr("This is not a shared pack."));
-    scan(instanceId, [this, instanceId, note, shared, failed](bool ok, const PackNow& now) {
+    scan(instanceId, [this, shared, failed, then](bool ok, const PackNow& now) {
         if (!ok)
             return failed(tr("Modrinth could not be reached, so Portal can't tell what is different here."));
-        const auto say = [this, instanceId, now](const QString& share, const QString& test, const PackNow& before, bool behind) {
-            const PackDifference apart = packDifference(before, now);
-            Compared out;
-            out.share = share;
-            out.test = test;
-            out.now = now;
-            // What waits for an answer already is not sent a second time.
-            QList<PackChange> sent;
-            if (const Pack* one = packOf(share)) {
-                for (const Set& set : one->sets) {
-                    if (set.who != Service::get()->id() || set.test != test)
-                        continue;
-                    for (const auto& item : set.items) {
-                        if (item.second.is == PackChange::Is::Open && test.isEmpty())
-                            sent.append(item.second);
-                    }
-                }
-            }
-            QVariantList rows;
-            for (const PackChange& change : apart.changes) {
-                if (sent.contains(change))
-                    continue;
-                out.changes.append(change);
-                rows.append(changeMap(change));
-            }
-            m_compared.insert(instanceId, out);
-            emit compared(instanceId, { { str("changes"), rows }, { str("unlisted"), apart.unlisted }, { str("sent"), static_cast<int>(sent.size()) }, { str("behind"), behind }, { str("failed"), QString() } });
-        };
-        if (note)
-            return say(note->share, note->test, note->then, false);
-
         // The pack as this version of it was, not as it is here.
-        PackNow before;
-        before.loader = shared->packLoader.section(QLatin1Char('/'), 0, 0);
-        before.loaderVersion = shared->packLoader.section(QLatin1Char('/'), 1);
+        Apart out;
+        out.now = now;
+        out.before.loader = shared->packLoader.section(QLatin1Char('/'), 0, 0);
+        out.before.loaderVersion = shared->packLoader.section(QLatin1Char('/'), 1);
         // A pack from before Portal wrote that down: nothing is said about the loader.
-        if (before.loader.isEmpty()) {
-            before.loader = now.loader;
-            before.loaderVersion = now.loaderVersion;
+        if (out.before.loader.isEmpty()) {
+            out.before.loader = now.loader;
+            out.before.loaderVersion = now.loaderVersion;
         }
         QStringList versions;
         for (const auto& file : shared->managedFiles) {
@@ -820,16 +795,16 @@ void PackCrew::compare(const QString& instanceId)
             one.rel = file.rel;
             one.sha1 = file.sha1;
             one.source = file.source;
-            before.files.append(one);
+            out.before.files.append(one);
             if (const QString version = versionIdOfSource(file.source); !version.isEmpty() && !versions.contains(version))
                 versions.append(version);
         }
         const SharedPack* here = pack(shared->id);
-        const bool behind = here && here->updateAvailable();
-        resolveVersions(Friends::forWindow(m_window)->packApi(), this, versions, [this, say, before, behind, failed, share = shared->id](const Classification& known) mutable {
+        out.behind = here && here->updateAvailable();
+        resolveVersions(Friends::forWindow(m_window)->packApi(), this, versions, [this, then, failed, out](const Classification& known) mutable {
             for (auto it = known.titles.cbegin(); it != known.titles.cend(); ++it)
                 m_titles.insert(it.key(), it.value());
-            for (SnapshotFile& file : before.files) {
+            for (SnapshotFile& file : out.before.files) {
                 const QString version = versionIdOfSource(file.source);
                 if (version.isEmpty())
                     continue;
@@ -842,9 +817,103 @@ void PackCrew::compare(const QString& instanceId)
                 if (file.sha1.isEmpty())
                     file.sha1 = facts->sha1;
             }
-            say(share, {}, before, behind);
+            out.what = packDifference(out.before, out.now);
+            then(out);
         });
     });
+}
+
+void PackCrew::compare(const QString& instanceId)
+{
+    const QString root = rootOf(instanceId);
+    const auto failed = [this, instanceId](const QString& why) { emit compared(instanceId, { { str("changes"), QVariantList() }, { str("unlisted"), QStringList() }, { str("failed"), why } }); };
+    const auto say = [this, instanceId](const QString& share, const QString& test, const PackNow& now, const PackDifference& apart, bool behind) {
+        Compared out;
+        out.share = share;
+        out.test = test;
+        out.now = now;
+        // What waits for an answer already is not sent a second time.
+        QList<PackChange> sent;
+        if (const Pack* one = packOf(share)) {
+            for (const Set& set : one->sets) {
+                if (set.who != Service::get()->id() || set.test != test)
+                    continue;
+                for (const auto& item : set.items) {
+                    if (item.second.is == PackChange::Is::Open && test.isEmpty())
+                        sent.append(item.second);
+                }
+            }
+        }
+        QVariantList rows;
+        for (const PackChange& change : apart.changes) {
+            if (sent.contains(change))
+                continue;
+            out.changes.append(change);
+            rows.append(changeMap(change));
+        }
+        m_compared.insert(instanceId, out);
+        emit compared(instanceId, { { str("changes"), rows }, { str("unlisted"), apart.unlisted }, { str("sent"), static_cast<int>(sent.size()) }, { str("behind"), behind }, { str("failed"), QString() } });
+    };
+    if (const auto note = readNote(root)) {
+        scan(instanceId, [note, say, failed](bool ok, const PackNow& now) {
+            if (!ok)
+                return failed(tr("Modrinth could not be reached, so Portal can't tell what is different here."));
+            say(note->share, note->test, now, packDifference(note->then, now), false);
+        });
+        return;
+    }
+    const auto shared = Attachment::load(root);
+    apart(instanceId, [say, failed, share = shared ? shared->id : QString()](const Apart& found) {
+        if (!found.problem.isEmpty())
+            return failed(found.problem);
+        say(share, {}, found.now, found.what, found.behind);
+    });
+}
+
+void PackCrew::putRight(const QString& instanceId)
+{
+    const auto shared = Attachment::load(rootOf(instanceId));
+    const QString share = shared ? shared->id : QString();
+    apart(instanceId, [this, instanceId, share](const Apart& found) {
+        if (!found.problem.isEmpty()) {
+            emit told(share, str("right"), found.problem);
+            return;
+        }
+        BaseInstance* instance = APPLICATION->instances()->getInstanceById(instanceId);
+        if (!instance || instance->isRunning()) {
+            emit told(share, str("right"), tr("Close the game first."));
+            return;
+        }
+        const QString game = instance->gameRoot() + QLatin1Char('/');
+        QList<PackChange> back;
+        for (PackChange change : found.what.changes) {
+            if (change.what == PackChange::Do::Add)
+                continue;
+            if (change.what == PackChange::Do::Remove) {
+                const SnapshotFile* was = fileOf(change.project, found.before);
+                const QString off = was ? game + was->rel + str(".disabled") : QString();
+                if (was && QFile::exists(off) && !QFile::exists(game + was->rel) && QFile::rename(off, game + was->rel))
+                    continue;
+                change.what = PackChange::Do::Add;
+            }
+            std::swap(change.version, change.wasVersion);
+            std::swap(change.sha1, change.wasSha1);
+            back.append(change);
+        }
+        begin(share, instanceId, back, std::nullopt, true);
+    });
+}
+
+void PackCrew::nameThem(const QStringList& projects)
+{
+    QList<PackChange> asked;
+    for (const QString& project : projects) {
+        PackChange one;
+        one.what = PackChange::Do::Remove;
+        one.project = project;
+        asked.append(one);
+    }
+    learn(asked);
 }
 
 void PackCrew::suggest(const QString& instanceId, const QList<int>& which, const QString& why)
@@ -952,6 +1021,8 @@ void PackCrew::stop(const QString& problem)
     m_job = nullptr;
     m_work.problem = problem;
     phase(str("failed"));
+    if (m_work.onlyHere)
+        emit told(m_work.share, str("right"), problem);
 }
 
 void PackCrew::dismiss()
@@ -962,11 +1033,11 @@ void PackCrew::dismiss()
     }
 }
 
-void PackCrew::begin(const QString& share, const QString& instanceId, const QList<PackChange>& changes, const std::optional<Note>& note)
+void PackCrew::begin(const QString& share, const QString& instanceId, const QList<PackChange>& changes, const std::optional<Note>& note, bool onlyHere)
 {
     const bool busy = !m_work.phase.isEmpty() && m_work.phase != QLatin1String("failed") && m_work.phase != QLatin1String("done") && m_work.phase != QLatin1String("trouble");
     if (busy) {
-        emit told(share, note ? str("bring") : str("take"), tr("Portal is still putting changes into another pack. Try again when it is done."));
+        emit told(share, note ? str("bring") : onlyHere ? str("right") : str("take"), tr("Portal is still putting changes into another pack. Try again when it is done."));
         return;
     }
     ++m_turn;
@@ -975,6 +1046,7 @@ void PackCrew::begin(const QString& share, const QString& instanceId, const QLis
     m_work.instanceId = instanceId;
     m_work.changes = folded(changes);
     m_work.note = note;
+    m_work.onlyHere = onlyHere;
     const BaseInstance* instance = APPLICATION->instances()->getInstanceById(instanceId);
     if (!instance)
         return stop(tr("The instance is no longer in your library."));
@@ -1148,9 +1220,9 @@ void PackCrew::check()
                 return;
             for (const ModTrouble& one : found.list)
                 m_work.troubles.append(one.title);
-            if (!m_work.troubles.isEmpty() && !m_work.note)
+            if (!m_work.troubles.isEmpty() && !m_work.note && !m_work.onlyHere)
                 return phase(str("trouble"));
-            if (m_work.note)
+            if (m_work.note || m_work.onlyHere)
                 return finished();
             goOut();
         });
@@ -1192,6 +1264,8 @@ void PackCrew::finished()
     ++m_revision;
     phase(str("done"));
     emit changed();
+    if (m_work.onlyHere)
+        emit told(m_work.share, str("right"), {});
 }
 
 // A version went out, with or without this. What of the suggestions it holds is read off the version itself.
