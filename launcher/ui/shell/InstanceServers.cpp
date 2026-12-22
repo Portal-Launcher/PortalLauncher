@@ -115,12 +115,16 @@ void InstanceServers::setInstance(QObject* instance)
     if (item == m_item)
         return;
     m_item = item;
-    look(m_item && m_item->instance() ? m_item->instance()->gameRoot() : QString());
+    if (m_item && m_item->instance())
+        look(m_item->instance()->gameRoot(), m_item->instance()->instanceRoot());
+    else
+        look({});
     emit instanceChanged();
 }
 
-void InstanceServers::look(const QString& gameRoot)
+void InstanceServers::look(const QString& gameRoot, const QString& instanceRoot)
 {
+    m_root = instanceRoot;
     if (!m_watcher.files().isEmpty())
         m_watcher.removePaths(m_watcher.files());
     if (!m_watcher.directories().isEmpty())
@@ -206,6 +210,10 @@ void InstanceServers::setActive(bool on)
 
 bool InstanceServers::save()
 {
+    if (!m_root.isEmpty() && !QFileInfo(m_root).isDir()) {
+        say(QStringLiteral("error"), tr("Could not save the server list"), tr("The instance is not there any more."));
+        return false;
+    }
     m_file.servers.clear();
     for (const ServerEntry* entry : entries())
         m_file.servers.append(entry->stored());

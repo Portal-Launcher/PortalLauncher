@@ -458,6 +458,33 @@ class InstanceBackendTest : public QObject {
         QVERIFY(!servers.putBack(again));
     }
 
+    void aDeletedInstanceGetsNoServerBack()
+    {
+        QTemporaryDir dir;
+        const QString root = dir.filePath("instance");
+        const QString game = dir.filePath("game");
+        QVERIFY(QDir().mkpath(root) && QDir().mkpath(game));
+        {
+            ServersDat::File file(game + "/servers.dat");
+            file.read();
+            file.servers = { { "One", "one.example.net" } };
+            QCOMPARE(file.write(), QString());
+        }
+        InstanceServers servers;
+        servers.look(game, root);
+        QCOMPARE(servers.all().size(), 1);
+        const int token = servers.remove(servers.all().first().value<ServerEntry*>());
+        QVERIFY(token > 0);
+        QVERIFY(QDir(root).removeRecursively());
+        QVERIFY(!servers.putBack(token));
+        QVERIFY(servers.all().isEmpty());
+        QVERIFY(ServersDat::read(game + "/servers.dat").isEmpty());
+        // Its own Undo brought it back, and then this one works as well.
+        QVERIFY(QDir().mkpath(root));
+        QVERIFY(servers.putBack(token));
+        QCOMPARE(ServersDat::read(game + "/servers.dat").size(), 1);
+    }
+
     void onlyNamesOfPlayersCount()
     {
         const auto player = [](const QString& name, const QString& id = "8667ba71-b85a-4004-af54-457a9734eed7") { return QJsonObject{ { "name", name }, { "id", id } }; };
