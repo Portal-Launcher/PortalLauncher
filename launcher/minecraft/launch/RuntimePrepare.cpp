@@ -214,8 +214,7 @@ void RuntimePrepare::executeTask()
     // nothing below may fail the launch: each part says what it did and the game goes on
     if (sw.tunedJava)
         prepareJava();
-    if (sw.highPerformanceGpu)
-        prepareGpu();
+    prepareGpu();
     prepareAgent();
     if (sw.managedMods) {
         prepareMods();
@@ -235,7 +234,7 @@ void RuntimePrepare::prepareJava()
     auto* instance = m_parent->instance();
     const Runtime::JvmFacts facts = RuntimeLaunch::jvmFactsOf(instance, true);
 
-    Runtime::JvmPlan plan = Runtime::JvmPolicy::plan(facts);
+    Runtime::JvmPlan plan = Runtime::JvmPolicy::plan(facts, RuntimeLaunch::jvmOptionsOf(instance));
     if (m_runtime->warm()) {
         // a game that waits at its window for hours should not hold a heap it has not used yet
         plan.args.removeIf([](const Runtime::JvmPlan::Arg& arg) { return arg.key == QLatin1String("AlwaysPreTouch"); });
@@ -269,15 +268,28 @@ void RuntimePrepare::prepareJava()
 void RuntimePrepare::prepareGpu()
 {
 #ifdef Q_OS_WIN
+    const bool wanted = m_runtime->switches().highPerformanceGpu;
+    const QString note = FS::PathCombine(RuntimeLaunch::dataDir(QStringLiteral("gpu")), "preferences.json");
+    // Never set by Portal, so there is nothing to put back either.
+    if (!wanted && !QFile::exists(note))
+        return;
     const QString javaExe = FS::ResolveExecutable(m_parent->instance()->settings()->get("JavaPath").toString());
     Runtime::WindowsUserRegistry registry;
-    Runtime::GpuPreference preference(registry, FS::PathCombine(RuntimeLaunch::dataDir(QStringLiteral("gpu")), "preferences.json"));
+    Runtime::GpuPreference preference(registry, note);
     FS::ensureFolderPathExists(RuntimeLaunch::dataDir(QStringLiteral("gpu")));
+    bool alone = true;
+    auto* instances = APPLICATION->instances();
+    for (int i = 0; instances && i < instances->count(); i++) {
+        const BaseInstance* other = instances->at(i);
+        alone = alone && (other == m_parent->instance() || !other->isRunning());
+    }
     Runtime::DxgiAdapters adapters;
-    const Runtime::GpuPrefResult result = preference.applyIfHybrid(adapters, javaExe);
-    say(QStringLiteral("Portal Runtime GPU: ") + result.message, result.ok ? MessageLevel::Launcher : MessageLevel::Warning);
+    const Runtime::GpuPrefResult result = preference.decide(adapters, javaExe, wanted, alone);
+    if (wanted || result.changed || !result.ok)
+        say(QStringLiteral("Portal Runtime GPU: ") + result.message, result.ok ? MessageLevel::Launcher : MessageLevel::Warning);
 #else
-    say(QStringLiteral("Portal Runtime GPU: the high performance GPU preference is a Windows setting, nothing to do here."));
+    if (m_runtime->switches().highPerformanceGpu)
+        say(QStringLiteral("Portal Runtime GPU: the high performance GPU preference is a Windows setting, nothing to do here."));
 #endif
 }
 

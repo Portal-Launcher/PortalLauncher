@@ -134,6 +134,28 @@ class OnboardingTest : public QObject {
         QCOMPARE(firstRunMemory(32768, 2048, 4096), 0);
     }
 
+    // What Portal sets by itself is no limit of the player's; what they set is.
+    void whoeverSetTheMemoryIsKnown()
+    {
+        QVERIFY(!memoryWasChosen(4096, 4096, 0));
+        QVERIFY(!memoryWasChosen(6144, 4096, 6144));
+        QVERIFY(memoryWasChosen(3072, 4096, 6144));
+        QVERIFY(memoryWasChosen(12288, 4096, 6144));
+        // Moved by hand to the very value Portal had picked.
+        QVERIFY(memoryWasChosen(6144, 4096, 0));
+    }
+
+    // An older Portal did not write down that it was the one, and the PC may have had other memory then.
+    void whatAnOlderPortalWroteIsNoLimitOfThePlayers()
+    {
+        for (const qint64 ram : { 8192, 12288, 16384, 24576, 32768, 65536, 131072 }) {
+            const int wrote = firstRunMemory(ram, 1, 1);
+            QVERIFY2(!memoryWasChosen(wrote, 4096, NotNoted), qPrintable(QString::number(wrote)));
+        }
+        QVERIFY(memoryWasChosen(8192, 4096, NotNoted));
+        QVERIFY(memoryWasChosen(2048, 4096, NotNoted));
+    }
+
     void unknownMemoryWritesNothing()
     {
         QCOMPARE(firstRunMemory(0, 4096, 4096), 0);

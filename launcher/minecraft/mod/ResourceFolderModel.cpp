@@ -55,8 +55,16 @@ ResourceFolderModel::~ResourceFolderModel()
 {
     // Ends after the file it is reading. No events meanwhile: this also runs while Portal closes, when half of what
     // an event would touch is gone.
-    m_resourceResolverThread.quit();
-    m_resourceResolverThread.wait();
+    m_resourceResolverThread->quit();
+    if (m_resourceResolverThread->wait(5000))
+        return;
+    // The drive does not answer. The file it is reading is left to it, with all it needs, and Portal goes on.
+    qWarning() << "Still reading in" << m_dir.absolutePath() << "- it is no longer waited for.";
+    m_resourceResolverThread->setParent(nullptr);
+    connect(m_resourceResolverThread, &QThread::finished, m_resourceResolverThread, [thread = m_resourceResolverThread, tasks = m_activeParseTasks]() mutable {
+        tasks.clear();
+        thread->deleteLater();
+    });
 }
 
 bool ResourceFolderModel::startWatching(const QStringList& paths)
@@ -372,7 +380,7 @@ void ResourceFolderModel::resolveResource(const Resource::Ptr& res)
         return;
     }
 
-    task->moveToThread(&m_resourceResolverThread);
+    task->moveToThread(m_resourceResolverThread);
 
     int ticket = m_nextResolutionTicket.fetch_add(1);
 
@@ -396,7 +404,7 @@ void ResourceFolderModel::resolveResource(const Resource::Ptr& res)
     m_resourceResolver.addTask(task);
 
     if (!m_resourceResolverRunning) {
-        m_resourceResolverThread.start();
+        m_resourceResolverThread->start();
         m_resourceResolver.start();
         m_resourceResolverRunning = true;
     }

@@ -26,13 +26,13 @@ QHash<QString, Done> g_done;
 QSet<QString> g_told;
 
 // With the lock held. Each file is told about once: a store that asks again and again is not a new event.
-void tell(const QString& key, const QString& copy, const QString& why, bool waiting)
+void tell(const QString& key, const QString& copy, const QString& why, Kept::What what)
 {
-    const QString about = (waiting ? QLatin1Char('w') : QLatin1Char('d')) + key;
+    const QString about = QString::number(static_cast<int>(what)) + key;
     if (g_told.contains(about))
         return;
     g_told.insert(about);
-    g_kept.append({ key, copy, waiting, why });
+    g_kept.append({ key, copy, what, why });
     QMetaObject::invokeMethod(notifier(), &Notifier::kept, Qt::QueuedConnection);
 }
 
@@ -81,7 +81,7 @@ bool keep(const QString& path, const QString& why, QString* copy)
     qWarning().noquote() << key << "could not be read whole (" << why << ")."
                          << (copied ? QStringLiteral("A copy is kept as ") + target : QStringLiteral("No copy could be kept."));
     if (!why.isEmpty())
-        tell(key, copied ? target : QString(), why, false);
+        tell(key, copied ? target : QString(), why, Kept::What::Damaged);
     return copied;
 }
 
@@ -96,14 +96,22 @@ bool moveAside(const QString& path, const QString& why, QString* copy)
     if (copy)
         *copy = target;
     if (!why.isEmpty())
-        tell(key, target, why, false);
+        tell(key, target, why, Kept::What::Damaged);
     return true;
 }
 
 void waiting(const QString& path, const QString& why)
 {
     QMutexLocker lock(&g_lock);
-    tell(QFileInfo(path).absoluteFilePath(), QString(), why, true);
+    tell(QFileInfo(path).absoluteFilePath(), QString(), why, Kept::What::Unreadable);
+}
+
+void notSaved(const QString& path)
+{
+    const QString why = QCoreApplication::translate(
+        "SetAside", "Another program may have it open, or the disk is full. Portal keeps trying, and your changes wait until then.");
+    QMutexLocker lock(&g_lock);
+    tell(QFileInfo(path).absoluteFilePath(), QString(), why, Kept::What::NotSaved);
 }
 
 QList<Kept> take()

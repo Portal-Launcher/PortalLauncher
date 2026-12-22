@@ -82,7 +82,7 @@ Dialog {
     subtitle: (ids.length > 1 ? listed() + " " + qsTr("The recycle bin could not take them, so this cannot be undone. Their worlds, mods and settings go with them.")
                               : qsTr("The recycle bin could not take it, so this cannot be undone. Its worlds, mods and settings go with it."))
               + (freed.length > 0 ? " " + freed : "")
-    width: Math.min(480, parent.width - 48)
+    width: Math.min(480, roomWide - 48)
 
     onOpened: cancel.forceActiveFocus()
 

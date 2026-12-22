@@ -624,11 +624,12 @@ void UpdateRun::swap()
 void UpdateRun::swapped(const Updates::Journal& journal, const QHash<int, Updates::FileProblem>& problems)
 {
     m_swapping = false;
-    m_journal = journal;
     for (int at = 0; at < m_items.size(); at++) {
         Item& item = m_items[at];
         if (item.state != QLatin1String("placing"))
             continue;
+        // Only the files that were being placed: others can have come in meanwhile, which the copy does not know.
+        m_journal.steps[at] = journal.steps.at(at);
         if (m_journal.steps.at(at).finished()) {
             item.state = QStringLiteral("done");
             item.problem.clear();

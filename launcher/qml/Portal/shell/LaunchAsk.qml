@@ -75,7 +75,7 @@ Dialog {
 
     title: question ? question.title : ""
     subtitle: question ? question.detail : ""
-    width: Math.min(picking ? 460 : 520, parent.width - 48)
+    width: Math.min(picking ? 460 : 520, roomWide - 48)
 
     onOpened: {
         const first = picking ? peopleColumn.children[0] : actionsRow.primary

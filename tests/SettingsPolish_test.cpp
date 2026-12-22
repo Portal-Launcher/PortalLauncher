@@ -29,7 +29,8 @@ struct Pair {
                     return instance.contains(id) ? instance.value(id) : launcher.value(id);
                 },
                  [this](const QString& id) { return launcher.value(id); },
-                 [this](const QString& id, const QVariant& value) { instance.insert(id, value); } };
+                 [this](const QString& id, const QVariant& value) { instance.insert(id, value); },
+                 [this](const QString& id) { instance.remove(id); } };
     }
 };
 
@@ -219,7 +220,7 @@ class SettingsPolishTest : public QObject {
         const QStringList gate = gateIds(instanceCatalog(), "OverrideMemory");
         setOwn(store, "OverrideMemory", gate, "MaxMemAlloc", 10240);
         QVERIFY(isOwn(store, "OverrideMemory", { "MaxMemAlloc" }));
-        // The other rows behind the gate took the launcher's values with them, and still count as default.
+        // The other rows behind the gate still show the launcher's values, and count as default.
         QCOMPARE(store.own("MinMemAlloc").toInt(), 512);
         QCOMPARE(store.own("LowMemWarning").toBool(), true);
         QVERIFY(!isOwn(store, "OverrideMemory", { "MinMemAlloc" }));
@@ -227,6 +228,29 @@ class SettingsPolishTest : public QObject {
         // The default moving later no longer moves the instance's own row.
         pair.launcher["MaxMemAlloc"] = 4096;
         QCOMPARE(store.own("MaxMemAlloc").toInt(), 10240);
+    }
+
+    void aRowNobodySetGoesOnFollowingTheLauncher()
+    {
+        Pair pair = memoryPair();
+        // left behind the switch by an earlier choice
+        pair.instance["MinMemAlloc"] = 3072;
+        const InheritStore store = pair.store();
+        const QStringList gate = gateIds(instanceCatalog(), "OverrideMemory");
+        setOwn(store, "OverrideMemory", gate, "MaxMemAlloc", 10240);
+        pair.launcher["MinMemAlloc"] = 1024;
+        pair.launcher["LowMemWarning"] = false;
+        QCOMPARE(store.own("MinMemAlloc").toInt(), 1024);
+        QCOMPARE(store.own("LowMemWarning").toBool(), false);
+        QVERIFY(!isOwn(store, "OverrideMemory", { "MinMemAlloc" }));
+
+        // the same for a row that was put back on the default
+        setOwn(store, "OverrideMemory", gate, "MinMemAlloc", 2048);
+        resetOwn(store, "OverrideMemory", gate, { "MaxMemAlloc" });
+        pair.launcher["MaxMemAlloc"] = 8192;
+        QCOMPARE(store.own("MaxMemAlloc").toInt(), 8192);
+        QVERIFY(!isOwn(store, "OverrideMemory", { "MaxMemAlloc" }));
+        QVERIFY(isOwn(store, "OverrideMemory", { "MinMemAlloc" }));
     }
 
     void resetPutsOneRowBackAndLeavesTheOthers()

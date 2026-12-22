@@ -43,6 +43,19 @@ Dialog {
         return visible && chosenKeys.length > 0 ? Updates.plan(instanceId, chosenKeys) : ({ count: 0, size: 0, risky: 0, adds: [], drops: [], rows: [] })
     }
     property int cursor: 0
+    // The rows are put in order again whenever a check or an update moves on: the cursor stays on its mod.
+    property string cursorKey: ""
+    onCursorChanged: cursorKey = cursor >= 0 && cursor < rows.length ? rows[cursor].key : ""
+    onRowsChanged: {
+        if (rows.length === 0)
+            return
+        const was = cursor
+        const at = rows.findIndex(o => o.key === cursorKey)
+        cursor = at >= 0 ? at : Math.max(0, Math.min(cursor, rows.length - 1))
+        cursorKey = rows[cursor].key
+        if (cursor !== was)
+            Qt.callLater(() => list.positionViewAtIndex(review.cursor, ListView.Contain))
+    }
     readonly property var current: cursor >= 0 && cursor < rows.length ? rows[cursor] : null
     readonly property bool running: instance !== null && (instance.running || instance.launching)
 

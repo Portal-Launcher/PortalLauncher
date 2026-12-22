@@ -336,9 +336,20 @@ Item {
                                         tab.detail.health.cancelJava()
                                     else if (problem.crashed)
                                         tab.host.runCrashAction(tab.crashWay)
+                                    else if (problem.modelData.kind === "hunt")
+                                        tab.host.resumeHunt()
                                     else
                                         tab.detail.health.fix(problem.modelData.problemId)
                                 }
+                            },
+                            Button {
+                                objectName: "dropHunt"
+                                visible: problem.modelData.kind === "hunt"
+                                variant: "ghost"
+                                size: "sm"
+                                text: qsTr("Drop it")
+                                tip: qsTr("Forgets the answers so far. Your mods stay as they are.")
+                                onClicked: tab.detail.health.forgetHunt()
                             },
                             // The rest, the same list the Logs tab has, without leaving the page.
                             Button {
@@ -476,10 +487,7 @@ Item {
                                 variant: "ghost"
                                 size: "sm"
                                 text: qsTr("Review")
-                                onClicked: {
-                                    tab.host.openTab("content")
-                                    Qt.callLater(() => tab.host.currentTab.reviewUpdates(""))
-                                }
+                                onClicked: tab.host.openTab("content", content => content.reviewUpdates(""))
                             },
                             Button {
                                 objectName: "updateAll"

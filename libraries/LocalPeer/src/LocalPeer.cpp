@@ -215,13 +215,23 @@ void LocalPeer::receiveConnection()
         return;
     }
 
+    // Whoever connects and says nothing, or leaves half way, is let go: this is the thread the window lives on.
     while (socket->bytesAvailable() < static_cast<int>(sizeof(quint32))) {
-        socket->waitForReadyRead();
+        if (!socket->waitForReadyRead(2000)) {
+            qWarning("LocalPeer: a connection said nothing: %s", qPrintable(socket->errorString()));
+            delete socket;
+            return;
+        }
     }
     QDataStream ds(socket);
     QByteArray uMsg;
     quint32 remaining;
     ds >> remaining;
+    if (remaining > 16 * 1024 * 1024) {
+        qWarning("LocalPeer: a connection announced %u bytes, which is no message of ours", remaining);
+        delete socket;
+        return;
+    }
     uMsg.resize(remaining);
     int got = 0;
     char* uMsgBuf = uMsg.data();

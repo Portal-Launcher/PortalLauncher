@@ -5,6 +5,7 @@
  */
 // the launcher's headers come first: the test support pulls in windows.h, whose macros break some of them
 #include "QObjectPtr.h"
+#include "home/HomeRecorder.h"
 #include "launch/LaunchStep.h"
 #include "launch/LaunchTask.h"
 #include "launch/steps/LookupServerAddress.h"
@@ -12,6 +13,7 @@
 #include "settings/INISettingsObject.h"
 
 #include <QDir>
+#include <QFile>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
@@ -50,6 +52,37 @@ struct Rig {
         QDir().mkpath(folder);
         instance = std::make_unique<MinecraftInstance>(settings.get(), std::make_unique<INISettingsObject>(QDir(folder).filePath("instance.cfg")), folder);
     }
+};
+
+// The recorder that counts the time, as the launcher makes one at its start, with a clock the test moves.
+struct Counting {
+    Portal::Home::SessionTracker::Moment now{ 1'780'000'000'000, 0 };
+    std::unique_ptr<Portal::Home::SessionRecorder> recorder;
+    BaseInstance* instance;
+
+    explicit Counting(Rig& rig) : instance(rig.instance.get())
+    {
+        recorder = std::make_unique<Portal::Home::SessionRecorder>(rig.root.filePath("portal-sessions.json"));
+        recorder->setClock([this] { return now; });
+        recorder->watch(instance);
+        recorder->recover([this](const QString& id) { return id == instance->id() ? instance : nullptr; });
+    }
+    void up(bool running)
+    {
+        instance->setRunning(running);
+        instance->setMinecraftRunning(running);
+    }
+    void play(int minutes)
+    {
+        for (int i = 0; i < minutes; i++) {
+            now.wall += 60'000;
+            now.steady += 60'000;
+            recorder->look();
+        }
+    }
+    QList<Portal::Home::Session> sessions() const { return recorder->log().sessions(); }
+    qint64 total() const { return instance->settings()->get("totalTimePlayed").toLongLong(); }
+    qint64 last() const { return instance->settings()->get("lastTimePlayed").toLongLong(); }
 };
 
 // A step the test ends by hand. The way it takes a stop is the way the launcher's own steps do.
@@ -246,6 +279,8 @@ class LaunchEndingTest : public QObject {
     void aGameIsCountedOnce()
     {
         Rig rig;
+        Portal::Home::SessionRecorder recorder(rig.root.filePath("portal-sessions.json"));
+        recorder.watch(rig.instance.get());
         rig.instance->setRunning(true);
         rig.instance->setMinecraftRunning(true);
         QTest::qWait(1100);
@@ -258,6 +293,76 @@ class LaunchEndingTest : public QObject {
         rig.instance->setMinecraftRunning(false);
         rig.instance->setRunning(false);
         QCOMPARE(qint64(rig.instance->totalTimePlayed()), counted);
+    }
+
+    void aGameTheLauncherWentDownWithIsKept()
+    {
+        Rig rig;
+        rig.instance->settings()->set("totalTimePlayed", 100);
+        qint64 start = 0;
+        {
+            Counting first(rig);
+            start = first.now.wall;
+            first.up(true);
+            first.play(10);
+            first.recorder->closing();
+            // Gone here, without an end of the game.
+        }
+        QCOMPARE(rig.instance->settings()->get("totalTimePlayed").toLongLong(), qint64(100));
+        QFile marks(rig.root.filePath("portal-sessions-open.json"));
+        QVERIFY(marks.open(QIODevice::ReadOnly));
+        const QByteArray left = marks.readAll();
+        marks.close();
+        {
+            Counting second(rig);
+            QCOMPARE(second.total(), qint64(700));
+            QCOMPARE(second.last(), qint64(600));
+            QCOMPARE(second.sessions().size(), 1);
+            QCOMPARE(second.sessions().first().start, start);
+            QCOMPARE(second.sessions().first().seconds, qint64(600));
+            second.recorder->closing();
+        }
+        // The marks were not cleared in time: nothing is added again.
+        QVERIFY(marks.open(QIODevice::WriteOnly));
+        marks.write(left);
+        marks.close();
+        Counting third(rig);
+        QCOMPARE(third.total(), qint64(700));
+        QCOMPARE(third.sessions().size(), 1);
+    }
+
+    void aPcThatSleepsWithTheGameOpenCountsOnlyThePlay()
+    {
+        Rig rig;
+        Counting count(rig);
+        count.up(true);
+        count.play(20);
+        count.now.wall += 8 * 3600'000;
+        count.now.steady += 8 * 3600'000;
+        count.play(5);
+        count.up(false);
+        QCOMPARE(count.sessions().size(), 2);
+        QCOMPARE(count.sessions().at(0).seconds, qint64(1200));
+        // Four: the first look after waking up is where the new one begins.
+        QCOMPARE(count.sessions().at(1).seconds, qint64(240));
+        QCOMPARE(count.total(), qint64(1440));
+        // The last time played is the whole sitting.
+        QCOMPARE(count.last(), qint64(1440));
+    }
+
+    void nothingIsWrittenDownWhenTimeIsNotRecorded()
+    {
+        Rig rig;
+        rig.settings->set("RecordGameTime", false);
+        Counting count(rig);
+        count.up(true);
+        count.play(3);
+        count.up(false);
+        count.recorder->closing();
+        QCOMPARE(count.total(), qint64(0));
+        QVERIFY(count.sessions().isEmpty());
+        QVERIFY(!QFile::exists(rig.root.filePath("portal-sessions.json")));
+        QVERIFY(!QFile::exists(rig.root.filePath("portal-sessions-open.json")));
     }
 };
 

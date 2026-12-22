@@ -18,13 +18,20 @@
 
 #include "SkinList.h"
 
+#include <QDebug>
 #include <QFileInfo>
+#include <QHash>
+#include <QJsonArray>
+#include <QJsonDocument>
 #include <QMimeData>
 #include <QSet>
 
+#include <algorithm>
+#include <optional>
+
 #include "FileSystem.h"
-#include "Json.h"
 #include "minecraft/skins/SkinModel.h"
+#include "ui/shell/skin/SkinImage.h"
 
 SkinList::SkinList(QObject* parent, QString path, MinecraftAccountPtr acct) : QAbstractListModel(parent), m_acct(acct)
 {
@@ -35,7 +42,19 @@ SkinList::SkinList(QObject* parent, QString path, MinecraftAccountPtr acct) : QA
     m_isWatching = false;
     connect(m_watcher.get(), &QFileSystemWatcher::directoryChanged, this, &SkinList::directoryChanged);
     connect(m_watcher.get(), &QFileSystemWatcher::fileChanged, this, &SkinList::fileChanged);
+    m_indexTimer.setSingleShot(true);
+    connect(&m_indexTimer, &QTimer::timeout, this, &SkinList::writeIndex);
     directoryChanged(path);
+}
+
+SkinList::~SkinList()
+{
+    // Nobody is to look at a list that is going.
+    blockSignals(true);
+    // An index that was never read and has nothing to add is left as it is.
+    if (!m_unread || m_dirty) {
+        save();
+    }
 }
 
 void SkinList::startWatching()
@@ -74,6 +93,16 @@ void setUp(QDir& dir)
     dir.setSorting(QDir::Name | QDir::IgnoreCase | QDir::LocaleAware);
 }
 
+QString indexIn(const QDir& dir)
+{
+    return dir.absoluteFilePath("index.json");
+}
+
+QString pictureIn(const QDir& dir, const QJsonObject& entry)
+{
+    return dir.absoluteFilePath(entry["name"].toString()) + ".png";
+}
+
 }  // namespace
 
 SkinList::SkinList(QObject* parent, MinecraftAccountPtr acct, Deferred) : QAbstractListModel(parent), m_acct(acct)
@@ -84,6 +113,8 @@ SkinList::SkinList(QObject* parent, MinecraftAccountPtr acct, Deferred) : QAbstr
     m_adopted = false;
     connect(m_watcher.get(), &QFileSystemWatcher::directoryChanged, this, &SkinList::directoryChanged);
     connect(m_watcher.get(), &QFileSystemWatcher::fileChanged, this, &SkinList::fileChanged);
+    m_indexTimer.setSingleShot(true);
+    connect(&m_indexTimer, &QTimer::timeout, this, &SkinList::writeIndex);
 }
 
 SkinList::AccountSkin SkinList::accountSkinOf(const MinecraftAccountPtr& acct)
@@ -92,41 +123,102 @@ SkinList::AccountSkin SkinList::accountSkinOf(const MinecraftAccountPtr& acct)
     return { acct->profileName(), profile.skin.url, profile.skin.data, profile.skin.variant, profile.currentCape };
 }
 
-SkinList::Listing SkinList::readFolder(const QString& path, const AccountSkin& account)
+SkinList::Listing SkinList::readFolder(const QString& path, const AccountSkin& account, const QList<SkinModel>& before, bool behind)
 {
     Listing out;
     QList<SkinModel>& newSkins = out.skins;
     QDir dir(path);
     setUp(dir);
 
-    auto manifestInfo = QFileInfo(dir.absoluteFilePath("index.json"));
-    if (manifestInfo.exists()) {
-        auto doc = Json::requireDocument(manifestInfo.absoluteFilePath(), "SkinList JSON file");
-        if (!doc) {
-            qCritical() << "Couldn't load skins json:" << doc.error();
-        } else {
-            const auto root = doc->object();
-            auto skins = root["skins"].toArray();
-            for (auto jSkin : skins) {
-                SkinModel s(dir, jSkin.toObject());
+    // Opening a picture and drawing its preview is what takes long, so one that is as it was comes from last time.
+    const QFileInfoList folderContents = dir.entryInfoList();
+    QHash<QString, QFileInfo> files;
+    for (const QFileInfo& entry : folderContents) {
+        files.insert(entry.fileName(), entry);
+    }
+    QHash<QString, SkinModel> unchanged;
+    for (const SkinModel& skin : before) {
+        const QString name = skin.name() + ".png";
+        const auto file = files.constFind(name);
+        if (file != files.constEnd() && skin.isStill(*file)) {
+            unchanged.insert(name, skin);
+        }
+    }
+
+    // With the skins of last time at hand there is no need to wait for whoever has the index open.
+    std::optional<QByteArray> index;
+    if (behind) {
+        out.index = KeptFile::State::Unreadable;
+    } else {
+        index = KeptFile::bytesOf(indexIn(dir), &out.index, before.isEmpty() ? 5 : 1);
+    }
+    const QJsonDocument doc = index ? QJsonDocument::fromJson(*index) : QJsonDocument();
+    out.damaged = index && !doc.isObject();
+    if (doc.isObject()) {
+        const QJsonArray entries = doc.object().value("skins").toArray();
+        for (const QJsonValue& value : entries) {
+            const QJsonObject entry = value.toObject();
+            SkinModel s;
+            if (const auto same = unchanged.constFind(entry["name"].toString() + ".png"); same != unchanged.constEnd()) {
+                s = *same;
+                s.setDetails(entry);
+            } else {
+                s = SkinModel(dir, entry);
+            }
+            if (s.isValid()) {
+                newSkins << s;
+            } else if (QFileInfo::exists(pictureIn(dir, entry))) {
+                out.unopened << entry;
+            }
+        }
+    } else {
+        for (const SkinModel& skin : before) {
+            const QString name = skin.name() + ".png";
+            const auto same = unchanged.constFind(name);
+            if (same != unchanged.constEnd()) {
+                newSkins << *same;
+            } else if (files.contains(name)) {
+                SkinModel s(dir, skin.toJSON());
                 if (s.isValid()) {
                     newSkins << s;
+                } else {
+                    out.unopened << skin.toJSON();
                 }
             }
         }
     }
+    // Nothing is known about the skins until the index can be read, so nothing is added on the strength of that.
+    const bool unknown = out.index == KeptFile::State::Unreadable && before.isEmpty();
 
     bool needsSave = false;
     if (!account.url.isEmpty() && !account.data.isEmpty()) {
+        const QImage worn = SkinKit::decode(account.data);
         QImage skinTexture;
         SkinModel* nskin = nullptr;
-        for (auto i = 0; i < newSkins.size(); i++) {
-            if (newSkins[i].getURL() == account.url) {
-                nskin = &newSkins[i];
+        // A skin that was painted on since it was put on the account still has the address, but is not what is worn.
+        bool addressTaken = false;
+        for (auto& skin : newSkins) {
+            if (skin.getURL() != account.url) {
+                continue;
+            }
+            addressTaken = true;
+            if (worn.isNull() || skin.looksLike(worn)) {
+                nskin = &skin;
                 break;
             }
         }
-        if (!nskin) {
+        // The picture can be here without its address: it was put on the account, and only now the account says so.
+        if (!nskin && !addressTaken) {
+            for (auto& skin : newSkins) {
+                if (skin.looksLike(worn)) {
+                    nskin = &skin;
+                    nskin->setURL(account.url);
+                    needsSave = true;
+                    break;
+                }
+            }
+        }
+        if (!nskin && !addressTaken && !unknown) {
             auto name = account.profileName + ".png";
             if (QFileInfo(dir.absoluteFilePath(name)).exists()) {
                 name = QUrl(account.url).fileName() + ".png";
@@ -140,7 +232,7 @@ SkinList::Listing SkinList::readFolder(const QString& path, const AccountSkin& a
                 newSkins << s;
                 needsSave = true;
             }
-        } else {
+        } else if (nskin) {
             nskin->setCapeId(account.cape);
             nskin->setModel(account.variant.toUpper() == "SLIM" ? SkinModel::SLIM : SkinModel::CLASSIC);
         }
@@ -150,16 +242,18 @@ SkinList::Listing SkinList::readFolder(const QString& path, const AccountSkin& a
     QSet<QString> known;
     for (const SkinModel& skin : std::as_const(newSkins))
         known.insert(skin.name());
+    for (const QJsonObject& entry : std::as_const(out.unopened))
+        known.insert(entry["name"].toString());
 
-    auto folderContents = dir.entryInfoList();
     // if there are any untracked files...
-    for (QFileInfo entry : folderContents) {
+    for (const QFileInfo& entry : folderContents) {
         if (!entry.isFile() || entry.suffix() != "png")
             continue;
         if (known.contains(entry.completeBaseName()))
             continue;
 
-        SkinModel w(entry.absoluteFilePath());
+        const auto same = unchanged.constFind(entry.fileName());
+        const SkinModel w = same != unchanged.constEnd() ? *same : SkinModel(entry.absoluteFilePath());
         if (w.isValid()) {
             known.insert(w.name());
             newSkins.append(w);
@@ -182,25 +276,44 @@ void SkinList::adopt(const QString& path, const Listing& listing)
     m_dir.setPath(path);
     m_dir.refresh();
     m_adopted = true;
+    take(listing);
+    m_isWatching = m_watcher->addPath(m_dir.absolutePath());
+}
+
+void SkinList::take(const Listing& listing)
+{
+    if (const QString path = indexIn(m_dir); m_index.path() != path) {
+        m_index = KeptFile(path, tr("It could not be read, so your saved skins have classic arms and no cape until you set them again."));
+    }
+    if (listing.damaged) {
+        m_index.damaged();
+    } else if (listing.index == KeptFile::State::Read) {
+        m_index.written();
+    }
+    // Once it has been read, what is here is as good as what it says.
+    m_unread = listing.index == KeptFile::State::Unreadable && m_index.state() != KeptFile::State::Read;
+    m_unopened = listing.unopened;
     beginResetModel();
     m_skinList = listing.skins;
     endResetModel();
-    if (listing.needsSave)
+    if (m_unread) {
+        m_indexTimer.start(2000);
+    } else if (listing.needsSave || listing.damaged) {
         save();
-    m_isWatching = m_watcher->addPath(m_dir.absolutePath());
+    }
 }
 
 bool SkinList::update()
 {
     if (!m_adopted)
         return false;
+    // What was changed while the index could not be read goes into it before it is read as a whole.
+    const bool wasUnread = m_unread;
+    writeIndex();
+    if (wasUnread && !m_unread)
+        return true;
     m_dir.refresh();
-    Listing listing = readFolder(m_dir.absolutePath(), accountSkinOf(m_acct));
-    beginResetModel();
-    m_skinList.swap(listing.skins);
-    endResetModel();
-    if (listing.needsSave)
-        save();
+    take(readFolder(m_dir.absolutePath(), accountSkinOf(m_acct), m_skinList, m_dirty));
     return true;
 }
 
@@ -416,21 +529,86 @@ void SkinList::save()
     // A list that was never given its folder has nothing to say about it.
     if (!m_adopted)
         return;
+    m_dirty = true;
+    writeIndex();
+}
+
+// What an index that could not be read before says about the skins, for those nobody has changed meanwhile.
+bool SkinList::putUnder(const QByteArray& index)
+{
+    const QJsonDocument doc = QJsonDocument::fromJson(index);
+    if (!doc.isObject()) {
+        return false;
+    }
+    const QJsonArray entries = doc.object().value("skins").toArray();
+    for (const QJsonValue& value : entries) {
+        const QJsonObject entry = value.toObject();
+        if (SkinModel* known = skin(entry["name"].toString())) {
+            if (known->isBare()) {
+                known->setDetails(entry);
+            }
+        } else if (QFileInfo::exists(pictureIn(m_dir, entry))) {
+            m_unopened << entry;
+        }
+    }
+    return true;
+}
+
+void SkinList::writeIndex()
+{
+    m_indexTimer.stop();
+    const bool wasUnread = m_unread;
+    if (!m_dirty && !wasUnread) {
+        return;
+    }
+    const auto merge = [this](const QByteArray& data) { return putUnder(data); };
+    if (!(m_dirty ? m_index.ready(merge) : m_index.tryAgain(merge))) {
+        m_indexTimer.start(5000);
+        return;
+    }
+    m_unread = false;
+    if (m_dirty) {
+        m_dirty = !writeNow();
+        if (m_dirty) {
+            m_indexTimer.start(5000);
+        }
+    }
+    // Now it is known which skins are which, so what waited for that can be done.
+    if (wasUnread && !signalsBlocked()) {
+        update();
+    }
+}
+
+bool SkinList::writeNow()
+{
+    QSet<QString> names;
     QJsonObject doc;
     QJsonArray arr;
-    for (auto s : m_skinList) {
+    for (const auto& s : std::as_const(m_skinList)) {
+        names.insert(s.name());
         arr << s.toJSON();
     }
-    doc["skins"] = arr;
-    auto res = Json::write(doc, m_dir.absoluteFilePath("index.json"));
-    if (!res) {
-        qCritical() << "Failed to write skin index file :" << res.error();
+    for (const auto& entry : std::as_const(m_unopened)) {
+        const QString name = entry["name"].toString();
+        if (!names.contains(name)) {
+            names.insert(name);
+            arr << entry;
+        }
     }
+    doc["skins"] = arr;
+    if (const QString why = m_index.write(QJsonDocument(doc).toJson()); !why.isEmpty()) {
+        qCritical() << "Failed to write skin index file :" << why;
+        return false;
+    }
+    return true;
 }
 
 int SkinList::getSelectedAccountSkin()
 {
     const auto& skin = m_acct->accountData()->minecraftProfile.skin;
+    if (skin.url.isEmpty()) {
+        return -1;
+    }
     for (int i = 0; i < m_skinList.count(); i++) {
         if (m_skinList[i].getURL() == skin.url) {
             return i;

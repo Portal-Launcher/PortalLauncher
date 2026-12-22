@@ -20,6 +20,7 @@
 #include "InstanceContent.h"
 #include "InstanceHunt.h"
 #include "InstanceItem.h"
+#include "InstanceList.h"
 #include "InstanceLogUpload.h"
 #include "InstanceSettings.h"
 #include "InstanceSharing.h"
@@ -194,8 +195,9 @@ InstanceHealth::InstanceHealth(QObject* parent) : QObject(parent), m_hunt(new In
             m_item->library()->store()->setValue(key, from + QStringLiteral("|0|") + QString::number(static_cast<qint64>(m_huntUpAt)));
         }
         emit huntChanged();
-        // A search left half way is one of the ways out; one that ends changes nothing else.
+        // A search left half way is one of the ways out, and without a crash a row of its own.
         findWaysOut();
+        m_soon.start();
     });
     // The Java fetch is the launcher's, not this page's: it goes on when the page closes, and another
     // instance that needs the same Java shares it.
@@ -606,6 +608,19 @@ void InstanceHealth::rebuild()
                                      { "fixLabel", m_crash.value(QStringLiteral("fixLabel")) } });
     }
 
+    // With a crash to show, picking it up is the first of that row's ways out.
+    if (m_crash.isEmpty() && m_hunt->paused()) {
+        problems.append(QVariantMap{ { "problemId", "hunt" },
+                                     { "kind", "hunt" },
+                                     { "severity", "warning" },
+                                     { "title", tr("The search for a broken mod is not finished") },
+                                     { "detail", (ModHold::held(m_item->instance()->instanceRoot())
+                                                      ? tr("It stopped before test %1. Some mods are still off; they are switched back on before you play.")
+                                                      : tr("It stopped before test %1. Your mods are all back on."))
+                                                     .arg(m_hunt->pausedTest()) },
+                                     { "fixLabel", tr("Pick up the search") } });
+    }
+
     if (m_content && !m_content->loading()) {
         // Two enabled copies of the same mod: the game refuses to start with both.
         QHash<QString, QList<ContentItem*>> byName;
@@ -805,7 +820,9 @@ void InstanceHealth::findWaysOut()
             if (key == QLatin1String("resume")) {
                 way.insert(QStringLiteral("label"), tr("Pick up the search at test %1").arg(m_hunt->pausedTest()));
                 way.insert(QStringLiteral("icon"), QStringLiteral("search"));
-                way.insert(QStringLiteral("detail"), tr("It stopped half way. Your mods were put back when Portal started."));
+                way.insert(QStringLiteral("detail"), ModHold::held(inst->instanceRoot())
+                                                             ? tr("It stopped half way. Some mods are still off; they are switched back on before you play.")
+                                                             : tr("It stopped half way. Your mods are all back on."));
             } else if (key == QLatin1String("memory")) {
                 way.insert(QStringLiteral("label"), tr("Give it %1").arg(gigabytes(memoryTo)));
                 way.insert(QStringLiteral("icon"), QStringLiteral("memory-stick"));
@@ -902,7 +919,8 @@ QVariantMap InstanceHealth::act(const QString& key)
     if (key == QLatin1String("memory")) {
         SettingsObject* s = inst->settings();
         // The three numbers as they are, so undo puts back exactly this, the launcher's default included.
-        const QString token = QStringLiteral("memory|%1|%2|%3")
+        const QString token = QStringLiteral("%1|memory|%2|%3|%4")
+                                  .arg(inst->id())
                                   .arg(s->get(QStringLiteral("OverrideMemory")).toBool() ? 1 : 0)
                                   .arg(s->get(QStringLiteral("MaxMemAlloc")).toInt())
                                   .arg(s->get(QStringLiteral("MinMemAlloc")).toInt());
@@ -914,7 +932,8 @@ QVariantMap InstanceHealth::act(const QString& key)
     }
     if (key == QLatin1String("java")) {
         SettingsObject* s = inst->settings();
-        const QString token = QStringLiteral("java|%1|%2|%3")
+        const QString token = QStringLiteral("%1|java|%2|%3|%4")
+                                  .arg(inst->id())
                                   .arg(s->get(QStringLiteral("AutomaticJava")).toBool() ? 1 : 0)
                                   .arg(s->get(QStringLiteral("OverrideJavaLocation")).toBool() ? 1 : 0)
                                   .arg(s->get(QStringLiteral("JavaPath")).toString());
@@ -936,7 +955,7 @@ QVariantMap InstanceHealth::act(const QString& key)
         return QVariantMap{ { "title", tr("Updating %1 to %2").arg(item->name(), item->updateVersion()) },
                             { "detail", tr("If it still crashes, Undo puts %1 back.").arg(from) },
                             { "undo", true },
-                            { "token", QStringLiteral("rollback|") + item->name() } };
+                            { "token", inst->id() + QStringLiteral("|rollback|") + item->name() } };
     }
     if (key == QLatin1String("look")) {
         if (m_content)
@@ -952,24 +971,31 @@ QVariantMap InstanceHealth::act(const QString& key)
 
 void InstanceHealth::undoAct(const QString& token)
 {
-    BaseInstance* inst = m_item ? m_item->instance() : nullptr;
-    const QStringList parts = token.split(QLatin1Char('|'));
+    // The message outlives the page it came from, so it says whose change it was.
+    const QString id = token.section(QLatin1Char('|'), 0, 0);
+    const QStringList parts = token.section(QLatin1Char('|'), 1).split(QLatin1Char('|'));
+    BaseInstance* inst = APPLICATION->instances()->getInstanceById(id);
     if (!inst || parts.isEmpty())
         return;
+    const bool shown = m_item && m_item->instance() == inst;
     SettingsObject* s = inst->settings();
     if (parts.first() == QLatin1String("memory") && parts.size() == 4) {
         s->set(QStringLiteral("OverrideMemory"), parts.at(1) == QLatin1String("1"));
         s->set(QStringLiteral("MaxMemAlloc"), parts.at(2).toInt());
         s->set(QStringLiteral("MinMemAlloc"), parts.at(3).toInt());
-        if (m_settings)
+        if (m_settings && shown)
             m_settings->reread();
     } else if (parts.first() == QLatin1String("java") && parts.size() >= 4) {
         s->set(QStringLiteral("AutomaticJava"), parts.at(1) == QLatin1String("1"));
         s->set(QStringLiteral("OverrideJavaLocation"), parts.at(2) == QLatin1String("1"));
         s->set(QStringLiteral("JavaPath"), parts.mid(3).join(QLatin1Char('|')));
-        if (m_settings)
+        if (m_settings && shown)
             m_settings->reread();
     } else if (parts.first() == QLatin1String("rollback") && parts.size() >= 2 && m_content) {
+        if (!shown) {
+            say(QStringLiteral("info"), tr("Open %1 to undo that").arg(inst->name()), tr("The change is in its history on the Content tab."));
+            return;
+        }
         m_content->rollback(m_content->find(parts.mid(1).join(QLatin1Char('|'))));
     }
 }

@@ -12,11 +12,15 @@ T.Popup {
     default property alias body: bodyColumn.data
     property bool dismissable: true
 
+    // The window's room. A dialog is made before it has a window, and for that moment there is no parent to ask.
+    readonly property real roomWide: parent ? parent.width : 1280
+    readonly property real roomHigh: parent ? parent.height : 800
+
     parent: T.Overlay.overlay
-    x: Math.round((parent.width - width) / 2)
-    y: Math.round((parent.height - height) / 2)
-    width: Math.min(480, parent.width - 48)
-    implicitHeight: Math.min(layout.implicitHeight, parent.height - 48)
+    x: Math.round((roomWide - width) / 2)
+    y: Math.round((roomHigh - height) / 2)
+    width: Math.min(480, roomWide - 48)
+    implicitHeight: Math.min(layout.implicitHeight, roomHigh - 48)
     modal: true
     focus: true
     padding: 0
@@ -100,7 +104,7 @@ T.Popup {
             bottomPadding: 18
 
             // The room the body has once the title and the buttons are in place.
-            readonly property real bodyRoom: Math.max(120, dialog.parent.height - 48 - topPadding - bottomPadding - titleBlock.height - bodyGap.height - actionGap.height - actionRow.height)
+            readonly property real bodyRoom: Math.max(120, dialog.roomHigh - 48 - topPadding - bottomPadding - titleBlock.height - bodyGap.height - actionGap.height - actionRow.height)
 
             Item {
                 id: titleBlock

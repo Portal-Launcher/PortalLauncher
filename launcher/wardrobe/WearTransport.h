@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #pragma once
 
+#include <QByteArray>
 #include <QList>
 #include <QObject>
 #include <QString>
@@ -19,7 +20,21 @@ namespace Wardrobe {
 struct WearRequest {
     QString skinPath;  // the file to upload, when uploadSkin
     WearPlan plan;
+    QByteArray picture;  // what is in that file
 };
+
+// What a request came to. The skin and the cape are two requests, so one can go through without the other.
+struct WearOutcome {
+    bool skinOn = false;     // the skin that was sent is on the account
+    bool capeOn = false;     // so is the cape, or its absence
+    bool confirmed = false;  // the account was asked again after the last request, and answered
+    bool unsure = false;     // a request got no answer, and the account could not be asked either
+    QString address;         // where Minecraft keeps the skin that was sent; empty when that is not known yet
+};
+
+// Puts what is known to be on the account into its profile, also when the account could not be asked again: what
+// is worn, and what the next request has to send, are both read from there. Returns WearOutcome::address.
+QString settle(MinecraftProfile& profile, const WearRequest& request, const WearOutcome& outcome, const QString& addressBefore);
 
 class WearTransport : public QObject {
     Q_OBJECT
@@ -29,12 +44,17 @@ class WearTransport : public QObject {
 
     // Sends the request. Progress comes as stage(), the end as finished(), exactly once.
     virtual void start(const WearRequest& request) = 0;
+    // Complete once finished() is on its way.
+    const WearOutcome& outcome() const { return m_outcome; }
 
    signals:
     // What is happening now, in words, and how far along the whole request is (0 to 1).
     void stage(const QString& text, double progress);
     // `reason` is plain words for the person when it did not go through.
     void finished(bool ok, const QString& reason);
+
+   protected:
+    WearOutcome m_outcome;
 };
 
 class LiveWear : public WearTransport {
@@ -50,11 +70,18 @@ class LiveWear : public WearTransport {
 
    private:
     void send();
+    // The requests are over, one way or another; `reason` says why if not all went through.
+    void answered(const QString& reason);
+    void confirm(const QString& reason);
+    void settled(const QString& reason);
     void finish(bool ok, const QString& reason);
 
     MinecraftAccountPtr m_account;
     WearRequest m_request;
     NetJob::Ptr m_job;
+    Net::Request::Ptr m_skinRequest;
+    Net::Request::Ptr m_capeRequest;
+    QString m_addressBefore;
     bool m_done = false;
 };
 

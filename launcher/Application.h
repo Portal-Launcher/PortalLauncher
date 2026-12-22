@@ -54,6 +54,7 @@
 
 class LaunchController;
 class LocalPeer;
+class QLockFile;
 class InstanceWindow;
 class MainWindow;
 class ViewLogWindow;
@@ -346,6 +347,9 @@ class Application : public QApplication {
 
     // peer launcher instance connector - used to implement single instance launcher and signalling
     LocalPeer* m_peerInstance = nullptr;
+    // Held for as long as Portal runs, by whichever version has the data folder open.
+    std::unique_ptr<QLockFile> m_dataLock;
+    bool holdDataFolder();
 
    public:
     QString m_detectedGLFWPath;

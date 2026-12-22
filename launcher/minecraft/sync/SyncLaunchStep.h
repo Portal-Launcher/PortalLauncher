@@ -10,6 +10,7 @@
 #pragma once
 
 #include <launch/LaunchStep.h>
+#include <QPointer>
 
 #include "minecraft/sync/SyncService.h"
 
@@ -17,7 +18,7 @@ class SyncLaunchStep : public LaunchStep {
     Q_OBJECT
    public:
     explicit SyncLaunchStep(LaunchTask* parent);
-    ~SyncLaunchStep() override = default;
+    ~SyncLaunchStep() override;
 
     /** For a launch that is not the launcher's own (a test): the service to use and the instance it is about. */
     void setSubject(Sync::Service* service, const Sync::Facts& facts);
@@ -29,7 +30,7 @@ class SyncLaunchStep : public LaunchStep {
    private:
     void print(const Sync::HookReport& report);
 
-    Sync::Service* m_service = nullptr;
+    QPointer<Sync::Service> m_service;
     Sync::Facts m_facts;
     bool m_given = false;
     bool m_started = false;

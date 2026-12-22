@@ -245,7 +245,7 @@ class ExportFilesTest : public QObject {
 
     void playTimeCanStayHome()
     {
-        const QByteArray cfg = "[General]\r\nConfigVersion=1.3\r\nlastLaunchTime=5\r\nname=lastTimePlayed=x\r\ntotalTimePlayed=9\r\nlastTimePlayed=3";
+        const QByteArray cfg = "[General]\r\nConfigVersion=1.3\r\nlastLaunchTime=5\r\nname=lastTimePlayed=x\r\ncountedSession=5\r\ntotalTimePlayed=9\r\nlastTimePlayed=3";
         QCOMPARE(PlayStats::without(cfg), QByteArray("[General]\r\nConfigVersion=1.3\r\nname=lastTimePlayed=x\r\n"));
         QCOMPARE(PlayStats::without(""), QByteArray());
     }

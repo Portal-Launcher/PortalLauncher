@@ -20,6 +20,7 @@
 #pragma once
 
 #include "MMCZip.h"
+#include "minecraft/FolderSwap.h"
 #include "minecraft/MinecraftInstance.h"
 #include "modplatform/flame/FlameAPI.h"
 #include "tasks/Task.h"
@@ -68,6 +69,8 @@ class FlamePackExportTask : public Task {
     };
 
     FlamePackExportOptions m_options;
+    // An update of the instance waits until this is packed.
+    std::unique_ptr<FolderSwap::Reading> m_reading;
     QDir m_gameRoot;
 
     QFileInfoList m_files;

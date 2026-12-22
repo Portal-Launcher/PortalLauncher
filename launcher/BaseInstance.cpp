@@ -133,6 +133,8 @@ BaseInstance::BaseInstance(SettingsObject* globalSettings, std::unique_ptr<Setti
         m_settings->reset("totalTimePlayed");
     }
     m_settings->registerSetting("lastTimePlayed", 0);
+    // The start of the last stretch of play that is in the total, so that none is added twice.
+    m_settings->registerSetting("countedSession", 0);
 
     m_settings->registerSetting("linkedInstances", "[]");
     m_settings->registerSetting("shortcuts", QString());
@@ -378,26 +380,27 @@ void BaseInstance::setMinecraftRunning(bool running)
 {
     emit minecraftRunningChanged(running);
 
-    // Only set while a game is up: a start that never got that far has no time to add.
-    const QDateTime timeStarted = std::exchange(m_timeStarted, QDateTime());
+    if (running && settings()->get("RecordGameTime").toBool())
+        setLastLaunch();
+}
 
-    if (!settings()->get("RecordGameTime").toBool()) {
+void BaseInstance::playingSince(const QDateTime& since, qint64 before)
+{
+    m_timeStarted = since;
+    m_playedBefore = before;
+}
+
+void BaseInstance::addTimePlayed(qint64 stretch, qint64 seconds, qint64 sitting)
+{
+    if (settings()->get("countedSession").toLongLong() == stretch)
         return;
+    {
+        const SettingsObject::Lock together(settings());
+        settings()->update("totalTimePlayed", [seconds](const QVariant& was) { return qMax<qint64>(0, was.toLongLong()) + seconds; });
+        settings()->set("lastTimePlayed", sitting);
+        settings()->set("countedSession", stretch);
     }
-
-    if (running) {
-        m_timeStarted = QDateTime::currentDateTime();
-        setLastLaunch(m_timeStarted.toMSecsSinceEpoch());
-    } else if (timeStarted.isValid()) {
-        // The clock can be set back while the game is up; that never takes time away.
-        const qint64 secondsPlayed = qMax<qint64>(0, timeStarted.secsTo(QDateTime::currentDateTime()));
-        settings()->update("totalTimePlayed", [secondsPlayed](const QVariant& was) {
-            return qMax<qint64>(0, was.toLongLong()) + secondsPlayed;
-        });
-        settings()->set("lastTimePlayed", secondsPlayed);
-
-        emit propertiesChanged();
-    }
+    emit propertiesChanged();
 }
 
 int64_t BaseInstance::totalTimePlayed() const
@@ -412,7 +415,7 @@ int64_t BaseInstance::totalTimePlayed() const
 int64_t BaseInstance::lastTimePlayed() const
 {
     if (m_isRunning && m_timeStarted.isValid()) {
-        return qMax<qint64>(0, m_timeStarted.secsTo(QDateTime::currentDateTime()));
+        return m_playedBefore + qMax<qint64>(0, m_timeStarted.secsTo(QDateTime::currentDateTime()));
     }
     return m_settings->get("lastTimePlayed").toLongLong();
 }

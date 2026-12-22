@@ -13,7 +13,9 @@
 #include <QUuid>
 
 #include "FileSystem.h"
+#include "GZip.h"
 #include "MMCZip.h"
+#include "archive/ArchiveReader.h"
 #include "archive/ArchiveWriter.h"
 
 namespace WorldBackup {
@@ -219,6 +221,27 @@ bool restoreBackup(const QString& instanceRoot, const QString& worldsDir, const 
         return fail(QObject::tr("The backup could not be put in place. The world was not changed."));
     }
     return true;
+}
+
+QString newestWhole(const QString& instanceRoot, const QString& worldFolderName)
+{
+    const QFileInfoList backups = listBackups(instanceRoot, worldFolderName);
+    for (const QFileInfo& backup : backups) {
+        bool whole = false;
+        MMCZip::ArchiveReader reader(backup.absoluteFilePath());
+        const auto read = reader.parse([&whole](MMCZip::ArchiveReader::File* file) -> Result<bool> {
+            if (file->filename().section(QLatin1Char('/'), 1) != QLatin1String("level.dat"))
+                return false;
+            const auto packed = file->readAll();
+            QByteArray level;
+            // An NBT compound with something in it, which is what is left of nothing when a PC goes off while the game saves.
+            whole = packed && GZip::unzip(*packed, level) && level.size() > 16 && level.startsWith('\x0a');
+            return true;
+        });
+        if (read && whole)
+            return backup.absoluteFilePath();
+    }
+    return backups.isEmpty() ? QString() : backups.first().absoluteFilePath();
 }
 
 void finishInterrupted(const QString& worldsDir)

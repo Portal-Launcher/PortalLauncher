@@ -32,8 +32,15 @@ INISettingsObject::INISettingsObject(QStringList paths, QObject* parent) : Setti
     m_filePath = paths.takeFirst();
     m_olderPaths = std::move(paths);
     m_unread = read(m_ini, 5) == INIFile::Load::Unreadable;
-    if (m_unread)
+    if (m_unread) {
         retryLater();
+    } else if (m_ini.wasDamaged()) {
+        // A copy of it is kept. Written whole again, or every start would find the same damage and say so.
+        QTimer::singleShot(0, this, [this] {
+            if (!m_unread && folderIsThere())
+                doSave();
+        });
+    }
 }
 
 INISettingsObject::INISettingsObject(QString path, QObject* parent) : INISettingsObject(QStringList{ std::move(path) }, parent) {}
@@ -44,11 +51,19 @@ INISettingsObject::~INISettingsObject()
     m_writing.waitForFinished();
     if (m_unsaved.isEmpty() || !folderIsThere())
         return;
-    if (m_unread && !tryToRead()) {
+    // Nobody is told anything here: whoever listened may be half gone. The file may have been changed or exchanged since it
+    // was read, so only what is not saved yet goes onto it.
+    INIFile last;
+    const auto result = read(last, 5);
+    if (result == INIFile::Load::Read) {
+        layOver(last);
+    } else if (m_retired || (m_unread && result == INIFile::Load::Unreadable)) {
         qWarning() << m_filePath << "could not be read to the end, so these changes are lost:" << m_unsaved.keys();
         return;
+    } else {
+        last = m_ini;
     }
-    if (!m_ini.saveFile(m_filePath))
+    if (!last.saveFile(m_filePath))
         qWarning() << m_filePath << "could not be saved to the end. These changes are lost:" << m_unsaved.keys();
 }
 
@@ -160,15 +175,13 @@ void INISettingsObject::retryLater()
 
 void INISettingsObject::suspendSave()
 {
-    Q_ASSERT(!m_suspendSave);
-    m_suspendSave = true;
+    m_holds++;
 }
 
 void INISettingsObject::resumeSave()
 {
-    Q_ASSERT(m_suspendSave);
-    m_suspendSave = false;
-    if (m_doSave) {
+    Q_ASSERT(m_holds > 0);
+    if (--m_holds == 0 && m_doSave) {
         doSave();
     }
 }
@@ -176,11 +189,11 @@ void INISettingsObject::resumeSave()
 void INISettingsObject::setInBackground(const QString& id, const QVariant& value)
 {
     // Somebody holds the saves already, or there is nothing to save onto yet; the value goes out with theirs.
-    if (m_suspendSave || m_unread) {
+    if (m_holds > 0 || m_unread) {
         set(id, value);
         return;
     }
-    m_suspendSave = true;
+    m_holds++;
     set(id, value);
     m_doSave = false;
     m_writing = QtConcurrent::run([ini = m_ini, path = m_filePath]() mutable { return ini.saveFile(path); });
@@ -245,7 +258,7 @@ void INISettingsObject::doSave()
 {
     if (m_retired)
         return;
-    if (m_suspendSave) {
+    if (m_holds > 0) {
         m_doSave = true;
         return;
     }
@@ -258,6 +271,9 @@ void INISettingsObject::doSave()
     // The first time it waits a moment for whoever has the file; after that the timer does the waiting.
     if (!m_ini.saveFile(m_filePath, m_failures > 0 ? 1 : 5)) {
         qWarning() << m_filePath << "could not be saved. The changes are kept and tried again.";
+        // By now it has been refused for half a minute.
+        if (m_failures >= 5)
+            SetAside::notSaved(m_filePath);
         retryLater();
         return;
     }

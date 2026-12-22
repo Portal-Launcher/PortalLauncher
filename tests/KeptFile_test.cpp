@@ -6,6 +6,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QImage>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -22,6 +23,7 @@
 #include "minecraft/auth/MinecraftAccount.h"
 #include "minecraft/mod/ModGroups.h"
 #include "minecraft/mod/ModLoadouts.h"
+#include "minecraft/skins/SkinList.h"
 #include "minecraft/sync/SyncStore.h"
 #include "settings/INISettingsObject.h"
 #include "settings/Setting.h"
@@ -390,6 +392,39 @@ class KeptFileTest : public QObject {
         QCOMPARE(filesNextTo(path, "*.bad"), 0);
         Portal::Store again(path);
         QVERIFY(again.isPinned("one") && again.isPinned("two"));
+    }
+
+    void theSkinsFolder()
+    {
+        QTemporaryDir dir;
+        QImage picture(64, 64, QImage::Format_ARGB32);
+        picture.fill(qRgb(0, 0, 200));
+        QVERIFY(picture.save(dir.filePath("Fox.png")));
+        QVERIFY(picture.save(dir.filePath("Owl.png")));
+        const QString path = dir.filePath("index.json");
+        const QByteArray index = R"({"skins":[{"name":"Fox","model":"SLIM","capeId":"vortex","url":""},{"name":"Owl","model":"SLIM","capeId":"","url":""}]})";
+        put(path, index);
+        {
+            HOLD(held, path);
+            const SkinList::Listing listing = SkinList::readFolder(dir.path(), {});
+            QCOMPARE(listing.index, KeptFile::State::Unreadable);
+            QCOMPARE(listing.skins.size(), 2);
+            SkinList list(nullptr, MinecraftAccount::createBlankMSA(), SkinList::Deferred{});
+            list.adopt(dir.path(), listing);
+            SkinModel* owl = list.skin("Owl");
+            QVERIFY(owl);
+            owl->setCapeId("migrator");
+            list.updateSkin(owl);
+            held.release();
+            QCOMPARE(bytesOf(path), index);
+            QTRY_COMPARE_WITH_TIMEOUT(list.skin("Fox")->getModel(), SkinModel::SLIM, 15000);
+        }
+        // What the player changed is there, and so is the rest.
+        const SkinList::Listing again = SkinList::readFolder(dir.path(), {});
+        QCOMPARE(again.skins.size(), 2);
+        QCOMPARE(again.skins.at(0).getCapeId(), QStringLiteral("vortex"));
+        QCOMPARE(again.skins.at(0).getModel(), SkinModel::SLIM);
+        QCOMPARE(again.skins.at(1).getCapeId(), QStringLiteral("migrator"));
     }
 
     void theWardrobe()

@@ -6,6 +6,7 @@ T.MenuItem {
     id: item
 
     property string iconName: ""
+    // The keys that do the same. Known here, never printed.
     property string shortcut: ""
     property bool destructive: false
 
@@ -14,7 +15,7 @@ T.MenuItem {
     implicitHeight: 32
     // A hidden item takes no room in the list.
     height: visible ? implicitHeight : 0
-    implicitWidth: row.implicitWidth + shortcutLabel.implicitWidth + 44
+    implicitWidth: row.implicitWidth + 44
     leftPadding: 10
     rightPadding: 10
     hoverEnabled: true
@@ -40,14 +41,6 @@ T.MenuItem {
                 color: item.ink
                 anchors.verticalCenter: parent.verticalCenter
             }
-        }
-        Label {
-            id: shortcutLabel
-            anchors.right: parent.right
-            anchors.verticalCenter: parent.verticalCenter
-            text: item.shortcut
-            role: "meta"
-            color: Theme.textDim
         }
         Icon {
             visible: item.subMenu !== null

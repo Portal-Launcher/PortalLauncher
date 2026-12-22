@@ -102,6 +102,7 @@
 
 #include "onboarding/FirstRun.h"
 #include "onboarding/FirstRunDefaults.h"
+#include "onboarding/MemoryAdvice.h"
 #include "ui/setupwizard/AutoJavaWizardPage.h"
 #include "ui/setupwizard/JavaWizardPage.h"
 #include "ui/setupwizard/LanguageWizardPage.h"
@@ -138,6 +139,7 @@
 #include <QPixmapCache>
 #include <QLibraryInfo>
 #include <QList>
+#include <QLockFile>
 #include <QNetworkAccessManager>
 #include <QPushButton>
 #include <QStringList>
@@ -153,6 +155,7 @@
 #include "InstanceList.h"
 
 #include <minecraft/auth/AccountList.h>
+#include "home/HomeRecorder.h"
 #include "icons/IconList.h"
 #include "net/HttpMetaCache.h"
 
@@ -319,6 +322,21 @@ QString logLine(QtMsgType type, const QMessageLogContext& context, const QString
 // QFile is not made for several threads at once.
 static std::mutex s_loggerMutex;
 static bool s_logClosed = false;
+static std::vector<std::pair<MessageLevel, QString>> s_forTheList;
+
+static void fillLogList()
+{
+    std::vector<std::pair<MessageLevel, QString>> lines;
+    {
+        const std::lock_guard<std::mutex> lock(s_loggerMutex);
+        lines.swap(s_forTheList);
+    }
+    if (!APPLICATION->logModel)
+        return;
+    for (const auto& [level, line] : lines)
+        APPLICATION->logModel->append(level, line);
+}
+
 // The settings are there but cannot be read. True: try again (or go on, with the old file under another name). False: close.
 static bool askAboutUnreadableSettings(const QString& folder)
 {
@@ -339,6 +357,61 @@ static bool askAboutUnreadableSettings(const QString& folder)
     if (fresh && box.clickedButton() == fresh)
         SetAside::moveAside(file, Application::tr("It could not be read, so Portal started with new settings."));
     return box.clickedButton() != close;
+}
+
+// The lock LocalPeer holds is per version, so an installed Portal and a portable or older one did not see each other. This
+// one is in the folder itself. False: the player chose to close.
+bool Application::holdDataFolder()
+{
+    m_dataLock = std::make_unique<QLockFile>(QDir::current().absoluteFilePath("portal.lock"));
+    // Only a holder that has ended gives it up, however long it has been open.
+    m_dataLock->setStaleLockTime(0);
+    // On a shared drive it can be on another PC, and nobody here can tell whether that one is still open.
+    const auto elsewhere = [this] {
+        qint64 process = 0;
+        QString host, program;
+        return m_dataLock->getLockInfo(&process, &host, &program) && !host.isEmpty() && host != QSysInfo::machineHostName() ? host : QString();
+    };
+    // An update or a restart starts the next one while the last is still putting things away.
+    for (int tries = 0; tries < 40; tries++) {
+        if (m_dataLock->tryLock(250))
+            return true;
+        if (m_dataLock->error() != QLockFile::LockFailedError) {
+            qWarning() << "This folder cannot be locked, so another Portal in it would go unseen:" << m_dataLock->fileName();
+            return true;
+        }
+        if (!elsewhere().isEmpty())
+            break;
+    }
+    StartupGuard::settled();
+    for (;;) {
+        const QString host = elsewhere();
+        QMessageBox box(QMessageBox::Warning, BuildConfig.LAUNCHER_DISPLAYNAME,
+                        (host.isEmpty() ? tr("Another %1 is using this folder.").arg(BuildConfig.LAUNCHER_DISPLAYNAME)
+                                        : tr("%1 on %2 is using this folder.").arg(BuildConfig.LAUNCHER_DISPLAYNAME, host)) +
+                            "\n\n" +
+                            (host.isEmpty()
+                                 ? tr("Two at once can overwrite each other's settings, accounts and instances. Close the other one, then try again.")
+                                 : tr("Two at once can overwrite each other's settings, accounts and instances. Close the other one, then try again. "
+                                      "If that PC was switched off with it open, open it anyway.")) +
+                            "\n\n" + QDir::toNativeSeparators(QDir::currentPath()));
+        QPushButton* again = box.addButton(tr("Try again"), QMessageBox::AcceptRole);
+        QPushButton* anyway = box.addButton(tr("Open anyway"), QMessageBox::DestructiveRole);
+        QPushButton* close = box.addButton(tr("Close"), QMessageBox::RejectRole);
+        box.setDefaultButton(again);
+        box.setEscapeButton(close);
+        box.setWindowFlag(Qt::WindowStaysOnTopHint, true);
+        box.exec();
+        if (box.clickedButton() == close)
+            return false;
+        if (box.clickedButton() == anyway) {
+            m_dataLock->removeStaleLockFile();
+            m_dataLock->tryLock(0);
+            return true;
+        }
+        if (m_dataLock->tryLock(1000))
+            return true;
+    }
 }
 
 // The copy of an older launcher's data was not finished, and the player chose to close (handleDataMigration).
@@ -371,7 +444,12 @@ void appDebugOutput(QtMsgType type, const QMessageLogContext& context, const QSt
     const QString message = LogScrub::secrets(msg);
     QString out = logLine(type, context, message);
     if (APPLICATION->logModel) {
-        APPLICATION->logModel->append(MessageLevel::fromQtMsgType(type), out);
+        // Lines come from every thread, and the list is one a window may be showing. One turn of the event loop takes
+        // all that came in since the last.
+        if (s_forTheList.empty())
+            QMetaObject::invokeMethod(APPLICATION, fillLogList, Qt::QueuedConnection);
+        if (s_forTheList.size() < 20000)
+            s_forTheList.emplace_back(MessageLevel::fromQtMsgType(type), out);
     }
 
     const QByteArray bytes = out.toUtf8();
@@ -791,6 +869,10 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         }
         return;
     }
+    if (!holdDataFolder()) {
+        m_status = Application::Succeeded;
+        return;
+    }
     if (m_cliTalks && m_cli.kind == Cli::Command::Kind::Launch)
         sayCli(launching);
 
@@ -1147,6 +1229,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         // Memory
         m_settings->registerSetting({ "MinMemAlloc", "MinMemoryAlloc" }, 512);
         m_settings->registerSetting({ "MaxMemAlloc", "MaxMemoryAlloc" }, SysInfo::defaultMaxJvmMem());
+        m_settings->registerSetting("MemoryByPortal", Onboarding::NotNoted);
         m_settings->registerSetting("LowMemWarning", true);
 
         // Java Settings
@@ -1768,6 +1851,8 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
             Portal::Together::startKeeping();
         }
     }
+    // Before any game can start, and with or without a window: it counts the time played.
+    Portal::Home::SessionRecorder::ensure();
     StartupGuard::stage("opening its window");
     performMainStartupAction();
 }

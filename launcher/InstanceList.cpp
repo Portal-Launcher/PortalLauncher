@@ -86,6 +86,8 @@
 #include "minecraft/FolderSwap.h"
 #include "minecraft/InstanceReady.h"
 #include "minecraft/MinecraftInstance.h"
+#include "minecraft/PlayersFiles.h"
+#include "minecraft/sync/SyncService.h"
 #include "settings/INISettingsObject.h"
 #include "settings/InstanceDirList.h"
 
@@ -557,6 +559,8 @@ bool InstanceList::trashInstance(const InstanceId& id)
 
     qDebug() << "Instance" << id << "has been trashed by the launcher.";
     m_deleted.insert(id);
+    if (auto* sync = Sync::Service::instance())
+        sync->forget(id);
     m_trashHistory.push({ id, inst->instanceRoot(), trashedLoc, cachedGroupId });
 
     // Also trash all of its shortcuts; we remove the shortcuts if trash fails since it is invalid anyway
@@ -657,6 +661,8 @@ void InstanceList::deleteInstance(const InstanceId& id)
 
     qDebug() << "Instance" << id << "has been deleted by the launcher.";
     m_deleted.insert(id);
+    if (auto* sync = Sync::Service::instance())
+        sync->forget(id);
 
     for (const auto& [name, filePath, target] : inst->shortcuts()) {
         if (!FS::deletePath(filePath)) {
@@ -1428,14 +1434,17 @@ class InstanceStaging : public Task {
 
     ~InstanceStaging() override = default;
 
-    // FIXME/TODO: add ability to abort during instance commit retries
     bool abort() override
     {
-        if (m_held || m_waiting) {
-            // Whole in staging, held there by a scripted run or waiting for a game to close: stopping it leaves nothing behind.
+        if (m_placing)
+            return false;
+        if (m_held || m_waiting || m_backoffTimer.isActive()) {
+            // Whole in staging, held there by a scripted run, waiting for a game to close or for a folder somebody has
+            // open: stopping it leaves nothing behind.
             m_held = false;
             m_waiting = false;
             m_waitTimer.stop();
+            m_backoffTimer.stop();
             dropStaging(m_stagingPath);
             emitAborted();
             return true;
@@ -1449,12 +1458,18 @@ class InstanceStaging : public Task {
     // Stopped for good. An abort can mean "skip" to the step it reaches (the game's own files at
     // the end of an install take it that way and the install goes on), so nothing is committed
     // after this whatever the child does with it.
+    // Once the files are going in it is refused: that ends in a moment, and ends whole.
     bool cancel()
     {
+        if (m_placing)
+            return false;
         m_cancelled = true;
         return abort();
     }
-    bool canAbort() const override { return m_held || m_waiting || (m_child && m_child->canAbort()); }
+    bool canAbort() const override
+    {
+        return !m_placing && (m_held || m_waiting || m_backoffTimer.isActive() || (m_child && m_child->canAbort()));
+    }
 
    protected:
     void executeTask() override
@@ -1519,11 +1534,12 @@ class InstanceStaging : public Task {
             return;
         }
         const auto* starting = inst->launchController();
-        if (inst->isRunning() || (starting && starting->isRunning())) {
+        const bool played = inst->isRunning() || (starting && starting->isRunning());
+        if (played || FolderSwap::beingRead(inst->instanceRoot())) {
             m_waiting = true;
             setAbortable(true);
             setAbortButtonText(tr("Cancel"));
-            setStatus(tr("Waiting for the game to close"));
+            setStatus(played ? tr("Waiting for the game to close") : tr("Waiting for a copy of the instance to finish"));
             m_waitTimer.start(1000);
             return;
         }
@@ -1533,6 +1549,7 @@ class InstanceStaging : public Task {
             childFailed(tr("The update was not put in place, and nothing was changed. %1").arg(why));
             return;
         }
+        m_placing = true;
         setStatus(tr("Putting the new version in place"));
         const QPointer<InstanceStaging> self(this);
         m_parent->placeUpdate(
@@ -1556,7 +1573,7 @@ class InstanceStaging : public Task {
     {
         const unsigned sleepTime = m_backoff();
         const bool lastTry = sleepTime == m_maxBackoff;
-        if (m_parent->commitStagedInstance(m_stagingPath, *m_child, m_child->group(), lastTry)) {
+        if (m_parent->commitStagedInstance(m_stagingPath, *m_child, m_child->group())) {
             m_backoffTimer.stop();
             emitSucceeded();
             return;
@@ -1564,12 +1581,37 @@ class InstanceStaging : public Task {
         // we actually failed, retry?
         if (lastTry) {
             m_backoffTimer.stop();
-            dropStaging(m_stagingPath);
-            emitFailed(tr("Failed to commit instance, even after multiple retries. It is being blocked by something."));
+            commitCopy();
             return;
         }
         qDebug() << "Failed to commit instance" << m_child->name() << "Initiating backoff:" << sleepTime;
         m_backoffTimer.start(static_cast<int>(sleepTime * 500));
+    }
+    // Whatever has the files open does not let go of them, but they can be read: a copy goes in, which nobody has open, and
+    // the ones in staging go when they can.
+    void commitCopy()
+    {
+        m_placing = true;
+        setAbortable(false);
+        const QString copy = m_parent->getStagedInstancePath(m_child->targetDir());
+        const QPointer<InstanceStaging> self(this);
+        (void)QtConcurrent::run([self, from = m_stagingPath, copy] {
+            const bool copied = !copy.isEmpty() && QDir().rmdir(copy) && FS::copyWhole(from, copy);
+            QMetaObject::invokeMethod(
+                qApp,
+                [self, from, copy, copied] {
+                    dropStaging(from);
+                    if (self && copied && self->m_parent->commitStagedInstance(copy, *self->m_child, self->m_child->group())) {
+                        self->emitSucceeded();
+                        return;
+                    }
+                    if (!copy.isEmpty())
+                        dropStaging(copy);
+                    if (self)
+                        self->emitFailed(tr("Failed to commit instance, even after multiple retries. It is being blocked by something."));
+                },
+                Qt::QueuedConnection);
+        });
     }
     void childFailed(const QString& reason)
     {
@@ -1599,6 +1641,7 @@ class InstanceStaging : public Task {
     QTimer m_waitTimer;
     bool m_held = false;
     bool m_waiting = false;
+    bool m_placing = false;
     bool m_cancelled = false;
 };
 }  // namespace
@@ -1648,7 +1691,7 @@ QString InstanceList::getStagedInstancePath(const QString& targetDir)
     return result;
 }
 
-bool InstanceList::commitStagedInstance(const QString& path, const InstanceTask& instanceTask, QString groupName, bool lastTry)
+bool InstanceList::commitStagedInstance(const QString& path, const InstanceTask& instanceTask, QString groupName)
 {
     if (groupName.isEmpty() && !groupName.isNull()) {
         groupName = QString();
@@ -1669,13 +1712,10 @@ bool InstanceList::commitStagedInstance(const QString& path, const InstanceTask&
     {
         WatchLock lock(m_watcher, targetDir);
         QString destination = FS::PathCombine(targetDir, instID);
-        // Something may be looking at the new files for a moment, which is worth waiting for. When it does not let go,
-        // they are copied, and the ones in staging go when they can.
+        // Something may be looking at the new files for a moment, which is worth waiting for.
         if (!FS::rename(path, destination)) {
             qWarning() << "Failed to move" << path << "to" << destination;
-            if (!lastTry || !FS::copyWhole(path, destination))
-                return false;
-            dropStaging(path);
+            return false;
         }
 
         m_instanceGroupIndex[instID] = groupName;
@@ -1714,6 +1754,10 @@ void InstanceList::placeUpdate(const QString& staged,
     }
     const QString root = inst->instanceRoot();
     const QDir rootDir(root);
+    if (!FolderSwap::claim(root)) {
+        done(FolderSwap::settle(root));
+        return;
+    }
     inst->saveNow();
 
     FolderSwap::Plan plan;
@@ -1740,11 +1784,12 @@ void InstanceList::placeUpdate(const QString& staged,
         QMetaObject::invokeMethod(qApp, [progress, now, total] { progress(now, total); }, Qt::QueuedConnection);
     };
 
-    FolderSwap::setUnderWay(root, true);
-    auto* swapping = new QFutureWatcher<QString>(this);
-    connect(swapping, &QFutureWatcher<QString>::finished, this, [this, swapping, id, root, done] {
+    // Why not, and where the player's own settings went.
+    using Placed = std::pair<QString, QString>;
+    auto* swapping = new QFutureWatcher<Placed>(this);
+    connect(swapping, &QFutureWatcher<Placed>::finished, this, [this, swapping, id, root, done] {
         swapping->deleteLater();
-        const QString why = swapping->result();
+        const auto [why, kept] = swapping->result();
         // Looked up again: it may have left the list meanwhile, and is then finished when it is loaded the next time.
         auto* now = getInstanceById(id);
         if (now && now->instanceRoot() == root)
@@ -1753,21 +1798,47 @@ void InstanceList::placeUpdate(const QString& staged,
 
         // The old files are deleted beside the window, and the folder is nobody else's until that is through.
         auto* clearing = new QFutureWatcher<void>(this);
-        connect(clearing, &QFutureWatcher<void>::finished, this, [this, clearing, id, root, why, done] {
+        connect(clearing, &QFutureWatcher<void>::finished, this, [this, clearing, id, root, why = why, kept = kept, done] {
             clearing->deleteLater();
-            FolderSwap::setUnderWay(root, false);
+            FolderSwap::release(root);
             if (why.isEmpty()) {
                 emit instancesChanged();
                 emit instanceSelectRequest(id);
             }
             done(why);
+            if (!kept.isEmpty())
+                emit settingsKept(id, kept);
         });
         clearing->setFuture(QtConcurrent::run([settled, root] {
             if (settled)
                 FolderSwap::finish(root);
         }));
     });
-    swapping->setFuture(QtConcurrent::run([plan] { return FolderSwap::swap(plan); }));
+    // The game's settings in the new version are the pack's, not what the player chose.
+    auto* sync = Sync::Service::instance();
+    const QString game = rootDir.relativeFilePath(inst->gameRoot());
+    swapping->setFuture(QtConcurrent::run([plan, sync, game, facts = Sync::factsOf(inst)]() -> Placed {
+        if (sync)
+            sync->beforeUpdate(facts);
+        Placed placed;
+        const PlayersFiles::Decision players = PlayersFiles::decide(plan.live, plan.staged, game, plan.gone);
+        const std::optional<QString> kept = players.keepOld.isEmpty() ? std::optional<QString>(QString()) : PlayersFiles::keep(plan.live, players.keepOld);
+        if (!kept) {
+            placed.first = tr("The settings you changed could not be copied somewhere safe first.");
+        } else {
+            FolderSwap::Plan whole = plan;
+            whole.gone.removeIf([&players](const QString& path) { return players.stays.contains(QDir::cleanPath(path)); });
+            whole.leaveOut = [&plan, &players](const QString& path) { return players.stays.contains(path) || plan.leaveOut(path); };
+            placed.first = FolderSwap::swap(whole);
+            if (placed.first.isEmpty())
+                placed.second = *kept;
+            else if (!kept->isEmpty())
+                QDir(*kept).removeRecursively();
+        }
+        if (sync)
+            sync->afterUpdate(facts, placed.first.isEmpty());
+        return placed;
+    }));
 }
 
 int64_t InstanceList::getTotalPlayTime()

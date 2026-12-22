@@ -95,6 +95,7 @@ WardrobeBackend::WardrobeBackend(App* app, QObject* parent) : QObject(parent), m
     m_store = new Wardrobe::OutfitStore(FS::PathCombine(APPLICATION->dataRoot(), "portal-wardrobe.json"), this);
     m_notes = new Wardrobe::SkinNotes(FS::PathCombine(APPLICATION->dataRoot(), "portal-wardrobe-notes.json"), this);
     connect(m_notes, &Wardrobe::SkinNotes::changed, this, [this] { scheduleRefresh(); });
+    m_drafts = new Wardrobe::SkinDrafts(FS::PathCombine(APPLICATION->dataRoot(), "portal-wardrobe-edits.json"), this);
     m_history = new WardrobeHistory(FS::PathCombine(APPLICATION->dataRoot(), "portal-skin-history"), this);
     m_skinsDir = QDir(APPLICATION->dataRoot()).absoluteFilePath(APPLICATION->settings()->get("SkinsDir").toString());
     m_blank = MinecraftAccount::createBlankMSA();
@@ -209,12 +210,14 @@ void WardrobeBackend::bindAccount()
     m_account = next;
     m_hasAccount = real;
     m_pretendWorn.clear();
+    m_unsure = false;
     connect(m_account.get(), &MinecraftAccount::changed, this, [this] { accountTouched(); });
     connect(m_account.get(), &MinecraftAccount::activityChanged, this, [this] { accountTouched(); });
 
     // The list keeps the skins folder and brings in the account's own skin, so it is made for
     // this account. Reading the folder means decoding every picture in it, which is done on
     // another thread; until that comes back the list is empty and the page says it is loading.
+    const QList<SkinModel> before = m_list ? m_list->skins() : QList<SkinModel>();
     delete m_list;
     m_list = new SkinList(this, m_account, SkinList::Deferred{});
     connect(m_list, &QAbstractItemModel::modelReset, this, [this] { scheduleRefresh(); });
@@ -226,9 +229,9 @@ void WardrobeBackend::bindAccount()
     const int serial = ++m_readSerial;
     const SkinList::AccountSkin skin = SkinList::accountSkinOf(m_account);
     QPointer<WardrobeBackend> self(this);
-    (void)QtConcurrent::run([self, serial, dir = m_skinsDir, skin] {
+    (void)QtConcurrent::run([self, serial, dir = m_skinsDir, skin, before] {
         FS::ensureFolderPathExists(dir);
-        const SkinList::Listing listing = SkinList::readFolder(dir, skin);
+        const SkinList::Listing listing = SkinList::readFolder(dir, skin, before);
         QMetaObject::invokeMethod(
             qApp,
             [self, serial, dir, listing] {
@@ -339,21 +342,14 @@ void WardrobeBackend::refreshSkins()
     QList<Row> rows;
     QString worn;
     const QString accountUrl = accountSkinUrl();
-    // An account whose skin came without an address is known by its picture instead.
-    QString accountDigest;
-    if (accountUrl.isEmpty() && m_hasAccount && signedIn()) {
-        const QByteArray data = m_account->accountData()->minecraftProfile.skin.data;
-        if (!data.isEmpty())
-            accountDigest = Wardrobe::pictureDigest(data);
-    }
+    // An account whose skin came without an address is known by its picture alone.
+    const bool byPicture = accountUrl.isEmpty() && m_hasAccount && signedIn() && Wardrobe::checkData(m_account->accountData()->minecraftProfile.skin.data).ok;
     for (int i = 0; i < m_list->rowCount(); i++) {
         const QString name = m_list->index(i).data(Qt::UserRole).toString();
         const SkinModel* model = m_list->skin(name);
         if (!model)
             continue;
-        if (worn.isEmpty() && !accountUrl.isEmpty() && model->getURL() == accountUrl)
-            worn = name;
-        if (worn.isEmpty() && !accountDigest.isEmpty() && digestOf(model->getPath()) == accountDigest)
+        if (worn.isEmpty() && (accountUrl.isEmpty() ? byPicture : model->getURL() == accountUrl) && showsWorn(*model))
             worn = name;
         const QVariantMap map = skinMap(*model);
         rows.append({ static_cast<qint64>(map.value("added").toDouble()), map });
@@ -488,11 +484,7 @@ QUrl WardrobeBackend::accountPicture()
     if (data.isEmpty() || !Wardrobe::checkData(data).ok)
         return {};
     const QString digest = Wardrobe::pictureDigest(data);
-    if (m_tempDir.isEmpty()) {
-        m_tempDir = QDir(QStandardPaths::writableLocation(QStandardPaths::TempLocation)).filePath(QStringLiteral("portal-wardrobe-%1").arg(QCoreApplication::applicationPid()));
-        QDir().mkpath(m_tempDir);
-    }
-    const QString path = QDir(m_tempDir).filePath(QStringLiteral("account-%1.png").arg(digest.left(16)));
+    const QString path = QDir(tempDir()).filePath(QStringLiteral("account-%1.png").arg(digest.left(16)));
     if (m_accountFile != path) {
         QFile out(path);
         if (!out.open(QIODevice::WriteOnly) || out.write(data) != data.size())
@@ -500,6 +492,36 @@ QUrl WardrobeBackend::accountPicture()
         m_accountFile = path;
     }
     return QUrl::fromLocalFile(path);
+}
+
+QString WardrobeBackend::tempDir()
+{
+    if (m_tempDir.isEmpty()) {
+        m_tempDir = QDir(QStandardPaths::writableLocation(QStandardPaths::TempLocation)).filePath(QStringLiteral("portal-wardrobe-%1").arg(QCoreApplication::applicationPid()));
+        QDir().mkpath(m_tempDir);
+    }
+    return m_tempDir;
+}
+
+bool WardrobeBackend::showsWorn(const SkinModel& model)
+{
+    const QByteArray& data = m_account->accountData()->minecraftProfile.skin.data;
+    if (data != m_wornData) {
+        m_wornData = data;
+        m_wornPicture = SkinKit::decode(data);
+        m_showsWorn.clear();
+    }
+    // Without a picture from the account its address has to do.
+    if (m_wornPicture.isNull())
+        return true;
+    const QString path = model.getPath();
+    const qint64 written = QFileInfo(path).lastModified().toMSecsSinceEpoch();
+    const auto known = m_showsWorn.constFind(path);
+    if (known != m_showsWorn.constEnd() && known->first == written)
+        return known->second;
+    const bool shows = model.looksLike(m_wornPicture);
+    m_showsWorn.insert(path, { written, shows });
+    return shows;
 }
 
 QString WardrobeBackend::digestOf(const QString& path) const
@@ -800,6 +822,7 @@ QVariant WardrobeBackend::rename(const QString& skinId, const QString& name)
         return refuse(tr("The file could not be renamed. Another program may have it open."));
     m_store->skinRenamed(skinId, wanted);
     m_notes->skinRenamed(skinId, wanted);
+    m_drafts->skinRenamed(skinId, wanted);
     if (m_editSkin == skinId) {
         m_editSkin = wanted;
         m_editName = wanted;
@@ -868,6 +891,7 @@ void WardrobeBackend::remove(const QString& skinId)
     }
     m_store->skinRemoved(skinId);
     m_notes->take(skinId);
+    m_drafts->take(skinId);
     refreshAll();
 }
 
@@ -885,9 +909,13 @@ int WardrobeBackend::removeMany(const QStringList& skinIds)
     QStringList names;
     for (const QString& skinId : skinIds) {
         const SkinModel* model = m_list->skin(skinId);
-        // The one on the account stays, for the reason remove() gives.
-        if (!model || m_current.value("skinId").toString() == skinId)
+        if (!model)
             continue;
+        // The one on the account stays, for the reason remove() gives.
+        if (m_current.value("skinId").toString() == skinId) {
+            note(QStringLiteral("warning"), tr("%1 is on your account right now").arg(skinId), tr("Wear another skin first, then delete this one."));
+            continue;
+        }
         // So does the one being put on it.
         if (m_applying && m_applyingSkin == skinId) {
             note(QStringLiteral("warning"), tr("%1 is being put on your account").arg(skinId), tr("Wait for it to finish, then try again."));
@@ -911,6 +939,7 @@ int WardrobeBackend::removeMany(const QStringList& skinIds)
         if (!removed)
             continue;
         kept.note = m_notes->take(skinId);
+        kept.draft = m_drafts->take(skinId);
         m_store->skinRemoved(skinId);
         names.append(skinId);
         if (!kept.png.isEmpty())
@@ -945,6 +974,7 @@ void WardrobeBackend::undoRemove(int token)
         }
         const QString name = skin.toMap().value("skinId").toString();
         m_notes->restore(name, kept.note);
+        m_drafts->restore(name, kept.draft);
         for (const Wardrobe::Outfit& outfit : kept.outfits) {
             const Wardrobe::Outfit again = m_store->add(outfit.name, name, outfit.slim, outfit.capeId);
             if (!outfit.instances.isEmpty())
@@ -1046,51 +1076,50 @@ void WardrobeBackend::scanOtherLaunchers()
     const int serial = ++m_scanSerial;
     m_scanning = true;
     emit foundChanged();
+    QStringList mine;
+    for (const QVariant& skin : std::as_const(m_skins))
+        mine.append(pathOf(skin.toMap().value("skinId").toString()));
     QPointer<WardrobeBackend> self(this);
-    (void)QtConcurrent::run([self, serial, roaming, own = m_skinsDir] {
+    (void)QtConcurrent::run([self, serial, roaming, own = m_skinsDir, mine, copies = tempDir()] {
         const QList<Wardrobe::FoundSkin> skins = Wardrobe::findLauncherSkins(roaming, own);
+        for (const Wardrobe::FoundSkin& skin : skins) {
+            // The page shows each one from a copy of ours, so nothing of ours holds the other launcher's file open.
+            QFile out(QDir(copies).filePath(QStringLiteral("found-") + skin.digest + QStringLiteral(".png")));
+            if (!out.exists() && out.open(QIODevice::WriteOnly))
+                out.write(skin.png);
+        }
+        // Which pictures are in the wardrobe already.
+        QSet<QString> have;
+        for (const QString& path : mine) {
+            QFile file(path);
+            if (file.open(QIODevice::ReadOnly))
+                have.insert(Wardrobe::pictureDigest(file.readAll()));
+        }
         QMetaObject::invokeMethod(
             qApp,
-            [self, serial, skins] {
+            [self, serial, skins, have] {
                 if (self)
-                    self->foundRead(serial, skins);
+                    self->foundRead(serial, skins, have);
             },
             Qt::QueuedConnection);
     });
 }
 
-void WardrobeBackend::foundRead(int serial, const QList<Wardrobe::FoundSkin>& skins)
+void WardrobeBackend::foundRead(int serial, const QList<Wardrobe::FoundSkin>& skins, const QSet<QString>& have)
 {
     if (serial != m_scanSerial)
         return;
-    // Which pictures are in the wardrobe already.
-    QSet<QString> mine;
-    for (int i = 0; i < m_list->rowCount(); i++) {
-        const SkinModel* model = m_list->skin(m_list->index(i).data(Qt::UserRole).toString());
-        QFile file(model ? model->getPath() : QString());
-        if (file.open(QIODevice::ReadOnly))
-            mine.insert(Wardrobe::pictureDigest(file.readAll()));
-    }
-    if (m_tempDir.isEmpty()) {
-        m_tempDir = QDir(QStandardPaths::writableLocation(QStandardPaths::TempLocation)).filePath(QStringLiteral("portal-wardrobe-%1").arg(QCoreApplication::applicationPid()));
-        QDir().mkpath(m_tempDir);
-    }
     m_found.clear();
     m_foundSkins.clear();
     for (const Wardrobe::FoundSkin& skin : skins) {
-        // The page shows each one from a copy of ours, so nothing of ours holds the other launcher's file open.
-        const QString path = QDir(m_tempDir).filePath(QStringLiteral("found-") + skin.digest + QStringLiteral(".png"));
-        QFile out(path);
-        if (!QFileInfo::exists(path) && out.open(QIODevice::WriteOnly))
-            out.write(skin.png);
-        out.close();
+        const QString path = QDir(tempDir()).filePath(QStringLiteral("found-") + skin.digest + QStringLiteral(".png"));
         m_foundSkins.insert(skin.digest, skin);
         m_found.append(QVariantMap{ { "key", skin.digest },
                                     { "name", skin.name },
                                     { "launcher", skin.launcher },
                                     { "file", QUrl::fromLocalFile(path) },
                                     { "slim", skin.slim },
-                                    { "have", mine.contains(skin.digest) } });
+                                    { "have", have.contains(skin.digest) } });
     }
     m_scanning = false;
     emit foundChanged();
@@ -1195,9 +1224,15 @@ void WardrobeBackend::exportSkin(const QString& skinId)
         if (target.isEmpty())
             return;
     }
-    // The dialog has already asked about replacing a file.
-    QFile::remove(target);
-    if (!QFile::copy(from, target)) {
+    // Read before anything is written: the file to replace can be the skin itself.
+    QFile file(from);
+    if (!file.open(QIODevice::ReadOnly)) {
+        note(QStringLiteral("error"), tr("%1 was not exported").arg(skinId), tr("That skin file could not be read."));
+        return;
+    }
+    const QByteArray png = file.readAll();
+    file.close();
+    if (!KeptFile::save(target, png).isEmpty()) {
         note(QStringLiteral("error"), tr("%1 was not exported").arg(skinId), tr("The file could not be written to %1.").arg(QDir::toNativeSeparators(target)));
         return;
     }
@@ -1306,10 +1341,7 @@ void WardrobeBackend::lookupPlayer(const QString& name)
                     return;
                 }
                 // A copy to show before anything is kept.
-                if (m_tempDir.isEmpty())
-                    m_tempDir = QDir::temp().filePath(QStringLiteral("portal-wardrobe-%1").arg(QCoreApplication::applicationPid()));
-                QDir().mkpath(m_tempDir);
-                const QString file = QDir(m_tempDir).filePath(QStringLiteral("player-%1.png").arg(serial));
+                const QString file = QDir(tempDir()).filePath(QStringLiteral("player-%1.png").arg(serial));
                 QFile out(file);
                 if (!out.open(QIODevice::WriteOnly) || out.write(data) != data.size()) {
                     setLookup(QStringLiteral("failed"), proper);
@@ -1365,31 +1397,62 @@ bool WardrobeBackend::hasUnsavedEdits() const
     return m_editDocument && m_editDocument->modified();
 }
 
-void WardrobeBackend::holdEdit(const QString& skinId, QObject* document)
+bool WardrobeBackend::holdEdit(const QString& skinId, QObject* document)
 {
-    releaseEdit();
+    letGoOfEdit();
     auto* edited = qobject_cast<SkinDocument*>(document);
     if (!edited)
-        return;
+        return false;
     m_editDocument = edited;
     m_editSkin = skinId;
     m_editName = skinId;
     m_editConnection = connect(edited, &SkinDocument::modifiedChanged, this, [this] { emit editingChanged(); });
+    m_draftConnection = connect(edited, &SkinDocument::changed, this, [this] { keepDraft(); });
+    const Wardrobe::SkinDrafts::Draft draft = m_drafts->draft(skinId);
+    if (!draft.isEmpty())
+        edited->become(draft.picture, draft.slim);
     emit editingChanged();
+    return edited->modified();
+}
+
+// Every stroke comes through here. Undone back to the saved skin, or just saved, there is nothing to keep.
+void WardrobeBackend::keepDraft()
+{
+    if (!m_editDocument)
+        return;
+    if (m_editDocument->modified())
+        m_drafts->keep(m_editSkin, m_editDocument->image(), m_editDocument->slim());
+    else
+        m_drafts->take(m_editSkin);
+}
+
+QString WardrobeBackend::keptEdit() const
+{
+    for (const QString& skin : m_drafts->skins()) {
+        if (m_skinAt.contains(skin) && !(m_editDocument && m_editSkin == skin))
+            return skin;
+    }
+    return {};
 }
 
 void WardrobeBackend::releaseEdit()
 {
+    m_drafts->take(m_editSkin);
+    letGoOfEdit();
+}
+
+void WardrobeBackend::letGoOfEdit()
+{
     if (!m_editDocument && m_editSkin.isEmpty())
         return;
     disconnect(m_editConnection);
+    disconnect(m_draftConnection);
     m_editDocument.clear();
     m_editSkin.clear();
     m_editName.clear();
     emit editingChanged();
 }
 
-// Writes the picture next to the skin, then swaps it in, so a failure half way never leaves a broken skin behind.
 bool WardrobeBackend::saveInto(const QString& skinId, SkinDocument* document, QString* problem)
 {
     SkinModel* model = m_list->skin(skinId);
@@ -1397,30 +1460,10 @@ bool WardrobeBackend::saveInto(const QString& skinId, SkinDocument* document, QS
         *problem = say("That skin is not in your wardrobe any more.");
         return false;
     }
-    const QString path = model->getPath();
-    const QString temp = path + QStringLiteral(".saving");
-    const QString backup = path + QStringLiteral(".backup");
-    if (!document->saveCopy(QUrl::fromLocalFile(temp))) {
+    if (!document->save(QUrl::fromLocalFile(model->getPath()))) {
         *problem = document->error();
-        QFile::remove(temp);
         return false;
     }
-    QFile::remove(backup);
-    const bool hadOld = QFile::exists(path);
-    if (hadOld && !QFile::rename(path, backup)) {
-        QFile::remove(temp);
-        *problem = say("The skin file could not be replaced. Another program may have it open.");
-        return false;
-    }
-    if (!QFile::rename(temp, path)) {
-        if (hadOld)
-            QFile::rename(backup, path);
-        QFile::remove(temp);
-        *problem = say("The skin file could not be replaced. Another program may have it open.");
-        return false;
-    }
-    QFile::remove(backup);
-    document->markSaved();
     model->setModel(document->slim() ? SkinModel::SLIM : SkinModel::CLASSIC);
     model->refresh();
     m_list->updateSkin(model);
@@ -1456,8 +1499,11 @@ QVariant WardrobeBackend::saveAsNew(QObject* document, const QString& name)
     }
     QString failure;
     const QVariant skin = keep(
-        wanted, [edited](const QString& target) { return edited->save(QUrl::fromLocalFile(target)); }, edited->slim(), QString(), QString(),
+        wanted, [edited](const QString& target) { return edited->saveCopy(QUrl::fromLocalFile(target)); }, edited->slim(), QString(), QString(),
         QStringLiteral("editor"), &failure);
+    // Only now: a copy that did not become a skin leaves the drawing unsaved.
+    if (!isNone(skin))
+        edited->markSaved();
     return skin;
 }
 
@@ -1696,8 +1742,11 @@ void WardrobeBackend::startWear(const QString& skinId, bool slim, const QString&
     }
 
     const QString path = pathOf(skinId);
+    QFile file(path);
+    const QByteArray png = file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
+    file.close();
     Wardrobe::Wanted wanted;
-    wanted.skin = SkinKit::read(path);
+    wanted.skin = SkinKit::decode(png);
     wanted.slim = slim;
     wanted.capeId = capeId;
     if (wanted.skin.isNull()) {
@@ -1725,7 +1774,14 @@ void WardrobeBackend::startWear(const QString& skinId, bool slim, const QString&
     job.capeId = capeId;
     job.outfitId = outfitId;
     job.forInstance = forInstance;
+    job.png = png;
+    job.account = m_account;
     job.plan = Wardrobe::planWear(now, wanted);
+    if (m_unsure) {
+        // What the account says it has may be out of date, so it does not count as a reason to leave something out.
+        job.plan.uploadSkin = true;
+        job.plan.changeCape = true;
+    }
     if (job.plan.isEmpty()) {
         // Already how they asked for it.
         wearEnded(job, true, QString());
@@ -1746,6 +1802,7 @@ void WardrobeBackend::startWear(const QString& skinId, bool slim, const QString&
         emit applyProgressChanged();
     });
     connect(transport, &Wardrobe::WearTransport::finished, this, [this, transport, job](bool ok, const QString& reason) {
+        const Wardrobe::WearOutcome outcome = transport->outcome();
         // The recording transport lives as long as the backend, so what it was handed stays to be looked at.
         disconnect(transport, nullptr, this, nullptr);
 #ifdef LAUNCHER_UI_DRIVER
@@ -1754,11 +1811,12 @@ void WardrobeBackend::startWear(const QString& skinId, bool slim, const QString&
 #else
         transport->deleteLater();
 #endif
-        wearEnded(job, ok, reason);
+        wearEnded(job, ok, reason, outcome);
     });
     Wardrobe::WearRequest request;
     request.skinPath = path;
     request.plan = job.plan;
+    request.picture = job.png;
 #ifdef LAUNCHER_UI_DRIVER
     if (transport == m_double) {
         m_lastWear = QVariantMap{ { "skinFile", QFileInfo(path).fileName() },
@@ -1773,8 +1831,20 @@ void WardrobeBackend::startWear(const QString& skinId, bool slim, const QString&
     transport->start(request);
 }
 
-void WardrobeBackend::wearEnded(const WearJob& job, bool ok, const QString& reason)
+void WardrobeBackend::wearEnded(const WearJob& job, bool ok, const QString& reason, const Wardrobe::WearOutcome& outcome)
 {
+    // Another account may have been picked meanwhile. What was sent is on the one it was sent for.
+    const bool same = job.account == m_account;
+    if (same && (outcome.unsure || outcome.confirmed))
+        m_unsure = outcome.unsure;
+    if (!outcome.address.isEmpty()) {
+        // The account now has this picture under a new address. Keeping the address with the saved skin is what
+        // makes it the one shown as worn, as in the older dialog.
+        if (SkinModel* model = m_list->skin(job.skinId)) {
+            model->setURL(outcome.address);
+            m_list->updateSkin(model);
+        }
+    }
     // The page reads the skin it is told about, so one that has gone from the folder meanwhile still goes by its name.
     const auto shown = [this, &job] {
         const QVariant found = skinById(job.skinId);
@@ -1786,8 +1856,8 @@ void WardrobeBackend::wearEnded(const WearJob& job, bool ok, const QString& reas
         m_applyProgress = 0;
         emit applyProgressChanged();
         setApplying(false);
-        // Nothing new is on the account, so what it said while the request ran can be taken in now.
-        if (std::exchange(m_pendingAccountUpdate, false))
+        // What the account said while the request ran can be taken in now, and so can the part that did go on.
+        if (std::exchange(m_pendingAccountUpdate, false) || outcome.skinOn || outcome.capeOn)
             accountTouched();
         emit wearFailed(skin, reason);
         if (!job.forInstance.isEmpty()) {
@@ -1799,41 +1869,33 @@ void WardrobeBackend::wearEnded(const WearJob& job, bool ok, const QString& reas
 
     m_applyError.clear();
     m_applyProgress = 1;
-    if (scripted()) {
+    if (scripted() && same) {
         // Nothing was sent, so the account is still what it was; the page is shown the outcome as if it had gone through.
         m_pretendWorn = QVariantMap{ { "skinId", job.skinId },
                                      { "file", skin.toMap().value("file") },
                                      { "slim", job.slim },
                                      { "capeId", job.capeId } };
-    } else if (job.plan.uploadSkin && m_hasAccount) {
-        // The account now has this picture under a new address. Keeping the address with the saved skin is what
-        // makes it the one shown as worn, as in the older dialog.
-        const QString url = m_account->accountData()->minecraftProfile.skin.url;
-        SkinModel* model = m_list->skin(job.skinId);
-        if (model && !url.isEmpty()) {
-            model->setURL(url);
-            m_list->updateSkin(model);
-        }
     }
     m_notes->markWorn(job.skinId, QDateTime::currentMSecsSinceEpoch());
     setApplying(false);
     // A new skin or cape on the account counts for the play statistics; one put on for a single instance does not.
-    if (job.forInstance.isEmpty() && !scripted()) {
+    if (job.forInstance.isEmpty() && !scripted() && same) {
         if (job.plan.uploadSkin)
             PortalAccount::PlayLedger::count(QStringLiteral("wardrobe.skin"));
         if (job.plan.changeCape)
             PortalAccount::PlayLedger::count(QStringLiteral("wardrobe.cape"));
     }
     // What was sent is what the account wears now, whether or not its profile has been asked again yet.
-    {
-        QFile sent(pathOf(job.skinId));
+    if (same) {
         const SkinModel* model = m_list->skin(job.skinId);
-        if (sent.open(QIODevice::ReadOnly))
-            m_history->sawWorn(sent.readAll(), model ? model->getURL() : QString(), job.slim, job.capeId, QStringLiteral("wore"));
+        const QString address = job.plan.uploadSkin ? outcome.address : model ? model->getURL() : QString();
+        m_history->sawWorn(job.png, address, job.slim, job.capeId, QStringLiteral("wore"));
     }
-    if (m_pendingAccountUpdate) {
-        m_pendingAccountUpdate = false;
-        importAccountSkin();
+    if (std::exchange(m_pendingAccountUpdate, false)) {
+        if (same)
+            importAccountSkin();
+        else
+            accountTouched();
     }
     refreshAll();
     emit applyProgressChanged();

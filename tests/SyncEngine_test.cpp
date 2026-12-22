@@ -1139,27 +1139,73 @@ class SyncEngineTest : public QObject {
         QVERIFY(!Rig::exists(a, kServers));
     }
 
-    void undoRefusesWhenTheGameHasChangedTheFilesSinceUnlessForced()
+    // The game writes options.txt with every session, so this is what an undo usually meets.
+    void undoAfterTheGameHasSavedPutsBackOnlyWhatTheSyncWrote()
     {
         Harness h;
         const Participant a = h.inst("a", "1.21.1", "options-1.21.1.txt");
         const QByteArray original = Rig::read(a, kOptions);
         h.share(kOptions, "fov", "0.75");
+        h.share(kOptions, "gamma", "0.75");
         const ApplyResult applied = h.sync(a);
         QCOMPARE(applied.outcome, Outcome::Ok);
 
-        const QByteArray played = Testing::setLine(Rig::read(a, kOptions), "guiScale", "2");
+        // one setting the sync never touched, and one of its own changed again
+        QByteArray played = Testing::setLine(Rig::read(a, kOptions), "guiScale", "2");
+        played = Testing::setLine(played, "gamma", "0.33");
         QVERIFY(Rig::write(a, kOptions, played));
+        const UndoResult undone = h.engine->undo(applied.historyId);
+        QCOMPARE(undone.outcome, Outcome::Ok);
+        QCOMPARE(keysOf(undone.undone), QStringList{ "fov" });
+        QCOMPARE(keysOf(undone.kept), QStringList{ "gamma" });
+        QCOMPARE(Rig::read(a, kOptions), Testing::setLine(played, "fov", "0.5"));
+        QVERIFY(Rig::read(a, kOptions) != original);
+        QVERIFY(h.store->history().first().undone);
+
+        // what the player changed is still his change, and what the undo wrote is not
+        h.clock.advance(60);
+        QCOMPARE(keysOf(h.engine->harvest(a).stored), (QStringList{ "gamma", "guiScale" }));
+    }
+
+    void undoWithNothingLeftToPutBackIsDoneAndWritesNothing()
+    {
+        Harness h;
+        const Participant a = h.inst("a", "1.21.1", "options-1.21.1.txt");
+        h.share(kOptions, "fov", "0.75");
+        const ApplyResult applied = h.sync(a);
+        const QByteArray played = Testing::setLine(Rig::read(a, kOptions), "fov", "0.9");
+        QVERIFY(Rig::write(a, kOptions, played));
+        const UndoResult undone = h.engine->undo(applied.historyId);
+        QCOMPARE(undone.outcome, Outcome::Ok);
+        QVERIFY(undone.undone.isEmpty());
+        QCOMPARE(keysOf(undone.kept), QStringList{ "fov" });
+        QCOMPARE(Rig::read(a, kOptions), played);
+        QVERIFY(h.store->history().first().undone);
+    }
+
+    void undoRefusesAServerListThatChangedSinceUnlessForced()
+    {
+        Harness h;
+        const Participant a = h.inst("a", "1.21.1", "options-1.21.1.txt");
+        const QByteArray original = "x\n";
+        QVERIFY(Rig::write(a, kServers, original));
+        h.share(kServers, "*", "hash", "src");
+        QVERIFY(writeFile(h.store->blobPath(kServers), "x\ny\n"));
+        const ApplyResult applied = h.sync(a);
+        QCOMPARE(applied.outcome, Outcome::Ok);
+
+        const QByteArray played = "x\ny\nmine\n";
+        QVERIFY(Rig::write(a, kServers, played));
         const UndoResult refused = h.engine->undo(applied.historyId);
         QCOMPARE(refused.outcome, Outcome::Conflict);
-        QVERIFY(refused.error.contains(QStringLiteral("options.txt")));
+        QVERIFY(refused.error.contains(QStringLiteral("servers.dat")));
         QVERIFY(refused.restoredFiles.isEmpty());
-        QCOMPARE(Rig::read(a, kOptions), played);
+        QCOMPARE(Rig::read(a, kServers), played);
         QVERIFY(!h.store->history().first().undone);
 
         const UndoResult forced = h.engine->undo(applied.historyId, true);
         QCOMPARE(forced.outcome, Outcome::Ok);
-        QCOMPARE(Rig::read(a, kOptions), original);
+        QCOMPARE(Rig::read(a, kServers), original);
     }
 
     void undoOnlyWorksOnceAndOnlyForRealEntries()
@@ -1846,6 +1892,168 @@ class SyncEngineTest : public QObject {
         QCOMPARE(Rig::read(b, kOptions), Testing::fixture(QStringLiteral("options-1.21.1.txt")));
         QCOMPARE(Rig::read(b, kServers), QByteArray("beta\n"));
         QVERIFY(h.store->history().isEmpty());
+    }
+
+    // ---- what happens to an instance -------------------------------------------------
+
+    // The folder was deleted and a new instance took its name: what the game writes on its first start is nobody's choice.
+    void aBaselineIsNotUsedForAnInstanceThatHasNotRunYet()
+    {
+        Harness h;
+        const Participant a = h.inst("a", "1.21.1", "options-1.21.1.txt");
+        h.baseline(a);
+        QVERIFY(QFile::remove(Rig::path(a, kOptions)));
+        QCOMPARE(h.engine->harvest(a).outcome, Outcome::NotStartedYet);
+        QVERIFY(h.store->loadSnapshot(QStringLiteral("a")).isEmpty());
+
+        QVERIFY(Rig::write(a, kOptions, Testing::setLine(Testing::fixture(QStringLiteral("options-1.21.1.txt")), "fov", "0.0")));
+        h.clock.advance(60);
+        QVERIFY(h.engine->harvest(a).stored.isEmpty());
+        QVERIFY(h.store->valuesFor(kOptions).isEmpty());
+    }
+
+    void theChosenInstanceTakesOverAValueSomebodyElseSharedFirst()
+    {
+        Harness h;
+        const Participant main = h.inst("main", "1.21.1", "options-1.21.1.txt");
+        const Participant other = h.inst("other", "1.21.1", "options-1.21.1-modded.txt");
+        h.share(kOptions, "fov", "0.5", "other");
+        const QDateTime shared = h.clock.now;
+        h.config.policy = ConflictPolicy::FixedSource;
+        h.config.fixedSourceId = QStringLiteral("main");
+        h.clock.advance(60);
+        const HarvestResult result = h.engine->harvest(main);
+        QCOMPARE(result.outcome, Outcome::Ok);
+        QVERIFY(!keysOf(result.stored).contains(QStringLiteral("fov")));  // nothing about the value is new
+        const StoredValue* fov = h.store->find(kOptions, QStringLiteral("fov"));
+        QCOMPARE(fov->sourceId, QStringLiteral("main"));
+        QCOMPARE(fov->updatedAt, shared);
+        QVERIFY(findChange(h.plan(other), QStringLiteral("fov")));
+    }
+
+    void whatAnUpdateOfThePackWritesIsNotSharedAndIsReplacedAgain()
+    {
+        Harness h;
+        const Participant a = h.inst("a", "1.21.1", "options-1.21.1.txt");
+        h.share(kOptions, "fov", "0.75", "other");
+        QCOMPARE(h.sync(a).applied.size(), qsizetype(1));
+
+        QVERIFY(Rig::write(a, kOptions, Testing::setLine(Rig::read(a, kOptions), "fov", "0.1")));
+        QVERIFY(h.engine->filesReplaced(a, false));
+        h.clock.advance(60);
+        QVERIFY(h.engine->harvest(a).stored.isEmpty());
+        QCOMPARE(h.store->find(kOptions, QStringLiteral("fov"))->value, QStringLiteral("0.75"));
+        QCOMPARE(keysOf(h.sync(a).applied), QStringList{ "fov" });
+        QCOMPARE(Testing::valueOf(Rig::read(a, kOptions), QStringLiteral("fov")), QStringLiteral("0.75"));
+
+        // from here on it is an instance like before
+        QVERIFY(Rig::write(a, kOptions, Testing::setLine(Rig::read(a, kOptions), "fov", "0.9")));
+        h.clock.advance(60);
+        QCOMPARE(keysOf(h.engine->harvest(a).stored), QStringList{ "fov" });
+    }
+
+    void theChosenInstanceGetsItsOwnValuesBackAfterAnUpdateOfThePack()
+    {
+        Harness h;
+        h.config.policy = ConflictPolicy::FixedSource;
+        h.config.fixedSourceId = QStringLiteral("main");
+        const Participant main = h.inst("main", "1.21.1", "options-1.21.1.txt");
+        QVERIFY(!h.engine->harvest(main).stored.isEmpty());
+
+        QVERIFY(Rig::write(main, kOptions, Testing::setLine(Rig::read(main, kOptions), "fov", "0.1")));
+        QVERIFY(h.engine->filesReplaced(main, false));
+        h.clock.advance(60);
+        QVERIFY(h.engine->harvest(main).stored.isEmpty());
+        QCOMPARE(h.store->find(kOptions, QStringLiteral("fov"))->value, QStringLiteral("0.5"));
+        QCOMPARE(keysOf(h.sync(main).applied), QStringList{ "fov" });
+        QCOMPARE(Testing::valueOf(Rig::read(main, kOptions), QStringLiteral("fov")), QStringLiteral("0.5"));
+        // once: then it is the one that gives again
+        QCOMPARE(h.plan(main).outcome, Outcome::FixedSourceOnly);
+    }
+
+    // The update leaves options.txt to the player. A change nobody could collect before it must not be lost to an older shared value.
+    void aChangeNobodyCollectedBeforeAnUpdateIsStillAChangeAfterIt()
+    {
+        Harness h;
+        const Participant a = sampleInstance(h, "a");
+        h.share(kOptions, "fov", "0.75", "other");
+        QCOMPARE(h.sync(a).applied.size(), qsizetype(1));
+
+        QVERIFY(Rig::write(a, kOptions, Testing::setLine(Rig::read(a, kOptions), "fov", "0.9")));
+        QVERIFY(Rig::write(a, kIris, Testing::setLine(Rig::read(a, kIris), "maxShadowRenderDistance", "99", '=')));
+        QVERIFY(h.engine->filesReplaced(a, true));
+        QVERIFY(h.engine->filesReplaced(a, false));  // said again when the launcher takes the update in
+        h.clock.advance(60);
+        QCOMPARE(keysOf(h.engine->harvest(a).stored), QStringList{ "fov" });
+        QVERIFY(h.sync(a).applied.isEmpty());
+        QCOMPARE(Testing::valueOf(Rig::read(a, kOptions), QStringLiteral("fov")), QStringLiteral("0.9"));
+    }
+
+    void aDamagedServerListIsNeitherAChangeNorANewStartingPoint()
+    {
+        Harness h;
+        const Participant a = h.inst("a", "1.21.1", "options-1.21.1.txt");
+        const QByteArray good = "alpha\nbeta\n";
+        QVERIFY(Rig::write(a, kServers, good));
+        h.baseline(a);
+
+        QVERIFY(Rig::write(a, kServers, "al"));
+        h.merger.unreadable = true;
+        h.clock.advance(60);
+        QVERIFY(h.engine->harvest(a).stored.isEmpty());
+        QVERIFY(!QFileInfo::exists(h.store->blobPath(kServers)));
+
+        h.merger.unreadable = false;
+        QVERIFY(Rig::write(a, kServers, good));
+        h.clock.advance(60);
+        QVERIFY(h.engine->harvest(a).stored.isEmpty());
+        QVERIFY(Rig::write(a, kServers, good + "gamma\n"));
+        h.clock.advance(60);
+        QCOMPARE(keysOf(h.engine->harvest(a).stored), QStringList{ kServers });
+    }
+
+    void aChangeThatCouldNotBeSavedIsSharedWithTheNextHarvest()
+    {
+        Harness h;
+        const Participant a = h.inst("a", "1.21.1", "options-1.21.1.txt");
+        h.baseline(a);
+        QVERIFY(Rig::write(a, kOptions, Testing::setLine(Rig::read(a, kOptions), "fov", "0.9")));
+        // a folder where the file goes: saving fails on every system
+        QVERIFY(QDir().mkpath(h.store->filePath()));
+        h.clock.advance(60);
+        QCOMPARE(h.engine->harvest(a).outcome, Outcome::Failed);
+        QVERIFY(!h.store->find(kOptions, QStringLiteral("fov")));
+
+        QVERIFY(QDir().rmdir(h.store->filePath()));
+        QCOMPARE(keysOf(h.engine->harvest(a).stored), QStringList{ "fov" });
+        SyncStore reread(h.rig.storeDir());
+        reread.load();
+        QCOMPARE(reread.find(kOptions, QStringLiteral("fov"))->value, QStringLiteral("0.9"));
+    }
+
+    void withoutItsBaselineAnInstanceIsNeitherReadNorWritten()
+    {
+#ifdef Q_OS_WIN
+        Harness h;
+        const Participant a = h.inst("a", "1.21.1", "options-1.21.1.txt");
+        h.baseline(a);
+        const QStringList written = Testing::treeOf(h.rig.storeDir()).keys();
+        QCOMPARE(written.size(), qsizetype(1));
+        QVERIFY(Rig::write(a, kOptions, Testing::setLine(Rig::read(a, kOptions), "fov", "0.9")));
+        const QByteArray played = Rig::read(a, kOptions);
+        h.share(kOptions, "fov", "0.75", "other");
+        {
+            FileLock lock(QDir(h.rig.storeDir()).filePath(written.first()), true);
+            QVERIFY(lock.valid());
+            QCOMPARE(h.engine->harvest(a).outcome, Outcome::Failed);
+            QCOMPARE(h.sync(a).outcome, Outcome::Failed);
+            QCOMPARE(Rig::read(a, kOptions), played);
+        }
+        h.clock.advance(60);
+        QCOMPARE(keysOf(h.engine->harvest(a).stored), QStringList{ "fov" });
+#else
+        QSKIP("file locks are exercised on Windows");
+#endif
     }
 
     // ---- everything together --------------------------------------------------------

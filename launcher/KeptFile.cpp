@@ -13,7 +13,6 @@
 #include "SetAside.h"
 
 namespace {
-constexpr int Tries = 5;
 constexpr unsigned long PauseMs = 50;
 // A file that still cannot be read after this long is not coming back by itself (permissions, a bad sector).
 constexpr int PatienceMs = 30000;
@@ -92,14 +91,14 @@ bool KeptFile::ready(const std::function<bool(const QByteArray&)>& merge)
     return true;
 }
 
-QString KeptFile::save(const QString& path, const QByteArray& data, QFileDevice::Permissions permissions)
+QString KeptFile::save(const QString& path, const QByteArray& data, QFileDevice::Permissions permissions, int tries)
 {
     if (path.isEmpty())
         return QStringLiteral("no file name");
     if (!QDir().mkpath(QFileInfo(path).absolutePath()))
         return QCoreApplication::translate("KeptFile", "The folder could not be made.");
     QString why;
-    for (int attempt = 0; attempt < Tries; attempt++) {
+    for (int attempt = 0; attempt < tries; attempt++) {
         if (attempt > 0)
             QThread::msleep(PauseMs);
         QSaveFile file(path);
@@ -118,9 +117,15 @@ QString KeptFile::write(const QByteArray& data, QFileDevice::Permissions permiss
 {
     if (m_state != State::Read && m_state != State::Missing)
         return QStringLiteral("not read yet");
-    const QString why = save(m_path, data, permissions);
-    if (why.isEmpty())
+    const QString why = save(m_path, data, permissions, m_refused ? 1 : 5);
+    if (why.isEmpty()) {
         m_state = State::Read;
+        m_refused.reset();
+    } else if (!m_refused) {
+        m_refused = QDeadlineTimer(PatienceMs);
+    } else if (m_refused->hasExpired()) {
+        SetAside::notSaved(m_path);
+    }
     return why;
 }
 

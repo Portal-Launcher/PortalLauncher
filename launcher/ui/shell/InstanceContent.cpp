@@ -1759,7 +1759,8 @@ void InstanceContent::removeLoadout(const QString& loadoutId)
     ModLoadouts loadouts(inst->instanceRoot());
     loadouts.load();
     loadouts.remove(loadoutId);
-    loadouts.save();
+    if (!loadouts.save())
+        say(QStringLiteral("error"), tr("Could not remove the loadout"), tr("The instance folder is not writable."));
     refreshLoadouts();
 }
 
@@ -1839,7 +1840,7 @@ bool InstanceContent::undo(const QString& changeId)
     if (!left.isEmpty()) {
         const QString what = left.size() <= 3 ? left.join(QLatin1String(", ")) : tr("%1 files").arg(left.size());
         say(QStringLiteral("error"), tr("Could not undo: %1").arg(change->title),
-            tr("Not put back: %1. Another program may have it open, or it is gone from the recycle bin.").arg(what));
+            tr("Not put back: %1. It may be there again already, open in another program, or gone from the recycle bin.").arg(what));
         return false;
     }
     for (QList<Change>* list : { &m_history, &m_snapshotHistory })
@@ -2291,8 +2292,13 @@ void InstanceContent::pinTo(QObject* object, const QString& version)
 
     ResourceFolderModel* model = modelFor(item->kind());
     UpdatesBackend* updates = UpdatesBackend::active();
-    if (!minecraft() || !model || !updates || !m_item || m_updating)
+    if (!minecraft() || !model || !updates || !m_item)
         return;
+    if (m_updating) {
+        say(QStringLiteral("error"), tr("Could not change %1").arg(name),
+            tr("%1 is already updating. Pick the version again once that run is done.").arg(m_item->name()));
+        return;
+    }
 
     // The road an update takes: the queue (pause, cancel, a named reason when it fails), the swap that keeps
     // the old file until the new one is checked, and a run in History that puts it back, hold and all.

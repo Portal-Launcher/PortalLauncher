@@ -2,15 +2,15 @@
 #include "HomeSessions.h"
 
 #include <QDateTime>
-#include <QDir>
-#include <QFile>
-#include <QFileInfo>
+#include <QDebug>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
-#include <QSaveFile>
 
 #include <algorithm>
+#include <cstdlib>
+#include <functional>
+#include <utility>
 
 namespace Portal::Home {
 
@@ -18,56 +18,90 @@ namespace {
 
 constexpr int formatVersion = 1;
 constexpr qint64 dayMs = 86400000;
-// A game left open for longer than this is a clock that jumped, not play.
-constexpr qint64 longestSession = 30 * 86400;
+
+QJsonObject toJson(const Session& session)
+{
+    QJsonObject entry{ { "id", session.instanceId },
+                       { "start", static_cast<double>(session.start) },
+                       { "seconds", static_cast<double>(session.seconds) } };
+    // Only what is known. An older launcher reads the same file and passes these over.
+    if (!session.ended.isEmpty())
+        entry.insert("ended", session.ended);
+    if (!session.mc.isEmpty())
+        entry.insert("mc", session.mc);
+    if (!session.loader.isEmpty())
+        entry.insert("loader", session.loader);
+    return entry;
+}
+
+std::optional<Session> sessionOf(const QJsonObject& object)
+{
+    const QString id = object.value("id").toString();
+    if (id.isEmpty() || !object.value("start").isDouble() || !object.value("seconds").isDouble())
+        return std::nullopt;
+    Session session{ id, static_cast<qint64>(object.value("start").toDouble()), static_cast<qint64>(object.value("seconds").toDouble()) };
+    session.ended = object.value("ended").toString();
+    session.mc = object.value("mc").toString();
+    session.loader = object.value("loader").toString();
+    if (session.start <= 0 || session.seconds <= 0)
+        return std::nullopt;
+    return session;
+}
+
+// The list a file holds under `key`. Nothing when it is damaged, or from a newer launcher: that is left alone rather
+// than read wrongly.
+std::optional<QJsonArray> listOf(const QByteArray& data, const QString& key)
+{
+    QJsonParseError error;
+    const QJsonObject root = QJsonDocument::fromJson(data, &error).object();
+    if (error.error != QJsonParseError::NoError || !root.value(key).isArray() ||
+        root.value("formatVersion").toInt(formatVersion) > formatVersion)
+        return std::nullopt;
+    return root.value(key).toArray();
+}
+
+bool sameSession(const Session& a, const Session& b)
+{
+    return a.start == b.start && a.instanceId == b.instanceId;
+}
 
 }  // namespace
 
-SessionLog::SessionLog(const QString& path) : m_path(path) {}
+SessionLog::SessionLog(const QString& path) : m_file(path) {}
 
 bool SessionLog::load()
 {
     m_sessions.clear();
-    m_setAside.clear();
-    m_blocked = false;
-
-    QFile file(m_path);
-    if (!file.exists())
+    m_file = KeptFile(m_file.path());
+    const std::optional<QByteArray> data = m_file.read();
+    if (!data)
+        return !blocked();
+    if (take(*data))
         return true;
+    m_file.damaged();
+    return false;
+}
 
-    bool readable = file.open(QIODevice::ReadOnly);
-    QJsonObject root;
-    if (readable) {
-        QJsonParseError error;
-        const QJsonDocument doc = QJsonDocument::fromJson(file.readAll(), &error);
-        // A file from a newer launcher is left alone rather than read wrongly.
-        readable = error.error == QJsonParseError::NoError && doc.isObject() && doc.object().value("sessions").isArray() &&
-                   doc.object().value("formatVersion").toInt(formatVersion) <= formatVersion;
-        root = doc.object();
-    }
-    if (!readable) {
-        file.close();
-        const QString bad = m_path + QStringLiteral(".bad");
-        QFile::remove(bad);
-        if (QFile::rename(m_path, bad) || QFile::copy(m_path, bad))
-            m_setAside = bad;
-        else
-            m_blocked = true;
+bool SessionLog::tryAgain()
+{
+    return m_file.tryAgain([this](const QByteArray& data) { return take(data); });
+}
+
+bool SessionLog::take(const QByteArray& data)
+{
+    const std::optional<QJsonArray> list = listOf(data, QStringLiteral("sessions"));
+    if (!list)
         return false;
+    const QList<Session> newer = std::exchange(m_sessions, {});
+    m_sessions.reserve(list->size() + newer.size());
+    for (const QJsonValue& value : *list) {
+        if (const std::optional<Session> session = sessionOf(value.toObject()))
+            m_sessions.append(*session);
     }
-
-    const QJsonArray list = root.value("sessions").toArray();
-    m_sessions.reserve(list.size());
-    for (const QJsonValue& value : list) {
-        const QJsonObject object = value.toObject();
-        const QString id = object.value("id").toString();
-        if (id.isEmpty() || !object.value("start").isDouble() || !object.value("seconds").isDouble())
-            continue;
-        Session session{ id, static_cast<qint64>(object.value("start").toDouble()), static_cast<qint64>(object.value("seconds").toDouble()) };
-        session.ended = object.value("ended").toString();
-        session.mc = object.value("mc").toString();
-        session.loader = object.value("loader").toString();
-        if (session.start > 0 && session.seconds > 0)
+    const qsizetype read = m_sessions.size();
+    for (const Session& session : newer) {
+        const auto end = m_sessions.cbegin() + read;
+        if (std::none_of(m_sessions.cbegin(), end, [&session](const Session& one) { return sameSession(one, session); }))
             m_sessions.append(session);
     }
     std::stable_sort(m_sessions.begin(), m_sessions.end(), [](const Session& a, const Session& b) { return a.start < b.start; });
@@ -86,65 +120,129 @@ QList<Session> SessionLog::pruned(const QList<Session>& sessions, qint64 nowMs)
     return out;
 }
 
+bool SessionLog::contains(const Session& session) const
+{
+    return std::any_of(m_sessions.cbegin(), m_sessions.cend(), [&session](const Session& one) { return sameSession(one, session); });
+}
+
 bool SessionLog::append(const Session& session, qint64 nowMs)
 {
-    m_sessions.append(session);
-    m_sessions = pruned(m_sessions, nowMs);
-    return save();
+    if (!contains(session))
+        m_sessions.append(session);
+    return save(nowMs);
 }
 
-bool SessionLog::save()
+bool SessionLog::save(qint64 nowMs)
 {
-    // A damaged file that could not even be copied aside is not written over.
-    if (m_blocked)
+    // Not before it is known what the file holds.
+    if (!m_file.ready([this](const QByteArray& data) { return take(data); }))
         return false;
+
+    if (m_sessions.size() >= sureOfTheDate) {
+        QList<qint64> ends;
+        ends.reserve(m_sessions.size());
+        for (const Session& session : std::as_const(m_sessions))
+            ends.append(session.start + session.seconds * 1000);
+        std::nth_element(ends.begin(), ends.begin() + (sureOfTheDate - 1), ends.end(), std::greater<>());
+        m_sessions = pruned(m_sessions, std::min(nowMs, ends.at(sureOfTheDate - 1)));
+    }
 
     QJsonArray list;
-    for (const Session& session : std::as_const(m_sessions)) {
-        QJsonObject entry{ { "id", session.instanceId },
-                           { "start", static_cast<double>(session.start) },
-                           { "seconds", static_cast<double>(session.seconds) } };
-        // Only what is known. An older launcher reads the same file and passes these over.
-        if (!session.ended.isEmpty())
-            entry.insert("ended", session.ended);
-        if (!session.mc.isEmpty())
-            entry.insert("mc", session.mc);
-        if (!session.loader.isEmpty())
-            entry.insert("loader", session.loader);
-        list.append(entry);
-    }
+    for (const Session& session : std::as_const(m_sessions))
+        list.append(toJson(session));
     const QJsonObject root{ { "formatVersion", formatVersion }, { "sessions", list } };
-
-    QDir().mkpath(QFileInfo(m_path).absolutePath());
-    QSaveFile file(m_path);
-    if (!file.open(QIODevice::WriteOnly))
-        return false;
-    file.write(QJsonDocument(root).toJson(QJsonDocument::Compact));
-    return file.commit();
+    const QString why = m_file.write(QJsonDocument(root).toJson(QJsonDocument::Compact));
+    if (!why.isEmpty())
+        qWarning().noquote() << "The play history could not be written to" << m_file.path() << ":" << why;
+    return why.isEmpty();
 }
 
-void SessionTracker::started(const QString& instanceId, qint64 nowMs)
+QByteArray marksOf(const QList<Stretch>& stretches)
+{
+    QJsonArray list;
+    for (const Stretch& stretch : stretches) {
+        QJsonObject entry = toJson(stretch.session);
+        if (stretch.before > 0)
+            entry.insert("before", static_cast<double>(stretch.before));
+        if (stretch.counted)
+            entry.insert("counted", true);
+        list.append(entry);
+    }
+    return QJsonDocument(QJsonObject{ { "formatVersion", formatVersion }, { "open", list } }).toJson(QJsonDocument::Compact);
+}
+
+std::optional<QList<Stretch>> stretchesOf(const QByteArray& marks)
+{
+    const std::optional<QJsonArray> list = listOf(marks, QStringLiteral("open"));
+    if (!list)
+        return std::nullopt;
+    QList<Stretch> out;
+    for (const QJsonValue& value : *list) {
+        const QJsonObject object = value.toObject();
+        if (const std::optional<Session> session = sessionOf(object))
+            out.append(Stretch{ *session, std::max<qint64>(0, static_cast<qint64>(object.value("before").toDouble())), object.value("counted").toBool() });
+    }
+    return out;
+}
+
+void SessionTracker::started(const QString& instanceId, const Moment& now, const QString& mc, const QString& loader)
 {
     // A second start without an end in between means the first end was missed;
     // the new start is the one that counts.
-    m_started.insert(instanceId, nowMs);
+    Open open;
+    open.stretch.session = Session{ instanceId, now.wall, 0, QString(), mc, loader };
+    open.last = now;
+    m_open.insert(instanceId, open);
 }
 
-std::optional<Session> SessionTracker::ended(const QString& instanceId, qint64 nowMs)
+bool SessionTracker::count(Open& open, const Moment& now)
 {
-    const auto it = m_started.find(instanceId);
-    if (it == m_started.end())
-        return std::nullopt;
-    const qint64 start = it.value();
-    m_started.erase(it);
+    const qint64 steady = now.steady - open.last.steady;
+    const qint64 wall = now.wall - open.last.wall;
+    if (steady < 0 || steady > longestGapMs || std::abs(wall - steady) > longestGapMs)
+        return false;
+    open.playedMs += steady;
+    open.stretch.session.seconds = (open.playedMs + 500) / 1000;
+    open.last = now;
+    return true;
+}
 
-    const qint64 length = nowMs - start;
-    if (length < 0)
+std::optional<Stretch> SessionTracker::closed(const Open& open)
+{
+    if (open.stretch.session.seconds < 1)
         return std::nullopt;
-    const qint64 seconds = (length + 500) / 1000;
-    if (seconds < 1 || seconds > longestSession)
+    return open.stretch;
+}
+
+std::optional<Stretch> SessionTracker::looked(const QString& instanceId, const Moment& now)
+{
+    const auto it = m_open.find(instanceId);
+    if (it == m_open.end() || count(it.value(), now))
         return std::nullopt;
-    return Session{ instanceId, start, seconds };
+    const Open over = it.value();
+    started(instanceId, now, over.stretch.session.mc, over.stretch.session.loader);
+    m_open[instanceId].stretch.before = over.stretch.before + over.stretch.session.seconds;
+    return closed(over);
+}
+
+std::optional<Stretch> SessionTracker::ended(const QString& instanceId, const Moment& now)
+{
+    const auto it = m_open.find(instanceId);
+    if (it == m_open.end())
+        return std::nullopt;
+    Open open = it.value();
+    m_open.erase(it);
+    // Gone by the time the PC woke up: it ends with the last look.
+    count(open, now);
+    return closed(open);
+}
+
+std::optional<Stretch> SessionTracker::at(const QString& instanceId) const
+{
+    const auto it = m_open.constFind(instanceId);
+    if (it == m_open.constEnd())
+        return std::nullopt;
+    return it->stretch;
 }
 
 Week summarize(const QList<Session>& sessions, qint64 nowMs, const QTimeZone& zone, const std::function<bool(const QString&)>& wanted)

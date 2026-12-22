@@ -52,6 +52,23 @@ HarvestResult SettingsSync::harvest(const Participant& instance, const QDateTime
     return m_engine.harvest(instance, playedAt);
 }
 
+HarvestResult SettingsSync::startFrom(const Participant& instance)
+{
+    HarvestResult result;
+    if (!m_store.ready(&result.error)) {
+        result.outcome = Outcome::Failed;
+        return result;
+    }
+    const SyncStore::Values before = m_store.values();
+    m_store.setValues({});
+    // An update that replaced its files no longer matters: it was picked for what it has now.
+    m_store.removeSnapshot(instance.id);
+    result = m_engine.harvest(instance);
+    if (result.outcome != Outcome::Ok)
+        m_store.setValues(before);
+    return result;
+}
+
 Plan SettingsSync::plan(const Participant& instance) const
 {
     return m_engine.plan(instance);
