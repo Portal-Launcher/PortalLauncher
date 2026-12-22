@@ -75,11 +75,11 @@ void dropLeftWork(const QString& fileName)
             return;
         s_done.insert(info.absoluteFilePath());
     }
-    // Another Portal may be writing its own this very moment.
+    // Another Portal may be writing its own this very moment. QSettings writes through one more file, and has a lock.
     const QDateTime before = QDateTime::currentDateTime().addSecs(-60);
-    static const QRegularExpression s_id(QStringLiteral("^([0-9a-f]{32}|[A-Za-z]{6})\\.part$"));
+    static const QRegularExpression s_id(QStringLiteral("^([0-9a-f]{32}|[A-Za-z]{6})\\.part(\\.lock|\\.[A-Za-z0-9]{6})?$"));
     const QString start = info.fileName() + QLatin1Char('.');
-    for (const QFileInfo& left : info.absoluteDir().entryInfoList({ QStringLiteral("*.part") }, QDir::Files | QDir::Hidden)) {
+    for (const QFileInfo& left : info.absoluteDir().entryInfoList({ QStringLiteral("*.part"), QStringLiteral("*.part.*") }, QDir::Files | QDir::Hidden)) {
         if (left.fileName().startsWith(start) && s_id.match(left.fileName().mid(start.size())).hasMatch() && left.lastModified() < before)
             QFile::remove(left.absoluteFilePath());
     }
