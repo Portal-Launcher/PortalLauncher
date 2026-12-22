@@ -41,8 +41,9 @@ class WorldSpaceView : public QObject {
     Q_PROPERTY(QVariantList kinds READ kinds NOTIFY changed)
     // What there is to say or do about it: [{ kind, title, detail, bytes, action, button }]
     Q_PROPERTY(QVariantList findings READ findings NOTIFY findingsChanged)
-    // "bin" while something is done to the world.
+    // "bin" or "tighten" while something is done to the world, and how far that is.
     Q_PROPERTY(QString busy READ busy NOTIFY findingsChanged)
+    Q_PROPERTY(double busyProgress READ busyProgress NOTIFY busyMoved)
 
    public:
     explicit WorldSpaceView(QObject* parent = nullptr);
@@ -67,6 +68,7 @@ class WorldSpaceView : public QObject {
     QVariantList kinds() const { return m_kinds; }
     QVariantList findings() const { return m_findings; }
     QString busy() const { return m_busy; }
+    double busyProgress() const { return m_busyProgress; }
 
     // The heaviest places of a dimension: [{ x, z, bytes, why }], in blocks.
     Q_INVOKABLE QVariantList heavy(int dimension) const;
@@ -78,6 +80,8 @@ class WorldSpaceView : public QObject {
     Q_INVOKABLE void refresh();
     // Puts what a mod draws again by itself into the recycle bin.
     Q_INVOKABLE void farViewToBin();
+    // Closes the gaps in the region files. Goes on when the page is closed, and stops for a game.
+    Q_INVOKABLE void tighten();
     Q_INVOKABLE void openFolder();
 
    signals:
@@ -85,6 +89,7 @@ class WorldSpaceView : public QObject {
     void changed();
     void progressed();
     void findingsChanged();
+    void busyMoved();
     void regionReady(int dimension, int x, int z);
 
    private:
@@ -98,6 +103,7 @@ class WorldSpaceView : public QObject {
     QString m_state = QStringLiteral("none");
     QString m_map;
     QString m_busy;
+    double m_busyProgress = 0;
     std::unique_ptr<WorldSpace::WorldScan> m_scan;
     QVariantList m_dimensions;
     QVariantList m_kinds;

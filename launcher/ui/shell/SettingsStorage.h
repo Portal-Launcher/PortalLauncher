@@ -143,6 +143,8 @@ class Storage : public QObject {
     Q_INVOKABLE void shareNow();
     // Reads every stored file against the hash it is named for, and fetches a good copy of a damaged one.
     Q_INVOKABLE void checkFiles();
+    // The folder with files somebody had changed while several instances shared them.
+    Q_INVOKABLE void showKept();
     // How many other instances use the stored copy behind this file (0 when it is its own).
     Q_INVOKABLE int alsoIn(const QString& filePath) const;
     // What deleting the instance would free; the answer comes back as deleteMeasured.

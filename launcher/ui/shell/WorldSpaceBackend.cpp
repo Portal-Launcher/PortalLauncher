@@ -4,12 +4,16 @@
 #include <QColor>
 #include <QDir>
 #include <QFileInfo>
+#include <QHash>
+#include <QLocale>
 #include <QPointer>
 #include <QThreadPool>
 #include <QtQml>
 
 #include <algorithm>
+#include <atomic>
 #include <cmath>
+#include <memory>
 
 #include "Application.h"
 #include "DesktopServices.h"
@@ -21,6 +25,7 @@
 #include "minecraft/Library.h"
 #include "minecraft/MinecraftInstance.h"
 #include "minecraft/PackProfile.h"
+#include "worldspace/PackTighter.h"
 
 namespace Portal {
 
@@ -43,6 +48,19 @@ QStringList jarsOf(MinecraftInstance* instance)
         }
     }
     return out;
+}
+
+// Gaps are worth closing from here on, both at once.
+constexpr qint64 GAPS_MIN = 64LL * 1024 * 1024;
+constexpr int GAPS_PART = 20;  // one in twenty
+// 1.16: from there on a game says with a real lock that it has a world open.
+constexpr int LOCKS_SINCE = 2566;
+
+// The worlds being packed right now, by path. It goes on without the page.
+QHash<QString, std::shared_ptr<std::atomic_bool>>& packing()
+{
+    static QHash<QString, std::shared_ptr<std::atomic_bool>> all;
+    return all;
 }
 
 // "minecraft:chest" as a word: "chest"
@@ -240,10 +258,13 @@ void WorldSpaceView::find()
     QVariantList out;
     int damaged = 0;
     int unread = 0;
+    qint64 gaps = 0;
     for (int d = 0; d < content.dimensions.size(); d++) {
         const WorldScan::Totals totals = m_scan->totals(d);
         damaged += totals.damaged;
         unread += totals.failed;
+        if (!content.dimensions.at(d).leftBehind)
+            gaps += totals.spare;
     }
     if (damaged > 0) {
         out.append(QVariantMap{ { "kind", "damaged" },
@@ -265,6 +286,15 @@ void WorldSpaceView::find()
                                 { "bytes", static_cast<double>(farBytes) },
                                 { "action", "farView" },
                                 { "button", tr("To the recycle bin") } });
+    }
+    // Said once the whole world has been read, or the number would run up under the pointer.
+    if (m_busy == QLatin1String("tighten") || (m_scan->finished() && gaps >= GAPS_MIN && gaps * GAPS_PART >= content.bytes && m_scan->facts().dataVersion >= LOCKS_SINCE)) {
+        out.append(QVariantMap{ { "kind", "gaps" },
+                                { "title", tr("Gaps in the region files") },
+                                { "detail", tr("Minecraft leaves a hole when a chunk moves. Closing them changes no block: every chunk is read back and compared before the old file goes.") },
+                                { "bytes", static_cast<double>(gaps) },
+                                { "action", "tighten" },
+                                { "button", tr("Pack tighter") } });
     }
     for (const Dimension& one : content.dimensions) {
         if (one.leftBehind) {
@@ -329,6 +359,84 @@ void WorldSpaceView::openFolder()
 {
     if (const QString world = worldPath(); !world.isEmpty())
         DesktopServices::openPath(world);
+}
+
+void WorldSpaceView::tighten()
+{
+    const QString world = worldPath();
+    if (!m_scan || !m_busy.isEmpty() || world.isEmpty() || packing().contains(world))
+        return;
+    if (!APPLICATION->updatesAreAllowed()) {
+        say(QStringLiteral("info"), tr("After the game"), tr("Worlds are only packed while nothing is running."));
+        return;
+    }
+    // Two at the same files would only be in each other's way.
+    m_scan->pause();
+    m_busy = QStringLiteral("tighten");
+    m_busyProgress = 0;
+    emit findingsChanged();
+    emit busyMoved();
+    const auto stop = std::make_shared<std::atomic_bool>(false);
+    packing().insert(world, stop);
+    // A game that starts, or Portal closing, waits for one file at most.
+    auto* watch = new QObject(qApp);
+    connect(APPLICATION, &Application::updateAllowedChanged, watch, [stop](bool idle) {
+        if (!idle)
+            *stop = true;
+    });
+    connect(qApp, &QCoreApplication::aboutToQuit, watch, [stop] { *stop = true; });
+    const QPointer<WorldSpaceView> self(this);
+    const QString name = m_folder;
+    QThreadPool::globalInstance()->start([self, world, stop, watch, name] {
+        int last = -1;
+        const Packed done = packWorld(world, *stop, [self, &last](double part) {
+            const int now = static_cast<int>(part * 100);
+            if (now == last)
+                return;
+            last = now;
+            QMetaObject::invokeMethod(
+                qApp,
+                [self, part] {
+                    if (!self)
+                        return;
+                    self->m_busyProgress = part;
+                    emit self->busyMoved();
+                },
+                Qt::QueuedConnection);
+        });
+        QMetaObject::invokeMethod(
+            qApp,
+            [self, world, watch, done, name] {
+                packing().remove(world);
+                watch->deleteLater();
+                const QString size = QLocale().formattedDataSize(done.saved);
+                switch (done.end) {
+                    case Packed::End::WorldOpen:
+                        say(QStringLiteral("warning"), tr("Close the world first"), tr("Minecraft has it open. Nothing was changed."));
+                        break;
+                    case Packed::End::NoRoom:
+                        say(QStringLiteral("warning"), tr("Not enough room on the drive"), tr("A file is written anew before the old one goes. The world is as it was, %1 smaller.").arg(size));
+                        break;
+                    case Packed::End::Stopped:
+                        say(QStringLiteral("info"), tr("Stopped for the game"), tr("%1 is %2 smaller so far. The rest can be done later.").arg(name, size));
+                        break;
+                    case Packed::End::Whole:
+                        if (done.saved > 0)
+                            say(QStringLiteral("success"), tr("%1 is %2 smaller").arg(name, size),
+                                done.leftAlone == 0 ? tr("Every chunk is where it was in the world.")
+                                                    : done.leftAlone == 1 ? tr("1 file was left alone, because something in it could not be read for certain.")
+                                                                          : tr("%1 files were left alone, because something in them could not be read for certain.").arg(done.leftAlone));
+                        else
+                            say(QStringLiteral("info"), tr("Nothing was changed"), tr("Its files could not be made smaller safely."));
+                        break;
+                }
+                if (!self)
+                    return;
+                self->m_busy.clear();
+                self->refresh();
+            },
+            Qt::QueuedConnection);
+    });
 }
 
 void WorldSpaceView::farViewToBin()
