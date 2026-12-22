@@ -296,10 +296,10 @@ class ShelfTest : public QObject {
         const Kept first = ann.evening({ { "region/r.0.0.mca", region }, { "level.dat", "Ann's hut" } });
         QVERIFY(ann.puts(first, kBoth));
         QCOMPARE(ann.shelf->bytes(kWorld), google.of("ann", "pack").first().bytes.size());
-        // Noise to whoever finds it: no piece of the world, no name of it.
+        // Noise to whoever finds it: no piece of the world, no name of it. (Whole words: three letters turn up in megabytes of noise by themselves.)
         for (const auto& [id, file] : google.files) {
             QVERIFY(!file.bytes.contains(region.mid(1000, 32)));
-            QVERIFY(!file.bytes.contains("hut") && !file.bytes.contains("region") && !file.name.contains("Skyhold"));
+            QVERIFY(!file.bytes.contains("Ann's hut") && !file.bytes.contains("region/r.0.0.mca") && !file.name.contains("Skyhold"));
             // Only what friends need can be read by link, and never the key.
             QCOMPARE(file.shared, file.properties["portal"].toString() == "pack" || file.properties["portal"].toString() == "cover");
         }
