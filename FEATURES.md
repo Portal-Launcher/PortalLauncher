@@ -257,6 +257,8 @@ Each of these works by itself. "Take it out" says what to remove when it is not 
 
 **Files.** `launcher/discover/ReviewWords.*`, `launcher/ui/shell/ReviewsBackend.*`, `launcher/qml/Portal/discover/reviews/`. Service: `src/reviews.ts`, `migrations/0009_discover.sql`. Website: Reviews and Makers in the admin page's Discover tab.
 
+**Until the service has it.** The Reviews tab, the question on an instance and every call about reviews wait until the service has answered `GET /discover` once. With a service that does not know that address nothing about reviews shows, and Rising and the ratings are left out.
+
 **Take it out.** Remove those files, the Reviews tab in `DiscoverProject.qml` and `openReview` in `InstancePage.qml`. The front page loses its row from people you know and the ratings.
 
 ## Goes well with it
