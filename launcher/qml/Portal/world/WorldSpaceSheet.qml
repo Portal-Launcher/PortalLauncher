@@ -34,6 +34,7 @@ T.Popup {
         if (c.dimension !== undefined) dimension = c.dimension
         if (c.zoom !== undefined) map.goTo(c.x || 0, c.z || 0, c.zoom)
         if (c.lit !== undefined) go(c.lit)
+        if (c.tighten === true) space.tighten()
         return JSON.stringify({ state: space.state, mapping: space.mapping, progress: space.progress, open: space.open, kinds: space.kinds,
                                 dimensions: space.dimensions, findings: space.findings, heavy: heavy, level: map.level, zoom: map.zoom })
     }
