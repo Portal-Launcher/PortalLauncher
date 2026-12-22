@@ -69,8 +69,11 @@ Item {
         // They keep their size and their place, whatever they do. Around somebody who stands there is air: it is let go of.
         steady: true
         readonly property real spill: figure.stand * 0.16
-        insetLeft: (figure.first ? 0 : figure.width - figure.stand) - spill
-        insetRight: (figure.first ? figure.width - figure.stand : 0) - spill
+        // Who sits has a hand out to the side, and it stays off the numbers.
+        property real aside: figure.act === "sit" ? figure.stand * 0.06 : 0
+        Behavior on aside { enabled: !Theme.reduceMotion; NumberAnimation { duration: 420; easing.type: Easing.OutCubic } }
+        insetLeft: (figure.first ? -aside : figure.width - figure.stand + aside) - spill
+        insetRight: (figure.first ? figure.width - figure.stand + aside : -aside) - spill
         // The light is between them.
         keyRight: figure.first
         // With wings they turn further to each other, or the near one would reach over the numbers.
@@ -88,5 +91,20 @@ Item {
         fadeDuration: Theme.reduceMotion ? 0 : 440
         Accessible.role: Accessible.Graphic
         Accessible.name: qsTr("%1 in their skin").arg(figure.name)
+    }
+    // A wing that reaches past the page goes into the dark instead of being cut off.
+    Rectangle {
+        x: figure.first ? 0 : figure.width - width
+        width: Math.round(figure.stand * 0.12)
+        height: figure.height
+        topLeftRadius: figure.first ? 14 : 0
+        opacity: figure.wings ? 1 : 0
+        visible: opacity > 0
+        Behavior on opacity { enabled: !Theme.reduceMotion; NumberAnimation { duration: 420 } }
+        gradient: Gradient {
+            orientation: Gradient.Horizontal
+            GradientStop { position: figure.first ? 0 : 1; color: Theme.window }
+            GradientStop { position: figure.first ? 1 : 0; color: Theme.alpha(Theme.window, 0) }
+        }
     }
 }

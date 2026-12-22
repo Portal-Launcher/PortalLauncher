@@ -70,9 +70,14 @@ FocusScope {
     // What the figures do for it. Not for ever: a walk that never ends is not looked at, and costs.
     property string act: ""
     function play() {
-        act = duel && !Theme.reduceMotion ? duel.act || "" : ""
-        if (act.length > 0)
+        const next = duel ? duel.act || "" : ""
+        const moves = next === "walk" || next === "jump"
+        // Sitting and wings are how somebody is, and stay as long as their number does.
+        act = moves && Theme.reduceMotion ? "" : next
+        if (moves)
             enough.restart()
+        else
+            enough.stop()
     }
     onDuelChanged: Qt.callLater(play)
     onRowsChanged: if (picked.length === 0 && rows.length > 0) picked = Compare.opening(chapters) || rows[0].key
@@ -303,6 +308,8 @@ FocusScope {
 
     Item {
         id: headline
+        // Where there is little height and a choice to make, why it is needed comes before what the number says.
+        readonly property string says: view.low && view.choosing ? "" : Compare.sentence(view.duel, view.them)
         x: view.low ? view.side : (view.width - width) / 2
         y: 66
         width: view.low ? view.width - 2 * view.side : view.mid
@@ -370,7 +377,7 @@ FocusScope {
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter
                 visible: text.length > 0
-                text: view.missing || Compare.sentence(view.duel, view.them)
+                text: headline.says || view.missing
                 font.pixelSize: 15
                 wrapMode: Text.WordWrap
                 maximumLineCount: 3
@@ -379,8 +386,8 @@ FocusScope {
                 width: parent.width
                 topPadding: 4
                 horizontalAlignment: Text.AlignHCenter
-                visible: text.length > 0 && view.missing.length === 0
-                text: Compare.gap(view.duel)
+                visible: text.length > 0
+                text: view.missing.length === 0 ? Compare.gap(view.duel) : headline.says.length > 0 ? view.missing : ""
                 color: Theme.textMuted
                 wrapMode: Text.WordWrap
                 maximumLineCount: 2
@@ -417,6 +424,13 @@ FocusScope {
             color: Theme.textMuted
             wrapMode: Text.WordWrap
             elide: Text.ElideNone
+        }
+        Button {
+            objectName: "compareAgain"
+            anchors.horizontalCenter: parent.horizontalCenter
+            visible: view.answer.state === "offline" || view.answer.state === "failed"
+            text: qsTr("Try again")
+            onClicked: People.refresh(view.page.personId)
         }
     }
     Label {

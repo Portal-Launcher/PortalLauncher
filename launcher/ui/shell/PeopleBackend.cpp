@@ -255,6 +255,8 @@ void PeopleBackend::refresh(const QString& id)
     if (plain.isEmpty() || !available())
         return;
     ask(m_people, plain, str("/people/") + plain);
+    if (m_comparisons.contains(plain))
+        ask(m_comparisons, plain, str("/compares/") + plain);
     bump();
 }
 
