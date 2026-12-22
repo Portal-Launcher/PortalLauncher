@@ -62,7 +62,7 @@ class RuntimeModCheckTest : public QObject {
 
     static QString said(const QList<ModStop>& stops)
     {
-        static const char* const words[] = { "missing", "off", "version", "refuses" };
+        static const char* const words[] = { "missing", "off", "version", "refuses", "clash" };
         QStringList out;
         for (const ModStop& stop : stops)
             out.append(QStringList{ words[static_cast<int>(stop.kind)], stop.what, stop.wanted, stop.have, stop.file, stop.by.join('+') }.join('|'));
@@ -75,7 +75,7 @@ class RuntimeModCheckTest : public QObject {
         const QString mods = folder();
         jar(mods + "/litematica.jar", { { "fabric.mod.json", fabric("litematica", "0.19.0", R"({"minecraft":"1.21.1","fabricloader":">=0.15","malilib":">=0.21.0"})") } });
         jar(mods + "/tweakeroo.jar", { { "fabric.mod.json", fabric("tweakeroo", "0.21.0", R"({"malilib":">=0.21.0"})") } });
-        QCOMPARE(said(modStops(readModFolder(mods), kFabric)), QString("missing|malilib|0.21.0 or newer|||The litematica+The tweakeroo"));
+        QCOMPARE(said(modStops(readModFolder(mods), kFabric)), QString("missing|MaLiLib|0.21.0 or newer|||The litematica+The tweakeroo"));
         QCOMPARE(said(modStops(readModFolder(mods), kFabric, { "malilib" })), QString());
 
         jar(mods + "/malilib.jar.disabled", { { "fabric.mod.json", fabric("malilib", "0.21.0") } });
@@ -114,7 +114,7 @@ class RuntimeModCheckTest : public QObject {
     {
         const QString mods = folder();
         jar(mods + "/jei-addon.jar", { { "META-INF/neoforge.mods.toml", neo("addon", "1.0", needs("addon", "jei", "[19.0,)") + needs("addon", "emi", "[1,)", "type=\"optional\"") + needs("addon", "neoforge", "[21.1,)")) } });
-        QCOMPARE(said(modStops(readModFolder(mods), kNeo)), QString("missing|jei|19.0 or newer|||The addon"));
+        QCOMPARE(said(modStops(readModFolder(mods), kNeo)), QString("missing|Just Enough Items|19.0 or newer|||The addon"));
         const QByteArray lib = packed({ { "META-INF/neoforge.mods.toml", neo("jei", "19.21.0.247") } });
         jar(mods + "/pack.jar", { { "META-INF/jarjar/metadata.json", R"({"jars":[{"path":"META-INF/jarjar/jei.jar"}]})" }, { "META-INF/jarjar/jei.jar", lib } });
         QCOMPARE(said(modStops(readModFolder(mods), kNeo)), QString());
@@ -131,7 +131,7 @@ class RuntimeModCheckTest : public QObject {
         jar(mods + "/old.jar", { { "fabric.mod.json", fabric("old", "1.0.0", R"({"minecraft":"~1.20.1","gone":"*"})") } });
         jar(mods + "/new.jar", { { "fabric.mod.json", fabric("new", "1.0.0", R"({"fabricloader":">=0.17.0"})") } });
         // The one that cannot run here at all is not also asked what it is missing.
-        QCOMPARE(said(modStops(readModFolder(mods), kFabric)), QString("refuses|Fabric Loader|0.17.0 or newer|0.16.10||The new\nrefuses|Minecraft|~1.20.1|1.21.1||The old"));
+        QCOMPARE(said(modStops(readModFolder(mods), kFabric)), QString("refuses|Fabric Loader|0.17.0 or newer|0.16.10|new.jar|The new\nrefuses|Minecraft|~1.20.1|1.21.1|old.jar|The old"));
     }
 
     void doubtSaysNothing()

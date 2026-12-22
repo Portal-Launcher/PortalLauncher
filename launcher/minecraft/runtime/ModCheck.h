@@ -33,6 +33,10 @@ struct ModSays {
     QStringList provides;
     /** The mods it cannot start without. The loader and the game are in JarSays::loader. */
     QList<LoaderNeeds::Need> needs;
+    /** Forge and NeoForge: mods it can do without, but not in another version than this. */
+    QList<LoaderNeeds::Need> orWithout;
+    /** Mods it does not start beside, in these versions. No range at all is any version. */
+    QList<LoaderNeeds::Need> breaks;
 };
 
 /** One jar. Kept per metadata file, because one jar can serve several loaders. */
@@ -68,19 +72,33 @@ struct ModStop {
         SwitchedOff,   // it is, switched off, as `file`
         WrongVersion,  // it is, as `have`, and `wanted` is asked for
         Refuses,       // `by` does not run on this `what` (Minecraft or the loader), which is at `have`
+        Clash,         // `by` does not start beside `what`, which is there as `have`
     };
     Kind kind = Kind::Missing;
     QString id;
+    /** A name to show. See modTitle for one that is not there to say its own. */
     QString what;
+    /** What everybody who asks can live with, when that is simply "this or newer"; the lower end alone in `least`. */
     QString wanted;
+    QString least;
     QString have;
     QString file;
+    /** Every range that was asked for, for picking a version that suits them all. */
+    QList<QStringList> ranges;
     /** Who asks, by name and by file. */
     QStringList by;
     QStringList byFiles;
 };
 
-/** Everything that keeps this set of mods from starting, the ones most mods wait for first. `extra`: ids that come from elsewhere. */
-QList<ModStop> modStops(const QList<ModFile>& files, const LoaderFacts& facts, const QStringList& extra = {});
+/** What people call a mod that others ask for by id. The id itself where nobody wrote a name down. */
+QString modTitle(const QString& id);
+
+/** The mods whose needs a pack or a player has rewritten in this game folder's config: what their jars say no longer
+ *  counts. Nothing when there is such a file and it cannot be read, so nothing can be said about any mod. */
+std::optional<QStringList> rewrittenMods(const QString& gameFolder, Loader loader);
+
+/** Everything that keeps this set of mods from starting, the ones most mods wait for first. `extra`: ids that come from
+ *  elsewhere. `rewritten`: mods whose own word does not count, from rewrittenMods. */
+QList<ModStop> modStops(const QList<ModFile>& files, const LoaderFacts& facts, const QStringList& extra = {}, const QStringList& rewritten = {});
 
 }  // namespace Runtime
