@@ -561,8 +561,30 @@ class SettingsBackendTest : public QObject {
         QCOMPARE(file.readAll(), QByteArray(5000, 'n'));
     }
 
-    // One that is longer still cannot be packed. Then the archive fails and says so; it never goes on without the file.
-    void aFileTooLongToPackIsNeverLeftOut()
+    // As when the drive it is on is pulled out. Half an instance is no archive.
+    void aFileThatIsGoneWhilePackingFailsTheArchive()
+    {
+        for (const bool mod : { true, false }) {
+            QTemporaryDir dir;
+            QVERIFY(dir.isValid());
+            const QString root = dir.path() + "/instances/pack";
+            // the settings on their way to instance.cfg, which are nobody's a moment later
+            const QString gone = root + (mod ? "/minecraft/mods/a.jar" : "/instance.cfg.0123456789abcdef0123456789abcdef.part");
+            writeFile(root + "/a.txt", 10);
+            writeFile(root + "/instance.cfg", 120);
+            writeFile(gone, 3000);
+            const QString zip = archiveFolder(dir.path()) + "/pack-20260101-120000.zip";
+            QString error;
+            const bool ok = writeArchive(root, zip, [&](qint64, qint64) { QFile::remove(gone); }, nullptr, &error);
+            QCOMPARE(ok, !mod);
+            QCOMPARE(error.contains("a.jar"), mod);
+            QCOMPARE(QFileInfo::exists(zip), !mod);
+            QVERIFY(!QFileInfo::exists(zip + ".part"));
+        }
+    }
+
+    // Longer than Windows takes by default.
+    void aFileWithATooLongPathIsArchivedToo()
     {
         QTemporaryDir dir;
         QVERIFY(dir.isValid());
@@ -576,11 +598,7 @@ class SettingsBackendTest : public QObject {
         info.instancesDir = dir.path() + "/instances";
         info.zipPath = archiveFolder(dir.path()) + "/pack-20260101-120000.zip";
         QString error;
-        if (!writeArchive(root, info.zipPath, {}, nullptr, &error)) {
-            QVERIFY(!error.isEmpty());
-            QVERIFY(!QFileInfo::exists(info.zipPath));
-            return;
-        }
+        QVERIFY2(writeArchive(root, info.zipPath, {}, nullptr, &error), qPrintable(error));
         QVERIFY(QDir(root).removeRecursively());
         QVERIFY2(restoreArchive(info, &error), qPrintable(error));
         QCOMPARE(QFileInfo(longest).size(), qint64(5000));

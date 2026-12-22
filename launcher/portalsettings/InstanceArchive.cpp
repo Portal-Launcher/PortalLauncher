@@ -104,16 +104,10 @@ QList<QFileInfo> filesIn(const QString& root)
 qint64 sizeOf(const QFileInfo& file)
 {
     const QString path = file.absoluteFilePath();
-    // Qt takes paths of any length; the standard library stops at the 260 characters Windows takes by default.
     if (!file.isShortcut())
         return QFileInfo(path).size();
-    QString own = QDir::toNativeSeparators(path);
-#ifdef Q_OS_WIN
-    if (own.size() >= 240 && !own.startsWith(QLatin1String("\\\\")))
-        own.prepend(QLatin1String("\\\\?\\"));
-#endif
     std::error_code error;
-    const auto size = std::filesystem::file_size(std::filesystem::path(own.toStdU16String()), error);
+    const auto size = std::filesystem::file_size(std::filesystem::path(FS::pathForSystem(path).toStdU16String()), error);
     return error ? 0 : static_cast<qint64>(size);
 }
 
@@ -168,14 +162,16 @@ bool writeArchive(const QString& instanceRoot, const QString& zipPath, const std
                     *error = QObject::tr("Stopped");
                 break;
             }
+            const QString relative = root.relativeFilePath(info.absoluteFilePath());
             // Settings are saved whenever they are changed, through a file beside theirs that is gone again a moment later.
-            if (const QFileInfo now(info.absoluteFilePath()); !now.exists() && !now.isShortcut())
+            // Nothing else may be missing: it could be a drive that was pulled out, and half an instance is no archive.
+            if (relative.startsWith(QLatin1String("instance.cfg.")) && !QFileInfo::exists(info.absoluteFilePath()))
                 continue;
-            const QString inside = folderName + QLatin1Char('/') + root.relativeFilePath(info.absoluteFilePath());
+            const QString inside = folderName + QLatin1Char('/') + relative;
             if (!writer.addFile(info.absoluteFilePath(), inside)) {
                 ok = false;
                 if (error)
-                    *error = QObject::tr("Could not add %1").arg(root.relativeFilePath(info.absoluteFilePath()));
+                    *error = QObject::tr("Could not add %1").arg(relative);
                 break;
             }
             done += sizeOf(info);
