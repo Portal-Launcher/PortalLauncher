@@ -186,7 +186,7 @@ T.Popup {
         Icon {
             x: 14
             anchors.verticalCenter: parent.verticalCenter
-            name: host.current === null ? "info" : host.current.kind === "error" ? "circle-alert" : host.current.kind === "success" ? "circle-check" : host.current.kind === "warning" ? "triangle-alert" : "info"
+            name: host.current === null ? "info" : host.current.kind === "error" ? "circle-alert" : host.current.kind === "success" ? "check" : host.current.kind === "warning" ? "triangle-alert" : "info"
             size: 17
             color: host.tone
         }

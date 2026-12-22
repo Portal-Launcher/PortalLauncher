@@ -538,7 +538,7 @@ SetupStep {
                     Icon {
                         anchors.verticalCenter: parent.verticalCenter
                         visible: step.phase === "ready" || step.phase === "failed"
-                        name: step.phase === "ready" ? "circle-check" : "circle-alert"
+                        name: step.phase === "ready" ? "check" : "circle-alert"
                         size: 15
                         color: step.phase === "ready" ? Theme.positive : Theme.danger
                     }

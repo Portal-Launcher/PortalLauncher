@@ -322,7 +322,8 @@ Item {
         if (!inst)
             return []
         const parts = []
-        if (inst.loader !== "Vanilla" || inst.modCount > 0)
+        // Nothing until they are counted: a pack that is only being read has no "0 mods".
+        if (inst.modCount > 0)
             parts.push(Format.count(inst.modCount, qsTr("1 mod"), qsTr("%1 mods")))
         parts.push(inst.playtime >= 60 ? qsTr("%1 played").arg(Format.playtime(inst.playtime)) : parts.length > 0 ? qsTr("not played yet") : qsTr("Not played yet"))
         if (inst.lastPlayed > 0 && !inst.running)
