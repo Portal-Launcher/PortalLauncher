@@ -60,6 +60,12 @@ Ledger fresh(const QStringList& players = { kMe }, const QString& machine = QStr
     return out;
 }
 
+// One folder's worlds.
+void read(Ledger& ledger, const QString& origin, const QList<WorldSeen>& worlds, qint64 now, bool alone = false)
+{
+    ledger.look({ { origin, worlds, alone } }, now);
+}
+
 Life lifeIn(const Ledger& ledger, const QString& player = kMe)
 {
     return lifeOf(ledger.shares(player, utc(), false).values());
@@ -280,19 +286,19 @@ class LifetimeTest : public QObject {
         ledger.look({ instance("a", 10 * kHour) }, kThen);
         const QString origin = ledger.originOf("a");
         // 200 hours on its clock, of which this instance can account for ten.
-        const WorldSeen old{ "w1", kMe, 200 * kHour, kThen - 900 * kDay, kThen - kDay, { { "mined", 5000 } } };
-        ledger.look(origin, { old }, kThen);
+        const WorldSeen old{ "w1", kMe, 200 * kHour, kThen - 900 * kDay, kThen - kDay, { { "mined", 5000 } }, {} };
+        read(ledger, origin, { old }, kThen);
         QCOMPARE(lifeIn(ledger).total, 200 * kHour);
         // The same world in a copy of the instance, and in a backup: still once, and its counts too.
         ledger.look({ instance("a", 10 * kHour), instance("b", 0) }, kThen);
-        ledger.look(ledger.originOf("b"), { old }, kThen);
+        read(ledger, ledger.originOf("b"), { old }, kThen);
         QCOMPARE(lifeIn(ledger).total, 200 * kHour);
         QCOMPARE(lifeIn(ledger).counts.value("mined"), 5000.0);
         // Played on here: the history has it, the world's clock adds nothing.
         ledger.add(played("a", 1, 3 * kHour));
         WorldSeen later = old;
         later.clock += 3 * kHour;
-        ledger.look(origin, { later }, kThen + 2 * kDay);
+        read(ledger, origin, { later }, kThen + 2 * kDay);
         QCOMPARE(lifeIn(ledger).total, 203 * kHour);
     }
 
@@ -302,7 +308,7 @@ class LifetimeTest : public QObject {
         ledger.look({ instance("a", 0) }, kThen);
         ledger.add(played("a", 1, kHour));
         // Begun here after Portal knew the instance, with /tick rate ten times as fast.
-        ledger.look(ledger.originOf("a"), { { "w", kMe, 10 * kHour, kThen + kDay, kThen + kDay + kHour * 1000, {} } }, kThen + 2 * kDay);
+        read(ledger, ledger.originOf("a"), { { "w", kMe, 10 * kHour, kThen + kDay, kThen + kDay + kHour * 1000, {}, {} } }, kThen + 2 * kDay);
         QCOMPARE(lifeIn(ledger).total, kHour);
     }
 
@@ -311,19 +317,159 @@ class LifetimeTest : public QObject {
         Ledger ledger = fresh();
         ledger.look({ instance("a", 0) }, kThen);
         // 500 hours between a Monday and a Tuesday.
-        ledger.look(ledger.originOf("a"), { { "w", kMe, 500 * kHour, kThen - 2 * kDay, kThen - kDay, {} } }, kThen);
+        read(ledger, ledger.originOf("a"), { { "w", kMe, 500 * kHour, kThen - 2 * kDay, kThen - kDay, {}, {} } }, kThen);
         QCOMPARE(lifeIn(ledger).total, 25 * kHour);
     }
 
     void minecraftsOwnFolderGoesOnByItsClock()
     {
         Ledger ledger = fresh();
-        WorldSeen world{ "w", kMe, 90 * kHour, kThen - 900 * kDay, kThen, {} };
-        ledger.look("minecraft-folder", { world }, kThen, true);
+        WorldSeen world{ "w", kMe, 90 * kHour, kThen - 900 * kDay, kThen, {}, {} };
+        read(ledger, "minecraft-folder", { world }, kThen, true);
         QCOMPARE(lifeIn(ledger).total, 90 * kHour);
         world.clock += 5 * kHour;
-        ledger.look("minecraft-folder", { world }, kThen + kDay, true);
+        read(ledger, "minecraft-folder", { world }, kThen + kDay, true);
         QCOMPARE(lifeIn(ledger).total, 95 * kHour);
+    }
+
+    void worldsCopiedToANewInstanceAddNothing()
+    {
+        const WorldSeen world{ "w", kMe, 100 * kHour, kThen - 900 * kDay, kThen - kDay, {}, {} };
+        // Whichever of the two is read first, and also when only the new one is.
+        for (const bool together : { true, false }) {
+            Ledger ledger = fresh();
+            ledger.look({ instance("a", 100 * kHour), instance("b", 0) }, kThen);
+            const Folder a{ ledger.originOf("a"), { world }, false }, b{ ledger.originOf("b"), { world }, false };
+            if (together) {
+                ledger.look({ b, a }, kThen);
+            } else {
+                ledger.look({ b }, kThen);
+                QCOMPARE(ledger.perhaps(kMe), 100 * kHour);
+            }
+            QCOMPARE(lifeIn(ledger).total, 100 * kHour);
+            if (together)
+                QCOMPARE(ledger.perhaps(kMe), 0);
+        }
+    }
+
+    void hoursThatMayCountAlreadyAreAsked()
+    {
+        Ledger ledger = fresh();
+        // Sixty hours in an instance that no world explains, and a world that brings two hundred.
+        ledger.look({ instance("a", 60 * kHour), instance("b", 0) }, kThen);
+        read(ledger, ledger.originOf("b"), { { "w", kMe, 200 * kHour, kThen - 900 * kDay, kThen - kDay, {}, {} } }, kThen);
+        QCOMPARE(lifeIn(ledger).total, 200 * kHour);
+        QCOMPARE(ledger.perhaps(kMe), 60 * kHour);
+        Ledger again;
+        QVERIFY(again.read(ledger.toBytes()));
+        QVERIFY(again == ledger);
+        ledger.countPerhaps(kMe);
+        QCOMPARE(lifeIn(ledger).total, 260 * kHour);
+        QCOMPARE(ledger.perhaps(kMe), 0);
+        // One last played years before the history began was not played in it: no question.
+        Ledger dated = fresh();
+        dated.add(played("a", 0, 60 * kHour));
+        dated.look({ instance("a", 60 * kHour), instance("b", 0) }, kThen + 4 * kDay);
+        read(dated, dated.originOf("b"), { { "w", kMe, 200 * kHour, kThen - 900 * kDay, kThen - 400 * kDay, {}, {} } }, kThen + 4 * kDay);
+        QCOMPARE(dated.perhaps(kMe), 0);
+        QCOMPARE(lifeIn(dated).total, 260 * kHour);
+    }
+
+    void anOldWorldIsOneUnderAnyNameAndVersion()
+    {
+        const QString seed = lineageOf(42, 0);
+        Ledger ledger = fresh();
+        ledger.look({ instance("a", 0) }, kThen);
+        const QString a = ledger.originOf("a");
+        const WorldSeen old{ seed, kMe, 80 * kHour, 0, kThen - 900 * kDay, { { "mined", 100 } }, seed };
+        read(ledger, a, { old }, kThen);
+        // Renamed: nothing here ever sees a name. Then opened in a version that dates things, and played on.
+        WorldSeen now{ lineageOf(42, kThen + kDay), kMe, 82 * kHour, kThen + kDay, kThen + kDay, { { "mined", 140 } }, seed };
+        ledger.add(played("a", 1, 2 * kHour));
+        const Share before = ledger.shares(kMe, utc(), true).value(ledger.pc());
+        read(ledger, a, { now }, kThen + 2 * kDay);
+        QCOMPARE(lifeIn(ledger).total, 82 * kHour);
+        QCOMPARE(lifeIn(ledger).counts.value("mined"), 140.0);
+        // The old state of it, put back beside it, and the account that still has it by its old name.
+        read(ledger, a, { old }, kThen + 3 * kDay);
+        QCOMPARE(lifeIn(ledger).total, 82 * kHour);
+        QCOMPARE(lifeOf({ Share::merged(before, ledger.shares(kMe, utc(), true).value(ledger.pc())) }).total, 82 * kHour);
+        // Both states found in one look.
+        Ledger both = fresh();
+        both.look({ instance("a", 0) }, kThen + 3 * kDay);
+        read(both, both.originOf("a"), { old, now }, kThen + 3 * kDay);
+        QCOMPARE(lifeIn(both).counts.value("mined"), 140.0);
+        read(both, both.originOf("a"), { old }, kThen + 3 * kDay);
+        QCOMPARE(lifeIn(both).counts.value("mined"), 140.0);
+    }
+
+    void aClockThatIsSetRightAddsNoYears()
+    {
+        Ledger ledger = fresh();
+        Seen a = instance("a", 10 * kHour);
+        told(a, ledger.look({ a }, kThen));
+        // The PC's clock jumped six years in a session: the history drops it, the instance's counter has it.
+        a.counter += 52560 * kHour;
+        ledger.look({ a }, kThen + kDay);
+        QCOMPARE(lifeIn(ledger).total, 10 * kHour);
+        ledger.add(played("a", 2, 3 * kHour));
+        a.counter += 3 * kHour;
+        ledger.look({ a }, kThen + 3 * kDay);
+        QCOMPARE(lifeIn(ledger).total, 13 * kHour);
+    }
+
+    void aPackThatComesBackBringsNobodysHours()
+    {
+        Ledger ledger = fresh();
+        Seen mine = instance("a", 40 * kHour);
+        told(mine, ledger.look({ mine }, kThen));
+        // Lent to a friend, who played fifty hours in it, and imported again under a new ID.
+        Seen back = mine;
+        back.instance = QStringLiteral("a-back");
+        back.uuid = QStringLiteral("new");
+        back.counter += 50 * kHour;
+        ledger.look({ mine, back }, kThen + kDay);
+        QCOMPARE(lifeIn(ledger).total, 40 * kHour);
+        QCOMPARE(ledger.doubts().size(), 1);
+        QCOMPARE(ledger.doubts().first().seconds, 50 * kHour);
+        ledger.look({ mine, back }, kThen + 2 * kDay);
+        QCOMPARE(lifeIn(ledger).total, 40 * kHour);
+        // Unless they say it was them, on another PC.
+        QVERIFY(ledger.countDoubt("a-back").has_value());
+        ledger.look({ mine, back }, kThen + 2 * kDay);
+        QCOMPARE(lifeIn(ledger).total, 90 * kHour);
+    }
+
+    void anotherInstanceInTheSameFolderIsAnother()
+    {
+        Ledger ledger = fresh();
+        Seen first = instance("pack", 30 * kHour, "Pack", "modrinth:one");
+        ledger.look({ first }, kThen);
+        ledger.add(played("pack", 1, 2 * kHour));
+        // Deleted, and another pack takes its folder.
+        Seen second = instance("pack", 0, "Pack", "modrinth:two");
+        second.uuid = QStringLiteral("00000000-1111-4222-8333-444444444444");
+        QVERIFY(ledger.knows("pack", first.uuid, {}));
+        QVERIFY(!ledger.knows("pack", second.uuid, {}));
+        ledger.add(played("pack", 3, 5 * kHour));
+        second.counter = 5 * kHour;
+        ledger.look({ second }, kThen + 4 * kDay);
+        const Life life = lifeIn(ledger);
+        QCOMPARE(life.total, 37 * kHour);
+        QCOMPARE(life.packs.value("modrinth:one"), 32 * kHour);
+        QCOMPARE(life.packs.value("modrinth:two"), 5 * kHour);
+    }
+
+    void whoIsLeftIsNotWhoPlayed()
+    {
+        Ledger ledger = fresh({ kMe, kSister });
+        ledger.look({ instance("a", 20 * kHour) }, kThen);
+        // The other account is taken off this PC.
+        ledger.setPlayers({ kMe });
+        QCOMPARE(lifeIn(ledger).total, 0);
+        QCOMPARE(ledger.unnamed(), 20 * kHour);
+        ledger.nameUnnamed(kMe);
+        QCOMPARE(lifeIn(ledger).total, 20 * kHour);
     }
 
     void twoGamesAtOnceAreOneEvening()
@@ -377,7 +523,7 @@ class LifetimeTest : public QObject {
         Ledger ledger = fresh();
         ledger.add(played("a", 0, 10 * kHour));
         ledger.look({ instance("a", 60 * kHour) }, kThen);
-        ledger.look(ledger.originOf("a"), { { "w", kMe, 300 * kHour, kThen - 900 * kDay, kThen, { { "mined", 10 } } } }, kThen);
+        read(ledger, ledger.originOf("a"), { { "w", kMe, 300 * kHour, kThen - 900 * kDay, kThen, { { "mined", 10 } }, {} } }, kThen);
         const Share before = ledger.shares(kMe, utc(), true).value(ledger.pc());
         ledger.forget(kMe, kThen + 2 * kDay);
         ledger.add(played("a", 3, 1 * kHour));
@@ -395,7 +541,7 @@ class LifetimeTest : public QObject {
         ledger.add(played("a", 0, 2 * kHour, kMe, 6000, 600));
         ledger.add(played("b", 1, 2 * kHour, {}));
         ledger.look({ instance("a", 9 * kHour, "Skies"), instance("b", 5 * kHour, "Skies copy"), instance("ü", kHour) }, kThen);
-        ledger.look(ledger.originOf("a"), { { "w", kSister, kHour, kThen - kDay, kThen, { { "walked", 1e8 } } } }, kThen);
+        read(ledger, ledger.originOf("a"), { { "w", kSister, kHour, kThen - kDay, kThen, { { "walked", 1e8 } }, {} } }, kThen);
         ledger.dated(kMe, kThen - 700 * kDay, "nether");
         ledger.forget(kSister, kThen);
         Ledger again;
@@ -521,9 +667,9 @@ class LifetimeTest : public QObject {
 
     void aWorldIsKnownByItsSeedAndItsFirstDay()
     {
-        QCOMPARE(lineageOf(42, kThen, "World"), lineageOf(42, kThen, "World backup"));
-        QVERIFY(lineageOf(42, kThen, "World") != lineageOf(42, kThen + kDay, "World"));
-        QVERIFY(lineageOf(0, 0, "World").isEmpty());
+        QVERIFY(lineageOf(42, kThen) != lineageOf(42, kThen + kDay));
+        QVERIFY(lineageOf(42, kThen) != lineageOf(43, kThen));
+        QVERIFY(lineageOf(0, 0).isEmpty());
     }
 
     void theCardFitsTheService()

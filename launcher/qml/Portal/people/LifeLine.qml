@@ -114,7 +114,7 @@ Column {
                     topLeftRadius: Math.min(4, width / 3, height)
                     topRightRadius: topLeftRadius
                     color: year.said ? line.tone : Theme.mix(line.tone, Theme.window, Theme.dark ? 0.58 : 0.5)
-                    Behavior on color { enabled: !Theme.reduceMotion; ColorAnimation { duration: Theme.quick } }
+                    Behavior on color { enabled: !Theme.reduceMotion; ColorAnimation { duration: Theme.fast } }
 
                     property real grow: 1
                     NumberAnimation on grow {
@@ -192,7 +192,7 @@ Column {
                     mipmap: true
                     asynchronous: true
                     scale: over.hovered && !Theme.reduceMotion ? 1.12 : 1
-                    Behavior on scale { NumberAnimation { duration: Theme.quick; easing.type: Easing.OutCubic } }
+                    Behavior on scale { NumberAnimation { duration: Theme.fast; easing.type: Easing.OutCubic } }
                 }
                 Column {
                     anchors.left: thing.right

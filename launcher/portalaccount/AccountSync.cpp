@@ -304,6 +304,8 @@ void AccountSync::take(State& state, int rev, const Kept& there)
     } else if (!merged.sendThere) {
         emit sent(state.source.key, false);
     }
+    if (state.source.heard)
+        state.source.heard();
 }
 
 void AccountSync::pull(const QString& key)
