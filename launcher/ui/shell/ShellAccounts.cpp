@@ -89,6 +89,8 @@ Accounts::Accounts(App* app, QObject* parent) : QObject(parent), m_app(app)
     // An account refreshes in the background and can end up expired, or fine again.
     connect(list, &AccountList::listActivityChanged, this, &Accounts::changed);
     connect(ModrinthShared::SessionNotifier::get(), &ModrinthShared::SessionNotifier::sessionChanged, this, &Accounts::modrinthChanged);
+    connect(list, &AccountList::signInsSealedChanged, this, &Accounts::signInKeepingChanged);
+    connect(ModrinthShared::SessionNotifier::get(), &ModrinthShared::SessionNotifier::sessionChanged, this, &Accounts::signInKeepingChanged);
     if (m_app) {
         connect(m_app, &App::toastActionTriggered, this, [this](const QString& key) {
             if (key == QLatin1String("accounts.modrinthSignOut"))
@@ -122,6 +124,11 @@ QVariant Accounts::active() const
     if (!account)
         return {};
     return describe(account, true, m_checking.contains(account->internalId()));
+}
+
+QString Accounts::signInKeeping() const
+{
+    return APPLICATION->signInKeeping();
 }
 
 bool Accounts::hasDefault() const

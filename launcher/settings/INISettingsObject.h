@@ -15,11 +15,15 @@
 
 #pragma once
 
+#include <QHash>
 #include <QObject>
 
 #include "settings/INIFile.h"
 
 #include "settings/SettingsObject.h"
+
+class Setting;
+class SealedStore;
 
 /*!
  * \brief A settings object that stores its settings in an INIFile.
@@ -53,6 +57,16 @@ class INISettingsObject : public SettingsObject {
     // wait for that write and follow it, so the file never goes back to an older state.
     void setInBackground(const QString& id, const QVariant& value);
 
+    // The values of these settings are kept sealed in `store` instead of in the file. Whoever reads or sets them notices
+    // nothing. One that cannot be sealed stays in the file, and one that cannot be opened reads as not set.
+    // What is in the file already is left there until settleSealed().
+    void setSealed(SealedStore* store, const QStringList& ids);
+    // Portal has opened, so nobody goes back to the version before because of this one: what is still in the file moves.
+    void settleSealed();
+    // Whether the file is without all of them, and whether one of them could not be opened.
+    bool allSealed() const;
+    bool anyClosed() const;
+
    protected slots:
     virtual void changeSetting(const Setting& setting, QVariant value) override;
     virtual void resetSetting(const Setting& setting) override;
@@ -61,7 +75,21 @@ class INISettingsObject : public SettingsObject {
     virtual QVariant retrieveValue(const Setting& setting) override;
     void doSave();
 
+   private:
+    // False when the value has to be in the file after all.
+    bool seal(const Setting& setting, const QString& value);
+    // What the file on the disk still has for it.
+    QByteArray plainOnDisk(const Setting& setting) const;
+    QVariant plainValue(const Setting& setting) const;
+
    protected:
     INIFile m_ini;
     QString m_filePath;
+
+   private:
+    SealedStore* m_sealed = nullptr;
+    QStringList m_sealedIds;
+    bool m_settled = false;
+    // Taken out of m_ini, but the file was not saved since.
+    QHash<QString, QByteArray> m_leaving;
 };
