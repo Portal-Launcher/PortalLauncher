@@ -212,13 +212,13 @@ Item {
     function showPerson(id, name, how) {
         if (!id)
             return
-        const same = person !== null && person.id === String(id).replace(/-/g, "").toLowerCase()
+        const there = personHost.item
         if (person === null)
             personFrom = Window.window ? Window.window.activeFocusItem : null
-        person = { id: id === "me" ? People.myId : String(id).replace(/-/g, "").toLowerCase(), name: name, byKey: Pad.active, compare: how && how.compare === true }
-        // Already looking at them: only the question is new.
-        if (same && personHost.item)
-            personHost.item.arrive(false, person.compare)
+        person = { id: id === "me" ? People.myId : String(id).replace(/-/g, "").toLowerCase(), name: name, byKey: Pad.active, compare: !!how && how.compare === true, edit: !!how && how.edit === true }
+        // The page is open already, on them or on somebody else, and only what it is opened for is new.
+        if (there)
+            there.arrive(false, person.compare, person.edit)
     }
     function closePerson() {
         if (person === null)
@@ -1024,7 +1024,7 @@ Item {
                 item.personName = Qt.binding(() => shell.person ? shell.person.name : "")
                 item.closeRequested.connect(shell.closePerson)
                 item.navigate.connect((name, args) => shell.go(name, args))
-                item.arrive(shell.person.byKey, shell.person.compare)
+                item.arrive(shell.person.byKey, shell.person.compare, shell.person.edit)
             }
         }
     }
