@@ -334,6 +334,12 @@ QString whoIs(const QObject* object)
         name += QLatin1Char(' ') + context->baseUrl().fileName() + (data && data->lineNumber ? QLatin1Char(':') + QString::number(data->lineNumber) : QString());
     } else if (object->parent()) {
         name += QStringLiteral(" in ") + kindOf(object->parent());
+    } else if (const auto* timer = qobject_cast<const QTimer*>(object)) {
+        // A member of its owner has no parent: whoever listens to it says whose it is.
+        const QObjectList listening = QObjectPrivate::get(const_cast<QTimer*>(timer))->receiverList("timeout()");
+        name += QStringLiteral(" every %1 ms").arg(timer->interval());
+        for (const QObject* one : listening)
+            name += QStringLiteral(" for ") + kindOf(one);
     }
     return name;
 }

@@ -72,6 +72,8 @@ class App : public QObject {
     Q_INVOKABLE void put(QObject* object, const QString& property, const QVariant& value) const;
     // Hands memory the window no longer uses back to the system (see ShellRest.cpp).
     Q_INVOKABLE void rest();
+    // A page that could not be loaded is read anew the next time it is asked for (see PageLoader.qml).
+    Q_INVOKABLE void forgetFailedPages();
 
     bool eventFilter(QObject* watched, QEvent* event) override;
 

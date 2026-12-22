@@ -43,7 +43,7 @@ Result<> ExportToZipTask::exportZip()
     }
 
     for (auto fileName : m_extraFiles.keys()) {
-        if (m_buildZipFuture.isCanceled())
+        if (m_stop)
             return {};
         if (const auto result = m_output.addFile(fileName, m_extraFiles[fileName]); !result) {
             return std::unexpected(tr("Could not add %1: %2").arg(fileName, result.error()));
@@ -51,7 +51,7 @@ Result<> ExportToZipTask::exportZip()
     }
 
     for (const QFileInfo& file : m_files) {
-        if (m_buildZipFuture.isCanceled())
+        if (m_stop)
             return {};
 
         auto absolute = file.absoluteFilePath();
@@ -81,7 +81,7 @@ Result<> ExportToZipTask::exportZip()
 void ExportToZipTask::finish()
 {
     m_held.reset();
-    const bool stopped = m_buildZipFuture.isCanceled();
+    const bool stopped = m_stop || m_buildZipFuture.isCanceled();
     const auto result = stopped ? Result<>{} : m_buildZipFuture.result();
     if (stopped || !result) {
         // Closed first: a file that is open cannot be deleted on Windows.
@@ -106,6 +106,7 @@ void ExportToZipTask::finish()
 bool ExportToZipTask::abort()
 {
     if (m_buildZipFuture.isRunning()) {
+        m_stop = true;
         m_buildZipFuture.cancel();
         // NOTE: Here we don't do `emitAborted()` because it will be done when `m_build_zip_future` actually cancels, which may not occur
         // immediately.

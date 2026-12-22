@@ -29,6 +29,8 @@ param(
     [switch]$Lenient,
     [switch]$Plain,
     [string]$Account,
+    # A copy of launcher\qml to read instead of this tree's own (page-load-check.ps1 breaks a page in one).
+    [string]$QmlDir,
     # A staged install can be checked without borrowing Qt from the developer kit.
     [string]$Exe,
     [switch]$Bundled
@@ -71,6 +73,9 @@ if (-not $Bundled) { $env:PATH = "$qt\bin;" + $env:PATH }
 $env:PORTAL_UI_SCRIPT = [IO.Path]::GetFullPath($Script)
 $env:PORTAL_UI_OUT = $Out
 $env:PORTAL_UI_TIMEOUT = [string]$TimeoutSec
+# Files that get edited must not go through Qt's cache of compiled pages: see Window::load. A launcher built since
+# then says this to Qt itself, an older lab build has to be told.
+if ($FromSource) { $env:QML_DISK_CACHE = 'aot' } else { Remove-Item Env:\QML_DISK_CACHE -ErrorAction SilentlyContinue }
 if ($Account) {
     $lines = @(Get-Content $Account)
     if ($lines.Count -lt 2 -or $lines[1] -notmatch '^http://(127\.0\.0\.1|localhost):\d+/v1$') { throw "$Account is not a lab-account.txt for a service on this PC." }
@@ -82,12 +87,8 @@ if ($LiveSites) { $env:PORTAL_LIVE_SITES = '1' } else { Remove-Item Env:\PORTAL_
 if ($FromSource) {
     # The index `import Portal` needs, made fresh so a new file is known at once.
     & (Join-Path $PSScriptRoot 'write-qmldir.ps1') | Out-Null
-    $env:PORTAL_QML_DIR = Join-Path $repo 'launcher\qml'
-    # With next to no memory free Qt has loaded QtQuick a second time, refused it ("Cannot install element ... into
-    # protected module") and left every page shut. Why is not known; this writes each import into stderr.txt, so the
-    # next run that does it shows the step before.
-    $env:QML_IMPORT_TRACE = '1'
-} else { Remove-Item Env:\PORTAL_QML_DIR, Env:\QML_IMPORT_TRACE -ErrorAction SilentlyContinue }
+    $env:PORTAL_QML_DIR = if ($QmlDir) { [IO.Path]::GetFullPath($QmlDir) } else { Join-Path $repo 'launcher\qml' }
+} else { Remove-Item Env:\PORTAL_QML_DIR -ErrorAction SilentlyContinue }
 
 # StartupGuard keeps how the last start went in %LOCALAPPDATA%\PortalLauncher\startup.txt, the installed Portal's
 # own. A run killed at its timeout would leave "starting" there: the person's Portal would then ask about safe

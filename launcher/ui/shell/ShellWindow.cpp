@@ -285,6 +285,17 @@ bool Window::load()
     // set the variable themselves is left alone.
     if (!qEnvironmentVariableIsSet("QV4_GC_TIMELIMIT"))
         qputenv("QV4_GC_TIMELIMIT", "0");
+    // Working on the interface is much faster when it loads from the source
+    // tree: point PORTAL_QML_DIR at the folder that contains "Portal".
+    const QString devDir = qEnvironmentVariable("PORTAL_QML_DIR");
+    const bool fromDisk = !devDir.isEmpty() && QDir(devDir).exists();
+    // Files that get edited must not go through Qt's cache of compiled pages. Qt maps a cached page into memory
+    // and keeps module names as pointers into it. Once something the page uses was edited, Qt writes a new cache
+    // file over the mapped one, and what Windows then drops because memory is short comes back as zeros. Qt no
+    // longer knows it has set up "QtQuick", does it again ("Cannot install element ... into protected module"),
+    // and no page opens until a restart. Has to be said before the engine exists.
+    if (fromDisk && !qEnvironmentVariableIsSet("QML_DISK_CACHE"))
+        qputenv("QML_DISK_CACHE", "aot");
     m_engine = new QQmlApplicationEngine(this);
     m_engine->addImageProvider(QStringLiteral("icon"), new IconImageProvider);
     m_engine->addImageProvider(QStringLiteral("face"), new FaceImageProvider);
@@ -303,10 +314,7 @@ bool Window::load()
     }
 #endif
 
-    // Working on the interface is much faster when it loads from the source
-    // tree: point PORTAL_QML_DIR at the folder that contains "Portal".
-    const QString devDir = qEnvironmentVariable("PORTAL_QML_DIR");
-    if (!devDir.isEmpty() && QDir(devDir).exists()) {
+    if (fromDisk) {
         m_engine->addImportPath(devDir);
         m_engine->load(QUrl::fromLocalFile(QDir(devDir).filePath(QStringLiteral("Portal/shell/AppWindow.qml"))));
     } else {

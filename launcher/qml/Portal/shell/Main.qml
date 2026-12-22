@@ -1,7 +1,4 @@
 import QtQuick
-// Not for this file: Qt sets this part up the first time a page asks for it. When Discover warmed its pages in the
-// background and another page opened at that moment, both did, and every page that draws a shape failed until a restart.
-import QtQuick.Shapes
 import Portal
 import Portal.Backend
 import "LayoutProbe.js" as LayoutProbe
@@ -298,7 +295,9 @@ Item {
 
     function back() {
         if (person !== null) {
-            closePerson()
+            // From the comparison to the profile it was opened on, and from there to the page.
+            if (!personHost.item || !personHost.item.leaveCompare())
+                closePerson()
             return
         }
         if (trailIndex <= 0)
@@ -852,6 +851,9 @@ Item {
                 const next = slotFor(shell.page)
                 if (!next || next.ready)
                     return
+                // It could not be loaded the last time, or while it was built ahead: tried afresh.
+                if (next.broken)
+                    next.again()
                 if (showing === "") {
                     // The window has just opened: the first frame already has the page's shape.
                     late = true
@@ -932,7 +934,7 @@ Item {
                 id: repeater
                 model: shell.pageNames
 
-                Loader {
+                PageLoader {
                     id: slot
 
                     required property string modelData
@@ -968,16 +970,7 @@ Item {
                     // would show its parts arriving.
                     visible: shown || held
                     z: current ? 1 : 0
-                    property bool dropped: false
-                    source: shell.visited[name] === true && !dropped ? shell.sources[name] : ""
-                    onStatusChanged: if (status === Loader.Error) console.warn("The page", name, "could not be loaded")
-
-                    function again() {
-                        dropped = true
-                        Qt.callLater(() => dropped = false)
-                        if (current)
-                            Qt.callLater(pages.turn)
-                    }
+                    page: shell.visited[name] === true ? shell.sources[name] : ""
                     // Every page comes in the same way, whether it was kept or just built.
                     onShownChanged: {
                         if (!shown)
@@ -1023,7 +1016,6 @@ Item {
                     }
 
                     onLoaded: {
-                        pages.tries = 0
                         if (item.openInstance)
                             item.openInstance.connect(shell.openInstance)
                         if (item.createRequested)
@@ -1060,28 +1052,27 @@ Item {
                 }
             }
 
-            // The page asked for cannot be loaded.
-            readonly property bool broken: {
+            // The page asked for, when it cannot be loaded.
+            readonly property PageLoader broken: {
                 for (let i = 0; i < repeater.count; i++) {
                     const loader = repeater.itemAt(i)
                     if (loader && loader.current)
-                        return loader.status === Loader.Error
+                        return loader.broken ? loader : null
                 }
-                return false
+                return null
             }
             onBrokenChanged: if (broken) { lateTimer.stop(); holding = "" }
-            // How often a page was asked for anew without one coming.
-            property int tries: 0
             // Made from what the window already has, and not from a file: a file could fail to load just as the page did.
             Loader {
                 anchors.fill: parent
                 z: 2
-                active: pages.broken
+                active: pages.broken !== null
                 sourceComponent: PageTrouble {
-                    again: pages.tries > 0
+                    again: pages.broken !== null && pages.broken.misses > 2
                     onAgainRequested: {
-                        pages.tries++
-                        pages.slotFor(shell.page).again()
+                        // Its shape is up while it is tried, not the page before it.
+                        pages.late = true
+                        pages.broken.again()
                     }
                 }
                 onLoaded: item.takeFocus()
@@ -1112,7 +1103,7 @@ Item {
         }
 
         // A profile, over the page it was opened from. Made when it opens and gone when it closes.
-        Loader {
+        PageLoader {
             id: personHost
             objectName: "personHost"
             anchors.fill: parent
@@ -1120,7 +1111,9 @@ Item {
             anchors.topMargin: 1
             z: 2
             active: shell.person !== null
-            source: active ? "../people/ProfilePage.qml" : ""
+            page: active ? "../people/ProfilePage.qml" : ""
+            // Closed and opened again is asked for afresh.
+            onActiveChanged: if (!active) misses = 0
             onLoaded: {
                 item.personId = Qt.binding(() => shell.person ? shell.person.id : "")
                 item.personName = Qt.binding(() => shell.person ? shell.person.name : "")
@@ -1128,6 +1121,17 @@ Item {
                 item.navigate.connect((name, args) => shell.go(name, args))
                 shell.opened(item, shell.person.byKey)
             }
+        }
+        // Without this a profile that cannot be loaded would leave the page under it dead and nothing said.
+        Loader {
+            anchors.fill: personHost
+            z: 3
+            active: personHost.broken
+            sourceComponent: PageTrouble {
+                again: personHost.misses > 2
+                onAgainRequested: personHost.again()
+            }
+            onLoaded: item.takeFocus()
         }
     }
 
@@ -1688,7 +1692,7 @@ Item {
         }
         // tookMs: from the click to the page standing there whole. warm: the pages and the
         // palette that are built ahead in quiet moments are all built.
-        case "where": return JSON.stringify({ page: page, pages: App.pages, tookMs: pages.tookMs, warm: warmedUp, marks: marks })
+        case "where": return JSON.stringify({ page: page, there: pages.itemFor(page) !== null, broken: pages.broken !== null, pages: App.pages, tookMs: pages.tookMs, warm: warmedUp, marks: marks })
         case "resize": Window.window.width = c.w; Window.window.height = c.h; break
         case "lastLaunch": return JSON.stringify(Library.lastLaunch())
         case "warm": warmPages = c.on; break

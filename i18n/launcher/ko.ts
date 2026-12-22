@@ -2345,132 +2345,380 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
 <context>
     <name>Compare</name>
     <message>
-        <source>The miner</source>
-        <translation>광부</translation>
+        <source>On the way</source>
+        <translation>이동</translation>
     </message>
     <message>
-        <source>%1 blocks mined in an hour</source>
-        <translation>시간당 캔 블록 %1개</translation>
+        <source>Building</source>
+        <translation>건축</translation>
     </message>
     <message>
-        <source>The builder</source>
-        <translation>건축가</translation>
+        <source>Out in the world</source>
+        <translation>세계 곳곳에서</translation>
     </message>
     <message>
-        <source>%1 blocks placed in an hour</source>
-        <translation>시간당 놓은 블록 %1개</translation>
+        <source>On wings</source>
+        <translation>겉날개</translation>
     </message>
     <message>
-        <source>The maker</source>
-        <translation>손재주꾼</translation>
+        <source>You flew %1.</source>
+        <translation>내 비행 거리가 %1.</translation>
     </message>
     <message>
-        <source>%1 things crafted in an hour</source>
-        <translation>시간당 만든 물건 %1개</translation>
+        <source>%1 flew %2.</source>
+        <translation>%1 님의 비행 거리가 %2.</translation>
     </message>
     <message>
-        <source>The walker</source>
-        <translation>뚜벅이</translation>
+        <source>On foot</source>
+        <translation>걸어서</translation>
     </message>
     <message>
-        <source>%1 km on foot in an hour</source>
-        <translation>걸어서 시간당 %1 km</translation>
+        <source>You walked %1.</source>
+        <translation>내가 걸은 거리가 %1.</translation>
     </message>
     <message>
-        <source>The flyer</source>
-        <translation>비행사</translation>
+        <source>%1 walked %2.</source>
+        <translation>%1 님이 걸은 거리가 %2.</translation>
     </message>
     <message>
-        <source>%1 km on wings in an hour</source>
-        <translation>겉날개로 시간당 %1 km</translation>
+        <source>By boat</source>
+        <translation>보트로</translation>
     </message>
     <message>
-        <source>The sailor</source>
-        <translation>뱃사람</translation>
+        <source>You sailed %1.</source>
+        <translation>내가 보트로 간 거리가 %1.</translation>
     </message>
     <message>
-        <source>%1 km by boat in an hour</source>
-        <translation>보트로 시간당 %1 km</translation>
+        <source>%1 sailed %2.</source>
+        <translation>%1 님이 보트로 간 거리가 %2.</translation>
     </message>
     <message>
-        <source>The rider</source>
-        <translation>기수</translation>
+        <source>On rails and hooves</source>
+        <translation>광산 수레와 탈것</translation>
     </message>
     <message>
-        <source>%1 km on rails and hooves in an hour</source>
-        <translation>광차와 말로 시간당 %1 km</translation>
+        <source>You rode %1.</source>
+        <translation>내가 광산 수레와 탈것으로 간 거리가 %1.</translation>
     </message>
     <message>
-        <source>The diver</source>
-        <translation>잠수부</translation>
+        <source>%1 rode %2.</source>
+        <translation>%1 님이 광산 수레와 탈것으로 간 거리가 %2.</translation>
     </message>
     <message>
-        <source>%1 km under water in an hour</source>
-        <translation>물속에서 시간당 %1 km</translation>
+        <source>Under water</source>
+        <translation>물속에서</translation>
     </message>
     <message>
-        <source>The fighter</source>
-        <translation>전사</translation>
+        <source>You swam %1.</source>
+        <translation>내가 헤엄친 거리가 %1.</translation>
     </message>
     <message>
-        <source>%1 monsters beaten in an hour</source>
-        <translation>시간당 처치한 몬스터 %1마리</translation>
+        <source>%1 swam %2.</source>
+        <translation>%1 님이 헤엄친 거리가 %2.</translation>
     </message>
     <message>
-        <source>The angler</source>
-        <translation>낚시꾼</translation>
+        <source>Jumps</source>
+        <translation>점프</translation>
     </message>
     <message>
-        <source>%1 fish landed in an hour</source>
-        <translation>시간당 낚은 물고기 %1마리</translation>
+        <source>You jumped %1.</source>
+        <translation>내가 점프한 횟수가 %1.</translation>
     </message>
     <message>
-        <source>The farmer</source>
-        <translation>농부</translation>
+        <source>%1 jumped %2.</source>
+        <translation>%1 님이 점프한 횟수가 %2.</translation>
     </message>
     <message>
-        <source>%1 animals raised in an hour</source>
-        <translation>시간당 키운 동물 %1마리</translation>
+        <source>Blocks mined</source>
+        <translation>캔 블록</translation>
     </message>
     <message>
-        <source>The trader</source>
-        <translation>상인</translation>
+        <source>You mined %1.</source>
+        <translation>내가 캔 블록이 %1.</translation>
     </message>
     <message>
-        <source>%1 deals with villagers in an hour</source>
-        <translation>시간당 주민과 거래 %1번</translation>
+        <source>%1 mined %2.</source>
+        <translation>%1 님이 캔 블록이 %2.</translation>
     </message>
     <message>
-        <source>The enchanter</source>
-        <translation>마법 부여사</translation>
+        <source>Blocks placed</source>
+        <translation>놓은 블록</translation>
     </message>
     <message>
-        <source>%1 things enchanted in an hour</source>
-        <translation>시간당 마법 부여 %1번</translation>
+        <source>You placed %1.</source>
+        <translation>내가 놓은 블록이 %1.</translation>
     </message>
     <message>
-        <source>The good sleeper</source>
-        <translation>잠꾸러기</translation>
+        <source>%1 placed %2.</source>
+        <translation>%1 님이 놓은 블록이 %2.</translation>
     </message>
     <message>
-        <source>%1 nights slept in an hour</source>
-        <translation>시간당 잠잔 밤 %1번</translation>
+        <source>Things made</source>
+        <translation>만든 아이템</translation>
     </message>
     <message>
-        <source>The jumper</source>
-        <translation>점프왕</translation>
+        <source>You made %1.</source>
+        <translation>내가 만든 아이템이 %1.</translation>
     </message>
     <message>
-        <source>%1 jumps in an hour</source>
-        <translation>시간당 점프 %1번</translation>
+        <source>%1 made %2.</source>
+        <translation>%1 님이 만든 아이템이 %2.</translation>
     </message>
     <message>
-        <source>hours between you in this pack</source>
-        <translation>시간, 이 팩에서 둘이 합친 기록</translation>
+        <source>Things enchanted</source>
+        <translation>마법을 부여한 아이템</translation>
     </message>
     <message>
-        <source>hours of Minecraft between you</source>
-        <translation>시간, 둘이 합친 Minecraft 플레이</translation>
+        <source>You enchanted %1.</source>
+        <translation>내가 마법을 부여한 아이템이 %1.</translation>
+    </message>
+    <message>
+        <source>%1 enchanted %2.</source>
+        <translation>%1 님이 마법을 부여한 아이템이 %2.</translation>
+    </message>
+    <message>
+        <source>Monsters beaten</source>
+        <translation>물리친 몬스터</translation>
+    </message>
+    <message>
+        <source>You beat %1.</source>
+        <translation>내가 물리친 몬스터가 %1.</translation>
+    </message>
+    <message>
+        <source>%1 beat %2.</source>
+        <translation>%1 님이 물리친 몬스터가 %2.</translation>
+    </message>
+    <message>
+        <source>Villages defended</source>
+        <translation>지킨 마을</translation>
+    </message>
+    <message>
+        <source>You defended %1.</source>
+        <translation>내가 지킨 마을이 %1.</translation>
+    </message>
+    <message>
+        <source>%1 defended %2.</source>
+        <translation>%1 님이 지킨 마을이 %2.</translation>
+    </message>
+    <message>
+        <source>Fish landed</source>
+        <translation>낚은 물고기</translation>
+    </message>
+    <message>
+        <source>You landed %1.</source>
+        <translation>내가 낚은 물고기가 %1.</translation>
+    </message>
+    <message>
+        <source>%1 landed %2.</source>
+        <translation>%1 님이 낚은 물고기가 %2.</translation>
+    </message>
+    <message>
+        <source>Animals raised</source>
+        <translation>키운 동물</translation>
+    </message>
+    <message>
+        <source>You raised %1.</source>
+        <translation>내가 키운 동물이 %1.</translation>
+    </message>
+    <message>
+        <source>%1 raised %2.</source>
+        <translation>%1 님이 키운 동물이 %2.</translation>
+    </message>
+    <message>
+        <source>Villager deals</source>
+        <translation>주민과의 거래</translation>
+    </message>
+    <message>
+        <source>You struck %1.</source>
+        <translation>내가 한 주민 거래가 %1.</translation>
+    </message>
+    <message>
+        <source>%1 struck %2.</source>
+        <translation>%1 님이 한 주민 거래가 %2.</translation>
+    </message>
+    <message>
+        <source>Nights slept</source>
+        <translation>잠든 밤</translation>
+    </message>
+    <message>
+        <source>You slept through %1.</source>
+        <translation>내가 잠든 밤이 %1.</translation>
+    </message>
+    <message>
+        <source>%1 slept through %2.</source>
+        <translation>%1 님이 잠든 밤이 %2.</translation>
+    </message>
+    <message>
+        <source>Advancements</source>
+        <translation>발전 과제</translation>
+    </message>
+    <message>
+        <source>You earned %1.</source>
+        <translation>내가 달성한 발전 과제가 %1.</translation>
+    </message>
+    <message>
+        <source>%1 earned %2.</source>
+        <translation>%1 님이 달성한 발전 과제가 %2.</translation>
+    </message>
+    <message>
+        <source>Deaths</source>
+        <translation>죽은 횟수</translation>
+    </message>
+    <message>
+        <source>You got back up %1.</source>
+        <translation>내가 다시 일어선 횟수가 %1.</translation>
+    </message>
+    <message>
+        <source>%1 got back up %2.</source>
+        <translation>%1 님이 다시 일어선 횟수가 %2.</translation>
+    </message>
+    <message>
+        <source>You have played %1.</source>
+        <translation>내 플레이 시간이 %1.</translation>
+    </message>
+    <message>
+        <source>%1 has played %2.</source>
+        <translation>%1 님의 플레이 시간이 %2.</translation>
+    </message>
+    <message>
+        <source>%1 m</source>
+        <translation>%1m</translation>
+    </message>
+    <message>
+        <source>%1 km</source>
+        <translation>%1km</translation>
+    </message>
+    <message>
+        <source>Hours in this pack</source>
+        <translation>이 팩 플레이 시간</translation>
+    </message>
+    <message>
+        <source>Hours of Minecraft</source>
+        <translation>Minecraft 플레이 시간</translation>
+    </message>
+    <message>
+        <source>Who was there first</source>
+        <translation>누가 먼저였나</translation>
+    </message>
+    <message>
+        <source>Hours, year by year</source>
+        <translation>연도별 플레이 시간</translation>
+    </message>
+    <message>
+        <source>%1% farther</source>
+        <translation>%1% 더 길어요</translation>
+    </message>
+    <message>
+        <source>%1% longer</source>
+        <translation>%1% 더 길어요</translation>
+    </message>
+    <message>
+        <source>%1% more often</source>
+        <translation>%1% 더 많아요</translation>
+    </message>
+    <message>
+        <source>%1% more</source>
+        <translation>%1% 더 많아요</translation>
+    </message>
+    <message>
+        <source>twice as far</source>
+        <translation>상대의 2배예요</translation>
+    </message>
+    <message>
+        <source>twice as long</source>
+        <translation>상대의 2배예요</translation>
+    </message>
+    <message>
+        <source>twice as often</source>
+        <translation>상대의 2배예요</translation>
+    </message>
+    <message>
+        <source>twice as many</source>
+        <translation>상대의 2배예요</translation>
+    </message>
+    <message>
+        <source>%1 times as far</source>
+        <translation>상대의 %1배예요</translation>
+    </message>
+    <message>
+        <source>%1 times as long</source>
+        <translation>상대의 %1배예요</translation>
+    </message>
+    <message>
+        <source>%1 times as often</source>
+        <translation>상대의 %1배예요</translation>
+    </message>
+    <message>
+        <source>%1 times as many</source>
+        <translation>상대의 %1배예요</translation>
+    </message>
+    <message>
+        <source>a day</source>
+        <translation>하루</translation>
+    </message>
+    <message>
+        <source>%1 days</source>
+        <translation>%1일</translation>
+    </message>
+    <message>
+        <source>%1 months</source>
+        <translation>%1개월</translation>
+    </message>
+    <message>
+        <source>%1 years</source>
+        <translation>%1년</translation>
+    </message>
+    <message>
+        <source>On the very same day.</source>
+        <translation>바로 같은 날이에요.</translation>
+    </message>
+    <message>
+        <source>You were there %1 before %2.</source>
+        <translation>%2 님보다 %1 먼저 도달했어요.</translation>
+    </message>
+    <message>
+        <source>%1 was there %2 before you.</source>
+        <translation>%1 님이 나보다 %2 먼저 도달했어요.</translation>
+    </message>
+    <message>
+        <source>Exactly the same.</source>
+        <translation>똑같아요.</translation>
+    </message>
+    <message>
+        <source>Only you that year.</source>
+        <translation>그해에는 나만 있어요.</translation>
+    </message>
+    <message>
+        <source>Only %1 that year.</source>
+        <translation>그해에는 %1 님만 있어요.</translation>
+    </message>
+    <message>
+        <source>Only you so far.</source>
+        <translation>아직은 나만 있어요.</translation>
+    </message>
+    <message>
+        <source>Only %1 so far.</source>
+        <translation>아직은 %1 님만 있어요.</translation>
+    </message>
+    <message>
+        <source>Neck and neck.</source>
+        <translation>막상막하예요.</translation>
+    </message>
+    <message>
+        <source>You played %1 that year.</source>
+        <translation>그해 내 플레이 시간이 %1.</translation>
+    </message>
+    <message>
+        <source>%1 played %2 that year.</source>
+        <translation>그해 %1 님의 플레이 시간이 %2.</translation>
+    </message>
+    <message>
+        <source>By the hours in your own worlds.</source>
+        <translation>각자 자기 세계에서 보낸 시간을 기준으로 해요.</translation>
+    </message>
+    <message>
+        <source>Between you: %1</source>
+        <translation>차이: %1</translation>
     </message>
 </context>
 <context>
@@ -2481,76 +2729,105 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
 </context>
 <context>
-    <name>CompareSheet</name>
+    <name>CompareRow</name>
     <message>
-        <source>hours so far, all of them %1&apos;s.
-Yours go here too.</source>
-        <translation>시간, 지금까지는 모두 %1 님의 기록.
-내 기록도 여기에 더해져요.</translation>
+        <source>%1. You: %2. %3: %4.</source>
+        <translation>%1. 나: %2. %3: %4.</translation>
     </message>
     <message>
-        <source>hours so far, all of them %1&apos;s</source>
-        <translation>시간, 지금까지는 모두 %1 님의 기록</translation>
+        <source>not shown</source>
+        <translation>표시 안 함</translation>
+    </message>
+</context>
+<context>
+    <name>CompareView</name>
+    <message>
+        <source>Everything you played</source>
+        <translation>플레이한 전체</translation>
     </message>
     <message>
-        <source>You and %1</source>
-        <translation>나와 %1 님</translation>
-    </message>
-    <message>
-        <source>Everything</source>
-        <translation>전체</translation>
-    </message>
-    <message>
-        <source>Getting both sides</source>
-        <translation>두 사람의 기록을 가져오는 중</translation>
-    </message>
-    <message>
-        <source>Portal can&apos;t be reached right now.</source>
-        <translation>지금은 Portal에 연결할 수 없어요.</translation>
-    </message>
-    <message>
-        <source>You</source>
-        <translation>나</translation>
+        <source>Your play statistics are not kept with your account, so there is nothing to put against theirs.</source>
+        <translation>내 플레이 통계를 계정에 보관하지 않아서 비교할 것이 없어요.</translation>
     </message>
     <message>
         <source>Your side is empty because you have not said yet who may see your profile.</source>
         <translation>프로필을 누가 볼 수 있는지 아직 정하지 않아서 내 쪽은 비어 있어요.</translation>
     </message>
     <message>
-        <source>You play a bit of everything.</source>
-        <translation>이것저것 골고루 즐기고 있어요.</translation>
-    </message>
-    <message>
-        <source>Plays a bit of everything.</source>
-        <translation>이것저것 골고루 즐겨요.</translation>
-    </message>
-    <message>
-        <source>No statistics to see here yet.</source>
-        <translation>아직 볼 수 있는 통계가 없어요.</translation>
-    </message>
-    <message>
-        <source>Your play statistics are not kept with your account, so there is nothing to put beside theirs.</source>
-        <translation>플레이 통계를 계정에 보관하지 않아서 상대방 기록과 나란히 보여 줄 것이 없어요.</translation>
-    </message>
-    <message>
-        <source>You keep your statistics to yourself.</source>
-        <translation>내 통계를 나만 보고 있어요.</translation>
+        <source>You keep your statistics to yourself, so only %1&apos;s are here.</source>
+        <translation>내 통계를 나만 보고 있어서, 여기에는 %1 님의 통계만 있어요.</translation>
     </message>
     <message>
         <source>Your numbers are on their way to your account. They will be here the next time you look.</source>
         <translation>내 기록을 계정으로 보내는 중이에요. 다음에 볼 때는 여기 있을 거예요.</translation>
     </message>
     <message>
-        <source>Choose who sees this</source>
-        <translation>공개 대상 고르기</translation>
+        <source>%1 shows no statistics yet.</source>
+        <translation>%1 님은 아직 통계를 보여 주지 않아요.</translation>
+    </message>
+    <message>
+        <source>%1. You: %2. %3: %4. %5</source>
+        <translation>%1. 나: %2. %3: %4. %5</translation>
+    </message>
+    <message>
+        <source>You and %1, compared</source>
+        <translation>나와 %1 님 비교</translation>
+    </message>
+    <message>
+        <source>You</source>
+        <translation>나</translation>
+    </message>
+    <message>
+        <source>Ahead in %1</source>
+        <translation>%1개 항목에서 앞섬</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>뒤로</translation>
+    </message>
+    <message>
+        <source>What to compare</source>
+        <translation>비교할 내용</translation>
+    </message>
+    <message>
+        <source>In total</source>
+        <translation>전체</translation>
+    </message>
+    <message>
+        <source>For every hour</source>
+        <translation>시간당</translation>
     </message>
     <message>
         <source>Stop comparing</source>
         <translation>비교 그만하기</translation>
     </message>
     <message>
-        <source>Close</source>
-        <translation>닫기</translation>
+        <source>%1, for every hour</source>
+        <translation>%1, 시간당</translation>
+    </message>
+    <message>
+        <source>Choose who sees this</source>
+        <translation>공개 대상 고르기</translation>
+    </message>
+    <message>
+        <source>Getting both sides</source>
+        <translation>두 사람의 기록을 가져오는 중</translation>
+    </message>
+    <message>
+        <source>You two no longer compare.</source>
+        <translation>두 사람은 더 이상 비교하지 않아요.</translation>
+    </message>
+    <message>
+        <source>Portal can&apos;t be reached right now.</source>
+        <translation>지금은 Portal에 연결할 수 없어요.</translation>
+    </message>
+    <message>
+        <source>There is nothing to compare here yet.</source>
+        <translation>여기에는 아직 비교할 것이 없어요.</translation>
+    </message>
+    <message>
+        <source>Every number of you two</source>
+        <translation>두 사람의 모든 기록</translation>
     </message>
 </context>
 <context>
@@ -37253,8 +37530,8 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>%1 님에게 비교를 요청할까요?</translation>
     </message>
     <message>
-        <source>You both see what each of you is best at and what you did together, also in packs you both play. What you hide from friends stays hidden here too. Either of you can stop it any time, and it is gone for both.</source>
-        <translation>각자 무엇을 가장 잘하는지, 함께 무엇을 했는지 둘 다 볼 수 있어요. 둘 다 플레이하는 팩에서도요. 친구에게 숨긴 것은 여기서도 보이지 않아요. 둘 중 누구든 언제든 그만둘 수 있고, 그러면 두 사람 모두에게서 사라져요.</translation>
+        <source>You both see your numbers side by side: your hours, what you did and your first times, also in packs you both play. What you hide from friends stays hidden here too. Either of you can stop it any time, and it is gone for both.</source>
+        <translation>두 사람의 기록이 나란히 보여요. 플레이 시간, 한 일, 첫 순간은 물론 둘 다 플레이하는 팩의 기록도 나와요. 친구에게 숨긴 것은 여기서도 숨겨져요. 둘 중 누구든 언제든지 그만둘 수 있고, 그러면 양쪽 모두에서 사라져요.</translation>
     </message>
     <message>
         <source>No</source>
