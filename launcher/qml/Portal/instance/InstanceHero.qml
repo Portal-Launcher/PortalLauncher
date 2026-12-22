@@ -55,6 +55,9 @@ Item {
         implicitWidth: text.length > 0 ? content.implicitWidth + 24 : Theme.controlHeight
         hoverEnabled: true
         focusPolicy: Qt.StrongFocus
+        // Qt presses a button on Space alone.
+        Keys.onReturnPressed: event => { if (!event.isAutoRepeat) click() }
+        Keys.onEnterPressed: event => { if (!event.isAutoRepeat) click() }
         scale: down ? Theme.pressScale : 1
 
         Accessible.role: Accessible.Button
@@ -277,6 +280,8 @@ Item {
             implicitWidth: freshRow.implicitWidth
             implicitHeight: 20
             focusPolicy: Qt.TabFocus
+            Keys.onReturnPressed: event => { if (!event.isAutoRepeat) click() }
+            Keys.onEnterPressed: event => { if (!event.isAutoRepeat) click() }
             hoverEnabled: true
             Accessible.role: Accessible.Link
             Accessible.name: freshLabel.text

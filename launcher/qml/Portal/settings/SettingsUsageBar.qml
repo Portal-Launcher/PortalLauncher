@@ -15,8 +15,9 @@ Column {
     readonly property double total: parts.reduce((sum, p) => sum + p.bytes, 0)
     readonly property int gap: 2
     readonly property var widths: {
-        const room = Math.max(0, width - gap * Math.max(0, parts.length - 1))
-        const raw = parts.map(p => total > 0 ? Math.max(4, p.bytes / total * room) : 0)
+        const room = Math.max(0, width - gap * Math.max(0, parts.filter(p => p.bytes > 0).length - 1))
+        // What is empty takes no room; what is only small still shows.
+        const raw = parts.map(p => p.bytes > 0 ? Math.max(4, p.bytes / total * room) : 0)
         const sum = raw.reduce((a, b) => a + b, 0)
         return raw.map(w => sum > room && sum > 0 ? w * room / sum : w)
     }
@@ -51,6 +52,7 @@ Column {
                 required property var modelData
                 required property int index
 
+                visible: width > 0
                 width: usage.widths[index] ?? 0
                 height: bar.height
                 topLeftRadius: index === 0 ? 4 : 1
@@ -147,7 +149,7 @@ Column {
                     anchors.verticalCenter: parent.verticalCenter
                     width: 38
                     horizontalAlignment: Text.AlignRight
-                    text: SettingsText.percent(entry.modelData.bytes, usage.total) < 1 ? "<1%" : SettingsText.percent(entry.modelData.bytes, usage.total) + "%"
+                    text: entry.modelData.bytes <= 0 ? "" : SettingsText.percent(entry.modelData.bytes, usage.total) < 1 ? "<1%" : SettingsText.percent(entry.modelData.bytes, usage.total) + "%"
                     role: "small"
                     tabular: true
                     color: Theme.textDim

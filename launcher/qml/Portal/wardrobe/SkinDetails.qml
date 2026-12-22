@@ -114,7 +114,7 @@ Item {
                     objectName: "detailsFavorite"
                     iconName: "star"
                     active: details.skin ? details.skin.favorite === true : false
-                    tip: active ? qsTr("Remove from favourites") : qsTr("Add to favourites")
+                    tip: active ? qsTr("Remove from favorites") : qsTr("Add to favorites")
                     onClicked: details.favoriteToggled()
                 }
                 Button {
@@ -173,6 +173,7 @@ Item {
                 id: arms
                 objectName: "armStyle"
                 x: details.labelWidth
+                visible: details.skin !== null || details.loading
                 enabled: details.skin !== null
                 opacity: enabled ? 1 : 0.5
                 value: details.slim
@@ -184,6 +185,14 @@ Item {
                     details.armStylePicked(v)
                     value = Qt.binding(() => details.slim)
                 }
+            }
+            // What a skin that is not saved has is said, not offered.
+            Label {
+                x: details.labelWidth
+                width: parent.width - x
+                anchors.verticalCenter: parent.verticalCenter
+                visible: !arms.visible
+                text: details.slim ? qsTr("Slim") : qsTr("Classic")
             }
         }
 
@@ -221,7 +230,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 // An account with no capes has its own line above, so this one keeps quiet for it.
                 visible: !details.loading && (!Wardrobe.signedIn || details.skin === null)
-                text: !Wardrobe.signedIn ? qsTr("Sign in to pick a cape.") : qsTr("Save this skin to pick a cape for it.")
+                text: !Wardrobe.signedIn ? qsTr("Sign in to pick a cape.") : qsTr("Save this skin to pick its arms and a cape.")
                 role: "small"
                 color: Theme.textDim
                 wrapMode: Text.WordWrap

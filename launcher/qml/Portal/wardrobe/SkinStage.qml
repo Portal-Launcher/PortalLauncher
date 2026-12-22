@@ -132,6 +132,33 @@ Item {
         color: Theme.sunken
     }
 
+    // The place the figure stands in, far enough behind it to be out of focus: a small picture drawn
+    // large. It sinks into the well before the ground begins, so the light on the figure stays its own.
+    Image {
+        id: place
+        anchors.fill: parent
+        anchors.margins: 1
+        source: Scenes.picture(Scenes.names.indexOf("amethyst-cave"))
+        sourceSize: Qt.size(320, 180)
+        fillMode: Image.PreserveAspectCrop
+        asynchronous: true
+        smooth: true
+        opacity: status === Image.Ready ? (Theme.dark ? 0.55 : 0.4) : 0
+
+        Behavior on opacity {
+            NumberAnimation { duration: Theme.slow }
+        }
+    }
+    Rectangle {
+        anchors.fill: place
+        gradient: Gradient {
+            GradientStop { position: 0; color: Theme.alpha(Theme.sunken, 0.7) }
+            GradientStop { position: 0.22; color: Theme.alpha(Theme.sunken, 0.15) }
+            GradientStop { position: 0.45; color: Theme.alpha(Theme.sunken, 0.3) }
+            GradientStop { position: 0.68; color: Theme.sunken }
+        }
+    }
+
     SkinView {
         id: figure
         objectName: "wardrobeFigure"

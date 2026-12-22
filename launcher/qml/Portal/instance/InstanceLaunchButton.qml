@@ -45,6 +45,9 @@ Item {
         height: parent.height
         hoverEnabled: true
         focusPolicy: Qt.StrongFocus
+        // Qt presses a button on Space alone.
+        Keys.onReturnPressed: event => { if (!event.isAutoRepeat) click() }
+        Keys.onEnterPressed: event => { if (!event.isAutoRepeat) click() }
         scale: down ? Theme.pressScale : 1
         // What a press would do shows under the pointer, and with the keyboard on the button.
         readonly property bool hot: hovered || visualFocus
@@ -200,6 +203,9 @@ Item {
         height: parent.height
         hoverEnabled: true
         focusPolicy: Qt.StrongFocus
+        // Qt presses a button on Space alone.
+        Keys.onReturnPressed: event => { if (!event.isAutoRepeat) click() }
+        Keys.onEnterPressed: event => { if (!event.isAutoRepeat) click() }
 
         Accessible.role: Accessible.Button
         Accessible.name: qsTr("More ways to play")

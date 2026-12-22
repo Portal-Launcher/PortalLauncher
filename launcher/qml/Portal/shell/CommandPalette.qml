@@ -365,7 +365,7 @@ T.Popup {
                 continue
             pageRows.push({ s: s + (typed ? 6 : -pi), title: p.title, hint: "", icon: p.icon, image: "", keys: p.keys, verb: verbOpen, altVerb: "", run: () => commander.navigate(p.page, {}), alt: null })
         }
-        add(3, qsTr("Pages"), typed ? 4 : 6, pageRows)
+        add(3, qsTr("Pages"), typed ? 4 : pageEntries.length, pageRows)
 
         const actionRows = []
         for (let ci = 0; ci < commands.length; ci++) {

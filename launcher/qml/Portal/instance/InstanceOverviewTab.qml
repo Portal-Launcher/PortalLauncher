@@ -268,6 +268,7 @@ Item {
                     objectName: "checkUpdates"
                     visible: (nowLine.mode === "ready" || nowLine.mode === "signIn") && tab.healthKnown && tab.hasMods
                     anchors.right: parent.right
+                    anchors.rightMargin: -rightPadding
                     y: Math.max(0, Math.round((nowWords.height - height) / 2))
                     variant: "ghost"
                     size: "sm"
@@ -844,6 +845,9 @@ Item {
 
                     hoverEnabled: true
                     focusPolicy: Qt.StrongFocus
+                    // Qt presses a button on Space alone.
+                    Keys.onReturnPressed: event => { if (!event.isAutoRepeat) click() }
+                    Keys.onEnterPressed: event => { if (!event.isAutoRepeat) click() }
                     onClicked: tab.host.showShot(index)
 
                     Accessible.role: Accessible.Button
