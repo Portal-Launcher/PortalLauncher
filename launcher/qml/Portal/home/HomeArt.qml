@@ -35,7 +35,8 @@ Item {
         cache: true
         visible: false
         smooth: true
-        sourceSize: Qt.size(1600, 900)
+        // A window wider than a usual one gets all the picture has.
+        sourceSize: art.width * Screen.devicePixelRatio > 1600 ? Qt.size(2560, 1440) : Qt.size(1600, 900)
     }
 
     ShaderEffect {
@@ -49,7 +50,10 @@ Item {
         property real scrim: art.scrim
         property real side: art.side
         property vector2d size: Qt.vector2d(width, height)
-        property vector2d texSize: Qt.vector2d(Math.max(1, image.implicitWidth), Math.max(1, image.implicitHeight))
+        // The shader keeps the edges of a texel sharp once it is larger than a pixel. That is for small
+        // pixel art; a full picture is told to be finer than it is, and is smoothed like any other.
+        readonly property real fineness: image.implicitWidth >= 640 ? 8 : 1
+        property vector2d texSize: Qt.vector2d(Math.max(1, image.implicitWidth), Math.max(1, image.implicitHeight)).times(fineness)
         property vector2d crop: {
             if (image.implicitWidth <= 0 || image.implicitHeight <= 0 || height <= 0)
                 return Qt.vector2d(1, 1)

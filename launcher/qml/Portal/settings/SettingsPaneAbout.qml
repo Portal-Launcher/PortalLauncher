@@ -52,7 +52,7 @@ SettingsSection {
 
             notes: [
                 Label {
-                    text: (Settings.buildCommit.length > 0 ? Settings.buildCommit + "  /  " : "") + "Qt " + Settings.qtVersion + "  /  " + Settings.platformName
+                    text: (Settings.buildCommit.length > 0 ? Settings.buildCommit + ", " : "") + "Qt " + Settings.qtVersion + ", " + Settings.platformName
                     role: "meta"
                     color: Theme.textDim
                 },

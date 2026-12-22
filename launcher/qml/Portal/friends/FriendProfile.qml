@@ -304,7 +304,7 @@ FocusScope {
                 // Clear of the big letters above, which reach below their line.
                 height: visible ? 32 : 0
                 verticalAlignment: Text.AlignBottom
-                text: parts.join("  \u00b7  ")
+                text: parts.join(", ")
                 role: "body"
                 color: Theme.textMuted
             }

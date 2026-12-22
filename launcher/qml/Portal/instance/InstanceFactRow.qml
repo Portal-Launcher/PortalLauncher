@@ -12,7 +12,7 @@ Item {
     property string detail
     property bool first: false
     property bool opens: false
-    property real labelWidth: 96
+    property real labelWidth: 112
     // A switch or a small button on the right, beside the value.
     property alias trailing: trailingRow.data
     // Buttons that belong to the fact go under its value.

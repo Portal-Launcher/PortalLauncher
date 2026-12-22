@@ -66,7 +66,7 @@ Column {
     }
 
     width: parent ? parent.width : 0
-    spacing: 10
+    spacing: 14
     visible: live
     opacity: shownCount > 0 ? 1 : 0
 
@@ -84,7 +84,7 @@ Column {
     Rectangle {
         width: parent.width
         height: inner.height
-        radius: Theme.radius
+        radius: Theme.radiusLg
         color: Theme.surface
 
         Column {

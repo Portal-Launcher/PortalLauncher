@@ -61,7 +61,7 @@ FocusScope {
 
     Label {
         x: Layout.gutter
-        y: 26
+        y: 20
         text: qsTr("Settings")
         role: "display"
     }
