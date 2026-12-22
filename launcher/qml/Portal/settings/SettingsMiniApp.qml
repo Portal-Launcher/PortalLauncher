@@ -11,6 +11,9 @@ Item {
     // Another accent than the one in use, for a theme that is only being looked at.
     property color accent: Theme.accent
 
+    // How round its own corners are, for a drawing that stands in a round frame.
+    property real corner: 0
+
     readonly property var tones: Theme.looks[look]
     readonly property real unit: width / 200
     readonly property real sideWidth: Math.round(46 * unit)
@@ -24,6 +27,7 @@ Item {
 
     Rectangle {
         anchors.fill: parent
+        radius: mini.corner
         color: mini.tones.sunken
     }
 
@@ -79,9 +83,10 @@ Item {
     Rectangle {
         x: mini.sideWidth
         y: mini.barHeight
-        width: parent.width - x + 8
-        height: parent.height - y + 8
+        width: parent.width - x + (mini.corner > 0 ? 0 : 8)
+        height: parent.height - y + (mini.corner > 0 ? 0 : 8)
         topLeftRadius: 5 * mini.unit
+        bottomRightRadius: mini.corner
         color: mini.tones.window
     }
     // The instance played last, wide, with its name and Play
