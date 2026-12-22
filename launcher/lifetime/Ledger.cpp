@@ -877,7 +877,7 @@ QByteArray Ledger::toBytes() const
         doubts.append(QJsonArray{ one.instance, one.name, one.origin, one.seconds });
     for (const auto& [pc, count] : m_before)
         before.append(QJsonArray{ pc, count });
-    return QJsonDocument(QJsonObject{ { QStringLiteral("format"), 1 },
+    return QJsonDocument(QJsonObject{ { QStringLiteral("format"), 2 },
                                       { QStringLiteral("pc"), m_pc },
                                       { QStringLiteral("machine"), m_machine },
                                       { QStringLiteral("before"), before },
@@ -899,7 +899,7 @@ QByteArray Ledger::toBytes() const
 bool Ledger::read(const QByteArray& data)
 {
     const QJsonObject object = QJsonDocument::fromJson(data).object();
-    if (object.value(QLatin1String("format")).toInt() != 1 || !object.value(QLatin1String("sessions")).isArray())
+    if (object.value(QLatin1String("format")).toInt() != 2 || !object.value(QLatin1String("sessions")).isArray())
         return false;
     Ledger out;
     const auto strings = [](const QJsonValue& value) {
