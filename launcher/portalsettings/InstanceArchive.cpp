@@ -100,16 +100,20 @@ QList<QFileInfo> filesIn(const QString& root)
     return files;
 }
 
-std::filesystem::path native(const QFileInfo& file)
-{
-    return std::filesystem::path(file.absoluteFilePath().toStdU16String());
-}
-
-// Of the file itself and as it is now, never of what a shortcut opens.
+// As it is now, and of the file itself, never of what a shortcut opens.
 qint64 sizeOf(const QFileInfo& file)
 {
+    const QString path = file.absoluteFilePath();
+    // Qt takes paths of any length; the standard library stops at the 260 characters Windows takes by default.
+    if (!file.isShortcut())
+        return QFileInfo(path).size();
+    QString own = QDir::toNativeSeparators(path);
+#ifdef Q_OS_WIN
+    if (own.size() >= 240 && !own.startsWith(QLatin1String("\\\\")))
+        own.prepend(QLatin1String("\\\\?\\"));
+#endif
     std::error_code error;
-    const auto size = std::filesystem::file_size(native(file), error);
+    const auto size = std::filesystem::file_size(std::filesystem::path(own.toStdU16String()), error);
     return error ? 0 : static_cast<qint64>(size);
 }
 
@@ -165,8 +169,7 @@ bool writeArchive(const QString& instanceRoot, const QString& zipPath, const std
                 break;
             }
             // Settings are saved whenever they are changed, through a file beside theirs that is gone again a moment later.
-            std::error_code unknown;
-            if (std::filesystem::symlink_status(native(info), unknown).type() == std::filesystem::file_type::not_found)
+            if (const QFileInfo now(info.absoluteFilePath()); !now.exists() && !now.isShortcut())
                 continue;
             const QString inside = folderName + QLatin1Char('/') + root.relativeFilePath(info.absoluteFilePath());
             if (!writer.addFile(info.absoluteFilePath(), inside)) {
