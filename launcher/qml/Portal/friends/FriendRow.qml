@@ -165,7 +165,7 @@ Item {
         readonly property bool calls: row.nick.length > 0 && !row.gone
         readonly property bool two: calls || (row.minecraftName.length > 0 && row.minecraftName.toLowerCase() !== row.name.toLowerCase())
         x: 58
-        y: 10
+        y: nameLabel.y
         width: two ? Math.min(implicitWidth, Math.max(24, nameLabel.room - nameLabel.implicitWidth)) : 0
         visible: two
         text: calls ? row.nick : row.shownName
@@ -177,7 +177,8 @@ Item {
         id: nameLabel
         readonly property real room: Math.max(40, actions.x - 58 - 12 - marks.width)
         x: 58 + calledLabel.width
-        y: 10
+        // In the middle while there is nothing to say below it.
+        y: statusLabel.text.length > 0 ? 10 : (row.height - height) / 2
         width: Math.min(implicitWidth, room - calledLabel.width)
         text: calledLabel.two ? "  \u00b7  " + (calledLabel.calls ? row.shownName : row.minecraftName) : row.shownName
         role: "strong"
