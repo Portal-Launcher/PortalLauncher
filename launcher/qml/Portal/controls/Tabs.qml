@@ -74,6 +74,9 @@ Item {
                 implicitWidth: content.implicitWidth + 24
                 hoverEnabled: true
                 focusPolicy: Qt.StrongFocus
+                // Qt presses a button on Space alone.
+                Keys.onReturnPressed: event => { if (!event.isAutoRepeat) click() }
+                Keys.onEnterPressed: event => { if (!event.isAutoRepeat) click() }
                 // The owner usually binds `current` to its own state and changes that
                 // state in onPicked. Assigning here first would break that binding, so
                 // only do it when nobody reacted.
