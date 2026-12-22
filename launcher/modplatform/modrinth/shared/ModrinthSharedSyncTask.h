@@ -18,6 +18,7 @@
 #include <atomic>
 #include <functional>
 #include <memory>
+#include <optional>
 
 #include "ModrinthSharedAttachment.h"
 #include "ModrinthSharedSettle.h"
@@ -51,6 +52,9 @@ class ModrinthSharedSyncTask : public Task {
         m_confirmedVersion = version;
         m_confirmedFiles = files;
     }
+    /** The changes of friends that were on screen with it (PortalSocial::liveMark). More of them since is another
+     *  update, too. */
+    void setConfirmedLive(const QString& mark) { m_confirmedLive = mark; }
     /** Why this instance must not be started as it is now: its files are part one version and part another, or
      *  none of them has ever arrived. Empty when it can be. */
     QString mustNotPlay() const { return m_mustNotPlay; }
@@ -126,6 +130,7 @@ class ModrinthSharedSyncTask : public Task {
     bool m_soft = false;
     int m_confirmedVersion = -1;
     QStringList m_confirmedFiles;
+    std::optional<QString> m_confirmedLive;
     bool m_declined = false;
     Asker m_asker;
     // Waiting for the asker's answer; an abort meanwhile ends the task at once.

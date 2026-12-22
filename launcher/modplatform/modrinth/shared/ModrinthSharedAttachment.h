@@ -8,6 +8,7 @@
 #pragma once
 
 #include <QHash>
+#include <QJsonArray>
 #include <QList>
 #include <QString>
 #include <QStringList>
@@ -59,6 +60,10 @@ class Attachment {
     // file, which only its owner can write. crewSent: the one the last pushed version named.
     QString crew;
     QString crewSent;
+    // Member only: the changes of friends that lie over this version (PackLive), as the service named them, and which of
+    // them were in the update the player said no to.
+    QJsonArray live;
+    QString declinedLive;
     // Member only: the loader this version of the pack came with, "fabric/0.16.9".
     QString packLoader;
     QList<ManagedFile> managedFiles;

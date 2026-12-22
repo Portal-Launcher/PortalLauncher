@@ -36,6 +36,7 @@
 #include "net/ChecksumValidator.h"
 #include "net/ContentCache.h"
 #include "net/Request.h"
+#include "portalsocial/PackLive.h"
 #include "store/StoreFiles.h"
 
 namespace {
@@ -220,7 +221,14 @@ void ModrinthSharedSyncTask::askLatest(bool again)
         if (res.ok) {
             if (std::exchange(m_attachment.ended, false))
                 (void)m_attachment.save(m_instance->instanceRoot());
-            onLatestVersion(res.json.object());
+            PortalSocial::withLive(this, m_attachment, res.json.object(), [this](const QJsonObject& version, const QString& problem) {
+                if (bailIfAborted())
+                    return;
+                if (version.isEmpty())
+                    softOrFail(problem);
+                else
+                    onLatestVersion(version);
+            });
             return;
         }
         if (res.status == 403 || res.status == 404 || res.status == 410) {
@@ -277,7 +285,8 @@ void ModrinthSharedSyncTask::onLatestVersion(const QJsonObject& version)
         softOrFail(tr("The owner's latest push is still uploading - keeping the current version."), true);
         return;
     }
-    if (remote == m_attachment.appliedVersion) {
+    const QString live = version.value("portal_live").toString();
+    if (remote == m_attachment.appliedVersion && live == PortalSocial::liveMark(m_attachment.live)) {
         // Content unchanged - still mirror an owner icon change, but only
         // once a day. The icon is cosmetic and not worth two extra network
         // round-trips on every single launch.
@@ -301,8 +310,12 @@ void ModrinthSharedSyncTask::onLatestVersion(const QJsonObject& version)
         softOrFail(tr("The owner sent version %1 while you were looking at version %2. Have a look at the new one first.").arg(remote).arg(m_confirmedVersion), true);
         return;
     }
+    if (m_confirmedLive && *m_confirmedLive != live) {
+        softOrFail(tr("The pack changed again while you were looking. Have a look at what is new first."), true);
+        return;
+    }
     // Asked by hand it is offered again; Play leaves a version alone that was already turned down.
-    if (m_soft && m_attachment.appliedVersion >= 0 && m_attachment.declinedVersion == remote) {
+    if (m_soft && m_attachment.appliedVersion >= 0 && m_attachment.declinedVersion == remote && m_attachment.declinedLive == live) {
         m_declined = true;
         softOrFail(tr("Version %1 was left out, as you chose.").arg(remote), true);
         return;
@@ -875,6 +888,7 @@ void ModrinthSharedSyncTask::askAboutUnverified(const QStringList& files, std::f
     const auto declined = [this] {
         m_declined = true;
         m_attachment.declinedVersion = m_remoteVersion.value("version").toInt(-1);
+        m_attachment.declinedLive = m_remoteVersion.value("portal_live").toString();
         (void)m_attachment.save(m_instance->instanceRoot());
         softOrFail(m_attachment.appliedVersion < 0 ? tr("The pack was not installed.") : tr("Update skipped - the shared pack was left at version %1.").arg(m_attachment.appliedVersion),
                    true);
@@ -1212,6 +1226,8 @@ void ModrinthSharedSyncTask::finish()
     m_changeLog = m_yours + m_changeLog;
     m_attachment.appliedVersion = m_remoteVersion.value("version").toInt(-1);
     m_attachment.declinedVersion = -1;
+    m_attachment.declinedLive.clear();
+    m_attachment.live = m_remoteVersion.value("portal_live_items").toArray();
     if (!m_changeLog.isEmpty()) {
         m_attachment.lastChangeLog = m_changeLog;
         m_attachment.lastChangeVersion = m_attachment.appliedVersion;

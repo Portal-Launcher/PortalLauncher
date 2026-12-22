@@ -147,6 +147,8 @@ Item {
                 if (card.pack.updateAvailable) {
                     if (card.pack.update.firstInstall)
                         return qsTr("Not downloaded yet")
+                    if (card.pack.update.onlyLive === true)
+                        return card.pack.update.liveBy.length > 0 ? qsTr("%1 changed it").arg(card.pack.update.liveBy[0]) : qsTr("An update is waiting")
                     if (card.pack.update.pushedAt > 0)
                         return by.length > 0 ? qsTr("%1 pushed %2").arg(by).arg(Social.ago(card.pack.update.pushedAt)) : qsTr("Pushed %1").arg(Social.ago(card.pack.update.pushedAt))
                     return by.length > 0 ? qsTr("%1 pushed an update").arg(by) : qsTr("An update is waiting")
@@ -267,7 +269,7 @@ Item {
                     return Format.count(card.suggested, qsTr("1 suggestion"), qsTr("%1 suggestions"))
                 if (card.owner)
                     return card.pack.changeCount === 0 ? qsTr("All pushed") : card.pack.changesKnown ? Format.count(card.pack.changeCount, qsTr("1 change"), qsTr("%1 changes")) : qsTr("Changes to push")
-                return card.pack.updateAvailable ? qsTr("Version %1").arg(card.pack.update.version) : card.pack.ownerUploading ? qsTr("Owner is uploading") : card.pack.unchecked ? qsTr("Version %1, not checked").arg(card.pack.version) : qsTr("Version %1").arg(card.pack.version)
+                return card.pack.updateAvailable && card.pack.update.onlyLive === true ? qsTr("Changes waiting") : card.pack.updateAvailable ? qsTr("Version %1").arg(card.pack.update.version) : card.pack.ownerUploading ? qsTr("Owner is uploading") : card.pack.unchecked ? qsTr("Version %1, not checked").arg(card.pack.version) : qsTr("Version %1").arg(card.pack.version)
             }
             role: "small"
             tabular: true

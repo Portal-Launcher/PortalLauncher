@@ -38,6 +38,16 @@ const SnapshotFile* fileOf(const QString& project, const PackNow& now)
     return it == now.files.cend() ? nullptr : &*it;
 }
 
+// What is there after a change and what was there before it: a hash, a loader's version, or nothing.
+QString after(const PackChange& change)
+{
+    return change.what == PackChange::Do::Loader ? change.version : change.what == PackChange::Do::Remove ? QString() : change.sha1;
+}
+QString before(const PackChange& change)
+{
+    return change.what == PackChange::Do::Loader ? change.wasVersion : change.what == PackChange::Do::Add ? QString() : change.wasSha1;
+}
+
 }  // namespace
 
 QString typeOfFolder(const QString& rel)
@@ -83,10 +93,11 @@ std::optional<PackChange> PackChange::read(const QJsonObject& from)
         return std::nullopt;
     out.what = static_cast<Do>(what);
     const int is = from.value(QStringLiteral("s")).toInt();
-    if (is < 0 || is > static_cast<int>(Is::Back))
+    if (is < 0 || is > static_cast<int>(Is::Live))
         return std::nullopt;
     out.is = static_cast<Is>(is);
     out.inVersion = from.value(QStringLiteral("v")).toInt();
+    out.madeFor = from.value(QStringLiteral("b")).toInt();
     out.version = from.value(QStringLiteral("version")).toString();
     const QJsonObject was = from.value(QStringLiteral("was")).toObject();
     out.wasVersion = was.value(QStringLiteral("version")).toString();
@@ -265,6 +276,108 @@ QList<PackChange> folded(const QList<PackChange>& changes)
     for (const QString& subject : std::as_const(order))
         out.append(bySubject.value(subject));
     return out;
+}
+
+std::optional<PackChange> inverse(const PackChange& change)
+{
+    PackChange out = change;
+    out.is = PackChange::Is::Open;
+    out.inVersion = 0;
+    out.madeFor = 0;
+    std::swap(out.version, out.wasVersion);
+    std::swap(out.sha1, out.wasSha1);
+    if (change.what == PackChange::Do::Add)
+        out.what = PackChange::Do::Remove;
+    else if (change.what == PackChange::Do::Remove)
+        out.what = PackChange::Do::Add;
+    // To take something out, its hash is enough.
+    return out.what == PackChange::Do::Remove || !out.version.isEmpty() ? std::optional(out) : std::nullopt;
+}
+
+GoingBack goingBack(const QList<PackChange>& later, const PackNow& now)
+{
+    GoingBack out;
+    QList<PackChange> steps;
+    for (const PackChange& change : folded(later)) {
+        if (const auto back = inverse(change))
+            steps.append(*back);
+        else if (howItStands(change, now) != Stands::Fits)
+            out.unknown.append(change.project);
+    }
+    for (const PackChange& step : std::as_const(steps)) {
+        const Stands stands = howItStands(step, now);
+        if (stands == Stands::Fits)
+            out.changes.append(step);
+        else if (stands == Stands::Differs)
+            out.differs.append(step);
+    }
+    return out;
+}
+
+bool clash(const PackChange& one, const PackChange& other)
+{
+    return one.subject() == other.subject() && after(one) != after(other) && before(one) != after(other) && before(other) != after(one);
+}
+
+QList<QList<Wish>> clashes(const QList<Wish>& wishes)
+{
+    QStringList order;
+    QHash<QString, QList<Wish>> about;
+    for (const Wish& wish : wishes) {
+        const QString subject = wish.change.subject();
+        if (!about.contains(subject))
+            order.append(subject);
+        about[subject].append(wish);
+    }
+    QList<QList<Wish>> out;
+    for (const QString& subject : std::as_const(order)) {
+        const QList<Wish>& all = about[subject];
+        bool any = false;
+        for (qsizetype i = 0; i < all.size() && !any; ++i) {
+            for (qsizetype j = i + 1; j < all.size() && !any; ++j)
+                any = all.at(i).set != all.at(j).set && clash(all.at(i).change, all.at(j).change);
+        }
+        if (any)
+            out.append(all);
+    }
+    return out;
+}
+
+std::optional<PackChange> onTopOf(const PackChange& mine, const PackChange& theirs)
+{
+    if (after(mine) == after(theirs))
+        return std::nullopt;
+    PackChange out = mine;
+    out.wasSha1 = theirs.what == PackChange::Do::Remove ? QString() : theirs.sha1;
+    out.wasVersion = theirs.what == PackChange::Do::Remove ? QString() : theirs.version;
+    if (mine.what == PackChange::Do::Loader || mine.what == PackChange::Do::Remove)
+        return out;
+    out.what = theirs.what == PackChange::Do::Remove ? PackChange::Do::Add : PackChange::Do::Set;
+    return out;
+}
+
+std::optional<PackChange> saidOf(const PackChange& change, const PackNow& now)
+{
+    const Stands stands = howItStands(change, now);
+    if (stands == Stands::Done || (change.what == PackChange::Do::Loader && change.loader != now.loader))
+        return std::nullopt;
+    if (stands == Stands::Fits)
+        return change;
+    PackChange there;
+    there.type = change.type;
+    there.project = change.project;
+    if (change.what == PackChange::Do::Loader) {
+        there.what = PackChange::Do::Loader;
+        there.loader = now.loader;
+        there.version = now.loaderVersion;
+    } else if (const SnapshotFile* file = fileOf(change.project, now)) {
+        there.what = PackChange::Do::Add;
+        there.sha1 = file->sha1;
+        there.version = versionIdOfSource(file->source);
+    } else {
+        there.what = PackChange::Do::Remove;
+    }
+    return onTopOf(change, there);
 }
 
 }  // namespace PortalSocial
