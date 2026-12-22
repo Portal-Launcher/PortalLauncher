@@ -181,12 +181,19 @@ T.Popup {
                 height: actionRow.children.length > 0 ? 22 : 0
             }
 
-            Row {
+            // One line, and another below it when the words are long or the window is narrow.
+            Flow {
                 id: actionRow
+                readonly property real oneLine: {
+                    let wide = 0
+                    for (const one of children)
+                        wide += one.visible ? one.width + (wide > 0 ? spacing : 0) : 0
+                    return wide
+                }
                 anchors.right: parent.right
                 anchors.rightMargin: 24
+                width: Math.min(Math.ceil(oneLine), parent.width - 48)
                 spacing: 8
-                layoutDirection: Qt.LeftToRight
             }
         }
     }
