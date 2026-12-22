@@ -82,6 +82,7 @@
 #include "modplatform/modrinth/shared/ModrinthSharedAttachment.h"
 #include "DiscordPresence.h"
 #include "lifetime/LifeKeeper.h"
+#include "portalaccount/Keeper.h"
 #include "portalaccount/Service.h"
 #include "portalaccount/PlayStats.h"
 #include "portalaccount/Worlds.h"
@@ -2627,9 +2628,10 @@ void Application::subRunningInstance(const QString& stoppedId)
     m_runningInstances--;
     DiscordPresence::get()->gameOver(stoppedId);
     if (PortalAccount::Service::available()) {
+        const BaseInstance* stopped = m_instances ? m_instances->getInstanceById(stoppedId) : nullptr;
+        PortalAccount::Keeper::get()->gameStopped(stoppedId, stopped && stopped->hasCrashed());
         PortalAccount::Worlds::get()->gameStopped(stoppedId);
         PortalAccount::Service::get()->stoppedPlaying(stoppedId);
-        const BaseInstance* stopped = m_instances ? m_instances->getInstanceById(stoppedId) : nullptr;
         PortalAccount::PlayStats::get()->stopped(stoppedId, stopped && stopped->hasCrashed());
     }
     if (m_runningInstances == 0) {

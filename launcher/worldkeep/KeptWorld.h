@@ -51,6 +51,7 @@ class KeptWorld {
     Where where() const;
     // The folder the game plays in, when it is with the game.
     QString playing() const { return m_folder.isEmpty() ? QString() : m_worlds + QLatin1Char('/') + m_folder; }
+    QString worlds() const { return m_worlds; }
     QString saves() const { return m_home + QStringLiteral("/saves"); }
     QString incoming() const { return m_home + QStringLiteral("/incoming"); }
     QList<Kept> all() const { return savesIn(saves()); }
@@ -83,6 +84,13 @@ class KeptWorld {
     // Never opened, or it could not be, or the player deleted its folder: the taking is over and there is nothing of it to
     // keep. False when there is.
     bool forgetTaking();
+    // Whether the game never wrote into it since it was given to it.
+    bool untouched() const;
+    // Then it goes home as it came, and the taking is over with nothing of it to keep.
+    QString putBack();
+    // The owner goes back to an earlier state. It becomes the next save, so nothing leaves the line; the world is out to
+    // this PC for that, and the service has to have the save like any other.
+    std::expected<Made, QString> goBack(const Taken& taken, const Kept& to, SaveList about, const Watch& watch = {});
     // The taking that began without the service is known there now.
     bool nowTaken(int turn, const QByteArray& random);
 
@@ -124,6 +132,8 @@ class KeptWorld {
     QString m_folder;
     // The save the folder at home is, when nothing has been in it since.
     QByteArray m_same;
+    // What the folder was like when it was given to the game.
+    QByteArray m_given;
     QList<QByteArray> m_waiting;
     // Same evening, but an older state of it: the later one holds what is in them.
     QList<QByteArray> m_past;
