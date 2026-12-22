@@ -39,6 +39,7 @@
 #include <QProcess>
 #include <QtEnvironmentVariables>
 #include "FileSystem.h"
+#include "WebAddress.h"
 
 namespace DesktopServices {
 bool openPath(const QFileInfo& path, bool ensureFolderPathExists)
@@ -66,6 +67,15 @@ bool openUrl(const QUrl& url)
     // Without what follows ? and #: a sign-in link carries a one-time ticket there, and the log is often shared.
     qDebug() << "Opening URL" << url.toString(QUrl::RemoveQuery | QUrl::RemoveFragment | QUrl::RemoveUserInfo);
     return QDesktopServices::openUrl(url);
+}
+
+bool openWeb(const QUrl& url)
+{
+    if (!isWebAddress(url)) {
+        qWarning() << "Not opening an address that is no web page:" << url.scheme();
+        return false;
+    }
+    return openUrl(url);
 }
 
 bool isFlatpak()

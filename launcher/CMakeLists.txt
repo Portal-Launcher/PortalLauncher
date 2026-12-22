@@ -72,6 +72,11 @@ set(CORE_SOURCES
     FileSystem.h
     FileSystem.cpp
 
+    # Pages that strangers wrote, for Qt's own text
+    WebAddress.h
+    CleanHtml.h
+    CleanHtml.cpp
+
     # File names and folders that somebody else wrote down
     SafeNames.h
     SafeNames.cpp
@@ -715,6 +720,7 @@ set(LINKEXE_SOURCES
     Result.h
     StringUtils.h
     StringUtils.cpp
+    WebAddress.h
     DesktopServices.h
     DesktopServices.cpp
 )
