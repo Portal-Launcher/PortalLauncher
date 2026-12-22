@@ -2349,132 +2349,380 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
 <context>
     <name>Compare</name>
     <message>
-        <source>The miner</source>
-        <translation>Шахтёр</translation>
+        <source>On the way</source>
+        <translation>В пути</translation>
     </message>
     <message>
-        <source>%1 blocks mined in an hour</source>
-        <translation>Добыто блоков за час: %1</translation>
+        <source>Building</source>
+        <translation>Строительство</translation>
     </message>
     <message>
-        <source>The builder</source>
-        <translation>Строитель</translation>
+        <source>Out in the world</source>
+        <translation>Во внешнем мире</translation>
     </message>
     <message>
-        <source>%1 blocks placed in an hour</source>
-        <translation>Поставлено блоков за час: %1</translation>
+        <source>On wings</source>
+        <translation>На элитрах</translation>
     </message>
     <message>
-        <source>The maker</source>
-        <translation>Мастер</translation>
+        <source>You flew %1.</source>
+        <translation>Вы летаете %1.</translation>
     </message>
     <message>
-        <source>%1 things crafted in an hour</source>
-        <translation>Создано предметов за час: %1</translation>
+        <source>%1 flew %2.</source>
+        <translation>%1 летает %2.</translation>
     </message>
     <message>
-        <source>The walker</source>
-        <translation>Путник</translation>
+        <source>On foot</source>
+        <translation>Пешком</translation>
     </message>
     <message>
-        <source>%1 km on foot in an hour</source>
-        <translation>Пешком за час: %1 км</translation>
+        <source>You walked %1.</source>
+        <translation>Вы ходите %1.</translation>
     </message>
     <message>
-        <source>The flyer</source>
-        <translation>Летун</translation>
+        <source>%1 walked %2.</source>
+        <translation>%1 ходит %2.</translation>
     </message>
     <message>
-        <source>%1 km on wings in an hour</source>
-        <translation>На элитрах за час: %1 км</translation>
+        <source>By boat</source>
+        <translation>На лодке</translation>
     </message>
     <message>
-        <source>The sailor</source>
-        <translation>Мореход</translation>
+        <source>You sailed %1.</source>
+        <translation>Вы плаваете на лодке %1.</translation>
     </message>
     <message>
-        <source>%1 km by boat in an hour</source>
-        <translation>На лодке за час: %1 км</translation>
+        <source>%1 sailed %2.</source>
+        <translation>%1 плавает на лодке %2.</translation>
     </message>
     <message>
-        <source>The rider</source>
-        <translation>Наездник</translation>
+        <source>On rails and hooves</source>
+        <translation>На рельсах и верхом</translation>
     </message>
     <message>
-        <source>%1 km on rails and hooves in an hour</source>
-        <translation>В вагонетке и верхом за час: %1 км</translation>
+        <source>You rode %1.</source>
+        <translation>Вы ездите %1.</translation>
     </message>
     <message>
-        <source>The diver</source>
-        <translation>Ныряльщик</translation>
+        <source>%1 rode %2.</source>
+        <translation>%1 ездит %2.</translation>
     </message>
     <message>
-        <source>%1 km under water in an hour</source>
-        <translation>Под водой за час: %1 км</translation>
+        <source>Under water</source>
+        <translation>Под водой</translation>
     </message>
     <message>
-        <source>The fighter</source>
-        <translation>Боец</translation>
+        <source>You swam %1.</source>
+        <translation>Вы плаваете %1.</translation>
     </message>
     <message>
-        <source>%1 monsters beaten in an hour</source>
-        <translation>Побеждено монстров за час: %1</translation>
+        <source>%1 swam %2.</source>
+        <translation>%1 плавает %2.</translation>
     </message>
     <message>
-        <source>The angler</source>
-        <translation>Рыболов</translation>
+        <source>Jumps</source>
+        <translation>Прыжки</translation>
     </message>
     <message>
-        <source>%1 fish landed in an hour</source>
-        <translation>Поймано рыбы за час: %1</translation>
+        <source>You jumped %1.</source>
+        <translation>Вы прыгаете %1.</translation>
     </message>
     <message>
-        <source>The farmer</source>
-        <translation>Фермер</translation>
+        <source>%1 jumped %2.</source>
+        <translation>%1 прыгает %2.</translation>
     </message>
     <message>
-        <source>%1 animals raised in an hour</source>
-        <translation>Выращено животных за час: %1</translation>
+        <source>Blocks mined</source>
+        <translation>Добыто блоков</translation>
     </message>
     <message>
-        <source>The trader</source>
-        <translation>Торговец</translation>
+        <source>You mined %1.</source>
+        <translation>Вы добыли %1.</translation>
     </message>
     <message>
-        <source>%1 deals with villagers in an hour</source>
-        <translation>Сделок с жителями за час: %1</translation>
+        <source>%1 mined %2.</source>
+        <translation>%1 добывает %2.</translation>
     </message>
     <message>
-        <source>The enchanter</source>
-        <translation>Чародей</translation>
+        <source>Blocks placed</source>
+        <translation>Поставлено блоков</translation>
     </message>
     <message>
-        <source>%1 things enchanted in an hour</source>
-        <translation>Зачаровано предметов за час: %1</translation>
+        <source>You placed %1.</source>
+        <translation>Вы поставили %1.</translation>
     </message>
     <message>
-        <source>The good sleeper</source>
-        <translation>Соня</translation>
+        <source>%1 placed %2.</source>
+        <translation>%1 ставит %2.</translation>
     </message>
     <message>
-        <source>%1 nights slept in an hour</source>
-        <translation>Ночей во сне за час: %1</translation>
+        <source>Things made</source>
+        <translation>Создано предметов</translation>
     </message>
     <message>
-        <source>The jumper</source>
-        <translation>Прыгун</translation>
+        <source>You made %1.</source>
+        <translation>Вы создали %1.</translation>
     </message>
     <message>
-        <source>%1 jumps in an hour</source>
-        <translation>Прыжков за час: %1</translation>
+        <source>%1 made %2.</source>
+        <translation>%1 создаёт %2.</translation>
     </message>
     <message>
-        <source>hours between you in this pack</source>
-        <translation>ч на двоих в этой сборке</translation>
+        <source>Things enchanted</source>
+        <translation>Зачаровано предметов</translation>
     </message>
     <message>
-        <source>hours of Minecraft between you</source>
-        <translation>ч в Minecraft на двоих</translation>
+        <source>You enchanted %1.</source>
+        <translation>Вы зачаровали %1.</translation>
+    </message>
+    <message>
+        <source>%1 enchanted %2.</source>
+        <translation>%1 зачаровывает %2.</translation>
+    </message>
+    <message>
+        <source>Monsters beaten</source>
+        <translation>Побеждено монстров</translation>
+    </message>
+    <message>
+        <source>You beat %1.</source>
+        <translation>Вы победили %1.</translation>
+    </message>
+    <message>
+        <source>%1 beat %2.</source>
+        <translation>%1 побеждает %2.</translation>
+    </message>
+    <message>
+        <source>Villages defended</source>
+        <translation>Защищено деревень</translation>
+    </message>
+    <message>
+        <source>You defended %1.</source>
+        <translation>Вы защитили %1.</translation>
+    </message>
+    <message>
+        <source>%1 defended %2.</source>
+        <translation>%1 защищает %2.</translation>
+    </message>
+    <message>
+        <source>Fish landed</source>
+        <translation>Поймано рыбы</translation>
+    </message>
+    <message>
+        <source>You landed %1.</source>
+        <translation>Вы поймали %1.</translation>
+    </message>
+    <message>
+        <source>%1 landed %2.</source>
+        <translation>%1 ловит %2.</translation>
+    </message>
+    <message>
+        <source>Animals raised</source>
+        <translation>Выращено животных</translation>
+    </message>
+    <message>
+        <source>You raised %1.</source>
+        <translation>Вы вырастили %1.</translation>
+    </message>
+    <message>
+        <source>%1 raised %2.</source>
+        <translation>%1 выращивает %2.</translation>
+    </message>
+    <message>
+        <source>Villager deals</source>
+        <translation>Сделки с жителями</translation>
+    </message>
+    <message>
+        <source>You struck %1.</source>
+        <translation>Вы заключили %1.</translation>
+    </message>
+    <message>
+        <source>%1 struck %2.</source>
+        <translation>%1 заключает %2.</translation>
+    </message>
+    <message>
+        <source>Nights slept</source>
+        <translation>Ночей во сне</translation>
+    </message>
+    <message>
+        <source>You slept through %1.</source>
+        <translation>Вы спите по ночам %1.</translation>
+    </message>
+    <message>
+        <source>%1 slept through %2.</source>
+        <translation>%1 спит по ночам %2.</translation>
+    </message>
+    <message>
+        <source>Advancements</source>
+        <translation>Достижения</translation>
+    </message>
+    <message>
+        <source>You earned %1.</source>
+        <translation>Вы получили %1.</translation>
+    </message>
+    <message>
+        <source>%1 earned %2.</source>
+        <translation>%1 получает %2.</translation>
+    </message>
+    <message>
+        <source>Deaths</source>
+        <translation>Смерти</translation>
+    </message>
+    <message>
+        <source>You got back up %1.</source>
+        <translation>Вы поднимаетесь снова %1.</translation>
+    </message>
+    <message>
+        <source>%1 got back up %2.</source>
+        <translation>%1 поднимается снова %2.</translation>
+    </message>
+    <message>
+        <source>You have played %1.</source>
+        <translation>Вы играете %1.</translation>
+    </message>
+    <message>
+        <source>%1 has played %2.</source>
+        <translation>%1 играет %2.</translation>
+    </message>
+    <message>
+        <source>%1 m</source>
+        <translation>%1 м</translation>
+    </message>
+    <message>
+        <source>%1 km</source>
+        <translation>%1 км</translation>
+    </message>
+    <message>
+        <source>Hours in this pack</source>
+        <translation>Часы в этой сборке</translation>
+    </message>
+    <message>
+        <source>Hours of Minecraft</source>
+        <translation>Часы в Minecraft</translation>
+    </message>
+    <message>
+        <source>Who was there first</source>
+        <translation>Кто был первым</translation>
+    </message>
+    <message>
+        <source>Hours, year by year</source>
+        <translation>Часы по годам</translation>
+    </message>
+    <message>
+        <source>%1% farther</source>
+        <translation>на %1% дальше</translation>
+    </message>
+    <message>
+        <source>%1% longer</source>
+        <translation>на %1% дольше</translation>
+    </message>
+    <message>
+        <source>%1% more often</source>
+        <translation>на %1% чаще</translation>
+    </message>
+    <message>
+        <source>%1% more</source>
+        <translation>на %1% больше</translation>
+    </message>
+    <message>
+        <source>twice as far</source>
+        <translation>вдвое дальше</translation>
+    </message>
+    <message>
+        <source>twice as long</source>
+        <translation>вдвое дольше</translation>
+    </message>
+    <message>
+        <source>twice as often</source>
+        <translation>вдвое чаще</translation>
+    </message>
+    <message>
+        <source>twice as many</source>
+        <translation>вдвое больше</translation>
+    </message>
+    <message>
+        <source>%1 times as far</source>
+        <translation>в %1 р. дальше</translation>
+    </message>
+    <message>
+        <source>%1 times as long</source>
+        <translation>в %1 р. дольше</translation>
+    </message>
+    <message>
+        <source>%1 times as often</source>
+        <translation>в %1 р. чаще</translation>
+    </message>
+    <message>
+        <source>%1 times as many</source>
+        <translation>в %1 р. больше</translation>
+    </message>
+    <message>
+        <source>a day</source>
+        <translation>день</translation>
+    </message>
+    <message>
+        <source>%1 days</source>
+        <translation>%1 дн.</translation>
+    </message>
+    <message>
+        <source>%1 months</source>
+        <translation>%1 мес.</translation>
+    </message>
+    <message>
+        <source>%1 years</source>
+        <translation>%1 г.</translation>
+    </message>
+    <message>
+        <source>On the very same day.</source>
+        <translation>В один и тот же день.</translation>
+    </message>
+    <message>
+        <source>You were there %1 before %2.</source>
+        <translation>Вы были там на %1 раньше, чем %2.</translation>
+    </message>
+    <message>
+        <source>%1 was there %2 before you.</source>
+        <translation>%1: на %2 раньше вас.</translation>
+    </message>
+    <message>
+        <source>Exactly the same.</source>
+        <translation>Ровно столько же.</translation>
+    </message>
+    <message>
+        <source>Only you that year.</source>
+        <translation>В том году только вы.</translation>
+    </message>
+    <message>
+        <source>Only %1 that year.</source>
+        <translation>В том году только %1.</translation>
+    </message>
+    <message>
+        <source>Only you so far.</source>
+        <translation>Пока только вы.</translation>
+    </message>
+    <message>
+        <source>Only %1 so far.</source>
+        <translation>Пока только %1.</translation>
+    </message>
+    <message>
+        <source>Neck and neck.</source>
+        <translation>Почти вровень.</translation>
+    </message>
+    <message>
+        <source>You played %1 that year.</source>
+        <translation>В том году вы играли %1.</translation>
+    </message>
+    <message>
+        <source>%1 played %2 that year.</source>
+        <translation>%1 в том году: %2.</translation>
+    </message>
+    <message>
+        <source>By the hours in your own worlds.</source>
+        <translation>По часам в собственных мирах.</translation>
+    </message>
+    <message>
+        <source>Between you: %1</source>
+        <translation>Разница: %1</translation>
     </message>
 </context>
 <context>
@@ -2485,76 +2733,105 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
 </context>
 <context>
-    <name>CompareSheet</name>
+    <name>CompareRow</name>
     <message>
-        <source>hours so far, all of them %1&apos;s.
-Yours go here too.</source>
-        <translation>ч сыграно, и все на счету %1.
-Ваши тоже появятся здесь.</translation>
+        <source>%1. You: %2. %3: %4.</source>
+        <translation>%1. Вы: %2. %3: %4.</translation>
     </message>
     <message>
-        <source>hours so far, all of them %1&apos;s</source>
-        <translation>ч сыграно, и все на счету %1</translation>
+        <source>not shown</source>
+        <translation>не показано</translation>
+    </message>
+</context>
+<context>
+    <name>CompareView</name>
+    <message>
+        <source>Everything you played</source>
+        <translation>Всё, во что вы играли</translation>
     </message>
     <message>
-        <source>You and %1</source>
-        <translation>Вы и %1</translation>
-    </message>
-    <message>
-        <source>Everything</source>
-        <translation>Всё</translation>
-    </message>
-    <message>
-        <source>Getting both sides</source>
-        <translation>Собираем данные с обеих сторон</translation>
-    </message>
-    <message>
-        <source>Portal can&apos;t be reached right now.</source>
-        <translation>Portal сейчас недоступен.</translation>
-    </message>
-    <message>
-        <source>You</source>
-        <translation>Вы</translation>
+        <source>Your play statistics are not kept with your account, so there is nothing to put against theirs.</source>
+        <translation>Ваша игровая статистика не хранится в учётной записи, поэтому сравнивать не с чем.</translation>
     </message>
     <message>
         <source>Your side is empty because you have not said yet who may see your profile.</source>
         <translation>Ваша сторона пуста: вы ещё не выбрали, кто может видеть ваш профиль.</translation>
     </message>
     <message>
-        <source>You play a bit of everything.</source>
-        <translation>Вы играете во всё понемногу.</translation>
-    </message>
-    <message>
-        <source>Plays a bit of everything.</source>
-        <translation>Играет во всё понемногу.</translation>
-    </message>
-    <message>
-        <source>No statistics to see here yet.</source>
-        <translation>Здесь пока нет статистики.</translation>
-    </message>
-    <message>
-        <source>Your play statistics are not kept with your account, so there is nothing to put beside theirs.</source>
-        <translation>Ваша игровая статистика не хранится в учётной записи, поэтому сравнивать пока не с чем.</translation>
-    </message>
-    <message>
-        <source>You keep your statistics to yourself.</source>
-        <translation>Вы никому не показываете свою статистику.</translation>
+        <source>You keep your statistics to yourself, so only %1&apos;s are here.</source>
+        <translation>Вы никому не показываете свою статистику, поэтому здесь только цифры другой стороны: %1.</translation>
     </message>
     <message>
         <source>Your numbers are on their way to your account. They will be here the next time you look.</source>
         <translation>Ваши цифры уже отправляются в учётную запись. Загляните позже — они будут здесь.</translation>
     </message>
     <message>
-        <source>Choose who sees this</source>
-        <translation>Выбрать, кто это видит</translation>
+        <source>%1 shows no statistics yet.</source>
+        <translation>%1 пока не показывает статистику.</translation>
+    </message>
+    <message>
+        <source>%1. You: %2. %3: %4. %5</source>
+        <translation>%1. Вы: %2. %3: %4. %5</translation>
+    </message>
+    <message>
+        <source>You and %1, compared</source>
+        <translation>Вы и %1: сравнение</translation>
+    </message>
+    <message>
+        <source>You</source>
+        <translation>Вы</translation>
+    </message>
+    <message>
+        <source>Ahead in %1</source>
+        <translation>Впереди: %1</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>Назад</translation>
+    </message>
+    <message>
+        <source>What to compare</source>
+        <translation>Что сравнивать</translation>
+    </message>
+    <message>
+        <source>In total</source>
+        <translation>Всего</translation>
+    </message>
+    <message>
+        <source>For every hour</source>
+        <translation>За каждый час</translation>
     </message>
     <message>
         <source>Stop comparing</source>
         <translation>Перестать сравнивать</translation>
     </message>
     <message>
-        <source>Close</source>
-        <translation>Закрыть</translation>
+        <source>%1, for every hour</source>
+        <translation>%1, за каждый час</translation>
+    </message>
+    <message>
+        <source>Choose who sees this</source>
+        <translation>Выбрать, кто это видит</translation>
+    </message>
+    <message>
+        <source>Getting both sides</source>
+        <translation>Собираем данные с обеих сторон</translation>
+    </message>
+    <message>
+        <source>You two no longer compare.</source>
+        <translation>Вы больше не сравниваете друг друга.</translation>
+    </message>
+    <message>
+        <source>Portal can&apos;t be reached right now.</source>
+        <translation>Portal сейчас недоступен.</translation>
+    </message>
+    <message>
+        <source>There is nothing to compare here yet.</source>
+        <translation>Здесь пока нечего сравнивать.</translation>
+    </message>
+    <message>
+        <source>Every number of you two</source>
+        <translation>Все ваши цифры</translation>
     </message>
 </context>
 <context>
@@ -37767,8 +38044,8 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>Предложить %1 сравниться?</translation>
     </message>
     <message>
-        <source>You both see what each of you is best at and what you did together, also in packs you both play. What you hide from friends stays hidden here too. Either of you can stop it any time, and it is gone for both.</source>
-        <translation>Вы оба видите, в чём каждый из вас лучше и что вы сделали вместе, в том числе в сборках, где играете вдвоём. То, что вы скрываете от друзей, не видно и здесь. Любой из вас может прекратить это в любой момент, и сравнение исчезнет у обоих.</translation>
+        <source>You both see your numbers side by side: your hours, what you did and your first times, also in packs you both play. What you hide from friends stays hidden here too. Either of you can stop it any time, and it is gone for both.</source>
+        <translation>Вы оба видите свои цифры рядом: часы, что вы делали и ваши вехи, в том числе в сборках, в которые играете оба. То, что вы скрываете от друзей, скрыто и здесь. Любой из вас может прекратить в любой момент, и сравнение исчезнет у обоих.</translation>
     </message>
     <message>
         <source>No</source>
