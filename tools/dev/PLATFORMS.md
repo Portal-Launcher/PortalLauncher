@@ -23,7 +23,7 @@ Every build makes Linux and macOS next to Windows: `.github/workflows/build.yml`
   helper, is universal, and loads nothing from outside itself. Only the SQLite Qt Sql driver
   is kept (the Modrinth App import), as on Windows.
 
-- **Played, for every release:** `platform-check.yml` opens the packages people download on a real desktop session,
+- **Played, once for each release when it is published, and by hand before that:** `platform-check.yml` opens the packages people download on a real desktop session,
   starts real games in them and takes pictures ([tools/platform](../platform/README.md)).
 
 ## The Linux AppImage on a desktop

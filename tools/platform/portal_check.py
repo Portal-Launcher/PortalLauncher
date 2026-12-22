@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """The packaged Portal and real games, on Linux and macOS, as a player has them (see README.md beside this file).
 
-    portal_check.py play  --portal <program> --out DIR [--cases 26.4.1,1.21.1+fabric,...] [--titles-only]
+    portal_check.py play  --portal <program> --out DIR [--qml launcher/qml] [--cases 26.4.1,1.21.1+fabric,...] [--titles-only]
     portal_check.py pages --portal <program> --out DIR --qml launcher/qml [--languages de,ru] [--pages home,library]
     portal_check.py first --portal <program> --out DIR [--languages de,ja]
     portal_check.py links --portal <program> --out DIR
@@ -32,6 +32,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import urllib.parse
 import urllib.request
 import zipfile
 
@@ -170,6 +171,55 @@ def picture(path):
         return "no picture: " + (done.stderr or "").strip()
     share = flat_share(path)
     return "flat" if share is not None and share > 0.97 else "drawn"
+
+
+def game_picture(path, pid):
+    """The whole screen into <path>, the game's window alone into <path>-window.png. The window is what is judged: around
+    it is Portal, and a black window on a busy screen would pass for a drawn one."""
+    whole = picture(path)
+    if whole.startswith("no picture"):
+        return whole
+    alone = path[:-4] + "-window.png"
+    try:
+        if MAC:
+            where = game_window_mac(pid)
+            cmd = where and ["screencapture", "-x", "-R", "%d,%d,%d,%d" % where, alone]
+        elif os.environ.get("WAYLAND_DISPLAY"):
+            where = game_window_sway(pid)
+            cmd = where and ["grim", "-g", "%d,%d %dx%d" % where, alone]
+        else:
+            ids = subprocess.run(["xdotool", "search", "--onlyvisible", "--name", "^Minecraft"], capture_output=True, text=True, timeout=20).stdout.split()
+            cmd = ids and ["import", "-window", ids[-1], alone]
+        if not cmd:
+            return "without the game's window"
+        subprocess.run(cmd, capture_output=True, timeout=60)
+    except (OSError, ValueError, KeyError, subprocess.TimeoutExpired) as e:
+        return "without the game's window: %s" % e
+    share = flat_share(alone)
+    return "of the game's window failed" if share is None else "flat" if share > 0.97 else "drawn"
+
+
+def game_window_mac(pid):
+    """Where the game's window is (x, y, width, height), as macOS lists it: the largest one of that process."""
+    script = """ObjC.import('CoreGraphics'); ObjC.import('Foundation')
+const all = ObjC.deepUnwrap(ObjC.castRefToObject($.CGWindowListCopyWindowInfo(17, 0)))
+JSON.stringify(all.filter(w => w.kCGWindowOwnerPID === %d).map(w => w.kCGWindowBounds))""" % pid
+    done = subprocess.run(["osascript", "-l", "JavaScript", "-e", script], capture_output=True, text=True, timeout=30)
+    if done.returncode:
+        raise ValueError(done.stderr.strip()[:200])
+    found = [(b["X"], b["Y"], b["Width"], b["Height"]) for b in json.loads(done.stdout)]
+    return max(found, key=lambda b: b[2] * b[3], default=None)
+
+
+def game_window_sway(pid):
+    def walk(node):
+        if node.get("pid") == pid and node.get("type") in ("con", "floating_con"):
+            r = node["rect"]
+            yield r["x"], r["y"], r["width"], r["height"]
+        for kid in node.get("nodes", []) + node.get("floating_nodes", []):
+            yield from walk(kid)
+    tree = subprocess.run(["swaymsg", "-t", "get_tree", "-r"], capture_output=True, text=True, timeout=20).stdout
+    return max(walk(json.loads(tree)), key=lambda b: b[2] * b[3], default=None)
 
 
 def flat_share(png):
@@ -344,24 +394,28 @@ class Game:
         said = ""
         for _ in range(tries):
             time.sleep(2)
-            said = picture(path)
+            said = game_picture(path, self.pid)
             if said == "drawn":
                 time.sleep(4)
-                return picture(path)
+                return game_picture(path, self.pid)
         return said
 
-    def stop(self):
+    def stop(self, button=None):
+        """Ends the game: with Portal's own Stop where the check can press it (see STOP), else as the system would."""
         pid = game_process(self.ident)[0]
         if not pid:
             return "it was gone already"
-        os.kill(pid, signal.SIGTERM)
+        if button:
+            write(button, self.ident)
+        else:
+            os.kill(pid, signal.SIGTERM)
         end = time.time() + 45
         while time.time() < end:
             if game_process(self.ident)[0] is None:
-                return "closed"
+                return "closed by Portal's Stop" if button else "closed"
             time.sleep(1)
         os.kill(pid, signal.SIGKILL)
-        return "had to be killed"
+        return "Portal's Stop did not end it" if button else "had to be killed"
 
 
 class Server:
@@ -469,8 +523,10 @@ def play_case(args, portal, case, port):
             row["problem"] = "the game ended on its title screen"
             return row
         row["title"] = "seen" if row["title_shot"] == "drawn" else "running, picture " + row["title_shot"]
-        row["closed"] = play.stop()
-        if args.titles_only:
+        row["closed"] = play.stop(args.stop_button)
+        if not row["closed"].startswith("closed"):
+            row["problem"] = row["closed"]
+        if args.titles_only or "problem" in row:
             return row
 
         # The second start is a player's: everything is there, and it goes straight into a world.
@@ -505,7 +561,9 @@ def play_case(args, portal, case, port):
             row["problem"] = "the game ended in the world"
             return row
         row["world"] = ("own world" if single else "on a server") + ("" if row["world_shot"] == "drawn" else ", picture " + row["world_shot"])
-        row["closed"] = play.stop()
+        row["closed"] = play.stop(args.stop_button)
+        if not row["closed"].startswith("closed"):
+            row["problem"] = row["closed"]
         time.sleep(4)
         row["natives_left"] = os.path.isdir(os.path.join(root, "natives"))
         return row
@@ -535,7 +593,15 @@ def play_case(args, portal, case, port):
 def play(args):
     data = os.path.join(args.work, args.data_name)
     make_data(data)
-    portal = Portal(args.portal, data, args.out, "play")
+    extra, args.stop_button = {}, None
+    if args.qml:
+        args.stop_button = os.path.join(args.work, "stop.txt")
+        write(args.stop_button, "")
+        qml = os.path.join(args.work, "qml")
+        shutil.copytree(args.qml, qml)
+        add_to_window(qml, STOP % json.dumps("file://" + urllib.parse.quote(args.stop_button)))
+        extra = {"PORTAL_QML_DIR": qml, "QML_XHR_ALLOW_FILE_READ": "1"}
+    portal = Portal(args.portal, data, args.out, "play", extra)
     why = portal.open()
     time.sleep(5)
     say("Portal on the screen:", why or picture(os.path.join(args.out, "shots", "portal.png")))
@@ -627,7 +693,10 @@ WALK = """
             const step = checkSteps[checkAt]
             const found = []
             checkTexts(main, found, null)
-            console.warn("PORTAL_CHECK texts " + JSON.stringify({ page: step.name, found: found }))
+            // Where the window really is, by what the page itself says
+            const it = main.currentPage()
+            const part = main.page === "settings" && it && it.probe ? "/" + (it.probe().current || "") : main.page === "instance" && it ? "/" + it.tab : ""
+            console.warn("PORTAL_CHECK texts " + JSON.stringify({ page: step.name, at: main.page + part, found: found }))
             const asked = main.grabToImage(result => {
                 console.warn("PORTAL_CHECK shot " + step.name + " " + result.saveToFile(step.file))
                 checkNext()
@@ -650,6 +719,33 @@ WALK = """
 """
 
 
+STOP = """
+    // Added by tools/platform/portal_check.py: does what the Stop button does for the instance a file names, once.
+    Timer {
+        property string done: ""
+        interval: 1000; running: true; repeat: true
+        onTriggered: {
+            const ask = new XMLHttpRequest()
+            ask.onreadystatechange = () => {
+                if (ask.readyState !== XMLHttpRequest.DONE)
+                    return
+                const id = ask.responseText.trim()
+                const item = id.length > 0 && id !== done ? Library.byId(id) : null
+                if (id.length === 0)
+                    done = ""
+                if (!item || !item.running)
+                    return
+                done = id
+                console.warn("PORTAL_CHECK stops " + id)
+                Library.press ? Library.press(item) : Library.stop(item)  // 2.2.0 has only stop
+            }
+            ask.open("GET", %s)
+            ask.send()
+        }
+    }
+"""
+
+
 def write_qmldir(portal_dir):
     """The index `import Portal` needs from disk, by the rule launcher/CMakeLists.txt follows."""
     lines = ["module Portal"]
@@ -666,11 +762,15 @@ def write_qmldir(portal_dir):
 
 def walking_copy(qml, to, steps, interval):
     shutil.copytree(qml, to)
+    add_to_window(to, WALK % (json.dumps(steps, ensure_ascii=False), interval))
+
+
+def add_to_window(to, what):
     window = os.path.join(to, "Portal", "shell", "AppWindow.qml")
     text = read(window).rstrip()
     if not text.endswith("}") or "id: main" not in text:
         raise SystemExit("AppWindow.qml is not as expected: the page walk needs its closing brace and `id: main`")
-    write(window, text[:-1] + WALK % (json.dumps(steps, ensure_ascii=False), interval) + "}\n")
+    write(window, text[:-1] + what + "}\n")
     write_qmldir(os.path.join(to, "Portal"))
 
 
@@ -704,15 +804,19 @@ def walk_language(args, language):
     said = portal.said()
     if WINDOWS:
         write(portal.log, said)
-    texts = {}
+    texts, elsewhere = {}, []
     for m in re.finditer(r"PORTAL_CHECK texts (\{.*\})", said):
         try:
             one = json.loads(m.group(1))
             texts[one["page"]] = one["found"]
+            if one["at"] != one["page"]:
+                elsewhere.append("%s showed %s" % (one["page"], one["at"]))
         except ValueError:
             pass
     broken = sorted({line.strip()[:240] for line in said.splitlines() if BROKEN_QML.search(line) and "PORTAL_CHECK" not in line})
     shots = len(re.findall(r"PORTAL_CHECK shot \S+ true", said))
+    if elsewhere and not why:
+        why = "; ".join(elsewhere)
     return {"language": name, "problem": why, "pages": len(texts), "shots": shots, "asked": len(steps), "texts": texts, "broken": broken}
 
 
@@ -767,10 +871,17 @@ def first(args):
         time.sleep(7)
         said = picture(os.path.join(args.out, "first", language + ".png"))
         portal.close()
-        cfg = read(os.path.join(data, "portallauncher.cfg"))
-        chosen = re.search(r"^Language=(.*)$", cfg, re.M)
-        say("first start, computer in %s: %s, picture %s, Language=%s" % (
-            locale, why or "opened", said, chosen.group(1) if chosen else "(not written)"))
+        # Portal says which language it took from the computer since the version after 2.2.0
+        chosen = re.search(r'Language from this PC: "?(\w+)', portal.said())
+        chosen = chosen.group(1) if chosen else ""
+        fonts = MAC or language not in ("zh_CN", "ja", "ko") or bool(subprocess.run(
+            ["fc-list", ":lang=" + language.split("_")[0].replace("zh", "zh-cn"), "family"], capture_output=True, text=True).stdout.strip())
+        expected = language if fonts and language != "en" else "en_US"
+        say("first start, computer in %s: %s, picture %s, language %s%s" % (
+            locale, why or "opened", said, chosen or "not said", "" if fonts else " (this system has no font for it)"))
+        if chosen and chosen != expected:
+            say("::error::first start in %s: Portal took %s, not %s" % (language, chosen, expected))
+            bad = True
         if why or said != "drawn":
             say("::error::first start in %s: %s" % (language, why or "picture " + said))
             bad = True
@@ -837,7 +948,7 @@ def main():
     ap.add_argument("--titles-only", action="store_true")
     ap.add_argument("--port", type=int, default=25600, help="first port for the servers, when two checks run side by side")
     ap.add_argument("--fetch-limit", type=int, default=600, help="seconds for Java, the game and the loader to arrive")
-    ap.add_argument("--qml", help="launcher/qml of the version the package was made from")
+    ap.add_argument("--qml", help="launcher/qml of the version the package was made from; with it, `play` ends games with Portal's Stop")
     ap.add_argument("--languages", default="", help="empty follows the system, as a first start does")
     ap.add_argument("--pages", default="")
     ap.add_argument("--interval", type=int, default=2500, help="milliseconds on each page")
@@ -851,6 +962,7 @@ def main():
     if args.what == "pages":
         if not args.qml:
             ap.error("pages needs --qml")
+    if args.qml:
         args.qml = os.path.abspath(args.qml)
     return {"play": play, "pages": pages, "first": first, "links": links}[args.what](args)
 

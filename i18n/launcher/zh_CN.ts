@@ -18740,6 +18740,10 @@ Reason:
         <source>Open the disk image and drag Portal Launcher into Applications to replace this one.</source>
         <translation>打开磁盘映像，将 Portal Launcher 拖到“应用程序”中，替换当前版本。</translation>
     </message>
+    <message>
+        <source>Quit Portal first. Then open the disk image and drag Portal Launcher into Applications to replace this one.</source>
+        <translation>先退出 Portal。然后打开磁盘映像，将 Portal Launcher 拖到“应用程序”中，替换当前版本。</translation>
+    </message>
 </context>
 <context>
     <name>MainWindow</name>
@@ -26223,6 +26227,14 @@ Are you sure?</source>
         <translation>正在导出 %1</translation>
     </message>
     <message>
+        <source>The copy shares folders with %1</source>
+        <translation>副本与 %1 共用文件夹</translation>
+    </message>
+    <message>
+        <source>Both use the same files there, because these folders are links: %1. A change in one changes the other.</source>
+        <translation>这些文件夹是链接，所以两者使用相同的文件：%1。一边的更改也会改变另一边。</translation>
+    </message>
+    <message>
         <source>Close the game first. A copy made while Minecraft is writing its files can come out broken.</source>
         <translation>先关闭游戏。Minecraft 正在写入文件时复制，副本可能会损坏。</translation>
     </message>
@@ -30376,6 +30388,10 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>Portal %1 is in place.</source>
         <translation>Portal %1 已安装。</translation>
+    </message>
+    <message>
+        <source>The new version could not be saved beside Portal&apos;s file in %1. Check that there is enough free space there, then try again. Portal is unchanged.</source>
+        <translation>无法将新版本保存到 %1 中 Portal 文件的旁边。检查那里是否有足够的可用空间，然后重试。Portal 保持不变。</translation>
     </message>
     <message>
         <source>Portal could not be opened again: %1</source>

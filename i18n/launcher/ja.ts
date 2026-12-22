@@ -18740,6 +18740,10 @@ Reason:
         <source>Open the disk image and drag Portal Launcher into Applications to replace this one.</source>
         <translation>ディスクイメージを開き、Portal Launcherを「アプリケーション」にドラッグして、このバージョンと置き換えてください。</translation>
     </message>
+    <message>
+        <source>Quit Portal first. Then open the disk image and drag Portal Launcher into Applications to replace this one.</source>
+        <translation>先にPortalを終了してください。次にディスクイメージを開き、Portal Launcherを「アプリケーション」にドラッグして、このバージョンと置き換えてください。</translation>
+    </message>
 </context>
 <context>
     <name>MainWindow</name>
@@ -26224,6 +26228,14 @@ Are you sure?</source>
         <translation>「%1」をエクスポート中</translation>
     </message>
     <message>
+        <source>The copy shares folders with %1</source>
+        <translation>コピーは%1とフォルダーを共有しています</translation>
+    </message>
+    <message>
+        <source>Both use the same files there, because these folders are links: %1. A change in one changes the other.</source>
+        <translation>次のフォルダーはリンクなので、どちらも同じファイルを使います：%1。一方での変更はもう一方にも反映されます。</translation>
+    </message>
+    <message>
         <source>Close the game first. A copy made while Minecraft is writing its files can come out broken.</source>
         <translation>先にゲームを閉じてください。Minecraftがファイルを書き込んでいる間にコピーすると、壊れることがあります。</translation>
     </message>
@@ -30377,6 +30389,10 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>Portal %1 is in place.</source>
         <translation>Portal %1をインストールしました。</translation>
+    </message>
+    <message>
+        <source>The new version could not be saved beside Portal&apos;s file in %1. Check that there is enough free space there, then try again. Portal is unchanged.</source>
+        <translation>%1にあるPortalのファイルの隣に新しいバージョンを保存できませんでした。十分な空き容量があるか確認して、もう一度お試しください。Portalはそのままです。</translation>
     </message>
     <message>
         <source>Portal could not be opened again: %1</source>

@@ -48,7 +48,7 @@ SettingsSection {
     SettingsGroup {
         SettingsToggleRow {
             label: qsTr("Use a controller")
-            present: pane.supported
+            present: pane.supported // only on linux windows
             description: pane.connected ? qsTr("A controller is connected. Turn this off to leave it to the game or to other apps.") : qsTr("No controller is connected right now. Portal notices one as soon as it is plugged in or paired.")
             keywords: "controller gamepad joystick xbox steam deck big picture television tv couch"
             store: Settings

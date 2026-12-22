@@ -418,6 +418,11 @@ if (UNIX)
         TEST_NAME UnixLaunch)
 endif()
 
+if (UNIX AND Launcher_BUILD_UPDATER)
+    ecm_add_test(AppImageFile_test.cpp LINK_LIBRARIES prism_updater_logic Qt${QT_VERSION_MAJOR}::Test
+        TEST_NAME AppImageFile)
+endif()
+
 if (LINUX)
     ecm_add_test(LinuxJoysticks_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
         TEST_NAME LinuxJoysticks)

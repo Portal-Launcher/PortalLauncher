@@ -12,4 +12,7 @@ inline void say(const QString& kind, const QString& title, const QString& detail
         app->toast(kind, title, detail);
 }
 
+// After an instance was copied: whether the copy still shares folders with the first one.
+void sayWhatACopyShares(const QString& copyGameRoot, const QString& original);
+
 }  // namespace Portal

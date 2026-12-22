@@ -1150,7 +1150,7 @@ Item {
     Connections {
         target: SourceUpdate
         function onOut(version) {
-            App.toastAction("info", qsTr("Portal %1 is out").arg(version), qsTr("Open the disk image and drag Portal Launcher into Applications to replace this one."),
+            App.toastAction("info", qsTr("Portal %1 is out").arg(version), qsTr("Quit Portal first. Then open the disk image and drag Portal Launcher into Applications to replace this one."),
                             qsTr("Download"), "portal.source.get")
         }
     }

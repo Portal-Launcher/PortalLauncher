@@ -22,6 +22,7 @@
 
 #include "PrismUpdater.h"
 #include "updater/UpdateManifest.h"
+#include "updater/AppImageFile.h"
 #include "updater/ReleaseChecksum.h"
 #include "updater/UpdateTagFilter.h"
 #include "BuildConfig.h"
@@ -399,6 +400,11 @@ void PrismUpdaterApp::fail(const QString& reason)
 {
     qCritical() << qPrintable(reason);
     m_status = Failed;
+    // Portal has closed for the update. It says why there is none, and opens again.
+    if (m_isAppimage && !m_checkOnly && !m_printOnly) {
+        sayNotUpdated(reason);
+        openAppImage();
+    }
     exit(1);
 }
 
@@ -478,8 +484,15 @@ void PrismUpdaterApp::run()
         return;
     }
     if (m_isAppimage) {
-        // Portal has closed for this, so whatever comes of it, Portal opens again.
-        const bool result = !need_update || updateAppImage(latest);
+        // Portal has closed for this, so whatever comes of it, Portal opens again (as in fail()).
+        GitHubRelease wanted = latest;
+        for (const auto& release : m_releases) {
+            if (!m_userSelectedVersion.isEmpty() && !release.draft && release.version == m_userSelectedVersion) {
+                wanted = release;
+                need_update = m_allowDowngrade || needUpdate(release);
+            }
+        }
+        const bool result = !need_update || updateAppImage(wanted);
         openAppImage();
         return exit(result ? 0 : 1);
     }
@@ -1022,16 +1035,23 @@ QFileInfo PrismUpdaterApp::downloadAsset(const GitHubReleaseAsset& asset)
     return out_file;
 }
 
+void PrismUpdaterApp::sayNotUpdated(const QString& text)
+{
+    logUpdate(text);
+    QMessageBox box(QMessageBox::Warning, tr("Portal was not updated"), text, QMessageBox::Ok);
+    box.setTextInteractionFlags(Qt::TextSelectableByMouse);
+    box.exec();
+}
+
 bool PrismUpdaterApp::updateAppImage(const GitHubRelease& release)
 {
     const auto notUpdated = [this](const QString& text) {
-        logUpdate(text);
-        QMessageBox box(QMessageBox::Warning, tr("Portal was not updated"), text, QMessageBox::Ok);
-        box.setTextInteractionFlags(Qt::TextSelectableByMouse);
-        box.exec();
+        sayNotUpdated(text);
         return false;
     };
-    const QFileInfo image(m_appimagePath);
+    // Of a link to the file, the folder that counts is the file's own.
+    const QString real = QFileInfo(m_appimagePath).canonicalFilePath();
+    const QFileInfo image(real.isEmpty() ? m_appimagePath : real);
     // The new version is made beside this file and then takes its name.
     if (!QFileInfo(image.absolutePath()).isWritable()) {
         return notUpdated(tr("Portal has no permission to change files in %1, so it could not be updated there. Move Portal's file to a "
@@ -1060,12 +1080,6 @@ bool PrismUpdaterApp::updateAppImage(const GitHubRelease& release)
     QString tool = FS::PathCombine(m_rootPath, "bin", "appimageupdatetool.AppImage");
     if (const QString appDir = qEnvironmentVariable("APPDIR"); !QFileInfo(tool).isFile() && !appDir.isEmpty())
         tool = FS::PathCombine(appDir, "bin", "appimageupdatetool.AppImage");
-    auto environment = QProcessEnvironment::systemEnvironment();
-    for (const char* const mine : { "APPDIR", "APPIMAGE", "ARGV0", "OWD", "LD_LIBRARY_PATH", "LD_PRELOAD" })
-        environment.remove(QString::fromLatin1(mine));
-    auto toolEnvironment = environment;
-    // An AppImage inside an AppImage: unpacked, it needs nothing from the system.
-    toolEnvironment.insert(QStringLiteral("APPIMAGE_EXTRACT_AND_RUN"), QStringLiteral("1"));
 
     QProgressDialog dialog(tr("Getting Portal %1").arg(release.tag_name), tr("Cancel"), 0, 100);
     dialog.setWindowTitle(tr("Updating Portal"));
@@ -1075,72 +1089,43 @@ bool PrismUpdaterApp::updateAppImage(const GitHubRelease& release)
     dialog.setAutoReset(false);
     dialog.setValue(0);
 
-    QProcess process;
-    process.setProcessEnvironment(toolEnvironment);
-    process.setProcessChannelMode(QProcess::MergedChannels);
-    QByteArray said;
-    connect(&process, &QProcess::readyRead, &dialog, [&process, &dialog, &said] {
-        said += process.readAll();
-        static const QRegularExpression s_percent(QStringLiteral("([0-9]+)(?:\\.[0-9]+)?% done"));
-        auto all = s_percent.globalMatch(QString::fromUtf8(said.right(400)));
-        while (all.hasNext())
-            dialog.setValue(std::min(all.next().captured(1).toInt(), 99));
-    });
+    AppImageFile change(m_appimagePath, tool, parts.browser_download_url, expected);
+    connect(&change, &AppImageFile::progress, &dialog, &QProgressDialog::setValue);
+    connect(&dialog, &QProgressDialog::canceled, &change, &AppImageFile::cancel);
+    auto how = AppImageFile::End::NotFetched;
     QEventLoop waiting;
-    connect(&process, &QProcess::finished, &waiting, &QEventLoop::quit);
-    connect(&process, &QProcess::errorOccurred, &waiting, [&waiting](QProcess::ProcessError error) {
-        if (error == QProcess::FailedToStart)
-            waiting.quit();
+    connect(&change, &AppImageFile::ended, &waiting, [&waiting, &how](AppImageFile::End end) {
+        how = end;
+        waiting.quit();
     });
-    bool cancelled = false;
-    connect(&dialog, &QProgressDialog::canceled, &process, [&process, &cancelled] {
-        cancelled = true;
-        process.kill();
-    });
-    process.start(tool, { QStringLiteral("--overwrite"), QStringLiteral("--update-info"),
-                          QStringLiteral("zsync|") + parts.browser_download_url, image.absoluteFilePath() });
+    change.start();
     waiting.exec();
     dialog.hide();
-    logUpdate(QString::fromUtf8(said.right(4000)));
+    logUpdate(change.said());
 
-    // The tool keeps the file it replaced under this name.
-    const QString before = image.absoluteFilePath() + QStringLiteral(".zs-old");
-    const auto putBack = [&] {
-        if (QFileInfo(before).isFile()) {
-            QFile::remove(image.absoluteFilePath());
-            QFile::rename(before, image.absoluteFilePath());
-        }
-    };
-    if (cancelled) {
-        putBack();
-        return false;
+    switch (how) {
+        case AppImageFile::End::Done:
+            logUpdate(tr("Portal %1 is in place.").arg(release.tag_name));
+            return true;
+        case AppImageFile::End::Cancelled:
+            return false;
+        case AppImageFile::End::NoPlace:
+            return notUpdated(tr("The new version could not be saved beside Portal's file in %1. Check that there is enough free space there, "
+                                 "then try again. Portal is unchanged.")
+                                  .arg(QDir::toNativeSeparators(image.absolutePath())));
+        case AppImageFile::End::NotTheSame:
+            return notUpdated(tr("The download does not match what Portal %1 should contain, so it was not used. Portal is unchanged.")
+                                  .arg(release.tag_name));
+        case AppImageFile::End::NotFetched:
+            break;
     }
-    if (process.error() == QProcess::FailedToStart || process.exitStatus() != QProcess::NormalExit || process.exitCode() != 0) {
-        putBack();
-        return notUpdated(tr("The new version could not be downloaded, so Portal is unchanged. Check your connection and try again."));
-    }
-    QFile made(image.absoluteFilePath());
-    QCryptographicHash hash(QCryptographicHash::Sha256);
-    const bool same = made.open(QIODevice::ReadOnly) && hash.addData(&made) && QString::fromLatin1(hash.result().toHex()) == expected;
-    made.close();
-    if (!same) {
-        putBack();
-        return notUpdated(tr("The download does not match what Portal %1 should contain, so it was not used. Portal is unchanged.")
-                              .arg(release.tag_name));
-    }
-    made.setPermissions(made.permissions() | QFileDevice::ExeOwner | QFileDevice::ReadOwner);
-    QFile::remove(before);
-    logUpdate(tr("Portal %1 is in place.").arg(release.tag_name));
-    return true;
+    return notUpdated(tr("The new version could not be downloaded, so Portal is unchanged. Check your connection and try again."));
 }
 
 void PrismUpdaterApp::openAppImage()
 {
     QProcess portal;
-    auto environment = QProcessEnvironment::systemEnvironment();
-    for (const char* const mine : { "APPDIR", "APPIMAGE", "ARGV0", "OWD", "LD_LIBRARY_PATH", "LD_PRELOAD" })
-        environment.remove(QString::fromLatin1(mine));
-    portal.setProcessEnvironment(environment);
+    portal.setProcessEnvironment(AppImageFile::cleanEnvironment());
     portal.setProgram(m_appimagePath);
     const QString usual = QDir(FS::PathCombine(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation), "..")).absolutePath();
     if (QDir(m_dataPath).absolutePath() != usual)

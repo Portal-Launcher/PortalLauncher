@@ -613,6 +613,11 @@ bool copy::operator()(const QString& offset, bool dryRun)
         if (m_stop && m_stop()) {
             return false;
         }
+#ifndef Q_OS_WIN32
+        // A socket or a pipe that a program left there has nothing to copy.
+        if (!entry.isDir() && !entry.isFile())
+            continue;
+#endif
         auto srcPath = entry.absoluteFilePath();
         auto relativePath = srcDir.relativeFilePath(srcPath);
         if (folderLinks && entry.isDir()) {
@@ -1664,6 +1669,10 @@ bool clone::operator()(const QString& offset, bool dryRun)
         if (m_stop && m_stop()) {
             return false;
         }
+#ifndef Q_OS_WIN32
+        if (!entry.isDir() && !entry.isFile())
+            continue;  // as in copy: opening a pipe would wait for ever
+#endif
         auto srcPath = entry.absoluteFilePath();
         auto relativePath = srcDir.relativeFilePath(srcPath);
 #ifndef Q_OS_WIN32

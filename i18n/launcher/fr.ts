@@ -18859,6 +18859,10 @@ Raison&#xa0;:
         <source>Open the disk image and drag Portal Launcher into Applications to replace this one.</source>
         <translation>Ouvrez l’image disque et faites glisser Portal Launcher dans Applications pour remplacer cette version.</translation>
     </message>
+    <message>
+        <source>Quit Portal first. Then open the disk image and drag Portal Launcher into Applications to replace this one.</source>
+        <translation>Quittez d’abord Portal. Ouvrez ensuite l’image disque et faites glisser Portal Launcher dans Applications pour remplacer cette version.</translation>
+    </message>
 </context>
 <context>
     <name>MainWindow</name>
@@ -26382,6 +26386,14 @@ Ce journal sera envoyé vers votre %2 si possible&#x202f;; dans le cas contraire
         <translation>Exportation de %1</translation>
     </message>
     <message>
+        <source>The copy shares folders with %1</source>
+        <translation>La copie partage des dossiers avec %1</translation>
+    </message>
+    <message>
+        <source>Both use the same files there, because these folders are links: %1. A change in one changes the other.</source>
+        <translation>Les deux y utilisent les mêmes fichiers, car ces dossiers sont des liens : %1. Une modification dans l’une modifie aussi l’autre.</translation>
+    </message>
+    <message>
         <source>Close the game first. A copy made while Minecraft is writing its files can come out broken.</source>
         <translation>Fermez d’abord le jeu. Une copie faite pendant que Minecraft écrit ses fichiers peut être abîmée.</translation>
     </message>
@@ -30552,6 +30564,10 @@ Pour passer outre ce verrou et poursuivre quand même cette mise à jour, choisi
     <message>
         <source>Portal %1 is in place.</source>
         <translation>Portal %1 est installé.</translation>
+    </message>
+    <message>
+        <source>The new version could not be saved beside Portal&apos;s file in %1. Check that there is enough free space there, then try again. Portal is unchanged.</source>
+        <translation>La nouvelle version n’a pas pu être enregistrée à côté du fichier de Portal dans %1. Vérifiez qu’il y a assez d’espace libre à cet endroit, puis réessayez. Portal reste inchangé.</translation>
     </message>
     <message>
         <source>Portal could not be opened again: %1</source>

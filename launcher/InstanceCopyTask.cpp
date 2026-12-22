@@ -118,6 +118,21 @@ bool copyInstance(const Copying& what, WorkerTask::Job& job)
 }
 }  // namespace
 
+QStringList InstanceCopyTask::linkedFolders(const QString& gameRoot)
+{
+    QStringList out;
+    const auto look = [&out](const QString& folder, const QString& before) {
+        for (const QFileInfo& entry : QDir(folder).entryInfoList(QDir::Dirs | QDir::Hidden | QDir::NoDotAndDotDot, QDir::Name)) {
+            if (entry.isSymLink())
+                out.append(before + entry.fileName());
+        }
+    };
+    look(gameRoot, {});
+    if (!out.contains(QStringLiteral("saves")))
+        look(FS::PathCombine(gameRoot, "saves"), QStringLiteral("saves/"));
+    return out;
+}
+
 void InstanceCopyTask::executeTask()
 {
     if (const QString held = InstanceReady::unsettled(m_origInstance); !held.isEmpty()) {

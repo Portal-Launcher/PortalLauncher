@@ -230,6 +230,8 @@ QString thisSystem()
 QList<SearchRow> paneRows(const QString& source, const QString& system)
 {
     static const QRegularExpression onlyOn(QStringLiteral("^\\s*present\\s*:\\s*Qt\\.platform\\.os === \"(\\w+)\"\\s*$"));
+    // Where the row asks Portal and not the system, it says so beside it: "present: pane.supported // only on linux windows"
+    static const QRegularExpression saysOnlyOn(QStringLiteral("^\\s*present\\s*:.*//\\s*only on ([a-z ]+?)\\s*$"));
     static const QRegularExpression rowStart(QStringLiteral("^\\s*(SettingRow|Settings\\w*Row|InstanceSettingRow)\\s*\\{"));
     static const QRegularExpression groupStart(QStringLiteral("^\\s*SettingsGroup\\s*\\{"));
     static const QRegularExpression field(QStringLiteral("^\\s*(label|searchName|title|description|keywords|answers|advanced)\\s*:"));
@@ -296,6 +298,8 @@ QList<SearchRow> paneRows(const QString& source, const QString& system)
             if (top->kind == Open::Row) {
                 if (const auto only = onlyOn.match(line); only.hasMatch())
                     top->elsewhere = only.captured(1) != system;
+                else if (const auto some = saysOnlyOn.match(line); some.hasMatch())
+                    top->elsewhere = !some.captured(1).split(QLatin1Char(' ')).contains(system);
                 if (const auto m = oneKey.match(line); m.hasMatch())
                     top->row.keys.append(m.captured(2));
                 else if (const auto many = manyKeys.match(line); many.hasMatch())
