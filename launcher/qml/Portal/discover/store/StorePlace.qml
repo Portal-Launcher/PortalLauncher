@@ -120,6 +120,14 @@ FocusScope {
             width: grid.width
             height: head.y + head.height + 24
 
+            // It grows as more is known. Whoever is still at the top stays at the top.
+            property real was: 0
+            onHeightChanged: {
+                if (grid.contentY <= 1 - was)
+                    Qt.callLater(grid.positionViewAtBeginning)
+                was = height
+            }
+
             Column {
                 id: head
                 y: 24
@@ -172,7 +180,9 @@ FocusScope {
                                     let n = 0
                                     for (const entry of view.all)
                                         n += Math.max(0, entry.hit.downloads)
-                                    return [Format.count(view.all.length, qsTr("1 project"), qsTr("%1 projects")), qsTr("%1 downloads").arg(Util.shortCount(n))].join(", ")
+                                    const total = view.maker.total || view.all.length, part = total > view.all.length
+                                    return [Format.count(total, qsTr("1 project"), qsTr("%1 projects")), (part ? qsTr("more than %1 downloads") : qsTr("%1 downloads")).arg(Util.shortCount(n))].join(", ")
+                                        + (part ? qsTr(". Here are the best known and the latest.") : "")
                                 }
                                 color: Theme.textMuted
                             }

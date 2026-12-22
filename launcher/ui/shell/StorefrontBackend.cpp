@@ -944,7 +944,7 @@ void StorefrontBackend::finish(const RunPtr& run)
         const qsizetype turn = rows.size() > 20 ? (QDate::currentDate().toJulianDay() * 5) % (rows.size() - 10) : 0;
         std::rotate(rows.begin(), rows.begin() + turn, rows.end());
         for (const QVariantMap& hit : std::as_const(rows))
-            quiet.entries.append(entry(hit, tr("%1 followers from %2 downloads").arg(number(hit.value(QStringLiteral("follows")).toDouble()), number(hit.value(QStringLiteral("downloads")).toDouble()))));
+            quiet.entries.append(entry(hit, tr("%1 people follow it, %2 downloads").arg(number(hit.value(QStringLiteral("follows")).toDouble()), number(hit.value(QStringLiteral("downloads")).toDouble()))));
     }
 
     // What many people follow, for the lead on a day when nothing else has a picture.

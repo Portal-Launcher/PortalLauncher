@@ -9,9 +9,11 @@
 #include <QLocale>
 #include <QPointer>
 #include <QSaveFile>
+#include <QSet>
 #include <QUrlQuery>
 
 #include <algorithm>
+#include <functional>
 
 #include "Application.h"
 #include "DiscoverBackend.h"
@@ -73,18 +75,38 @@ QUrl modrinth3(const QString& path)
     return QUrl(base + path);
 }
 
-QUrl flameWork(const QString& author)
+// The last updated first, or the most downloaded.
+QUrl flameWork(const QString& author, bool latest)
 {
     QUrl url(Discovery::curseforgeBase() + QStringLiteral("/mods/search"));
     QUrlQuery query;
     query.addQueryItem(QStringLiteral("gameId"), QStringLiteral("432"));
     query.addQueryItem(QStringLiteral("authorId"), author);
-    // Last updated first.
-    query.addQueryItem(QStringLiteral("sortField"), QStringLiteral("3"));
+    query.addQueryItem(QStringLiteral("sortField"), latest ? QStringLiteral("3") : QStringLiteral("6"));
     query.addQueryItem(QStringLiteral("sortOrder"), QStringLiteral("desc"));
     query.addQueryItem(QStringLiteral("pageSize"), QStringLiteral("50"));
     url.setQuery(query);
     return url;
+}
+
+// How many there are, of which an answer holds the first.
+int totalOf(const QByteArray& body, bool flame)
+{
+    const QJsonObject root = QJsonDocument::fromJson(body).object();
+    return flame ? root.value(QStringLiteral("pagination")).toObject().value(QStringLiteral("totalCount")).toInt() : root.value(QStringLiteral("total_hits")).toInt();
+}
+
+// CurseForge has no address for a person, but each project carries its makers' names and faces.
+QPair<QString, QString> flameMaker(const QByteArray& body, const QString& id)
+{
+    for (const QJsonValue& value : QJsonDocument::fromJson(body).object().value(QStringLiteral("data")).toArray()) {
+        for (const QJsonValue& one : value.toObject().value(QStringLiteral("authors")).toArray()) {
+            const QJsonObject author = one.toObject();
+            if (QString::number(static_cast<qint64>(author.value(QStringLiteral("id")).toDouble())) == id)
+                return { author.value(QStringLiteral("name")).toString(), Discovery::imageUrl(author.value(QStringLiteral("avatarUrl")).toString()) };
+        }
+    }
+    return {};
 }
 
 QString flameType(const QJsonObject& mod)
@@ -151,6 +173,12 @@ QString agoText(double at)
 {
     const int days = static_cast<int>(QDateTime::fromMSecsSinceEpoch(static_cast<qint64>(at)).date().daysTo(QDate::currentDate()));
     return days <= 0 ? CreatorsBackend::tr("today") : days == 1 ? CreatorsBackend::tr("yesterday") : CreatorsBackend::tr("%1 days ago").arg(days);
+}
+
+QString onDay(double at)
+{
+    const QDate day = QDateTime::fromMSecsSinceEpoch(static_cast<qint64>(at)).date();
+    return day.daysTo(QDate::currentDate()) < 14 ? agoText(at) : QLocale().toString(day, QStringLiteral("d MMM yyyy"));
 }
 
 }  // namespace
@@ -431,7 +459,7 @@ void CreatorsBackend::check(bool force)
             });
         } else if (key.startsWith(kFlame)) {
             round->left++;
-            Discovery::fetch(this, flameWork(key.mid(kFlame.size())), [round, settle, key](const Discovery::Reply& reply) {
+            Discovery::fetch(this, flameWork(key.mid(kFlame.size()), true), [round, settle, key](const Discovery::Reply& reply) {
                 round->reached = round->reached || reply.ok;
                 for (const Row& row : reply.ok ? flameRows(reply.body) : QList<Row>()) {
                     if (now() - row.when < kNews)
@@ -564,31 +592,75 @@ void CreatorsBackend::open(const QVariantMap& creator)
     showPage(QStringLiteral("loading"));
 
     const auto problem = [this](const Discovery::Reply& reply) { showPage(reply.problem == QLatin1String("offline") ? QStringLiteral("offline") : reply.status == 404 ? QStringLiteral("gone") : QStringLiteral("failed")); };
-    const auto fill = [this](QList<Row> rows) {
+    // They may have changed their name or picture since they were followed.
+    const auto known = [this, key](const QString& name, const QString& face) {
+        m_page.insert(QStringLiteral("name"), name);
+        m_page.insert(QStringLiteral("face"), face);
+        QJsonObject kept = m_all.value(key).toObject();
+        if (kept.isEmpty() || (kept.value(QStringLiteral("name")).toString() == name && kept.value(QStringLiteral("face")).toString() == face))
+            return;
+        kept.insert(QStringLiteral("name"), name);
+        kept.insert(QStringLiteral("face"), face);
+        set(key, kept);
+    };
+    const auto fill = [this](QList<Row> rows, int total) {
         // The best known first: that is who they are to most people.
         std::stable_sort(rows.begin(), rows.end(), [](const Row& a, const Row& b) { return a.hit.value(QStringLiteral("downloads")).toDouble() > b.hit.value(QStringLiteral("downloads")).toDouble(); });
         QVariantList items;
         for (const Row& row : std::as_const(rows)) {
             m_discover->know(row.hit);
-            items.append(QVariantMap{ { "hit", row.hit }, { "why", tr("Updated %1").arg(QLocale().toString(QDateTime::fromMSecsSinceEpoch(static_cast<qint64>(row.when)).date(), QLocale::ShortFormat)) } });
+            items.append(QVariantMap{ { "hit", row.hit }, { "why", tr("Updated %1").arg(onDay(row.when)) } });
         }
+        m_page.insert(QStringLiteral("total"), qMax(total, static_cast<int>(items.size())));
         m_page.insert(QStringLiteral("items"), items);
         showPage(QStringLiteral("ready"));
     };
-    if (key.startsWith(kFlame)) {
-        Discovery::fetchKept(this, flameWork(key.mid(kFlame.size())), [this, round, problem, fill](const Discovery::Reply& reply) {
+    // The best known, and where that is not everything the latest too, so both orders tell the truth.
+    const auto work = [this, round, problem, fill](bool flame, const std::function<QUrl(bool latest)>& address, int total, std::function<void(const QByteArray&)> first) {
+        const auto rowsOf = [flame](const QByteArray& body) { return flame ? flameRows(body) : modrinthRows(body); };
+        const QUrl latest = address(true);
+        Discovery::fetchKept(this, address(false), [this, round, problem, fill, rowsOf, latest, flame, total, first = std::move(first)](const Discovery::Reply& answer) {
             if (round != m_pageRound)
                 return;
-            if (reply.ok)
-                fill(flameRows(reply.body));
-            else
-                problem(reply);
+            if (!answer.ok) {
+                problem(answer);
+                return;
+            }
+            if (first)
+                first(answer.body);
+            const QList<Row> best = rowsOf(answer.body);
+            const int all = qMax(total, totalOf(answer.body, flame));
+            fill(best, all);
+            if (all <= best.size())
+                return;
+            Discovery::fetchKept(this, latest, [this, round, fill, rowsOf, best, all](const Discovery::Reply& more) {
+                if (round != m_pageRound || !more.ok)
+                    return;
+                QList<Row> rows = best;
+                QSet<QString> there;
+                for (const Row& row : best)
+                    there.insert(row.hit.value(QStringLiteral("id")).toString());
+                for (const Row& row : rowsOf(more.body)) {
+                    if (!there.contains(row.hit.value(QStringLiteral("id")).toString()))
+                        rows.append(row);
+                }
+                if (rows.size() > best.size())
+                    fill(rows, all);
+            });
+        });
+    };
+    if (key.startsWith(kFlame)) {
+        const QString author = key.mid(kFlame.size());
+        work(true, [author](bool latest) { return flameWork(author, latest); }, 0, [known, author](const QByteArray& body) {
+            const auto [name, face] = flameMaker(body, author);
+            if (!name.isEmpty())
+                known(name, face);
         });
         return;
     }
     const bool group = key.startsWith(kGroup);
     const QString id = key.mid(group ? kGroup.size() : kUser.size());
-    Discovery::fetchKept(this, modrinth3((group ? QStringLiteral("/organization/") : QStringLiteral("/user/")) + id), [this, round, group, id, key, problem, fill](const Discovery::Reply& reply) {
+    Discovery::fetchKept(this, modrinth3((group ? QStringLiteral("/organization/") : QStringLiteral("/user/")) + id), [this, round, group, id, known, work, problem, fill](const Discovery::Reply& reply) {
         if (round != m_pageRound)
             return;
         if (!reply.ok) {
@@ -598,32 +670,17 @@ void CreatorsBackend::open(const QVariantMap& creator)
         const QJsonObject who = QJsonDocument::fromJson(reply.body).object();
         const QString name = who.value(group ? QStringLiteral("name") : QStringLiteral("username")).toString();
         const QString face = who.value(group ? QStringLiteral("icon_url") : QStringLiteral("avatar_url")).toString();
-        m_page.insert(QStringLiteral("name"), name);
-        m_page.insert(QStringLiteral("face"), Discovery::imageUrl(face));
+        known(name, Discovery::imageUrl(face));
         m_page.insert(QStringLiteral("about"), who.value(group ? QStringLiteral("description") : QStringLiteral("bio")).toString());
         emit pageChanged();
-        // They may have changed their name or picture since they were followed.
-        QJsonObject kept = m_all.value(key).toObject();
-        if (!kept.isEmpty() && (kept.value(QStringLiteral("name")).toString() != name || kept.value(QStringLiteral("face")).toString() != Discovery::imageUrl(face))) {
-            kept.insert(QStringLiteral("name"), name);
-            kept.insert(QStringLiteral("face"), Discovery::imageUrl(face));
-            set(key, kept);
-        }
-        const auto work = [this, round, problem, fill](const QStringList& any) {
-            Discovery::fetchKept(this, search(any, QStringLiteral("downloads"), 100), [this, round, problem, fill](const Discovery::Reply& answer) {
-                if (round != m_pageRound)
-                    return;
-                if (answer.ok)
-                    fill(modrinthRows(answer.body));
-                else
-                    problem(answer);
-            });
+        const auto ask = [work](const QStringList& any, int total) {
+            work(false, [any](bool latest) { return search(any, latest ? QStringLiteral("updated") : QStringLiteral("downloads"), 100); }, total, {});
         };
         if (!group) {
-            work({ QStringLiteral("author:") + name });
+            ask({ QStringLiteral("author:") + name }, 0);
             return;
         }
-        Discovery::fetchKept(this, modrinth3(QStringLiteral("/organization/%1/projects").arg(id)), [this, round, work, problem, fill](const Discovery::Reply& answer) {
+        Discovery::fetchKept(this, modrinth3(QStringLiteral("/organization/%1/projects").arg(id)), [this, round, ask, problem, fill](const Discovery::Reply& answer) {
             if (round != m_pageRound)
                 return;
             if (!answer.ok) {
@@ -634,9 +691,9 @@ void CreatorsBackend::open(const QVariantMap& creator)
             for (const QJsonValue& project : QJsonDocument::fromJson(answer.body).array())
                 ids.append(QStringLiteral("project_id:") + project.toObject().value(QStringLiteral("id")).toString());
             if (ids.isEmpty())
-                fill({});
+                fill({}, 0);
             else
-                work(ids.mid(0, 100));
+                ask(ids.mid(0, 100), static_cast<int>(ids.size()));
         });
     });
 }
