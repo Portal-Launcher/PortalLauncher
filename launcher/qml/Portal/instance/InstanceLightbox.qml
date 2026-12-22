@@ -584,7 +584,8 @@ T.Popup {
                     property int many: 1
                     readonly property int now: box.undoCount
                     onNowChanged: if (now > 0) many = now
-                    text: many > 1 ? qsTr("Moved %Ln screenshots to the recycle bin", "", many) : qsTr("Moved to the recycle bin")
+                    text: many > 1 ? (Qt.platform.os === "windows" ? qsTr("Moved %Ln screenshots to the recycle bin", "", many) : qsTr("Moved %Ln screenshots to the trash", "", many))
+                        : (Qt.platform.os === "windows" ? qsTr("Moved to the recycle bin") : qsTr("Moved to the trash"))
                 }
                 Button {
                     size: "sm"

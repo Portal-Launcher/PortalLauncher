@@ -109,7 +109,7 @@ SettingsSection {
                     tone: pane.memoryMb < Settings.memoryFloorMb || pane.leftover < pane.total * 0.25 ? "warning" : "plain"
                     iconName: tone === "warning" ? "triangle-alert" : "memory-stick"
                     text: pane.memoryMb < Settings.memoryFloorMb ? qsTr("Most modpacks will not start with less than %1.").arg(SettingsText.memory(Settings.memoryFloorMb))
-                        : pane.leftover < pane.total * 0.25 ? qsTr("This leaves only %1 for Windows and everything else. The game can stutter when the PC runs out.").arg(SettingsText.memory(pane.leftover))
+                        : pane.leftover < pane.total * 0.25 ? (Qt.platform.os === "windows" ? qsTr("This leaves only %1 for Windows and everything else. The game can stutter when the PC runs out.") : qsTr("This leaves only %1 for your system and everything else. The game can stutter when the PC runs out.")).arg(SettingsText.memory(pane.leftover))
                         : pane.memoryMb > Settings.recommendedMaxMb ? qsTr("More than most packs need. This PC has %1, so there is room.").arg(SettingsText.memory(pane.total))
                         : pane.memoryMb < Settings.recommendedMinMb ? qsTr("Fine for vanilla and light packs. This PC has %1.").arg(SettingsText.memory(pane.total))
                         : qsTr("A good fit for most modpacks. This PC has %1.").arg(SettingsText.memory(pane.total))
@@ -646,7 +646,7 @@ SettingsSection {
 
         SettingRow {
             label: qsTr("Variables set for the game")
-            description: qsTr("Added on top of the ones Windows already has, for the game and for the commands above. An instance can keep a list of its own.")
+            description: (Qt.platform.os === "windows" ? qsTr("Added on top of the ones Windows already has, for the game and for the commands above. An instance can keep a list of its own.") : qsTr("Added on top of the ones your system already has, for the game and for the commands above. An instance can keep a list of its own."))
             keywords: "environment variables env path java_home"
             store: pane.more
             settingKey: "environment"
@@ -783,7 +783,9 @@ SettingsSection {
         // Linux only; the launcher has nothing behind these four anywhere else.
         SettingsToggleRow {
             label: qsTr("Feral GameMode")
-            description: qsTr("Asks the system to favour the game while it runs.")
+            description: Settings.has.gameMode === false ? qsTr("GameMode is not on this system, or Portal cannot reach it from here, so this does nothing yet.")
+                       : qsTr("Asks the system to favour the game while it runs.")
+            dim: Settings.has.gameMode === false
             keywords: "gamemode feral linux performance"
             present: Qt.platform.os === "linux"
             store: pane.more
@@ -792,7 +794,9 @@ SettingsSection {
 
         SettingsToggleRow {
             label: qsTr("MangoHud")
-            description: qsTr("Draws frame rate and temperatures over the game.")
+            description: Settings.has.mangoHud === false ? qsTr("MangoHud is not installed, so this does nothing yet. Install it with your system's package manager and open Portal again.")
+                       : qsTr("Draws frame rate and temperatures over the game.")
+            dim: Settings.has.mangoHud === false
             keywords: "mangohud overlay fps linux"
             present: Qt.platform.os === "linux"
             store: pane.more

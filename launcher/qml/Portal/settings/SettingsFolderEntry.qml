@@ -93,7 +93,8 @@ Item {
             }
             Label {
                 anchors.verticalCenter: parent.verticalCenter
-                text: entry.nearlyFull ? qsTr("Drive %1 is almost full: %2 free of %3").arg(entry.folder.drive).arg(SettingsText.bytes(entry.folder.freeBytes)).arg(SettingsText.bytes(entry.folder.totalBytes))
+                text: Qt.platform.os !== "windows" ? (entry.nearlyFull ? qsTr("Its drive is almost full: %1 free of %2") : qsTr("Its drive has %1 free of %2")).arg(SettingsText.bytes(entry.folder.freeBytes)).arg(SettingsText.bytes(entry.folder.totalBytes))
+                    : entry.nearlyFull ? qsTr("Drive %1 is almost full: %2 free of %3").arg(entry.folder.drive).arg(SettingsText.bytes(entry.folder.freeBytes)).arg(SettingsText.bytes(entry.folder.totalBytes))
                                        : qsTr("Drive %1 has %2 free of %3").arg(entry.folder.drive).arg(SettingsText.bytes(entry.folder.freeBytes)).arg(SettingsText.bytes(entry.folder.totalBytes))
                 role: "small"
                 color: entry.nearlyFull ? Theme.warning : Theme.textDim
@@ -113,7 +114,7 @@ Item {
             iconName: "folder-open"
             iconSize: 14
             enabled: !entry.driveGone
-            tip: qsTr("Open in Explorer")
+            tip: Qt.platform.os === "windows" ? qsTr("Open in Explorer") : Qt.platform.os === "osx" ? qsTr("Open in Finder") : qsTr("Open this folder")
             onClicked: App.openFolder(entry.folder.path)
         }
         Button {

@@ -260,6 +260,8 @@ class Application : public QApplication {
     void controllerFinished();
 
    private:
+    /** Opens links and files somebody clicked outside Portal, the same way on every system. */
+    void openUrls(QList<QUrl> urls);
     LaunchController* startController(MinecraftInstance* instance,
                                       LaunchMode mode,
                                       std::shared_ptr<MinecraftTarget> targetToJoin,
@@ -296,7 +298,7 @@ class Application : public QApplication {
     void addRunningInstance();
     /** stoppedId: instance that just stopped, excluded when re-deriving what
      *  presence should now say is playing. */
-    void subRunningInstance(const QString& stoppedId = QString());
+    void subRunningInstance(const QString& stoppedId = QString(), const QString& stoppedAt = QString());
     bool shouldExitNow() const;
 
    private:

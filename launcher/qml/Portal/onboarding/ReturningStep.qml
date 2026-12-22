@@ -13,6 +13,7 @@ SetupStep {
     property bool asks: false
     readonly property bool unanswered: Together.available && Together.enabled && Together.state !== "connecting" && Together.helpKnown && Together.helpAnswer.length === 0
     onUnansweredChanged: if (unanswered) asks = true
+    onAsksChanged: if (asks) Together.helpTold()
     Component.onCompleted: asks = unanswered
 
     bare: true
@@ -158,7 +159,7 @@ SetupStep {
                 }
                 Label {
                     width: parent.width
-                    text: qsTr("Sends which features you use, what kind of PC you have, and what crashed. Change it any time in Settings.")
+                    text: qsTr("Sends which features you use, what kind of PC you have with the names of its processor and graphics card, and how games start and crash. Change it any time in Settings.")
                     role: "small"
                     color: Theme.textMuted
                     wrapMode: Text.WordWrap
@@ -185,7 +186,7 @@ SetupStep {
                         iconName: chosen ? "check" : ""
                         text: modelData.text
                         Accessible.name: chosen ? qsTr("%1, chosen").arg(modelData.text) : modelData.text
-                        onClicked: Together.answerHelp(modelData.answer === "yes")
+                        onClicked: Together.answerHelp(modelData.answer === "yes", true) // the words above name the hardware
                     }
                 }
             }

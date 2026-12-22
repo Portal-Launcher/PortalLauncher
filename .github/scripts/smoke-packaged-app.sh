@@ -91,7 +91,8 @@ run() {
 # Lines that mean part of the interface is missing or broken, from Qt's QML
 # engine, its plugin loader and WebEngine.
 broken_lines() {
-    grep -E 'is not installed|plugin cannot be loaded|Cannot load library|Could not load the Qt platform plugin|could not be loaded|is not a type|ReferenceError|TypeError|Unable to assign|Cannot assign to non-existent|Could not find QtWebEngineProcess|QtWebEngineProcess not found|Type .* unavailable|module ".*" version .* is not installed' "$1" || true
+    grep -E 'is not installed|plugin cannot be loaded|Cannot load library|Could not load the Qt platform plugin|could not be loaded|is not a type|ReferenceError|TypeError|Unable to assign|Cannot assign to non-existent|Could not find QtWebEngineProcess|QtWebEngineProcess not found|Type .* unavailable|module ".*" version .* is not installed' "$1" \
+        | grep -v 'Cannot load library vulkan' || true  # looked for by WebEngine, and fine without
 }
 
 say() {

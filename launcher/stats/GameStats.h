@@ -85,7 +85,7 @@ std::optional<QJsonObject> readObject(const QString& path, bool* tooBig = nullpt
 // A statistics file in the shape Minecraft has written since 1.13 ({"stats": {"minecraft:mined": {...}}}), from
 // either that or the flat shape of before ({"stat.mineBlock.minecraft.stone": 12}). `ok` is false for an object that
 // is neither.
-QJsonObject modernOf(const QJsonObject& file, bool* ok = nullptr);
+QJsonObject modernOf(const QJsonObject& file, bool* ok = nullptr, const QString& levelDat = {});
 
 // Adds one player's statistics, in the modern shape, to a tally. Kinds and ids lose nothing; anything that is not a
 // count is passed over.

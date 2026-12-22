@@ -771,6 +771,10 @@ If you&apos;re new here, you can select the &quot;Add Microsoft&quot; button to 
         <translation>PortalはWindowsの設定に従います。現在は%1に設定されています。</translation>
     </message>
     <message>
+        <source>Portal follows your system, which is set to %1 right now.</source>
+        <translation>Portalはシステムの設定に従います。現在は%1に設定されています。</translation>
+    </message>
+    <message>
         <source>dark</source>
         <translation>ダーク</translation>
     </message>
@@ -3277,7 +3281,15 @@ Are you sure?</source>
         <translation>ごみ箱に移動できなかったため、元に戻せません。ワールド、Mod、設定も一緒に削除されます。</translation>
     </message>
     <message>
+        <source>The trash could not take them, so this cannot be undone. Their worlds, mods and settings go with them.</source>
+        <translation>ごみ箱に移動できなかったため、元に戻せません。ワールド、Mod、設定も一緒に削除されます。</translation>
+    </message>
+    <message>
         <source>The recycle bin could not take it, so this cannot be undone. Its worlds, mods and settings go with it.</source>
+        <translation>ごみ箱に移動できなかったため、元に戻せません。ワールド、Mod、設定も一緒に削除されます。</translation>
+    </message>
+    <message>
+        <source>The trash could not take it, so this cannot be undone. Its worlds, mods and settings go with it.</source>
         <translation>ごみ箱に移動できなかったため、元に戻せません。ワールド、Mod、設定も一緒に削除されます。</translation>
     </message>
     <message>
@@ -7682,6 +7694,10 @@ Are you sure you want to do this?</source>
     <message>
         <source>%1 is a link to another folder, and Windows does not let Portal make it again in the new place</source>
         <translation>%1は別のフォルダーへのリンクで、Windowsでは新しい場所に作り直すことができません</translation>
+    </message>
+    <message>
+        <source>%1 is a link to another folder, and it could not be made again in the new place</source>
+        <translation>%1は別のフォルダーへのリンクで、新しい場所に作り直せませんでした</translation>
     </message>
     <message>
         <source>Portal cannot reach %1 right now.</source>
@@ -13216,8 +13232,18 @@ What would you like to do with %2?</source>
         <source>Moved to the recycle bin</source>
         <translation>ごみ箱に移動しました</translation>
     </message>
+    <message>
+        <source>Moved to the trash</source>
+        <translation>ごみ箱に移動しました</translation>
+    </message>
     <message numerus="yes">
         <source>Moved %Ln screenshots to the recycle bin</source>
+        <translation>
+            <numerusform>スクリーンショット%Ln枚をごみ箱に移動しました</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Moved %Ln screenshots to the trash</source>
         <translation>
             <numerusform>スクリーンショット%Ln枚をごみ箱に移動しました</numerusform>
         </translation>
@@ -13511,6 +13537,10 @@ Pack update available: %1</source>
     <message>
         <source>Anyone with the link can read it. Portal takes out what names you first: sign-in tokens, your Windows user name and your account names, also where they appear in folder paths.</source>
         <translation>リンクを知っている人はだれでも読めます。Portalは、個人を特定できる情報を先に取り除きます：サインイントークン、Windowsのユーザー名、アカウント名（フォルダーのパスに含まれるものも含む）。</translation>
+    </message>
+    <message>
+        <source>Anyone with the link can read it. Portal takes out what names you first: sign-in tokens, your user name on this computer and your account names, also where they appear in folder paths.</source>
+        <translation>リンクを知っている人はだれでも読めます。Portalは、個人を特定できる情報を先に取り除きます：サインイントークン、このコンピューターのユーザー名、アカウント名（フォルダーのパスに含まれるものも含む）。</translation>
     </message>
     <message>
         <source>What is sent: %1 of %2.</source>
@@ -14209,6 +14239,10 @@ Pack update available: %1</source>
         <translation>ごみ箱に移動します。直後に表示されるメッセージから元に戻せます。</translation>
     </message>
     <message>
+        <source>It goes to the trash, and a message right after lets you undo it.</source>
+        <translation>ごみ箱に移動します。直後に表示されるメッセージから元に戻せます。</translation>
+    </message>
+    <message>
         <source>%1 comes back once the bin is emptied.</source>
         <translation>ごみ箱を空にすると%1が空きます。</translation>
     </message>
@@ -14281,7 +14315,15 @@ Pack update available: %1</source>
         <translation>ごみ箱に移動できませんでした。完全に削除すると元に戻せません。</translation>
     </message>
     <message>
+        <source>The trash did not take it. This cannot be undone.</source>
+        <translation>ごみ箱に移動できませんでした。完全に削除すると元に戻せません。</translation>
+    </message>
+    <message>
         <source>The recycle bin did not take them. This cannot be undone.</source>
+        <translation>ごみ箱に移動できませんでした。完全に削除すると元に戻せません。</translation>
+    </message>
+    <message>
+        <source>The trash did not take them. This cannot be undone.</source>
         <translation>ごみ箱に移動できませんでした。完全に削除すると元に戻せません。</translation>
     </message>
     <message>
@@ -15610,6 +15652,10 @@ Pack update available: %1</source>
         <translation>Windowsの既存の環境変数に加えて、ゲームと上のコマンドに設定されます。1つ追加すると、この起動構成専用の一覧になります。</translation>
     </message>
     <message>
+        <source>Set for the game and for the commands above, on top of the ones your system already has. Adding one gives this instance a list of its own.</source>
+        <translation>システムの既存の環境変数に加えて、ゲームと上のコマンドに設定されます。1つ追加すると、この起動構成専用の一覧になります。</translation>
+    </message>
+    <message>
         <source>Compatibility</source>
         <translation>互換性</translation>
     </message>
@@ -15682,12 +15728,20 @@ Pack update available: %1</source>
         <translation>Feral GameMode</translation>
     </message>
     <message>
+        <source>GameMode is not on this system, or Portal cannot reach it from here, so this does nothing yet.</source>
+        <translation>GameModeがこのシステムにないか、Portalから利用できないため、まだ効果はありません。</translation>
+    </message>
+    <message>
         <source>Asks the system to favour the game while it runs.</source>
         <translation>実行中のゲームを優先するようシステムに求めます。</translation>
     </message>
     <message>
         <source>MangoHud</source>
         <translation>MangoHud</translation>
+    </message>
+    <message>
+        <source>MangoHud is not installed, so this does nothing yet. Install it with your system&apos;s package manager and open Portal again.</source>
+        <translation>MangoHudがインストールされていないため、まだ効果はありません。システムのパッケージマネージャーでインストールしてから、Portalを開き直してください。</translation>
     </message>
     <message>
         <source>Draws frame rate and temperatures over the game.</source>
@@ -18805,6 +18859,10 @@ Reason:
         <translation>ごみ箱に移動します。「元に戻す」1回ですべて戻せます。</translation>
     </message>
     <message>
+        <source>To the trash. One Undo brings them all back.</source>
+        <translation>ごみ箱に移動します。「元に戻す」1回ですべて戻せます。</translation>
+    </message>
+    <message>
         <source>Select all %1</source>
         <translation>%1個すべてを選択</translation>
     </message>
@@ -19527,6 +19585,10 @@ Reason:
         <translation>%1をごみ箱に移動しました</translation>
     </message>
     <message>
+        <source>%1 moved to the trash</source>
+        <translation>%1をごみ箱に移動しました</translation>
+    </message>
+    <message>
         <source>Undo</source>
         <translation>元に戻す</translation>
     </message>
@@ -19548,6 +19610,10 @@ Reason:
     </message>
     <message>
         <source>It is still in the recycle bin. Restore it from there.</source>
+        <translation>まだごみ箱にあります。ごみ箱から復元してください。</translation>
+    </message>
+    <message>
+        <source>It is still in the trash. Restore it from there.</source>
         <translation>まだごみ箱にあります。ごみ箱から復元してください。</translation>
     </message>
     <message>
@@ -19597,6 +19663,14 @@ Reason:
     <message>
         <source>Press Play to download the game and start.</source>
         <translation>「プレイ」を押すと、ゲームをダウンロードして起動します。</translation>
+    </message>
+    <message>
+        <source>Open the disk image and drag Portal Launcher into Applications to replace this one.</source>
+        <translation>ディスクイメージを開き、Portal Launcherを「アプリケーション」にドラッグして、このバージョンと置き換えてください。</translation>
+    </message>
+    <message>
+        <source>Quit Portal first. Then open the disk image and drag Portal Launcher into Applications to replace this one.</source>
+        <translation>先にPortalを終了してください。次にディスクイメージを開き、Portal Launcherを「アプリケーション」にドラッグして、このバージョンと置き換えてください。</translation>
     </message>
 </context>
 <context>
@@ -23230,6 +23304,10 @@ Your own files are never modified.</source>
         <translation>%1へのアクセスが拒否されました（%2）。ウイルス対策ソフトかWindowsの「コントロールされたフォルダーアクセス」がフォルダーをブロックしている可能性があります。そこでPortalを許可してから、もう一度お試しください。</translation>
     </message>
     <message>
+        <source>Access to %1 was denied (%2). Check that the folder belongs to you and that you may write to it, then try again.</source>
+        <translation>%1へのアクセスが拒否されました（%2）。自分のフォルダーで、書き込みできることを確認してから、もう一度お試しください。</translation>
+    </message>
+    <message>
         <source>A file could not be saved in %1 (%2). Check that the drive is connected and has room, then try again.</source>
         <translation>%1にファイルを保存できませんでした（%2）。ドライブが接続されていて空き容量があるか確認し、もう一度お試しください。</translation>
     </message>
@@ -24520,8 +24598,16 @@ Are you sure?</source>
         <translation>このPCの%1のうち、Minecraftが使える量です。残りはWindowsが使います。</translation>
     </message>
     <message>
+        <source>How much of this PC&apos;s %1 Minecraft may use. Your system keeps the rest.</source>
+        <translation>このPCの%1のうち、Minecraftが使える量です。残りはシステムが使います。</translation>
+    </message>
+    <message>
         <source>How much memory Minecraft may use. Windows keeps the rest.</source>
         <translation>Minecraftが使えるメモリの量です。残りはWindowsが使います。</translation>
+    </message>
+    <message>
+        <source>How much memory Minecraft may use. Your system keeps the rest.</source>
+        <translation>Minecraftが使えるメモリの量です。残りはシステムが使います。</translation>
     </message>
     <message>
         <source>Portal chose this from the memory this PC has.</source>
@@ -24980,6 +25066,14 @@ Are you sure?</source>
         <source>%1 in %2</source>
         <comment>a shortcut: the world or server, and the instance</comment>
         <translation>%1（%2）</translation>
+    </message>
+    <message>
+        <source>No shortcut was made</source>
+        <translation>ショートカットは作成されませんでした</translation>
+    </message>
+    <message>
+        <source>This system has no desktop folder to put it in.</source>
+        <translation>このシステムには、置き場所になるデスクトップフォルダーがありません。</translation>
     </message>
     <message>
         <source>instance</source>
@@ -26537,6 +26631,10 @@ Are you sure?</source>
         <translation>ファイルが使用中か、ごみ箱を使用できません。</translation>
     </message>
     <message>
+        <source>The file is in use or the trash is not available.</source>
+        <translation>ファイルが使用中か、ごみ箱を使用できません。</translation>
+    </message>
+    <message>
         <source>Removed %1</source>
         <translation>%1を削除しました</translation>
     </message>
@@ -26590,6 +26688,10 @@ Are you sure?</source>
     </message>
     <message>
         <source>Not put back: %1. It may be there again already, open in another program, or gone from the recycle bin.</source>
+        <translation>戻せなかったもの：%1。すでに元の場所にあるか、別のプログラムで開かれているか、ごみ箱からなくなっている可能性があります。</translation>
+    </message>
+    <message>
+        <source>Not put back: %1. It may be there again already, open in another program, or gone from the trash.</source>
         <translation>戻せなかったもの：%1。すでに元の場所にあるか、別のプログラムで開かれているか、ごみ箱からなくなっている可能性があります。</translation>
     </message>
     <message>
@@ -26670,6 +26772,10 @@ Are you sure?</source>
     </message>
     <message>
         <source>They are in use, or the recycle bin is not available.</source>
+        <translation>使用中か、ごみ箱を使用できません。</translation>
+    </message>
+    <message>
+        <source>They are in use, or the trash is not available.</source>
         <translation>使用中か、ごみ箱を使用できません。</translation>
     </message>
     <message>
@@ -27384,7 +27490,15 @@ Are you sure?</source>
         <translation>ごみ箱に移動できませんでした。</translation>
     </message>
     <message>
+        <source>The trash did not take it.</source>
+        <translation>ごみ箱に移動できませんでした。</translation>
+    </message>
+    <message>
         <source>The recycle bin did not take them.</source>
+        <translation>ごみ箱に移動できませんでした。</translation>
+    </message>
+    <message>
+        <source>The trash did not take them.</source>
         <translation>ごみ箱に移動できませんでした。</translation>
     </message>
     <message>
@@ -27410,7 +27524,15 @@ Are you sure?</source>
         <translation>まだごみ箱にある可能性があります。</translation>
     </message>
     <message>
+        <source>It may still be in the trash.</source>
+        <translation>まだごみ箱にある可能性があります。</translation>
+    </message>
+    <message>
         <source>They may still be in the recycle bin.</source>
+        <translation>まだごみ箱に残っている可能性があります。</translation>
+    </message>
+    <message>
+        <source>They may still be in the trash.</source>
         <translation>まだごみ箱に残っている可能性があります。</translation>
     </message>
 </context>
@@ -27534,6 +27656,18 @@ Are you sure?</source>
     <message>
         <source>Copying %1</source>
         <translation>「%1」をコピー中</translation>
+    </message>
+    <message>
+        <source>Exporting %1</source>
+        <translation>「%1」をエクスポート中</translation>
+    </message>
+    <message>
+        <source>The copy shares folders with %1</source>
+        <translation>コピーは%1とフォルダーを共有しています</translation>
+    </message>
+    <message>
+        <source>Both use the same files there, because these folders are links: %1. A change in one changes the other.</source>
+        <translation>次のフォルダーはリンクなので、どちらも同じファイルを使います：%1。一方での変更はもう一方にも反映されます。</translation>
     </message>
     <message>
         <source>Close the game first. A copy made while Minecraft is writing its files can come out broken.</source>
@@ -28858,12 +28992,20 @@ Are you sure?</source>
         <translation>Windowsが%1というプログラムを見つけられません。</translation>
     </message>
     <message>
+        <source>Your system cannot find a program called %1.</source>
+        <translation>システムが%1というプログラムを見つけられません。</translation>
+    </message>
+    <message>
         <source>There is no program at that path any more.</source>
         <translation>そのパスにはもうプログラムがありません。</translation>
     </message>
     <message>
         <source>That file is not a program Windows can start.</source>
         <translation>そのファイルはWindowsで起動できるプログラムではありません。</translation>
+    </message>
+    <message>
+        <source>That file is not a program that can be started here. It may not be marked as one.</source>
+        <translation>そのファイルはここで起動できるプログラムではありません。実行可能に設定されていない可能性があります。</translation>
     </message>
     <message>
         <source>Drive %1 is not connected.</source>
@@ -29318,6 +29460,10 @@ Are you sure?</source>
         <translation>起動構成をごみ箱に移動できなかったため、何も変更していません。</translation>
     </message>
     <message>
+        <source>The instance could not be moved to the trash, so nothing was changed.</source>
+        <translation>起動構成をごみ箱に移動できなかったため、何も変更していません。</translation>
+    </message>
+    <message>
         <source>Restoring %1</source>
         <translation>「%1」を復元中</translation>
     </message>
@@ -29334,7 +29480,15 @@ Are you sure?</source>
         <translation>ごみ箱に移動できませんでした。</translation>
     </message>
     <message>
+        <source>The trash would not take it.</source>
+        <translation>ごみ箱に移動できませんでした。</translation>
+    </message>
+    <message>
         <source>An instance that is running cannot be moved to the recycle bin.</source>
+        <translation>実行中の起動構成はごみ箱に移動できません。</translation>
+    </message>
+    <message>
+        <source>An instance that is running cannot be moved to the trash.</source>
         <translation>実行中の起動構成はごみ箱に移動できません。</translation>
     </message>
     <message>
@@ -29343,6 +29497,10 @@ Are you sure?</source>
     </message>
     <message>
         <source>Look for it in the recycle bin.</source>
+        <translation>ごみ箱を確認してください。</translation>
+    </message>
+    <message>
+        <source>Look for it in the trash.</source>
         <translation>ごみ箱を確認してください。</translation>
     </message>
 </context>
@@ -30243,6 +30401,10 @@ Are you sure?</source>
         <translation>大文字と小文字だけが違う名前は、Windowsでは同じ名前として扱われます。別の名前にしてください。</translation>
     </message>
     <message>
+        <source>Names that differ only in capital letters are the same name to Portal. Pick another one.</source>
+        <translation>大文字と小文字だけが違う名前は、Portalでは同じ名前として扱われます。別の名前にしてください。</translation>
+    </message>
+    <message>
         <source>You already have a skin called %1.</source>
         <translation>「%1」という名前のスキンはすでにあります。</translation>
     </message>
@@ -30627,6 +30789,10 @@ Are you sure?</source>
     <message>
         <source>Nothing to add from the clipboard</source>
         <translation>クリップボードから追加できるものはありません</translation>
+    </message>
+    <message>
+        <source>Copy a pack file, a Modrinth or CurseForge link, an invite link or a share code, then press Command V again.</source>
+        <translation>パックファイル、ModrinthかCurseForgeのリンク、招待リンク、または共有コードをコピーしてから、もう一度Cmd+Vを押してください。</translation>
     </message>
     <message>
         <source>Copy a pack file, a Modrinth or CurseForge link, an invite link or a share code, then press Ctrl V again.</source>
@@ -32006,6 +32172,22 @@ Portalはリリースページから入手できます：%1</translation>
         <translation>接続を確認して、もう一度お試しください。</translation>
     </message>
     <message>
+        <source>Portal was not updated</source>
+        <translation>Portalは更新されませんでした</translation>
+    </message>
+    <message>
+        <source>Portal has no permission to change files in %1, so it could not be updated there. Move Portal&apos;s file to a folder of your own and update it again.</source>
+        <translation>Portalには%1のファイルを変更する権限がないため、そこでは更新できませんでした。Portalのファイルを自分のフォルダーに移動してから、もう一度更新してください。</translation>
+    </message>
+    <message>
+        <source>Portal %1 has no download for this computer yet. Try again later.</source>
+        <translation>Portal %1には、このコンピューター用のダウンロードがまだありません。後でもう一度お試しください。</translation>
+    </message>
+    <message>
+        <source>Portal %1 does not say what its download should contain, so there is no way to check it. Nothing was changed.</source>
+        <translation>Portal %1のダウンロードが正しいかを確かめる情報がないため、確認できません。何も変更していません。</translation>
+    </message>
+    <message>
         <source>Update already in progress
 </source>
         <translation>アップデートはすでに進行中です
@@ -32156,6 +32338,26 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>Could not reach GitHub to check for updates. This is usually temporary - check your connection and try again in a few minutes. (request: %1, reason: %2)</source>
         <translation>アップデートを確認するためにGitHubに接続できませんでした。通常は一時的なものです。接続を確認して、数分後にもう一度お試しください。（リクエスト：%1、理由：%2）</translation>
+    </message>
+    <message>
+        <source>The new version could not be downloaded, so Portal is unchanged. Check your connection and try again.</source>
+        <translation>新しいバージョンをダウンロードできなかったため、Portalはそのままです。接続を確認して、もう一度お試しください。</translation>
+    </message>
+    <message>
+        <source>The download does not match what Portal %1 should contain, so it was not used. Portal is unchanged.</source>
+        <translation>ダウンロードしたファイルがPortal %1の正しい内容と一致しないため、使用しませんでした。Portalはそのままです。</translation>
+    </message>
+    <message>
+        <source>Portal %1 is in place.</source>
+        <translation>Portal %1をインストールしました。</translation>
+    </message>
+    <message>
+        <source>The new version could not be saved beside Portal&apos;s file in %1. Check that there is enough free space there, then try again. Portal is unchanged.</source>
+        <translation>%1にあるPortalのファイルの隣に新しいバージョンを保存できませんでした。十分な空き容量があるか確認して、もう一度お試しください。Portalはそのままです。</translation>
+    </message>
+    <message>
+        <source>Portal could not be opened again: %1</source>
+        <translation>Portalを開き直せませんでした：%1</translation>
     </message>
 </context>
 <context>
@@ -32930,6 +33132,10 @@ This message will be displayed until you remove this from the JVM arguments.</so
         <translation>WindowsがJavaに渡すメモリが足りなくなりました</translation>
     </message>
     <message>
+        <source>The computer ran out of memory to give Java</source>
+        <translation>コンピューターのJavaに渡すメモリが足りなくなりました</translation>
+    </message>
+    <message>
         <source>Java asked the system for memory of its own and did not get it. That happens when the game is told it may take most of the PC&apos;s memory, so nothing is left over for Java itself.</source>
         <translation>JavaがJava自身のためのメモリをシステムに求めましたが、得られませんでした。PCのメモリの大半をゲームに割り当てると、Java自体に回す分がなくなって起こります。</translation>
     </message>
@@ -33094,8 +33300,16 @@ This message will be displayed until you remove this from the JVM arguments.</so
         <translation>ゲームがOpenGLウィンドウを作成できませんでした。原因はModではなくグラフィックドライバーで、WindowsのアップデートでGPUドライバーが汎用のものに置き換えられた後によく起こります。</translation>
     </message>
     <message>
+        <source>The game could not create an OpenGL window. That is the graphics driver, not a mod.</source>
+        <translation>ゲームがOpenGLウィンドウを作成できませんでした。原因はModではなくグラフィックドライバーです。</translation>
+    </message>
+    <message>
         <source>Update your graphics driver from the GPU maker&apos;s site (NVIDIA/AMD/Intel), then reboot. On laptops, also make sure Java runs on the dedicated GPU in Windows graphics settings.</source>
         <translation>GPUメーカーのサイト（NVIDIA/AMD/Intel）からグラフィックドライバーをアップデートし、再起動してください。ノートPCの場合は、Windowsのグラフィックの設定でJavaが専用GPUで動くようにしてください。</translation>
+    </message>
+    <message>
+        <source>Install your system&apos;s updates, which bring the graphics driver, then restart the computer.</source>
+        <translation>グラフィックドライバーも含まれるシステムのアップデートをインストールしてから、コンピューターを再起動してください。</translation>
     </message>
     <message>
         <source>Two mods (or a mod and the game) do not fit together</source>
@@ -36344,6 +36558,14 @@ Are you sure?</source>
         <translation>移動する</translation>
     </message>
     <message>
+        <source>Its drive is almost full: %1 free of %2</source>
+        <translation>ドライブの空きがわずかです：%2中%1の空き</translation>
+    </message>
+    <message>
+        <source>Its drive has %1 free of %2</source>
+        <translation>ドライブ：%2中%1の空き</translation>
+    </message>
+    <message>
         <source>Drive %1 is almost full: %2 free of %3</source>
         <translation>ドライブ%1の空きがわずかです：%3中%2の空き</translation>
     </message>
@@ -36354,6 +36576,14 @@ Are you sure?</source>
     <message>
         <source>Open in Explorer</source>
         <translation>エクスプローラーで開く</translation>
+    </message>
+    <message>
+        <source>Open in Finder</source>
+        <translation>Finderで開く</translation>
+    </message>
+    <message>
+        <source>Open this folder</source>
+        <translation>このフォルダーを開く</translation>
     </message>
     <message>
         <source>Make default</source>
@@ -37169,6 +37399,10 @@ Are you sure?</source>
         <translation>ダークはPortal本来の黒曜石のような見た目です。「システムに合わせる」は、昼と夜で切り替わるWindowsの設定に従います。</translation>
     </message>
     <message>
+        <source>Dark is the obsidian look Portal was drawn in. Match system follows your system as it switches between day and night.</source>
+        <translation>ダークはPortal本来の黒曜石のような見た目です。「システムに合わせる」は、昼と夜で切り替わるシステムの設定に従います。</translation>
+    </message>
+    <message>
         <source>Match system</source>
         <translation>システムに合わせる</translation>
     </message>
@@ -37310,6 +37544,10 @@ Are you sure?</source>
     <message>
         <source>Controller</source>
         <translation>コントローラー</translation>
+    </message>
+    <message>
+        <source>Portal cannot read controllers on this system yet. Minecraft itself still can, with a controller mod.</source>
+        <translation>このシステムでは、Portalはまだコントローラーを読み取れません。Minecraft本体では、コントローラー対応Modを入れれば使えます。</translation>
     </message>
     <message>
         <source>Portal works with an Xbox controller, a Steam Deck&apos;s own controls, or any controller Steam passes on as one. Pick it up and it takes over; touch the mouse or the keyboard and they do.</source>
@@ -37519,6 +37757,10 @@ Are you sure?</source>
         <translation>Portalがその他のデータを保存する場所です。ドライブ文字で始まらないパスは、Portal自身のデータフォルダー内になります。</translation>
     </message>
     <message>
+        <source>Where Portal keeps the rest. A path that does not start with a slash is inside Portal&apos;s own data folder.</source>
+        <translation>Portalがその他のデータを保存する場所です。スラッシュで始まらないパスは、Portal自身のデータフォルダー内になります。</translation>
+    </message>
+    <message>
         <source>Mods folder</source>
         <translation>Modフォルダー</translation>
     </message>
@@ -37563,8 +37805,16 @@ Are you sure?</source>
         <translation>起動構成のカスタマイズしたコンポーネントを編集するときに開くプログラムです。空欄の場合、Windowsで.jsonファイルを開くプログラムを使います。</translation>
     </message>
     <message>
+        <source>The program that opens when you edit a customized component of an instance. Empty uses whatever your system opens .json files with.</source>
+        <translation>起動構成のカスタマイズしたコンポーネントを編集するときに開くプログラムです。空欄の場合、システムで.jsonファイルを開くプログラムを使います。</translation>
+    </message>
+    <message>
         <source>The Windows default</source>
         <translation>Windowsの既定</translation>
+    </message>
+    <message>
+        <source>The system&apos;s default</source>
+        <translation>システムの既定</translation>
     </message>
 </context>
 <context>
@@ -37590,6 +37840,10 @@ Are you sure?</source>
         <translation>Portalの表示言語です。選ぶとすぐに切り替わります。Minecraftの言語は別に設定します。</translation>
     </message>
     <message>
+        <source>Languages this system has no font for are left out. Noto Sans CJK adds Chinese, Japanese and Korean.</source>
+        <translation>このシステムにフォントがない言語は表示されません。Noto Sans CJK を入れると、中国語、日本語、韓国語が使えます。</translation>
+    </message>
+    <message>
         <source>Search languages</source>
         <translation>言語を検索</translation>
     </message>
@@ -37602,8 +37856,16 @@ Are you sure?</source>
         <translation>日付と数値をWindowsの形式で表示</translation>
     </message>
     <message>
+        <source>Dates and numbers the way your system writes them</source>
+        <translation>日付と数値をシステムの形式で表示</translation>
+    </message>
+    <message>
         <source>Off, they follow the language above. On, they follow your region in Windows, such as 24 hour clocks or a comma before decimals.</source>
         <translation>オフの場合は上の言語に従います。オンの場合は、24時間表示や小数点のカンマなど、Windowsの地域設定に従います。</translation>
+    </message>
+    <message>
+        <source>Off, they follow the language above. On, they follow the region in your system&apos;s settings, such as 24 hour clocks or a comma before decimals.</source>
+        <translation>オフの場合は上の言語に従います。オンの場合は、24時間表示や小数点のカンマなど、システムの地域設定に従います。</translation>
     </message>
     <message>
         <source>Updates</source>
@@ -38129,6 +38391,10 @@ Are you sure?</source>
         <translation>これではWindowsやその他すべてに%1しか残りません。PCのメモリが足りなくなると、ゲームがカクつくことがあります。</translation>
     </message>
     <message>
+        <source>This leaves only %1 for your system and everything else. The game can stutter when the PC runs out.</source>
+        <translation>これではシステムやその他すべてに%1しか残りません。PCのメモリが足りなくなると、ゲームがカクつくことがあります。</translation>
+    </message>
+    <message>
         <source>More than most packs need. This PC has %1, so there is room.</source>
         <translation>ほとんどのパックに必要な量より多めです。このPCのメモリは%1なので、余裕があります。</translation>
     </message>
@@ -38525,6 +38791,10 @@ Are you sure?</source>
         <translation>Windowsにすでにある環境変数に加えて、ゲームと上のコマンドに追加されます。起動構成ごとに独自のリストを持てます。</translation>
     </message>
     <message>
+        <source>Added on top of the ones your system already has, for the game and for the commands above. An instance can keep a list of its own.</source>
+        <translation>システムにすでにある環境変数に加えて、ゲームと上のコマンドに追加されます。起動構成ごとに独自のリストを持てます。</translation>
+    </message>
+    <message>
         <source>none</source>
         <translation>なし</translation>
     </message>
@@ -38589,12 +38859,20 @@ Are you sure?</source>
         <translation>Feral GameMode</translation>
     </message>
     <message>
+        <source>GameMode is not on this system, or Portal cannot reach it from here, so this does nothing yet.</source>
+        <translation>GameModeがこのシステムにないか、Portalから利用できないため、まだ効果はありません。</translation>
+    </message>
+    <message>
         <source>Asks the system to favour the game while it runs.</source>
         <translation>実行中のゲームを優先するようシステムに求めます。</translation>
     </message>
     <message>
         <source>MangoHud</source>
         <translation>MangoHud</translation>
+    </message>
+    <message>
+        <source>MangoHud is not installed, so this does nothing yet. Install it with your system&apos;s package manager and open Portal again.</source>
+        <translation>MangoHudがインストールされていないため、まだ効果はありません。システムのパッケージマネージャーでインストールしてから、Portalを開き直してください。</translation>
     </message>
     <message>
         <source>Draws frame rate and temperatures over the game.</source>
@@ -38827,6 +39105,10 @@ Are you sure?</source>
         <translation>Windowsが使うもの</translation>
     </message>
     <message>
+        <source>The one your system uses</source>
+        <translation>システムが使うもの</translation>
+    </message>
+    <message>
         <source>None</source>
         <translation>なし</translation>
     </message>
@@ -38899,8 +39181,16 @@ Are you sure?</source>
         <translation>Windowsにプロキシが設定されていれば、Portalはそれを使います。</translation>
     </message>
     <message>
+        <source>Portal uses the proxy your system is set up with, if there is one.</source>
+        <translation>システムにプロキシが設定されていれば、Portalはそれを使います。</translation>
+    </message>
+    <message>
         <source>Portal talks to the internet directly, whatever Windows says.</source>
         <translation>Windowsの設定に関係なく、Portalはインターネットに直接接続します。</translation>
+    </message>
+    <message>
+        <source>Portal talks to the internet directly, whatever your system says.</source>
+        <translation>システムの設定に関係なく、Portalはインターネットに直接接続します。</translation>
     </message>
     <message>
         <source>Everything Portal downloads goes through the server below. The game makes its own connections.</source>
@@ -40688,11 +40978,19 @@ Are you sure?</source>
         <translation>どの起動構成でも使われなくなったModです。元に戻す操作（%1）やごみ箱（%2）からまだ戻せるため保持しています。それらがなくなると削除されます。</translation>
     </message>
     <message>
+        <source>Mods no instance uses any more, kept because an undo (%1) or the trash (%2) can still bring them back. They go when those do.</source>
+        <translation>どの起動構成でも使われなくなったModです。元に戻す操作（%1）やごみ箱（%2）からまだ戻せるため保持しています。それらがなくなると削除されます。</translation>
+    </message>
+    <message>
         <source>Mods no instance uses any more, kept because an undo can still put them back: the last working set of an instance, or what it had before a mod update. They go when those do.</source>
         <translation>どの起動構成でも使われなくなったModです。元に戻す操作でまだ戻せるため保持しています（起動構成の最後に動作した構成や、Modアップデート前の状態）。それらがなくなると削除されます。</translation>
     </message>
     <message>
         <source>Mods no instance uses any more, kept because something can still bring them back: an instance or mod in the recycle bin, or a copy outside Portal. They go once nothing does.</source>
+        <translation>どの起動構成でも使われなくなったModです。ごみ箱にある起動構成やMod、Portal外のコピーなど、まだ戻せるものがあるため保持しています。何も戻せなくなると削除されます。</translation>
+    </message>
+    <message>
+        <source>Mods no instance uses any more, kept because something can still bring them back: an instance or mod in the trash, or a copy outside Portal. They go once nothing does.</source>
         <translation>どの起動構成でも使われなくなったModです。ごみ箱にある起動構成やMod、Portal外のコピーなど、まだ戻せるものがあるため保持しています。何も戻せなくなると削除されます。</translation>
     </message>
     <message>
@@ -41220,6 +41518,10 @@ Are you sure?</source>
         <translation>%1をごみ箱に移動しました。Portalの使用量が%2減りました。</translation>
     </message>
     <message>
+        <source>%1 moved to the trash. Portal now uses %2 less.</source>
+        <translation>%1をごみ箱に移動しました。Portalの使用量が%2減りました。</translation>
+    </message>
+    <message>
         <source>Instance storage</source>
         <translation>起動構成のストレージ</translation>
     </message>
@@ -41353,7 +41655,15 @@ Are you sure?</source>
         <translation>このアーカイブをごみ箱に移動</translation>
     </message>
     <message>
+        <source>Move this archive to the trash</source>
+        <translation>このアーカイブをごみ箱に移動</translation>
+    </message>
+    <message>
         <source>Move this instance to the recycle bin</source>
+        <translation>この起動構成をごみ箱に移動</translation>
+    </message>
+    <message>
+        <source>Move this instance to the trash</source>
         <translation>この起動構成をごみ箱に移動</translation>
     </message>
     <message>
@@ -41792,6 +42102,10 @@ Are you sure?</source>
         <translation>%1をごみ箱に移動しました</translation>
     </message>
     <message>
+        <source>%1 moved to the trash</source>
+        <translation>%1をごみ箱に移動しました</translation>
+    </message>
+    <message>
         <source>Portal now uses %1 less.</source>
         <translation>Portalの使用量が%1減りました。</translation>
     </message>
@@ -41813,6 +42127,10 @@ Are you sure?</source>
     <message>
         <source>Dismiss</source>
         <translation>閉じる</translation>
+    </message>
+    <message>
+        <source>Press Command Z to undo</source>
+        <translation>Cmd+Zで元に戻す</translation>
     </message>
 </context>
 <context>
@@ -48162,6 +48480,10 @@ Are you sure?</source>
     <message>
         <source>Windows keeps that name for itself. Pick another one.</source>
         <translation>その名前はWindowsが予約しています。別の名前にしてください。</translation>
+    </message>
+    <message>
+        <source>That name does not work on Windows, where a friend may open it. Pick another one.</source>
+        <translation>その名前はWindowsでは使えないため、フレンドが開けない可能性があります。別の名前にしてください。</translation>
     </message>
     <message>
         <source>Skin</source>

@@ -147,11 +147,17 @@ jobs:
           want=$(sha256sum "$image" | cut -d' ' -f1)
           [ "$(sha256sum old/PortalLauncher-Linux-x86_64.AppImage | cut -d' ' -f1)" != "$want" ]
 
-          # AppImageUpdate asks GitHub's API for the release without signing in, and the API turns away runners
+          # The way Portal after 2.2.0 does it (launcher/updater/AppImageFile.cpp): with the .zsync's own address
+          python3 source/.github/scripts/fetch-tool.py appimageupdatetool-x86_64 tool.AppImage
+          cp old/PortalLauncher-Linux-x86_64.AppImage old/portal.new
+          APPIMAGE_EXTRACT_AND_RUN=1 ./tool.AppImage --overwrite \
+            --update-info "zsync|$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$TAG/$zsync" old/portal.new
+          [ "$(sha256sum old/portal.new | cut -d' ' -f1)" = "$want" ] || { echo "::error::Portal's own way of updating does not end in the published file"; exit 1; }
+
+          # Portal 2.2.0 and older run the tool on the file itself. AppImageUpdate then asks GitHub's API for the release without signing in, and the API turns away runners
           # that share an address once they have asked too often. A person's own computer is not turned away like
           # that, so here the same update is made with zsync2, the library inside AppImageUpdate, from the
           # .zsync's own address.
-          python3 source/.github/scripts/fetch-tool.py appimageupdatetool-x86_64 tool.AppImage
           status=0
           APPIMAGE_EXTRACT_AND_RUN=1 ./tool.AppImage --overwrite old/PortalLauncher-Linux-x86_64.AppImage > tool.log 2>&1 || status=$?
           cat tool.log

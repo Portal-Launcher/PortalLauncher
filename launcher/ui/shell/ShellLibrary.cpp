@@ -5,6 +5,8 @@
 #include <QDirIterator>
 #include <QElapsedTimer>
 #include <QJsonArray>
+#include <QCoreApplication>
+#include <QLocale>
 #include <QFile>
 #include <QFileInfo>
 #include <QIcon>
@@ -1079,6 +1081,16 @@ void Library::setCover(QObject* object, const QUrl& cover)
     item->notifyCover();
 }
 
+// After an instance was copied: whether the copy still shares folders with the first one.
+static void sayWhatACopyShares(const QString& copyGameRoot, const QString& original)
+{
+    const QStringList shared = InstanceCopyTask::linkedFolders(copyGameRoot);
+    if (!shared.isEmpty())
+        say(QStringLiteral("warning"), QCoreApplication::translate("Portal::InstanceTransfer", "The copy shares folders with %1").arg(original),
+            QCoreApplication::translate("Portal::InstanceTransfer", "Both use the same files there, because these folders are links: %1. A change in one changes the other.")
+                .arg(QLocale().createSeparatedList(shared)));
+}
+
 void Library::finishCopy(const QString& fromId, InstanceItem* made)
 {
     if (!made || !made->instance())
@@ -1086,6 +1098,8 @@ void Library::finishCopy(const QString& fromId, InstanceItem* made)
     // The copy task takes the whole folder. The sets kept for "go back" are hard links in the
     // original and would be full files in the copy, which has not been played yet anyway.
     (void)QtConcurrent::run([sets = GoodSets::rootFor(made->instance()->instanceRoot())] { QDir(sets).removeRecursively(); });
+    if (const InstanceItem* original = itemFor(fromId))
+        sayWhatACopyShares(made->instance()->gameRoot(), original->name());
     const QString cover = m_store->cover(fromId);
     if (cover.startsWith(QLatin1String("art:"))) {
         m_store->setCover(made->instanceId(), cover);

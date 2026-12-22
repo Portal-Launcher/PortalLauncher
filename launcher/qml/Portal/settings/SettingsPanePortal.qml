@@ -595,12 +595,12 @@ SettingsSection {
         SettingsToggleRow {
             label: qsTr("Help make Portal better")
             answers: qsTr("telemetry; analytics; usage data; crash reports; diagnostics")
-            description: qsTr("New accounts start with this off. Sends how often you use Portal's features, what kind of PC you have (system, memory and how much the game gets, processor cores, graphics brand, screens, Java, Portal's version and your country), how each session ended, and when a game crashes, when it was, the Minecraft version and loader, the exit code, the mod it came down to and whether Fix it worked. Portal's admin can see it. Never files, logs or chat. It has nothing to do with your play statistics: either can be on without the other. Turning it off stops the sending; Remove my statistics deletes what was sent before.")
+            description: qsTr("New accounts start with this off. Sends how often you use Portal's features, what kind of PC you have (system, memory and how much the game gets, processor cores, graphics brand, screens, Java, Portal's version and your country), when you first had an instance, pressed Play and got into a game, how each start of the game went, how long it took and what stopped it, whether the PC or Portal went off while you played, whether a server's numbers were counted, how each session ended, and when a game crashes, when it was, the Minecraft version and loader, the exit code, the mod it came down to and whether Fix it worked. Portal's admin can see it. Never files, logs or chat. It has nothing to do with your play statistics: either can be on without the other. Turning it off stops the sending and deletes what was sent before.")
             keywords: "telemetry analytics usage data crash reports diagnostics features pc hardware privacy opt in"
             switchName: "portalHelp"
             dim: !pane.on
             checked: pane.on && Together.helpAnswer === "yes"
-            onFlipped: on => Together.answerHelp(on)
+            onFlipped: on => Together.answerHelp(on, false) // the names have a switch and words of their own
 
             notes: SettingsNote {
                 visible: pane.on && (Together.helpWaiting || (Together.helpKnown && Together.helpAnswer.length === 0))
@@ -611,6 +611,21 @@ SettingsSection {
                                        : qsTr("Portal's service has not heard this yet. It is told when you are connected, and nothing is sent before then."))
                     : (Together.online ? qsTr("Portal's service did not take this yet. It is asked again later. This PC has stopped sending already.")
                                        : qsTr("Portal's service has not heard this yet. It is told when you are connected. This PC has stopped sending already."))
+            }
+        }
+        SettingsToggleRow {
+            readonly property bool helping: pane.on && Together.helpAnswer === "yes"
+            label: qsTr("Name my processor and graphics card")
+            description: qsTr("Adds the names of your processor and graphics cards, such as AMD Ryzen 7 5800X, and which card the game ran on, so trouble with one kind of hardware can be found. Never a serial number, or the name of your PC or of you. Turning it off removes the names that were sent.")
+            keywords: "cpu gpu processor graphics card hardware names telemetry privacy"
+            switchName: "portalHelpNames"
+            dim: !helping
+            checked: helping && Together.namesAnswer === "yes"
+            onFlipped: on => Together.answerNames(on)
+
+            notes: SettingsNote {
+                visible: pane.on && Together.helpAnswer === "yes" && Together.namesAnswer.length === 0
+                text: qsTr("You have not answered this yet, so no names are sent.")
             }
         }
     }

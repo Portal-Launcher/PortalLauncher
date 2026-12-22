@@ -771,6 +771,10 @@ If you&apos;re new here, you can select the &quot;Add Microsoft&quot; button to 
         <translation>Portal 跟随 Windows，目前为%1模式。</translation>
     </message>
     <message>
+        <source>Portal follows your system, which is set to %1 right now.</source>
+        <translation>Portal 跟随系统，目前为%1模式。</translation>
+    </message>
+    <message>
         <source>dark</source>
         <translation>深色</translation>
     </message>
@@ -3277,7 +3281,15 @@ Are you sure?</source>
         <translation>无法移入回收站，所以此操作无法撤销。它们的世界、Mod 和设置会一并删除。</translation>
     </message>
     <message>
+        <source>The trash could not take them, so this cannot be undone. Their worlds, mods and settings go with them.</source>
+        <translation>无法移入回收站，所以此操作无法撤销。它们的世界、Mod 和设置会一并删除。</translation>
+    </message>
+    <message>
         <source>The recycle bin could not take it, so this cannot be undone. Its worlds, mods and settings go with it.</source>
+        <translation>无法移入回收站，所以此操作无法撤销。它的世界、Mod 和设置会一并删除。</translation>
+    </message>
+    <message>
+        <source>The trash could not take it, so this cannot be undone. Its worlds, mods and settings go with it.</source>
         <translation>无法移入回收站，所以此操作无法撤销。它的世界、Mod 和设置会一并删除。</translation>
     </message>
     <message>
@@ -7682,6 +7694,10 @@ Are you sure you want to do this?</source>
     <message>
         <source>%1 is a link to another folder, and Windows does not let Portal make it again in the new place</source>
         <translation>%1 是指向另一个文件夹的链接，Windows 不允许 Portal 在新位置重新创建它</translation>
+    </message>
+    <message>
+        <source>%1 is a link to another folder, and it could not be made again in the new place</source>
+        <translation>%1 是指向另一个文件夹的链接，无法在新位置重新创建</translation>
     </message>
     <message>
         <source>Portal cannot reach %1 right now.</source>
@@ -13216,8 +13232,18 @@ What would you like to do with %2?</source>
         <source>Moved to the recycle bin</source>
         <translation>已移到回收站</translation>
     </message>
+    <message>
+        <source>Moved to the trash</source>
+        <translation>已移到回收站</translation>
+    </message>
     <message numerus="yes">
         <source>Moved %Ln screenshots to the recycle bin</source>
+        <translation>
+            <numerusform>已将 %Ln 张截图移到回收站</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Moved %Ln screenshots to the trash</source>
         <translation>
             <numerusform>已将 %Ln 张截图移到回收站</numerusform>
         </translation>
@@ -13511,6 +13537,10 @@ Pack update available: %1</source>
     <message>
         <source>Anyone with the link can read it. Portal takes out what names you first: sign-in tokens, your Windows user name and your account names, also where they appear in folder paths.</source>
         <translation>任何拥有链接的人都能查看。Portal 会先移除能认出你的信息：登录令牌、你的 Windows 用户名和账户名，包括它们出现在文件夹路径中的地方。</translation>
+    </message>
+    <message>
+        <source>Anyone with the link can read it. Portal takes out what names you first: sign-in tokens, your user name on this computer and your account names, also where they appear in folder paths.</source>
+        <translation>任何拥有链接的人都能查看。Portal 会先移除能认出你的信息：登录令牌、你在这台电脑上的用户名和账户名，包括它们出现在文件夹路径中的地方。</translation>
     </message>
     <message>
         <source>What is sent: %1 of %2.</source>
@@ -14209,6 +14239,10 @@ Pack update available: %1</source>
         <translation>它会被移到回收站，紧接着出现的提示可以让你撤销。</translation>
     </message>
     <message>
+        <source>It goes to the trash, and a message right after lets you undo it.</source>
+        <translation>它会被移到回收站，紧接着出现的提示可以让你撤销。</translation>
+    </message>
+    <message>
         <source>%1 comes back once the bin is emptied.</source>
         <translation>清空回收站后会释放 %1。</translation>
     </message>
@@ -14281,7 +14315,15 @@ Pack update available: %1</source>
         <translation>无法移入回收站，所以此操作无法撤销。</translation>
     </message>
     <message>
+        <source>The trash did not take it. This cannot be undone.</source>
+        <translation>无法移入回收站，所以此操作无法撤销。</translation>
+    </message>
+    <message>
         <source>The recycle bin did not take them. This cannot be undone.</source>
+        <translation>无法移入回收站，所以此操作无法撤销。</translation>
+    </message>
+    <message>
+        <source>The trash did not take them. This cannot be undone.</source>
         <translation>无法移入回收站，所以此操作无法撤销。</translation>
     </message>
     <message>
@@ -15610,6 +15652,10 @@ Pack update available: %1</source>
         <translation>为游戏和上述命令设置，在 Windows 已有的变量之外追加。添加一个后，此实例会拥有自己的列表。</translation>
     </message>
     <message>
+        <source>Set for the game and for the commands above, on top of the ones your system already has. Adding one gives this instance a list of its own.</source>
+        <translation>为游戏和上述命令设置，在系统已有的变量之外追加。添加一个后，此实例会拥有自己的列表。</translation>
+    </message>
+    <message>
         <source>Compatibility</source>
         <translation>兼容性</translation>
     </message>
@@ -15682,12 +15728,20 @@ Pack update available: %1</source>
         <translation>Feral GameMode</translation>
     </message>
     <message>
+        <source>GameMode is not on this system, or Portal cannot reach it from here, so this does nothing yet.</source>
+        <translation>此系统上没有 GameMode，或 Portal 在这里无法使用它，所以目前不起作用。</translation>
+    </message>
+    <message>
         <source>Asks the system to favour the game while it runs.</source>
         <translation>请求系统在游戏运行时优先照顾游戏。</translation>
     </message>
     <message>
         <source>MangoHud</source>
         <translation>MangoHud</translation>
+    </message>
+    <message>
+        <source>MangoHud is not installed, so this does nothing yet. Install it with your system&apos;s package manager and open Portal again.</source>
+        <translation>未安装 MangoHud，所以目前不起作用。用系统的软件包管理器安装它，然后重新打开 Portal。</translation>
     </message>
     <message>
         <source>Draws frame rate and temperatures over the game.</source>
@@ -18805,6 +18859,10 @@ Reason:
         <translation>移到回收站。撤销一次即可全部恢复。</translation>
     </message>
     <message>
+        <source>To the trash. One Undo brings them all back.</source>
+        <translation>移到回收站。撤销一次即可全部恢复。</translation>
+    </message>
+    <message>
         <source>Select all %1</source>
         <translation>全选 %1 个</translation>
     </message>
@@ -19527,6 +19585,10 @@ Reason:
         <translation>%1 已移到回收站</translation>
     </message>
     <message>
+        <source>%1 moved to the trash</source>
+        <translation>%1 已移到回收站</translation>
+    </message>
+    <message>
         <source>Undo</source>
         <translation>撤销</translation>
     </message>
@@ -19548,6 +19610,10 @@ Reason:
     </message>
     <message>
         <source>It is still in the recycle bin. Restore it from there.</source>
+        <translation>它还在回收站中，可以从那里还原。</translation>
+    </message>
+    <message>
+        <source>It is still in the trash. Restore it from there.</source>
         <translation>它还在回收站中，可以从那里还原。</translation>
     </message>
     <message>
@@ -19597,6 +19663,14 @@ Reason:
     <message>
         <source>Press Play to download the game and start.</source>
         <translation>点击“开始游戏”即可下载游戏并开始。</translation>
+    </message>
+    <message>
+        <source>Open the disk image and drag Portal Launcher into Applications to replace this one.</source>
+        <translation>打开磁盘映像，将 Portal Launcher 拖到“应用程序”中，替换当前版本。</translation>
+    </message>
+    <message>
+        <source>Quit Portal first. Then open the disk image and drag Portal Launcher into Applications to replace this one.</source>
+        <translation>先退出 Portal。然后打开磁盘映像，将 Portal Launcher 拖到“应用程序”中，替换当前版本。</translation>
     </message>
 </context>
 <context>
@@ -23229,6 +23303,10 @@ Your own files are never modified.</source>
         <translation>访问 %1 被拒绝（%2）。可能是杀毒软件或 Windows“受控制文件夹的访问权限”阻止了该文件夹：在其中允许 Portal，然后重试。</translation>
     </message>
     <message>
+        <source>Access to %1 was denied (%2). Check that the folder belongs to you and that you may write to it, then try again.</source>
+        <translation>访问 %1 被拒绝（%2）。请确认该文件夹属于你且可以写入，然后重试。</translation>
+    </message>
+    <message>
         <source>A file could not be saved in %1 (%2). Check that the drive is connected and has room, then try again.</source>
         <translation>无法在 %1 中保存文件（%2）。检查驱动器是否已连接且有足够空间，然后重试。</translation>
     </message>
@@ -24519,8 +24597,16 @@ Are you sure?</source>
         <translation>这台电脑的 %1 内存中，Minecraft 可以使用多少。其余的留给 Windows。</translation>
     </message>
     <message>
+        <source>How much of this PC&apos;s %1 Minecraft may use. Your system keeps the rest.</source>
+        <translation>这台电脑的 %1 内存中，Minecraft 可以使用多少。其余的留给系统。</translation>
+    </message>
+    <message>
         <source>How much memory Minecraft may use. Windows keeps the rest.</source>
         <translation>Minecraft 可以使用多少内存。其余的留给 Windows。</translation>
+    </message>
+    <message>
+        <source>How much memory Minecraft may use. Your system keeps the rest.</source>
+        <translation>Minecraft 可以使用多少内存。其余的留给系统。</translation>
     </message>
     <message>
         <source>Portal chose this from the memory this PC has.</source>
@@ -24979,6 +25065,14 @@ Are you sure?</source>
         <source>%1 in %2</source>
         <comment>a shortcut: the world or server, and the instance</comment>
         <translation>%2 中的 %1</translation>
+    </message>
+    <message>
+        <source>No shortcut was made</source>
+        <translation>没有创建快捷方式</translation>
+    </message>
+    <message>
+        <source>This system has no desktop folder to put it in.</source>
+        <translation>此系统没有可以放置它的桌面文件夹。</translation>
     </message>
     <message>
         <source>instance</source>
@@ -26536,6 +26630,10 @@ Are you sure?</source>
         <translation>文件正在使用中，或回收站不可用。</translation>
     </message>
     <message>
+        <source>The file is in use or the trash is not available.</source>
+        <translation>文件正在使用中，或回收站不可用。</translation>
+    </message>
+    <message>
         <source>Removed %1</source>
         <translation>已删除 %1</translation>
     </message>
@@ -26589,6 +26687,10 @@ Are you sure?</source>
     </message>
     <message>
         <source>Not put back: %1. It may be there again already, open in another program, or gone from the recycle bin.</source>
+        <translation>没有放回：%1。它可能已经在原处、被其他程序打开着，或已不在回收站中。</translation>
+    </message>
+    <message>
+        <source>Not put back: %1. It may be there again already, open in another program, or gone from the trash.</source>
         <translation>没有放回：%1。它可能已经在原处、被其他程序打开着，或已不在回收站中。</translation>
     </message>
     <message>
@@ -26669,6 +26771,10 @@ Are you sure?</source>
     </message>
     <message>
         <source>They are in use, or the recycle bin is not available.</source>
+        <translation>它们正在使用中，或回收站不可用。</translation>
+    </message>
+    <message>
+        <source>They are in use, or the trash is not available.</source>
         <translation>它们正在使用中，或回收站不可用。</translation>
     </message>
     <message>
@@ -27383,7 +27489,15 @@ Are you sure?</source>
         <translation>无法移入回收站。</translation>
     </message>
     <message>
+        <source>The trash did not take it.</source>
+        <translation>无法移入回收站。</translation>
+    </message>
+    <message>
         <source>The recycle bin did not take them.</source>
+        <translation>无法将它们移入回收站。</translation>
+    </message>
+    <message>
+        <source>The trash did not take them.</source>
         <translation>无法将它们移入回收站。</translation>
     </message>
     <message>
@@ -27409,7 +27523,15 @@ Are you sure?</source>
         <translation>它可能仍在回收站中。</translation>
     </message>
     <message>
+        <source>It may still be in the trash.</source>
+        <translation>它可能仍在回收站中。</translation>
+    </message>
+    <message>
         <source>They may still be in the recycle bin.</source>
+        <translation>它们可能还在回收站里。</translation>
+    </message>
+    <message>
+        <source>They may still be in the trash.</source>
         <translation>它们可能还在回收站里。</translation>
     </message>
 </context>
@@ -27533,6 +27655,18 @@ Are you sure?</source>
     <message>
         <source>Copying %1</source>
         <translation>正在复制 %1</translation>
+    </message>
+    <message>
+        <source>Exporting %1</source>
+        <translation>正在导出 %1</translation>
+    </message>
+    <message>
+        <source>The copy shares folders with %1</source>
+        <translation>副本与 %1 共用文件夹</translation>
+    </message>
+    <message>
+        <source>Both use the same files there, because these folders are links: %1. A change in one changes the other.</source>
+        <translation>这些文件夹是链接，所以两者使用相同的文件：%1。一边的更改也会改变另一边。</translation>
     </message>
     <message>
         <source>Close the game first. A copy made while Minecraft is writing its files can come out broken.</source>
@@ -28857,12 +28991,20 @@ Are you sure?</source>
         <translation>Windows 找不到名为 %1 的程序。</translation>
     </message>
     <message>
+        <source>Your system cannot find a program called %1.</source>
+        <translation>系统找不到名为 %1 的程序。</translation>
+    </message>
+    <message>
         <source>There is no program at that path any more.</source>
         <translation>那个路径下已经没有程序了。</translation>
     </message>
     <message>
         <source>That file is not a program Windows can start.</source>
         <translation>那个文件不是 Windows 能启动的程序。</translation>
+    </message>
+    <message>
+        <source>That file is not a program that can be started here. It may not be marked as one.</source>
+        <translation>那个文件不是这里能启动的程序。它可能没有标记为可执行。</translation>
     </message>
     <message>
         <source>Drive %1 is not connected.</source>
@@ -29317,6 +29459,10 @@ Are you sure?</source>
         <translation>无法将实例移到回收站，所以没有做任何更改。</translation>
     </message>
     <message>
+        <source>The instance could not be moved to the trash, so nothing was changed.</source>
+        <translation>无法将实例移到回收站，所以没有做任何更改。</translation>
+    </message>
+    <message>
         <source>Restoring %1</source>
         <translation>正在还原 %1</translation>
     </message>
@@ -29333,7 +29479,15 @@ Are you sure?</source>
         <translation>回收站不接受它。</translation>
     </message>
     <message>
+        <source>The trash would not take it.</source>
+        <translation>回收站不接受它。</translation>
+    </message>
+    <message>
         <source>An instance that is running cannot be moved to the recycle bin.</source>
+        <translation>正在运行的实例无法移到回收站。</translation>
+    </message>
+    <message>
+        <source>An instance that is running cannot be moved to the trash.</source>
         <translation>正在运行的实例无法移到回收站。</translation>
     </message>
     <message>
@@ -29342,6 +29496,10 @@ Are you sure?</source>
     </message>
     <message>
         <source>Look for it in the recycle bin.</source>
+        <translation>到回收站里找找。</translation>
+    </message>
+    <message>
+        <source>Look for it in the trash.</source>
         <translation>到回收站里找找。</translation>
     </message>
 </context>
@@ -30242,6 +30400,10 @@ Are you sure?</source>
         <translation>在 Windows 上，只有大小写不同的名称被视为同一个名称。换一个名称。</translation>
     </message>
     <message>
+        <source>Names that differ only in capital letters are the same name to Portal. Pick another one.</source>
+        <translation>对 Portal 来说，只有大小写不同的名称是同一个名称。换一个名称。</translation>
+    </message>
+    <message>
         <source>You already have a skin called %1.</source>
         <translation>你已经有一个名为 %1 的皮肤。</translation>
     </message>
@@ -30626,6 +30788,10 @@ Are you sure?</source>
     <message>
         <source>Nothing to add from the clipboard</source>
         <translation>剪贴板中没有可添加的内容</translation>
+    </message>
+    <message>
+        <source>Copy a pack file, a Modrinth or CurseForge link, an invite link or a share code, then press Command V again.</source>
+        <translation>复制整合包文件、Modrinth 或 CurseForge 链接、邀请链接或分享码，然后再按一次 Cmd V。</translation>
     </message>
     <message>
         <source>Copy a pack file, a Modrinth or CurseForge link, an invite link or a share code, then press Ctrl V again.</source>
@@ -32005,6 +32171,22 @@ You can get Portal from its releases page: %1</source>
         <translation>检查网络连接后重试。</translation>
     </message>
     <message>
+        <source>Portal was not updated</source>
+        <translation>Portal 没有更新</translation>
+    </message>
+    <message>
+        <source>Portal has no permission to change files in %1, so it could not be updated there. Move Portal&apos;s file to a folder of your own and update it again.</source>
+        <translation>Portal 没有权限更改 %1 中的文件，所以无法在那里更新。把 Portal 的文件移到你自己的文件夹，然后再次更新。</translation>
+    </message>
+    <message>
+        <source>Portal %1 has no download for this computer yet. Try again later.</source>
+        <translation>Portal %1 还没有适用于这台电脑的下载。请稍后再试。</translation>
+    </message>
+    <message>
+        <source>Portal %1 does not say what its download should contain, so there is no way to check it. Nothing was changed.</source>
+        <translation>Portal %1 没有说明下载内容应有的样子，所以无法核对。没有做任何更改。</translation>
+    </message>
+    <message>
         <source>Update already in progress
 </source>
         <translation>更新正在进行
@@ -32155,6 +32337,26 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>Could not reach GitHub to check for updates. This is usually temporary - check your connection and try again in a few minutes. (request: %1, reason: %2)</source>
         <translation>无法连接 GitHub 检查更新。这通常是暂时的——检查网络连接，几分钟后再试。（请求：%1，原因：%2）</translation>
+    </message>
+    <message>
+        <source>The new version could not be downloaded, so Portal is unchanged. Check your connection and try again.</source>
+        <translation>无法下载新版本，所以 Portal 保持不变。检查网络连接后重试。</translation>
+    </message>
+    <message>
+        <source>The download does not match what Portal %1 should contain, so it was not used. Portal is unchanged.</source>
+        <translation>下载的文件与 Portal %1 应有的内容不符，所以没有使用。Portal 保持不变。</translation>
+    </message>
+    <message>
+        <source>Portal %1 is in place.</source>
+        <translation>Portal %1 已安装。</translation>
+    </message>
+    <message>
+        <source>The new version could not be saved beside Portal&apos;s file in %1. Check that there is enough free space there, then try again. Portal is unchanged.</source>
+        <translation>无法将新版本保存到 %1 中 Portal 文件的旁边。检查那里是否有足够的可用空间，然后重试。Portal 保持不变。</translation>
+    </message>
+    <message>
+        <source>Portal could not be opened again: %1</source>
+        <translation>无法重新打开 Portal：%1</translation>
     </message>
 </context>
 <context>
@@ -32929,6 +33131,10 @@ This message will be displayed until you remove this from the JVM arguments.</so
         <translation>Windows 没有足够的内存分配给 Java</translation>
     </message>
     <message>
+        <source>The computer ran out of memory to give Java</source>
+        <translation>电脑没有足够的内存分配给 Java</translation>
+    </message>
+    <message>
         <source>Java asked the system for memory of its own and did not get it. That happens when the game is told it may take most of the PC&apos;s memory, so nothing is left over for Java itself.</source>
         <translation>Java 向系统申请自身所需的内存，但没有得到。当游戏被允许占用电脑的大部分内存，没给 Java 本身留下余量时就会这样。</translation>
     </message>
@@ -33093,8 +33299,16 @@ This message will be displayed until you remove this from the JVM arguments.</so
         <translation>游戏无法创建 OpenGL 窗口。这是显卡驱动的问题，不是 Mod 的，常出现在 Windows 更新把显卡驱动替换成通用驱动之后。</translation>
     </message>
     <message>
+        <source>The game could not create an OpenGL window. That is the graphics driver, not a mod.</source>
+        <translation>游戏无法创建 OpenGL 窗口。这是显卡驱动的问题，不是 Mod 的。</translation>
+    </message>
+    <message>
         <source>Update your graphics driver from the GPU maker&apos;s site (NVIDIA/AMD/Intel), then reboot. On laptops, also make sure Java runs on the dedicated GPU in Windows graphics settings.</source>
         <translation>从显卡厂商网站（NVIDIA/AMD/Intel）更新显卡驱动，然后重启。在笔记本电脑上，还要在 Windows 图形设置中确保 Java 使用独立显卡运行。</translation>
+    </message>
+    <message>
+        <source>Install your system&apos;s updates, which bring the graphics driver, then restart the computer.</source>
+        <translation>安装系统更新（其中包含显卡驱动），然后重启电脑。</translation>
     </message>
     <message>
         <source>Two mods (or a mod and the game) do not fit together</source>
@@ -36343,6 +36557,14 @@ Are you sure?</source>
         <translation>移动它</translation>
     </message>
     <message>
+        <source>Its drive is almost full: %1 free of %2</source>
+        <translation>所在磁盘快满了：可用 %1，共 %2</translation>
+    </message>
+    <message>
+        <source>Its drive has %1 free of %2</source>
+        <translation>所在磁盘可用 %1，共 %2</translation>
+    </message>
+    <message>
         <source>Drive %1 is almost full: %2 free of %3</source>
         <translation>驱动器 %1 快满了：可用 %2，共 %3</translation>
     </message>
@@ -36353,6 +36575,14 @@ Are you sure?</source>
     <message>
         <source>Open in Explorer</source>
         <translation>在资源管理器中打开</translation>
+    </message>
+    <message>
+        <source>Open in Finder</source>
+        <translation>在访达中打开</translation>
+    </message>
+    <message>
+        <source>Open this folder</source>
+        <translation>打开此文件夹</translation>
     </message>
     <message>
         <source>Make default</source>
@@ -37168,6 +37398,10 @@ Are you sure?</source>
         <translation>深色是 Portal 最初设计时的黑曜石外观。跟随系统会随 Windows 在白天和夜晚之间切换。</translation>
     </message>
     <message>
+        <source>Dark is the obsidian look Portal was drawn in. Match system follows your system as it switches between day and night.</source>
+        <translation>深色是 Portal 最初设计时的黑曜石外观。跟随系统会随系统在白天和夜晚之间切换。</translation>
+    </message>
+    <message>
         <source>Match system</source>
         <translation>跟随系统</translation>
     </message>
@@ -37309,6 +37543,10 @@ Are you sure?</source>
     <message>
         <source>Controller</source>
         <translation>手柄</translation>
+    </message>
+    <message>
+        <source>Portal cannot read controllers on this system yet. Minecraft itself still can, with a controller mod.</source>
+        <translation>Portal 目前还不能在此系统上读取手柄。Minecraft 本身可以，装上手柄 Mod 即可。</translation>
     </message>
     <message>
         <source>Portal works with an Xbox controller, a Steam Deck&apos;s own controls, or any controller Steam passes on as one. Pick it up and it takes over; touch the mouse or the keyboard and they do.</source>
@@ -37518,6 +37756,10 @@ Are you sure?</source>
         <translation>Portal 存放其他内容的位置。不以盘符开头的路径位于 Portal 自己的数据文件夹内。</translation>
     </message>
     <message>
+        <source>Where Portal keeps the rest. A path that does not start with a slash is inside Portal&apos;s own data folder.</source>
+        <translation>Portal 存放其他内容的位置。不以斜杠开头的路径位于 Portal 自己的数据文件夹内。</translation>
+    </message>
+    <message>
         <source>Mods folder</source>
         <translation>Mod 文件夹</translation>
     </message>
@@ -37562,8 +37804,16 @@ Are you sure?</source>
         <translation>编辑实例的自定义组件时打开的程序。留空则使用 Windows 打开 .json 文件的默认程序。</translation>
     </message>
     <message>
+        <source>The program that opens when you edit a customized component of an instance. Empty uses whatever your system opens .json files with.</source>
+        <translation>编辑实例的自定义组件时打开的程序。留空则使用系统打开 .json 文件的默认程序。</translation>
+    </message>
+    <message>
         <source>The Windows default</source>
         <translation>Windows 默认</translation>
+    </message>
+    <message>
+        <source>The system&apos;s default</source>
+        <translation>系统默认</translation>
     </message>
 </context>
 <context>
@@ -37589,6 +37839,10 @@ Are you sure?</source>
         <translation>Portal 使用的语言，选择后立即切换。Minecraft 有自己的语言设置。</translation>
     </message>
     <message>
+        <source>Languages this system has no font for are left out. Noto Sans CJK adds Chinese, Japanese and Korean.</source>
+        <translation>系统没有对应字体的语言不会列出。安装 Noto Sans CJK 后即可使用中文、日语和韩语。</translation>
+    </message>
+    <message>
         <source>Search languages</source>
         <translation>搜索语言</translation>
     </message>
@@ -37601,8 +37855,16 @@ Are you sure?</source>
         <translation>按 Windows 的格式显示日期和数字</translation>
     </message>
     <message>
+        <source>Dates and numbers the way your system writes them</source>
+        <translation>按系统的格式显示日期和数字</translation>
+    </message>
+    <message>
         <source>Off, they follow the language above. On, they follow your region in Windows, such as 24 hour clocks or a comma before decimals.</source>
         <translation>关闭时，它们跟随上方的语言。开启时，它们跟随 Windows 中的区域设置，比如 24 小时制或用逗号作小数点。</translation>
+    </message>
+    <message>
+        <source>Off, they follow the language above. On, they follow the region in your system&apos;s settings, such as 24 hour clocks or a comma before decimals.</source>
+        <translation>关闭时，它们跟随上方的语言。开启时，它们跟随系统设置中的区域，比如 24 小时制或用逗号作小数点。</translation>
     </message>
     <message>
         <source>Updates</source>
@@ -38128,6 +38390,10 @@ Are you sure?</source>
         <translation>这样只会给 Windows 和其他程序留下 %1。电脑内存不足时游戏可能会卡顿。</translation>
     </message>
     <message>
+        <source>This leaves only %1 for your system and everything else. The game can stutter when the PC runs out.</source>
+        <translation>这样只会给系统和其他程序留下 %1。电脑内存不足时游戏可能会卡顿。</translation>
+    </message>
+    <message>
         <source>More than most packs need. This PC has %1, so there is room.</source>
         <translation>超过大多数整合包的需求。这台电脑有 %1，空间充足。</translation>
     </message>
@@ -38524,6 +38790,10 @@ Are you sure?</source>
         <translation>在 Windows 已有的变量之上添加，作用于游戏和上方的命令。实例可以保留自己的列表。</translation>
     </message>
     <message>
+        <source>Added on top of the ones your system already has, for the game and for the commands above. An instance can keep a list of its own.</source>
+        <translation>在系统已有的变量之上添加，作用于游戏和上方的命令。实例可以保留自己的列表。</translation>
+    </message>
+    <message>
         <source>none</source>
         <translation>无</translation>
     </message>
@@ -38588,12 +38858,20 @@ Are you sure?</source>
         <translation>Feral GameMode</translation>
     </message>
     <message>
+        <source>GameMode is not on this system, or Portal cannot reach it from here, so this does nothing yet.</source>
+        <translation>此系统上没有 GameMode，或 Portal 在这里无法使用它，所以目前不起作用。</translation>
+    </message>
+    <message>
         <source>Asks the system to favour the game while it runs.</source>
         <translation>请求系统在游戏运行时优先照顾游戏。</translation>
     </message>
     <message>
         <source>MangoHud</source>
         <translation>MangoHud</translation>
+    </message>
+    <message>
+        <source>MangoHud is not installed, so this does nothing yet. Install it with your system&apos;s package manager and open Portal again.</source>
+        <translation>未安装 MangoHud，所以目前不起作用。用系统的软件包管理器安装它，然后重新打开 Portal。</translation>
     </message>
     <message>
         <source>Draws frame rate and temperatures over the game.</source>
@@ -38826,6 +39104,10 @@ Are you sure?</source>
         <translation>使用 Windows 的设置</translation>
     </message>
     <message>
+        <source>The one your system uses</source>
+        <translation>使用系统的设置</translation>
+    </message>
+    <message>
         <source>None</source>
         <translation>无</translation>
     </message>
@@ -38898,8 +39180,16 @@ Are you sure?</source>
         <translation>如果 Windows 设置了代理，Portal 会使用该代理。</translation>
     </message>
     <message>
+        <source>Portal uses the proxy your system is set up with, if there is one.</source>
+        <translation>如果系统设置了代理，Portal 会使用该代理。</translation>
+    </message>
+    <message>
         <source>Portal talks to the internet directly, whatever Windows says.</source>
         <translation>无论 Windows 如何设置，Portal 都直接连接互联网。</translation>
+    </message>
+    <message>
+        <source>Portal talks to the internet directly, whatever your system says.</source>
+        <translation>无论系统如何设置，Portal 都直接连接互联网。</translation>
     </message>
     <message>
         <source>Everything Portal downloads goes through the server below. The game makes its own connections.</source>
@@ -40687,11 +40977,19 @@ Are you sure?</source>
         <translation>已没有实例使用的 Mod，因为撤销（%1）或回收站（%2）仍可将它们恢复而保留。撤销或回收站中的内容消失后，它们也会被移除。</translation>
     </message>
     <message>
+        <source>Mods no instance uses any more, kept because an undo (%1) or the trash (%2) can still bring them back. They go when those do.</source>
+        <translation>已没有实例使用的 Mod，因为撤销（%1）或回收站（%2）仍可将它们恢复而保留。撤销或回收站中的内容消失后，它们也会被移除。</translation>
+    </message>
+    <message>
         <source>Mods no instance uses any more, kept because an undo can still put them back: the last working set of an instance, or what it had before a mod update. They go when those do.</source>
         <translation>已没有实例使用的 Mod，因为撤销仍可将它们放回而保留：实例上一次可用的组合，或 Mod 更新前的内容。这些撤销消失后，它们也会被移除。</translation>
     </message>
     <message>
         <source>Mods no instance uses any more, kept because something can still bring them back: an instance or mod in the recycle bin, or a copy outside Portal. They go once nothing does.</source>
+        <translation>已没有实例使用的 Mod，因为仍有东西可能将它们恢复而保留：回收站中的实例或 Mod，或 Portal 之外的副本。没有东西需要它们后就会被移除。</translation>
+    </message>
+    <message>
+        <source>Mods no instance uses any more, kept because something can still bring them back: an instance or mod in the trash, or a copy outside Portal. They go once nothing does.</source>
         <translation>已没有实例使用的 Mod，因为仍有东西可能将它们恢复而保留：回收站中的实例或 Mod，或 Portal 之外的副本。没有东西需要它们后就会被移除。</translation>
     </message>
     <message>
@@ -41219,6 +41517,10 @@ Are you sure?</source>
         <translation>“%1”已移到回收站。Portal 现在少占用 %2。</translation>
     </message>
     <message>
+        <source>%1 moved to the trash. Portal now uses %2 less.</source>
+        <translation>“%1”已移到回收站。Portal 现在少占用 %2。</translation>
+    </message>
+    <message>
         <source>Instance storage</source>
         <translation>实例存储</translation>
     </message>
@@ -41352,7 +41654,15 @@ Are you sure?</source>
         <translation>将此归档移到回收站</translation>
     </message>
     <message>
+        <source>Move this archive to the trash</source>
+        <translation>将此归档移到回收站</translation>
+    </message>
+    <message>
         <source>Move this instance to the recycle bin</source>
+        <translation>将此实例移到回收站</translation>
+    </message>
+    <message>
+        <source>Move this instance to the trash</source>
         <translation>将此实例移到回收站</translation>
     </message>
     <message>
@@ -41791,6 +42101,10 @@ Are you sure?</source>
         <translation>%1 已移到回收站</translation>
     </message>
     <message>
+        <source>%1 moved to the trash</source>
+        <translation>%1 已移到回收站</translation>
+    </message>
+    <message>
         <source>Portal now uses %1 less.</source>
         <translation>Portal 现在少占用 %1。</translation>
     </message>
@@ -41812,6 +42126,10 @@ Are you sure?</source>
     <message>
         <source>Dismiss</source>
         <translation>关闭</translation>
+    </message>
+    <message>
+        <source>Press Command Z to undo</source>
+        <translation>按 Cmd Z 撤销</translation>
     </message>
 </context>
 <context>
@@ -48161,6 +48479,10 @@ Are you sure?</source>
     <message>
         <source>Windows keeps that name for itself. Pick another one.</source>
         <translation>Windows 保留了这个名称。换一个吧。</translation>
+    </message>
+    <message>
+        <source>That name does not work on Windows, where a friend may open it. Pick another one.</source>
+        <translation>这个名称在 Windows 上不能用，而好友可能会在那里打开它。换一个名称。</translation>
     </message>
     <message>
         <source>Skin</source>

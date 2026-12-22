@@ -128,7 +128,7 @@ Item {
             iconName: "trash-2"
             text: qsTr("Delete")
             enabled: !bar.anyBusy
-            tip: bar.anyBusy ? qsTr("Stop the ones that are running first") : qsTr("To the recycle bin. One Undo brings them all back.")
+            tip: bar.anyBusy ? qsTr("Stop the ones that are running first") : (Qt.platform.os === "windows" ? qsTr("To the recycle bin. One Undo brings them all back.") : qsTr("To the trash. One Undo brings them all back."))
             onClicked: bar.removeRequested(bar.picked())
         }
         Rectangle {

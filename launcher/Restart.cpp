@@ -2,6 +2,8 @@
 #include "Restart.h"
 
 #include <QCommandLineParser>
+#include <QCoreApplication>
+#include <QFileInfo>
 
 #include <cstdlib>
 #include <cstring>
@@ -24,6 +26,26 @@ namespace {
 constexpr int kLongest = 20 * 1000;
 
 }  // namespace
+
+QString programFor(const QString& appImage, const QString& appDir, const QString& running)
+{
+    if (appImage.isEmpty() || appDir.isEmpty() || !QFileInfo(appImage).isFile())
+        return running;
+    // Set by another AppImage that started this Portal, which is not in one itself.
+    const QString inside = QFileInfo(appDir).canonicalFilePath();
+    const QString here = QFileInfo(running).canonicalFilePath();
+    return !inside.isEmpty() && here.startsWith(inside + QLatin1Char('/')) ? QFileInfo(appImage).absoluteFilePath() : running;
+}
+
+QString program()
+{
+    const QString running = QCoreApplication::applicationFilePath();
+#ifdef Q_OS_LINUX
+    return programFor(qEnvironmentVariable("APPIMAGE"), qEnvironmentVariable("APPDIR"), running);
+#else
+    return running;
+#endif
+}
 
 QStringList arguments(const QStringList& given, const QString& dataFolder, qint64 thisProcess)
 {

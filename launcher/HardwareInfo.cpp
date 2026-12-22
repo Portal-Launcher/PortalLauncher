@@ -262,6 +262,7 @@ uint64_t HardwareInfo::availableRamMiB()
 QStringList HardwareInfo::gpuInfo()
 {
     bool readingGpuInfo = false;
+    QString card;
     QString gpu;
     QString driverInUse = "NONE";
     QString driversAvailable = "NONE";
@@ -276,9 +277,12 @@ QStringList HardwareInfo::gpuInfo()
         // clang-format on
         if (str.contains("VGA compatible controller") || str.contains("3D controller")) {
             readingGpuInfo = true;
+            // What the card is; the subsystem line below says who built it in, often as a mere number.
+            card = str.section(QStringLiteral(": "), 1).trimmed();
         } else if (!str.startsWith('\t')) {
             if (readingGpuInfo) {
-                out << QString("GPU: %1 (driver in use: %2; drivers available: %3)").arg(gpu, driverInUse, driversAvailable);
+                out << QString("GPU: %1; %2 (driver in use: %3; drivers available: %4)").arg(card, gpu, driverInUse, driversAvailable);
+                gpu.clear();
                 driverInUse = "NONE";
                 driversAvailable = "NONE";
             }

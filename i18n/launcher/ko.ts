@@ -771,6 +771,10 @@ If you&apos;re new here, you can select the &quot;Add Microsoft&quot; button to 
         <translation>Portal은 Windows 설정을 따라요. 지금은 %1예요.</translation>
     </message>
     <message>
+        <source>Portal follows your system, which is set to %1 right now.</source>
+        <translation>Portal은 시스템 설정을 따라요. 지금은 %1예요.</translation>
+    </message>
+    <message>
         <source>dark</source>
         <translation>어두운 테마</translation>
     </message>
@@ -3277,7 +3281,15 @@ Are you sure?</source>
         <translation>휴지통으로 옮길 수 없어서 되돌릴 수 없어요. 각 인스턴스의 세계, 모드, 설정도 함께 삭제돼요.</translation>
     </message>
     <message>
+        <source>The trash could not take them, so this cannot be undone. Their worlds, mods and settings go with them.</source>
+        <translation>휴지통으로 옮길 수 없어서 되돌릴 수 없어요. 각 인스턴스의 세계, 모드, 설정도 함께 삭제돼요.</translation>
+    </message>
+    <message>
         <source>The recycle bin could not take it, so this cannot be undone. Its worlds, mods and settings go with it.</source>
+        <translation>휴지통으로 옮길 수 없어서 되돌릴 수 없어요. 세계, 모드, 설정도 함께 삭제돼요.</translation>
+    </message>
+    <message>
+        <source>The trash could not take it, so this cannot be undone. Its worlds, mods and settings go with it.</source>
         <translation>휴지통으로 옮길 수 없어서 되돌릴 수 없어요. 세계, 모드, 설정도 함께 삭제돼요.</translation>
     </message>
     <message>
@@ -7682,6 +7694,10 @@ Are you sure you want to do this?</source>
     <message>
         <source>%1 is a link to another folder, and Windows does not let Portal make it again in the new place</source>
         <translation>%1은(는) 다른 폴더로 연결된 링크인데, Windows에서 Portal이 새 위치에 다시 만들 수 없게 해요</translation>
+    </message>
+    <message>
+        <source>%1 is a link to another folder, and it could not be made again in the new place</source>
+        <translation>%1은(는) 다른 폴더로 연결된 링크인데, 새 위치에 다시 만들 수 없었어요</translation>
     </message>
     <message>
         <source>Portal cannot reach %1 right now.</source>
@@ -13216,8 +13232,18 @@ What would you like to do with %2?</source>
         <source>Moved to the recycle bin</source>
         <translation>휴지통으로 옮겼어요</translation>
     </message>
+    <message>
+        <source>Moved to the trash</source>
+        <translation>휴지통으로 옮겼어요</translation>
+    </message>
     <message numerus="yes">
         <source>Moved %Ln screenshots to the recycle bin</source>
+        <translation>
+            <numerusform>스크린샷 %Ln개를 휴지통으로 옮겼어요</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Moved %Ln screenshots to the trash</source>
         <translation>
             <numerusform>스크린샷 %Ln개를 휴지통으로 옮겼어요</numerusform>
         </translation>
@@ -13511,6 +13537,10 @@ Pack update available: %1</source>
     <message>
         <source>Anyone with the link can read it. Portal takes out what names you first: sign-in tokens, your Windows user name and your account names, also where they appear in folder paths.</source>
         <translation>링크가 있으면 누구나 읽을 수 있어요. Portal이 먼저 나를 알아볼 수 있는 정보를 지워요: 로그인 토큰, Windows 사용자 이름, 계정 이름, 폴더 경로에 들어간 것까지요.</translation>
+    </message>
+    <message>
+        <source>Anyone with the link can read it. Portal takes out what names you first: sign-in tokens, your user name on this computer and your account names, also where they appear in folder paths.</source>
+        <translation>링크가 있으면 누구나 읽을 수 있어요. Portal이 먼저 나를 알아볼 수 있는 정보를 지워요: 로그인 토큰, 이 컴퓨터의 사용자 이름, 계정 이름, 폴더 경로에 들어간 것까지요.</translation>
     </message>
     <message>
         <source>What is sent: %1 of %2.</source>
@@ -14209,6 +14239,10 @@ Pack update available: %1</source>
         <translation>휴지통으로 이동하고, 바로 뜨는 메시지에서 실행 취소할 수 있어요.</translation>
     </message>
     <message>
+        <source>It goes to the trash, and a message right after lets you undo it.</source>
+        <translation>휴지통으로 이동하고, 바로 뜨는 메시지에서 실행 취소할 수 있어요.</translation>
+    </message>
+    <message>
         <source>%1 comes back once the bin is emptied.</source>
         <translation>휴지통을 비우면 %1이(가) 확보돼요.</translation>
     </message>
@@ -14281,7 +14315,15 @@ Pack update available: %1</source>
         <translation>휴지통으로 옮기지 못했어요. 완전히 삭제하면 되돌릴 수 없어요.</translation>
     </message>
     <message>
+        <source>The trash did not take it. This cannot be undone.</source>
+        <translation>휴지통으로 옮기지 못했어요. 완전히 삭제하면 되돌릴 수 없어요.</translation>
+    </message>
+    <message>
         <source>The recycle bin did not take them. This cannot be undone.</source>
+        <translation>휴지통으로 옮기지 못했어요. 완전히 삭제하면 되돌릴 수 없어요.</translation>
+    </message>
+    <message>
+        <source>The trash did not take them. This cannot be undone.</source>
         <translation>휴지통으로 옮기지 못했어요. 완전히 삭제하면 되돌릴 수 없어요.</translation>
     </message>
     <message>
@@ -15610,6 +15652,10 @@ Pack update available: %1</source>
         <translation>Windows에 이미 있는 변수에 더해 게임과 위 명령에 설정돼요. 하나를 추가하면 이 인스턴스만의 목록이 생겨요.</translation>
     </message>
     <message>
+        <source>Set for the game and for the commands above, on top of the ones your system already has. Adding one gives this instance a list of its own.</source>
+        <translation>시스템에 이미 있는 변수에 더해 게임과 위 명령에 설정돼요. 하나를 추가하면 이 인스턴스만의 목록이 생겨요.</translation>
+    </message>
+    <message>
         <source>Compatibility</source>
         <translation>호환성</translation>
     </message>
@@ -15682,12 +15728,20 @@ Pack update available: %1</source>
         <translation>Feral GameMode</translation>
     </message>
     <message>
+        <source>GameMode is not on this system, or Portal cannot reach it from here, so this does nothing yet.</source>
+        <translation>이 시스템에 GameMode가 없거나 Portal이 여기서 쓸 수 없어서 아직 아무 효과가 없어요.</translation>
+    </message>
+    <message>
         <source>Asks the system to favour the game while it runs.</source>
         <translation>게임이 실행되는 동안 시스템이 게임을 우선하도록 요청해요.</translation>
     </message>
     <message>
         <source>MangoHud</source>
         <translation>MangoHud</translation>
+    </message>
+    <message>
+        <source>MangoHud is not installed, so this does nothing yet. Install it with your system&apos;s package manager and open Portal again.</source>
+        <translation>MangoHud가 설치되어 있지 않아서 아직 아무 효과가 없어요. 시스템의 패키지 관리자로 설치한 다음 Portal을 다시 여세요.</translation>
     </message>
     <message>
         <source>Draws frame rate and temperatures over the game.</source>
@@ -18805,6 +18859,10 @@ Reason:
         <translation>휴지통으로 보내요. 실행 취소 한 번이면 모두 돌아와요.</translation>
     </message>
     <message>
+        <source>To the trash. One Undo brings them all back.</source>
+        <translation>휴지통으로 보내요. 실행 취소 한 번이면 모두 돌아와요.</translation>
+    </message>
+    <message>
         <source>Select all %1</source>
         <translation>%1개 모두 선택</translation>
     </message>
@@ -19527,6 +19585,10 @@ Reason:
         <translation>%1을(를) 휴지통으로 옮겼어요</translation>
     </message>
     <message>
+        <source>%1 moved to the trash</source>
+        <translation>%1을(를) 휴지통으로 옮겼어요</translation>
+    </message>
+    <message>
         <source>Undo</source>
         <translation>실행 취소</translation>
     </message>
@@ -19548,6 +19610,10 @@ Reason:
     </message>
     <message>
         <source>It is still in the recycle bin. Restore it from there.</source>
+        <translation>아직 휴지통에 있어요. 거기서 복원하세요.</translation>
+    </message>
+    <message>
+        <source>It is still in the trash. Restore it from there.</source>
         <translation>아직 휴지통에 있어요. 거기서 복원하세요.</translation>
     </message>
     <message>
@@ -19597,6 +19663,14 @@ Reason:
     <message>
         <source>Press Play to download the game and start.</source>
         <translation>플레이를 누르면 게임을 다운로드하고 시작해요.</translation>
+    </message>
+    <message>
+        <source>Open the disk image and drag Portal Launcher into Applications to replace this one.</source>
+        <translation>디스크 이미지를 열고 Portal Launcher를 응용 프로그램으로 끌어다 놓으면 이 버전이 바뀌어요.</translation>
+    </message>
+    <message>
+        <source>Quit Portal first. Then open the disk image and drag Portal Launcher into Applications to replace this one.</source>
+        <translation>먼저 Portal을 종료하세요. 그런 다음 디스크 이미지를 열고 Portal Launcher를 응용 프로그램으로 끌어다 놓으면 이 버전이 바뀌어요.</translation>
     </message>
 </context>
 <context>
@@ -23230,6 +23304,10 @@ Your own files are never modified.</source>
         <translation>%1에 대한 접근이 거부됐어요(%2). 백신 프로그램이나 Windows 제어된 폴더 액세스가 폴더를 막고 있을 수 있어요. 거기서 Portal을 허용한 뒤 다시 시도하세요.</translation>
     </message>
     <message>
+        <source>Access to %1 was denied (%2). Check that the folder belongs to you and that you may write to it, then try again.</source>
+        <translation>%1에 접근할 수 없어요(%2). 내 폴더이고 쓰기 권한이 있는지 확인한 다음 다시 시도하세요.</translation>
+    </message>
+    <message>
         <source>A file could not be saved in %1 (%2). Check that the drive is connected and has room, then try again.</source>
         <translation>%1에 파일을 저장할 수 없어요(%2). 드라이브가 연결돼 있고 공간이 있는지 확인한 뒤 다시 시도하세요.</translation>
     </message>
@@ -24520,8 +24598,16 @@ Are you sure?</source>
         <translation>이 PC의 %1 중 Minecraft가 쓸 수 있는 양이에요. 나머지는 Windows가 써요.</translation>
     </message>
     <message>
+        <source>How much of this PC&apos;s %1 Minecraft may use. Your system keeps the rest.</source>
+        <translation>이 PC의 %1 중 Minecraft가 쓸 수 있는 양이에요. 나머지는 시스템이 써요.</translation>
+    </message>
+    <message>
         <source>How much memory Minecraft may use. Windows keeps the rest.</source>
         <translation>Minecraft가 쓸 수 있는 메모리 양이에요. 나머지는 Windows가 써요.</translation>
+    </message>
+    <message>
+        <source>How much memory Minecraft may use. Your system keeps the rest.</source>
+        <translation>Minecraft가 쓸 수 있는 메모리 양이에요. 나머지는 시스템이 써요.</translation>
     </message>
     <message>
         <source>Portal chose this from the memory this PC has.</source>
@@ -24980,6 +25066,14 @@ Are you sure?</source>
         <source>%1 in %2</source>
         <comment>a shortcut: the world or server, and the instance</comment>
         <translation>%1 (%2)</translation>
+    </message>
+    <message>
+        <source>No shortcut was made</source>
+        <translation>바로 가기를 만들지 않았어요</translation>
+    </message>
+    <message>
+        <source>This system has no desktop folder to put it in.</source>
+        <translation>이 시스템에는 바로 가기를 넣을 바탕 화면 폴더가 없어요.</translation>
     </message>
     <message>
         <source>instance</source>
@@ -26537,6 +26631,10 @@ Are you sure?</source>
         <translation>파일이 사용 중이거나 휴지통을 쓸 수 없어요.</translation>
     </message>
     <message>
+        <source>The file is in use or the trash is not available.</source>
+        <translation>파일이 사용 중이거나 휴지통을 쓸 수 없어요.</translation>
+    </message>
+    <message>
         <source>Removed %1</source>
         <translation>%1을(를) 삭제했어요</translation>
     </message>
@@ -26590,6 +26688,10 @@ Are you sure?</source>
     </message>
     <message>
         <source>Not put back: %1. It may be there again already, open in another program, or gone from the recycle bin.</source>
+        <translation>되돌리지 못함: %1. 이미 제자리에 있거나, 다른 프로그램이 열고 있거나, 휴지통에서 사라졌을 수 있어요.</translation>
+    </message>
+    <message>
+        <source>Not put back: %1. It may be there again already, open in another program, or gone from the trash.</source>
         <translation>되돌리지 못함: %1. 이미 제자리에 있거나, 다른 프로그램이 열고 있거나, 휴지통에서 사라졌을 수 있어요.</translation>
     </message>
     <message>
@@ -26670,6 +26772,10 @@ Are you sure?</source>
     </message>
     <message>
         <source>They are in use, or the recycle bin is not available.</source>
+        <translation>사용 중이거나 휴지통을 쓸 수 없어요.</translation>
+    </message>
+    <message>
+        <source>They are in use, or the trash is not available.</source>
         <translation>사용 중이거나 휴지통을 쓸 수 없어요.</translation>
     </message>
     <message>
@@ -27384,7 +27490,15 @@ Are you sure?</source>
         <translation>휴지통으로 옮기지 못했어요.</translation>
     </message>
     <message>
+        <source>The trash did not take it.</source>
+        <translation>휴지통으로 옮기지 못했어요.</translation>
+    </message>
+    <message>
         <source>The recycle bin did not take them.</source>
+        <translation>휴지통으로 옮기지 못했어요.</translation>
+    </message>
+    <message>
+        <source>The trash did not take them.</source>
         <translation>휴지통으로 옮기지 못했어요.</translation>
     </message>
     <message>
@@ -27410,7 +27524,15 @@ Are you sure?</source>
         <translation>아직 휴지통에 있을 수 있어요.</translation>
     </message>
     <message>
+        <source>It may still be in the trash.</source>
+        <translation>아직 휴지통에 있을 수 있어요.</translation>
+    </message>
+    <message>
         <source>They may still be in the recycle bin.</source>
+        <translation>아직 휴지통에 있을 수 있어요.</translation>
+    </message>
+    <message>
+        <source>They may still be in the trash.</source>
         <translation>아직 휴지통에 있을 수 있어요.</translation>
     </message>
 </context>
@@ -27534,6 +27656,18 @@ Are you sure?</source>
     <message>
         <source>Copying %1</source>
         <translation>%1 복사 중</translation>
+    </message>
+    <message>
+        <source>Exporting %1</source>
+        <translation>%1 내보내는 중</translation>
+    </message>
+    <message>
+        <source>The copy shares folders with %1</source>
+        <translation>복사본이 %1의 폴더를 함께 써요</translation>
+    </message>
+    <message>
+        <source>Both use the same files there, because these folders are links: %1. A change in one changes the other.</source>
+        <translation>이 폴더들은 링크라서 둘 다 같은 파일을 써요: %1. 한쪽에서 바꾸면 다른 쪽도 바뀌어요.</translation>
     </message>
     <message>
         <source>Close the game first. A copy made while Minecraft is writing its files can come out broken.</source>
@@ -28858,12 +28992,20 @@ Are you sure?</source>
         <translation>Windows에서 %1(이)라는 프로그램을 찾을 수 없어요.</translation>
     </message>
     <message>
+        <source>Your system cannot find a program called %1.</source>
+        <translation>시스템에서 %1(이)라는 프로그램을 찾을 수 없어요.</translation>
+    </message>
+    <message>
         <source>There is no program at that path any more.</source>
         <translation>그 경로에 더 이상 프로그램이 없어요.</translation>
     </message>
     <message>
         <source>That file is not a program Windows can start.</source>
         <translation>그 파일은 Windows에서 시작할 수 있는 프로그램이 아니에요.</translation>
+    </message>
+    <message>
+        <source>That file is not a program that can be started here. It may not be marked as one.</source>
+        <translation>그 파일은 여기서 시작할 수 있는 프로그램이 아니에요. 실행 파일로 표시되어 있지 않을 수 있어요.</translation>
     </message>
     <message>
         <source>Drive %1 is not connected.</source>
@@ -29318,6 +29460,10 @@ Are you sure?</source>
         <translation>인스턴스를 휴지통으로 옮기지 못해서 아무것도 바꾸지 않았어요.</translation>
     </message>
     <message>
+        <source>The instance could not be moved to the trash, so nothing was changed.</source>
+        <translation>인스턴스를 휴지통으로 옮기지 못해서 아무것도 바꾸지 않았어요.</translation>
+    </message>
+    <message>
         <source>Restoring %1</source>
         <translation>%1 복원 중</translation>
     </message>
@@ -29334,7 +29480,15 @@ Are you sure?</source>
         <translation>휴지통에 넣을 수 없었어요.</translation>
     </message>
     <message>
+        <source>The trash would not take it.</source>
+        <translation>휴지통에 넣을 수 없었어요.</translation>
+    </message>
+    <message>
         <source>An instance that is running cannot be moved to the recycle bin.</source>
+        <translation>실행 중인 인스턴스는 휴지통으로 옮길 수 없어요.</translation>
+    </message>
+    <message>
+        <source>An instance that is running cannot be moved to the trash.</source>
         <translation>실행 중인 인스턴스는 휴지통으로 옮길 수 없어요.</translation>
     </message>
     <message>
@@ -29343,6 +29497,10 @@ Are you sure?</source>
     </message>
     <message>
         <source>Look for it in the recycle bin.</source>
+        <translation>휴지통에서 찾아보세요.</translation>
+    </message>
+    <message>
+        <source>Look for it in the trash.</source>
         <translation>휴지통에서 찾아보세요.</translation>
     </message>
 </context>
@@ -30243,6 +30401,10 @@ Are you sure?</source>
         <translation>Windows에서는 대소문자만 다른 이름은 같은 이름이에요. 다른 이름을 고르세요.</translation>
     </message>
     <message>
+        <source>Names that differ only in capital letters are the same name to Portal. Pick another one.</source>
+        <translation>Portal에서는 대소문자만 다른 이름은 같은 이름이에요. 다른 이름을 고르세요.</translation>
+    </message>
+    <message>
         <source>You already have a skin called %1.</source>
         <translation>이미 %1(이)라는 스킨이 있어요.</translation>
     </message>
@@ -30627,6 +30789,10 @@ Are you sure?</source>
     <message>
         <source>Nothing to add from the clipboard</source>
         <translation>클립보드에서 추가할 게 없어요</translation>
+    </message>
+    <message>
+        <source>Copy a pack file, a Modrinth or CurseForge link, an invite link or a share code, then press Command V again.</source>
+        <translation>팩 파일, Modrinth나 CurseForge 링크, 초대 링크, 공유 코드를 복사한 다음 Cmd V를 다시 누르세요.</translation>
     </message>
     <message>
         <source>Copy a pack file, a Modrinth or CurseForge link, an invite link or a share code, then press Ctrl V again.</source>
@@ -32006,6 +32172,22 @@ You can get Portal from its releases page: %1</source>
         <translation>연결을 확인하고 다시 시도하세요.</translation>
     </message>
     <message>
+        <source>Portal was not updated</source>
+        <translation>Portal을 업데이트하지 않았어요</translation>
+    </message>
+    <message>
+        <source>Portal has no permission to change files in %1, so it could not be updated there. Move Portal&apos;s file to a folder of your own and update it again.</source>
+        <translation>Portal에 %1의 파일을 바꿀 권한이 없어서 거기서는 업데이트할 수 없었어요. Portal 파일을 내 폴더로 옮긴 다음 다시 업데이트하세요.</translation>
+    </message>
+    <message>
+        <source>Portal %1 has no download for this computer yet. Try again later.</source>
+        <translation>Portal %1에는 아직 이 컴퓨터용 다운로드가 없어요. 나중에 다시 시도하세요.</translation>
+    </message>
+    <message>
+        <source>Portal %1 does not say what its download should contain, so there is no way to check it. Nothing was changed.</source>
+        <translation>Portal %1에 다운로드가 올바른지 확인할 정보가 없어서 확인할 수 없어요. 아무것도 바꾸지 않았어요.</translation>
+    </message>
+    <message>
         <source>Update already in progress
 </source>
         <translation>업데이트가 이미 진행 중이에요
@@ -32156,6 +32338,26 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>Could not reach GitHub to check for updates. This is usually temporary - check your connection and try again in a few minutes. (request: %1, reason: %2)</source>
         <translation>업데이트를 확인하려고 GitHub에 연결하지 못했어요. 보통 일시적인 문제예요. 연결을 확인하고 몇 분 후 다시 시도하세요. (요청: %1, 이유: %2)</translation>
+    </message>
+    <message>
+        <source>The new version could not be downloaded, so Portal is unchanged. Check your connection and try again.</source>
+        <translation>새 버전을 다운로드하지 못해서 Portal은 그대로예요. 연결을 확인하고 다시 시도하세요.</translation>
+    </message>
+    <message>
+        <source>The download does not match what Portal %1 should contain, so it was not used. Portal is unchanged.</source>
+        <translation>다운로드한 파일이 Portal %1의 올바른 내용과 달라서 쓰지 않았어요. Portal은 그대로예요.</translation>
+    </message>
+    <message>
+        <source>Portal %1 is in place.</source>
+        <translation>Portal %1을(를) 설치했어요.</translation>
+    </message>
+    <message>
+        <source>The new version could not be saved beside Portal&apos;s file in %1. Check that there is enough free space there, then try again. Portal is unchanged.</source>
+        <translation>%1에 있는 Portal 파일 옆에 새 버전을 저장하지 못했어요. 그곳에 여유 공간이 충분한지 확인하고 다시 시도하세요. Portal은 그대로예요.</translation>
+    </message>
+    <message>
+        <source>Portal could not be opened again: %1</source>
+        <translation>Portal을 다시 열 수 없었어요: %1</translation>
     </message>
 </context>
 <context>
@@ -32930,6 +33132,10 @@ JVM 인수에서 지울 때까지 이 메시지가 표시돼요.</translation>
         <translation>Windows에 Java에 줄 메모리가 부족했어요</translation>
     </message>
     <message>
+        <source>The computer ran out of memory to give Java</source>
+        <translation>컴퓨터에 Java에 줄 메모리가 부족했어요</translation>
+    </message>
+    <message>
         <source>Java asked the system for memory of its own and did not get it. That happens when the game is told it may take most of the PC&apos;s memory, so nothing is left over for Java itself.</source>
         <translation>Java가 자체적으로 쓸 메모리를 시스템에 요청했지만 받지 못했어요. 게임이 PC 메모리 대부분을 쓰도록 설정하면 Java 자체에 남는 메모리가 없어서 이렇게 돼요.</translation>
     </message>
@@ -33094,8 +33300,16 @@ JVM 인수에서 지울 때까지 이 메시지가 표시돼요.</translation>
         <translation>게임이 OpenGL 창을 만들지 못했어요. 모드가 아니라 그래픽 드라이버 문제예요. Windows 업데이트가 GPU 드라이버를 기본 드라이버로 바꾼 뒤에 자주 생겨요.</translation>
     </message>
     <message>
+        <source>The game could not create an OpenGL window. That is the graphics driver, not a mod.</source>
+        <translation>게임이 OpenGL 창을 만들지 못했어요. 모드가 아니라 그래픽 드라이버 문제예요.</translation>
+    </message>
+    <message>
         <source>Update your graphics driver from the GPU maker&apos;s site (NVIDIA/AMD/Intel), then reboot. On laptops, also make sure Java runs on the dedicated GPU in Windows graphics settings.</source>
         <translation>GPU 제조사(NVIDIA/AMD/Intel) 사이트에서 그래픽 드라이버를 업데이트한 다음 다시 부팅하세요. 노트북이라면 Windows 그래픽 설정에서 Java가 외장 GPU로 실행되는지도 확인하세요.</translation>
+    </message>
+    <message>
+        <source>Install your system&apos;s updates, which bring the graphics driver, then restart the computer.</source>
+        <translation>그래픽 드라이버가 포함된 시스템 업데이트를 설치한 다음 컴퓨터를 다시 시작하세요.</translation>
     </message>
     <message>
         <source>Two mods (or a mod and the game) do not fit together</source>
@@ -36344,6 +36558,14 @@ Are you sure?</source>
         <translation>옮기기</translation>
     </message>
     <message>
+        <source>Its drive is almost full: %1 free of %2</source>
+        <translation>드라이브가 거의 찼어요: %2 중 %1 남음</translation>
+    </message>
+    <message>
+        <source>Its drive has %1 free of %2</source>
+        <translation>드라이브: %2 중 %1 남음</translation>
+    </message>
+    <message>
         <source>Drive %1 is almost full: %2 free of %3</source>
         <translation>%1 드라이브가 거의 찼어요: %3 중 %2 남음</translation>
     </message>
@@ -36354,6 +36576,14 @@ Are you sure?</source>
     <message>
         <source>Open in Explorer</source>
         <translation>탐색기에서 열기</translation>
+    </message>
+    <message>
+        <source>Open in Finder</source>
+        <translation>Finder에서 열기</translation>
+    </message>
+    <message>
+        <source>Open this folder</source>
+        <translation>이 폴더 열기</translation>
     </message>
     <message>
         <source>Make default</source>
@@ -37169,6 +37399,10 @@ Are you sure?</source>
         <translation>다크는 Portal이 처음 디자인된 흑요석 느낌이에요. 시스템 설정은 Windows가 낮과 밤에 따라 바뀌는 대로 따라가요.</translation>
     </message>
     <message>
+        <source>Dark is the obsidian look Portal was drawn in. Match system follows your system as it switches between day and night.</source>
+        <translation>다크는 Portal이 처음 디자인된 흑요석 느낌이에요. 시스템 설정은 시스템이 낮과 밤에 따라 바뀌는 대로 따라가요.</translation>
+    </message>
+    <message>
         <source>Match system</source>
         <translation>시스템 설정</translation>
     </message>
@@ -37310,6 +37544,10 @@ Are you sure?</source>
     <message>
         <source>Controller</source>
         <translation>컨트롤러</translation>
+    </message>
+    <message>
+        <source>Portal cannot read controllers on this system yet. Minecraft itself still can, with a controller mod.</source>
+        <translation>이 시스템에서는 Portal이 아직 컨트롤러를 읽지 못해요. Minecraft에서는 컨트롤러 모드를 넣으면 쓸 수 있어요.</translation>
     </message>
     <message>
         <source>Portal works with an Xbox controller, a Steam Deck&apos;s own controls, or any controller Steam passes on as one. Pick it up and it takes over; touch the mouse or the keyboard and they do.</source>
@@ -37519,6 +37757,10 @@ Are you sure?</source>
         <translation>Portal이 나머지를 보관하는 곳이에요. 드라이브 문자로 시작하지 않는 경로는 Portal 자체 데이터 폴더 안을 가리켜요.</translation>
     </message>
     <message>
+        <source>Where Portal keeps the rest. A path that does not start with a slash is inside Portal&apos;s own data folder.</source>
+        <translation>Portal이 나머지를 보관하는 곳이에요. 슬래시로 시작하지 않는 경로는 Portal 자체 데이터 폴더 안을 가리켜요.</translation>
+    </message>
+    <message>
         <source>Mods folder</source>
         <translation>모드 폴더</translation>
     </message>
@@ -37563,8 +37805,16 @@ Are you sure?</source>
         <translation>인스턴스의 사용자 지정 구성 요소를 편집할 때 열리는 프로그램이에요. 비워 두면 Windows에서 .json 파일을 여는 프로그램을 써요.</translation>
     </message>
     <message>
+        <source>The program that opens when you edit a customized component of an instance. Empty uses whatever your system opens .json files with.</source>
+        <translation>인스턴스의 사용자 지정 구성 요소를 편집할 때 열리는 프로그램이에요. 비워 두면 시스템에서 .json 파일을 여는 프로그램을 써요.</translation>
+    </message>
+    <message>
         <source>The Windows default</source>
         <translation>Windows 기본값</translation>
+    </message>
+    <message>
+        <source>The system&apos;s default</source>
+        <translation>시스템 기본값</translation>
     </message>
 </context>
 <context>
@@ -37590,6 +37840,10 @@ Are you sure?</source>
         <translation>Portal이 사용하는 언어예요. 고르는 즉시 바뀌어요. Minecraft는 자체 언어 설정을 따로 써요.</translation>
     </message>
     <message>
+        <source>Languages this system has no font for are left out. Noto Sans CJK adds Chinese, Japanese and Korean.</source>
+        <translation>이 시스템에 글꼴이 없는 언어는 목록에 나오지 않습니다. Noto Sans CJK를 설치하면 중국어, 일본어, 한국어를 쓸 수 있습니다.</translation>
+    </message>
+    <message>
         <source>Search languages</source>
         <translation>언어 검색</translation>
     </message>
@@ -37602,8 +37856,16 @@ Are you sure?</source>
         <translation>날짜와 숫자를 Windows 형식으로 표시</translation>
     </message>
     <message>
+        <source>Dates and numbers the way your system writes them</source>
+        <translation>날짜와 숫자를 시스템 형식으로 표시</translation>
+    </message>
+    <message>
         <source>Off, they follow the language above. On, they follow your region in Windows, such as 24 hour clocks or a comma before decimals.</source>
         <translation>끄면 위에서 고른 언어를 따라요. 켜면 24시간제 시계나 소수점 앞 쉼표처럼 Windows의 지역 설정을 따라요.</translation>
+    </message>
+    <message>
+        <source>Off, they follow the language above. On, they follow the region in your system&apos;s settings, such as 24 hour clocks or a comma before decimals.</source>
+        <translation>끄면 위에서 고른 언어를 따라요. 켜면 24시간제 시계나 소수점 앞 쉼표처럼 시스템의 지역 설정을 따라요.</translation>
     </message>
     <message>
         <source>Updates</source>
@@ -38129,6 +38391,10 @@ Are you sure?</source>
         <translation>Windows와 다른 모든 것에 %1만 남아요. PC 메모리가 부족해지면 게임이 끊길 수 있어요.</translation>
     </message>
     <message>
+        <source>This leaves only %1 for your system and everything else. The game can stutter when the PC runs out.</source>
+        <translation>시스템과 다른 모든 것에 %1만 남아요. PC 메모리가 부족해지면 게임이 끊길 수 있어요.</translation>
+    </message>
+    <message>
         <source>More than most packs need. This PC has %1, so there is room.</source>
         <translation>대부분의 팩에 필요한 것보다 많아요. 이 PC 메모리(%1)에는 여유가 있어요.</translation>
     </message>
@@ -38525,6 +38791,10 @@ Are you sure?</source>
         <translation>Windows에 이미 있는 변수에 더해 게임과 위 명령에 적용돼요. 인스턴스마다 자체 목록을 둘 수도 있어요.</translation>
     </message>
     <message>
+        <source>Added on top of the ones your system already has, for the game and for the commands above. An instance can keep a list of its own.</source>
+        <translation>시스템에 이미 있는 변수에 더해 게임과 위 명령에 적용돼요. 인스턴스마다 자체 목록을 둘 수도 있어요.</translation>
+    </message>
+    <message>
         <source>none</source>
         <translation>없음</translation>
     </message>
@@ -38589,12 +38859,20 @@ Are you sure?</source>
         <translation>Feral GameMode</translation>
     </message>
     <message>
+        <source>GameMode is not on this system, or Portal cannot reach it from here, so this does nothing yet.</source>
+        <translation>이 시스템에 GameMode가 없거나 Portal이 여기서 쓸 수 없어서 아직 아무 효과가 없어요.</translation>
+    </message>
+    <message>
         <source>Asks the system to favour the game while it runs.</source>
         <translation>게임이 실행되는 동안 시스템이 게임을 우선하도록 요청해요.</translation>
     </message>
     <message>
         <source>MangoHud</source>
         <translation>MangoHud</translation>
+    </message>
+    <message>
+        <source>MangoHud is not installed, so this does nothing yet. Install it with your system&apos;s package manager and open Portal again.</source>
+        <translation>MangoHud가 설치되어 있지 않아서 아직 아무 효과가 없어요. 시스템의 패키지 관리자로 설치한 다음 Portal을 다시 여세요.</translation>
     </message>
     <message>
         <source>Draws frame rate and temperatures over the game.</source>
@@ -38827,6 +39105,10 @@ Are you sure?</source>
         <translation>Windows 설정 사용</translation>
     </message>
     <message>
+        <source>The one your system uses</source>
+        <translation>시스템 설정 사용</translation>
+    </message>
+    <message>
         <source>None</source>
         <translation>없음</translation>
     </message>
@@ -38899,8 +39181,16 @@ Are you sure?</source>
         <translation>Windows에 설정된 프록시가 있으면 Portal도 그 프록시를 써요.</translation>
     </message>
     <message>
+        <source>Portal uses the proxy your system is set up with, if there is one.</source>
+        <translation>시스템에 설정된 프록시가 있으면 Portal도 그 프록시를 써요.</translation>
+    </message>
+    <message>
         <source>Portal talks to the internet directly, whatever Windows says.</source>
         <translation>Windows 설정과 상관없이 Portal이 인터넷에 직접 연결해요.</translation>
+    </message>
+    <message>
+        <source>Portal talks to the internet directly, whatever your system says.</source>
+        <translation>시스템 설정과 상관없이 Portal이 인터넷에 직접 연결해요.</translation>
     </message>
     <message>
         <source>Everything Portal downloads goes through the server below. The game makes its own connections.</source>
@@ -40688,11 +40978,19 @@ Are you sure?</source>
         <translation>더 이상 어떤 인스턴스도 쓰지 않지만, 실행 취소(%1)나 휴지통(%2)으로 되살릴 수 있어서 보관 중인 모드예요. 그쪽이 사라지면 함께 지워져요.</translation>
     </message>
     <message>
+        <source>Mods no instance uses any more, kept because an undo (%1) or the trash (%2) can still bring them back. They go when those do.</source>
+        <translation>더 이상 어떤 인스턴스도 쓰지 않지만, 실행 취소(%1)나 휴지통(%2)으로 되살릴 수 있어서 보관 중인 모드예요. 그쪽이 사라지면 함께 지워져요.</translation>
+    </message>
+    <message>
         <source>Mods no instance uses any more, kept because an undo can still put them back: the last working set of an instance, or what it had before a mod update. They go when those do.</source>
         <translation>더 이상 어떤 인스턴스도 쓰지 않지만, 실행 취소로 되돌릴 수 있어서 보관 중인 모드예요: 인스턴스의 마지막으로 잘 되던 구성이나 모드 업데이트 전 상태요. 그쪽이 사라지면 함께 지워져요.</translation>
     </message>
     <message>
         <source>Mods no instance uses any more, kept because something can still bring them back: an instance or mod in the recycle bin, or a copy outside Portal. They go once nothing does.</source>
+        <translation>더 이상 어떤 인스턴스도 쓰지 않지만, 아직 되살릴 수 있어서 보관 중인 모드예요: 휴지통에 있는 인스턴스나 모드, 또는 Portal 밖의 사본이요. 되살릴 것이 없어지면 지워져요.</translation>
+    </message>
+    <message>
+        <source>Mods no instance uses any more, kept because something can still bring them back: an instance or mod in the trash, or a copy outside Portal. They go once nothing does.</source>
         <translation>더 이상 어떤 인스턴스도 쓰지 않지만, 아직 되살릴 수 있어서 보관 중인 모드예요: 휴지통에 있는 인스턴스나 모드, 또는 Portal 밖의 사본이요. 되살릴 것이 없어지면 지워져요.</translation>
     </message>
     <message>
@@ -41220,6 +41518,10 @@ Are you sure?</source>
         <translation>%1을(를) 휴지통으로 옮겼어요. 이제 Portal이 %2 덜 써요.</translation>
     </message>
     <message>
+        <source>%1 moved to the trash. Portal now uses %2 less.</source>
+        <translation>%1을(를) 휴지통으로 옮겼어요. 이제 Portal이 %2 덜 써요.</translation>
+    </message>
+    <message>
         <source>Instance storage</source>
         <translation>인스턴스 저장 공간</translation>
     </message>
@@ -41353,7 +41655,15 @@ Are you sure?</source>
         <translation>이 보관 파일을 휴지통으로 옮기기</translation>
     </message>
     <message>
+        <source>Move this archive to the trash</source>
+        <translation>이 보관 파일을 휴지통으로 옮기기</translation>
+    </message>
+    <message>
         <source>Move this instance to the recycle bin</source>
+        <translation>이 인스턴스를 휴지통으로 옮기기</translation>
+    </message>
+    <message>
+        <source>Move this instance to the trash</source>
         <translation>이 인스턴스를 휴지통으로 옮기기</translation>
     </message>
     <message>
@@ -41792,6 +42102,10 @@ Are you sure?</source>
         <translation>%1을(를) 휴지통으로 옮겼어요</translation>
     </message>
     <message>
+        <source>%1 moved to the trash</source>
+        <translation>%1을(를) 휴지통으로 옮겼어요</translation>
+    </message>
+    <message>
         <source>Portal now uses %1 less.</source>
         <translation>이제 Portal이 %1 덜 써요.</translation>
     </message>
@@ -41813,6 +42127,10 @@ Are you sure?</source>
     <message>
         <source>Dismiss</source>
         <translation>닫기</translation>
+    </message>
+    <message>
+        <source>Press Command Z to undo</source>
+        <translation>Cmd Z를 눌러 실행 취소</translation>
     </message>
 </context>
 <context>
@@ -48162,6 +48480,10 @@ Are you sure?</source>
     <message>
         <source>Windows keeps that name for itself. Pick another one.</source>
         <translation>Windows가 예약해 둔 이름이에요. 다른 이름을 고르세요.</translation>
+    </message>
+    <message>
+        <source>That name does not work on Windows, where a friend may open it. Pick another one.</source>
+        <translation>그 이름은 친구가 열 수도 있는 Windows에서 쓸 수 없어요. 다른 이름을 고르세요.</translation>
     </message>
     <message>
         <source>Skin</source>

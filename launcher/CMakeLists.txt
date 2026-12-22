@@ -96,6 +96,9 @@ set(CORE_SOURCES
     # Portal starting itself again
     Restart.h
     Restart.cpp
+    SystemWords.h
+    $<$<PLATFORM_ID:Linux>:LinuxDesktop.cpp>
+    LinuxDesktop.h
 
     # Damaged settings files are copied aside before anything writes over them
     KeptFile.h
@@ -135,7 +138,7 @@ set(CORE_SOURCES
     # Assertion helper
     AssertHelpers.h
 )
-if (UNIX AND NOT CYGWIN AND NOT APPLE)
+if (UNIX AND NOT CYGWIN)
     set(CORE_SOURCES
     ${CORE_SOURCES}
 
@@ -789,6 +792,8 @@ set(LINKEXE_SOURCES
 set(PRISMUPDATER_SOURCES
     updater/UpdateManifest.h
     updater/UpdateTagFilter.h
+    updater/AppImageFile.h
+    updater/AppImageFile.cpp
     updater/prismupdater/PrismUpdater.h
     updater/prismupdater/PrismUpdater.cpp
     updater/prismupdater/UpdaterDialogs.h
@@ -1187,6 +1192,10 @@ SET(LAUNCHER_SOURCES
     portalaccount/PlaySession.cpp
     portalaccount/PrivatePlay.h
     portalaccount/PrivatePlay.cpp
+    portalaccount/OldStats.h
+    portalaccount/OldStats.cpp
+    portalaccount/PcParts.h
+    portalaccount/PcParts.cpp
     portalaccount/PlayLedger.h
     portalaccount/PlayLedger.cpp
     portalaccount/StatsAgent.h
@@ -1455,6 +1464,8 @@ SET(LAUNCHER_SOURCES
     ui/shell/WindowFrame.h
     ui/shell/Gamepad.cpp
     ui/shell/Gamepad.h
+    $<$<PLATFORM_ID:Linux>:ui/shell/LinuxJoysticks.cpp>
+    ui/shell/LinuxJoysticks.h
     ui/shell/ShellBin.cpp
     ui/shell/ShellBin.h
     ui/shell/ActivityLedger.cpp
@@ -2295,7 +2306,7 @@ if(TARGET Qt6::WebEngineQuick)
 endif()
 if(WIN32)
     # window frame of the main window, and the adapter list and registry of the runtime
-    target_link_libraries(Launcher_logic dwmapi dxgi advapi32 crypt32)
+    target_link_libraries(Launcher_logic dwmapi dxgi pdh advapi32 crypt32)
 endif()
 if(Launcher_UI_DRIVER)
     # The driver feeds events in through Qt's platform interface.

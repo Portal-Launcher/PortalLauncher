@@ -35,6 +35,7 @@
 
 #include "ActivityLedger.h"
 #include "Application.h"
+#include "tools/PackSquash.h"
 #include "BaseInstance.h"
 #include "BuildConfig.h"
 #include "Restart.h"
@@ -514,11 +515,21 @@ QVariantList Settings::languages() const
                              { "complete", true } });
     for (const QVariant& entry : all) {
         QVariantMap map = entry.toMap();
+        // One picked before stays, or the row would show another as picked.
+        if (const QString code = map.value("code").toString(); code != language() && !TranslationsModel::canShow(code))
+            continue;
         if (!map.value("complete").toBool() && map.value("code").toString() != QLatin1String("en_US"))
             map.insert("name", tr("%1 · %2% translated").arg(map.value("name").toString(), QLocale().toString(map.value("percent").toInt())));
         list.append(map);
     }
     return list;
+}
+
+bool Settings::languagesLeftOut() const
+{
+    const TranslationsModel* model = APPLICATION->translations();
+    const QVariantList all = model ? model->languageList() : QVariantList();
+    return std::any_of(all.begin(), all.end(), [](const QVariant& entry) { return !TranslationsModel::canShow(entry.toMap().value("code").toString()); });
 }
 
 QString Settings::appliedLanguage() const
@@ -1008,6 +1019,12 @@ QVariantMap Settings::has() const
                         { "showLibrary", false },
                         { "releaseNotes", false },
                         { "backupKeep", false },
+                        // Descriptions in a browser, or as text where the system does not let one shut its pages in (main.cpp).
+                        { "webPages", !qEnvironmentVariableIsSet("PORTAL_PLAIN_DESCRIPTIONS") },
+                        { "shrinkPacks", PackSquash::isAvailable() },
+                        // Linux: what the game can be started with only when it is installed.
+                        { "gameMode", APPLICATION->capabilities().testFlag(Application::SupportsGameMode) },
+                        { "mangoHud", APPLICATION->capabilities().testFlag(Application::SupportsMangoHud) },
                         { "sync", syncAvailable() } };
 }
 
@@ -1455,7 +1472,7 @@ void Settings::restart()
         return;
     }
     const QStringList arguments = Restart::arguments(QCoreApplication::arguments(), APPLICATION->dataRoot(), QCoreApplication::applicationPid());
-    if (!QProcess::startDetached(QCoreApplication::applicationFilePath(), arguments)) {
+    if (!QProcess::startDetached(Restart::program(), arguments)) {
         m_app->toast(QStringLiteral("error"), tr("Portal could not start again by itself"), tr("Close it and open it again to use the new settings."));
         return;
     }
