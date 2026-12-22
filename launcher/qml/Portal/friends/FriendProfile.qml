@@ -270,6 +270,7 @@ FocusScope {
                     name: profile.modrinthName
                     image: profile.gone ? "" : String(profile.who.avatar || "")
                     presence: profile.onList ? (profile.who.presence || "") : ""
+                    away: presence === "online" && profile.who.idle === true
                     ringColor: Theme.window
                 }
                 Label {

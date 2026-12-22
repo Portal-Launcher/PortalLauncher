@@ -16,10 +16,9 @@ Item {
         target: ShareFlow
         function onShareRequested(instance, view) {
             if (!Friends.packsSignedIn) {
-                App.toast("info", qsTr("Sign in with Modrinth to share"), Friends.source === "portal"
-                          ? qsTr("A shared pack is kept on Modrinth, so sharing needs a Modrinth account. Connect one on the Friends page.")
-                          : qsTr("Sharing uses your Modrinth account. Sign in on the Friends page."))
-                overlay.navigate("friends", {})
+                shareSignIn.instanceId = instance ? instance.instanceId : ""
+                shareSignIn.view = view
+                shareSignIn.open()
                 return
             }
             // A pack you joined is not yours to manage; it has the update window.
@@ -124,6 +123,57 @@ Item {
     ShareDialog {
         id: shareDialog
         onNavigate: (page, args) => overlay.navigate(page, args)
+    }
+
+    // Sharing is the one thing here that needs a Modrinth account. It is asked for at that moment, and the share
+    // goes on where it was once the browser is done.
+    Dialog {
+        id: shareSignIn
+        objectName: "shareSignInDialog"
+        property string instanceId: ""
+        property string view: ""
+
+        // Nobody is waiting for the browser any more.
+        onClosed: if (Friends.signingIn && !Friends.packsSignedIn) Friends.cancelSignIn()
+
+        title: qsTr("Sharing a pack uses Modrinth")
+        subtitle: qsTr("The pack is kept on Modrinth, and your friends' launchers get it and its updates from there. You need a free Modrinth account for it, and so does everybody who joins the pack.")
+
+        Label {
+            width: parent ? parent.width : 0
+            wrapMode: Text.WordWrap
+            elide: Text.ElideNone
+            color: Theme.textMuted
+            lineHeight: 1.3
+            text: Friends.signingIn ? qsTr("Finish signing in in your browser. Portal goes on by itself.")
+                                    : qsTr("Your friends list and joining each other's worlds do not need it.")
+        }
+
+        Connections {
+            target: Friends
+            enabled: shareSignIn.opened
+            function onPackSessionChanged() {
+                if (!Friends.packsSignedIn)
+                    return
+                shareSignIn.close()
+                ShareFlow.share(shareSignIn.instanceId.length > 0 ? Library.byId(shareSignIn.instanceId) : null, shareSignIn.view)
+            }
+        }
+
+        actions: [
+            Button {
+                text: Friends.signingIn ? qsTr("Cancel") : qsTr("Not now")
+                onClicked: shareSignIn.close()
+            },
+            Button {
+                objectName: "shareSignInGo"
+                variant: "primary"
+                visible: !Friends.signingIn
+                iconName: "log-in"
+                text: qsTr("Sign in with Modrinth")
+                onClicked: Friends.signIn()
+            }
+        ]
     }
 
     PackUpdateDialog {
