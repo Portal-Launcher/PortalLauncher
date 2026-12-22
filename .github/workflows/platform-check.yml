@@ -177,6 +177,11 @@ jobs:
         run: |
           python3 tools/platform/portal_check.py links --portal "$PORTAL_FILE" --out out
           cat ~/.local/share/applications/*ortal* || true
+      # Back to 2.2.0, the first version there was for Linux; its own updater is another program, with a window to click
+      - name: Updating
+        timeout-minutes: 8
+        if: ${{ !cancelled() && needs.what.outputs.from != '2.2.0' }}
+        run: python3 tools/platform/portal_check.py update --portal "$PORTAL_FILE" --out out
       - name: Wayland
         timeout-minutes: 12
         if: ${{ !cancelled() }}

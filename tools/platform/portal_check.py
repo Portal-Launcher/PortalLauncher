@@ -22,6 +22,7 @@ Python's standard library only.
 
 import argparse
 import concurrent.futures
+import hashlib
 import json
 import os
 import re
@@ -967,11 +968,122 @@ def links(args):
     return 1 if bad else 0
 
 
+def sha256(path):
+    sum_ = hashlib.sha256()
+    with open(path, "rb") as f:
+        for part in iter(lambda: f.read(1 << 20), b""):
+            sum_.update(part)
+    return sum_.hexdigest()
+
+
+def open_file_of(data):
+    """The Portal that is open on this data folder: (process, its environment)."""
+    for pid in [int(p) for p in os.listdir("/proc") if p.isdigit()]:
+        try:
+            with open("/proc/%d/cmdline" % pid, "rb") as f:
+                words = os.fsdecode(f.read()).split("\0")
+            if data not in words or os.path.basename(words[0]) != "portallauncher":
+                continue
+            with open("/proc/%d/environ" % pid, "rb") as f:
+                env = dict(x.split("=", 1) for x in os.fsdecode(f.read()).split("\0") if "=" in x)
+        except OSError:
+            continue
+        if env.get("APPDIR"):
+            return pid, env
+    return None, {}
+
+
+def update(args):
+    """An AppImage gives way to a published version (--to), by its own updater, and that one opens on the same folder.
+
+    Portal's part of it is done as Portal does it: the updater starts out of the open file, with what Portal has open,
+    and Portal closes. The file is in use until then, and is let go of as soon as nothing has it open any more."""
+    said = json.loads(fetch("https://api.github.com/repos/Portal-Launcher/PortalLauncher/releases/tags/" + args.to))
+    want = next(a["digest"].split(":")[1] for a in said["assets"] if a["name"].endswith("x86_64.AppImage"))
+    data = os.path.join(args.work, "update", args.data_name)
+    make_data(data)
+    image = os.path.join(args.work, "update", "Meine Spiele", "Portal Launcher.AppImage")
+    os.makedirs(os.path.dirname(image))
+    shutil.copy(args.portal, image)
+    os.chmod(image, 0o755)
+    portal = Portal(image, data, args.out, "update")
+    why = portal.open()
+    if why:
+        say("::error::" + why)
+        return 1
+    pid, env = open_file_of(data)
+    if not pid:
+        say("::error::Portal runs, and not out of its file")
+        return 1
+    program = os.readlink("/proc/%d/exe" % pid)
+    say("Portal is open: %s" % program)
+    keep = []
+    for number in os.listdir("/proc/%d/fd" % pid):
+        at = "/proc/%d/fd/%s" % (pid, number)
+        flags = re.search(r"flags:\s*(\d+)", read("/proc/%d/fdinfo/%s" % (pid, number)))
+        try:
+            if int(number) > 2 and os.readlink(at).startswith("pipe:") and flags and not int(flags.group(1), 8) & 0o2000000:
+                keep.append(os.open(at, (int(flags.group(1), 8) & 3) | os.O_NONBLOCK))
+        except OSError:
+            pass
+    log = os.path.join(args.out, "updater.log")
+    updater = subprocess.Popen([os.path.join(os.path.dirname(program), "portallauncher_updater"), "--dir", data, "--install-version",
+                                args.to, "--allow-downgrade"], env=env, cwd=data, pass_fds=keep, stdout=open(log, "w"),
+                               stderr=subprocess.STDOUT, start_new_session=True)
+    for fd in keep:
+        os.close(fd)
+    portal.close()
+    bad = []
+    looked = False
+    end = time.time() + 300
+    while updater.poll() is None and time.time() < end:
+        time.sleep(1)
+        if not looked and time.time() > end - 296:
+            looked = True
+            picture(os.path.join(args.out, "update", "updating.png"))
+    if updater.poll() is None:
+        picture(os.path.join(args.out, "update", "still-updating.png"))
+        os.killpg(updater.pid, signal.SIGKILL)
+        bad.append("the updater did not come to an end")
+    elif updater.returncode != 0:
+        bad.append("the updater ended with code %s" % updater.returncode)
+    if sha256(image) != want:
+        bad.append("the file is not the published " + args.to)
+    if not os.access(image, os.X_OK):
+        bad.append("the file cannot be started any more")
+    left = sorted(set(os.listdir(os.path.dirname(image))) - {os.path.basename(image)})
+    if left:
+        bad.append("left behind beside it: " + ", ".join(left))
+    end = time.time() + 60
+    again = None
+    while again is None and time.time() < end:
+        time.sleep(1)
+        again, env = open_file_of(data)
+    if again is None:
+        bad.append("Portal did not open again")
+    else:
+        time.sleep(12)
+        picture(os.path.join(args.out, "update", "after.png"))
+        if env.get("APPIMAGE") != image:
+            bad.append("another file was opened: %s" % env.get("APPIMAGE"))
+        try:
+            os.kill(again, signal.SIGTERM)
+        except OSError:
+            bad.append("Portal opened again and went down")
+    for line in bad:
+        say("::error::Updating: " + line)
+    if bad:
+        say("\n".join(read(log).splitlines()[-40:]))
+    else:
+        say("The file is Portal %s now, exactly as published, and it opened again on the same folder" % args.to)
+    return 1 if bad else 0
+
+
 def main():
     for stream in (sys.stdout, sys.stderr):
         stream.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("what", choices=["play", "pages", "first", "links"])
+    ap.add_argument("what", choices=["play", "pages", "first", "links", "update"])
     ap.add_argument("--portal", required=True, help="the program inside the package: AppRun, or .app/Contents/MacOS/portallauncher")
     ap.add_argument("--out", required=True)
     ap.add_argument("--work", default="", help="where data folders go (a new temporary folder)")
@@ -983,6 +1095,7 @@ def main():
     ap.add_argument("--qml", help="launcher/qml of the version the package was made from; with it, `play` ends games with Portal's Stop")
     ap.add_argument("--languages", default="", help="empty follows the system, as a first start does")
     ap.add_argument("--pages", default="")
+    ap.add_argument("--to", default="2.2.0", help="the published version `update` changes to; --portal is the AppImage itself there")
     ap.add_argument("--interval", type=int, default=2500, help="milliseconds on each page")
     ap.add_argument("--together", type=int, default=1, help="languages walked at the same time")
     ap.add_argument("--theme", default="dark")
@@ -996,7 +1109,7 @@ def main():
             ap.error("pages needs --qml")
     if args.qml:
         args.qml = os.path.abspath(args.qml)
-    return {"play": play, "pages": pages, "first": first, "links": links}[args.what](args)
+    return {"play": play, "pages": pages, "first": first, "links": links, "update": update}[args.what](args)
 
 
 if __name__ == "__main__":
