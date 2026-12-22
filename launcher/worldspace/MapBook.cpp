@@ -26,7 +26,7 @@ namespace {
 constexpr quint32 MAGIC = 0x504d4150;  // "PMAP"
 // Counts up when the way a map is drawn changes, and every region is read again.
 constexpr quint32 DRAWN = 1;
-constexpr int HEAVIEST = 12;
+constexpr int HEAVIEST = 32;
 // A region file is 10 MB or so; one far beyond that is read in no hurry but not into all of the memory either.
 constexpr qint64 BIGGEST = 1024LL * 1024 * 1024;
 

@@ -15,7 +15,7 @@ Item {
     readonly property var place: view && dimension < view.dimensions.length ? view.dimensions[dimension] : null
     // Room at the right that something else covers: what is "the middle" leaves it out.
     property real covered: 0
-    // Places to mark: [{ x, z }], and the one that is lit.
+    // Places to mark: [{ x, z, wide, deep }] in blocks, and the one that is lit.
     property var marks: []
     property int lit: -1
 
@@ -176,6 +176,7 @@ Item {
     Accessible.description: under ? "" : qsTr("The heaviest places are in the list beside it")
 
     Keys.onPressed: event => {
+        pressed = false
         const step = 90
         let taken = true
         switch (event.key) {
@@ -360,19 +361,16 @@ Item {
 
             Rectangle {
                 anchors.centerIn: parent
-                // As big as the chunk it stands for once one can see it.
-                width: Math.max(mark.on ? 16 : 10, 16 * map.zoom + 4)
-                height: width
-                radius: map.zoom < 1 ? width / 2 : 3
+                // As big as the chunks it stands for once one can see them.
+                readonly property real least: mark.on ? 16 : 10
+                width: Math.max(least, mark.modelData.wide * map.zoom + 4)
+                height: Math.max(least, mark.modelData.deep * map.zoom + 4)
+                radius: Math.max(width, height) <= 16 ? 8 : 3
                 color: mark.on ? Theme.alpha(Theme.magenta, 0.25) : "transparent"
                 border.width: 2
                 border.color: mark.on ? Theme.magenta : Theme.onArt
                 opacity: mark.on ? 1 : 0.75
 
-                Behavior on width {
-                    enabled: !mover.running
-                    NumberAnimation { duration: Theme.normal; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
-                }
             }
         }
     }
