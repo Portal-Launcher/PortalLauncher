@@ -137,8 +137,10 @@ Item {
         layout: card.lead ? "banner" : "card"
         instance: card.pictured !== null ? card.pictured : card.stand
     }
-    // The words stand down the left side, so that is where any picture gets dark.
+    // The words stand down the left side, so that is where any picture gets dark, as far as the longest line goes.
     Rectangle {
+        id: shade
+        readonly property real reach: Math.max(0.35, Math.min(0.8, (body.x - art.x + Math.max(packName.contentWidth, people.childrenRect.width, foot.childrenRect.width)) / Math.max(1, art.width)))
         visible: card.lead
         anchors.fill: art
         radius: art.radius
@@ -146,9 +148,9 @@ Item {
         border.color: Theme.onArtRim
         gradient: Gradient {
             orientation: Gradient.Horizontal
-            GradientStop { position: 0; color: Theme.alpha(Theme.obsidian, 0.88) }
-            GradientStop { position: 0.45; color: Theme.alpha(Theme.obsidian, 0.62) }
-            GradientStop { position: 1; color: Theme.alpha(Theme.obsidian, 0.12) }
+            GradientStop { position: 0; color: Theme.alpha(Theme.obsidian, 0.9) }
+            GradientStop { position: shade.reach * 0.85; color: Theme.alpha(Theme.obsidian, 0.76) }
+            GradientStop { position: Math.min(1, shade.reach + 0.2); color: Theme.alpha(Theme.obsidian, 0.12) }
         }
     }
     // Who is in there, standing in the picture and looking at what the card says. Only people whose skin is known:
@@ -227,6 +229,7 @@ Item {
         spacing: card.lead ? 10 : 6
 
         Label {
+            id: packName
             width: parent.width
             text: card.title
             role: card.lead ? "display" : "title"
@@ -366,6 +369,7 @@ Item {
         }
 
         Row {
+            id: foot
             width: parent.width
             spacing: 10
 
