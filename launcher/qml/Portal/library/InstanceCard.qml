@@ -25,6 +25,8 @@ Item {
     property bool menuOpen: false
     // Said under the name instead of the version, where why it is here matters more (Home).
     property string note: ""
+    // What stands under the name: the note, or that it is being played, wherever the card is shown.
+    readonly property string line: note.length > 0 ? note : instance !== null && instance.running ? qsTr("Playing now") : ""
     // The list that holds the cards has keyboard focus, so the selected card shows a ring.
     property bool focusRing: false
 
@@ -356,20 +358,21 @@ Item {
 
         Label {
             id: noteLabel
-            visible: card.note.length > 0
+            visible: card.line.length > 0
             width: Math.min(implicitWidth, card.width - 49)
-            text: card.note
+            text: card.line
             role: "small"
-            color: Theme.textMuted
+            font.weight: card.instance !== null && card.instance.running ? Font.DemiBold : Font.Normal
+            color: card.instance !== null && card.instance.running ? Theme.text : Theme.textMuted
         }
         Label {
-            visible: card.note.length === 0
+            visible: card.line.length === 0
             text: card.instance ? card.instance.mcVersion : ""
             role: "meta"
             color: Theme.textMuted
         }
         Label {
-            visible: card.note.length === 0
+            visible: card.line.length === 0
             text: card.instance ? card.instance.loader : ""
             role: "meta"
             color: card.instance ? Theme.loaderColor(card.instance.loader) : Theme.textDim
@@ -380,7 +383,7 @@ Item {
         anchors.right: parent.right
         anchors.rightMargin: 2
         y: card.coverHeight + 33
-        visible: card.note.length > 0 && versionRow.visible && card.instance !== null && card.instance.versionKnown && implicitWidth < card.width - 65 - noteLabel.width
+        visible: card.line.length > 0 && versionRow.visible && card.instance !== null && card.instance.versionKnown && implicitWidth < card.width - 65 - noteLabel.width
         text: card.instance ? card.instance.mcVersion + "  " + card.instance.loader : ""
         role: "small"
         color: Theme.textMuted
@@ -393,7 +396,7 @@ Item {
         y: card.coverHeight + 34
         width: implicitWidth
         height: 14
-        visible: any && card.note.length === 0 && versionRow.x + versionRow.width + 16 < x
+        visible: any && card.line.length === 0 && versionRow.x + versionRow.width + 16 < x
         values: {
             Stats.revision
             return card.instance ? Stats.recentDays(card.instance.instanceId, 28) : []
