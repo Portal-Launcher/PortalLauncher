@@ -47,6 +47,7 @@
 #include <QString>
 #include <QStyle>
 #include <QThreadPool>
+#include <QTimer>
 #include <QUrl>
 #include <QUuid>
 #include <algorithm>
@@ -95,9 +96,28 @@ QString ModFolderModel::groupOf(int row) const
     return m_groups.groupOf(at(row));
 }
 
+void ModFolderModel::saveGroups()
+{
+    if (m_groups.save()) {
+        m_groupsUnsaved = false;
+        return;
+    }
+    m_groupsUnsaved = true;
+    QTimer::singleShot(5000, this, [this] {
+        if (m_groupsUnsaved)
+            saveGroups();
+    });
+}
+
+ModFolderModel::~ModFolderModel()
+{
+    if (m_groupsUnsaved)
+        m_groups.save();
+}
+
 void ModFolderModel::groupsEdited()
 {
-    m_groups.save();
+    saveGroups();
     if (size() > 0)
         emit dataChanged(index(0, GroupColumn), index(static_cast<int>(size()) - 1, GroupColumn), { Qt::DisplayRole });
     emit groupsChanged();

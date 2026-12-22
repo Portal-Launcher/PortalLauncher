@@ -1840,7 +1840,7 @@ bool InstanceContent::undo(const QString& changeId)
     if (!left.isEmpty()) {
         const QString what = left.size() <= 3 ? left.join(QLatin1String(", ")) : tr("%1 files").arg(left.size());
         say(QStringLiteral("error"), tr("Could not undo: %1").arg(change->title),
-            tr("Not put back: %1. Another program may have it open, or it is gone from the recycle bin.").arg(what));
+            tr("Not put back: %1. It may be there again already, open in another program, or gone from the recycle bin.").arg(what));
         return false;
     }
     for (QList<Change>* list : { &m_history, &m_snapshotHistory })

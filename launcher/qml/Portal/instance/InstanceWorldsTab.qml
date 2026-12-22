@@ -304,6 +304,11 @@ Item {
             iconName: "folder-open"
             onTriggered: tab.worlds.openFolder(worldMenu.target)
         }
+        MenuItem {
+            text: qsTr("Make a desktop shortcut")
+            iconName: "monitor"
+            onTriggered: App.makeShortcut({ instanceId: tab.inst.instanceId, kind: "world", name: worldMenu.target.name, folder: worldMenu.target.folder })
+        }
         MenuSeparator {}
         MenuItem {
             objectName: "worldMenuDelete"

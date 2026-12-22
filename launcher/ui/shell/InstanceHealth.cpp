@@ -614,7 +614,10 @@ void InstanceHealth::rebuild()
                                      { "kind", "hunt" },
                                      { "severity", "warning" },
                                      { "title", tr("The search for a broken mod is not finished") },
-                                     { "detail", tr("It stopped before test %1. Your mods are all back on.").arg(m_hunt->pausedTest()) },
+                                     { "detail", (ModHold::held(m_item->instance()->instanceRoot())
+                                                      ? tr("It stopped before test %1. Some mods are still off; they are switched back on before you play.")
+                                                      : tr("It stopped before test %1. Your mods are all back on."))
+                                                     .arg(m_hunt->pausedTest()) },
                                      { "fixLabel", tr("Pick up the search") } });
     }
 
@@ -817,7 +820,9 @@ void InstanceHealth::findWaysOut()
             if (key == QLatin1String("resume")) {
                 way.insert(QStringLiteral("label"), tr("Pick up the search at test %1").arg(m_hunt->pausedTest()));
                 way.insert(QStringLiteral("icon"), QStringLiteral("search"));
-                way.insert(QStringLiteral("detail"), tr("It stopped half way. Your mods are all back on."));
+                way.insert(QStringLiteral("detail"), ModHold::held(inst->instanceRoot())
+                                                             ? tr("It stopped half way. Some mods are still off; they are switched back on before you play.")
+                                                             : tr("It stopped half way. Your mods are all back on."));
             } else if (key == QLatin1String("memory")) {
                 way.insert(QStringLiteral("label"), tr("Give it %1").arg(gigabytes(memoryTo)));
                 way.insert(QStringLiteral("icon"), QStringLiteral("memory-stick"));

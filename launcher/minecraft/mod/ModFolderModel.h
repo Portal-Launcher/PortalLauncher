@@ -77,6 +77,7 @@ class ModFolderModel : public ResourceFolderModel {
         NumColumns
     };
     ModFolderModel(const QDir& dir, MinecraftInstance* instance, bool isIndexed, bool createDir, QString id, QObject* parent = nullptr);
+    ~ModFolderModel() override;
 
     QString id() const override { return m_id; }
 
@@ -135,10 +136,14 @@ class ModFolderModel : public ResourceFolderModel {
     void groupsChanged();
 
    private:
+    // Tried again until it works, and once more when the list goes.
+    void saveGroups();
+
     QString m_id;
 
     QHash<QString, QSet<Mod*>> m_requiredBy;
     QHash<QString, QSet<Mod*>> m_requires;
     ModGroups m_groups;
+    bool m_groupsUnsaved = false;
     QString m_groupFilter;
 };
