@@ -372,12 +372,30 @@ T.Popup {
                 role: "title"
                 color: Theme.onArt
             }
-            Label {
+            Row {
+                id: facts
                 width: parent.width
-                text: !box.shot ? "" : [box.shot.world.length > 0 ? InstanceWords.day(box.shot.taken) : Format.ago(box.shot.taken),
-                                        box.fullSize.width > 0 ? box.fullSize.width + " x " + box.fullSize.height : "", box.shot.name].filter(t => t.length > 0).join(", ")
-                role: "small"
-                color: Theme.onArtMuted
+                spacing: 16
+
+                Label {
+                    id: whenText
+                    text: !box.shot ? "" : box.shot.world.length > 0 ? InstanceWords.day(box.shot.taken) : Format.ago(box.shot.taken)
+                    role: "small"
+                    color: Theme.onArtMuted
+                }
+                Label {
+                    id: sizeText
+                    visible: box.fullSize.width > 0
+                    text: box.fullSize.width + " x " + box.fullSize.height
+                    role: "small"
+                    color: Theme.onArtMuted
+                }
+                Label {
+                    width: Math.max(0, Math.min(implicitWidth, facts.width - x))
+                    text: box.shot ? box.shot.name : ""
+                    role: "small"
+                    color: Theme.onArtMuted
+                }
             }
         }
 

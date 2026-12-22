@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Templates as T
 import Portal
 import Portal.Backend
 import "../Format.js" as Format
@@ -18,7 +19,10 @@ Item {
 
     // What was photographed here ({ key, count, last }), when that is certain.
     property var place: null
+    // The screenshot the player chose for it, when they did.
+    property url chosen
 
+    signal aboutRequested()
     signal placeRequested()
     signal playRequested()
     signal backupRequested()
@@ -29,8 +33,12 @@ Item {
     readonly property bool busy: world !== null && world.busy.length > 0
     readonly property var lastBackup: world && world.backups.length > 0 ? world.backups[0] : null
 
-    implicitHeight: 124
-    readonly property int wordsX: 132
+    // Saved by a newer game, and nothing to go back to since.
+    readonly property bool unsafe: world !== null && world.newer && (lastBackup === null || lastBackup.when < world.lastPlayed)
+
+    implicitHeight: 118
+    readonly property int artWidth: width >= 460 ? 210 : 150
+    readonly property int wordsX: artWidth + 18
     visible: world !== null
 
     Accessible.role: Accessible.Grouping
@@ -52,48 +60,125 @@ Item {
         onTapped: card.menuRequested(more)
     }
 
-    Rectangle {
+    // Its newest screenshot, or the one the player chose. A click tells all about the world.
+    Item {
         id: tile
-        y: 4
-        width: 112
-        height: 112
-        radius: Theme.radiusLg
-        color: Theme.raised
-
-        // A world that has no icon gets a pattern made from its folder name.
-        Loader {
-            anchors.fill: parent
-            active: card.world !== null && String(card.world.icon).length === 0
-            sourceComponent: PixelGlyph {
-                name: card.world ? card.world.folder : ""
-                cornerRadius: Theme.radiusLg
-            }
+        objectName: "worldAbout"
+        width: card.artWidth
+        height: 118
+        scale: tileTap.pressed ? Theme.pressScaleLarge : 1
+        activeFocusOnTab: card.world !== null
+        Accessible.role: Accessible.Button
+        Accessible.name: card.world ? qsTr("About %1").arg(card.world.name) : ""
+        Accessible.onPressAction: card.aboutRequested()
+        Keys.onPressed: event => {
+            if (event.key !== Qt.Key_Return && event.key !== Qt.Key_Enter && event.key !== Qt.Key_Space)
+                return
+            if (!event.isAutoRepeat)
+                card.aboutRequested()
+            event.accepted = true
         }
-        Cover {
-            id: art
-            anchors.fill: parent
-            radius: Theme.radiusLg
-            zoom: card.hot ? Theme.artZoom : 1
-            visible: card.world !== null && String(card.world.icon).length > 0
-            source: card.world ? card.world.icon : ""
-            pixelated: true
-            decodeSize: Qt.size(384, 216)
 
-            Behavior on zoom {
-                NumberAnimation { duration: Theme.slow; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
+        Behavior on scale {
+            NumberAnimation { duration: Theme.instant; easing.type: Easing.OutCubic }
+        }
+
+        InstancePlaceArt {
+            anchors.fill: parent
+            picture: String(card.chosen).length > 0 ? card.chosen : card.place ? card.place.last.thumbnail : ""
+            icon: card.world ? card.world.icon : ""
+            name: card.world ? card.world.folder : ""
+            zoom: tileHover.hovered || nameHover.hovered ? Theme.artZoom : 1
+        }
+        HoverHandler {
+            id: tileHover
+            cursorShape: Qt.PointingHandCursor
+        }
+        TapHandler {
+            id: tileTap
+            gesturePolicy: TapHandler.ReleaseWithinBounds
+            onTapped: card.aboutRequested()
+        }
+        FocusRing {
+            visible: tile.activeFocus
+            ringRadius: Theme.radiusLg
+        }
+
+        // How many screenshots there are from here. A click shows them.
+        T.AbstractButton {
+            id: shots
+            objectName: "worldPictures"
+            visible: card.place !== null
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            anchors.margins: 6
+            implicitWidth: shotsRow.implicitWidth + 16
+            implicitHeight: 26
+            hoverEnabled: true
+            focusPolicy: Qt.StrongFocus
+            Accessible.role: Accessible.Button
+            Accessible.name: shotsTip.text
+            onClicked: card.placeRequested()
+
+            HoverHandler {
+                cursorShape: Qt.PointingHandCursor
+            }
+            Tip {
+                id: shotsTip
+                text: card.place ? Format.count(card.place.count, qsTr("1 screenshot from here"), qsTr("%1 screenshots from here")) : ""
+                shown: shots.hovered || shots.visualFocus
+            }
+            background: Rectangle {
+                radius: Theme.radiusSm
+                color: shots.hovered || shots.pressed ? Theme.artPlateHover : Theme.artPlate
+
+                FocusRing {
+                    visible: shots.visualFocus
+                    ringRadius: Theme.radiusSm
+                }
+            }
+            contentItem: Item {
+                Row {
+                    id: shotsRow
+                    anchors.centerIn: parent
+                    spacing: 5
+                    Icon {
+                        name: "images"
+                        size: 14
+                        color: Theme.onArt
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+                    Label {
+                        text: card.place ? InstanceWords.count(card.place.count) : ""
+                        role: "small"
+                        tabular: true
+                        color: Theme.onArt
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+                }
             }
         }
     }
 
     Label {
         x: card.wordsX
-        width: parent.width - x
+        y: -2
+        width: Math.min(implicitWidth, parent.width - x)
         text: card.world ? card.world.name : ""
         role: "heading"
+
+        HoverHandler {
+            id: nameHover
+            cursorShape: Qt.PointingHandCursor
+        }
+        TapHandler {
+            gesturePolicy: TapHandler.ReleaseWithinBounds
+            onTapped: card.aboutRequested()
+        }
     }
     Row {
         x: card.wordsX
-        y: 29
+        y: 27
 
         // A world that a newer game has saved is the one thing worth knowing before playing it here.
         Label {
@@ -127,35 +212,28 @@ Item {
             color: Theme.textMuted
         }
     }
-    // When it was played, then what Minecraft counted in it: time, blocks mined and advancements, each
-    // with its own mark, and what is new this week when that fits whole.
+    // What Minecraft counted in it: time, blocks mined and advancements, each with its own mark, and
+    // what is new this week when that fits whole.
     Row {
         id: figures
         readonly property bool ok: card.counted !== null && card.counted !== undefined && card.counted.state === "ok"
         readonly property bool unreadable: card.counted !== null && card.counted !== undefined && (card.counted.state === "unreadable" || card.counted.state === "tooBig")
         x: card.wordsX
-        y: 49
+        y: 65
         width: parent.width - x
-        spacing: 12
+        visible: !card.busy && (ok || card.showCounted)
+        spacing: 14
         Accessible.role: Accessible.StaticText
-        Accessible.name: [played.text,
-                          ok ? qsTr("%1 in the game, %2 blocks mined, %3 advancements").arg(Words.span(card.counted.seconds)).arg(Words.whole(card.counted.mined)).arg(Words.whole(card.counted.advancements))
-                             : card.showCounted ? countedNone.text : ""].filter(t => t.length > 0).join(", ")
+        Accessible.name: ok ? qsTr("%1 in the game, %2 blocks mined, %3 advancements").arg(Words.span(card.counted.seconds)).arg(Words.whole(card.counted.mined)).arg(Words.whole(card.counted.advancements))
+                            : card.showCounted ? countedNone.text : ""
 
-        Label {
-            id: played
-            text: card.world ? qsTr("Played %1").arg(Format.ago(card.world.lastPlayed).toLowerCase()) : ""
-            role: "small"
-            color: Theme.textDim
-            anchors.verticalCenter: parent.verticalCenter
-        }
         Label {
             id: countedNone
             visible: card.showCounted && !figures.ok
             text: figures.unreadable ? qsTr("Statistics could not be read") : qsTr("Nothing counted yet")
-            width: Math.max(0, Math.min(implicitWidth, figures.width - played.width - figures.spacing))
+            width: Math.max(0, Math.min(implicitWidth, figures.width))
             role: "small"
-            color: Theme.textDim
+            color: Theme.textMuted
             anchors.verticalCenter: parent.verticalCenter
 
             HoverHandler {
@@ -169,12 +247,13 @@ Item {
         }
         Repeater {
             model: figures.ok ? [
-                { icon: "clock", text: Words.span(card.counted.seconds), on: card.counted.seconds >= 60 },
-                { icon: "pickaxe", text: Words.whole(card.counted.mined), on: card.counted.mined > 0 },
-                { icon: "trophy", text: Words.whole(card.counted.advancements), on: card.counted.advancements > 0 }
+                { icon: "clock", text: Words.span(card.counted.seconds), tip: qsTr("Time in this world"), on: card.counted.seconds >= 60 },
+                { icon: "pickaxe", text: Words.whole(card.counted.mined), tip: qsTr("Blocks mined"), on: card.counted.mined > 0 },
+                { icon: "trophy", text: Words.whole(card.counted.advancements), tip: qsTr("Advancements"), on: card.counted.advancements > 0 }
             ].filter(f => f.on) : []
 
             Row {
+                id: figure
                 required property var modelData
                 spacing: 5
                 anchors.verticalCenter: parent.verticalCenter
@@ -193,6 +272,13 @@ Item {
                     color: Theme.textMuted
                     anchors.verticalCenter: parent.verticalCenter
                 }
+                HoverHandler {
+                    id: figureHover
+                }
+                Tip {
+                    text: figure.modelData.tip
+                    shown: figureHover.hovered && figure.opacity > 0
+                }
             }
         }
     }
@@ -201,7 +287,7 @@ Item {
         readonly property real end: figures.childrenRect.width
         x: figures.x + end + 12
         y: figures.y
-        visible: figures.ok && card.counted.recent > 0 && x + implicitWidth <= card.width
+        visible: figures.visible && figures.ok && card.counted.recent > 0 && x + implicitWidth <= card.width
         text: figures.ok ? Format.count(card.counted.recent, qsTr("1 new in the last 7 days"), qsTr("%1 new in the last 7 days")) : ""
         role: "small"
         color: Theme.accentText
@@ -210,12 +296,14 @@ Item {
     Row {
         id: buttons
         x: card.wordsX
-        y: 92
+        y: 90
         spacing: 6
 
         Button {
             objectName: "worldPlay"
             size: "sm"
+            // Backing it up comes first when playing it here could cost something.
+            variant: card.unsafe ? "ghost" : "secondary"
             iconName: "play"
             text: qsTr("Play")
             tip: qsTr("Start the game straight into this world")
@@ -225,29 +313,21 @@ Item {
         Button {
             objectName: "worldBackup"
             size: "sm"
-            variant: "ghost"
+            variant: card.unsafe ? "secondary" : "ghost"
             iconName: "archive"
-            text: card.width > 340 ? qsTr("Back up") : ""
+            text: card.width - card.wordsX >= 230 ? qsTr("Back up") : ""
             tip: qsTr("Back up now")
             enabled: !card.busy
             onClicked: card.backupRequested()
-        }
-        IconButton {
-            objectName: "worldPictures"
-            visible: card.place !== null
-            extent: 28
-            iconName: "images"
-            tip: card.place ? Format.count(card.place.count, qsTr("1 screenshot from here"), qsTr("%1 screenshots from here")) : ""
-            onClicked: card.placeRequested()
         }
     }
 
     Label {
         x: card.wordsX
-        y: 68
+        y: 46
         width: parent.width - x
         role: "small"
-        color: card.busy ? Theme.textMuted : Theme.textDim
+        color: Theme.textMuted
         text: {
             if (!card.world)
                 return ""
@@ -261,7 +341,8 @@ Item {
                 return qsTr("Renaming")
             if (card.world.busy === "zip")
                 return qsTr("Saving")
-            return card.lastBackup ? qsTr("Backed up %1").arg(Format.ago(card.lastBackup.when).toLowerCase()) : qsTr("No backups")
+            const played = Format.ago(card.world.lastPlayed).toLowerCase()
+            return card.lastBackup ? qsTr("Played %1, backed up %2").arg(played).arg(Format.ago(card.lastBackup.when).toLowerCase()) : qsTr("Played %1").arg(played)
         }
     }
     IconButton {
@@ -279,7 +360,7 @@ Item {
         visible: card.busy
         x: card.wordsX
         width: Math.min(260, parent.width - x)
-        y: 122
+        y: 72
         implicitHeight: 3
         indeterminate: card.world !== null && card.world.progress < 0
         value: card.world ? card.world.progress : 0

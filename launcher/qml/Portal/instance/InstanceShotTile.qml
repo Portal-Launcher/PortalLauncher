@@ -104,8 +104,18 @@ Item {
         anchors.fill: parent
         radius: Theme.radiusLg
         color: "transparent"
-        border.width: tile.current || tile.selected ? 2 : 1
-        border.color: tile.current || tile.selected ? Theme.accent : Theme.onArtRim
+        border.width: tile.selected ? 2 : 1
+        border.color: tile.selected ? Theme.accent : Theme.onArtRim
+    }
+    // Where the keyboard is; the accent colour says selected.
+    Rectangle {
+        visible: tile.current
+        anchors.fill: parent
+        anchors.margins: tile.selected ? 5 : 0
+        radius: Theme.radiusLg
+        color: "transparent"
+        border.width: 2
+        border.color: Theme.text
     }
 
     // The circle that picks it.
