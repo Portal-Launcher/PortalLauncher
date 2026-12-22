@@ -75,6 +75,12 @@ class LifeKeeper : public QObject {
         // When it was noticed, and how long, in ms.
         QList<QPair<qint64, qint64>> gaps;
     };
+    // An instance nobody has looked at yet, and what its counter said when it appeared.
+    struct Appeared {
+        QString uuid;
+        qint64 counter = 0;
+        qint64 at = 0;
+    };
     // A world as it was read. A server's counts are kept by instance, and what the instance is may be known only later.
     struct Read {
         WorldSeen world;
@@ -128,6 +134,7 @@ class LifeKeeper : public QObject {
     // What each place of the game's files looked like when it was last read, so only what changed is read again.
     QHash<QString, QString> m_signatures;
     QHash<QString, Playing> m_playing;
+    QHash<QString, Appeared> m_appeared;  // by instance, until it was looked at
     std::unique_ptr<HandsSource> m_hands;
     QTimer m_handsTimer;
     QElapsedTimer m_sinceLook;

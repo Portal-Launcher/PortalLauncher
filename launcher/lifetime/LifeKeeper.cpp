@@ -87,6 +87,12 @@ QString ownFolderPath()
 #endif
 }
 
+// What this data folder on this PC is called in the account: the same each time, whatever happens to the record in it.
+QString placeName(const QString& root)
+{
+    return ownerTag(QString::fromLatin1(QSysInfo::machineUniqueId()) + QLatin1Char('|') + QDir::cleanPath(root)).left(12);
+}
+
 QString machine()
 {
     // Not the PC's own number: what is written down is of no use to anybody who reads the file.
@@ -148,7 +154,7 @@ void LifeKeeper::load()
         }
     }
     m_firstRead = m_ledger.origins().isEmpty();
-    m_ledger.onMachine(machine());
+    m_ledger.onMachine(machine(), QSysInfo::machineUniqueId().isEmpty() ? QString() : placeName(APPLICATION->dataRoot()));
     QFile seen(m_path + QStringLiteral(".seen"));
     if (!m_firstRead && seen.open(QIODevice::ReadOnly)) {
         const QJsonObject kept = QJsonDocument::fromJson(seen.readAll()).object();
@@ -253,8 +259,12 @@ void LifeKeeper::watch()
         // Copied, imported or put back since the last look, or another one in the folder of one that was deleted. That
         // is said at once: what is played in it now is not the other's.
         SettingsObject* settings = instance->settings();
-        if (m_ledger.knows(instance->id(), settings->get("uuid").toString(), settings->get("LifetimeOrigin").toString()))
+        const QString uuid = settings->get("uuid").toString();
+        if (m_ledger.knows(instance->id(), uuid, settings->get("LifetimeOrigin").toString()))
             continue;
+        // It may be played before it can be looked at: what is on its counter now is what it came with.
+        if (const auto appeared = m_appeared.constFind(instance->id()); appeared == m_appeared.cend() || appeared->uuid != uuid)
+            m_appeared.insert(instance->id(), { uuid, settings->get("totalTimePlayed").toLongLong(), now() });
         m_signatures.removeIf([prefix = QString(instance->id() + QLatin1Char('|'))](const QHash<QString, QString>::iterator& it) { return it.key().startsWith(prefix); });
         if (m_begun)
             lookAt(instance->id());
@@ -374,8 +384,13 @@ std::optional<Seen> LifeKeeper::seenNow(const QString& id) const
     if (!instance || instance->isRunning() || !counted(instance))
         return {};
     SettingsObject* settings = instance->settings();
-    return Seen{ id, settings->get("uuid").toString(), settings->get("LifetimeOrigin").toString(), settings->get("LifetimeUndated").toLongLong(),
-                 settings->get("LifetimeOwner").toString(), settings->get("totalTimePlayed").toLongLong(), instance->name(), packOf(instance), {} };
+    Seen seen{ id, settings->get("uuid").toString(), settings->get("LifetimeOrigin").toString(), settings->get("LifetimeUndated").toLongLong(),
+               settings->get("LifetimeOwner").toString(), settings->get("totalTimePlayed").toLongLong(), instance->name(), packOf(instance), {} };
+    if (const auto appeared = m_appeared.constFind(id); appeared != m_appeared.cend() && appeared->uuid == seen.uuid) {
+        seen.first = appeared->counter;
+        seen.firstAt = appeared->at;
+    }
+    return seen;
 }
 
 void LifeKeeper::lookAtInstances()
@@ -531,6 +546,8 @@ void LifeKeeper::settleWorlds()
     const QList<Mark> marks = m_ledger.look(seen, now());
     for (const Mark& mark : marks)
         tell(mark);
+    for (const Seen& one : std::as_const(seen))
+        m_appeared.remove(one.instance);
     QList<Folder> folders;
     for (auto it = read.cbegin(); it != read.cend(); ++it) {
         const bool alone = it.key() == kOwnFolder;
@@ -595,16 +612,17 @@ QList<Doubt> LifeKeeper::doubts() const
     // Played on another PC of the same account, which says so itself: nothing to ask.
     PortalAccount::Service* account = PortalAccount::Service::get();
     const QJsonObject others = account->box().note(account->id(), QStringLiteral("life:pcs")).toObject();
-    out.removeIf([&](const Doubt& doubt) {
+    for (Doubt& doubt : out) {
         if (!doubt.origin.isEmpty())
-            return false;
-        qint64 there = 0;
+            continue;
+        const QString origin = m_ledger.originOf(doubt.instance);
         for (auto it = others.constBegin(); it != others.constEnd(); ++it) {
-            if (it.key() != m_ledger.pc())
-                there += Share::fromJson(it.value().toObject()).origins.value(m_ledger.originOf(doubt.instance).left(16)).dated;
+            const qint64 there = Share::fromJson(it.value().toObject()).origins.value(origin.left(16)).dated;
+            // Of this PC the account may have more than is here, once its record was lost.
+            doubt.seconds -= it.key() == m_ledger.pc() ? std::max<qint64>(0, there - m_ledger.datedIn(origin)) : there;
         }
-        return there >= doubt.seconds;
-    });
+    }
+    out.removeIf([](const Doubt& doubt) { return doubt.origin.isEmpty() && doubt.seconds < kWorthAsking; });
     return out;
 }
 
@@ -670,7 +688,21 @@ QJsonObject LifeKeeper::toldShares()
     // Nothing is told before the first look is over: a first number that is half is one everybody saw.
     if (m_firstRead || (!was.isEmpty() && now() - at < kTellEvery && now() >= at))
         return was;
-    const QHash<QString, Share> shares = m_ledger.shares(plain(id), QTimeZone::systemTimeZone(), true);
+    QHash<QString, Share> shares = m_ledger.shares(plain(id), QTimeZone::systemTimeZone(), true);
+    // What the account has of this PC and this PC does not: the data folder was put back from a backup, or the record was
+    // lost. The hours were played all the same.
+    const QJsonObject kept = account->box().note(id, QStringLiteral("life:pcs")).toObject();
+    if (const auto own = shares.find(m_ledger.pc()); own != shares.end() && kept.contains(m_ledger.pc())) {
+        const Share there = Share::fromJson(kept.value(m_ledger.pc()).toObject());
+        if (there.rev > own->rev) {
+            m_ledger.catchUp(plain(id), there.rev);
+            own->rev = there.rev;
+            m_life.reset();
+            if (!m_save.isActive())
+                m_save.start();
+        }
+        *own = Share::merged(*own, there);
+    }
     QJsonObject pcs;
     for (auto it = shares.cbegin(); it != shares.cend(); ++it) {
         // A PC on which nothing was played has nothing to say.
