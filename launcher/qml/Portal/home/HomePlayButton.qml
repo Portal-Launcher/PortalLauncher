@@ -19,9 +19,6 @@ T.Button {
     readonly property bool busy: launch.busy
     readonly property bool failed: launch.phase === "failed"
     readonly property bool hot: hovered || visualFocus
-    // The press that started a launch is not also the one that cancels it: a double
-    // click, or a second click a moment later, counts as the first one.
-    property double pressedAt: 0
     readonly property color ink: running ? (hot ? Theme.dangerInk : Theme.onArt) : launching || failed ? Theme.onArt : Theme.accentInk
 
     implicitWidth: 208
@@ -39,17 +36,7 @@ T.Button {
         NumberAnimation { duration: Theme.instant; easing.type: Easing.OutCubic }
     }
 
-    onClicked: {
-        if (!instance)
-            return
-        if (busy) {
-            if (Date.now() - pressedAt > 600)
-                Library.stop(instance)
-            return
-        }
-        pressedAt = Date.now()
-        Library.launch(instance)
-    }
+    onClicked: Library.press(instance)
     Keys.onReturnPressed: event => {
         if (!event.isAutoRepeat)
             clicked()

@@ -173,6 +173,25 @@ class LauncherScannerTest : public QObject {
         QCOMPARE(found.instanceDir, inst);
     }
 
+    // Written by Prism with quotes and backslashes; the name used to arrive with them.
+    void test_multimcNamesWithMarks()
+    {
+        QTemporaryDir dir;
+        const auto nameOf = [&dir](const QString& folder, const QByteArray& line) {
+            const auto inst = FS::PathCombine(dir.path(), "instances", folder);
+            writeFile(FS::PathCombine(inst, "instance.cfg"), "[General]\nConfigVersion=1.3\nInstanceType=OneSix\n" + line + "\n");
+            return parseMultiMCInstance(inst, Source::Prism).name;
+        };
+        // Raw strings inside the macros are more than moc can read.
+        const QByteArray quoted = "name=\"Cobblemon, with friends\"";
+        const QByteArray escaped = "name=\"The \\\"best\\\" pack; ever=1\"";
+        QCOMPARE(nameOf("a", quoted), QStringLiteral("Cobblemon, with friends"));
+        QCOMPARE(nameOf("b", escaped), QStringLiteral("The \"best\" pack; ever=1"));
+        QCOMPARE(nameOf("c", "name=Plain"), QStringLiteral("Plain"));
+        QCOMPARE(nameOf("d", "iconKey=x"), QStringLiteral("d"));
+        QCOMPARE(QDir(FS::PathCombine(dir.path(), "instances", "a")).entryList(QDir::Files), QStringList{ "instance.cfg" });
+    }
+
     void test_vanillaRoot()
     {
         QTemporaryDir root;

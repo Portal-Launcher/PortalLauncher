@@ -5,7 +5,10 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QRegularExpression>
+#include <QStringDecoder>
 #include <QUrl>
+
+#include <algorithm>
 
 namespace Portal::ContentFacts {
 
@@ -187,6 +190,25 @@ bool fromPack(const PackFiles& pack, const QString& path, const QString& project
     if (!pack.known)
         return false;
     return (!project.isEmpty() && pack.projects.contains(project)) || pack.paths.contains(cleanPath(path));
+}
+
+GameText::GameText(const QByteArray& bytes)
+{
+    QStringDecoder decoder(QStringDecoder::Utf8, QStringDecoder::Flag::Stateless);
+    text = decoder(bytes);
+    if (decoder.hasError()) {
+        utf8 = false;
+        text = QString::fromLatin1(bytes);
+    }
+}
+
+std::optional<QByteArray> GameText::bytesOf(const QString& changed) const
+{
+    if (utf8)
+        return changed.toUtf8();
+    if (std::ranges::any_of(changed, [](QChar letter) { return letter.unicode() > 0xFF; }))
+        return std::nullopt;
+    return changed.toLatin1();
 }
 
 QStringList resourcePackOrder(const QString& options)

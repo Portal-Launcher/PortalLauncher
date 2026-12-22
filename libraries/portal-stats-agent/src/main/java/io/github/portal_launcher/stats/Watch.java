@@ -2,6 +2,7 @@
 package io.github.portal_launcher.stats;
 
 import java.io.File;
+import java.io.IOException;
 import java.io.InputStream;
 import java.lang.instrument.Instrumentation;
 import java.lang.invoke.MethodHandle;
@@ -26,8 +27,9 @@ import java.util.concurrent.Executor;
  * references, tens of microseconds, once a minute) and sending the request (one packet, every two hours). Everything
  * else (turning the numbers into text, the files) is done here.
  *
- * Any failure, wherever it happens, switches the agent off for the rest of the session ({@link #off}) and writes one
- * line to {@code agent.log} in the agent's folder. Nothing is ever printed to the game's output.
+ * Any failure in the game, wherever it happens, switches the agent off for the rest of the session ({@link #off}) and
+ * writes one line to {@code agent.log} in the agent's folder. A file that cannot be written just now is not one: it is
+ * tried again. Nothing is ever printed to the game's output.
  */
 final class Watch implements Runnable {
     // When the server is asked: see README.md, "What the agent sends". These are the only numbers that decide it.
@@ -56,6 +58,7 @@ final class Watch implements Runnable {
     private Session session; // the connection now
     private volatile Session last; // the newest session whose last copy is not written yet
     private String statsScreen;
+    private long nextTry; // when files that could not be written are tried again; 0 when there are none
 
     /** The times of the schedule, all of them 1000 times shorter with the {@code quick} option (the checks use it). */
     private final long q, firstAfter, firstSpread, every, jitterMs, neverWithin, copyEvery, copyAfterAsk, copyAgainAfter;
@@ -294,7 +297,11 @@ final class Watch implements Runnable {
             Object screen = h == null ? null : Game.call(h, mc);
             boolean open = screen != null && screen.getClass().getName().equals(statsScreen);
             if (open && !s.statsOpen) {
-                disk.asked(s.id, now);
+                try {
+                    disk.asked(s.id, now);
+                } catch (IOException e) {
+                    s.nextAsk = now + every + jitter(); // not on disk, so remembered here
+                }
                 s.copyAt = now + 3000 / q;
             } else if (!open && s.statsOpen) {
                 s.copyAt = now;
@@ -320,16 +327,17 @@ final class Watch implements Runnable {
         }
     }
 
-    /** When to ask first in this session: 45 to 90 s in, unless this server was asked in the last 30 minutes. */
+    /** When to ask first in this session: 45 to 90 s in, or once 30 minutes have passed since this server was asked. */
     long firstAsk(long lastAsked, long now) {
         if (lastAsked > now + (86400_000L / q))
             lastAsked = 0; // a clock that jumped back a day or more: what was written is no guide
+        long soonest = now + firstAfter;
         if (lastAsked > 0 && now - lastAsked < neverWithin)
-            return after(lastAsked, now);
-        return now + firstAfter + (long) (random.nextDouble() * firstSpread);
+            soonest = Math.max(soonest, lastAsked + neverWithin);
+        return soonest + (long) (random.nextDouble() * firstSpread);
     }
 
-    /** Asked at {@code last}, under 30 minutes ago: the next is 2 hours after that, and never sooner than a first ask. */
+    /** The player asked at {@code last}: the next is 2 hours after that, and never sooner than a first ask. */
     long after(long last, long now) {
         return Math.max(last + every + jitter(), now + firstAfter);
     }
@@ -347,8 +355,13 @@ final class Watch implements Runnable {
         if (game.handle("command.new") == null || game.handle("action.requestStats") == null
             || game.handle(game.either("listener.send", "common.send")) == null)
             return; // not loaded yet; next second
-        // Written down before it is sent: if this cannot be kept, nothing is sent (the write throws, the agent stops).
-        disk.asked(s.id, now);
+        // Written down before it is sent: while this cannot be kept, nothing is sent.
+        try {
+            disk.asked(s.id, now);
+        } catch (IOException e) {
+            s.nextAsk = now + copyEvery;
+            return;
+        }
         s.nextAsk = now + every + jitter();
         s.copyAt = now + copyAfterAsk;
         s.copyAgain = now + copyAgainAfter;
@@ -651,6 +664,9 @@ final class Watch implements Runnable {
     void drain() throws Throwable {
         for (Copy c; (c = copies.poll()) != null;)
             write(c);
+        long now = System.currentTimeMillis();
+        if (nextTry > 0 && (now >= nextTry || nextTry > now + copyAgainAfter)) // or the clock was set back
+            nextTry = disk.again() ? 0 : now + copyAgainAfter;
     }
 
     void write(Copy c) throws Throwable {
@@ -692,7 +708,8 @@ final class Watch implements Runnable {
         String text = r.json(true);
         if (text.length() > Record.BYTES_AT_MOST / 2 && text.getBytes("UTF-8").length > Record.BYTES_AT_MOST)
             return; // more than the launcher reads; kept the last one that fit
-        disk.write(s.kind + "-" + s.id + ".json", text);
+        if (!disk.keep(s.kind + "-" + s.id + ".json", text) && nextTry == 0)
+            nextTry = System.currentTimeMillis() + copyAgainAfter;
         s.lastText = same;
     }
 
@@ -706,6 +723,7 @@ final class Watch implements Runnable {
                 Session s = last;
                 if (s != null && !s.done && s.counter != null)
                     write(copy(s, false));
+                disk.again();
             }
         } catch (Throwable t) {
             // the game is going; nothing to switch off any more

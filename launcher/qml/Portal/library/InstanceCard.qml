@@ -126,12 +126,12 @@ Item {
     TapHandler {
         id: tap
         acceptedModifiers: Qt.KeyboardModifierMask
-        onTapped: card.clicked(point.modifiers)
-        // What a double click does is a setting: start the game, or only open the page
-        // (which the first click of the two has already done).
-        onDoubleTapped: {
-            if (Settings.doubleClickAction === "play" && !card.picking)
-                Library.launch(card.instance)
+        // What a double click does is a setting: start the game, or only open the page. The first
+        // click of the two opens it at once, and the page then covers this; SecondPress catches the other.
+        onTapped: eventPoint => {
+            if (point.modifiers === Qt.NoModifier && !card.picking)
+                SecondPress.expect(card.instance, eventPoint.scenePosition)
+            card.clicked(point.modifiers)
         }
     }
     TapHandler {

@@ -6,9 +6,11 @@
 #include <QSet>
 #include <QString>
 #include <functional>
+#include <memory>
 
 #include "CliCommand.h"
 #include "CliLibrary.h"
+#include "minecraft/FolderSwap.h"
 
 class QObject;
 
@@ -33,6 +35,8 @@ struct ExportPlan {
     QFileInfoList files;
     // Written into the zip in place of the files of the same name.
     QHash<QString, QByteArray> extra;
+    // From the first look at the files until the zip is closed: no update exchanges them meanwhile.
+    std::shared_ptr<FolderSwap::Reading> reading;
 };
 // Looks through the instance's folder, which takes a while for a big one: for a worker thread.
 ExportPlan planExport(const Places& places, const Command& command);

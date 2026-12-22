@@ -199,6 +199,7 @@ class InstanceSettings : public QObject {
    private:
     BaseInstance* base() const;
     PortalSettings::InheritStore store() const;
+    void chooseJava(const QString& path);
     // Sets one stored id for this instance, through its gate when it has one.
     void putOwn(const QString& id, const QVariant& value);
     QVariant stored(const QString& id) const;

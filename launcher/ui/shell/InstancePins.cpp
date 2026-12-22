@@ -2,14 +2,14 @@
 #include "InstancePins.h"
 
 #include <QDir>
-#include <QFile>
 #include <QJsonDocument>
 #include <QJsonObject>
-#include <QSaveFile>
 
 namespace Portal {
 
-Pins::Pins(const QString& instanceRoot) : m_file(fileIn(instanceRoot)) {}
+Pins::Pins(const QString& instanceRoot)
+    : m_file(fileIn(instanceRoot), QObject::tr("It could not be read, so mods that were kept at a version are not anymore."))
+{}
 
 QString Pins::fileIn(const QString& instanceRoot)
 {
@@ -26,24 +26,29 @@ QString Pins::keyFor(const QString& provider, const QString& projectId)
 void Pins::load()
 {
     m_pins.clear();
-    QFile file(m_file);
-    if (file.open(QIODevice::ReadOnly))
-        m_pins = parse(file.readAll());
+    if (const auto data = m_file.read(); data && !takeIn(*data))
+        m_file.damaged();
 }
 
-bool Pins::save() const
+// Under what is here already.
+bool Pins::takeIn(const QByteArray& data)
 {
-    if (m_file.isEmpty())
+    if (!QJsonDocument::fromJson(data).isObject())
         return false;
-    if (m_pins.isEmpty()) {
-        // No pins, no file.
-        return !QFile::exists(m_file) || QFile::remove(m_file);
+    const auto pins = parse(data);
+    for (auto it = pins.begin(); it != pins.end(); ++it) {
+        if (!m_pins.contains(it.key()))
+            m_pins.insert(it.key(), it.value());
     }
-    QSaveFile file(m_file);
-    if (!file.open(QIODevice::WriteOnly))
+    return true;
+}
+
+bool Pins::save()
+{
+    if (m_file.path().isEmpty() || !m_file.ready([this](const QByteArray& data) { return takeIn(data); }))
         return false;
-    file.write(write(m_pins));
-    return file.commit();
+    // No pins, no file.
+    return (m_pins.isEmpty() ? m_file.remove() : m_file.write(write(m_pins))).isEmpty();
 }
 
 void Pins::pin(const QString& key, const QString& version)

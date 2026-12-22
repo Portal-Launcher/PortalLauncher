@@ -1168,6 +1168,19 @@ class PortalAccountTest : public QObject {
         QVERIFY(!QJsonDocument(played).toJson().contains("Secret Base"));
     }
 
+    // The layout of 26.1: what the game wrote is found where it writes it now.
+    void readsTheWorldsOf26()
+    {
+        QTemporaryDir dir;
+        const QString uuid = "069a79f4-44e9-4726-a5be-fca90e38aaf5";
+        writeWorld(dir.path(), "New/players", uuid, "{\"stats\":{\"minecraft:mined\":{\"minecraft:stone\":12}}}", "{\"DataVersion\":4700}", {});
+        const QJsonArray played = PortalAccount::worldsPlayed(dir.path(), uuid, QDateTime::currentMSecsSinceEpoch() - 30000);
+        QCOMPARE(played.size(), 1);
+        QCOMPARE(played.first().toObject().value("folder").toString(), QString("New"));
+        QCOMPARE(played.first().toObject().value("stats").toObject().value("minecraft:mined").toObject().value("minecraft:stone").toInt(), 12);
+        QVERIFY(played.first().toObject().contains("advancements"));
+    }
+
     // What the statistics agent keeps of servers and Realms: only the player's own, only whole files, a host only by name.
     void readsWhatTheAgentKeptOfServers()
     {

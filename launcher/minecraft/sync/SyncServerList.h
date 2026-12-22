@@ -22,6 +22,7 @@ class ServersDatMerger : public WholeFileMerger {
     std::optional<QByteArray> toShare(const QByteArray& file) override;
     static std::optional<QByteArray> toShare(const QByteArray& file, const PrivateServers::Store& kept);
     int missingCount(const QString& from, const QString& into) override;
+    bool readable(const QString& path) override;
     bool merge(const QString& from, const QString& into, QString* error) override;
 };
 

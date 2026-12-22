@@ -23,6 +23,8 @@ struct InheritStore {
     std::function<QVariant(const QString& id)> own;
     std::function<QVariant(const QString& id)> base;
     std::function<void(const QString& id, const QVariant& value)> put;
+    // Takes the instance's own value away, so that it reads the launcher's whatever that becomes.
+    std::function<void(const QString& id)> reset;
 };
 
 // Values come back from the settings file as text and from the defaults as what they are,
@@ -56,8 +58,8 @@ inline void settle(const InheritStore& store, const QString& gate, const QString
     store.put(gate, false);
 }
 
-// Gives the instance its own value. The neighbours behind the same gate keep
-// what they showed a moment ago, so setting one row never blanks another.
+// Gives the instance its own value. The neighbours behind the same gate go on
+// following the launcher: what an earlier choice left behind the gate goes first.
 inline void setOwn(const InheritStore& store, const QString& gate, const QStringList& gateIds, const QString& id, const QVariant& value)
 {
     if (gate.isEmpty()) {
@@ -65,12 +67,9 @@ inline void setOwn(const InheritStore& store, const QString& gate, const QString
         return;
     }
     if (!store.own(gate).toBool()) {
-        QVariantList current;
         for (const QString& other : gateIds)
-            current.append(store.base(other));
+            store.reset(other);
         store.put(gate, true);
-        for (qsizetype i = 0; i < gateIds.size(); i++)
-            store.put(gateIds.at(i), current.at(i));
     }
     store.put(id, value);
     settle(store, gate, gateIds);
@@ -82,7 +81,7 @@ inline void resetOwn(const InheritStore& store, const QString& gate, const QStri
     if (gate.isEmpty() || !store.own(gate).toBool())
         return;
     for (const QString& id : rowIds)
-        store.put(id, store.base(id));
+        store.reset(id);
     settle(store, gate, gateIds);
 }
 

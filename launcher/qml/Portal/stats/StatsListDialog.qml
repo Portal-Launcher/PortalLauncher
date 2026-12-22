@@ -40,7 +40,7 @@ Dialog {
 
     title: Words.kindLabel(kind)
     subtitle: loading ? qsTr("Reading the files") : Format.count(all.length, qsTr("1 kind"), qsTr("%1 kinds"))
-    width: Math.min(520, parent.width - 48)
+    width: Math.min(520, roomWide - 48)
 
     Item {
         width: parent.width

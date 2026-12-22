@@ -1,5 +1,6 @@
 #include <QtNetwork/qtcpsocket.h>
 #include <QDnsLookup>
+#include <QHostAddress>
 #include <QHostInfo>
 #include <QObject>
 
@@ -9,6 +10,11 @@ McResolver::McResolver(QObject* parent, QString domain, int port) : QObject(pare
 
 void McResolver::ping()
 {
+    // An address in numbers has no name to look up.
+    if (const QHostAddress address(m_constrDomain); !address.isNull()) {
+        emitSucceed(m_constrDomain, m_constrPort);
+        return;
+    }
     pingWithDomainSRV(m_constrDomain, m_constrPort);
 }
 

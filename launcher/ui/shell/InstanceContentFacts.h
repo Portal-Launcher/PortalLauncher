@@ -8,6 +8,8 @@
 #include <QString>
 #include <QStringList>
 
+#include <optional>
+
 namespace Portal {
 
 // What the content list works out from the files of one instance, on plain
@@ -59,6 +61,16 @@ bool fromPack(const PackFiles& pack, const QString& path, const QString& project
 // The resource packs the game has selected, in the order it applies them (the
 // last one wins), as file names. Built-in packs ("vanilla", "fabric") are left out.
 QStringList resourcePackOrder(const QString& options);
+
+// A text file of the game. Games before 1.13 wrote in whatever the PC used, and a byte that is not UTF-8 must come out of a
+// change as it went in.
+struct GameText {
+    explicit GameText(const QByteArray& bytes);
+    QString text;
+    bool utf8 = true;
+    // `changed` in the same writing, or nothing when it cannot be said in it.
+    std::optional<QByteArray> bytesOf(const QString& changed) const;
+};
 // The same options with the selected file packs put in this order. Built-in packs
 // keep their places at the front; nothing else in the text changes.
 QString withResourcePackOrder(const QString& options, const QStringList& files);

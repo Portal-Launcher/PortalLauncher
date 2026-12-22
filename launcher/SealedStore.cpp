@@ -167,7 +167,7 @@ SealedStore::Seen SealedStore::read()
         const QByteArray damaged = hashOf(bytes);
         if (damaged != m_setAside) {
             const QString why = QCoreApplication::translate("SealedStore", "The sign-ins saved in it could not be read. Sign in again to carry on.");
-            if (SetAside::keep(m_path, why).isEmpty())
+            if (!SetAside::keep(m_path, why))
                 return Seen::Broken;
             m_setAside = damaged;
         }

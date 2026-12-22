@@ -207,38 +207,30 @@ void InstanceScreenshots::remove(const QVariant& shot)
         return;
     // To the recycle bin, so it can be fetched back; the message that follows offers to.
     QString inBin;
+    int token = 0;
     if (Bin::toBin(file, &inBin) && !inBin.isEmpty()) {
-        m_lastRemoved = file;
-        m_lastInBin = inBin;
-    } else {
-        m_lastRemoved.clear();
-        m_lastInBin.clear();
-        if (QFileInfo::exists(file) && !QFile::remove(file)) {
-            say(QStringLiteral("error"), tr("Could not delete the screenshot"));
-            return;
-        }
+        token = ++m_lastToken;
+        m_binned.insert(token, { file, inBin });
+    } else if (QFileInfo::exists(file) && !QFile::remove(file)) {
+        say(QStringLiteral("error"), tr("Could not delete the screenshot"));
+        return;
     }
-    const bool undoable = !m_lastInBin.isEmpty();
-    const QString name = QFileInfo(file).fileName();
-    const QString id = shot.toMap().value(QStringLiteral("shotId")).toString();
+    // By its file: the ids are given out again each time the folder is read.
     QVariantList next;
     for (const QVariant& value : std::as_const(m_all)) {
-        if (value.toMap().value(QStringLiteral("shotId")).toString() != id)
+        if (pathOf(value) != file)
             next.append(value);
     }
     m_all = next;
     emit allChanged();
-    emit removed(name, undoable);
+    emit removed(QFileInfo(file).fileName(), token);
 }
 
-bool InstanceScreenshots::undoRemove()
+bool InstanceScreenshots::undoRemove(int token)
 {
-    if (m_lastInBin.isEmpty() || m_lastRemoved.isEmpty())
+    const auto [to, from] = m_binned.take(token);
+    if (from.isEmpty())
         return false;
-    const QString from = m_lastInBin;
-    const QString to = m_lastRemoved;
-    m_lastInBin.clear();
-    m_lastRemoved.clear();
     // The bin may be on another drive, where a rename is not enough.
     if (!QFile::rename(from, to) && !(QFile::copy(from, to) && QFile::remove(from))) {
         say(QStringLiteral("error"), tr("Could not restore the screenshot"), tr("It may still be in the recycle bin."));

@@ -1,19 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "OutfitStore.h"
 
-#include <QDateTime>
 #include <QDebug>
-#include <QDir>
 #include <QFile>
 #include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
-#include <QSaveFile>
 
 namespace Wardrobe {
 
-OutfitStore::OutfitStore(const QString& path, QObject* parent) : QObject(parent), m_path(path)
+OutfitStore::OutfitStore(const QString& path, QObject* parent) : QObject(parent), m_path(path), m_file(path)
 {
     m_saveTimer.setSingleShot(true);
     m_saveTimer.setInterval(400);
@@ -28,36 +25,24 @@ OutfitStore::~OutfitStore()
 
 void OutfitStore::load()
 {
-    QFile file(m_path);
-    if (!file.exists())
-        return;
+    const auto data = m_file.read();
+    if (data && !takeIn(*data))
+        damaged();
+    else if (m_file.state() == KeptFile::State::Unreadable)
+        m_saveTimer.start(2000);
+}
 
-    QByteArray data;
-    const bool readable = file.open(QIODevice::ReadOnly);
-    if (readable)
-        data = file.readAll();
-    file.close();
-
-    if (readable && parse(data))
-        return;
-
-    m_outfits.clear();
-    m_origins.clear();
-    // The next save would write over it, so the old file is moved out of the way first.
-    QString target = m_path + QStringLiteral(".bad");
-    for (int attempt = 0; QFile::exists(target); attempt++) {
-        target = m_path + QLatin1Char('.') + QDateTime::currentDateTime().toString(QStringLiteral("yyyyMMdd-HHmmss")) +
-                 (attempt > 0 ? QLatin1Char('-') + QString::number(attempt) : QString()) + QStringLiteral(".bad");
-    }
-    if (QFile::rename(m_path, target) || QFile::copy(m_path, target))
-        m_setAside = target;
-    qWarning() << "The wardrobe file" << m_path << "could not be read; starting empty."
+void OutfitStore::damaged()
+{
+    m_file.damaged();
+    m_setAside = m_file.keptAs();
+    qWarning() << "The wardrobe file" << m_path << "is not valid; starting empty."
                << (m_setAside.isEmpty() ? "The old file could not be kept." : "The old file is kept as " + m_setAside);
 }
 
 // False when the data is not a JSON object at all. A file with odd entries is
 // read as far as it makes sense: an outfit that lacks a name or a skin is skipped.
-bool OutfitStore::parse(const QByteArray& data)
+bool OutfitStore::takeIn(const QByteArray& data)
 {
     QJsonParseError error;
     const QJsonDocument doc = QJsonDocument::fromJson(data, &error);
@@ -98,7 +83,7 @@ bool OutfitStore::parse(const QByteArray& data)
 
     const QJsonObject origins = root["origins"].toObject();
     for (auto it = origins.begin(); it != origins.end(); ++it) {
-        if (!it.value().toString().isEmpty())
+        if (!it.value().toString().isEmpty() && !m_origins.contains(it.key()))
             m_origins.insert(it.key(), it.value().toString());
     }
     return true;
@@ -130,14 +115,25 @@ QByteArray OutfitStore::serialize() const
 
 bool OutfitStore::flush()
 {
+    m_saveTimer.stop();
+    const bool wasUnread = m_file.state() == KeptFile::State::Unreadable;
+    if (!m_dirty && !wasUnread)
+        return true;
+    const auto merge = [this](const QByteArray& data) {
+        if (!takeIn(data))
+            damaged();
+        return true;
+    };
+    if (!(m_dirty ? m_file.ready(merge) : m_file.tryAgain(merge))) {
+        m_saveTimer.start(5000);
+        return false;
+    }
+    if (wasUnread)
+        emit changed();
     if (!m_dirty)
         return true;
-    m_saveTimer.stop();
-    if (!QDir().mkpath(QFileInfo(m_path).absolutePath()))
-        return false;
-    QSaveFile file(m_path);
-    if (!file.open(QIODevice::WriteOnly) || file.write(serialize()) < 0 || !file.commit()) {
-        qWarning() << "Could not write the wardrobe file" << m_path << ":" << file.errorString();
+    if (const QString why = m_file.write(serialize()); !why.isEmpty()) {
+        qWarning() << "Could not write the wardrobe file" << m_path << ":" << why;
         // Try again in a while; the changes are still in memory.
         m_saveTimer.start(5000);
         return false;
@@ -149,7 +145,7 @@ bool OutfitStore::flush()
 void OutfitStore::touch(bool notify)
 {
     m_dirty = true;
-    m_saveTimer.start();
+    m_saveTimer.start(400);
     if (notify)
         emit changed();
 }
