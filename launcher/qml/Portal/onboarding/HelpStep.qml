@@ -17,6 +17,8 @@ SetupStep {
 
     readonly property bool waits: !Together.online && Together.state !== "connecting"
 
+    Component.onCompleted: Together.helpTold() // not asked a second time by the note in the window
+
     function primary() {
         if (Together.helpAnswer.length > 0)
             host.next()
@@ -45,7 +47,7 @@ SetupStep {
                     model: [
                         { icon: "layout-grid", name: qsTr("Which features you use"), text: qsTr("How many times a day, such as opening Discover or updating a pack.") },
                         { icon: "cpu", name: qsTr("What kind of PC you have"), text: qsTr("The names of your processor and graphics cards, such as AMD Ryzen 7 5800X, and which card the game ran on. Also the processor's cores, memory and how much the game gets, screens, system, Java, Portal's version and your country.") },
-                        { icon: "triangle-alert", name: qsTr("How your games start and end"), text: qsTr("How long a start took, on which version and loader, what stopped it, and when you first made an instance and played. On a server, whether its numbers were counted. For a crash also when it was, the exit code, the mod it came down to and whether Fix it worked.") }
+                        { icon: "triangle-alert", name: qsTr("How your games start and end"), text: qsTr("How long a start took, on which version and loader, what stopped it, and whether the PC went off while you played. When you first had an instance, pressed Play and got into a game. On a server, whether its numbers were counted. For a crash also when it was, the exit code, the mod it came down to and whether Fix it worked.") }
                     ]
 
                     Item {

@@ -80,6 +80,8 @@ class PlayLedger : public QObject {
     // A start of the game: {id, at, minecraft, loader, memoryMb, java, ended, launchMs, gpu, server}. What the PC is
     // goes along. More about it can come until it is sent.
     void start(const QString& account, const QJsonObject& one);
+    // The same start with what the PC is, as far as this account lets it be said. What it says already stays.
+    QJsonObject withPc(const QString& account, QJsonObject one) const;
     void amendStart(const QString& account, const QString& id, const QJsonObject& more);
     // The graphics card a game ran on.
     void usedCard(const QString& account, const QString& name);

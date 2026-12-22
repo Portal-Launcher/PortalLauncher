@@ -2240,6 +2240,62 @@ class PortalAccountTest : public QObject {
         QVERIFY(waiting().isEmpty() && steps().isEmpty());
     }
 
+    // A PC that goes off takes the game and the launcher along: the start is still counted, once, and as what it was.
+    void countsTheStartThatTookThePcDown()
+    {
+        const QString who("069a79f444e94726a5befca90e38aaf5");
+        const QJsonObject said{ { "pc", "" }, { "prefs", QJsonObject{ { "stats", false }, { "help", true }, { "names", true } } } };
+        const auto play = [&](PortalAccount::PlayStats& stats, const QString& folder) {
+            stats.ledger()->setParts(partsOf({ { "NVIDIA GeForce RTX 3080", {} }, { "AMD Radeon Graphics", {} } }));
+            stats.ledger()->usedCard(who, "NVIDIA GeForce RTX 3080");
+            PortalAccount::PlayStats::Launch launch;
+            launch.memoryMb = 4096;
+            stats.started("one", known(), folder);
+            stats.launched("one", launch);
+            stats.gameUp("one");
+            stats.mark();
+        };
+        // The PC went off; the launcher was closed and the game played on; the launcher alone went down.
+        for (const QString& how : { QString("pc"), QString("closed"), QString("launcher") }) {
+            QTemporaryDir dir;
+            {
+                FakeAccount account(dir.filePath("box.json"));
+                PortalAccount::Later later(&account);
+                PortalAccount::PlayStats stats(&account, &later);
+                account.signIn(who, said);
+                account.holdLater = true;
+                // Long before this PC was last switched on, or just now.
+                if (how != "launcher")
+                    stats.setWall([] { return QDateTime::currentMSecsSinceEpoch() - qint64(60) * 24 * 3600 * 1000; });
+                play(stats, dir.path());
+                if (how == "closed")
+                    QVERIFY(QMetaObject::invokeMethod(qApp, "aboutToQuit"));
+                QCOMPARE(account.box().note(who, "help:openStarts").toObject().size(), 1);
+                QVERIFY(account.box().note(who, "help:starts").toArray().isEmpty());
+                account.box().flush();
+            }
+            FakeAccount account(dir.filePath("box.json"));
+            account.offlineAs(who);
+            PortalAccount::Later later(&account);
+            QString id;
+            for (int run = 0; run < 2; ++run) {
+                PortalAccount::PlayStats stats(&account, &later);
+                const QJsonArray starts = account.box().note(who, "help:starts").toArray();
+                QCOMPARE(starts.size(), 1);
+                const QJsonObject one = starts.at(0).toObject();
+                QCOMPARE(one.value("ended").toString(), how == "pc" ? QString("down") : QString());
+                QVERIFY(!one.contains("left"));
+                QCOMPARE(one.value("memoryMb").toInt(), 4096);
+                QCOMPARE(one.value("cpu").toString(), QString("AMD Ryzen 7 5800X"));
+                QCOMPARE(one.value("gpu").toString(), QString("NVIDIA GeForce RTX 3080"));
+                QVERIFY(account.box().note(who, "help:openStarts").toObject().isEmpty());
+                QVERIFY(account.box().note(who, "help:steps").toObject().contains("up"));
+                QVERIFY(id.isEmpty() || id == one.value("id").toString());
+                id = one.value("id").toString();
+            }
+        }
+    }
+
     // Up to 1.7.10 the game counts blocks and items by number, and keeps some counts as { "value": n }.
     void readsTheNumbersOfOldGames()
     {
@@ -2507,7 +2563,7 @@ class PortalAccountTest : public QObject {
         QCOMPARE(what(full, 3), QString("1 PC or browser"));
         QCOMPARE(what(full, 5), QString("Instances, brand-new, 3 config files"));
         QCOMPARE(what(full, 6), QString("12 sessions, 1 world, from 2025"));
-        QCOMPARE(what(full, 7), QString("what kind of PC you have, 2 days of which features you used, 1 crash that was counted"));
+        QCOMPARE(what(full, 7), QString("what kind of PC you have and how far you got on it, how your sessions ended, 2 days of which features you used, 1 crash that was counted"));
 
         const QVariantList empty = PortalAccount::heldWords(QJsonObject{ { "name", "Steve" }, { "prefs", QJsonObject{ { "stats", false }, { "help", QJsonValue::Null } } } }, {}, {}, {}, {});
         QCOMPARE(empty.size(), full.size());
