@@ -6,7 +6,7 @@ namespace ModrinthShared {
 QString PackQuestion::title() const
 {
     if (!files.isEmpty())
-        return files.size() == 1 ? tr("Add 1 file that is not from Modrinth?") : tr("Add %1 files that are not from Modrinth?").arg(files.size());
+        return tr("Add %Ln files that are not from Modrinth?", "", files.size());
     if (settings > 0)
         return tr("Take the owner's settings?");
     return tr("Make room for the pack's version?");
@@ -19,21 +19,18 @@ QString PackQuestion::detail() const
         out.append(files.size() == 1 ? tr("The owner uploaded it, and nobody else has checked it.") : tr("The owner uploaded them, and nobody else has checked them."));
     if (settings > 0) {
         if (files.isEmpty())
-            out.append(settings == 1 ? tr("This version changes 1 settings file, and nobody else has checked it.") : tr("This version changes %1 settings files, and nobody else has checked them.").arg(settings));
+            out.append(tr("This version changes %Ln settings files, and nobody else has checked them.", "", settings));
         else
-            out.append(settings == 1 ? tr("1 settings file comes along, which nobody has checked either.") : tr("%1 settings files come along, which nobody has checked either.").arg(settings));
+            out.append(tr("%Ln settings files come along, which nobody has checked either.", "", settings));
     }
     if (!files.isEmpty() || settings > 0)
         out.append(tr("Only say yes if you trust whoever shares this pack."));
     if (ownSettings > 0)
-        out.append(ownSettings == 1 ? tr("You changed 1 of the settings files yourself; your version is kept in this instance's backups folder.")
-                                    : tr("You changed %1 of the settings files yourself; your versions are kept in this instance's backups folder.").arg(ownSettings));
+        out.append(tr("You changed %Ln of the settings files yourself; your versions are kept in this instance's backups folder.", "", ownSettings));
     if (!own.isEmpty())
-        out.append(own.size() == 1 ? tr("1 file of your own is replaced; yours is kept in this instance's backups folder.")
-                                   : tr("%1 files of your own are replaced; yours are kept in this instance's backups folder.").arg(own.size()));
+        out.append(tr("%Ln files of your own are replaced; yours are kept in this instance's backups folder.", "", own.size()));
     if (!doubles.isEmpty())
-        out.append(doubles.size() == 1 ? tr("1 mod you added yourself is switched off, because the pack has it too.")
-                                       : tr("%1 mods you added yourself are switched off, because the pack has them too.").arg(doubles.size()));
+        out.append(tr("%Ln mods you added yourself are switched off, because the pack has them too.", "", doubles.size()));
     return out.join(QLatin1Char(' '));
 }
 

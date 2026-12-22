@@ -45,7 +45,7 @@ Dialog {
     onClosed: if (JoinMods.phase.length > 0) JoinMods.turnBack()
 
     function modCount(n) {
-        return n === 1 ? qsTr("1 mod") : qsTr("%1 mods").arg(n)
+        return qsTr("%Ln mods", "", n)
     }
 
     function whereWords(row) {
@@ -64,7 +64,7 @@ Dialog {
     width: Math.min(560, parent ? parent.width - 48 : 560)
     title: shownPhase === "asking" ? qsTr("Looking at what %1's world runs").arg(friendName)
          : shownPhase === "getting" ? qsTr("Getting ready for %1's world").arg(friendName)
-         : shownPhase === "byHand" ? (toFetch === 1 ? qsTr("One mod has to be downloaded by you") : qsTr("%1 mods have to be downloaded by you").arg(toFetch))
+         : shownPhase === "byHand" ? qsTr("%Ln mods have to be downloaded by you", "", toFetch)
          : shownPhase === "failed" ? qsTr("The mods are not all here yet")
          : coming > 0 ? qsTr("%1's world runs mods you don't have").arg(friendName)
          : JoinMods.unknown > 0 ? qsTr("The mod sites could not be asked")
@@ -148,9 +148,8 @@ Dialog {
                 elide: Text.ElideNone
                 lineHeight: 1.3
                 text: JoinMods.notListed > 0
-                      ? (JoinMods.notListed === 1 ? qsTr("1 of them is on neither Modrinth nor CurseForge, and Portal doesn't fetch what they don't list. You may not get in without it. Ask %1 for it.").arg(dialog.friendName)
-                                                  : qsTr("%1 of them are on neither Modrinth nor CurseForge, and Portal doesn't fetch what they don't list. You may not get in without them. Ask %2 for them.").arg(JoinMods.notListed).arg(dialog.friendName))
-                      : (JoinMods.unknown === 1 ? qsTr("1 of them could not be looked up, because a mod site did not answer.") : qsTr("%1 of them could not be looked up, because a mod site did not answer.").arg(JoinMods.unknown))
+                      ? qsTr("%Ln of them are on neither Modrinth nor CurseForge, and Portal doesn't fetch what they don't list. You may not get in without them. Ask %1 for them.", "", JoinMods.notListed).arg(dialog.friendName)
+                      : qsTr("%Ln of them could not be looked up, because a mod site did not answer.", "", JoinMods.unknown)
             }
         }
 
@@ -287,7 +286,7 @@ Dialog {
 
                 Label {
                     width: parent.width
-                    text: JoinMods.looks === 1 ? qsTr("Also the optional mod") : qsTr("Also the %1 optional mods").arg(JoinMods.looks)
+                    text: qsTr("Also the %Ln optional mods", "", JoinMods.looks)
                     role: "strong"
                 }
                 Label {

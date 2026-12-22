@@ -11,8 +11,8 @@ name: Check updates from a release
 #
 #   gh workflow run check-updates.yml -f tag=2.2.0
 #
-# add-to-release.yml runs it after attaching files, and a pull request that changes it runs it on the newest
-# release. So does any edit of a published release on GitHub, on that release: the notes carry the checksums the
+# add-to-release.yml runs it after attaching files, and a change to it, or to the programs it fetches
+# (.github/tools.txt, fetch-tool.py), runs it on the newest release, in a pull request and once on main. So does any edit of a published release on GitHub, on that release: the notes carry the checksums the
 # updater installs by, and an edit that drops them (as 2.2.0's did on 2026-12-21) leaves every older Portal unable to
 # update. The installer pre-release, drafts, and releases before 2.2.0 (no portal-files.json yet) are not checked.
 # It changes nothing.
@@ -20,6 +20,14 @@ on:
   pull_request:
     paths:
       - .github/workflows/check-updates.yml
+      - .github/scripts/fetch-tool.py
+      - .github/tools.txt
+  push:
+    branches: [ main ]
+    paths:
+      - .github/workflows/check-updates.yml
+      - .github/scripts/fetch-tool.py
+      - .github/tools.txt
   release:
     types: [ edited ]
   workflow_dispatch:

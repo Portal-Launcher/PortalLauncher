@@ -239,7 +239,7 @@ void request(QObject* ctx,
 {
     if (auth != Auth::None && !isAuthorizedHost(url)) {
         Response bad;
-        bad.error = QStringLiteral("Refusing to send credentials to %1").arg(url.host());
+        bad.error = QCoreApplication::translate("ModrinthShared", "Refusing to send credentials to %1").arg(url.host());
         if (cb)
             QMetaObject::invokeMethod(ctx ? ctx : qApp, [cb, bad]() { cb(bad); }, Qt::QueuedConnection);
         return;
@@ -350,7 +350,7 @@ void validateToken(QObject* ctx, const QString& explicitToken, Callback cb)
         if (!out.ok) {
             const QString detail = reply->error() != QNetworkReply::NoError ? reply->errorString()
                                                                             : QStringLiteral("HTTP %1").arg(out.status);
-            out.error = QStringLiteral("Token validation failed: %1").arg(detail);
+            out.error = QCoreApplication::translate("ModrinthShared", "Token validation failed: %1").arg(detail);
         }
         if (cb)
             cb(out);
@@ -509,7 +509,7 @@ void uploadBytes(QObject* ctx, const QUrl& uploadUrl, const QByteArray& bytes, C
     // the official app makes).
     if (QUrl(serviceBaseUrl()).host().compare(uploadUrl.host(), Qt::CaseInsensitive) != 0) {
         Response bad;
-        bad.error = QStringLiteral("Upload URL has an unexpected origin: %1").arg(uploadUrl.host());
+        bad.error = QCoreApplication::translate("ModrinthShared", "Upload URL has an unexpected origin: %1").arg(uploadUrl.host());
         if (cb)
             QMetaObject::invokeMethod(ctx ? ctx : qApp, [cb, bad]() { cb(bad); }, Qt::QueuedConnection);
         return;
@@ -533,7 +533,7 @@ void uploadFile(QObject* ctx, const QUrl& uploadUrl, const QString& filePath, Ca
     };
 
     if (QUrl(serviceBaseUrl()).host().compare(uploadUrl.host(), Qt::CaseInsensitive) != 0) {
-        deliverError(QStringLiteral("Upload URL has an unexpected origin: %1").arg(uploadUrl.host()));
+        deliverError(QCoreApplication::translate("ModrinthShared", "Upload URL has an unexpected origin: %1").arg(uploadUrl.host()));
         return;
     }
 
@@ -547,7 +547,7 @@ void uploadFile(QObject* ctx, const QUrl& uploadUrl, const QString& filePath, Ca
         hashing->deleteLater();
         const QString sha512 = hashing->result();
         if (sha512.isEmpty())
-            deliverError(QStringLiteral("Could not hash %1 for upload").arg(filePath));
+            deliverError(QCoreApplication::translate("ModrinthShared", "Could not hash %1 for upload").arg(filePath));
         else
             sendFile(ctx, uploadUrl, filePath, sha512, cb);
     });
@@ -560,7 +560,7 @@ static void sendFile(QObject* ctx, const QUrl& uploadUrl, const QString& filePat
     if (!file->open(QIODevice::ReadOnly)) {
         delete file;
         Response bad;
-        bad.error = QStringLiteral("Could not open %1 for upload").arg(filePath);
+        bad.error = QCoreApplication::translate("ModrinthShared", "Could not open %1 for upload").arg(filePath);
         if (cb)
             cb(bad);
         return;

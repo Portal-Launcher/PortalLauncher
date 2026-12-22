@@ -796,11 +796,11 @@ QStringList ModrinthSharedPublishTask::leftOut() const
 {
     QStringList out;
     if (m_nested > 0)
-        out.append(m_nested == 1 ? tr("1 mod in a folder inside the mods folder") : tr("%1 mods in folders inside the mods folder").arg(m_nested));
+        out.append(tr("%Ln mods in folders inside the mods folder", "", m_nested));
     if (m_unpacked > 0)
-        out.append(m_unpacked == 1 ? tr("1 resource pack or shader that is a folder, not a zip file") : tr("%1 resource packs or shaders that are folders, not zip files").arg(m_unpacked));
+        out.append(tr("%Ln resource packs or shaders that are folders, not zip files", "", m_unpacked));
     if (m_configsLeft > 0)
-        out.append(m_configsLeft == 1 ? tr("1 config file that is too big or not a settings file") : tr("%1 config files that are too big or not settings files").arg(m_configsLeft));
+        out.append(tr("%Ln config files that are too big or not settings files", "", m_configsLeft));
     return out;
 }
 

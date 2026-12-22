@@ -391,7 +391,8 @@ QString EnginePort::language() const
     Application* app = APPLICATION_DYN;
     if (!app || !app->translations())
         return {};
-    return app->translations()->selectedLanguage();
+    // as a BCP 47 tag (pt-BR, zh-CN), the way apply-words.json names it
+    return app->translations()->selectedLanguage().replace('_', '-');
 }
 
 int EnginePort::applyExit(qint64 launcherPid, const QString& to, qint64 handedAt) const
