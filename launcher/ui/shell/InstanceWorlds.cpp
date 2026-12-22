@@ -8,15 +8,11 @@
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QRegularExpression>
-#include <QSet>
 #include <QStandardPaths>
 #include <QUrl>
 #include <QtConcurrentRun>
 
-#include <io/stream_reader.h>
-#include <tag_primitive.h>
-#include <tag_string.h>
-#include <sstream>
+#include <memory>
 
 #include "ActivityLedger.h"
 #include "Application.h"
@@ -24,7 +20,6 @@
 #include "ContentImageProvider.h"
 #include "DesktopServices.h"
 #include "FileSystem.h"
-#include "GZip.h"
 #include "InstanceItem.h"
 #include "ShellApp.h"
 #include "ShellLibrary.h"
@@ -45,39 +40,6 @@ struct Found {
     QString folder;
     WorldEntry::Facts facts;
 };
-
-std::optional<int> byteOf(const nbt::tag_compound& data, const char* key)
-{
-    try {
-        if (data.has_key(key))
-            return static_cast<int>(data.at(key).as<nbt::tag_byte>().get());
-    } catch (...) {
-    }
-    return std::nullopt;
-}
-
-// Difficulty, hardcore and cheats are not in the launcher's own World class.
-void readLevel(const QString& levelDat, WorldEntry::Facts& facts)
-{
-    QFile file(levelDat);
-    QByteArray plain;
-    if (!file.open(QIODevice::ReadOnly) || !GZip::unzip(file.readAll(), plain))
-        return;
-    try {
-        std::istringstream stream(std::string(plain.constData(), static_cast<size_t>(plain.size())));
-        auto pair = nbt::io::read_compound(stream);
-        if (!pair.second || !pair.second->has_key("Data"))
-            return;
-        const auto& data = pair.second->at("Data").as<nbt::tag_compound>();
-        static const char* levels[] = { "peaceful", "easy", "normal", "hard" };
-        if (const auto difficulty = byteOf(data, "Difficulty"); difficulty && *difficulty >= 0 && *difficulty < 4)
-            facts.difficulty = QString::fromLatin1(levels[*difficulty]);
-        if (byteOf(data, "hardcore").value_or(0) != 0)
-            facts.gameMode = QStringLiteral("hardcore");
-        facts.cheats = byteOf(data, "allowCommands").value_or(0) != 0;
-    } catch (...) {
-    }
-}
 
 double folderSize(const QString& dir)
 {
@@ -105,6 +67,8 @@ QVariantList backupsOf(const QString& root, const QString& folder)
 // Runs on a worker thread.
 QList<Found> scanSaves(const QString& saves, const QString& root)
 {
+    // A restore that was cut off is put right before anybody sees the list.
+    WorldBackup::settle(saves);
     QList<Found> out;
     const QDir dir(saves);
     for (const QFileInfo& entry : dir.entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Time)) {
@@ -133,7 +97,10 @@ QList<Found> scanSaves(const QString& saves, const QString& root)
             default:
                 break;
         }
-        readLevel(QDir(entry.absoluteFilePath()).filePath(QStringLiteral("level.dat")), facts);
+        if (world.hardcore())
+            facts.gameMode = QStringLiteral("hardcore");
+        facts.difficulty = world.difficulty();
+        facts.cheats = world.cheats();
         facts.lastPlayed = static_cast<double>(world.lastPlayed().toMSecsSinceEpoch());
         facts.size = folderSize(entry.absoluteFilePath());
         facts.backups = backupsOf(root, entry.fileName());
@@ -143,13 +110,16 @@ QList<Found> scanSaves(const QString& saves, const QString& root)
     return out;
 }
 
-// Worlds that have backups but no folder any more: deleted from the instance, still restorable.
-QList<Found> scanDeleted(const QString& saves, const QString& root)
+// Worlds that have backups and cannot be played: deleted from the instance, or with a folder that is no world any more.
+QList<Found> scanDeleted(const QList<Found>& worlds, const QString& root)
 {
+    QSet<QString> there;
+    for (const Found& world : worlds)
+        there.insert(world.folder.toLower());
     QList<Found> out;
     const QDir backups(WorldBackup::backupsRoot(root));
     for (const QString& folder : backups.entryList(QDir::Dirs | QDir::NoDotAndDotDot)) {
-        if (QFileInfo::exists(QDir(saves).filePath(folder)))
+        if (there.contains(folder.toLower()))
             continue;
         Found found;
         found.folder = folder;
@@ -211,8 +181,47 @@ QString InstanceWorlds::tagged(const QString& fileName, const QString& reason)
     return base + QLatin1Char('-') + reason + QLatin1String(".zip");
 }
 
+namespace {
+QHash<QString, QString> g_busy;
+QList<InstanceWorlds*> g_pages;
+
+QString busyKey(const QString& saves, const QString& folder)
+{
+    return QDir::cleanPath(QDir(saves).absoluteFilePath(folder)).toLower();
+}
+}  // namespace
+
+QString InstanceWorlds::busyWith(const QString& saves, const QString& folder)
+{
+    return g_busy.value(busyKey(saves, folder));
+}
+
+void InstanceWorlds::setBusy(const QString& saves, const QString& folder, const QString& what)
+{
+    const QString key = busyKey(saves, folder);
+    if (what.isEmpty())
+        g_busy.remove(key);
+    else
+        g_busy.insert(key, what);
+    for (InstanceWorlds* page : std::as_const(g_pages)) {
+        for (const QVariantList* list : { &page->m_all, &page->m_removed }) {
+            for (const QVariant& value : *list) {
+                auto* entry = value.value<WorldEntry*>();
+                if (busyKey(page->savesDir(), entry->folder()) == key)
+                    entry->setBusy(what);
+            }
+        }
+    }
+}
+
+bool InstanceWorlds::holds(const QString& folder) const
+{
+    return std::any_of(m_all.cbegin(), m_all.cend(), [&folder](const QVariant& value) { return value.value<WorldEntry*>()->folder() == folder; });
+}
+
 InstanceWorlds::InstanceWorlds(QObject* parent) : QObject(parent), m_watcher(this)
 {
+    g_pages.append(this);
     // A world being saved touches its folder many times; read the list once afterwards.
     m_timer.setSingleShot(true);
     m_timer.setInterval(400);
@@ -220,7 +229,10 @@ InstanceWorlds::InstanceWorlds(QObject* parent) : QObject(parent), m_watcher(thi
     connect(&m_watcher, &QFileSystemWatcher::directoryChanged, this, [this] { m_timer.start(); });
 }
 
-InstanceWorlds::~InstanceWorlds() = default;
+InstanceWorlds::~InstanceWorlds()
+{
+    g_pages.removeOne(this);
+}
 
 QObject* InstanceWorlds::instance() const
 {
@@ -250,6 +262,7 @@ void InstanceWorlds::setInstance(QObject* instance)
     m_all.clear();
     m_removed.clear();
     m_inBin.clear();
+    m_deleted.clear();
     emit instanceChanged();
     emit allChanged();
     if (m_item && !savesDir().isEmpty()) {
@@ -269,7 +282,7 @@ void InstanceWorlds::reload()
     QPointer<InstanceWorlds> self(this);
     (void)QtConcurrent::run([self, saves, root, generation] {
         const QList<Found> worlds = scanSaves(saves, root);
-        const QList<Found> gone = scanDeleted(saves, root);
+        const QList<Found> gone = scanDeleted(worlds, root);
         QMetaObject::invokeMethod(
             qApp,
             [self, worlds, gone, generation] {
@@ -302,6 +315,7 @@ void InstanceWorlds::apply(const QList<QPair<QString, WorldEntry::Facts>>& world
         if (!entry)
             entry = new WorldEntry(folder, this);
         entry->assign(facts);
+        entry->setBusy(busyWith(savesDir(), folder));
         return QVariant::fromValue(entry);
     };
     QVariantList nextAll;
@@ -316,6 +330,11 @@ void InstanceWorlds::apply(const QList<QPair<QString, WorldEntry::Facts>>& world
     m_all = nextAll;
     m_removed = nextGone;
     emit allChanged();
+    for (const QVariant& value : std::as_const(nextGone)) {
+        auto* entry = value.value<WorldEntry*>();
+        if (m_deleted.contains(entry->folder()))
+            emit worldRemoved(entry, m_deleted.take(entry->folder()));
+    }
 }
 
 WorldEntry* InstanceWorlds::entryFor(QObject* object) const
@@ -363,11 +382,11 @@ QString InstanceWorlds::plainReason(const QString& error)
 // `after` is for success only: a failure says what failed (`failed`) and why, and nothing else.
 void InstanceWorlds::work(WorldEntry* world, const QString& what, const QString& failed, std::function<QString()> job, std::function<void()> after)
 {
-    if (!world || !world->busy().isEmpty())
+    const QString saves = savesDir();
+    if (!world || !busyWith(saves, world->folder()).isEmpty())
         return;
-    world->setBusy(what);
-    QPointer<InstanceWorlds> self(this);
-    QPointer<WorldEntry> entry(world);
+    const QString folder = world->folder();
+    setBusy(saves, folder, what);
     // Copying a world cannot be stopped half way without leaving half a world, so it is waited for.
     QString ledger;
     Activity* activity = Activity::current();
@@ -377,13 +396,12 @@ void InstanceWorlds::work(WorldEntry* world, const QString& what, const QString&
                                                                  : tr("Copying %1").arg(world->name());
         ledger = activity->add(QStringLiteral("world"), title, m_item ? m_item->instanceId() : QString(), {});
     }
-    (void)QtConcurrent::run([self, entry, job, after, failed, ledger] {
+    (void)QtConcurrent::run([saves, folder, job, after, failed, ledger] {
         const QString error = job();
         QMetaObject::invokeMethod(
             qApp,
-            [self, entry, error, after, failed, ledger] {
-                if (entry)
-                    entry->setBusy(QString());
+            [saves, folder, error, after, failed, ledger] {
+                setBusy(saves, folder, QString());
                 if (Activity* activity = Activity::current(); activity && !ledger.isEmpty()) {
                     if (error.isEmpty())
                         activity->succeed(ledger);
@@ -394,29 +412,20 @@ void InstanceWorlds::work(WorldEntry* world, const QString& what, const QString&
                     say(QStringLiteral("error"), failed, plainReason(error));
                 else if (after)
                     after();
-                if (self)
-                    self->reload();
+                for (InstanceWorlds* page : std::as_const(g_pages)) {
+                    if (page->savesDir() == saves)
+                        page->reload();
+                }
             },
             Qt::QueuedConnection);
     });
 }
 
-QString InstanceWorlds::backUpAs(const QString& root, const QString& worldDir, const QString& reason, int keep)
+QString InstanceWorlds::backUpAs(const QString& root, const QString& worldDir, const QString& reason)
 {
-    const QString folder = QFileInfo(worldDir).fileName();
-    QStringList before;
-    for (const QFileInfo& zip : WorldBackup::listBackups(root, folder))
-        before.append(zip.fileName());
     QString error;
-    // Counted with the ones already there: a backup somebody asked for is never the one pruned.
-    if (!WorldBackup::backupOneWorld(root, worldDir, std::max(keep, static_cast<int>(before.size()) + 1), &error))
+    if (!WorldBackup::backupOneWorld(root, worldDir, WorldBackup::KeepAll, &error, reason))
         return error.isEmpty() ? tr("The backup could not be written.") : error;
-    for (const QFileInfo& zip : WorldBackup::listBackups(root, folder)) {
-        if (!before.contains(zip.fileName())) {
-            QFile::rename(zip.absoluteFilePath(), zip.absoluteDir().filePath(tagged(zip.fileName(), reason)));
-            break;
-        }
-    }
     return {};
 }
 
@@ -428,10 +437,9 @@ void InstanceWorlds::backUp(QObject* world)
     const QString root = rootDir();
     const QString dir = QDir(savesDir()).filePath(entry->folder());
     const QString name = entry->name();
-    const int keep = m_item->instance()->settings()->get(QStringLiteral("WorldBackupKeep")).toInt();
     work(
         entry, QStringLiteral("backup"), tr("%1 was not backed up").arg(name),
-        [root, dir, keep] { return InstanceWorlds::backUpAs(root, dir, QStringLiteral("manual"), keep); },
+        [root, dir] { return InstanceWorlds::backUpAs(root, dir, QStringLiteral("manual")); },
         [name] { say(QStringLiteral("success"), tr("Backed up %1").arg(name)); });
 }
 
@@ -452,19 +460,9 @@ void InstanceWorlds::restore(QObject* world, const QString& backupId)
     work(
         entry, QStringLiteral("restore"), tr("%1 was not restored").arg(name),
         [root, saves, folder, zip] {
-            QStringList before;
-            for (const QFileInfo& file : WorldBackup::listBackups(root, folder))
-                before.append(file.fileName());
             QString error;
             if (!WorldBackup::restoreBackup(root, saves, folder, zip, &error))
                 return error.isEmpty() ? InstanceWorlds::tr("The backup could not be restored.") : error;
-            // restoreBackup keeps the world as it was first; say so in its name.
-            for (const QFileInfo& file : WorldBackup::listBackups(root, folder)) {
-                if (!before.contains(file.fileName())) {
-                    QFile::rename(file.absoluteFilePath(), file.absoluteDir().filePath(InstanceWorlds::tagged(file.fileName(), QStringLiteral("restore"))));
-                    break;
-                }
-            }
             return QString();
         },
         [name] { say(QStringLiteral("success"), tr("Restored %1").arg(name), tr("The world as it was before is kept as a new backup.")); });
@@ -489,9 +487,12 @@ void InstanceWorlds::copyTo(QObject* world, QObject* target)
             QDir().mkpath(targetSaves);
             const QString to = QDir(targetSaves).filePath(uniqueName(QDir(targetSaves), folder));
             FS::copy copier(from, to);
-            copier.followSymlinks(false).copyDirectories(true);
-            if (!copier())
-                return InstanceWorlds::tr("The world could not be copied completely.");
+            copier.followSymlinks(false).copyDirectories(true).matcher(Filters::equals("session.lock"));
+            if (!copier()) {
+                // The name was free a moment ago: this is only what was copied.
+                FS::deletePath(to);
+                return InstanceWorlds::tr("The world could not be copied completely, so nothing was added.");
+            }
             return QString();
         },
         [name, targetName] { say(QStringLiteral("success"), tr("Copied %1").arg(name), tr("It is now in %1 as well.").arg(targetName)); });
@@ -542,6 +543,8 @@ void InstanceWorlds::importFrom(const QVariantList& files)
     (void)QtConcurrent::run([self, paths, saves] {
         QStringList done;
         QStringList refused;
+        // Worlds that could not be unpacked, with why.
+        QList<QPair<QString, QString>> failed;
         for (const QString& path : paths) {
             World world{ QFileInfo(path) };
             // The name and where the world sits inside a zip are only known once it has been read.
@@ -550,26 +553,16 @@ void InstanceWorlds::importFrom(const QVariantList& files)
                 refused.append(QFileInfo(path).fileName());
                 continue;
             }
-            // What install() answers is not to be trusted for a zip, so the saves folder is asked instead:
-            // a world came in when there is a folder with a level.dat that was not there before.
-            auto worldsIn = [&saves] {
-                QSet<QString> names;
-                for (const QString& name : QDir(saves).entryList(QDir::Dirs | QDir::NoDotAndDotDot)) {
-                    if (QFile::exists(QDir(saves).filePath(name + QStringLiteral("/level.dat"))))
-                        names.insert(name);
-                }
-                return names;
-            };
-            const QSet<QString> before = worldsIn();
-            world.install(saves);
-            if (worldsIn() != before)
-                done.append(world.name().isEmpty() ? QFileInfo(path).completeBaseName() : world.name());
+            const QString name = world.name().isEmpty() ? QFileInfo(path).completeBaseName() : world.name();
+            QString why;
+            if (world.install(saves, {}, &why))
+                done.append(name);
             else
-                refused.append(QFileInfo(path).fileName());
+                failed.append({ name, why });
         }
         QMetaObject::invokeMethod(
             qApp,
-            [self, done, refused] {
+            [self, done, refused, failed] {
                 if (!self)
                     return;
                 self->m_importing--;
@@ -578,6 +571,9 @@ void InstanceWorlds::importFrom(const QVariantList& files)
                     self->reload();
                     say(QStringLiteral("success"), done.size() == 1 ? tr("Imported %1").arg(done.first()) : tr("Imported %1 worlds").arg(done.size()));
                 }
+                for (const auto& [name, why] : failed)
+                    say(QStringLiteral("error"), tr("%1 was not imported").arg(name),
+                        why.isEmpty() ? tr("The world could not be copied into the instance. Look whether the disk is full, then try again.") : why);
                 if (!refused.isEmpty())
                     say(QStringLiteral("error"),
                         refused.size() == 1 ? tr("%1 is not a world").arg(refused.first()) : tr("%1 files are not worlds").arg(refused.size()),
@@ -599,35 +595,29 @@ void InstanceWorlds::remove(QObject* world)
     const QString root = rootDir();
     const QString dir = QDir(savesDir()).filePath(entry->folder());
     const QString folder = entry->folder();
+    const QString name = entry->name();
+    const QString saves = savesDir();
+    const auto inBin = std::make_shared<QString>();
     QPointer<InstanceWorlds> self(this);
-    work(entry, QStringLiteral("backup"), tr("%1 was not deleted").arg(entry->name()), [root, dir, folder, self] {
-        // A copy goes into the backups first, so the world stays restorable after the bin is emptied.
-        QStringList before;
-        for (const QFileInfo& zip : WorldBackup::listBackups(root, folder))
-            before.append(zip.fileName());
-        QString error;
-        if (!WorldBackup::backupOneWorld(root, dir, static_cast<int>(before.size()) + 1, &error))
-            return error.isEmpty() ? InstanceWorlds::tr("The world could not be backed up, so it was not deleted.") : error;
-        for (const QFileInfo& zip : WorldBackup::listBackups(root, folder)) {
-            if (!before.contains(zip.fileName())) {
-                QFile::rename(zip.absoluteFilePath(), zip.absoluteDir().filePath(InstanceWorlds::tagged(zip.fileName(), QStringLiteral("deleted"))));
-                break;
-            }
-        }
-        QString inBin;
-        if (!Bin::toBin(dir, &inBin) && !FS::deletePath(dir))
-            return InstanceWorlds::tr("The world could not be deleted.");
-        if (self && !inBin.isEmpty()) {
-            QMetaObject::invokeMethod(
-                self.data(),
-                [self, folder, inBin] {
-                    if (self)
-                        self->m_inBin.insert(folder, inBin);
-                },
-                Qt::QueuedConnection);
-        }
-        return QString();
-    });
+    work(
+        entry, QStringLiteral("backup"), tr("%1 was not deleted").arg(name),
+        [root, dir, inBin] {
+            // A copy goes into the backups first, so the world stays restorable after the bin is emptied.
+            QString error;
+            if (!WorldBackup::backupOneWorld(root, dir, WorldBackup::KeepAll, &error, QStringLiteral("deleted")))
+                return error.isEmpty() ? InstanceWorlds::tr("The world could not be backed up, so it was not deleted.") : error;
+            if (!Bin::toBin(dir, inBin.get()) && !FS::deletePath(dir))
+                return InstanceWorlds::tr("The world could not be deleted.");
+            return QString();
+        },
+        [self, saves, folder, name, inBin] {
+            // The page may show another instance by now, which can have a world of the same name.
+            if (!self || self->savesDir() != saves)
+                return;
+            if (!inBin->isEmpty())
+                self->m_inBin.insert(folder, *inBin);
+            self->m_deleted.insert(folder, name);
+        });
 }
 
 void InstanceWorlds::restoreRemoved(QObject* world)
@@ -642,25 +632,24 @@ void InstanceWorlds::restoreRemoved(QObject* world)
     const QString saves = savesDir();
     const QString root = rootDir();
     const QString folder = entry->folder();
-    // A world still in the saves folder was not taken away, so no backup is put over it.
-    if (QFileInfo::exists(QDir(saves).filePath(folder))) {
-        if (!entry->busy().isEmpty())
+    // A world that is still there was not taken away, so no backup is put over it. What is left of a folder that is no
+    // world any more goes into the backups first, like any world a backup replaces.
+    if (holds(folder) || !entry->busy().isEmpty()) {
+        if (entry->busy() == QLatin1String("backup"))
             say(QStringLiteral("info"), tr("%1 is still being deleted").arg(entry->name()), tr("Once it is done, it can be brought back from the deleted worlds."));
         return;
     }
     const QString inBin = m_inBin.take(folder);
-    const QVariantList backups = entry->backups();
-    const QString newest = backups.isEmpty() ? QString() : backups.first().toMap().value(QStringLiteral("backupId")).toString();
-    work(entry, QStringLiteral("restore"), tr("%1 was not restored").arg(entry->name()), [saves, root, folder, inBin, newest] {
+    work(entry, QStringLiteral("restore"), tr("%1 was not restored").arg(entry->name()), [saves, root, folder, inBin] {
         // Still in the recycle bin: put the folder itself back, which is instant and exact.
         if (!inBin.isEmpty() && QFileInfo::exists(inBin) && !QFileInfo::exists(QDir(saves).filePath(folder))) {
             if (QFile::rename(inBin, QDir(saves).filePath(folder)))
                 return QString();
         }
-        if (newest.isEmpty())
+        const QString zip = WorldBackup::newestWhole(root, folder);
+        if (zip.isEmpty())
             return InstanceWorlds::tr("There is no backup of this world to restore.");
         QString error;
-        const QString zip = QDir(WorldBackup::backupsRoot(root)).filePath(folder + QLatin1Char('/') + newest);
         if (!WorldBackup::restoreBackup(root, saves, folder, zip, &error))
             return error.isEmpty() ? InstanceWorlds::tr("The backup could not be restored.") : error;
         return QString();

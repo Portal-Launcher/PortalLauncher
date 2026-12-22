@@ -36,6 +36,8 @@ class HeaderProxy {
 
    public:
     virtual QList<HeaderPair> headers(const QNetworkRequest& request) const = 0;
+    /// Whether it looks at the server asked. One that does not is left out once a redirect leads to another server.
+    virtual bool looksAtHost() const { return false; }
 
    public:
     void writeHeaders(QNetworkRequest& request)

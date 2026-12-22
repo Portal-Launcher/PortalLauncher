@@ -26,10 +26,11 @@ SettingRow {
 
     function commit(field) {
         const typed = field.text
-        if (typed !== row.value && row.store !== null) {
+        const old = row.value
+        if (typed !== old && row.store !== null) {
             row.store[row.settingKey] = typed
             // The store tidies what it takes; when it took nothing, the old value is still there.
-            row.problem = typed.trim().length > 0 && String(row.store[row.settingKey]) === String(field.before) && typed.trim() !== String(field.before) ? row.refusal : ""
+            row.problem = typed.trim().length > 0 && String(row.store[row.settingKey] ?? "") === old && typed.trim() !== old ? row.refusal : ""
         } else {
             row.problem = ""
         }
@@ -66,8 +67,6 @@ SettingRow {
             TextField {
                 id: field
 
-                property string before: row.value
-
                 objectName: row.fieldName
                 width: (row.wide ? row.width - 32 - row.textInset : Math.min(row.fieldWidth, row.width - 32)) - (browseButton.visible ? browseButton.width + 8 : 0)
                 text: row.value
@@ -78,10 +77,6 @@ SettingRow {
                 invalid: row.problem.length > 0
                 Accessible.name: row.label
                 Accessible.description: row.description
-                onActiveFocusChanged: {
-                    if (activeFocus)
-                        before = row.value
-                }
                 onEditingFinished: row.commit(field)
             }
             Button {

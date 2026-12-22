@@ -226,7 +226,7 @@ void ArchiveDownloadTask::extractJava()
 void ArchiveDownloadTask::unpack(const QString& subfolder)
 {
     const QString staging = JavaCare::stagingFor(m_final_path);
-    m_task = makeShared<MMCZip::ExtractZipTask>(m_archive, QDir(staging), subfolder);
+    m_task = makeShared<MMCZip::ExtractZipTask>(m_archive, QDir(staging), subfolder, ArchiveRules::Source::Java);
 
     auto progressStep = std::make_shared<TaskStepProgress>();
     connect(m_task.get(), &Task::finished, this, [this, progressStep] {

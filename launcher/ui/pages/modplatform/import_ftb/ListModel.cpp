@@ -17,6 +17,7 @@
  */
 
 #include "ListModel.h"
+#include <QCoreApplication>
 #include <QDir>
 #include <QDirListing>
 #include <QFileInfo>
@@ -113,7 +114,7 @@ QVariant ListModel::data(const QModelIndex& index, int role) const
     auto pack = m_modpacks.at(pos);
     switch (role) {
         case Qt::ToolTipRole:
-            return tr("Minecraft %1").arg(pack.mcVersion);
+            return QCoreApplication::translate("FTBImportAPP::ListModel", "Minecraft %1").arg(pack.mcVersion);
         case Qt::DecorationRole:
             return pack.icon;
         case Qt::UserRole: {
@@ -129,7 +130,7 @@ QVariant ListModel::data(const QModelIndex& index, int role) const
         case UserDataTypes::TITLE:
             return pack.name;
         case UserDataTypes::DESCRIPTION:
-            return tr("Minecraft %1").arg(pack.mcVersion);
+            return QCoreApplication::translate("FTBImportAPP::ListModel", "Minecraft %1").arg(pack.mcVersion);
         case UserDataTypes::INSTALLED:
             return false;
         default:

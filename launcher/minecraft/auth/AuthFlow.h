@@ -22,6 +22,10 @@ class AuthFlow : public Task {
 
     AccountTaskState taskState() { return m_taskState; }
 
+    // The made-up player of a scripted run (tools/dev/real-library.mjs) has no Microsoft account behind them. Their
+    // sign-in is always good, and nothing is asked of Microsoft for it. Builds for players do not have this.
+    static bool labPlayer(const AccountData* data);
+
    public slots:
     bool abort() override;
 

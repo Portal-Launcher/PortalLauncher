@@ -332,7 +332,7 @@ void ExternalResourcesPage::viewHomepage()
     for (auto* resource : m_model->selectedResources(selection)) {
         auto url = resource->homepage();
         if (!url.isEmpty()) {
-            DesktopServices::openUrl(url);
+            DesktopServices::openWeb(url);
         }
     }
 }

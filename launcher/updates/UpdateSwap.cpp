@@ -11,6 +11,8 @@
 
 #include <algorithm>
 
+#include "SafeNames.h"
+
 #ifdef Q_OS_WIN32
 #include <windows.h>
 #endif
@@ -144,6 +146,66 @@ SwapStep loadStep(const QJsonObject& object)
     return step;
 }
 
+// The last part of a path, whichever way its slashes go.
+QString lastName(const QString& path)
+{
+    return path.mid(std::max(path.lastIndexOf(QLatin1Char('/')), path.lastIndexOf(QLatin1Char('\\'))) + 1);
+}
+
+bool entryNames(const QStringList& names)
+{
+    return std::all_of(names.cbegin(), names.cend(), [](const QString& name) { return SafeNames::isPlain(name) && name.endsWith(QLatin1String(".pw.toml")); });
+}
+
+// The folder a step works in, as this instance has it; empty when it is none of this instance's.
+QString folderIn(const Home& home, const QString& written, const QString& oldRoot)
+{
+    for (const QString& folder : home.folders) {
+        if (SafeNames::sameFolder(folder, written))
+            return folder;
+    }
+    // Written before the instance was moved, renamed or copied: the same place in the folder it has now.
+    if (oldRoot.isEmpty() || !QDir::cleanPath(written).startsWith(oldRoot + QLatin1Char('/')))
+        return {};
+    const QString here = QDir::cleanPath(QDir(home.root).filePath(QDir::cleanPath(written).mid(oldRoot.size() + 1)));
+    for (const QString& folder : home.folders) {
+        if (SafeNames::sameFolder(folder, here))
+            return folder;
+    }
+    return {};
+}
+
+// Brings what a journal says back to the instance it lies in; false when it speaks of anything else.
+bool settle(Journal& journal, const Home& home)
+{
+    // The kept files are put back from here, so it has to be the instance's own folder, not a link out of it.
+    if (!SafeNames::isInside(home.root, journal.dir))
+        return false;
+    // The instance's folder when this was written, from where the run kept its own files.
+    QString oldRoot;
+    for (const SwapStep& step : std::as_const(journal.steps)) {
+        const qsizetype at = step.staged.lastIndexOf(QLatin1String("/.portal-updates/"));
+        if (at > 0)
+            oldRoot = QDir::cleanPath(step.staged.left(at));
+    }
+    for (SwapStep& step : journal.steps) {
+        if (!SafeNames::isPlain(step.newName) || (!step.oldName.isEmpty() && !SafeNames::isPlain(step.oldName)) || !entryNames(step.indexBefore) ||
+            !entryNames(step.indexAfter))
+            return false;
+        step.folder = folderIn(home, step.folder, oldRoot);
+        if (step.folder.isEmpty())
+            return false;
+        step.indexDir = QDir(step.folder).filePath(QStringLiteral(".index"));
+        if (!step.staged.isEmpty()) {
+            const QString name = lastName(step.staged);
+            if (!SafeNames::isPlain(name))
+                return false;
+            step.staged = QDir(journal.newDir()).filePath(name);
+        }
+    }
+    return true;
+}
+
 // Puts the saved index entries of a step back, and takes away any that name the new file.
 void restoreIndex(const Journal& journal, int at, const SwapStep& step, const FileOps& ops)
 {
@@ -230,8 +292,12 @@ bool Journal::save() const
     return file.commit();
 }
 
-std::optional<Journal> Journal::load(const QString& dir)
+std::optional<Journal> Journal::load(const QString& dir, const Home& home, bool* leave)
 {
+    // From here on there is a note: one that cannot be read or understood is no reason to throw the old files away.
+    const bool noted = QFile::exists(QDir(dir).filePath(QStringLiteral("run.json")));
+    if (leave)
+        *leave = noted;
     QFile file(QDir(dir).filePath(QStringLiteral("run.json")));
     if (!file.open(QIODevice::ReadOnly))
         return std::nullopt;
@@ -240,13 +306,18 @@ std::optional<Journal> Journal::load(const QString& dir)
         return std::nullopt;
     Journal journal;
     journal.dir = dir;
-    journal.id = root.value(QStringLiteral("id")).toString();
-    journal.instanceId = root.value(QStringLiteral("instanceId")).toString();
+    // The folder is the run, and the instance is the one it lies in, whatever the file says.
+    journal.id = QDir(dir).dirName();
+    journal.instanceId = home.instanceId;
     journal.started = static_cast<qint64>(root.value(QStringLiteral("started")).toDouble());
     journal.ended = static_cast<qint64>(root.value(QStringLiteral("ended")).toDouble());
     journal.state = root.value(QStringLiteral("state")).toString();
     for (const QJsonValue& value : root.value(QStringLiteral("steps")).toArray())
         journal.steps.append(loadStep(value.toObject()));
+    if (!settle(journal, home))
+        return std::nullopt;
+    if (leave)
+        *leave = false;
     return journal;
 }
 
@@ -294,6 +365,11 @@ FileProblem swapOne(Journal& journal, int at, const FileOps& ops)
     SwapStep& step = journal.steps[at];
     if (step.state != QLatin1String("staged"))
         return FileProblem::Other;
+    // Every name was made plain on its way here; one that is not names a file somewhere else, and is not touched.
+    if (!SafeNames::isPlain(step.newName) || (!step.oldName.isEmpty() && !SafeNames::isPlain(step.oldName))) {
+        step.problem = problemWord(FileProblem::Other);
+        return FileProblem::Other;
+    }
     const QDir folder(step.folder);
     const QString kept = QDir(keptFor(journal, at)).filePath(step.oldName);
     auto fail = [&](FileProblem problem) {

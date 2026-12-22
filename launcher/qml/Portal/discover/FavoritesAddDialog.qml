@@ -129,13 +129,13 @@ Dialog {
             const parts = [qsTr("%1 of %2 fit.").arg(dialog.fitting).arg(p.total)]
             const also = []
             if (p.there.length > 0)
-                also.push(p.there.length === 1 ? qsTr("1 is already there") : qsTr("%1 are already there").arg(p.there.length))
+                also.push(qsTr("%Ln are already there", "", p.there.length))
             if (p.wontFit.length > 0)
-                also.push(p.wontFit.length === 1 ? qsTr("1 doesn't fit") : qsTr("%1 don't fit").arg(p.wontFit.length))
+                also.push(qsTr("%Ln don't fit", "", p.wontFit.length))
             if (p.gone.length > 0)
-                also.push(p.gone.length === 1 ? qsTr("1 is no longer listed") : qsTr("%1 are no longer listed").arg(p.gone.length))
+                also.push(qsTr("%Ln are no longer listed", "", p.gone.length))
             if (p.packs.length > 0)
-                also.push(p.packs.length === 1 ? qsTr("1 is a modpack") : qsTr("%1 are modpacks").arg(p.packs.length))
+                also.push(qsTr("%Ln are modpacks", "", p.packs.length))
             if (also.length > 0)
                 parts.push(also.join(", ") + ".")
             return parts.join(" ")
@@ -255,7 +255,7 @@ Dialog {
         width: parent.width
         wrapMode: Text.WordWrap
         maximumLineCount: 4
-        text: (dialog.plan.there || []).map(r => r.title).join(", ") + (dialog.plan.updates > 0 ? "  " + Format.count(dialog.plan.updates, qsTr("(1 has an update; Update all on the instance takes it)"), qsTr("(%1 have an update; Update all on the instance takes them)")) : "")
+        text: (dialog.plan.there || []).map(r => r.title).join(", ") + (dialog.plan.updates > 0 ? "  " + qsTr("(%Ln have an update; Update all on the instance takes them)", "", dialog.plan.updates) : "")
         role: "small"
         color: Theme.textMuted
     }

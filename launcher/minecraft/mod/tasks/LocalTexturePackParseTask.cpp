@@ -69,6 +69,7 @@ bool processZIP(TexturePack& pack)
     Q_ASSERT(pack.type() == ResourceType::ZIPFILE);
 
     MMCZip::ArchiveReader zip(pack.fileinfo().filePath());
+    zip.takeWhatIsThere();
     const auto data = zip.readFile("pack.txt");
     if (!data.has_value()) {
         qWarning() << "Could not read pack.txt from texture pack at" << pack.fileinfo().filePath() << "-" << data.error();
@@ -114,6 +115,7 @@ QPixmap processPackPNG(ResourceType type, const QString& path)
         }
         case ResourceType::ZIPFILE: {
             MMCZip::ArchiveReader zip(path);
+            zip.takeWhatIsThere();
 
             if (auto dataRes = zip.readFile("pack.png"); dataRes) {
                 QPixmap result;

@@ -60,12 +60,12 @@ Item {
     }
 
     readonly property string lead: found ? qsTr("Portal looked on this PC and found %1 in %2. Choose what comes along.")
-                    .arg(Format.count(backend.candidateCount, qsTr("1 instance"), qsTr("%1 instances")))
-                    .arg(Format.count(backend.launchers.length, qsTr("1 other launcher"), qsTr("%1 other launchers")))
+                    .arg(qsTr("%Ln instances", "", backend.candidateCount))
+                    .arg(qsTr("%Ln other launchers", "", backend.launchers.length))
                 : looking ? qsTr("Portal is looking for other launchers on this PC. It only reads; nothing in them is changed.")
                 : qsTr("Portal looked for other launchers on this PC and found none, so there is nothing to import.")
     readonly property bool starts: found && phase === "idle" && chosen > 0 && fits
-    readonly property string primaryLabel: starts ? Format.count(chosen, qsTr("Import 1 instance"), qsTr("Import %1 instances")) : doneLabel
+    readonly property string primaryLabel: starts ? qsTr("Import %Ln instances", "", chosen) : doneLabel
     readonly property string primaryIcon: starts ? "download" : ""
     // A host with its own buttons waits for a running import; setup lets you go on.
     // An import also waits for a fresh look, which replaces the list when it lands.
@@ -228,7 +228,7 @@ Item {
                         readonly property real need: Math.max(56, headText.height + 22)
 
                         Accessible.role: Accessible.ListItem
-                        Accessible.name: qsTr("%1, %2").arg(row.launcher.name).arg(Format.count(head.total, qsTr("1 instance"), qsTr("%1 instances")))
+                        Accessible.name: qsTr("%1, %2").arg(row.launcher.name).arg(qsTr("%Ln instances", "", head.total))
                         // The arrow button is the keyboard way in; this is the same
                         // action for assistive tools that act on the whole row.
                         Accessible.onPressAction: panel.toggle(row.launcher, false)
@@ -375,7 +375,7 @@ Item {
                             Label {
                                 anchors.verticalCenter: parent.verticalCenter
                                 visible: panel.phase === "idle"
-                                text: row.launcher.selectedCount === head.total ? Format.count(head.total, qsTr("1 instance"), qsTr("%1 instances"))
+                                text: row.launcher.selectedCount === head.total ? qsTr("%Ln instances", "", head.total)
                                     : qsTr("%1 of %2").arg(row.launcher.selectedCount).arg(head.total)
                                 role: "meta"
                                 color: Theme.textMuted
@@ -596,10 +596,10 @@ Item {
                 Label {
                     width: parent.width
                     text: panel.phase === "done" ? (panel.outcome && panel.outcome.imported === 0 ? qsTr("Nothing was imported")
-                            : Format.count(panel.outcome ? panel.outcome.imported : 0, qsTr("1 instance is in your library"), qsTr("%1 instances are in your library")))
-                        : panel.phase === "running" ? Format.count(panel.chosen, qsTr("Importing 1 instance"), qsTr("Importing %1 instances"))
+                            : qsTr("%Ln instances are in your library", "", panel.outcome ? panel.outcome.imported : 0))
+                        : panel.phase === "running" ? qsTr("Importing %Ln instances", "", panel.chosen)
                         : panel.chosen === 0 ? qsTr("Nothing chosen")
-                        : Format.count(panel.chosen, qsTr("1 instance chosen"), qsTr("%1 instances chosen"))
+                        : qsTr("%Ln instances chosen", "", panel.chosen)
                     role: "heading"
                     wrapMode: Text.WordWrap
                     elide: Text.ElideNone

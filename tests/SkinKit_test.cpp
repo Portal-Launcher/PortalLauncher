@@ -18,6 +18,7 @@
 #include "ui/shell/skin/SkinCape.h"
 #include "ui/shell/skin/SkinDocument.h"
 #include "wardrobe/CapeTray.h"
+#include "wardrobe/SkinDrafts.h"
 #include "wardrobe/SkinImports.h"
 #include "wardrobe/SkinNotes.h"
 #include "ui/shell/skin/SkinFrame.h"
@@ -1556,7 +1557,101 @@ class SkinKitTest : public QObject {
         QCOMPARE(modified.count(), 1);
     }
 
+    void undoingEveryChangeTakesTheArmsBackToo()
+    {
+        QTemporaryDir dir;
+        const QUrl file = QUrl::fromLocalFile(dir.filePath("skin.png"));
+        SkinDocument doc;
+        doc.paint(10, 10, QColor(255, 0, 0), 1);
+        QVERIFY(doc.save(file));
+        QVERIFY(!doc.modified());
+        const QImage saved = doc.image();
+
+        doc.convertArms(true);
+        doc.paint(12, 10, QColor(0, 0, 255), 1);
+        QVERIFY(doc.modified());
+        doc.revert();
+        QVERIFY(!doc.modified());
+        QVERIFY(!doc.slim());
+        QCOMPARE(doc.image(), saved);
+        // It is one step, so it can be taken back.
+        doc.undo();
+        QVERIFY(doc.slim());
+        QCOMPARE(doc.pixel(12, 10), QColor(0, 0, 255));
+    }
+
+    void savingOverASkinLeavesNothingBesideIt()
+    {
+        QTemporaryDir dir;
+        const QString path = dir.filePath("skin.png");
+        SkinDocument doc;
+        doc.paint(10, 10, QColor(255, 0, 0), 1);
+        QVERIFY(doc.save(QUrl::fromLocalFile(path)));
+        doc.paint(10, 10, QColor(0, 255, 0), 1);
+        QVERIFY(doc.save(QUrl::fromLocalFile(path)));
+        QCOMPARE(QDir(dir.path()).entryList(QDir::Files), QStringList({ "skin.png" }));
+        QCOMPARE(SkinKit::read(path).pixelColor(10, 10), QColor(0, 255, 0));
+        // A place that cannot be written to is an error, and the drawing stays unsaved.
+        doc.paint(10, 10, QColor(0, 0, 255), 1);
+        QVERIFY(!doc.save(QUrl::fromLocalFile(path + "/skin.png")));
+        QVERIFY(!doc.error().isEmpty());
+        QVERIFY(doc.modified());
+    }
+
     // ---- what the wardrobe remembers, and what it finds elsewhere
+
+    void anUnsavedDrawingSurvivesARestart()
+    {
+        QTemporaryDir dir;
+        const QString path = dir.filePath("edits.json");
+        SkinDocument doc;
+        doc.paint(10, 10, QColor(255, 0, 0, 128), 1);
+        doc.setSlim(true);
+        {
+            Wardrobe::SkinDrafts drafts(path);
+            QVERIFY(drafts.skins().isEmpty());
+            drafts.keep("Fox", doc.image(), doc.slim());
+            drafts.keep("Knight", doc.image(), false);
+            drafts.skinRenamed("Fox", "Red fox");
+        }
+        {
+            Wardrobe::SkinDrafts drafts(path);
+            QCOMPARE(drafts.skins().size(), 2);
+            QVERIFY(drafts.draft("Fox").isEmpty());
+            const auto fox = drafts.draft("Red fox");
+            QVERIFY(fox.slim);
+            QCOMPARE(fox.picture, doc.image());
+
+            // Put back into a document it is a change like any other, on top of the saved skin.
+            SkinDocument again;
+            again.become(fox.picture, fox.slim);
+            QVERIFY(again.modified());
+            QVERIFY(again.slim());
+            again.undo();
+            QVERIFY(!again.modified());
+
+            // Saved or thrown away, it is not offered again.
+            const auto knight = drafts.take("Knight");
+            QVERIFY(!knight.isEmpty());
+            drafts.take("Red fox");
+        }
+        QVERIFY(!QFile::exists(path));
+        QVERIFY(Wardrobe::SkinDrafts(path).skins().isEmpty());
+    }
+
+    void aDrawingIsWrittenWhileItIsBeingMade()
+    {
+        QTemporaryDir dir;
+        const QString path = dir.filePath("edits.json");
+        SkinDocument doc;
+        Wardrobe::SkinDrafts drafts(path);
+        connect(&doc, &SkinDocument::changed, &drafts, [&] { drafts.keep("Fox", doc.image(), doc.slim()); });
+        doc.paint(10, 10, QColor(255, 0, 0), 1);
+        // Nobody saves and nobody closes anything.
+        QTRY_VERIFY_WITH_TIMEOUT(QFile::exists(path), 15000);
+        Wardrobe::SkinDrafts other(path);
+        QCOMPARE(other.draft("Fox").picture, doc.image());
+    }
 
     void notesSurviveARestart()
     {
@@ -1636,6 +1731,14 @@ class SkinKitTest : public QObject {
         const QImage wings = plainWings(QColor(120, 120, 140));
         QCOMPARE(wings.size(), QSize(64, 32));
         QCOMPARE(qAlpha(wings.pixel(30, 10)), 255);
+        // Both faces are one wing: pale along the edge they share, and cut in steps at the tip.
+        for (int y = 2; y < 22; y++) {
+            for (int u = 0; u < 10; u++)
+                QCOMPARE(wings.pixel(33 - u, y), wings.pixel(36 + u, y));
+        }
+        QVERIFY(qGray(wings.pixel(36, 10)) > qGray(wings.pixel(44, 10)));
+        QCOMPARE(qAlpha(wings.pixel(36, 21)), 255);
+        QCOMPARE(qAlpha(wings.pixel(45, 21)), 0);
         // The cape's own corner of the sheet stays empty.
         QCOMPARE(qAlpha(wings.pixel(5, 5)), 0);
     }

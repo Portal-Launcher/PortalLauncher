@@ -33,7 +33,9 @@ Item {
     property var marked: ({})            // skinId: true for cards picked for a shared action
     property string markAnchor: ""
     property int lastRemoved: 0          // what Undo brings back
-    property var lastOutfit: null        // the outfit deleted last, for its Undo
+    property var goneOutfits: ({})       // deleted outfits by the number in their message's Undo
+    property int lastOutfit: 0
+    property bool keptOffered: false     // the message about changes that were not saved has been shown
     property string wearAsked: ""        // the skin this page last asked to wear, until it is on or refused
     // For scripted runs that check the clocks: how far an ordinary animation and the figure's pose
     // have run since a moment that was also read off the wall clock.
@@ -75,6 +77,8 @@ Item {
     readonly property real stageWidth: width - gutter * 2 - (1 - spread) * (gap + sideFull)
     readonly property real sideX: gutter + stageWidth + gap
     readonly property int markedCount: Object.keys(marked).length
+    // What an action on the picked skins is for: a search can hide some of them, and nothing happens to those.
+    readonly property var pickedIds: shownSkins.filter(s => marked[s.skinId] === true).map(s => s.skinId)
 
     Behavior on spread {
         NumberAnimation { duration: Theme.slow; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
@@ -136,7 +140,7 @@ Item {
         if ((modifiers & Qt.ControlModifier) || markedCount > 0) {
             const next = Object.assign({}, marked)
             // The first Ctrl click also takes the card that was on the stage, the way file managers do.
-            if (markedCount === 0 && selectedId !== "" && selectedId !== id)
+            if (markedCount === 0 && selectedId !== id && shownSkins.some(s => s.skinId === selectedId))
                 next[selectedId] = true
             if (next[id])
                 delete next[id]
@@ -155,13 +159,18 @@ Item {
     }
 
     function deleteMarked() {
-        const ids = Object.keys(marked)
-        clearMarks()
+        const ids = pickedIds
+        if (ids.length === 0)
+            return
+        const next = Object.assign({}, marked)
+        for (const id of ids)
+            delete next[id]
+        marked = next
         Wardrobe.removeMany(ids)
     }
 
     function favoriteMarked() {
-        const ids = Object.keys(marked)
+        const ids = pickedIds
         const all = ids.every(id => (Wardrobe.skinById(id) || {}).favorite === true)
         for (const id of ids)
             Wardrobe.setFavorite(id, !all)
@@ -281,6 +290,7 @@ Item {
     onVisibleChanged: {
         if (history !== null)
             Wardrobe.historyShown(visible && historyTab)
+        offerKeptEdit()
     }
 
     Connections {
@@ -292,7 +302,7 @@ Item {
         }
         function onRemoved(token, count) {
             page.lastHistoryUndo = token
-            App.toastAction("info", Format.count(count, qsTr("Removed 1 skin from the history"), qsTr("Removed %1 skins from the history")),
+            App.toastAction("info", qsTr("Removed %Ln skins from the history", "", count),
                             count === 1 ? qsTr("Its picture was deleted from this PC.") : qsTr("Their pictures were deleted from this PC."), qsTr("Undo"), "wardrobe.historyBack:" + token)
         }
     }
@@ -348,9 +358,22 @@ Item {
             App.toast("error", qsTr("%1 could not be opened").arg(target.name), editor.document.error)
             return
         }
-        Wardrobe.holdEdit(target.skinId, editor.document)
+        if (Wardrobe.holdEdit(target.skinId, editor.document) === true) {
+            editor.swatches = editor.document.palette(16)
+            App.toast("info", qsTr("Your changes to %1 are back").arg(target.name), qsTr("They are not saved yet."))
+        }
         mode = "edit"
         editor.forceActiveFocus()
+    }
+
+    // Portal was closed on a drawing: said once, when the page is in front and the skins are there.
+    function offerKeptEdit() {
+        if (keptOffered || !visible || mode !== "browse" || Wardrobe.loading || typeof Wardrobe.keptEdit !== "function")
+            return
+        keptOffered = true
+        const kept = Wardrobe.skinById(Wardrobe.keptEdit())
+        if (kept)
+            App.toastAction("info", qsTr("Your changes to %1 are kept").arg(kept.name), qsTr("They were not saved yet."), qsTr("Keep editing"), "wardrobe.keptEdit:" + kept.skinId)
     }
 
     function saveEdits() {
@@ -497,7 +520,7 @@ Item {
         case "mark": cardClicked(Wardrobe.skinById(c.skinId), Qt.ControlModifier); break
         case "deleteMarked": deleteMarked(); break
         case "undoLast": Wardrobe.undoRemove(lastRemoved); break
-        case "undoOutfit": App.toastActionTriggered("wardrobe.outfitBack"); break
+        case "undoOutfit": App.toastActionTriggered("wardrobe.outfitBack:" + lastOutfit); break
         case "turntable": stage.turntable = c.on !== false; break
         case "layer": stage[c.name] = c.on !== false; break
         case "view": c.reset ? stage.view.resetView() : stage.view.turnTo(c.yaw || 0, c.pitch || 0); break
@@ -542,6 +565,7 @@ Item {
         if (Wardrobe.inspector !== undefined)
             Wardrobe.inspector = inspector
         selectDefault()
+        offerKeptEdit()
     }
 
     SkinDocument {
@@ -619,8 +643,9 @@ Item {
         function onLoadingChanged() {
             if (!Wardrobe.loading && page.selectedId === "")
                 page.selectDefault()
+            page.offerKeptEdit()
         }
-        // The shell resolved unsaved edits before the app quits.
+        // The open edit was saved, or thrown away below, from outside the page.
         function onEditSaved(skin) {
             if (page.mode !== "edit")
                 return
@@ -650,10 +675,16 @@ Item {
                 Qt.callLater(shelf.reveal, actionKey.substring(18))
             } else if (actionKey.indexOf("wardrobe.undo:") === 0) {
                 Wardrobe.undoRemove(parseInt(actionKey.substring(14)))
-            } else if (actionKey === "wardrobe.outfitBack" && page.lastOutfit) {
-                const back = Wardrobe.restoreOutfit(page.lastOutfit)
-                page.lastOutfit = null
-                if (!back)
+            } else if (actionKey.indexOf("wardrobe.keptEdit:") === 0) {
+                if (page.mode === "browse")
+                    page.edit(Wardrobe.skinById(actionKey.substring(18)))
+            } else if (actionKey.indexOf("wardrobe.outfitBack:") === 0) {
+                const token = actionKey.substring(20)
+                const gone = page.goneOutfits[token]
+                if (!gone)
+                    return
+                delete page.goneOutfits[token]
+                if (!Wardrobe.restoreOutfit(gone))
                     App.toast("error", qsTr("The outfit could not be restored"), qsTr("Its skin is no longer in your wardrobe."))
             }
         }
@@ -1016,7 +1047,7 @@ Item {
                     Label {
                         x: 14
                         anchors.verticalCenter: parent.verticalCenter
-                        text: Format.count(page.markedCount, qsTr("1 skin picked"), qsTr("%1 skins picked"))
+                        text: qsTr("%Ln skins picked", "", page.pickedIds.length)
                         role: "strong"
                     }
                     Row {
@@ -1028,6 +1059,7 @@ Item {
                         IconButton {
                             iconName: "star"
                             tip: qsTr("Favorite, or not")
+                            enabled: page.pickedIds.length > 0
                             onClicked: page.favoriteMarked()
                         }
                         Button {
@@ -1037,6 +1069,7 @@ Item {
                             iconName: "trash-2"
                             text: qsTr("Delete")
                             tip: qsTr("You can undo this")
+                            enabled: page.pickedIds.length > 0
                             onClicked: page.deleteMarked()
                         }
                         IconButton {
@@ -1414,9 +1447,10 @@ Item {
             destructive: true
             onTriggered: {
                 const gone = outfitMenu.outfit
-                page.lastOutfit = gone
+                page.lastOutfit++
+                page.goneOutfits[page.lastOutfit] = gone
                 Wardrobe.removeOutfit(gone.outfitId)
-                App.toastAction("info", qsTr("Deleted the outfit %1").arg(gone.name), qsTr("Its skin is still in your wardrobe."), qsTr("Undo"), "wardrobe.outfitBack")
+                App.toastAction("info", qsTr("Deleted the outfit %1").arg(gone.name), qsTr("Its skin is still in your wardrobe."), qsTr("Undo"), "wardrobe.outfitBack:" + page.lastOutfit)
             }
         }
     }
@@ -1474,7 +1508,7 @@ Item {
             if (skin && Wardrobe.current.skinId === skin.skinId)
                 lines.push(qsTr("Your account keeps wearing it until you wear something else."))
             if (outfitCount > 0)
-                lines.push(Format.count(outfitCount, qsTr("1 outfit uses this skin and is deleted with it."), qsTr("%1 outfits use this skin and are deleted with it.")))
+                lines.push(qsTr("%Ln outfits use this skin and are deleted with it.", "", outfitCount))
             lines.push(qsTr("The skin file is removed from this PC. You can undo it right after."))
             return lines.join(" ")
         }
@@ -1582,9 +1616,7 @@ Item {
         objectName: "clearHistoryDialog"
 
         title: qsTr("Clear the skin history?")
-        subtitle: page.history ? Format.count(page.history.count,
-                                              qsTr("1 skin and its picture are deleted from this PC. Saved skins and your account do not change. You can undo it right after."),
-                                              qsTr("%1 skins and their pictures are deleted from this PC. Saved skins and your account do not change. You can undo it right after.")) : ""
+        subtitle: page.history ? qsTr("%Ln skins and their pictures are deleted from this PC. Saved skins and your account do not change. You can undo it right after.", "", page.history.count) : ""
 
         actions: [
             Button {

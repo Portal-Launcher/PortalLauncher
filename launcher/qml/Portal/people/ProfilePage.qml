@@ -84,11 +84,16 @@ FocusScope {
         return ((record && record.card && record.card.best) || facts.best || []).map(b => PeopleWords.trait(b.key, b.n, roads)).filter(t => t !== null).slice(0, 4)
     }
     readonly property var firsts: (record && record.card && record.card.firsts) || facts.firsts || []
-    readonly property var packs: facts.packs || []
+    readonly property var packs: {
+        const all = ((record && record.card && record.card.packs) || facts.packs || []).slice()
+        const pinned = facts.pins ? facts.pins.pack : ""
+        // Not by sort(): that may turn round what is equal, and the rest is in the order of its hours.
+        return all.filter(pack => pack.key === pinned).concat(all.filter(pack => pack.key !== pinned))
+    }
     readonly property var capes: {
         const all = (facts.capes || []).slice()
         const pinned = facts.pins ? facts.pins.cape : ""
-        return all.sort((a, b) => (b.hash === pinned) - (a.hash === pinned))
+        return all.filter(cape => cape.hash === pinned).concat(all.filter(cape => cape.hash !== pinned))
     }
     readonly property var names: facts.names || []
     readonly property var mutual: facts.friends || []

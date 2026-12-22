@@ -89,12 +89,12 @@ Item {
     }
     TapHandler {
         acceptedModifiers: Qt.KeyboardModifierMask
-        onTapped: row.clicked(point.modifiers)
-        // What a double click does is a setting: start the game, or only open the page
-        // (which the first click of the two has already done).
-        onDoubleTapped: {
-            if (Settings.doubleClickAction === "play" && !row.picking)
-                Library.launch(row.instance)
+        // What a double click does is a setting: start the game, or only open the page. The first
+        // click of the two opens it at once, and the page then covers this; SecondPress catches the other.
+        onTapped: eventPoint => {
+            if (point.modifiers === Qt.NoModifier && !row.picking)
+                SecondPress.expect(row.instance, eventPoint.scenePosition)
+            row.clicked(point.modifiers)
         }
     }
     TapHandler {
@@ -192,7 +192,7 @@ Item {
         }
         Label {
             visible: row.instance !== null && row.instance.updateCount > 0 && !row.active
-            text: row.instance ? Format.count(row.instance.updateCount, qsTr("1 update"), qsTr("%1 updates")) : ""
+            text: row.instance ? qsTr("%Ln updates", "", row.instance.updateCount) : ""
             role: "meta"
             color: Theme.text
             anchors.verticalCenter: parent.verticalCenter

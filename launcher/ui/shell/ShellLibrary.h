@@ -126,6 +126,9 @@ class Library : public ItemSource {
     // target: optional { server, world, offline, accountId, offlineName }
     Q_INVOKABLE void launch(QObject* instance, const QVariantMap& target = QVariantMap());
     Q_INVOKABLE void stop(QObject* instance);
+    // What a Play button does: starts it, or stops it while it is starting or running. The press that
+    // started it, doubled or held down, does not also stop it.
+    Q_INVOKABLE void press(QObject* instance);
     // Fetches everything the instance needs to start (the game, its libraries, its assets, the loader)
     // now, so the first launch does not wait for it. The instance says how far along it is.
     Q_INVOKABLE void downloadGameFiles(QObject* instance);
@@ -138,7 +141,9 @@ class Library : public ItemSource {
     Q_INVOKABLE void remove(QObject* instance);
     // Deletes for good. Only for after the person has been asked.
     Q_INVOKABLE void removeForGood(QObject* instance);
-    Q_INVOKABLE void undoRemove();
+    // Brings back what one removal took: the number `removed` and `leftLibrary` gave it, or the newest one
+    // when there is none. False when that has been undone already.
+    Q_INVOKABLE bool undoRemove(int removal = 0);
     // Scripted runs never start the game; this is what the last request to start it asked for.
     Q_INVOKABLE QVariantMap lastLaunch() const { return m_scriptedLaunch; }
     // Scripted runs only: puts an instance through the states of a launch (preparing, stage,
@@ -179,6 +184,8 @@ class Library : public ItemSource {
     // A pack being made into an instance brings files neither site checked: asks in the window
     // (the same question Play uses) and waits for the answer. True when the person said to put them in.
     bool askToTrustFiles(const QString& packName, const QStringList& files);
+    // The same for a pack somebody shares, with what it asks for.
+    bool askAboutPack(const QString& packName, const ModrinthShared::PackQuestion& question);
 
     // quiet: started by Portal itself (after creating an instance), so it says nothing unless it fails or finishes.
     void fetchGameFiles(InstanceItem* item, bool repair, bool quiet = false);
@@ -194,15 +201,19 @@ class Library : public ItemSource {
     void creatingChanged();
     void created(QObject* instance);
     void createFailed(const QString& reason);
-    // `undoable` is true when the instance went to the recycle bin (undoRemove brings it back).
-    void removed(const QString& name, bool undoable);
+    // `removal` is what undoRemove takes to bring it back, or 0 when it is gone for good.
+    void removed(const QString& name, int removal);
+    // It is on its way out: whoever still writes to it stops now.
+    void leaving(const QString& instanceId);
     // The same, with the id, for whoever asked for a removal and waits to hear how it went.
-    void leftLibrary(const QString& instanceId, const QString& name, bool undoable);
+    void leftLibrary(const QString& instanceId, const QString& name, int removal);
     // The recycle bin would not take the instance, so it is still there.
     void removeBlocked(const QString& instanceId, const QString& name);
     void removeFailed(const QString& name);
     // The recycle bin did not give the instance back.
     void undoFailed(const QString& name);
+    // A pack update changed files the player had changed too. Theirs were copied to `folder` first.
+    void settingsKept(const QString& name, const QString& folder);
     void loadedChanged();
     void looksChanged();
     void trashWorksChanged();
@@ -262,7 +273,7 @@ class Library : public ItemSource {
     // Runs a little after the instances are in: asks about the packs whose answer has gone stale.
     QTimer m_packTimer;
     // What the store knew about instances sent to the recycle bin, newest last,
-    // for giving it back on undo. Matches the launcher's own undo stack.
+    // for giving it back on undo.
     struct Trashed {
         QString id;
         QString name;
@@ -271,8 +282,8 @@ class Library : public ItemSource {
         QString trashPath;  // where the recycle bin put it
         QList<QPair<QString, QString>> shortcuts;  // (where it was, where it is in the bin)
         Store::Entry entry;
-        // Removed together with others: undo brings back the whole batch.
-        int batch = 0;
+        // The removal it went with. Several that were removed together share one, and come back together.
+        int removal = 0;
     };
     QList<Trashed> m_trashed;
     // Removals of many that are still under way: how many are left, and how many went.
@@ -282,7 +293,7 @@ class Library : public ItemSource {
         QString lastName;
     };
     QHash<int, Batch> m_batches;
-    int m_nextBatch = 0;
+    int m_lastRemoval = 0;
     QHash<QString, double> m_sizes;
     bool m_measuring = false;
     QHash<QString, Store::Entry> m_restoring;
@@ -308,6 +319,7 @@ class Library : public ItemSource {
     QHash<QString, QPointer<PlayFlow::PlayRun>> m_runs;
     QHash<QString, QString> m_questions;
     QVariantMap m_playBlock;
+    bool askInPlace(const QString& packName, const QString& title, const QString& detail, const QStringList& items);
     // Questions somebody waits on in place (askToTrustFiles), by id, with what to do with the answer.
     QHash<QString, std::function<void(const QString&)>> m_answers;
     int m_askSerial = 0;

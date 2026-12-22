@@ -241,6 +241,7 @@ struct IndexedVersion {
     QList<Dependency> dependencies;
     SideType side = SideType::NoSide;  // this is for flame API
     qint64 downloads = -1;             // negative means the provider didn't supply it
+    qint64 fileSize = 0;               // what the site says the file has, 0 when that is not known
 
     // For internal use, not provided by APIs
     bool isCurrentlySelected = false;

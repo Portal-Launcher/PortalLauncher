@@ -126,6 +126,10 @@ void shade(QImage& land, const std::vector<qint16>& height)
 RegionLook lookAt(const RegionFile& region, Blocks& blocks, const std::atomic_bool* stop)
 {
     RegionLook out;
+    if (onlyInTheCloud(region.path)) {
+        out.away = true;
+        return out;
+    }
     QFile file(region.path);
     if (!file.open(QIODevice::ReadOnly))
         return out;
@@ -240,6 +244,16 @@ double shareOfLived(qint32 seconds)
     return seconds <= 0 ? 0 : std::clamp(std::log1p(seconds / 60.0) / std::log1p(6000.0), 0.02, 1.0);
 }
 
+namespace {
+
+// The other way round, from what the overview keeps of it.
+qint64 livedOf(quint8 kept)
+{
+    return static_cast<qint64>(60.0 * std::expm1((kept - 1) / 253.0 * std::log1p(6000.0)));
+}
+
+}  // namespace
+
 MapBook::MapBook(QString folder) : m_folder(std::move(folder))
 {
     // In MB; a region decoded is one.
@@ -275,6 +289,30 @@ int MapBook::numberOf(const QString& name) const
 QString MapBook::fileOf(int dimension, RegionPlace place) const
 {
     return QStringLiteral("%1/%2/%3.%4.map").arg(m_folder, nameOf(dimension)).arg(place.x).arg(place.z);
+}
+
+std::optional<MapBook::Longest> MapBook::longest(int dimension)
+{
+    open();
+    quint8 most = 0;
+    Longest out;
+    const QMutexLocker locked(&m_lock);
+    for (auto it = m_small.constBegin(); it != m_small.constEnd(); ++it) {
+        if (it.key().first != dimension)
+            continue;
+        for (size_t i = 0; i < CHUNKS; i++) {
+            const quint8 here = it->lived[i];
+            if (here == 255 || here <= most)
+                continue;
+            most = here;
+            out.chunkX = static_cast<int>(static_cast<qint32>(it.key().second >> 32)) * 32 + static_cast<int>(i & 31);
+            out.chunkZ = static_cast<int>(static_cast<qint32>(it.key().second & 0xffffffffU)) * 32 + static_cast<int>(i >> 5);
+        }
+    }
+    if (most == 0)
+        return std::nullopt;
+    out.seconds = livedOf(most);
+    return out;
 }
 
 void MapBook::remember(int dimension, RegionPlace place, const RegionLook& look, const QImage& middle)
@@ -530,7 +568,7 @@ bool MapBook::outline(int dimension, const RegionFile& file)
             return false;
     }
     QFile region(file.path);
-    if (!region.open(QIODevice::ReadOnly | QIODevice::Unbuffered))
+    if (onlyInTheCloud(file.path) || !region.open(QIODevice::ReadOnly | QIODevice::Unbuffered))
         return false;
     const auto head = RegionHead::read(region);
     if (!head || head->chunks == 0)
@@ -672,7 +710,8 @@ QImage MapBook::tile(int dimension, Layer layer, int level, int x, int z)
                 const bool nothing = layer == Layer::Lived && (value == 0 || value == 255);
                 const double share = (value - 1) / 253.0;
                 const QRgb full = nothing ? qRgb(12, 10, 19) : rampAt(ramp, share);
-                const double solid = nothing ? 0.72 : 0.66 + 0.22 * share;
+                // Where everything is as big as it usually is one looks at the land. What is heavy stands out from it.
+                const double solid = nothing ? 0.72 : layer == Layer::Size ? 0.24 + 0.68 * share : 0.66 + 0.22 * share;
                 colour = qPremultiply(qRgba(qRed(full), qGreen(full), qBlue(full), static_cast<int>(solid * 255)));
             }
             reinterpret_cast<QRgb*>(over.scanLine(c >> 5))[c & 31] = colour;

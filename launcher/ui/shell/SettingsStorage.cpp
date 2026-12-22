@@ -23,9 +23,16 @@
 #include "FileSystem.h"
 #include "InstanceItem.h"
 #include "InstanceList.h"
+#include "Leaving.h"
+#include "NoticesBackend.h"
 #include "ShellApp.h"
 #include "ShellBin.h"
 #include "ShellLibrary.h"
+#include "ShellNotice.h"
+#include "archive/Staging.h"
+#include "minecraft/FolderSwap.h"
+#include "minecraft/sync/SyncService.h"
+#include "net/Online.h"
 #include "portalsettings/DiskScan.h"
 #include "portalsettings/StorageMath.h"
 #include "care/Housekeeper.h"
@@ -129,6 +136,9 @@ void emptyFolder(const QString& path, const QStringList& keep = {})
 {
     const QDir dir(path);
     for (const QFileInfo& entry : dir.entryInfoList(QDir::AllEntries | QDir::NoDotAndDotDot | QDir::Hidden | QDir::System)) {
+        // What is left of a cache does no harm, and is cleared the next time.
+        if (Leaving::begun())
+            return;
         if (keep.contains(entry.fileName()))
             continue;
         if (entry.isDir() && !entry.isSymLink())
@@ -194,19 +204,17 @@ Storage::Storage(App* app, Library* library, QObject* parent) : QObject(parent),
     connect(m_library, &Library::changed, this, &Storage::scheduleRebuild);
     // The library moves an instance on another thread and says afterwards how it went.
     // What this page asked to have removed is kept as { id: { name, bytes, root } } until then.
-    connect(m_library, &Library::leftLibrary, this, [this](const QString& id, const QString&, bool undoable) {
-        // The library's undo takes back the newest thing it removed. Once something else has been
-        // removed, an instance this page sent to the recycle bin earlier is no longer that.
-        m_recycled.removeIf([](const Recycled& entry) { return !entry.archive; });
+    connect(m_library, &Library::leftLibrary, this, [this](const QString& id, const QString&, int removal) {
         QVariantMap binning = property(kBinning).toMap();
         if (!binning.contains(id))
             return;
         const QVariantMap asked = binning.take(id).toMap();
         setProperty(kBinning, binning);
-        if (!undoable)
+        if (removal == 0)
             return;
         Recycled entry;
         entry.id = id;
+        entry.removal = removal;
         entry.name = asked.value(QStringLiteral("name")).toString();
         entry.bytes = asked.value(QStringLiteral("bytes")).toDouble();
         entry.root = asked.value(QStringLiteral("root")).toString();
@@ -243,8 +251,14 @@ Storage::Storage(App* app, Library* library, QObject* parent) : QObject(parent),
     connect(m_keeper, &StoreKeeper::checked, this, [this] {
         emit storeChanged();
         emit filesChecked();
+        measureKept();
     });
     connect(m_keeper, &StoreKeeper::deleteMeasured, this, &Storage::deleteMeasured);
+    // From the start, because the bell still has what an earlier Portal said.
+    connect(NoticeCentre::get(), &NoticeCentre::acted, this, [this](const QString& action, const QString&) {
+        if (action == QLatin1String("keptFiles"))
+            showKept();
+    });
     // Long enough after start that opening the launcher stays quick; a scripted run can say how long.
     bool given = false;
     const int delay = qEnvironmentVariableIntValue("PORTAL_STORE_DELAY", &given);
@@ -500,6 +514,7 @@ void Storage::rescan()
         post({ QStringLiteral("done"), QString(), 0, 0 });
     });
 
+    measureKept();
     // Second worker: caches, Java, backups.
     (void)QtConcurrent::run([cancel, in, post] {
         PortalSettings::ScanOptions plain;
@@ -594,10 +609,44 @@ void Storage::measureCaches()
     });
 }
 
+void Storage::measureKept()
+{
+    const QPointer<Storage> self(this);
+    (void)QtConcurrent::run([self, folder = StoreKeeper::keptFolder()] {
+        qint64 bytes = 0;
+        int count = 0;
+        for (const QFileInfo& file : QDir(folder).entryInfoList(QDir::Files | QDir::Hidden)) {
+            bytes += file.size();
+            count++;
+        }
+        QMetaObject::invokeMethod(
+            qApp,
+            [self, bytes, count] {
+                if (!self || (self->m_kept == bytes && self->m_keptCount == count))
+                    return;
+                self->m_kept = bytes;
+                self->m_keptCount = count;
+                emit self->measured();
+            },
+            Qt::QueuedConnection);
+    });
+}
+
 // ---- Caches
 
 void Storage::clearCaches(const QStringList& keys, const QString& announce)
 {
+    // An install under way reads what it has just downloaded from there.
+    const bool usedByInstalls = keys.contains(QLatin1String("downloads")) || keys.contains(QLatin1String("metadata"));
+    if (const Activity* activity = Activity::current(); usedByInstalls && activity && activity->busy() > 0) {
+        m_app->toast(QStringLiteral("info"), tr("Portal is still busy"), tr("Let the downloads finish, then clear these."));
+        return;
+    }
+    // What nobody can fetch again stays, whoever asks.
+    if (Net::Online::silent() && usedByInstalls) {
+        say(QStringLiteral("info"), tr("Not without a connection"), tr("What is in there could not be downloaded again now, and games may need it to start."));
+        return;
+    }
     const auto cancel = m_cancel;
     const Places in = placesFor(instancePairs());
     const QPointer<Storage> self(this);
@@ -704,17 +753,21 @@ QVariantMap Storage::fileCheck() const
     if (!m_keeper || !m_keeper->hasCheck())
         return out;
     const auto& check = m_keeper->lastCheck();
-    QStringList lost;
-    for (const QString& sha1 : check.lost) {
-        const QStringList names = check.where.value(sha1);
-        lost.append(names.isEmpty() ? sha1.left(12) : QFileInfo(names.first()).fileName());
-    }
+    const auto namesOf = [&check](const QStringList& all) {
+        QStringList out;
+        for (const QString& sha1 : all) {
+            const QStringList names = check.where.value(sha1);
+            out.append(names.isEmpty() ? sha1.left(12) : QFileInfo(names.first()).fileName());
+        }
+        return out;
+    };
     out.insert("done", true);
     out.insert("entries", check.entries);
     out.insert("bytes", static_cast<double>(check.bytes));
     out.insert("damaged", static_cast<int>(check.damaged.size()));
     out.insert("repaired", static_cast<int>(check.repaired.size()));
-    out.insert("lost", lost);
+    out.insert("lost", namesOf(check.lost));
+    out.insert("waiting", namesOf(check.waiting));
     out.insert("released", check.released);
     QStringList kept;
     for (const auto& [name, path] : check.kept)
@@ -727,7 +780,11 @@ QVariantMap Storage::fileCheck() const
 
 void Storage::showKept()
 {
-    DesktopServices::openPath(StoreKeeper::keptFolder());
+    const QDir folder(StoreKeeper::keptFolder());
+    if (folder.exists() && !folder.isEmpty())
+        DesktopServices::openPath(folder.path());
+    else
+        say(QStringLiteral("info"), tr("Nothing is kept there any more"), tr("The files Portal put aside have been moved or deleted since."));
 }
 
 void Storage::shareNow()
@@ -760,7 +817,18 @@ void Storage::measureDelete(const QString& instanceId)
 
 void Storage::reloadArchives()
 {
-    m_archives = PortalSettings::listArchives(PortalSettings::archiveFolder(APPLICATION->dataRoot()));
+    m_archives = PortalSettings::listArchives(PortalSettings::archiveFolder(APPLICATION->dataRoot()), APPLICATION->instances()->primaryDir());
+    // A restore that was cut off leaves gigabytes nobody would find.
+    QSet<QString> folders;
+    for (const auto& info : std::as_const(m_archives))
+        folders.insert(info.instancesDir);
+    folders.remove(QString());
+    if (!folders.isEmpty()) {
+        (void)QtConcurrent::run([folders] {
+            for (const QString& folder : folders)
+                MMCZip::Staging::settle(folder);
+        });
+    }
     emit archivesChanged();
     emit measured();
 }
@@ -813,6 +881,15 @@ void Storage::archive(const QString& instanceId)
         return;
     }
     const QString root = item->instance()->instanceRoot();
+    if (FolderSwap::beingRead(root)) {
+        m_app->toast(QStringLiteral("info"), tr("%1 was not archived").arg(item->name()), tr("It is being copied or exported right now. Try again when that is done."));
+        return;
+    }
+    // The files are read one after the other. A game started meanwhile would leave a world that is half old and half new.
+    if (!FolderSwap::claim(root, tr("It is being archived right now. Stop that first to play it."))) {
+        m_app->toast(QStringLiteral("info"), tr("%1 was not archived").arg(item->name()), FolderSwap::settle(root));
+        return;
+    }
     PortalSettings::ArchiveInfo info;
     const QString folder = PortalSettings::archiveFolder(APPLICATION->dataRoot());
     const QDateTime now = QDateTime::currentDateTime();
@@ -841,14 +918,14 @@ void Storage::archive(const QString& instanceId)
     };
     ledgerAdd(this, instanceId, tr("Archiving %1").arg(info.name), std::move(hooks));
     connect(this, &QObject::destroyed, qApp, [cancel] { cancel->store(true); });
-    (void)QtConcurrent::run([self, info, root, instanceId, cancel, pageGone] {
+    (void)QtConcurrent::run([self, info, root, instanceId, cancel, pageGone]() mutable {
         if (pageGone->load())
             cancel->store(true);
         QString error;
         qint64 total = 0;
         QElapsedTimer since;
         since.start();
-        const bool ok = PortalSettings::writeArchive(
+        bool ok = PortalSettings::writeArchive(
             root, info.zipPath,
             [self, instanceId, &total, &since](qint64 done, qint64 all) {
                 total = all;
@@ -866,39 +943,46 @@ void Storage::archive(const QString& instanceId)
                     Qt::QueuedConnection);
             },
             cancel.get(), &error);
-        // Stopped or broken half way: no part of a zip is left behind, even with the page gone.
-        if (!ok)
-            QFile::remove(info.zipPath);
+        // The instance only leaves once its archive is safe, with the description that brings it back.
+        if (ok) {
+            info.originalBytes = total;
+            info.bytes = QFileInfo(info.zipPath).size();
+            ok = !cancel->load() && PortalSettings::saveInfo(info, &error);
+        }
+        // Straight to the recycle bin, not through the library's own undo: taking an archive back
+        // is Restore, and the library's undo must keep meaning the instance removed last.
+        // Whatever the bin says: once the instance is not there anymore, the archive is what is left of it.
+        if (ok && (cancel->load() || (!Bin::toBin(root, nullptr) && QFileInfo::exists(root + QStringLiteral("/instance.cfg"))))) {
+            ok = false;
+            error = tr("The instance could not be moved to the recycle bin, so nothing was changed.");
+        }
+        // Stopped or broken half way: no part of an archive is left behind, even with the page gone.
+        if (!ok) {
+            for (const QString& path : PortalSettings::filesOfArchive(info))
+                QFile::remove(path);
+        }
         // An empty reason is how a stop is told apart from a failure.
         if (!ok && cancel->load())
             error.clear();
         QMetaObject::invokeMethod(
             qApp,
-            [self, info, root, ok, error, total, instanceId] {
+            [self, info, root, ok, error, instanceId] {
+                FolderSwap::release(root);
+                if (auto* sync = Sync::Service::instance(); ok && sync)
+                    sync->forget(instanceId);
                 if (self)
-                    self->finishArchive(instanceId, info, root, ok, total, error);
+                    self->finishArchive(instanceId, info, root, ok, error);
             },
             Qt::QueuedConnection);
     });
 }
 
-// Back on the GUI thread with the zip written (or not). The instance only leaves once its archive is safe.
-void Storage::finishArchive(const QString& instanceId, PortalSettings::ArchiveInfo info, const QString& root, bool ok, qint64 total, const QString& error)
+// Back on the GUI thread with the archive made and the instance gone, or neither.
+void Storage::finishArchive(const QString& instanceId, const PortalSettings::ArchiveInfo& info, const QString& root, bool ok, const QString& error)
 {
-    auto discard = [&info] {
-        for (const QString& path : PortalSettings::filesOfArchive(info))
-            QFile::remove(path);
-    };
-    auto fail = [&](const QString& why) {
-        discard();
-        finishWork(instanceId);
-        ledgerEnd(this, instanceId, why.isEmpty() ? tr("It did not finish.") : why);
-        m_app->toast(QStringLiteral("error"), tr("%1 was not archived").arg(info.name), why);
-    };
     if (!ok) {
         // Stopped from the activity list or by closing: nothing to report, the instance is as it was.
         if (error.isEmpty()) {
-            discard();
             finishWork(instanceId);
             QVariantMap jobs = property(kLedger).toMap();
             const QString job = jobs.take(instanceId).toString();
@@ -907,25 +991,9 @@ void Storage::finishArchive(const QString& instanceId, PortalSettings::ArchiveIn
                 activity->drop(job);
             return;
         }
-        fail(error);
-        return;
-    }
-    info.originalBytes = total;
-    info.bytes = QFileInfo(info.zipPath).size();
-    QString saveError;
-    if (!PortalSettings::saveInfo(info, &saveError)) {
-        fail(saveError);
-        return;
-    }
-    const InstanceItem* item = m_library->itemFor(instanceId);
-    if (item && (item->running() || item->launching())) {
-        fail(tr("The game was started while the archive was being made, so the instance stays as it is."));
-        return;
-    }
-    // Straight to the recycle bin, not through the library's own undo: taking an archive back
-    // is Restore, and the library's undo must keep meaning the instance removed last.
-    if (!Bin::toBin(root, nullptr)) {
-        fail(tr("The instance could not be moved to the recycle bin, so nothing was changed."));
+        finishWork(instanceId);
+        ledgerEnd(this, instanceId, error);
+        m_app->toast(QStringLiteral("error"), tr("%1 was not archived").arg(info.name), error);
         return;
     }
     Care::Housekeeper::forget(root);
@@ -963,6 +1031,13 @@ void Storage::restore(const QString& asked)
     (void)QtConcurrent::run([self, info, archiveId] {
         QString error;
         const bool ok = PortalSettings::restoreArchive(info, &error);
+        // Unpacked and checked, the archive has done its work. The recycle bin keeps it a while longer.
+        if (ok) {
+            for (const QString& path : PortalSettings::filesOfArchive(info)) {
+                if (!Bin::toBin(path))
+                    QFile::remove(path);
+            }
+        }
         QMetaObject::invokeMethod(
             qApp,
             [self, info, archiveId, ok, error] {
@@ -1062,10 +1137,11 @@ void Storage::undoMove(const QString& id)
             return;
         }
     } else {
-        // The window's own Undo may have brought it back already; a second undo would take back something older.
-        if (!QFileInfo::exists(entry.root))
-            m_library->undoRemove();
+        // The window's own Undo may have brought it back already. When it did not come back, the library has said so.
+        const bool back = m_library->undoRemove(entry.removal);
         scheduleRebuild();
+        if (!back && !QDir(entry.root).exists())
+            return;
     }
     emit movedBack(entry.id, entry.name, entry.bytes);
 }

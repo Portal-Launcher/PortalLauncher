@@ -33,8 +33,11 @@ class ConnectionTest : public QObject {
         QVERIFY(!sense.offline());
         sense.missed.insert("a");
         QVERIFY(!sense.offline() && !sense.troubled());
-        // Two different ones, and nobody says there is a network.
+        // Two of them kept out by a filter, while Microsoft has not been asked: no reason to play without signing in.
         sense.missed.insert("b");
+        QVERIFY(!sense.silent());
+        // Everybody was asked and nobody answers, and no system says there is a network.
+        sense.deaf = true;
         QVERIFY(sense.offline());
         // The system sees one: then it is trouble, not the lack of a network.
         sense.system = LineSense::System::Online;

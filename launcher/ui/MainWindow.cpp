@@ -263,7 +263,11 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
         ui->actionDISCORD->setVisible(!BuildConfig.DISCORD_URL.isEmpty());
         ui->actionREDDIT->setVisible(!BuildConfig.SUBREDDIT_URL.isEmpty());
 
+#ifdef PORTAL_SOURCE_UPDATES
         ui->actionCheckUpdate->setVisible(APPLICATION->updaterEnabled() || ForkUpdater::available());
+#else
+        ui->actionCheckUpdate->setVisible(APPLICATION->updaterEnabled());
+#endif
 
 #ifndef Q_OS_MACOS
         ui->actionAddToPATH->setVisible(false);
@@ -513,11 +517,14 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
         if (updater) {
             connect(updater, &ExternalUpdater::canCheckForUpdatesChanged, this, &MainWindow::updatesAllowedChanged);
         }
-    } else if (ForkUpdater::available()) {
+    }
+#ifdef PORTAL_SOURCE_UPDATES
+    else if (ForkUpdater::available()) {
         connect(ui->actionCheckUpdate, &QAction::triggered, this, &MainWindow::checkForUpdates);
         // Quiet daily check for new Prism releases, a little after startup.
         QTimer::singleShot(15000, this, [this]() { ForkUpdater::check(this, /*silent*/ true); });
     }
+#endif
 
     // Look for modpack updates a little after startup, like the Modrinth App does.
     QTimer::singleShot(10000, this, [] { PackUpdateChecker::checkAll(); });
@@ -1612,10 +1619,12 @@ void MainWindow::checkForUpdates()
 {
     if (APPLICATION->updaterEnabled()) {
         APPLICATION->triggerUpdateCheck();
+#ifdef PORTAL_SOURCE_UPDATES
     } else if (ForkUpdater::available()) {
         // Custom build: updating rebuilds the launcher from the newest Prism
         // release with the Shared Instances features rebased on top.
         ForkUpdater::check(this, /*silent*/ false);
+#endif
     } else {
         qWarning() << "Updater not set up. Cannot check for updates.";
     }
@@ -1992,7 +2001,7 @@ void MainWindow::on_actionExportInstanceFlamePack_triggered()
         if (auto cmp = m_selectedInstance->getPackProfile()->getComponent("net.minecraft");
             cmp && cmp->getVersionFile() && cmp->getVersionFile()->type == "snapshot") {
             QMessageBox msgBox(this);
-            msgBox.setText("Snapshots are currently not supported by CurseForge modpacks.");
+            msgBox.setText(tr("Snapshots are currently not supported by CurseForge modpacks."));
             msgBox.exec();
             return;
         }

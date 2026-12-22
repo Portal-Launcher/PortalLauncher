@@ -174,9 +174,12 @@ bool AgentWorld::heard(QTcpSocket* socket, const QString& text)
 void AgentWorld::line(const QString& text)
 {
     if (text == QLatin1String("world open")) {
+        // Entered while the one before is still being saved: that one is over all the same, and with it who was let in.
+        if (m_playing)
+            left();
         m_port = 0;
-        if (!std::exchange(m_playing, true))
-            emit playingChanged();
+        m_playing = true;
+        emit playingChanged();
     } else if (text == QLatin1String("world closed")) {
         left();
     } else if (text.startsWith(QLatin1String("port "))) {

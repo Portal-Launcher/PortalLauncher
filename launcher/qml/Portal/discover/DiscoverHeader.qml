@@ -193,7 +193,7 @@ Item {
                     enabled: !running
                     size: "sm"
                     iconName: "refresh-cw"
-                    text: running ? qsTr("Updating") : count === 1 ? qsTr("Update 1 mod") : qsTr("Update all %1").arg(count)
+                    text: running ? qsTr("Updating") : qsTr("Update all %Ln", "", count)
                     onClicked: Discover.updateAll(host.contextId)
                 }
                 Label {

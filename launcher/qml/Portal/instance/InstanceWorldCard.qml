@@ -176,7 +176,7 @@ Item {
         x: figures.x + end + 12
         y: figures.y
         visible: figures.ok && card.counted.recent > 0 && x + implicitWidth <= card.width - 14
-        text: figures.ok ? Format.count(card.counted.recent, qsTr("1 new in the last 7 days"), qsTr("%1 new in the last 7 days")) : ""
+        text: figures.ok ? qsTr("%Ln new in the last 7 days", "", card.counted.recent) : ""
         role: "small"
         color: Theme.positive
     }
@@ -209,6 +209,12 @@ Item {
     }
 
     Label {
+        id: kept
+
+        readonly property string size: card.world && card.world.size >= 0 ? InstanceWords.bytes(card.world.size) + "  /  " : ""
+        readonly property string ago: card.lastBackup ? Format.ago(card.lastBackup.when) : ""
+        readonly property string backup: card.lastBackup ? qsTr("Backed up %1").arg(ago.toLowerCase()) : qsTr("No backups")
+
         anchors.left: buttons.right
         anchors.leftMargin: 10
         anchors.right: more.left
@@ -226,8 +232,23 @@ Item {
                 return qsTr("Restoring")
             if (card.world.busy === "copy")
                 return qsTr("Copying")
-            const size = card.world.size >= 0 ? InstanceWords.bytes(card.world.size) + "  /  " : ""
-            return size + (card.lastBackup ? qsTr("Backed up %1").arg(Format.ago(card.lastBackup.when).toLowerCase()) : qsTr("No backups"))
+            // The size only where there is room for both: when it was backed up matters more. On the smallest cards that
+            // is said by the button it stands beside.
+            if (whole.advanceWidth < kept.width)
+                return whole.text
+            return card.lastBackup && alone.advanceWidth >= kept.width ? kept.ago : kept.backup
+        }
+        Accessible.name: card.busy ? text : whole.text
+
+        TextMetrics {
+            id: whole
+            font: kept.font
+            text: kept.size + kept.backup
+        }
+        TextMetrics {
+            id: alone
+            font: kept.font
+            text: kept.backup
         }
     }
     IconButton {

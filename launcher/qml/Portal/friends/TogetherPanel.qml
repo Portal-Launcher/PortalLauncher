@@ -5,7 +5,8 @@ import "../Format.js" as Format
 
 // Everything about playing in each other's worlds that is going on right now,
 // newest need first: a friend asking to come in, the way into a friend's
-// world, invites, and your own world with who is in it. Empty, it takes no room.
+// world, invites, and your own world with who is in it, or why it cannot be
+// opened. Empty, it takes no room.
 Column {
     id: panel
 
@@ -17,11 +18,13 @@ Column {
     readonly property var visit: Together.visit
     readonly property string step: visit.step || ""
     readonly property string host: visit.name || ""
-    readonly property bool byHand: visit.byHand === true
+    readonly property bool byHand: visit.byHand === true || steppedOut
+    // Out to the title screen, with the way back still open.
+    readonly property bool steppedOut: step === "there" && visit.left === true
     readonly property bool showVisit: step.length > 0 && !(floating && step === "there")
     // Over another page an invite that was put aside waits under the bell; on the Friends page every one shows.
     readonly property var invites: floating ? Together.invites.filter(v => ShareFlow.setAside.indexOf(v.id) < 0) : Together.invites
-    readonly property bool any: showVisit || Together.knocks.length > 0 || invites.length > 0 || (showWorld && Together.hosting)
+    readonly property bool any: showVisit || Together.knocks.length > 0 || invites.length > 0 || (showWorld && (Together.hosting || Together.worldsShut))
     // One violet button at a time: whoever is waiting on you first, then a way in that failed, then the newest invite.
     readonly property string lead: Together.knocks.length > 0 ? "knock" : step === "failed" ? "visit" : invites.length > 0 ? "invite" : ""
 
@@ -89,7 +92,8 @@ Column {
             who: modelData.name
             uuid: modelData.uuid || ""
             title: qsTr("%1 wants to join your world").arg(modelData.name)
-            detail: qsTr("They come into the world you are playing now. You can send them away at any time.")
+            detail: modelData.first ? qsTr("You have not added them on this PC, so Portal asks you once. Let in, they come in without asking from then on.")
+                                    : qsTr("They come into the world you are playing now. You can send them away at any time.")
             // Counted to when both PCs end the question, so the bar runs out when the answer stops counting.
             timeLeft: modelData.expires > modelData.at ? (modelData.expires - panel.now) / (modelData.expires - modelData.at)
                                                        : 1 - (panel.now - modelData.at) / panel.knockLife
@@ -122,7 +126,7 @@ Column {
         tone: panel.step === "failed" ? "danger" : panel.step === "there" ? "plain" : "accent"
         who: panel.host
         uuid: panel.visit.uuid || ""
-        busy: panel.step === "asking" || panel.step === "waiting" || panel.step === "connecting" || (panel.step === "starting" && !panel.byHand)
+        busy: panel.step === "asking" || panel.step === "waiting" || panel.step === "connecting" || panel.step === "matching" || (panel.step === "starting" && !panel.byHand)
 
         readonly property var instance: (panel.visit.instanceId || "").length > 0 ? Library.byId(panel.visit.instanceId) : null
         readonly property string instanceName: instance ? instance.name : qsTr("Minecraft")
@@ -130,19 +134,30 @@ Column {
         title: panel.step === "asking" ? qsTr("Asking %1").arg(panel.host)
              : panel.step === "waiting" ? qsTr("Waiting for %1").arg(panel.host)
              : panel.step === "connecting" ? qsTr("Connecting to %1").arg(panel.host)
+             : panel.step === "matching" ? qsTr("Matching mods with %1").arg(panel.host)
              : panel.step === "starting" ? (panel.byHand ? qsTr("Ready to join %1").arg(panel.host) : qsTr("Starting %1").arg(way.instanceName))
+             : panel.steppedOut ? qsTr("You left %1's world").arg(panel.host)
              : panel.step === "there" ? qsTr("You are in %1's world").arg(panel.host)
              : panel.step === "failed" ? qsTr("Could not join %1").arg(panel.host) : ""
         detail: panel.step === "asking" ? qsTr("Looking for their world.")
               : panel.step === "waiting" ? qsTr("They were asked to let you in. The answer comes from their Portal.")
               : panel.step === "connecting" ? qsTr("Setting up a direct line between your two PCs. On it, each of you can see the other's internet address.")
+              : panel.step === "matching" ? qsTr("The world only takes a game with the same mods, so Portal compares them first. The way in stays open for half an hour.")
               : panel.step === "starting" ? (panel.byHand ? qsTr("%1 is already running. In Multiplayer, choose Direct Connection and paste this address.").arg(way.instanceName)
                                                           : qsTr("The game opens and joins by itself. Nothing to type."))
-              : panel.step === "there" ? (panel.byHand ? qsTr("If the game loses the world, the address below still leads there.")
-                                                       : qsTr("The line runs straight between your two PCs."))
+              : panel.steppedOut ? qsTr("Your game is still open, and so is the way back. In Multiplayer, choose Direct Connection and paste this address.")
+              : panel.step === "there" ? (panel.byHand ? qsTr("If the game loses the world, the address below still leads there.") : "")
               : panel.step === "failed" ? (panel.visit.problem || qsTr("Something went wrong on the way.")) : ""
 
-        extra: Rectangle {
+        extra: [
+        LineQuality {
+            objectName: "visitLine"
+            visible: known && (panel.step === "there" || panel.step === "matching" || panel.step === "starting")
+            width: parent ? parent.width : 0
+            line: panel.visit.line || null
+            who: panel.host
+        },
+        Rectangle {
             visible: panel.byHand && (panel.visit.address || "").length > 0 && panel.step !== "failed"
             width: parent ? parent.width : 0
             height: 36
@@ -174,6 +189,7 @@ Column {
                 onClicked: Together.copyAddress()
             }
         }
+        ]
 
         Button {
             objectName: "visitRetry"
@@ -260,13 +276,13 @@ Column {
         iconName: "globe"
 
         readonly property var instance: Together.hostingInstance.length > 0 ? Library.byId(Together.hostingInstance) : null
-        readonly property int here: Together.guests.filter(g => g.here).length
+        readonly property int here: Together.guests.filter(g => g.playing).length
         readonly property string place: instance ? qsTr("Your world in %1").arg(instance.name) : qsTr("Your world")
 
         title: here === 0 ? place : here === 1 ? qsTr("%1, with 1 friend in it").arg(place) : qsTr("%1, with %2 friends in it").arg(place).arg(here)
         detail: Together.audience === "off" ? qsTr("Nobody can join. Friends do not see that it could be joined, and nobody can ask.")
-              : Together.audience === "friends" ? qsTr("Friends come in without asking. It opens for the first one who does.")
-              : qsTr("Friends can ask to come in, and you answer each time.")
+              : Together.audience === "friends" ? qsTr("Friends you added on this PC come in without asking. Anybody else on your list asks once.")
+              : qsTr("Friends can ask to come in. A yes counts until you leave this world.")
 
         extra: [
             Label {
@@ -299,6 +315,12 @@ Column {
                     Item {
                         id: guest
                         required property var modelData
+                        // What they are doing on the way: each of these is something their launcher or the line really says.
+                        readonly property string doing: !modelData.here ? qsTr("connecting")
+                                                      : modelData.playing ? ""
+                                                      : modelData.getting >= 0 ? qsTr("getting the mods, %1%").arg(modelData.getting)
+                                                      : modelData.looking ? qsTr("looking at the mods")
+                                                      : modelData.been ? qsTr("left the world, can come back") : qsTr("starting the game")
 
                         width: parent.width
                         height: 36
@@ -309,16 +331,27 @@ Column {
                             name: guest.modelData.name
                             minecraftUuid: guest.modelData.uuid || ""
                             bust: (guest.modelData.uuid || "").length > 0
-                            presence: guest.modelData.here ? "playing" : ""
+                            presence: guest.modelData.playing ? "playing" : ""
                             ringColor: Theme.surface
                         }
                         Label {
                             x: 36
-                            width: parent.width - 36 - away.width - 8
+                            width: parent.width - 36 - away.width - 8 - (line.visible ? line.width + 10 : 0)
                             anchors.verticalCenter: parent.verticalCenter
-                            text: guest.modelData.here ? guest.modelData.name : qsTr("%1, on the way in").arg(guest.modelData.name)
+                            text: guest.doing.length === 0 ? guest.modelData.name : qsTr("%1, %2").arg(guest.modelData.name).arg(guest.doing)
                             role: "body"
-                            color: guest.modelData.here ? Theme.text : Theme.textMuted
+                            color: guest.modelData.playing ? Theme.text : Theme.textMuted
+                        }
+                        LineQuality {
+                            id: line
+                            objectName: "guestLine-" + guest.modelData.id
+                            compact: true
+                            visible: known && guest.modelData.here
+                            anchors.right: away.left
+                            anchors.rightMargin: 8
+                            anchors.verticalCenter: parent.verticalCenter
+                            line: guest.modelData.line || null
+                            who: guest.modelData.name
                         }
                         Button {
                             id: away
@@ -345,5 +378,31 @@ Column {
                 elide: Text.ElideNone
             }
         ]
+    }
+
+    // The game had to start without the part that opens a world. Nothing is broken for the person but this.
+    TogetherCard {
+        id: shut
+        objectName: "worldsShutCard"
+        visible: panel.showWorld && Together.worldsShut
+        width: panel.width
+        iconName: "globe"
+
+        readonly property bool playing: PortalUpdate.game !== "none"
+
+        title: qsTr("Friends can't come into your worlds right now")
+        detail: qsTr("The file of Portal that opens a world to friends is missing or was changed, so your game starts without it. Your worlds are fine, and you can still join friends.")
+                + " " + (!PortalUpdate.installer ? qsTr("Install Portal again to bring it back.")
+                         : playing ? qsTr("When you are done playing, close Minecraft and repair Portal to bring it back.")
+                         : qsTr("Repairing Portal brings it back. Portal closes while it works."))
+
+        Button {
+            objectName: "worldsShutRepair"
+            visible: PortalUpdate.installer
+            enabled: !shut.playing
+            size: "sm"
+            text: qsTr("Repair Portal")
+            onClicked: PortalUpdate.repair()
+        }
     }
 }

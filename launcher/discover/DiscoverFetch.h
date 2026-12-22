@@ -63,6 +63,8 @@ QString apiBase(const QString& source);
 // The local stand-in a scripted run points both sites at; empty in every other run.
 QString standInBase();
 QString modrinthBase();
+// The way Modrinth takes many ids at once, ready for an address.
+QString idList(const QStringList& ids);
 QString curseforgeBase();
 
 }  // namespace Discovery

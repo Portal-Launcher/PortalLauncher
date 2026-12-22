@@ -12,10 +12,15 @@
 #include <QFutureWatcher>
 #include <QList>
 #include <QString>
+#include <QThreadPool>
 
 #include <launch/LaunchStep.h>
 
+#include <atomic>
+#include <memory>
+
 #include "QObjectPtr.h"
+#include "minecraft/runtime/AgentJar.h"
 #include "minecraft/runtime/LoaderInjection.h"
 #include "minecraft/runtime/ModResolver.h"
 #include "net/NetJob.h"
@@ -25,11 +30,13 @@ class RuntimeLaunch;
 class RuntimePrepare : public LaunchStep {
     Q_OBJECT
    public:
-    explicit RuntimePrepare(LaunchTask* parent);
-    virtual ~RuntimePrepare() = default;
+    // Without a connection only what is known and here already is used.
+    explicit RuntimePrepare(LaunchTask* parent, bool online = true);
+    ~RuntimePrepare() override;
 
     void executeTask() override;
-    bool canAbort() const override { return false; }
+    // While it waits for the network it can be stopped; the rest is done in a moment.
+    bool abort() override;
 
    private:
     struct Outcome {
@@ -38,6 +45,7 @@ class RuntimePrepare : public LaunchStep {
 
     void prepareJava();
     void prepareGpu();
+    void agentChecked();
     void prepareAgent();
     void prepareMods();
     void resolved();
@@ -47,6 +55,10 @@ class RuntimePrepare : public LaunchStep {
 
     std::shared_ptr<RuntimeLaunch> m_runtime;
     QFutureWatcher<Outcome> m_watcher;
+    QString m_agentJar;
+    QFutureWatcher<Runtime::AgentJar::State> m_agentCheck;
+    // a thread of its own: the shared ones may all be busy, and the game would wait for them
+    QThreadPool m_agentThread;
     shared_qobject_ptr<NetJob> m_job;
 
     // what the resolution was asked, kept until it answers
@@ -59,4 +71,7 @@ class RuntimePrepare : public LaunchStep {
     Runtime::InjectionPlan m_plan;
     QList<Runtime::ChosenMod> m_chosen;
     bool m_downloaded = false;
+    bool m_online = true;
+    // Shared with the lookups, which may outlive this step.
+    std::shared_ptr<std::atomic_bool> m_stop;
 };

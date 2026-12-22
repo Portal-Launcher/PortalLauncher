@@ -2,6 +2,7 @@
 #include "DiscoverMatch.h"
 
 #include <QCoreApplication>
+#include <QRegularExpression>
 
 #include <algorithm>
 #include <cmath>
@@ -11,7 +12,7 @@ namespace Discovery {
 
 namespace {
 
-QString tr(const char* text)
+QString say(const char* text)
 {
     return QCoreApplication::translate("Discover", text);
 }
@@ -31,7 +32,7 @@ QString listed(const QStringList& names)
 {
     if (names.size() <= 1)
         return names.value(0);
-    return names.mid(0, names.size() - 1).join(QStringLiteral(", ")) + tr(" and ") + names.constLast();
+    return names.mid(0, names.size() - 1).join(QStringLiteral(", ")) + say(QT_TRANSLATE_NOOP("Discover", " and ")) + names.constLast();
 }
 
 bool usesLoader(const QString& type)
@@ -139,7 +140,7 @@ Fit projectFits(const QString& type, const QStringList& gameVersions, const QStr
     Fit fit;
     if (type == QLatin1String("modpack")) {
         fit.ok = false;
-        fit.reason = tr("Modpacks install as their own instance");
+        fit.reason = say(QT_TRANSLATE_NOOP("Discover", "Modpacks install as their own instance"));
         return fit;
     }
     const bool hasVersion = gameVersions.contains(target.mcVersion);
@@ -147,15 +148,15 @@ Fit projectFits(const QString& type, const QStringList& gameVersions, const QStr
         if (hasVersion)
             return fit;
         fit.ok = false;
-        fit.reason = tr("No %1 version").arg(target.mcVersion);
+        fit.reason = say(QT_TRANSLATE_NOOP("Discover", "No %1 version")).arg(target.mcVersion);
         if (!gameVersions.isEmpty())
-            fit.detail = tr("Newest is for %1").arg(gameVersions.constFirst());
+            fit.detail = say(QT_TRANSLATE_NOOP("Discover", "Newest is for %1")).arg(gameVersions.constFirst());
         return fit;
     }
     if (target.isVanilla()) {
         fit.ok = false;
-        fit.reason = tr("Vanilla can't load mods");
-        fit.detail = tr("Add a mod loader to the instance first");
+        fit.reason = say(QT_TRANSLATE_NOOP("Discover", "Vanilla can't load mods"));
+        fit.detail = say(QT_TRANSLATE_NOOP("Discover", "Add a mod loader to the instance first"));
         return fit;
     }
     const QStringList usable = usableLoaders(target.loader);
@@ -168,16 +169,16 @@ Fit projectFits(const QString& type, const QStringList& gameVersions, const QStr
         for (const QString& loader : loaders)
             names.append(loaderName(loader));
         fit.ok = false;
-        fit.reason = tr("No %1 build").arg(shown);
-        fit.detail = tr("%1 only").arg(listed(names));
+        fit.reason = say(QT_TRANSLATE_NOOP("Discover", "No %1 build")).arg(shown);
+        fit.detail = say(QT_TRANSLATE_NOOP("Discover", "%1 only")).arg(listed(names));
         return fit;
     }
     if (hasVersion)
         return fit;
     fit.ok = false;
-    fit.reason = tr("No %1 build for %2").arg(shown, target.mcVersion);
+    fit.reason = say(QT_TRANSLATE_NOOP("Discover", "No %1 build for %2")).arg(shown, target.mcVersion);
     if (!gameVersions.isEmpty())
-        fit.detail = tr("Newest is for %1").arg(gameVersions.constFirst());
+        fit.detail = say(QT_TRANSLATE_NOOP("Discover", "Newest is for %1")).arg(gameVersions.constFirst());
     return fit;
 }
 
@@ -364,6 +365,28 @@ void mergeHits(QVariantList& out,
         if (!state.byName.contains(name))
             state.byName.insert(name, static_cast<int>(out.size()) - 1);
     }
+}
+
+QString kindOfNeed(const QString& type, const QStringList& loaders, const QString& askerKind, const QString& targetLoader)
+{
+    if (type != QLatin1String("mod") && type != QLatin1String("datapack"))
+        return type;
+    const bool pack = loaders.contains(QLatin1String("datapack"));
+    const bool mod = loaders.size() > (pack ? 1 : 0);
+    if (pack != mod)
+        return pack ? QStringLiteral("datapack") : QStringLiteral("mod");
+    if (!pack)
+        return type;
+    return askerKind == QLatin1String("datapack") || targetLoader.isEmpty() ? QStringLiteral("datapack") : QStringLiteral("mod");
+}
+
+QString packKey(const QString& said)
+{
+    static const QRegularExpression shape(QStringLiteral("^(?:(modrinth):([A-Za-z0-9_-]{1,64})|(flame):([0-9]{1,12}))(?::[^/]*)?$"));
+    const QRegularExpressionMatch match = shape.match(said);
+    if (!match.hasMatch())
+        return {};
+    return match.captured(1).isEmpty() ? projectKey(QStringLiteral("curseforge"), match.captured(4)) : projectKey(QStringLiteral("modrinth"), match.captured(2));
 }
 
 }  // namespace Discovery

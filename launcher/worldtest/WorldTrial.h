@@ -123,6 +123,7 @@ class WorldTrial : public QObject {
 
     QString m_root;   // the copy
     QString m_below;  // the folder it is in
+    QString m_hand;   // where files the player downloaded are kept for it
     std::unique_ptr<MinecraftInstance> m_instance;
     std::shared_ptr<std::atomic_bool> m_stop;
     Task::Ptr m_task;

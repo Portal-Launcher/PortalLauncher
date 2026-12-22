@@ -51,7 +51,7 @@ FocusScope {
         if (pending.kind === "sync") {
             const n = (pending.added || 0) + (pending.updated || 0) + (pending.removed || 0)
             return qsTr("%1 changed %2 since you played. Play downloads them first, about %3.")
-                .arg(pending.by).arg(Format.count(n, qsTr("1 mod"), qsTr("%1 mods"))).arg(megabytes(pending.bytes))
+                .arg(pending.by).arg(qsTr("%Ln mods", "", n)).arg(megabytes(pending.bytes))
         }
         return qsTr("Play downloads %1 first.").arg(megabytes(pending.bytes))
     }
@@ -92,7 +92,7 @@ FocusScope {
         if (!entry || entry.kind !== "server")
             return ""
         if (entry.status === "online")
-            return Format.count(entry.players, qsTr("1 online"), qsTr("%1 online"))
+            return qsTr("%Ln online", "", entry.players)
         return entry.status === "pinging" ? "" : qsTr("Offline")
     }
 
@@ -221,7 +221,7 @@ FocusScope {
         }
         StatusPill {
             visible: hero.instance !== null && hero.instance.updateCount > 0 && !hero.busy
-            text: hero.instance ? Format.count(hero.instance.updateCount, qsTr("1 update"), qsTr("%1 updates")) : ""
+            text: hero.instance ? qsTr("%Ln updates", "", hero.instance.updateCount) : ""
             tone: Theme.onArt
             iconName: "arrow-up"
         }
@@ -350,7 +350,7 @@ FocusScope {
                     return ""
                 const parts = [inst.mcVersion, inst.loader]
                 if (inst.modCount > 0)
-                    parts.push(Format.count(inst.modCount, qsTr("1 mod"), qsTr("%1 mods")))
+                    parts.push(qsTr("%Ln mods", "", inst.modCount))
                 if (inst.playtime >= 60)
                     parts.push(qsTr("%1 played").arg(Format.playtime(inst.playtime)))
                 return parts.join("    ")

@@ -13,6 +13,7 @@
 #include "Application.h"
 #include "BaseInstance.h"
 #include "DesktopServices.h"
+#include "ExportSecrets.h"
 #include "FileSystem.h"
 #include "InstanceCopyPrefs.h"
 #include "InstanceCopyTask.h"
@@ -20,15 +21,17 @@
 #include "InstanceGoodSets.h"
 #include "InstanceItem.h"
 #include "InstanceList.h"
-#include "MMCZip.h"
 #include "ShellLibrary.h"
 #include "archive/ExportToZipTask.h"
 #include "minecraft/Component.h"
+#include "minecraft/FolderSwap.h"
+#include "minecraft/InstanceReady.h"
 #include "minecraft/MinecraftInstance.h"
 #include "minecraft/PackProfile.h"
 #include "minecraft/VersionFile.h"
 #include "modplatform/flame/FlamePackExportTask.h"
 #include "modplatform/modrinth/ModrinthPackExportTask.h"
+#include "palette/ExportRules.h"
 #include "settings/SettingsObject.h"
 #ifdef LAUNCHER_UI_DRIVER
 #include "UiDriver.h"
@@ -56,7 +59,14 @@ bool flag(const QVariantMap& options, const char* name, bool fallback)
 
 }  // namespace
 
-InstanceTransfer::InstanceTransfer(QObject* parent) : QObject(parent), m_files(new InstanceExportFiles(this)) {}
+InstanceTransfer::InstanceTransfer(QObject* parent)
+    : QObject(parent), m_files(new InstanceExportFiles(this)), m_secrets(new ExportSecrets(this))
+{}
+
+QObject* InstanceTransfer::secrets() const
+{
+    return m_secrets;
+}
 
 QObject* InstanceTransfer::files() const
 {
@@ -252,6 +262,13 @@ QString InstanceTransfer::withEnding(const QString& file, const QString& format)
     return file + ending;
 }
 
+bool InstanceTransfer::isSettings(const QString& relativePath)
+{
+    const QString file = relativePath.toLower();
+    return !file.contains(QLatin1Char('/')) && (file.startsWith(QLatin1String("options.txt")) || file == QLatin1String("optionsof.txt") ||
+                                                file.startsWith(QLatin1String("servers.dat")));
+}
+
 bool InstanceTransfer::leftOut(const QString& relativePath, bool worlds, bool screenshots, bool settings)
 {
     const QString path = relativePath.toLower();
@@ -270,21 +287,22 @@ bool InstanceTransfer::leftOut(const QString& relativePath, bool worlds, bool sc
         return true;
     if (!screenshots && under("screenshots"))
         return true;
-    if (!settings && (path == QLatin1String("options.txt") || path == QLatin1String("optionsof.txt") || path == QLatin1String("servers.dat") ||
-                      path == QLatin1String("servers.dat_old")))
+    if (!settings && isSettings(path))
         return true;
     return false;
 }
 
 bool InstanceTransfer::leftOutOfZip(const QString& relative, const QString& game, bool worlds, bool screenshots, bool settings)
 {
-    // Everything but what another PC has no use for. The share attachment is this install's link
-    // to a shared pack: shipping it would hand whoever opens the zip a copy that claims the same share.
-    if (relative == QLatin1String("shared-instance.json"))
+    // Everything but what another PC has no use for.
+    if (Export::staysHere(relative))
+        return true;
+    const QString half = game + QStringLiteral("/.portal-swap");
+    if (relative == half || relative.startsWith(half + QLatin1Char('/')))
         return true;
     // The launcher's backups sit next to the game folder. The old mod files and options it keeps for undo
     // are no use on another PC; the world backups go along with the worlds.
-    for (const char* undo : { "backups/good-sets", "backups/mod-updates", "backups/options" }) {
+    for (const char* undo : { "backups/good-sets", "backups/mod-updates", "backups/options", "backups/servers" }) {
         if (relative.startsWith(QLatin1String(undo)))
             return true;
     }
@@ -305,6 +323,7 @@ bool InstanceTransfer::leftOutOfPack(const QString& relative, bool worlds, bool 
 
 void InstanceTransfer::forgetFiles()
 {
+    m_secrets->forget();
     if (m_filesFormat.isEmpty())
         return;
     m_filesFormat.clear();
@@ -324,6 +343,77 @@ void InstanceTransfer::lookAtFiles(const QString& format)
     } else {
         m_files->look(inst->gameRoot(), {}, [](const QString& path) { return leftOutOfPack(path, true, true, true); }, {});
     }
+}
+
+ExportSift::Ask InstanceTransfer::askFor(MinecraftInstance* inst, const QString& format, const QVariantMap& options) const
+{
+    const bool zip = format == QLatin1String("zip");
+    const bool worlds = flag(options, "worlds", zip);
+    const bool screenshots = flag(options, "screenshots", zip);
+    const bool settings = flag(options, "settings", zip);
+    // Only what was ticked for this very format counts: the two kinds of export start from different folders.
+    const QStringList leaves = m_files->ready() && m_filesFormat == format ? m_files->leftOut() : QStringList();
+    const QSet<QString> unticked(leaves.begin(), leaves.end());
+
+    ExportSift::Ask ask;
+    ask.included = m_secrets->included();
+    if (zip) {
+        const QDir root(inst->instanceRoot());
+        const QString game = root.relativeFilePath(inst->gameRoot());
+        ask.root = inst->instanceRoot();
+        // Written anew for the export, with only the settings that travel.
+        ask.made = { QStringLiteral("instance.cfg") };
+        ask.excluded = [root, game, worlds, screenshots, settings, unticked](const QFileInfo& info) {
+            const QString relative = root.relativeFilePath(info.absoluteFilePath());
+            return leftOutOfZip(relative, game, worlds, screenshots, settings) || ExportTree::covers(unticked, relative);
+        };
+    } else {
+        const QDir root(inst->gameRoot());
+        ask.root = inst->gameRoot();
+        ask.excluded = [root, worlds, screenshots, settings, unticked](const QFileInfo& info) {
+            const QString relative = root.relativeFilePath(info.absoluteFilePath());
+            return leftOutOfPack(relative, worlds, screenshots, settings) || ExportTree::covers(unticked, relative);
+        };
+    }
+    return ask;
+}
+
+void InstanceTransfer::lookForSecrets(const QString& format, const QVariantMap& options)
+{
+    auto* inst = m_item ? dynamic_cast<MinecraftInstance*>(m_item->instance()) : nullptr;
+    if (inst && m_busy.isEmpty())
+        m_secrets->look(askFor(inst, format, options));
+}
+
+void InstanceTransfer::sift(const ExportSift::Ask& ask, std::function<void(const ExportSift::Answer& answer)> then)
+{
+    auto* task = new ExportSift::SiftTask(ask, m_secrets->memory());
+    task->setParent(this);
+    m_task = task;
+    m_progress = 0;
+    m_stage = tr("Looking for private files");
+    emit progressChanged();
+    setBusy(QStringLiteral("export"));
+    const QPointer<InstanceItem> item(m_item);
+    connect(task, &Task::finished, this, [this, task, item, inst = m_item->instance(), then = std::move(then)] {
+        const bool ok = task->wasSuccessful();
+        const ExportSift::Answer answer = task->takeAnswer();
+        task->deleteLater();
+        m_task.clear();
+        setBusy(QString());
+        // The instance went, or the page is on another one.
+        if (!item || item != m_item || item->instance() != inst)
+            return;
+        if (!ok)
+            emit failed(tr("The export was cancelled."));
+        else if (!answer.listed)
+            emit failed(tr("The instance folder could not be read."));
+        else if (!m_secrets->agrees(answer))
+            emit undecided();
+        else
+            then(answer);
+    });
+    task->start();
 }
 
 void InstanceTransfer::chooseFile(const QString& format)
@@ -349,65 +439,43 @@ void InstanceTransfer::exportTo(const QString& format, const QString& file, cons
     if (!inst || !m_busy.isEmpty() || file.isEmpty())
         return;
     const QString output = withEnding(file, format);
-    const bool worlds = flag(options, "worlds", format == QLatin1String("zip"));
-    const bool screenshots = flag(options, "screenshots", format == QLatin1String("zip"));
-    const bool settings = flag(options, "settings", format == QLatin1String("zip"));
     const QString name = options.value(QStringLiteral("name")).toString().trimmed();
     const QString version = options.value(QStringLiteral("version")).toString().trimmed();
     const QString summary = options.value(QStringLiteral("summary")).toString().trimmed();
     const QString author = options.value(QStringLiteral("author")).toString().trimmed();
     const bool optionalFiles = flag(options, "optionalFiles", true);
 
-    const QString root = inst->instanceRoot();
-    const QString gameRoot = inst->gameRoot();
-    // Only what was ticked for this very format counts: the two kinds of export start from different folders.
-    const QStringList leaves = m_files->ready() && m_filesFormat == format ? m_files->leftOut() : QStringList();
-    const QSet<QString> unticked(leaves.begin(), leaves.end());
-    auto finish = [this, output](bool ok, const QString& reason) {
-        if (ok)
-            emit exported(output);
-        else
-            emit failed(reason.isEmpty() ? tr("The export was cancelled.") : reason);
+    if (const QString held = InstanceReady::unsettled(inst); !held.isEmpty()) {
+        emit failed(held);
+        return;
+    }
+    // Nothing exchanges the files of this instance from the first look at them until the file is made.
+    const auto reading = std::make_shared<FolderSwap::Reading>(inst->instanceRoot());
+    const ExportSift::Ask ask = askFor(inst, format, options);
+    auto finish = [this, output](const ExportSift::Answer& answer) {
+        return [this, output, stayed = ExportSecrets::stayed(answer)](bool ok, const QString& reason) {
+            if (ok)
+                emit exported(output, stayed);
+            else
+                emit failed(reason.isEmpty() ? tr("The export was cancelled.") : reason);
+        };
     };
 
     if (format == QLatin1String("zip")) {
-        const QString gamePrefix = QDir(root).relativeFilePath(gameRoot);
-        auto excluded = [root, gamePrefix, worlds, screenshots, settings, unticked](const QFileInfo& info) {
-            const QString relative = QDir(root).relativeFilePath(info.absoluteFilePath());
-            return leftOutOfZip(relative, gamePrefix, worlds, screenshots, settings) || ExportTree::covers(unticked, relative);
-        };
         const std::optional<QHash<QString, QByteArray>> made = InstanceExportFiles::statsFiles(inst, flag(options, "playtime", true));
         if (!made) {
-            finish(false, tr("The settings of %1 (instance.cfg) could not be read, so nothing was exported.").arg(inst->name()));
+            emit failed(tr("The settings of %1 (instance.cfg) could not be read, so nothing was exported.").arg(inst->name()));
             return;
         }
-        const QHash<QString, QByteArray> stats = *made;
-        // Walking the folder is slow for a big instance, so it happens off the GUI thread.
-        setBusy(QStringLiteral("export"));
-        m_stage = tr("Looking at the files");
-        m_progress = 0;
-        emit progressChanged();
-        QPointer<InstanceTransfer> self(this);
-        (void)QtConcurrent::run([self, root, output, excluded, stats, finish] {
-            QFileInfoList files;
-            const bool listed = MMCZip::collectFileListRecursively(root, nullptr, &files, excluded);
-            QMetaObject::invokeMethod(
-                qApp,
-                [self, root, output, files, listed, stats, finish] {
-                    if (!self)
-                        return;
-                    self->setBusy(QString());
-                    if (!listed) {
-                        emit self->failed(tr("The instance folder could not be read."));
-                        return;
-                    }
-                    auto* task = new MMCZip::ExportToZipTask(output, root, files, QString(), true);
-                    task->setExcludeFiles(stats.keys());
-                    for (auto it = stats.begin(); it != stats.end(); ++it)
-                        task->addExtraFile(it.key(), it.value());
-                    self->run(QStringLiteral("export"), task, finish);
-                },
-                Qt::QueuedConnection);
+        sift(ask, [this, output, finish, reading, stats = *made, root = inst->instanceRoot()](const ExportSift::Answer& answer) {
+            auto* task = new MMCZip::ExportToZipTask(output, root, answer.files, QString(), true);
+            task->keepUntilDone(reading);
+            task->setExcludeFiles(stats.keys());
+            for (auto it = stats.begin(); it != stats.end(); ++it)
+                task->addExtraFile(it.key(), it.value());
+            for (auto it = answer.instead.begin(); it != answer.instead.end(); ++it)
+                task->addExtraFile(it.key(), it.value());
+            run(QStringLiteral("export"), task, finish(answer));
         });
         return;
     }
@@ -421,14 +489,13 @@ void InstanceTransfer::exportTo(const QString& format, const QString& file, cons
     remembered->set(QStringLiteral("ExportVersion"), version);
     remembered->set(QStringLiteral("ExportOptionalFiles"), optionalFiles);
 
-    auto excluded = [gameRoot, worlds, screenshots, settings, unticked](const QFileInfo& info) {
-        const QString relative = QDir(gameRoot).relativeFilePath(info.absoluteFilePath());
-        return leftOutOfPack(relative, worlds, screenshots, settings) || ExportTree::covers(unticked, relative);
-    };
-
     if (format == QLatin1String("mrpack")) {
         remembered->set(QStringLiteral("ExportSummary"), summary);
-        run(QStringLiteral("export"), new ModrinthPackExportTask(name, version, summary, optionalFiles, inst, output, excluded), finish);
+        sift(ask, [this, reading, name, version, summary, optionalFiles, inst, output, ask, finish](const ExportSift::Answer& answer) {
+            auto* task = new ModrinthPackExportTask(name, version, summary, optionalFiles, inst, output, answer.filter(ask));
+            task->setInstead(answer.instead);
+            run(QStringLiteral("export"), task, finish(answer));
+        });
         return;
     }
     if (format == QLatin1String("curseforge")) {
@@ -437,16 +504,19 @@ void InstanceTransfer::exportTo(const QString& format, const QString& file, cons
             return;
         }
         remembered->set(QStringLiteral("ExportAuthor"), author);
-        FlamePackExportOptions pack;
-        pack.name = name;
-        pack.version = version;
-        pack.author = author;
-        pack.optionalFiles = optionalFiles;
-        pack.instance = inst;
-        pack.output = output;
-        pack.filter = excluded;
-        pack.recommendedRAM = 0;
-        run(QStringLiteral("export"), new FlamePackExportTask(std::move(pack)), finish);
+        sift(ask, [this, reading, name, version, author, optionalFiles, inst, output, ask, finish](const ExportSift::Answer& answer) {
+            FlamePackExportOptions pack;
+            pack.name = name;
+            pack.version = version;
+            pack.author = author;
+            pack.optionalFiles = optionalFiles;
+            pack.instance = inst;
+            pack.output = output;
+            pack.filter = answer.filter(ask);
+            pack.recommendedRAM = 0;
+            pack.instead = answer.instead;
+            run(QStringLiteral("export"), new FlamePackExportTask(std::move(pack)), finish(answer));
+        });
         return;
     }
     emit failed(tr("Unknown export format."));

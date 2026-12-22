@@ -279,4 +279,18 @@ class Engine {
     std::unique_ptr<detail::EngineState> m_state;
 };
 
+/// A release's zip as somebody else fetched it: what the release calls it, and what arrived.
+struct FetchedArchive {
+    std::string version;  ///< the release's tag
+    std::string name;
+    uint64_t size = 0;
+    std::string sha256;  ///< of the file as it is on disk
+};
+
+/// Whether Portal vouches for that zip, for a program that installs one without the engine (the launcher's old
+/// updater). `manifest` and `signatures` are the release's portal-files.json and portal-files.json.sig, byte for byte,
+/// both empty for a release that has neither: only the ones from before signing, which the engine knows by heart, pass
+/// without. The same rules as plan(), and the same error, codes::untrusted.
+std::expected<void, Error> vouchedFor(const FetchedArchive& archive, std::string_view manifest, std::string_view signatures);
+
 }  // namespace portal::update

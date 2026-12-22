@@ -14,7 +14,7 @@ Dialog {
     readonly property bool ownCover: instance !== null && instance.coverChosen === true
 
     title: qsTr("Name, icon and cover")
-    width: Math.min(720, parent.width - 48)
+    width: Math.min(720, roomWide - 48)
 
     function show(target) {
         instance = target

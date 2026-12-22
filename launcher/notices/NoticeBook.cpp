@@ -286,21 +286,21 @@ std::optional<Saying> Book::say(qint64 now)
         fix |= act == Act::Fix;
         switch (act) {
             case Act::Answer:
-                parts.append(many == 1 ? tr("1 waits for your answer") : tr("%1 wait for your answer").arg(many));
+                parts.append(tr("%Ln wait for your answer", "", many));
                 break;
             case Act::Fix:
-                parts.append(many == 1 ? tr("1 needs a look") : tr("%1 need a look").arg(many));
+                parts.append(tr("%Ln need a look", "", many));
                 break;
             case Act::Update:
-                parts.append(many == 1 ? tr("1 update") : tr("%1 updates").arg(many));
+                parts.append(tr("%Ln updates", "", many));
                 break;
             case Act::See:
-                parts.append(many == 1 ? tr("1 thing to know") : tr("%1 things to know").arg(many));
+                parts.append(tr("%Ln things to know", "", many));
                 break;
         }
     }
     const int count = static_cast<int>(fresh.size());
-    return Saying{ kindOf(fix ? Act::Fix : Act::See), played ? tr("While you played") : tr("%1 things came in").arg(count),
+    return Saying{ kindOf(fix ? Act::Fix : Act::See), played ? tr("While you played") : tr("%Ln things came in", "", count),
                    parts.join(QStringLiteral(", ")), tr("Show"), {}, count };
 }
 
@@ -390,7 +390,7 @@ QVariantList Book::rows(const QStringList& open) const
         row.insert(QStringLiteral("type"), QStringLiteral("fold"));
         row.insert(QStringLiteral("key"), QString(QStringLiteral("fold.") + n.fold));
         row.insert(QStringLiteral("title"), n.folded.arg(many));
-        row.insert(QStringLiteral("detail"), tr("%1 and %2 more").arg(names.join(QStringLiteral(", "))).arg(many - names.size()));
+        row.insert(QStringLiteral("detail"), tr("%1 and %Ln more", "", static_cast<int>(many - names.size())).arg(names.join(QStringLiteral(", "))));
         row.insert(QStringLiteral("many"), many);
         row.insert(QStringLiteral("open"), open.contains(n.fold));
         row.insert(QStringLiteral("fresh"), std::any_of(inside.cbegin(), inside.cend(), fresh));

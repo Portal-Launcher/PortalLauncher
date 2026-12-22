@@ -17,6 +17,8 @@
  */
 #include "ExportToZipTask.h"
 
+#include <QFile>
+#include <QFileInfo>
 #include <QtConcurrent>
 
 #include "FileSystem.h"
@@ -24,14 +26,14 @@
 namespace MMCZip {
 void ExportToZipTask::executeTask()
 {
-    setStatus("Adding files...");
+    setStatus(tr("Adding files..."));
     setProgress(0, m_files.length());
     m_buildZipFuture = QtConcurrent::run(QThreadPool::globalInstance(), [this]() { return exportZip(); });
     connect(&m_buildZipWatcher, &QFutureWatcher<Result<>>::finished, this, &ExportToZipTask::finish);
     m_buildZipWatcher.setFuture(m_buildZipFuture);
 }
 
-auto ExportToZipTask::exportZip() -> Result<>
+Result<> ExportToZipTask::exportZip()
 {
     if (!m_dir.exists()) {
         return std::unexpected(tr("Folder doesn't exist"));
@@ -54,7 +56,7 @@ auto ExportToZipTask::exportZip() -> Result<>
 
         auto absolute = file.absoluteFilePath();
         auto relative = m_dir.relativeFilePath(absolute);
-        setStatus("Compressing: " + relative);
+        setStatus(tr("Compressing: %1").arg(relative));
         setProgress(m_progress + 1, m_progressTotal);
         if (m_followSymlinks) {
             if (file.isSymLink())
@@ -78,15 +80,27 @@ auto ExportToZipTask::exportZip() -> Result<>
 
 void ExportToZipTask::finish()
 {
-    if (m_buildZipFuture.isCanceled()) {
-        FS::deletePath(m_outputPath);
-        emitAborted();
-    } else if (auto result = m_buildZipFuture.result(); !result) {
-        FS::deletePath(m_outputPath);
-        emitFailed(result.error());
-    } else {
-        emitSucceeded();
+    m_held.reset();
+    const bool stopped = m_buildZipFuture.isCanceled();
+    const auto result = stopped ? Result<>{} : m_buildZipFuture.result();
+    if (stopped || !result) {
+        // Closed first: a file that is open cannot be deleted on Windows.
+        (void)m_output.close();
+        QFile::remove(m_partPath);
+        if (stopped)
+            emitAborted();
+        else
+            emitFailed(result.error());
+        return;
     }
+    if (const auto placed = FS::replaceFile(m_partPath, m_outputPath); !placed) {
+        QFile::remove(m_partPath);
+        emitFailed(QFileInfo::exists(m_outputPath)
+                       ? tr("%1 could not be replaced. The file that was there is untouched.").arg(QDir::toNativeSeparators(m_outputPath))
+                       : tr("%1 could not be written: %2").arg(QDir::toNativeSeparators(m_outputPath), placed.error()));
+        return;
+    }
+    emitSucceeded();
 }
 
 bool ExportToZipTask::abort()
