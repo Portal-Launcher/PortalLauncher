@@ -25,6 +25,7 @@
 #include "minecraft/VersionFile.h"
 #include "modplatform/flame/FlamePackExportTask.h"
 #include "modplatform/modrinth/ModrinthPackExportTask.h"
+#include "minecraft/InstanceReady.h"
 #include "palette/ExportRules.h"
 #ifdef LAUNCHER_UI_DRIVER
 #include "UiDriver.h"
@@ -279,6 +280,12 @@ void LibraryJobs::exportInstance(QObject* object, const QVariantMap& spec)
         return;
     }
 
+    // The packs ask this themselves.
+    if (const QString held = InstanceReady::unsettled(instance); !held.isEmpty()) {
+        finish();
+        emit exportFailed(name, held);
+        return;
+    }
     // The whole instance. Listing a big one takes a while, so that part is done off the main thread.
     SaveIcon(instance);
     const QString root = instance->instanceRoot();

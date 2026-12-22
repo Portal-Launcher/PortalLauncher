@@ -73,6 +73,8 @@ bool beingRead(const QString& live);
 // `putBack` is set when files were moved, so what was read from them before is out of date.
 // A file another program has open is waited for, on the thread the window draws on only for a moment.
 QString settle(const QString& live, bool* putBack = nullptr);
+// A swap is under way or was cut off, here or in another Portal. Only looks: for who must not touch the folder.
+bool unfinished(const QString& live);
 
 // What a finished swap still has to say (Plan::after). Nothing when there is none, or it cannot be read right now.
 std::optional<QJsonObject> after(const QString& live);
