@@ -108,7 +108,7 @@ Dialog {
 
                 Row {
                     spacing: 10
-                    PersonFace { size: 44; uuid: side.modelData.id; name: side.modelData.name; ringColor: Theme.surface }
+                    PersonFace { size: 44; uuid: side.modelData.id; name: side.modelData.id === People.myId ? People.myName : side.modelData.name; ringColor: Theme.surface }
                     Label { anchors.verticalCenter: parent.verticalCenter; text: side.modelData.name; role: "heading"; width: Math.min(implicitWidth, side.width - 54) }
                 }
                 Repeater {

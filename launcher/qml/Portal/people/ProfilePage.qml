@@ -36,10 +36,14 @@ FocusScope {
             return People.person(personId)
         if (seenAs !== "self")
             return People.seenAs(seenAs)
-        return mine
+        // Not asked yet, and nobody to ask.
+        return mine.state || People.available ? mine : { state: "offline" }
     }
     readonly property var facts: answer.profile || ({})
-    readonly property string state_: answer.state || "loading"
+    readonly property string state_: answer.state === "off" ? "offline" : answer.state || "loading"
+    // Also when the account comes, or changes, while the page is open.
+    readonly property bool wanting: own && People.available && !mine.state
+    onWantingChanged: if (wanting) People.loadMine()
     readonly property bool shown: facts.shown === true
     readonly property bool loading: state_ === "loading" && !shown
     readonly property var friend: own ? null : Friends.all.length >= 0 ? Friends.byId(personId) : null
@@ -91,7 +95,12 @@ FocusScope {
 
     // ---- The light of the page, out of the colours of their skin
 
-    readonly property var light: player.wearing.file ? (People.light ? People.light(player.wearing.file) : ({})) : ({})
+    readonly property var ownSkin: {
+        const skin = own && Busts.revision >= 0 ? Busts.account(personId) : null
+        return skin && skin.file ? skin : null
+    }
+    readonly property var worn: ownSkin || player.wearing
+    readonly property var light: worn.file && People.light ? People.light(worn.file) : ({})
     readonly property color keyLight: light.key ? light.key : Theme.accent
     readonly property color fillLight: light.fill ? light.fill : keyLight
     // As ink on the page: light enough to read in the dark look, deep enough in the light one.
@@ -138,7 +147,8 @@ FocusScope {
         capeOn = ""
         skinOn = null
         side.contentY = 0
-        if (own)
+        // As it is now, when it was looked at before.
+        if (personId === People.myId && mine.state && mine.state !== "loading")
             People.loadMine()
     }
     Component.onCompleted: {
@@ -205,6 +215,7 @@ FocusScope {
         keyLight: page.keyLight
         fillLight: page.fillLight
         skinOn: page.skinOn
+        ownSkin: page.ownSkin
         capeFile: page.capeOn.length > 0 && People.revision >= 0 ? People.cape(page.capeOn)
                 : page.facts.pins && page.facts.pins.cape && People.revision >= 0 ? People.cape(page.facts.pins.cape) : ""
         capePicked: page.capeOn.length > 0
@@ -267,6 +278,7 @@ FocusScope {
             Button {
                 objectName: "personEdit"
                 visible: page.own && People.available
+                enabled: page.editing || page.shown
                 variant: page.editing ? "primary" : "secondary"
                 iconName: page.editing ? "check" : "pencil"
                 text: page.editing ? qsTr("Done") : qsTr("Edit")
@@ -532,7 +544,7 @@ FocusScope {
             Item { width: 1; height: 32 }
 
             ProfileNotice {
-                visible: !page.own && page.state_ === "offline" || page.own && page.state_ === "offline"
+                visible: page.state_ === "offline"
                 iconName: "wifi-off"
                 title: qsTr("Portal can't be reached right now")
                 detail: page.shown && page.answer.at > 0 ? qsTr("This is what it showed %1.").arg(Social.ago(page.answer.at)) : qsTr("The rest of the profile shows once it answers.")
@@ -999,7 +1011,7 @@ FocusScope {
         }
         MenuItem {
             objectName: "personSaveSkin"
-            enabled: !!player.wearing.file && player.wearing.fallback !== true
+            enabled: !!page.worn.file && page.worn.fallback !== true
             text: page.skinOn ? qsTr("Save this skin to your wardrobe") : qsTr("Save their skin to your wardrobe")
             iconName: "shirt"
             onTriggered: page.saveSkin()
@@ -1016,7 +1028,7 @@ FocusScope {
             height: visible ? implicitHeight : 0
             text: qsTr("Report what they wrote...")
             iconName: "flag"
-            onTriggered: reportDialog.open()
+            onTriggered: reportDialog.ask()
         }
         MenuItem {
             objectName: "personStopCompare"
@@ -1055,7 +1067,7 @@ FocusScope {
     }
 
     function saveSkin() {
-        const skin = skinOn || player.wearing
+        const skin = skinOn || worn
         const saved = Wardrobe.addFromFile(skin.file, name)
         // The wardrobe says itself why a file could not go in.
         if (!saved)
@@ -1121,8 +1133,15 @@ FocusScope {
         id: reportDialog
         objectName: "reportDialog"
         property string why: "rude"
+        // What was read, kept while this is open: they may change it, or be blocked, meanwhile.
+        property string said: ""
+        function ask() {
+            said = page.facts.words || ""
+            why = "rude"
+            open()
+        }
         title: qsTr("Report what %1 wrote").arg(page.name)
-        subtitle: "\"" + (page.facts.words || "") + "\""
+        subtitle: "\"" + said + "\""
         Column {
             width: parent.width
             spacing: 2
@@ -1155,7 +1174,7 @@ FocusScope {
                 iconName: "flag"
                 text: qsTr("Report")
                 onClicked: {
-                    People.report(page.personId, reportDialog.why)
+                    People.report(page.personId, reportDialog.why, reportDialog.said)
                     reportDialog.close()
                 }
             }
@@ -1212,7 +1231,22 @@ FocusScope {
         title: qsTr("Block %1?").arg(page.name)
         subtitle: qsTr("They come off your friends list. They can no longer send you requests, follow you, compare with you, see your profile or read your reviews, and you do not see theirs. They are not told.")
                   + (open_ ? "\n\n" + qsTr("Parts of your profile are open to everyone, so somebody with a second account could still read those.") : "")
-        onAboutToShow: if (!page.mine.who) People.loadMine()
+        property bool reports: false
+        onAboutToShow: {
+            reports = false
+            if (!page.mine.who)
+                People.loadMine()
+        }
+        Button {
+            objectName: "personBlockReport"
+            visible: (page.facts.words || "").length > 0
+            variant: blockDialog.reports ? "secondary" : "ghost"
+            iconName: blockDialog.reports ? "circle-check" : "circle"
+            text: qsTr("Report what they wrote as well")
+            Accessible.checkable: true
+            Accessible.checked: blockDialog.reports
+            onClicked: blockDialog.reports = !blockDialog.reports
+        }
         actions: [
             Button {
                 visible: blockDialog.open_
@@ -1236,6 +1270,9 @@ FocusScope {
                 iconName: "ban"
                 text: qsTr("Block")
                 onClicked: {
+                    // First: once they are blocked, what they wrote is gone from here.
+                    if (blockDialog.reports)
+                        reportDialog.ask()
                     Together.block(page.personId, page.name)
                     blockDialog.close()
                 }

@@ -14,12 +14,14 @@ Item {
     property color keyLight: Theme.accent
     property color fillLight: Theme.accent
     property var skinOn: null
+    // Your own, from your account on this PC: there without asking anybody, and right after a change.
+    property var ownSkin: null
     property url capeFile
     property bool capePicked: false
     // Where they stand. The floor and the light go on past that, under the words, and run out on their own.
     property real stand: width
 
-    readonly property var wearing: player ? player.wearing : ({})
+    readonly property var wearing: ownSkin || (player ? player.wearing : ({}))
     readonly property bool hasSkin: (wearing.file || "").toString().length > 0
     readonly property url file: skinOn ? skinOn.file : hasSkin ? wearing.file : ""
     readonly property bool slim: skinOn ? skinOn.slim === true : wearing.slim === true

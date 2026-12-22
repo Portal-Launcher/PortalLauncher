@@ -132,5 +132,5 @@ function dayAgo(at) {
         return qsTr("today")
     if (days === 1)
         return qsTr("yesterday")
-    return days < 14 ? qsTr("%1 days ago").arg(days) : qsTr("on %1").arg(new Date(at).toLocaleDateString(Qt.locale(), Locale.ShortFormat))
+    return days < 14 ? qsTr("%1 days ago").arg(days) : qsTr("on %1").arg(new Date(at).toLocaleDateString(Qt.locale(), Qt.locale().dateFormat(1)))
 }

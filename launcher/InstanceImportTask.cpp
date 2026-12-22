@@ -385,6 +385,9 @@ void InstanceImportTask::processMultiMC()
 
     // reset time played on import... because packs.
     instance.resetTimePlayed();
+    // Nor is it anybody's past because a file says so.
+    for (const char* key : { "LifetimeOrigin", "LifetimeUndated", "LifetimeOwner" })
+        instance.settings()->reset(key);
     // Unless it was exported with its play time on purpose: that is somebody's own instance on the move.
     if (const auto stats = PlayStats::take(m_stagingPath, QDateTime::currentMSecsSinceEpoch())) {
         instance.settings()->set("totalTimePlayed", stats->totalSeconds);

@@ -245,11 +245,11 @@ void PeopleBackend::refresh(const QString& id)
     bump();
 }
 
-void PeopleBackend::report(const QString& id, const QString& why)
+void PeopleBackend::report(const QString& id, const QString& why, const QString& words)
 {
     if (!available())
         return;
-    service()->call(this, "POST", QStringLiteral("/people/%1/report").arg(PortalSocial::plainUuid(id)), { { str("why"), why } }, [this](const Reply& reply) {
+    service()->call(this, "POST", QStringLiteral("/people/%1/report").arg(PortalSocial::plainUuid(id)), { { str("why"), why }, { str("words"), words } }, [this](const Reply& reply) {
         if (reply.ok)
             say(str("success"), tr("Reported"), tr("Somebody at Portal looks at it. The player is not told who reported them."));
         else
@@ -469,7 +469,6 @@ void PeopleBackend::change(const QVariantMap& change)
         QVariantMap profile = m_mine.value(str("profile")).toMap();
         profile.insert(str("words"), change.value(str("words")));
         m_mine.insert(str("profile"), profile);
-        m_mine.insert(str("wordsHidden"), false);
     }
     m_saving++;
     m_mine.insert(str("saving"), true);
@@ -708,6 +707,7 @@ QVariantMap PeopleBackend::life() const
                { str("off"), n(life.off) },
                { str("pcs"), life.pcs },
                { str("unnamed"), n(keeper->unnamed()) },
+               { str("perhaps"), n(keeper->perhaps()) },
                { str("reading"), keeper->reading() },
                { str("card"), Lifetime::cardOf(life).toVariantMap() },
                { str("doubts"), doubts },
@@ -719,6 +719,11 @@ QVariantMap PeopleBackend::life() const
 void PeopleBackend::claimHours()
 {
     Lifetime::LifeKeeper::get()->nameUnnamed();
+}
+
+void PeopleBackend::countPerhaps()
+{
+    Lifetime::LifeKeeper::get()->countPerhaps();
 }
 
 void PeopleBackend::countToo(const QString& instance)

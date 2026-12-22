@@ -63,6 +63,8 @@ class AccountSync : public QObject {
         // The account emptied this document at `at` (statistics deleted): what the PC kept from before is not to come
         // back. Called before read(). Optional.
         std::function<void(double at)> cleared;
+        // The account's copy was read just now, whether or not anything in it was new. Optional.
+        std::function<void()> heard;
         // Kept with the account whether or not "keep my settings" is on: things the person saved there on purpose.
         bool always = false;
         // What it reads is this PC's, the same for every account used here (the launcher's settings), not something
