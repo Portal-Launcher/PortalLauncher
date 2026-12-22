@@ -2,6 +2,7 @@ import QtQuick
 import Portal
 import Portal.Backend
 import "../Format.js" as Format
+import "Social.js" as Social
 
 // A shared pack that friends look after together: what waits for the owner's yes, what became of the rest, test versions
 // to try beside the pack, and who may suggest something. Somebody who only plays the pack sees the tests and what went
@@ -905,7 +906,7 @@ Dialog {
                         }
                         Label {
                             width: parent.width
-                            text: (test.modelData.me ? qsTr("Started by you, %1") : test.modelData.by.length > 0 ? qsTr("Started by %1, %2").arg(test.modelData.by) : qsTr("Started %1")).arg(Format.ago(test.modelData.at)) + (test.modelData.only > 0 ? ". " + qsTr("For %Ln friends only", "", test.modelData.only) : "")
+                            text: (test.modelData.me ? qsTr("Started by you, %1") : test.modelData.by.length > 0 ? qsTr("Started by %1, %2").arg(test.modelData.by) : qsTr("Started %1")).arg(Social.ago(test.modelData.at)) + (test.modelData.only > 0 ? ". " + qsTr("For %Ln friends only", "", test.modelData.only) : "")
                             role: "small"
                             color: Theme.textDim
                         }

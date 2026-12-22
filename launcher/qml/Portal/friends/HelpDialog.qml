@@ -2,6 +2,7 @@ import QtQuick
 import Portal
 import Portal.Backend
 import "../Format.js" as Format
+import "Social.js" as Social
 
 // A friend helps with a pack that crashes or runs badly. Three sides of one window: what is about to be sent, with every
 // sentence there to be taken out; what a friend sent, with the likely causes beside it; and what they propose, which
@@ -164,7 +165,7 @@ Dialog {
                         id: seenWords
                         anchors.verticalCenter: parent.verticalCenter
                         width: parent.width - seenBack.width - 12
-                        text: qsTr("%1 sees how it ran here, from %2").arg(seenRow.modelData.name).arg(Format.ago(seenRow.modelData.at))
+                        text: qsTr("%1 sees how it ran here, from %2").arg(seenRow.modelData.name).arg(Social.ago(seenRow.modelData.at))
                         color: Theme.textMuted
                         wrapMode: Text.WordWrap
                     }
@@ -565,7 +566,7 @@ Dialog {
                         Label {
                             visible: text.length > 0
                             width: parent.width
-                            text: fix.modelData.problem.length > 0 ? fix.modelData.problem : dialog.view === "changes" ? qsTr("%1's idea, %2").arg(fix.modelData.by).arg(Format.ago(fix.modelData.at)) : fix.modelData.state === "done" ? qsTr("Done. Play to see whether that was it.") : ""
+                            text: fix.modelData.problem.length > 0 ? fix.modelData.problem : dialog.view === "changes" ? qsTr("%1's idea, %2").arg(fix.modelData.by).arg(Social.ago(fix.modelData.at)) : fix.modelData.state === "done" ? qsTr("Done. Play to see whether that was it.") : ""
                             role: "small"
                             color: fix.modelData.state === "already" ? Theme.textMuted : fix.modelData.problem.length > 0 ? Theme.warning : dialog.view === "changes" ? Theme.textMuted : Theme.positive
                             wrapMode: Text.WordWrap

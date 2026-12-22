@@ -1458,7 +1458,10 @@ void PackCrew::versionOf(const QString& share, int number, const PackNow& now, c
                 ++m_revision;
                 emit changed();
             }
-            return failed(tr("Version %1 never went out completely, so nobody had it. Pick another one.").arg(number));
+            Version out;
+            out.problem = tr("Version %1 never went out completely, so nobody had it. Pick another one.").arg(number);
+            out.broken = true;
+            return then(out);
         }
         if (!remote || remote->version != number)
             return failed(tr("Modrinth's answer about version %1 made no sense.").arg(number));
@@ -2044,6 +2047,10 @@ void PackCrew::goOut()
         if (turn == m_turn && m_work.phase == QLatin1String("sending") && !shared->busy().isEmpty())
             phase(str("sending"), shared->stage(), shared->progress());
     });
+    if (m_work.backTo > 0)
+        m_wentBack.insert(m_work.share, { m_work.backTo, std::max(0, shared->version()), 0 });
+    else
+        m_wentBack.remove(m_work.share);
     packs->push(shared);
     if (shared->busy().isEmpty() && m_work.phase == QLatin1String("sending"))
         stop(tr("The changes are in your instance. Sign in to Modrinth to send them to your friends."), true);
@@ -2124,7 +2131,7 @@ void PackCrew::sent(const QString& share, int version, bool beforeKnown, const P
         if (!out.isEmpty())
             answers.append(QJsonObject{ { str("n"), set.n }, { str("items"), out }, { str("yes"), false } });
     }
-    const int backTo = m_work.share == share && m_work.phase == QLatin1String("sending") && m_work.backTo < version ? m_work.backTo : 0;
+    const int backTo = wentBackTo(share, version);
     // The answers first; of the owner's own, as many calls as it takes.
     QList<QJsonObject> bodies;
     if (!answers.isEmpty())
@@ -2163,6 +2170,17 @@ void PackCrew::answer(const QString& list, const QList<QJsonObject>& bodies, int
     });
 }
 
+// Which version the owner went back to with this one. Reading what is in it can take longer than sending it did.
+int PackCrew::wentBackTo(const QString& share, int version)
+{
+    const auto went = m_wentBack.find(share);
+    if (went == m_wentBack.end() || version <= went->over)
+        return 0;
+    if (went->as == 0)
+        went->as = version;
+    return went->as == version ? went->to : 0;
+}
+
 void PackCrew::noteVersion(const QString& share, int version)
 {
     const QString key = share + QLatin1Char(' ') + QString::number(version);
@@ -2174,7 +2192,8 @@ void PackCrew::noteVersion(const QString& share, int version)
         m_noting.remove(key);
         m_noted.remove(key);
     };
-    versionOf(share, version - 1, {}, [this, share, version, key, failed](const Version& before) {
+    (void)wentBackTo(share, version);
+    versionBefore(share, version - 1, 4, [this, share, version, key, failed](const Version& before) {
         if (!before.problem.isEmpty())
             return failed();
         versionOf(share, version, {}, [this, share, version, key, failed, before](const Version& after) {
@@ -2183,6 +2202,16 @@ void PackCrew::noteVersion(const QString& share, int version)
             m_noting.remove(key);
             sent(share, version, true, before.what, after.what);
         });
+    });
+}
+
+// The newest version up to this one that went out completely: nobody ever had one whose push broke off.
+void PackCrew::versionBefore(const QString& share, int number, int tries, const std::function<void(const Version&)>& then)
+{
+    versionOf(share, number, {}, [this, share, number, tries, then](const Version& version) {
+        if (version.broken && number > 1 && tries > 0)
+            return versionBefore(share, number - 1, tries - 1, then);
+        then(version);
     });
 }
 
