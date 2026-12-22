@@ -1342,7 +1342,7 @@ FocusScope {
                     visible: !(updates.mode === "running" && updates.job !== null && !updates.job.paused && updates.job.waitingFor.length === 0) && updates.mode !== "checking"
                     size: 15
                     color: updates.tone
-                    name: updates.mode === "current" ? "circle-check" : updates.mode === "failed" ? (updates.state.problem === "offline" ? "wifi-off" : "circle-alert")
+                    name: updates.mode === "current" ? "check" : updates.mode === "failed" ? (updates.state.problem === "offline" ? "wifi-off" : "circle-alert")
                         : updates.mode === "failedRun" ? "circle-alert" : updates.mode === "unfinished" ? "history" : updates.mode === "pack" ? "package"
                         : updates.mode === "running" ? (updates.job && updates.job.paused ? "circle-pause" : "clock") : updates.mode === "unknown" ? "refresh-cw" : "arrow-up"
                 }

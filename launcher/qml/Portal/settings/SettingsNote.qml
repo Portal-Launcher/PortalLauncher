@@ -7,7 +7,7 @@ Item {
     id: note
 
     property string text
-    property string iconName: tone === "good" ? "circle-check" : tone === "warning" ? "triangle-alert" : tone === "danger" ? "circle-alert" : "info"
+    property string iconName: tone === "good" ? "check" : tone === "warning" ? "triangle-alert" : tone === "danger" ? "circle-alert" : "info"
     property string tone: "plain"
     property string actionText: ""
     property string actionIcon: ""
