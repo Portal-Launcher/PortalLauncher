@@ -153,6 +153,7 @@
 #include "InstanceList.h"
 
 #include <minecraft/auth/AccountList.h>
+#include "home/HomeRecorder.h"
 #include "icons/IconList.h"
 #include "net/HttpMetaCache.h"
 
@@ -1833,6 +1834,8 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
             Portal::Together::startKeeping();
         }
     }
+    // Before any game can start, and with or without a window: it counts the time played.
+    Portal::Home::SessionRecorder::ensure();
     StartupGuard::stage("opening its window");
     performMainStartupAction();
 }

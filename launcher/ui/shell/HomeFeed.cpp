@@ -15,7 +15,6 @@
 
 #include "Application.h"
 #include "BaseInstance.h"
-#include "FileSystem.h"
 #include "InstanceItem.h"
 #include "InstanceList.h"
 #include "ShellApp.h"
@@ -65,7 +64,7 @@ Feed::Feed(Library* library, App* app, QObject* parent) : QObject(parent), m_lib
         armMidnight();
     });
 
-    m_recorder = Home::SessionRecorder::ensure(FS::PathCombine(APPLICATION->dataRoot(), "portal-sessions.json"));
+    m_recorder = Home::SessionRecorder::ensure();
     connect(m_recorder, &Home::SessionRecorder::recorded, this, &Feed::rebuildWeek);
 
     connect(m_library, &Library::changed, this, &Feed::libraryChanged);

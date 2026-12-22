@@ -125,6 +125,8 @@ class RuntimeLaunch : public QObject {
    signals:
     /** Something for the instance console. */
     void log(QString line, MessageLevel level);
+    /** A held game was let go: its window opens now. */
+    void windowReleased();
 
    private slots:
     void onGateConnection();

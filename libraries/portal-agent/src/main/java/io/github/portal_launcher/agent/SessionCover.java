@@ -9,9 +9,24 @@ import java.lang.reflect.Modifier;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.function.Consumer;
 
-/** Keeps a recent gameplay frame and saves it when the player leaves the world. */
+/**
+ * Keeps a recent gameplay frame and saves it when the player leaves the world.
+ *
+ * Taking a picture makes the game wait for the graphics card, so it is done early once (a game that is closed or
+ * crashes soon has a picture too) and then about once a minute. Everything else is looked at once a second: the names
+ * a mapping does not have cost an exception each, which is too much for every frame.
+ */
 final class SessionCover implements Runnable {
+    private static final long SECOND = 1_000_000_000L;
+    private static final long LOOK_EVERY = SECOND;
+    private static final long FIRST_PICTURE = 5 * SECOND;
+    private static final long PICTURE_EVERY = 60 * SECOND;
+    private static final long SEARCH_EVERY = 5 * SECOND;
+    // A search walks every loaded class. A game that has not shown its classes in five minutes of frames never will.
+    static final int SEARCHES = 60;
+
     private final Instrumentation instrumentation;
     private final Path target;
     // Same rule as Players: only the thread premain ran on (the game's render thread) may touch
@@ -21,6 +36,8 @@ final class SessionCover implements Runnable {
     private Class<?> screenshotClass;
     private AutoCloseable image;
     private long next;
+    private long nextPicture;
+    private int searches;
     private boolean playing;
     private boolean unavailable;
 
@@ -54,11 +71,11 @@ final class SessionCover implements Runnable {
 
     @Override public void run() {
         if (unavailable || Thread.currentThread() != gameThread) return;
+        long now = System.nanoTime();
+        if (now < next) return;
+        next = now + LOOK_EVERY;
         try {
             if (clientClass == null || screenshotClass == null) {
-                long now = System.nanoTime();
-                if (now < next) return;
-                next = now + 5_000_000_000L;
                 for (Class<?> type : instrumentation.getAllLoadedClasses()) {
                     String name = type.getName();
                     if (name.equals("net.minecraft.client.Minecraft") || name.equals("net.minecraft.client.MinecraftClient") || name.equals("net.minecraft.class_310")) clientClass = type;
@@ -70,40 +87,67 @@ final class SessionCover implements Runnable {
                         catch (ClassNotFoundException ignored) { }
                     }
                 }
-                if (clientClass == null || screenshotClass == null) return;
-                next = 0;
+                if (clientClass == null || screenshotClass == null) {
+                    next = now + SEARCH_EVERY;
+                    if (++searches >= SEARCHES) unavailable = true;
+                    return;
+                }
             }
             Object client = call(clientClass, "getInstance", "method_1551", "getMinecraft", "func_71410_x");
             boolean inWorld = field(client, "level", "world", "field_1687") != null;
             if (!inWorld) {
                 if (playing) save(true);
                 playing = false;
-                next = 0;
                 return;
             }
-            playing = true;
+            if (!playing) {
+                playing = true;
+                nextPicture = now + FIRST_PICTURE;
+            }
+            if (now < nextPicture) return;
             // Preserve the gameplay frame when a menu is opened before disconnecting.
             if (field(client, "screen", "currentScreen", "field_1755") != null) return;
-            long now = System.nanoTime();
-            if (now < next) return;
-            next = now + 5_000_000_000L;
+            nextPicture = now + PICTURE_EVERY;
             Object framebuffer = call(client, "getMainRenderTarget", "getFramebuffer", "method_1522");
-            for (Method method : screenshotClass.getMethods()) {
-                Class<?>[] args = method.getParameterTypes();
-                if (Modifier.isStatic(method.getModifiers()) && args.length == 1 && args[0].isInstance(framebuffer) && AutoCloseable.class.isAssignableFrom(method.getReturnType())) {
-                    AutoCloseable fresh = (AutoCloseable) method.invoke(null, framebuffer);
-                    synchronized (this) {
-                        if (image != null) image.close();
-                        image = fresh;
-                    }
-                    return;
-                }
-            }
-            unavailable = true;
+            if (!take(framebuffer)) unavailable = true;
         } catch (Throwable ignored) {
             unavailable = true;
             // A mapping or graphics failure leaves the game running normally.
         }
+    }
+
+    /** Asks the game for a picture. False when it has no method for it that is known. */
+    private boolean take(Object framebuffer) throws Exception {
+        for (Method method : screenshotClass.getMethods()) {
+            Class<?>[] args = method.getParameterTypes();
+            if (!Modifier.isStatic(method.getModifiers()) || args.length == 0 || !args[0].isInstance(framebuffer)) continue;
+            if (args.length == 1 && AutoCloseable.class.isAssignableFrom(method.getReturnType())) {
+                keep((AutoCloseable) method.invoke(null, framebuffer));
+                return true;
+            }
+            // From 1.21.5 on the picture is handed over a frame or two later, once the graphics card has it.
+            if (args.length == 2 && args[1] == Consumer.class && method.getReturnType() == void.class
+                    && (method.getName().equals("takeScreenshot") || method.getName().equals("method_1663"))) {
+                method.invoke(null, framebuffer, new Consumer<Object>() {
+                    @Override public void accept(Object picture) {
+                        // Called by the game: nothing may be thrown into it.
+                        try {
+                            if (picture instanceof AutoCloseable) keep((AutoCloseable) picture);
+                        } catch (Throwable ignored) {
+                            unavailable = true;
+                        }
+                    }
+                });
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private synchronized void keep(AutoCloseable fresh) throws Exception {
+        AutoCloseable old = image;
+        image = fresh;
+        if (old != null) old.close();
     }
 
     private void save(boolean background) {
