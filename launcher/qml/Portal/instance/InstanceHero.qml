@@ -24,6 +24,7 @@ Item {
     signal shareRequested(string view)
     signal deleteRequested()
     signal packVersionsRequested()
+    signal reviewRequested()
 
     readonly property real c: Math.max(0, Math.min(1, collapse))
     readonly property bool onArt: banner.ready
@@ -404,6 +405,14 @@ Item {
                     text: hero.instance && hero.instance.pinned ? qsTr("Unpin from sidebar") : qsTr("Pin to sidebar")
                     iconName: hero.instance && hero.instance.pinned ? "pin-off" : "pin"
                     onTriggered: Library.togglePinned(hero.instance)
+                }
+                // Only a pack that has a page to say it on; the page says so when it is too early.
+                MenuItem {
+                    objectName: "instanceReview"
+                    visible: hero.instance !== null && !!hero.instance.pack.project && Reviews.available
+                    text: qsTr("What did you think of it?")
+                    iconName: "message-square"
+                    onTriggered: hero.reviewRequested()
                 }
                 MenuItem {
                     objectName: "instanceChangeGame"
