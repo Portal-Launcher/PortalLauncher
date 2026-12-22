@@ -88,6 +88,10 @@ class SkinView : public QQuickRhiItem {
     // Pixels at the top and bottom of the item that other things sit on. The figure is framed in what is left.
     Q_PROPERTY(qreal insetTop MEMBER m_insetTop NOTIFY framingChanged)
     Q_PROPERTY(qreal insetBottom MEMBER m_insetBottom NOTIFY framingChanged)
+    Q_PROPERTY(qreal insetLeft MEMBER m_insetLeft NOTIFY framingChanged)
+    Q_PROPERTY(qreal insetRight MEMBER m_insetRight NOTIFY framingChanged)
+    // The key light stands on the right instead of the left: for a figure that faces what stands on its right.
+    Q_PROPERTY(bool keyRight MEMBER m_keyRight NOTIFY appearanceChanged)
     Q_PROPERTY(bool shadow MEMBER m_shadow NOTIFY appearanceChanged)
     Q_PROPERTY(QColor floorColor MEMBER m_floorColor NOTIFY appearanceChanged)
     Q_PROPERTY(QColor shadowColor MEMBER m_shadowColor NOTIFY appearanceChanged)
@@ -386,6 +390,9 @@ class SkinView : public QQuickRhiItem {
     bool m_stage = false;
     qreal m_insetTop = 0;
     qreal m_insetBottom = 0;
+    qreal m_insetLeft = 0;
+    qreal m_insetRight = 0;
+    bool m_keyRight = false;
     QColor m_glowColor = QColor(255, 255, 255, 200);
     bool m_shadow = true;
     bool m_grid = false;

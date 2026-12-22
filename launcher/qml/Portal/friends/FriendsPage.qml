@@ -76,6 +76,11 @@ Item {
     function openProfile(userId, byKey) {
         if (!Friends.signedIn || userId.length === 0)
             return
+        // A friend on Portal has a profile of their own; this page's is for friends from Modrinth.
+        if (Friends.source === "portal") {
+            People.open(userId, (Friends.byId(userId) || {}).name || "")
+            return
+        }
         profileByKey = byKey === true
         profileId = userId
     }

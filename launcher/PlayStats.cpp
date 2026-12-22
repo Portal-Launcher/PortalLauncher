@@ -5,6 +5,7 @@
 #include <QFile>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QRegularExpression>
 #include <algorithm>
 
 const QString PlayStats::FileName = QStringLiteral("portal-playtime.json");
@@ -24,11 +25,16 @@ qint64 number(const QJsonObject& object, const char* key, qint64 most)
 
 QByteArray PlayStats::toJson() const
 {
-    return QJsonDocument(QJsonObject{ { QStringLiteral("format"), 1 },
-                                      { QStringLiteral("totalSeconds"), totalSeconds },
-                                      { QStringLiteral("lastSeconds"), lastSeconds },
-                                      { QStringLiteral("lastLaunch"), lastLaunch } })
-        .toJson();
+    QJsonObject out{ { QStringLiteral("format"), 1 },
+                     { QStringLiteral("totalSeconds"), totalSeconds },
+                     { QStringLiteral("lastSeconds"), lastSeconds },
+                     { QStringLiteral("lastLaunch"), lastLaunch } };
+    if (!origin.isEmpty()) {
+        out.insert(QStringLiteral("origin"), origin);
+        out.insert(QStringLiteral("undated"), undated);
+        out.insert(QStringLiteral("owner"), owner);
+    }
+    return QJsonDocument(out).toJson();
 }
 
 std::optional<PlayStats> PlayStats::fromJson(const QByteArray& bytes, qint64 nowMs)
@@ -43,6 +49,15 @@ std::optional<PlayStats> PlayStats::fromJson(const QByteArray& bytes, qint64 now
     out.lastLaunch = number(object, "lastLaunch", nowMs);
     if (out.lastLaunch < kOldest)
         out.lastLaunch = 0;
+    static const QRegularExpression plain(QStringLiteral("^[0-9a-f-]{1,40}$"));
+    const QString origin = object.value(QLatin1String("origin")).toString();
+    if (plain.match(origin).hasMatch()) {
+        out.origin = origin;
+        out.undated = std::min(number(object, "undated", most), out.totalSeconds);
+        const QString owner = object.value(QLatin1String("owner")).toString();
+        // Nobody named: somebody's, and nothing says that it is this player's.
+        out.owner = plain.match(owner).hasMatch() ? owner : QStringLiteral("-");
+    }
     return out;
 }
 

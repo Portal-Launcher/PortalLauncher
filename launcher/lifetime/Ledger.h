@@ -1,0 +1,249 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#pragma once
+
+#include <QHash>
+#include <QJsonObject>
+#include <QList>
+#include <QMap>
+#include <QSet>
+#include <QString>
+#include <QTimeZone>
+
+#include <optional>
+
+// Everything ever played on this PC, whoever played it and whether or not the instance is still there. Where it cannot
+// be sure it counts less, never more. Plain Qt, no files and no launcher, so that all of it can be tested.
+//
+// Three kinds of time go in, and none of them is ever counted under another:
+//   dated     sessions of the play history, each with its instance, its player and its hours;
+//   undated   what an instance had on its counter before there was a history, once for all of its copies;
+//   worlds    what a world had on its own clock when it came from somewhere else, once for the world.
+namespace Portal::Lifetime {
+
+struct Session {
+    // The instance as it is called here, and the origin it had then: the instance may be gone, or be another by now.
+    QString instance;
+    QString origin;
+    qint64 start = 0;  // ms since 1970
+    qint64 seconds = 0;
+    // Minecraft ID without dashes; empty when Portal did not note it.
+    QString player;
+    // Hands on and off, in seconds; both 0 when it was not measured. Never more than `seconds` together.
+    qint64 on = 0;
+    qint64 off = 0;
+    bool operator==(const Session&) const = default;
+};
+
+// One instance and all of its copies.
+struct Origin {
+    // On the counter before there was a history, the least any copy says.
+    qint64 undated = 0;
+    // The most any copy's counter ever said.
+    qint64 counter = 0;
+    // Whose the undated time is; empty when nobody has said, "-" for somebody who does not play here.
+    QString owner;
+    QString name;
+    // "modrinth:<project>", "curseforge:<project>", or empty for a pack of one's own.
+    QString pack;
+    // When it was first seen, ms since 1970: a world begun after that was played here.
+    qint64 seen = 0;
+    // It came with its undated time already told, from another PC: what its counter holds beyond that was played there.
+    bool foreign = false;
+    bool operator==(const Origin&) const = default;
+};
+
+// Not counted: it looks like a copy of something that is, but nothing proves it.
+struct Doubt {
+    QString instance;
+    QString name;
+    QString origin;    // what it looks like a copy of
+    qint64 seconds = 0;
+    bool operator==(const Doubt&) const = default;
+};
+
+// What a world holds of one player, whichever folder it lies in.
+struct World {
+    // What it brought along that was not played here.
+    qint64 brought = 0;
+    // Its clock when last seen, in seconds.
+    qint64 clock = 0;
+    // Where it was seen first.
+    QString origin;
+    // Trait counts (see Traits.h), the most ever seen.
+    QHash<QString, double> counts;
+    // When it was first seen, ms since 1970.
+    qint64 seen = 0;
+    bool operator==(const World&) const = default;
+};
+
+// An instance as it is right now.
+struct Seen {
+    QString instance;
+    // The launcher's own ID for it; copies made by hand and backups carry the same one.
+    QString uuid;
+    // What the instance says itself: the origin it was given, and the undated time that goes with it. Empty for one that
+    // was never seen, -1 for no undated time said.
+    QString origin;
+    qint64 undated = -1;
+    // Whose that undated time is, as ownerTag() writes it.
+    QString owner;
+    // Its counter, now.
+    qint64 counter = 0;
+    QString name;
+    QString pack;
+    // The worlds in it, by lineage: two instances with the same one are related.
+    QSet<QString> worlds;
+};
+
+struct WorldSeen {
+    QString lineage;
+    QString player;
+    qint64 clock = 0;
+    // The first and the last thing dated in it, ms since 1970; 0 when nothing is.
+    qint64 first = 0;
+    qint64 last = 0;
+    QHash<QString, double> counts;
+};
+
+// What is told to the instance: written into its own settings, so that it goes along with every copy.
+struct Mark {
+    QString instance;
+    QString origin;
+    qint64 undated = 0;
+    QString owner;
+};
+
+// Written for an instance that came out of a file with play time on it and nothing about whose: most such files are
+// somebody else's pack, so it is asked and not counted.
+inline const QString kUnknownOrigin = QStringLiteral("?");
+// Whose something is, for a file that other people may get: enough to know yourself again, and not a name.
+QString ownerTag(const QString& player);
+
+// What one PC knows of one player, as it lies in the account. Every PC writes only its own.
+struct Share {
+    // Goes up when something was taken back; a higher one replaces a lower one, the same one only grows.
+    int rev = 0;
+    // Seconds during which something was played, by month (year * 12 + month - 1).
+    QMap<int, qint64> months;
+    struct Part {
+        qint64 undated = 0;
+        qint64 counter = 0;
+        qint64 dated = 0;     // by everybody on that PC
+        qint64 mine = 0;      // of it, by this player
+        bool owned = false;   // the undated time is this player's
+        QString pack;
+        bool operator==(const Part&) const = default;
+    };
+    QHash<QString, Part> origins;
+    struct World {
+        qint64 brought = 0;
+        QString pack;
+        QHash<QString, double> counts;
+        bool operator==(const World&) const = default;
+    };
+    QHash<QString, World> worlds;
+    // The first of each kind (see Traits.h), ms since 1970.
+    QHash<QString, qint64> firsts;
+    qint64 since = 0;
+    qint64 on = 0;
+    qint64 off = 0;
+    bool operator==(const Share&) const = default;
+
+    QJsonObject toJson() const;
+    static Share fromJson(const QJsonObject& object);
+    // Two readings of the same PC's share.
+    static Share merged(const Share& a, const Share& b);
+};
+
+// A life: every PC's share as one.
+struct Life {
+    qint64 total = 0;
+    qint64 dated = 0;
+    qint64 undated = 0;   // from counters, before there was a history
+    qint64 worlds = 0;    // from worlds' own clocks
+    qint64 since = 0;     // ms since 1970; 0 when nothing says
+    QMap<int, qint64> years;
+    QHash<QString, qint64> packs;
+    qint64 on = 0;
+    qint64 off = 0;
+    int pcs = 0;
+    // Trait counts over every world, once for each, and the same by pack.
+    QHash<QString, double> counts;
+    QHash<QString, QHash<QString, double>> packCounts;
+    QHash<QString, qint64> firsts;
+};
+Life lifeOf(const QList<Share>& shares);
+
+class Ledger {
+   public:
+    // False for something that is not a ledger; nothing is changed then.
+    bool read(const QByteArray& data);
+    QByteArray toBytes() const;
+    bool operator==(const Ledger&) const = default;
+
+    // The name this PC writes under. A ledger that finds itself on another machine takes a new one, and what was played
+    // before stays under the old: a copied data folder is not a second life.
+    QString pc() const { return m_pc; }
+    void onMachine(const QString& machine);
+
+    // Everybody who plays on this PC. With one player, time nobody noted is theirs.
+    void setPlayers(const QStringList& players);
+
+    // The instances as they are, all of them. Gives back what each has to be told.
+    QList<Mark> look(const QList<Seen>& instances, qint64 now);
+    // A session from the history. The same one twice is once. False when nothing changed.
+    bool add(Session session);
+    bool has(const QString& instance, qint64 start) const { return m_known.contains(keyOf(instance, start)); }
+    // The worlds of one origin. `alone`: a folder Portal does not play in, where only the world's clock counts.
+    void look(const QString& origin, const QList<WorldSeen>& worlds, qint64 now, bool alone = false);
+    // Something dated in a player's worlds: a first of its kind, or (without one) only a day they played.
+    void dated(const QString& player, qint64 at, const QString& first = {});
+
+    // The time nobody has a name for, in seconds, while more than one plays here.
+    qint64 unnamed() const;
+    void nameUnnamed(const QString& player);
+    QList<Doubt> doubts() const { return m_doubts; }
+    // "Count it too": it is an origin of its own from now on. Gives back what the instance has to be told.
+    std::optional<Mark> countDoubt(const QString& instance);
+    // What this player played before `at` is no longer told to anybody. This PC still has it, for them.
+    void forget(const QString& player, qint64 at);
+    qint64 forgotten(const QString& player) const { return m_forgotten.value(player); }
+
+    QString originOf(const QString& instance) const { return m_places.value(instance); }
+    const QHash<QString, Origin>& origins() const { return m_origins; }
+    const QList<Session>& sessions() const { return m_sessions; }
+    // This PC's share for `player`, and the share of each PC this ledger was on before. `told`: as it goes to the
+    // account, without what was to be forgotten.
+    QHash<QString, Share> shares(const QString& player, const QTimeZone& zone, bool told) const;
+
+   private:
+    static QString keyOf(const QString& instance, qint64 start) { return instance + QLatin1Char('@') + QString::number(start); }
+    qint64 datedOf(const QString& origin) const;
+    QString playerOr(const QString& player) const;
+
+    QString m_pc;
+    QString m_machine;
+    // The PCs before this one, each with how many sessions at the front of the list are its own.
+    QList<QPair<QString, qsizetype>> m_before;
+    QStringList m_players;
+    QHash<QString, Origin> m_origins;
+    QHash<QString, QString> m_places;  // instance -> origin
+    QList<Session> m_sessions;
+    QSet<QString> m_known;
+    QHash<QString, QHash<QString, World>> m_worlds;  // player -> lineage
+    // How much of an origin's own time its worlds have accounted for already, by player.
+    QHash<QString, qint64> m_explained;
+    QList<Doubt> m_doubts;
+    // Player -> kind -> when; an empty kind is the first day of all.
+    QHash<QString, QHash<QString, qint64>> m_firsts;
+    QHash<QString, qint64> m_forgotten;
+    QHash<QString, int> m_revs;
+};
+
+// Whether the counter of `origin` once stood at `undated` seconds, between two of its sessions: then a copy that starts
+// from there was made from it. `base` is its own undated time.
+bool saidOnce(qint64 undated, qint64 base, const QList<Session>& sessions, const QString& origin);
+// Whether a name is one that Portal, or a person, gives a copy of `original`.
+bool copyName(const QString& name, const QString& original);
+
+}  // namespace Portal::Lifetime

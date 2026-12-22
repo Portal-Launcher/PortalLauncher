@@ -43,6 +43,11 @@ class PeopleBackend : public QObject {
     Q_PROPERTY(QVariantMap follows READ follows NOTIFY followsChanged)
     // Friends you compare with, asked, or who ask: [{ id, name, state: "on" | "asked" | "asks" }].
     Q_PROPERTY(QVariantList compares READ compares NOTIFY comparesChanged)
+    // Everything ever played on every PC, counted once, from this PC's own record (lifetime/LifeKeeper), signed in or
+    // not: { player, total, dated, undated, worlds, since, years, packs, on, off, pcs, unnamed, reading, card,
+    // doubts: [{ instance, name, of, seconds }], folder: { there, on }, tell }. `tell`: nothing of it has gone to the
+    // profile yet, and the player is to be told who will see it first.
+    Q_PROPERTY(QVariantMap life READ life NOTIFY lifeChanged)
 
    public:
     PeopleBackend(App* app, QObject* parent);
@@ -55,6 +60,7 @@ class PeopleBackend : public QObject {
     QVariantMap mine() const { return m_mine; }
     QVariantMap follows() const { return m_follows; }
     QVariantList compares() const;
+    QVariantMap life() const;
 
     // Lays a profile over the page. `name` is shown until the profile says it.
     Q_INVOKABLE void open(const QString& id, const QString& name = {});
@@ -85,10 +91,21 @@ class PeopleBackend : public QObject {
     // Your profile as a "friend" or "everyone" gets it, asked of the service: { state, profile }.
     Q_INVOKABLE QVariantMap seenAs(const QString& who);
 
+    // Answers to what `life` may ask: the hours nobody noted a player for are yours; an instance that looks like a copy
+    // is to count too; Minecraft's own folder is to be read as well; you have been told who sees your profile.
+    Q_INVOKABLE void claimHours();
+    Q_INVOKABLE void countToo(const QString& instance);
+    Q_INVOKABLE void readOwnFolder(bool on);
+    Q_INVOKABLE void toldWhoSees();
+
     // What a site calls a pack: { title, icon, state }. Looked up together, once a run.
     Q_INVOKABLE QVariantMap pack(const QString& key);
     // The picture of a cape by the name Mojang's texture host gave it; empty until it is here.
     Q_INVOKABLE QUrl cape(const QString& hash);
+
+    // The light a player's page stands in, out of the colours of their own skin: { key, fill }. Empty for a skin that has
+    // no colour to speak of, and for a file that cannot be read.
+    Q_INVOKABLE QVariantMap light(const QUrl& skin);
 
 #ifdef LAUNCHER_UI_DRIVER
     // Scripted runs: { person: id, profile, state } stands in for an answer; { mine: {...} } for your own.
@@ -105,6 +122,7 @@ class PeopleBackend : public QObject {
     void mineChanged();
     void followsChanged();
     void comparesChanged();
+    void lifeChanged();
     void openRequested(const QString& id, const QString& name);
     // Your words or a choice could not be saved; `message` says why.
     void refused(const QString& message);
@@ -147,6 +165,11 @@ class PeopleBackend : public QObject {
     QTimer m_packsSoon;
     QHash<QString, QUrl> m_capes;
     QSet<QString> m_capesAsked;
+    QHash<QString, QVariantMap> m_lights;
+    mutable QVariantMap m_life;
+#ifdef LAUNCHER_UI_DRIVER
+    QVariantMap m_lifeLab;
+#endif
 };
 
 }  // namespace Portal

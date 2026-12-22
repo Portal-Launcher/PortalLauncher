@@ -1477,6 +1477,15 @@ SET(LAUNCHER_SOURCES
     stats/GameStats.h
     stats/PlayHistory.cpp
     stats/PlayHistory.h
+    # Everything ever played, once: the ledger, what the worlds add to it, hands on and off, and what keeps it
+    lifetime/Hands.cpp
+    lifetime/Hands.h
+    lifetime/Ledger.cpp
+    lifetime/Ledger.h
+    lifetime/LifeKeeper.cpp
+    lifetime/LifeKeeper.h
+    lifetime/Traits.cpp
+    lifetime/Traits.h
     # People: what players show of themselves
     ui/shell/PeopleBackend.cpp
     ui/shell/PeopleBackend.h
@@ -1941,6 +1950,7 @@ file(GLOB_RECURSE PORTAL_QML_FILES CONFIGURE_DEPENDS RELATIVE "${PORTAL_QML_SOUR
     "${PORTAL_QML_SOURCE_DIR}/*.js"
     "${PORTAL_QML_SOURCE_DIR}/*.ttf"
     "${PORTAL_QML_SOURCE_DIR}/*.png"
+    "${PORTAL_QML_SOURCE_DIR}/*.webp"
     "${PORTAL_QML_SOURCE_DIR}/*.qsb"
 )
 list(SORT PORTAL_QML_FILES)

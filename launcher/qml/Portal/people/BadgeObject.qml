@@ -1,0 +1,157 @@
+import QtQuick
+import QtQuick.Templates as T
+import Portal
+import "PeopleWords.js" as PeopleWords
+
+// A badge as a thing. It hangs beside a name and turns a little under the pointer; pressing it brings it close, where it
+// can be turned right round. Each turn is a picture out of one strip, so nothing here is drawn live.
+T.AbstractButton {
+    id: thing
+
+    property string badge
+    property real at: 0
+    property real size: 60
+    property color tone: Theme.accent
+    readonly property var about: PeopleWords.badge(badge)
+
+    width: size
+    height: size
+    hoverEnabled: true
+    focusPolicy: Qt.StrongFocus
+
+    Accessible.role: Accessible.Button
+    Accessible.name: about.name
+    Accessible.description: about.says
+    Accessible.onPressAction: thing.click()
+    Keys.onReturnPressed: thing.click()
+    Keys.onEnterPressed: thing.click()
+    onClicked: close.open()
+
+    contentItem: Item {
+        BadgeTurn {
+            id: small
+            anchors.fill: parent
+            badge: thing.badge
+            known: thing.about.known
+            // From side to side with the pointer, and back to the front when it leaves.
+            turn: over.hovered && !Theme.reduceMotion ? (over.point.position.x / thing.width - 0.5) * 0.3 : 0
+        }
+        HoverHandler { id: over }
+    }
+    background: Item {
+        FocusRing { visible: thing.visualFocus }
+    }
+    Tip {
+        text: thing.about.name
+        shown: thing.hovered && !close.opened
+    }
+
+    T.Popup {
+        id: close
+        objectName: "badgeClose"
+        parent: T.Overlay.overlay
+        x: Math.round((parent.width - width) / 2)
+        y: Math.round((parent.height - height) / 2)
+        width: 380
+        height: 470
+        modal: true
+        focus: true
+        padding: 0
+        closePolicy: T.Popup.CloseOnEscape | T.Popup.CloseOnPressOutside
+        enter: PopupEnter {}
+        exit: DialogExit {}
+        readonly property FocusReturn keeper: FocusReturn { popup: close }
+        onAboutToShow: {
+            keeper.take()
+            large.turn = 0
+            if (!Theme.reduceMotion)
+                arrive.restart()
+        }
+        onClosed: keeper.give()
+        T.Overlay.modal: Rectangle { color: Theme.scrim }
+
+        background: Rectangle {
+            radius: Theme.radiusXl
+            color: Theme.surface
+            border.width: 1
+            border.color: Theme.lineStrong
+        }
+        contentItem: Item {
+            id: near
+            Accessible.role: Accessible.Dialog
+            Accessible.name: thing.about.name
+            focus: true
+            Keys.onLeftPressed: large.turn -= 0.06
+            Keys.onRightPressed: large.turn += 0.06
+            Keys.onReturnPressed: close.close()
+            Keys.onEnterPressed: close.close()
+
+            ProfileGlow {
+                width: parent.width
+                height: 330
+                ends: true
+                keyLight: thing.tone
+                fillLight: thing.tone
+            }
+            BadgeTurn {
+                id: large
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: 34
+                width: 260
+                height: 260
+                fine: close.visible
+                badge: thing.badge
+                known: thing.about.known
+
+                NumberAnimation on turn {
+                    id: arrive
+                    running: false
+                    from: -0.5
+                    to: 0
+                    duration: 900
+                    easing.type: Easing.OutCubic
+                }
+                DragHandler {
+                    id: drag
+                    target: null
+                    property real from: 0
+                    onActiveChanged: {
+                        arrive.stop()
+                        from = large.turn
+                    }
+                    onTranslationChanged: if (active) large.turn = from + translation.x / 420
+                }
+                HoverHandler { cursorShape: drag.active ? Qt.ClosedHandCursor : Qt.OpenHandCursor }
+            }
+            Column {
+                x: 32
+                width: parent.width - 64
+                y: 316
+                spacing: 6
+
+                Label {
+                    width: parent.width
+                    horizontalAlignment: Text.AlignHCenter
+                    text: thing.about.name
+                    role: "display"
+                }
+                Label {
+                    width: parent.width
+                    horizontalAlignment: Text.AlignHCenter
+                    visible: thing.at > 0
+                    text: thing.about.since.arg(PeopleWords.month(thing.at))
+                    role: "strong"
+                }
+                Label {
+                    width: parent.width
+                    horizontalAlignment: Text.AlignHCenter
+                    text: thing.about.says
+                    color: Theme.textMuted
+                    wrapMode: Text.WordWrap
+                    elide: Text.ElideNone
+                    lineHeight: 1.25
+                }
+            }
+        }
+    }
+}

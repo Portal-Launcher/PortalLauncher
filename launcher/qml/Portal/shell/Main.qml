@@ -171,6 +171,15 @@ Item {
             fixLaunch("signInAgain", "", (Accounts.active && Accounts.active.accountId) || "")
             return
         }
+        // Not a page either: somebody's profile lies over the page that is open.
+        if (name === "person") {
+            showPerson(args.id, args.name || "", args)
+            return
+        }
+        // Gone from a profile to something on it: the way back leads to the profile again.
+        if (person !== null && trailIndex >= 0)
+            trail[trailIndex].person = person
+        closePerson()
         if (!available(name)) {
             if (name === "settings")
                 App.openLegacy("settings")
@@ -191,6 +200,48 @@ Item {
         show(name, args)
     }
 
+    // ---- a profile over the page
+
+    property var person: null          // { id, name, byKey, compare }
+    // Where the keyboard was, to give it back.
+    property var personFrom: null
+
+    function showPerson(id, name, how) {
+        if (!id)
+            return
+        const same = person !== null && person.id === String(id).replace(/-/g, "").toLowerCase()
+        if (person === null)
+            personFrom = Window.window ? Window.window.activeFocusItem : null
+        person = { id: id === "me" ? People.myId : String(id).replace(/-/g, "").toLowerCase(), name: name, byKey: Pad.active, compare: how && how.compare === true }
+        // Already looking at them: only the question is new.
+        if (same && personHost.item)
+            personHost.item.arrive(false, person.compare)
+    }
+    function closePerson() {
+        if (person === null)
+            return
+        const from = personFrom
+        person = null
+        personFrom = null
+        Qt.callLater(() => {
+            if (shell.person !== null)
+                return
+            if (from && from.visible && from.enabled)
+                from.forceActiveFocus(Qt.BacktabFocusReason)
+            else
+                pages.focusPage(shell.page)
+        })
+    }
+    Connections {
+        target: People
+        function onOpenRequested(id, name) { shell.showPerson(id, name, null) }
+    }
+
+    // What the page area shows: the page, or the profile over it.
+    function frontPage() {
+        return personHost.item || pages.itemFor(page)
+    }
+
     // Changes where the current step of the trail points, for a page that moves between its
     // own things (Discover stepping from one result to the next): Back still leaves them all.
     function replace(name, args) {
@@ -205,15 +256,22 @@ Item {
     }
 
     function back() {
+        if (person !== null) {
+            closePerson()
+            return
+        }
         if (trailIndex <= 0)
             return
         trailIndex--
         show(trail[trailIndex].page, trail[trailIndex].args)
+        if (trail[trailIndex].person)
+            person = trail[trailIndex].person
     }
 
     function forward() {
         if (trailIndex >= trail.length - 1)
             return
+        closePerson()
         trailIndex++
         show(trail[trailIndex].page, trail[trailIndex].args)
     }
@@ -335,7 +393,7 @@ Item {
     }
 
     function pageOrder() {
-        const root = pages.itemFor(page)
+        const root = frontPage()
         if (!root)
             return []
         const docked = []
@@ -354,7 +412,7 @@ Item {
     }
 
     function regionOf(item) {
-        const root = pages.itemFor(page)
+        const root = frontPage()
         for (let p = item; p; p = p.parent) {
             if (p === root)
                 return "page"
@@ -473,7 +531,7 @@ Item {
     }
 
     function currentPage() {
-        return pages.itemFor(page)
+        return frontPage()
     }
 
     function summonPalette() {
@@ -550,7 +608,7 @@ Item {
         onActivated: {
             // A page with its own search field takes the shortcut while it is open.
             const here = pages.itemFor(shell.page)
-            if (here && here.focusSearch) {
+            if (shell.person === null && here && here.focusSearch) {
                 here.focusSearch()
                 return
             }
@@ -668,7 +726,7 @@ Item {
         anchors.left: parent.left
         anchors.leftMargin: sidebar.targetWidth
         anchors.right: parent.right
-        canGoBack: shell.trailIndex > 0
+        canGoBack: shell.trailIndex > 0 || shell.person !== null
         canGoForward: shell.trailIndex < shell.trail.length - 1
         sidebarCompact: shell.compactSidebar
         onBack: shell.back()
@@ -835,7 +893,7 @@ Item {
                         restoreMode: Binding.RestoreNone
                     }
 
-                    enabled: current
+                    enabled: current && shell.person === null
                     asynchronous: true
                     // Never while it is being built: a page put together over several frames
                     // would show its parts arriving.
@@ -894,7 +952,7 @@ Item {
                             item.backRequested.connect(shell.back)
                         // A page that declares `active` is told when it may draw and tick.
                         if (item.active !== undefined)
-                            item.active = Qt.binding(() => slot.current && !shell.asleep)
+                            item.active = Qt.binding(() => slot.current && !shell.asleep && shell.person === null)
                         if (current) {
                             deliver()
                             shell.giveFocus()
@@ -939,6 +997,25 @@ Item {
                 function onPageChanged() {
                     pages.turn()
                 }
+            }
+        }
+
+        // A profile, over the page it was opened from. Made when it opens and gone when it closes.
+        Loader {
+            id: personHost
+            objectName: "personHost"
+            anchors.fill: parent
+            anchors.leftMargin: 1
+            anchors.topMargin: 1
+            z: 2
+            active: shell.person !== null
+            source: active ? "../people/ProfilePage.qml" : ""
+            onLoaded: {
+                item.personId = Qt.binding(() => shell.person ? shell.person.id : "")
+                item.personName = Qt.binding(() => shell.person ? shell.person.name : "")
+                item.closeRequested.connect(shell.closePerson)
+                item.navigate.connect((name, args) => shell.go(name, args))
+                item.arrive(shell.person.byKey, shell.person.compare)
             }
         }
     }
@@ -1441,7 +1518,7 @@ Item {
             // "@popups": each open dialog, popover and menu on its own.
             if (c.object === "@popups")
                 return JSON.stringify(LayoutProbe.popups(Window.window.contentItem, c.limit || 40))
-            const root = c.object ? LayoutProbe.find(Window.window.contentItem, c.object) : pages.itemFor(page)
+            const root = c.object ? LayoutProbe.find(Window.window.contentItem, c.object) : frontPage()
             return JSON.stringify(root ? LayoutProbe.probe(root, c.limit || 40) : [{ kind: "missing", what: c.object || page }])
         }
         // The page's Tab stops in the order Tab takes them.
@@ -1460,7 +1537,7 @@ Item {
             })
         }
         case "focusOrder": {
-            const root = pages.itemFor(page)
+            const root = frontPage()
             return JSON.stringify(pageOrder().map(i => {
                 const at = readingPlace(i, root)
                 return (i.objectName || String(i).split("(")[0]) + " " + Math.round(at.x) + "," + Math.round(at.y)
