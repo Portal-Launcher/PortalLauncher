@@ -2,6 +2,7 @@
 #include "PackLive.h"
 
 #include <QCoreApplication>
+#include <QDebug>
 #include <QRegularExpression>
 #include <QTimer>
 
