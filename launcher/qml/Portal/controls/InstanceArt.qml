@@ -75,6 +75,13 @@ Item {
     // Obsidian with the ink let into it: a night sky in the instance's own colour.
     // Dark in both looks, like every cover.
     readonly property color ground: Theme.mix(Theme.obsidian, ink, 0.16)
+    // The sky over it: night above, and the light low down where the land meets it. A land with one
+    // flat colour behind it looked cut out; under a sky it stands somewhere.
+    readonly property color skyHigh: Theme.mix(Theme.obsidian, ink, 0.1)
+    readonly property color skyLow: Theme.mix(Theme.obsidian, ink, 0.46)
+    // False where the icon stands beside the picture already: a pack's logo there would say it twice.
+    // A picture the player chose themselves shows either way.
+    property bool marked: true
 
     // Which land is this instance's comes from its id, so it keeps it. The ground
     // comes from its icon. Twelve lands among many instances means two neighbours
@@ -114,7 +121,8 @@ Item {
             id: face
 
             readonly property var inst: art.instance
-            readonly property bool placed: inst !== null && String(inst.posterMark).length > 0
+            readonly property string markSource: inst !== null && inst.posterMark !== undefined ? String(inst.posterMark) : ""
+            readonly property bool placed: markSource.length > 0 && (art.marked || markSource.startsWith("file:"))
             readonly property bool wide: art.layout !== "card"
             readonly property bool roomy: art.layout === "hero"
             // How much of a banner's world is still there as the banner shrinks.
@@ -126,7 +134,11 @@ Item {
                 topRightRadius: art.topRightRadius
                 bottomLeftRadius: art.bottomRadius
                 bottomRightRadius: art.bottomRadius
-                color: art.ground
+                gradient: Gradient {
+                    GradientStop { position: 0; color: art.skyHigh }
+                    GradientStop { position: 0.78; color: art.skyLow }
+                    GradientStop { position: 1; color: art.ground }
+                }
             }
 
             Item {

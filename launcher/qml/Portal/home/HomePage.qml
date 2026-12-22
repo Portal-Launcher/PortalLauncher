@@ -74,7 +74,7 @@ FocusScope {
     readonly property real rightWidth: twoColumns ? usable - columnGap - leftWidth : usable
     readonly property real sideWidth: threeColumns ? Math.floor((rightWidth - columnGap) / 2) : rightWidth
     // Tall enough to lead the page, short enough that the lists below it start on the first screen.
-    readonly property real heroHeight: Math.round(Math.max(280, Math.min(400, height * 0.42)))
+    readonly property real heroHeight: Math.round(Math.max(320, Math.min(500, height * 0.5, usable * 0.38)))
 
     // Friends in a pack you have come first, then the rest who are playing,
     // then everyone who is just online.
@@ -528,7 +528,7 @@ FocusScope {
             visible: active
             focus: !page.empty
             sourceComponent: Column {
-                spacing: 28
+                spacing: 40
 
                 HomeHero {
                     id: hero
@@ -568,12 +568,12 @@ FocusScope {
                 Item {
                     x: page.gutter
                     width: page.usable
-                    height: page.twoColumns ? Math.max(mainColumn.height, sideColumn.height) : mainColumn.height + sideColumn.height + (mainColumn.height > 0 ? 28 : 0)
+                    height: page.twoColumns ? Math.max(mainColumn.height, sideColumn.height) : mainColumn.height + sideColumn.height + (mainColumn.height > 0 ? 40 : 0)
 
                     Column {
                         id: mainColumn
                         width: page.leftWidth
-                        spacing: 28
+                        spacing: 36
 
                         Column {
                             width: parent.width
@@ -581,7 +581,7 @@ FocusScope {
                             HomeSection {
                                 width: parent.width
                                 title: qsTr("Quick play")
-                                detail: page.leftWidth >= 440 ? qsTr("Starts the game inside a world or server") : ""
+                                reason: qsTr("Starts the game inside a world or server")
                             }
                             // Before any world or server has been played (and once the
                             // backend has looked: it reads them off the main thread).
@@ -599,7 +599,7 @@ FocusScope {
                                 width: parent.width + 20
                                 height: Math.ceil(count / page.listColumns) * cellHeight
                                 cellWidth: Math.floor(width / page.listColumns)
-                                cellHeight: 56
+                                cellHeight: 64
                                 interactive: false
                                 keyNavigationEnabled: true
                                 activeFocusOnTab: true
@@ -697,11 +697,11 @@ FocusScope {
                     Item {
                         id: sideColumn
                         x: page.twoColumns ? page.leftWidth + page.columnGap : 0
-                        y: page.twoColumns ? 0 : mainColumn.height + (mainColumn.height > 0 ? 28 : 0)
+                        y: page.twoColumns ? 0 : mainColumn.height + (mainColumn.height > 0 ? 40 : 0)
                         width: page.rightWidth
                         // Without friends the week has the column to itself.
                         height: page.threeColumns ? Math.max(friendsBlock.height, weekBlock.visible ? weekBlock.height : 0)
-                                                  : friendsBlock.height + (weekBlock.visible ? (page.friendsOn ? 28 : 0) + weekBlock.height : 0)
+                                                  : friendsBlock.height + (weekBlock.visible ? (page.friendsOn ? 40 : 0) + weekBlock.height : 0)
 
                         Loader {
                             id: friendsBlock
@@ -833,7 +833,7 @@ FocusScope {
                         HomeWeek {
                             id: weekBlock
                             x: page.threeColumns && page.friendsOn ? page.sideWidth + page.columnGap : 0
-                            y: page.threeColumns || !page.friendsOn ? 0 : friendsBlock.height + 28
+                            y: page.threeColumns || !page.friendsOn ? 0 : friendsBlock.height + 40
                             width: page.friendsOn ? page.sideWidth : page.rightWidth
                             // With nothing played yet the chart shows its own empty state.
                             days: Feed.week

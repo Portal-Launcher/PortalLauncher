@@ -25,9 +25,9 @@ FocusScope {
         instance: hero.instance
     }
     readonly property bool busy: launch.busy
-    readonly property int pad: width < 760 ? 20 : 28
+    readonly property int pad: width < 760 ? 22 : 32
     readonly property string name: instance ? instance.name : ""
-    readonly property real titleWidth: Math.max(220, Math.min(width - pad * 2, width * 0.74))
+    readonly property real titleWidth: Math.max(220, Math.min(width - pad * 2, Math.max(460, width * 0.56)))
     readonly property bool tight: width < 720 || fullSize.advanceWidth > titleWidth
 
     // The shortcut beside Play: the newest world or server of this instance. A
@@ -54,6 +54,22 @@ FocusScope {
                 .arg(pending.by).arg(Format.count(n, qsTr("1 mod"), qsTr("%1 mods"))).arg(megabytes(pending.bytes))
         }
         return qsTr("Play downloads %1 first.").arg(megabytes(pending.bytes))
+    }
+    // Why this one is up here, in what is known: when it was played, and how much of the week it had.
+    readonly property var days: {
+        Stats.revision
+        return instance ? Stats.recentDays(instance.instanceId, 7) : []
+    }
+    readonly property int weekSeconds: days.reduce((sum, s) => sum + s, 0)
+    readonly property string why: {
+        if (!instance)
+            return ""
+        if (instance.running)
+            return qsTr("Playing now")
+        if (!(instance.lastPlayed > 0))
+            return qsTr("Ready for its first game")
+        const when = qsTr("Played %1").arg(Format.ago(instance.lastPlayed).toLowerCase())
+        return weekSeconds >= 600 ? qsTr("%1, %2 this week").arg(when).arg(Format.playtime(weekSeconds)) : when
     }
     readonly property string friendsText: {
         if (friends.length === 0)
@@ -82,7 +98,7 @@ FocusScope {
     implicitHeight: 360
     // What the pills, the name and the buttons need. Home gives the hero at least
     // this, so a long name on a short window never runs into the pills.
-    readonly property real neededHeight: pad + 22 + 14 + block.height + pad
+    readonly property real neededHeight: pad + (pills.width > 0 ? 24 + 14 : 0) + block.height + pad
 
     // A different instance fades in instead of popping.
     onInstanceChanged: appear.restart()
@@ -110,7 +126,7 @@ FocusScope {
     TextMetrics {
         id: fullSize
         font.family: Theme.fontDisplay
-        font.pixelSize: 56
+        font.pixelSize: 58
         font.letterSpacing: 0.4
         text: hero.name.toUpperCase()
     }
@@ -128,6 +144,7 @@ FocusScope {
         anchors.fill: parent
         source: hero.instance ? hero.instance.cover : ""
         focusY: 0.62
+        scrim: 0.6
 
         // The art leans away from the cursor by a few pixels. Still when motion is reduced.
         readonly property bool follows: pointer.hovered && !Theme.reduceMotion
@@ -154,10 +171,20 @@ FocusScope {
             radius: Theme.radiusLg
             // The land slides a little under the pointer, the way the art does.
             zoom: 1 + art.panX * 0.02
-            // Shaded toward the foot as the art is, for the name and the buttons that stand there.
-            scrim: 0.72
-            scrimFrom: 0.3
-            scrimTo: 0.95
+            scrim: 0.5
+            scrimFrom: 0.55
+            scrimTone: Theme.obsidian
+        }
+    }
+    // The words stand down the left side, so that is where any picture gets dark.
+    Rectangle {
+        anchors.fill: parent
+        radius: Theme.radiusLg
+        gradient: Gradient {
+            orientation: Gradient.Horizontal
+            GradientStop { position: 0; color: Theme.alpha(Theme.obsidian, 0.84) }
+            GradientStop { position: 0.4; color: Theme.alpha(Theme.obsidian, 0.58) }
+            GradientStop { position: 0.76; color: Theme.alpha(Theme.obsidian, 0) }
         }
     }
 
@@ -179,8 +206,9 @@ FocusScope {
     }
 
     Row {
+        id: pills
         x: hero.pad
-        y: hero.pad
+        y: hero.pad - 8
         spacing: 6
 
         StatusPill {
@@ -195,12 +223,6 @@ FocusScope {
             tone: hero.launch.tone
             iconName: hero.launch.phase === "failed" ? "circle-alert" : ""
             pulsing: hero.launch.phase === "starting"
-        }
-        StatusPill {
-            visible: hero.instance !== null && hero.launch.phase !== "running" && hero.launch.phase !== "starting" && hero.launch.phase !== "failed"
-            text: !hero.instance ? "" : hero.instance.lastPlayed > 0 ? qsTr("Played %1").arg(Format.ago(hero.instance.lastPlayed)) : qsTr("Not played yet")
-            tone: Theme.onArt
-            iconName: "history"
         }
         StatusPill {
             visible: hero.instance !== null && hero.instance.updateCount > 0 && !hero.busy
@@ -224,12 +246,38 @@ FocusScope {
         width: parent.width - hero.pad * 2
         spacing: 0
 
+        // Why it leads, with the seven days it says it about.
+        Row {
+            height: 32
+            spacing: 10
+
+            DayBars {
+                visible: hero.weekSeconds >= 600
+                height: 22
+                barWidth: 4
+                days: hero.days
+                // The hero is dark in both looks, so its ink is too.
+                ink: Theme.mix(Theme.accent, Theme.onArt, 0.25)
+                y: 1
+            }
+            Label {
+                width: Math.min(implicitWidth, block.width - 60)
+                text: hero.why
+                role: "strong"
+                font.pixelSize: 14
+                color: Theme.onArt
+                y: 4
+            }
+        }
+
         // The name opens the instance. An arrow after the last line shows it is a link.
         Item {
             id: titleHit
             objectName: "homeTitle"
             width: Math.min(title.contentWidth + 56, hero.width - hero.pad * 2)
-            height: title.height
+            // The display face stands high in its line, so the lines are counted and the name set down
+            // by what it stands high; otherwise it touches the line above and leaves a hole below.
+            height: title.lineCount * title.lineHeight
             activeFocusOnTab: true
             readonly property bool hot: titleHover.hovered || activeFocus
 
@@ -254,21 +302,19 @@ FocusScope {
                 id: title
                 // Where the last line ends, for the arrow.
                 property real tailX: 0
-                property real tailY: 0
-                property real tailHeight: 0
 
+                y: Math.round(font.pixelSize * 0.2)
                 width: hero.titleWidth
                 text: hero.name
                 role: "hero"
-                font.pixelSize: hero.tight ? 40 : 56
-                lineHeight: 0.9
+                font.pixelSize: hero.tight ? 44 : 58
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Math.round(font.pixelSize * 1.14)
                 color: Theme.onArt
                 wrapMode: Text.WordWrap
                 maximumLineCount: 2
                 onLineLaidOut: line => {
                     tailX = line.x + line.implicitWidth
-                    tailY = line.y
-                    tailHeight = line.height
                 }
             }
             Icon {
@@ -276,7 +322,7 @@ FocusScope {
                 size: hero.tight ? 28 : 36
                 color: Theme.onArt
                 x: title.tailX + (titleHit.hot ? 14 : 4)
-                y: title.tailY + Math.round((title.tailHeight - size) / 2)
+                y: (title.lineCount - 1) * title.lineHeight + Math.round((title.lineHeight - size) / 2) + 3
                 opacity: titleHit.hot ? 1 : 0
 
                 Behavior on x {
@@ -299,7 +345,7 @@ FocusScope {
             }
         }
 
-        Item { width: 1; height: hero.tight ? 8 : 4 }
+        Item { width: 1; height: 12 }
 
         Label {
             width: parent.width
@@ -312,9 +358,9 @@ FocusScope {
                     parts.push(Format.count(inst.modCount, qsTr("1 mod"), qsTr("%1 mods")))
                 if (inst.playtime >= 60)
                     parts.push(qsTr("%1 played").arg(Format.playtime(inst.playtime)))
-                return parts.join("  /  ")
+                return parts.join("    ")
             }
-            role: "meta"
+            font.pixelSize: 14
             color: Theme.onArtMuted
         }
 
@@ -376,7 +422,7 @@ FocusScope {
             }
         }
 
-        Item { width: 1; height: 18 }
+        Item { width: 1; height: 22 }
 
         Row {
             id: actions
@@ -388,19 +434,18 @@ FocusScope {
                 objectName: "homePlay"
                 instance: hero.instance
                 focus: true
-                width: hero.width < 620 ? 168 : 208
+                width: hero.width < 620 ? 156 : 184
             }
             HomeArtButton {
                 id: chip
                 objectName: "homeChip1"
                 readonly property var target: hero.chipTarget
                 readonly property bool isServer: target !== null && target.kind === "server"
-                readonly property real room: hero.width - hero.pad * 2 - playButton.width - actions.spacing
+                readonly property real room: hero.width - hero.pad * 2 - playButton.width - more.width - actions.spacing * 2
 
                 visible: target !== null && room >= 150
                 width: Math.min(implicitWidth, Math.min(340, room))
                 anchors.verticalCenter: parent.verticalCenter
-                pill: true
                 enabled: !hero.busy
                 iconName: isServer ? "server" : "earth"
                 // A world's own icon, or a server's favicon; a server without one gets its pixel pattern.
@@ -411,18 +456,16 @@ FocusScope {
                 live: target !== null && target.status === "online"
                 onClicked: hero.quickPlay(target)
             }
+            IconButton {
+                id: more
+                objectName: "homeMore"
+                extent: 48
+                iconName: "ellipsis"
+                onImage: true
+                tip: qsTr("More")
+                onClicked: hero.menuRequested(more, 0, more.height + 6)
+                Accessible.onPressAction: clicked()
+            }
         }
-    }
-
-    IconButton {
-        id: more
-        anchors.right: parent.right
-        anchors.top: parent.top
-        anchors.margins: hero.pad - 6
-        iconName: "ellipsis"
-        onImage: true
-        tip: qsTr("More")
-        onClicked: hero.menuRequested(more, 0, more.height + 6)
-        Accessible.onPressAction: clicked()
     }
 }

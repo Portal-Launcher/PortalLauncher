@@ -106,15 +106,17 @@ FocusScope {
             }
         }
 
-        Item { width: 1; height: 4 }
-
         // The large figure is for a week that has one. An empty week is one quiet line.
         Label {
             visible: week.total >= 60
             text: week.span(week.total)
-            role: "display"
+            role: "hero"
+            font.pixelSize: 44
+            color: Theme.text
+            lineHeightMode: Text.FixedHeight
+            lineHeight: 50
         }
-        Item { width: 1; height: 4 }
+        Item { width: 1; height: 6 }
         Row {
             spacing: 6
 
@@ -226,15 +228,17 @@ FocusScope {
                         height: day.barHeight
                         topLeftRadius: 4
                         topRightRadius: 4
-                        color: day.empty ? Theme.lineStrong
-                             : day.today ? chart.ink
-                             : Theme.alpha(chart.ink, day.marked ? 0.78 : 0.4)
+                        opacity: day.empty || day.today || day.marked ? 1 : 0.62
+                        gradient: Gradient {
+                            GradientStop { position: 0; color: day.empty ? Theme.lineStrong : Theme.accentText }
+                            GradientStop { position: 1; color: day.empty ? Theme.lineStrong : Theme.mix(Theme.window, Theme.accent, 0.5) }
+                        }
 
                         Behavior on height {
                             NumberAnimation { duration: Theme.normal; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
                         }
-                        Behavior on color {
-                            ColorAnimation { duration: Theme.fast }
+                        Behavior on opacity {
+                            NumberAnimation { duration: Theme.fast }
                         }
                     }
 

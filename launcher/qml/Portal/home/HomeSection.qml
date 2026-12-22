@@ -1,36 +1,21 @@
 import QtQuick
 import Portal
 
-// Title line of a Home section. Anything put inside lands on the right.
+// The heading of a part of Home, with the room under it that its content starts after.
 Item {
     id: section
 
     property string title
+    // A count beside the name, and the line under it that says why these are here.
     property string detail: ""
-    default property alias actions: actionRow.data
+    property alias reason: heading.reason
+    default property alias actions: heading.tools
 
-    implicitHeight: 40
+    implicitHeight: heading.height + 14
 
-    Label {
-        id: titleLabel
-        y: 2
-        text: section.title
-        role: "heading"
-    }
-    Label {
-        anchors.left: titleLabel.right
-        anchors.leftMargin: 10
-        anchors.baseline: titleLabel.baseline
-        visible: section.detail.length > 0
-        text: section.detail
-        role: "small"
-        tabular: true
-        color: Theme.textDim
-    }
-    Row {
-        id: actionRow
-        anchors.right: parent.right
-        anchors.verticalCenter: titleLabel.verticalCenter
-        spacing: 4
+    SectionHeading {
+        id: heading
+        width: parent.width
+        title: section.detail.length > 0 ? section.title + "  " + section.detail : section.title
     }
 }

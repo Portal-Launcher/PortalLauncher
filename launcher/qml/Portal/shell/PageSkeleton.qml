@@ -14,7 +14,8 @@ Item {
     readonly property int gap: 16
     readonly property int columns: Math.max(1, Math.floor((width - gutter * 2 + gap) / (232 + gap)))
     readonly property real cardWidth: Math.floor((width - gutter * 2 - (columns - 1) * gap) / columns)
-    readonly property real cardHeight: Math.round(cardWidth * 9 / 16) + 64
+    readonly property real coverHeight: Math.round(cardWidth * 9 / 16)
+    readonly property real cardHeight: coverHeight + 56
 
     component Block: Rectangle {
         radius: Theme.radius
@@ -27,6 +28,38 @@ Item {
         border.color: Theme.line
     }
 
+    // An instance's card: its picture, and its icon and two lines of words on the page below.
+    component Card: Item {
+        id: shape
+
+        property int nth: 0
+
+        Panel {
+            width: parent.width
+            height: Math.round(parent.width * 9 / 16)
+        }
+        Block {
+            x: 2
+            y: parent.height - 42
+            width: 34
+            height: 34
+        }
+        Block {
+            x: 47
+            y: parent.height - 42
+            width: Math.min(parent.width - 60, 92 + (shape.nth * 47) % 70)
+            height: 13
+            radius: Theme.radiusSm
+        }
+        Block {
+            x: 47
+            y: parent.height - 22
+            width: 74
+            height: 11
+            radius: Theme.radiusSm
+        }
+    }
+
     // The page title most pages start with. Home starts with its hero instead.
     Block {
         visible: skeleton.page !== "instance" && skeleton.page !== "home"
@@ -37,36 +70,32 @@ Item {
         radius: Theme.radiusSm
     }
 
-    // Library: a search field, chips and cards.
+    // Library: the search field beside the title, the count and tools under them, and cards.
+    Block {
+        visible: skeleton.page === "library"
+        x: skeleton.gutter + 128
+        y: 22
+        width: Math.max(120, skeleton.width - x - skeleton.gutter - 172)
+        height: 44
+        radius: 10
+    }
     Block {
         visible: skeleton.page === "library"
         x: skeleton.gutter
-        y: 86
-        width: 250
-        height: Theme.controlHeight
+        y: 95
+        width: 88
+        height: 14
+        radius: Theme.radiusSm
     }
     Repeater {
-        model: skeleton.page === "library" ? 4 : 0
+        model: skeleton.page === "library" ? skeleton.columns * 3 : 0
 
-        Block {
+        Card {
             required property int index
 
-            x: skeleton.gutter + 266 + index * 84
-            y: 89
-            width: 72
-            height: 28
-            radius: 14
-            visible: x + width < skeleton.width - skeleton.gutter - 120
-        }
-    }
-    Repeater {
-        model: skeleton.page === "library" ? skeleton.columns * 2 : 0
-
-        Panel {
-            required property int index
-
+            nth: index
             x: skeleton.gutter + (index % skeleton.columns) * (skeleton.cardWidth + skeleton.gap)
-            y: 150 + Math.floor(index / skeleton.columns) * (skeleton.cardHeight + skeleton.gap)
+            y: 150 + Math.floor(index / skeleton.columns) * (skeleton.cardHeight + 22)
             width: skeleton.cardWidth
             height: skeleton.cardHeight
             visible: y < skeleton.height
@@ -143,7 +172,9 @@ Item {
     }
 
     // Home: the hero, then the row of cards under its heading.
-    readonly property real heroHeight: Math.round(Math.max(280, Math.min(400, height * 0.42)))
+    readonly property real heroHeight: Math.round(Math.max(320, Math.min(500, height * 0.5, (width - gutter * 2) * 0.38)))
+    // The shelf's own arithmetic, one card more than fits at the edge.
+    readonly property real shelfWidth: Math.floor((width - gutter * 2 - (columns - 1) * gap - 36) / columns)
 
     Panel {
         visible: skeleton.page === "home"
@@ -155,21 +186,22 @@ Item {
     Block {
         visible: skeleton.page === "home"
         x: skeleton.gutter
-        y: 24 + skeleton.heroHeight + 34
+        y: 24 + skeleton.heroHeight + 43
         width: 132
         height: 22
         radius: Theme.radiusSm
     }
     Repeater {
-        model: skeleton.page === "home" ? Math.ceil(skeleton.width / 241) : 0
+        model: skeleton.page === "home" ? skeleton.columns + 1 : 0
 
-        Panel {
+        Card {
             required property int index
 
-            x: skeleton.gutter + index * 241
-            y: 24 + skeleton.heroHeight + 75
-            width: 225
-            height: 190
+            nth: index
+            x: skeleton.gutter + index * (skeleton.shelfWidth + skeleton.gap)
+            y: 24 + skeleton.heroHeight + 82
+            width: skeleton.shelfWidth
+            height: Math.round(skeleton.shelfWidth * 9 / 16) + 56
             visible: y < skeleton.height
         }
     }

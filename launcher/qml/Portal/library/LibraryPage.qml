@@ -76,13 +76,15 @@ Item {
     readonly property int gutter: 28
     // Covers in the grid; in the compact view, tiles that are only the icon and the name.
     readonly property bool columned: shownView !== "list"
-    readonly property int gap: shownView === "compact" ? 12 : 16
+    readonly property int gap: shownView === "compact" ? 18 : 16
+    // Between one row and the next: without boxes around the cards it is the room that keeps a name with its picture.
+    readonly property int rowGap: shownView === "compact" ? 8 : 22
     readonly property int minCard: shownView === "compact" ? 248 : 232
     readonly property real usable: Math.max(200, width - gutter * 2)
     readonly property int wantedColumns: Math.max(1, Math.floor((usable + gap) / (minCard + gap)))
     property int gridColumns: 4
     readonly property real cardWidth: Math.floor((usable - (gridColumns - 1) * gap) / gridColumns)
-    readonly property real cardHeight: shownView === "compact" ? 64 : Math.round(cardWidth * 9 / 16) + 64
+    readonly property real cardHeight: shownView === "compact" ? 64 : Math.round(cardWidth * 9 / 16) + 56
     readonly property bool filtering: lib.search.length > 0 || lib.filters.length > 0
     // A selection is being made: clicks pick instead of opening.
     readonly property bool picking: lib.selectedCount > 0
@@ -134,7 +136,7 @@ Item {
     }
     // The active filters as chips, as many as fit beside the search field; the rest are counted.
     property int activeShown: lib.filters.length
-    readonly property real activeRoom: width - gutter * 2 - search.width - filterButton.width - clearButton.width - rightTools.width - 48
+    readonly property real activeRoom: width - gutter * 2 - countLabel.width - filterButton.width - clearButton.width - rightTools.width - 64
 
     function fitActive() {
         let used = 0
@@ -364,7 +366,7 @@ Item {
         const item = list.itemAtIndex(row)
         if (item && item.y >= top - 1 && item.y + item.height <= bottom + 1)
             return
-        let first = list.indexAt(1, Math.max(top, list.originY) + 1)
+        let first = list.indexAt(1, Math.max(top, list.originY + 6) + 1)
         let last = list.indexAt(1, Math.min(bottom, list.originY + list.contentHeight) - 2)
         if (first < 0 || last < 0)
             return
@@ -731,7 +733,7 @@ Item {
         const step = page.columned ? page.gridColumns : 1
         const shift = (event.modifiers & Qt.ShiftModifier) !== 0
         const ctrl = (event.modifiers & Qt.ControlModifier) !== 0
-        const pageRows = Math.max(1, Math.floor(list.height / (page.columned ? page.cardHeight + page.gap : 52)))
+        const pageRows = Math.max(1, Math.floor(list.height / (page.columned ? page.cardHeight + page.rowGap : 52)))
         if (page.heading !== null && headingKey(event)) {
             // Taken by the heading.
         } else if (event.key === Qt.Key_Right) {
@@ -835,20 +837,29 @@ Item {
         Label {
             id: title
             x: page.gutter
-            y: 26
+            // Its capitals in line with the field beside it.
+            y: 20
             text: qsTr("Library")
             role: "display"
         }
-        Label {
-            anchors.left: title.right
-            anchors.leftMargin: 14
-            anchors.baseline: title.baseline
-            visible: Library.count > 0
-            // The count only. Hours summed over every instance were a figure to look at, not to
-            // act on; playtime is read per instance and on Home's week.
-            text: Library.loaded ? Format.count(Library.count, qsTr("1 instance"), qsTr("%1 instances")) : page.loadingText
-            role: "meta"
-            color: Theme.textDim
+        SearchField {
+            id: search
+            objectName: "librarySearch"
+            visible: !page.empty
+            large: true
+            x: title.x + title.width + 22
+            y: 22
+            width: createButton.x - x - 14
+            placeholderText: qsTr("Filter instances")
+            // With nothing to move to the arrow stays here, so Esc still clears the text.
+            Keys.onDownPressed: event => {
+                if (lib.matchCount === 0) {
+                    event.accepted = true
+                    return
+                }
+                list.forceActiveFocus()
+                page.moveSelection(0)
+            }
         }
 
         // The one violet action on this page, unless the empty state offers the same thing.
@@ -857,7 +868,8 @@ Item {
             objectName: "newInstanceButton"
             anchors.right: parent.right
             anchors.rightMargin: page.gutter
-            y: 28
+            y: 23
+            size: "lg"
             variant: Library.count === 0 ? "secondary" : "primary"
             iconName: "plus"
             text: qsTr("New instance")
@@ -901,22 +913,19 @@ Item {
             visible: !page.empty
             x: page.gutter
             y: 86
+            height: Theme.controlHeight
             spacing: 8
 
-            SearchField {
-                id: search
-                objectName: "librarySearch"
-                width: 250
-                placeholderText: qsTr("Filter instances")
-                // With nothing to move to the arrow stays here, so Esc still clears the text.
-                Keys.onDownPressed: event => {
-                    if (lib.matchCount === 0) {
-                        event.accepted = true
-                        return
-                    }
-                    list.forceActiveFocus()
-                    page.moveSelection(0)
-                }
+            Label {
+                id: countLabel
+                anchors.verticalCenter: parent.verticalCenter
+                rightPadding: 8
+                // The count only. Hours summed over every instance were a figure to look at, not to
+                // act on; playtime is read per instance and on Home's week.
+                text: !Library.loaded ? page.loadingText : page.filtering ? qsTr("%1 of %2").arg(lib.matchCount).arg(Format.count(Library.count, qsTr("1 instance"), qsTr("%1 instances")))
+                                                                          : Format.count(Library.count, qsTr("1 instance"), qsTr("%1 instances"))
+                tabular: true
+                color: Theme.textMuted
             }
 
             // Every filter lives in one panel; what is on shows beside it, each with its own way off.
@@ -1112,7 +1121,7 @@ Item {
 
             objectName: "cardRow"
             width: list.width
-            height: page.cardHeight + page.gap
+            height: page.cardHeight + page.rowGap
 
             function cardAt(index) {
                 return cards.itemAt(index)
@@ -1162,7 +1171,7 @@ Item {
 
             objectName: "cardRow"
             width: list.width
-            height: page.cardHeight + page.gap
+            height: page.cardHeight + page.rowGap
 
             function cardAt(index) {
                 return tiles.itemAt(index)
@@ -1500,7 +1509,11 @@ Item {
         anchors.bottom: parent.bottom
         width: parent.width
         clip: true
-        topMargin: 6
+        // Room for the first row's ring. A header and not a margin: coming back to the top counts it in.
+        header: Item {
+            width: 1
+            height: 6
+        }
         // Room under the last row for the bar a selection brings up.
         bottomMargin: 28 + (bulk.shown ? 70 : 0)
         model: page.swapping ? null : lib.rows

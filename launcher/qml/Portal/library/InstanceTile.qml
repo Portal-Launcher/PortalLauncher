@@ -102,11 +102,13 @@ Item {
 
     Rectangle {
         id: body
+        // The icon stands on the page's own edge; the plate behind it reaches a little past.
         anchors.fill: parent
+        anchors.leftMargin: -10
         radius: Theme.radiusLg
-        color: tile.hot ? Theme.raised : Theme.surface
+        color: tile.hot ? Theme.raised : "transparent"
         border.width: tile.picked ? 2 : 1
-        border.color: tile.selected || tile.picked ? Theme.accent : tile.hot ? Theme.lineStrong : Theme.line
+        border.color: tile.selected || tile.picked ? Theme.accent : tile.hot ? Theme.line : "transparent"
 
         Behavior on color {
             ColorAnimation { duration: Theme.fast }
@@ -118,18 +120,16 @@ Item {
 
     Rectangle {
         id: icon
-        x: 12
+        x: 0
         anchors.verticalCenter: parent.verticalCenter
         width: 40
         height: 40
-        radius: 9
-        color: Theme.sunken
+        color: "transparent"
 
         Image {
             anchors.fill: parent
-            anchors.margins: 5
             source: tile.instance ? tile.instance.icon : ""
-            sourceSize: Qt.size(64, 64)
+            sourceSize: Qt.size(80, 80)
             fillMode: Image.PreserveAspectFit
             asynchronous: true
         }
@@ -145,7 +145,7 @@ Item {
                 radius: 5.5
                 color: Theme.positive
                 border.width: 2
-                border.color: Theme.surface
+                border.color: Theme.window
             }
         }
         Loader {
@@ -173,7 +173,7 @@ Item {
     }
 
     Column {
-        x: 64
+        x: 54
         anchors.verticalCenter: parent.verticalCenter
         width: parent.width - x - (side.visible ? side.width + 18 : 12)
         spacing: 3
@@ -181,8 +181,8 @@ Item {
         Label {
             width: parent.width
             text: tile.instance ? tile.instance.name : ""
-            role: "strong"
-            font.weight: Font.DemiBold
+            role: "title"
+            font.pixelSize: 14
         }
         Row {
             spacing: 8

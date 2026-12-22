@@ -122,14 +122,12 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         width: 34
         height: 34
-        radius: 8
-        color: Theme.sunken
+        color: "transparent"
 
         Image {
             anchors.fill: parent
-            anchors.margins: 4
             source: row.instance ? row.instance.icon : ""
-            sourceSize: Qt.size(64, 64)
+            sourceSize: Qt.size(68, 68)
             fillMode: Image.PreserveAspectFit
             asynchronous: true
         }
