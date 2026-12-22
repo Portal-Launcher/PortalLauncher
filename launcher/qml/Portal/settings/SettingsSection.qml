@@ -2,7 +2,7 @@ import QtQuick
 import Portal
 
 // One section of the settings page. Its head is the name set large, a small
-// mono count of what is in it, a sentence on what lives here, and then the
+// count of what is in it, a sentence on what lives here, and then the
 // facts of this PC the rows below act on (`facts`, a SettingsFacts). Then the
 // groups of rows.
 Column {
