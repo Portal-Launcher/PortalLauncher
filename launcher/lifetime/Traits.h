@@ -13,6 +13,7 @@
 // website and the page know: "mined", "walked", "fished", ... Distances are in centimetres, as the game counts them.
 namespace Portal::Lifetime {
 
+// With them, in seconds, the time they are from: "counted", and "built" for the building, which counts in creative too.
 QHash<QString, double> traitsOf(const GameStats::Place& place);
 
 // A first by the advancement that marks it: "nether", "diamonds", "elytra", ... Empty for one that marks none.

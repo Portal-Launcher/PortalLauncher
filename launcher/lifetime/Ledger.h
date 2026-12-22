@@ -201,7 +201,7 @@ struct Life {
     qint64 on = 0;
     qint64 off = 0;
     int pcs = 0;
-    // Trait counts over every world, once for each, and the same by pack.
+    // Trait counts over every world, once for each, and the same by pack. Among them how long they took (see traitsOf).
     QHash<QString, double> counts;
     QHash<QString, QHash<QString, double>> packCounts;
     QHash<QString, qint64> firsts;

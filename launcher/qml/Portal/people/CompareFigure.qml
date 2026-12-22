@@ -3,8 +3,7 @@ import Portal
 import Portal.Backend
 import Portal.Skin
 
-// One of the two on the stage: turned to the other, in the light of their own skin, on a floor the two share. Both
-// figures have the whole stage and stand to one side of it, so neither light has an edge where the other begins.
+// One of the two who are compared: at their side of the page, turned to the other, in the light of their own skin.
 Item {
     id: figure
 
@@ -14,7 +13,10 @@ Item {
     // How much of the stage's width they stand in.
     property real stand: width * 0.36
     property bool running: true
-    property bool wings: false         // what the two flew together is being looked at
+    property real headroom: 6               // how far down their head is
+    property real strength: 1          // of their light: whoever leads has more of it
+    property string act: ""            // what they do for the number that is looked at: a pose, or "wings"
+    readonly property bool wings: act === "wings"
 
     readonly property var skin: {
         if (uuid.length === 0 || Busts.revision < 0)
@@ -25,20 +27,32 @@ Item {
     readonly property var light: skin.file && People.light ? People.light(skin.file) : ({})
     readonly property color keyLight: light.key ? light.key : Theme.accent
     readonly property color fillLight: light.fill ? light.fill : keyLight
-    readonly property color tone: Theme.dark ? Theme.mix(keyLight, Theme.onArt, 0.12) : Theme.mix(keyLight, Theme.text, 0.42)
+    // As ink. Two skins of nearly one colour would read as one player, so the second keeps clear of the first.
+    property color apartFrom: "transparent"
+    readonly property color ownTone: Theme.dark ? Theme.mix(keyLight, Theme.onArt, 0.12) : Theme.mix(keyLight, Theme.text, 0.42)
+    readonly property color tone: {
+        const near = 60 / 360
+        const away = apartFrom.a > 0 && apartFrom.hslSaturation > 0.12 && ownTone.hslSaturation > 0.12 ? ((ownTone.hslHue - apartFrom.hslHue + 1.5) % 1) - 0.5 : 1
+        if (Math.abs(away) >= near)
+            return ownTone
+        return Qt.hsla((apartFrom.hslHue + (away < 0 ? -near : near) + 1) % 1, ownTone.hslSaturation, ownTone.hslLightness, 1)
+    }
 
     ProfileGlow {
         anchors.fill: parent
         keyLight: figure.keyLight
         fillLight: figure.fillLight
-        stands: figure.first ? figure.stand / 2 : figure.width - figure.stand / 2
-        pair: true
+        stands: figure.stand / 2
+        // The one on the right is the same light the other way round.
+        transform: Scale { origin.x: figure.width / 2; xScale: figure.first ? 1 : -1 }
+        opacity: figure.strength
+        Behavior on opacity { enabled: !Theme.reduceMotion; NumberAnimation { duration: 320; easing.type: Easing.OutCubic } }
     }
     SkinView {
         anchors.fill: parent
         source: figure.skin.file ?? ""
         slim: figure.skin.slim === true
-        pose: "idle"
+        pose: figure.act.length > 0 && !figure.wings ? figure.act : "idle"
         showElytra: figure.wings
         elytraSpread: figure.wings
         wingColor: Theme.mix(Theme.accent, Theme.inkPale, 0.8)
@@ -46,12 +60,12 @@ Item {
         interactive: false
         lookEnabled: false
         paused: Theme.reduceMotion || !figure.running || !Window.active
-        restAfter: 2500
+        restAfter: 4000
         floor: true
-        insetTop: 6
-        insetBottom: 0
+        insetTop: figure.headroom
+        insetBottom: 8
         // Open wings go out behind them; they stay where they stand, over their name.
-        readonly property real spill: figure.wings ? 22 : 0
+        readonly property real spill: figure.wings ? 10 : 0
         insetLeft: (figure.first ? 0 : figure.width - figure.stand) - spill
         insetRight: (figure.first ? figure.width - figure.stand : 0) - spill
         // The light is between them.
