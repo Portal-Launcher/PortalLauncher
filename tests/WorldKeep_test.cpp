@@ -535,21 +535,41 @@ class WorldKeepTest : public QObject {
         QVERIFY(kept.begin(pc.worlds + "/Skyhold", one->save.mark).problem.isEmpty());
         QVERIFY(kept.open(taking(one->save.mark, 1), kAnn, "Skyhold").ok());
         put(kept.playing() + "/region/r.1.0.mca", region(5, 'v'));
-        QVERIFY(kept.close(about(), false));
+        const auto two = kept.close(about(), false);
+        QVERIFY(two);
         // The folder is home, and the power went before the note said so: this evening is somebody's.
         QVERIFY(QDir().rename(kept.playing(), pc.home + "/played"));
         KeptWorld after = pc.kept();
         QCOMPARE(after.where(), KeptWorld::Where::Home);
-        QCOMPARE(after.giveUp("Mine"), QString());
+        // Even with its save gone bad: the folder is the evening.
+        QVERIFY(removeFolder(two->save.folder));
+        const auto mine = after.giveUp("Mine");
+        QCOMPARE(mine.problem, QString());
+        QVERIFY(mine.own);
         QCOMPARE(get(pc.worlds + "/Mine/region/r.1.0.mca"), region(5, 'v'));
         QVERIFY(!after.taken());
         QVERIFY(after.waiting().isEmpty());
         // Nobody played in an earlier state on its way to become the newest. The save it was made from stays.
         QVERIFY(after.goBack(taking(one->save.mark, 1, 2), one->save, about()));
-        QCOMPARE(after.giveUp("Another"), QString());
+        const auto another = after.giveUp("Another");
+        QCOMPARE(another.problem, QString());
+        QVERIFY(!another.own && !another.unreadable);
         QVERIFY(!QFileInfo::exists(pc.worlds + "/Another"));
         QVERIFY(!after.taken());
         QVERIFY(after.save(one->save.mark));
+
+        // Folder and save both gone: that is said, and nobody is told of a world that isn't there.
+        QVERIFY(after.open(taking(one->save.mark, 1, 3), kAnn, "Skyhold").ok());
+        put(after.playing() + "/region/r.1.0.mca", region(5, 'u'));
+        const auto three = after.close(about(), false);
+        QVERIFY(three);
+        QVERIFY(removeFolder(after.playing()));
+        QVERIFY(removeFolder(three->save.folder));
+        QVERIFY(after.lost());
+        const auto nothing = after.giveUp("Nothing");
+        QCOMPARE(nothing.problem, QString());
+        QVERIFY(!nothing.own && nothing.unreadable);
+        QVERIFY(!QFileInfo::exists(pc.worlds + "/Nothing"));
     }
 
     void openedAndNeverPlayedLeavesNothing()
