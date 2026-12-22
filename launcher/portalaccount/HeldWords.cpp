@@ -99,8 +99,8 @@ QVariantList heldWords(const QJsonObject& me, const QJsonObject& friends, const 
 
     const bool helps = prefs.value(QStringLiteral("help")).toBool(false);
     const QString helped = joined({ !used.value(QStringLiteral("pc")).toBool() ? QString()
-                                        : prefs.value(QStringLiteral("names")).toBool(false) ? tr("what kind of PC you have, with the names of its processor and graphics card, and how far you got on it")
-                                                                                            : tr("what kind of PC you have and how far you got on it"),
+                                        : prefs.value(QStringLiteral("names")).toBool(false) ? tr("what kind of PC you have, with the names of its processor and graphics card, the country you connect from and how far you got")
+                                                                                            : tr("what kind of PC you have, the country you connect from and how far you got"),
                                     helps && number(used, "plays") > 0 ? tr("how your sessions ended") : QString(),
                                     several(number(used, "starts"), tr("1 start of the game"), tr("%1 starts of the game")),
                                     several(number(used, "uses"), tr("1 day of which features you used"), tr("%1 days of which features you used")),
