@@ -65,6 +65,9 @@ Item {
         return out
     }
 
+    // What stands in for those without a picture.
+    readonly property var scenes: InstanceWords.scenesFor(worlds.all.map(w => ({ id: w.folder, name: w.name })), Scenes)
+
     // The screenshots the player gave to worlds. What the game keeps of one is only 64 dots wide.
     readonly property var chosen: host.detail.screenshots.worldPictures
 
@@ -163,6 +166,7 @@ Item {
                         menuOpen: worldMenu.opened && worldMenu.target === world
                         place: world ? tab.pictures[world.folder] ?? null : null
                         chosen: world ? tab.chosen[world.folder] ?? "" : ""
+                        scene: world ? tab.scenes[world.folder] ?? -1 : -1
                         onAboutRequested: tab.about(world)
                         onPlaceRequested: tab.host.openPlace(place.key)
                         onPlayRequested: tab.worlds.play(world)
@@ -574,6 +578,7 @@ Item {
             host: tab.host
             counted: world ? tab.counted[world.folder] ?? null : null
             place: world ? tab.pictures[world.folder] ?? null : null
+            chosen: world ? tab.chosen[world.folder] ?? "" : ""
         }
     }
 }

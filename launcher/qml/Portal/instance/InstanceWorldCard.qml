@@ -21,6 +21,10 @@ Item {
     property var place: null
     // The screenshot the player chose for it, when they did.
     property url chosen
+    // Which of Portal's scenes it shows without either.
+    property int scene: -1
+
+    readonly property url picture: String(chosen).length > 0 ? chosen : place ? place.last.thumbnail : ""
 
     signal aboutRequested()
     signal placeRequested()
@@ -34,6 +38,7 @@ Item {
     readonly property var lastBackup: world && world.backups.length > 0 ? world.backups[0] : null
 
     // Saved by a newer game, and nothing to go back to since.
+    readonly property string risk: qsTr("Playing it here can lose blocks and items this version does not know. Back it up first.")
     readonly property bool unsafe: world !== null && world.newer && (lastBackup === null || lastBackup.when < world.lastPlayed)
 
     implicitHeight: 118
@@ -85,9 +90,8 @@ Item {
 
         InstancePlaceArt {
             anchors.fill: parent
-            picture: String(card.chosen).length > 0 ? card.chosen : card.place ? card.place.last.thumbnail : ""
-            icon: card.world ? card.world.icon : ""
-            name: card.world ? card.world.name : ""
+            picture: card.picture
+            scene: card.scene
             zoom: tileHover.hovered || nameHover.hovered ? Theme.artZoom : 1
         }
         HoverHandler {
@@ -171,8 +175,23 @@ Item {
         }
     }
 
-    Label {
+    // The small picture the game keeps of it, when there is no large one to show.
+    Loader {
+        id: mark
         x: card.wordsX
+        anchors.verticalCenter: nameLabel.verticalCenter
+        active: card.world !== null && String(card.picture).length === 0 && String(card.world.icon).length > 0
+        width: active ? 20 : 0
+        height: 20
+        sourceComponent: Cover {
+            radius: 4
+            source: card.world.icon
+            decodeSize: Qt.size(40, 40)
+        }
+    }
+    Label {
+        id: nameLabel
+        x: card.wordsX + (mark.active ? 28 : 0)
         y: -2
         width: Math.min(implicitWidth, parent.width - x)
         text: card.world ? card.world.name : ""
@@ -204,7 +223,7 @@ Item {
                 id: newerHover
             }
             Tip {
-                text: qsTr("Playing it here can lose blocks and items this version does not know. Back it up first.")
+                text: card.risk
                 shown: newerHover.hovered
             }
         }
@@ -317,7 +336,7 @@ Item {
             variant: card.unsafe ? "ghost" : "secondary"
             iconName: "play"
             text: qsTr("Play")
-            tip: qsTr("Start the game straight into this world")
+            tip: card.world && card.world.newer ? card.risk : qsTr("Start the game straight into this world")
             enabled: !card.busy
             onClicked: card.playRequested()
         }

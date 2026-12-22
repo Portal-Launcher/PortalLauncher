@@ -126,3 +126,17 @@ function tint(cover, dark, window, fallback) {
     const lifted = Qt.hsla(cover.hslHue, saturation, lightness, 1)
     return contrast(lifted, window) >= 3 ? lifted : fallback
 }
+
+// Which scene each place gets ({ id: number }), all different while there are enough of them. In the order of the ids
+// and not of the list, and also for those with a picture of their own: sorting a list or taking a screenshot changes
+// nobody else's.
+function scenesFor(places, scenes) {
+    const used = {}
+    const out = {}
+    for (const place of places.slice().sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0)) {
+        const name = scenes.pick(place.name, used)
+        used[name] = (used[name] || 0) + 1
+        out[place.id] = scenes.names.indexOf(name)
+    }
+    return out
+}

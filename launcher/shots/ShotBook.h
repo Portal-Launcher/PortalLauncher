@@ -81,6 +81,8 @@ class Book {
     // Forgets the address of every hidden server. Its pictures are still from a server, only not from which. True when
     // there was one. Every save does it too, for what was read or learnt since.
     bool hideServers();
+    // A server is not kept private any more: what was hidden is in the logs that are still there, so all are read again.
+    void readAgain();
     // A picture that is gone for good, and one that has moved.
     void forget(const QStringList& paths);
 
@@ -108,6 +110,8 @@ class Book {
     QSet<QString> m_unstarred;
     QHash<QString, Kept> m_places;
     QHash<QString, Stamp> m_logs;
+    // Which logs the file knows does not count: see readAgain().
+    bool m_again = false;
     QHash<QString, QList<Former>> m_former;
     struct Chosen {
         QString seed;

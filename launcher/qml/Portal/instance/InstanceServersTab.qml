@@ -2,6 +2,7 @@ import QtQuick
 import Portal
 import Portal.Backend
 import "../Format.js" as Format
+import "InstanceWords.js" as InstanceWords
 
 // Saved servers for this instance, pinged live, one click from joining.
 FocusScope {
@@ -73,6 +74,10 @@ FocusScope {
         }
         return out
     }
+
+    // What stands in for those without a picture, by address. What the game calls every server until someone names it
+    // says nothing about where it goes.
+    readonly property var scenes: InstanceWords.scenesFor(servers.all.map(s => ({ id: s.address, name: /^(Minecraft Server)?$/.test(String(s.name).trim()) ? s.address : s.name })), Scenes)
 
     // A row on its way to another place: which one, and before which row it would go. Saved once, when it is let go.
     // Known by its id: the list can change under the pointer.
@@ -287,6 +292,7 @@ FocusScope {
                 // row's own Join, the row's Edit and Remove come up beside it.
                 current: (tab.cursor === slot.index && list.Window.activeFocusItem === list) || Pad.within(slot)
                 place: tab.pictures[slot.modelData.serverId] ?? null
+                scene: tab.scenes[slot.modelData.address] ?? -1
                 wide: tab.wide
                 friends: tab.friends
                 movable: tab.servers.all.length > 1
