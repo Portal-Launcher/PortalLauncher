@@ -14,7 +14,7 @@ namespace SetAside {
 struct Kept {
     QString file;  // the damaged file
     QString copy;  // where the copy went, empty when it could not be made
-    enum class What { Damaged, Unreadable, NotSaved } what = What::Damaged;  // the last two: just now, not for good
+    enum class What { Damaged, Unreadable, NotSaved, Newer } what = What::Damaged;  // the middle two: just now, not for good
     QString why;  // in words, for the toast
 };
 
@@ -33,6 +33,9 @@ bool moveAside(const QString& path, const QString& why, QString* copy = nullptr)
 
 // Tells the window that a file cannot be read just now, once per file per run. Nothing is copied or written.
 void waiting(const QString& path, const QString& why);
+
+// The same for one that a newer Portal wrote: nothing is wrong with it.
+void newer(const QString& path, const QString& why);
 
 // The same for one that cannot be saved.
 void notSaved(const QString& path);

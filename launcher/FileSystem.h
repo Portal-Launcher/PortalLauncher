@@ -662,6 +662,11 @@ uintmax_t hardLinkCount(const QString& path);
 QString getPathNameInLocal8bit(const QString& file);
 #endif
 
+/**
+ * What was being written into this folder when Portal or the PC went off: `*.part` files nobody has touched for a day.
+ */
+void dropLeftParts(const QString& folder);
+
 QString getUniqueResourceName(const QString& filePath);
 
 Result<QString> getSafePathInRoot(const QString& basePath, const QString& entryName);
