@@ -18,7 +18,13 @@ Item {
         target: face
         property: "skin"
         when: face.visible && face.uuid.length > 0
-        value: Busts.revision >= 0 ? Busts.player(face.uuid) : ({})
+        // An account on this PC knows its own skin, also one put on a minute ago.
+        value: {
+            if (Busts.revision < 0)
+                return ({})
+            const own = Busts.account(face.uuid)
+            return own.file ? own : Busts.player(face.uuid)
+        }
         restoreMode: Binding.RestoreNone
     }
     // Somebody else in a reused row: not the face from before.
