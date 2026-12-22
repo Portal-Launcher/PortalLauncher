@@ -80,7 +80,7 @@ function story(me, them, pack) {
             continue
         const said = PeopleWords.trait(key, a.stats[key] + b.stats[key])
         if (said)
-            together.push({ number: said.number, label: said.like ? said.label + ". " + said.like : said.label })
+            together.push({ key: key, number: said.number, label: said.like ? said.label + ". " + said.like : said.label })
     }
     // Whether a side sent what strengths are made of: one that did and has none is not hiding anything.
     const sent = side => (pack ? (side.packs || []).find(p => p.key === pack) || {} : side).stats !== undefined

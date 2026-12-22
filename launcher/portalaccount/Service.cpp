@@ -1137,6 +1137,7 @@ void Service::stoppedPlaying(const QString& instanceId)
 
 void Service::sayState(bool always)
 {
+    emit shownChanged();
     if (!always) {
         m_sayLater.start();
         return;

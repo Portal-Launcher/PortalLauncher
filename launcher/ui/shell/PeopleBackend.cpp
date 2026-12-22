@@ -81,6 +81,13 @@ PeopleBackend::PeopleBackend(App* app, QObject* parent) : QObject(parent), m_app
         bump();
     });
     connect(at, &Service::meChanged, this, &PeopleBackend::accountChanged);
+    // Statistics were turned on or off, here or on another PC: what is said about who sees them turns with it.
+    connect(at, &Service::meChanged, this, [this, at] {
+        if (m_life.isEmpty() || m_life.value(str("kept")).toBool() == (!available() || Lifetime::LifeKeeper::get()->sharing(at->id())))
+            return;
+        m_life.clear();
+        emit lifeChanged();
+    });
     // Somebody came, went or was blocked: what they show this player is another thing now.
     connect(at, &Service::heard, this, [this](const QJsonObject& message) {
         const QString kind = message.value(str("t")).toString();
@@ -391,9 +398,10 @@ QVariantMap PeopleBackend::comparison(const QString& id)
     if (known == m_comparisons.cend() || (!known->asking && now() - known->asked > kFreshMs))
         ask(m_comparisons, plain, str("/compares/") + plain);
     QVariantMap out = show(m_comparisons.value(plain), {});
-    // Your side is on this PC, so it does not wait until the service has it. Only what you let friends see, as there.
+    // Your side is on this PC, and newer than the service's copy: the sum has to be that of the two profiles beside it.
+    // Only what you let friends see, as there.
     QVariantMap me = out.value(str("me")).toMap();
-    if (!me.isEmpty() && !me.contains(str("at")) && m_mine.value(str("state")).toString() == QLatin1String("ready")) {
+    if (!me.isEmpty() && m_mine.value(str("state")).toString() == QLatin1String("ready")) {
         const QVariantMap who = m_mine.value(str("who")).toMap();
         const auto seen = [&who](const char* part) { return who.value(QLatin1String(part)).toString() != QLatin1String("nobody"); };
         const QVariantMap card = Lifetime::LifeKeeper::get()->ownCard().toVariantMap();

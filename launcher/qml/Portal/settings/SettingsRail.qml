@@ -53,6 +53,28 @@ Item {
 
     implicitHeight: sections.length * rowHeight
 
+    // What the longest name needs beside its picture and the number that can follow it, measured at the weight
+    // of the chosen one, so the list never changes its width as you walk it.
+    readonly property int wanted: {
+        let widest = 0
+        for (const section of sections)
+            widest = Math.max(widest, lengthOf(section.title))
+        return Math.ceil(widest) + 8 + 35 + 34
+    }
+    function lengthOf(text) {
+        return metrics.advanceWidth(text)
+    }
+    Label {
+        id: sample
+        visible: false
+        role: "strong"
+        font.weight: Font.DemiBold
+    }
+    FontMetrics {
+        id: metrics
+        font: sample.font
+    }
+
     Accessible.role: Accessible.PageTabList
     Accessible.name: qsTr("Settings sections")
 

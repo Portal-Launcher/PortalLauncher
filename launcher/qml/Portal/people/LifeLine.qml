@@ -15,7 +15,22 @@ Item {
     property real since: 0
     property color tone: Theme.accent
     property int barsHeight: 112
-    property string held: ""          // the first the pointer is on, by its key
+    property string held: ""          // the first somebody stays on, by its key
+    // Passing over one is not pointing at it.
+    function hold(key) {
+        held = ""
+        linger.key = key
+        if (key.length > 0)
+            linger.restart()
+        else
+            linger.stop()
+    }
+    Timer {
+        id: linger
+        property string key: ""
+        interval: 180
+        onTriggered: line.held = key
+    }
     property bool byMonth: false       // strangers get the month of a date, not the day
 
     readonly property int now: new Date().getFullYear()
@@ -73,7 +88,8 @@ Item {
 
     Item {
         id: plot
-        readonly property int barsHeight: line.barsHeight
+        // Beside the firsts, both end on one line.
+        readonly property int barsHeight: line.beside ? Math.max(line.barsHeight, Math.min(170, shelf.height - (line.byYear ? 26 : 40))) : line.barsHeight
         readonly property int floorY: barsHeight + 26
         // Whole pixels, so every bar is as sharp as the next. A short life does not get bars like doors.
         readonly property real slot: line.n > 0 ? Math.min(line.byYear ? 92 : 62, line.width / line.n) : line.width
@@ -229,13 +245,28 @@ Item {
                 required property var modelData
                 readonly property int bar: line.barOf(modelData.at)
                 // Held up by the pointer, or by the bar it belongs to.
-                readonly property bool lifted: over.hovered || bar >= 0 && bar === line.shown
+                readonly property bool lifted: over.hovered || activeFocus || bar >= 0 && bar === line.shown
 
                 width: Math.floor((shelf.width - (shelf.columns - 1) * shelf.columnSpacing) / shelf.columns)
                 height: 48
 
+                activeFocusOnTab: true
+                onActiveFocusChanged: attend(activeFocus)
+                function attend(on) {
+                    line.pointed = on ? bar : -1
+                    if (on)
+                        line.hold(modelData.key)
+                    else if (linger.key === modelData.key)
+                        line.hold("")
+                }
+
                 Accessible.role: Accessible.StaticText
                 Accessible.name: qsTr("%1, %2").arg(modelData.about.label).arg(when.text)
+
+                FocusRing {
+                    visible: first.activeFocus
+                    anchors.margins: -4
+                }
 
                 Image {
                     id: thing
@@ -270,13 +301,7 @@ Item {
                 }
                 HoverHandler {
                     id: over
-                    onHoveredChanged: {
-                        line.pointed = hovered ? first.bar : -1
-                        if (hovered)
-                            line.held = first.modelData.key
-                        else if (line.held === first.modelData.key)
-                            line.held = ""
-                    }
+                    onHoveredChanged: first.attend(hovered)
                 }
             }
         }

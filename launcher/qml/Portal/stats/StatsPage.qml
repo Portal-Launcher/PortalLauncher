@@ -283,7 +283,7 @@ Item {
                     objectName: "statsLifetime"
                     title: qsTr("Your life in Minecraft")
                     note: People.life.since > 0 ? qsTr("Since %1").arg(PeopleWords.month(People.life.since)) : ""
-                    spacing: 14
+                    spacing: 22
 
                     LifeLine {
                         width: parent.width
@@ -404,7 +404,7 @@ Item {
                             Column {
                                 id: rankTime
                                 // One width for all, so every bar is measured against the same length.
-                                width: 96
+                                width: 116
                                 anchors.right: parent.right
                                 anchors.rightMargin: 8
                                 anchors.verticalCenter: parent.verticalCenter

@@ -699,7 +699,7 @@ Item {
                     enabled: visible
                     text: qsTr("Who you follow")
                     iconName: "users"
-                    onTriggered: followsDialog.open()
+                    onTriggered: followsLists.open()
                 }
                 MenuItem {
                     objectName: "accountSettings"
@@ -1135,9 +1135,12 @@ Item {
         }
     }
 
-    FollowsDialog {
-        id: followsDialog
-        onChooseRequested: page.navigate("person", { id: "me", name: People.myName, edit: true })
+    LazyDialog {
+        id: followsLists
+        dialog: FollowsDialog {
+            id: followsDialog
+            onChooseRequested: page.navigate("person", { id: "me", name: People.myName, edit: true })
+        }
     }
 
     // Signed in, friends exist, but the filter matches nobody.
