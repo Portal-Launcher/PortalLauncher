@@ -208,7 +208,7 @@ Item {
                     }
                     Label {
                         width: parent.width - 22
-                        text: Format.count(view.newUploads, qsTr("1 new file is not on Modrinth. Members are asked before it is added."), qsTr("%1 new files are not on Modrinth. Members are asked before they are added."))
+                        text: qsTr("%Ln new files are not on Modrinth. Members are asked before they are added.", "", view.newUploads)
                         role: "small"
                         color: Theme.textMuted
                         anchors.verticalCenter: parent.verticalCenter
@@ -287,7 +287,7 @@ Item {
                     width: parent.width
                     horizontalAlignment: Text.AlignHCenter
                     text: !view.pack ? "" : view.justPushed
-                        ? Format.count(view.otherCount, qsTr("Your member gets it the next time they start the pack."), qsTr("All %1 members get it the next time they start the pack."))
+                        ? qsTr("All %Ln members get it the next time they start the pack.", "", view.otherCount)
                         : view.pack.lastPush > 0 ? qsTr("Nothing has changed since version %1, pushed %2. Change the mods in this instance, then come back here to send them out.").arg(view.pack.version).arg(Social.ago(view.pack.lastPush)) : qsTr("Nothing has changed since version %1. Change the mods in this instance, then come back here to send them out.").arg(view.pack.version)
                     color: Theme.textMuted
                     wrapMode: Text.WordWrap
@@ -322,7 +322,7 @@ Item {
                     }
                     Label {
                         objectName: "boardSummary"
-                        text: view.health === null ? "" : !view.pack.membersKnown ? qsTr("Asking Modrinth who is in this pack") : view.health.total === 0 ? qsTr("Nobody has joined yet") : view.board ? Social.healthLine(view.health) : Format.count(view.otherCount, qsTr("1 person and you"), qsTr("%1 people and you"))
+                        text: view.health === null ? "" : !view.pack.membersKnown ? qsTr("Asking Modrinth who is in this pack") : view.health.total === 0 ? qsTr("Nobody has joined yet") : view.board ? Social.healthLine(view.health) : qsTr("%Ln people and you", "", view.otherCount)
                         role: "title"
                         color: !view.board || view.healthTone === "good" ? Theme.text : view.healthInk
                         anchors.verticalCenter: parent.verticalCenter
@@ -336,7 +336,7 @@ Item {
 
                     Label {
                         visible: view.board && view.health !== null && view.health.silent > 0 && view.health.total > 0
-                        text: view.health ? Format.count(view.health.silent, qsTr("1 member does not share crashes"), qsTr("%1 members do not share crashes")) : ""
+                        text: view.health ? qsTr("%Ln members do not share crashes", "", view.health.silent) : ""
                         role: "small"
                         color: Theme.textDim
                         anchors.verticalCenter: parent.verticalCenter
@@ -686,7 +686,7 @@ Item {
                 variant: "primary"
                 iconName: "arrow-up-from-line"
                 busy: view.pushing
-                text: Format.count(view.otherCount, qsTr("Push update to 1 member"), qsTr("Push update to %1 members"))
+                text: qsTr("Push update to %Ln members", "", view.otherCount)
                 onClicked: view.push()
             }
         }

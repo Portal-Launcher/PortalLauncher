@@ -2,12 +2,12 @@
 #include "WorldEdit.h"
 
 #include <QBuffer>
-#include <QCoreApplication>
 #include <QDateTime>
 #include <QDir>
 #include <QDirIterator>
 #include <QFile>
 #include <QFileInfo>
+#include <QObject>
 #include <QStorageInfo>
 #include <QUuid>
 
@@ -34,11 +34,6 @@ namespace {
 
 const QString kWorkPrefix = QStringLiteral(".portal-copy-");
 constexpr int kPicture = 64;
-
-QString tr(const char* text)
-{
-    return QCoreApplication::translate("WorldEdit", text);
-}
 
 }  // namespace
 
@@ -94,25 +89,25 @@ QString setName(const QString& worldDir, const QString& name)
     KeptFile::State state = KeptFile::State::NotRead;
     const auto packed = KeptFile::bytesOf(path, &state);
     if (!packed)
-        return tr("Its level.dat cannot be read right now.");
+        return QObject::tr("Its level.dat cannot be read right now.");
     QByteArray plain;
     if (!GZip::unzip(*packed, plain))
-        return tr("Its level.dat is damaged.");
+        return QObject::tr("Its level.dat is damaged.");
     try {
         std::istringstream in(plain.toStdString());
         auto level = nbt::io::read_compound(in);
         if (!level.second || !level.second->has_key("Data", nbt::tag_type::Compound))
-            return tr("Its level.dat is damaged.");
+            return QObject::tr("Its level.dat is damaged.");
         level.second->at("Data").as<nbt::tag_compound>().put("LevelName", NbtText::write(name));
         std::ostringstream out;
         nbt::io::write_tag(level.first, *level.second, out);
         const std::string bytes = out.str();
         QByteArray repacked;
         if (!GZip::zip(QByteArray(bytes.data(), static_cast<qsizetype>(bytes.size())), repacked))
-            return tr("Its level.dat could not be written.");
+            return QObject::tr("Its level.dat could not be written.");
         return KeptFile::save(path, repacked);
     } catch (const std::exception&) {
-        return tr("Its level.dat is damaged.");
+        return QObject::tr("Its level.dat is damaged.");
     }
 }
 
@@ -131,9 +126,9 @@ QString duplicate(const QString& savesDir, const QString& folder, const QString&
     const QDir saves(savesDir);
     const QString from = saves.filePath(folder);
     if (!QFileInfo::exists(QDir(from).filePath(QStringLiteral("level.dat"))))
-        return tr("The world is not there any more.");
+        return QObject::tr("The world is not there any more.");
     if (linked(from))
-        return tr("Part of it is a link to another folder, and both worlds would share that part.");
+        return QObject::tr("Part of it is a link to another folder, and both worlds would share that part.");
     const Before before(from);
     qint64 needs = 0;
     QDirIterator it(from, QDir::Files | QDir::Hidden, QDirIterator::Subdirectories);
@@ -145,7 +140,7 @@ QString duplicate(const QString& savesDir, const QString& folder, const QString&
     constexpr qint64 spare = 512ll * 1024 * 1024;
     const QStorageInfo drive(savesDir);
     if (drive.isValid() && drive.bytesAvailable() >= 0 && drive.bytesAvailable() < needs + spare)
-        return tr("There is not enough room on the drive for a second one.");
+        return QObject::tr("There is not enough room on the drive for a second one.");
 
     // One level down: the game lists every folder in here that has a level.dat, whatever it is called.
     const QString outer = saves.filePath(kWorkPrefix + QUuid::createUuid().toString(QUuid::Id128));
@@ -154,15 +149,15 @@ QString duplicate(const QString& savesDir, const QString& folder, const QString&
     copier.copyDirectories(true).matcher(Filters::equals("session.lock"));
     QString why;
     if (!copier())
-        why = tr("The world could not be copied completely, so nothing was added.");
+        why = QObject::tr("The world could not be copied completely, so nothing was added.");
     if (why.isEmpty() && before.touched())
-        why = tr("Minecraft opened the world while it was being copied. Close the game and try again.");
+        why = QObject::tr("Minecraft opened the world while it was being copied. Close the game and try again.");
     if (why.isEmpty())
         why = setName(work, name);
     if (why.isEmpty()) {
         const QString target = FS::DirNameFromString(name, { savesDir });
         if (target.isEmpty() || !QDir().rename(work, saves.filePath(target)))
-            why = tr("The copy could not be put with the other worlds.");
+            why = QObject::tr("The copy could not be put with the other worlds.");
         else if (made)
             *made = target;
     }
@@ -173,14 +168,14 @@ QString duplicate(const QString& savesDir, const QString& folder, const QString&
 QString setPicture(const QString& worldDir, const QImage& picture, QByteArray* before)
 {
     if (picture.isNull())
-        return tr("The picture cannot be read.");
+        return QObject::tr("The picture cannot be read.");
     const QString path = QDir(worldDir).filePath(QStringLiteral("icon.png"));
     QByteArray had;
     if (QFileInfo::exists(path)) {
         KeptFile::State state = KeptFile::State::NotRead;
         const auto bytes = KeptFile::bytesOf(path, &state);
         if (!bytes)
-            return tr("The picture it has now cannot be read, so it was left alone.");
+            return QObject::tr("The picture it has now cannot be read, so it was left alone.");
         had = *bytes;
     }
     const int side = std::min(picture.width(), picture.height());
@@ -190,7 +185,7 @@ QString setPicture(const QString& worldDir, const QImage& picture, QByteArray* b
     QByteArray png;
     QBuffer buffer(&png);
     if (!buffer.open(QIODevice::WriteOnly) || !square.save(&buffer, "PNG"))
-        return tr("The picture could not be made.");
+        return QObject::tr("The picture could not be made.");
     const QString why = KeptFile::save(path, png);
     if (why.isEmpty() && before)
         *before = had;
@@ -202,7 +197,7 @@ QString putPictureBack(const QString& worldDir, const QByteArray& before)
     const QString path = QDir(worldDir).filePath(QStringLiteral("icon.png"));
     if (!before.isEmpty())
         return KeptFile::save(path, before);
-    return !QFileInfo::exists(path) || QFile::remove(path) ? QString() : tr("The picture could not be taken away.");
+    return !QFileInfo::exists(path) || QFile::remove(path) ? QString() : QObject::tr("The picture could not be taken away.");
 }
 
 }  // namespace WorldEdit

@@ -336,8 +336,8 @@ Item {
     Label {
         id: kept
 
-        readonly property string played: card.world ? Format.ago(card.world.lastPlayed).toLowerCase() : ""
-        readonly property string saved: card.lastBackup ? Format.ago(card.lastBackup.when).toLowerCase() : ""
+        readonly property string played: card.world ? Format.agoInside(card.world.lastPlayed) : ""
+        readonly property string saved: card.lastBackup ? Format.agoInside(card.lastBackup.when) : ""
         readonly property string both: qsTr("Played %1, backed up %2").arg(played).arg(saved)
 
         x: card.wordsX

@@ -198,7 +198,7 @@ Dialog {
         Fact {
             label: qsTr("Backups")
             value: !sheet.world ? "" : sheet.world.backups.length === 0 ? qsTr("None yet")
-                 : qsTr("%Ln, the last %1", "", sheet.world.backups.length).arg(Format.ago(sheet.world.backups[0].when).toLowerCase())
+                 : qsTr("%Ln, the last %1", "", sheet.world.backups.length).arg(Format.agoInside(sheet.world.backups[0].when))
         }
         Fact {
             label: qsTr("Folder")
