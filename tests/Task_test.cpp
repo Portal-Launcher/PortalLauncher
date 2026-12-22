@@ -254,7 +254,7 @@ class TaskTest : public QObject {
     {
         auto task = makeShared<BasicTask>();
         QTimer deadline;
-        deadline.callOnTimeout([] { qFatal("still waiting for a task that has ended"); });
+        connect(&deadline, &QTimer::timeout, &deadline, [] { qFatal("still waiting for a task that has ended"); });
         deadline.start(5000);
         task->startAndWait();
         QVERIFY(task->wasSuccessful());
