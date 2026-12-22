@@ -257,12 +257,12 @@ void WorldSpaceView::find()
                                 { "detail", tr("They are missing on the map. Another program may have them open.") },
                                 { "bytes", 0 } });
     }
-    const qint64 far = content.kinds[static_cast<size_t>(Kind::FarView)];
-    if (!content.farView.isEmpty() && far > 0) {
+    const qint64 farBytes = content.kinds[static_cast<size_t>(Kind::FarView)];
+    if (!content.farView.isEmpty() && farBytes > 0) {
         out.append(QVariantMap{ { "kind", "farView" },
                                 { "title", tr("View into the distance") },
                                 { "detail", tr("A mod draws this again as you travel. Until then far places look empty.") },
-                                { "bytes", static_cast<double>(far) },
+                                { "bytes", static_cast<double>(farBytes) },
                                 { "action", "farView" },
                                 { "button", tr("To the recycle bin") } });
     }
