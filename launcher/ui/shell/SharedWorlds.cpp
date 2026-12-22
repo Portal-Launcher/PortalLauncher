@@ -371,6 +371,12 @@ QVariantMap SharedWorlds::mapOf(const Keeper::Shown& one) const
     for (const SharedWorld::Member& member : world.people)
         add(member.id, member.name, false, member.carries, member.agreed);
 
+    QVariantList aside;
+    if (world.mine()) {
+        for (const SharedWorld::Aside& left : world.aside)
+            aside.append(QVariantMap{ { str("batch"), left.batch }, { str("saves"), left.saves }, { str("at"), static_cast<double>(left.at) } });
+    }
+
     QVariantMap game = world.game.json().toVariantMap();
     game.insert(str("loaderName"), PortalAccount::loaderTitle(world.game.loader));
     const InstanceItem* item = one.instanceId.isEmpty() ? nullptr : m_library->itemFor(one.instanceId);
@@ -403,7 +409,7 @@ QVariantMap SharedWorlds::mapOf(const Keeper::Shown& one) const
         { str("shelfLeft"), timeLeft(one.shelf.secondsLeft) },
         { str("shelved"), one.shelved },
         { str("shelfless"), one.shelfless },
-        { str("aside"), one.world.mine() ? one.world.asideSaves : 0 },
+        { str("aside"), aside },
         { str("progress"), one.progress },
         { str("left"), timeLeft(one.secondsLeft) },
         { str("givingTo"), listOf(one.givingTo) },
@@ -649,9 +655,9 @@ void SharedWorlds::goOnWithout(const QString& id)
     Keeper::get()->goOnWithout(id, teller(id, str("without")));
 }
 
-void SharedWorlds::bringBack(const QString& id)
+void SharedWorlds::bringBack(const QString& id, int batch)
 {
-    Keeper::get()->bringBack(id, teller(id, str("undo")));
+    Keeper::get()->bringBack(id, batch, teller(id, str("undo")));
 }
 
 void SharedWorlds::useEvening(const QString& id)
@@ -789,7 +795,7 @@ void SharedWorlds::lab(const QVariantMap& command)
                              { str("game"), QVariantMap() }, { str("instanceId"), QString() }, { str("instanceName"), QString() }, { str("placeGone"), false }, { str("who"), QString() }, { str("whoId"), QString() },
                              { str("whoUuid"), QString() }, { str("whoIsFriend"), true }, { str("without"), false }, { str("withoutFrom"), 0.0 }, { str("alone"), false }, { str("progress"), -1.0 },
                              { str("left"), QString() }, { str("givingTo"), QString() }, { str("givingProgress"), -1.0 }, { str("givingLeft"), QString() }, { str("problem"), QString() },
-                             { str("sealed"), false }, { str("unasked"), false }, { str("shelf"), QString() }, { str("shelfLeft"), QString() }, { str("shelved"), false }, { str("shelfless"), false }, { str("aside"), 0 },
+                             { str("sealed"), false }, { str("unasked"), false }, { str("shelf"), QString() }, { str("shelfLeft"), QString() }, { str("shelved"), false }, { str("shelfless"), false }, { str("aside"), QVariantList() },
                              { str("damage"), QStringList() }, { str("number"), 1 }, { str("here"), 1 }, { str("lastBy"), QString() }, { str("lastMine"), false }, { str("lastAt"), 0.0 },
                              { str("bytes"), 0.0 }, { str("onlyHere"), false }, { str("picture"), QUrl() }, { str("folder"), QString() }, { str("people"), QVariantList() } };
     for (const QVariant& value : command.value(str("worlds")).toList()) {

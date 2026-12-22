@@ -389,7 +389,7 @@ void Service::accountLeft(const QString& profileId)
     endSession(id == m_id && !m_token.isEmpty() ? m_token : m_box.token(id));
     m_box.forget(id);
     forgetDriveOf(id);
-    emit accountGone(id);
+    emit accountDropped(id);
 }
 
 void Service::dropStrangers()
