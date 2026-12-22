@@ -380,7 +380,8 @@ void BaseInstance::setMinecraftRunning(bool running)
 {
     emit minecraftRunningChanged(running);
 
-    if (running && settings()->get("RecordGameTime").toBool())
+    // Also when the hours are not counted: which game was played last is what orders the library.
+    if (running)
         setLastLaunch();
 }
 
