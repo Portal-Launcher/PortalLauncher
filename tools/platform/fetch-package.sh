@@ -12,8 +12,11 @@ from=$1
 mkdir -p "$2"
 to=$(cd "$2" && pwd)
 repo=${GITHUB_REPOSITORY:-Portal-Launcher/PortalLauncher}
-mac=$([ "$(uname)" = Darwin ] && echo yes || echo no)
-pattern=$([ $mac = yes ] && echo 'PortalLauncher-macOS-*.dmg' || echo 'PortalLauncher-Linux-*x86_64.AppImage')
+case $(uname) in
+  Darwin) system=mac pattern='PortalLauncher-macOS-*.dmg' ;;
+  Linux) system=linux pattern='PortalLauncher-Linux-*x86_64.AppImage' ;;
+  *) system=windows pattern='PortalLauncher-Windows-MSVC-[0-9a-f]*' ;;
+esac
 
 if [[ $from =~ ^[0-9]{9,}$ ]]; then
   commit=$(gh api "repos/$repo/actions/runs/$from" --jq .head_sha)
@@ -22,7 +25,8 @@ else
   commit=refs/tags/$from
   gh release download "$from" -R "$repo" -p "$pattern" -D "$to/download"
 fi
-file=$(find "$to/download" -type f \( -name '*.dmg' -o -name '*.AppImage' \) | head -1)
+# A Windows build's artifact arrives unpacked; the release has it as a zip
+file=$(find "$to/download" -type f \( -name '*.dmg' -o -name '*.AppImage' -o -name '*Windows*.zip' -o -name portallauncher.exe \) | head -1)
 test -n "$file"
 echo "$from is $commit: $(basename "$file"), $(du -h "$file" | cut -f1)"
 
@@ -30,7 +34,13 @@ git fetch -q --depth 1 origin "$commit"
 mkdir -p "$to/source"
 git archive FETCH_HEAD launcher/qml | tar -x -C "$to/source"
 
-if [ $mac = yes ]; then
+if [ $system = windows ]; then
+  case $file in
+    *.zip) mkdir -p "$to/unpacked" && unzip -q "$file" -d "$to/unpacked" && program=$(find "$to/unpacked" -name portallauncher.exe | head -1) ;;
+    *) program=$file ;;
+  esac
+  program=$(cygpath -m "$program") file=$(cygpath -m "$file") to=$(cygpath -m "$to")
+elif [ $system = mac ]; then
   mount=$(mktemp -d)
   hdiutil attach -quiet -nobrowse -readonly -mountpoint "$mount" "$file"
   ls -la "$mount"

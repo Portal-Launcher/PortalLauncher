@@ -16,6 +16,10 @@ on:
       mac:
         type: boolean
         default: true
+      windows:
+        description: Every page in every language on Windows as well
+        type: boolean
+        default: false
       languages:
         description: Languages for the page walk, as en,de (empty for the ones this version has)
         type: string
@@ -25,10 +29,6 @@ on:
     paths: [tools/platform/try.env]
 
 permissions: {}
-
-concurrency:
-  group: platform-check-${{ github.ref }}
-  cancel-in-progress: false
 
 jobs:
   what:
@@ -40,6 +40,7 @@ jobs:
       from: ${{ steps.read.outputs.from }}
       linux: ${{ steps.read.outputs.linux }}
       mac: ${{ steps.read.outputs.mac }}
+      windows: ${{ steps.read.outputs.windows }}
       languages: ${{ steps.read.outputs.languages }}
     steps:
       - uses: actions/checkout@v7.0.1
@@ -48,12 +49,13 @@ jobs:
           FROM: ${{ inputs.from }}
           LINUX: ${{ inputs.linux }}
           MAC: ${{ inputs.mac }}
+          WINDOWS: ${{ inputs.windows }}
           LANGUAGES: ${{ inputs.languages }}
         run: |
           if [ -n "$FROM" ]; then
-            printf 'from=%s\nlinux=%s\nmac=%s\nlanguages=%s\n' "$FROM" "$LINUX" "$MAC" "$LANGUAGES" | tee -a "$GITHUB_OUTPUT"
+            printf 'from=%s\nlinux=%s\nmac=%s\nwindows=%s\nlanguages=%s\n' "$FROM" "$LINUX" "$MAC" "$WINDOWS" "$LANGUAGES" | tee -a "$GITHUB_OUTPUT"
           else
-            grep -E '^(from|linux|mac|languages)=' tools/platform/try.env | tee -a "$GITHUB_OUTPUT"
+            grep -E '^(from|linux|mac|windows|languages)=' tools/platform/try.env | tee -a "$GITHUB_OUTPUT"
           fi
 
   linux-games:
@@ -243,4 +245,36 @@ jobs:
         if: always()
         with:
           name: macos
+          path: out/
+
+  windows:
+    name: Pages on Windows
+    needs: what
+    if: ${{ needs.what.outputs.windows == 'true' }}
+    runs-on: windows-2022
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      QSG_RHI_PREFER_SOFTWARE_RENDERER: '1'
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Nothing of Portal's service
+        run: echo '127.0.0.1 api.portallauncher.com portallauncher.com www.portallauncher.com' >> /c/Windows/System32/drivers/etc/hosts
+      - name: Fetch the package
+        run: bash tools/platform/fetch-package.sh "${{ needs.what.outputs.from }}" "$RUNNER_TEMP/package"
+      - name: Pages
+        timeout-minutes: 30
+        run: |
+          python tools/platform/portal_check.py pages --portal "$PORTAL" --out out --qml "$PORTAL_QML" --together 3 \
+            --languages "${{ needs.what.outputs.languages || 'en_US' }}"
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: windows-pages
           path: out/
