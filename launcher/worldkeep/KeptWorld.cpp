@@ -252,6 +252,11 @@ bool KeptWorld::forgetTaking()
     return write();
 }
 
+bool KeptWorld::lost() const
+{
+    return m_readable && m_taken && !m_folder.isEmpty() && !QFileInfo::exists(playing()) && !QFileInfo::exists(home(QStringLiteral("played/level.dat")));
+}
+
 bool KeptWorld::untouched() const
 {
     return m_taken && m_waiting.isEmpty() && !m_given.isEmpty() && where() == Where::WithGame && WorldSpace::lockOf(playing()) != WorldSpace::Lock::Held
@@ -330,7 +335,9 @@ KeptWorld::PutAway KeptWorld::accepted(const QByteArray& mark)
     if (!m_readable || !kept)
         return { tr("That state of the world isn't on this PC."), false };
     const Where place = where();
-    if (place == Where::Unclear)
+    // The evening is whole among the saves, so it counts without its folder.
+    const bool folderless = lost();
+    if (place == Where::Unclear && !folderless)
         return { tr("The folder of this world isn't where Portal left it."), false };
     bool playedOn = false;
     if (place == Where::WithGame) {
@@ -352,7 +359,9 @@ KeptWorld::PutAway KeptWorld::accepted(const QByteArray& mark)
         m_taken = Taken{ 0, {}, mark, kept->list.number, true };
     } else {
         // A state that was never played has not been in the folder at home.
-        if (!m_folder.isEmpty())
+        if (folderless)
+            m_same.clear();
+        else if (!m_folder.isEmpty())
             m_same = mark;
         m_taken.reset();
         m_folder.clear();
@@ -366,12 +375,22 @@ KeptWorld::PutAway KeptWorld::accepted(const QByteArray& mark)
 QString KeptWorld::giveUp(const QString& name)
 {
     const Where place = where();
-    if (!m_taken || place == Where::Unclear)
+    const bool folderless = lost();
+    if (!m_taken || (place == Where::Unclear && !folderless))
         return tr("The folder of this world isn't where Portal left it.");
-    if (place == Where::Home) {
+    if (folderless && !m_waiting.isEmpty()) {
+        // What was put away of the evening is all there is of it.
+        if (const auto kept = save(m_waiting.constLast())) {
+            if (const auto made = asOwnWorld(*kept, name); !made)
+                return made.error();
+        }
+    }
+    if (place == Where::Home || folderless) {
         // An earlier state that was to become the newest: there is no evening in it.
         m_taken.reset();
         m_folder.clear();
+        if (folderless)
+            m_same.clear();
         m_past += m_waiting;
         m_waiting.clear();
         return write() ? QString() : tr("Portal can't write its note about this world.");

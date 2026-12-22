@@ -208,7 +208,7 @@ Item {
                 Loader {
                     active: entry.changedCount > 0 && entry.pointedAt
                     sourceComponent: Tip {
-                        text: entry.changedCount === 1 ? qsTr("1 setting changed from its default") : qsTr("%1 settings changed from their defaults").arg(entry.changedCount)
+                        text: qsTr("%Ln settings changed from their defaults", "", entry.changedCount)
                         shown: entry.pointedAt && entry.changedCount > 0 && !SettingsUi.filtering
                         x: entry.width + 6
                         y: Math.round((entry.height - height) / 2)

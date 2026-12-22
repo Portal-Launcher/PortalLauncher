@@ -854,6 +854,7 @@ void InstanceHealth::findWaysOut()
                 way.insert(QStringLiteral("value"), memoryTo);
             } else if (key == QLatin1String("java")) {
                 way.insert(QStringLiteral("label"), tr("Use Java %1").arg(java.value(QStringLiteral("major")).toInt()));
+                way.insert(QStringLiteral("major"), java.value(QStringLiteral("major")).toInt());
                 way.insert(QStringLiteral("icon"), QStringLiteral("coffee"));
                 way.insert(QStringLiteral("detail"), tr("Already on this PC, in %1.").arg(java.value(QStringLiteral("folder")).toString()));
                 way.insert(QStringLiteral("value"), java.value(QStringLiteral("path")));
@@ -963,7 +964,7 @@ QVariantMap InstanceHealth::act(const QString& key)
         if (m_settings)
             m_settings->setJavaPath(way.value(QStringLiteral("value")).toString());
         dismissCrash();
-        return QVariantMap{ { "title", way.value(QStringLiteral("label")).toString().replace(tr("Use "), QString()) + tr(" for this instance") },
+        return QVariantMap{ { "title", tr("Java %1 for this instance").arg(way.value(QStringLiteral("major")).toInt()) },
                             { "detail", tr("Play to see whether that was it.") },
                             { "undo", true },
                             { "token", token } };

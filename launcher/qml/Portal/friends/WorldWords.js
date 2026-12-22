@@ -36,7 +36,7 @@ function state(w) {
     case "question": return qsTr("Minecraft stopped in the middle")
     case "closed": return qsTr("Nobody has it open")
     case "offline": return qsTr("Portal is offline")
-    case "unclear": return qsTr("Something is wrong with its folder")
+    case "unclear": return w.gone ? qsTr("The folder of your evening is gone") : qsTr("Something is wrong with its folder")
     case "over": return qsTr("No longer shared")
     }
     return ""
@@ -65,6 +65,8 @@ function detail(w, now, ago) {
         return qsTr("Your Google account may not share files, so friends can play on only while your PC is on")
     if (w.shelf === "going" && w.state !== "played")
         return w.shelfLeft ? qsTr("On its way to your Google Drive, %1").arg(w.shelfLeft) : qsTr("On its way to your Google Drive")
+    if (w.state === "unclear" && w.gone)
+        return qsTr("It was deleted or moved. Everything up to the evening before is safe")
     if (w.state === "noDrive")
         return qsTr("With Google Drive you can play it while everybody else is away")
     if (w.state === "waiting")
@@ -105,7 +107,7 @@ function action(w, now) {
                       : w.state === "missing" && w.who && !w.whoIsFriend ? { key: "add", text: qsTr("Add %1").arg(w.who), icon: "user-plus" } : null
     case "offline": return w.alone ? { key: "alone", text: qsTr("Play anyway"), icon: "play" } : null
     case "question": return { key: "question", text: qsTr("Decide"), icon: "arrow-right" }
-    case "unclear": return { key: "again", text: qsTr("Look again"), icon: "refresh-cw" }
+    case "unclear": return w.gone ? { key: "letGo", text: qsTr("Go on without it"), icon: "arrow-right" } : { key: "again", text: qsTr("Look again"), icon: "refresh-cw" }
     case "over": return { key: "over", text: qsTr("Decide"), icon: "arrow-right" }
     }
     return null

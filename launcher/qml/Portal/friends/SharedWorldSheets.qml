@@ -32,6 +32,7 @@ Item {
         case "play": SharedWorlds.play(id); break
         case "join": SharedWorlds.join(id); break
         case "again": SharedWorlds.again(id); break
+        case "letGo": SharedWorlds.letGo(id); break
         case "add": {
             const world = SharedWorlds.world(id)
             Friends.add(world.who, world.whoId)

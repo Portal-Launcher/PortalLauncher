@@ -481,7 +481,7 @@ Dialog {
                     size: "sm"
                     busy: dialog.choosing && dialog.working
                     enabled: !dialog.choosing || dialog.asking.length > 0
-                    text: !dialog.choosing ? qsTr("Ask others") : dialog.asking.length > 0 ? Format.count(dialog.asking.length, qsTr("Ask 1 friend"), qsTr("Ask %1 friends")) : qsTr("Choose who to ask")
+                    text: !dialog.choosing ? qsTr("Ask others") : dialog.asking.length > 0 ? qsTr("Ask %Ln friends", "", dialog.asking.length) : qsTr("Choose who to ask")
                     onClicked: {
                         if (!dialog.choosing) {
                             dialog.choosing = true
@@ -609,7 +609,7 @@ Dialog {
             objectName: "helpKeep"
             visible: dialog.view === "changes"
             variant: "ghost"
-            text: Format.count(dialog.changes.length, qsTr("Keep it"), qsTr("Keep them all"))
+            text: dialog.changes.length === 1 ? qsTr("Keep it") : qsTr("Keep them all")
             tip: qsTr("They stay, and can't be undone here any more")
             onClicked: {
                 HelpDesk.keep(dialog.instanceId)
@@ -637,7 +637,7 @@ Dialog {
             visible: dialog.view === "read" && dialog.letter.ask === false && dialog.letter.compare !== true
             variant: "primary"
             busy: dialog.working && !dialog.choosing
-            text: dialog.chosen.length > 0 ? Format.count(dialog.chosen.length, qsTr("Propose it"), qsTr("Propose these %1")) : qsTr("Say you found nothing")
+            text: dialog.chosen.length > 0 ? qsTr("Propose %Ln changes", "", dialog.chosen.length) : qsTr("Say you found nothing")
             onClicked: {
                 dialog.working = true
                 HelpDesk.answer(dialog.letterId, dialog.chosen.map(f => ({ do: f.do, to: f.to })))

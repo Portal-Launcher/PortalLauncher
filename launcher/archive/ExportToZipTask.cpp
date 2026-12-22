@@ -26,14 +26,14 @@
 namespace MMCZip {
 void ExportToZipTask::executeTask()
 {
-    setStatus("Adding files...");
+    setStatus(tr("Adding files..."));
     setProgress(0, m_files.length());
     m_buildZipFuture = QtConcurrent::run(QThreadPool::globalInstance(), [this]() { return exportZip(); });
     connect(&m_buildZipWatcher, &QFutureWatcher<Result<>>::finished, this, &ExportToZipTask::finish);
     m_buildZipWatcher.setFuture(m_buildZipFuture);
 }
 
-auto ExportToZipTask::exportZip() -> Result<>
+Result<> ExportToZipTask::exportZip()
 {
     if (!m_dir.exists()) {
         return std::unexpected(tr("Folder doesn't exist"));
@@ -56,7 +56,7 @@ auto ExportToZipTask::exportZip() -> Result<>
 
         auto absolute = file.absoluteFilePath();
         auto relative = m_dir.relativeFilePath(absolute);
-        setStatus("Compressing: " + relative);
+        setStatus(tr("Compressing: %1").arg(relative));
         setProgress(m_progress + 1, m_progressTotal);
         if (m_followSymlinks) {
             if (file.isSymLink())

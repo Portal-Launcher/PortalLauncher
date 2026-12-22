@@ -368,7 +368,7 @@ Dialog {
                     Label {
                         visible: dialog.back.live > 0 && dialog.back.problem.length === 0
                         width: parent.width
-                        text: Format.count(dialog.back.live, qsTr("1 change your friends made since is taken out too."), qsTr("%1 changes your friends made since are taken out too."))
+                        text: qsTr("%Ln changes your friends made since are taken out too.", "", dialog.back.live)
                         color: Theme.textMuted
                         wrapMode: Text.WordWrap
                         elide: Text.ElideNone
@@ -514,7 +514,7 @@ Dialog {
                         variant: "primary"
                         busy: dialog.working
                         enabled: dialog.chosen.length > 0 && !(dialog.direct && dialog.mineNow.behind === true)
-                        text: dialog.direct ? Format.count(dialog.chosen.length, qsTr("Send 1 change"), qsTr("Send %1 changes")) : Format.count(dialog.chosen.length, qsTr("Suggest 1 change"), qsTr("Suggest %1 changes"))
+                        text: dialog.direct ? qsTr("Send %Ln changes", "", dialog.chosen.length) : qsTr("Suggest %Ln changes", "", dialog.chosen.length)
                         onClicked: {
                             dialog.working = true
                             if (dialog.direct)
@@ -543,7 +543,7 @@ Dialog {
             Label {
                 visible: dialog.owner && dialog.ownChanges > 0 && dialog.pack.already.length + dialog.pack.waiting.length + dialog.pack.clashes.length > 0
                 width: parent.width
-                text: Format.count(dialog.ownChanges, qsTr("You changed something here yourself. It goes out in the same version as what you take in."), qsTr("You changed %1 things here yourself. They go out in the same version as what you take in."))
+                text: qsTr("You changed %Ln things here yourself. They go out in the same version as what you take in.", "", dialog.ownChanges)
                 color: Theme.textMuted
                 wrapMode: Text.WordWrap
                 elide: Text.ElideNone
@@ -894,7 +894,7 @@ Dialog {
                         }
                         Label {
                             width: parent.width
-                            text: (test.modelData.me ? qsTr("Started by you, %1") : test.modelData.by.length > 0 ? qsTr("Started by %1, %2").arg(test.modelData.by) : qsTr("Started %1")).arg(Format.ago(test.modelData.at)) + (test.modelData.only > 0 ? ". " + Format.count(test.modelData.only, qsTr("For 1 friend only"), qsTr("For %1 friends only")) : "")
+                            text: (test.modelData.me ? qsTr("Started by you, %1") : test.modelData.by.length > 0 ? qsTr("Started by %1, %2").arg(test.modelData.by) : qsTr("Started %1")).arg(Format.ago(test.modelData.at)) + (test.modelData.only > 0 ? ". " + qsTr("For %Ln friends only", "", test.modelData.only) : "")
                             role: "small"
                             color: Theme.textDim
                         }

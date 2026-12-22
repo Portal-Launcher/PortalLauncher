@@ -485,7 +485,7 @@ Item {
                         tone: tab.host.tint
                         title: !tab.tested ? "" : tab.testBusy ? (tab.testJob.stage.length > 0 ? tab.testJob.stage : qsTr("Getting the changes"))
                              : tab.test.over ? qsTr("The test %1 is over").arg(tab.test.name)
-                             : tab.test.news > 0 ? Format.count(tab.test.news, qsTr("1 new change in the test %1"), qsTr("%1 new changes in the test %2")).arg(tab.test.name)
+                             : tab.test.news > 0 ? qsTr("%Ln new changes in the test %1", "", tab.test.news).arg(tab.test.name)
                              : qsTr("This is the test %1").arg(tab.test.name)
                         detail: !tab.tested || tab.testBusy ? "" : tab.testJob && tab.testJob.phase === "failed" ? tab.testJob.problem
                               : tab.test.over ? qsTr("Nothing new comes here any more. Keep playing it, or delete it when you are done.")
@@ -530,7 +530,7 @@ Item {
                         first: tab.rowKeys[0] === "helped"
                         iconName: "life-buoy"
                         tone: tab.host.tint
-                        title: Format.count(tab.helped.length, qsTr("Help changed one thing here"), qsTr("Help changed %1 things here"))
+                        title: qsTr("Help changed %Ln things here", "", tab.helped.length)
                         detail: tab.helped.length === 1 ? tab.helped[0].text : qsTr("Play for a while. What didn't help you can undo.")
                         actions: Button {
                             objectName: "helpedShow"
@@ -585,8 +585,8 @@ Item {
                         first: tab.rowKeys[0] === "modUpdates"
                         iconName: "arrow-up"
                         tone: tab.host.tint
-                        title: Format.count(tab.pendingUpdates.length, qsTr("1 mod update"), qsTr("%1 mod updates"))
-                        detail: tab.heldUpdates > 0 ? Format.count(tab.heldUpdates, qsTr("Update all leaves the one mod held at its version."), qsTr("Update all leaves the %1 mods held at their versions."))
+                        title: qsTr("%Ln mod updates", "", tab.pendingUpdates.length)
+                        detail: tab.heldUpdates > 0 ? qsTr("Update all leaves the %Ln mods held at their versions.", "", tab.heldUpdates)
                                                     : ""
                         actions: [
                             Button {
@@ -1062,18 +1062,18 @@ Item {
                     const counts = tab.detail.content.counts
                     const parts = []
                     if (counts.mod > 0) {
-                        parts.push(Format.count(counts.mod, qsTr("1 mod"), qsTr("%1 mods")))
+                        parts.push(qsTr("%Ln mods", "", counts.mod))
                         // The one thing about them the banner's count does not say.
                         const off = counts.mod - tab.detail.content.enabledCount
                         if (off > 0)
                             parts.push(qsTr("%1 switched off").arg(off))
                     }
                     if (counts.resourcepack > 0)
-                        parts.push(Format.count(counts.resourcepack, qsTr("1 resource pack"), qsTr("%1 resource packs")))
+                        parts.push(qsTr("%Ln resource packs", "", counts.resourcepack))
                     if (counts.shaderpack > 0)
-                        parts.push(Format.count(counts.shaderpack, qsTr("1 shader"), qsTr("%1 shaders")))
+                        parts.push(qsTr("%Ln shaders", "", counts.shaderpack))
                     if (counts.datapack > 0)
-                        parts.push(Format.count(counts.datapack, qsTr("1 data pack"), qsTr("%1 data packs")))
+                        parts.push(qsTr("%Ln data packs", "", counts.datapack))
                     return parts.join(", ")
                 }
 
@@ -1101,7 +1101,7 @@ Item {
                             const s = tab.sharing
                             if (!s.shared)
                                 return qsTr("Only on this PC")
-                            const people = facts.hasMembers ? Format.count(s.members.length, qsTr("1 person"), qsTr("%1 people")) : ""
+                            const people = facts.hasMembers ? qsTr("%Ln people", "", s.members.length) : ""
                             if (s.role === "owner")
                                 return people.length > 0 ? qsTr("Yours, with %1").arg(people) : qsTr("Yours")
                             return s.ownerName.length > 0 ? qsTr("%1's pack").arg(s.ownerName) : qsTr("Joined")

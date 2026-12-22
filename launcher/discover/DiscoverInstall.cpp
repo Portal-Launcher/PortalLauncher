@@ -32,7 +32,7 @@ namespace Discovery {
 
 namespace {
 
-QString tr(const char* text)
+QString say(const char* text)
 {
     return QCoreApplication::translate("Discover", text);
 }
@@ -146,16 +146,16 @@ void hideIndex([[maybe_unused]] const QString& path)
 
 QString stillHalfWay()
 {
-    return tr("An earlier change to this instance stopped half way, and a file that has to go back is held by another program. Close the game, then try again.");
+    return say(QT_TRANSLATE_NOOP("Discover", "An earlier change to this instance stopped half way, and a file that has to go back is held by another program. Close the game, then try again."));
 }
 
 QString swapProblem(ContentSwap::Trouble trouble, const QString& file)
 {
     if (trouble == ContentSwap::Trouble::InUse)
-        return tr("%1 is in use, most likely by the game. Close the game, then try again. Nothing was changed.").arg(file);
+        return say(QT_TRANSLATE_NOOP("Discover", "%1 is in use, most likely by the game. Close the game, then try again. Nothing was changed.")).arg(file);
     if (trouble == ContentSwap::Trouble::Gone)
-        return tr("%1 was taken away right after it arrived, most likely by a virus scanner. Nothing was changed.").arg(file);
-    return tr("The new files could not be put in place. Check that the drive has room, then try again. Nothing was changed.");
+        return say(QT_TRANSLATE_NOOP("Discover", "%1 was taken away right after it arrived, most likely by a virus scanner. Nothing was changed.")).arg(file);
+    return say(QT_TRANSLATE_NOOP("Discover", "The new files could not be put in place. Check that the drive has room, then try again. Nothing was changed."));
 }
 
 }  // namespace
@@ -163,18 +163,18 @@ QString swapProblem(ContentSwap::Trouble trouble, const QString& file)
 QString downloadProblem(const QString& title, int status, const QString& raw)
 {
     if (status == 403 || status == 404)
-        return tr("%1 is not available for download from here (error %2).").arg(title).arg(status);
+        return say(QT_TRANSLATE_NOOP("Discover", "%1 is not available for download from here (error %2).")).arg(title).arg(status);
     if (status == 429)
-        return tr("The download of %1 was refused because of too many requests. Try again in a minute.").arg(title);
+        return say(QT_TRANSLATE_NOOP("Discover", "The download of %1 was refused because of too many requests. Try again in a minute.")).arg(title);
     if (status >= 500)
-        return tr("The server holding %1 had an error (%2). It usually clears up within minutes.").arg(title).arg(status);
+        return say(QT_TRANSLATE_NOOP("Discover", "The server holding %1 had an error (%2). It usually clears up within minutes.")).arg(title).arg(status);
     if (raw.contains(QLatin1String("checksum"), Qt::CaseInsensitive) || raw.contains(QLatin1String("hash"), Qt::CaseInsensitive))
-        return tr("The download of %1 did not match its checksum, so it was thrown away.").arg(title);
+        return say(QT_TRANSLATE_NOOP("Discover", "The download of %1 did not match its checksum, so it was thrown away.")).arg(title);
     if (status <= 0)
-        return tr("%1 could not be downloaded. Check your connection.").arg(title);
+        return say(QT_TRANSLATE_NOOP("Discover", "%1 could not be downloaded. Check your connection.")).arg(title);
     if (status < 400)
-        return tr("The download of %1 broke off before all of it was here. Check your connection, then try again.").arg(title);
-    return tr("%1 could not be downloaded (error %2).").arg(title).arg(status);
+        return say(QT_TRANSLATE_NOOP("Discover", "The download of %1 broke off before all of it was here. Check your connection, then try again.")).arg(title);
+    return say(QT_TRANSLATE_NOOP("Discover", "%1 could not be downloaded (error %2).")).arg(title).arg(status);
 }
 
 QString freeInstanceName(const QString& wanted, const QStringList& taken)

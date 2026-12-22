@@ -55,9 +55,9 @@ QString seconds(int ms)
 // "It stood still 37 times in 90 minutes, and the longest took 1.8 seconds"
 QString stoodStill(const HelpReport& one)
 {
-    const QString time = one.played == 1 ? Words::tr("a minute") : Words::tr("%1 minutes").arg(one.played);
+    const QString time = Words::tr("%Ln minutes", "", one.played);
     return one.pauses == 1 ? Words::tr("It stood still once in %1, for %2").arg(time, seconds(one.longest))
-                           : Words::tr("It stood still %1 times in %2, and the longest took %3").arg(QString::number(one.pauses), time, seconds(one.longest));
+                           : Words::tr("It stood still %Ln times in %1, and the longest took %2", "", one.pauses).arg(time, seconds(one.longest));
 }
 
 // Held at a number of frames by the player's own setting, and reaching it: that is no trouble.
@@ -256,13 +256,13 @@ QList<HelpLine> helpLines(const HelpReport& one, const NameOf& nameOf)
                           : one.ended == QLatin1String("crash")    ? Words::tr("The last game crashed")
                                                                    : QString();
     say("ended", { ended, one.suspects.isEmpty() ? QString() : Words::tr("The report points at %1").arg(all(one.suspects)),
-                   one.otherSuspects == 0 ? QString() : one.otherSuspects == 1 ? Words::tr("It points at a mod no site lists") : Words::tr("It points at %1 mods no site lists").arg(one.otherSuspects) });
+                   one.otherSuspects == 0 ? QString() : Words::tr("It points at %Ln mods no site lists", "", one.otherSuspects) });
     say("pack", { one.version < 0 ? QString() : one.newest < 0 ? Words::tr("Version %1 of the pack").arg(one.version) : one.newest > one.version ? Words::tr("Version %1 of the pack, the newest is %2").arg(one.version).arg(one.newest) : Words::tr("Version %1 of the pack, the newest").arg(one.version),
                   one.version < 0 ? QString() : !one.compared ? Words::tr("What is different from it could not be found out") : one.less.isEmpty() && one.off.isEmpty() && one.apart.isEmpty() && one.more.isEmpty() && one.others == 0 ? Words::tr("Nothing is added, missing or on another version") : QString(),
                   one.less.isEmpty() ? QString() : Words::tr("Missing: %1").arg(all(one.less)), one.off.isEmpty() ? QString() : Words::tr("Switched off: %1").arg(all(one.off)),
                   one.apart.isEmpty() ? QString() : Words::tr("On another version: %1").arg(all(one.apart)), one.more.isEmpty() ? QString() : Words::tr("Added: %1").arg(all(one.more)),
-                  one.others == 0 ? QString() : one.others == 1 ? Words::tr("1 more file that no site lists") : Words::tr("%1 more files that no site lists").arg(one.others),
-                  one.mods == 0 ? QString() : one.mods == 1 ? Words::tr("1 mod in all") : Words::tr("%1 mods in all").arg(one.mods) });
+                  one.others == 0 ? QString() : Words::tr("%Ln more files that no site lists", "", one.others),
+                  one.mods == 0 ? QString() : Words::tr("%Ln mods in all", "", one.mods) });
     if (!one.minecraft.isEmpty() || !one.loader.isEmpty() || !one.loaderVersion.isEmpty() || one.java > 0) {
         const QString loader = one.loader.isEmpty() ? QString() : one.loader == QLatin1String("vanilla") ? Words::tr("no mod loader") : one.loader == QLatin1String("neoforge") ? str("NeoForge") : one.loader.at(0).toUpper() + one.loader.mid(1);
         QStringList parts{ one.minecraft.isEmpty() ? QString() : str("Minecraft ") + one.minecraft, (loader + QLatin1Char(' ') + one.loaderVersion).trimmed(), one.java > 0 ? str("Java ") + QString::number(one.java) : QString() };
@@ -276,7 +276,7 @@ QList<HelpLine> helpLines(const HelpReport& one, const NameOf& nameOf)
     }
     say("chips", { one.chips.isEmpty() ? QString() : Words::tr("Graphics: %1").arg(one.chips.join(str(", "))), one.used.isEmpty() ? QString() : Words::tr("The game ran on %1").arg(one.used) });
     if (!one.processor.isEmpty() || one.threads > 0)
-        say("processor", { one.processor.isEmpty() ? QString() : Words::tr("Processor: %1").arg(one.processor), one.threads == 0 ? QString() : one.threads == 1 ? Words::tr("It does 1 thing at a time") : Words::tr("It does %1 things at a time").arg(one.threads) });
+        say("processor", { one.processor.isEmpty() ? QString() : Words::tr("Processor: %1").arg(one.processor), one.threads == 0 ? QString() : Words::tr("It does %Ln things at a time", "", one.threads) });
     if (one.render > 0 || one.simulation > 0 || one.settings) {
         say("settings", { one.render > 0 ? Words::tr("Sees %1 chunks far").arg(one.render) : QString(), one.simulation > 0 ? Words::tr("%1 chunks are alive").arg(one.simulation) : QString(),
                           !one.settings ? QString() : one.shader ? Words::tr("A shader is on") : Words::tr("No shader"),
@@ -284,7 +284,7 @@ QList<HelpLine> helpLines(const HelpReport& one, const NameOf& nameOf)
                           !one.settings ? QString() : one.frames > 0 ? Words::tr("Held at %1 frames a second at most").arg(one.frames) : Words::tr("No limit on frames") });
     }
     if (one.start > 0)
-        say("start", { one.start == 1 ? Words::tr("It takes a second to the title screen") : Words::tr("It takes %1 seconds to the title screen").arg(one.start) });
+        say("start", { Words::tr("It takes %Ln seconds to the title screen", "", one.start) });
     if (one.played > 0) {
         say("pauses", { Words::tr("In the last games it ran at %1 frames a second, and at %2 in the slow moments").arg(one.fps).arg(one.low),
                         one.pauses == 0 ? Words::tr("It never stood still") : stoodStill(one),
@@ -423,7 +423,7 @@ QList<HelpCause> helpCauses(const HelpReport& theirs, const HelpReport& mine, co
     if (crashed && only > 0) {
         for (HelpCause& cause : out) {
             if (cause.key == QLatin1String("more"))
-                cause.why += QLatin1Char(' ') + (only == 1 ? Words::tr("It runs well for somebody who has only the pack.") : Words::tr("It runs well for %1 friends who have only the pack.").arg(only));
+                cause.why += QLatin1Char(' ') + Words::tr("It runs well for %Ln friends who have only the pack.", "", static_cast<int>(only));
         }
     }
     // The picture stands still. Whether that is Java tidying up was measured, so it isn't guessed at.

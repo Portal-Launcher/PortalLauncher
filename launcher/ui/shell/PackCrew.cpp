@@ -747,7 +747,7 @@ void PackCrew::announce(const Pack& one)
         return;
     const QString me = Service::get()->id();
     const QString key = str("crew.") + one.id + QLatin1Char('.');
-    const auto changes = [](int many) { return many == 1 ? tr("1 change") : tr("%1 changes").arg(many); };
+    const auto changes = [](int many) { return tr("%Ln changes", "", many); };
 
     // To the owner: what waits for an answer, however many sent something.
     QStringList from;

@@ -242,6 +242,8 @@ struct Unpacked {
     QByteArray bytes;
 };
 Unpacked unpackChunk(QByteArrayView stored);
+// gzip or zlib. Nothing when it is broken, or gets longer than `most`: what it says of its own length counts for nothing.
+std::optional<QByteArray> inflated(QByteArrayView from, qsizetype most);
 // gzip, zlib or not packed at all.
 std::optional<QByteArray> unpackDat(QByteArrayView stored);
 

@@ -640,7 +640,7 @@ Item {
             visible: Friends.signedIn && page.hasFriends && x + implicitWidth + 16 <= accountButton.x
             // Without the presence socket nobody can be counted as online or not.
             // The count only: the In game and Online sections below each carry their own.
-            text: Format.count(Friends.count, qsTr("1 friend"), qsTr("%1 friends"))
+            text: qsTr("%Ln friends", "", Friends.count)
             role: "meta"
             color: Theme.textDim
         }

@@ -279,7 +279,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             width: Math.max(0, parent.width - x - barTools.width - tab.host.gutter - 16)
             text: tab.shownCount === 0 ? qsTr("No worlds")
-                : Format.count(tab.shownCount, qsTr("1 world"), qsTr("%1 worlds")) + "  /  "
+                : qsTr("%Ln worlds", "", tab.shownCount) + "  /  "
                   + qsTr("%1 on disk").arg(InstanceWords.bytes(tab.worlds.all.reduce((sum, w) => sum + w.size, 0)))
             color: Theme.textMuted
         }

@@ -1,7 +1,6 @@
 import QtQuick
 import Portal
 import Portal.Backend
-import "../Format.js" as Format
 
 // What one changed in a test version by hand, to go into the test for everybody who tries it.
 Dialog {
@@ -122,7 +121,7 @@ Dialog {
             visible: dialog.found !== null && dialog.found.changes.length > 0
             enabled: dialog.chosen.length > 0
             busy: dialog.working
-            text: Format.count(dialog.chosen.length, qsTr("Add 1 change"), qsTr("Add %1 changes"))
+            text: qsTr("Add %Ln changes", "", dialog.chosen.length)
             onClicked: {
                 dialog.working = true
                 Crew.suggest(dialog.instanceId, dialog.chosen, "")
