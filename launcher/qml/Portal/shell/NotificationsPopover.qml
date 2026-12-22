@@ -131,8 +131,6 @@ Popover {
                 readonly property bool canPutAway: !heading && !fold && notice.act !== "answer"
                 readonly property bool current: ListView.isCurrentItem && list.activeFocus
                 readonly property string when: notice.at > 0 && !fold && notice.act !== "update" ? Format.ago(notice.at) : ""
-                // The time goes to the next line in one piece.
-                readonly property string said: [String(notice.detail || ""), when.replace(/ /g, "\u00a0")].filter(t => t.length > 0).join(", ")
 
                 function press() {
                     if (heading)
@@ -163,7 +161,7 @@ Popover {
                 Keys.onDeletePressed: putAway()
 
                 Accessible.role: heading ? Accessible.Heading : Accessible.ListItem
-                Accessible.name: heading ? notice.title : [notice.title, said, fresh ? qsTr("New") : ""].filter(t => String(t).length > 0).join(", ")
+                Accessible.name: heading ? notice.title : [notice.title, notice.detail, when, fresh ? qsTr("New") : ""].filter(t => String(t).length > 0).join(", ")
                 Accessible.onPressAction: press()
 
                 Label {
@@ -265,17 +263,28 @@ Popover {
                             font.weight: row.fresh ? Font.DemiBold : Font.Medium
                             color: row.fresh ? Theme.text : Theme.textMuted
                             elide: Text.ElideRight
+                            // What it says is often the whole answer. Only a list of names is cut short.
+                            wrapMode: row.fold ? Text.NoWrap : Text.WordWrap
+                            maximumLineCount: row.fold ? 1 : 2
                         }
                         Label {
                             visible: text.length > 0
                             width: parent.width
-                            text: row.said
+                            text: String(row.notice.detail || "")
                             role: "small"
                             color: Theme.textMuted
                             elide: Text.ElideRight
-                            // Readable without opening it, up to when it was. Only a list of names is cut short.
                             wrapMode: row.fold ? Text.NoWrap : Text.WordWrap
                             maximumLineCount: row.fold ? 1 : 3
+                        }
+                        // On a line of its own: behind a sentence it read as part of it.
+                        Label {
+                            visible: text.length > 0
+                            width: parent.width
+                            text: row.when
+                            role: "small"
+                            color: Theme.textDim
+                            elide: Text.ElideRight
                         }
                     }
                     Row {

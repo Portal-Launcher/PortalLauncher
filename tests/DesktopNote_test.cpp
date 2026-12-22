@@ -6,6 +6,8 @@
 #include <QTest>
 #include <QVariantMap>
 
+#include <algorithm>
+
 #include "ui/shell/DesktopNote.h"
 
 #if defined(WITH_QTDBUS) && defined(Q_OS_LINUX)
@@ -80,6 +82,16 @@ class DesktopNoteTest : public QObject {
         QCOMPARE(desktop.actions.value(0), QString("default"));
 
         QTRY_VERIFY((emit desktop.ActionInvoked(1, "default"), QTest::qWait(50), pressed.count() > 0));
+        // An older message still leads to its own thing.
+        QVERIFY(note.show("The first", "", "first"));
+        QVERIFY(note.show("The second", "", "second"));
+        QTRY_COMPARE(desktop.titles.size(), 3);
+        QTest::qWait(50);
+        pressed.clear();
+        emit desktop.ActionInvoked(2, "default");
+        QTRY_COMPARE(pressed.count(), 1);
+        QCOMPARE(pressed.first().first().toString(), QString("first"));
+
         // Somebody else's message is not ours to answer.
         pressed.clear();
         emit desktop.ActionInvoked(7, "default");
@@ -87,12 +99,14 @@ class DesktopNoteTest : public QObject {
         QCOMPARE(pressed.count(), 0);
 
         note.takeBack();
-        QTRY_COMPARE(desktop.closed, QList<uint>{ 1 });
+        QTRY_COMPARE(desktop.closed.size(), 3);
+        std::sort(desktop.closed.begin(), desktop.closed.end());
+        QCOMPARE(desktop.closed, (QList<uint>{ 1, 2, 3 }));
 
         // Taken back before the desktop has answered.
         QVERIFY(note.show("Later", ""));
         note.takeBack();
-        QTRY_COMPARE(desktop.closed, (QList<uint>{ 1, 2 }));
+        QTRY_COMPARE(desktop.closed, (QList<uint>{ 1, 2, 3, 4 }));
     }
 #endif
 };
