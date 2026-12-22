@@ -118,6 +118,35 @@ void SourceUpdate::check()
     });
 }
 
+void SourceUpdate::watch()
+{
+    if (m_watching || !offered() || way() != QLatin1String("download") || !pretend().isEmpty())
+        return;
+#ifdef LAUNCHER_UI_DRIVER
+    if (UiDriver::requested())
+        return;
+#endif
+    m_watching = true;
+    QTimer::singleShot(20 * 1000, this, &SourceUpdate::look);
+    auto* again = new QTimer(this);
+    connect(again, &QTimer::timeout, this, &SourceUpdate::look);
+    again->start(6 * 3600 * 1000);
+}
+
+void SourceUpdate::look()
+{
+    // Somebody is asking right now, or the answer is already on the page.
+    if (m_state == QLatin1String("checking") || m_state == QLatin1String("available"))
+        return;
+    ForkUpdater::ask(this, [this](const ForkUpdater::Answer& answer) {
+        if (!answer.ok || !answer.newer || m_state == QLatin1String("checking") || m_told == answer.latest)
+            return;
+        m_told = answer.latest;
+        set(QStringLiteral("available"), answer.latest);
+        emit out(answer.latest);
+    });
+}
+
 void SourceUpdate::rebuild()
 {
     if (m_state != QLatin1String("available") || !pretend().isEmpty())
