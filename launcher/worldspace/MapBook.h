@@ -75,6 +75,9 @@ class MapBook {
     // shows it as it was last time.
     bool recall(int dimension, const RegionFile& file, RegionLook* look = nullptr);
     void put(int dimension, const RegionFile& file, const RegionLook& look);
+    // The list of files alone gives a world its shape: a square for each region, as heavy as its file. Nothing is opened,
+    // which on a PC that looks into every file it opens takes longer than all the rest. False when more is known already.
+    bool sketch(int dimension, const RegionFile& file);
     // The first bytes of a region file say which chunks it has and how big each is. That is a thousandth of the work of
     // reading it, so a world of any size has its shape and its sizes on the map in a moment. False when there is more
     // known about it already, or nothing to show.
@@ -98,6 +101,7 @@ class MapBook {
         QImage land;                       // 32 by 32, a dot for each chunk
         std::array<quint8, CHUNKS> size{};   // 0 is nothing there
         std::array<quint8, CHUNKS> lived{};  // 255 is not said
+        bool sketched = false;               // only from the list of files
     };
     struct Loaded {
         QImage land;    // 512
