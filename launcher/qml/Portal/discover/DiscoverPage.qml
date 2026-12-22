@@ -1082,11 +1082,13 @@ FocusScope {
             radius: 10
         }
         Skeleton {
-            visible: frontLoader.status !== Loader.Ready && page.showFront
+            // Where the front page's first picture comes, at its size.
+            visible: frontLoader.status !== Loader.Ready && page.showFront && !page.placeOn
             x: page.areaX
             y: page.bodyTop
-            width: Math.min(page.areaWidth, 480)
-            height: 22
+            width: page.width - page.areaX - page.gutter
+            height: Math.round(Math.max(300, Math.min(520, width * 0.35)))
+            radius: Theme.radiusLg
         }
 
         Loader {

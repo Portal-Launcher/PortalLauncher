@@ -829,7 +829,8 @@ void StorefrontBackend::askFits(const RunPtr& run)
         return;
     const bool loads = Discovery::usesLoader(run->type);
     run->fitsTitle = loads ? tr("Because you play %1 %2").arg(m_discover->loaderLabel(top.loader), top.version) : tr("Because you play %1").arg(top.version);
-    run->fitsReason = top.count == 1 ? tr("Fits 1 of your instances") : tr("Fits %1 of your instances").arg(top.count);
+    // A pack brings its own instance, so it doesn't fit into the ones there are.
+    run->fitsReason = run->type == QLatin1String("modpack") ? tr("For the version you play most") : top.count == 1 ? tr("Fits 1 of your instances") : tr("Fits %1 of your instances").arg(top.count);
     run->fitsVersion = top.version;
     run->fitsLoader = loads ? top.loader : QString();
     Discovery::Filters filters;

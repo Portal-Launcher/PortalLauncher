@@ -53,7 +53,10 @@ double when(const QJsonValue& value)
 QUrl search(const QStringList& any, const QString& index, int limit)
 {
     QUrl url(Discovery::modrinthBase() + QStringLiteral("/search"));
-    const QByteArray facets = QJsonDocument(QJsonArray{ QJsonArray::fromStringList(any) }).toJson(QJsonDocument::Compact);
+    // Appended, not braced: a list braced around one list is that list again.
+    QJsonArray all;
+    all.append(QJsonArray::fromStringList(any));
+    const QByteArray facets = QJsonDocument(all).toJson(QJsonDocument::Compact);
     QUrlQuery query;
     query.addQueryItem(QStringLiteral("facets"), QString::fromLatin1(QUrl::toPercentEncoding(QString::fromUtf8(facets))));
     query.addQueryItem(QStringLiteral("index"), index);
