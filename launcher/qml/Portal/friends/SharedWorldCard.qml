@@ -30,7 +30,11 @@ Item {
         onTriggered: card.now = Date.now()
     }
 
-    implicitHeight: 132
+    // As tall as the worlds beside it on an instance's page, and with its picture in the same place.
+    implicitHeight: 118
+    readonly property bool roomy: width >= 460
+    readonly property int artWidth: roomy ? 210 : 116
+    readonly property int wordsX: artWidth + 18
     visible: there
     activeFocusOnTab: true
 
@@ -54,64 +58,72 @@ Item {
         onTapped: ShareFlow.showWorld(card.worldId)
     }
 
-    Panel {
-        id: plate
+    Rectangle {
         anchors.fill: parent
-        interactive: true
-        hovered: card.hot
+        anchors.margins: -6
+        radius: Theme.radiusLg + 6
+        color: card.hot ? Theme.raised : "transparent"
 
+        Behavior on color {
+            ColorAnimation { duration: Theme.instant }
+        }
         FocusRing {
             visible: card.activeFocus
-            anchors.margins: 1
-            ringRadius: Theme.radiusLg - 4
+            ringRadius: parent.radius
         }
     }
 
-    Rectangle {
+    // The picture Minecraft took of it, from the newest evening that is here; without one, a painted place.
+    Item {
         id: tile
-        x: 14
-        y: 14
-        width: 56
-        height: 56
-        radius: 10
-        color: Theme.raised
+        width: card.artWidth
+        height: card.roomy ? 118 : 72
+        readonly property bool pictured: card.there && String(card.world.picture).length > 0
 
         Loader {
             anchors.fill: parent
-            active: card.there && String(card.world.picture).length === 0
-            sourceComponent: PixelGlyph {
-                name: card.there ? card.world.name : ""
-                cornerRadius: 10
+            active: card.there && !tile.pictured
+            sourceComponent: InstanceArt {
+                instance: ({ instanceId: card.worldId, name: card.world.name || "", posterMark: "", cover: "", coverColor: Theme.obsidian })
+                zoom: card.hot ? Theme.artZoom : 1
+
+                Behavior on zoom {
+                    NumberAnimation { duration: Theme.slow; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
+                }
             }
         }
-        // The picture Minecraft took of it, from the newest evening that is here.
         Cover {
             anchors.fill: parent
-            radius: 10
-            visible: card.there && String(card.world.picture).length > 0
-            source: card.there ? card.world.picture : ""
+            radius: Theme.radiusLg
+            visible: tile.pictured
+            source: tile.pictured ? card.world.picture : ""
             pixelated: true
             decodeSize: Qt.size(384, 216)
+            zoom: card.hot ? Theme.artZoom : 1
+
+            Behavior on zoom {
+                NumberAnimation { duration: Theme.slow; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
+            }
         }
     }
 
     Label {
-        x: 84
-        y: 14
-        width: parent.width - x - 14
+        x: card.wordsX
+        y: 4
+        width: parent.width - x
         text: card.there ? card.world.name : ""
         role: "title"
     }
     Label {
         id: stateLine
         objectName: "sharedWorldState-" + card.worldId
-        x: 84
-        y: 37
-        width: parent.width - x - 14
+        x: card.wordsX
+        y: 28
+        width: parent.width - x
         text: card.there ? Words.state(card.world) : ""
         role: "small"
         font.weight: Font.Medium
-        color: card.tone === "good" ? Theme.positive : card.tone === "busy" ? Theme.accentText : card.tone === "warn" ? Theme.warning : Theme.textMuted
+        color: card.tone === "good" ? Theme.text : card.tone === "busy" ? Theme.accentText : card.tone === "warn" ? Theme.warning : Theme.textMuted
 
         HoverHandler {
             id: stateHover
@@ -124,9 +136,9 @@ Item {
     }
     Label {
         id: detailLine
-        x: 84
-        y: 56
-        width: parent.width - x - 14
+        x: card.wordsX
+        y: 48
+        width: parent.width - x
         text: card.there ? Words.detail(card.world, card.now, Format.ago) : ""
         role: "small"
         color: card.there && card.world.problem.length > 0 ? Theme.warning : Theme.textDim
@@ -145,19 +157,19 @@ Item {
         id: go
         objectName: "sharedWorldGo-" + card.worldId
         visible: card.next !== null
-        x: 14
-        y: 86
+        x: card.roomy ? card.wordsX : 0
+        y: 82
         size: "sm"
         iconName: card.next ? card.next.icon : ""
         text: card.next ? card.next.text : ""
         onClicked: ShareFlow.actOnWorld(card.worldId, card.next.key)
     }
 
-    // Everybody in it. A dot on whoever has it open, and paler whoever has not got the newest evening yet.
+    // Everybody in it, paler whoever has not got the newest evening yet.
     Row {
         id: faces
         readonly property var all: card.there ? card.world.people.filter(p => p.agreed) : []
-        readonly property int most: Math.max(1, Math.min(5, Math.floor((more.x - 10 - (go.visible ? go.x + go.width + 10 : 14)) / 26)))
+        readonly property int most: Math.max(1, Math.min(5, Math.floor((more.x - 10 - (go.visible ? go.x + go.width + 10 : go.x)) / 28)))
         anchors.right: more.left
         anchors.rightMargin: 8
         anchors.verticalCenter: go.verticalCenter
@@ -173,7 +185,7 @@ Item {
             FriendAvatar {
                 required property int index
                 readonly property var person: faces.all[index] ?? null
-                size: 22
+                size: 24
                 name: person ? person.name : ""
                 minecraftUuid: person ? person.uuid : ""
                 bust: person !== null && person.uuid.length > 0
@@ -202,7 +214,7 @@ Item {
         id: more
         objectName: "sharedWorldPeople-" + card.worldId
         anchors.right: parent.right
-        anchors.rightMargin: 10
+        anchors.rightMargin: 0
         anchors.verticalCenter: go.verticalCenter
         extent: 28
         iconName: "users"
@@ -212,10 +224,9 @@ Item {
 
     ProgressBar {
         visible: card.moving
-        x: 14
-        width: parent.width - 28
-        anchors.bottom: parent.bottom
-        anchors.bottomMargin: 6
+        x: card.roomy ? card.wordsX : 0
+        width: parent.width - x
+        y: card.roomy ? 72 : 76
         implicitHeight: 3
         readonly property real part: !card.there ? 0 : card.giving ? card.world.givingProgress : card.world.progress
         indeterminate: part < 0

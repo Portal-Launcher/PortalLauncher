@@ -123,7 +123,7 @@ Dialog {
         Column {
             visible: dialog.offered
             width: parent.width
-            spacing: 8
+            spacing: 18
 
             Repeater {
                 model: !dialog.offered ? [] : dialog.world.offered === "carry" ? [
@@ -131,42 +131,11 @@ Dialog {
                     { icon: "door-open", title: qsTr("Only come in"), text: qsTr("Nothing is kept on this PC. You join whoever has it open.") }
                 ] : [{ icon: "door-open", title: qsTr("Come in"), text: qsTr("Nothing is kept on this PC. You join whoever has it open.") }]
 
-                Item {
-                    id: kind
+                IconPoint {
                     required property var modelData
-                    width: parent.width
-                    height: Math.max(36, kindWords.height)
-
-                    Rectangle {
-                        width: 36
-                        height: 36
-                        radius: 10
-                        color: Theme.raised
-                        Icon {
-                            anchors.centerIn: parent
-                            name: kind.modelData.icon
-                            size: 18
-                            color: Theme.textMuted
-                        }
-                    }
-                    Column {
-                        id: kindWords
-                        x: 48
-                        width: parent.width - 48
-                        spacing: 2
-                        Label {
-                            text: kind.modelData.title
-                            role: "strong"
-                        }
-                        Label {
-                            width: parent.width
-                            text: kind.modelData.text
-                            role: "small"
-                            color: Theme.textMuted
-                            wrapMode: Text.WordWrap
-                            elide: Text.ElideNone
-                        }
-                    }
+                    iconName: modelData.icon
+                    title: modelData.title
+                    text: modelData.text
                 }
             }
         }
@@ -193,8 +162,8 @@ Dialog {
             objectName: "sharedWorldPeople"
             visible: !dialog.offered && count > 0
             width: parent.width
-            readonly property int fits: Math.max(3, Math.min(6, Math.floor((dialog.roomHigh - 480) / 52)))
-            height: visible ? Math.min(count, fits) * 52 : 0
+            readonly property int fits: Math.max(3, Math.min(6, Math.floor((dialog.roomHigh - 480) / 60)))
+            height: visible ? Math.min(count, fits) * 60 : 0
             clip: true
             model: dialog.offered ? [] : dialog.people
             interactive: count > fits
@@ -220,25 +189,25 @@ Dialog {
                 readonly property bool stranger: member !== null && !member.friend
 
                 width: list.width - (list.interactive ? 16 : 0)
-                height: 52
+                height: 60
 
                 FriendAvatar {
                     anchors.verticalCenter: parent.verticalCenter
-                    size: 32
+                    size: 42
                     name: row.modelData.name
                     minecraftUuid: row.modelData.uuid
                     bust: row.modelData.uuid.length > 0
                 }
                 Column {
-                    x: 44
+                    x: 56
                     anchors.verticalCenter: parent.verticalCenter
-                    width: parent.width - 44 - (mayPick.visible ? mayPick.width + 12 : addThem.visible ? addThem.width + 12 : 0)
-                    spacing: 1
+                    width: parent.width - 56 - (mayPick.visible ? mayPick.width + 12 : addThem.visible ? addThem.width + 12 : 0)
+                    spacing: 2
 
                     Label {
                         width: parent.width
                         text: row.member && row.member.me ? qsTr("%1 (you)").arg(row.modelData.name) : row.modelData.name
-                        role: "strong"
+                        role: "title"
                     }
                     Label {
                         visible: text.length > 0
@@ -289,17 +258,17 @@ Dialog {
             height: Math.max(36, hintText.height)
 
             Icon {
-                x: 8
+                x: 11
                 anchors.verticalCenter: parent.verticalCenter
                 name: "cloud"
-                size: 16
+                size: 20
                 color: Theme.textDim
             }
             Label {
                 id: hintText
-                x: 44
+                x: 56
                 anchors.verticalCenter: parent.verticalCenter
-                width: parent.width - 44 - hintGo.width - 12
+                width: parent.width - 56 - hintGo.width - 12
                 text: qsTr("With Google Drive connected, they can also play on while your PC is off.")
                 color: Theme.textMuted
                 wrapMode: Text.WordWrap
@@ -332,17 +301,17 @@ Dialog {
             height: Math.max(36, asideText.height)
 
             Icon {
-                x: 8
+                x: 11
                 anchors.verticalCenter: parent.verticalCenter
                 name: "undo-2"
-                size: 16
+                size: 20
                 color: Theme.textDim
             }
             Label {
                 id: asideText
-                x: 44
+                x: 56
                 anchors.verticalCenter: parent.verticalCenter
-                width: parent.width - 44 - putBack.width - 12
+                width: parent.width - 56 - putBack.width - 12
                 text: !dialog.there ? "" : dialog.world.aside === 1 ? qsTr("Somebody went on without 1 evening") : qsTr("Somebody went on without %1 evenings").arg(dialog.world.aside)
                 color: Theme.textMuted
                 wrapMode: Text.WordWrap
@@ -369,8 +338,9 @@ Dialog {
 
             Label {
                 text: qsTr("Earlier evenings")
-                role: "strong"
-                bottomPadding: 4
+                role: "heading"
+                topPadding: 8
+                bottomPadding: 6
             }
             Repeater {
                 model: dialog.evenings.slice(1, 4)
@@ -379,18 +349,18 @@ Dialog {
                     id: evening
                     required property var modelData
                     width: parent.width
-                    height: 36
+                    height: 42
 
                     Icon {
                         anchors.verticalCenter: parent.verticalCenter
-                        x: 8
+                        x: 11
                         name: "history"
-                        size: 16
+                        size: 20
                         color: Theme.textDim
                     }
                     Label {
-                        x: 44
-                        width: parent.width - 44 - back.width - 12
+                        x: 56
+                        width: parent.width - 56 - back.width - 12
                         anchors.verticalCenter: parent.verticalCenter
                         text: evening.modelData.by.length > 0 ? qsTr("%1, %2").arg(Format.ago(evening.modelData.at)).arg(evening.modelData.by) : Format.ago(evening.modelData.at)
                         color: Theme.textMuted
