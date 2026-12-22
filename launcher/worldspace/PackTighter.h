@@ -32,10 +32,14 @@ class WorldHold {
 #endif
 };
 
+// Less than this is not worth writing a file anew.
+constexpr qint64 WORTH_PACKING = 64LL * 1024;
+
 enum class Packing {
     Done,
     NothingToGain,
-    LeftAlone,  // something in it is not as it should be, or the file has a second name
+    LeftAlone,  // something in it is not as it should be
+    Guarded,    // write-protected, a link, with a second name, or only in the cloud
     Busy,       // another program has it open or wrote into it meanwhile
     NoRoom,
     Failed,
@@ -60,6 +64,7 @@ struct Packed {
     qint64 saved = 0;
     int files = 0;
     int leftAlone = 0;  // cannot be followed for certain
+    int guarded = 0;    // not Portal's to write into
     int notNow = 0;     // in use by another program, or not to be written just then
 };
 // All of a world's region files but those of a dimension that was left behind. `told` hears how far it is, 0 to 1.

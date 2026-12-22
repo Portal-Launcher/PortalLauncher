@@ -13,6 +13,16 @@ Item {
     property string shows: "land"
     // The dimension's entry in view.dimensions.
     readonly property var place: view && dimension < view.dimensions.length ? view.dimensions[dimension] : null
+    // What the house stands for here. Only the Overworld is where somebody came in.
+    readonly property string homeName: {
+        switch (place ? place.id : "") {
+        case "minecraft:the_nether": return qsTr("Below the place where you came into this world")
+        case "minecraft:the_end": return qsTr("The middle of the End")
+        case "minecraft:overworld":
+        case "": return qsTr("Where you came into this world")
+        }
+        return qsTr("The same place as where you came into this world")
+    }
     // Room at the right that something else covers: what is "the middle" leaves it out.
     property real covered: 0
     // Places to mark: [{ x, z, wide, deep }] in blocks, and the one that is lit.
@@ -341,7 +351,7 @@ Item {
         }
     }
 
-    // Where the player came into the world.
+    // Where the player came into the world, or what homeName says.
     Item {
         visible: map.place !== null && !map.place.left
         x: map.place ? Math.round(map.screenX(map.place.spawnX)) : 0

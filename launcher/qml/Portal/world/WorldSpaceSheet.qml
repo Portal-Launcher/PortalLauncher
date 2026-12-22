@@ -20,6 +20,8 @@ T.Popup {
     readonly property var place: space.dimensions.length > dimension ? space.dimensions[dimension] : null
     // Asked again as the reading goes on.
     property var heavy: []
+    property var longest: ({})
+    readonly property bool reading: space.progress < 1
 
     function show(inst, world) {
         instance = inst
@@ -36,7 +38,17 @@ T.Popup {
         if (c.lit !== undefined) go(c.lit)
         if (c.tighten === true) space.tighten()
         return JSON.stringify({ state: space.state, mapping: space.mapping, progress: space.progress, open: space.open, kinds: space.kinds,
-                                dimensions: space.dimensions, findings: space.findings, heavy: heavy, level: map.level, zoom: map.zoom })
+                                dimensions: space.dimensions, findings: space.findings, heavy: heavy, longest: longest, level: map.level, zoom: map.zoom })
+    }
+    function look() {
+        heavy = space.heavy(dimension).slice(0, 8)
+        // Said once all of it has been read, or it would wander about.
+        longest = reading ? ({}) : space.longest(dimension)
+    }
+    function goToLongest() {
+        layer = "lived"
+        map.lit = -1
+        map.goTo(longest.x, longest.z, 1)
     }
     function go(index) {
         const at = heavy[index]
@@ -44,6 +56,13 @@ T.Popup {
             return
         map.lit = index
         map.goTo(at.x, at.z, Math.min(2.5, Math.min(map.width / at.wide, map.height / at.deep) / 3))
+    }
+    // Grey is only what has no name of its own. With more kinds than colours the small ones get them again, paler.
+    function toneOf(kind, index) {
+        if (kind === "rest")
+            return Theme.textDim
+        const tone = Theme.series[index % Theme.series.length]
+        return index < Theme.series.length ? tone : Theme.alpha(tone, 0.5)
     }
     // Hours are what people know; under one, minutes.
     function span(seconds) {
@@ -107,7 +126,8 @@ T.Popup {
         id: space
         instance: sheet.instance
         folder: sheet.folder
-        onProgressed: sheet.heavy = space.heavy(sheet.dimension).slice(0, 8)
+        worldName: sheet.worldName
+        onProgressed: sheet.look()
         onChanged: {
             if (space.state === "ready" && sheet.dimension >= space.dimensions.length)
                 sheet.dimension = 0
@@ -115,7 +135,7 @@ T.Popup {
     }
     onDimensionChanged: {
         map.lit = -1
-        heavy = space.heavy(dimension).slice(0, 8)
+        look()
     }
 
     contentItem: Item {
@@ -285,7 +305,7 @@ T.Popup {
 
                 Repeater {
                     model: [
-                        { icon: "house", tip: qsTr("Where you came into this world"), act: () => map.home() },
+                        { icon: "house", tip: map.homeName, act: () => map.home() },
                         { icon: "maximize", tip: qsTr("All of it"), act: () => map.whole(false) },
                         { icon: "plus", tip: qsTr("Closer"), act: () => map.zoomBy(2, map.midX, map.midY) },
                         { icon: "minus", tip: qsTr("Further away"), act: () => map.zoomBy(0.5, map.midX, map.midY) }
@@ -309,9 +329,10 @@ T.Popup {
 
             // Why the map is not all there, when it is not
             Rectangle {
-                readonly property string said: space.open ? qsTr("Minecraft has this world open. This is the map from last time.")
+                readonly property string said: space.busy === "tighten" ? qsTr("Portal is packing this world tighter. The map goes on when that is done.")
+                                               : space.open ? qsTr("Minecraft has this world open. This is the map from last time.")
                                                : space.waiting ? qsTr("The rest of the map is drawn when the game is closed.")
-                                               : space.mapping && space.progress < 1 ? qsTr("Drawing the map, %1 %").arg(Math.floor(space.progress * 100)) : ""
+                                               : space.mapping && space.progress < 1 ? qsTr("Drawing the map, %1%").arg(Math.floor(space.progress * 100)) : ""
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: 68
                 visible: map.visible && opacity > 0
@@ -435,111 +456,6 @@ T.Popup {
                 Column {
                     x: 20
                     width: parent.width - 40
-                    visible: space.kinds.length > 0
-                    spacing: 8
-
-                    Label {
-                        text: qsTr("What it is")
-                        role: "group"
-                        color: Theme.textDim
-                    }
-                    Row {
-                        id: bar
-                        width: parent.width
-                        height: 10
-                        spacing: 2
-
-                        Repeater {
-                            model: space.kinds
-                            Rectangle {
-                                required property var modelData
-                                required property int index
-                                // Each gets two dots to be seen at all, and the rest is shared by size.
-                                readonly property real room: bar.width - space.kinds.length * 4 + 2
-                                height: 10
-                                radius: 2
-                                width: 2 + room * modelData.bytes / Math.max(1, space.bytes)
-                                color: index < Theme.series.length ? Theme.series[index] : Theme.textDim
-                            }
-                        }
-                    }
-                    Repeater {
-                        model: space.kinds
-                        Item {
-                            required property var modelData
-                            required property int index
-                            width: parent.width
-                            height: 20
-                            Accessible.role: Accessible.StaticText
-                            Accessible.name: qsTr("%1, %2").arg(modelData.name).arg(InstanceWords.bytes(modelData.bytes))
-
-                            Rectangle {
-                                width: 8
-                                height: 8
-                                radius: 2
-                                anchors.verticalCenter: parent.verticalCenter
-                                color: index < Theme.series.length ? Theme.series[index] : Theme.textDim
-                            }
-                            Label {
-                                x: 18
-                                width: parent.width - x - amount.width - 10
-                                anchors.verticalCenter: parent.verticalCenter
-                                text: modelData.name
-                                elide: Text.ElideRight
-                            }
-                            Label {
-                                id: amount
-                                anchors.right: parent.right
-                                anchors.verticalCenter: parent.verticalCenter
-                                text: InstanceWords.bytes(modelData.bytes)
-                                tabular: true
-                                color: Theme.textMuted
-                            }
-                        }
-                    }
-                }
-
-                Column {
-                    x: 8
-                    width: parent.width - 16
-                    visible: sheet.heavy.length > 0 || (sheet.place !== null && sheet.place.regions > 0 && space.progress >= 1)
-                    spacing: 2
-
-                    Label {
-                        x: 12
-                        text: qsTr("Heaviest places")
-                        role: "group"
-                        color: Theme.textDim
-                        bottomPadding: 4
-                    }
-                    Label {
-                        x: 12
-                        width: parent.width - 24
-                        visible: sheet.heavy.length === 0
-                        text: qsTr("None stands out. The size is spread over all of the land.")
-                        color: Theme.textMuted
-                        wrapMode: Text.WordWrap
-                    }
-                    Repeater {
-                        model: sheet.heavy.slice(0, 5)
-
-                        SpaceRow {
-                            required property var modelData
-                            required property int index
-                            objectName: "worldHeavy"
-                            title: modelData.why
-                            detail: modelData.where
-                            value: InstanceWords.bytes(modelData.bytes)
-                            chosen: map.lit === index
-                            tip: qsTr("Show it on the map")
-                            onPicked: sheet.go(index)
-                        }
-                    }
-                }
-
-                Column {
-                    x: 20
-                    width: parent.width - 40
                     visible: space.state === "ready"
                     spacing: 10
 
@@ -565,7 +481,7 @@ T.Popup {
                     Label {
                         visible: space.findings.length === 0 && space.lately.length === 0
                         width: parent.width
-                        text: space.progress < 1 ? qsTr("Nothing so far.") : qsTr("Nothing to clean up. All of this is your world.")
+                        text: sheet.reading ? qsTr("Still reading. Nothing so far.") : qsTr("Nothing to clean up. All of this is your world.")
                         color: Theme.textMuted
                         wrapMode: Text.WordWrap
                     }
@@ -635,7 +551,7 @@ T.Popup {
                                     spacing: 8
 
                                     Label {
-                                        text: qsTr("Packing, %1 %").arg(Math.floor(space.busyProgress * 100))
+                                        text: qsTr("Packing, %1%").arg(Math.floor(space.busyProgress * 100))
                                         role: "small"
                                         tabular: true
                                     }
@@ -654,6 +570,143 @@ T.Popup {
                         iconName: "folder-open"
                         text: qsTr("Open folder")
                         onClicked: space.openFolder()
+                    }
+                }
+
+                Column {
+                    x: 20
+                    width: parent.width - 40
+                    visible: space.kinds.length > 0
+                    spacing: 8
+
+                    Label {
+                        text: qsTr("What it is")
+                        role: "group"
+                        color: Theme.textDim
+                    }
+                    Row {
+                        id: bar
+                        width: parent.width
+                        height: 10
+                        spacing: 2
+
+                        Repeater {
+                            model: space.kinds
+                            Rectangle {
+                                required property var modelData
+                                required property int index
+                                // Each gets two dots to be seen at all, and the rest is shared by size.
+                                readonly property real room: bar.width - space.kinds.length * 4 + 2
+                                height: 10
+                                radius: 2
+                                width: 2 + room * modelData.bytes / Math.max(1, space.bytes)
+                                color: sheet.toneOf(modelData.kind, index)
+                            }
+                        }
+                    }
+                    Repeater {
+                        model: space.kinds
+                        Item {
+                            required property var modelData
+                            required property int index
+                            width: parent.width
+                            height: 20
+                            Accessible.role: Accessible.StaticText
+                            Accessible.name: qsTr("%1, %2").arg(modelData.name).arg(InstanceWords.bytes(modelData.bytes))
+
+                            Rectangle {
+                                width: 8
+                                height: 8
+                                radius: 2
+                                anchors.verticalCenter: parent.verticalCenter
+                                color: sheet.toneOf(modelData.kind, index)
+                            }
+                            Label {
+                                x: 18
+                                width: parent.width - x - amount.width - 10
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: modelData.name
+                                elide: Text.ElideRight
+                            }
+                            Label {
+                                id: amount
+                                anchors.right: parent.right
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: InstanceWords.bytes(modelData.bytes)
+                                tabular: true
+                                color: Theme.textMuted
+                            }
+                        }
+                    }
+                }
+
+                Column {
+                    x: 8
+                    width: parent.width - 16
+                    visible: sheet.longest.seconds !== undefined
+                    spacing: 2
+
+                    Label {
+                        x: 12
+                        text: qsTr("Where most time was spent")
+                        role: "group"
+                        color: Theme.textDim
+                        bottomPadding: 4
+                    }
+                    SpaceRow {
+                        objectName: "worldLongest"
+                        title: sheet.longest.where || ""
+                        value: sheet.longest.seconds === undefined ? "" : sheet.longest.seconds < 5400 ? qsTr("about an hour") : qsTr("%1 h").arg(Math.round(sheet.longest.seconds / 3600))
+                        tip: qsTr("Show it on the map")
+                        onPicked: sheet.goToLongest()
+                    }
+                }
+
+                Column {
+                    x: 8
+                    width: parent.width - 16
+                    visible: sheet.heavy.length > 0 || (sheet.place !== null && sheet.place.regions > 0 && !sheet.reading)
+                    spacing: 2
+
+                    Label {
+                        x: 12
+                        text: qsTr("Heaviest places")
+                        role: "group"
+                        color: Theme.textDim
+                        bottomPadding: 4
+                    }
+                    Label {
+                        x: 12
+                        width: parent.width - 24
+                        visible: sheet.heavy.length > 0 && sheet.reading
+                        text: qsTr("Still reading. A heavier one may turn up.")
+                        role: "small"
+                        color: Theme.textMuted
+                        wrapMode: Text.WordWrap
+                        bottomPadding: 4
+                    }
+                    Label {
+                        x: 12
+                        width: parent.width - 24
+                        visible: sheet.heavy.length === 0
+                        text: qsTr("None stands out. The size is spread over all of the land.")
+                        color: Theme.textMuted
+                        wrapMode: Text.WordWrap
+                    }
+                    Repeater {
+                        model: sheet.heavy.slice(0, 5)
+
+                        SpaceRow {
+                            required property var modelData
+                            required property int index
+                            objectName: "worldHeavy"
+                            title: modelData.why
+                            detail: modelData.where
+                            value: InstanceWords.bytes(modelData.bytes)
+                            chosen: map.lit === index
+                            tip: qsTr("Show it on the map")
+                            onPicked: sheet.go(index)
+                        }
                     }
                 }
             }
