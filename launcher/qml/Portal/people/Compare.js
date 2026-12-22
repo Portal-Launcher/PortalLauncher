@@ -189,9 +189,9 @@ function times(n) {
 function apart(ms) {
     const days = Math.round(ms / 86400000)
     if (days < 60)
-        return days === 1 ? qsTr("a day") : qsTr("%1 days").arg(days)
+        return days === 1 ? qsTr("a day") : qsTr("%Ln days", "", days)
     if (days < 730)
-        return qsTr("%1 months").arg(Math.round(days / 30.4))
+        return qsTr("%Ln months", "", Math.round(days / 30.4))
     return qsTr("%1 years").arg(times(Math.floor(days / 365.25 * 2) / 2))
 }
 
