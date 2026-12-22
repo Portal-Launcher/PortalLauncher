@@ -141,6 +141,9 @@ Friends::Friends(Library* library, App* app, QObject* parent) : QObject(parent),
             refreshInvites();
     });
 
+    m_tellAgain.setSingleShot(true);
+    connect(&m_tellAgain, &QTimer::timeout, this, &Friends::tellAgain);
+
     if (m_app) {
         connect(m_app, &App::toastActionTriggered, this, [this](const QString& pressed) {
             // What is undone is undone for the account it was done with. "friends.undoRemove:<account>:<friend>"
@@ -150,8 +153,9 @@ Friends::Friends(Library* library, App* app, QObject* parent) : QObject(parent),
             if (named && account != m_api->userId()) {
                 const QString userId = pressed.section(QLatin1Char(':'), 2);
                 if (pressed.startsWith(QLatin1String("friends.undoRemove:")) && unconfirmed(account).contains(userId)) {
+                    m_undoShown.remove(account + QLatin1Char(':') + userId);
                     setUnconfirmed(account, userId, false);
-                    toast(QStringLiteral("success"), tr("Your friend stays on the list of the other account"));
+                    toast(QStringLiteral("success"), tr("Your friend stays on your list"));
                 } else {
                     toast(QStringLiteral("info"), tr("That was with your other account"), tr("Switch back to it to change it."));
                 }
@@ -179,7 +183,11 @@ Friends::Friends(Library* library, App* app, QObject* parent) : QObject(parent),
                 const QString userId = key.mid(keep.size());
                 const QString name = m_users.value(userId).username;
                 QTimer* waiting = m_removals.take(userId);
-                if (waiting || (unconfirmed(account).contains(userId) && !m_removing.contains(userId))) {
+                m_undoShown.remove(account + QLatin1Char(':') + userId);
+                if (m_removing.contains(userId)) {
+                    // The service is being told right now. How that ends decides what there is to undo.
+                    m_keptAfterAll.insert(userId);
+                } else if (waiting || unconfirmed(account).contains(userId)) {
                     // The service was never told; the next list has them back as they were.
                     if (waiting)
                         waiting->deleteLater();
@@ -187,17 +195,13 @@ Friends::Friends(Library* library, App* app, QObject* parent) : QObject(parent),
                     toast(QStringLiteral("success"), tr("%1 stays on your list").arg(name.isEmpty() ? tr("Your friend") : name));
                     refresh();
                 } else if (signedIn()) {
-                    // Too late to keep it quiet: asking again is the only way back, and they have to say yes.
-                    m_api->addFriend(this, userId, [this, name](const Response& res) {
-                        if (res.ok)
-                            toast(QStringLiteral("info"), tr("Sent %1 a new friend request").arg(name.isEmpty() ? tr("them") : name),
-                                  tr("They had already been taken off. They are back once they accept."));
-                        else
-                            toast(QStringLiteral("error"), tr("Could not ask %1 again").arg(name.isEmpty() ? tr("them") : name), tr("Add them by name to try again."));
-                        refresh();
-                    });
+                    askBack(userId);
                 }
             }
+        });
+        connect(m_app, &App::toastLeft, this, [this](const QString& key) {
+            if (key.startsWith(QLatin1String("friends.undoRemove:")))
+                undoLeft(key.section(QLatin1Char(':'), 1, 1), key.section(QLatin1Char(':'), 2));
         });
     }
 
@@ -363,6 +367,16 @@ QString Friends::person() const
     return m_live && m_portal ? PortalAccount::Service::get()->id() : QString();
 }
 
+void Friends::reconnect()
+{
+    if (!m_live || !m_portal)
+        return refresh();
+    m_loading = true;
+    PortalAccount::Service::get()->retry();
+    // The service says how it went, but not that it has begun.
+    emit changed();
+}
+
 bool Friends::unreached() const
 {
     return m_live && m_portal && signedIn() && !m_listLoaded && PortalAccount::Service::get()->unreached();
@@ -370,14 +384,15 @@ bool Friends::unreached() const
 
 QJsonObject Friends::unconfirmed(const QString& account) const
 {
-    if (!m_live || !m_portal || account.isEmpty())
+    if (!m_live || !PortalAccount::Service::available() || account.isEmpty())
         return {};
     return PortalAccount::Service::get()->box().note(account, QStringLiteral("removedFriends")).toObject();
 }
 
 void Friends::setUnconfirmed(const QString& account, const QString& userId, bool on, double since)
 {
-    if (!m_live || !m_portal || account.isEmpty())
+    // Only Portal's own list is kept this way. One written down can be taken back whatever the page shows now.
+    if (!m_live || !PortalAccount::Service::available() || account.isEmpty() || (on && !m_portal))
         return;
     QJsonObject all = unconfirmed(account);
     if (on)
@@ -804,6 +819,10 @@ void Friends::clearSession()
         waiting->deleteLater();
     m_removals.clear();
     m_removing.clear();
+    m_keptAfterAll.clear();
+    m_parted.clear();
+    m_tellAgain.stop();
+    m_tellAgainAfter = 0;
     m_all.clear();
     m_online.clear();
     m_requests.clear();
@@ -964,10 +983,10 @@ void Friends::applyFriendList(const QJsonDocument& doc)
 {
     m_entries = PortalSocial::parseFriendList(doc, m_api->userId());
     // Someone removed a moment ago is still on the service's list until the Undo runs out, or until it could be told.
-    const QJsonObject waiting = unconfirmed(m_person);
+    const QJsonObject waiting = m_portal ? unconfirmed(m_person) : QJsonObject();
     for (auto it = waiting.begin(); it != waiting.end(); ++it) {
         const QString userId = it.key();
-        if (m_removals.contains(userId) || m_removing.contains(userId))
+        if (m_removals.contains(userId) || m_removing.contains(userId) || m_undoShown.contains(m_person + QLatin1Char(':') + userId))
             continue;
         const auto still = std::find_if(m_entries.cbegin(), m_entries.cend(), [&](const PortalSocial::FriendEntry& e) { return e.accepted && e.userId == userId; });
         if (still != m_entries.cend() && !PortalSocial::friendsAnew(it.value().toDouble(), still->sentAt))
@@ -976,8 +995,12 @@ void Friends::applyFriendList(const QJsonDocument& doc)
             // Gone already, or friends again since, on another PC: that friendship is not the one that was ended.
             setUnconfirmed(m_person, userId, false);
     }
-    const QJsonObject left = unconfirmed(m_person);
-    m_entries.removeIf([&](const PortalSocial::FriendEntry& e) { return e.accepted && (m_removals.contains(e.userId) || left.contains(e.userId)); });
+    // The service was told, and this list may be from just before.
+    m_parted.removeIf([&](const std::pair<const QString&, double&>& one) {
+        return std::none_of(m_entries.cbegin(), m_entries.cend(), [&](const PortalSocial::FriendEntry& e) { return e.accepted && e.userId == one.first && !PortalSocial::friendsAnew(one.second, e.sentAt); });
+    });
+    const QJsonObject left = m_portal ? unconfirmed(m_person) : QJsonObject();
+    m_entries.removeIf([&](const PortalSocial::FriendEntry& e) { return e.accepted && (m_removals.contains(e.userId) || left.contains(e.userId) || m_parted.contains(e.userId)); });
 
     QStringList missing;
     for (const auto& entry : std::as_const(m_entries)) {
@@ -1349,19 +1372,34 @@ void Friends::remove(const QString& userId)
     m_entries.erase(at);
     ++m_generation;
     rebuildPeople();
-    // Modrinth has no undo: asking again sends a request they would have to accept. So the removal
-    // waits a little longer than the toast that offers Undo before it is sent.
+    // There is no undo at the service: asking again sends a request they would have to accept. So it is told when the
+    // message that offers Undo has left the screen, however long that one had to wait for its turn. The timer is for
+    // when nothing shows messages at all.
     auto* waiting = new QTimer(this);
     waiting->setSingleShot(true);
-    waiting->setInterval(9000);
+    waiting->setInterval(m_app ? 90 * 1000 : 9000);
     connect(waiting, &QTimer::timeout, this, [this, userId] { sendRemoval(userId); });
     m_removals.insert(userId, waiting);
     setUnconfirmed(m_person, userId, true, since);
     waiting->start();
+    if (!m_app)
+        return;
     const QString name = m_users.value(userId).username;
-    if (m_app)
-        m_app->toastAction(QStringLiteral("info"), tr("Removed %1 from your friends").arg(name.isEmpty() ? tr("them") : name),
-                           tr("You stop seeing each other online."), tr("Undo"), QStringLiteral("friends.undoRemove:") + m_api->userId() + QLatin1Char(':') + userId);
+    const QString whose = m_api->userId() + QLatin1Char(':') + userId;
+    m_undoShown.insert(whose);
+    m_app->toastAction(QStringLiteral("info"), tr("Removed %1 from your friends").arg(name.isEmpty() ? tr("them") : name),
+                       tr("You stop seeing each other online."), tr("Undo"), QStringLiteral("friends.undoRemove:") + whose);
+}
+
+// The message is gone and Undo was not pressed. With another account in use by now, that account's next list sends it.
+void Friends::undoLeft(const QString& account, const QString& userId)
+{
+    if (!m_undoShown.remove(account + QLatin1Char(':') + userId) || account != m_api->userId())
+        return;
+    if (m_removals.contains(userId))
+        sendRemoval(userId);
+    else if (!m_removing.contains(userId) && unconfirmed(account).contains(userId))
+        deliverRemoval(userId, true);
 }
 
 void Friends::sendRemoval(const QString& userId)
@@ -1378,21 +1416,63 @@ void Friends::deliverRemoval(const QString& userId, bool first)
     const QString account = m_person;
     m_removing.insert(userId);
     m_api->removeFriend(this, userId, [this, userId, account, first](const Response& res) {
-        m_removing.remove(userId);
+        const bool here = account == m_person;
+        if (here)
+            m_removing.remove(userId);
+        const bool kept = here && m_keptAfterAll.remove(userId);
         const bool done = res.ok || res.status == 404;
-        // Not now is not never: it stays in the notes and goes out with the next list.
-        const bool later = !done && !account.isEmpty() && (res.status == 0 || res.status == 401 || res.status == 429 || res.status >= 500);
+        // Not now is not never: it stays in the notes and goes out again by itself.
+        const bool later = !done && !kept && !account.isEmpty() && (res.status == 0 || res.status == 401 || res.status == 429 || res.status >= 500);
+        const double since = unconfirmed(account).value(userId).toDouble();
         if (!later)
             setUnconfirmed(account, userId, false);
-        if (account != m_person)
+        if (!here)
             return;
         if (later) {
             if (first)
                 toast(QStringLiteral("info"), tr("Portal could not be reached just now"), tr("They are off your list here, and Portal is told as soon as it answers."));
+            m_tellAgainAfter = std::clamp(m_tellAgainAfter * 2, 30, 30 * 60);
+            m_tellAgain.start(m_tellAgainAfter * 1000);
             return;
         }
-        if (!done)
+        m_tellAgainAfter = 0;
+        if (kept) {
+            if (done) {
+                askBack(userId);
+            } else {
+                const QString name = m_users.value(userId).username;
+                toast(QStringLiteral("success"), tr("%1 stays on your list").arg(name.isEmpty() ? tr("Your friend") : name));
+            }
+        } else if (done) {
+            m_parted.insert(userId, since);
+        } else {
             toast(QStringLiteral("error"), tr("Could not remove the friend"), tr("They are back in your list. Try again."));
+        }
+        refresh();
+    });
+}
+
+void Friends::tellAgain()
+{
+    if (!m_portal || !signedIn())
+        return;
+    const QStringList waiting = unconfirmed(m_person).keys();
+    for (const QString& userId : waiting) {
+        if (!m_removals.contains(userId) && !m_removing.contains(userId) && !m_undoShown.contains(m_person + QLatin1Char(':') + userId))
+            deliverRemoval(userId, false);
+    }
+}
+
+// Too late to keep it quiet: asking again is the only way back, and they have to say yes.
+void Friends::askBack(const QString& userId)
+{
+    const QString name = m_users.value(userId).username;
+    m_api->addFriend(this, userId, [this, name](const Response& res) {
+        if (res.ok)
+            toast(QStringLiteral("info"), tr("Sent %1 a new friend request").arg(name.isEmpty() ? tr("them") : name),
+                  tr("They had already been taken off. They are back once they accept."));
+        else
+            toast(QStringLiteral("error"), tr("Could not ask %1 again").arg(name.isEmpty() ? tr("them") : name), tr("Add them by name to try again."));
         refresh();
     });
 }

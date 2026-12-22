@@ -69,6 +69,8 @@ class App : public QObject {
                               const QString& actionKey);
     // Emitted by the toast itself when its button is pressed.
     void toastActionTriggered(const QString& actionKey);
+    // The message with this button is gone from the screen, pressed or not.
+    void toastLeft(const QString& actionKey);
     void legacyRequested(const QString& what, const QString& arg);
     void externalRequested(const QString& url);
     void navigateRequested(const QString& page, const QVariantMap& args);
