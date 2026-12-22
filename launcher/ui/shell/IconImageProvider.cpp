@@ -2,6 +2,7 @@
 #include "IconImageProvider.h"
 
 #include <QIcon>
+#include <QUrl>
 
 #include "Application.h"
 #include "icons/IconList.h"
@@ -15,7 +16,8 @@ namespace {
 QString keyOf(const QString& id)
 {
     const qsizetype query = id.indexOf(QLatin1Char('?'));
-    return query < 0 ? id : id.left(query);
+    // What a url may not hold plainly arrives encoded: "Better MC [FORGE]" as "Better MC %5BFORGE%5D".
+    return QUrl::fromPercentEncoding((query < 0 ? id : id.left(query)).toUtf8());
 }
 
 }  // namespace
