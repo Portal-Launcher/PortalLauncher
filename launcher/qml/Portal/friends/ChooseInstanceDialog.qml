@@ -39,7 +39,8 @@ Dialog {
     }
 
     function choose(instanceId) {
-        if (dialog.inviteId.length > 0)
+        // An invite that ran out while the pack was coming is no way in any more; asking to join is.
+        if (dialog.inviteId.length > 0 && Together.invites.some(one => one.id === dialog.inviteId))
             Together.acceptInvite(dialog.inviteId, instanceId)
         else
             Together.joinWith(dialog.userId, instanceId)
