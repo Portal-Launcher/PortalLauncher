@@ -49,6 +49,15 @@ Item {
     // until that ends, then lays out once.
     property bool holdLayout: false
 
+    // What the shell was asked to show: { onlyUpdates: true } for the instances that have some.
+    property var args: ({})
+    onArgsChanged: {
+        if (args.onlyUpdates !== true)
+            return
+        search.text = ""
+        lib.filters = ["updates"]
+    }
+
     signal openInstance(var instance)
     signal createRequested(string how)
     signal navigate(string page, var args)

@@ -26,6 +26,7 @@
 #include "net/HttpMetaCache.h"
 #include "net/Mode.h"
 #include "net/NetJob.h"
+#include "net/Online.h"
 
 #include "Application.h"
 #include "BuildConfig.h"
@@ -147,6 +148,14 @@ void BaseEntityLoadTask::executeTask()
         emitSucceeded();
         return;
     }
+    // A copy already read from disk and checked against its hash is good to start a game with:
+    // the metadata server being down does not stop launches. A refresh someone asked for still fails.
+    const bool localCopyUsable = !m_forceReload && m_entity->m_loadStatus == BaseEntity::LoadStatus::Local &&
+                                 (m_entity->m_sha256.isEmpty() || hashMatches);
+    if (localCopyUsable && Net::Online::unplugged()) {
+        emitSucceeded();
+        return;
+    }
     m_task.reset(new NetJob(QObject::tr("Download of meta file %1").arg(m_entity->localFilename()), APPLICATION->network()));
     auto url = m_entity->url();
     auto entry = APPLICATION->metacache()->resolveEntry("meta", m_entity->localFilename());
@@ -168,10 +177,11 @@ void BaseEntityLoadTask::executeTask()
     dl->addValidator(new ParsingValidator(m_entity));
     m_task->addNetAction(dl);
     m_task->setAskRetry(false);
-    // A copy already read from disk and checked against its hash is good to start a game with:
-    // the metadata server being down does not stop launches. A refresh someone asked for still fails.
-    const bool localCopyUsable = !m_forceReload && m_entity->m_loadStatus == BaseEntity::LoadStatus::Local &&
-                                 (m_entity->m_sha256.isEmpty() || hashMatches);
+    if (localCopyUsable) {
+        // Nobody waits long for news about something that is here: one short try, then the copy.
+        dl->setPatience(4000);
+        m_task->setRetries(0);
+    }
     connect(m_task.get(), &Task::failed, this, [this, localCopyUsable](const QString& reason) {
         if (!localCopyUsable) {
             emitFailed(reason);

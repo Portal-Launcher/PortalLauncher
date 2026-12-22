@@ -13,6 +13,12 @@ SettingsSection {
 
     facts: SettingsFacts {
         SettingsFact {
+            label: qsTr("Internet")
+            display: false
+            value: Connection.offline ? qsTr("Offline") : Connection.troubled ? qsTr("Not getting through") : qsTr("Connected")
+            valueColor: Connection.offline || Connection.troubled ? Theme.warning : Theme.text
+        }
+        SettingsFact {
             label: qsTr("Proxy")
             display: false
             value: pane.more === null ? "" : pane.more.proxyType === "system" ? qsTr("The one Windows uses")
@@ -24,7 +30,97 @@ SettingsSection {
         SettingsFact {
             label: qsTr("At once")
             value: pane.more === null ? "" : String(pane.more.concurrentDownloads)
-            detail: qsTr("files downloading side by side")
+            detail: Connection.limit.length > 0 ? qsTr("files, held to %1").arg(Connection.limit) : qsTr("files downloading side by side")
+        }
+    }
+
+    SettingsGroup {
+        title: qsTr("Connection")
+
+        SettingRow {
+            id: checkRow
+            objectName: "connectionCheckRow"
+
+            readonly property bool running: Connection.state === "running"
+
+            label: qsTr("Check the connection")
+            description: qsTr("Asks each service Portal needs, and says what is wrong when one cannot be reached. Takes a few seconds.")
+            keywords: "test diagnose network internet offline dns firewall captive portal slow"
+            answers: "why do downloads fail no internet cannot connect not working offline"
+
+            Button {
+                objectName: "connectionCheck"
+                text: checkRow.running ? qsTr("Stop") : Connection.state === "done" ? qsTr("Check again") : qsTr("Check")
+                onClicked: checkRow.running ? Connection.stop() : Connection.check()
+            }
+
+            below: Column {
+                visible: Connection.state !== "idle"
+                width: parent.width
+                spacing: 10
+
+                SettingsNote {
+                    objectName: "connectionVerdict"
+                    busy: checkRow.running
+                    tone: checkRow.running ? "plain" : Connection.tone
+                    text: checkRow.running ? qsTr("Asking the services") : Connection.verdict + ". " + Connection.advice
+                    actionText: checkRow.running ? "" : qsTr("Copy")
+                    actionIcon: "copy"
+                    actionName: "connectionCopy"
+                    onTriggered: Connection.copy()
+                }
+                Column {
+                    width: parent.width
+
+                    Repeater {
+                        model: Connection.answers
+
+                        Item {
+                            id: service
+
+                            required property var modelData
+
+                            width: parent.width
+                            height: 26
+
+                            Accessible.role: Accessible.StaticText
+                            Accessible.name: qsTr("%1: %2").arg(modelData.name).arg(modelData.detail)
+
+                            Rectangle {
+                                x: 4
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: 6
+                                height: 6
+                                radius: 3
+                                color: service.modelData.how === "works" ? Theme.positive : service.modelData.how === "slow" ? Theme.warning
+                                     : service.modelData.how === "failed" ? Theme.danger : Theme.textDim
+                            }
+                            Label {
+                                x: 22
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: parent.width - x - how.width - 12
+                                text: service.modelData.name
+                                role: "small"
+                                elide: Text.ElideRight
+                            }
+                            Label {
+                                id: how
+                                anchors.right: parent.right
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: service.modelData.detail
+                                role: "small"
+                                color: Theme.textMuted
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        Connections {
+            target: Connection
+            function onCopied() {
+                App.toast("success", qsTr("Result copied"), qsTr("Paste it where you are asking for help."))
+            }
         }
     }
 
@@ -159,6 +255,31 @@ SettingsSection {
             from: 1
             to: 32
             unit: qsTr("files")
+        }
+
+        SettingsSelectRow {
+            label: qsTr("Download speed")
+            description: qsTr("Leaves the rest of your connection to others. Covers the game, Java, mods and packs; Portal's own updates are not slowed. A change counts from the next file.")
+            keywords: "limit bandwidth throttle speed cap slow megabytes"
+            answers: "how do i limit downloads use less internet lag while downloading"
+            store: pane.more
+            settingKey: "downloadLimit"
+            selectName: "downloadLimit"
+            selectWidth: 190
+            options: Connection.speeds
+        }
+
+        SettingsChoiceRow {
+            label: qsTr("Hold downloads to that speed")
+            keywords: "limit bandwidth throttle speed while playing game lag ping"
+            store: pane.more
+            settingKey: "downloadLimitWhen"
+            choiceName: "downloadLimitWhen"
+            present: pane.more !== null && pane.more.downloadLimit > 0
+            options: [
+                { value: "always", label: qsTr("Always") },
+                { value: "playing", label: qsTr("While a game runs") }
+            ]
         }
 
         SettingsNumberRow {

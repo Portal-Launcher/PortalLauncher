@@ -167,7 +167,7 @@ Item {
 
     // What a page can be told to do as it opens. An order is carried out once: the history keeps the
     // place without it, so Back never gives it again, and the same one given twice is carried out twice.
-    readonly property var orders: ["update", "thenPlay", "playTarget", "pick", "pickVersion", "addFavorites", "add", "invite", "crashAction"]
+    readonly property var orders: ["update", "thenPlay", "playTarget", "pick", "pickVersion", "addFavorites", "add", "invite", "crashAction", "changeGame", "onlyUpdates"]
     function placeOf(args) {
         const place = Object.assign({}, args || {})
         for (const order of orders)
@@ -908,6 +908,8 @@ Item {
                             // Home's crash row: the way out it offered is taken here, as the Overview would.
                             if (args.crashAction !== undefined && it.takeCrashAction !== undefined)
                                 it.takeCrashAction(args.crashAction, args)
+                            if (args.changeGame === true && inst !== null && it.askChangeGame !== undefined)
+                                it.askChangeGame()
                         } else if (it.args !== undefined) {
                             it.args = args
                         } else if (name === "settings") {
@@ -1116,6 +1118,7 @@ Item {
             item.laneY = Qt.binding(() => topBar.y + 4)
             item.laneWidth = Qt.binding(() => topBar.laneWidth)
             item.laneHeight = Qt.binding(() => topBar.height - 8)
+            item.asleep = Qt.binding(() => shell.asleep)
         }
     }
     Connections {

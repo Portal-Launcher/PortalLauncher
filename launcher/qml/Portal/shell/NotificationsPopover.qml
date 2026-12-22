@@ -49,6 +49,13 @@ Popover {
         }
         // The same counts as the library and the instance's own pages, from the updates backend.
         const r = Updates.revision
+        if (updates.length > 3) {
+            // A long library would fill the list with the same line over and over, below what people sent.
+            const names = updates.slice(0, 3).map(i => i.name).join(", ")
+            out.push({ kind: "updates", key: "updates", title: Format.count(updates.length, qsTr("1 instance has updates"), qsTr("%1 instances have updates")),
+                       detail: qsTr("%1 and %2 more").arg(names).arg(updates.length - 3), image: "", name: "", icon: "refresh-cw", target: null })
+            return out
+        }
         for (const instance of updates) {
             const s = Updates.stateFor(instance.instanceId)
             const mods = s.count || 0
@@ -108,6 +115,8 @@ Popover {
                     pop.close()
                     if (modelData.kind === "update")
                         pop.openInstance(modelData.target)
+                    else if (modelData.kind === "updates")
+                        pop.navigate("library", { onlyUpdates: true })
                     else
                         pop.navigate("friends", {})
                 }
@@ -200,7 +209,7 @@ Popover {
                     anchors.rightMargin: 14
                     anchors.verticalCenter: parent.verticalCenter
                     size: "sm"
-                    text: row.modelData.kind === "update" ? qsTr("Open") : qsTr("Answer")
+                    text: row.modelData.kind === "update" ? qsTr("Open") : row.modelData.kind === "updates" ? qsTr("Show") : qsTr("Answer")
                     Accessible.name: qsTr("%1: %2").arg(text).arg(row.modelData.title)
                     onClicked: row.open()
                 }

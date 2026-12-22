@@ -29,6 +29,7 @@ class ResumableSink : public Sink {
     void abort() override;
     bool hasLocalData() override;
     qint64 resumedFrom() const override { return m_from; }
+    bool keepsFile() const override { return true; }
 
     // What a server's answer to "the rest, please" means for the bytes that are here.
     enum class Answer {
