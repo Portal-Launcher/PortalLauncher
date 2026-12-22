@@ -16,6 +16,7 @@ Item {
     property var skinOn: null
     // Your own, from your account on this PC: there without asking anybody, and right after a change.
     property var ownSkin: null
+    property bool free: false          // a low strip of a page, not its whole height
     property url capeFile
     property bool capePicked: false
     // Where they stand. The floor and the light go on past that, under the words, and run out on their own.
@@ -57,6 +58,9 @@ Item {
     // The light on the wall behind them.
     ProfileGlow {
         anchors.fill: parent
+        anchors.topMargin: lit.free ? -40 : 0
+        anchors.bottomMargin: lit.free ? -150 : 0
+        free: lit.free
         keyLight: lit.keyLight
         fillLight: lit.fillLight
         stands: lit.stand / 2
