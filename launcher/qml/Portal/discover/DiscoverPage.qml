@@ -129,6 +129,12 @@ FocusScope {
                     break
                 }
             }
+        } else if (placeOn) {
+            if (placeView && placeView.hits.some(h => h.id === id)) {
+                mode = "list"
+                list = placeView.hits
+                title = placeView.title
+            }
         } else if (!favorites) {
             const shelves = Storefront.page(type).sections.filter(s => s.items.length > 0 && s.items[0].hit)
                 .map(s => ({ title: s.form === "lead" ? qsTr("Picked for you") : s.title, items: s.items.map(e => e.hit) }))
@@ -263,6 +269,13 @@ FocusScope {
     // Favorites is a place of its own: what was starred, read from disk, no search behind it.
     readonly property bool favorites: type === "favorites"
     readonly property bool showFront: !favorites && context === null && typed === "" && filterCount === 0 && source === "all" && !browsing
+    // A page behind the front page: a creator, a collection, all of a section (store/StorePlace.qml). A search or a
+    // filter covers it like the front page, and clearing them brings it back.
+    readonly property var place: args && args.place ? args.place : null
+    readonly property bool placeOn: place !== null && showFront
+    onPlaceOnChanged: if (placeOn) placeWanted = true
+    property bool placeWanted: false
+    readonly property Item placeView: placeLoader.item
     readonly property bool busy: !showFront && !favorites && (typed !== appliedQuery || Discover.searchState === "loading" || Discover.searchState === "idle")
     readonly property bool failed: !showFront && !favorites && !busy && Discover.searchState === "error"
     readonly property bool empty: !showFront && !favorites && !busy && Discover.searchState === "ready" && Discover.total === 0
@@ -528,8 +541,8 @@ FocusScope {
     function applyArgs() {
         const a = args || {}
         Discover.selectPackInstance(a.packInstanceId || "")
-        if (projectView && a.projectTab === "versions")
-            projectView.tab = "versions"
+        if (projectView && (a.projectTab === "versions" || a.projectTab === "reviews"))
+            projectView.tab = a.projectTab
         const next = a.projectId || a.project || ""
         const known = next !== "" ? Discover.hit(next) : null
         // An instance the library does not have falls back to browsing with no
@@ -810,13 +823,15 @@ FocusScope {
         sheetWanted = true
     }
 
-    function seeAll(section) {
-        if (section.version !== "")
-            versions = [section.version]
-        if (section.loader !== "")
-            loaders = [section.loader]
-        sort = section.sort
-        browsing = true
+    function openPlace(place) {
+        navigate("discover", { type: type, place: place })
+    }
+    // By name only: the page can be gone back to long after what it was opened from.
+    function openCreator(creator) {
+        openPlace({ kind: "creator", creator: { key: creator.key, name: creator.name, face: creator.face || "" } })
+    }
+    function leavePlace() {
+        navigate("discover", { type: type })
     }
 
     function hitAt(index) {
@@ -831,6 +846,8 @@ FocusScope {
             favoritesView.focusList()
             return true
         }
+        if (placeOn)
+            return placeView ? placeView.focusFirst() : false
         if (showFront)
             return frontView ? frontView.focusFirst() : false
         if (Discover.results.count === 0 || !resultList)
@@ -851,6 +868,10 @@ FocusScope {
             browsing = false
             clearFilters()
             sort = "relevance"
+            return true
+        }
+        if (placeOn) {
+            leavePlace()
             return true
         }
         return false
@@ -1016,7 +1037,10 @@ FocusScope {
         function onOpened(hit, origin) { page.showProject(hit, origin) }
         function onInstallRequested(hit, anchor) { page.install(hit, anchor) }
         function onInstanceRequested(id) { page.openInstance(Library.byId(id)) }
-        function onSeeAll(section) { page.seeAll(section) }
+        function onSeeAll(section) { page.openPlace({ kind: "section", key: section.key }) }
+        function onCollectionOpened(collection) { page.openPlace({ kind: "collection", id: collection.id }) }
+        function onCreatorOpened(creator) { page.openCreator(creator) }
+        function onCreatorsOpened() { page.openPlace({ kind: "creators" }) }
         function onKindOpened(key) {
             page.categories = [key]
             page.browsing = true
@@ -1126,7 +1150,7 @@ FocusScope {
             y: page.showFront ? page.bodyTop : page.bodyTop + page.toolbarHeight + 12
             width: page.areaWidth
             height: Math.min(380, page.bodyHeight - y)
-            active: page.failed || (page.showFront && Storefront.state === "error")
+            active: page.failed || (page.showFront && !page.placeOn && Storefront.state === "error")
             sourceComponent: EmptyState {
                 objectName: "discoverError"
                 iconName: page.trouble === "rateLimited" ? "hourglass" : page.trouble === "server" ? "server-crash" : "wifi-off"
@@ -1152,7 +1176,7 @@ FocusScope {
         Row {
             id: savedLine
             objectName: "discoverSaved"
-            visible: page.showFront && Storefront.saved && Storefront.state === "ready"
+            visible: page.showFront && !page.placeOn && Storefront.saved && Storefront.state === "ready"
             x: page.areaX
             y: page.bodyTop
             height: 28
@@ -1186,7 +1210,39 @@ FocusScope {
             height: page.bodyHeight - y
             active: headerLoader.status === Loader.Ready
             asynchronous: true
-            visible: page.showFront && Storefront.state !== "error"
+            visible: page.showFront && !page.placeOn && Storefront.state !== "error"
+        }
+        // Made the first time one is opened, then kept.
+        Loader {
+            id: placeLoader
+            x: page.areaX
+            y: page.bodyTop - 24
+            width: page.width - x
+            height: page.bodyHeight - y
+            active: page.placeWanted
+            visible: page.placeOn
+            onActiveChanged: if (active) setSource("store/StorePlace.qml", { host: page, place: Qt.binding(() => page.place !== null ? page.place : ({})) })
+        }
+        // A page was made while this one was being looked at: it waits to be asked for.
+        Button {
+            id: newer
+            objectName: "discoverNewer"
+            visible: opacity > 0
+            opacity: page.showFront && !page.placeOn && Storefront.waiting ? 1 : 0
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: page.bodyTop + 4
+            variant: "primary"
+            iconName: "arrow-up"
+            text: qsTr("Show today's page")
+            onClicked: {
+                Storefront.showNew()
+                if (page.frontView)
+                    page.frontView.positionViewAtBeginning()
+            }
+
+            Behavior on opacity {
+                NumberAnimation { duration: Theme.normal }
+            }
         }
     }
 

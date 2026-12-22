@@ -48,7 +48,8 @@ StoreItem {
         color: Theme.onArt
         wrapMode: Text.WordWrap
         maximumLineCount: 2
-        lineHeight: 1.04
+        lineHeightMode: Text.FixedHeight
+        lineHeight: Math.round(font.pixelSize * 1.14)
     }
     Label {
         id: words
@@ -83,7 +84,8 @@ StoreItem {
             anchors.verticalCenter: parent.verticalCenter
             x: days.visible ? days.width + 12 : 0
             width: Math.max(0, parent.width - x - (action.visible ? action.width + 12 : 0))
-            text: tile.why
+            // The heading over them has said what it is compared with.
+            text: tile.entry && tile.entry.short ? tile.entry.short : tile.why
             role: tile.large ? "strong" : "small"
             color: Theme.onArt
             wrapMode: Text.WordWrap

@@ -3,6 +3,7 @@ import Portal
 import Portal.Backend
 import "../Format.js" as Format
 import "DiscoverUtil.js" as Util
+import "store"
 
 // The facts about a project, in one card: what it runs on, who made it, and
 // where else to find it.
@@ -258,6 +259,12 @@ Rectangle {
         Heading {
             visible: side.hasMembers
             text: qsTr("Made by")
+        }
+        // Following is for the work, so it follows whoever the project belongs to: its owner, or their group.
+        StoreFollow {
+            visible: creator.key !== undefined
+            width: parent.width
+            creator: side.hit !== null ? Creators.makerOf(side.project !== null && !side.hit.authorId ? side.project : side.hit) : ({})
         }
         Repeater {
             model: side.project ? side.project.members : []

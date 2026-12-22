@@ -128,7 +128,8 @@ Item {
                 color: Theme.onArt
                 wrapMode: Text.WordWrap
                 maximumLineCount: 2
-                lineHeight: 1.02
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Math.round(font.pixelSize * 1.14)
             }
             Item { width: 1; height: 10 }
             Label {
@@ -232,13 +233,15 @@ Item {
                     x: 8
                     y: 8
                     height: parent.height - 16
-                    width: lead.beside ? Math.round(height * 1.5) : Math.min(parent.width - 16, Math.round(height * 1.5))
+                    width: named.visible ? Math.round(height * 1.5) : parent.width - 16
                     hit: pick.modelData.hit
                     radius: Theme.radius
                     decodeSize: Qt.size(384, 216)
                 }
                 Column {
-                    visible: lead.beside || pick.width > 190
+                    id: named
+                    // Too narrow for a name beside it, the picture takes the whole place: its name is on the poster.
+                    visible: lead.beside || pick.width > 230
                     x: thumb.x + thumb.width + 12
                     width: parent.width - x - 12
                     anchors.verticalCenter: parent.verticalCenter

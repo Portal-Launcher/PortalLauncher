@@ -233,6 +233,11 @@ QVariantMap modrinthFields(const QJsonObject& object, const QString& type)
     hit.insert(QStringLiteral("alsoOn"), QString());
     hit.insert(QStringLiteral("title"), text(object, "title"));
     hit.insert(QStringLiteral("author"), text(object, "author"));
+    // Whom following it would follow: a group when it belongs to one, else its author.
+    // A search names the group and gives its ID beside; the project itself gives only the ID.
+    const QString group = text(object, object.contains(QStringLiteral("project_id")) ? "organization_id" : "organization");
+    hit.insert(QStringLiteral("authorId"), group.isEmpty() ? text(object, "author_id") : group);
+    hit.insert(QStringLiteral("group"), !group.isEmpty());
     hit.insert(QStringLiteral("summary"), text(object, "description"));
     hit.insert(QStringLiteral("icon"), imageUrl(text(object, "icon_url")));
 
@@ -310,6 +315,9 @@ QVariantMap curseforgeFields(const QJsonObject& object, const QString& type)
     hit.insert(QStringLiteral("title"), text(object, "name"));
     const QJsonArray authors = object.value(QStringLiteral("authors")).toArray();
     hit.insert(QStringLiteral("author"), authors.isEmpty() ? QString() : authors.first().toObject().value(QStringLiteral("name")).toString());
+    const qint64 author = authors.isEmpty() ? 0 : number(authors.first().toObject(), "id");
+    hit.insert(QStringLiteral("authorId"), author > 0 ? QString::number(author) : QString());
+    hit.insert(QStringLiteral("group"), false);
     hit.insert(QStringLiteral("summary"), text(object, "summary"));
     const QJsonObject logo = object.value(QStringLiteral("logo")).toObject();
     QString icon = logo.value(QStringLiteral("thumbnailUrl")).toString();
@@ -764,7 +772,7 @@ MembersAnswer parseMembers(const QByteArray& body)
         const QString role = member.value(QStringLiteral("role")).toString();
         if (out.owner.isEmpty() || member.value(QStringLiteral("is_owner")).toBool() || role.compare(QLatin1String("Owner"), Qt::CaseInsensitive) == 0)
             out.owner = name;
-        out.members.append(QVariantMap{ { "name", name }, { "role", role }, { "avatar", imageUrl(user.value(QStringLiteral("avatar_url")).toString()) } });
+        out.members.append(QVariantMap{ { "name", name }, { "id", user.value(QStringLiteral("id")).toString() }, { "role", role }, { "avatar", imageUrl(user.value(QStringLiteral("avatar_url")).toString()) } });
     }
     return out;
 }

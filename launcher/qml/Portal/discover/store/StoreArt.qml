@@ -1,6 +1,7 @@
 import QtQuick
 import Portal
 import Portal.Backend
+import ".."
 
 // A project's picture, whatever its maker gave us. One that is large enough and of a shape
 // that fits fills the frame. A small, square or tall one is shown whole on a ground of its own
@@ -36,6 +37,8 @@ Item {
 
     readonly property color ink: hit && hit.ink ? hit.ink : Theme.inkPale
     readonly property color ground: Theme.mix(Theme.obsidian, inkOf(ink), 0.2)
+    // Words stand along the foot, where the small world would put the icon: it goes to the top right instead.
+    readonly property bool wordsBelow: scrim > 0 && !sideScrim
 
     function inkOf(base) {
         if (base.hslSaturation < 0.08)
@@ -71,12 +74,12 @@ Item {
     Loader {
         active: art.framed
         readonly property real room: art.sideScrim ? art.width * 0.44 : art.width - 32
-        readonly property real most: art.scrim > 0 && !art.sideScrim ? art.height * 0.52 : art.height - (art.sideScrim ? 56 : 24)
+        readonly property real most: art.wordsBelow ? art.height * 0.52 : art.height - (art.sideScrim ? 56 : 24)
         readonly property real fit: art.fact.w > 0 ? Math.min(1, room / art.fact.w, most / art.fact.h) : 0
         width: Math.round(art.fact.w * fit)
         height: Math.round(art.fact.h * fit)
         x: Math.round(art.sideScrim ? art.width - width - 40 : (art.width - width) / 2)
-        y: Math.round(art.scrim > 0 && !art.sideScrim ? 18 : (art.height - height) / 2)
+        y: Math.round(art.wordsBelow ? 18 : (art.height - height) / 2)
         sourceComponent: Cover {
             source: art.source
             radius: Theme.radius
@@ -93,7 +96,7 @@ Item {
             layout: art.layout
             zoom: art.hot ? Theme.artZoom : 1
             decodeSize: art.decodeSize
-            instance: ({ instanceId: art.hit.id, cover: "", posterMark: art.hit.icon, posterMarkSize: Qt.size(96, 96), posterGround: art.ground, posterAccent: art.ink, posterPlate: Theme.plate })
+            instance: ({ instanceId: art.hit.id, cover: "", posterMark: art.wordsBelow ? "" : art.hit.icon, posterMarkSize: Qt.size(96, 96), posterGround: art.ground, posterAccent: art.ink, posterPlate: Theme.plate })
         }
     }
 
@@ -107,6 +110,18 @@ Item {
             GradientStop { position: 1; color: Theme.alpha(Theme.obsidian, art.scrim) }
         }
     }
+    Loader {
+        active: art.own && art.wordsBelow && art.hit !== null && art.hit.icon !== ""
+        x: art.width - width - 14
+        y: 14
+        width: Math.round(Math.max(44, Math.min(88, art.height * 0.26)))
+        height: width
+        sourceComponent: DiscoverIcon {
+            size: parent ? parent.width : 44
+            source: art.hit.icon
+            name: art.hit.title
+        }
+    }
     Rectangle {
         anchors.fill: parent
         visible: art.sideScrim
@@ -114,8 +129,8 @@ Item {
         gradient: Gradient {
             orientation: Gradient.Horizontal
             GradientStop { position: 0; color: Theme.alpha(Theme.obsidian, 0.9) }
-            GradientStop { position: 0.4; color: Theme.alpha(Theme.obsidian, 0.62) }
-            GradientStop { position: 0.78; color: Theme.alpha(Theme.obsidian, 0) }
+            GradientStop { position: 0.42; color: Theme.alpha(Theme.obsidian, 0.68) }
+            GradientStop { position: 0.82; color: Theme.alpha(Theme.obsidian, 0) }
         }
     }
 }

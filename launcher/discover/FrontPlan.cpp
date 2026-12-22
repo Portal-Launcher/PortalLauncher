@@ -37,10 +37,7 @@ bool pictured(const QVariantMap& hit)
 QVariantMap modrinthEntry(const QJsonObject& object, const QString& type)
 {
     QVariantMap hit = modrinthHit(object, type);
-    const QString group = object.value(QStringLiteral("organization_id")).toString();
-    hit.insert(QStringLiteral("authorId"), group.isEmpty() ? object.value(QStringLiteral("author_id")).toString() : group);
-    hit.insert(QStringLiteral("group"), !group.isEmpty());
-    if (!group.isEmpty() && !object.value(QStringLiteral("organization")).toString().isEmpty())
+    if (hit.value(QStringLiteral("group")).toBool() && !object.value(QStringLiteral("organization")).toString().isEmpty())
         hit.insert(QStringLiteral("author"), object.value(QStringLiteral("organization")).toString());
     const QJsonValue color = object.value(QStringLiteral("color"));
     hit.insert(QStringLiteral("ink"), color.isDouble() ? QColor(QRgb(0xff000000u | static_cast<uint>(color.toDouble()))).name() : QString());
@@ -50,10 +47,6 @@ QVariantMap modrinthEntry(const QJsonObject& object, const QString& type)
 QVariantMap curseforgeEntry(const QJsonObject& object, const QString& type)
 {
     QVariantMap hit = curseforgeHit(object, type);
-    const QJsonObject author = object.value(QStringLiteral("authors")).toArray().first().toObject();
-    const qint64 id = static_cast<qint64>(author.value(QStringLiteral("id")).toDouble());
-    hit.insert(QStringLiteral("authorId"), id > 0 ? QString::number(id) : QString());
-    hit.insert(QStringLiteral("group"), false);
     hit.insert(QStringLiteral("ink"), QString());
     return hit;
 }
