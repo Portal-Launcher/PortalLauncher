@@ -7,25 +7,9 @@
 #include <QUrlQuery>
 #include <memory>
 
-#include "BuildConfig.h"
 #include "DesktopServices.h"
 #include "ModrinthSharedApi.h"
-
-static QByteArray responsePage()
-{
-    const QString body = QStringLiteral(
-                             "<!doctype html><meta charset=\"utf-8\"><title>Signed in</title>"
-                             "<body style=\"font-family:system-ui;background:#16181c;color:#ecf9fb;display:grid;"
-                             "place-items:center;height:100vh;margin:0\">"
-                             "<div style=\"text-align:center\"><h1 style=\"color:#1bd96a\">Signed in &#10004;</h1>"
-                             "<p>%1 is now connected to your Modrinth account.<br>You can close this tab.</p></div>")
-                             .arg(BuildConfig.LAUNCHER_DISPLAYNAME);
-    return "HTTP/1.1 200 OK\r\n"
-           "Content-Type: text/html;charset=utf-8\r\n"
-           "Connection: close\r\n"
-           "\r\n" +
-           body.toUtf8();
-}
+#include "ModrinthSignInAnswer.h"
 
 ModrinthSignInTask::ModrinthSignInTask(QObject* parent) : Task()
 {
@@ -73,60 +57,83 @@ void ModrinthSignInTask::executeTask()
 
 void ModrinthSignInTask::onNewConnection()
 {
+    // More than a browser opens. Those that ask nothing are closed again, so they cannot keep the sign-in out for good.
+    constexpr int kMostOpen = 64;
     while (auto* socket = m_server->nextPendingConnection()) {
-        // A handful of requests is plenty for one redirect (plus a stray
-        // favicon fetch); anything noisier is not the sign-in flow.
-        if (++m_connectionCount > 5) {
+        connect(socket, &QTcpSocket::disconnected, socket, &QTcpSocket::deleteLater);
+        if (m_open >= kMostOpen) {
             socket->abort();
-            socket->deleteLater();
             continue;
         }
-        // Buffer until the full request line has arrived; it is not
-        // guaranteed to come in a single TCP segment.
+        m_open++;
+        connect(socket, &QObject::destroyed, this, [this] { m_open--; });
+        QTimer::singleShot(10 * 1000, socket, [socket] {
+            if (!socket->property("asked").toBool())
+                socket->abort();
+        });
         auto buffer = std::make_shared<QByteArray>();
         connect(socket, &QTcpSocket::readyRead, this, [this, socket, buffer]() {
-            buffer->append(socket->readAll());
-            const int lineEnd = buffer->indexOf("\r\n");
-            if (lineEnd < 0) {
-                if (buffer->size() > 8 * 1024)
-                    socket->abort();
+            if (socket->property("asked").toBool()) {
+                socket->readAll();
                 return;
             }
-
-            // e.g. "GET /?code=mra_... HTTP/1.1"
-            QString code;
-            const auto parts = QString::fromUtf8(buffer->left(lineEnd)).split(' ');
-            if (parts.size() >= 2 && parts[0] == QLatin1String("GET")) {
-                QUrl url("http://localhost" + parts[1]);
-                code = QUrlQuery(url).queryItemValue("code");
+            buffer->append(socket->readAll());
+            const auto asked = ModrinthSignIn::read(*buffer);
+            if (asked.kind == ModrinthSignIn::Asked::Kind::Unfinished)
+                return;
+            socket->setProperty("asked", true);
+            if (asked.kind == ModrinthSignIn::Asked::Kind::TooLong) {
+                socket->abort();
+                return;
             }
-            socket->write(responsePage());
-            socket->flush();
-            socket->disconnectFromHost();
-            if (!code.isEmpty() && !m_done) {
-                m_done = true;
-                handleCode(code);
+            // One session is looked at at a time, and only a few of them
+            if (asked.kind == ModrinthSignIn::Asked::Kind::Session && !m_done && !m_checking && m_tried < 5) {
+                m_tried++;
+                handleCode(asked.code, socket);
+                return;
             }
+            reply(socket, ModrinthSignIn::answer(ModrinthSignIn::Page::Nothing));
         });
-        connect(socket, &QTcpSocket::disconnected, socket, &QTcpSocket::deleteLater);
     }
 }
 
-void ModrinthSignInTask::handleCode(const QString& code)
+void ModrinthSignInTask::reply(QTcpSocket* socket, const QByteArray& answer)
+{
+    if (!socket)
+        return;
+    socket->write(answer);
+    socket->flush();
+    socket->disconnectFromHost();
+}
+
+void ModrinthSignInTask::handleCode(const QString& code, QTcpSocket* socket)
 {
     setStatus(tr("Checking the Modrinth session…"));
-    if (m_server)
-        m_server->close();
+    m_checking = true;
 
-    ModrinthShared::validateToken(this, code, [this, code](const ModrinthShared::Response& res) {
-        if (m_aborted)
+    // The tab hears how it went once Modrinth has said whose session this is.
+    ModrinthShared::validateToken(this, code, [this, code, tab = QPointer<QTcpSocket>(socket)](const ModrinthShared::Response& res) {
+        m_checking = false;
+        if (m_aborted || m_done)
             return;
-        if (!res.ok || !res.json.isObject()) {
+        const auto user = res.json.object();
+        const QString name = user.value("username").toString();
+        if (!res.ok || name.isEmpty()) {
+            reply(tab, ModrinthSignIn::answer(ModrinthSignIn::Page::NotSignedIn));
+            // Something Modrinth does not know is not the end of it: its page can still come with the real one.
+            if (res.status == 401 && m_tried < 5) {
+                setStatus(tr("Waiting for you to sign in to Modrinth in your browser…"));
+                return;
+            }
+            m_done = true;
+            m_server->close();
             emitFailed(tr("Modrinth returned an invalid session. Please try signing in again."));
             return;
         }
-        auto user = res.json.object();
-        ModrinthShared::storeSession(code, user.value("id").toString(), user.value("username").toString(), true);
+        reply(tab, ModrinthSignIn::answer(ModrinthSignIn::Page::SignedIn, name));
+        m_done = true;
+        m_server->close();
+        ModrinthShared::storeSession(code, user.value("id").toString(), name, true);
         emitSucceeded();
     });
 }
