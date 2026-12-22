@@ -40,7 +40,7 @@ class ModrinthPackExportTask : public Task {
                            MMCZip::FilterFileFunction filter);
 
     // Files of the game folder that go in with other bytes than their own. The filter leaves the files themselves out.
-    void setInstead(const QHash<QString, QByteArray>& files) { m_instead = files; }
+    void setInstead(const QHash<QString, QByteArray>& contents) { m_instead = contents; }
 
     // Only the list is wanted, not the archive: nothing is written, and index() and leftOut() hold the result.
     void setIndexOnly(bool on) { m_indexOnly = on; }
