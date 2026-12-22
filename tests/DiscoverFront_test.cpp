@@ -1,0 +1,210 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QTest>
+
+#include "discover/FrontPicks.h"
+#include "discover/FrontPlan.h"
+#include "discover/ReviewWords.h"
+
+using namespace Discovery;
+using namespace Discovery::Front;
+
+namespace {
+
+constexpr qint64 kNow = 1'800'000'000'000;
+constexpr qint64 kDay = 24LL * 60 * 60 * 1000;
+
+QVariantMap project(const QString& id, const QString& title, const QString& maker, double follows = 100, double downloads = 10000, int days = 30)
+{
+    return { { "id", id },           { "title", title },         { "author", maker },           { "authorId", maker + "-id" }, { "source", id.startsWith("cf:") ? "curseforge" : "modrinth" },
+             { "type", "modpack" },  { "follows", follows },     { "downloads", downloads },    { "cover", "picture" },        { "created", double(kNow - days * kDay) },
+             { "updated", double(kNow - kDay) } };
+}
+
+QVariantMap entry(const QVariantMap& hit)
+{
+    return { { "hit", hit }, { "why", "" } };
+}
+
+QStringList ids(const QVariantList& entries)
+{
+    QStringList out;
+    for (const QVariant& one : entries)
+        out.append(one.toMap().value("hit").toMap().value("id").toString());
+    return out;
+}
+
+QJsonObject json(const char* text)
+{
+    return QJsonDocument::fromJson(text).object();
+}
+
+bool nothing(const QVariantMap&)
+{
+    return false;
+}
+
+}  // namespace
+
+class DiscoverFrontTest : public QObject {
+    Q_OBJECT
+
+   private slots:
+    // The page says each project once, whichever section or site it came from.
+    void eachProjectOnce()
+    {
+        Shelf first;
+        first.key = "rising";
+        first.entries = { entry(project("aaaaaaaa", "Better Farms", "ann")), entry(project("bbbbbbbb", "Deep Down", "ben")) };
+        Shelf second;
+        second.key = "fresh";
+        second.entries = { entry(project("cf:77", "Better Farms", "ann")), entry(project("cccccccc", "Sky Rails", "cat")) };
+        const QVariantList page = settle({ first, second }, nothing);
+        QCOMPARE(page.size(), 2);
+        QCOMPARE(ids(page.at(0).toMap().value("items").toList()), QStringList({ "aaaaaaaa", "bbbbbbbb" }));
+        QCOMPARE(ids(page.at(1).toMap().value("items").toList()), QStringList({ "cccccccc" }));
+    }
+
+    // With too little left a section goes, and what it held is free for the next.
+    void thinSectionsGo()
+    {
+        Shelf thin;
+        thin.key = "thin";
+        thin.least = 3;
+        thin.entries = { entry(project("aaaaaaaa", "One", "ann")), entry(project("bbbbbbbb", "Two", "ben")) };
+        Shelf after;
+        after.key = "after";
+        after.entries = { entry(project("aaaaaaaa", "One", "ann")) };
+        const QVariantList page = settle({ thin, after }, nothing);
+        QCOMPARE(page.size(), 1);
+        QCOMPARE(page.at(0).toMap().value("key").toString(), QString("after"));
+    }
+
+    void oneMakerDoesNotFillARow()
+    {
+        Shelf shelf;
+        shelf.each = 2;
+        for (int i = 0; i < 5; i++)
+            shelf.entries.append(entry(project(QString("aaaaaaa%1").arg(i), QString("Pack %1").arg(i), "ann")));
+        shelf.entries.append(entry(project("bbbbbbbb", "Other", "ben")));
+        const QVariantList page = settle({ shelf }, nothing);
+        QCOMPARE(ids(page.at(0).toMap().value("items").toList()), QStringList({ "aaaaaaa0", "aaaaaaa1", "bbbbbbbb" }));
+    }
+
+    void whatOneHasStaysOutUnlessAskedFor()
+    {
+        const auto mine = [](const QVariantMap& hit) { return hit.value("id").toString() == "aaaaaaaa"; };
+        Shelf shelf;
+        shelf.entries = { entry(project("aaaaaaaa", "One", "ann")), entry(project("bbbbbbbb", "Two", "ben")) };
+        QCOMPARE(ids(settle({ shelf }, mine).at(0).toMap().value("items").toList()), QStringList({ "bbbbbbbb" }));
+        shelf.owned = true;
+        QCOMPARE(ids(settle({ shelf }, mine).at(0).toMap().value("items").toList()), QStringList({ "aaaaaaaa", "bbbbbbbb" }));
+    }
+
+    // Picked first, then a turn for each section; only with a picture, one a maker.
+    void theLeadIsMixed()
+    {
+        QVariantMap bare = project("dddddddd", "No picture", "dan");
+        bare.insert("cover", QString());
+        Shelf rising;
+        rising.entries = { entry(bare), entry(project("aaaaaaaa", "One", "ann")), entry(project("bbbbbbbb", "Two", "ann")) };
+        Shelf fresh;
+        fresh.entries = { entry(project("cccccccc", "Three", "cat")), entry(project("eeeeeeee", "Four", "eve")) };
+        const QVariantList five = lead({ entry(project("pppppppp", "Chosen", "pam")) }, { rising, fresh }, nothing);
+        QCOMPARE(ids(five), QStringList({ "pppppppp", "aaaaaaaa", "cccccccc", "eeeeeeee" }));
+    }
+
+    void newAndLoved()
+    {
+        QVERIFY(isLovedNew(project("a", "Loved", "ann", 40, 900, 30), kNow));
+        QVERIFY(!isLovedNew(project("a", "Too new", "ann", 40, 900, 3), kNow));
+        QVERIFY(!isLovedNew(project("a", "Old", "ann", 40, 900, 200), kNow));
+        QVERIFY(!isLovedNew(project("a", "Unloved", "ann", 2, 90000, 30), kNow));
+        // CurseForge does not say how many follow it.
+        QVERIFY(isLovedNew(project("cf:1", "Flame", "ann", -1, 9000, 30), kNow));
+        QVERIFY(!isLovedNew(project("cf:1", "Flame", "ann", -1, 900, 30), kNow));
+        // As many followers in less time counts for more.
+        QVERIFY(lovedNewScore(project("a", "Quick", "ann", 100, 900, 20), kNow) > lovedNewScore(project("b", "Slow", "ann", 100, 900, 80), kNow));
+    }
+
+    void quietFavorites()
+    {
+        QVERIFY(isQuiet(project("a", "Quiet", "ann", 80, 4000, 400), kNow));
+        QVERIFY(!isQuiet(project("a", "Known", "ann", 9000, 4000000, 400), kNow));
+        QVERIFY(!isQuiet(project("a", "New", "ann", 80, 4000, 20), kNow));
+        QVariantMap left = project("a", "Left behind", "ann", 80, 4000, 900);
+        left.insert("updated", double(kNow - 500 * kDay));
+        QVERIFY(!isQuiet(left, kNow));
+    }
+
+    // A pack is what it is because of mods few packs have; one nobody shares says nothing.
+    void distinctiveMods()
+    {
+        const auto mod = [](const QString& id, const QStringList& categories) { return QVariantMap{ { "id", id }, { "type", "mod" }, { "categories", categories } }; };
+        const QList<QVariantMap> mods{ mod("sodium", { "optimization" }), mod("create", { "technology" }), mod("origins", { "magic" }), mod("rare", { "mobs" }), mod("api", { "library", "technology" }) };
+        const QHash<QString, qint64> packs{ { "sodium", 9000 }, { "create", 2000 }, { "origins", 400 }, { "rare", 3 }, { "api", 8000 } };
+        QCOMPARE(distinctive(mods, packs, 4), QStringList({ "origins", "create" }));
+    }
+
+    void modsThatGoTogether()
+    {
+        const QList<Company> found = company({ { "a", "b", "b", "mine" }, { "a", "b" }, { "a", "c" } }, { "mine" }, 2);
+        QCOMPARE(found.size(), 2);
+        QCOMPARE(found.at(0).key, QString("a"));
+        QCOMPARE(found.at(0).packs, 3);
+        // Twice in one pack is one pack.
+        QCOMPARE(found.at(1).packs, 2);
+    }
+
+    void picksHaveDates()
+    {
+        const QJsonObject document = json(R"({"kinds":{"modpack":{
+            "lead":[{"site":"modrinth","id":"AAAAAAAA","line":"Now","from":"2026-12-01","to":"2026-12-31"},{"site":"curseforge","id":"77","line":"Later","from":"2027-01-01"}],
+            "collections":[{"id":"slow-days","title":"Ours is replaced","text":"","items":[{"site":"modrinth","id":"BBBBBBBB"}]}],
+            "creator":{"site":"modrinth","id":"USER1234","name":"Ann","items":["AAAAAAAA"]}}}})");
+        const Picks picks = picksFor("modpack", document, QDate(2026, 12, 22));
+        QCOMPARE(picks.lead.size(), 1);
+        QCOMPARE(picks.lead.at(0).key, QString("AAAAAAAA"));
+        QCOMPARE(picks.collections.at(0).title, QString("Ours is replaced"));
+        int same = 0;
+        for (const Collection& one : picks.collections)
+            same += one.id == "slow-days" ? 1 : 0;
+        QCOMPARE(same, 1);
+        QCOMPARE(picks.maker.value("key").toString(), QString("modrinth:USER1234"));
+        QCOMPARE(picksFor("modpack", document, QDate(2027, 1, 5)).lead.at(0).key, QString("cf:77"));
+        // With no answer from the service there is still something chosen by hand.
+        QVERIFY(picksFor("modpack", {}, QDate(2026, 12, 22)).collections.size() >= 3);
+    }
+
+    void reviewKeys()
+    {
+        QCOMPARE(reviewKey("AANobbMI"), QString("modrinth:AANobbMI"));
+        QCOMPARE(reviewKey("cf:238222"), QString("curseforge:238222"));
+        QCOMPARE(reviewKey("sodium"), QString());
+        QCOMPARE(reviewKey("cf:abc"), QString());
+        QCOMPARE(reviewKey(""), QString());
+        for (const QString& key : { QString("AANobbMI"), QString("cf:238222") })
+            QCOMPARE(keyFromReview(reviewKey(key)), key);
+        QCOMPARE(keyFromReview("elsewhere:1"), QString());
+    }
+
+    // Both sites' answers are one rating, weighed by how many gave them.
+    void ratings()
+    {
+        const QJsonObject ratings = json(R"({"modrinth:AANobbMI":[300,9],"curseforge:394468":[100,5],"modrinth:moved123":[50,8,5],"modrinth:steady12":[50,8,8]})");
+        const QVariantMap both = ratingOf(ratings, { "modrinth:AANobbMI", "curseforge:394468" });
+        QCOMPARE(both.value("about").toInt(), 400);
+        QCOMPARE(both.value("of10").toInt(), 8);
+        QVERIFY(!both.contains("lately"));
+        QCOMPARE(ratingOf(ratings, { "modrinth:moved123" }).value("lately").toInt(), 5);
+        QVERIFY(!ratingOf(ratings, { "modrinth:steady12" }).contains("lately"));
+        QVERIFY(ratingOf(ratings, { "modrinth:nobody12" }).isEmpty());
+        QVERIFY(ratingOf({}, {}).isEmpty());
+    }
+};
+
+QTEST_GUILESS_MAIN(DiscoverFrontTest)
+
+#include "DiscoverFront_test.moc"

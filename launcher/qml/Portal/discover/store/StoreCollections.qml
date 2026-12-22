@@ -105,7 +105,7 @@ Item {
                 }
                 Label {
                     x: 18
-                    y: 206
+                    y: 208
                     width: parent.width - 36
                     text: panel.modelData.text
                     role: "small"
@@ -116,7 +116,7 @@ Item {
                 }
                 Label {
                     x: 18
-                    y: 240
+                    y: 246
                     width: parent.width - 36
                     text: panel.modelData.count === 1 ? qsTr("1 project") : qsTr("%1 projects").arg(panel.modelData.count)
                     role: "small"

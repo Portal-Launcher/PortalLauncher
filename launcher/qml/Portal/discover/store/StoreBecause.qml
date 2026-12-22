@@ -64,7 +64,8 @@ Item {
                 color: Theme.onArt
                 wrapMode: Text.WordWrap
                 maximumLineCount: 3
-                lineHeight: 1.04
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Math.round(font.pixelSize * 1.14)
             }
             Label {
                 width: parent.width

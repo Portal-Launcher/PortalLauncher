@@ -63,6 +63,10 @@ class StorefrontBackend : public QObject {
     Q_INVOKABLE QVariantMap page(const QString& type) const;
     // Everything a section was chosen from, for the page behind its "See all".
     Q_INVOKABLE QVariantMap whole(const QString& type, const QString& key) const;
+    // What to look at after this project: { state, title, reason, items }. For a pack, packs that share the mods that
+    // make it what it is; for a mod, what packs that carry it carry as well; for the rest, the best of the same kind.
+    // Asked for the first time it is read; `state` is "loading" until it is here and "none" when there is nothing to say.
+    Q_INVOKABLE QVariantMap related(const QVariantMap& hit);
     // A picture's own size, { w, h, ink }: zeros until it is here (it is fetched when asked about),
     // -1 when it could not be had.
     Q_INVOKABLE QVariantMap look(const QString& picture);
@@ -82,6 +86,8 @@ class StorefrontBackend : public QObject {
 
    signals:
     void changed();
+    // related() has an answer for this project.
+    void relatedChanged(const QString& id);
     void looksChanged();
     void documentChanged();
 
@@ -107,6 +113,9 @@ class StorefrontBackend : public QObject {
     void ask(const RunPtr& run, const QString& list, const QUrl& url, bool flame);
     void askDocument(const RunPtr& run);
     void askBecause(const RunPtr& run);
+    void becauseOf(const RunPtr& run, QStringList keys);
+    void relatedKinds(const RunPtr& run);
+    void finishRelated(const RunPtr& run);
     void becauseCounts(const RunPtr& run, const QList<QVariantMap>& mods);
     void becausePacks(const RunPtr& run, const QStringList& marks);
     void becauseMods(const RunPtr& run, const QStringList& marks);
@@ -128,6 +137,9 @@ class StorefrontBackend : public QObject {
     QHash<QString, Page> m_next;
     QHash<QString, RunPtr> m_runs;
     QHash<QString, bool> m_stale;
+    // The last projects somebody looked at, newest last.
+    QHash<QString, QVariantMap> m_related;
+    QStringList m_relatedOrder;
     QList<Live> m_live;
     bool m_liveMoved = false;
     QJsonObject m_document;
