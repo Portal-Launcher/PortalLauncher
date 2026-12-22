@@ -524,6 +524,58 @@ class WorldKeepTest : public QObject {
         QCOMPARE(pc.kept().tidy({ one->save.mark }).removed, 0);
     }
 
+    void openedAndNeverPlayedLeavesNothing()
+    {
+        Pc pc;
+        makeWorld(pc.worlds + "/Skyhold");
+        KeptWorld kept = pc.kept();
+        const auto one = kept.first(pc.worlds + "/Skyhold", about());
+        QVERIFY(one);
+        QVERIFY(kept.begin(pc.worlds + "/Skyhold", one->save.mark).problem.isEmpty());
+        QVERIFY(kept.open(taking(one->save.mark, 1), kAnn, "Skyhold").ok());
+        QVERIFY(kept.untouched());
+        QCOMPARE(kept.putBack(), QString());
+        QVERIFY(!kept.taken());
+        QCOMPARE(kept.where(), KeptWorld::Where::Home);
+        QVERIFY(QDir(pc.worlds).isEmpty());
+        QCOMPARE(kept.all().size(), 1);
+        // Once the game wrote into it, it is an evening and does not go like that.
+        QVERIFY(kept.open(taking(one->save.mark, 1, 2), kAnn, "Skyhold").ok());
+        put(kept.playing() + "/region/r.1.0.mca", region(5, 'w'));
+        QVERIFY(!kept.untouched());
+        QVERIFY(!kept.putBack().isEmpty());
+        QCOMPARE(kept.where(), KeptWorld::Where::WithGame);
+        QCOMPARE(get(kept.playing() + "/region/r.1.0.mca"), region(5, 'w'));
+    }
+
+    void goingBackLosesNothing()
+    {
+        Pc pc;
+        makeWorld(pc.worlds + "/Skyhold");
+        KeptWorld kept = pc.kept();
+        const auto one = kept.first(pc.worlds + "/Skyhold", about());
+        QVERIFY(one);
+        QVERIFY(kept.begin(pc.worlds + "/Skyhold", one->save.mark).problem.isEmpty());
+        QVERIFY(kept.open(taking(one->save.mark, 1), kAnn, "Skyhold").ok());
+        put(kept.playing() + "/region/r.1.0.mca", region(5, 'e'));
+        const auto two = kept.close(about(), false);
+        QVERIFY(two);
+        QVERIFY(kept.accepted(two->save.mark).problem.isEmpty());
+
+        const auto back = kept.goBack(taking(two->save.mark, 2, 2), one->save, about());
+        QVERIFY2(back, qPrintable(back ? QString() : back.error()));
+        // It is the next one in the line, not the old one again.
+        QCOMPARE(back->save.list.number, 3);
+        QCOMPARE(back->save.list.before, two->save.mark);
+        QCOMPARE(get(back->save.world() + "/region/r.1.0.mca"), region(3, 'b'));
+        QCOMPARE(kept.accepted(back->save.mark).problem, QString());
+        // The evening gone back from is still there, whole.
+        const auto still = kept.save(two->save.mark);
+        QVERIFY(still);
+        QCOMPARE(verify(*still), QString());
+        QCOMPARE(get(still->world() + "/region/r.1.0.mca"), region(5, 'e'));
+    }
+
     void nothingUnknownIsRemoved()
     {
         Pc pc;
@@ -729,7 +781,10 @@ class WorldKeepTest : public QObject {
         QVERIFY(one);
         // Asking before saying which save, for something else than what is in it, in no shape, twice, and without end.
         const QByteArray list = QByteArray(1, 'L') + one->save.mark;
-        const QByteArray piece = one->save.list.files.first().pieces.first();
+        // The first in the list is empty, and an empty file has no pieces.
+        const auto full = std::find_if(one->save.list.files.cbegin(), one->save.list.files.cend(), [](const auto& file) { return !file.pieces.isEmpty(); });
+        QVERIFY(full != one->save.list.files.cend());
+        const QByteArray piece = full->pieces.first();
         QVERIFY(!KeepGiver({ one->save }).hear(QByteArray("P") + piece));
         for (const QByteArray& bad : { QByteArray("P") + QByteArray(32, 'x'), QByteArray("P") + piece.first(31), QByteArray("P"), list, QByteArray("?"), QByteArray(),
                                        QByteArray(kLongestMessage + 1, 'P'), QByteArray("Ex"), QByteArray("T1") }) {
@@ -771,7 +826,7 @@ class WorldKeepTest : public QObject {
         QVERIFY(taker->hear(good));
         while (!taker->next().isEmpty()) {
         }
-        const auto size = static_cast<quint32>(std::min(kPiece, one->save.list.files.first().size));
+        const auto size = static_cast<quint32>(std::min(kPiece, full->size));
         QVERIFY(!taker->hear(QByteArray("p") + piece + number(size + 1) + "x"));
         QVERIFY(size < kLongestMessage - 100);
         QVERIFY(!taker->hear(QByteArray("p") + piece + number(size) + QByteArray(size, 'x')));
