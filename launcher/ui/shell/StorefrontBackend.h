@@ -82,6 +82,8 @@ class StorefrontBackend : public QObject {
     void addLive(const Live& live) { m_live.append(live); }
     // Something a live section is made from has changed; the page takes it in the next time it is opened.
     void liveChanged() { m_liveMoved = true; }
+    // Somebody was blocked: what is on the page because of them does not wait for that.
+    void hide(const QSet<QString>& people);
 
     // Projects by key from both sites, as entries' hits. For lists that only hold IDs. `missed` is set when a site
     // could not answer, which is another thing than a project that is no longer there.

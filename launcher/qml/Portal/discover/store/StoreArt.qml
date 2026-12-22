@@ -5,8 +5,9 @@ import ".."
 
 // A project's picture, whatever its maker gave us. One that is large enough and of a shape
 // that fits fills the frame. A small, square or tall one is shown whole on a ground of its own
-// colour. A project with none gets one of the scenes an instance without a cover gets, and whoever
-// shows it puts the project's icon beside its name.
+// colour. A project with none gets one of the scenes an instance without a cover gets, sunk into the
+// project's own colour so that nobody takes it for a picture of the project; whoever shows it puts the
+// project's icon beside its name.
 Item {
     id: art
 
@@ -24,7 +25,10 @@ Item {
     // Only what is shown large asks for the full-size picture, which can be several megabytes.
     property bool full: false
 
-    readonly property string source: hit ? (full && hit.picture ? hit.picture : hit.cover || "") : ""
+    readonly property string cover: hit ? hit.cover || "" : ""
+    readonly property string large: full && hit && hit.picture ? hit.picture : ""
+    // The large one could not be had: the small one is better than none.
+    readonly property string source: large !== "" && (cover === "" || Storefront.looks < 0 || Storefront.look(large).w >= 0) ? large : cover
     // { w, h }: the picture's own size, once it is here. Nothing is guessed before that.
     readonly property var fact: Storefront.looks >= 0 && source !== "" ? Storefront.look(source) : ({ w: 0, h: 0 })
     readonly property bool known: source === "" || fact.w !== 0
@@ -54,7 +58,24 @@ Item {
         color: art.ground
     }
 
+    // The small picture, which is there long before the large one, until that has faded in over it.
     Loader {
+        readonly property var small: art.large !== "" && art.source === art.large && art.cover !== "" && Storefront.looks >= 0 ? Storefront.look(art.cover) : ({ w: 0, h: 0 })
+        readonly property real shape: small.h > 0 ? small.w / small.h : 0
+
+        anchors.fill: parent
+        active: small.w > 0 && shape >= 1.25 && shape <= 2.9 && !art.framed && !(filled.item !== null && filled.item.ready && !filled.item.fade)
+        sourceComponent: Cover {
+            source: art.cover
+            radius: art.radius
+            placeholder: art.ground
+            decodeSize: Qt.size(384, 216)
+            zoom: art.hot ? Theme.artZoom : 1
+        }
+    }
+
+    Loader {
+        id: filled
         anchors.fill: parent
         active: art.fills
         sourceComponent: Cover {
@@ -98,6 +119,12 @@ Item {
             placeholder: art.ground
             decodeSize: art.decodeSize
             zoom: art.hot ? Theme.artZoom : 1
+
+            Rectangle {
+                anchors.fill: parent
+                radius: art.radius
+                color: Theme.alpha(Theme.mix(Theme.obsidian, art.inkOf(art.ink), 0.34), 0.68)
+            }
         }
     }
 
