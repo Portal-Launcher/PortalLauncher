@@ -79,6 +79,13 @@ class GpuPreference {
      */
     GpuPrefResult applyIfHybrid(AdapterEnumerator& adapters, const QString& exePath);
 
+    /**
+     * What a launch of this program wants: set, or as it was before Portal. When no other game runs (`alone`), what
+     * Portal set for a Java that is no longer the one in use goes back too, so a switched off or moved on player keeps
+     * nothing of it.
+     */
+    GpuPrefResult decide(AdapterEnumerator& adapters, const QString& exePath, bool wanted, bool alone);
+
     /** Every program Portal currently holds a preference for, in normalized form. */
     QStringList programsSetByPortal() const;
 

@@ -16,4 +16,9 @@ int firstRunMemory(qint64 ramMb, int currentMb, int stockMb)
     return wanted == currentMb ? 0 : wanted;
 }
 
+bool memoryWasChosen(qint64 ramMb, int currentMb, int stockMb)
+{
+    return currentMb > 0 && currentMb != stockMb && currentMb != firstRunMemory(ramMb, stockMb, stockMb);
+}
+
 }  // namespace Onboarding

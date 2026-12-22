@@ -146,6 +146,15 @@ class JvmPolicyTest : public QObject {
         QCOMPARE(plan.gc, GcChoice::G1);
     }
 
+    void theMostThePlayerAllowsIsTheMostItTakes()
+    {
+        const JvmFacts f = facts(QStringLiteral("1.21.1"), 21, 32 * GiB, 300);
+        Runtime::JvmOptions options;
+        options.maxHeapCapMiB = 3072;
+        QVERIFY(JvmPolicy::expectedHeapMiB(f) > 3072);
+        QCOMPARE(JvmPolicy::expectedHeapMiB(f, options), qint64(3072));
+    }
+
     // ---- collector by Java version
 
     void java8UsesTunedG1AndNeverZgc()

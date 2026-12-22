@@ -15,4 +15,7 @@ namespace Onboarding {
 //    three quarters of the memory and never under 1 GB.
 int firstRunMemory(qint64 ramMb, int currentMb, int stockMb);
 
+// Whether a person set the memory: it is neither what the launcher starts with nor what a first run writes.
+bool memoryWasChosen(qint64 ramMb, int currentMb, int stockMb);
+
 }  // namespace Onboarding

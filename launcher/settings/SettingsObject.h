@@ -266,7 +266,8 @@ class SettingsObject : public QObject {
 #endif
 
    protected:
-    bool m_suspendSave = false;
+    // How many hold the saves back right now: a worker that is writing, and every Lock.
+    int m_holds = 0;
     bool m_doSave = false;
     // The setting announceChanges is speaking of right now: its value is the stored one, so there is nothing to store.
     const Setting* m_announcing = nullptr;

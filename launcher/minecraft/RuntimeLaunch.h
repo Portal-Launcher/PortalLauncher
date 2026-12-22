@@ -119,6 +119,8 @@ class RuntimeLaunch : public QObject {
     static Runtime::JvmFacts jvmFactsOf(MinecraftInstance* instance, bool modsRead);
     /** The most memory, in MiB, the next launch lets the game take: Portal's choice while it tunes Java, the setting otherwise. */
     static quint64 expectedHeapMiB(MinecraftInstance* instance);
+    /** The most memory the player chose for every instance, when they did, is the most Portal's own number may be. */
+    static Runtime::JvmOptions jvmOptionsOf(MinecraftInstance* instance);
 
    signals:
     /** Something for the instance console. */

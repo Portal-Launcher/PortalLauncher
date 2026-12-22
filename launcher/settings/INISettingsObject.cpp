@@ -160,15 +160,13 @@ void INISettingsObject::retryLater()
 
 void INISettingsObject::suspendSave()
 {
-    Q_ASSERT(!m_suspendSave);
-    m_suspendSave = true;
+    m_holds++;
 }
 
 void INISettingsObject::resumeSave()
 {
-    Q_ASSERT(m_suspendSave);
-    m_suspendSave = false;
-    if (m_doSave) {
+    Q_ASSERT(m_holds > 0);
+    if (--m_holds == 0 && m_doSave) {
         doSave();
     }
 }
@@ -176,11 +174,11 @@ void INISettingsObject::resumeSave()
 void INISettingsObject::setInBackground(const QString& id, const QVariant& value)
 {
     // Somebody holds the saves already, or there is nothing to save onto yet; the value goes out with theirs.
-    if (m_suspendSave || m_unread) {
+    if (m_holds > 0 || m_unread) {
         set(id, value);
         return;
     }
-    m_suspendSave = true;
+    m_holds++;
     set(id, value);
     m_doSave = false;
     m_writing = QtConcurrent::run([ini = m_ini, path = m_filePath]() mutable { return ini.saveFile(path); });
@@ -245,7 +243,7 @@ void INISettingsObject::doSave()
 {
     if (m_retired)
         return;
-    if (m_suspendSave) {
+    if (m_holds > 0) {
         m_doSave = true;
         return;
     }
