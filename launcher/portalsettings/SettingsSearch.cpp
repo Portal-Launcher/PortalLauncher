@@ -156,6 +156,16 @@ int braceDelta(const QString& line)
     return delta;
 }
 
+// A line as `system` reads it: Qt.platform.os === "windows" ? qsTr("one") : qsTr("other") leaves the one it shows.
+QString readOn(QString line, const QString& system)
+{
+    static const QRegularExpression choice(QStringLiteral(
+        "Qt\\.platform\\.os === \"(\\w+)\" \\? (qsTr\\(\"(?:[^\"\\\\]|\\\\.)*\"\\)) : (qsTr\\(\"(?:[^\"\\\\]|\\\\.)*\"\\))"));
+    for (auto m = choice.match(line); m.hasMatch(); m = choice.match(line))
+        line.replace(m.capturedStart(), m.capturedLength(), m.captured(m.captured(1) == system ? 2 : 3));
+    return line;
+}
+
 // "%1 instances" reads as "instances".
 QString plain(QString text)
 {
@@ -206,8 +216,22 @@ QString SearchRow::hay() const
     return QStringList{ answers, label, description, keywords, group }.join(QLatin1Char(' ')).toLower();
 }
 
-QList<SearchRow> paneRows(const QString& source)
+QString thisSystem()
 {
+#if defined(Q_OS_WIN)
+    return QStringLiteral("windows");
+#elif defined(Q_OS_MACOS)
+    return QStringLiteral("osx");
+#else
+    return QStringLiteral("linux");
+#endif
+}
+
+QList<SearchRow> paneRows(const QString& source, const QString& system)
+{
+    static const QRegularExpression onlyOn(QStringLiteral("^\\s*present\\s*:\\s*Qt\\.platform\\.os === \"(\\w+)\"\\s*$"));
+    // Where the row asks Portal and not the system, it says so beside it: "present: pane.supported // only on linux windows"
+    static const QRegularExpression saysOnlyOn(QStringLiteral("^\\s*present\\s*:.*//\\s*only on ([a-z ]+?)\\s*$"));
     static const QRegularExpression rowStart(QStringLiteral("^\\s*(SettingRow|Settings\\w*Row|InstanceSettingRow)\\s*\\{"));
     static const QRegularExpression groupStart(QStringLiteral("^\\s*SettingsGroup\\s*\\{"));
     static const QRegularExpression field(QStringLiteral("^\\s*(label|searchName|searchNeeds|title|description|keywords|answers|advanced)\\s*:"));
@@ -220,6 +244,7 @@ QList<SearchRow> paneRows(const QString& source)
         SearchRow row;
         QString title;
         bool named = false;
+        bool elsewhere = false;  // only another system has it
     };
 
     QList<SearchRow> out;
@@ -228,7 +253,8 @@ QList<SearchRow> paneRows(const QString& source)
     // The field a line that goes on ("? qsTr(...)", ": qsTr(...)") belongs to.
     QString goingOn;
 
-    for (const QString& line : source.split(QLatin1Char('\n'))) {
+    for (const QString& written : source.split(QLatin1Char('\n'))) {
+        const QString line = readOn(written, system);
         const QString trimmed = line.trimmed();
         Open* top = open.isEmpty() ? nullptr : &open.last();
         const bool own = top && depth == top->depth + 1;
@@ -272,6 +298,10 @@ QList<SearchRow> paneRows(const QString& source)
             }
 
             if (top->kind == Open::Row) {
+                if (const auto only = onlyOn.match(line); only.hasMatch())
+                    top->elsewhere = only.captured(1) != system;
+                else if (const auto some = saysOnlyOn.match(line); some.hasMatch())
+                    top->elsewhere = !some.captured(1).split(QLatin1Char(' ')).contains(system);
                 if (const auto m = oneKey.match(line); m.hasMatch())
                     top->row.keys.append(m.captured(2));
                 else if (const auto many = manyKeys.match(line); many.hasMatch())
@@ -295,7 +325,7 @@ QList<SearchRow> paneRows(const QString& source)
             // answers, it is known by the first of those.
             if (done.kind == Open::Row && done.row.label.isEmpty())
                 done.row.label = done.row.answers.split(QLatin1Char(';'), Qt::SkipEmptyParts).value(0).trimmed();
-            if (done.kind == Open::Row && !done.row.label.isEmpty()) {
+            if (done.kind == Open::Row && !done.elsewhere && !done.row.label.isEmpty()) {
                 for (auto it = open.crbegin(); it != open.crend(); ++it) {
                     if (it->kind == Open::Group) {
                         done.row.group = it->title;

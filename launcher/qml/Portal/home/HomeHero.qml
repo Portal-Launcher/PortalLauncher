@@ -69,7 +69,7 @@ FocusScope {
             return week.length > 0 ? qsTr("Playing now, %1 in the last seven days").arg(week) : qsTr("Playing now")
         if (!(instance.lastPlayed > 0))
             return qsTr("Ready for its first game")
-        const when = qsTr("Played %1").arg(Format.ago(instance.lastPlayed).toLowerCase())
+        const when = qsTr("Played %1").arg(Format.agoInside(instance.lastPlayed))
         return week.length > 0 ? qsTr("%1, %2 in the last seven days").arg(when).arg(week) : when
     }
     readonly property string friendsText: {

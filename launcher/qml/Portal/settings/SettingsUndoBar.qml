@@ -22,7 +22,7 @@ Item {
 
     Accessible.role: Accessible.AlertMessage
     Accessible.name: SettingsUi.undoText
-    Accessible.description: qsTr("Press Ctrl Z to undo")
+    Accessible.description: Qt.platform.os === "osx" ? qsTr("Press Command Z to undo") : qsTr("Press Ctrl Z to undo")
 
     Behavior on opacity {
         NumberAnimation { duration: Theme.normal }

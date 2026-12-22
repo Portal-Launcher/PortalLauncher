@@ -177,7 +177,7 @@ QtObject {
     // and the same Undo button the library uses. The storage section listens for
     // the key and calls Storage.undoMove with the id.
     function recycleToast(id, name, bytes) {
-        App.toastAction("success", qsTr("%1 moved to the recycle bin").arg(name), qsTr("Portal now uses %1 less.").arg(SettingsText.bytes(bytes)), qsTr("Undo"), "storage.undoMove:" + id)
+        App.toastAction("success", (Qt.platform.os === "windows" ? qsTr("%1 moved to the recycle bin") : qsTr("%1 moved to the trash")).arg(name), qsTr("Portal now uses %1 less.").arg(SettingsText.bytes(bytes)), qsTr("Undo"), "storage.undoMove:" + id)
     }
 
     // A row asks to leave for an instance's own page.

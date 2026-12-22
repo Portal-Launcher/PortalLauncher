@@ -18,6 +18,8 @@
 
 #include <QDebug>
 #include <QDir>
+#include <QFileInfo>
+#include <QRegularExpression>
 #include <QString>
 #include <QStringList>
 #include <QSysInfo>
@@ -120,7 +122,7 @@ QString findMangoHud()
             continue;
         }
         if (QFileInfo(libraryName).isAbsolute()) {
-            return libraryName;
+            return withLibFolder(libraryName);
         }
 
 #ifdef __GLIBC__
@@ -136,6 +138,27 @@ QString findMangoHud()
     }
 
     return {};
+}
+
+QString withLibFolder(const QString& path)
+{
+    static const QRegularExpression word(QStringLiteral("\\$(LIB\\b|\\{LIB\\})"));
+    if (!path.contains(word)) {
+        return path;
+    }
+    QString arch = QSysInfo::currentCpuArchitecture();
+    if (arch == QLatin1String("arm64")) {
+        arch = QStringLiteral("aarch64");
+    }
+    // Debian and Ubuntu, Fedora and openSUSE, Arch
+    for (const QString& folder : { QStringLiteral("lib/%1-linux-gnu").arg(arch), QStringLiteral("lib64"), QStringLiteral("lib") }) {
+        QString there = path;
+        there.replace(word, folder);
+        if (QFileInfo::exists(there)) {
+            return there;
+        }
+    }
+    return path;
 }
 
 QString find(QString libName)
@@ -165,6 +188,24 @@ QString find(QString libName)
     qWarning() << "LibraryUtils::find is not implemented on this platform";
     return {};
 #endif
+}
+
+QString findFirst(const QStringList& names)
+{
+    for (const QString& name : names) {
+        if (const QString path = find(name); !path.isEmpty())
+            return path;
+    }
+    return {};
+}
+
+QString firstFile(const QStringList& paths)
+{
+    for (const QString& path : paths) {
+        if (QFileInfo(path).isFile())
+            return path;
+    }
+    return {};
 }
 }  // namespace LibraryUtils
 

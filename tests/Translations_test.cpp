@@ -35,6 +35,19 @@ class TranslationsTest : public QObject {
     Q_OBJECT
 
    private slots:
+    // On a Linux without a font for them these are never picked by themselves, so each has to be known as one.
+    void charactersThatNeedAFont()
+    {
+        QCOMPARE(TranslationsModel::charactersOf("zh_CN"), QFontDatabase::SimplifiedChinese);
+        QCOMPARE(TranslationsModel::charactersOf("zh_TW"), QFontDatabase::TraditionalChinese);
+        QCOMPARE(TranslationsModel::charactersOf("ja"), QFontDatabase::Japanese);
+        QCOMPARE(TranslationsModel::charactersOf("ko_KR"), QFontDatabase::Korean);
+        for (const char* code : { "en_US", "de", "es", "fr", "pt_BR", "ru" }) {
+            QCOMPARE(TranslationsModel::charactersOf(code), QFontDatabase::Any);
+            QVERIFY(TranslationsModel::canShow(code));
+        }
+    }
+
     // The words are built into Launcher_logic, a static library, so the test names them as main.cpp does
     void initTestCase() { Q_INIT_RESOURCE(portal_i18n); }
 

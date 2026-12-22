@@ -65,9 +65,34 @@ Item {
                             qsTr("Find friends"), "together.look")
         }
     }
+    // Somebody who said yes before the question named any hardware: told once that it does now, and where to answer.
+    // Nothing named is sent until they do.
+    Timer {
+        interval: 6000
+        running: Together.namesUntold && !Together.untold && !Setup.needed
+        onTriggered: {
+            Together.namesTold()
+            App.toastAction("info", qsTr("May Portal know your graphics card?"),
+                            qsTr("You help make Portal better. It can now also send the names of your processor and graphics card. It does not until you switch that on."),
+                            qsTr("See the switch"), "together.names")
+        }
+    }
+    // Somebody who had set Portal up before the question existed: asked once, and nothing is sent until they say yes.
+    Timer {
+        interval: 6000
+        running: Together.helpUntold && !Together.untold && !Setup.needed
+        onTriggered: {
+            Together.helpTold()
+            App.toastAction("info", qsTr("Help make Portal better?"),
+                            qsTr("Portal can send how it runs for you: your kind of PC, how games start and end, and which features you use. It does not until you switch that on."),
+                            qsTr("See the switch"), "together.names")
+        }
+    }
     Connections {
         target: App
         function onToastActionTriggered(key) {
+            if (key === "together.names")
+                overlay.navigate("settings", { section: "portal" })
             if (key !== "together.look")
                 return
             // Somebody whose friends come from Modrinth sees those on the Friends page; the switch and what it means are in Settings.

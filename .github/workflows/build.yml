@@ -260,6 +260,9 @@ jobs:
           [ -f "$list" ] || exit 0
           while IFS=: read -r _ name; do
             name=${name%$'\r'}
-            "./build/$BUILD_TYPE/$name.exe" -o "$name.txt,txt" || true
-            cat "$name.txt"
+            # most tests share one program, which takes the name of the one to run
+            run=("./build/$BUILD_TYPE/$name.exe")
+            [ -f "${run[0]}" ] || run=("./build/$BUILD_TYPE/LauncherTests.exe" "${name}_test")
+            "${run[@]}" -o "$name.txt,txt" || true
+            cat "$name.txt" || true
           done < "$list"

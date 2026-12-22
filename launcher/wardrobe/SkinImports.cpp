@@ -13,6 +13,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QSet>
+#include <QStandardPaths>
 
 namespace Wardrobe {
 
@@ -45,9 +46,9 @@ struct Finder {
     }
 
     // The official launcher keeps its saved skins inside one JSON file, pictures and all.
-    void minecraftLauncher(const QString& roaming)
+    void minecraftLauncher(const QString& minecraft)
     {
-        const QByteArray data = readSmall(QDir(roaming).filePath(QStringLiteral(".minecraft/launcher_custom_skins.json")));
+        const QByteArray data = readSmall(QDir(minecraft).filePath(QStringLiteral("launcher_custom_skins.json")));
         const QJsonObject skins = QJsonDocument::fromJson(data).object().value(QLatin1String("customSkins")).toObject();
         for (auto it = skins.begin(); it != skins.end(); ++it) {
             const QJsonObject o = it.value().toObject();
@@ -109,13 +110,31 @@ QString pictureDigest(const QByteArray& png)
     return QString::fromLatin1(hash.result().toHex());
 }
 
+QString launcherDataFolder()
+{
+#ifdef Q_OS_WIN
+    return QDir::fromNativeSeparators(qEnvironmentVariable("APPDATA"));
+#else
+    // ~/.local/share, or ~/Library/Application Support on a Mac
+    return QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation);
+#endif
+}
+
 QList<FoundSkin> findLauncherSkins(const QString& roaming, const QString& skip)
 {
     Finder finder;
     if (roaming.isEmpty() || !QDir(roaming).exists())
         return finder.found;
 
-    finder.minecraftLauncher(roaming);
+    for (const char* const name : { ".minecraft", "minecraft" })  // the second is a Mac's
+        finder.minecraftLauncher(QDir(roaming).filePath(QString::fromLatin1(name)));
+#if !defined(Q_OS_WIN) && !defined(Q_OS_MACOS)
+    // On Linux Minecraft's own folder is in the home folder, not with the other launchers' data.
+    if (QDir(roaming).canonicalPath() == QDir(launcherDataFolder()).canonicalPath()) {
+        finder.minecraftLauncher(QDir::home().filePath(QStringLiteral(".minecraft")));
+        finder.looseFiles(QDir::home().filePath(QStringLiteral(".minecraft/skins")), QStringLiteral("Minecraft folder"));
+    }
+#endif
     static const struct {
         const char* folder;
         const char* name;

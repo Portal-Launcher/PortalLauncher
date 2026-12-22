@@ -1334,7 +1334,7 @@ FocusScope {
 
         // "looked 4 minutes ago", "looked just now": always inside a sentence.
         function when(ms) {
-            return ms > 0 ? Format.ago(ms).toLowerCase() : ""
+            return ms > 0 ? Format.agoInside(ms) : ""
         }
 
         function sizeText(bytes) {

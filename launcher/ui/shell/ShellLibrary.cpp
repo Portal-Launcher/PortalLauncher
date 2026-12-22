@@ -5,6 +5,8 @@
 #include <QDirIterator>
 #include <QElapsedTimer>
 #include <QJsonArray>
+#include <QCoreApplication>
+#include <QLocale>
 #include <QFile>
 #include <QFileInfo>
 #include <QIcon>
@@ -30,11 +32,14 @@
 #include "InstanceCopyPrefs.h"
 #include "InstanceCopyTask.h"
 #include "InstanceImportTask.h"
+#include "InstanceGoodSets.h"
 #include "InstanceItem.h"
+#include "InstanceScreenshots.h"
 #include "InstanceList.h"
 #include "LaunchMode.h"
 #include "Leaving.h"
 #include "LibraryView.h"
+#include "PrivateServers.h"
 #include "ShellCatalog.h"
 #include "discover/DiscoverPrompts.h"
 #include "ui/dialogs/BlockedModsDialog.h"
@@ -158,6 +163,19 @@ Library::Library(Store* store, QObject* parent) : ItemSource(parent), m_store(st
 
     // Play says on every button when the default account cannot play.
     watchAccounts();
+
+    // Which server a screenshot was taken on is written down in every instance.
+    connect(&PrivateServers::Store::get(), &PrivateServers::Store::changed, this, [this, hidden = PrivateServers::Store::get().hosts()]() mutable {
+        const QStringList now = PrivateServers::Store::get().hosts();
+        const bool shown = std::any_of(hidden.cbegin(), hidden.cend(), [&now](const QString& host) { return !now.contains(host); });
+        hidden = now;
+        QStringList roots;
+        for (const InstanceItem* item : std::as_const(m_items)) {
+            if (item->instance())
+                roots.append(item->instance()->instanceRoot());
+        }
+        InstanceScreenshots::privacyChanged(roots, shown);
+    });
 
     InstanceList* list = APPLICATION->instances();
     connect(list, &QAbstractItemModel::rowsInserted, this, &Library::rowsArrived);
@@ -1079,6 +1097,35 @@ void Library::setCover(QObject* object, const QUrl& cover)
     item->notifyCover();
 }
 
+// After an instance was copied: whether the copy still shares folders with the first one.
+static void sayWhatACopyShares(const QString& copyGameRoot, const QString& original)
+{
+    const QStringList shared = InstanceCopyTask::linkedFolders(copyGameRoot);
+    if (!shared.isEmpty())
+        say(QStringLiteral("warning"), QCoreApplication::translate("Portal::InstanceTransfer", "The copy shares folders with %1").arg(original),
+            QCoreApplication::translate("Portal::InstanceTransfer", "Both use the same files there, because these folders are links: %1. A change in one changes the other.")
+                .arg(QLocale().createSeparatedList(shared)));
+}
+
+void Library::finishCopy(const QString& fromId, InstanceItem* made)
+{
+    if (!made || !made->instance())
+        return;
+    // The copy task takes the whole folder. The sets kept for "go back" are hard links in the
+    // original and would be full files in the copy, which has not been played yet anyway.
+    (void)QtConcurrent::run([sets = GoodSets::rootFor(made->instance()->instanceRoot())] { QDir(sets).removeRecursively(); });
+    if (const InstanceItem* original = itemFor(fromId))
+        sayWhatACopyShares(made->instance()->gameRoot(), original->name());
+    const QString cover = m_store->cover(fromId);
+    if (cover.startsWith(QLatin1String("art:"))) {
+        m_store->setCover(made->instanceId(), cover);
+        made->notifyCover();
+    } else if (!cover.isEmpty()) {
+        // A picture of its own: the other one goes when its instance does.
+        setCover(made, QUrl::fromLocalFile(cover));
+    }
+}
+
 void Library::setCollapsed(const QString& group, bool collapsed)
 {
     APPLICATION->instances()->on_GroupStateChanged(group, collapsed);
@@ -1236,11 +1283,14 @@ void Library::create(const QVariantMap& spec)
         filePrompts().packName = name;
         Discovery::Prompts::setActive(&filePrompts());
     }
-    connect(staged, &Task::succeeded, this, [this, fetchAfter] {
+    const QString copyOf = from == QLatin1String("instance") ? spec.value("sourceId").toString() : QString();
+    connect(staged, &Task::succeeded, this, [this, fetchAfter, copyOf] {
         InstanceItem* item = m_byId.value(m_createdId);
         finishCreating();
         if (item) {
             applyAfterCreate(item);
+            if (!copyOf.isEmpty())
+                finishCopy(copyOf, item);
             // the files start first, so what is said about the new instance can say they are coming
             if (fetchAfter)
                 fetchGameFiles(item, false, true);

@@ -39,6 +39,10 @@
 #include <QStringDecoder>
 #include "MessageLevel.h"
 
+#ifdef Q_OS_UNIX
+#include <signal.h>
+#endif
+
 LoggedProcess::LoggedProcess(const QStringConverter::Encoding output_codec, QObject* parent)
     : QProcess(parent), m_err_decoder(output_codec), m_out_decoder(output_codec)
 {
@@ -128,9 +132,24 @@ void LoggedProcess::on_error(QProcess::ProcessError error)
     }
 }
 
+void LoggedProcess::setKillsChildren()
+{
+#ifdef Q_OS_UNIX
+    // A session of its own is also a process group of its own, and a group can be ended as one.
+    auto how = unixProcessParameters();
+    how.flags |= QProcess::UnixProcessFlag::CreateNewSession;
+    setUnixProcessParameters(how);
+    m_kills_children = true;
+#endif
+}
+
 void LoggedProcess::kill()
 {
     m_is_aborting = true;
+#ifdef Q_OS_UNIX
+    if (m_kills_children && processId() > 0)
+        ::killpg(static_cast<pid_t>(processId()), SIGKILL);
+#endif
     QProcess::kill();
 }
 

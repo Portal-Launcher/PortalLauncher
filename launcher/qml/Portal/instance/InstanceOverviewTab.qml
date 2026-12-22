@@ -135,7 +135,7 @@ Item {
     // "Survival, played 3 weeks ago", or the mode alone for a world never opened.
     function worldLine(world) {
         const mode = InstanceWords.mode(world.gameMode)
-        return world.lastPlayed > 0 ? qsTr("%1, played %2").arg(mode).arg(Format.ago(world.lastPlayed).toLowerCase()) : mode
+        return world.lastPlayed > 0 ? qsTr("%1, played %2").arg(mode).arg(Format.agoInside(world.lastPlayed)) : mode
     }
 
     // Another instance starts at the top, not where the last one was left.
@@ -265,8 +265,8 @@ Item {
                             }
                             if (s.state === "ready" && s.checkedAt > 0)
                                 // Files from neither site were not looked for, so nothing is claimed about them.
-                                return tab.pendingUpdates.length > 0 || s.untracked > 0 ? qsTr("Checked for updates %1").arg(Format.ago(s.checkedAt).toLowerCase())
-                                                                     : qsTr("Every mod is up to date, checked %1").arg(Format.ago(s.checkedAt).toLowerCase())
+                                return tab.pendingUpdates.length > 0 || s.untracked > 0 ? qsTr("Checked for updates %1").arg(Format.agoInside(s.checkedAt))
+                                                                     : qsTr("Every mod is up to date, checked %1").arg(Format.agoInside(s.checkedAt))
                             return s.everyHours > 0 ? qsTr("Mods are checked for updates every %1 hours").arg(s.everyHours)
                                                     : qsTr("Mods are checked for updates only when you ask")
                         }
@@ -1131,7 +1131,7 @@ Item {
                                 return ""
                             const version = s.appliedVersion >= 0 ? qsTr("Version %1").arg(s.appliedVersion) : qsTr("Not pushed yet")
                             if (s.role === "owner" && s.lastPushed > 0)
-                                return qsTr("%1, pushed %2").arg(version).arg(Format.ago(s.lastPushed).toLowerCase())
+                                return qsTr("%1, pushed %2").arg(version).arg(Format.agoInside(s.lastPushed))
                             if (s.role === "member" && !tab.sharePull && s.lastChange.length > 0)
                                 return qsTr("%1. Last time: %2").arg(version).arg(s.lastChange.slice(0, 3).join(", "))
                             return version
@@ -1206,7 +1206,7 @@ Item {
                         label: qsTr("Startup")
                         value: qsTr("%1 s to the title screen").arg(facts.perf.startupSeconds)
                         detail: facts.perf.usualStartupSeconds > 0 ? qsTr("Usually %1 s").arg(facts.perf.usualStartupSeconds)
-                                                                   : qsTr("Timed %1").arg(Format.ago(facts.perf.measuredAt).toLowerCase())
+                                                                   : qsTr("Timed %1").arg(Format.agoInside(facts.perf.measuredAt))
                     }
 
                     InstanceFactRow {

@@ -52,7 +52,7 @@ FocusScope {
     // Its size has not been measured yet.
     readonly property bool pending: !archived && row !== null && row.pending === true
     readonly property bool idleForLong: !archived && row !== null && row.stale === true
-    readonly property string when: archived ? qsTr("Archived %1").arg(Format.ago(row.archivedAt).toLowerCase())
+    readonly property string when: archived ? qsTr("Archived %1").arg(Format.agoInside(row.archivedAt))
                                             : Format.ago(row.lastPlayed)
     readonly property string meta: {
         let text = row.mcVersion + " " + row.loader
@@ -149,7 +149,7 @@ FocusScope {
                 extent: 28
                 iconName: "trash-2"
                 iconSize: 15
-                tip: line.archived ? qsTr("Move this archive to the recycle bin") : qsTr("Move this instance to the recycle bin")
+                tip: line.archived ? (Qt.platform.os === "windows" ? qsTr("Move this archive to the recycle bin") : qsTr("Move this archive to the trash")) : (Qt.platform.os === "windows" ? qsTr("Move this instance to the recycle bin") : qsTr("Move this instance to the trash"))
                 onClicked: line.recycle()
                 Keys.onRightPressed: event => event.accepted = line.listKeys
                 Keys.onLeftPressed: event => {

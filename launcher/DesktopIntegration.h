@@ -3,6 +3,7 @@
 
 #include <QByteArray>
 #include <QString>
+#include <QStringList>
 
 /**
  * The Linux AppImage's place in the desktop: an entry in the applications menu, its icon, and Portal as the app
@@ -27,6 +28,9 @@ struct Places {
 
 /** The menu entry for `appImage`, made from the one the AppImage carries. */
 QByteArray entryFor(const QByteArray& bundled, const QString& appImage);
+
+/** The links and pack files Portal opens. The menu entry it ships has to name each of them too. */
+QStringList opens();
 
 /** Whether a .desktop file was written by keep(). */
 bool isOurs(const QByteArray& entry);

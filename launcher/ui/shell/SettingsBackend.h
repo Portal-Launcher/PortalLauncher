@@ -95,6 +95,8 @@ class Settings : public QObject {
 
     // Read only facts the page shows next to the values
     Q_PROPERTY(QVariantList languages READ languages NOTIFY languagesChanged)
+    // Whether that leaves some out because this system has no font for them.
+    Q_PROPERTY(bool languagesLeftOut READ languagesLeftOut NOTIFY languagesChanged)
     Q_PROPERTY(QString appliedLanguage READ appliedLanguage NOTIFY changed)
     Q_PROPERTY(int appliedUiScale READ appliedUiScale CONSTANT)
     // The largest interface size that fits this screen.
@@ -220,6 +222,7 @@ class Settings : public QObject {
     bool syncAvailable() const;
 
     QVariantList languages() const;
+    bool languagesLeftOut() const;
     QString appliedLanguage() const;
     int appliedUiScale() const;
     int largestUiScale() const;

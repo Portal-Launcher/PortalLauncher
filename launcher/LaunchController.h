@@ -73,6 +73,10 @@ class LaunchController : public Task {
     // Empty until the start has decided.
     QString playerId() const { return m_session ? m_session->uuid : QString(); }
 
+    // What a start that did not come up stopped at: cancelled, java, account, or what the launch's own steps say
+    // (LaunchTask::stoppedAt). Empty for one that went well.
+    QString stoppedAt() const;
+
     bool abort() override;
 
     // The new window asks everything a start needs before it gets here. A quiet start opens no
@@ -113,6 +117,7 @@ class LaunchController : public Task {
     bool m_quiet = false;
     // Asked to stop: a failure that follows is the stop, not a failure.
     bool m_abortAsked = false;
+    QString m_stoppedAt = QStringLiteral("other");
     // Why a quiet start gave up while deciding how to sign in.
     QString m_quietReason;
 };

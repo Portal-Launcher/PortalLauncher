@@ -44,6 +44,11 @@ class World {
     QString difficulty() const { return m_difficulty; }
     bool cheats() const { return m_cheats; }
     int64_t seed() const { return m_randomSeed; }
+    // The version of the game that saved it last, by name and by number. Empty and 0 before 1.9.
+    QString savedBy() const { return m_savedBy; }
+    int dataVersion() const { return m_dataVersion; }
+    // The game's own day count, 0 on the first day. -1 when the world does not say.
+    int days() const { return m_days; }
     bool isValid() const { return m_isValid; }
     bool isOnFS() const { return m_containerFile.isDir(); }
     QFileInfo container() const { return m_containerFile; }
@@ -101,5 +106,8 @@ class World {
     bool m_hardcore = false;
     bool m_cheats = false;
     QString m_difficulty;
+    QString m_savedBy;
+    int m_dataVersion = 0;
+    int m_days = -1;
     bool m_isValid = false;
 };

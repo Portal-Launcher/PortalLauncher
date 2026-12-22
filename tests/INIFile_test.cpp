@@ -11,6 +11,7 @@
 #include <QTemporaryDir>
 #include <QTemporaryFile>
 #include <QVariant>
+#include "BuildConfig.h"
 #include "FileSystem.h"
 
 namespace QVariantUtils {
@@ -59,6 +60,23 @@ class IniFileTest : public QObject {
         QTest::newRow("Escape sequences 2") << "\"\n\n\"";
         QTest::newRow("Hashtags") << "some data#something";
     }
+
+#ifndef Q_OS_WIN
+    // Portal's own settings hold sign-ins: nobody else on the computer reads them, not even one that was open before.
+    void test_PortalsOwnSettingsAreForThisUserAlone()
+    {
+        QTemporaryDir dir;
+        const QString path = dir.filePath(BuildConfig.LAUNCHER_CONFIGFILE);
+        INIFile f;
+        f.set("a", "b");
+        QVERIFY(f.saveFile(path));
+        const auto others = QFileDevice::ReadGroup | QFileDevice::WriteGroup | QFileDevice::ReadOther | QFileDevice::WriteOther;
+        QVERIFY(!(QFileInfo(path).permissions() & others));
+        QVERIFY(QFile::setPermissions(path, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ReadGroup | QFileDevice::ReadOther));
+        QVERIFY(f.saveFile(path));
+        QVERIFY(!(QFileInfo(path).permissions() & others));
+    }
+#endif
 
     void test_SaveLoad()
     {

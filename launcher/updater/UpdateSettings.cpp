@@ -67,6 +67,50 @@ void MemoryUpdateSettings::changeFromOutside(bool autoOn, const QString& channel
     emit changed();
 }
 
+// ---- in a file
+
+FileUpdateSettings::FileUpdateSettings(QString file, QObject* parent) : MemoryUpdateSettings(parent), m_file(std::move(file))
+{
+    QSettings kept(m_file, QSettings::IniFormat);
+    kept.beginGroup(QStringLiteral("choices"));
+    if (kept.contains(QStringLiteral("auto")))
+        MemoryUpdateSettings::setAutoUpdate(kept.value(QStringLiteral("auto")).toBool());
+    MemoryUpdateSettings::setChannel(kept.value(QStringLiteral("channel")).toString());
+    MemoryUpdateSettings::setPinned(kept.value(QStringLiteral("pinned")).toString());
+    MemoryUpdateSettings::setLastCheck(kept.value(QStringLiteral("last_check")).toLongLong());
+}
+
+void FileUpdateSettings::keep(const QString& key, const QVariant& value) const
+{
+    QSettings kept(m_file, QSettings::IniFormat);
+    kept.beginGroup(QStringLiteral("choices"));
+    kept.setValue(key, value);
+}
+
+void FileUpdateSettings::setAutoUpdate(bool on)
+{
+    keep(QStringLiteral("auto"), on);
+    MemoryUpdateSettings::setAutoUpdate(on);
+}
+
+void FileUpdateSettings::setChannel(const QString& channel)
+{
+    keep(QStringLiteral("channel"), cleanChannel(channel));
+    MemoryUpdateSettings::setChannel(channel);
+}
+
+void FileUpdateSettings::setPinned(const QString& version)
+{
+    keep(QStringLiteral("pinned"), version);
+    MemoryUpdateSettings::setPinned(version);
+}
+
+void FileUpdateSettings::setLastCheck(qint64 seconds)
+{
+    keep(QStringLiteral("last_check"), seconds);
+    MemoryUpdateSettings::setLastCheck(seconds);
+}
+
 // ---- the registry
 
 #ifdef Q_OS_WIN
@@ -254,12 +298,15 @@ void RegistryUpdateSettings::setLastCheck(qint64 seconds)
 
 #endif
 
-std::unique_ptr<UpdateSettings> makeUpdateSettings(const QString& subKey)
+std::unique_ptr<UpdateSettings> makeUpdateSettings(const QString& subKey, const QString& file)
 {
 #ifdef Q_OS_WIN
+    Q_UNUSED(file)
     return std::make_unique<RegistryUpdateSettings>(subKey.isEmpty() ? RegistryUpdateSettings::defaultKey() : subKey);
 #else
     Q_UNUSED(subKey)
+    if (!file.isEmpty())
+        return std::make_unique<FileUpdateSettings>(file);
     return std::make_unique<MemoryUpdateSettings>();
 #endif
 }

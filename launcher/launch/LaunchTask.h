@@ -67,6 +67,10 @@ class LaunchTask : public Task {
 
     qint64 pid() { return m_pid; }
 
+    // What a start that did not come up stopped at, for "how far they got": download, java, memory, account, crash or
+    // other. Empty while nothing failed.
+    QString stoppedAt() const { return m_stoppedAt; }
+
     // Started from the new window, which asked its questions before: no step opens a widget.
     void setQuiet(bool quiet) { m_quiet = quiet; }
     bool quiet() const { return m_quiet; }
@@ -134,6 +138,7 @@ class LaunchTask : public Task {
     int currentStep = -1;
     State state = NotStarted;
     qint64 m_pid = -1;
+    QString m_stoppedAt;
     bool m_quiet = false;
     // A stop was asked for: whatever way the step under way ends, it is a stop and not a crash.
     bool m_stopPending = false;

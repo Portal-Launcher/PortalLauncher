@@ -1724,6 +1724,11 @@ class SkinKitTest : public QObject {
         // Nothing was written anywhere it looked.
         QCOMPARE(QDir(roaming.filePath("PrismLauncher/skins")).entryList(QDir::Files).size(), 4);
         QVERIFY(Wardrobe::findLauncherSkins(QString()).isEmpty());
+        // A Mac's Minecraft folder has no dot in front.
+        QTemporaryDir mac;
+        QVERIFY(QDir(mac.path()).mkpath("minecraft"));
+        QVERIFY(QFile::copy(roaming.filePath(".minecraft/launcher_custom_skins.json"), mac.filePath("minecraft/launcher_custom_skins.json")));
+        QVERIFY(!Wardrobe::findLauncherSkins(mac.path()).isEmpty());
     }
 
     void plainWingsArePainted()

@@ -729,6 +729,14 @@ If you&apos;re new here, you can select the &quot;Add Microsoft&quot; button to 
         <translation>まだ処理中です</translation>
     </message>
     <message>
+        <source>Closing when it&apos;s done</source>
+        <translation>終わったらPortalを閉じます</translation>
+    </message>
+    <message>
+        <source>You can leave the PC. Portal closes by itself after this:</source>
+        <translation>PCから離れても大丈夫です。次の処理が終わると、Portalは自動で閉じます：</translation>
+    </message>
+    <message>
         <source>Portal closes when these have stopped. Anything stopped part way is taken back out.</source>
         <translation>これらが止まるとPortalは終了します。途中で止まったものは元に戻されます。</translation>
     </message>
@@ -743,6 +751,10 @@ If you&apos;re new here, you can select the &quot;Add Microsoft&quot; button to 
     <message>
         <source>Stay</source>
         <translation>閉じない</translation>
+    </message>
+    <message>
+        <source>Close when it&apos;s done</source>
+        <translation>終わったらPortalを閉じる</translation>
     </message>
     <message>
         <source>Stop them and quit</source>
@@ -769,6 +781,10 @@ If you&apos;re new here, you can select the &quot;Add Microsoft&quot; button to 
     <message>
         <source>Portal follows Windows, which is set to %1 right now.</source>
         <translation>PortalはWindowsの設定に従います。現在は%1に設定されています。</translation>
+    </message>
+    <message>
+        <source>Portal follows your system, which is set to %1 right now.</source>
+        <translation>Portalはシステムの設定に従います。現在は%1に設定されています。</translation>
     </message>
     <message>
         <source>dark</source>
@@ -1283,6 +1299,29 @@ Minecraftのバージョンによっては起動しない可能性がありま�
     </message>
 </context>
 <context>
+    <name>AudienceChip</name>
+    <message>
+        <source>Only you</source>
+        <translation>自分だけ</translation>
+    </message>
+    <message>
+        <source>Friends</source>
+        <translation>フレンド</translation>
+    </message>
+    <message>
+        <source>Everyone</source>
+        <translation>全員</translation>
+    </message>
+    <message>
+        <source>Who sees %1</source>
+        <translation>%1を見られる人</translation>
+    </message>
+    <message>
+        <source>Who sees %1: %2</source>
+        <translation>%1を見られる人：%2</translation>
+    </message>
+</context>
+<context>
     <name>AuthFlow</name>
     <message>
         <source>Finished all authentication steps</source>
@@ -1603,6 +1642,33 @@ Minecraftのバージョンによっては起動しない可能性がありま�
     </message>
 </context>
 <context>
+    <name>Care::Housekeeper</name>
+    <message>
+        <source>%1 cannot be reached, and the instances in it may need any of these files.</source>
+        <translation>%1に接続できません。そこにある起動構成が、これらのファイルを必要としている可能性があります。</translation>
+    </message>
+    <message>
+        <source>Portal does not know yet what %1 is made of. It will after its next start.</source>
+        <translation>%1に何が必要か、Portalはまだ把握していません。次に起動すると分かります。</translation>
+    </message>
+    <message>
+        <source>Sounds and languages of Minecraft %1</source>
+        <translation>Minecraft %1の音声と言語</translation>
+    </message>
+    <message>
+        <source>Portal tidied up</source>
+        <translation>Portalが不要なファイルを整理しました</translation>
+    </message>
+    <message>
+        <source>%1 of game files that no instance had used for two weeks are gone. They come back when something needs them.</source>
+        <translation>どの起動構成も2週間使わなかったゲームファイル%1を削除しました。必要になれば、またダウンロードされます。</translation>
+    </message>
+    <message>
+        <source>See what</source>
+        <translation>内容を見る</translation>
+    </message>
+</context>
+<context>
     <name>CheckJava</name>
     <message>
         <source>Java path is not valid.</source>
@@ -1814,6 +1880,14 @@ Minecraftのバージョンによっては起動しない可能性がありま�
     <message>
         <source>Sign in, switch or remove</source>
         <translation>サインイン、切り替え、削除</translation>
+    </message>
+    <message>
+        <source>Your profile</source>
+        <translation>自分のプロフィール</translation>
+    </message>
+    <message>
+        <source>What friends and others see of you</source>
+        <translation>フレンドやほかの人に見える内容</translation>
     </message>
     <message>
         <source>Add a friend</source>
@@ -2266,6 +2340,217 @@ Minecraftのバージョンによっては起動しない可能性がありま�
     <message>
         <source>Nothing here goes by that name. Try fewer letters, or the start of a word.</source>
         <translation>その名前のものはありません。文字数を減らすか、単語の最初の部分で試してください。</translation>
+    </message>
+</context>
+<context>
+    <name>Compare</name>
+    <message>
+        <source>The miner</source>
+        <translation>採掘者</translation>
+    </message>
+    <message>
+        <source>%1 blocks mined in an hour</source>
+        <translation>1時間にブロックを%1個採掘</translation>
+    </message>
+    <message>
+        <source>The builder</source>
+        <translation>建築家</translation>
+    </message>
+    <message>
+        <source>%1 blocks placed in an hour</source>
+        <translation>1時間にブロックを%1個設置</translation>
+    </message>
+    <message>
+        <source>The maker</source>
+        <translation>職人</translation>
+    </message>
+    <message>
+        <source>%1 things crafted in an hour</source>
+        <translation>1時間にアイテムを%1個クラフト</translation>
+    </message>
+    <message>
+        <source>The walker</source>
+        <translation>旅人</translation>
+    </message>
+    <message>
+        <source>%1 km on foot in an hour</source>
+        <translation>1時間に徒歩で%1 km移動</translation>
+    </message>
+    <message>
+        <source>The flyer</source>
+        <translation>飛行家</translation>
+    </message>
+    <message>
+        <source>%1 km on wings in an hour</source>
+        <translation>1時間に空を%1 km飛行</translation>
+    </message>
+    <message>
+        <source>The sailor</source>
+        <translation>船乗り</translation>
+    </message>
+    <message>
+        <source>%1 km by boat in an hour</source>
+        <translation>1時間にボートで%1 km移動</translation>
+    </message>
+    <message>
+        <source>The rider</source>
+        <translation>乗り手</translation>
+    </message>
+    <message>
+        <source>%1 km on rails and hooves in an hour</source>
+        <translation>1時間にトロッコや騎乗で%1 km移動</translation>
+    </message>
+    <message>
+        <source>The diver</source>
+        <translation>ダイバー</translation>
+    </message>
+    <message>
+        <source>%1 km under water in an hour</source>
+        <translation>1時間に水中を%1 km移動</translation>
+    </message>
+    <message>
+        <source>The fighter</source>
+        <translation>戦士</translation>
+    </message>
+    <message>
+        <source>%1 monsters beaten in an hour</source>
+        <translation>1時間にモンスターを%1体討伐</translation>
+    </message>
+    <message>
+        <source>The angler</source>
+        <translation>釣り人</translation>
+    </message>
+    <message>
+        <source>%1 fish landed in an hour</source>
+        <translation>1時間に魚を%1匹釣り上げ</translation>
+    </message>
+    <message>
+        <source>The farmer</source>
+        <translation>牧場主</translation>
+    </message>
+    <message>
+        <source>%1 animals raised in an hour</source>
+        <translation>1時間に動物を%1匹繁殖</translation>
+    </message>
+    <message>
+        <source>The trader</source>
+        <translation>商人</translation>
+    </message>
+    <message>
+        <source>%1 deals with villagers in an hour</source>
+        <translation>1時間に村人と%1回取引</translation>
+    </message>
+    <message>
+        <source>The enchanter</source>
+        <translation>エンチャンター</translation>
+    </message>
+    <message>
+        <source>%1 things enchanted in an hour</source>
+        <translation>1時間にアイテムを%1個エンチャント</translation>
+    </message>
+    <message>
+        <source>The good sleeper</source>
+        <translation>よく眠る人</translation>
+    </message>
+    <message>
+        <source>%1 nights slept in an hour</source>
+        <translation>1時間に%1晩睡眠</translation>
+    </message>
+    <message>
+        <source>The jumper</source>
+        <translation>ジャンパー</translation>
+    </message>
+    <message>
+        <source>%1 jumps in an hour</source>
+        <translation>1時間に%1回ジャンプ</translation>
+    </message>
+    <message>
+        <source>hours between you in this pack</source>
+        <translation>時間（このパックでの2人の合計）</translation>
+    </message>
+    <message>
+        <source>hours of Minecraft between you</source>
+        <translation>時間（Minecraftでの2人の合計）</translation>
+    </message>
+</context>
+<context>
+    <name>CompareFigure</name>
+    <message>
+        <source>%1 in their skin</source>
+        <translation>スキンを着た%1</translation>
+    </message>
+</context>
+<context>
+    <name>CompareSheet</name>
+    <message>
+        <source>hours so far, all of them %1&apos;s.
+Yours go here too.</source>
+        <translation>時間（今のところすべて%1のもの）
+自分の時間もここに加わります。</translation>
+    </message>
+    <message>
+        <source>hours so far, all of them %1&apos;s</source>
+        <translation>時間（今のところすべて%1のもの）</translation>
+    </message>
+    <message>
+        <source>You and %1</source>
+        <translation>自分と%1</translation>
+    </message>
+    <message>
+        <source>Everything</source>
+        <translation>すべて</translation>
+    </message>
+    <message>
+        <source>Getting both sides</source>
+        <translation>2人分のデータを取得中</translation>
+    </message>
+    <message>
+        <source>Portal can&apos;t be reached right now.</source>
+        <translation>今はPortalに接続できません。</translation>
+    </message>
+    <message>
+        <source>You</source>
+        <translation>自分</translation>
+    </message>
+    <message>
+        <source>Your side is empty because you have not said yet who may see your profile.</source>
+        <translation>プロフィールを見られる人をまだ選んでいないため、自分の側は空です。</translation>
+    </message>
+    <message>
+        <source>You play a bit of everything.</source>
+        <translation>いろいろなことをまんべんなく楽しむタイプです。</translation>
+    </message>
+    <message>
+        <source>Plays a bit of everything.</source>
+        <translation>いろいろなことをまんべんなく楽しむタイプです。</translation>
+    </message>
+    <message>
+        <source>No statistics to see here yet.</source>
+        <translation>ここで見られる統計はまだありません。</translation>
+    </message>
+    <message>
+        <source>Your play statistics are not kept with your account, so there is nothing to put beside theirs.</source>
+        <translation>プレイ統計をアカウントに保存していないため、相手と並べて表示できるものがありません。</translation>
+    </message>
+    <message>
+        <source>You keep your statistics to yourself.</source>
+        <translation>自分の統計を公開していません。</translation>
+    </message>
+    <message>
+        <source>Your numbers are on their way to your account. They will be here the next time you look.</source>
+        <translation>記録をアカウントに送っています。次に開いたときには表示されます。</translation>
+    </message>
+    <message>
+        <source>Choose who sees this</source>
+        <translation>見られる人を選ぶ</translation>
+    </message>
+    <message>
+        <source>Stop comparing</source>
+        <translation>比較をやめる</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>閉じる</translation>
     </message>
 </context>
 <context>
@@ -3277,7 +3562,15 @@ Are you sure?</source>
         <translation>ごみ箱に移動できなかったため、元に戻せません。ワールド、Mod、設定も一緒に削除されます。</translation>
     </message>
     <message>
+        <source>The trash could not take them, so this cannot be undone. Their worlds, mods and settings go with them.</source>
+        <translation>ごみ箱に移動できなかったため、元に戻せません。ワールド、Mod、設定も一緒に削除されます。</translation>
+    </message>
+    <message>
         <source>The recycle bin could not take it, so this cannot be undone. Its worlds, mods and settings go with it.</source>
+        <translation>ごみ箱に移動できなかったため、元に戻せません。ワールド、Mod、設定も一緒に削除されます。</translation>
+    </message>
+    <message>
+        <source>The trash could not take it, so this cannot be undone. Its worlds, mods and settings go with it.</source>
         <translation>ごみ箱に移動できなかったため、元に戻せません。ワールド、Mod、設定も一緒に削除されます。</translation>
     </message>
     <message>
@@ -3320,8 +3613,8 @@ Are you sure?</source>
 <context>
     <name>Discover</name>
     <message>
-        <source>An earlier change to this instance stopped half way, and a file that has to go back is held by another program. Close the game, then try again.</source>
-        <translation>この起動構成への前回の変更が途中で止まり、元に戻すファイルを別のプログラムが使用しています。ゲームを閉じてから、もう一度お試しください。</translation>
+        <source>An earlier change to this instance stopped halfway, and a file that has to go back is held by another program. Close the game, then try again.</source>
+        <translation>この起動構成の前の変更が途中で止まっていて、元に戻すファイルを別のプログラムが使っています。ゲームを閉じてから、もう一度お試しください。</translation>
     </message>
     <message>
         <source>%1 is in use, most likely by the game. Close the game, then try again. Nothing was changed.</source>
@@ -3599,6 +3892,10 @@ Are you sure?</source>
         <translation>%1 → %2</translation>
     </message>
     <message>
+        <source>Goes on by itself once you are back online</source>
+        <translation>オンラインに戻ると自動で再開します</translation>
+    </message>
+    <message>
         <source>For %1</source>
         <translation>%1用</translation>
     </message>
@@ -3637,6 +3934,10 @@ Are you sure?</source>
     <message>
         <source>Queued</source>
         <translation>順番待ち</translation>
+    </message>
+    <message>
+        <source>Waiting for internet</source>
+        <translation>インターネット接続を待っています</translation>
     </message>
     <message>
         <source>Waiting for files</source>
@@ -3866,6 +4167,10 @@ Are you sure?</source>
     <message>
         <source>Make a list called %1</source>
         <translation>「%1」というリストを作成</translation>
+    </message>
+    <message>
+        <source>Creators you follow</source>
+        <translation>フォロー中のクリエイター</translation>
     </message>
     <message>
         <source>%1 of %2</source>
@@ -4174,29 +4479,6 @@ Are you sure?</source>
     </message>
 </context>
 <context>
-    <name>DiscoverFront</name>
-    <message>
-        <source>Featured</source>
-        <translation>注目</translation>
-    </message>
-    <message>
-        <source>Previous</source>
-        <translation>前へ</translation>
-    </message>
-    <message>
-        <source>Next</source>
-        <translation>次へ</translation>
-    </message>
-    <message>
-        <source>See all</source>
-        <translation>すべて見る</translation>
-    </message>
-    <message>
-        <source>See all: %1</source>
-        <translation>すべて見る：%1</translation>
-    </message>
-</context>
-<context>
     <name>DiscoverGallery</name>
     <message>
         <source>Gallery</source>
@@ -4371,8 +4653,8 @@ Are you sure?</source>
 <context>
     <name>DiscoverPage</name>
     <message>
-        <source>Featured</source>
-        <translation>注目</translation>
+        <source>Picked for you</source>
+        <translation>おすすめ</translation>
     </message>
     <message>
         <source>Favorites</source>
@@ -4417,6 +4699,10 @@ Are you sure?</source>
     <message>
         <source>%1 asked us to slow down. Trying again in %2 s. Your search and filters are kept.</source>
         <translation>%1から速度を落とすよう求められました。%2秒後に再試行します。検索と絞り込みはそのまま残ります。</translation>
+    </message>
+    <message>
+        <source>%1 asked us to slow down. Give it a minute, then try again.</source>
+        <translation>%1からアクセスを控えるよう求められました。1分ほど待ってから、もう一度お試しください。</translation>
     </message>
     <message>
         <source>The service answered with an error, so this one is on their side. It usually clears up within minutes.</source>
@@ -4510,6 +4796,10 @@ Are you sure?</source>
         <source>Showing saved results from %1. Modrinth and CurseForge can&apos;t be reached right now.</source>
         <translation>%1時点の保存済みの結果を表示しています。現在ModrinthとCurseForgeに接続できません。</translation>
     </message>
+    <message>
+        <source>Show today&apos;s page</source>
+        <translation>今日のページを表示</translation>
+    </message>
 </context>
 <context>
     <name>DiscoverPartError</name>
@@ -4528,41 +4818,6 @@ Are you sure?</source>
     <message>
         <source>Try again</source>
         <translation>再試行</translation>
-    </message>
-</context>
-<context>
-    <name>DiscoverPickCard</name>
-    <message>
-        <source>%1 this week</source>
-        <translation>今週%1</translation>
-    </message>
-    <message>
-        <source>Add</source>
-        <translation>追加</translation>
-    </message>
-    <message>
-        <source>Install</source>
-        <translation>インストール</translation>
-    </message>
-    <message>
-        <source>Choose an instance</source>
-        <translation>起動構成を選択</translation>
-    </message>
-    <message>
-        <source>%1%</source>
-        <translation>%1%</translation>
-    </message>
-    <message>
-        <source>Queued</source>
-        <translation>順番待ち</translation>
-    </message>
-    <message>
-        <source>In library</source>
-        <translation>ライブラリにあり</translation>
-    </message>
-    <message>
-        <source>Installed</source>
-        <translation>インストール済み</translation>
     </message>
 </context>
 <context>
@@ -4623,6 +4878,10 @@ Are you sure?</source>
         <translation>更新履歴</translation>
     </message>
     <message>
+        <source>Reviews</source>
+        <translation>レビュー</translation>
+    </message>
+    <message>
         <source>Details</source>
         <translation>詳細</translation>
     </message>
@@ -4673,6 +4932,10 @@ Are you sure?</source>
     <message>
         <source>Updated %1</source>
         <translation>更新：%1</translation>
+    </message>
+    <message>
+        <source>%1 in 10 recommend it</source>
+        <translation>10人中%1人がおすすめ</translation>
     </message>
     <message>
         <source>Open instance</source>
@@ -4911,6 +5174,10 @@ Are you sure?</source>
         <translation>（%1秒後）</translation>
     </message>
     <message>
+        <source>Waits for the internet</source>
+        <translation>インターネット接続を待っています</translation>
+    </message>
+    <message>
         <source>Get it after all</source>
         <translation>やはり入手する</translation>
     </message>
@@ -5016,6 +5283,10 @@ Are you sure?</source>
     <message>
         <source>New instance</source>
         <translation>新しい起動構成</translation>
+    </message>
+    <message>
+        <source>Waits for the internet, then goes on by itself</source>
+        <translation>インターネット接続を待っています。つながると自動で再開します</translation>
     </message>
     <message>
         <source>In %1. Undo is in its History.</source>
@@ -5708,6 +5979,461 @@ Are you sure?</source>
     </message>
 </context>
 <context>
+    <name>Discovery::Front</name>
+    <message>
+        <source>Slow days</source>
+        <translation>のんびりした日々</translation>
+    </message>
+    <message>
+        <source>Plant something, cook something, watch the seasons turn. Nothing here is in a hurry.</source>
+        <translation>何かを植え、何かを料理し、季節の移り変わりを眺める。急ぐものは何もありません。</translation>
+    </message>
+    <message>
+        <source>Farming, animals and fishing, with Stardew Valley&apos;s heart</source>
+        <translation>畑、動物、釣り。Stardew Valleyの心をこめて</translation>
+    </message>
+    <message>
+        <source>Seasons, and a kitchen worth growing things for</source>
+        <translation>季節の移り変わりと、育てがいのあるキッチン</translation>
+    </message>
+    <message>
+        <source>A small pack that is about the farm and little else</source>
+        <translation>農場のことだけを考えた小さなパック</translation>
+    </message>
+    <message>
+        <source>Pretty places first, everything else second</source>
+        <translation>美しい場所が第一、ほかはその次</translation>
+    </message>
+    <message>
+        <source>New crops, new recipes, and a reason to build the barn</source>
+        <translation>新しい作物、新しいレシピ、納屋を建てる理由</translation>
+    </message>
+    <message>
+        <source>Quests that send you out and a home that calls you back</source>
+        <translation>旅に誘うクエストと、帰りたくなる家</translation>
+    </message>
+    <message>
+        <source>A hike through the hills, and nothing chasing you</source>
+        <translation>追われることのない、丘を越えるハイキング</translation>
+    </message>
+    <message>
+        <source>One story to follow</source>
+        <translation>ひとつの物語をたどる</translation>
+    </message>
+    <message>
+        <source>For when you want to know what happens next, not only what to build next.</source>
+        <translation>次に何を作るかだけでなく、次に何が起こるかを知りたいときに。</translation>
+    </message>
+    <message>
+        <source>A role-playing world with its own lore and bosses</source>
+        <translation>独自の伝承とボスが待つロールプレイの世界</translation>
+    </message>
+    <message>
+        <source>Hand-made quests from the first day on</source>
+        <translation>初日から続く、手作りのクエスト</translation>
+    </message>
+    <message>
+        <source>A medieval age you climb one step at a time</source>
+        <translation>一歩ずつ進んでいく中世の世界</translation>
+    </message>
+    <message>
+        <source>Crash, survive the heat, and find out what happened</source>
+        <translation>墜落し、暑さを生き延び、何が起きたのかを突き止める</translation>
+    </message>
+    <message>
+        <source>Your camp in Alaska is empty. Somebody was here</source>
+        <translation>アラスカのキャンプは空っぽ。誰かがここにいた</translation>
+    </message>
+    <message>
+        <source>Hard exploring with a clear way forward</source>
+        <translation>進む道がはっきりした、手ごわい探検</translation>
+    </message>
+    <message>
+        <source>Gears and rails</source>
+        <translation>歯車とレール</translation>
+    </message>
+    <message>
+        <source>Built around Create: machines you can stand next to and watch turn.</source>
+        <translation>Createが中心のパック。回る機械のそばに立って眺められます。</translation>
+    </message>
+    <message>
+        <source>Close to the plain game, with Create at its center</source>
+        <translation>Createを中心に、バニラに近い遊び心地</translation>
+    </message>
+    <message>
+        <source>A sky island that only grows as clever as you are</source>
+        <translation>知恵の分だけ大きくなる空の島</translation>
+    </message>
+    <message>
+        <source>Every machine leads to a harder one</source>
+        <translation>ひとつの機械が、もっと難しい機械につながる</translation>
+    </message>
+    <message>
+        <source>As much to find as there is to build</source>
+        <translation>作るものと同じだけ、見つけるものがある</translation>
+    </message>
+    <message>
+        <source>Your base is a train. Keep it moving</source>
+        <translation>拠点は列車。走らせ続けよう</translation>
+    </message>
+    <message>
+        <source>An odd, stubborn take on automation</source>
+        <translation>風変わりで頑固な自動化</translation>
+    </message>
+    <message>
+        <source>A city, a frozen world, and coal to find</source>
+        <translation>都市、凍てついた世界、そして石炭探し</translation>
+    </message>
+    <message>
+        <source>Leave the light on</source>
+        <translation>明かりはつけたままで</translation>
+    </message>
+    <message>
+        <source>Horror packs, for one brave person or a group that screams.</source>
+        <translation>ホラーパック。勇敢なひとりにも、みんなで叫ぶグループにも。</translation>
+    </message>
+    <message>
+        <source>Chapters and a story, down in the dark</source>
+        <translation>闇の底で進む、章立ての物語</translation>
+    </message>
+    <message>
+        <source>Rooms that go on, and something in them</source>
+        <translation>どこまでも続く部屋と、そこにいる何か</translation>
+    </message>
+    <message>
+        <source>Made to be played together, and hard</source>
+        <translation>みんなで遊ぶための、手ごわいパック</translation>
+    </message>
+    <message>
+        <source>The crash was the easy part</source>
+        <translation>墜落はまだ序の口</translation>
+    </message>
+    <message>
+        <source>The world was lost before you got there</source>
+        <translation>着いたときには、世界はもう失われていた</translation>
+    </message>
+    <message>
+        <source>You will hear it before you see it</source>
+        <translation>見えるより先に、聞こえてくる</translation>
+    </message>
+    <message>
+        <source>Still Minecraft</source>
+        <translation>やっぱりMinecraft</translation>
+    </message>
+    <message>
+        <source>The game you know, with the rough edges gone and a little more to find.</source>
+        <translation>いつものゲームの粗さをなくし、見つける楽しみを少し足して。</translation>
+    </message>
+    <message>
+        <source>Changes a lot, and you hardly notice which parts</source>
+        <translation>大きく変わるのに、どこが変わったか気づかない</translation>
+    </message>
+    <message>
+        <source>Chosen one at a time, and it shows</source>
+        <translation>ひとつずつ選んだことが伝わる</translation>
+    </message>
+    <message>
+        <source>Light, and you can still join a plain server</source>
+        <translation>軽くて、バニラのサーバーにも参加できる</translation>
+    </message>
+    <message>
+        <source>Survival you know, thought through again</source>
+        <translation>いつものサバイバルを、もう一度考え直して</translation>
+    </message>
+    <message>
+        <source>Adds nothing new and makes everything nicer</source>
+        <translation>新しいものは足さず、すべてを心地よく</translation>
+    </message>
+    <message>
+        <source>Today&apos;s game with the mood of the first one</source>
+        <translation>今のゲームを、最初の頃の雰囲気で</translation>
+    </message>
+    <message>
+        <source>Small, careful, and full of atmosphere</source>
+        <translation>小さく、丁寧で、雰囲気たっぷり</translation>
+    </message>
+    <message>
+        <source>A world worth walking</source>
+        <translation>歩きたくなる世界</translation>
+    </message>
+    <message>
+        <source>New land and new places, made to look like they were always there.</source>
+        <translation>ずっと前からそこにあったような、新しい土地と新しい場所。</translation>
+    </message>
+    <message>
+        <source>Almost a hundred biomes, built from the game&apos;s own blocks</source>
+        <translation>ゲーム本来のブロックで作られた、100近いバイオーム</translation>
+    </message>
+    <message>
+        <source>Real mountains, wide valleys, rivers that lead somewhere</source>
+        <translation>本物らしい山、広い谷、どこかへ続く川</translation>
+    </message>
+    <message>
+        <source>Something behind the next hill</source>
+        <translation>次の丘の向こうに何かがある</translation>
+    </message>
+    <message>
+        <source>Villages that differ from each other</source>
+        <translation>ひとつひとつ違う村</translation>
+    </message>
+    <message>
+        <source>The biomes you know, with more care</source>
+        <translation>いつものバイオームを、もっと丁寧に</translation>
+    </message>
+    <message>
+        <source>Small ruins that belong</source>
+        <translation>景色になじむ小さな遺跡</translation>
+    </message>
+    <message>
+        <source>Villages for every kind of land</source>
+        <translation>どんな土地にも、それぞれの村</translation>
+    </message>
+    <message>
+        <source>Make it a home</source>
+        <translation>わが家を作ろう</translation>
+    </message>
+    <message>
+        <source>Furniture, food and small things to look at.</source>
+        <translation>家具、食べ物、眺めて楽しい小物たち。</translation>
+    </message>
+    <message>
+        <source>A kitchen, and meals worth cooking</source>
+        <translation>キッチンと、作りがいのある料理</translation>
+    </message>
+    <message>
+        <source>Jars, signs, weather vanes. A hundred small ideas</source>
+        <translation>瓶、看板、風見鶏。百もの小さなアイデア</translation>
+    </message>
+    <message>
+        <source>Chairs, tables and shelves in every wood</source>
+        <translation>あらゆる木材の椅子、テーブル、棚</translation>
+    </message>
+    <message>
+        <source>Pack the house and take it along</source>
+        <translation>家を荷物にまとめて持っていく</translation>
+    </message>
+    <message>
+        <source>A real camera, and pictures for the wall</source>
+        <translation>本物のカメラと、壁に飾る写真</translation>
+    </message>
+    <message>
+        <source>Sleep anywhere, in a bag or a hammock</source>
+        <translation>寝袋でもハンモックでも、どこでも眠れる</translation>
+    </message>
+    <message>
+        <source>Close your eyes</source>
+        <translation>目を閉じて</translation>
+    </message>
+    <message>
+        <source>What the game sounds and feels like when somebody cared about it.</source>
+        <translation>誰かが心をこめると、ゲームの音と空気はこうなります。</translation>
+    </message>
+    <message>
+        <source>Wind, birds, caves. The air has a sound now</source>
+        <translation>風、鳥、洞窟。空気に音が宿る</translation>
+    </message>
+    <message>
+        <source>Caves echo, and walls muffle</source>
+        <translation>洞窟は響き、壁は音をさえぎる</translation>
+    </message>
+    <message>
+        <source>Every floor sounds like what it is</source>
+        <translation>どの床も、その素材の音がする</translation>
+    </message>
+    <message>
+        <source>Rain on glass is not rain on a roof</source>
+        <translation>ガラスを打つ雨と屋根を打つ雨は違う</translation>
+    </message>
+    <message>
+        <source>Leaves come down in autumn colors</source>
+        <translation>秋色の葉が舞い落ちる</translation>
+    </message>
+    <message>
+        <source>Rain, snow and sand you can see drift</source>
+        <translation>雨も雪も砂も、流れていくのが見える</translation>
+    </message>
+    <message>
+        <source>Better company</source>
+        <translation>もっといい仲間</translation>
+    </message>
+    <message>
+        <source>Animals and friends for the parts of the world that felt empty.</source>
+        <translation>がらんとしていた場所に、動物と仲間を。</translation>
+    </message>
+    <message>
+        <source>Animals that act like animals</source>
+        <translation>動物らしくふるまう動物たち</translation>
+    </message>
+    <message>
+        <source>Strange, funny, and all with something to give</source>
+        <translation>不思議で、おかしくて、みんな何かをくれる</translation>
+    </message>
+    <message>
+        <source>Frogs. In a band. In a swamp</source>
+        <translation>カエル。バンドを組んで。沼地で</translation>
+    </message>
+    <message>
+        <source>Otters and jumping spiders you will like</source>
+        <translation>きっと好きになるカワウソとハエトリグモ</translation>
+    </message>
+    <message>
+        <source>The ones that lost the vote</source>
+        <translation>投票で負けたモブたち</translation>
+    </message>
+    <message>
+        <source>Pretty on a small PC</source>
+        <translation>控えめなPCでもきれい</translation>
+    </message>
+    <message>
+        <source>Shadows and good light, for a computer that is not new.</source>
+        <translation>新しくないコンピューターにも、影ときれいな光を。</translation>
+    </message>
+    <message>
+        <source>The most picture for the least work</source>
+        <translation>最小の負荷で、最高の絵を</translation>
+    </message>
+    <message>
+        <source>Very small, and it still has reflections</source>
+        <translation>とても軽いのに、反射まである</translation>
+    </message>
+    <message>
+        <source>Made for speed first</source>
+        <translation>速さを第一に</translation>
+    </message>
+    <message>
+        <source>The name is a joke about your computer. It works</source>
+        <translation>名前はPCをからかった冗談。でも、ちゃんと動く</translation>
+    </message>
+    <message>
+        <source>Clean light at a low cost</source>
+        <translation>軽くて澄んだ光</translation>
+    </message>
+    <message>
+        <source>Another mood</source>
+        <translation>違う雰囲気で</translation>
+    </message>
+    <message>
+        <source>Not more real. More like something.</source>
+        <translation>もっとリアルに、ではなく、もっと何かのように。</translation>
+    </message>
+    <message>
+        <source>As if somebody had painted it</source>
+        <translation>誰かが描いた絵のように</translation>
+    </message>
+    <message>
+        <source>Everything in soft colors</source>
+        <translation>すべてをやわらかな色で</translation>
+    </message>
+    <message>
+        <source>Fantasy light, with colored lamps</source>
+        <translation>色とりどりのランプがともる幻想的な光</translation>
+    </message>
+    <message>
+        <source>An old computer&apos;s idea of a world</source>
+        <translation>昔のコンピューターが思い描いた世界</translation>
+    </message>
+    <message>
+        <source>Somebody taped this in 1994</source>
+        <translation>1994年に誰かが録画したビデオ</translation>
+    </message>
+    <message>
+        <source>Fog, dread and long shadows</source>
+        <translation>霧と恐怖と長い影</translation>
+    </message>
+    <message>
+        <source>The same, and somehow new</source>
+        <translation>同じなのに、どこか新しい</translation>
+    </message>
+    <message>
+        <source>Packs that keep the look you know and redraw it with more care.</source>
+        <translation>見慣れた見た目はそのままに、より丁寧に描き直したパック。</translation>
+    </message>
+    <message>
+        <source>The world from the trailers</source>
+        <translation>トレーラーで見たあの世界</translation>
+    </message>
+    <message>
+        <source>Familiar shapes with their own hand</source>
+        <translation>見慣れた形に、独自の筆づかい</translation>
+    </message>
+    <message>
+        <source>For people who do not like texture packs</source>
+        <translation>テクスチャパックが苦手な人に</translation>
+    </message>
+    <message>
+        <source>The original, with twice the pixels</source>
+        <translation>元の絵を、2倍のピクセルで</translation>
+    </message>
+    <message>
+        <source>Look closely at anything</source>
+        <translation>何でも近くでじっくりと</translation>
+    </message>
+    <message>
+        <source>A hundred small repairs</source>
+        <translation>百もの小さな手直し</translation>
+    </message>
+    <message>
+        <source>Everything moves</source>
+        <translation>すべてが動く</translation>
+    </message>
+    <message>
+        <source>Animals, food and hands that finally move the way they should.</source>
+        <translation>動物も、食べ物も、手も、やっと思いどおりに動きます。</translation>
+    </message>
+    <message>
+        <source>Every creature gets a body language</source>
+        <translation>どの生き物にも、しぐさを</translation>
+    </message>
+    <message>
+        <source>The same for you</source>
+        <translation>プレイヤーにも同じ動きを</translation>
+    </message>
+    <message>
+        <source>Food you can see being eaten</source>
+        <translation>食べる様子が見える食べ物</translation>
+    </message>
+    <message>
+        <source>Things in your hand come alive</source>
+        <translation>手に持ったものが動き出す</translation>
+    </message>
+    <message>
+        <source>Running, sneaking and falling, done well</source>
+        <translation>走る、忍び歩く、落ちる。どれも丁寧に</translation>
+    </message>
+    <message>
+        <source>A new world without a mod</source>
+        <translation>Modなしで新しい世界</translation>
+    </message>
+    <message>
+        <source>New land and new places that work on a plain server too.</source>
+        <translation>バニラのサーバーでも使える、新しい土地と新しい場所。</translation>
+    </message>
+    <message>
+        <source>Almost a hundred biomes</source>
+        <translation>100近いバイオーム</translation>
+    </message>
+    <message>
+        <source>Quiet ruins with a story in them</source>
+        <translation>物語を秘めた静かな遺跡</translation>
+    </message>
+    <message>
+        <source>Villages grown into cities</source>
+        <translation>都市へと育った村</translation>
+    </message>
+    <message>
+        <source>A village made of driftwood</source>
+        <translation>流木でできた村</translation>
+    </message>
+    <message>
+        <source>The End, as it could have been</source>
+        <translation>こうだったかもしれないジ・エンド</translation>
+    </message>
+    <message>
+        <source>Cliffs, terraces and new biomes in the plain style</source>
+        <translation>素朴な作風の崖、段丘、新しいバイオーム</translation>
+    </message>
+</context>
+<context>
     <name>DoneStep</name>
     <message>
         <source>Signed in as %1.</source>
@@ -5746,6 +6472,120 @@ Are you sure?</source>
         <translation>
             <numerusform>%Ln個の起動構成をインポートしました。</numerusform>
         </translation>
+    </message>
+</context>
+<context>
+    <name>DriveDialog</name>
+    <message>
+        <source>Google Drive is connected</source>
+        <translation>Google Driveと連携しました</translation>
+    </message>
+    <message>
+        <source>Worlds you keep going with friends go there by themselves.</source>
+        <translation>フレンドと続けるワールドは、自動でそこに保存されます。</translation>
+    </message>
+    <message>
+        <source>Connect Google Drive again</source>
+        <translation>Google Driveともう一度連携</translation>
+    </message>
+    <message>
+        <source>Connect Google Drive</source>
+        <translation>Google Driveと連携</translation>
+    </message>
+    <message>
+        <source>Google ended the connection to %1. That happens when it was taken back there, or not used for half a year.</source>
+        <translation>%1との連携がGoogle側で終了しました。Googleアカウントで取り消したときや、半年間使わなかったときに起こります。</translation>
+    </message>
+    <message>
+        <source>Then friends can play on while your PC is off. The newest evening of every world you keep going together waits in your Google Drive, and Portal gets it from there.</source>
+        <translation>自分のPCがオフの間も、フレンドが続きをプレイできるようになります。みんなで続けるワールドの最新のプレイ分をGoogle Driveに置き、Portalがそこから取得します。</translation>
+    </message>
+    <message>
+        <source>Portal sees only its own files</source>
+        <translation>Portalに見えるのは自分のファイルだけ</translation>
+    </message>
+    <message>
+        <source>It gets a folder of its own there. Everything else in your Drive stays closed to it.</source>
+        <translation>Drive内に専用のフォルダーを作ります。それ以外のものにはアクセスできません。</translation>
+    </message>
+    <message>
+        <source>It uses your room</source>
+        <translation>自分の空き容量を使います</translation>
+    </message>
+    <message>
+        <source>A world takes up its size once, after that only what an evening changed. Portal always leaves 2 GB free.</source>
+        <translation>最初に一度だけワールドの大きさ分の容量を使い、その後はプレイで変わった分だけを追加します。Portalは常に2 GBを空けておきます。</translation>
+    </message>
+    <message>
+        <source>The worlds are sealed</source>
+        <translation>ワールドは暗号化されます</translation>
+    </message>
+    <message>
+        <source>Only friends who may carry a world on can open it. Portal&apos;s servers can&apos;t. Google could, because the key lies in your Drive too.</source>
+        <translation>開けるのは、続きをプレイできるフレンドだけです。Portalのサーバーには開けません。鍵も自分のDriveにあるため、Googleには開ける可能性があります。</translation>
+    </message>
+    <message>
+        <source>What friends may see</source>
+        <translation>フレンドに見える可能性がある情報</translation>
+    </message>
+    <message>
+        <source>They fetch it from your Drive, so they may see the name, the picture and perhaps the address of your Google account.</source>
+        <translation>フレンドは自分のDriveから取得するため、Googleアカウントの名前や写真、場合によってはメールアドレスが見えることがあります。</translation>
+    </message>
+    <message>
+        <source>Finish it in your browser. This window goes on by itself.</source>
+        <translation>ブラウザーで手続きを終えてください。このウィンドウは自動で進みます。</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>キャンセル</translation>
+    </message>
+    <message>
+        <source>Not now</source>
+        <translation>今はしない</translation>
+    </message>
+    <message>
+        <source>Waiting for Google</source>
+        <translation>Googleの応答を待っています</translation>
+    </message>
+    <message>
+        <source>Connect</source>
+        <translation>連携</translation>
+    </message>
+</context>
+<context>
+    <name>DriveLeaveDialog</name>
+    <message>
+        <source>Disconnect Google Drive?</source>
+        <translation>Google Driveとの連携を解除しますか？</translation>
+    </message>
+    <message>
+        <source>Your worlds stay on this PC. What lies in Google Drive can stay too, so friends still get the last evening from there, or go with it.</source>
+        <translation>ワールドはこのPCに残ります。Google Driveにあるものは、フレンドが最後のプレイ分を取得できるように残すことも、一緒に削除することもできます。</translation>
+    </message>
+    <message>
+        <source>Your worlds stay on this PC. Friends can only play on while it&apos;s on.</source>
+        <translation>ワールドはこのPCに残ります。フレンドが続きをプレイできるのは、このPCがオンの間だけです。</translation>
+    </message>
+    <message>
+        <source>Google didn&apos;t answer, so not everything there is deleted yet. Try again in a moment.</source>
+        <translation>Googleが応答しなかったため、まだすべては削除されていません。少し待ってから、もう一度お試しください。</translation>
+    </message>
+    <message>
+        <source>Another PC of yours stays connected. To end it for all of them, take Portal&apos;s access back in your Google account.</source>
+        <translation>別のPCは連携したままです。すべてのPCで解除するには、GoogleアカウントでPortalのアクセス権を取り消してください。</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>キャンセル</translation>
+    </message>
+    <message>
+        <source>Delete them and disconnect</source>
+        <translation>削除して連携解除</translation>
+    </message>
+    <message>
+        <source>Disconnect</source>
+        <translation>連携解除</translation>
     </message>
 </context>
 <context>
@@ -5979,8 +6819,16 @@ Launch anyway? This may cause slowdowns in the game and your system.</source>
         <translation>スクリーンショット</translation>
     </message>
     <message>
-        <source>World backups and the snapshots kept before mod updates</source>
-        <translation>ワールドのバックアップと、Modのアップデート前に保存したスナップショット</translation>
+        <source>World backups</source>
+        <translation>ワールドのバックアップ</translation>
+    </message>
+    <message>
+        <source>Your game settings and server list</source>
+        <translation>ゲームの設定とサーバーリスト</translation>
+    </message>
+    <message>
+        <source>Mods, resource packs, shaders and configs come along too. Logs, crash reports and caches never do.</source>
+        <translation>Mod、リソースパック、シェーダー、設定ファイルも一緒に入ります。ログ、クラッシュレポート、キャッシュは入りません。</translation>
     </message>
     <message>
         <source>Play time</source>
@@ -5993,10 +6841,6 @@ Launch anyway? This may cause slowdowns in the game and your system.</source>
     <message>
         <source>List switched-off mods as optional</source>
         <translation>オフのModを任意として記載</translation>
-    </message>
-    <message>
-        <source>Mods, resource packs, shaders, configs and options come along too. Logs, crash reports and caches never do.</source>
-        <translation>Mod、リソースパック、シェーダー、設定ファイル、オプションも含まれます。ログ、クラッシュレポート、キャッシュは含まれません。</translation>
     </message>
     <message>
         <source>Stop</source>
@@ -7057,6 +7901,10 @@ Are you sure you want to do this?</source>
         <translation>お気に入りを起動構成に追加</translation>
     </message>
     <message>
+        <source>Add %1 to an instance</source>
+        <translation>%1を起動構成に追加</translation>
+    </message>
+    <message>
         <source>Instance</source>
         <translation>起動構成</translation>
     </message>
@@ -7680,6 +8528,10 @@ Are you sure you want to do this?</source>
         <translation>%1は別のフォルダーへのリンクで、Windowsでは新しい場所に作り直すことができません</translation>
     </message>
     <message>
+        <source>%1 is a link to another folder, and it could not be made again in the new place</source>
+        <translation>%1は別のフォルダーへのリンクで、新しい場所に作り直せませんでした</translation>
+    </message>
+    <message>
         <source>Portal cannot reach %1 right now.</source>
         <translation>Portalは現在%1にアクセスできません。</translation>
     </message>
@@ -7807,6 +8659,93 @@ Are you sure you want to do this?</source>
     </message>
 </context>
 <context>
+    <name>FollowsDialog</name>
+    <message>
+        <source>Followers</source>
+        <translation>フォロワー</translation>
+    </message>
+    <message>
+        <source>Following</source>
+        <translation>フォロー中</translation>
+    </message>
+    <message>
+        <source>They see what you made public, and nothing more.</source>
+        <translation>フォロワーに見えるのは、公開しているものだけです。</translation>
+    </message>
+    <message>
+        <source>You hear about what they make public, like their reviews.</source>
+        <translation>レビューなど、相手が公開したもののお知らせが届きます。</translation>
+    </message>
+    <message>
+        <source>You follow</source>
+        <translation>フォロー中</translation>
+    </message>
+    <message>
+        <source>Follow you, %1 new</source>
+        <translation>フォロワー（新規%1人）</translation>
+    </message>
+    <message>
+        <source>Follow you</source>
+        <translation>フォロワー</translation>
+    </message>
+    <message>
+        <source>Which list</source>
+        <translation>表示する一覧</translation>
+    </message>
+    <message>
+        <source>New</source>
+        <translation>新着</translation>
+    </message>
+    <message>
+        <source>You follow them too</source>
+        <translation>こちらもフォロー中</translation>
+    </message>
+    <message>
+        <source>Shows nothing to followers now</source>
+        <translation>今はフォロワーに何も公開していません</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>削除</translation>
+    </message>
+    <message>
+        <source>Unfollow</source>
+        <translation>フォロー解除</translation>
+    </message>
+    <message>
+        <source>Remove %1 from your followers</source>
+        <translation>%1をフォロワーから削除</translation>
+    </message>
+    <message>
+        <source>Unfollow %1</source>
+        <translation>%1のフォローを解除</translation>
+    </message>
+    <message>
+        <source>Portal can&apos;t be reached, so this list can&apos;t be shown.</source>
+        <translation>Portalに接続できないため、この一覧を表示できません。</translation>
+    </message>
+    <message>
+        <source>The list could not be read. Try again in a moment.</source>
+        <translation>一覧を読み込めませんでした。少し待ってから、もう一度お試しください。</translation>
+    </message>
+    <message>
+        <source>Nobody yet. Only people who can see something of you can follow you: set a part of your profile to Everyone and they can.</source>
+        <translation>まだ誰もいません。フォローできるのは、何かを見られる人だけです。プロフィールの一部を「全員」に公開すると、フォローしてもらえます。</translation>
+    </message>
+    <message>
+        <source>Nobody yet. On the profile of somebody who isn&apos;t your friend, press Follow.</source>
+        <translation>まだ誰もフォローしていません。フレンドではない人のプロフィールで「フォロー」を押してください。</translation>
+    </message>
+    <message>
+        <source>Choose who sees what</source>
+        <translation>項目ごとに見られる人を選ぶ</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>再試行</translation>
+    </message>
+</context>
+<context>
     <name>Format</name>
     <message>
         <source>Never played</source>
@@ -7820,37 +8759,39 @@ Are you sure you want to do this?</source>
         <source>%1 min ago</source>
         <translation>%1分前</translation>
     </message>
-    <message>
-        <source>1 hour ago</source>
-        <translation>1時間前</translation>
+    <message numerus="yes">
+        <source>%Ln hours ago</source>
+        <translation>
+            <numerusform>%Ln時間前</numerusform>
+        </translation>
     </message>
-    <message>
-        <source>%1 hours ago</source>
-        <translation>%1時間前</translation>
+    <message numerus="yes">
+        <source>%Ln days ago</source>
+        <translation>
+            <numerusform>%Ln日前</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln weeks ago</source>
+        <translation>
+            <numerusform>%Ln週間前</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln months ago</source>
+        <translation>
+            <numerusform>%Lnか月前</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln years ago</source>
+        <translation>
+            <numerusform>%Ln年前</numerusform>
+        </translation>
     </message>
     <message>
         <source>Yesterday</source>
         <translation>昨日</translation>
-    </message>
-    <message>
-        <source>%1 days ago</source>
-        <translation>%1日前</translation>
-    </message>
-    <message>
-        <source>%1 weeks ago</source>
-        <translation>%1週間前</translation>
-    </message>
-    <message>
-        <source>%1 months ago</source>
-        <translation>%1か月前</translation>
-    </message>
-    <message>
-        <source>1 year ago</source>
-        <translation>1年前</translation>
-    </message>
-    <message>
-        <source>%1 years ago</source>
-        <translation>%1年前</translation>
     </message>
     <message>
         <source>Not played</source>
@@ -7867,9 +8808,11 @@ Are you sure you want to do this?</source>
 </context>
 <context>
     <name>FriendAvatarStack</name>
-    <message>
-        <source>%1 members</source>
-        <translation>メンバー%1人</translation>
+    <message numerus="yes">
+        <source>%Ln members</source>
+        <translation>
+            <numerusform>メンバー%Ln人</numerusform>
+        </translation>
     </message>
 </context>
 <context>
@@ -8030,11 +8973,11 @@ Are you sure you want to do this?</source>
         <translation>%1の名前でクローゼットに追加します</translation>
     </message>
     <message>
-        <source>Remove from favourites</source>
+        <source>Remove from favorites</source>
         <translation>お気に入りから削除</translation>
     </message>
     <message>
-        <source>Add to favourites</source>
+        <source>Add to favorites</source>
         <translation>お気に入りに追加</translation>
     </message>
     <message>
@@ -8406,10 +9349,6 @@ Are you sure you want to do this?</source>
         <translation>%1、%2</translation>
     </message>
     <message>
-        <source>Favourite. %1</source>
-        <translation>お気に入り。%1</translation>
-    </message>
-    <message>
         <source>Account deleted</source>
         <translation>削除されたアカウント</translation>
     </message>
@@ -8432,6 +9371,10 @@ Are you sure you want to do this?</source>
     <message>
         <source>Offline</source>
         <translation>オフライン</translation>
+    </message>
+    <message>
+        <source>Favorite. %1</source>
+        <translation>お気に入り。%1</translation>
     </message>
     <message>
         <source>Invite to a pack</source>
@@ -8476,12 +9419,28 @@ Are you sure you want to do this?</source>
         <translation>Portalでは%1です</translation>
     </message>
     <message>
-        <source>Your Portal account is your Minecraft account. Friends add you by your Minecraft name, and you add them by theirs. Settings, Portal account, switches it off.</source>
-        <translation>PortalアカウントはMinecraftアカウントと同じです。フレンドからはMinecraftの名前で追加され、こちらも相手の名前で追加します。オフにするには、「設定」の「Portalアカウント」から行います。</translation>
-    </message>
-    <message>
         <source>Find friends</source>
         <translation>フレンドを探す</translation>
+    </message>
+    <message>
+        <source>May Portal know your graphics card?</source>
+        <translation>グラフィックカードの名前をPortalに送りますか？</translation>
+    </message>
+    <message>
+        <source>You help make Portal better. It can now also send the names of your processor and graphics card. It does not until you switch that on.</source>
+        <translation>Portalの改善に協力しています。プロセッサーとグラフィックカードの名前も送れるようになりました。スイッチをオンにするまでは送信しません。</translation>
+    </message>
+    <message>
+        <source>See the switch</source>
+        <translation>スイッチを見る</translation>
+    </message>
+    <message>
+        <source>Help make Portal better?</source>
+        <translation>Portalの改善に協力しますか？</translation>
+    </message>
+    <message>
+        <source>Portal can send how it runs for you: your kind of PC, how games start and end, and which features you use. It does not until you switch that on.</source>
+        <translation>PCの種類、ゲームの起動と終了の様子、使った機能など、Portalの動作状況を送信できます。スイッチをオンにするまでは送信しません。</translation>
     </message>
     <message>
         <source>Sign in to add %1</source>
@@ -8520,10 +9479,6 @@ Are you sure you want to do this?</source>
         <translation>パックはModrinthに保管され、フレンドのランチャーはそこからパックとアップデートを入手します。自分にも、パックに参加する人にも、無料のModrinthアカウントが必要です。</translation>
     </message>
     <message>
-        <source>Finish signing in in your browser. Portal goes on by itself.</source>
-        <translation>ブラウザーでサインインを完了してください。Portalは自動で先に進みます。</translation>
-    </message>
-    <message>
         <source>Your friends list and joining each other&apos;s worlds do not need it.</source>
         <translation>フレンドリストと、お互いのワールドへの参加には必要ありません。</translation>
     </message>
@@ -8536,12 +9491,20 @@ Are you sure you want to do this?</source>
         <translation>Modrinthでサインイン</translation>
     </message>
     <message>
-        <source>You are on Portal as %1</source>
-        <translation>Portalでは%1として表示されます</translation>
+        <source>That didn&apos;t work</source>
+        <translation>うまくいきませんでした</translation>
     </message>
     <message>
-        <source>Friends add you by your Minecraft name. Your play statistics are kept too, and Portal&apos;s admin can see them. What friends see, and whether statistics are kept, is yours to choose in Settings, under Portal account.</source>
-        <translation>フレンドからはMinecraftの名前で追加されます。プレイ統計も保存され、Portalの管理者が見ることができます。フレンドに見せる内容や統計を保存するかどうかは、「設定」の「Portalアカウント」で選べます。</translation>
+        <source>Asked</source>
+        <translation>送信済み</translation>
+    </message>
+    <message>
+        <source>You hear about it when they show you how it runs.</source>
+        <translation>フレンドが動作の様子を見せてくれたら、お知らせが届きます。</translation>
+    </message>
+    <message>
+        <source>You are on Portal as %1</source>
+        <translation>Portalでは%1として表示されます</translation>
     </message>
     <message>
         <source>Playing together connects your two PCs</source>
@@ -8560,6 +9523,18 @@ Are you sure you want to do this?</source>
         <translation>今はしない</translation>
     </message>
     <message>
+        <source>Your Portal account is your Minecraft account. Friends add you by your Minecraft name, and you add them by theirs. You can switch it off in Settings, under Account.</source>
+        <translation>PortalアカウントはMinecraftアカウントと同じものです。フレンドとはMinecraftの名前で追加し合えます。「設定」の「アカウント」でオフにできます。</translation>
+    </message>
+    <message>
+        <source>Finish the sign-in in your browser. Portal goes on by itself.</source>
+        <translation>ブラウザーでサインインを終えてください。Portalは自動で進みます。</translation>
+    </message>
+    <message>
+        <source>Friends add you by your Minecraft name. Your play statistics are kept too, and Portal&apos;s admin can see them. What friends see, and whether statistics are kept, is yours to choose in Settings, under Account.</source>
+        <translation>フレンドはMinecraftの名前で追加してくれます。プレイ統計も保存され、Portalの管理者が見ることができます。フレンドに見せる内容と、統計を保存するかどうかは、「設定」の「アカウント」で選べます。</translation>
+    </message>
+    <message>
         <source>Continue</source>
         <translation>続ける</translation>
     </message>
@@ -8569,14 +9544,6 @@ Are you sure you want to do this?</source>
     <message>
         <source>View profile</source>
         <translation>プロフィールを見る</translation>
-    </message>
-    <message>
-        <source>Remove from favourites</source>
-        <translation>お気に入りから削除</translation>
-    </message>
-    <message>
-        <source>Add to favourites</source>
-        <translation>お気に入りに追加</translation>
     </message>
     <message>
         <source>Name and labels...</source>
@@ -8687,10 +9654,6 @@ Are you sure you want to do this?</source>
         <translation>%1をブロックしますか？</translation>
     </message>
     <message>
-        <source>They come off your friends list and can no longer send you requests, see when you are online or ask to join your world. They are not told. You can undo it in Settings, under Portal account.</source>
-        <translation>フレンドリストから外れ、申請を送ったり、オンライン状態を見たり、ワールドへの参加を求めたりできなくなります。相手には通知されません。「設定」の「Portalアカウント」で元に戻せます。</translation>
-    </message>
-    <message>
         <source>Block</source>
         <translation>ブロック</translation>
     </message>
@@ -8739,10 +9702,6 @@ Are you sure you want to do this?</source>
         <translation>Modrinthにサインイン済み</translation>
     </message>
     <message>
-        <source>Portal account settings</source>
-        <translation>Portalアカウントの設定</translation>
-    </message>
-    <message>
         <source>Open my account on the website</source>
         <translation>Webサイトで自分のアカウントを開く</translation>
     </message>
@@ -8769,10 +9728,6 @@ Are you sure you want to do this?</source>
     <message>
         <source>Filter friends</source>
         <translation>フレンドを絞り込み</translation>
-    </message>
-    <message>
-        <source>Favourites</source>
-        <translation>お気に入り</translation>
     </message>
     <message>
         <source>Nobody matches &quot;%1&quot;</source>
@@ -8813,6 +9768,10 @@ Are you sure you want to do this?</source>
     <message>
         <source>Add someone by their Modrinth username. You will see when they are online and what they are playing.</source>
         <translation>Modrinthのユーザー名で追加します。相手がオンラインかどうかや、プレイ中のものが分かります。</translation>
+    </message>
+    <message>
+        <source>Worlds you keep going</source>
+        <translation>みんなで続けるワールド</translation>
     </message>
     <message>
         <source>From Modrinth</source>
@@ -8967,6 +9926,40 @@ Are you sure you want to do this?</source>
         <translation>再試行</translation>
     </message>
     <message>
+        <source>Remove from favorites</source>
+        <translation>お気に入りから削除</translation>
+    </message>
+    <message>
+        <source>Add to favorites</source>
+        <translation>お気に入りに追加</translation>
+    </message>
+    <message>
+        <source>They come off your friends list and can no longer send you requests, see when you are online or ask to join your world. They are not told. You can undo it in Settings, under Account.</source>
+        <translation>フレンド一覧から外れ、相手は申請の送信、オンライン状態の確認、ワールドへの参加リクエストができなくなります。相手には通知されません。「設定」の「アカウント」で元に戻せます。</translation>
+    </message>
+    <message>
+        <source>Your profile</source>
+        <translation>自分のプロフィール</translation>
+    </message>
+    <message>
+        <source>Who you follow</source>
+        <translation>フォロー中の人</translation>
+    </message>
+    <message>
+        <source>Account settings</source>
+        <translation>アカウント設定</translation>
+    </message>
+    <message numerus="yes">
+        <source>Filter %Ln friends</source>
+        <translation>
+            <numerusform>フレンド%Ln人から絞り込み</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Favorites</source>
+        <translation>お気に入り</translation>
+    </message>
+    <message>
         <source>Only part of your friends is shown.</source>
         <translation>フレンドの一部だけを表示しています。</translation>
     </message>
@@ -8989,12 +9982,6 @@ Are you sure you want to do this?</source>
     <message>
         <source>Sign in with Modrinth</source>
         <translation>Modrinthでサインイン</translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln friends</source>
-        <translation>
-            <numerusform>フレンド%Ln人</numerusform>
-        </translation>
     </message>
 </context>
 <context>
@@ -9706,6 +10693,424 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     </message>
 </context>
 <context>
+    <name>HelpDialog</name>
+    <message>
+        <source>their game</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Ask a friend for help</source>
+        <translation>フレンドに助けを求める</translation>
+    </message>
+    <message>
+        <source>Help %1 with %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>What %1 found</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This is all they get to see. No files, no log, and nobody else&apos;s name.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Portal compared it with how it runs for you.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Nothing changes until you press it, and each can be undone.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 has it now</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>You hear about it here when they answer.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Sent to %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>They decide what to change.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This pack is not on this PC, so there is nothing to show.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Add a friend on the Friends page first.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1, made the pack</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Looking at how it runs here</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>They see that something was left out, not what it was.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 hasn&apos;t answered yet.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Likely</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Maybe</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Portal sees nothing that explains it. What they sent is below, for the two of you to talk about.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>How it runs for %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 left some of it out.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 has not answered yet. You hear about it here when they do.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 found nothing Portal could change for you. Ask them what they think.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Done. Play to see whether that was it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Undo</source>
+        <translation type="unfinished">元に戻す</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>再試行</translation>
+    </message>
+    <message>
+        <source>Do it</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No, thanks</source>
+        <translation type="unfinished">協力しない</translation>
+    </message>
+    <message>
+        <source>We are done</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Take it back</source>
+        <translation type="unfinished">取り消す</translation>
+    </message>
+    <message>
+        <source>Put it away</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>It goes for both of you</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>閉じる</translation>
+    </message>
+    <message>
+        <source>Send to %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Choose a friend</source>
+        <translation type="unfinished">フレンドを選択</translation>
+    </message>
+    <message>
+        <source>Propose it</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Propose these %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Say you found nothing</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>HelpReport</name>
+    <message>
+        <source>%1 more</source>
+        <translation>ほか%1件</translation>
+    </message>
+    <message>
+        <source>%1 GB</source>
+        <translation>%1 GB</translation>
+    </message>
+    <message>
+        <source>The last game closed normally</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The last game ran out of memory</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The last game crashed in the graphics driver</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The last game crashed over a mod</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The last game crashed over its Java</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The last game stopped because the PC had no memory left</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The last game crashed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The report points at %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>It points at a mod no site lists</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Version %1 of the pack, the newest is %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Version %1 of the pack, the newest</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Missing: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Switched off: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>On another version: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Added: %1</source>
+        <translation type="unfinished">追加：%1</translation>
+    </message>
+    <message>
+        <source>1 more file that no site lists</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 more files that no site lists</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The game may take %1 of %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The game may take %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 of memory</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Graphics: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The game ran on %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Sees %1 chunks far</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 chunks are alive</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A shader is on</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No shader</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>VSync is on</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Held at %1 frames a second</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>It takes %1 seconds to the title screen</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>It takes %1 minutes to the title screen</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>They play an older version of the pack</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>They have version %1 and the newest is %2.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Their pack is not like yours</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>On another version: %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Missing or switched off: %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 is not in the pack, and the crash points at it</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>They added it themselves.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The game has too little memory</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>It may take %1 and ran out. Their PC has %2.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The game ran out of memory, and their PC has no more to give</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A shorter view and no shader make it need less.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Their PC had no memory left</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The game may take %1 of %2, and other programs need some too.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Closing other programs first leaves the game more.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The game runs on the wrong Java</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>It ran on Java %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Portal can get the one it needs.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The graphics driver crashed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A newer driver from the maker of their graphics chip often cures that.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>They have mods the pack doesn&apos;t have</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Added: %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The game runs on the slower of two graphics chips</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>It ran on %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A shader is on, and their graphics chip is a small one</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Without it the game runs several times faster on such a chip.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>They see very far</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 chunks, and you see %2.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 chunks.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The game has less memory than yours</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1, and yours has %2.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The game may take almost all of their memory</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 of %2. Windows then moves memory to the drive, which makes everything stutter.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>HelpStep</name>
     <message>
         <source>Help make Portal better?</source>
@@ -9728,16 +11133,16 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
         <translation>PCの種類</translation>
     </message>
     <message>
-        <source>System, memory and how much the game gets, processor cores, graphics brand, screens and Java, with Portal&apos;s version and your country.</source>
-        <translation>システム、メモリとゲームへの割り当て量、プロセッサのコア数、グラフィックのメーカー、画面、Java、Portalのバージョン、国。</translation>
+        <source>The names of your processor and graphics cards, such as AMD Ryzen 7 5800X, and which card the game ran on. Also the processor&apos;s cores, memory and how much the game gets, screens, system, Java, Portal&apos;s version and your country.</source>
+        <translation>プロセッサーとグラフィックカードの名前（AMD Ryzen 7 5800Xなど）と、ゲームが使ったカード。プロセッサーのコア数、メモリとゲームへの割り当て量、画面、システム、Java、Portalのバージョン、国も含みます。</translation>
     </message>
     <message>
-        <source>How your games end</source>
-        <translation>ゲームの終わり方</translation>
+        <source>How your games start and end</source>
+        <translation>ゲームの起動と終了の様子</translation>
     </message>
     <message>
-        <source>For a crash also when it was, the Minecraft version and loader, the exit code, the mod it came down to and whether Fix it worked.</source>
-        <translation>クラッシュの場合は、発生日時、Minecraftのバージョンとローダー、終了コード、原因とみられるMod、修正機能で直ったかどうかも送信します。</translation>
+        <source>How long a start took, on which version and loader, what stopped it, and whether the PC or Portal went off while you played. When you first had an instance, pressed Play and got into a game. On a server, whether its numbers were counted. For a crash also when it was, the exit code, the mod it came down to and whether Fix it worked.</source>
+        <translation>起動にかかった時間、使ったバージョンとローダー、起動を止めた原因、プレイ中にPCやPortalが落ちたかどうか。初めて起動構成を作った日時、「プレイ」を押した日時、ゲームに入れた日時。サーバーでは、記録が集計されたかどうか。クラッシュした場合は、その日時、終了コード、原因のMod、「直す」で解決したかどうかも含みます。</translation>
     </message>
     <message>
         <source>Portal&apos;s admin can see it with your account. Never your files, logs or chat. Change your answer any time in Settings.</source>
@@ -10112,6 +11517,22 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
         <translation>「プレイ」を押すと先に%1をダウンロードします。</translation>
     </message>
     <message>
+        <source>Playing now, %1 in the last seven days</source>
+        <translation>プレイ中、直近7日間で%1</translation>
+    </message>
+    <message>
+        <source>Playing now</source>
+        <translation>プレイ中</translation>
+    </message>
+    <message>
+        <source>Ready for its first game</source>
+        <translation>初めてのプレイを待っています</translation>
+    </message>
+    <message>
+        <source>%1, %2 in the last seven days</source>
+        <translation>%1、直近7日間で%2</translation>
+    </message>
+    <message>
         <source>%1 is playing this now</source>
         <translation>%1がプレイ中</translation>
     </message>
@@ -10140,16 +11561,8 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
         <translation>最終プレイ：%1</translation>
     </message>
     <message>
-        <source>Playing</source>
-        <translation>プレイ中</translation>
-    </message>
-    <message>
         <source>Played %1</source>
         <translation>プレイ：%1</translation>
-    </message>
-    <message>
-        <source>Not played yet</source>
-        <translation>未プレイ</translation>
     </message>
     <message>
         <source>Shared by you</source>
@@ -10407,6 +11820,10 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
         <translation>%1（%2内）</translation>
     </message>
     <message>
+        <source>in %1</source>
+        <translation>%1内</translation>
+    </message>
+    <message>
         <source>%1 ms</source>
         <translation>%1 ms</translation>
     </message>
@@ -10473,36 +11890,40 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
         <translation>%1：%2</translation>
     </message>
     <message>
-        <source>Nothing played this week yet</source>
-        <translation>今週はまだプレイしていません</translation>
+        <source>Nothing played in the last seven days</source>
+        <translation>直近7日間はプレイしていません</translation>
+    </message>
+    <message>
+        <source>About the same as the seven before</source>
+        <translation>前の7日間とほぼ同じ</translation>
+    </message>
+    <message>
+        <source>%1 more than the seven before</source>
+        <translation>前の7日間より%1多め</translation>
+    </message>
+    <message>
+        <source>%1 less than the seven before</source>
+        <translation>前の7日間より%1少なめ</translation>
+    </message>
+    <message>
+        <source>Your last seven days</source>
+        <translation>直近7日間</translation>
+    </message>
+    <message>
+        <source>Playtime by day, %1 in the last seven days</source>
+        <translation>日ごとのプレイ時間、直近7日間で%1</translation>
+    </message>
+    <message>
+        <source>Most played, %1 in the last seven days</source>
+        <translation>最もプレイしたもの、直近7日間で%1</translation>
     </message>
     <message>
         <source>Played over the last seven days</source>
         <translation>過去7日間のプレイ</translation>
     </message>
     <message>
-        <source>About the same as the week before</source>
-        <translation>前の週とほぼ同じ</translation>
-    </message>
-    <message>
-        <source>%1 more than the week before</source>
-        <translation>前の週より%1多い</translation>
-    </message>
-    <message>
-        <source>%1 less than the week before</source>
-        <translation>前の週より%1少ない</translation>
-    </message>
-    <message>
-        <source>Your week</source>
-        <translation>今週のプレイ</translation>
-    </message>
-    <message>
         <source>All statistics</source>
         <translation>すべての統計</translation>
-    </message>
-    <message>
-        <source>Playtime by day, %1 this week</source>
-        <translation>日ごとのプレイ時間、今週%1</translation>
     </message>
     <message>
         <source>Nothing played</source>
@@ -10515,10 +11936,6 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     <message>
         <source>Most played: %1</source>
         <translation>最多プレイ：%1</translation>
-    </message>
-    <message>
-        <source>Most played, %1 this week</source>
-        <translation>最多プレイ、今週%1</translation>
     </message>
 </context>
 <context>
@@ -10800,10 +12217,6 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
         <translation>検索中</translation>
     </message>
     <message>
-        <source>Looked for</source>
-        <translation>探したランチャー</translation>
-    </message>
-    <message>
         <source>Look in another folder</source>
         <translation>別のフォルダーを探す</translation>
     </message>
@@ -10936,6 +12349,10 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
         <translation>
             <numerusform>%Ln個の起動構成をインポート</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Looked for %1.</source>
+        <translation>%1を探しました。</translation>
     </message>
     <message numerus="yes">
         <source>%Ln instances are in your library</source>
@@ -11086,7 +12503,22 @@ What would you like to do with %2?</source>
     </message>
 </context>
 <context>
+    <name>InstanceBulkBar</name>
+    <message>
+        <source>Clear selection</source>
+        <translation>選択を解除</translation>
+    </message>
+</context>
+<context>
     <name>InstanceCard</name>
+    <message>
+        <source>Playing now</source>
+        <translation>プレイ中</translation>
+    </message>
+    <message>
+        <source>Not played yet</source>
+        <translation>未プレイ</translation>
+    </message>
     <message>
         <source>%1 played</source>
         <translation>%1プレイ</translation>
@@ -11096,20 +12528,12 @@ What would you like to do with %2?</source>
         <translation>作成：%1</translation>
     </message>
     <message>
-        <source>Minecraft %1, %2</source>
-        <translation>Minecraft %1、%2</translation>
-    </message>
-    <message>
-        <source>Version unknown</source>
-        <translation>バージョン不明</translation>
+        <source>%1 in the last four weeks</source>
+        <translation>直近4週間で%1</translation>
     </message>
     <message>
         <source>Needs attention</source>
         <translation>要確認</translation>
-    </message>
-    <message>
-        <source>Playing</source>
-        <translation>プレイ中</translation>
     </message>
     <message>
         <source>More</source>
@@ -11642,12 +13066,20 @@ What would you like to do with %2?</source>
         <translation>%1の終了を待っています</translation>
     </message>
     <message>
+        <source>Waiting for the internet</source>
+        <translation>インターネット接続を待っています</translation>
+    </message>
+    <message>
         <source>Paused</source>
         <translation>一時停止中</translation>
     </message>
     <message>
         <source>The new files are fetched and checked. They go in as soon as the game is closed; nothing has been touched yet.</source>
         <translation>新しいファイルを取得して確認しました。ゲームを閉じるとすぐに反映されます。まだ何も変更していません。</translation>
+    </message>
+    <message>
+        <source>What is fetched already is kept. The rest follows by itself once you are back online, and nothing in the instance has been touched.</source>
+        <translation>取得済みのものは残っています。オンラインに戻ると残りを自動で取得します。起動構成にはまだ何も変更を加えていません。</translation>
     </message>
     <message>
         <source>History on the Content tab puts every one of them back in one step.</source>
@@ -11701,10 +13133,6 @@ What would you like to do with %2?</source>
         <translation>データパックを検索</translation>
     </message>
     <message>
-        <source>%1 files</source>
-        <translation>%1個のファイル</translation>
-    </message>
-    <message>
         <source>Turned on %1</source>
         <translation>%1をオンにしました</translation>
     </message>
@@ -11727,10 +13155,6 @@ What would you like to do with %2?</source>
     <message>
         <source>Removed %1</source>
         <translation>%1を削除しました</translation>
-    </message>
-    <message>
-        <source>Removed %1 files</source>
-        <translation>%1個のファイルを削除しました</translation>
     </message>
     <message>
         <source>From the pack</source>
@@ -11892,6 +13316,18 @@ What would you like to do with %2?</source>
         <source>Add content</source>
         <translation>コンテンツを追加</translation>
     </message>
+    <message numerus="yes">
+        <source>%Ln files</source>
+        <translation>
+            <numerusform>ファイル%Ln個</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Removed %Ln files</source>
+        <translation>
+            <numerusform>ファイル%Ln個を削除しました</numerusform>
+        </translation>
+    </message>
     <message>
         <source>Browse Modrinth and CurseForge for this instance</source>
         <translation>この起動構成向けにModrinthとCurseForgeを探す</translation>
@@ -12009,6 +13445,10 @@ What would you like to do with %2?</source>
         <translation>準備完了。ゲームの終了を待っています</translation>
     </message>
     <message>
+        <source>Updates wait for the internet</source>
+        <translation>アップデートはインターネット接続を待っています</translation>
+    </message>
+    <message>
         <source>Waiting for a file from your browser</source>
         <translation>ブラウザーからのファイルを待っています</translation>
     </message>
@@ -12059,6 +13499,10 @@ What would you like to do with %2?</source>
     <message>
         <source>Fetched and checked. Nothing in the instance is touched until it closes.</source>
         <translation>取得と確認が完了しました。終了するまで起動構成には手を加えません。</translation>
+    </message>
+    <message>
+        <source>They go on by themselves once you are back online.</source>
+        <translation>オンラインに戻ると自動で再開します。</translation>
     </message>
     <message>
         <source>%1/s</source>
@@ -12553,133 +13997,6 @@ What would you like to do with %2?</source>
     </message>
 </context>
 <context>
-    <name>InstanceExportDialog</name>
-    <message>
-        <source>Export %1</source>
-        <translation>%1をエクスポート</translation>
-    </message>
-    <message>
-        <source>Logs, crash reports and caches are always left out.</source>
-        <translation>ログ、クラッシュレポート、キャッシュは常に除外されます。</translation>
-    </message>
-    <message>
-        <source>Portal zip</source>
-        <translation>Portal zip</translation>
-    </message>
-    <message>
-        <source>Everything, for moving to another PC or keeping a backup</source>
-        <translation>すべて。別のPCへの移行やバックアップ用</translation>
-    </message>
-    <message>
-        <source>Modrinth pack</source>
-        <translation>Modrinthのパック</translation>
-    </message>
-    <message>
-        <source>A .mrpack that Modrinth and other launchers can open</source>
-        <translation>Modrinthやほかのランチャーで開ける.mrpack</translation>
-    </message>
-    <message>
-        <source>CurseForge pack</source>
-        <translation>CurseForgeパック</translation>
-    </message>
-    <message>
-        <source>A zip in CurseForge&apos;s pack format</source>
-        <translation>CurseForgeのパック形式のzip</translation>
-    </message>
-    <message>
-        <source>A copy of the whole instance in one file. Import it on another PC and it is the same instance.</source>
-        <translation>起動構成全体をひとつのファイルにコピーします。別のPCでインポートすれば、同じ起動構成になります。</translation>
-    </message>
-    <message>
-        <source>Mods from Modrinth are listed by where they come from, everything else is packed in. Anyone can import it.</source>
-        <translation>ModrinthのModは入手元として記載し、それ以外はすべてパックに含めます。だれでもインポートできます。</translation>
-    </message>
-    <message>
-        <source>Mods from CurseForge are listed by where they come from, everything else is packed in.</source>
-        <translation>CurseForgeのModは入手元として記載し、それ以外はすべてパックに含めます。</translation>
-    </message>
-    <message>
-        <source>Pack name</source>
-        <translation>パック名</translation>
-    </message>
-    <message>
-        <source>Version</source>
-        <translation>バージョン</translation>
-    </message>
-    <message>
-        <source>Pack version</source>
-        <translation>パックのバージョン</translation>
-    </message>
-    <message>
-        <source>Summary</source>
-        <translation>概要</translation>
-    </message>
-    <message>
-        <source>One line about the pack, optional</source>
-        <translation>パックの一行説明（任意）</translation>
-    </message>
-    <message>
-        <source>Author</source>
-        <translation>作者</translation>
-    </message>
-    <message>
-        <source>Optional</source>
-        <translation>任意</translation>
-    </message>
-    <message>
-        <source>Also include</source>
-        <translation>ほかに含めるもの</translation>
-    </message>
-    <message>
-        <source>Worlds and their backups</source>
-        <translation>ワールドとそのバックアップ</translation>
-    </message>
-    <message>
-        <source>Screenshots</source>
-        <translation>スクリーンショット</translation>
-    </message>
-    <message>
-        <source>Your game settings and server list</source>
-        <translation>ゲームの設定とサーバーリスト</translation>
-    </message>
-    <message>
-        <source>Play time</source>
-        <translation>プレイ時間</translation>
-    </message>
-    <message>
-        <source>The hours Portal counted for this instance.</source>
-        <translation>Portalが記録した、この起動構成のプレイ時間です。</translation>
-    </message>
-    <message>
-        <source>Packing the files</source>
-        <translation>ファイルをまとめています</translation>
-    </message>
-    <message>
-        <source>Exported</source>
-        <translation>エクスポートしました</translation>
-    </message>
-    <message>
-        <source>Cancel</source>
-        <translation>キャンセル</translation>
-    </message>
-    <message>
-        <source>Choose where to save</source>
-        <translation>保存先を選択</translation>
-    </message>
-    <message>
-        <source>Export</source>
-        <translation>エクスポート</translation>
-    </message>
-    <message>
-        <source>Show in folder</source>
-        <translation>フォルダーで表示</translation>
-    </message>
-    <message>
-        <source>Done</source>
-        <translation>完了</translation>
-    </message>
-</context>
-<context>
     <name>InstanceGameDialog</name>
     <message>
         <source>Minecraft version and loader</source>
@@ -12810,10 +14127,6 @@ What would you like to do with %2?</source>
         <translation>戻る</translation>
     </message>
     <message>
-        <source>Playing</source>
-        <translation>プレイ中</translation>
-    </message>
-    <message>
         <source>Downloading %1%</source>
         <translation>ダウンロード中 %1%</translation>
     </message>
@@ -12830,7 +14143,11 @@ What would you like to do with %2?</source>
         <translation>未プレイ</translation>
     </message>
     <message>
-        <source>Last played %1</source>
+        <source>not played yet</source>
+        <translation>未プレイ</translation>
+    </message>
+    <message>
+        <source>last played %1</source>
         <translation>最終プレイ：%1</translation>
     </message>
     <message>
@@ -12882,6 +14199,10 @@ What would you like to do with %2?</source>
         <translation>サイドバーにピン留め</translation>
     </message>
     <message>
+        <source>What did you think of it?</source>
+        <translation>遊んでみてどうでしたか？</translation>
+    </message>
+    <message>
         <source>Change version or loader</source>
         <translation>バージョンまたはローダーを変更</translation>
     </message>
@@ -12896,6 +14217,10 @@ What would you like to do with %2?</source>
     <message>
         <source>Check and repair game files</source>
         <translation>ゲームファイルを確認して修復</translation>
+    </message>
+    <message>
+        <source>Ask a friend for help</source>
+        <translation>フレンドに助けを求める</translation>
     </message>
     <message>
         <source>Duplicate</source>
@@ -12914,6 +14239,10 @@ What would you like to do with %2?</source>
         <translation>
             <numerusform>過去7日間に%Ln個の進捗</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Playing now</source>
+        <translation>プレイ中</translation>
     </message>
     <message numerus="yes">
         <source>%Ln mods</source>
@@ -13006,8 +14335,8 @@ What would you like to do with %2?</source>
         <translation>Portalが%1個のModの一部をオフにし、ゲームを起動してもらいます。テストのたびに候補のModが半分になります。テストは約%2回、各数分です。</translation>
     </message>
     <message>
-        <source>A mod is never switched off without the mods that need it. When the search ends, every mod is back the way it is now, even if Portal is closed half way, and only the change you choose is made.</source>
-        <translation>Modは、それを必要とするModと一緒にしかオフにしません。原因探しが終わると、途中でPortalが終了しても、すべてのModは今の状態に戻り、選んだ変更だけが行われます。</translation>
+        <source>A mod is never switched off without the mods that need it. When the search ends, every mod is back the way it is now, even if Portal is closed halfway, and only the change you choose is made.</source>
+        <translation>Modをオフにするときは、それを必要とするModも必ず一緒にオフにします。検索が終わると、途中でPortalを閉じた場合でも、すべてのModが今の状態に戻り、選んだ変更だけが反映されます。</translation>
     </message>
     <message>
         <source>Tests never get the owner&apos;s latest version or push anything to your friends.</source>
@@ -13301,12 +14630,60 @@ What would you like to do with %2?</source>
         <translation>カバーに使う</translation>
     </message>
     <message>
+        <source>Remove from favorites</source>
+        <translation>お気に入りから削除</translation>
+    </message>
+    <message>
+        <source>Add to favorites</source>
+        <translation>お気に入りに追加</translation>
+    </message>
+    <message>
+        <source>Show all of it</source>
+        <translation>全体を表示</translation>
+    </message>
+    <message>
+        <source>Look closer</source>
+        <translation>拡大</translation>
+    </message>
+    <message>
         <source>Copy</source>
         <translation>コピー</translation>
     </message>
     <message>
-        <source>Open the file</source>
-        <translation>ファイルを開く</translation>
+        <source>Save to a folder</source>
+        <translation>フォルダーに保存</translation>
+    </message>
+    <message>
+        <source>Show in folder</source>
+        <translation>フォルダーで表示</translation>
+    </message>
+    <message>
+        <source>Moved to the recycle bin</source>
+        <translation>ごみ箱に移動しました</translation>
+    </message>
+    <message>
+        <source>Moved to the trash</source>
+        <translation>ごみ箱に移動しました</translation>
+    </message>
+    <message numerus="yes">
+        <source>Moved %Ln screenshots to the recycle bin</source>
+        <translation>
+            <numerusform>スクリーンショット%Ln枚をごみ箱に移動しました</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Moved %Ln screenshots to the trash</source>
+        <translation>
+            <numerusform>スクリーンショット%Ln枚をごみ箱に移動しました</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Undo</source>
+        <translation>元に戻す</translation>
+    </message>
+    <message>
+        <source>Screenshot, %1</source>
+        <translation>スクリーンショット、%1</translation>
     </message>
     <message>
         <source>Delete</source>
@@ -13421,22 +14798,6 @@ Pack update available: %1</source>
     <message>
         <source>Game log</source>
         <translation>ゲームログ</translation>
-    </message>
-    <message>
-        <source>Reading the log…</source>
-        <translation>ログを読み込み中…</translation>
-    </message>
-    <message>
-        <source>This file is empty, or could not be read.</source>
-        <translation>このファイルは空か、読み込めませんでした。</translation>
-    </message>
-    <message>
-        <source>Waiting for the game&apos;s first line.</source>
-        <translation>ゲームの最初の出力を待っています。</translation>
-    </message>
-    <message>
-        <source>Nothing logged yet. The game writes here once it starts.</source>
-        <translation>まだログはありません。ゲームが起動するとここに書き込まれます。</translation>
     </message>
     <message>
         <source>Play</source>
@@ -13591,6 +14952,10 @@ Pack update available: %1</source>
         <translation>リンクを知っている人はだれでも読めます。Portalは、個人を特定できる情報を先に取り除きます：サインイントークン、Windowsのユーザー名、アカウント名（フォルダーのパスに含まれるものも含む）。</translation>
     </message>
     <message>
+        <source>Anyone with the link can read it. Portal takes out what names you first: sign-in tokens, your user name on this computer and your account names, also where they appear in folder paths.</source>
+        <translation>リンクを知っている人はだれでも読めます。Portalは、個人を特定できる情報を先に取り除きます：サインイントークン、このコンピューターのユーザー名、アカウント名（フォルダーのパスに含まれるものも含む）。</translation>
+    </message>
+    <message>
         <source>What is sent: %1 of %2.</source>
         <translation>送信する内容：%2のうち%1。</translation>
     </message>
@@ -13651,6 +15016,26 @@ Pack update available: %1</source>
         <translation>
             <numerusform>古い%Ln行はここには表示されません。残りはログファイルにあります。</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Reading the log</source>
+        <translation>ログを読み込み中</translation>
+    </message>
+    <message>
+        <source>This file is empty, or could not be read</source>
+        <translation>このファイルは空か、読み込めませんでした</translation>
+    </message>
+    <message>
+        <source>Waiting for the game&apos;s first line</source>
+        <translation>ゲームの最初の出力を待っています</translation>
+    </message>
+    <message>
+        <source>Nothing logged yet</source>
+        <translation>ログはまだありません</translation>
+    </message>
+    <message>
+        <source>The game writes here from the moment it starts.</source>
+        <translation>ゲームが起動すると、ここにログが表示されます。</translation>
     </message>
     <message numerus="yes">
         <source>%Ln errors</source>
@@ -13946,8 +15331,48 @@ Pack update available: %1</source>
         <translation>これまでの結果を破棄します。Modはそのままです。</translation>
     </message>
     <message>
+        <source>Ask a friend</source>
+        <translation>フレンドに聞く</translation>
+    </message>
+    <message>
         <source>Other ways</source>
         <translation>ほかの方法</translation>
+    </message>
+    <message>
+        <source>Getting the changes</source>
+        <translation>変更を取得中</translation>
+    </message>
+    <message>
+        <source>The test %1 is over</source>
+        <translation>テスト版「%1」は終了しました</translation>
+    </message>
+    <message>
+        <source>1 new change in the test %1</source>
+        <translation>テスト版「%1」に新しい変更1件</translation>
+    </message>
+    <message>
+        <source>%1 new changes in the test %2</source>
+        <translation>テスト版「%2」に新しい変更%1件</translation>
+    </message>
+    <message>
+        <source>This is the test %1</source>
+        <translation>テスト版「%1」です</translation>
+    </message>
+    <message>
+        <source>Nothing new comes here any more. Keep playing it, or delete it when you are done.</source>
+        <translation>新しい変更はもう届きません。このまま遊び続けることも、終わったら削除することもできます。</translation>
+    </message>
+    <message>
+        <source>It sits beside %1. Nothing you do here reaches the pack or its worlds.</source>
+        <translation>%1とは別の起動構成です。ここで何をしても、パックやそのワールドには影響しません。</translation>
+    </message>
+    <message>
+        <source>Get them</source>
+        <translation>取得</translation>
+    </message>
+    <message>
+        <source>Add to the test</source>
+        <translation>テスト版に追加</translation>
     </message>
     <message>
         <source>Pushing to your friends</source>
@@ -14054,6 +15479,10 @@ Pack update available: %1</source>
         <translation>ゲーム内でワールドを作るとここに表示されます。F2を押すとスクリーンショットも表示されます。</translation>
     </message>
     <message>
+        <source>About the pack</source>
+        <translation>パックについて</translation>
+    </message>
+    <message>
         <source>Modpack from %1</source>
         <translation>%1のModパック</translation>
     </message>
@@ -14148,10 +15577,6 @@ Pack update available: %1</source>
     <message>
         <source>%1. Last time: %2</source>
         <translation>%1。前回：%2</translation>
-    </message>
-    <message>
-        <source>Share</source>
-        <translation>共有</translation>
     </message>
     <message>
         <source>Invite</source>
@@ -14287,6 +15712,10 @@ Pack update available: %1</source>
         <translation>ごみ箱に移動します。直後に表示されるメッセージから元に戻せます。</translation>
     </message>
     <message>
+        <source>It goes to the trash, and a message right after lets you undo it.</source>
+        <translation>ごみ箱に移動します。直後に表示されるメッセージから元に戻せます。</translation>
+    </message>
+    <message>
         <source>%1 comes back once the bin is emptied.</source>
         <translation>ごみ箱を空にすると%1が空きます。</translation>
     </message>
@@ -14338,25 +15767,45 @@ Pack update available: %1</source>
         <source>Deleted %1</source>
         <translation>%1を削除しました</translation>
     </message>
+    <message numerus="yes">
+        <source>Deleted %Ln screenshots</source>
+        <translation>
+            <numerusform>スクリーンショット%Ln枚を削除しました</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Delete this screenshot for good?</source>
+        <translation>このスクリーンショットを完全に削除しますか？</translation>
+    </message>
+    <message numerus="yes">
+        <source>Delete %Ln screenshots for good?</source>
+        <translation>
+            <numerusform>%Ln枚のスクリーンショットを完全に削除しますか？</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The recycle bin did not take it. This cannot be undone.</source>
+        <translation>ごみ箱に移動できませんでした。完全に削除すると元に戻せません。</translation>
+    </message>
+    <message>
+        <source>The trash did not take it. This cannot be undone.</source>
+        <translation>ごみ箱に移動できませんでした。完全に削除すると元に戻せません。</translation>
+    </message>
+    <message>
+        <source>The recycle bin did not take them. This cannot be undone.</source>
+        <translation>ごみ箱に移動できませんでした。完全に削除すると元に戻せません。</translation>
+    </message>
+    <message>
+        <source>The trash did not take them. This cannot be undone.</source>
+        <translation>ごみ箱に移動できませんでした。完全に削除すると元に戻せません。</translation>
+    </message>
+    <message>
+        <source>Delete for good</source>
+        <translation>完全に削除</translation>
+    </message>
     <message>
         <source>Moved &quot;%1&quot; to backups</source>
         <translation>「%1」をバックアップに移動しました</translation>
-    </message>
-    <message>
-        <source>Copy made</source>
-        <translation>コピーを作成しました</translation>
-    </message>
-    <message>
-        <source>It is in your library.</source>
-        <translation>ライブラリに追加されています。</translation>
-    </message>
-    <message>
-        <source>Made %1</source>
-        <translation>「%1」を作成しました</translation>
-    </message>
-    <message>
-        <source>Open</source>
-        <translation>開く</translation>
     </message>
     <message>
         <source>Updating %1 to %2</source>
@@ -14393,19 +15842,15 @@ Pack update available: %1</source>
 <context>
     <name>InstanceRow</name>
     <message>
-        <source>Minecraft %1, %2</source>
-        <translation>Minecraft %1、%2</translation>
+        <source>Played %1</source>
+        <translation>プレイ：%1</translation>
     </message>
     <message>
-        <source>Version unknown</source>
-        <translation>バージョン不明</translation>
+        <source>Not played yet</source>
+        <translation>未プレイ</translation>
     </message>
     <message>
-        <source>Needs attention</source>
-        <translation>要確認</translation>
-    </message>
-    <message>
-        <source>Playing</source>
+        <source>Playing now</source>
         <translation>プレイ中</translation>
     </message>
     <message>
@@ -14430,10 +15875,6 @@ Pack update available: %1</source>
         <translation>スクリーンショット</translation>
     </message>
     <message>
-        <source>Screenshot %1</source>
-        <translation>スクリーンショット%1</translation>
-    </message>
-    <message>
         <source>Use as cover</source>
         <translation>カバーに使う</translation>
     </message>
@@ -14442,26 +15883,138 @@ Pack update available: %1</source>
         <translation>ゲーム内でスクリーンショットを撮るとここに表示されます</translation>
     </message>
     <message>
+        <source>Today</source>
+        <translation>今日</translation>
+    </message>
+    <message>
+        <source>Yesterday</source>
+        <translation>昨日</translation>
+    </message>
+    <message>
+        <source>%1 has a new picture</source>
+        <translation>「%1」の画像を変更しました</translation>
+    </message>
+    <message>
+        <source>Clear</source>
+        <translation>選択を解除</translation>
+    </message>
+    <message>
+        <source>Select all</source>
+        <translation>すべて選択</translation>
+    </message>
+    <message>
         <source>Play</source>
         <translation>プレイ</translation>
+    </message>
+    <message>
+        <source>No favorites from here</source>
+        <translation>この場所のお気に入りはありません</translation>
+    </message>
+    <message>
+        <source>No favorites yet</source>
+        <translation>お気に入りはまだありません</translation>
+    </message>
+    <message>
+        <source>The star on a screenshot puts it here.</source>
+        <translation>スクリーンショットの星を押すと、ここに表示されます。</translation>
+    </message>
+    <message>
+        <source>Show all</source>
+        <translation>すべて表示</translation>
     </message>
     <message>
         <source>No screenshots</source>
         <translation>スクリーンショットなし</translation>
     </message>
     <message>
-        <source>F2 takes one in game</source>
-        <translation>ゲーム内でF2を押すと撮影できます</translation>
+        <source>Looking for screenshots</source>
+        <translation>スクリーンショットを探しています</translation>
+    </message>
+    <message>
+        <source>All</source>
+        <translation>すべて</translation>
+    </message>
+    <message>
+        <source>Favorites</source>
+        <translation>お気に入り</translation>
+    </message>
+    <message>
+        <source>Anywhere</source>
+        <translation>すべての場所</translation>
+    </message>
+    <message>
+        <source>Taken in one world or on one server</source>
+        <translation>撮影したワールドやサーバーで絞り込み</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln selected</source>
+        <translation>
+            <numerusform>%Ln枚を選択中</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Remove favorite</source>
+        <translation>お気に入りを解除</translation>
+    </message>
+    <message>
+        <source>Favorite</source>
+        <translation>お気に入り</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>コピー</translation>
+    </message>
+    <message>
+        <source>Save to a folder</source>
+        <translation>フォルダーに保存</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>削除</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>開く</translation>
+    </message>
+    <message>
+        <source>Deselect</source>
+        <translation>選択を解除</translation>
+    </message>
+    <message>
+        <source>Select</source>
+        <translation>選択</translation>
+    </message>
+    <message>
+        <source>Remove from favorites</source>
+        <translation>お気に入りから削除</translation>
+    </message>
+    <message>
+        <source>Add to favorites</source>
+        <translation>お気に入りに追加</translation>
+    </message>
+    <message numerus="yes">
+        <source>Copy %Ln screenshots</source>
+        <translation>
+            <numerusform>スクリーンショット%Ln枚をコピー</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Show in folder</source>
+        <translation>フォルダーで表示</translation>
+    </message>
+    <message>
+        <source>Use as a world&apos;s picture</source>
+        <translation>ワールドの画像に使う</translation>
+    </message>
+    <message numerus="yes">
+        <source>Delete %Ln screenshots</source>
+        <translation>
+            <numerusform>スクリーンショット%Ln枚を削除</numerusform>
+        </translation>
     </message>
     <message>
         <source>Open folder</source>
         <translation>フォルダーを開く</translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln screenshots</source>
-        <translation>
-            <numerusform>スクリーンショット%Ln枚</numerusform>
-        </translation>
     </message>
 </context>
 <context>
@@ -14495,6 +16048,16 @@ Pack update available: %1</source>
 </context>
 <context>
     <name>InstanceServerRow</name>
+    <message numerus="yes">
+        <source>On now: %1 and %Ln more</source>
+        <translation>
+            <numerusform>参加中：%1、ほか%Ln人</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>On now: %1</source>
+        <translation>参加中：%1</translation>
+    </message>
     <message>
         <source>%1. Kept private</source>
         <translation>%1。非公開</translation>
@@ -14512,36 +16075,42 @@ Pack update available: %1</source>
         <translation>接続できません</translation>
     </message>
     <message>
+        <source>Last screenshot here: %1</source>
+        <translation>ここでの最後のスクリーンショット：%1</translation>
+    </message>
+    <message>
         <source>Kept private</source>
         <translation>非公開</translation>
     </message>
     <message>
-        <source>No answer. The server may be offline, or the address may be wrong.</source>
-        <translation>応答がありません。サーバーがオフラインか、アドレスが間違っている可能性があります。</translation>
+        <source>No answer</source>
+        <translation>応答なし</translation>
+    </message>
+    <message>
+        <source>Asked again once you are back online.</source>
+        <translation>オンラインに戻ると、もう一度確認します。</translation>
+    </message>
+    <message>
+        <source>The server may be offline, or the address may be wrong.</source>
+        <translation>サーバーがオフラインか、アドレスが間違っている可能性があります。</translation>
+    </message>
+    <message>
+        <source>More</source>
+        <translation>その他</translation>
     </message>
     <message>
         <source>%1 ms</source>
         <translation>%1 ms</translation>
     </message>
+    <message numerus="yes">
+        <source>Last screenshot here: %1. %Ln in all</source>
+        <translation>
+            <numerusform>ここでの最後のスクリーンショット：%1。合計%Ln枚</numerusform>
+        </translation>
+    </message>
     <message>
         <source>Offline</source>
         <translation>オフライン</translation>
-    </message>
-    <message>
-        <source>Stop keeping private</source>
-        <translation>非公開を解除</translation>
-    </message>
-    <message>
-        <source>Keep private</source>
-        <translation>非公開にする</translation>
-    </message>
-    <message>
-        <source>Edit</source>
-        <translation>編集</translation>
-    </message>
-    <message>
-        <source>Remove</source>
-        <translation>削除</translation>
     </message>
     <message>
         <source>Join</source>
@@ -14558,18 +16127,6 @@ Pack update available: %1</source>
 </context>
 <context>
     <name>InstanceServersTab</name>
-    <message>
-        <source>Remove &quot;%1&quot;?</source>
-        <translation>「%1」を削除しますか？</translation>
-    </message>
-    <message>
-        <source>It is taken off the server list of this instance. The server itself is not touched.</source>
-        <translation>この起動構成のサーバーリストから外します。サーバー自体には影響しません。</translation>
-    </message>
-    <message>
-        <source>Remove server</source>
-        <translation>サーバーを削除</translation>
-    </message>
     <message>
         <source>Servers</source>
         <translation>サーバー</translation>
@@ -14611,8 +16168,24 @@ Pack update available: %1</source>
         <translation>応答を確認中</translation>
     </message>
     <message>
-        <source>%1 online</source>
-        <translation>%1人がオンライン</translation>
+        <source>%1 (%2)</source>
+        <translation>%1（%2）</translation>
+    </message>
+    <message>
+        <source>Removed %1</source>
+        <translation>%1を削除しました</translation>
+    </message>
+    <message numerus="yes">
+        <source>Removed %Ln servers</source>
+        <translation>
+            <numerusform>サーバー%Ln個を削除しました</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln online</source>
+        <translation>
+            <numerusform>%Ln個がオンライン</numerusform>
+        </translation>
     </message>
     <message>
         <source>Ping again</source>
@@ -14623,12 +16196,30 @@ Pack update available: %1</source>
         <translation>サーバーを追加</translation>
     </message>
     <message>
+        <source>Copy address</source>
+        <translation>アドレスをコピー</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln screenshots from here</source>
+        <translation>
+            <numerusform>ここで撮ったスクリーンショット%Ln枚</numerusform>
+        </translation>
+    </message>
+    <message>
         <source>Make a desktop shortcut</source>
         <translation>デスクトップショートカットを作成</translation>
     </message>
     <message>
         <source>Edit</source>
         <translation>編集</translation>
+    </message>
+    <message>
+        <source>Move up</source>
+        <translation>上へ移動</translation>
+    </message>
+    <message>
+        <source>Move down</source>
+        <translation>下へ移動</translation>
     </message>
     <message>
         <source>Stop keeping private</source>
@@ -14724,20 +16315,20 @@ Pack update available: %1</source>
         <translation>保存しました（以前は%1）</translation>
     </message>
     <message>
-        <source>Own value / Settings %1</source>
-        <translation>独自の値 / 「設定」では%1</translation>
+        <source>Own value, Settings has %1</source>
+        <translation>独自の値（「設定」では%1）</translation>
     </message>
     <message>
         <source>Own value</source>
         <translation>独自の値</translation>
     </message>
     <message>
-        <source>From Settings / %1</source>
-        <translation>「設定」から / %1</translation>
-    </message>
-    <message>
         <source>From Settings</source>
         <translation>「設定」から</translation>
+    </message>
+    <message>
+        <source>From Settings, %1</source>
+        <translation>「設定」の値：%1</translation>
     </message>
     <message>
         <source>Follow Settings again: %1</source>
@@ -15534,6 +17125,10 @@ Pack update available: %1</source>
         <translation>Windowsの既存の環境変数に加えて、ゲームと上のコマンドに設定されます。1つ追加すると、この起動構成専用の一覧になります。</translation>
     </message>
     <message>
+        <source>Set for the game and for the commands above, on top of the ones your system already has. Adding one gives this instance a list of its own.</source>
+        <translation>システムの既存の環境変数に加えて、ゲームと上のコマンドに設定されます。1つ追加すると、この起動構成専用の一覧になります。</translation>
+    </message>
+    <message>
         <source>Compatibility</source>
         <translation>互換性</translation>
     </message>
@@ -15606,12 +17201,20 @@ Pack update available: %1</source>
         <translation>Feral GameMode</translation>
     </message>
     <message>
+        <source>GameMode is not on this system, or Portal cannot reach it from here, so this does nothing yet.</source>
+        <translation>GameModeがこのシステムにないか、Portalから利用できないため、まだ効果はありません。</translation>
+    </message>
+    <message>
         <source>Asks the system to favour the game while it runs.</source>
         <translation>実行中のゲームを優先するようシステムに求めます。</translation>
     </message>
     <message>
         <source>MangoHud</source>
         <translation>MangoHud</translation>
+    </message>
+    <message>
+        <source>MangoHud is not installed, so this does nothing yet. Install it with your system&apos;s package manager and open Portal again.</source>
+        <translation>MangoHudがインストールされていないため、まだ効果はありません。システムのパッケージマネージャーでインストールしてから、Portalを開き直してください。</translation>
     </message>
     <message>
         <source>Draws frame rate and temperatures over the game.</source>
@@ -15691,6 +17294,42 @@ Pack update available: %1</source>
     </message>
 </context>
 <context>
+    <name>InstanceShotTile</name>
+    <message>
+        <source>Yesterday, %1</source>
+        <translation>昨日 %1</translation>
+    </message>
+    <message>
+        <source>%1 %2, %3</source>
+        <extracomment>Day, short month and time: &quot;4 Dec, 18:30&quot;</extracomment>
+        <translation>%2 %1日 %3</translation>
+    </message>
+    <message>
+        <source>Screenshot, %1</source>
+        <translation>スクリーンショット、%1</translation>
+    </message>
+    <message>
+        <source>favorite</source>
+        <translation>お気に入り</translation>
+    </message>
+    <message>
+        <source>Select</source>
+        <translation>選択</translation>
+    </message>
+    <message>
+        <source>Use as cover</source>
+        <translation>カバーに使う</translation>
+    </message>
+    <message>
+        <source>Remove from favorites</source>
+        <translation>お気に入りから削除</translation>
+    </message>
+    <message>
+        <source>Add to favorites</source>
+        <translation>お気に入りに追加</translation>
+    </message>
+</context>
+<context>
     <name>InstanceStaging</name>
     <message>
         <source>Could not create staging folder</source>
@@ -15760,8 +17399,20 @@ Pack update available: %1</source>
         <translation>プレイ履歴を読み込めなかったため、今日より前の日が表示されません。</translation>
     </message>
     <message>
+        <source>%1 played before Portal kept a history</source>
+        <translation>Portalが履歴を残す前に%1プレイ</translation>
+    </message>
+    <message>
+        <source>Sessions, streaks and charts start with your next game.</source>
+        <translation>セッション、連続記録、グラフは次のプレイから始まります。</translation>
+    </message>
+    <message>
         <source>Sessions</source>
         <translation>セッション</translation>
+    </message>
+    <message>
+        <source>About %1 each, hands on %2% of it</source>
+        <translation>1回あたり約%1、そのうち%2%は操作中</translation>
     </message>
     <message>
         <source>About %1 each</source>
@@ -15795,13 +17446,11 @@ Pack update available: %1</source>
         <source>Last played</source>
         <translation>最終プレイ</translation>
     </message>
-    <message>
-        <source>day</source>
-        <translation>日</translation>
-    </message>
-    <message>
+    <message numerus="yes">
         <source>days</source>
-        <translation>日</translation>
+        <translation>
+            <numerusform>日</numerusform>
+        </translation>
     </message>
     <message>
         <source>Ended %1</source>
@@ -15846,16 +17495,8 @@ Pack update available: %1</source>
 <context>
     <name>InstanceTile</name>
     <message>
-        <source>Minecraft %1, %2</source>
-        <translation>Minecraft %1、%2</translation>
-    </message>
-    <message>
-        <source>Version unknown</source>
-        <translation>バージョン不明</translation>
-    </message>
-    <message>
-        <source>Needs attention</source>
-        <translation>要確認</translation>
+        <source>Playing now</source>
+        <translation>プレイ中</translation>
     </message>
     <message numerus="yes">
         <source>%Ln updates</source>
@@ -16064,8 +17705,8 @@ Pack update available: %1</source>
         <translation>手動で作成</translation>
     </message>
     <message>
-        <source>Before a mod update</source>
-        <translation>Modのアップデート前</translation>
+        <source>Before an update</source>
+        <translation>アップデート前</translation>
     </message>
     <message>
         <source>You deleted this world</source>
@@ -16123,13 +17764,48 @@ Pack update available: %1</source>
         <source> and %1 more</source>
         <translation> 他%1件</translation>
     </message>
+    <message>
+        <source>Minecraft %1, %2</source>
+        <translation>Minecraft %1、%2</translation>
+    </message>
+    <message>
+        <source>Version unknown</source>
+        <translation>バージョン不明</translation>
+    </message>
+    <message>
+        <source>Playing now</source>
+        <translation>プレイ中</translation>
+    </message>
+    <message>
+        <source>Needs attention</source>
+        <translation>要確認</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln updates</source>
+        <translation>
+            <numerusform>アップデート%Ln件</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Pinned</source>
+        <translation>ピン留め済み</translation>
+    </message>
+    <message>
+        <source>Shared by you</source>
+        <translation>自分が共有</translation>
+    </message>
+    <message>
+        <source>Shared with you</source>
+        <translation>自分に共有</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <extracomment>Joins two short facts, or a list and its next one. Use the comma of your language.</extracomment>
+        <translation>%1、%2</translation>
+    </message>
 </context>
 <context>
     <name>InstanceWorldCard</name>
-    <message>
-        <source>Cheats on</source>
-        <translation>チートオン</translation>
-    </message>
     <message>
         <source>%1 in the game, %2 blocks mined, %3 advancements</source>
         <translation>ゲーム内%1、採掘したブロック%2個、進捗%3個</translation>
@@ -16143,6 +17819,32 @@ Pack update available: %1</source>
         <translation>統計を読み込めませんでした</translation>
     </message>
     <message>
+        <source>Playing it here can lose blocks and items this version does not know. Back it up first.</source>
+        <translation>ここでプレイすると、このバージョンにないブロックやアイテムが失われることがあります。先にバックアップを作成してください。</translation>
+    </message>
+    <message>
+        <source>About %1</source>
+        <translation>%1について</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln screenshots from here</source>
+        <translation>
+            <numerusform>ここで撮ったスクリーンショット%Ln枚</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Saved by %1, newer than this instance</source>
+        <translation>%1で保存済み（この起動構成より新しい）</translation>
+    </message>
+    <message>
+        <source>another version</source>
+        <translation>別のバージョン</translation>
+    </message>
+    <message>
+        <source>cheats on</source>
+        <translation>チート有効</translation>
+    </message>
+    <message>
         <source>Nothing counted yet</source>
         <translation>まだ記録がありません</translation>
     </message>
@@ -16153,6 +17855,18 @@ Pack update available: %1</source>
     <message>
         <source>Minecraft may have been saving it. It is read again when the game closes.</source>
         <translation>Minecraftが保存中だった可能性があります。ゲームの終了時にもう一度読み込みます。</translation>
+    </message>
+    <message>
+        <source>Time in this world</source>
+        <translation>このワールドでのプレイ時間</translation>
+    </message>
+    <message>
+        <source>Blocks mined</source>
+        <translation>採掘したブロック</translation>
+    </message>
+    <message>
+        <source>Advancements</source>
+        <translation>進捗</translation>
     </message>
     <message>
         <source>Play</source>
@@ -16171,6 +17885,18 @@ Pack update available: %1</source>
         <translation>今すぐバックアップ</translation>
     </message>
     <message>
+        <source>Keep it going together</source>
+        <translation>みんなで続ける</translation>
+    </message>
+    <message>
+        <source>Played %1, backed up %2</source>
+        <translation>プレイ：%1、バックアップ：%2</translation>
+    </message>
+    <message>
+        <source>Never played, backed up %1</source>
+        <translation>未プレイ、バックアップ：%1</translation>
+    </message>
+    <message>
         <source>Backing up</source>
         <translation>バックアップ中</translation>
     </message>
@@ -16183,12 +17909,16 @@ Pack update available: %1</source>
         <translation>コピー中</translation>
     </message>
     <message>
-        <source>Backed up %1</source>
-        <translation>最終バックアップ：%1</translation>
+        <source>Renaming</source>
+        <translation>名前を変更中</translation>
     </message>
     <message>
-        <source>No backups</source>
-        <translation>バックアップなし</translation>
+        <source>Saving</source>
+        <translation>保存中</translation>
+    </message>
+    <message>
+        <source>Backed up %1</source>
+        <translation>最終バックアップ：%1</translation>
     </message>
     <message>
         <source>More</source>
@@ -16199,6 +17929,133 @@ Pack update available: %1</source>
         <translation>
             <numerusform>過去7日間で%Ln個増加</numerusform>
         </translation>
+    </message>
+</context>
+<context>
+    <name>InstanceWorldName</name>
+    <message>
+        <source>Duplicate &quot;%1&quot;</source>
+        <translation>「%1」を複製</translation>
+    </message>
+    <message>
+        <source>Rename this world</source>
+        <translation>このワールドの名前を変更</translation>
+    </message>
+    <message>
+        <source>A second world with everything in this one. What you do in one does not touch the other.</source>
+        <translation>このワールドと同じ内容のワールドをもう1つ作ります。片方でしたことは、もう片方に影響しません。</translation>
+    </message>
+    <message>
+        <source>The game shows the new name too. Backups and statistics stay with the world.</source>
+        <translation>ゲームでも新しい名前で表示されます。バックアップと統計はそのまま引き継がれます。</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>名前</translation>
+    </message>
+    <message>
+        <source>Another world here has this name already.</source>
+        <translation>同じ名前のワールドがすでにあります。</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>キャンセル</translation>
+    </message>
+    <message>
+        <source>Duplicate</source>
+        <translation>複製</translation>
+    </message>
+    <message>
+        <source>Rename</source>
+        <translation>名前を変更</translation>
+    </message>
+</context>
+<context>
+    <name>InstanceWorldSheet</name>
+    <message>
+        <source>cheats on</source>
+        <translation>チート有効</translation>
+    </message>
+    <message>
+        <source>Screenshot, %1</source>
+        <translation>スクリーンショット、%1</translation>
+    </message>
+    <message>
+        <source>Seed</source>
+        <translation>シード値</translation>
+    </message>
+    <message>
+        <source>Copy seed</source>
+        <translation>シード値をコピー</translation>
+    </message>
+    <message>
+        <source>Last saved by</source>
+        <translation>最後に保存したバージョン</translation>
+    </message>
+    <message>
+        <source>%1, newer than this instance</source>
+        <translation>%1（この起動構成より新しい）</translation>
+    </message>
+    <message>
+        <source>Minecraft %1</source>
+        <translation>Minecraft %1</translation>
+    </message>
+    <message>
+        <source>Last played</source>
+        <translation>最終プレイ</translation>
+    </message>
+    <message>
+        <source>World day</source>
+        <translation>ワールド内の日数</translation>
+    </message>
+    <message>
+        <source>Played for</source>
+        <translation>プレイ時間</translation>
+    </message>
+    <message>
+        <source>Blocks mined</source>
+        <translation>採掘したブロック</translation>
+    </message>
+    <message>
+        <source>Size</source>
+        <translation>サイズ</translation>
+    </message>
+    <message>
+        <source>Backups</source>
+        <translation>バックアップ</translation>
+    </message>
+    <message>
+        <source>None yet</source>
+        <translation>まだありません</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln kept, last %1</source>
+        <extracomment>How many backups there are and when the last was made: &quot;3 kept, last yesterday&quot;, &quot;1 kept, last 2 hours ago&quot;</extracomment>
+        <translation>
+            <numerusform>%Ln個、最終：%1</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Folder</source>
+        <translation>フォルダー</translation>
+    </message>
+    <message>
+        <source>Open folder</source>
+        <translation>フォルダーを開く</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln screenshots</source>
+        <translation>
+            <numerusform>スクリーンショット%Ln枚</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>閉じる</translation>
+    </message>
+    <message>
+        <source>Play</source>
+        <translation>プレイ</translation>
     </message>
 </context>
 <context>
@@ -16232,6 +18089,22 @@ Pack update available: %1</source>
         <translation>%1使用</translation>
     </message>
     <message>
+        <source>Sort by</source>
+        <translation>並べ替え</translation>
+    </message>
+    <message>
+        <source>Last played</source>
+        <translation>最終プレイ</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>名前</translation>
+    </message>
+    <message>
+        <source>Size</source>
+        <translation>サイズ</translation>
+    </message>
+    <message>
         <source>Deleted %1</source>
         <translation>%1を削除しました</translation>
     </message>
@@ -16256,6 +18129,28 @@ Pack update available: %1</source>
         <translation>このワールドをプレイ</translation>
     </message>
     <message>
+        <source>About this world</source>
+        <translation>このワールドについて</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln screenshots from here</source>
+        <translation>
+            <numerusform>ここで撮ったスクリーンショット%Ln枚</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Keep it going together</source>
+        <translation>みんなで続ける</translation>
+    </message>
+    <message>
+        <source>Rename</source>
+        <translation>名前を変更</translation>
+    </message>
+    <message>
+        <source>Duplicate</source>
+        <translation>複製</translation>
+    </message>
+    <message>
         <source>Back up now</source>
         <translation>今すぐバックアップ</translation>
     </message>
@@ -16264,8 +18159,20 @@ Pack update available: %1</source>
         <translation>バックアップを復元</translation>
     </message>
     <message>
+        <source>Save as a .zip</source>
+        <translation>.zipとして保存</translation>
+    </message>
+    <message>
         <source>Copy to another instance</source>
         <translation>別の起動構成にコピー</translation>
+    </message>
+    <message>
+        <source>What takes up space</source>
+        <translation>容量の内訳</translation>
+    </message>
+    <message>
+        <source>Try on another version</source>
+        <translation>別のバージョンで試す</translation>
     </message>
     <message>
         <source>Open folder</source>
@@ -16313,8 +18220,8 @@ Pack update available: %1</source>
 <context>
     <name>InviteLinkField</name>
     <message>
-        <source>Found %1. Accept it below to install it.</source>
-        <translation>%1が見つかりました。下で承認するとインストールします。</translation>
+        <source>Found %1. It waits at the top with your invites.</source>
+        <translation>%1が見つかりました。招待と一緒に一番上に表示しています。</translation>
     </message>
     <message>
         <source>You already have %1.</source>
@@ -16894,10 +18801,6 @@ Javaのバージョンは後で設定で変更できます。
 <context>
     <name>JoinButton</name>
     <message>
-        <source>Playing</source>
-        <translation>プレイ中</translation>
-    </message>
-    <message>
         <source>Asking</source>
         <translation>リクエスト中</translation>
     </message>
@@ -16908,6 +18811,10 @@ Javaのバージョンは後で設定で変更できます。
     <message>
         <source>Go back in</source>
         <translation>ワールドに戻る</translation>
+    </message>
+    <message>
+        <source>Playing now</source>
+        <translation>プレイ中</translation>
     </message>
     <message>
         <source>Connecting</source>
@@ -17038,14 +18945,6 @@ Javaのバージョンは後で設定で変更できます。
         <source>Not listed anywhere</source>
         <translation>どこにも掲載なし</translation>
     </message>
-    <message>
-        <source>Looking at what %1&apos;s world runs</source>
-        <translation>%1のワールドの構成を確認中</translation>
-    </message>
-    <message>
-        <source>Getting ready for %1&apos;s world</source>
-        <translation>%1のワールドの準備中</translation>
-    </message>
     <message numerus="yes">
         <source>%Ln mods have to be downloaded by you</source>
         <translation>
@@ -17057,28 +18956,8 @@ Javaのバージョンは後で設定で変更できます。
         <translation>Modがまだ揃っていません</translation>
     </message>
     <message>
-        <source>%1&apos;s world runs mods you don&apos;t have</source>
-        <translation>%1のワールドには、手元にないModが使われています</translation>
-    </message>
-    <message>
         <source>The mod sites could not be asked</source>
         <translation>Modサイトに問い合わせできませんでした</translation>
-    </message>
-    <message>
-        <source>Portal can&apos;t get a mod of %1&apos;s world</source>
-        <translation>%1のワールドのModを1個入手できません</translation>
-    </message>
-    <message>
-        <source>Portal can&apos;t get the mods of %1&apos;s world</source>
-        <translation>%1のワールドのModを入手できません</translation>
-    </message>
-    <message>
-        <source>%1&apos;s world has changed</source>
-        <translation>%1のワールドが変わりました</translation>
-    </message>
-    <message>
-        <source>%1&apos;s world needs another instance</source>
-        <translation>%1のワールドには別の起動構成が必要です</translation>
     </message>
     <message>
         <source>It runs %1. Portal is asking Modrinth and CurseForge for the mods you don&apos;t have.</source>
@@ -17145,8 +19024,48 @@ Javaのバージョンは後で設定で変更できます。
         <translation>なしで参加すると「%1」をそのまま使うため、ワールドに入れないことがあります。</translation>
     </message>
     <message>
-        <source>Mods of %1&apos;s world</source>
-        <translation>%1のワールドのMod</translation>
+        <source>your friends</source>
+        <translation>フレンド</translation>
+    </message>
+    <message>
+        <source>%1&apos;s world</source>
+        <translation>%1のワールド</translation>
+    </message>
+    <message>
+        <source>Looking at what %1 runs</source>
+        <translation>%1の構成を確認しています</translation>
+    </message>
+    <message>
+        <source>Getting ready for %1</source>
+        <translation>%1の準備をしています</translation>
+    </message>
+    <message>
+        <source>%1 runs mods you don&apos;t have</source>
+        <translation>%1には、手元にないModが使われています</translation>
+    </message>
+    <message>
+        <source>Portal can&apos;t get a mod of %1</source>
+        <translation>%1のModのうち1個をPortalが取得できません</translation>
+    </message>
+    <message>
+        <source>Portal can&apos;t get the mods of %1</source>
+        <translation>%1のModをPortalが取得できません</translation>
+    </message>
+    <message>
+        <source>%1 has changed</source>
+        <translation>%1の内容が変わりました</translation>
+    </message>
+    <message>
+        <source>%1 needs another instance</source>
+        <translation>%1には別の起動構成が必要です</translation>
+    </message>
+    <message>
+        <source>Playing without them in &quot;%1&quot; changes the world for everybody: what those mods added to it is gone.</source>
+        <translation>これらのModなしで「%1」をプレイすると、全員のワールドが変わります。Modが追加したものは失われます。</translation>
+    </message>
+    <message>
+        <source>Mods of %1</source>
+        <translation>%1のMod</translation>
     </message>
     <message>
         <source>Found in your Downloads folder</source>
@@ -17183,6 +19102,10 @@ Javaのバージョンは後で設定で変更できます。
         </translation>
     </message>
     <message>
+        <source>They only change your own game, such as performance, maps and lighting. The world is the same without them.</source>
+        <translation>パフォーマンス、マップ、光の表現など、自分のゲームだけを変えるModです。なくてもワールドは同じです。</translation>
+    </message>
+    <message>
         <source>They only change your own game, such as performance, maps and lighting. You get in without them.</source>
         <translation>パフォーマンス、マップ、光の表現など、自分のゲームだけに影響するものです。なくても参加できます。</translation>
     </message>
@@ -17205,6 +19128,14 @@ Javaのバージョンは後で設定で変更できます。
     <message>
         <source>Join without them</source>
         <translation>なしで参加</translation>
+    </message>
+    <message>
+        <source>Play as it is</source>
+        <translation>このままプレイ</translation>
+    </message>
+    <message>
+        <source>Play without them</source>
+        <translation>なしでプレイ</translation>
     </message>
     <message>
         <source>With &quot;%1&quot; as it is now</source>
@@ -17237,6 +19168,14 @@ Javaのバージョンは後で設定で変更できます。
     <message>
         <source>Show the download pages</source>
         <translation>ダウンロードページを表示</translation>
+    </message>
+    <message>
+        <source>Make it and play</source>
+        <translation>作成してプレイ</translation>
+    </message>
+    <message>
+        <source>Update it and play</source>
+        <translation>アップデートしてプレイ</translation>
     </message>
     <message>
         <source>Get %1, %2</source>
@@ -18477,6 +20416,10 @@ Reason:
         <translation>ごみ箱に移動します。「元に戻す」1回ですべて戻せます。</translation>
     </message>
     <message>
+        <source>To the trash. One Undo brings them all back.</source>
+        <translation>ごみ箱に移動します。「元に戻す」1回ですべて戻せます。</translation>
+    </message>
+    <message>
         <source>Select all %1</source>
         <translation>%1個すべてを選択</translation>
     </message>
@@ -18623,6 +20566,10 @@ Reason:
         <translation>ディスク上のサイズ</translation>
     </message>
     <message>
+        <source>Ungrouped</source>
+        <translation>未グループ</translation>
+    </message>
+    <message>
         <source>Show the group</source>
         <translation>グループを表示</translation>
     </message>
@@ -18645,6 +20592,20 @@ Reason:
     <message>
         <source>Library</source>
         <translation>ライブラリ</translation>
+    </message>
+    <message>
+        <source>%1 of %2</source>
+        <translation>%1 / %2</translation>
+    </message>
+    <message>
+        <source>New group</source>
+        <translation>新しいグループ</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln instances moved to %1</source>
+        <translation>
+            <numerusform>起動構成%Ln個を%1に移動しました</numerusform>
+        </translation>
     </message>
     <message>
         <source>%1 instances</source>
@@ -18739,10 +20700,6 @@ Reason:
         <translation>%1を%2に移動しました</translation>
     </message>
     <message>
-        <source>%1 instances moved to %2</source>
-        <translation>%1個の起動構成を%2に移動しました</translation>
-    </message>
-    <message>
         <source>Instances</source>
         <translation>起動構成</translation>
     </message>
@@ -18813,6 +20770,144 @@ Reason:
         <translation>
             <numerusform>起動構成%Ln個</numerusform>
         </translation>
+    </message>
+</context>
+<context>
+    <name>LifeLine</name>
+    <message>
+        <source>%1: not played</source>
+        <translation>%1：プレイなし</translation>
+    </message>
+    <message>
+        <source>%1: %2</source>
+        <translation>%1：%2</translation>
+    </message>
+    <message>
+        <source>Hours by year</source>
+        <translation>年ごとの時間</translation>
+    </message>
+    <message>
+        <source>Hours by month</source>
+        <translation>月ごとの時間</translation>
+    </message>
+    <message>
+        <source>None</source>
+        <translation>なし</translation>
+    </message>
+    <message>
+        <source>&lt; 1 h</source>
+        <translation>1時間未満</translation>
+    </message>
+    <message>
+        <source>%1 h</source>
+        <translation>%1時間</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1、%2</translation>
+    </message>
+</context>
+<context>
+    <name>LifeSources</name>
+    <message>
+        <source>Timed by Portal</source>
+        <translation>Portalが計測</translation>
+    </message>
+    <message>
+        <source>Each session, from the day Portal began to write them down.</source>
+        <translation>Portalが記録を始めた日からの、すべてのセッションです。</translation>
+    </message>
+    <message>
+        <source>From before that</source>
+        <translation>それより前の時間</translation>
+    </message>
+    <message>
+        <source>What your instances had on their counters. Nothing says when it was, so no year has it. A copied instance counts once.</source>
+        <translation>起動構成のカウンターにあった時間です。いつのものかを示す記録がないため、どの年にも含まれません。コピーした起動構成は一度だけ数えます。</translation>
+    </message>
+    <message>
+        <source>Brought along by worlds</source>
+        <translation>ワールドに記録されていた時間</translation>
+    </message>
+    <message>
+        <source>Some worlds came here with time already on their own clocks. A world counts once, wherever it lies.</source>
+        <translation>すでにプレイ時間が記録された状態で追加されたワールドがあります。どこにあっても、ひとつのワールドは一度だけ数えます。</translation>
+    </message>
+    <message>
+        <source>Hands on the game %1</source>
+        <translation>操作中：%1</translation>
+    </message>
+    <message>
+        <source>Away %1</source>
+        <translation>離席中：%1</translation>
+    </message>
+    <message>
+        <source>Away starts five minutes after your last key, click or stick, or when another window is in front. With a controller Portal can&apos;t read, a long quiet counts as neither. All of it counts as played, and no other player sees this.</source>
+        <translation>キー、クリック、スティックの最後の操作から5分たつか、別のウィンドウが前面に来ると離席になります。Portalが読み取れないコントローラーでは、長く操作がない時間はどちらにも数えません。どちらもプレイ時間に含まれ、ほかのプレイヤーには見えません。</translation>
+    </message>
+    <message>
+        <source>Are %1 from before yours?</source>
+        <translation>以前の%1は自分のものですか？</translation>
+    </message>
+    <message>
+        <source>More than one person has played on this PC, and nothing says who played them. They count for nobody until one of you says so.</source>
+        <translation>このPCでは複数の人がプレイしていて、誰の時間かを示す記録がありません。誰かが自分のものだと答えるまで、誰の時間にも数えません。</translation>
+    </message>
+    <message>
+        <source>They are mine</source>
+        <translation>自分のもの</translation>
+    </message>
+    <message>
+        <source>%1 looks like a copy of %2</source>
+        <translation>%1は%2のコピーのようです</translation>
+    </message>
+    <message>
+        <source>%1 came with hours on it</source>
+        <translation>%1には最初からプレイ時間が記録されていました</translation>
+    </message>
+    <message>
+        <source>Its %1 are not counted, so that none count twice.</source>
+        <translation>二重に数えないよう、この%1は含めていません。</translation>
+    </message>
+    <message>
+        <source>Its file does not say who played those %1, so they are not counted.</source>
+        <translation>この%1を誰がプレイしたのかファイルに記録がないため、含めていません。</translation>
+    </message>
+    <message>
+        <source>Count them too</source>
+        <translation>これも数える</translation>
+    </message>
+    <message>
+        <source>Did you play %1 of your worlds somewhere else?</source>
+        <translation>ワールドのうち%1は、別の場所でプレイしたものですか？</translation>
+    </message>
+    <message>
+        <source>Some worlds were played for longer than the instances they are in now. Those hours may already be counted with another instance, so they are left out for now.</source>
+        <translation>今入っている起動構成よりも長くプレイされたワールドがあります。その時間は別の起動構成ですでに数えている可能性があるため、今は含めていません。</translation>
+    </message>
+    <message>
+        <source>Played in Minecraft&apos;s own launcher too?</source>
+        <translation>Minecraftの公式ランチャーでもプレイしていましたか？</translation>
+    </message>
+    <message>
+        <source>Portal can read how long each world there was played. It only reads, and the worlds stay where they are.</source>
+        <translation>そこにある各ワールドのプレイ時間をPortalが読み取れます。読み取るだけで、ワールドはそのまま残ります。</translation>
+    </message>
+    <message>
+        <source>Count those worlds</source>
+        <translation>これらのワールドを数える</translation>
+    </message>
+    <message>
+        <source>Where these hours come from</source>
+        <translation>プレイ時間の内訳</translation>
+    </message>
+    <message>
+        <source>Together from %1 PCs.</source>
+        <translation>%1台のPCの合計です。</translation>
+    </message>
+    <message>
+        <source>Stop reading Minecraft&apos;s own folder</source>
+        <translation>Minecraft公式のフォルダーの読み取りをやめる</translation>
     </message>
 </context>
 <context>
@@ -19191,11 +21286,19 @@ Reason:
         <source>This sign-in was made for another launcher. Sign in again to use it here.</source>
         <translation>このサインインは別のランチャー用のものです。ここで使うには、もう一度サインインしてください。</translation>
     </message>
+    <message>
+        <source>Microsoft did not answer.</source>
+        <translation>Microsoftが応答しませんでした。</translation>
+    </message>
 </context>
 <context>
     <name>Main</name>
     <message>
         <source>%1 moved to the recycle bin</source>
+        <translation>%1をごみ箱に移動しました</translation>
+    </message>
+    <message>
+        <source>%1 moved to the trash</source>
         <translation>%1をごみ箱に移動しました</translation>
     </message>
     <message>
@@ -19223,6 +21326,10 @@ Reason:
         <translation>まだごみ箱にあります。ごみ箱から復元してください。</translation>
     </message>
     <message>
+        <source>It is still in the trash. Restore it from there.</source>
+        <translation>まだごみ箱にあります。ごみ箱から復元してください。</translation>
+    </message>
+    <message>
         <source>Your older settings for %1 are kept</source>
         <translation>%1の以前の設定は残してあります</translation>
     </message>
@@ -19233,6 +21340,30 @@ Reason:
     <message>
         <source>%1 was exported</source>
         <translation>%1をエクスポートしました</translation>
+    </message>
+    <message>
+        <source>Portal %1 is out</source>
+        <translation>Portal %1が公開されました</translation>
+    </message>
+    <message>
+        <source>Download</source>
+        <translation>ダウンロード</translation>
+    </message>
+    <message>
+        <source>Made %1</source>
+        <translation>「%1」を作成しました</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>開く</translation>
+    </message>
+    <message>
+        <source>Copy made</source>
+        <translation>コピーを作成しました</translation>
+    </message>
+    <message>
+        <source>It is in your library.</source>
+        <translation>ライブラリに追加されています。</translation>
     </message>
     <message>
         <source>Show in folder</source>
@@ -19253,6 +21384,10 @@ Reason:
     <message>
         <source>Press Play to download the game and start.</source>
         <translation>「プレイ」を押すと、ゲームをダウンロードして起動します。</translation>
+    </message>
+    <message>
+        <source>Quit Portal first. Then open the disk image and drag Portal Launcher into Applications to replace this one.</source>
+        <translation>先にPortalを終了してください。次にディスクイメージを開き、Portal Launcherを「アプリケーション」にドラッグして、このバージョンと置き換えてください。</translation>
     </message>
 </context>
 <context>
@@ -21980,8 +24115,8 @@ Takes effect with your next push.</source>
         <translation>Modrinthにはもうありません。</translation>
     </message>
     <message>
-        <source>Modrinth gets too many questions right now. Try again in a minute.</source>
-        <translation>Modrinthが混み合っています。1分ほどしてから、もう一度お試しください。</translation>
+        <source>Modrinth is getting too many requests right now. Try again in a minute.</source>
+        <translation>今、Modrinthへのリクエストが多すぎます。1分ほど待ってから、もう一度お試しください。</translation>
     </message>
     <message>
         <source>Modrinth has a problem of its own right now. Try again in a few minutes.</source>
@@ -22021,10 +24156,6 @@ Takes effect with your next push.</source>
         </translation>
     </message>
     <message>
-        <source>Take the owner&apos;s settings?</source>
-        <translation>オーナーの設定を取り込みますか？</translation>
-    </message>
-    <message>
         <source>Make room for the pack&apos;s version?</source>
         <translation>パックのバージョンに置き換えますか？</translation>
     </message>
@@ -22036,26 +24167,30 @@ Takes effect with your next push.</source>
         <source>The owner uploaded them, and nobody else has checked them.</source>
         <translation>オーナーがアップロードしたもので、ほかにはだれも確認していません。</translation>
     </message>
-    <message numerus="yes">
-        <source>This version changes %Ln settings files, and nobody else has checked them.</source>
-        <translation>
-            <numerusform>このバージョンでは設定ファイル%Ln個が変わります。オーナー以外はだれも確認していません。</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln settings files come along, which nobody has checked either.</source>
-        <translation>
-            <numerusform>設定ファイル%Ln個も一緒に入ります。こちらもまだだれも確認していません。</numerusform>
-        </translation>
-    </message>
     <message>
         <source>Only say yes if you trust whoever shares this pack.</source>
         <translation>このパックを共有している人を信頼できる場合だけ追加してください。</translation>
     </message>
+    <message>
+        <source>Take the owner&apos;s config files?</source>
+        <translation>オーナーの設定ファイルを使いますか？</translation>
+    </message>
     <message numerus="yes">
-        <source>You changed %Ln of the settings files yourself; your versions are kept in this instance&apos;s backups folder.</source>
+        <source>This version changes %Ln config files, and nobody else has checked them.</source>
         <translation>
-            <numerusform>設定ファイルのうち%Ln個は自分で変更したものです。自分の版は、この起動構成のバックアップフォルダーに残ります。</numerusform>
+            <numerusform>このバージョンでは設定ファイル%Ln個が変更されますが、ほかに確認した人はいません。</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln config files come along, which nobody has checked either.</source>
+        <translation>
+            <numerusform>設定ファイル%Ln個も含まれますが、これらも誰も確認していません。</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>You changed %Ln of the config files yourself; your versions are kept in this instance&apos;s backups folder.</source>
+        <translation>
+            <numerusform>そのうち%Ln個は自分で変更した設定ファイルです。自分のものは、この起動構成のバックアップフォルダーに保存されます。</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -22135,6 +24270,10 @@ Takes effect with your next push.</source>
     <message>
         <source>Waiting for the update that is running already…</source>
         <translation>実行中のアップデートが終わるのを待っています…</translation>
+    </message>
+    <message>
+        <source>This is a test version of a pack. Put what you like about it into the pack, and share that.</source>
+        <translation>これはパックのテスト版です。気に入った変更をパック本体に入れて、そちらを共有してください。</translation>
     </message>
     <message>
         <source>The file that says which shared pack this is could not be read, so nothing was sent. Try again in a moment; if it stays that way, the Friends page has a way out.</source>
@@ -22225,7 +24364,7 @@ Takes effect with your next push.</source>
         </translation>
     </message>
     <message numerus="yes">
-        <source>%Ln config files that are too big or not settings files</source>
+        <source>%Ln files that are too big or not config files</source>
         <translation>
             <numerusform>大きすぎるか、設定ファイルではないファイル%Ln個</numerusform>
         </translation>
@@ -22260,10 +24399,6 @@ Takes effect with your next push.</source>
     <message>
         <source>Waiting for the update that is running already…</source>
         <translation>実行中のアップデートが終わるのを待っています…</translation>
-    </message>
-    <message>
-        <source>A change to this instance&apos;s files stopped half way, and a file that has to go back is held by another program. Close what may be using it and try again: the files are put right first.</source>
-        <translation>この起動構成のファイルの変更が途中で止まり、元に戻すファイルを別のプログラムが使用しています。使用していそうなプログラムを閉じて、もう一度お試しください。先にファイルを元に戻します。</translation>
     </message>
     <message>
         <source>You are signed out of Modrinth, which shared packs come through.</source>
@@ -22448,16 +24583,6 @@ Takes effect with your next push.</source>
         <translation>%1はオーナーのものになりました。自分の版は、この起動構成のバックアップフォルダーにあります</translation>
     </message>
     <message>
-        <source>Left out: %1, which is not a settings file</source>
-        <translation>除外：%1（設定ファイルではないもの）</translation>
-    </message>
-    <message numerus="yes">
-        <source>Left out: %Ln files among the settings that are not settings</source>
-        <translation>
-            <numerusform>除外：設定に含まれていた、設定ではないファイル%Ln個</numerusform>
-        </translation>
-    </message>
-    <message>
         <source>Switched off your own copy of %1, because the pack has it too</source>
         <translation>パックにも含まれているため、自分で追加した%1をオフにしました</translation>
     </message>
@@ -22478,6 +24603,10 @@ Takes effect with your next push.</source>
         <translation>アップデートをスキップしました。共有パックはバージョン%1のままです。</translation>
     </message>
     <message>
+        <source>A change to this instance&apos;s files stopped halfway, and a file that has to go back is held by another program. Close what may be using it and try again: the files are put right first.</source>
+        <translation>この起動構成のファイルの変更が途中で止まっていて、元に戻すファイルを別のプログラムが使っています。使っていそうなプログラムを閉じて、もう一度お試しください。最初にファイルを元の状態に戻します。</translation>
+    </message>
+    <message>
         <source>Shared pack update</source>
         <translation>共有パックのアップデート</translation>
     </message>
@@ -22492,6 +24621,16 @@ Takes effect with your next push.</source>
     <message>
         <source>Could not create a temporary folder for the shared config files.</source>
         <translation>共有された設定ファイル用の一時フォルダーを作成できませんでした。</translation>
+    </message>
+    <message>
+        <source>Left out: %1, which is not a config file</source>
+        <translation>除外：%1（設定ファイルではありません）</translation>
+    </message>
+    <message numerus="yes">
+        <source>Left out: %Ln files that are not config files</source>
+        <translation>
+            <numerusform>除外：設定ファイルではないファイル%Ln個</numerusform>
+        </translation>
     </message>
     <message numerus="yes">
         <source>Added %n server(s) to your server list</source>
@@ -22886,6 +25025,10 @@ Your own files are never modified.</source>
         <translation>%1へのアクセスが拒否されました（%2）。ウイルス対策ソフトかWindowsの「コントロールされたフォルダーアクセス」がフォルダーをブロックしている可能性があります。そこでPortalを許可してから、もう一度お試しください。</translation>
     </message>
     <message>
+        <source>Access to %1 was denied (%2). Check that the folder belongs to you and that you may write to it, then try again.</source>
+        <translation>%1へのアクセスが拒否されました（%2）。自分のフォルダーで、書き込みできることを確認してから、もう一度お試しください。</translation>
+    </message>
+    <message>
         <source>A file could not be saved in %1 (%2). Check that the drive is connected and has room, then try again.</source>
         <translation>%1にファイルを保存できませんでした（%2）。ドライブが接続されていて空き容量があるか確認し、もう一度お試しください。</translation>
     </message>
@@ -23171,7 +25314,7 @@ Your own files are never modified.</source>
     </message>
 </context>
 <context>
-    <name>NotificationsPopover</name>
+    <name>NoticeSources</name>
     <message>
         <source>%1 invites you to a pack</source>
         <translation>%1からパックへの招待</translation>
@@ -23181,52 +25324,140 @@ Your own files are never modified.</source>
         <translation>%1からワールドへの招待</translation>
     </message>
     <message>
-        <source>Invited %1</source>
-        <translation>招待済み（%1）</translation>
+        <source>Answer</source>
+        <translation>返答</translation>
     </message>
     <message>
-        <source>%1 invited you, %2</source>
-        <translation>%1から招待（%2）</translation>
+        <source>%1 invited you</source>
+        <translation>%1から招待が届きました</translation>
     </message>
     <message>
-        <source>Pack invite, %1</source>
-        <translation>パックへの招待（%1）</translation>
+        <source>Pack invite</source>
+        <translation>パックへの招待</translation>
     </message>
     <message>
-        <source>Wants to be friends, %1</source>
-        <translation>フレンド申請（%1）</translation>
+        <source>Wants to be friends</source>
+        <translation>フレンド申請</translation>
     </message>
     <message>
-        <source>1 instance has updates</source>
-        <translation>1個の起動構成にアップデートがあります</translation>
+        <source>%1 people want to be friends</source>
+        <translation>%1人からフレンド申請が届いています</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln mod updates</source>
+        <translation>
+            <numerusform>Modのアップデート%Ln件</numerusform>
+        </translation>
     </message>
     <message>
-        <source>%1 instances have updates</source>
-        <translation>%1個の起動構成にアップデートがあります</translation>
-    </message>
-    <message>
-        <source>%1 and %2 more</source>
-        <translation>%1、ほか%2個</translation>
+        <source>%1 %2 is out, and %3</source>
+        <translation>%1 %2が公開されました。ほかに%3</translation>
     </message>
     <message>
         <source>%1 %2 is out</source>
         <translation>%1 %2が公開されました</translation>
     </message>
     <message>
-        <source>Notifications</source>
-        <translation>通知</translation>
-    </message>
-    <message>
-        <source>%1, %2</source>
-        <translation>%1、%2</translation>
-    </message>
-    <message>
         <source>Open</source>
         <translation>開く</translation>
     </message>
     <message>
-        <source>Answer</source>
-        <translation>返答</translation>
+        <source>%1 instances have updates</source>
+        <translation>%1個の起動構成にアップデートがあります</translation>
+    </message>
+    <message>
+        <source>Portal %1</source>
+        <translation>Portal %1</translation>
+    </message>
+    <message>
+        <source>Show your profile to your friends?</source>
+        <translation>プロフィールをフレンドに公開しますか？</translation>
+    </message>
+    <message>
+        <source>Nobody sees it until you say so. Have a look, and choose who sees what.</source>
+        <translation>公開すると決めるまで、誰にも見えません。内容を確認して、項目ごとに見られる人を選んでください。</translation>
+    </message>
+    <message>
+        <source>Look</source>
+        <translation>見る</translation>
+    </message>
+</context>
+<context>
+    <name>Notices</name>
+    <message>
+        <source>Waiting for your answer</source>
+        <translation>回答待ち</translation>
+    </message>
+    <message>
+        <source>Needs a look</source>
+        <translation>要確認</translation>
+    </message>
+    <message>
+        <source>Updates</source>
+        <translation>アップデート</translation>
+    </message>
+    <message>
+        <source>Good to know</source>
+        <translation>お知らせ</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln wait for your answer</source>
+        <translation>
+            <numerusform>回答待ち%Ln件</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln need a look</source>
+        <translation>
+            <numerusform>要確認%Ln件</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln updates</source>
+        <translation>
+            <numerusform>アップデート%Ln件</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln things to know</source>
+        <translation>
+            <numerusform>お知らせ%Ln件</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>While you played</source>
+        <translation>プレイ中のお知らせ</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln things came in</source>
+        <translation>
+            <numerusform>新着%Ln件</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Show</source>
+        <translation>表示</translation>
+    </message>
+    <message numerus="yes">
+        <source>%1 and %Ln more</source>
+        <translation>
+            <numerusform>%1ほか%Ln件</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>NotificationsPopover</name>
+    <message>
+        <source>Notifications</source>
+        <translation>通知</translation>
+    </message>
+    <message>
+        <source>New</source>
+        <translation>新着</translation>
+    </message>
+    <message>
+        <source>Put away</source>
+        <translation>片付ける</translation>
     </message>
     <message>
         <source>Show</source>
@@ -23237,28 +25468,24 @@ Your own files are never modified.</source>
         <translation>%1：%2</translation>
     </message>
     <message>
+        <source>Show less</source>
+        <translation>表示を減らす</translation>
+    </message>
+    <message>
+        <source>Show all</source>
+        <translation>すべて表示</translation>
+    </message>
+    <message>
         <source>Nothing waiting</source>
         <translation>対応待ちなし</translation>
     </message>
     <message>
-        <source>Invites, friend requests and updates show up here.</source>
-        <translation>招待、フレンド申請、アップデートがここに表示されます。</translation>
+        <source>Invites, updates and what needs a look show up here.</source>
+        <translation>招待、アップデート、確認が必要なことがここに表示されます。</translation>
     </message>
     <message>
-        <source>New versions of Portal, mods and packs show up here.</source>
-        <translation>Portal、Mod、パックの新しいバージョンがここに表示されます。</translation>
-    </message>
-    <message numerus="yes">
-        <source>%2 %3 is out, and %Ln mod updates</source>
-        <translation>
-            <numerusform>%2 %3が公開、Modのアップデートも%Ln件</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln mod updates waiting</source>
-        <translation>
-            <numerusform>Modのアップデート%Ln件が待機中</numerusform>
-        </translation>
+        <source>Updates and what needs a look show up here.</source>
+        <translation>アップデートや確認が必要なことがここに表示されます。</translation>
     </message>
 </context>
 <context>
@@ -23590,6 +25817,343 @@ Are you sure?</source>
     </message>
 </context>
 <context>
+    <name>PackChangeRow</name>
+    <message>
+        <source>Adds %1</source>
+        <translation>%1を追加</translation>
+    </message>
+    <message>
+        <source>Takes out %1</source>
+        <translation>%1を外す</translation>
+    </message>
+    <message>
+        <source>Changes %1</source>
+        <translation>%1を変更</translation>
+    </message>
+    <message>
+        <source>The pack has another version of it by now</source>
+        <translation>パックではすでに別のバージョンになっています</translation>
+    </message>
+    <message>
+        <source>The pack changed this too in the meantime. Taking it in uses this one.</source>
+        <translation>その間にパックでもこれが変更されています。取り込むと、こちらの内容になります。</translation>
+    </message>
+</context>
+<context>
+    <name>PackChangeSet</name>
+    <message>
+        <source>You</source>
+        <translation>自分</translation>
+    </message>
+    <message>
+        <source>Somebody who has left</source>
+        <translation>退出したメンバー</translation>
+    </message>
+    <message>
+        <source>In version %1</source>
+        <translation>バージョン%1に含まれます</translation>
+    </message>
+    <message>
+        <source>Left out</source>
+        <translation>除外</translation>
+    </message>
+    <message>
+        <source>Taken back</source>
+        <translation>取り下げ済み</translation>
+    </message>
+    <message>
+        <source>Leave it out</source>
+        <translation>除外する</translation>
+    </message>
+    <message>
+        <source>Leave out %1</source>
+        <translation>%1件を除外</translation>
+    </message>
+    <message>
+        <source>Take it in</source>
+        <translation>取り込む</translation>
+    </message>
+    <message>
+        <source>Take in %1</source>
+        <translation>%1件を取り込む</translation>
+    </message>
+    <message>
+        <source>Take back</source>
+        <translation>取り下げる</translation>
+    </message>
+</context>
+<context>
+    <name>PackCrewDialog</name>
+    <message>
+        <source>added %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>took out %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>changed %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>You</source>
+        <translation>自分</translation>
+    </message>
+    <message>
+        <source>Somebody</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1&apos;s suggestion was left out</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 took a suggestion back</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 more</source>
+        <translation>ほか%1件</translation>
+    </message>
+    <message>
+        <source>%1 and %2</source>
+        <translation>%1と%2</translation>
+    </message>
+    <message>
+        <source>Looking after %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Friends you choose can suggest changes to this pack. Nothing goes in until you say yes.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Your friends suggest, you say yes, and everybody gets a new version.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Change the pack in your own instance, then suggest what you changed. %1 says yes, and everybody gets it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Its owner</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>What changed in this pack, and tests of it that you can try.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Changes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Tests</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>People</source>
+        <translation type="unfinished">プレイヤー</translation>
+    </message>
+    <message>
+        <source>Everybody gets it the next time they play</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>That didn&apos;t work</source>
+        <translation>うまくいきませんでした</translation>
+    </message>
+    <message>
+        <source>The pack would not start like this, so your friends don&apos;t have it yet</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Putting it in</source>
+        <translation type="unfinished">適用中</translation>
+    </message>
+    <message>
+        <source>Put it right</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Send it anyway</source>
+        <translation type="unfinished">このまま送信</translation>
+    </message>
+    <message>
+        <source>Different in your instance</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Looking at your files</source>
+        <translation>ファイルを確認しています</translation>
+    </message>
+    <message>
+        <source>What you changed is on its way to %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Nothing yet. Add, update or switch off a mod in this instance, then come back.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A newer version of the pack is waiting for you. Get that first, so you suggest changes to what everybody has.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Not on Modrinth, so only the owner can add it: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Why? Your friend reads this first</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Suggest 1 change</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Suggest %1 changes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Waiting for your yes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Waiting for %1</source>
+        <translation type="unfinished">%1を待っています</translation>
+    </message>
+    <message>
+        <source>the owner</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Take in all %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>You changed something here yourself. It goes out in the same version.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>You changed %1 things here yourself. They go out in the same version.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>What changed</source>
+        <translation type="unfinished">変更内容</translation>
+    </message>
+    <message>
+        <source>Version %1</source>
+        <translation type="unfinished">バージョン%1</translation>
+    </message>
+    <message>
+        <source>Choose a friend under People, and what they suggest shows up here.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Nothing has changed since you look after it together. From now on every version says who changed what.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A test is an instance of its own beside the pack, with your settings and without your worlds. Only those who press Try it get it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>What do you want to try?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Start a test</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Those who only play the pack see its tests from its next version on.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Started by you, %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Started by %1, %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Started %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The same as version %1 so far.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Drop it</source>
+        <translation type="unfinished">破棄</translation>
+    </message>
+    <message>
+        <source>The test ends. Instances made for it stay until they are deleted.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Put it in the pack</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Suggest it for the pack</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>開く</translation>
+    </message>
+    <message>
+        <source>Try it</source>
+        <translation>試す</translation>
+    </message>
+    <message>
+        <source>Find a friend</source>
+        <translation>フレンドを検索</translation>
+    </message>
+    <message>
+        <source>No friend of that name</source>
+        <translation>その名前のフレンドはいません</translation>
+    </message>
+    <message>
+        <source>Add friends on the Friends page first. Only they can look after a pack with you.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Nobody else yet.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 (you)</source>
+        <translation>%1（自分）</translation>
+    </message>
+    <message>
+        <source>Offer help</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Asks %1 to show you how the pack runs there</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 may suggest changes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Stop looking after it</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>閉じる</translation>
+    </message>
+</context>
+<context>
     <name>PackInviteCard</name>
     <message>
         <source>%1 invited you to %2</source>
@@ -23644,6 +26208,37 @@ Are you sure?</source>
         <translation>
             <numerusform>Mod %Ln個</numerusform>
         </translation>
+    </message>
+</context>
+<context>
+    <name>PackInviteMenu</name>
+    <message>
+        <source>You are not sharing a pack yet</source>
+        <translation type="unfinished">まだパックを共有していません</translation>
+    </message>
+    <message>
+        <source>%1, joined</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1, invited</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Invited %1 to %2</source>
+        <translation type="unfinished">%1を%2に招待しました</translation>
+    </message>
+    <message>
+        <source>It shows in their Portal, and waits there if they are away.</source>
+        <translation type="unfinished">相手のPortalに表示され、不在のときはそこで待ちます。</translation>
+    </message>
+    <message>
+        <source>Share an instance</source>
+        <translation type="unfinished">起動構成を共有</translation>
+    </message>
+    <message>
+        <source>Share another instance</source>
+        <translation type="unfinished">別の起動構成を共有</translation>
     </message>
 </context>
 <context>
@@ -23774,6 +26369,14 @@ Are you sure?</source>
     <message>
         <source>The owner&apos;s settings come along. You are asked before any of them change.</source>
         <translation>オーナーの設定も一緒に届きます。変更する前に確認します。</translation>
+    </message>
+    <message>
+        <source>Look after it together</source>
+        <translation>みんなで管理</translation>
+    </message>
+    <message>
+        <source>Changes and tests</source>
+        <translation>変更とテスト版</translation>
     </message>
     <message>
         <source>Not now</source>
@@ -23942,7 +26545,7 @@ Are you sure?</source>
         <translation>同期</translation>
     </message>
     <message>
-        <source>Accounts</source>
+        <source>Account</source>
         <translation>アカウント</translation>
     </message>
     <message>
@@ -24114,6 +26717,309 @@ Are you sure?</source>
     </message>
 </context>
 <context>
+    <name>PeopleWords</name>
+    <message>
+        <source>%1 billion</source>
+        <translation>%1十億</translation>
+    </message>
+    <message>
+        <source>%1 million</source>
+        <translation>%1百万</translation>
+    </message>
+    <message>
+        <source>Under an hour</source>
+        <translation>1時間未満</translation>
+    </message>
+    <message>
+        <source>1 hour</source>
+        <translation>1時間</translation>
+    </message>
+    <message>
+        <source>%1 hours</source>
+        <translation>%1時間</translation>
+    </message>
+    <message>
+        <source>A marathon</source>
+        <translation>マラソン1回分</translation>
+    </message>
+    <message>
+        <source>%1 marathons</source>
+        <translation>マラソン%1回分</translation>
+    </message>
+    <message>
+        <source>From London to Paris</source>
+        <translation>ロンドンからパリまで</translation>
+    </message>
+    <message>
+        <source>From London to Paris and back</source>
+        <translation>ロンドンとパリを往復</translation>
+    </message>
+    <message>
+        <source>%1 times from London to Paris</source>
+        <translation>ロンドンからパリまで%1回分</translation>
+    </message>
+    <message>
+        <source>From Paris to Berlin</source>
+        <translation>パリからベルリンまで</translation>
+    </message>
+    <message>
+        <source>From Paris to Berlin and back</source>
+        <translation>パリとベルリンを往復</translation>
+    </message>
+    <message>
+        <source>%1 times from Paris to Berlin</source>
+        <translation>パリからベルリンまで%1回分</translation>
+    </message>
+    <message>
+        <source>From Berlin to Rome</source>
+        <translation>ベルリンからローマまで</translation>
+    </message>
+    <message>
+        <source>From Berlin to Rome and back</source>
+        <translation>ベルリンとローマを往復</translation>
+    </message>
+    <message>
+        <source>%1 times from Berlin to Rome</source>
+        <translation>ベルリンからローマまで%1回分</translation>
+    </message>
+    <message>
+        <source>From New York to Los Angeles</source>
+        <translation>ニューヨークからロサンゼルスまで</translation>
+    </message>
+    <message>
+        <source>From New York to Los Angeles and back</source>
+        <translation>ニューヨークとロサンゼルスを往復</translation>
+    </message>
+    <message>
+        <source>%1 times from New York to Los Angeles</source>
+        <translation>ニューヨークからロサンゼルスまで%1回分</translation>
+    </message>
+    <message>
+        <source>From London to Tokyo</source>
+        <translation>ロンドンから東京まで</translation>
+    </message>
+    <message>
+        <source>From London to Tokyo and back</source>
+        <translation>ロンドンと東京を往復</translation>
+    </message>
+    <message>
+        <source>%1 times from London to Tokyo</source>
+        <translation>ロンドンから東京まで%1回分</translation>
+    </message>
+    <message>
+        <source>Once around the Earth</source>
+        <translation>地球1周分</translation>
+    </message>
+    <message>
+        <source>%1 times around the Earth</source>
+        <translation>地球%1周分</translation>
+    </message>
+    <message>
+        <source>From here to the Moon</source>
+        <translation>地球から月まで</translation>
+    </message>
+    <message>
+        <source>To the Moon and back</source>
+        <translation>月まで往復</translation>
+    </message>
+    <message>
+        <source>%1 times to the Moon</source>
+        <translation>月まで%1回分</translation>
+    </message>
+    <message>
+        <source>blocks mined</source>
+        <translation>採掘したブロック</translation>
+    </message>
+    <message>
+        <source>A tunnel you could walk %1 km through</source>
+        <translation>%1 km歩けるトンネル</translation>
+    </message>
+    <message>
+        <source>%1 double chests, full to the lid</source>
+        <translation>ぎっしり詰まったラージチェスト%1個分</translation>
+    </message>
+    <message>
+        <source>blocks placed</source>
+        <translation>設置したブロック</translation>
+    </message>
+    <message>
+        <source>More than the Great Pyramid</source>
+        <translation>ギザの大ピラミッド以上</translation>
+    </message>
+    <message>
+        <source>A wall three high, %1 km long</source>
+        <translation>高さ3ブロック、長さ%1 kmの壁</translation>
+    </message>
+    <message>
+        <source>%1 double chests, emptied</source>
+        <translation>ラージチェスト%1個分を使い切り</translation>
+    </message>
+    <message>
+        <source>things made by hand</source>
+        <translation>クラフトしたアイテム</translation>
+    </message>
+    <message>
+        <source>on foot</source>
+        <translation>徒歩での移動</translation>
+    </message>
+    <message>
+        <source>on wings</source>
+        <translation>空の移動</translation>
+    </message>
+    <message>
+        <source>by boat</source>
+        <translation>ボートでの移動</translation>
+    </message>
+    <message>
+        <source>on rails and hooves</source>
+        <translation>トロッコや騎乗での移動</translation>
+    </message>
+    <message>
+        <source>under water</source>
+        <translation>水中の移動</translation>
+    </message>
+    <message>
+        <source>monsters beaten</source>
+        <translation>倒したモンスター</translation>
+    </message>
+    <message>
+        <source>fish landed</source>
+        <translation>釣った魚</translation>
+    </message>
+    <message>
+        <source>%1 double chests of them</source>
+        <translation>ラージチェスト%1個分</translation>
+    </message>
+    <message>
+        <source>animals raised</source>
+        <translation>繁殖させた動物</translation>
+    </message>
+    <message>
+        <source>deals with villagers</source>
+        <translation>村人との取引</translation>
+    </message>
+    <message>
+        <source>things enchanted</source>
+        <translation>エンチャントしたアイテム</translation>
+    </message>
+    <message>
+        <source>nights slept through</source>
+        <translation>ぐっすり眠った夜</translation>
+    </message>
+    <message>
+        <source>jumps</source>
+        <translation>ジャンプ</translation>
+    </message>
+    <message>
+        <source>Everest, climbed %1 times</source>
+        <translation>エベレスト登頂%1回分</translation>
+    </message>
+    <message>
+        <source>villages defended</source>
+        <translation>守った村</translation>
+    </message>
+    <message>
+        <source>advancements</source>
+        <translation>進捗</translation>
+    </message>
+    <message>
+        <source>times back on their feet</source>
+        <translation>復活した回数</translation>
+    </message>
+    <message>
+        <source>%1 km</source>
+        <translation>%1 km</translation>
+    </message>
+    <message>
+        <source>First world</source>
+        <translation>初めてのワールド</translation>
+    </message>
+    <message>
+        <source>First diamonds</source>
+        <translation>初めてのダイヤモンド</translation>
+    </message>
+    <message>
+        <source>First Nether trip</source>
+        <translation>初めてのネザー</translation>
+    </message>
+    <message>
+        <source>First sight of the End</source>
+        <translation>初めてのジ・エンド</translation>
+    </message>
+    <message>
+        <source>First dragon</source>
+        <translation>初めてのドラゴン</translation>
+    </message>
+    <message>
+        <source>First flight</source>
+        <translation>初めての飛行</translation>
+    </message>
+    <message>
+        <source>First Wither</source>
+        <translation>初めてのウィザー</translation>
+    </message>
+    <message>
+        <source>First beacon</source>
+        <translation>初めてのビーコン</translation>
+    </message>
+    <message>
+        <source>First netherite</source>
+        <translation>初めてのネザライト</translation>
+    </message>
+    <message>
+        <source>Portal staff</source>
+        <translation>Portalスタッフ</translation>
+    </message>
+    <message>
+        <source>Works on Portal. Only Portal itself can give this, and it can&apos;t be hidden.</source>
+        <translation>Portalの制作に携わっています。Portalだけが付与でき、非表示にはできません。</translation>
+    </message>
+    <message>
+        <source>On the team since %1</source>
+        <translation>%1からチームに所属</translation>
+    </message>
+    <message>
+        <source>Early supporter</source>
+        <translation>初期サポーター</translation>
+    </message>
+    <message>
+        <source>Was here before almost anybody else. No longer given out once that time is over.</source>
+        <translation>ほとんど誰もいなかった頃からの利用者です。この期間が終わると、もう配られません。</translation>
+    </message>
+    <message>
+        <source>Here since %1</source>
+        <translation>%1から利用</translation>
+    </message>
+    <message>
+        <source>A badge</source>
+        <translation>バッジ</translation>
+    </message>
+    <message>
+        <source>Update Portal to see what this one is.</source>
+        <translation>Portalをアップデートすると、このバッジの内容が分かります。</translation>
+    </message>
+    <message>
+        <source>Since %1</source>
+        <translation>%1から</translation>
+    </message>
+    <message>
+        <source>today</source>
+        <translation>今日</translation>
+    </message>
+    <message>
+        <source>yesterday</source>
+        <translation>昨日</translation>
+    </message>
+    <message>
+        <source>%1 days ago</source>
+        <translation>%1日前</translation>
+    </message>
+    <message>
+        <source>on %1</source>
+        <translation>%1</translation>
+    </message>
+</context>
+<context>
     <name>PerformanceStep</name>
     <message>
         <source>Processor</source>
@@ -24176,8 +27082,16 @@ Are you sure?</source>
         <translation>このPCの%1のうち、Minecraftが使える量です。残りはWindowsが使います。</translation>
     </message>
     <message>
+        <source>How much of this PC&apos;s %1 Minecraft may use. Your system keeps the rest.</source>
+        <translation>このPCの%1のうち、Minecraftが使える量です。残りはシステムが使います。</translation>
+    </message>
+    <message>
         <source>How much memory Minecraft may use. Windows keeps the rest.</source>
         <translation>Minecraftが使えるメモリの量です。残りはWindowsが使います。</translation>
+    </message>
+    <message>
+        <source>How much memory Minecraft may use. Your system keeps the rest.</source>
+        <translation>Minecraftが使えるメモリの量です。残りはシステムが使います。</translation>
     </message>
     <message>
         <source>Portal chose this from the memory this PC has.</source>
@@ -24222,6 +27136,28 @@ Are you sure?</source>
     <message>
         <source>Off</source>
         <translation>オフ</translation>
+    </message>
+</context>
+<context>
+    <name>PersonCard</name>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1、%2</translation>
+    </message>
+</context>
+<context>
+    <name>PersonReviews</name>
+    <message>
+        <source>Reviews</source>
+        <translation>レビュー</translation>
+    </message>
+    <message>
+        <source>%1: %2</source>
+        <translation>%1：%2</translation>
+    </message>
+    <message>
+        <source>Show all %1</source>
+        <translation>%1件をすべて表示</translation>
     </message>
 </context>
 <context>
@@ -24413,6 +27349,18 @@ Are you sure?</source>
         <translation>Javaを選択</translation>
     </message>
     <message>
+        <source>Its mods are not on this version yet</source>
+        <translation>このバージョンに対応するModがまだそろっていません</translation>
+    </message>
+    <message>
+        <source>The version of this instance changed, and mods its worlds are built with did not come along. A world you open now loses what it has from them.</source>
+        <translation>この起動構成のバージョンが変わりましたが、ワールドで使っているModの一部がまだ対応版になっていません。今ワールドを開くと、それらのModの内容が失われます。</translation>
+    </message>
+    <message>
+        <source>Bring them</source>
+        <translation>対応版を取得</translation>
+    </message>
+    <message>
         <source>Not enough free memory</source>
         <translation>空きメモリが足りません</translation>
     </message>
@@ -24479,9 +27427,11 @@ Are you sure?</source>
         <source>If you say no, Portal will not ask about this version again. It stays on the Friends page.</source>
         <translation>見送ると、このバージョンについては今後確認しません。「フレンド」ページからはいつでもアップデートできます。</translation>
     </message>
-    <message>
-        <source>The update changes %1 things in all.</source>
-        <translation>このアップデートでは合計%1件が変わります。</translation>
+    <message numerus="yes">
+        <source>The update changes %Ln things in all.</source>
+        <translation>
+            <numerusform>このアップデートでは合計%Ln件が変更されます。</numerusform>
+        </translation>
     </message>
     <message>
         <source>Updating the shared pack</source>
@@ -24590,6 +27540,10 @@ Are you sure?</source>
 <context>
     <name>Portal::Activity</name>
     <message>
+        <source>%1. %2</source>
+        <translation>%1。%2</translation>
+    </message>
+    <message>
         <source>Updating %1</source>
         <translation>%1をアップデート中</translation>
     </message>
@@ -24636,6 +27590,14 @@ Are you sure?</source>
         <source>%1 in %2</source>
         <comment>a shortcut: the world or server, and the instance</comment>
         <translation>%1（%2）</translation>
+    </message>
+    <message>
+        <source>No shortcut was made</source>
+        <translation>ショートカットは作成されませんでした</translation>
+    </message>
+    <message>
+        <source>This system has no desktop folder to put it in.</source>
+        <translation>このシステムには、置き場所になるデスクトップフォルダーがありません。</translation>
     </message>
     <message>
         <source>instance</source>
@@ -24959,6 +27921,72 @@ Are you sure?</source>
     </message>
 </context>
 <context>
+    <name>Portal::CreatorsBackend</name>
+    <message>
+        <source>today</source>
+        <translation>今日</translation>
+    </message>
+    <message>
+        <source>yesterday</source>
+        <translation>昨日</translation>
+    </message>
+    <message>
+        <source>%1 days ago</source>
+        <translation>%1日前</translation>
+    </message>
+    <message>
+        <source>From creators you follow</source>
+        <translation>フォロー中のクリエイターから</translation>
+    </message>
+    <message>
+        <source>New from %1, %2</source>
+        <translation>%1の新作、%2</translation>
+    </message>
+    <message>
+        <source>%1 updated it %2</source>
+        <translation>%1がアップデート、%2</translation>
+    </message>
+    <message>
+        <source>%1 released %2 %3</source>
+        <translation>%1が%2を公開、%3</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1、%2</translation>
+    </message>
+    <message>
+        <source>%1 made something new: %2</source>
+        <translation>%1の新作：%2</translation>
+    </message>
+    <message>
+        <source>%1 has a new version</source>
+        <translation>%1の新しいバージョンが公開されました</translation>
+    </message>
+    <message>
+        <source>%1, from %2</source>
+        <translation>%1、%2から</translation>
+    </message>
+    <message>
+        <source>Show</source>
+        <translation>表示</translation>
+    </message>
+    <message>
+        <source>%1 releases from creators you follow</source>
+        <translation>フォロー中のクリエイターの新着%1件</translation>
+    </message>
+    <message>
+        <source>Updated %1</source>
+        <translation>更新：%1</translation>
+    </message>
+</context>
+<context>
+    <name>Portal::DesktopNote</name>
+    <message>
+        <source>Open Portal</source>
+        <translation>Portalを開く</translation>
+    </message>
+</context>
+<context>
     <name>Portal::Discover</name>
     <message>
         <source>Modpacks</source>
@@ -25249,8 +28277,8 @@ Are you sure?</source>
         <translation>Minecraftの起動構成ではありません</translation>
     </message>
     <message>
-        <source>Not this version</source>
-        <translation>このバージョンは非対応</translation>
+        <source>Doesn&apos;t fit this instance</source>
+        <translation>この起動構成には合いません</translation>
     </message>
     <message>
         <source>%1 is made for another Minecraft version or loader.</source>
@@ -25988,6 +29016,137 @@ Are you sure?</source>
     </message>
 </context>
 <context>
+    <name>Portal::HelpDesk</name>
+    <message>
+        <source>%1 GB</source>
+        <translation>%1 GB</translation>
+    </message>
+    <message>
+        <source>a mod</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>a pack</source>
+        <translation type="unfinished">パック</translation>
+    </message>
+    <message>
+        <source>Take a look</source>
+        <translation>見てみる</translation>
+    </message>
+    <message>
+        <source>%1 would like to help with %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>You choose what they see about how it runs on your PC.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 asks you for help with %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Portal compares it with yours and names the likely cause.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 looked at %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 may have found it for %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>They found nothing Portal could change for you.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Nothing changes until you say so.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Bring the pack back to how everybody has it</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Run the game on the faster graphics chip</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Let Portal choose the Java that fits</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Let the game take %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>See %1 chunks far</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Keep %1 chunks alive</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Switch %1 off</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Switch the shader off</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The instance is no longer in your library.</source>
+        <translation type="unfinished">起動構成はもうライブラリにありません。</translation>
+    </message>
+    <message>
+        <source>Sign in to Portal first.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Portal could not be reached. Try again in a moment.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Close the game first.</source>
+        <translation>先にゲームを閉じてください。</translation>
+    </message>
+    <message>
+        <source>This is not a shared pack any more.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Portal asks for the faster chip already. The settings of Windows or of the graphics driver decide otherwise.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Portal chooses the Java already. The page of the instance says what the crash needs.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>There is no shader to switch off here.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The shader&apos;s settings could not be written.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>It is not here any more.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Modrinth could not be reached, so nothing was changed.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The file could not be switched off.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>Portal::InstanceComponents</name>
     <message>
         <source>Something is wrong with this component.</source>
@@ -26193,6 +29352,10 @@ Are you sure?</source>
         <translation>ファイルが使用中か、ごみ箱を使用できません。</translation>
     </message>
     <message>
+        <source>The file is in use or the trash is not available.</source>
+        <translation>ファイルが使用中か、ごみ箱を使用できません。</translation>
+    </message>
+    <message>
         <source>Removed %1</source>
         <translation>%1を削除しました</translation>
     </message>
@@ -26246,6 +29409,10 @@ Are you sure?</source>
     </message>
     <message>
         <source>Not put back: %1. It may be there again already, open in another program, or gone from the recycle bin.</source>
+        <translation>戻せなかったもの：%1。すでに元の場所にあるか、別のプログラムで開かれているか、ごみ箱からなくなっている可能性があります。</translation>
+    </message>
+    <message>
+        <source>Not put back: %1. It may be there again already, open in another program, or gone from the trash.</source>
         <translation>戻せなかったもの：%1。すでに元の場所にあるか、別のプログラムで開かれているか、ごみ箱からなくなっている可能性があります。</translation>
     </message>
     <message>
@@ -26326,6 +29493,10 @@ Are you sure?</source>
     </message>
     <message>
         <source>They are in use, or the recycle bin is not available.</source>
+        <translation>使用中か、ごみ箱を使用できません。</translation>
+    </message>
+    <message>
+        <source>They are in use, or the trash is not available.</source>
         <translation>使用中か、ごみ箱を使用できません。</translation>
     </message>
     <message>
@@ -26523,11 +29694,11 @@ Are you sure?</source>
         <translation>テスト%1から原因探しを再開</translation>
     </message>
     <message>
-        <source>It stopped half way. Some mods are still off; they are switched back on before you play.</source>
-        <translation>途中で止まりました。一部のModはまだオフですが、プレイする前にオンに戻ります。</translation>
+        <source>It stopped halfway. Some mods are still off; they are switched back on before you play.</source>
+        <translation>途中で止まりました。まだオフのModがありますが、次のプレイの前にオンに戻ります。</translation>
     </message>
     <message>
-        <source>It stopped half way. Your mods are all back on.</source>
+        <source>It stopped halfway. Your mods are all back on.</source>
         <translation>途中で止まりました。Modはすべてオンに戻っています。</translation>
     </message>
     <message>
@@ -26940,6 +30111,26 @@ Are you sure?</source>
 <context>
     <name>Portal::InstanceScreenshots</name>
     <message>
+        <source>A private server</source>
+        <translation>非公開のサーバー</translation>
+    </message>
+    <message>
+        <source>A friend&apos;s world</source>
+        <translation>フレンドのワールド</translation>
+    </message>
+    <message>
+        <source>Realms</source>
+        <translation>Realms</translation>
+    </message>
+    <message>
+        <source>Favorites cannot be changed here</source>
+        <translation>ここではお気に入りを変更できません</translation>
+    </message>
+    <message>
+        <source>A newer version of Portal keeps them in a way this one cannot write.</source>
+        <translation>新しいバージョンのPortalの形式で保存されているため、このバージョンでは変更できません。</translation>
+    </message>
+    <message>
         <source>Cover changed</source>
         <translation>カバーを変更しました</translation>
     </message>
@@ -26948,20 +30139,122 @@ Are you sure?</source>
         <translation>ライブラリの%1にこのスクリーンショットが表示されるようになりました。</translation>
     </message>
     <message>
+        <source>The world&apos;s picture was not changed</source>
+        <translation>ワールドの画像を変更できませんでした</translation>
+    </message>
+    <message>
+        <source>The world&apos;s picture was not changed back</source>
+        <translation>ワールドの画像を元に戻せませんでした</translation>
+    </message>
+    <message>
+        <source>The screenshot could not be read</source>
+        <translation>スクリーンショットを読み込めませんでした</translation>
+    </message>
+    <message>
         <source>Screenshot copied</source>
         <translation>スクリーンショットをコピーしました</translation>
     </message>
-    <message>
-        <source>Could not delete the screenshot</source>
-        <translation>スクリーンショットを削除できませんでした</translation>
+    <message numerus="yes">
+        <source>%Ln screenshots copied</source>
+        <translation>
+            <numerusform>スクリーンショット%Ln枚をコピーしました</numerusform>
+        </translation>
     </message>
     <message>
-        <source>Could not restore the screenshot</source>
+        <source>Choose where to save</source>
+        <translation>保存先を選択</translation>
+    </message>
+    <message>
+        <source>Screenshot saved</source>
+        <translation>スクリーンショットを保存しました</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln screenshots saved</source>
+        <translation>
+            <numerusform>スクリーンショット%Ln枚を保存しました</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>In %1</source>
+        <translation>保存先：%1</translation>
+    </message>
+    <message numerus="yes">
+        <source>%1 of %Ln screenshots saved</source>
+        <translation>
+            <numerusform>スクリーンショット%Ln枚のうち%1枚を保存しました</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The screenshot was not saved</source>
+        <translation>スクリーンショットを保存できませんでした</translation>
+    </message>
+    <message>
+        <source>The rest could not be written to %1.</source>
+        <translation>残りは%1に保存できませんでした。</translation>
+    </message>
+    <message>
+        <source>It could not be written to %1.</source>
+        <translation>%1に保存できませんでした。</translation>
+    </message>
+    <message>
+        <source>A screenshot could not be deleted</source>
+        <translation>スクリーンショットを削除できませんでした</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln screenshots could not be deleted</source>
+        <translation>
+            <numerusform>スクリーンショット%Ln枚を削除できませんでした</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The recycle bin did not take it.</source>
+        <translation>ごみ箱に移動できませんでした。</translation>
+    </message>
+    <message>
+        <source>The trash did not take it.</source>
+        <translation>ごみ箱に移動できませんでした。</translation>
+    </message>
+    <message>
+        <source>The recycle bin did not take them.</source>
+        <translation>ごみ箱に移動できませんでした。</translation>
+    </message>
+    <message>
+        <source>The trash did not take them.</source>
+        <translation>ごみ箱に移動できませんでした。</translation>
+    </message>
+    <message>
+        <source>Another program may have it open.</source>
+        <translation>別のプログラムが開いている可能性があります。</translation>
+    </message>
+    <message>
+        <source>Another program may have them open.</source>
+        <translation>別のプログラムが開いている可能性があります。</translation>
+    </message>
+    <message>
+        <source>Could not restore a screenshot</source>
         <translation>スクリーンショットを復元できませんでした</translation>
+    </message>
+    <message numerus="yes">
+        <source>Could not restore %Ln screenshots</source>
+        <translation>
+            <numerusform>スクリーンショット%Ln枚を復元できませんでした</numerusform>
+        </translation>
     </message>
     <message>
         <source>It may still be in the recycle bin.</source>
         <translation>まだごみ箱にある可能性があります。</translation>
+    </message>
+    <message>
+        <source>It may still be in the trash.</source>
+        <translation>まだごみ箱にある可能性があります。</translation>
+    </message>
+    <message>
+        <source>They may still be in the recycle bin.</source>
+        <translation>まだごみ箱に残っている可能性があります。</translation>
+    </message>
+    <message>
+        <source>They may still be in the trash.</source>
+        <translation>まだごみ箱に残っている可能性があります。</translation>
     </message>
 </context>
 <context>
@@ -26969,6 +30262,14 @@ Are you sure?</source>
     <message>
         <source>Could not save the server list</source>
         <translation>サーバーリストを保存できませんでした</translation>
+    </message>
+    <message>
+        <source>The instance is not there any more.</source>
+        <translation>起動構成がもうありません。</translation>
+    </message>
+    <message>
+        <source>Address copied</source>
+        <translation>アドレスをコピーしました</translation>
     </message>
     <message>
         <source>The server could not be kept private</source>
@@ -27078,8 +30379,12 @@ Are you sure?</source>
         <translation>「%1」をコピー中</translation>
     </message>
     <message>
-        <source>Exporting %1</source>
-        <translation>「%1」をエクスポート中</translation>
+        <source>The copy shares folders with %1</source>
+        <translation>コピーは%1とフォルダーを共有しています</translation>
+    </message>
+    <message>
+        <source>Both use the same files there, because these folders are links: %1. A change in one changes the other.</source>
+        <translation>次のフォルダーはリンクなので、どちらも同じファイルを使います：%1。一方での変更はもう一方にも反映されます。</translation>
     </message>
     <message>
         <source>Close the game first. A copy made while Minecraft is writing its files can come out broken.</source>
@@ -27088,46 +30393,6 @@ Are you sure?</source>
     <message>
         <source>The copy was cancelled.</source>
         <translation>コピーをキャンセルしました。</translation>
-    </message>
-    <message>
-        <source>Looking for private files</source>
-        <translation>機密情報を含むファイルを探しています</translation>
-    </message>
-    <message>
-        <source>Modrinth pack (*.mrpack *.zip)</source>
-        <translation>Modrinthパック (*.mrpack *.zip)</translation>
-    </message>
-    <message>
-        <source>Zip file (*.zip)</source>
-        <translation>Zipファイル (*.zip)</translation>
-    </message>
-    <message>
-        <source>Export %1</source>
-        <translation>%1をエクスポート</translation>
-    </message>
-    <message>
-        <source>The export was cancelled.</source>
-        <translation>エクスポートをキャンセルしました。</translation>
-    </message>
-    <message>
-        <source>The settings of %1 (instance.cfg) could not be read, so nothing was exported.</source>
-        <translation>「%1」の設定（instance.cfg）を読み込めなかったため、何もエクスポートしていません。</translation>
-    </message>
-    <message>
-        <source>The instance folder could not be read.</source>
-        <translation>起動構成のフォルダーを読み込めませんでした。</translation>
-    </message>
-    <message>
-        <source>A pack needs a name and a version.</source>
-        <translation>パックには名前とバージョンが必要です。</translation>
-    </message>
-    <message>
-        <source>CurseForge packs cannot be made from a snapshot.</source>
-        <translation>CurseForgeのパックはスナップショットからは作れません。</translation>
-    </message>
-    <message>
-        <source>Unknown export format.</source>
-        <translation>不明なエクスポート形式です。</translation>
     </message>
 </context>
 <context>
@@ -27139,6 +30404,10 @@ Are you sure?</source>
     <message>
         <source>Restoring %1</source>
         <translation>「%1」を復元中</translation>
+    </message>
+    <message>
+        <source>Saving %1</source>
+        <translation>「%1」を保存中</translation>
     </message>
     <message>
         <source>Copying %1</source>
@@ -27155,6 +30424,14 @@ Are you sure?</source>
     <message>
         <source>Backed up %1</source>
         <translation>「%1」をバックアップしました</translation>
+    </message>
+    <message>
+        <source>%1 is a world you keep going with friends</source>
+        <translation>%1はフレンドと続けているワールドです</translation>
+    </message>
+    <message>
+        <source>To go back to an earlier evening, or to stop sharing it, use its own card.</source>
+        <translation>以前のプレイ分に戻す、または共有を停止するには、このワールド専用のカードを使ってください。</translation>
     </message>
     <message>
         <source>Close the game first</source>
@@ -27197,8 +30474,82 @@ Are you sure?</source>
         <translation>「%1」にも追加されました。</translation>
     </message>
     <message>
+        <source>A world cannot be renamed while Minecraft has it open.</source>
+        <translation>Minecraftで開いている間はワールドの名前を変更できません。</translation>
+    </message>
+    <message>
+        <source>%1 was not renamed</source>
+        <translation>「%1」の名前を変更できませんでした</translation>
+    </message>
+    <message>
+        <source>%1 (copy)</source>
+        <extracomment>The name of a duplicated world: &quot;Skyblock (copy)&quot;</extracomment>
+        <translation>%1（コピー）</translation>
+    </message>
+    <message>
+        <source>%1 (copy %2)</source>
+        <extracomment>The next one of the same world: &quot;Skyblock (copy 2)&quot;</extracomment>
+        <translation>%1（コピー%2）</translation>
+    </message>
+    <message>
+        <source>A world cannot be copied while Minecraft has it open.</source>
+        <translation>Minecraftで開いている間はワールドをコピーできません。</translation>
+    </message>
+    <message>
+        <source>%1 was not duplicated</source>
+        <translation>「%1」を複製できませんでした</translation>
+    </message>
+    <message>
+        <source>Made %1</source>
+        <translation>「%1」を作成しました</translation>
+    </message>
+    <message>
+        <source>A world cannot be saved to a file while Minecraft has it open.</source>
+        <translation>Minecraftで開いている間はワールドをファイルに保存できません。</translation>
+    </message>
+    <message>
+        <source>Save the world as</source>
+        <translation>名前を付けてワールドを保存</translation>
+    </message>
+    <message>
+        <source>%1 was not saved</source>
+        <translation>「%1」を保存できませんでした</translation>
+    </message>
+    <message>
+        <source>Part of it is a link to another folder, and the file would be without that part.</source>
+        <translation>ワールドの一部が別のフォルダーへのリンクになっているため、その部分がファイルから抜けてしまいます。</translation>
+    </message>
+    <message>
+        <source>Minecraft opened the world while it was being saved. Close the game and try again.</source>
+        <translation>保存中にMinecraftがワールドを開きました。ゲームを閉じてから、もう一度お試しください。</translation>
+    </message>
+    <message>
+        <source>The file could not be written.</source>
+        <translation>ファイルを書き込めませんでした。</translation>
+    </message>
+    <message>
+        <source>Saved %1</source>
+        <translation>「%1」を保存しました</translation>
+    </message>
+    <message>
+        <source>Seed copied</source>
+        <translation>シード値をコピーしました</translation>
+    </message>
+    <message>
         <source>Choose a world</source>
         <translation>ワールドを選択</translation>
+    </message>
+    <message numerus="yes">
+        <source>Imported %Ln worlds</source>
+        <translation>
+            <numerusform>ワールド%Ln個をインポートしました</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln files are not worlds</source>
+        <translation>
+            <numerusform>%Ln個のファイルはワールドではありません</numerusform>
+        </translation>
     </message>
     <message>
         <source>Worlds (*.zip)</source>
@@ -27207,10 +30558,6 @@ Are you sure?</source>
     <message>
         <source>Imported %1</source>
         <translation>「%1」をインポートしました</translation>
-    </message>
-    <message>
-        <source>Imported %1 worlds</source>
-        <translation>%1個のワールドをインポートしました</translation>
     </message>
     <message>
         <source>%1 was not imported</source>
@@ -27223,10 +30570,6 @@ Are you sure?</source>
     <message>
         <source>%1 is not a world</source>
         <translation>「%1」はワールドではありません</translation>
-    </message>
-    <message>
-        <source>%1 files are not worlds</source>
-        <translation>%1個のファイルはワールドではありません</translation>
     </message>
     <message>
         <source>A world is a folder with a level.dat in it, or a .zip of one.</source>
@@ -27296,6 +30639,10 @@ Are you sure?</source>
         <translation>ダウンロード中</translation>
     </message>
     <message>
+        <source>Install Java</source>
+        <translation>Javaのインストール</translation>
+    </message>
+    <message>
         <source>Unpacking</source>
         <translation>展開中</translation>
     </message>
@@ -27331,8 +30678,8 @@ Are you sure?</source>
         <translation>%1 %2がPortalのバージョン一覧にないか、一覧を読み込めませんでした。</translation>
     </message>
     <message>
-        <source>The instance for %1&apos;s world is no longer in your library. Join again, and Portal makes a new one.</source>
-        <translation>%1のワールド用の起動構成は、もうライブラリにありません。もう一度参加すると、Portalが新しく作成します。</translation>
+        <source>The instance for %1 is no longer in your library. Try again, and Portal makes a new one.</source>
+        <translation>%1用の起動構成がライブラリにありません。もう一度試すと、Portalが新しく作成します。</translation>
     </message>
     <message>
         <source>%1 is running. Close it, then try again.</source>
@@ -27363,11 +30710,11 @@ Are you sure?</source>
         <translation>%1に書き込めませんでした。ドライブに空き容量があるか確認し、もう一度お試しください。</translation>
     </message>
     <message>
-        <source>The mods of %1&apos;s world</source>
-        <translation>%1のワールドのMod</translation>
+        <source>The mods of %1</source>
+        <translation>%1のMod</translation>
     </message>
     <message>
-        <source>It could not be added to the install list.</source>
+        <source>It could not be added to the install queue.</source>
         <translation>インストールキューに追加できませんでした。</translation>
     </message>
     <message>
@@ -27561,6 +30908,18 @@ Are you sure?</source>
         <source>Sending your changes to %1</source>
         <translation>変更を「%1」に送信中</translation>
     </message>
+    <message>
+        <source>%1 starts without signing in</source>
+        <translation>%1はサインインなしで起動します</translation>
+    </message>
+    <message>
+        <source>There is no internet right now. Your worlds work as always, and servers may not let you in.</source>
+        <translation>今はインターネットに接続していません。ワールドはいつもどおり遊べますが、サーバーには入れないことがあります。</translation>
+    </message>
+    <message>
+        <source>Microsoft did not answer. Your worlds work as always, and servers may not let you in.</source>
+        <translation>Microsoftが応答しませんでした。ワールドはいつもどおり遊べますが、サーバーには入れないことがあります。</translation>
+    </message>
     <message numerus="yes">
         <source>and %n more</source>
         <translation>
@@ -27586,6 +30945,10 @@ Are you sure?</source>
     <message>
         <source>%1 didn&apos;t start</source>
         <translation>「%1」を起動できませんでした</translation>
+    </message>
+    <message>
+        <source>Looking for a connection</source>
+        <translation>接続を確認しています</translation>
     </message>
     <message>
         <source>Keep playing</source>
@@ -27756,6 +31119,229 @@ Are you sure?</source>
     </message>
 </context>
 <context>
+    <name>Portal::PackCrew</name>
+    <message>
+        <source>The changes are in your instance, but the new version did not go out. Push it when you are ready.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Portal could not be reached. Try again in a moment.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Sign in to Portal first.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Only the pack&apos;s owner can start this.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Portal could not write to the pack&apos;s folder. Check that the drive has room, then try again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A mod</source>
+        <translation>Mod</translation>
+    </message>
+    <message>
+        <source>A shader pack</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A resource pack</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>1 change</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 changes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 suggests %2 for %3</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 for %2 wait for you</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Friends get them once you say yes.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Take a look</source>
+        <translation>見てみる</translation>
+    </message>
+    <message>
+        <source>You look after %1 with %2 now</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Change it in your own instance, then suggest what you changed.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 left %2 as it was</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>What you suggested is in %1 now</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 of your %2 are in %3 now</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>It went out as version %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 more in the test %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Only this instance changes. The pack stays as it is.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Get them</source>
+        <translation>取得</translation>
+    </message>
+    <message>
+        <source>This is not a shared pack.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Modrinth could not be reached, so Portal can&apos;t tell what is different here.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Modrinth did not say what all of the pack&apos;s mods are. Try again in a moment.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Close the game first.</source>
+        <translation>先にゲームを閉じてください。</translation>
+    </message>
+    <message>
+        <source>Choose what to send first.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>You don&apos;t look after this pack any more.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Portal is still putting changes into another pack. Try again when it is done.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The instance is no longer in your library.</source>
+        <translation type="unfinished">起動構成はもうライブラリにありません。</translation>
+    </message>
+    <message>
+        <source>%1 is running. Close it, then try again.</source>
+        <translation type="unfinished">%1は実行中です。閉じてから、もう一度お試しください。</translation>
+    </message>
+    <message>
+        <source>Looking at what is there</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Modrinth could not be reached, so nothing was changed.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This pack does not run on %1 any more, so nothing was changed.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Finding the files</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Modrinth does not offer this any more, so nothing was changed: %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Changes to %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>It could not be added to the install queue.</source>
+        <translation>インストールキューに追加できませんでした。</translation>
+    </message>
+    <message>
+        <source>The download was stopped, so nothing was changed.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The download did not finish, so nothing was changed.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Changing %1 to %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 %2 is not in Portal&apos;s version list, or the list could not be loaded. The mods are in already; nothing has gone out to friends.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 could not be changed to %2. The mods are in already; nothing has gone out to friends.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Checking that it still starts</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This pack is not shared any more.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Making the new version</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The changes are in your instance. Sign in to Modrinth to send them to your friends.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The changes are in, but Portal could not write that down. Check that the drive has room, then get them again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Another instance is being made. Try again when it is done.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 (%2)</source>
+        <translation>%1（%2）</translation>
+    </message>
+    <message>
+        <source>Portal could not write to the new instance. Check that the drive has room, then try again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Modrinth could not be reached. The test gets its changes when you open it again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Nothing is different in this test yet.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>More than 100 things are different in this test. That is too much for one suggestion.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>Portal::PackJoin</name>
     <message>
         <source>Getting the pack</source>
@@ -27827,11 +31413,90 @@ Are you sure?</source>
     </message>
 </context>
 <context>
-    <name>Portal::PlayMods</name>
+    <name>Portal::PeopleBackend</name>
     <message>
-        <source>It could not be added to the install list.</source>
-        <translation>インストールキューに追加できませんでした。</translation>
+        <source>Portal could not be reached. Nothing was changed.</source>
+        <translation>Portalに接続できませんでした。何も変更していません。</translation>
     </message>
+    <message>
+        <source>Reported</source>
+        <translation>報告しました</translation>
+    </message>
+    <message>
+        <source>Somebody at Portal looks at it. The player is not told who reported them.</source>
+        <translation>Portalの担当者が確認します。誰が報告したかは、相手に伝わりません。</translation>
+    </message>
+    <message>
+        <source>The report could not be sent</source>
+        <translation>報告を送信できませんでした</translation>
+    </message>
+    <message>
+        <source>You could not follow %1</source>
+        <translation>%1をフォローできませんでした</translation>
+    </message>
+    <message>
+        <source>%1 is still followed</source>
+        <translation>%1をまだフォローしています</translation>
+    </message>
+    <message>
+        <source>Following %1</source>
+        <translation>%1をフォロー中</translation>
+    </message>
+    <message>
+        <source>Their public reviews come first in Discover. They can see that you follow them.</source>
+        <translation>「探す」で、この人の公開レビューが最初に表示されます。フォローしていることは相手にも見えます。</translation>
+    </message>
+    <message>
+        <source>They could not be taken off your followers</source>
+        <translation>フォロワーから削除できませんでした</translation>
+    </message>
+    <message>
+        <source>%1 could not be asked</source>
+        <translation>%1に依頼できませんでした</translation>
+    </message>
+    <message>
+        <source>That did not go through</source>
+        <translation>送信できませんでした</translation>
+    </message>
+    <message>
+        <source>Asked %1</source>
+        <translation>%1に依頼しました</translation>
+    </message>
+    <message>
+        <source>You both see it once they say yes.</source>
+        <translation>相手が承認すると、お互いに見られるようになります。</translation>
+    </message>
+    <message>
+        <source>You and %1 no longer compare</source>
+        <translation>%1との比較を終了しました</translation>
+    </message>
+    <message>
+        <source>It is gone for both of you.</source>
+        <translation>お互いの画面から消えます。</translation>
+    </message>
+    <message>
+        <source>%1 wants to compare with you</source>
+        <translation>%1から比較の依頼が届いています</translation>
+    </message>
+    <message>
+        <source>Only if you say yes, and either of you can stop it.</source>
+        <translation>承認した場合だけ始まり、どちらからでもやめられます。</translation>
+    </message>
+    <message>
+        <source>Look</source>
+        <translation>見る</translation>
+    </message>
+    <message>
+        <source>Portal did not answer. What you chose is being read again.</source>
+        <translation>Portalが応答しませんでした。選んだ内容をもう一度読み込んでいます。</translation>
+    </message>
+    <message>
+        <source>Portal did not answer. Whether your friends see your page is read again as soon as it does.</source>
+        <translation>Portalが応答しませんでした。フレンドがページを見られるかどうかは、応答があり次第もう一度読み込みます。</translation>
+    </message>
+</context>
+<context>
+    <name>Portal::PlayMods</name>
     <message>
         <source>The install was taken off the list.</source>
         <translation>インストールはキューから外されました。</translation>
@@ -27841,8 +31506,12 @@ Are you sure?</source>
         <translation>ダウンロードが完了しませんでした。</translation>
     </message>
     <message>
-        <source>One of the files has to be fetched by hand, because its author allows downloads only from the site. It waits in the install list.</source>
-        <translation>作者がサイトでのダウンロードだけを許可しているため、手動でダウンロードするファイルが1個あります。インストールキューで待機中です。</translation>
+        <source>It could not be added to the install queue.</source>
+        <translation>インストールキューに追加できませんでした。</translation>
+    </message>
+    <message>
+        <source>One of the files has to be fetched by hand, because its author allows downloads only from the site. It waits in the install queue.</source>
+        <translation>1個のファイルは、作者がサイトからのダウンロードだけを許可しているため、手動で取得する必要があります。インストールキューで待機しています。</translation>
     </message>
     <message>
         <source>Getting the mods ready</source>
@@ -27929,6 +31598,11 @@ Are you sure?</source>
         <translation>%1は、これがないと動きません。</translation>
     </message>
     <message>
+        <source>%1 cannot run without it.</source>
+        <comment>several mods</comment>
+        <translation>%1は、これがないと動きません。</translation>
+    </message>
+    <message>
         <source>%1 is the wrong version</source>
         <translation>%1のバージョンが合いません</translation>
     </message>
@@ -27950,6 +31624,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1 can&apos;t run here</source>
+        <translation>%1はここでは動きません</translation>
+    </message>
+    <message>
+        <source>%1 can&apos;t run here</source>
+        <comment>several mods</comment>
         <translation>%1はここでは動きません</translation>
     </message>
     <message>
@@ -27993,6 +31672,11 @@ Are you sure?</source>
         <translation>%1がオフのため、%2が動きません</translation>
     </message>
     <message>
+        <source>%1 is switched off, and %2 can&apos;t run without it</source>
+        <comment>several mods</comment>
+        <translation>%1がオフのため、%2が動きません</translation>
+    </message>
+    <message>
         <source>%1 %2 is the wrong version for %3</source>
         <translation>%1 %2は%3に合わないバージョンです</translation>
     </message>
@@ -28005,7 +31689,15 @@ Are you sure?</source>
         <translation>%1はMinecraft %2に対応していません</translation>
     </message>
     <message>
+        <source>%1 are not made for Minecraft %2</source>
+        <translation>%1はMinecraft %2向けではありません</translation>
+    </message>
+    <message>
         <source>%1 needs another version of %2</source>
+        <translation>%1には別のバージョンの%2が必要です</translation>
+    </message>
+    <message>
+        <source>%1 need another version of %2</source>
         <translation>%1には別のバージョンの%2が必要です</translation>
     </message>
     <message>
@@ -28029,8 +31721,8 @@ Are you sure?</source>
         <translation>このままでは、ゲームは開く前に止まります。</translation>
     </message>
     <message>
-        <source>Its page asks for %1.</source>
-        <translation>ページには、%1が必要と書かれています。</translation>
+        <source>The mod&apos;s page asks for %1.</source>
+        <translation>Modのページによると、%1が必要です。</translation>
     </message>
     <message numerus="yes">
         <source>%Ln things would stop the game before it opens</source>
@@ -28108,8 +31800,8 @@ Are you sure?</source>
         <translation>Portal %1を適用できませんでした</translation>
     </message>
     <message>
-        <source>Something went wrong half way, so the installer repaired Portal. You&apos;re on %1.</source>
-        <translation>途中で問題が起きたため、インストーラーがPortalを修復しました。%1を使用中です。</translation>
+        <source>Something went wrong halfway, so the installer repaired Portal. You&apos;re on %1.</source>
+        <translation>途中で問題が発生したため、インストーラーがPortalを修復しました。現在のバージョンは%1です。</translation>
     </message>
     <message>
         <source>It was undone, so nothing on this PC changed. You&apos;re still on %1.</source>
@@ -28142,6 +31834,53 @@ Are you sure?</source>
     <message>
         <source>Update</source>
         <translation>アップデート</translation>
+    </message>
+</context>
+<context>
+    <name>Portal::ReviewsBackend</name>
+    <message>
+        <source>From people you know</source>
+        <translation>フレンドやフォロー中の人から</translation>
+    </message>
+    <message>
+        <source>%1 is playing it</source>
+        <translation>%1がプレイ中</translation>
+    </message>
+    <message>
+        <source>%1 and 1 other are playing it</source>
+        <translation>%1ほか1人がプレイ中</translation>
+    </message>
+    <message>
+        <source>%1 and %2 others are playing it</source>
+        <translation>%1ほか%2人がプレイ中</translation>
+    </message>
+    <message>
+        <source>%1 loved it</source>
+        <translation>%1が「大好き」と評価</translation>
+    </message>
+    <message>
+        <source>%1 and 1 other loved it</source>
+        <translation>%1ほか1人が「大好き」と評価</translation>
+    </message>
+    <message>
+        <source>%1 and %2 others loved it</source>
+        <translation>%1ほか%2人が「大好き」と評価</translation>
+    </message>
+    <message>
+        <source>Portal could not be reached. Check your connection and try again.</source>
+        <translation>Portalに接続できませんでした。接続を確認して、もう一度お試しください。</translation>
+    </message>
+    <message>
+        <source>Portal could not do that just now. Try again in a moment.</source>
+        <translation>今は処理できませんでした。少し待ってから、もう一度お試しください。</translation>
+    </message>
+    <message>
+        <source>The maker of %1 answered your review</source>
+        <translation>%1の作者がレビューに返答しました</translation>
+    </message>
+    <message>
+        <source>Read it</source>
+        <translation>読む</translation>
     </message>
 </context>
 <context>
@@ -28374,12 +32113,20 @@ Are you sure?</source>
         <translation>Windowsが%1というプログラムを見つけられません。</translation>
     </message>
     <message>
+        <source>Your system cannot find a program called %1.</source>
+        <translation>システムが%1というプログラムを見つけられません。</translation>
+    </message>
+    <message>
         <source>There is no program at that path any more.</source>
         <translation>そのパスにはもうプログラムがありません。</translation>
     </message>
     <message>
         <source>That file is not a program Windows can start.</source>
         <translation>そのファイルはWindowsで起動できるプログラムではありません。</translation>
+    </message>
+    <message>
+        <source>That file is not a program that can be started here. It may not be marked as one.</source>
+        <translation>そのファイルはここで起動できるプログラムではありません。実行可能に設定されていない可能性があります。</translation>
     </message>
     <message>
         <source>Drive %1 is not connected.</source>
@@ -28589,6 +32336,153 @@ Are you sure?</source>
         <translation>
             <numerusform>%n個のサーバー</numerusform>
         </translation>
+    </message>
+</context>
+<context>
+    <name>Portal::SharedWorlds</name>
+    <message numerus="yes">
+        <source>%Ln seconds</source>
+        <translation>
+            <numerusform>%Ln秒</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln minutes</source>
+        <translation>
+            <numerusform>%Ln分</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1 and %2</source>
+        <translation>%1と%2</translation>
+    </message>
+    <message>
+        <source>%1 wants to keep %2 going with you</source>
+        <translation>%1から、%2を一緒に続ける誘いが届いています</translation>
+    </message>
+    <message>
+        <source>You could play it when they are away, too.</source>
+        <translation>みんながいないときにも、自分で続きをプレイできます。</translation>
+    </message>
+    <message>
+        <source>You could come in whenever somebody has it open.</source>
+        <translation>誰かが開いていれば、いつでも参加できます。</translation>
+    </message>
+    <message>
+        <source>Take a look</source>
+        <translation>見てみる</translation>
+    </message>
+    <message>
+        <source>Putting your evening in %1 away</source>
+        <translation>%1の今回のプレイ分を保管中</translation>
+    </message>
+    <message>
+        <source>%1 is on its way to %2</source>
+        <translation>%1を%2に送信中</translation>
+    </message>
+    <message>
+        <source>%1 is on its way to your Google Drive</source>
+        <translation>%1をGoogle Driveに送信中</translation>
+    </message>
+    <message>
+        <source>you</source>
+        <translation>自分</translation>
+    </message>
+    <message>
+        <source>This instance is a test version of a pack. Keep a world going from the pack itself.</source>
+        <translation>この起動構成はパックのテスト版です。ワールドをみんなで続けるには、パック本体から始めてください。</translation>
+    </message>
+    <message>
+        <source>This instance is a test version of a pack. A world you keep going with friends belongs in the pack itself.</source>
+        <translation>この起動構成はパックのテスト版です。フレンドと続けるワールドは、パック本体に置いてください。</translation>
+    </message>
+    <message>
+        <source>%1 is ready</source>
+        <translation>%1の準備ができました</translation>
+    </message>
+    <message>
+        <source>It&apos;s in Singleplayer now. Leave the list of worlds and open it again if you don&apos;t see it.</source>
+        <translation>「シングルプレイ」に入っています。表示されない場合は、ワールド一覧をいったん閉じて開き直してください。</translation>
+    </message>
+    <message>
+        <source>It&apos;s in Singleplayer now.</source>
+        <translation>「シングルプレイ」に入っています。</translation>
+    </message>
+    <message>
+        <source>Its instance is not in your library any more.</source>
+        <translation>このワールドの起動構成がライブラリにありません。</translation>
+    </message>
+    <message>
+        <source>The Minecraft account you are on Portal with is not in the launcher any more. Add it again in Settings, then play.</source>
+        <translation>Portalで使っているMinecraftアカウントが、ランチャーにありません。「設定」でもう一度追加してからプレイしてください。</translation>
+    </message>
+    <message>
+        <source>Your evening in %1 is a world of your own now</source>
+        <translation>%1の今回のプレイ分は、自分だけのワールドになりました</translation>
+    </message>
+    <message>
+        <source>The others went on from another evening, so yours couldn&apos;t join theirs. Nothing is lost: it&apos;s called &quot;%1&quot;.</source>
+        <translation>ほかの人が別のプレイ分から続けたため、今回のプレイ分を合わせられませんでした。何も失われていません。「%1」という名前で残っています。</translation>
+    </message>
+    <message>
+        <source>Show me</source>
+        <translation>見る</translation>
+    </message>
+    <message>
+        <source>%1 is up to date</source>
+        <translation>%1は最新の状態です</translation>
+    </message>
+    <message>
+        <source>Everything from %1&apos;s evening is here.</source>
+        <translation>%1のプレイ分がすべて届きました。</translation>
+    </message>
+    <message>
+        <source>%1 had to go</source>
+        <translation>%1がゲームを離れました</translation>
+    </message>
+    <message>
+        <source>Open %1, so everybody can go on where you stopped?</source>
+        <translation>%1を開いて、みんなが続きを遊べるようにしますか？</translation>
+    </message>
+    <message>
+        <source>Open it</source>
+        <translation>開く</translation>
+    </message>
+    <message>
+        <source>Minecraft stopped in the middle of %1</source>
+        <translation>%1の途中でMinecraftが停止しました</translation>
+    </message>
+    <message>
+        <source>Does this evening count, or does the world go back to before it?</source>
+        <translation>今回のプレイ分を反映しますか？それとも、その前の状態に戻しますか？</translation>
+    </message>
+    <message>
+        <source>Decide</source>
+        <translation>選ぶ</translation>
+    </message>
+    <message>
+        <source>%1 is no longer shared with you</source>
+        <translation>%1との共有は終了しました</translation>
+    </message>
+    <message>
+        <source>What is on this PC stays until you say what to do with it.</source>
+        <translation>このPCにあるものは、どうするかを決めるまで残ります。</translation>
+    </message>
+    <message>
+        <source>Somebody was faster</source>
+        <translation>ほかの人が先に開きました</translation>
+    </message>
+    <message>
+        <source>%1 was faster</source>
+        <translation>%1が先に開きました</translation>
+    </message>
+    <message>
+        <source>They have %1 open now. Join them.</source>
+        <translation>%1は今、ほかの人が開いています。参加しましょう。</translation>
+    </message>
+    <message>
+        <source>%1 wasn&apos;t opened</source>
+        <translation>%1は開きませんでした</translation>
     </message>
 </context>
 <context>
@@ -28822,6 +32716,22 @@ Are you sure?</source>
         <translation>ダウンロードが終わってから、これらを消去してください。</translation>
     </message>
     <message>
+        <source>Not without a connection</source>
+        <translation>接続がないため実行できません</translation>
+    </message>
+    <message>
+        <source>What is in there could not be downloaded again now, and games may need it to start.</source>
+        <translation>そこにあるものは今ダウンロードし直せず、ゲームの起動に必要な可能性があります。</translation>
+    </message>
+    <message>
+        <source>Nothing is kept there any more</source>
+        <translation>保管したファイルはもうありません</translation>
+    </message>
+    <message>
+        <source>The files Portal put aside have been moved or deleted since.</source>
+        <translation>Portalが保管したファイルは、その後に移動または削除されました。</translation>
+    </message>
+    <message>
         <source>It is being copied or exported right now. Try again when that is done.</source>
         <translation>現在コピー中かエクスポート中です。終わってから、もう一度お試しください。</translation>
     </message>
@@ -28831,6 +32741,10 @@ Are you sure?</source>
     </message>
     <message>
         <source>The instance could not be moved to the recycle bin, so nothing was changed.</source>
+        <translation>起動構成をごみ箱に移動できなかったため、何も変更していません。</translation>
+    </message>
+    <message>
+        <source>The instance could not be moved to the trash, so nothing was changed.</source>
         <translation>起動構成をごみ箱に移動できなかったため、何も変更していません。</translation>
     </message>
     <message>
@@ -28850,7 +32764,15 @@ Are you sure?</source>
         <translation>ごみ箱に移動できませんでした。</translation>
     </message>
     <message>
+        <source>The trash would not take it.</source>
+        <translation>ごみ箱に移動できませんでした。</translation>
+    </message>
+    <message>
         <source>An instance that is running cannot be moved to the recycle bin.</source>
+        <translation>実行中の起動構成はごみ箱に移動できません。</translation>
+    </message>
+    <message>
+        <source>An instance that is running cannot be moved to the trash.</source>
         <translation>実行中の起動構成はごみ箱に移動できません。</translation>
     </message>
     <message>
@@ -28859,6 +32781,10 @@ Are you sure?</source>
     </message>
     <message>
         <source>Look for it in the recycle bin.</source>
+        <translation>ごみ箱を確認してください。</translation>
+    </message>
+    <message>
+        <source>Look for it in the trash.</source>
         <translation>ごみ箱を確認してください。</translation>
     </message>
 </context>
@@ -28895,6 +32821,169 @@ Are you sure?</source>
     <message>
         <source>Portal will keep trying. Check that the data folder can be written to.</source>
         <translation>Portalは再試行を続けます。データフォルダーに書き込めるか確認してください。</translation>
+    </message>
+</context>
+<context>
+    <name>Portal::StorefrontBackend</name>
+    <message>
+        <source>%1 and %2</source>
+        <translation>%1と%2</translation>
+    </message>
+    <message>
+        <source>%1, %2 and %3</source>
+        <translation>%1、%2、%3</translation>
+    </message>
+    <message>
+        <source>%1 more</source>
+        <translation>ほか%1件</translation>
+    </message>
+    <message>
+        <source>Shares %1</source>
+        <translation>共通：%1</translation>
+    </message>
+    <message>
+        <source>They share %1 with it</source>
+        <translation>%1が共通しています</translation>
+    </message>
+    <message>
+        <source>They carry the mods that make it what it is</source>
+        <translation>持ち味となるModが共通しています</translation>
+    </message>
+    <message>
+        <source>In %1 of %2 packs that have it</source>
+        <translation>これを含むパック%2個のうち%1個に入っています</translation>
+    </message>
+    <message>
+        <source>In %1 of %2 packs like it</source>
+        <translation>似たパック%2個のうち%1個に入っています</translation>
+    </message>
+    <message>
+        <source>What the best known packs with it carry as well</source>
+        <translation>これを含む代表的なパックに、一緒に入っているもの</translation>
+    </message>
+    <message>
+        <source>What packs with the same mods also carry, and it runs on what you have</source>
+        <translation>同じModを使うパックによく入っていて、今の環境で動くもの</translation>
+    </message>
+    <message>
+        <source>Also %1 and %2</source>
+        <translation>ほかに%1と%2</translation>
+    </message>
+    <message>
+        <source>Often played with it</source>
+        <translation>よく一緒に使われているもの</translation>
+    </message>
+    <message>
+        <source>More like this</source>
+        <translation>似ているもの</translation>
+    </message>
+    <message>
+        <source>They share the mods that make it what it is</source>
+        <translation>持ち味となるModが共通しています</translation>
+    </message>
+    <message>
+        <source>Because you play %1 %2</source>
+        <translation>%1 %2をプレイしている方におすすめ</translation>
+    </message>
+    <message>
+        <source>Because you play %1</source>
+        <translation>%1をプレイしている方におすすめ</translation>
+    </message>
+    <message>
+        <source>For the version you play most</source>
+        <translation>最もプレイしているバージョン向け</translation>
+    </message>
+    <message>
+        <source>Fits 1 of your instances</source>
+        <translation>1個の起動構成に対応</translation>
+    </message>
+    <message>
+        <source>Fits %1 of your instances</source>
+        <translation>%1個の起動構成に対応</translation>
+    </message>
+    <message>
+        <source>Rising this week</source>
+        <translation>今週の急上昇</translation>
+    </message>
+    <message>
+        <source>Growing far faster than others their size</source>
+        <translation>同じ規模のものよりずっと速く成長中</translation>
+    </message>
+    <message>
+        <source>Growing %1 times as fast as packs its size</source>
+        <translation>同じ規模のパックの%1倍の速さで成長中</translation>
+    </message>
+    <message>
+        <source>Growing %1 times as fast as mods its size</source>
+        <translation>同じ規模のModの%1倍の速さで成長中</translation>
+    </message>
+    <message>
+        <source>Growing %1 times as fast as others its size</source>
+        <translation>同じ規模のものの%1倍の速さで成長中</translation>
+    </message>
+    <message>
+        <source>%1 times as fast</source>
+        <translation>%1倍の速さ</translation>
+    </message>
+    <message>
+        <source>Goes with %1</source>
+        <translation>%1と相性がいい</translation>
+    </message>
+    <message>
+        <source>New, and already loved</source>
+        <translation>新しくて、すでに大人気</translation>
+    </message>
+    <message>
+        <source>Out for less than three months</source>
+        <translation>公開から3か月以内</translation>
+    </message>
+    <message>
+        <source>%1 downloads in %2 days</source>
+        <translation>%2日間で%1ダウンロード</translation>
+    </message>
+    <message>
+        <source>%1 followers in %2 days</source>
+        <translation>%2日間でフォロワー%1人</translation>
+    </message>
+    <message>
+        <source>Quiet favorites</source>
+        <translation>隠れた人気</translation>
+    </message>
+    <message>
+        <source>Small, and followed by more people than most their size</source>
+        <translation>規模は小さくても、同じ規模の多くのものよりフォロワーが多い</translation>
+    </message>
+    <message>
+        <source>%1 people follow it, %2 downloads</source>
+        <translation>フォロワー%1人、%2ダウンロード</translation>
+    </message>
+    <message>
+        <source>%1 people follow it</source>
+        <translation>フォロワー%1人</translation>
+    </message>
+    <message>
+        <source>Most downloaded</source>
+        <translation>ダウンロード数が多い順</translation>
+    </message>
+    <message>
+        <source>Browse by kind</source>
+        <translation>種類から探す</translation>
+    </message>
+    <message>
+        <source>Collections</source>
+        <translation>コレクション</translation>
+    </message>
+    <message>
+        <source>Put together by hand</source>
+        <translation>手作業で選んだセット</translation>
+    </message>
+    <message>
+        <source>A creator worth knowing</source>
+        <translation>注目のクリエイター</translation>
+    </message>
+    <message>
+        <source>Picked for this week</source>
+        <translation>今週のおすすめ</translation>
     </message>
 </context>
 <context>
@@ -29078,8 +33167,8 @@ Are you sure?</source>
         </translation>
     </message>
     <message>
-        <source>Fetch it on another PC from Settings, under Portal account.</source>
-        <translation>別のPCでは、「設定」の「Portalアカウント」から取得できます。</translation>
+        <source>Fetch it on another PC from Settings, under Account.</source>
+        <translation>別のPCでは、「設定」の「アカウント」から取得できます。</translation>
     </message>
     <message>
         <source>%1 is off your account</source>
@@ -29759,6 +33848,10 @@ Are you sure?</source>
         <translation>大文字と小文字だけが違う名前は、Windowsでは同じ名前として扱われます。別の名前にしてください。</translation>
     </message>
     <message>
+        <source>Names that differ only in capital letters are the same name to Portal. Pick another one.</source>
+        <translation>大文字と小文字だけが違う名前は、Portalでは同じ名前として扱われます。別の名前にしてください。</translation>
+    </message>
+    <message>
         <source>You already have a skin called %1.</source>
         <translation>「%1」という名前のスキンはすでにあります。</translation>
     </message>
@@ -30145,6 +34238,10 @@ Are you sure?</source>
         <translation>クリップボードから追加できるものはありません</translation>
     </message>
     <message>
+        <source>Copy a pack file, a Modrinth or CurseForge link, an invite link or a share code, then press Command V again.</source>
+        <translation>パックファイル、ModrinthかCurseForgeのリンク、招待リンク、または共有コードをコピーしてから、もう一度Cmd+Vを押してください。</translation>
+    </message>
+    <message>
         <source>Copy a pack file, a Modrinth or CurseForge link, an invite link or a share code, then press Ctrl V again.</source>
         <translation>パックファイル、ModrinthかCurseForgeのリンク、招待リンク、または共有コードをコピーしてから、もう一度Ctrl+Vを押してください。</translation>
     </message>
@@ -30194,6 +34291,357 @@ Are you sure?</source>
     <message>
         <source>Open the folder</source>
         <translation>フォルダーを開く</translation>
+    </message>
+</context>
+<context>
+    <name>Portal::WorldMove</name>
+    <message>
+        <source>If you were changing an instance to a newer version just now, look at its mods in the Updates tab before you open a world.</source>
+        <translation>起動構成を新しいバージョンに変更している途中だった場合は、ワールドを開く前に「アップデート」タブでModを確認してください。</translation>
+    </message>
+    <message>
+        <source>Close %1 first</source>
+        <translation>先に「%1」を閉じてください</translation>
+    </message>
+    <message>
+        <source>The game has its mods open.</source>
+        <translation>ゲームがModを使用中です。</translation>
+    </message>
+    <message>
+        <source>The mods of %1 did not come along</source>
+        <translation>%1のModが対応版になっていません</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln mods of %1 did not come along</source>
+        <translation>
+            <numerusform>%1のMod%Ln個が対応版になっていません</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>It is on Minecraft %1 now. Bring them before you open a world in it, or what your worlds have from them is lost.</source>
+        <translation>現在はMinecraft %1です。ワールドを開く前に対応版を取得してください。取得しないと、ワールドにあるこれらのModの内容が失われます。</translation>
+    </message>
+    <message>
+        <source>Bring them</source>
+        <translation>対応版を取得</translation>
+    </message>
+    <message>
+        <source>Portal can&apos;t write down what is to be done, because another program has its file open. Try again in a moment.</source>
+        <translation>別のプログラムがファイルを開いているため、Portalがこれからの作業を記録できません。少し待ってから、もう一度お試しください。</translation>
+    </message>
+</context>
+<context>
+    <name>Portal::WorldSpaceView</name>
+    <message>
+        <source>Near spawn</source>
+        <translation>スポーン地点の近く</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln blocks north of spawn</source>
+        <translation>
+            <numerusform>スポーン地点から北へ%Lnブロック</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln blocks northeast of spawn</source>
+        <translation>
+            <numerusform>スポーン地点から北東へ%Lnブロック</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln blocks east of spawn</source>
+        <translation>
+            <numerusform>スポーン地点から東へ%Lnブロック</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln blocks southeast of spawn</source>
+        <translation>
+            <numerusform>スポーン地点から南東へ%Lnブロック</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln blocks south of spawn</source>
+        <translation>
+            <numerusform>スポーン地点から南へ%Lnブロック</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln blocks southwest of spawn</source>
+        <translation>
+            <numerusform>スポーン地点から南西へ%Lnブロック</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln blocks west of spawn</source>
+        <translation>
+            <numerusform>スポーン地点から西へ%Lnブロック</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln blocks northwest of spawn</source>
+        <translation>
+            <numerusform>スポーン地点から北西へ%Lnブロック</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Far view of your mods</source>
+        <translation>Modの遠景データ</translation>
+    </message>
+    <message>
+        <source>Far view of %1</source>
+        <translation>%1の遠景データ</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln chunks cannot be read</source>
+        <translation>
+            <numerusform>%Lnチャンクを読み込めません</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Minecraft makes such land again from nothing. A backup from before may still have it.</source>
+        <translation>このような地形は、Minecraftが一から生成し直します。以前のバックアップには残っている可能性があります。</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln region files could not be opened</source>
+        <translation>
+            <numerusform>リージョンファイル%Ln個を開けませんでした</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>They are missing on the map. Another program may have them open.</source>
+        <translation>地図には表示されていません。別のプログラムが開いている可能性があります。</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln region files are not on this PC</source>
+        <translation>
+            <numerusform>リージョンファイル%Ln個がこのPCにありません</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>They are only in the cloud, for example in OneDrive, and missing on the map. Portal does not download them just to draw it.</source>
+        <translation>OneDriveなどのクラウドにしかないため、地図には表示されていません。地図を描くためだけに、Portalがダウンロードすることはありません。</translation>
+    </message>
+    <message>
+        <source>What far places look like, so that you see further than the game does. The mods draw it again as you travel.</source>
+        <translation>遠くの景色のデータで、ゲーム本来の範囲より先まで見えるようにします。移動するとModが描き直します。</translation>
+    </message>
+    <message>
+        <source>What far places look like, so that you see further than the game does. %1 draws it again as you travel.</source>
+        <translation>遠くの景色のデータで、ゲーム本来の範囲より先まで見えるようにします。移動すると%1が描き直します。</translation>
+    </message>
+    <message>
+        <source>To the recycle bin</source>
+        <translation>ごみ箱に移動</translation>
+    </message>
+    <message>
+        <source>Move to the trash</source>
+        <translation>ごみ箱に移動</translation>
+    </message>
+    <message>
+        <source>Gaps in the region files</source>
+        <translation>リージョンファイルのすき間</translation>
+    </message>
+    <message>
+        <source>Minecraft leaves a hole when a chunk moves. Closing them changes no block: every chunk is read back and compared before the old file goes.</source>
+        <translation>チャンクが移動すると、Minecraftはその跡にすき間を残します。すき間を詰めてもブロックは変わりません。古いファイルを消す前に、すべてのチャンクを読み直して比較します。</translation>
+    </message>
+    <message>
+        <source>Pack tighter</source>
+        <translation>すき間を詰める</translation>
+    </message>
+    <message>
+        <source>%1 from before an update</source>
+        <translation>アップデート前の%1</translation>
+    </message>
+    <message>
+        <source>Minecraft now keeps it in another folder and does not seem to use &quot;%1&quot; any more. Portal leaves it alone.</source>
+        <translation>Minecraftは現在これを別のフォルダーに保存していて、「%1」はもう使っていないようです。Portalは手を加えません。</translation>
+    </message>
+    <message>
+        <source>1 chest, sign or machine</source>
+        <translation>チェスト、看板、機械など1個</translation>
+    </message>
+    <message>
+        <source>%1 chests, signs and machines</source>
+        <translation>チェスト、看板、機械など%1個</translation>
+    </message>
+    <message>
+        <source>Many different blocks</source>
+        <translation>さまざまな種類のブロック</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1、%2</translation>
+    </message>
+    <message>
+        <source>At %1</source>
+        <translation>座標%1</translation>
+    </message>
+    <message>
+        <source>%1 (%2)</source>
+        <translation>%1（%2）</translation>
+    </message>
+    <message>
+        <source>After the game</source>
+        <translation>ゲームの後で</translation>
+    </message>
+    <message>
+        <source>Worlds are only packed while nothing is running.</source>
+        <translation>すき間を詰められるのは、何も実行していないときだけです。</translation>
+    </message>
+    <message>
+        <source>Close the world first</source>
+        <translation>先にワールドを閉じてください</translation>
+    </message>
+    <message>
+        <source>Minecraft has it open. Nothing was changed.</source>
+        <translation>Minecraftで開いています。何も変更していません。</translation>
+    </message>
+    <message>
+        <source>Not enough room on the drive</source>
+        <translation>ドライブの空き容量が足りません</translation>
+    </message>
+    <message>
+        <source>%1 is %2 smaller so far. Each file is written anew before the old one goes, and for the next one there is no room.</source>
+        <translation>%1がここまでで%2小さくなりました。古いファイルを消す前に新しいファイルを書き込みますが、次のファイルの分の空き容量がありません。</translation>
+    </message>
+    <message>
+        <source>Each file is written anew before the old one goes. Nothing was changed.</source>
+        <translation>古いファイルを消す前に、新しいファイルを書き込みます。何も変更していません。</translation>
+    </message>
+    <message>
+        <source>Stopped for the game</source>
+        <translation>ゲームのために中断しました</translation>
+    </message>
+    <message>
+        <source>%1 is %2 smaller so far. The rest can be done later.</source>
+        <translation>%1がここまでで%2小さくなりました。残りは後でもできます。</translation>
+    </message>
+    <message>
+        <source>Nothing was changed yet. It can be done later.</source>
+        <translation>まだ何も変更していません。後でもできます。</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln files were left alone, because something in them could not be read for certain.</source>
+        <translation>
+            <numerusform>ファイル%Ln個は、確実に読み取れない部分があったため、そのままにしました。</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln files were left alone, because they are write-protected, linked or only in the cloud.</source>
+        <translation>
+            <numerusform>ファイル%Ln個は、書き込み禁止、リンク、またはクラウドにしかないため、そのままにしました。</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln files could not be written just now and are as they were.</source>
+        <translation>
+            <numerusform>ファイル%Ln個は今回書き込めなかったため、元のままです。</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1 is %2 smaller</source>
+        <translation>%1が%2小さくなりました</translation>
+    </message>
+    <message>
+        <source>Every chunk is where it was in the world.</source>
+        <translation>チャンクはすべてワールドの元の位置のままです。</translation>
+    </message>
+    <message>
+        <source>Nothing was changed</source>
+        <translation>何も変更していません</translation>
+    </message>
+    <message>
+        <source>There was nothing left to close.</source>
+        <translation>詰めるすき間はもうありませんでした。</translation>
+    </message>
+    <message>
+        <source>%1 freed. Every chunk is where it was in the world.</source>
+        <translation>%1の空きを確保しました。ワールドのチャンクはすべて元の位置のままです。</translation>
+    </message>
+    <message>
+        <source>Minecraft has it open. Nothing more was moved.</source>
+        <translation>Minecraftで開いています。それ以上は移動していません。</translation>
+    </message>
+    <message>
+        <source>The recycle bin did not take it</source>
+        <translation>ごみ箱に移動できませんでした</translation>
+    </message>
+    <message>
+        <source>The trash did not take it</source>
+        <translation>ごみ箱に移動できませんでした</translation>
+    </message>
+    <message>
+        <source>%1 of it was moved. The rest is where it was: the bin may be too small for it.</source>
+        <translation>そのうち%1を移動しました。残りは元の場所にあります。ごみ箱の容量が足りない可能性があります。</translation>
+    </message>
+    <message>
+        <source>%1 of it was moved. The rest is where it was.</source>
+        <translation>そのうち%1を移動しました。残りは元の場所にあります。</translation>
+    </message>
+    <message>
+        <source>It is still where it was. The bin may be too small for it.</source>
+        <translation>元の場所に残っています。ごみ箱の容量が足りない可能性があります。</translation>
+    </message>
+    <message>
+        <source>It is still where it was.</source>
+        <translation>元の場所に残っています。</translation>
+    </message>
+    <message>
+        <source>Moved to the recycle bin</source>
+        <translation>ごみ箱に移動しました</translation>
+    </message>
+    <message>
+        <source>Moved to the trash</source>
+        <translation>ごみ箱に移動しました</translation>
+    </message>
+    <message>
+        <source>Empty the bin to get the space back.</source>
+        <translation>空き容量を増やすには、ごみ箱を空にしてください。</translation>
+    </message>
+    <message>
+        <source>Empty the trash to get the space back.</source>
+        <translation>空き容量を増やすには、ごみ箱を空にしてください。</translation>
+    </message>
+</context>
+<context>
+    <name>Portal::WorldTrialView</name>
+    <message>
+        <source>Minecraft %1</source>
+        <translation>Minecraft %1</translation>
+    </message>
+    <message>
+        <source>Only you can download this version of the pack, so Portal cannot try it by itself.</source>
+        <translation>このバージョンのパックは自分でダウンロードする必要があるため、Portalが自動で試すことはできません。</translation>
+    </message>
+    <message>
+        <source>Close the game first.</source>
+        <translation>先にゲームを閉じてください。</translation>
+    </message>
+    <message>
+        <source>Its mods are being updated. Try it once that is done.</source>
+        <translation>Modをアップデート中です。終わってから試してください。</translation>
+    </message>
+    <message>
+        <source>The world, its mods or its version have changed since it was tried. Try it once more first.</source>
+        <translation>試した後に、ワールド、Mod、またはバージョンが変わっています。先にもう一度試してください。</translation>
+    </message>
+    <message>
+        <source>The file of %1 you downloaded is not there any more. Download it again and try the world once more.</source>
+        <translation>ダウンロードした%1のファイルがもうありません。もう一度ダウンロードしてから、ワールドを試し直してください。</translation>
+    </message>
+    <message>
+        <source>%1 is open in Minecraft. Close it first.</source>
+        <translation>%1がMinecraftで開いています。先に閉じてください。</translation>
+    </message>
+    <message>
+        <source>%1 has a folder that leads somewhere else (%2), and a backup would be without it.</source>
+        <translation>%1には別の場所につながるフォルダー（%2）があり、バックアップに含められません。</translation>
+    </message>
+    <message>
+        <source>Portal is closing.</source>
+        <translation>Portalを終了しています。</translation>
     </message>
 </context>
 <context>
@@ -30315,6 +34763,26 @@ Are you sure?</source>
         <translation>他のPC用に保存</translation>
     </message>
     <message>
+        <source>what kind of PC you have, with the names of its processor and graphics card, the country you connect from and how far you got</source>
+        <translation>PCの種類（プロセッサーとグラフィックカードの名前を含む）、接続元の国、どこまで進んだか</translation>
+    </message>
+    <message>
+        <source>what kind of PC you have, the country you connect from and how far you got</source>
+        <translation>PCの種類、接続元の国、どこまで進んだか</translation>
+    </message>
+    <message>
+        <source>how your sessions ended</source>
+        <translation>セッションの終わり方</translation>
+    </message>
+    <message>
+        <source>1 start of the game</source>
+        <translation>ゲームの起動1回分</translation>
+    </message>
+    <message>
+        <source>%1 starts of the game</source>
+        <translation>ゲームの起動%1回分</translation>
+    </message>
+    <message>
         <source>1 config file</source>
         <translation>設定ファイル1個</translation>
     </message>
@@ -30359,10 +34827,6 @@ Are you sure?</source>
         <translation>なし（オフにしています）</translation>
     </message>
     <message>
-        <source>what kind of PC you have</source>
-        <translation>PCの種類</translation>
-    </message>
-    <message>
         <source>1 day of which features you used</source>
         <translation>使った機能の記録1日分</translation>
     </message>
@@ -30396,6 +34860,193 @@ Are you sure?</source>
     <message>
         <source>Your Portal sign-in is safe in it, and Portal keeps trying. Another program may be using it, or your PC does not let Portal read it.</source>
         <translation>Portalのサインイン情報はこのファイルに無事に残っていて、Portalは読み込みを試し続けます。別のプログラムが使用中か、このPCでPortalによる読み込みが許可されていない可能性があります。</translation>
+    </message>
+</context>
+<context>
+    <name>PortalAccount::GoogleDrive</name>
+    <message>
+        <source>Portal can&apos;t wait for the browser on this PC. A firewall may be in the way.</source>
+        <translation>このPCでPortalがブラウザーの応答を待ち受けられません。ファイアウォールが原因の可能性があります。</translation>
+    </message>
+    <message>
+        <source>Not connected</source>
+        <translation>未連携</translation>
+    </message>
+    <message>
+        <source>Nothing was changed. You can close this page.</source>
+        <translation>何も変更していません。このページは閉じて構いません。</translation>
+    </message>
+    <message>
+        <source>You can go back to Portal</source>
+        <translation>Portalに戻ってください</translation>
+    </message>
+    <message>
+        <source>This page is not needed any more.</source>
+        <translation>このページはもう必要ありません。</translation>
+    </message>
+    <message>
+        <source>Google didn&apos;t answer. Try again in a moment.</source>
+        <translation>Googleが応答しませんでした。少し待ってから、もう一度お試しください。</translation>
+    </message>
+    <message>
+        <source>Google didn&apos;t let Portal in. Try it once more.</source>
+        <translation>GoogleがPortalのアクセスを許可しませんでした。もう一度お試しください。</translation>
+    </message>
+    <message>
+        <source>The box for Google Drive was left empty, so Portal can&apos;t put anything there. Connect again and tick it.</source>
+        <translation>Google Driveのチェックボックスが空のままだったため、Portalは何も保存できません。もう一度連携し、チェックを入れてください。</translation>
+    </message>
+    <message>
+        <source>Google Drive didn&apos;t answer. Try again in a moment.</source>
+        <translation>Google Driveが応答しませんでした。少し待ってから、もう一度お試しください。</translation>
+    </message>
+</context>
+<context>
+    <name>PortalAccount::Keeper</name>
+    <message>
+        <source>%1, evening of %2</source>
+        <translation>%1、%2のプレイ分</translation>
+    </message>
+    <message>
+        <source>d MMMM</source>
+        <comment>how a day and its month are written, in Qt&apos;s letters: 3 December</comment>
+        <translation>M月d日</translation>
+    </message>
+    <message>
+        <source>The copy of this world can&apos;t be removed right now. Something has a file of it open.</source>
+        <translation>今はこのワールドのコピーを削除できません。何かがファイルを開いています。</translation>
+    </message>
+    <message>
+        <source>Portal can&apos;t be reached right now. This world is shared as soon as it can.</source>
+        <translation>今はPortalに接続できません。接続でき次第、このワールドを共有します。</translation>
+    </message>
+    <message>
+        <source>The instance isn&apos;t there any more.</source>
+        <translation>起動構成がもうありません。</translation>
+    </message>
+    <message>
+        <source>The others went on without this evening. It becomes a world of your own when you leave it.</source>
+        <translation>ほかの人は、今回のプレイ分なしで続けています。ワールドを出ると、自分だけのワールドになります。</translation>
+    </message>
+    <message>
+        <source>Portal can&apos;t write its note about this world.</source>
+        <translation>Portalがこのワールドの記録を書き込めません。</translation>
+    </message>
+    <message>
+        <source>Minecraft may still have this world open. Portal looks again in a moment.</source>
+        <translation>Minecraftがまだこのワールドを開いている可能性があります。少ししてから、Portalがもう一度確認します。</translation>
+    </message>
+    <message>
+        <source>The others went on without this evening.</source>
+        <translation>ほかの人は、今回のプレイ分なしで続けています。</translation>
+    </message>
+    <message>
+        <source>World</source>
+        <translation>ワールド</translation>
+    </message>
+    <message>
+        <source>This evening could not be kept. Its folder is gone, and Portal&apos;s copy of it can&apos;t be read any more.</source>
+        <translation>今回のプレイ分を保管できませんでした。フォルダーがなくなり、Portalのコピーも読み込めません。</translation>
+    </message>
+    <message>
+        <source>Somebody else played it too. This evening becomes a world of your own when you leave it.</source>
+        <translation>ほかの人もプレイしていました。今回のプレイ分は、ワールドを出ると自分だけのワールドになります。</translation>
+    </message>
+    <message>
+        <source>Somebody else played it while Portal couldn&apos;t be reached.</source>
+        <translation>Portalに接続できない間に、ほかの人がプレイしていました。</translation>
+    </message>
+    <message>
+        <source>The newest state of the world isn&apos;t on this PC yet.</source>
+        <translation>ワールドの最新の状態は、まだこのPCにありません。</translation>
+    </message>
+    <message>
+        <source>Portal didn&apos;t answer in time. Try again in a moment.</source>
+        <translation>Portalが時間内に応答しませんでした。少し待ってから、もう一度お試しください。</translation>
+    </message>
+    <message>
+        <source>Your things in this world are from another Minecraft version. Join once while somebody else plays it, and they are brought up to date.</source>
+        <translation>このワールドにある自分の持ち物は、別のMinecraftバージョンのものです。ほかの人がプレイしているときに一度参加すると、最新の形式に更新されます。</translation>
+    </message>
+    <message>
+        <source>Portal can&apos;t read who the last host of this world was, so it wasn&apos;t opened. Everybody would have woken up with somebody else&apos;s things.</source>
+        <translation>このワールドの前回のホストを確認できないため、開きませんでした。そのまま開くと、全員が別の人の持ち物を持つことになります。</translation>
+    </message>
+    <message>
+        <source>Portal can&apos;t write into the folder of this world.</source>
+        <translation>Portalがこのワールドのフォルダーに書き込めません。</translation>
+    </message>
+    <message>
+        <source>That state of the world isn&apos;t on this PC.</source>
+        <translation>ワールドのその時点の状態は、このPCにありません。</translation>
+    </message>
+    <message>
+        <source>Google Drive doesn&apos;t answer right now. Portal keeps trying.</source>
+        <translation>今はGoogle Driveが応答しません。Portalは引き続き試します。</translation>
+    </message>
+    <message>
+        <source>The newest evening isn&apos;t in Google Drive any more. It comes as soon as somebody who has it is connected.</source>
+        <translation>最新のプレイ分はGoogle Driveにもうありません。持っている人が接続すると、すぐに届きます。</translation>
+    </message>
+    <message>
+        <source>There isn&apos;t enough room on this drive for the newest state. %1 more would do.</source>
+        <translation>最新の状態を保存するには、このドライブの空き容量が足りません。あと%1必要です。</translation>
+    </message>
+    <message>
+        <source>The drive didn&apos;t take the newest state of this world.</source>
+        <translation>このワールドの最新の状態をドライブに保存できませんでした。</translation>
+    </message>
+    <message>
+        <source>This PC and %1 could not reach each other. A phone&apos;s hotspot or another network often works.</source>
+        <translation>このPCと%1がつながりませんでした。スマートフォンのテザリングや別のネットワークを使うと、うまくいくことがよくあります。</translation>
+    </message>
+    <message>
+        <source>Portal can&apos;t be reached right now. Sharing a world needs it once, at the beginning.</source>
+        <translation>今はPortalに接続できません。ワールドの共有を始めるには、最初に一度だけ接続が必要です。</translation>
+    </message>
+    <message>
+        <source>The world is open in Minecraft. Leave it first.</source>
+        <translation>ワールドがMinecraftで開いています。先にワールドを出てください。</translation>
+    </message>
+    <message>
+        <source>Portal can&apos;t write into this instance&apos;s folder.</source>
+        <translation>Portalがこの起動構成のフォルダーに書き込めません。</translation>
+    </message>
+    <message>
+        <source>Something is wrong with this world, so it can&apos;t be shared yet: %1</source>
+        <translation>このワールドに問題があるため、まだ共有できません：%1</translation>
+    </message>
+    <message>
+        <source>Portal can&apos;t be reached right now.</source>
+        <translation>今はPortalに接続できません。</translation>
+    </message>
+    <message>
+        <source>This world is busy. Try again in a moment.</source>
+        <translation>このワールドは処理中です。少し待ってから、もう一度お試しください。</translation>
+    </message>
+    <message>
+        <source>An evening in this world isn&apos;t put away yet.</source>
+        <translation>このワールドのプレイ分が、まだ保管されていません。</translation>
+    </message>
+    <message>
+        <source>The world can&apos;t be moved to that instance. It is on another drive, or something has a file of it open.</source>
+        <translation>ワールドをその起動構成に移動できません。別のドライブにあるか、何かがファイルを開いています。</translation>
+    </message>
+    <message>
+        <source>Somebody has it, or had it a moment ago. You can&apos;t go on without them yet.</source>
+        <translation>今ほかの人が開いているか、さっきまで開いていました。まだその分を待たずに続けることはできません。</translation>
+    </message>
+    <message>
+        <source>You can go on without it from %1.</source>
+        <translation>%1から、その分を待たずに続けられます。</translation>
+    </message>
+    <message>
+        <source>That can&apos;t be put back any more.</source>
+        <translation>これはもう戻せません。</translation>
+    </message>
+    <message>
+        <source>your other PC</source>
+        <translation>自分の別のPC</translation>
     </message>
 </context>
 <context>
@@ -30510,6 +35161,14 @@ Are you sure?</source>
         <translation>Minecraftが時間内に%1のワールドに到達しなかったため、入口を閉じました。もう一度試すには、再度参加してください。</translation>
     </message>
     <message>
+        <source>Friends can&apos;t join yet</source>
+        <translation>フレンドはまだ参加できません</translation>
+    </message>
+    <message>
+        <source>This may be a world that is shared with chosen people only, and Portal can&apos;t tell yet. It keeps looking, and friends can join as soon as it is sure.</source>
+        <translation>選ばれた人だけと共有しているワールドの可能性があり、Portalはまだ確認できていません。確認を続け、分かり次第フレンドが参加できるようになります。</translation>
+    </message>
+    <message>
         <source>Portal is signed in with another account now, so the way into %1&apos;s world was closed.</source>
         <translation>Portalが別のアカウントでサインインしたため、%1のワールドへの入口を閉じました。</translation>
     </message>
@@ -30604,6 +35263,14 @@ Are you sure?</source>
     <message>
         <source>%1 is not on your friends list any more, so the way into their world was closed.</source>
         <translation>%1がフレンドリストからいなくなったため、ワールドへの入口が閉じられました。</translation>
+    </message>
+    <message>
+        <source>They are not in this world</source>
+        <translation>このワールドの参加者ではありません</translation>
+    </message>
+    <message>
+        <source>You keep this world going with friends you chose. Its owner can add them.</source>
+        <translation>選んだフレンドと続けているワールドです。オーナーがフレンドを追加できます。</translation>
     </message>
     <message>
         <source>The invite was not sent</source>
@@ -30974,8 +35641,8 @@ Are you sure?</source>
         <translation>アップデート後の起動が、開く前に閉じてしまいました。再び起きた場合は%1に戻し、修正版が出るまでそのままにしてください。</translation>
     </message>
     <message>
-        <source>Something went wrong half way, so the installer repaired Portal. You&apos;re on %1.</source>
-        <translation>途中で問題が起きたため、インストーラーがPortalを修復しました。%1を使用中です。</translation>
+        <source>Something went wrong halfway, so the installer repaired Portal. You&apos;re on %1.</source>
+        <translation>途中で問題が発生したため、インストーラーがPortalを修復しました。現在のバージョンは%1です。</translation>
     </message>
     <message>
         <source>It was undone, so nothing on this PC changed. You&apos;re still on %1.</source>
@@ -31522,6 +36189,34 @@ Portalはリリースページから入手できます：%1</translation>
         <translation>接続を確認して、もう一度お試しください。</translation>
     </message>
     <message>
+        <source>Portal was not updated</source>
+        <translation>Portalは更新されませんでした</translation>
+    </message>
+    <message>
+        <source>Portal has no permission to change files in %1, so it could not be updated there. Move Portal&apos;s file to a folder of your own and update it again.</source>
+        <translation>Portalには%1のファイルを変更する権限がないため、そこでは更新できませんでした。Portalのファイルを自分のフォルダーに移動してから、もう一度更新してください。</translation>
+    </message>
+    <message>
+        <source>Portal %1 has no download for this computer yet. Try again later.</source>
+        <translation>Portal %1には、このコンピューター用のダウンロードがまだありません。後でもう一度お試しください。</translation>
+    </message>
+    <message>
+        <source>Portal %1 does not say what its download should contain, so there is no way to check it. Nothing was changed.</source>
+        <translation>Portal %1のダウンロードが正しいかを確かめる情報がないため、確認できません。何も変更していません。</translation>
+    </message>
+    <message>
+        <source>Getting Portal %1</source>
+        <translation>Portal %1を取得中</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>キャンセル</translation>
+    </message>
+    <message>
+        <source>Updating Portal</source>
+        <translation>Portalをアップデート中</translation>
+    </message>
+    <message>
         <source>Update already in progress
 </source>
         <translation>アップデートはすでに進行中です
@@ -31673,6 +36368,26 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <source>Could not reach GitHub to check for updates. This is usually temporary - check your connection and try again in a few minutes. (request: %1, reason: %2)</source>
         <translation>アップデートを確認するためにGitHubに接続できませんでした。通常は一時的なものです。接続を確認して、数分後にもう一度お試しください。（リクエスト：%1、理由：%2）</translation>
     </message>
+    <message>
+        <source>The new version could not be downloaded, so Portal is unchanged. Check your connection and try again.</source>
+        <translation>新しいバージョンをダウンロードできなかったため、Portalはそのままです。接続を確認して、もう一度お試しください。</translation>
+    </message>
+    <message>
+        <source>The download does not match what Portal %1 should contain, so it was not used. Portal is unchanged.</source>
+        <translation>ダウンロードしたファイルがPortal %1の正しい内容と一致しないため、使用しませんでした。Portalはそのままです。</translation>
+    </message>
+    <message>
+        <source>Portal %1 is in place.</source>
+        <translation>Portal %1をインストールしました。</translation>
+    </message>
+    <message>
+        <source>The new version could not be saved beside Portal&apos;s file in %1. Check that there is enough free space there, then try again. Portal is unchanged.</source>
+        <translation>%1にあるPortalのファイルの隣に新しいバージョンを保存できませんでした。十分な空き容量があるか確認して、もう一度お試しください。Portalはそのままです。</translation>
+    </message>
+    <message>
+        <source>Portal could not be opened again: %1</source>
+        <translation>Portalを開き直せませんでした：%1</translation>
+    </message>
 </context>
 <context>
     <name>PrivateServers::Store</name>
@@ -31695,6 +36410,76 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>Its server list could not be read.</source>
         <translation>サーバーリストを読み込めませんでした。</translation>
+    </message>
+</context>
+<context>
+    <name>ProfileAudience</name>
+    <message>
+        <source>Who sees your profile</source>
+        <translation>プロフィールを見られる人</translation>
+    </message>
+    <message>
+        <source>Your friends on Portal, and nobody else.</source>
+        <translation>Portalのフレンドだけ。ほかの人には見えません。</translation>
+    </message>
+    <message>
+        <source>Only you.</source>
+        <translation>自分だけ。</translation>
+    </message>
+    <message>
+        <source>Every player with a Portal account.</source>
+        <translation>Portalアカウントを持つすべてのプレイヤー。</translation>
+    </message>
+    <message>
+        <source>You chose for each part. %1 of 8 are open to everyone.</source>
+        <translation>項目ごとに選択しています。8項目のうち%1項目を全員に公開しています。</translation>
+    </message>
+    <message>
+        <source>You chose for each part.</source>
+        <translation>項目ごとに選択しています。</translation>
+    </message>
+    <message>
+        <source>Nobody has seen it yet. That starts when you press Done.</source>
+        <translation>まだ誰にも見えていません。「完了」を押すと公開されます。</translation>
+    </message>
+    <message>
+        <source>Only you</source>
+        <translation>自分だけ</translation>
+    </message>
+    <message>
+        <source>Friends</source>
+        <translation>フレンド</translation>
+    </message>
+    <message>
+        <source>Everyone</source>
+        <translation>全員</translation>
+    </message>
+    <message>
+        <source>Mixed</source>
+        <translation>項目ごと</translation>
+    </message>
+    <message>
+        <source>your whole profile</source>
+        <translation>プロフィール全体</translation>
+    </message>
+    <message>
+        <source>Badges</source>
+        <translation>バッジ</translation>
+    </message>
+    <message>
+        <source>your badges</source>
+        <translation>バッジ</translation>
+    </message>
+</context>
+<context>
+    <name>ProfileCape</name>
+    <message>
+        <source>Wear what is on the account</source>
+        <translation>アカウントのマントを着ける</translation>
+    </message>
+    <message>
+        <source>Always wear this one here</source>
+        <translation>ここではいつもこれを着ける</translation>
     </message>
 </context>
 <context>
@@ -31824,6 +36609,21 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     </message>
 </context>
 <context>
+    <name>ProfileFigureLit</name>
+    <message>
+        <source>%1 in their skin</source>
+        <translation>スキンを着た%1</translation>
+    </message>
+    <message>
+        <source>Left and Right turn the figure.</source>
+        <translation>左右のキーで回転します。</translation>
+    </message>
+    <message>
+        <source>Worn until %1</source>
+        <translation>%1まで着用</translation>
+    </message>
+</context>
+<context>
     <name>ProfileHistory</name>
     <message>
         <source>Names</source>
@@ -31942,6 +36742,633 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     </message>
 </context>
 <context>
+    <name>ProfileNames</name>
+    <message>
+        <source>Names</source>
+        <translation>名前</translation>
+    </message>
+    <message>
+        <source>your earlier names</source>
+        <translation>以前の名前</translation>
+    </message>
+    <message>
+        <source>New ones join from now on</source>
+        <translation>これからの新しい名前が加わります</translation>
+    </message>
+    <message>
+        <source>Now</source>
+        <translation>現在</translation>
+    </message>
+    <message>
+        <source>Until %1</source>
+        <translation>%1まで</translation>
+    </message>
+    <message>
+        <source>You met them under it, %1</source>
+        <translation>この名前のときに会いました、%1</translation>
+    </message>
+    <message>
+        <source>Before Portal kept dates</source>
+        <translation>Portalが日付を記録する前</translation>
+    </message>
+    <message>
+        <source>Take it out for good</source>
+        <translation>完全に削除</translation>
+    </message>
+    <message>
+        <source>Mojang stopped telling anyone a player&apos;s old names in 2022. Portal has kept each new one since it first met the player.</source>
+        <translation>Mojangは2022年に、プレイヤーの過去の名前の公開をやめました。Portalは、そのプレイヤーを初めて確認してから新しくなった名前をすべて記録しています。</translation>
+    </message>
+</context>
+<context>
+    <name>ProfilePack</name>
+    <message>
+        <source>A pack no longer listed</source>
+        <translation>公開が終了したパック</translation>
+    </message>
+    <message>
+        <source>No longer first</source>
+        <translation>先頭に表示しない</translation>
+    </message>
+    <message>
+        <source>Show it first</source>
+        <translation>先頭に表示</translation>
+    </message>
+</context>
+<context>
+    <name>ProfilePackLead</name>
+    <message>
+        <source>No longer first</source>
+        <translation>先頭に表示しない</translation>
+    </message>
+    <message>
+        <source>Show it first</source>
+        <translation>先頭に表示</translation>
+    </message>
+</context>
+<context>
+    <name>ProfilePage</name>
+    <message>
+        <source>Friends since %1.</source>
+        <translation>%1からフレンド。</translation>
+    </message>
+    <message>
+        <source>Last played together %1, in %2.</source>
+        <translation>最後に一緒にプレイしたのは%1、%2です。</translation>
+    </message>
+    <message>
+        <source>Last played together %1.</source>
+        <translation>最後に一緒にプレイしたのは%1です。</translation>
+    </message>
+    <message>
+        <source>You share %1.</source>
+        <translation>%1を共有しています。</translation>
+    </message>
+    <message>
+        <source>You share %1 packs.</source>
+        <translation>%1個のパックを共有しています。</translation>
+    </message>
+    <message>
+        <source>Profile of %1</source>
+        <translation>%1のプロフィール</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>戻る</translation>
+    </message>
+    <message>
+        <source>See it as</source>
+        <translation>表示の確認</translation>
+    </message>
+    <message>
+        <source>You</source>
+        <translation>自分</translation>
+    </message>
+    <message>
+        <source>A friend</source>
+        <translation>フレンド</translation>
+    </message>
+    <message>
+        <source>Everyone</source>
+        <translation>全員</translation>
+    </message>
+    <message>
+        <source>Followers</source>
+        <translation>フォロワー</translation>
+    </message>
+    <message>
+        <source>Saving</source>
+        <translation>保存中</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>完了</translation>
+    </message>
+    <message>
+        <source>Edit</source>
+        <translation>編集</translation>
+    </message>
+    <message>
+        <source>What a friend sees</source>
+        <translation>フレンドに見える内容</translation>
+    </message>
+    <message>
+        <source>What everyone on Portal sees</source>
+        <translation>Portalの全員に見える内容</translation>
+    </message>
+    <message>
+        <source>You blocked them</source>
+        <translation>ブロックしています</translation>
+    </message>
+    <message>
+        <source>Playing %1</source>
+        <translation>%1をプレイ中</translation>
+    </message>
+    <message>
+        <source>In game</source>
+        <translation>プレイ中</translation>
+    </message>
+    <message>
+        <source>Away</source>
+        <translation>離席中</translation>
+    </message>
+    <message>
+        <source>Online</source>
+        <translation>オンライン</translation>
+    </message>
+    <message>
+        <source>Offline</source>
+        <translation>オフライン</translation>
+    </message>
+    <message>
+        <source>They want to be friends</source>
+        <translation>フレンド申請が届いています</translation>
+    </message>
+    <message>
+        <source>You asked to be friends</source>
+        <translation>フレンド申請を送信済みです</translation>
+    </message>
+    <message>
+        <source>You follow them</source>
+        <translation>フォローしています</translation>
+    </message>
+    <message>
+        <source>Accept</source>
+        <translation>承認</translation>
+    </message>
+    <message>
+        <source>Decline</source>
+        <translation>辞退</translation>
+    </message>
+    <message>
+        <source>Asked</source>
+        <translation>送信済み</translation>
+    </message>
+    <message>
+        <source>Add friend</source>
+        <translation>フレンドを追加</translation>
+    </message>
+    <message>
+        <source>Following</source>
+        <translation>フォロー中</translation>
+    </message>
+    <message>
+        <source>Follow</source>
+        <translation>フォロー</translation>
+    </message>
+    <message>
+        <source>Stop following</source>
+        <translation>フォロー解除</translation>
+    </message>
+    <message>
+        <source>Their public reviews come first for you. They can see that you follow them.</source>
+        <translation>この人の公開レビューが最初に表示されます。フォローしていることは相手にも見えます。</translation>
+    </message>
+    <message>
+        <source>Invite to your world</source>
+        <translation>自分のワールドに招待</translation>
+    </message>
+    <message>
+        <source>Invite to a pack</source>
+        <translation>パックに招待</translation>
+    </message>
+    <message>
+        <source>Compare</source>
+        <translation>比較</translation>
+    </message>
+    <message>
+        <source>Asked to compare</source>
+        <translation>比較を依頼済み</translation>
+    </message>
+    <message>
+        <source>They want to compare</source>
+        <translation>比較の依頼が届いています</translation>
+    </message>
+    <message>
+        <source>Waiting for their yes. Press to take it back.</source>
+        <translation>相手の承認を待っています。押すと取り消します。</translation>
+    </message>
+    <message>
+        <source>More</source>
+        <translation>その他</translation>
+    </message>
+    <message>
+        <source>One friend in common</source>
+        <translation>共通のフレンド1人</translation>
+    </message>
+    <message>
+        <source>%1 friends in common</source>
+        <translation>共通のフレンド%1人</translation>
+    </message>
+    <message>
+        <source>Your Portal account is off</source>
+        <translation>Portalアカウントがオフになっています</translation>
+    </message>
+    <message>
+        <source>Portal can&apos;t be reached right now</source>
+        <translation>今はPortalに接続できません</translation>
+    </message>
+    <message>
+        <source>What is here comes from this PC, and nobody else can see it.</source>
+        <translation>ここに表示されているのはこのPCの情報で、ほかの人には見えません。</translation>
+    </message>
+    <message>
+        <source>Other people&apos;s profiles come with it.</source>
+        <translation>オンにすると、ほかの人のプロフィールも見られます。</translation>
+    </message>
+    <message>
+        <source>This is what it showed %1.</source>
+        <translation>%1の時点の内容です。</translation>
+    </message>
+    <message>
+        <source>The rest of the profile shows once it answers.</source>
+        <translation>応答があり次第、プロフィールの残りを表示します。</translation>
+    </message>
+    <message>
+        <source>Open Settings</source>
+        <translation>設定を開く</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>再試行</translation>
+    </message>
+    <message>
+        <source>The profile could not be opened</source>
+        <translation>プロフィールを開けませんでした</translation>
+    </message>
+    <message>
+        <source>Show this page to your friends?</source>
+        <translation>このページをフレンドに公開しますか？</translation>
+    </message>
+    <message>
+        <source>They would see your line, badges, capes, earlier names and the friends you share.</source>
+        <translation>フレンドに見えるもの：ひとこと、バッジ、マント、以前の名前、共通のフレンド。</translation>
+    </message>
+    <message>
+        <source>They would see your line, hours, firsts, statistics and packs, and your badges, capes, earlier names and the friends you share.</source>
+        <translation>フレンドに見えるもの：ひとこと、プレイ時間、初めての記録、統計、パック、バッジ、マント、以前の名前、共通のフレンド。</translation>
+    </message>
+    <message>
+        <source>Nobody else will unless you say so, and nobody has seen any of it yet. You can change every part now or any time.</source>
+        <translation>自分で公開しない限り、ほかの人には見えません。まだ誰にも見られていません。項目ごとの設定は、今でも後からでも変更できます。</translation>
+    </message>
+    <message>
+        <source>Show my friends</source>
+        <translation>フレンドに公開</translation>
+    </message>
+    <message>
+        <source>Choose who sees what</source>
+        <translation>項目ごとに見られる人を選ぶ</translation>
+    </message>
+    <message>
+        <source>Only you see your hours and statistics</source>
+        <translation>プレイ時間と統計は自分にだけ見えます</translation>
+    </message>
+    <message>
+        <source>Portal does not keep your play statistics with your account, so your profile has nothing of them to show anybody. You can turn that on in Settings.</source>
+        <translation>プレイ統計をアカウントに保存していないため、プロフィールに表示できる統計がありません。「設定」でオンにできます。</translation>
+    </message>
+    <message>
+        <source>Keep my play statistics</source>
+        <translation>プレイ統計を保存</translation>
+    </message>
+    <message>
+        <source>Your line is not shown for now</source>
+        <translation>ひとことは今のところ表示されていません</translation>
+    </message>
+    <message>
+        <source>Several players reported it, so somebody at Portal reads it first. Nobody else sees it until then. Writing another one does not change that.</source>
+        <translation>複数のプレイヤーから報告があったため、先にPortalの担当者が確認します。それまでは、ほかの人には見えません。書き直しても変わりません。</translation>
+    </message>
+    <message>
+        <source>Nothing here for friends yet</source>
+        <translation>フレンドに公開しているものはまだありません</translation>
+    </message>
+    <message>
+        <source>Nothing public here</source>
+        <translation>公開しているものはありません</translation>
+    </message>
+    <message>
+        <source>Players choose who sees each part of their profile.</source>
+        <translation>プロフィールの各項目を見られる人は、プレイヤー自身が選びます。</translation>
+    </message>
+    <message>
+        <source>A life in Minecraft</source>
+        <translation>Minecraftでの歩み</translation>
+    </message>
+    <message>
+        <source>your hours</source>
+        <translation>プレイ時間</translation>
+    </message>
+    <message>
+        <source>hours since %1</source>
+        <translation>時間（%1から）</translation>
+    </message>
+    <message>
+        <source>hours</source>
+        <translation>時間</translation>
+    </message>
+    <message>
+        <source>%1 since %3, %2 from before or elsewhere</source>
+        <translation>%3から%1時間、それ以前や別の場所で%2時間</translation>
+    </message>
+    <message>
+        <source>%1 with a date, %2 from before or elsewhere</source>
+        <translation>日付のある記録が%1時間、それ以前や別の場所で%2時間</translation>
+    </message>
+    <message>
+        <source>Your hours show here once Portal has counted some.</source>
+        <translation>Portalがプレイ時間を計測すると、ここに表示されます。</translation>
+    </message>
+    <message>
+        <source>There may be more hours of yours</source>
+        <translation>ほかにも自分のプレイ時間があるかもしれません</translation>
+    </message>
+    <message>
+        <source>What you are known for</source>
+        <translation>自分の得意なこと</translation>
+    </message>
+    <message>
+        <source>Known for</source>
+        <translation>得意なこと</translation>
+    </message>
+    <message>
+        <source>your statistics and firsts</source>
+        <translation>統計と初めての記録</translation>
+    </message>
+    <message>
+        <source>The few things that stand out in your worlds show here.</source>
+        <translation>ワールドの中で特に目立つ記録がここに表示されます。</translation>
+    </message>
+    <message>
+        <source>Packs</source>
+        <translation>パック</translation>
+    </message>
+    <message>
+        <source>which packs you play</source>
+        <translation>プレイしているパック</translation>
+    </message>
+    <message>
+        <source>Any from Modrinth or CurseForge you have played for an hour</source>
+        <translation>1時間以上プレイした、ModrinthやCurseForgeのパックが表示されます</translation>
+    </message>
+    <message>
+        <source>Friends in common</source>
+        <translation>共通のフレンド</translation>
+    </message>
+    <message>
+        <source>friends you have in common</source>
+        <translation>共通のフレンド</translation>
+    </message>
+    <message>
+        <source>Which of their own friends are yours too, never the rest</source>
+        <translation>相手のフレンドのうち、自分ともフレンドの人だけが表示されます</translation>
+    </message>
+    <message>
+        <source>Capes</source>
+        <translation>マント</translation>
+    </message>
+    <message>
+        <source>Wear a cape once and it joins your profile</source>
+        <translation>一度着けたマントがプロフィールに加わります</translation>
+    </message>
+    <message>
+        <source>your capes</source>
+        <translation>マント</translation>
+    </message>
+    <message>
+        <source>A cape</source>
+        <translation>マント</translation>
+    </message>
+    <message>
+        <source>Skins you have seen on them</source>
+        <translation>これまでに見かけたスキン</translation>
+    </message>
+    <message>
+        <source>Kept on this PC only, from the day Portal first saw them.</source>
+        <translation>Portalが初めて確認した日からの記録で、このPCにだけ保存されます。</translation>
+    </message>
+    <message>
+        <source>Last brought up to date %1</source>
+        <translation>最終更新：%1</translation>
+    </message>
+    <message>
+        <source>Copy Minecraft name</source>
+        <translation>Minecraftの名前をコピー</translation>
+    </message>
+    <message>
+        <source>Copied %1</source>
+        <translation>%1をコピーしました</translation>
+    </message>
+    <message>
+        <source>Copy Minecraft UUID</source>
+        <translation>MinecraftのUUIDをコピー</translation>
+    </message>
+    <message>
+        <source>Copied the UUID</source>
+        <translation>UUIDをコピーしました</translation>
+    </message>
+    <message>
+        <source>Save this skin to your wardrobe</source>
+        <translation>このスキンをクローゼットに保存</translation>
+    </message>
+    <message>
+        <source>Save their skin to your wardrobe</source>
+        <translation>このスキンをクローゼットに保存</translation>
+    </message>
+    <message>
+        <source>Look up on NameMC</source>
+        <translation>NameMCで調べる</translation>
+    </message>
+    <message>
+        <source>Report what they wrote...</source>
+        <translation>書いた内容を報告...</translation>
+    </message>
+    <message>
+        <source>Stop comparing</source>
+        <translation>比較をやめる</translation>
+    </message>
+    <message>
+        <source>Block...</source>
+        <translation>ブロック...</translation>
+    </message>
+    <message>
+        <source>Unblock</source>
+        <translation>ブロック解除</translation>
+    </message>
+    <message>
+        <source>Remove friend...</source>
+        <translation>フレンドから削除...</translation>
+    </message>
+    <message>
+        <source>Saved %1&apos;s skin to your wardrobe</source>
+        <translation>%1のスキンをクローゼットに保存しました</translation>
+    </message>
+    <message>
+        <source>It is called %1 there, so it stays clear whose design it is.</source>
+        <translation>クローゼットでは「%1」という名前なので、誰のデザインか分かります。</translation>
+    </message>
+    <message>
+        <source>Show %1 to everyone?</source>
+        <translation>%1を全員に公開しますか？</translation>
+    </message>
+    <message>
+        <source>Every player with a Portal account can see it then, also people you do not know. You can change it back any time; what somebody already saw, they saw.</source>
+        <translation>Portalアカウントを持つすべてのプレイヤーに見えるようになります。知らない人も含まれます。いつでも元に戻せますが、すでに見られた内容は取り消せません。</translation>
+    </message>
+    <message>
+        <source>Keep it as it is</source>
+        <translation>このままにする</translation>
+    </message>
+    <message>
+        <source>Show to everyone</source>
+        <translation>全員に公開</translation>
+    </message>
+    <message>
+        <source>Compare with %1?</source>
+        <translation>%1と比較しますか？</translation>
+    </message>
+    <message>
+        <source>Ask %1 to compare?</source>
+        <translation>%1に比較を依頼しますか？</translation>
+    </message>
+    <message>
+        <source>You both see what each of you is best at and what you did together, also in packs you both play. What you hide from friends stays hidden here too. Either of you can stop it any time, and it is gone for both.</source>
+        <translation>それぞれの得意なことや、一緒にしたことをお互いに見られます。2人ともプレイしているパックでも比べられます。フレンドに非公開のものは、ここでも表示されません。どちらからでもいつでもやめられ、やめるとお互いの画面から消えます。</translation>
+    </message>
+    <message>
+        <source>No</source>
+        <translation>いいえ</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>キャンセル</translation>
+    </message>
+    <message>
+        <source>Yes, compare</source>
+        <translation>比較する</translation>
+    </message>
+    <message>
+        <source>Ask</source>
+        <translation>依頼する</translation>
+    </message>
+    <message>
+        <source>Stop comparing with %1?</source>
+        <translation>%1との比較をやめますか？</translation>
+    </message>
+    <message>
+        <source>It ends for both of you. To compare again, one of you asks and the other says yes.</source>
+        <translation>お互いに終了します。もう一度比較するには、どちらかが依頼し、相手が承認する必要があります。</translation>
+    </message>
+    <message>
+        <source>Report what %1 wrote</source>
+        <translation>%1が書いた内容を報告</translation>
+    </message>
+    <message>
+        <source>It is mean or hateful</source>
+        <translation>悪意やヘイトを含んでいる</translation>
+    </message>
+    <message>
+        <source>It is sexual</source>
+        <translation>性的な内容を含んでいる</translation>
+    </message>
+    <message>
+        <source>It gives away something private</source>
+        <translation>個人的な情報を明かしている</translation>
+    </message>
+    <message>
+        <source>It pretends to be somebody else</source>
+        <translation>ほかの人になりすましている</translation>
+    </message>
+    <message>
+        <source>Something else</source>
+        <translation>その他</translation>
+    </message>
+    <message>
+        <source>Report</source>
+        <translation>報告</translation>
+    </message>
+    <message>
+        <source>Open NameMC?</source>
+        <translation>NameMCを開きますか？</translation>
+    </message>
+    <message>
+        <source>NameMC is another site that keeps old names, skins and capes of Minecraft players. It opens in your browser and learns that somebody looked up %1. Portal takes nothing from it.</source>
+        <translation>NameMCは、Minecraftプレイヤーの過去の名前、スキン、マントを記録している別のサイトです。ブラウザーで開き、%1が検索されたことがサイトに伝わります。Portalがサイトから情報を取得することはありません。</translation>
+    </message>
+    <message>
+        <source>Open in browser</source>
+        <translation>ブラウザーで開く</translation>
+    </message>
+    <message>
+        <source>Remove %1 from your friends?</source>
+        <translation>%1をフレンドから削除しますか？</translation>
+    </message>
+    <message>
+        <source>You stop seeing each other online, and comparing ends. Packs you share with them stay shared. Undo on the message takes it back; after that, adding them again sends a request they have to accept.</source>
+        <translation>お互いのオンライン状態が見えなくなり、比較も終了します。共有しているパックは共有されたままです。メッセージの「元に戻す」で取り消せます。その後にもう一度追加すると、相手の承認が必要な申請が送られます。</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>削除</translation>
+    </message>
+    <message>
+        <source>Block %1?</source>
+        <translation>%1をブロックしますか？</translation>
+    </message>
+    <message>
+        <source>They come off your friends list. They can no longer send you requests, follow you, compare with you, see your profile or read your reviews, and you do not see theirs. They are not told.</source>
+        <translation>フレンド一覧から外れます。相手は申請の送信、フォロー、比較、プロフィールやレビューの閲覧ができなくなり、こちらにも相手のものは表示されなくなります。相手には通知されません。</translation>
+    </message>
+    <message>
+        <source>Parts of your profile are open to everyone, so somebody with a second account could still read those.</source>
+        <translation>プロフィールの一部を全員に公開しているため、別のアカウントを使えば、その部分は引き続き見られます。</translation>
+    </message>
+    <message>
+        <source>Report what they wrote as well</source>
+        <translation>書いた内容も報告する</translation>
+    </message>
+    <message>
+        <source>Make everything friends only</source>
+        <translation>すべてフレンドだけに公開</translation>
+    </message>
+    <message>
+        <source>Block</source>
+        <translation>ブロック</translation>
+    </message>
+    <message>
+        <source>That was not saved</source>
+        <translation>保存できませんでした</translation>
+    </message>
+</context>
+<context>
+    <name>ProfileSection</name>
+    <message>
+        <source>Only you</source>
+        <translation>自分だけ</translation>
+    </message>
+</context>
+<context>
     <name>ProfileSelectDialog</name>
     <message>
         <source>Select an Account</source>
@@ -32019,6 +37446,25 @@ HTTPステータス：%2</translation>
     <message>
         <source>The server responded with the following error:</source>
         <translation>サーバーは次のエラーを返しました：</translation>
+    </message>
+</context>
+<context>
+    <name>ProfileWords</name>
+    <message>
+        <source>You can&apos;t change your line right now</source>
+        <translation>今はひとことを変更できません</translation>
+    </message>
+    <message>
+        <source>One line about you</source>
+        <translation>自己紹介をひとこと</translation>
+    </message>
+    <message>
+        <source>your line</source>
+        <translation>ひとこと</translation>
+    </message>
+    <message>
+        <source>%1 characters left</source>
+        <translation>残り%1文字</translation>
     </message>
 </context>
 <context>
@@ -32442,8 +37888,224 @@ This message will be displayed until you remove this from the JVM arguments.</so
         <translation>Java checkerライブラリが見つかりませんでした。設定を確認してください。</translation>
     </message>
     <message>
+        <source>%1 or newer</source>
+        <translation>%1以降</translation>
+    </message>
+    <message>
+        <source>newer than %1</source>
+        <translation>%1より新しいバージョン</translation>
+    </message>
+    <message>
+        <source>%1 or older</source>
+        <translation>%1以前</translation>
+    </message>
+    <message>
+        <source>older than %1</source>
+        <translation>%1より古いバージョン</translation>
+    </message>
+    <message>
+        <source>newer than %1, up to %2</source>
+        <translation>%1より新しく、%2までのバージョン</translation>
+    </message>
+    <message>
+        <source>newer than %1 and older than %2</source>
+        <translation>%1より新しく、%2より古いバージョン</translation>
+    </message>
+    <message>
+        <source>%1 to %2</source>
+        <translation>%1〜%2</translation>
+    </message>
+    <message>
+        <source>%1 up to, but not, %2</source>
+        <translation>%1以降、%2より前</translation>
+    </message>
+    <message>
+        <source>the mod loader</source>
+        <translation>Modローダー</translation>
+    </message>
+    <message>
+        <source>A mod</source>
+        <translation>Mod</translation>
+    </message>
+    <message>
+        <source>%1 and %2 more</source>
+        <translation>%1ほか%2件</translation>
+    </message>
+    <message>
+        <source>%1 is missing</source>
+        <translation>%1がありません</translation>
+    </message>
+    <message>
+        <source>%1 is too old</source>
+        <translation>%1が古すぎます</translation>
+    </message>
+    <message>
+        <source>%1 is the wrong version</source>
+        <translation>%1のバージョンが合いません</translation>
+    </message>
+    <message>
+        <source>%1 %2</source>
+        <translation>%1 %2</translation>
+    </message>
+    <message>
+        <source>%1 needs %2, and this instance has %3.</source>
+        <translation>%1には%2が必要ですが、この起動構成にあるのは%3です。</translation>
+    </message>
+    <message>
+        <source>%1 needs %2, and the one in this instance cannot be used.</source>
+        <translation>%1には%2が必要ですが、この起動構成にあるものは使えません。</translation>
+    </message>
+    <message>
+        <source>%1 needs %2, which is not installed.</source>
+        <translation>%1には%2が必要ですが、インストールされていません。</translation>
+    </message>
+    <message>
+        <source>The loader stopped before the game could start.</source>
+        <translation>ゲームが起動する前にローダーが停止しました。</translation>
+    </message>
+    <message>
+        <source>Get %1, made for this Minecraft version and mod loader.</source>
+        <translation>このMinecraftバージョンとModローダー向けの%1を入手してください。</translation>
+    </message>
+    <message>
+        <source>Change %1 to a version that %2 accepts.</source>
+        <translation>%1を、%2が対応するバージョンに変更してください。</translation>
+    </message>
+    <message>
+        <source>%1 needs another version of %2, which is a part of %3.</source>
+        <translation>%1には別のバージョンの%2が必要です。これは%3の一部です。</translation>
+    </message>
+    <message>
+        <source>%1 needs %2, a part of %3 that this instance does not have.</source>
+        <translation>%1には%2が必要です。これは%3の一部ですが、この起動構成にはありません。</translation>
+    </message>
+    <message>
+        <source>%1 is missing or too old</source>
+        <translation>%1がないか、古すぎます</translation>
+    </message>
+    <message>
+        <source>Get the newest %1 for this Minecraft version.</source>
+        <translation>このMinecraftバージョン向けの最新の%1を入手してください。</translation>
+    </message>
+    <message>
+        <source>These mods are for another Minecraft version: %1</source>
+        <translation>これらのModは別のMinecraftバージョン向けです：%1</translation>
+    </message>
+    <message>
+        <source>%1 is for another Minecraft version</source>
+        <translation>%1は別のMinecraftバージョン向けです</translation>
+    </message>
+    <message>
+        <source>%1 was not made for the Minecraft version of this instance.</source>
+        <translation>%1は、この起動構成のMinecraftバージョン向けではありません。</translation>
+    </message>
+    <message>
+        <source>%1 does not run on Minecraft %2.</source>
+        <translation>%1はMinecraft %2では動きません。</translation>
+    </message>
+    <message>
+        <source>%1 asks for Minecraft %2.</source>
+        <translation>%1にはMinecraft %2が必要です。</translation>
+    </message>
+    <message>
+        <source>%1 asks for Minecraft %2, and this instance is on %3.</source>
+        <translation>%1にはMinecraft %2が必要ですが、この起動構成は%3です。</translation>
+    </message>
+    <message>
+        <source>Get the versions of these mods made for this instance&apos;s Minecraft, or play without them.</source>
+        <translation>この起動構成のMinecraft向けのバージョンを入手するか、これらのModなしでプレイしてください。</translation>
+    </message>
+    <message>
+        <source>Get the version of %1 made for this instance&apos;s Minecraft, or play without it.</source>
+        <translation>この起動構成のMinecraft向けの%1を入手するか、なしでプレイしてください。</translation>
+    </message>
+    <message>
+        <source>%1 is made for %2</source>
+        <translation>%1は%2向けです</translation>
+    </message>
+    <message>
+        <source>This instance does not use %1, so the mod cannot start here.</source>
+        <translation>この起動構成では%1を使っていないため、このModは起動できません。</translation>
+    </message>
+    <message>
+        <source>Get the version of %1 made for this instance&apos;s mod loader, or play without it.</source>
+        <translation>この起動構成のModローダー向けの%1を入手するか、なしでプレイしてください。</translation>
+    </message>
+    <message>
+        <source>%1 needs another version of %2</source>
+        <translation>%1には別のバージョンの%2が必要です</translation>
+    </message>
+    <message>
+        <source>It does not work with the one this instance uses.</source>
+        <translation>この起動構成で使っているものでは動きません。</translation>
+    </message>
+    <message>
+        <source>It does not work with version %1.</source>
+        <translation>バージョン%1では動きません。</translation>
+    </message>
+    <message>
+        <source>It asks for version %1.</source>
+        <translation>必要なのはバージョン%1です。</translation>
+    </message>
+    <message>
+        <source>It asks for version %1, and this instance has %2.</source>
+        <translation>必要なのはバージョン%1ですが、この起動構成にあるのは%2です。</translation>
+    </message>
+    <message>
+        <source>Change the version of %1 this instance uses. Your mods and worlds stay as they are.</source>
+        <translation>この起動構成で使う%1のバージョンを変更してください。Modとワールドはそのまま残ります。</translation>
+    </message>
+    <message>
+        <source>This pack needs another Java</source>
+        <translation>このパックには別のJavaが必要です</translation>
+    </message>
+    <message>
+        <source>%1 needs Java %2.</source>
+        <translation>%1にはJava %2が必要です。</translation>
+    </message>
+    <message>
+        <source>%1 needs Java %2, and the game was started with Java %3.</source>
+        <translation>%1にはJava %2が必要ですが、ゲームはJava %3で起動しました。</translation>
+    </message>
+    <message>
+        <source>Run this instance on Java %1.</source>
+        <translation>この起動構成をJava %1で実行してください。</translation>
+    </message>
+    <message>
+        <source>%1 does not run on the Java the game was started with.</source>
+        <translation>%1は、ゲームの起動に使ったJavaでは動きません。</translation>
+    </message>
+    <message>
+        <source>%1 does not run on Java %2, which the game was started with.</source>
+        <translation>%1は、ゲームの起動に使ったJava %2では動きません。</translation>
+    </message>
+    <message>
+        <source>Pick another Java for this instance in its Java settings.</source>
+        <translation>この起動構成のJavaの設定で、別のJavaを選んでください。</translation>
+    </message>
+    <message>
+        <source>%1 and %2 do not work together</source>
+        <translation>%1と%2は一緒に使えません</translation>
+    </message>
+    <message>
+        <source>%1 says it is incompatible with %2.</source>
+        <translation>%1は%2と互換性がないとされています。</translation>
+    </message>
+    <message>
+        <source>%1 says it is incompatible with %2, and this instance has %3.</source>
+        <translation>%1は%2と互換性がないとされていますが、この起動構成には%3があります。</translation>
+    </message>
+    <message>
+        <source>Update both. If that does not help, play without one of them.</source>
+        <translation>両方をアップデートしてください。それでも直らない場合は、どちらかを外してプレイしてください。</translation>
+    </message>
+    <message>
         <source>Windows ran out of memory to give Java</source>
         <translation>WindowsがJavaに渡すメモリが足りなくなりました</translation>
+    </message>
+    <message>
+        <source>The computer ran out of memory to give Java</source>
+        <translation>コンピューターのJavaに渡すメモリが足りなくなりました</translation>
     </message>
     <message>
         <source>Java asked the system for memory of its own and did not get it. That happens when the game is told it may take most of the PC&apos;s memory, so nothing is left over for Java itself.</source>
@@ -32558,12 +38220,24 @@ This message will be displayed until you remove this from the JVM arguments.</so
         <translation>不足しているか古い必須Mod：%1</translation>
     </message>
     <message>
-        <source>A mod in this pack depends on other mods (or newer versions of them) that are not installed, so the loader stopped before the game could start.</source>
-        <translation>このパックのModが、インストールされていない他のMod（またはその新しいバージョン）を必要としているため、ゲームの起動前にローダーが停止しました。</translation>
-    </message>
-    <message>
         <source>Install or update the listed mods; the log&apos;s full text names the versions needed.</source>
         <translation>一覧のModをインストールまたはアップデートしてください。必要なバージョンはログの全文に記載されています。</translation>
+    </message>
+    <message>
+        <source>Some mods want different versions of %1</source>
+        <translation>Modによって必要な%1のバージョンが異なります</translation>
+    </message>
+    <message>
+        <source>They carry it inside them, and no version suits them all.</source>
+        <translation>Modに内蔵されていますが、すべてに合うバージョンがありません。</translation>
+    </message>
+    <message>
+        <source>These carry it inside them, and no version suits them all: %1.</source>
+        <translation>これらのModに内蔵されていますが、すべてに合うバージョンがありません：%1。</translation>
+    </message>
+    <message>
+        <source>Update these mods. If that does not help, play without one of them.</source>
+        <translation>これらのModをアップデートしてください。それでも直らない場合は、どれかを外してプレイしてください。</translation>
     </message>
     <message>
         <source>Some mods are missing required dependencies</source>
@@ -32576,18 +38250,6 @@ This message will be displayed until you remove this from the JVM arguments.</so
     <message>
         <source>Scroll the log for the words &quot;requires&quot; or &quot;depends&quot; to see which ones.</source>
         <translation>どのModかは、ログで「requires」や「depends」という語を探すとわかります。</translation>
-    </message>
-    <message>
-        <source>Missing required mods: %1</source>
-        <translation>不足している必須Mod：%1</translation>
-    </message>
-    <message>
-        <source>Forge stopped loading because one or more mods need other mods that are not installed.</source>
-        <translation>インストールされていない他のModを必要とするModがあるため、Forgeが読み込みを停止しました。</translation>
-    </message>
-    <message>
-        <source>Install the missing mods (or remove the mods that require them).</source>
-        <translation>足りないModをインストールしてください（または、それを必要とするModを削除してください）。</translation>
     </message>
     <message>
         <source>The same mod is installed twice</source>
@@ -32610,8 +38272,16 @@ This message will be displayed until you remove this from the JVM arguments.</so
         <translation>ゲームがOpenGLウィンドウを作成できませんでした。原因はModではなくグラフィックドライバーで、WindowsのアップデートでGPUドライバーが汎用のものに置き換えられた後によく起こります。</translation>
     </message>
     <message>
+        <source>The game could not create an OpenGL window. That is the graphics driver, not a mod.</source>
+        <translation>ゲームがOpenGLウィンドウを作成できませんでした。原因はModではなくグラフィックドライバーです。</translation>
+    </message>
+    <message>
         <source>Update your graphics driver from the GPU maker&apos;s site (NVIDIA/AMD/Intel), then reboot. On laptops, also make sure Java runs on the dedicated GPU in Windows graphics settings.</source>
         <translation>GPUメーカーのサイト（NVIDIA/AMD/Intel）からグラフィックドライバーをアップデートし、再起動してください。ノートPCの場合は、Windowsのグラフィックの設定でJavaが専用GPUで動くようにしてください。</translation>
+    </message>
+    <message>
+        <source>Install your system&apos;s updates, which bring the graphics driver, then restart the computer.</source>
+        <translation>グラフィックドライバーも含まれるシステムのアップデートをインストールしてから、コンピューターを再起動してください。</translation>
     </message>
     <message>
         <source>Two mods (or a mod and the game) do not fit together</source>
@@ -32857,10 +38527,6 @@ This message will be displayed until you remove this from the JVM arguments.</so
     <message>
         <source>Failed to create icon for application.</source>
         <translation>アプリケーションのアイコン作成に失敗しました。</translation>
-    </message>
-    <message>
-        <source>Launcher is running as misconfigured AppImage? ($APPIMAGE environment variable is missing)</source>
-        <translation>ランチャーが間違った設定のAppImageとして実行されていませんか？（$APPIMAGE環境変数が見つかりません）</translation>
     </message>
     <message>
         <source>Failed to create icon for shortcut: %1</source>
@@ -34214,6 +39880,58 @@ Update now?</source>
         <source>It could not be read, so mods that were kept at a version are not anymore.</source>
         <translation>読み込めなかったため、Modのバージョンの固定が解除されています。</translation>
     </message>
+    <message>
+        <source>Its level.dat cannot be read right now.</source>
+        <translation>level.datを今は読み込めません。</translation>
+    </message>
+    <message>
+        <source>Its level.dat is damaged.</source>
+        <translation>level.datが破損しています。</translation>
+    </message>
+    <message>
+        <source>Its level.dat could not be written.</source>
+        <translation>level.datに書き込めませんでした。</translation>
+    </message>
+    <message>
+        <source>The world is not there any more.</source>
+        <translation>ワールドがもうありません。</translation>
+    </message>
+    <message>
+        <source>Part of it is a link to another folder, and both worlds would share that part.</source>
+        <translation>ワールドの一部が別のフォルダーへのリンクになっているため、その部分を両方のワールドで共有することになってしまいます。</translation>
+    </message>
+    <message>
+        <source>There is not enough room on the drive for a second one.</source>
+        <translation>ドライブに、ワールドをもう1つ作れるだけの空きがありません。</translation>
+    </message>
+    <message>
+        <source>The world could not be copied completely, so nothing was added.</source>
+        <translation>ワールドを完全にコピーできなかったため、何も追加していません。</translation>
+    </message>
+    <message>
+        <source>Minecraft opened the world while it was being copied. Close the game and try again.</source>
+        <translation>コピー中にMinecraftがワールドを開きました。ゲームを閉じてから、もう一度お試しください。</translation>
+    </message>
+    <message>
+        <source>The copy could not be put with the other worlds.</source>
+        <translation>コピーをほかのワールドと同じ場所に置けませんでした。</translation>
+    </message>
+    <message>
+        <source>The picture cannot be read.</source>
+        <translation>画像を読み込めません。</translation>
+    </message>
+    <message>
+        <source>The picture it has now cannot be read, so it was left alone.</source>
+        <translation>今の画像を読み込めないため、そのままにしました。</translation>
+    </message>
+    <message>
+        <source>The picture could not be made.</source>
+        <translation>画像を作成できませんでした。</translation>
+    </message>
+    <message>
+        <source>The picture could not be taken away.</source>
+        <translation>画像を取り除けませんでした。</translation>
+    </message>
 </context>
 <context>
     <name>RecentPlayerTile</name>
@@ -34926,8 +40644,8 @@ Do you want to look up the missing dependencies and add them to this update?</so
         <translation>Portalの改善に協力しますか？</translation>
     </message>
     <message>
-        <source>Sends which features you use, what kind of PC you have, and what crashed. Change it any time in Settings.</source>
-        <translation>使っている機能、PCの種類、クラッシュしたものを送信します。「設定」でいつでも変更できます。</translation>
+        <source>Sends which features you use, what kind of PC you have with the names of its processor and graphics card, and how games start and crash. Change it any time in Settings.</source>
+        <translation>使った機能、PCの種類（プロセッサーとグラフィックカードの名前を含む）、ゲームの起動とクラッシュの様子を送信します。「設定」でいつでも変更できます。</translation>
     </message>
     <message>
         <source>Yes</source>
@@ -34956,6 +40674,112 @@ Do you want to look up the missing dependencies and add them to this update?</so
         <translation>
             <numerusform>アカウント%Ln個</numerusform>
         </translation>
+    </message>
+</context>
+<context>
+    <name>ReviewCard</name>
+    <message>
+        <source>version %1</source>
+        <translation>バージョン%1</translation>
+    </message>
+    <message>
+        <source>1 version ago</source>
+        <translation>1つ前のバージョン</translation>
+    </message>
+    <message>
+        <source>%1 versions ago</source>
+        <translation>%1つ前のバージョン</translation>
+    </message>
+    <message>
+        <source>More</source>
+        <translation>その他</translation>
+    </message>
+    <message>
+        <source>Show less</source>
+        <translation>表示を減らす</translation>
+    </message>
+    <message>
+        <source>Read all of it</source>
+        <translation>すべて読む</translation>
+    </message>
+    <message>
+        <source>The maker answered %1</source>
+        <translation>作者からの返答、%1</translation>
+    </message>
+    <message>
+        <source>Your answer is hidden from others while a report about it is looked at.</source>
+        <translation>返答は、報告の確認が終わるまでほかの人には表示されません。</translation>
+    </message>
+    <message>
+        <source>Helpful, %1</source>
+        <translation>参考になった：%1</translation>
+    </message>
+    <message>
+        <source>Helpful</source>
+        <translation>参考になった</translation>
+    </message>
+    <message>
+        <source>You found this helpful. Press to take it back</source>
+        <translation>「参考になった」を付けています。押すと取り消します</translation>
+    </message>
+    <message>
+        <source>Change your answer</source>
+        <translation>返答を変更</translation>
+    </message>
+    <message>
+        <source>Answer as the maker</source>
+        <translation>作者として返答</translation>
+    </message>
+    <message>
+        <source>Report this review</source>
+        <translation>このレビューを報告</translation>
+    </message>
+    <message>
+        <source>Report the maker&apos;s answer</source>
+        <translation>作者の返答を報告</translation>
+    </message>
+</context>
+<context>
+    <name>ReviewDialogs</name>
+    <message>
+        <source>Report the maker&apos;s answer</source>
+        <translation>作者の返答を報告</translation>
+    </message>
+    <message>
+        <source>Report this review</source>
+        <translation>このレビューを報告</translation>
+    </message>
+    <message>
+        <source>The owner of Portal reads every report. Whoever wrote it is not told who sent it.</source>
+        <translation>すべての報告をPortalのオーナーが読みます。誰が報告したかは、書いた人に伝わりません。</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>キャンセル</translation>
+    </message>
+    <message>
+        <source>Report</source>
+        <translation>報告</translation>
+    </message>
+    <message>
+        <source>Answer as the maker</source>
+        <translation>作者として返答</translation>
+    </message>
+    <message>
+        <source>One answer, for everybody who can read the review. Players trust a maker who thanks, explains or fixes.</source>
+        <translation>返答は1件だけで、レビューを読める人全員に表示されます。お礼、説明、修正の報告があると、作者への信頼が高まります。</translation>
+    </message>
+    <message>
+        <source>Your answer</source>
+        <translation>作者としての返答</translation>
+    </message>
+    <message>
+        <source>Remove it</source>
+        <translation>削除する</translation>
+    </message>
+    <message>
+        <source>Answer</source>
+        <translation>返答</translation>
     </message>
 </context>
 <context>
@@ -35015,6 +40839,405 @@ Do you want to look up the missing dependencies and add them to this update?</so
     <message>
         <source>Only %1 with a check will be downloaded!</source>
         <translation>チェックが入った%1のみがダウンロードされます。</translation>
+    </message>
+</context>
+<context>
+    <name>ReviewPerson</name>
+    <message>
+        <source>Friend</source>
+        <translation>フレンド</translation>
+    </message>
+    <message>
+        <source>Following</source>
+        <translation>フォロー中</translation>
+    </message>
+    <message>
+        <source>You</source>
+        <translation>自分</translation>
+    </message>
+    <message>
+        <source>%1. %2</source>
+        <translation>%1。%2</translation>
+    </message>
+</context>
+<context>
+    <name>ReviewSummary</name>
+    <message>
+        <source>%1 in 10 recommend it, from about %2 players</source>
+        <translation>10人中%1人がおすすめ、約%2人のプレイヤーが回答</translation>
+    </message>
+    <message>
+        <source>in 10 recommend it</source>
+        <translation>人がおすすめ（10人中）</translation>
+    </message>
+    <message>
+        <source>About %1 players answered</source>
+        <translation>約%1人のプレイヤーが回答</translation>
+    </message>
+    <message>
+        <source>Lately more: %1 in 10</source>
+        <translation>最近は増加：10人中%1人</translation>
+    </message>
+    <message>
+        <source>Lately fewer: %1 in 10</source>
+        <translation>最近は減少：10人中%1人</translation>
+    </message>
+    <message>
+        <source>Too few players have rated it to say what most think.</source>
+        <translation>評価したプレイヤーが少なく、全体の傾向はまだ分かりません。</translation>
+    </message>
+</context>
+<context>
+    <name>ReviewWords</name>
+    <message>
+        <source>Loved it</source>
+        <translation>大好き</translation>
+    </message>
+    <message>
+        <source>Liked it</source>
+        <translation>よかった</translation>
+    </message>
+    <message>
+        <source>Not for me</source>
+        <translation>合わなかった</translation>
+    </message>
+    <message>
+        <source>Exploration</source>
+        <translation>探検</translation>
+    </message>
+    <message>
+        <source>Quests</source>
+        <translation>クエスト</translation>
+    </message>
+    <message>
+        <source>Story</source>
+        <translation>ストーリー</translation>
+    </message>
+    <message>
+        <source>Tech</source>
+        <translation>テクノロジー</translation>
+    </message>
+    <message>
+        <source>Magic</source>
+        <translation>魔法</translation>
+    </message>
+    <message>
+        <source>Building</source>
+        <translation>建築</translation>
+    </message>
+    <message>
+        <source>Combat</source>
+        <translation>戦闘</translation>
+    </message>
+    <message>
+        <source>Farming</source>
+        <translation>農業</translation>
+    </message>
+    <message>
+        <source>Hard</source>
+        <translation>難しい</translation>
+    </message>
+    <message>
+        <source>Relaxed</source>
+        <translation>のんびり</translation>
+    </message>
+    <message>
+        <source>Lasts for months</source>
+        <translation>何か月も遊べる</translation>
+    </message>
+    <message>
+        <source>Good with friends</source>
+        <translation>フレンドと楽しい</translation>
+    </message>
+    <message>
+        <source>Good alone</source>
+        <translation>ひとりで楽しい</translation>
+    </message>
+    <message>
+        <source>Beautiful</source>
+        <translation>美しい</translation>
+    </message>
+    <message>
+        <source>Great sounds</source>
+        <translation>音がいい</translation>
+    </message>
+    <message>
+        <source>Atmosphere</source>
+        <translation>雰囲気</translation>
+    </message>
+    <message>
+        <source>Close to vanilla</source>
+        <translation>バニラに近い</translation>
+    </message>
+    <message>
+        <source>Natural light</source>
+        <translation>自然な光</translation>
+    </message>
+    <message>
+        <source>Dramatic</source>
+        <translation>ドラマチック</translation>
+    </message>
+    <message>
+        <source>Runs well</source>
+        <translation>動作が軽い</translation>
+    </message>
+    <message>
+        <source>Needs a strong PC</source>
+        <translation>高性能なPCが必要</translation>
+    </message>
+    <message>
+        <source>Easy to start</source>
+        <translation>始めやすい</translation>
+    </message>
+    <message>
+        <source>Takes time to learn</source>
+        <translation>慣れるまで時間がかかる</translation>
+    </message>
+    <message>
+        <source>Lots of settings</source>
+        <translation>設定が豊富</translation>
+    </message>
+    <message>
+        <source>Can&apos;t play without it</source>
+        <translation>これなしでは遊べない</translation>
+    </message>
+    <message>
+        <source>Feels unfinished</source>
+        <translation>未完成に感じる</translation>
+    </message>
+    <message>
+        <source>Crashes or bugs</source>
+        <translation>クラッシュやバグ</translation>
+    </message>
+    <message>
+        <source>Everyone</source>
+        <translation>全員</translation>
+    </message>
+    <message>
+        <source>Anybody on Portal can read it, with your Minecraft name.</source>
+        <translation>Portalの全員が読めます。Minecraftの名前が表示されます。</translation>
+    </message>
+    <message>
+        <source>Only me</source>
+        <translation>自分だけ</translation>
+    </message>
+    <message>
+        <source>Nobody reads it. Your answer still counts in the total, without your name.</source>
+        <translation>誰にも読まれません。回答は名前なしで全体の集計に含まれます。</translation>
+    </message>
+    <message>
+        <source>Friends</source>
+        <translation>フレンド</translation>
+    </message>
+    <message>
+        <source>Your friends on Portal can read it. It counts in the total, without your name.</source>
+        <translation>Portalのフレンドが読めます。回答は名前なしで全体の集計に含まれます。</translation>
+    </message>
+    <message>
+        <source>Rude or hateful</source>
+        <translation>失礼またはヘイトを含む</translation>
+    </message>
+    <message>
+        <source>About a person, not the project</source>
+        <translation>プロジェクトではなく個人について書いている</translation>
+    </message>
+    <message>
+        <source>Advertising or nonsense</source>
+        <translation>広告や無意味な内容</translation>
+    </message>
+    <message>
+        <source>Written by somebody who hasn&apos;t played it</source>
+        <translation>プレイしていない人が書いている</translation>
+    </message>
+    <message>
+        <source>Something else</source>
+        <translation>その他</translation>
+    </message>
+    <message>
+        <source>Played enough to rate it</source>
+        <translation>評価できるだけプレイ済み</translation>
+    </message>
+    <message>
+        <source>under an hour</source>
+        <translation>1時間未満</translation>
+    </message>
+    <message>
+        <source>1 hour</source>
+        <translation>1時間</translation>
+    </message>
+    <message>
+        <source>%1 hours</source>
+        <translation>%1時間</translation>
+    </message>
+    <message>
+        <source>Played %1</source>
+        <translation>プレイ：%1</translation>
+    </message>
+    <message>
+        <source>%1 in instances with it</source>
+        <translation>これを含む起動構成で%1プレイ</translation>
+    </message>
+    <message>
+        <source>Under an hour</source>
+        <translation>1時間未満</translation>
+    </message>
+</context>
+<context>
+    <name>ReviewWrite</name>
+    <message>
+        <source>Play it for half an hour and you can rate it.</source>
+        <translation>30分プレイすると評価できます。</translation>
+    </message>
+    <message>
+        <source>Play 1 more minute to rate it.</source>
+        <translation>あと1分プレイすると評価できます。</translation>
+    </message>
+    <message>
+        <source>Play %1 more minutes to rate it.</source>
+        <translation>あと%1分プレイすると評価できます。</translation>
+    </message>
+    <message>
+        <source>You said: %1</source>
+        <translation>自分の回答：%1</translation>
+    </message>
+    <message>
+        <source>Everyone can read it</source>
+        <translation>全員が読めます</translation>
+    </message>
+    <message>
+        <source>Only you see it</source>
+        <translation>自分にだけ見えます</translation>
+    </message>
+    <message>
+        <source>Your friends can read it</source>
+        <translation>フレンドが読めます</translation>
+    </message>
+    <message>
+        <source>Your words are hidden from others while a report about them is looked at. Your answer still counts.</source>
+        <translation>コメントは、報告の確認が終わるまでほかの人には表示されません。回答は引き続き集計に含まれます。</translation>
+    </message>
+    <message>
+        <source>The maker answered: %1</source>
+        <translation>作者からの返答：%1</translation>
+    </message>
+    <message>
+        <source>Change</source>
+        <translation>変更</translation>
+    </message>
+    <message>
+        <source>Remove your review</source>
+        <translation>レビューを削除</translation>
+    </message>
+    <message>
+        <source>Change what you said</source>
+        <translation>回答を変更</translation>
+    </message>
+    <message>
+        <source>What did you think of it?</source>
+        <translation>遊んでみてどうでしたか？</translation>
+    </message>
+    <message>
+        <source>Up to three words for it</source>
+        <translation>当てはまる言葉を3つまで</translation>
+    </message>
+    <message>
+        <source>What should somebody know before they play it? (optional)</source>
+        <translation>プレイする前に知っておくとよいことは？（任意）</translation>
+    </message>
+    <message>
+        <source>%1 left</source>
+        <translation>残り%1文字</translation>
+    </message>
+    <message>
+        <source>version %1</source>
+        <translation>バージョン%1</translation>
+    </message>
+    <message>
+        <source>Minecraft %1</source>
+        <translation>Minecraft %1</translation>
+    </message>
+    <message>
+        <source>Kept with it: %1. No other player sees any of it.</source>
+        <translation>一緒に保存：%1。ほかのプレイヤーには何も表示されません。</translation>
+    </message>
+    <message>
+        <source>Goes with it: %1. Your time is only shown to people who may see it on your profile.</source>
+        <translation>一緒に表示：%1。プレイ時間は、プロフィールでプレイ時間を見られる人にだけ表示されます。</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation>保存</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>キャンセル</translation>
+    </message>
+    <message>
+        <source>Remove your review?</source>
+        <translation>レビューを削除しますか？</translation>
+    </message>
+    <message>
+        <source>Your answer, your words and the maker&apos;s answer go for good.</source>
+        <translation>回答、コメント、作者の返答は完全に削除されます。</translation>
+    </message>
+    <message>
+        <source>Your answer and your words go for good. You can always rate it again.</source>
+        <translation>回答とコメントは完全に削除されます。いつでももう一度評価できます。</translation>
+    </message>
+    <message>
+        <source>Keep it</source>
+        <translation>そのままにする</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>削除</translation>
+    </message>
+</context>
+<context>
+    <name>ReviewsTab</name>
+    <message>
+        <source>That did not work</source>
+        <translation>うまくいきませんでした</translation>
+    </message>
+    <message>
+        <source>Thank you. It will be looked at</source>
+        <translation>ありがとうございます。内容を確認します</translation>
+    </message>
+    <message>
+        <source>All</source>
+        <translation>すべて</translation>
+    </message>
+    <message>
+        <source>Reviews are part of Portal&apos;s accounts</source>
+        <translation>レビューはPortalアカウントの機能です</translation>
+    </message>
+    <message>
+        <source>Can&apos;t load the reviews</source>
+        <translation>レビューを読み込めません</translation>
+    </message>
+    <message>
+        <source>Nobody you can read said that</source>
+        <translation>読める範囲に、そう答えた人はいません</translation>
+    </message>
+    <message>
+        <source>No reviews to read yet</source>
+        <translation>読めるレビューはまだありません</translation>
+    </message>
+    <message>
+        <source>Sign in to read what players say and to rate what you have played. Your account is the Minecraft one you already use.</source>
+        <translation>サインインすると、プレイヤーの感想を読んだり、プレイしたものを評価したりできます。アカウントは、すでに使っているMinecraftアカウントです。</translation>
+    </message>
+    <message>
+        <source>Words from players show up here. Yours can be the first.</source>
+        <translation>プレイヤーの感想がここに表示されます。最初のひとりになれます。</translation>
+    </message>
+    <message>
+        <source>Go to Friends to sign in</source>
+        <translation>「フレンド」でサインイン</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>再試行</translation>
     </message>
 </context>
 <context>
@@ -35198,6 +41421,29 @@ Are you sure?</source>
         <translation>
             <numerusform>（ほか%n個）</numerusform>
         </translation>
+    </message>
+</context>
+<context>
+    <name>SectionHeading</name>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1、%2</translation>
+    </message>
+    <message>
+        <source>See all</source>
+        <translation>すべて見る</translation>
+    </message>
+    <message>
+        <source>See all: %1</source>
+        <translation>すべて見る：%1</translation>
+    </message>
+    <message>
+        <source>Previous</source>
+        <translation>前へ</translation>
+    </message>
+    <message>
+        <source>Next</source>
+        <translation>次へ</translation>
     </message>
 </context>
 <context>
@@ -35537,6 +41783,22 @@ Are you sure?</source>
         <translation>%1。選択するとプロフィールを開きます</translation>
     </message>
     <message>
+        <source>Only install</source>
+        <translation>インストールのみ</translation>
+    </message>
+    <message>
+        <source>Puts the pack in your library without joining</source>
+        <translation>参加せずに、パックをライブラリに追加します</translation>
+    </message>
+    <message>
+        <source>Decline</source>
+        <translation>辞退</translation>
+    </message>
+    <message>
+        <source>Decline the invite to %1</source>
+        <translation>%1への招待を辞退</translation>
+    </message>
+    <message>
         <source>Find this pack</source>
         <translation>このパックを探す</translation>
     </message>
@@ -35761,14 +42023,53 @@ Are you sure?</source>
     </message>
 </context>
 <context>
-    <name>SettingsFilterHeader</name>
+    <name>SettingsDriveRow</name>
     <message>
-        <source>1 setting matches &quot;%1&quot;</source>
-        <translation>「%1」に一致する設定：1個</translation>
+        <source>Waiting for you to finish in your browser.</source>
+        <translation>ブラウザーでの操作が終わるのを待っています。</translation>
     </message>
     <message>
-        <source>%1 settings match &quot;%2&quot;</source>
-        <translation>「%2」に一致する設定：%1個</translation>
+        <source>Google ended the connection to %1. Friends can play on only while your PC is on.</source>
+        <translation>%1との連携がGoogle側で終了しました。フレンドが続きをプレイできるのは、このPCがオンの間だけです。</translation>
+    </message>
+    <message numerus="yes">
+        <source>Connected as %1. %Ln worlds lie there from this PC, %2.</source>
+        <translation>
+            <numerusform>%1として連携しています。このPCのワールド%Ln個、%2が保存されています。</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Connected as %1. Worlds you keep going with friends go there by themselves.</source>
+        <translation>%1として連携しています。フレンドと続けるワールドは、自動でそこに保存されます。</translation>
+    </message>
+    <message>
+        <source>Optional. Lets friends carry on a world you keep going together while your PC is off.</source>
+        <translation>任意。このPCがオフの間も、一緒に続けているワールドの続きをフレンドがプレイできるようになります。</translation>
+    </message>
+    <message>
+        <source>Connect again</source>
+        <translation>もう一度連携</translation>
+    </message>
+    <message>
+        <source>Connect</source>
+        <translation>連携</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>キャンセル</translation>
+    </message>
+    <message>
+        <source>Disconnect</source>
+        <translation>連携解除</translation>
+    </message>
+</context>
+<context>
+    <name>SettingsFilterHeader</name>
+    <message numerus="yes">
+        <source>%Ln settings match &quot;%1&quot;</source>
+        <translation>
+            <numerusform>「%1」に一致する設定%Ln件</numerusform>
+        </translation>
     </message>
     <message>
         <source>Show everything</source>
@@ -35808,6 +42109,14 @@ Are you sure?</source>
         <translation>移動する</translation>
     </message>
     <message>
+        <source>Its drive is almost full: %1 free of %2</source>
+        <translation>ドライブの空きがわずかです：%2中%1の空き</translation>
+    </message>
+    <message>
+        <source>Its drive has %1 free of %2</source>
+        <translation>ドライブ：%2中%1の空き</translation>
+    </message>
+    <message>
         <source>Drive %1 is almost full: %2 free of %3</source>
         <translation>ドライブ%1の空きがわずかです：%3中%2の空き</translation>
     </message>
@@ -35818,6 +42127,14 @@ Are you sure?</source>
     <message>
         <source>Open in Explorer</source>
         <translation>エクスプローラーで開く</translation>
+    </message>
+    <message>
+        <source>Open in Finder</source>
+        <translation>Finderで開く</translation>
+    </message>
+    <message>
+        <source>Open this folder</source>
+        <translation>このフォルダーを開く</translation>
     </message>
     <message>
         <source>Make default</source>
@@ -36280,297 +42597,6 @@ Are you sure?</source>
     </message>
 </context>
 <context>
-    <name>SettingsPaneAccounts</name>
-    <message>
-        <source>Accounts</source>
-        <translation>アカウント</translation>
-    </message>
-    <message>
-        <source>Who you play as, and who your friends see.</source>
-        <translation>プレイするアカウントと、フレンドに見える名前。</translation>
-    </message>
-    <message>
-        <source>Minecraft</source>
-        <translation>Minecraft</translation>
-    </message>
-    <message>
-        <source>The default account is the one every instance starts with, unless that instance picks another.</source>
-        <translation>既定のアカウントは、起動構成で別のアカウントを選んでいない限り、すべての起動構成で使われるアカウントです。</translation>
-    </message>
-    <message>
-        <source>Signed-in accounts</source>
-        <translation>サインイン済みのアカウント</translation>
-    </message>
-    <message>
-        <source>Signing in again. The code is just below.</source>
-        <translation>もう一度サインインしています。コードはすぐ下にあります。</translation>
-    </message>
-    <message>
-        <source>Checking the sign-in with Microsoft.</source>
-        <translation>Microsoftでサインインを確認しています。</translation>
-    </message>
-    <message>
-        <source>Sign in again before you can play with this account.</source>
-        <translation>このアカウントでプレイするには、もう一度サインインしてください。</translation>
-    </message>
-    <message>
-        <source>%1 account</source>
-        <translation>%1アカウント</translation>
-    </message>
-    <message>
-        <source>sign out; log out; remove an account; switch account</source>
-        <translation>サインアウト; ログアウト; アカウントの削除; アカウントの切り替え</translation>
-    </message>
-    <message>
-        <source>Default</source>
-        <translation>デフォルト</translation>
-    </message>
-    <message>
-        <source>Sign-in expired</source>
-        <translation>サインインの期限切れ</translation>
-    </message>
-    <message>
-        <source>Sign in again</source>
-        <translation>もう一度サインイン</translation>
-    </message>
-    <message>
-        <source>Set default</source>
-        <translation>既定にする</translation>
-    </message>
-    <message>
-        <source>Sign out</source>
-        <translation>サインアウト</translation>
-    </message>
-    <message>
-        <source>Forget this account on this PC</source>
-        <translation>このPCからこのアカウントを削除</translation>
-    </message>
-    <message>
-        <source>Signed out of %1</source>
-        <translation>%1をサインアウトしました</translation>
-    </message>
-    <message>
-        <source>More for %1</source>
-        <translation>%1のその他の操作</translation>
-    </message>
-    <message>
-        <source>Check sign-in now</source>
-        <translation>今すぐサインインを確認</translation>
-    </message>
-    <message>
-        <source>Move up</source>
-        <translation>上へ移動</translation>
-    </message>
-    <message>
-        <source>Move down</source>
-        <translation>下へ移動</translation>
-    </message>
-    <message>
-        <source>Ask who is playing at every start</source>
-        <translation>起動のたびに誰がプレイするか確認</translation>
-    </message>
-    <message>
-        <source>Off, a game starts with the default account unless its instance picks another.</source>
-        <translation>オフの場合、起動構成で別のアカウントを選んでいない限り、既定のアカウントでゲームが起動します。</translation>
-    </message>
-    <message>
-        <source>No account is the default. Portal asks which one to use each time a game starts.</source>
-        <translation>既定のアカウントはありません。ゲームを起動するたびに、使うアカウントをPortalが確認します。</translation>
-    </message>
-    <message>
-        <source>Add your Minecraft account</source>
-        <translation>Minecraftアカウントを追加</translation>
-    </message>
-    <message>
-        <source>Add another account</source>
-        <translation>別のアカウントを追加</translation>
-    </message>
-    <message>
-        <source>Microsoft gives Portal a short code, and you enter it on Microsoft&apos;s own page in your browser. Your password goes to Microsoft and never passes through Portal.</source>
-        <translation>MicrosoftがPortalに短いコードを発行し、それをブラウザーで開いたMicrosoftのページに入力します。パスワードはMicrosoftに送られ、Portalを経由することはありません。</translation>
-    </message>
-    <message>
-        <source>Add account</source>
-        <translation>アカウントを追加</translation>
-    </message>
-    <message>
-        <source>You need an account that owns Minecraft before you can play.</source>
-        <translation>プレイするには、Minecraftを所有するアカウントが必要です。</translation>
-    </message>
-    <message>
-        <source>Your sign-ins are sealed by Windows. Only your own Windows user on this PC can open them.</source>
-        <translation>サインイン情報はWindowsによって保護されています。開けるのは、このPCの自分のWindowsユーザーだけです。</translation>
-    </message>
-    <message>
-        <source>Windows could not open the Modrinth sign-in, an API key or the proxy password saved here. It is still kept. Sign in or enter it again where you need it.</source>
-        <translation>ここに保存されているModrinthのサインイン情報、APIキー、プロキシのパスワードのいずれかをWindowsが開けませんでした。データは残っています。必要な場所で、もう一度サインインするか入力してください。</translation>
-    </message>
-    <message>
-        <source>Your sign-ins are kept in Portal&apos;s folder on this PC. Windows has not sealed all of them yet, and Portal tries again by itself.</source>
-        <translation>サインイン情報は、このPCのPortalのフォルダーに保存されています。Windowsによる保護がまだすべてには済んでおらず、Portalが自動で再試行します。</translation>
-    </message>
-    <message>
-        <source>This Portal is portable, so your sign-ins travel with its folder. Whoever has the folder can use them.</source>
-        <translation>このPortalはポータブル版のため、サインイン情報はフォルダーと一緒に移動します。フォルダーを持っている人は誰でも使えます。</translation>
-    </message>
-    <message>
-        <source>Your sign-ins are kept in a file that only your own user on this computer can read.</source>
-        <translation>サインイン情報は、このコンピューターの自分のユーザーだけが読めるファイルに保存されています。</translation>
-    </message>
-    <message>
-        <source>Signing in did not work</source>
-        <translation>サインインできませんでした</translation>
-    </message>
-    <message>
-        <source>Enter this code on Microsoft&apos;s page</source>
-        <translation>Microsoftのページでこのコードを入力</translation>
-    </message>
-    <message>
-        <source>Asking Microsoft for a sign-in code</source>
-        <translation>Microsoftにサインインコードを要求しています</translation>
-    </message>
-    <message>
-        <source>Go to %1 on your phone or another computer and enter the code. Sign in there with the Microsoft account that owns Minecraft, and this page updates by itself.</source>
-        <translation>スマートフォンや別のコンピューターで%1を開き、コードを入力してください。Minecraftを所有するMicrosoftアカウントでサインインすると、このページは自動で更新されます。</translation>
-    </message>
-    <message>
-        <source>Your browser opened %1 with the code filled in. Sign in there with the Microsoft account that owns Minecraft, and this page updates by itself.</source>
-        <translation>ブラウザーで、コードが入力済みの%1が開きました。Minecraftを所有するMicrosoftアカウントでサインインすると、このページは自動で更新されます。</translation>
-    </message>
-    <message>
-        <source>This only takes a moment.</source>
-        <translation>すぐに終わります。</translation>
-    </message>
-    <message>
-        <source>Try again</source>
-        <translation>再試行</translation>
-    </message>
-    <message>
-        <source>Close</source>
-        <translation>閉じる</translation>
-    </message>
-    <message>
-        <source>Cancel</source>
-        <translation>キャンセル</translation>
-    </message>
-    <message>
-        <source>Waiting for you to finish signing in.</source>
-        <translation>サインインが終わるのを待っています。</translation>
-    </message>
-    <message>
-        <source>Waiting for you to finish in your browser.</source>
-        <translation>ブラウザーでの操作が終わるのを待っています。</translation>
-    </message>
-    <message>
-        <source>Waiting for Microsoft.</source>
-        <translation>Microsoftの応答を待っています。</translation>
-    </message>
-    <message>
-        <source>Sign-in code %1</source>
-        <translation>サインインコード%1</translation>
-    </message>
-    <message>
-        <source>Copy code</source>
-        <translation>コードをコピー</translation>
-    </message>
-    <message>
-        <source>Code copied</source>
-        <translation>コードをコピーしました</translation>
-    </message>
-    <message>
-        <source>Open the page again</source>
-        <translation>ページをもう一度開く</translation>
-    </message>
-    <message>
-        <source>Offline</source>
-        <translation>オフライン</translation>
-    </message>
-    <message>
-        <source>%1 added as an offline account</source>
-        <translation>%1をオフラインアカウントとして追加しました</translation>
-    </message>
-    <message>
-        <source>Add an offline account</source>
-        <translation>オフラインアカウントを追加</translation>
-    </message>
-    <message>
-        <source>A name with no sign-in behind it, for playing alone, on a LAN, or on a test server that does not check accounts. It cannot join ordinary servers.</source>
-        <translation>サインインを伴わない名前です。ひとりで遊ぶとき、LAN、アカウントを確認しないテストサーバー向けです。通常のサーバーには参加できません。</translation>
-    </message>
-    <message>
-        <source>Player name</source>
-        <translation>プレイヤー名</translation>
-    </message>
-    <message>
-        <source>Name for the offline account</source>
-        <translation>オフラインアカウントの名前</translation>
-    </message>
-    <message>
-        <source>Add</source>
-        <translation>追加</translation>
-    </message>
-    <message>
-        <source>Modrinth</source>
-        <translation>Modrinth</translation>
-    </message>
-    <message>
-        <source>Only for sharing packs. Your friends are on your Portal account.</source>
-        <translation>パックの共有専用です。フレンドはPortalアカウントに登録されています。</translation>
-    </message>
-    <message>
-        <source>Used for friends and for sharing packs. It is separate from your Minecraft account.</source>
-        <translation>フレンドとパックの共有に使います。Minecraftのアカウントとは別のものです。</translation>
-    </message>
-    <message>
-        <source>Not connected</source>
-        <translation>未連携</translation>
-    </message>
-    <message>
-        <source>Not signed in</source>
-        <translation>サインインしていません</translation>
-    </message>
-    <message>
-        <source>Waiting for you to finish signing in in your browser.</source>
-        <translation>ブラウザーでサインインが終わるのを待っています。</translation>
-    </message>
-    <message>
-        <source>Packs you share are kept under this name.</source>
-        <translation>共有したパックはこの名前で保存されます。</translation>
-    </message>
-    <message>
-        <source>Friends see you under this name.</source>
-        <translation>フレンドにはこの名前で表示されます。</translation>
-    </message>
-    <message>
-        <source>Connect Modrinth to share an instance as a pack and to join packs friends share.</source>
-        <translation>Modrinthを連携すると、起動構成をパックとして共有したり、フレンドが共有したパックに参加したりできます。</translation>
-    </message>
-    <message>
-        <source>Sign in to see friends, join their packs and share your own. Your friends can use any launcher that speaks Modrinth.</source>
-        <translation>サインインすると、フレンドを表示したり、フレンドのパックに参加したり、自分のパックを共有したりできます。フレンドはModrinthに対応したどのランチャーでも使えます。</translation>
-    </message>
-    <message>
-        <source>Connect Modrinth</source>
-        <translation>Modrinthを連携</translation>
-    </message>
-    <message>
-        <source>Sign in with Modrinth</source>
-        <translation>Modrinthでサインイン</translation>
-    </message>
-    <message>
-        <source>Sign in with a token</source>
-        <translation>トークンでサインイン</translation>
-    </message>
-    <message>
-        <source>A personal access token made on Modrinth&apos;s site, for when the browser sign-in cannot be used. Emptying the field signs you out.</source>
-        <translation>Modrinthのサイトで作成した個人用アクセストークンです。ブラウザーでのサインインが使えないときに使います。欄を空にするとサインアウトします。</translation>
-    </message>
-    <message>
-        <source>No token</source>
-        <translation>トークンなし</translation>
-    </message>
-</context>
-<context>
     <name>SettingsPaneAppearance</name>
     <message>
         <source>Appearance</source>
@@ -36589,36 +42615,8 @@ Are you sure?</source>
         <translation>ライト</translation>
     </message>
     <message>
-        <source>System</source>
-        <translation>システム</translation>
-    </message>
-    <message>
         <source>Dark</source>
         <translation>ダーク</translation>
-    </message>
-    <message>
-        <source>Dark right now</source>
-        <translation>現在はダーク</translation>
-    </message>
-    <message>
-        <source>Light right now</source>
-        <translation>現在はライト</translation>
-    </message>
-    <message>
-        <source>Accent</source>
-        <translation>アクセント</translation>
-    </message>
-    <message>
-        <source>Your own</source>
-        <translation>カスタム</translation>
-    </message>
-    <message>
-        <source>Size</source>
-        <translation>サイズ</translation>
-    </message>
-    <message>
-        <source>%1% until Portal starts again</source>
-        <translation>Portalを再起動するまでは%1%</translation>
     </message>
     <message>
         <source>Theme</source>
@@ -36633,6 +42631,10 @@ Are you sure?</source>
         <translation>ダークはPortal本来の黒曜石のような見た目です。「システムに合わせる」は、昼と夜で切り替わるWindowsの設定に従います。</translation>
     </message>
     <message>
+        <source>Dark is the obsidian look Portal was drawn in. Match system follows your system as it switches between day and night.</source>
+        <translation>ダークはPortal本来の黒曜石のような見た目です。「システムに合わせる」は、昼と夜で切り替わるシステムの設定に従います。</translation>
+    </message>
+    <message>
         <source>Match system</source>
         <translation>システムに合わせる</translation>
     </message>
@@ -36641,8 +42643,8 @@ Are you sure?</source>
         <translation>アクセントカラー</translation>
     </message>
     <message>
-        <source>The color of the main button, selection and focus. Each one is tuned to sit well on the dark surfaces.</source>
-        <translation>メインボタン、選択、フォーカスの色です。どの色もダークな画面になじむよう調整されています。</translation>
+        <source>The color of the main button, selection and focus.</source>
+        <translation>メインボタン、選択、フォーカスの色です。</translation>
     </message>
     <message>
         <source>Portal violet</source>
@@ -36655,6 +42657,10 @@ Are you sure?</source>
     <message>
         <source>Makes text and controls larger or smaller, from 90 to %1 percent: as large as still fits this screen. The larger sizes are for a television across the room.</source>
         <translation>文字やコントロールを90～%1%（この画面に収まる最大）の範囲で大きくしたり小さくしたりします。大きいサイズは、部屋の向こうにあるテレビ向けです。</translation>
+    </message>
+    <message>
+        <source>%1% until Portal starts again.</source>
+        <translation>Portalの再起動までは%1%です。</translation>
     </message>
     <message>
         <source>Use Windows&apos; own title bar</source>
@@ -36774,6 +42780,10 @@ Are you sure?</source>
     <message>
         <source>Controller</source>
         <translation>コントローラー</translation>
+    </message>
+    <message>
+        <source>Portal cannot read controllers on this system yet. Minecraft itself still can, with a controller mod.</source>
+        <translation>このシステムでは、Portalはまだコントローラーを読み取れません。Minecraft本体では、コントローラー対応Modを入れれば使えます。</translation>
     </message>
     <message>
         <source>Portal works with an Xbox controller, a Steam Deck&apos;s own controls, or any controller Steam passes on as one. Pick it up and it takes over; touch the mouse or the keyboard and they do.</source>
@@ -36908,10 +42918,6 @@ Are you sure?</source>
         <translation>コントローラーを使う</translation>
     </message>
     <message>
-        <source>Controllers cannot be read on this system.</source>
-        <translation>このシステムではコントローラーを読み取れません。</translation>
-    </message>
-    <message>
         <source>A controller is connected. Turn this off to leave it to the game or to other apps.</source>
         <translation>コントローラーが接続されています。オフにすると、ゲームや他のアプリに任せます。</translation>
     </message>
@@ -36983,6 +42989,10 @@ Are you sure?</source>
         <translation>Portalがその他のデータを保存する場所です。ドライブ文字で始まらないパスは、Portal自身のデータフォルダー内になります。</translation>
     </message>
     <message>
+        <source>Where Portal keeps the rest. A path that does not start with a slash is inside Portal&apos;s own data folder.</source>
+        <translation>Portalがその他のデータを保存する場所です。スラッシュで始まらないパスは、Portal自身のデータフォルダー内になります。</translation>
+    </message>
+    <message>
         <source>Mods folder</source>
         <translation>Modフォルダー</translation>
     </message>
@@ -37027,8 +43037,16 @@ Are you sure?</source>
         <translation>起動構成のカスタマイズしたコンポーネントを編集するときに開くプログラムです。空欄の場合、Windowsで.jsonファイルを開くプログラムを使います。</translation>
     </message>
     <message>
+        <source>The program that opens when you edit a customized component of an instance. Empty uses whatever your system opens .json files with.</source>
+        <translation>起動構成のカスタマイズしたコンポーネントを編集するときに開くプログラムです。空欄の場合、システムで.jsonファイルを開くプログラムを使います。</translation>
+    </message>
+    <message>
         <source>The Windows default</source>
         <translation>Windowsの既定</translation>
+    </message>
+    <message>
+        <source>The system&apos;s default</source>
+        <translation>システムの既定</translation>
     </message>
 </context>
 <context>
@@ -37054,6 +43072,10 @@ Are you sure?</source>
         <translation>Portalの表示言語です。選ぶとすぐに切り替わります。Minecraftの言語は別に設定します。</translation>
     </message>
     <message>
+        <source>Languages this system has no font for are left out. Noto Sans CJK adds Chinese, Japanese and Korean.</source>
+        <translation>このシステムにフォントがない言語は表示されません。Noto Sans CJK を入れると、中国語、日本語、韓国語が使えます。</translation>
+    </message>
+    <message>
         <source>Search languages</source>
         <translation>言語を検索</translation>
     </message>
@@ -37066,8 +43088,16 @@ Are you sure?</source>
         <translation>日付と数値をWindowsの形式で表示</translation>
     </message>
     <message>
+        <source>Dates and numbers the way your system writes them</source>
+        <translation>日付と数値をシステムの形式で表示</translation>
+    </message>
+    <message>
         <source>Off, they follow the language above. On, they follow your region in Windows, such as 24 hour clocks or a comma before decimals.</source>
         <translation>オフの場合は上の言語に従います。オンの場合は、24時間表示や小数点のカンマなど、Windowsの地域設定に従います。</translation>
+    </message>
+    <message>
+        <source>Off, they follow the language above. On, they follow the region in your system&apos;s settings, such as 24 hour clocks or a comma before decimals.</source>
+        <translation>オフの場合は上の言語に従います。オンの場合は、24時間表示や小数点のカンマなど、システムの地域設定に従います。</translation>
     </message>
     <message>
         <source>Updates</source>
@@ -37130,8 +43160,8 @@ Are you sure?</source>
         <translation>アップデート後の起動が、開く前に閉じてしまいました。再び起きた場合は%1に戻し、修正版が出るまでそのままにしてください。</translation>
     </message>
     <message>
-        <source>Something went wrong half way, so the installer repaired Portal. You&apos;re on %1.</source>
-        <translation>途中で問題が起きたため、インストーラーがPortalを修復しました。%1を使用中です。</translation>
+        <source>Something went wrong halfway, so the installer repaired Portal. You&apos;re on %1.</source>
+        <translation>途中で問題が発生したため、インストーラーがPortalを修復しました。現在のバージョンは%1です。</translation>
     </message>
     <message>
         <source>It was undone, so nothing on this PC changed. You&apos;re still on %1.</source>
@@ -37486,6 +43516,10 @@ Are you sure?</source>
         <translation>プレイ時間を記録</translation>
     </message>
     <message>
+        <source>play time; count my hours</source>
+        <translation>プレイ時間; 時間を計測</translation>
+    </message>
+    <message>
         <source>%1 hours so far, across every instance that counts. </source>
         <translation>これまでに%1時間（対象となるすべての起動構成の合計）。 </translation>
     </message>
@@ -37564,13 +43598,11 @@ Are you sure?</source>
         <source>Own values</source>
         <translation>独自の値</translation>
     </message>
-    <message>
-        <source>instance sets some of its own</source>
-        <translation>起動構成が独自の値を使用</translation>
-    </message>
-    <message>
+    <message numerus="yes">
         <source>instances set some of their own</source>
-        <translation>起動構成が独自の値を使用</translation>
+        <translation>
+            <numerusform>起動構成が独自の値を使用</numerusform>
+        </translation>
     </message>
     <message>
         <source>Memory for the game</source>
@@ -37591,6 +43623,10 @@ Are you sure?</source>
     <message>
         <source>This leaves only %1 for Windows and everything else. The game can stutter when the PC runs out.</source>
         <translation>これではWindowsやその他すべてに%1しか残りません。PCのメモリが足りなくなると、ゲームがカクつくことがあります。</translation>
+    </message>
+    <message>
+        <source>This leaves only %1 for your system and everything else. The game can stutter when the PC runs out.</source>
+        <translation>これではシステムやその他すべてに%1しか残りません。PCのメモリが足りなくなると、ゲームがカクつくことがあります。</translation>
     </message>
     <message>
         <source>More than most packs need. This PC has %1, so there is room.</source>
@@ -37989,6 +44025,10 @@ Are you sure?</source>
         <translation>Windowsにすでにある環境変数に加えて、ゲームと上のコマンドに追加されます。起動構成ごとに独自のリストを持てます。</translation>
     </message>
     <message>
+        <source>Added on top of the ones your system already has, for the game and for the commands above. An instance can keep a list of its own.</source>
+        <translation>システムにすでにある環境変数に加えて、ゲームと上のコマンドに追加されます。起動構成ごとに独自のリストを持てます。</translation>
+    </message>
+    <message>
         <source>none</source>
         <translation>なし</translation>
     </message>
@@ -38053,12 +44093,20 @@ Are you sure?</source>
         <translation>Feral GameMode</translation>
     </message>
     <message>
+        <source>GameMode is not on this system, or Portal cannot reach it from here, so this does nothing yet.</source>
+        <translation>GameModeがこのシステムにないか、Portalから利用できないため、まだ効果はありません。</translation>
+    </message>
+    <message>
         <source>Asks the system to favour the game while it runs.</source>
         <translation>実行中のゲームを優先するようシステムに求めます。</translation>
     </message>
     <message>
         <source>MangoHud</source>
         <translation>MangoHud</translation>
+    </message>
+    <message>
+        <source>MangoHud is not installed, so this does nothing yet. Install it with your system&apos;s package manager and open Portal again.</source>
+        <translation>MangoHudがインストールされていないため、まだ効果はありません。システムのパッケージマネージャーでインストールしてから、Portalを開き直してください。</translation>
     </message>
     <message>
         <source>Draws frame rate and temperatures over the game.</source>
@@ -38291,6 +44339,10 @@ Are you sure?</source>
         <translation>Windowsが使うもの</translation>
     </message>
     <message>
+        <source>The one your system uses</source>
+        <translation>システムが使うもの</translation>
+    </message>
+    <message>
         <source>None</source>
         <translation>なし</translation>
     </message>
@@ -38363,8 +44415,16 @@ Are you sure?</source>
         <translation>Windowsにプロキシが設定されていれば、Portalはそれを使います。</translation>
     </message>
     <message>
+        <source>Portal uses the proxy your system is set up with, if there is one.</source>
+        <translation>システムにプロキシが設定されていれば、Portalはそれを使います。</translation>
+    </message>
+    <message>
         <source>Portal talks to the internet directly, whatever Windows says.</source>
         <translation>Windowsの設定に関係なく、Portalはインターネットに直接接続します。</translation>
+    </message>
+    <message>
+        <source>Portal talks to the internet directly, whatever your system says.</source>
+        <translation>システムの設定に関係なく、Portalはインターネットに直接接続します。</translation>
     </message>
     <message>
         <source>Everything Portal downloads goes through the server below. The game makes its own connections.</source>
@@ -38837,14 +44897,6 @@ Are you sure?</source>
         <translation>Portalアカウント</translation>
     </message>
     <message>
-        <source>Friends by Minecraft name, playing in each other&apos;s worlds, and what follows you to another PC. It uses the Minecraft account you play on; there is no second account and no password.</source>
-        <translation>Minecraftの名前でつながるフレンド、お互いのワールドでのプレイ、別のPCに引き継がれるもの。プレイに使うMinecraftアカウントを使用するので、2つ目のアカウントやパスワードは不要です。</translation>
-    </message>
-    <message>
-        <source>Signed in as</source>
-        <translation>現在のアカウント</translation>
-    </message>
-    <message>
         <source>Signing in</source>
         <translation>サインイン中</translation>
     </message>
@@ -38879,10 +44931,6 @@ Are you sure?</source>
     <message>
         <source>Only that you are online</source>
         <translation>オンラインであることのみ</translation>
-    </message>
-    <message>
-        <source>Who can join your world</source>
-        <translation>ワールドに参加できる人</translation>
     </message>
     <message>
         <source>Nobody</source>
@@ -38941,18 +44989,6 @@ Are you sure?</source>
         <translation>Portalアカウント; サインイン; フレンド; アカウントをオフ; Portalからログアウト</translation>
     </message>
     <message>
-        <source>On, Portal&apos;s service knows your Minecraft name and ID, so friends can find you by name. It checks with Minecraft&apos;s own services that the account is yours; your Microsoft sign-in stays on this PC and Portal never sees it. It also keeps your play statistics unless you turn them off below, and Portal&apos;s admin can see them. Off, nothing about you is sent and friends see you as gone.</source>
-        <translation>オンの場合、PortalのサービスがMinecraftの名前とIDを把握するので、フレンドが名前で見つけられます。アカウントが本人のものかはMinecraft自体のサービスで確認し、Microsoftのサインイン情報はこのPCに残ってPortalが見ることはありません。また、下でオフにしない限りプレイ統計を保存し、Portalの管理者も閲覧できます。オフの場合、自分についての情報は何も送信されず、フレンドからはいなくなったように見えます。</translation>
-    </message>
-    <message>
-        <source>This build of Portal has no account service built in.</source>
-        <translation>このビルドのPortalにはアカウントサービスが組み込まれていません。</translation>
-    </message>
-    <message>
-        <source>Add a Minecraft account first, under Accounts.</source>
-        <translation>まず「アカウント」でMinecraftアカウントを追加してください。</translation>
-    </message>
-    <message>
         <source>Signing in.</source>
         <translation>サインインしています。</translation>
     </message>
@@ -38975,10 +45011,6 @@ Are you sure?</source>
     <message>
         <source>Signed in as %1.</source>
         <translation>%1としてサインインしています。</translation>
-    </message>
-    <message>
-        <source>Signed in as %1. The live line is reconnecting.</source>
-        <translation>%1としてサインインしています。ライブ接続を再接続中です。</translation>
     </message>
     <message>
         <source>Add an account</source>
@@ -39031,6 +45063,318 @@ Are you sure?</source>
     <message>
         <source>Sign in</source>
         <translation>サインイン</translation>
+    </message>
+    <message>
+        <source>Who you play as, who your friends see, and what follows you to another PC. A Portal account is the Minecraft account you play on, with no extra password.</source>
+        <translation>プレイに使うアカウント、フレンドに見える名前、別のPCに引き継がれる内容です。PortalアカウントはプレイしているMinecraftアカウントと同じもので、新しいパスワードは不要です。</translation>
+    </message>
+    <message>
+        <source>Who you play as, and the Modrinth account your friends see you under.</source>
+        <translation>プレイに使うアカウントと、フレンドに表示されるModrinthアカウントです。</translation>
+    </message>
+    <message>
+        <source>Signed in</source>
+        <translation>サインインしました</translation>
+    </message>
+    <message>
+        <source>Can join your world</source>
+        <translation>自分のワールドに参加できる人</translation>
+    </message>
+    <message>
+        <source>Connections</source>
+        <translation>連携</translation>
+    </message>
+    <message>
+        <source>Signed-in accounts</source>
+        <translation>サインイン済みのアカウント</translation>
+    </message>
+    <message>
+        <source>Signing in again. The code is just below.</source>
+        <translation>もう一度サインインしています。コードはすぐ下にあります。</translation>
+    </message>
+    <message>
+        <source>Checking the sign-in with Microsoft.</source>
+        <translation>Microsoftでサインインを確認しています。</translation>
+    </message>
+    <message>
+        <source>Sign in again before you can play with this account.</source>
+        <translation>このアカウントでプレイするには、もう一度サインインしてください。</translation>
+    </message>
+    <message>
+        <source>%1 account</source>
+        <translation>%1アカウント</translation>
+    </message>
+    <message>
+        <source>sign out; log out; remove an account; switch account</source>
+        <translation>サインアウト; ログアウト; アカウントの削除; アカウントの切り替え</translation>
+    </message>
+    <message>
+        <source>Default</source>
+        <translation>デフォルト</translation>
+    </message>
+    <message>
+        <source>Sign-in expired</source>
+        <translation>サインインの期限切れ</translation>
+    </message>
+    <message>
+        <source>Set default</source>
+        <translation>既定にする</translation>
+    </message>
+    <message>
+        <source>Sign out</source>
+        <translation>サインアウト</translation>
+    </message>
+    <message>
+        <source>Forget this account on this PC</source>
+        <translation>このPCからこのアカウントを削除</translation>
+    </message>
+    <message>
+        <source>Signed out of %1</source>
+        <translation>%1をサインアウトしました</translation>
+    </message>
+    <message>
+        <source>More for %1</source>
+        <translation>%1のその他の操作</translation>
+    </message>
+    <message>
+        <source>Check sign-in now</source>
+        <translation>今すぐサインインを確認</translation>
+    </message>
+    <message>
+        <source>Move up</source>
+        <translation>上へ移動</translation>
+    </message>
+    <message>
+        <source>Move down</source>
+        <translation>下へ移動</translation>
+    </message>
+    <message>
+        <source>Signing in did not work</source>
+        <translation>サインインできませんでした</translation>
+    </message>
+    <message>
+        <source>Enter this code on Microsoft&apos;s page</source>
+        <translation>Microsoftのページでこのコードを入力</translation>
+    </message>
+    <message>
+        <source>Finish signing in on Microsoft&apos;s page</source>
+        <translation>Microsoftのページでサインインを完了</translation>
+    </message>
+    <message>
+        <source>Asking Microsoft for a sign-in code</source>
+        <translation>Microsoftにサインインコードを要求しています</translation>
+    </message>
+    <message>
+        <source>Go to %1 on your phone or another computer and enter the code. Sign in there with the Microsoft account that owns Minecraft, and this page updates by itself.</source>
+        <translation>スマートフォンや別のコンピューターで%1を開き、コードを入力してください。Minecraftを所有するMicrosoftアカウントでサインインすると、このページは自動で更新されます。</translation>
+    </message>
+    <message>
+        <source>Your browser opened %1. Sign in there with the Microsoft account that owns Minecraft, and this page updates by itself. If it asks for a code, use this one.</source>
+        <translation>ブラウザーで%1を開きました。Minecraftを所有するMicrosoftアカウントでサインインすると、このページは自動で更新されます。コードを求められたら、これを使ってください。</translation>
+    </message>
+    <message>
+        <source>This only takes a moment.</source>
+        <translation>すぐに終わります。</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>閉じる</translation>
+    </message>
+    <message>
+        <source>Waiting for you to finish signing in.</source>
+        <translation>サインインが終わるのを待っています。</translation>
+    </message>
+    <message>
+        <source>Waiting for you to finish in your browser.</source>
+        <translation>ブラウザーでの操作が終わるのを待っています。</translation>
+    </message>
+    <message>
+        <source>Waiting for Microsoft.</source>
+        <translation>Microsoftの応答を待っています。</translation>
+    </message>
+    <message>
+        <source>Sign-in code %1</source>
+        <translation>サインインコード%1</translation>
+    </message>
+    <message>
+        <source>Copy code</source>
+        <translation>コードをコピー</translation>
+    </message>
+    <message>
+        <source>Code copied</source>
+        <translation>コードをコピーしました</translation>
+    </message>
+    <message>
+        <source>Open the page again</source>
+        <translation>ページをもう一度開く</translation>
+    </message>
+    <message>
+        <source>Ask who is playing at every start</source>
+        <translation>起動のたびに誰がプレイするか確認</translation>
+    </message>
+    <message>
+        <source>Off, a game starts with the default account unless its instance picks another.</source>
+        <translation>オフの場合、起動構成で別のアカウントを選んでいない限り、既定のアカウントでゲームが起動します。</translation>
+    </message>
+    <message>
+        <source>No account is the default. Portal asks which one to use each time a game starts.</source>
+        <translation>既定のアカウントはありません。ゲームを起動するたびに、使うアカウントをPortalが確認します。</translation>
+    </message>
+    <message>
+        <source>Add your Minecraft account</source>
+        <translation>Minecraftアカウントを追加</translation>
+    </message>
+    <message>
+        <source>Add another account</source>
+        <translation>別のアカウントを追加</translation>
+    </message>
+    <message>
+        <source>Microsoft gives Portal a short code, and you enter it on Microsoft&apos;s own page in your browser. Your password goes to Microsoft and never passes through Portal.</source>
+        <translation>MicrosoftがPortalに短いコードを発行し、それをブラウザーで開いたMicrosoftのページに入力します。パスワードはMicrosoftに送られ、Portalを経由することはありません。</translation>
+    </message>
+    <message>
+        <source>Add account</source>
+        <translation>アカウントを追加</translation>
+    </message>
+    <message>
+        <source>You need an account that owns Minecraft before you can play.</source>
+        <translation>プレイするには、Minecraftを所有するアカウントが必要です。</translation>
+    </message>
+    <message>
+        <source>Your sign-ins are sealed by Windows. Only your own Windows user on this PC can open them.</source>
+        <translation>サインイン情報はWindowsによって保護されています。開けるのは、このPCの自分のWindowsユーザーだけです。</translation>
+    </message>
+    <message>
+        <source>Windows could not open the Modrinth sign-in, an API key or the proxy password saved here. It is still kept. Sign in or enter it again where you need it.</source>
+        <translation>ここに保存されているModrinthのサインイン情報、APIキー、プロキシのパスワードのいずれかをWindowsが開けませんでした。データは残っています。必要な場所で、もう一度サインインするか入力してください。</translation>
+    </message>
+    <message>
+        <source>Your sign-ins are kept in Portal&apos;s folder on this PC. Windows has not sealed all of them yet, and Portal tries again by itself.</source>
+        <translation>サインイン情報は、このPCのPortalのフォルダーに保存されています。Windowsによる保護がまだすべてには済んでおらず、Portalが自動で再試行します。</translation>
+    </message>
+    <message>
+        <source>This Portal is portable, so your sign-ins travel with its folder. Whoever has the folder can use them.</source>
+        <translation>このPortalはポータブル版のため、サインイン情報はフォルダーと一緒に移動します。フォルダーを持っている人は誰でも使えます。</translation>
+    </message>
+    <message>
+        <source>Your sign-ins are kept in a file that only your own user on this computer can read.</source>
+        <translation>サインイン情報は、このコンピューターの自分のユーザーだけが読めるファイルに保存されています。</translation>
+    </message>
+    <message>
+        <source>sign out of modrinth; connect modrinth; modrinth friends</source>
+        <translation>Modrinthからサインアウト; Modrinthと連携; Modrinthのフレンド</translation>
+    </message>
+    <message>
+        <source>Waiting for you to finish the sign-in in your browser.</source>
+        <translation>ブラウザーでサインインが終わるのを待っています。</translation>
+    </message>
+    <message>
+        <source>Connected as %1. Packs you share are kept there. Portal looked at your Modrinth friends once, when you connected, and does not look again.</source>
+        <translation>%1として連携しています。共有したパックはここに保存されます。Modrinthのフレンドは、連携時に一度だけ確認しました。再び確認することはありません。</translation>
+    </message>
+    <message>
+        <source>Connected as %1. Portal keeps the name and not the sign-in, so sign in here too to share packs from this PC.</source>
+        <translation>%1として連携しています。Portalが保存するのは名前だけで、サインイン情報は保存しません。このPCからパックを共有するには、ここでもサインインしてください。</translation>
+    </message>
+    <message>
+        <source>Signed in on this PC as %1. You can connect it to Portal once you add a Minecraft account.</source>
+        <translation>このPCで%1としてサインインしています。Minecraftアカウントを追加すると、Portalと連携できます。</translation>
+    </message>
+    <message>
+        <source>Signed in on this PC as %1. Connect it, and friends who connect theirs become friends here.</source>
+        <translation>このPCで%1としてサインインしています。連携すると、同じく連携したフレンドがここでもフレンドになります。</translation>
+    </message>
+    <message>
+        <source>Signed in on this PC as %1. You can connect it to Portal once Portal is back.</source>
+        <translation>このPCで%1としてサインインしています。Portalが復旧したら、Portalと連携できます。</translation>
+    </message>
+    <message>
+        <source>Signed in as %1. Friends see you under this name, and packs you share are kept there.</source>
+        <translation>%1としてサインインしています。フレンドにはこの名前で表示され、共有したパックはここに保存されます。</translation>
+    </message>
+    <message>
+        <source>Optional. Shared packs are kept on Modrinth, so sharing needs it. Sign in now, and connect it once you add a Minecraft account.</source>
+        <translation>任意。共有パックはModrinthに保存されるため、共有には必要です。今サインインしておき、Minecraftアカウントを追加したら連携できます。</translation>
+    </message>
+    <message>
+        <source>Optional. Shared packs are kept on Modrinth, so sharing needs it. Sign in now, and connect it once Portal is back.</source>
+        <translation>任意。共有パックはModrinthに保存されるため、共有には必要です。今サインインしておき、Portalが復旧したら連携できます。</translation>
+    </message>
+    <message>
+        <source>Sign in to see friends, join their packs and share your own. Your friends can use any launcher that speaks Modrinth.</source>
+        <translation>サインインすると、フレンドを表示したり、フレンドのパックに参加したり、自分のパックを共有したりできます。フレンドはModrinthに対応したどのランチャーでも使えます。</translation>
+    </message>
+    <message>
+        <source>Sign in here</source>
+        <translation>ここでサインイン</translation>
+    </message>
+    <message>
+        <source>More for Modrinth</source>
+        <translation>Modrinthのその他の操作</translation>
+    </message>
+    <message>
+        <source>Disconnect from Portal</source>
+        <translation>Portalとの連携を解除</translation>
+    </message>
+    <message>
+        <source>Sign out on this PC</source>
+        <translation>このPCでサインアウト</translation>
+    </message>
+    <message>
+        <source>Google Drive</source>
+        <translation>Google Drive</translation>
+    </message>
+    <message>
+        <source>play while the host is offline; disconnect google drive; where are shared worlds kept</source>
+        <translation>ホストがオフラインのときにプレイ; Google Driveの連携解除; 共有ワールドの保存先</translation>
+    </message>
+    <message>
+        <source>%1 added as an offline account</source>
+        <translation>%1をオフラインアカウントとして追加しました</translation>
+    </message>
+    <message>
+        <source>Add an offline account</source>
+        <translation>オフラインアカウントを追加</translation>
+    </message>
+    <message>
+        <source>A name with no sign-in behind it, for playing alone, on a LAN, or on a test server that does not check accounts. It cannot join ordinary servers.</source>
+        <translation>サインインを伴わない名前です。ひとりで遊ぶとき、LAN、アカウントを確認しないテストサーバー向けです。通常のサーバーには参加できません。</translation>
+    </message>
+    <message>
+        <source>Player name</source>
+        <translation>プレイヤー名</translation>
+    </message>
+    <message>
+        <source>Name for the offline account</source>
+        <translation>オフラインアカウントの名前</translation>
+    </message>
+    <message>
+        <source>Add</source>
+        <translation>追加</translation>
+    </message>
+    <message>
+        <source>Sign in to Modrinth with a token</source>
+        <translation>トークンでModrinthにサインイン</translation>
+    </message>
+    <message>
+        <source>A personal access token made on Modrinth&apos;s site, for when the browser sign-in cannot be used. Emptying the field signs you out.</source>
+        <translation>Modrinthのサイトで作成した個人用アクセストークンです。ブラウザーでのサインインが使えないときに使います。欄を空にするとサインアウトします。</translation>
+    </message>
+    <message>
+        <source>No token</source>
+        <translation>トークンなし</translation>
+    </message>
+    <message>
+        <source>Friends find you by your Minecraft name, and your things follow you to another PC. Portal keeps your name, your ID and, unless you turn them off below, your play statistics, which Portal&apos;s admin can see. Your Microsoft sign-in never leaves this PC. Off, nothing about you is sent and friends see you as gone.</source>
+        <translation>フレンドはMinecraftの名前で見つけてくれます。自分のデータは別のPCにも引き継がれます。Portalは名前、ID、そして下でオフにしない限りプレイ統計を保存し、Portalの管理者はこれを見ることができます。Microsoftのサインイン情報がこのPCの外に出ることはありません。オフにすると、自分の情報は何も送信されず、フレンドからは見えなくなります。</translation>
+    </message>
+    <message>
+        <source>Add a Minecraft account first, above.</source>
+        <translation>先に上の欄でMinecraftアカウントを追加してください。</translation>
+    </message>
+    <message>
+        <source>Signed in as %1. Reconnecting, so friends see you as offline for now.</source>
+        <translation>%1としてサインインしています。再接続中のため、今はフレンドにオフラインと表示されます。</translation>
     </message>
     <message>
         <source>Other PCs</source>
@@ -39131,6 +45475,10 @@ Are you sure?</source>
         <translation>%1をもう一度保存</translation>
     </message>
     <message>
+        <source>Removes your profile, statistics and everything else Portal keeps for you. Friends lose you from their lists. Reports still being looked at stay until they are decided. Your Minecraft account and everything on this PC stay as they are.</source>
+        <translation>プロフィール、統計など、Portalに保存されている自分のデータをすべて削除します。フレンドの一覧からも外れます。確認中の報告は、結論が出るまで残ります。MinecraftアカウントとこのPCにあるものは、そのまま残ります。</translation>
+    </message>
+    <message>
         <source>Remove</source>
         <translation>削除</translation>
     </message>
@@ -39187,16 +45535,8 @@ Are you sure?</source>
         <translation>Modrinth</translation>
     </message>
     <message>
-        <source>Connected as %1. Shared packs are kept on Modrinth. Portal looked at your Modrinth friends once, when you connected, and does not look again; it keeps your Modrinth name, not your Modrinth sign-in, so a new PC asks you to sign in to Modrinth there.</source>
-        <translation>%1として連携中です。共有パックはModrinthに保存されます。Portalは連携したときに一度だけModrinthのフレンドを確認し、その後は確認しません。保存するのはModrinthの名前で、Modrinthのサインイン情報ではないため、新しいPCではそこでModrinthへのサインインが必要です。</translation>
-    </message>
-    <message>
         <source>Optional. Shared packs are kept on Modrinth, so sharing needs it. Connecting also looks at your Modrinth friends once: the ones who connect theirs too become friends here.</source>
         <translation>任意。共有パックはModrinthに保存されるため、共有には必要です。連携するとModrinthのフレンドを一度だけ確認し、同じく連携したフレンドはここでもフレンドになります。</translation>
-    </message>
-    <message>
-        <source>Disconnect</source>
-        <translation>連携解除</translation>
     </message>
     <message>
         <source>Connect</source>
@@ -39209,6 +45549,22 @@ Are you sure?</source>
     <message>
         <source>Remove %1 from the waiting list</source>
         <translation>%1を待機リストから削除</translation>
+    </message>
+    <message>
+        <source>Your friends see</source>
+        <translation>フレンドに見える内容</translation>
+    </message>
+    <message>
+        <source>Away</source>
+        <translation>離席中</translation>
+    </message>
+    <message>
+        <source>Online</source>
+        <translation>オンライン</translation>
+    </message>
+    <message>
+        <source>Offline</source>
+        <translation>オフライン</translation>
     </message>
     <message>
         <source>Blocked players</source>
@@ -39283,10 +45639,6 @@ Are you sure?</source>
         <translation>テレメトリー; 分析; 使用状況データ; クラッシュレポート; 診断</translation>
     </message>
     <message>
-        <source>New accounts start with this off. Sends how often you use Portal&apos;s features, what kind of PC you have (system, memory and how much the game gets, processor cores, graphics brand, screens, Java, Portal&apos;s version and your country), how each session ended, and when a game crashes, when it was, the Minecraft version and loader, the exit code, the mod it came down to and whether Fix it worked. Portal&apos;s admin can see it. Never files, logs or chat. It has nothing to do with your play statistics: either can be on without the other. Turning it off stops the sending; Remove my statistics deletes what was sent before.</source>
-        <translation>新しいアカウントでは、最初はオフです。Portalの機能を使った回数、PCの種類（システム、メモリとゲームへの割り当て量、プロセッサのコア数、グラフィックのメーカー、画面、Java、Portalのバージョン、国）、各セッションの終わり方を送信します。ゲームがクラッシュした場合は、発生日時、Minecraftのバージョンとローダー、終了コード、原因とみられるMod、修正機能で直ったかどうかも送信します。Portalの管理者が見ることができます。ファイル、ログ、チャットは決して送信しません。プレイ統計とは関係なく、どちらか一方だけをオンにできます。オフにすると送信が止まります。送信済みの情報は「統計を削除」で削除できます。</translation>
-    </message>
-    <message>
         <source>You have not answered this yet, so nothing of the kind is sent.</source>
         <translation>まだ回答していないため、この種の情報は何も送信していません。</translation>
     </message>
@@ -39305,6 +45657,18 @@ Are you sure?</source>
     <message>
         <source>Portal&apos;s service has not heard this yet. It is told when you are connected. This PC has stopped sending already.</source>
         <translation>Portalのサービスにまだ伝わっていません。接続したときに伝えます。このPCからの送信はすでに止まっています。</translation>
+    </message>
+    <message>
+        <source>Name my processor and graphics card</source>
+        <translation>プロセッサーとグラフィックカードの名前を送る</translation>
+    </message>
+    <message>
+        <source>Adds the names of your processor and graphics cards, such as AMD Ryzen 7 5800X, and which card the game ran on, so trouble with one kind of hardware can be found. Never a serial number, or the name of your PC or of you. Turning it off removes the names that were sent.</source>
+        <translation>プロセッサーとグラフィックカードの名前（AMD Ryzen 7 5800Xなど）と、ゲームが使ったカードも送信し、特定のハードウェアで起きる問題を見つけやすくします。シリアル番号、PCの名前、個人の名前は決して送信しません。オフにすると、送信済みの名前は削除されます。</translation>
+    </message>
+    <message>
+        <source>You have not answered this yet, so no names are sent.</source>
+        <translation>まだ回答していないため、名前は送信されていません。</translation>
     </message>
     <message>
         <source>What Portal holds about you</source>
@@ -39355,6 +45719,10 @@ Are you sure?</source>
         <translation>統計を削除</translation>
     </message>
     <message>
+        <source>New accounts start with this off. Sends how often you use Portal&apos;s features, what kind of PC you have (system, memory and how much the game gets, processor cores, graphics brand, screens, Java, Portal&apos;s version and your country), when you first had an instance, pressed Play and got into a game, how each start of the game went, how long it took and what stopped it, whether the PC or Portal went off while you played, whether a server&apos;s numbers were counted, how each session ended, and when a game crashes, when it was, the Minecraft version and loader, the exit code, the mod it came down to and whether Fix it worked. Portal&apos;s admin can see it. Never files, logs or chat. It has nothing to do with your play statistics: either can be on without the other. Turning it off stops the sending and deletes what was sent before.</source>
+        <translation>新しいアカウントでは、最初はオフです。オンにすると次の情報を送信します。Portalの各機能を使った頻度、PCの種類（システム、メモリとゲームへの割り当て量、プロセッサーのコア数、グラフィックのメーカー、画面、Java、Portalのバージョン、国）、初めて起動構成を作った日時、「プレイ」を押した日時、ゲームに入れた日時、ゲームの起動結果とかかった時間、起動を止めた原因、プレイ中にPCやPortalが落ちたかどうか、サーバーの記録が集計されたかどうか、各セッションの終わり方。ゲームがクラッシュした場合は、その日時、Minecraftのバージョンとローダー、終了コード、原因のMod、「直す」で解決したかどうかも送信します。Portalの管理者が見ることができます。ファイル、ログ、チャットは決して送信しません。プレイ統計とは関係なく、どちらか一方だけをオンにできます。オフにすると送信が止まり、送信済みの情報は削除されます。</translation>
+    </message>
+    <message>
         <source>Remove your play statistics?</source>
         <translation>プレイ統計を削除しますか？</translation>
     </message>
@@ -39365,10 +45733,6 @@ Are you sure?</source>
     <message>
         <source>Delete your Portal account</source>
         <translation>Portalアカウントを削除</translation>
-    </message>
-    <message>
-        <source>Removes everything Portal keeps about you. Friends lose you from their lists. Your Minecraft account and everything on this PC stay as they are.</source>
-        <translation>Portalが保存している自分に関するすべての情報を削除します。フレンドのリストからも消えます。MinecraftアカウントとこのPC上のものはそのまま残ります。</translation>
     </message>
     <message>
         <source>Delete</source>
@@ -39686,10 +46050,6 @@ Are you sure?</source>
         <translation>このPCから送信されるもの</translation>
     </message>
     <message>
-        <source>You help make Portal better, so it also sends which Portal features you use, what kind of PC you have and what crashed.</source>
-        <translation>Portalの改善に協力しているため、使っているPortalの機能、PCの種類、クラッシュしたものも送信します。</translation>
-    </message>
-    <message>
         <source>Your play statistics are kept with your Portal account</source>
         <translation>プレイ統計はPortalアカウントに保存されます</translation>
     </message>
@@ -39702,10 +46062,6 @@ Are you sure?</source>
         <translation>Portalの改善に協力しています</translation>
     </message>
     <message>
-        <source>It talks to Microsoft to sign you in, to Modrinth and CurseForge to find and download content, and to Discord only while the switch above is on. Your Portal account keeps your Minecraft name, your friends, and whether you are online and what you play. It also keeps your play statistics: your sessions, packs and mods, and the counts Minecraft keeps in your worlds and on servers. You and Portal&apos;s admin can see them. You can turn them off or remove them in the Portal account settings.</source>
-        <translation>サインインのためにMicrosoftと、コンテンツの検索とダウンロードのためにModrinthとCurseForgeと通信します。Discordと通信するのは、上のスイッチがオンの間だけです。Portalアカウントは、Minecraftの名前、フレンド、オンラインかどうか、プレイ中のものを保存します。プレイ統計も保存します。セッション、パックとMod、Minecraftがワールドやサーバーで付けている記録です。これらは本人とPortalの管理者が見ることができます。Portalアカウントの設定でオフにしたり、削除したりできます。</translation>
-    </message>
-    <message>
         <source>It talks to Microsoft to sign you in, to Modrinth and CurseForge to find and download content, and to Discord only while the switch above is on. Your Portal account keeps your Minecraft name, your friends, and whether you are online and what you play, for as long as the account is on. Your play statistics are off, so what you play is not recorded.</source>
         <translation>サインインのためにMicrosoftと、コンテンツの検索とダウンロードのためにModrinthとCurseForgeと通信します。Discordと通信するのは、上のスイッチがオンの間だけです。Portalアカウントは、オンにしている間、Minecraftの名前、フレンド、オンラインかどうか、プレイ中のものを保存します。プレイ統計はオフのため、プレイした内容は記録されません。</translation>
     </message>
@@ -39716,6 +46072,18 @@ Are you sure?</source>
     <message>
         <source>It talks to Microsoft to sign you in, to Modrinth and CurseForge to find and download content, and to Discord only while the switch above is on.</source>
         <translation>サインインのためにMicrosoftと、コンテンツの検索とダウンロードのためにModrinthおよびCurseForgeと通信します。Discordとは上のスイッチがオンの間だけ通信します。</translation>
+    </message>
+    <message>
+        <source>You help make Portal better, so it also sends which Portal features you use, what kind of PC you have with the names of its processor and graphics card, and how games start and crash.</source>
+        <translation>Portalの改善に協力しているため、使ったPortalの機能、PCの種類（プロセッサーとグラフィックカードの名前を含む）、ゲームの起動とクラッシュの様子も送信します。</translation>
+    </message>
+    <message>
+        <source>You help make Portal better, so it also sends which Portal features you use, what kind of PC you have, and how games start and crash.</source>
+        <translation>Portalの改善に協力しているため、使ったPortalの機能、PCの種類、ゲームの起動とクラッシュの様子も送信します。</translation>
+    </message>
+    <message>
+        <source>It talks to Microsoft to sign you in, to Modrinth and CurseForge to find and download content, and to Discord only while the switch above is on. Your Portal account keeps your Minecraft name, your friends, and whether you are online and what you play. It also keeps your play statistics: your sessions, packs and mods, and the counts Minecraft keeps in your worlds and on servers. You and Portal&apos;s admin can see them. You can turn them off or remove them in Settings, under Account.</source>
+        <translation>サインインのためにMicrosoftと、コンテンツの検索とダウンロードのためにModrinthとCurseForgeと通信します。Discordと通信するのは、上のスイッチがオンの間だけです。Portalアカウントは、Minecraftの名前、フレンド、オンラインかどうか、プレイ中のものを保存します。プレイ統計（セッション、パック、Mod、ワールドとサーバーでMinecraftが数えた記録）も保存し、これは自分とPortalの管理者が見ることができます。「設定」の「アカウント」でオフにしたり削除したりできます。</translation>
     </message>
     <message>
         <source>Details</source>
@@ -40076,16 +46444,16 @@ Are you sure?</source>
         <translation>ドライブがいっぱいのため</translation>
     </message>
     <message>
+        <source>on that drive a change made in one instance could reach the others</source>
+        <translation>そのドライブでは、ある起動構成での変更が別の起動構成に影響する可能性があります</translation>
+    </message>
+    <message>
         <source>the files could not be shared there</source>
         <translation>そこではファイルを共有できなかったため</translation>
     </message>
     <message>
         <source>One copy of each mod</source>
         <translation>各Modのコピーは1つ</translation>
-    </message>
-    <message>
-        <source>Every mod, resource pack and shader pack is kept once on disk, however many instances use it. Each instance&apos;s folders still hold every file by name, so the game and its mods see nothing different.</source>
-        <translation>Mod、リソースパック、シェーダーパックは、いくつの起動構成で使っていてもディスク上に1つだけ保存されます。各起動構成のフォルダーには引き続きすべてのファイルが名前付きで入っているので、ゲームやModから見て何も変わりません。</translation>
     </message>
     <message>
         <source>Sharing the files of your instances</source>
@@ -40152,11 +46520,19 @@ Are you sure?</source>
         <translation>どの起動構成でも使われなくなったModです。元に戻す操作（%1）やごみ箱（%2）からまだ戻せるため保持しています。それらがなくなると削除されます。</translation>
     </message>
     <message>
+        <source>Mods no instance uses any more, kept because an undo (%1) or the trash (%2) can still bring them back. They go when those do.</source>
+        <translation>どの起動構成でも使われなくなったModです。元に戻す操作（%1）やごみ箱（%2）からまだ戻せるため保持しています。それらがなくなると削除されます。</translation>
+    </message>
+    <message>
         <source>Mods no instance uses any more, kept because an undo can still put them back: the last working set of an instance, or what it had before a mod update. They go when those do.</source>
         <translation>どの起動構成でも使われなくなったModです。元に戻す操作でまだ戻せるため保持しています（起動構成の最後に動作した構成や、Modアップデート前の状態）。それらがなくなると削除されます。</translation>
     </message>
     <message>
         <source>Mods no instance uses any more, kept because something can still bring them back: an instance or mod in the recycle bin, or a copy outside Portal. They go once nothing does.</source>
+        <translation>どの起動構成でも使われなくなったModです。ごみ箱にある起動構成やMod、Portal外のコピーなど、まだ戻せるものがあるため保持しています。何も戻せなくなると削除されます。</translation>
+    </message>
+    <message>
+        <source>Mods no instance uses any more, kept because something can still bring them back: an instance or mod in the trash, or a copy outside Portal. They go once nothing does.</source>
         <translation>どの起動構成でも使われなくなったModです。ごみ箱にある起動構成やMod、Portal外のコピーなど、まだ戻せるものがあるため保持しています。何も戻せなくなると削除されます。</translation>
     </message>
     <message>
@@ -40166,6 +46542,22 @@ Are you sure?</source>
     <message>
         <source>Stored files nothing has a name for any more. Portal lets them go on its next look, a few seconds from now.</source>
         <translation>どこからも名前で参照されなくなった保存ファイルです。数秒後の次回の確認で、Portalが削除します。</translation>
+    </message>
+    <message>
+        <source>Kept files</source>
+        <translation>保管したファイル</translation>
+    </message>
+    <message>
+        <source>Mods that were changed or damaged when Portal put the original back, as they were, in case they are yours. Portal never removes them.</source>
+        <translation>Portalが元のファイルに戻したときに、変更または破損していたModです。自分で変更したものかもしれないため、そのまま保管しています。Portalが削除することはありません。</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1、%2</translation>
+    </message>
+    <message>
+        <source>Open folder</source>
+        <translation>フォルダーを開く</translation>
     </message>
     <message>
         <source>Check stored files</source>
@@ -40188,18 +46580,6 @@ Are you sure?</source>
         <translation>%1（%2）を確認しました。すべてダウンロード時のままです。</translation>
     </message>
     <message>
-        <source>%1 had gone bad and %2 fetched again. Every instance that uses them has the good copy now.</source>
-        <translation>%1が破損していたため%2。それを使うすべての起動構成に、正しいコピーが入りました。</translation>
-    </message>
-    <message>
-        <source>was</source>
-        <translation>再取得しました</translation>
-    </message>
-    <message>
-        <source>were</source>
-        <translation>再取得しました</translation>
-    </message>
-    <message>
         <source>Damaged and not found online: %1. Reinstall them from the Content tab of the instances that use them.</source>
         <translation>破損していてオンラインでも見つからないもの：%1。それを使う起動構成の「コンテンツ」タブから再インストールしてください。</translation>
     </message>
@@ -40214,10 +46594,6 @@ Are you sure?</source>
     <message>
         <source>Downloaded packs and pictures</source>
         <translation>ダウンロードしたパックと画像</translation>
-    </message>
-    <message>
-        <source>Modpack files Portal fetched to install them, and the icons shown while you browse. They download again when they are needed.</source>
-        <translation>インストールのためにPortalが取得したModパックのファイルと、閲覧中に表示されるアイコン。必要になると再びダウンロードされます。</translation>
     </message>
     <message>
         <source>Version lists</source>
@@ -40283,6 +46659,10 @@ Are you sure?</source>
             <numerusform>%Ln日</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Every mod, resource pack and shader pack is kept once on disk, however many instances use it. Each instance&apos;s folders still hold every file by name, and a change in one instance never reaches another.</source>
+        <translation>Mod、リソースパック、シェーダーパックは、いくつの起動構成で使っていても、ディスクには1つだけ保存されます。各起動構成のフォルダーには、これまでどおりすべてのファイルが名前付きで入っています。ある起動構成での変更が別の起動構成に影響することはありません。</translation>
+    </message>
     <message numerus="yes">
         <source>%Ln files</source>
         <translation>
@@ -40294,6 +46674,126 @@ Are you sure?</source>
         <translation>
             <numerusform>%Ln個の起動構成でゲームが実行中</numerusform>
         </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln files had gone bad and were fetched again. Every instance that uses them has the good copy now.</source>
+        <translation>
+            <numerusform>破損していたファイル%Ln個を取得し直しました。これらを使うすべての起動構成が正しいファイルに戻りました。</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>What was replaced is kept as it was, in case it was yours.</source>
+        <translation>置き換えたファイルは、自分で変更したものかもしれないため、そのまま保管しています。</translation>
+    </message>
+    <message>
+        <source>Show it</source>
+        <translation>表示</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln files were written to just now, so nothing was done there. Check again once that is over.</source>
+        <translation>
+            <numerusform>ファイル%Ln個がついさっき書き込まれていたため、何も変更していません。書き込みが終わったら、もう一度確認してください。</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Changed by hand, and now that instance&apos;s own copy: %1.</source>
+        <translation>手動で変更されていたため、その起動構成専用のコピーにしました：%1。</translation>
+    </message>
+    <message>
+        <source>Changed by hand while several instances shared it: %1. They have the original again, and the changed one is kept.</source>
+        <translation>複数の起動構成で共有中に手動で変更されていました：%1。元のファイルに戻し、変更されたファイルは保管しています。</translation>
+    </message>
+    <message>
+        <source>Damaged, and there is no connection to fetch a good copy: %1. Portal does it as soon as there is one.</source>
+        <translation>破損していますが、接続がないため正しいファイルを取得できません：%1。接続でき次第、Portalが取得します。</translation>
+    </message>
+    <message>
+        <source>%1 and %2 more</source>
+        <translation>%1ほか%2件</translation>
+    </message>
+    <message>
+        <source>%1 and %2</source>
+        <translation>%1と%2</translation>
+    </message>
+    <message>
+        <source>libraries no instance used any more</source>
+        <translation>どの起動構成も使わなくなったライブラリ</translation>
+    </message>
+    <message>
+        <source>old downloads</source>
+        <translation>古いダウンロード</translation>
+    </message>
+    <message>
+        <source>Housekeeping</source>
+        <translation>自動整理</translation>
+    </message>
+    <message>
+        <source>Keep Portal tidy by itself</source>
+        <translation>不要なファイルを自動で整理</translation>
+    </message>
+    <message>
+        <source>Old downloads go, and so do Minecraft versions, their sounds and Java that none of your instances has needed for two weeks. They download again if something needs them. Worlds, screenshots, settings, backups and files you added are never touched.</source>
+        <translation>古いダウンロードと、どの起動構成も2週間必要としなかったMinecraftのバージョン、その音声、Javaを削除します。必要になれば、またダウンロードされます。ワールド、スクリーンショット、設定、バックアップ、自分で追加したファイルには決して手を加えません。</translation>
+    </message>
+    <message>
+        <source>Last cleaned %1</source>
+        <translation>前回の整理：%1</translation>
+    </message>
+    <message>
+        <source>Nothing to clean so far</source>
+        <translation>整理するものはまだありません</translation>
+    </message>
+    <message>
+        <source>What housekeeping cleaned</source>
+        <translation>自動整理で削除したもの</translation>
+    </message>
+    <message>
+        <source>Portal looked %1 and left everything where it is.</source>
+        <translation>Portalが確認し、すべてそのままにしました：%1。</translation>
+    </message>
+    <message>
+        <source>Portal looks a few minutes after it starts, never while a game runs or something downloads.</source>
+        <translation>Portalの起動から数分後に確認します。ゲームの実行中やダウンロード中には行いません。</translation>
+    </message>
+    <message>
+        <source>%1 freed</source>
+        <translation>%1の空きを確保</translation>
+    </message>
+    <message>
+        <source>Nothing goes while there is no connection, because nothing could come back.</source>
+        <translation>接続がない間は何も削除しません。取得し直せないためです。</translation>
+    </message>
+    <message>
+        <source>Game files are left alone for now. %1</source>
+        <translation>ゲームファイルは今のところそのままにしています。%1</translation>
+    </message>
+    <message numerus="yes">
+        <source>Next: %1, after %Ln more days without anything needing them.</source>
+        <translation>
+            <numerusform>次の対象：%1。このまま使われなければ、あと%Ln日で削除します。</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1 is not here right now, perhaps on a drive that is not plugged in. What was needed there is kept.</source>
+        <translation>%1に今はアクセスできません。接続されていないドライブにある可能性があります。そこで必要だったものは残しています。</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln instances are not here right now, perhaps on a drive that is not plugged in. What was needed there is kept.</source>
+        <translation>
+            <numerusform>起動構成%Ln個に今はアクセスできません。接続されていないドライブにある可能性があります。そこで必要だったものは残しています。</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1: %2, %3 freed</source>
+        <translation>%1：%2、%3の空きを確保</translation>
+    </message>
+    <message>
+        <source>Modpack files Portal fetched to install them, what you saw while browsing, and the maps drawn of your worlds. All of it comes back when it is needed; a big world&apos;s map takes a few minutes.</source>
+        <translation>インストールのために取得したModパックのファイル、閲覧時に読み込んだ内容、描画したワールドの地図です。どれも必要になれば元に戻りますが、大きなワールドの地図には数分かかります。</translation>
+    </message>
+    <message>
+        <source>There is no connection right now, and most of this could not be fetched again.</source>
+        <translation>今は接続がなく、ほとんどのファイルを取得し直せません。</translation>
     </message>
     <message numerus="yes">
         <source>%Ln backups</source>
@@ -40580,17 +47080,17 @@ Are you sure?</source>
         <source>%1 is back to its default</source>
         <translation>%1を初期設定に戻しました</translation>
     </message>
-    <message>
-        <source>%1 settings in %2 are back to their defaults</source>
-        <translation>%2の%1個の設定を初期設定に戻しました</translation>
+    <message numerus="yes">
+        <source>%Ln settings in %1 are back to their defaults</source>
+        <translation>
+            <numerusform>%1の設定%Ln件をデフォルトに戻しました</numerusform>
+        </translation>
     </message>
-    <message>
-        <source>1 changed</source>
-        <translation>1件変更</translation>
-    </message>
-    <message>
-        <source>%1 changed</source>
-        <translation>%1件変更</translation>
+    <message numerus="yes">
+        <source>%Ln changed</source>
+        <translation>
+            <numerusform>%Ln件を変更</numerusform>
+        </translation>
     </message>
     <message>
         <source>Reset</source>
@@ -40638,12 +47138,8 @@ Are you sure?</source>
         <translation>ネットワーク</translation>
     </message>
     <message>
-        <source>Accounts</source>
+        <source>Account</source>
         <translation>アカウント</translation>
-    </message>
-    <message>
-        <source>Portal account</source>
-        <translation>Portalアカウント</translation>
     </message>
     <message>
         <source>Sync</source>
@@ -40681,6 +47177,10 @@ Are you sure?</source>
     <name>SettingsStorageDialog</name>
     <message>
         <source>%1 moved to the recycle bin. Portal now uses %2 less.</source>
+        <translation>%1をごみ箱に移動しました。Portalの使用量が%2減りました。</translation>
+    </message>
+    <message>
+        <source>%1 moved to the trash. Portal now uses %2 less.</source>
         <translation>%1をごみ箱に移動しました。Portalの使用量が%2減りました。</translation>
     </message>
     <message>
@@ -40817,7 +47317,15 @@ Are you sure?</source>
         <translation>このアーカイブをごみ箱に移動</translation>
     </message>
     <message>
+        <source>Move this archive to the trash</source>
+        <translation>このアーカイブをごみ箱に移動</translation>
+    </message>
+    <message>
         <source>Move this instance to the recycle bin</source>
+        <translation>この起動構成をごみ箱に移動</translation>
+    </message>
+    <message>
+        <source>Move this instance to the trash</source>
         <translation>この起動構成をごみ箱に移動</translation>
     </message>
     <message>
@@ -41219,6 +47727,13 @@ Are you sure?</source>
     </message>
 </context>
 <context>
+    <name>SettingsThemeTile</name>
+    <message>
+        <source>In use</source>
+        <translation>使用中</translation>
+    </message>
+</context>
+<context>
     <name>SettingsToggleRow</name>
     <message>
         <source>on</source>
@@ -41256,6 +47771,10 @@ Are you sure?</source>
         <translation>%1をごみ箱に移動しました</translation>
     </message>
     <message>
+        <source>%1 moved to the trash</source>
+        <translation>%1をごみ箱に移動しました</translation>
+    </message>
+    <message>
         <source>Portal now uses %1 less.</source>
         <translation>Portalの使用量が%1減りました。</translation>
     </message>
@@ -41277,6 +47796,10 @@ Are you sure?</source>
     <message>
         <source>Dismiss</source>
         <translation>閉じる</translation>
+    </message>
+    <message>
+        <source>Press Command Z to undo</source>
+        <translation>Cmd+Zで元に戻す</translation>
     </message>
 </context>
 <context>
@@ -42017,6 +48540,10 @@ Are you sure?</source>
         <translation>共有を停止</translation>
     </message>
     <message>
+        <source>Look after it together</source>
+        <translation>みんなで管理</translation>
+    </message>
+    <message>
         <source>Close</source>
         <translation>閉じる</translation>
     </message>
@@ -42527,6 +49054,14 @@ Are you sure?</source>
         <translation>処理中</translation>
     </message>
     <message>
+        <source>1 suggestion</source>
+        <translation>提案1件</translation>
+    </message>
+    <message>
+        <source>%1 suggestions</source>
+        <translation>提案%1件</translation>
+    </message>
+    <message>
         <source>All pushed</source>
         <translation>すべて配信済み</translation>
     </message>
@@ -42554,11 +49089,470 @@ Are you sure?</source>
         <source>Open</source>
         <translation>開く</translation>
     </message>
+    <message>
+        <source>Take a look</source>
+        <translation>見てみる</translation>
+    </message>
     <message numerus="yes">
         <source>%Ln changes</source>
         <translation>
             <numerusform>変更%Ln件</numerusform>
         </translation>
+    </message>
+</context>
+<context>
+    <name>SharedWorldAsk</name>
+    <message>
+        <source>Go on without %1&apos;s evening?</source>
+        <translation>%1のプレイ分を待たずに続けますか？</translation>
+    </message>
+    <message>
+        <source>Go on without this evening?</source>
+        <translation>このプレイ分を待たずに続けますか？</translation>
+    </message>
+    <message>
+        <source>Somebody has %1 open, or their PC went away in the middle.</source>
+        <translation>誰かが%1を開いているか、途中でそのPCとの接続が切れました。</translation>
+    </message>
+    <message>
+        <source>%1&apos;s PC went away while they had %2 open. What was built since is only there.</source>
+        <translation>%1が%2を開いている間に、PCとの接続が切れました。それ以降に作ったものは、そのPCにしかありません。</translation>
+    </message>
+    <message>
+        <source>The newest evening in %1 is only on %2&apos;s PC. What is here is %3 older.</source>
+        <translation>%1の最新のプレイ分は、%2のPCにしかありません。ここにあるのは%3古い内容です。</translation>
+    </message>
+    <message>
+        <source>If you go on now, everybody goes on from what you have here. Theirs isn&apos;t lost: it becomes a world of their own.</source>
+        <translation>今続けると、全員がここにある内容から続けることになります。相手のプレイ分は失われず、相手だけのワールドになります。</translation>
+    </message>
+    <message>
+        <source>For 30 days you can also put it back.</source>
+        <translation>30日間は、元に戻すこともできます。</translation>
+    </message>
+    <message>
+        <source>Wait for it</source>
+        <translation>待つ</translation>
+    </message>
+    <message>
+        <source>Go on without it</source>
+        <translation>待たずに続ける</translation>
+    </message>
+    <message>
+        <source>Play %1 without Portal?</source>
+        <translation>Portalなしで%1をプレイしますか？</translation>
+    </message>
+    <message>
+        <source>Portal can&apos;t see whether somebody else is playing it. If nobody is, your evening counts like any other as soon as Portal is back. If somebody is, yours becomes a world of its own.</source>
+        <translation>ほかの人がプレイ中かどうかをPortalが確認できません。誰もプレイしていなければ、Portalに接続できたときに、今回のプレイ分は通常どおり反映されます。プレイ中の人がいれば、自分だけのワールドになります。</translation>
+    </message>
+    <message>
+        <source>Not now</source>
+        <translation>今はしない</translation>
+    </message>
+    <message>
+        <source>Play anyway</source>
+        <translation>それでもプレイ</translation>
+    </message>
+    <message>
+        <source>Minecraft stopped in the middle of %1</source>
+        <translation>%1の途中でMinecraftが停止しました</translation>
+    </message>
+    <message>
+        <source>Use this evening, or go back to before it? If you use it, everybody goes on from it. If you go back, it stays here as a world of your own.</source>
+        <translation>このプレイ分を使いますか？それとも、その前に戻しますか？使う場合は、全員がここから続けます。戻す場合は、自分だけのワールドとしてここに残ります。</translation>
+    </message>
+    <message>
+        <source>Go back to before it</source>
+        <translation>その前に戻す</translation>
+    </message>
+    <message>
+        <source>Use this evening</source>
+        <translation>このプレイ分を使う</translation>
+    </message>
+    <message>
+        <source>Go back to an earlier evening?</source>
+        <translation>以前のプレイ分に戻しますか？</translation>
+    </message>
+    <message>
+        <source>%1 goes back to how it was %2, for everybody. The evenings after it stay on this PC for now, so you can change your mind.</source>
+        <translation>%1を%2の状態に戻します。全員に反映されます。それより後のプレイ分は当面このPCに残るため、考え直すことができます。</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>キャンセル</translation>
+    </message>
+    <message>
+        <source>Go back to it</source>
+        <translation>この時点に戻す</translation>
+    </message>
+    <message>
+        <source>Put that evening back?</source>
+        <translation>このプレイ分を元に戻しますか？</translation>
+    </message>
+    <message numerus="yes">
+        <source>Put %Ln evenings back?</source>
+        <translation>
+            <numerusform>プレイ%Ln回分を元に戻しますか？</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1 goes on from where it was before somebody went on without it, for everybody. What was played since is kept beside it in the same way, so you can change your mind.</source>
+        <translation>%1を、ほかの人が待たずに続ける前の状態に戻し、全員がそこから再開します。その後のプレイ分も同じように残しておくため、考え直すことができます。</translation>
+    </message>
+    <message>
+        <source>Put back</source>
+        <translation>元に戻す</translation>
+    </message>
+    <message>
+        <source>Stop sharing %1?</source>
+        <translation>%1の共有を停止しますか？</translation>
+    </message>
+    <message>
+        <source>It stays with you as a world of your own. Friends who may carry it on keep the copy they have, and Portal can&apos;t take that back from their PCs.</source>
+        <translation>手元に残り、自分だけのワールドになります。続きをプレイできるフレンドは、今あるコピーをそのまま持ち続けます。Portalがフレンドのコピーを削除することはできません。</translation>
+    </message>
+    <message>
+        <source>Stop sharing</source>
+        <translation>共有を停止</translation>
+    </message>
+    <message>
+        <source>Leave %1?</source>
+        <translation>%1から退出しますか？</translation>
+    </message>
+    <message>
+        <source>The others go on without you. You choose whether your copy becomes a world of your own or goes.</source>
+        <translation>ほかの人は、自分なしで続けます。手元のコピーを自分だけのワールドにするか、削除するかを選べます。</translation>
+    </message>
+    <message>
+        <source>The others go on without you. %1 can let you in again.</source>
+        <translation>ほかの人は、自分なしで続けます。%1がもう一度招待できます。</translation>
+    </message>
+    <message>
+        <source>Leave</source>
+        <translation>退出</translation>
+    </message>
+    <message>
+        <source>%1 is no longer shared with you</source>
+        <translation>%1との共有は終了しました</translation>
+    </message>
+    <message>
+        <source>What is on this PC is yours to keep. As a world of your own it goes to Singleplayer, and nobody else sees it. Deleting it can&apos;t be undone.</source>
+        <translation>このPCにあるものは、手元に残せます。自分だけのワールドにすると「シングルプレイ」に入り、ほかの人には見えません。削除すると元に戻せません。</translation>
+    </message>
+    <message>
+        <source>There is no copy of it on this PC.</source>
+        <translation>このPCにはコピーがありません。</translation>
+    </message>
+    <message>
+        <source>Delete it</source>
+        <translation>削除する</translation>
+    </message>
+    <message>
+        <source>Keep it as my own</source>
+        <translation>自分だけのワールドとして残す</translation>
+    </message>
+    <message>
+        <source>OK</source>
+        <translation>OK</translation>
+    </message>
+    <message>
+        <source>%1 needs the same pack</source>
+        <translation>%1には同じパックが必要です</translation>
+    </message>
+    <message>
+        <source>Your mods are the same, but the pack&apos;s own scripts and default settings are not, and they change the rules of the world. Portal doesn&apos;t take those from somebody&apos;s PC. Get the same version of the pack as the others.</source>
+        <translation>Modは同じですが、パック独自のスクリプトと初期設定が異なり、ワールドのルールが変わってしまいます。Portalはこれらをほかの人のPCから取得しません。みんなと同じバージョンのパックを入手してください。</translation>
+    </message>
+    <message>
+        <source>If you changed them on purpose, play it, and the others need the same to open it.</source>
+        <translation>意図して変更した場合は、このままプレイできます。ほかの人がワールドを開くには、同じ変更が必要です。</translation>
+    </message>
+    <message>
+        <source>I changed them, play</source>
+        <translation>自分で変更したのでプレイ</translation>
+    </message>
+    <message>
+        <source>Portal looked through this evening and found:</source>
+        <translation>今回のプレイ分をPortalが確認し、次の問題を見つけました：</translation>
+    </message>
+    <message numerus="yes">
+        <source>and %Ln more</source>
+        <translation>
+            <numerusform>他%Ln件</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>SharedWorldCard</name>
+    <message>
+        <source>Who is in it, and earlier evenings</source>
+        <translation>参加者と以前のプレイ分</translation>
+    </message>
+</context>
+<context>
+    <name>SharedWorldDialog</name>
+    <message>
+        <source>%1 is a world you keep going together now</source>
+        <translation>%1をみんなで続けられるようになりました</translation>
+    </message>
+    <message>
+        <source>Your friend hears of it and says yes or no.</source>
+        <translation>フレンドに通知が届き、参加するかどうかを選べます。</translation>
+    </message>
+    <message>
+        <source>Your friends hear of it and say yes or no.</source>
+        <translation>フレンドに通知が届き、参加するかどうかを選べます。</translation>
+    </message>
+    <message>
+        <source>Keep %1 going together</source>
+        <translation>%1をみんなで続ける</translation>
+    </message>
+    <message>
+        <source>%1 wants to keep %2 going with you</source>
+        <translation>%1から、%2を一緒に続ける誘いが届いています</translation>
+    </message>
+    <message>
+        <source>You and your friends take turns: whoever has time opens it, the others come in, and everybody gets what was built. Only one of you has it open at a time.</source>
+        <translation>フレンドと交代で遊べます。時間のある人が開き、ほかの人が参加し、作ったものは全員に届きます。開けるのは一度に1人だけです。</translation>
+    </message>
+    <message>
+        <source>You can carry it on when nobody else is there, or only come in while somebody has it open.</source>
+        <translation>誰もいないときに続きをプレイするか、誰かが開いている間だけ参加するかを選べます。</translation>
+    </message>
+    <message>
+        <source>You can come in whenever somebody has it open.</source>
+        <translation>誰かが開いていれば、いつでも参加できます。</translation>
+    </message>
+    <message>
+        <source>Carry it on</source>
+        <translation>続きをプレイする</translation>
+    </message>
+    <message>
+        <source>You get a copy of the world. It takes about %1 here.</source>
+        <translation>ワールドのコピーを受け取ります。ここでは約%1を使用します。</translation>
+    </message>
+    <message>
+        <source>You get a copy of the world. It takes about twice its size here.</source>
+        <translation>ワールドのコピーを受け取ります。ここではワールドの約2倍の容量を使用します。</translation>
+    </message>
+    <message>
+        <source>Only come in</source>
+        <translation>参加だけする</translation>
+    </message>
+    <message>
+        <source>Nothing is kept on this PC. You join whoever has it open.</source>
+        <translation>このPCには何も保存しません。開いている人のワールドに参加します。</translation>
+    </message>
+    <message>
+        <source>Come in</source>
+        <translation>参加する</translation>
+    </message>
+    <message>
+        <source>Find a friend</source>
+        <translation>フレンドを検索</translation>
+    </message>
+    <message>
+        <source>No friend of that name</source>
+        <translation>その名前のフレンドはいません</translation>
+    </message>
+    <message>
+        <source>Add friends on the Friends page first. Only they can be let into a world.</source>
+        <translation>先に「フレンド」ページでフレンドを追加してください。ワールドに入れられるのはフレンドだけです。</translation>
+    </message>
+    <message>
+        <source>Who is in it</source>
+        <translation>参加者</translation>
+    </message>
+    <message>
+        <source>%1 (you)</source>
+        <translation>%1（自分）</translation>
+    </message>
+    <message>
+        <source>Not your friend yet, so you can&apos;t join each other</source>
+        <translation>まだフレンドではないため、お互いのワールドに参加できません</translation>
+    </message>
+    <message>
+        <source>Gets a copy, and can open it without you</source>
+        <translation>コピーを受け取り、ほかの人がいなくても開けます</translation>
+    </message>
+    <message>
+        <source>Joins while somebody has it open</source>
+        <translation>誰かが開いている間に参加できます</translation>
+    </message>
+    <message>
+        <source>Not in it</source>
+        <translation>未参加</translation>
+    </message>
+    <message>
+        <source>May come in</source>
+        <translation>参加できる</translation>
+    </message>
+    <message>
+        <source>May carry it on</source>
+        <translation>続きをプレイできる</translation>
+    </message>
+    <message>
+        <source>What %1 may do</source>
+        <translation>%1ができること</translation>
+    </message>
+    <message>
+        <source>Add</source>
+        <translation>追加</translation>
+    </message>
+    <message>
+        <source>Add %1 as a friend</source>
+        <translation>%1をフレンドに追加</translation>
+    </message>
+    <message>
+        <source>With Google Drive connected, they can also play on while your PC is off.</source>
+        <translation>Google Driveと連携すると、自分のPCがオフの間もフレンドが続きをプレイできます。</translation>
+    </message>
+    <message>
+        <source>Connect again</source>
+        <translation>もう一度連携</translation>
+    </message>
+    <message>
+        <source>Connect</source>
+        <translation>連携</translation>
+    </message>
+    <message>
+        <source>%1 hasn&apos;t connected Google Drive yet. Until then it only travels while both PCs are on.</source>
+        <translation>%1はまだGoogle Driveと連携していません。連携するまでは、両方のPCがオンの間だけワールドが届きます。</translation>
+    </message>
+    <message>
+        <source>Left out when somebody went on</source>
+        <translation>待たずに続けたため除外</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln evenings, the last %1</source>
+        <translation>
+            <numerusform>プレイ%Ln回分、最後は%1</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Put back</source>
+        <translation>元に戻す</translation>
+    </message>
+    <message>
+        <source>Earlier evenings</source>
+        <translation>以前のプレイ分</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1、%2</translation>
+    </message>
+    <message>
+        <source>Go back to it</source>
+        <translation>この時点に戻す</translation>
+    </message>
+    <message>
+        <source>Everybody who may carry it on gets a copy of the world, and could keep it. It takes about %1 more on this PC.</source>
+        <translation>続きをプレイできる人は全員、ワールドのコピーを受け取ります。コピーは手元に残すこともできます。このPCでは、さらに約%1を使用します。</translation>
+    </message>
+    <message>
+        <source>Everybody who may carry it on gets a copy of the world, and could keep it.</source>
+        <translation>続きをプレイできる人は全員、ワールドのコピーを受け取ります。コピーは手元に残すこともできます。</translation>
+    </message>
+    <message>
+        <source>Stop sharing</source>
+        <translation>共有を停止</translation>
+    </message>
+    <message>
+        <source>Leave this world</source>
+        <translation>このワールドから退出</translation>
+    </message>
+    <message>
+        <source>No thanks</source>
+        <translation>辞退する</translation>
+    </message>
+    <message>
+        <source>Count me in</source>
+        <translation>参加する</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>キャンセル</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>閉じる</translation>
+    </message>
+    <message>
+        <source>Keep it going together</source>
+        <translation>みんなで続ける</translation>
+    </message>
+</context>
+<context>
+    <name>SharedWorldPlace</name>
+    <message>
+        <source>Minecraft %1</source>
+        <translation>Minecraft %1</translation>
+    </message>
+    <message>
+        <source>Where do you play %1?</source>
+        <translation>%1をどこでプレイしますか？</translation>
+    </message>
+    <message>
+        <source>It runs %1. The world goes into the instance you choose. If its mods aren&apos;t the same, Portal gets them into one of its own.</source>
+        <translation>このワールドは%1を使っています。選んだ起動構成に入ります。Modが同じでない場合は、Portalが専用の起動構成にModをそろえます。</translation>
+    </message>
+    <message>
+        <source>It runs %1, and none of your instances has that version. Portal can make one for it.</source>
+        <translation>このワールドは%1を使っていますが、同じバージョンの起動構成がありません。Portalが作成できます。</translation>
+    </message>
+    <message>
+        <source>The same pack</source>
+        <translation>同じパック</translation>
+    </message>
+    <message>
+        <source>Same version and mod loader</source>
+        <translation>バージョンもModローダーも同じ</translation>
+    </message>
+    <message>
+        <source>Same version, another mod loader</source>
+        <translation>バージョンは同じ、Modローダーは別</translation>
+    </message>
+    <message>
+        <source>Play it here</source>
+        <translation>ここでプレイ</translation>
+    </message>
+    <message>
+        <source>Play it in %1</source>
+        <translation>%1でプレイ</translation>
+    </message>
+    <message>
+        <source>Not now</source>
+        <translation>今はしない</translation>
+    </message>
+    <message>
+        <source>Make one for it</source>
+        <translation>専用の起動構成を作成</translation>
+    </message>
+</context>
+<context>
+    <name>SharedWorldSheets</name>
+    <message>
+        <source>That didn&apos;t work</source>
+        <translation>うまくいきませんでした</translation>
+    </message>
+    <message>
+        <source>Delete %1 with the last evening in %2?</source>
+        <translation>%2の最後のプレイ分が入った%1を削除しますか？</translation>
+    </message>
+    <message numerus="yes">
+        <source>Delete %1 with the last evening in %Ln worlds?</source>
+        <translation>
+            <numerusform>ワールド%Ln個の最後のプレイ分が入った%1を削除しますか？</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The newest evening in %1 is only on this PC. Once it&apos;s gone, your friends can only go on from an older one. It reaches them by itself while Portal is open here and one of them is online.</source>
+        <translation>%1の最新のプレイ分は、このPCにしかありません。削除すると、フレンドは古い内容からしか続けられなくなります。ここでPortalを開いている間にフレンドの誰かがオンラインになると、自動で届きます。</translation>
+    </message>
+    <message>
+        <source>Delete anyway</source>
+        <translation>それでも削除</translation>
     </message>
 </context>
 <context>
@@ -42608,6 +49602,22 @@ Are you sure?</source>
         <translation>サインインしていません</translation>
     </message>
     <message>
+        <source>Online</source>
+        <translation>オンライン</translation>
+    </message>
+    <message>
+        <source>Your profile</source>
+        <translation>自分のプロフィール</translation>
+    </message>
+    <message>
+        <source>Switch or add an account</source>
+        <translation>アカウントを切り替えまたは追加</translation>
+    </message>
+    <message>
+        <source>Accounts and connections</source>
+        <translation>アカウントと連携</translation>
+    </message>
+    <message>
         <source>Sign in</source>
         <translation>サインイン</translation>
     </message>
@@ -42618,6 +49628,10 @@ Are you sure?</source>
     <message>
         <source>Add a Minecraft account</source>
         <translation>Minecraftアカウントを追加</translation>
+    </message>
+    <message>
+        <source>Hidden from friends</source>
+        <translation>フレンドに非表示</translation>
     </message>
 </context>
 <context>
@@ -42719,8 +49733,12 @@ Are you sure?</source>
         <translation>Portalのフレンド</translation>
     </message>
     <message>
-        <source>Your Portal account is this Minecraft account, with nothing more to make. Friends add you by your Minecraft name, see what you play and join your worlds. Portal&apos;s service knows your Minecraft name and ID and keeps your play statistics, which you and Portal&apos;s admin can see; turn them off any time in Settings. Your Microsoft sign-in stays on this PC. Switch the account off and nothing is sent.</source>
-        <translation>Portalアカウントは、このMinecraftアカウントそのもので、新たに作るものはありません。フレンドからはMinecraftの名前で追加でき、プレイ中のものが見え、ワールドに参加できます。PortalのサービスはMinecraftの名前とIDを把握し、プレイ統計を保存します。統計は本人とPortalの管理者が見られ、「設定」からいつでもオフにできます。MicrosoftのサインインはこのPCに残ります。アカウントをオフにすれば何も送信されません。</translation>
+        <source>Your Portal account is this Minecraft account, with nothing more to make. Friends add you by your Minecraft name, see what you play and join your worlds.</source>
+        <translation>PortalアカウントはこのMinecraftアカウントと同じもので、新しく作るものはありません。フレンドはMinecraftの名前で追加してくれて、プレイ中のものを見たり、ワールドに参加したりできます。</translation>
+    </message>
+    <message>
+        <source>Portal&apos;s service knows your Minecraft name and ID and keeps your play statistics, which you and Portal&apos;s admin can see; turn them off any time in Settings. Your Microsoft sign-in stays on this PC. Switch the account off and nothing is sent.</source>
+        <translation>Portalのサービスは、Minecraftの名前とIDを扱い、プレイ統計を保存します。プレイ統計は自分とPortalの管理者が見ることができ、「設定」でいつでもオフにできます。Microsoftのサインイン情報はこのPCに残ります。アカウントをオフにすると、何も送信されません。</translation>
     </message>
     <message>
         <source>More accounts can be added later from the account button in the sidebar.</source>
@@ -42828,7 +49846,7 @@ Are you sure?</source>
         <translation>着用中。 </translation>
     </message>
     <message>
-        <source>Favourite. </source>
+        <source>Favorite. </source>
         <translation>お気に入り。 </translation>
     </message>
     <message>
@@ -42844,11 +49862,11 @@ Are you sure?</source>
         <translation>着用中</translation>
     </message>
     <message>
-        <source>Remove from favourites</source>
+        <source>Remove from favorites</source>
         <translation>お気に入りから削除</translation>
     </message>
     <message>
-        <source>Add to favourites</source>
+        <source>Add to favorites</source>
         <translation>お気に入りに追加</translation>
     </message>
     <message>
@@ -42946,12 +49964,16 @@ Are you sure?</source>
         <translation>スキンとマントを着るにはサインイン</translation>
     </message>
     <message>
-        <source>Remove from favourites</source>
+        <source>Remove from favorites</source>
         <translation>お気に入りから削除</translation>
     </message>
     <message>
-        <source>Add to favourites</source>
+        <source>Add to favorites</source>
         <translation>お気に入りに追加</translation>
+    </message>
+    <message>
+        <source>Save this skin to pick its arms and a cape.</source>
+        <translation>このスキンを保存すると、腕のタイプとマントを選べます。</translation>
     </message>
     <message>
         <source>Edit</source>
@@ -42996,10 +50018,6 @@ Are you sure?</source>
     <message>
         <source>Sign in to pick a cape.</source>
         <translation>マントを選ぶにはサインインしてください。</translation>
-    </message>
-    <message>
-        <source>Save this skin to pick a cape for it.</source>
-        <translation>マントを選ぶには、このスキンを保存してください。</translation>
     </message>
     <message>
         <source>Show</source>
@@ -43795,29 +50813,85 @@ Are you sure?</source>
         <source>%1 min ago</source>
         <translation>%1分前</translation>
     </message>
-    <message>
-        <source>1 hour ago</source>
-        <translation>1時間前</translation>
+    <message numerus="yes">
+        <source>%Ln hours ago</source>
+        <translation>
+            <numerusform>%Ln時間前</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln days ago</source>
+        <translation>
+            <numerusform>%Ln日前</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln weeks ago</source>
+        <translation>
+            <numerusform>%Ln週間前</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln months ago</source>
+        <translation>
+            <numerusform>%Lnか月前</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>in %Ln hours</source>
+        <translation>
+            <numerusform>%Ln時間後</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>in %Ln days</source>
+        <translation>
+            <numerusform>%Ln日後</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln seconds</source>
+        <translation>
+            <numerusform>%Ln秒</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln minutes</source>
+        <translation>
+            <numerusform>%Ln分</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln of %1 are behind</source>
+        <translation>
+            <numerusform>%1人中%Ln人が古いバージョンです</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln crashed on version %1</source>
+        <translation>
+            <numerusform>バージョン%1で%Ln人がクラッシュ</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln of %1 crashed on version %2</source>
+        <translation>
+            <numerusform>バージョン%2で%1人中%Ln人がクラッシュ</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%1, %2 and %Ln others</source>
+        <translation>
+            <numerusform>%1、%2ほか%Ln人</numerusform>
+        </translation>
     </message>
     <message>
-        <source>%1 hours ago</source>
-        <translation>%1時間前</translation>
+        <source>You were invited</source>
+        <translation>招待されています</translation>
     </message>
     <message>
         <source>yesterday</source>
         <translation>昨日</translation>
-    </message>
-    <message>
-        <source>%1 days ago</source>
-        <translation>%1日前</translation>
-    </message>
-    <message>
-        <source>%1 weeks ago</source>
-        <translation>%1週間前</translation>
-    </message>
-    <message>
-        <source>%1 months ago</source>
-        <translation>%1か月前</translation>
     </message>
     <message>
         <source>expired</source>
@@ -43828,44 +50902,8 @@ Are you sure?</source>
         <translation>あと%1分</translation>
     </message>
     <message>
-        <source>in 1 hour</source>
-        <translation>あと1時間</translation>
-    </message>
-    <message>
-        <source>in %1 hours</source>
-        <translation>あと%1時間</translation>
-    </message>
-    <message>
-        <source>in %1 days</source>
-        <translation>あと%1日</translation>
-    </message>
-    <message>
         <source>%1 to %2</source>
         <translation>%1〜%2</translation>
-    </message>
-    <message>
-        <source>%1 seconds</source>
-        <translation>%1秒</translation>
-    </message>
-    <message>
-        <source>%1 minutes</source>
-        <translation>%1分</translation>
-    </message>
-    <message>
-        <source>1 of %1 is behind</source>
-        <translation>%1人中1人が古いバージョン</translation>
-    </message>
-    <message>
-        <source>%1 of %2 are behind</source>
-        <translation>%2人中%1人が古いバージョン</translation>
-    </message>
-    <message>
-        <source>%1 crashed on version %2</source>
-        <translation>%1人がバージョン%2でクラッシュ</translation>
-    </message>
-    <message>
-        <source>%1 of %2 crashed on version %3</source>
-        <translation>%2人中%1人がバージョン%3でクラッシュ</translation>
     </message>
     <message>
         <source>Your member is on version %1</source>
@@ -43878,14 +50916,6 @@ Are you sure?</source>
     <message>
         <source>%1 and %2</source>
         <translation>%1と%2</translation>
-    </message>
-    <message>
-        <source>%1, %2 and 1 other</source>
-        <translation>%1、%2、ほか1人</translation>
-    </message>
-    <message>
-        <source>%1, %2 and %3 others</source>
-        <translation>%1、%2、ほか%3人</translation>
     </message>
     <message>
         <source>You played it last, %1</source>
@@ -43902,10 +50932,6 @@ Are you sure?</source>
     <message>
         <source>In your library, not played yet</source>
         <translation>ライブラリにあり、未プレイ</translation>
-    </message>
-    <message>
-        <source>You were invited. Join installs it first.</source>
-        <translation>招待されています。「参加」を押すと先にインストールします。</translation>
     </message>
     <message>
         <source>Not in your library</source>
@@ -44306,6 +51332,45 @@ Are you sure?</source>
     </message>
 </context>
 <context>
+    <name>StatsLead</name>
+    <message>
+        <source>%1 of it timed by Portal</source>
+        <translation>うち%1はPortalが計測</translation>
+    </message>
+    <message>
+        <source>%1 of it from before %2</source>
+        <translation>うち%1は%2より前</translation>
+    </message>
+    <message>
+        <source>In %1</source>
+        <translation>%1の合計</translation>
+    </message>
+    <message>
+        <source>Played</source>
+        <translation>プレイ時間</translation>
+    </message>
+    <message>
+        <source>Opens the statistics of %1</source>
+        <translation>%1の統計を開きます</translation>
+    </message>
+    <message>
+        <source>Played in all</source>
+        <translation>合計プレイ時間</translation>
+    </message>
+    <message>
+        <source>Played in your library</source>
+        <translation>ライブラリ全体のプレイ時間</translation>
+    </message>
+    <message>
+        <source>Most this week</source>
+        <translation>今週最も多いもの</translation>
+    </message>
+    <message>
+        <source>Most of all</source>
+        <translation>特に多いもの</translation>
+    </message>
+</context>
+<context>
     <name>StatsLife</name>
     <message>
         <source>%1 s</source>
@@ -44343,13 +51408,11 @@ Are you sure?</source>
         <source>Crashes</source>
         <translation>クラッシュ</translation>
     </message>
-    <message>
-        <source>None in the 1 game that says how it ended</source>
-        <translation>終了状態がわかる1回のゲームでなし</translation>
-    </message>
-    <message>
-        <source>None in the %1 games that say how they ended</source>
-        <translation>終了状態がわかる%1回のゲームでなし</translation>
+    <message numerus="yes">
+        <source>None in the %Ln games that say how they ended</source>
+        <translation>
+            <numerusform>終わり方が分かるプレイ%Ln回では、なし</numerusform>
+        </translation>
     </message>
     <message>
         <source>A clean game came after each</source>
@@ -44469,24 +51532,8 @@ Are you sure?</source>
         <translation>プレイ履歴を読み込めなかったため、今日より前の日が表示されません。</translation>
     </message>
     <message>
-        <source>Played</source>
-        <translation>プレイ時間</translation>
-    </message>
-    <message>
-        <source>%1 of it from before %2</source>
-        <translation>うち%1は%2より前</translation>
-    </message>
-    <message>
-        <source>In %1</source>
-        <translation>%1で</translation>
-    </message>
-    <message>
         <source>This week</source>
         <translation>今週</translation>
-    </message>
-    <message>
-        <source>Most in %1</source>
-        <translation>最多は%1</translation>
     </message>
     <message>
         <source>Streak</source>
@@ -44497,12 +51544,14 @@ Are you sure?</source>
         <translation>最終プレイ</translation>
     </message>
     <message>
-        <source>day</source>
-        <translation>日</translation>
+        <source>%1 last week</source>
+        <translation>先週は%1</translation>
     </message>
-    <message>
+    <message numerus="yes">
         <source>days</source>
-        <translation>日</translation>
+        <translation>
+            <numerusform>日</numerusform>
+        </translation>
     </message>
     <message>
         <source>Best streak %1</source>
@@ -44519,6 +51568,14 @@ Are you sure?</source>
     <message>
         <source>Longest session</source>
         <translation>最長セッション</translation>
+    </message>
+    <message>
+        <source>Your life in Minecraft</source>
+        <translation>Minecraftでの歩み</translation>
+    </message>
+    <message>
+        <source>Since %1</source>
+        <translation>%1から</translation>
     </message>
     <message>
         <source>Most played</source>
@@ -44780,10 +51837,6 @@ Are you sure?</source>
         <translation>クラッシュ</translation>
     </message>
     <message>
-        <source>crashed %1 times</source>
-        <translation>%1回クラッシュ</translation>
-    </message>
-    <message>
         <source>%1: %2, then a game closed cleanly</source>
         <translation>%1：%2、その後正常に終了</translation>
     </message>
@@ -44819,6 +51872,12 @@ Are you sure?</source>
         <source>%Ln mods added</source>
         <translation>
             <numerusform>%Ln個のModを追加</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>crashed %Ln times</source>
+        <translation>
+            <numerusform>%Ln回クラッシュ</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -44864,25 +51923,29 @@ Are you sure?</source>
         <source>h %1 min</source>
         <translation>時間%1分</translation>
     </message>
-    <message>
+    <message numerus="yes">
         <source>days ago</source>
-        <translation>日前</translation>
+        <translation>
+            <numerusform>日前</numerusform>
+        </translation>
     </message>
-    <message>
+    <message numerus="yes">
         <source>weeks ago</source>
-        <translation>週間前</translation>
+        <translation>
+            <numerusform>週間前</numerusform>
+        </translation>
     </message>
-    <message>
+    <message numerus="yes">
         <source>months ago</source>
-        <translation>か月前</translation>
+        <translation>
+            <numerusform>か月前</numerusform>
+        </translation>
     </message>
-    <message>
-        <source>year ago</source>
-        <translation>年前</translation>
-    </message>
-    <message>
+    <message numerus="yes">
         <source>years ago</source>
-        <translation>年前</translation>
+        <translation>
+            <numerusform>年前</numerusform>
+        </translation>
     </message>
     <message>
         <source>%1 billion</source>
@@ -44937,40 +52000,12 @@ Are you sure?</source>
         <translation>マラソン約1回分</translation>
     </message>
     <message>
-        <source>About %1 hours on foot</source>
-        <translation>徒歩で約%1時間</translation>
-    </message>
-    <message>
         <source>About an hour on foot</source>
         <translation>徒歩で約1時間</translation>
     </message>
     <message>
         <source>Less than a Minecraft day</source>
         <translation>Minecraftの1日未満</translation>
-    </message>
-    <message>
-        <source>About 1 Minecraft day</source>
-        <translation>Minecraftの約1日分</translation>
-    </message>
-    <message>
-        <source>About %1 Minecraft days</source>
-        <translation>Minecraftの約%1日分</translation>
-    </message>
-    <message>
-        <source>1 day</source>
-        <translation>1日</translation>
-    </message>
-    <message>
-        <source>%1 days</source>
-        <translation>%1日</translation>
-    </message>
-    <message>
-        <source>1 session</source>
-        <translation>1セッション</translation>
-    </message>
-    <message>
-        <source>%1 sessions</source>
-        <translation>%1セッション</translation>
     </message>
     <message>
         <source>once</source>
@@ -44981,16 +52016,42 @@ Are you sure?</source>
         <translation>2回</translation>
     </message>
     <message>
-        <source>%1 times</source>
-        <translation>%1回</translation>
-    </message>
-    <message>
         <source>Today</source>
         <translation>今日</translation>
     </message>
     <message>
         <source>Yesterday</source>
         <translation>昨日</translation>
+    </message>
+    <message numerus="yes">
+        <source>About %Ln hours on foot</source>
+        <translation>
+            <numerusform>徒歩で約%Ln時間分</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>About %Ln Minecraft days</source>
+        <translation>
+            <numerusform>Minecraftの約%Ln日分</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln days</source>
+        <translation>
+            <numerusform>%Ln日</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln sessions</source>
+        <translation>
+            <numerusform>%Lnセッション</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln times</source>
+        <translation>
+            <numerusform>%Ln回</numerusform>
+        </translation>
     </message>
     <message>
         <source>This week</source>
@@ -45273,16 +52334,16 @@ Are you sure?</source>
         <translation>このバージョンのPortalでは、サーバーは集計されません。</translation>
     </message>
     <message>
-        <source>Servers are counted from Minecraft 1.19, so not in this instance.</source>
-        <translation>サーバーはMinecraft 1.19から集計されるため、この起動構成では集計されません。</translation>
+        <source>Portal can&apos;t count in-game statistics on servers for this version. Worlds on this PC still count.</source>
+        <translation>このバージョンでは、Portalがサーバーでのゲーム内統計を集計できません。このPCのワールドは引き続き集計されます。</translation>
     </message>
     <message>
-        <source>Servers may not be counted with Quilt yet.</source>
-        <translation>Quiltではまだサーバーが集計されない場合があります。</translation>
+        <source>Servers are counted by Portal&apos;s helper while you play as %1, in the versions of Minecraft it was tested with. An instance says so where they are not. Realms are not counted yet.</source>
+        <translation>サーバーは、動作を確認したMinecraftのバージョンで、%1としてプレイしている間、Portalのヘルパーが集計します。集計されない起動構成には、その旨が表示されます。Realmsはまだ集計されません。</translation>
     </message>
     <message>
-        <source>Servers may not be counted with %1.</source>
-        <translation>%1ではサーバーが集計されない場合があります。</translation>
+        <source>Servers are counted by Portal&apos;s helper in the versions of Minecraft it was tested with. An instance says so where they are not. Realms are not counted yet.</source>
+        <translation>サーバーは、動作を確認したMinecraftのバージョンで、Portalのヘルパーが集計します。集計されない起動構成には、その旨が表示されます。Realmsはまだ集計されません。</translation>
     </message>
     <message>
         <source>Servers are not counted: this instance starts without the Portal agent.</source>
@@ -45304,13 +52365,309 @@ Are you sure?</source>
         <source>Servers are counted by Portal&apos;s helper. Realms are not counted yet.</source>
         <translation>サーバーはPortalのヘルパーが集計します。Realmsはまだ集計されません。</translation>
     </message>
+</context>
+<context>
+    <name>StoreAction</name>
     <message>
-        <source>Servers are counted by Portal&apos;s helper while you play as %1, in Minecraft 1.19 and newer on vanilla, Fabric, Forge and NeoForge. Realms are not counted yet.</source>
-        <translation>サーバーは%1としてプレイしている間、Minecraft 1.19以降のバニラ、Fabric、Forge、NeoForgeで、Portalのヘルパーが集計します。Realmsはまだ集計されません。</translation>
+        <source>Open</source>
+        <translation>開く</translation>
     </message>
     <message>
-        <source>Servers are counted by Portal&apos;s helper in Minecraft 1.19 and newer, on vanilla, Fabric, Forge and NeoForge. Realms are not counted yet.</source>
-        <translation>サーバーはMinecraft 1.19以降のバニラ、Fabric、Forge、NeoForgeで、Portalのヘルパーが集計します。Realmsはまだ集計されません。</translation>
+        <source>Install</source>
+        <translation>インストール</translation>
+    </message>
+    <message>
+        <source>Add</source>
+        <translation>追加</translation>
+    </message>
+    <message>
+        <source>Choose an instance</source>
+        <translation>起動構成を選択</translation>
+    </message>
+    <message>
+        <source>Queued</source>
+        <translation>順番待ち</translation>
+    </message>
+    <message>
+        <source>%1  %2%</source>
+        <translation>%1  %2%</translation>
+    </message>
+</context>
+<context>
+    <name>StoreBecause</name>
+    <message>
+        <source>You have played it %1</source>
+        <translation>これまでに%1プレイ</translation>
+    </message>
+</context>
+<context>
+    <name>StoreCollection</name>
+    <message>
+        <source>%1 modpacks</source>
+        <translation>Modパック%1個</translation>
+    </message>
+    <message>
+        <source>%1 mods</source>
+        <translation>Mod %1個</translation>
+    </message>
+    <message>
+        <source>%1 shaders</source>
+        <translation>シェーダー%1個</translation>
+    </message>
+    <message>
+        <source>%1 resource packs</source>
+        <translation>リソースパック%1個</translation>
+    </message>
+    <message>
+        <source>%1 data packs</source>
+        <translation>データパック%1個</translation>
+    </message>
+    <message>
+        <source>%1 projects</source>
+        <translation>プロジェクト%1件</translation>
+    </message>
+</context>
+<context>
+    <name>StoreCreator</name>
+    <message>
+        <source>All their work</source>
+        <translation>すべての作品</translation>
+    </message>
+</context>
+<context>
+    <name>StoreFollow</name>
+    <message>
+        <source>Following</source>
+        <translation>フォロー中</translation>
+    </message>
+    <message>
+        <source>Follow</source>
+        <translation>フォロー</translation>
+    </message>
+    <message>
+        <source>New releases show up here and in your notifications. Only you can see who you follow.</source>
+        <translation>新作や新しいバージョンが、ここと通知に表示されます。フォローしている相手は自分にだけ見えます。</translation>
+    </message>
+    <message>
+        <source>Following %1</source>
+        <translation>%1をフォロー中</translation>
+    </message>
+    <message>
+        <source>Follow %1</source>
+        <translation>%1をフォロー</translation>
+    </message>
+</context>
+<context>
+    <name>StoreHeading</name>
+    <message>
+        <source>See all</source>
+        <translation>すべて見る</translation>
+    </message>
+    <message>
+        <source>See all: %1</source>
+        <translation>すべて見る：%1</translation>
+    </message>
+    <message>
+        <source>Previous</source>
+        <translation>前へ</translation>
+    </message>
+    <message>
+        <source>Next</source>
+        <translation>次へ</translation>
+    </message>
+</context>
+<context>
+    <name>StoreItem</name>
+    <message>
+        <source>Goes with %1</source>
+        <translation>%1と相性がいい</translation>
+    </message>
+    <message>
+        <source>Because you play %1</source>
+        <translation>%1をプレイしている方におすすめ</translation>
+    </message>
+</context>
+<context>
+    <name>StoreKeeper</name>
+    <message>
+        <source>Open folder</source>
+        <translation>フォルダーを開く</translation>
+    </message>
+    <message>
+        <source>A changed mod was kept for you</source>
+        <translation>変更されたModを保管しました</translation>
+    </message>
+    <message>
+        <source>%1 was changed in one instance, which changed it in others too. They have the original back.</source>
+        <translation>1つの起動構成で%1が変更され、ほかの起動構成でも変わっていました。元のファイルに戻しました。</translation>
+    </message>
+    <message>
+        <source>A damaged mod was replaced</source>
+        <translation>破損したModを置き換えました</translation>
+    </message>
+    <message>
+        <source>%1 has the original back. The file as it was is kept, in case it was yours.</source>
+        <translation>%1を元のファイルに戻しました。変更されていたファイルは、自分で変更したものかもしれないため、そのまま保管しています。</translation>
+    </message>
+</context>
+<context>
+    <name>StoreLead</name>
+    <message>
+        <source>by %1</source>
+        <translation>作者：%1</translation>
+    </message>
+</context>
+<context>
+    <name>StorePerson</name>
+    <message>
+        <source>Nothing new lately</source>
+        <translation>最近の新着はありません</translation>
+    </message>
+</context>
+<context>
+    <name>StorePlace</name>
+    <message>
+        <source>Collections</source>
+        <translation>コレクション</translation>
+    </message>
+    <message>
+        <source>Creators you follow</source>
+        <translation>フォロー中のクリエイター</translation>
+    </message>
+    <message>
+        <source>Small sets that belong together, each put together by hand.</source>
+        <translation>相性のよいものを集めた小さなセットです。どれも手作業で選んでいます。</translation>
+    </message>
+    <message>
+        <source>New releases show up on Discover&apos;s front page and in your notifications. Only you can see who is here.</source>
+        <translation>新作や新しいバージョンが、「探す」のフロントページと通知に表示されます。ここにいる人は自分にだけ見えます。</translation>
+    </message>
+    <message>
+        <source>1 project</source>
+        <translation>プロジェクト1件</translation>
+    </message>
+    <message>
+        <source>%1 projects</source>
+        <translation>プロジェクト%1件</translation>
+    </message>
+    <message>
+        <source>more than %1 downloads</source>
+        <translation>%1ダウンロード以上</translation>
+    </message>
+    <message>
+        <source>%1 downloads</source>
+        <translation>%1ダウンロード</translation>
+    </message>
+    <message>
+        <source>. Here are the best known and the latest.</source>
+        <translation>。代表作と最新作を表示しています。</translation>
+    </message>
+    <message>
+        <source>Picked by %1</source>
+        <translation>選んだ人：%1</translation>
+    </message>
+    <message>
+        <source>Add to an instance</source>
+        <translation>起動構成に追加</translation>
+    </message>
+    <message>
+        <source>In your favorites</source>
+        <translation>お気に入りに追加済み</translation>
+    </message>
+    <message>
+        <source>Add all to favorites</source>
+        <translation>すべてお気に入りに追加</translation>
+    </message>
+    <message>
+        <source>They become a list called %1</source>
+        <translation>「%1」というリストにまとまります</translation>
+    </message>
+    <message>
+        <source>Everybody you follow</source>
+        <translation>フォロー中の全員</translation>
+    </message>
+    <message>
+        <source>Favorites</source>
+        <translation>お気に入り</translation>
+    </message>
+    <message>
+        <source>Front page</source>
+        <translation>フロントページ</translation>
+    </message>
+    <message>
+        <source>Best known</source>
+        <translation>代表作</translation>
+    </message>
+    <message>
+        <source>Latest</source>
+        <translation>最新</translation>
+    </message>
+    <message>
+        <source>Everything</source>
+        <translation>すべて</translation>
+    </message>
+    <message>
+        <source>You follow nobody yet</source>
+        <translation>まだ誰もフォローしていません</translation>
+    </message>
+    <message>
+        <source>Nothing published yet</source>
+        <translation>まだ何も公開していません</translation>
+    </message>
+    <message>
+        <source>This creator is no longer there</source>
+        <translation>このクリエイターはもういません</translation>
+    </message>
+    <message>
+        <source>This is not on the page any more</source>
+        <translation>この内容はもうページにありません</translation>
+    </message>
+    <message>
+        <source>No connection</source>
+        <translation>接続なし</translation>
+    </message>
+    <message>
+        <source>Can&apos;t load this page</source>
+        <translation>このページを読み込めません</translation>
+    </message>
+    <message>
+        <source>Open a pack or mod you like, press its maker&apos;s name and follow them. What they make next finds you.</source>
+        <translation>気に入ったパックやModを開き、作者の名前を押してフォローしてください。次の作品のお知らせが届きます。</translation>
+    </message>
+    <message>
+        <source>They may have closed their account on the site.</source>
+        <translation>サイトのアカウントを閉じた可能性があります。</translation>
+    </message>
+    <message>
+        <source>The front page is new every day. What was here is still in the search.</source>
+        <translation>フロントページは毎日新しくなります。ここにあったものは、検索で見つかります。</translation>
+    </message>
+    <message>
+        <source>Check your connection and try again.</source>
+        <translation>接続を確認して、もう一度お試しください。</translation>
+    </message>
+    <message>
+        <source>The site answered with an error. It usually clears up within minutes.</source>
+        <translation>サイトからエラーが返されました。たいていは数分で直ります。</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>再試行</translation>
+    </message>
+</context>
+<context>
+    <name>StoreTag</name>
+    <message>
+        <source>Update waiting</source>
+        <translation>アップデート待ち</translation>
+    </message>
+    <message>
+        <source>In your library</source>
+        <translation>ライブラリにあります</translation>
+    </message>
+    <message>
+        <source>Installed</source>
+        <translation>インストール済み</translation>
     </message>
 </context>
 <context>
@@ -46400,6 +53757,41 @@ inheritsFromがありません</translation>
     </message>
 </context>
 <context>
+    <name>TestAddDialog</name>
+    <message>
+        <source>Add to the test %1</source>
+        <translation>テスト版「%1」に追加</translation>
+    </message>
+    <message>
+        <source>Everybody who tries it gets these. The pack stays as it is.</source>
+        <translation>テスト版を試す全員に届きます。パック本体は変わりません。</translation>
+    </message>
+    <message>
+        <source>Looking at your files</source>
+        <translation>ファイルを確認しています</translation>
+    </message>
+    <message>
+        <source>Nothing is different here from the test. Add, update or switch off a mod in this instance, then come back.</source>
+        <translation>この起動構成とテスト版に違いはありません。この起動構成でModを追加、アップデート、またはオフにしてから、もう一度開いてください。</translation>
+    </message>
+    <message>
+        <source>Not on Modrinth, so it can&apos;t come along: %1</source>
+        <translation>Modrinthにないため、含められません：%1</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>閉じる</translation>
+    </message>
+    <message>
+        <source>Add 1 change</source>
+        <translation>変更1件を追加</translation>
+    </message>
+    <message>
+        <source>Add %1 changes</source>
+        <translation>変更%1件を追加</translation>
+    </message>
+</context>
+<context>
     <name>TexturePackFolderModel</name>
     <message>
         <source>Name</source>
@@ -46768,14 +54160,6 @@ Are you sure?</source>
         <translation>自分のワールド</translation>
     </message>
     <message>
-        <source>%1, with 1 friend in it</source>
-        <translation>%1、フレンド1人が参加中</translation>
-    </message>
-    <message>
-        <source>%1, with %2 friends in it</source>
-        <translation>%1、フレンド%2人が参加中</translation>
-    </message>
-    <message>
         <source>Nobody can join. Friends do not see that it could be joined, and nobody can ask.</source>
         <translation>誰も参加できません。フレンドには参加可能であることが表示されず、申し込みもできません。</translation>
     </message>
@@ -46839,6 +54223,12 @@ Are you sure?</source>
         <source>Who can join</source>
         <translation>参加できる人</translation>
     </message>
+    <message numerus="yes">
+        <source>%1, with %Ln friends in it</source>
+        <translation>
+            <numerusform>%1、フレンド%Ln人が参加中</numerusform>
+        </translation>
+    </message>
     <message>
         <source>Who can join your world</source>
         <translation>ワールドに参加できる人</translation>
@@ -46899,14 +54289,6 @@ Are you sure?</source>
         <translation>検索してどこへでも移動</translation>
     </message>
     <message>
-        <source>No internet. What is installed still plays.</source>
-        <translation>インターネットに接続していません。インストール済みのものはそのまま遊べます。</translation>
-    </message>
-    <message>
-        <source>No internet connection</source>
-        <translation>インターネットに接続していません</translation>
-    </message>
-    <message>
         <source>What is installed still plays. Opens the connection check.</source>
         <translation>インストール済みのものはそのまま遊べます。接続の確認を開きます。</translation>
     </message>
@@ -46930,6 +54312,12 @@ Are you sure?</source>
         <source>Nothing waiting</source>
         <translation>対応待ちなし</translation>
     </message>
+    <message numerus="yes">
+        <source>%Ln new</source>
+        <translation>
+            <numerusform>新着%Ln件</numerusform>
+        </translation>
+    </message>
     <message>
         <source>Minimize</source>
         <translation>最小化</translation>
@@ -46947,6 +54335,22 @@ Are you sure?</source>
         <translation>
             <numerusform>%Ln件の処理が失敗</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>No internet</source>
+        <translation>インターネット接続なし</translation>
+    </message>
+    <message>
+        <source>This network wants you to sign in first</source>
+        <translation>このネットワークでは先にサインインが必要です</translation>
+    </message>
+    <message>
+        <source>The internet does not answer</source>
+        <translation>インターネットが応答しません</translation>
+    </message>
+    <message>
+        <source>%1. What is installed still plays.</source>
+        <translation>%1。インストール済みのものはそのまま遊べます。</translation>
     </message>
     <message numerus="yes">
         <source>%Ln jobs running</source>
@@ -47628,6 +55032,10 @@ Are you sure?</source>
         <translation>その名前はWindowsが予約しています。別の名前にしてください。</translation>
     </message>
     <message>
+        <source>That name does not work on Windows, where a friend may open it. Pick another one.</source>
+        <translation>その名前はWindowsでは使えないため、フレンドが開けない可能性があります。別の名前にしてください。</translation>
+    </message>
+    <message>
         <source>Skin</source>
         <translation>スキン</translation>
     </message>
@@ -47663,10 +55071,6 @@ Are you sure?</source>
         <translation>Minecraftがそのスキンファイルを受け付けませんでした。スキンは変更されていません。</translation>
     </message>
     <message>
-        <source>Minecraft did not accept your sign-in. Open Accounts, sign in again and try once more.</source>
-        <translation>Minecraftがサインインを受け付けませんでした。「アカウント」を開いてもう一度サインインし、再度試してください。</translation>
-    </message>
-    <message>
         <source>Minecraft asked for a pause between skin changes. Wait a minute and try again.</source>
         <translation>Minecraftからスキンの変更間隔を空けるよう求められました。1分ほど待ってからもう一度試してください。</translation>
     </message>
@@ -47681,10 +55085,6 @@ Are you sure?</source>
     <message>
         <source>Checking your sign-in</source>
         <translation>サインインを確認中</translation>
-    </message>
-    <message>
-        <source>Your Microsoft sign-in could not be renewed. Open Accounts, sign in again and try once more.</source>
-        <translation>Microsoftのサインインを更新できませんでした。「アカウント」を開いてもう一度サインインし、再度試してください。</translation>
     </message>
     <message>
         <source>The sign-in check was cancelled.</source>
@@ -47725,6 +55125,14 @@ Are you sure?</source>
     <message>
         <source>Minecraft&apos;s skin service could not be reached. Check your connection. Your skin was not changed.</source>
         <translation>Minecraftのスキンサービスに接続できませんでした。接続を確認してください。スキンは変更されていません。</translation>
+    </message>
+    <message>
+        <source>Minecraft did not accept your sign-in. Open Settings, Account, sign in again and try once more.</source>
+        <translation>Minecraftがサインインを受け付けませんでした。「設定」の「アカウント」でサインインし直してから、もう一度お試しください。</translation>
+    </message>
+    <message>
+        <source>Your Microsoft sign-in could not be renewed. Open Settings, Account, sign in again and try once more.</source>
+        <translation>Microsoftのサインインを更新できませんでした。「設定」の「アカウント」でサインインし直してから、もう一度お試しください。</translation>
     </message>
     <message>
         <source>The skin change was cancelled.</source>
@@ -47771,7 +55179,7 @@ Are you sure?</source>
 <context>
     <name>Wardrobe::SkinNotes</name>
     <message>
-        <source>It could not be read, so favourite skins are not marked.</source>
+        <source>It could not be read, so favorite skins are not marked.</source>
         <translation>読み込めなかったため、お気に入りのスキンに印が付いていません。</translation>
     </message>
 </context>
@@ -47882,10 +55290,6 @@ Are you sure?</source>
         <translation>%1を削除しました</translation>
     </message>
     <message>
-        <source>Deleted %1 skins</source>
-        <translation>%1個のスキンを削除しました</translation>
-    </message>
-    <message>
         <source>Photo saved</source>
         <translation>写真を保存しました</translation>
     </message>
@@ -47940,10 +55344,6 @@ Are you sure?</source>
     <message>
         <source>Show every skin</source>
         <translation>すべてのスキンを表示</translation>
-    </message>
-    <message>
-        <source>Show favourites only</source>
-        <translation>お気に入りのみ表示</translation>
     </message>
     <message>
         <source>Order</source>
@@ -48030,10 +55430,6 @@ Are you sure?</source>
         <translation>スキンを絞り込み</translation>
     </message>
     <message>
-        <source>Favourite, or not</source>
-        <translation>お気に入りの切り替え</translation>
-    </message>
-    <message>
         <source>Delete</source>
         <translation>削除</translation>
     </message>
@@ -48102,10 +55498,6 @@ Are you sure?</source>
         <translation>「%1」という名前のスキンはありません</translation>
     </message>
     <message>
-        <source>No favourites yet</source>
-        <translation>お気に入りはまだありません</translation>
-    </message>
-    <message>
         <source>The filter looks at skin names only.</source>
         <translation>絞り込みはスキン名だけを対象にします。</translation>
     </message>
@@ -48140,14 +55532,6 @@ Are you sure?</source>
     <message>
         <source>Edit</source>
         <translation>編集</translation>
-    </message>
-    <message>
-        <source>Remove from favourites</source>
-        <translation>お気に入りから削除</translation>
-    </message>
-    <message>
-        <source>Add to favourites</source>
-        <translation>お気に入りに追加</translation>
     </message>
     <message>
         <source>Pick several</source>
@@ -48216,6 +55600,32 @@ Are you sure?</source>
     <message>
         <source>Keep editing</source>
         <translation>編集を続ける</translation>
+    </message>
+    <message numerus="yes">
+        <source>Deleted %Ln skins</source>
+        <translation>
+            <numerusform>スキン%Ln個を削除しました</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Show favorites only</source>
+        <translation>お気に入りだけを表示</translation>
+    </message>
+    <message>
+        <source>Favorite, or not</source>
+        <translation>お気に入りの切り替え</translation>
+    </message>
+    <message>
+        <source>No favorites yet</source>
+        <translation>お気に入りはまだありません</translation>
+    </message>
+    <message>
+        <source>Remove from favorites</source>
+        <translation>お気に入りから削除</translation>
+    </message>
+    <message>
+        <source>Add to favorites</source>
+        <translation>お気に入りに追加</translation>
     </message>
     <message>
         <source>Show in my skins</source>
@@ -48317,8 +55727,8 @@ Are you sure?</source>
         <translation>CurseForgeのページ</translation>
     </message>
     <message>
-        <source>%1  ·  let go to start</source>
-        <translation>%1  ·  離すと開始</translation>
+        <source>%1, let go to start</source>
+        <translation>%1、離すと開始</translation>
     </message>
 </context>
 <context>
@@ -48334,6 +55744,228 @@ Are you sure?</source>
     <message>
         <source>Language: %1</source>
         <translation>言語：%1</translation>
+    </message>
+</context>
+<context>
+    <name>WorldKeep</name>
+    <message>
+        <source>It became shorter while it was read.</source>
+        <translation>読み込み中にファイルが短くなりました。</translation>
+    </message>
+    <message>
+        <source>The list of the world&apos;s files could not be written: %1</source>
+        <translation>ワールドのファイル一覧を書き込めませんでした：%1</translation>
+    </message>
+    <message>
+        <source>The drive did not take the list of the world&apos;s files.</source>
+        <translation>ワールドのファイル一覧をドライブに保存できませんでした。</translation>
+    </message>
+    <message>
+        <source>A damaged copy is in the way and can&apos;t be removed.</source>
+        <translation>破損したコピーが残っていて、削除できません。</translation>
+    </message>
+    <message>
+        <source>The finished copy could not get its name. Something has it open.</source>
+        <translation>完成したコピーの名前を変更できませんでした。何かが開いています。</translation>
+    </message>
+    <message>
+        <source>There is not enough room on this drive: %1 more is needed.</source>
+        <translation>このドライブの空き容量が足りません。あと%1必要です。</translation>
+    </message>
+    <message>
+        <source>The list of the world&apos;s files makes no sense.</source>
+        <translation>ワールドのファイル一覧の内容が正しくありません。</translation>
+    </message>
+    <message>
+        <source>The list of the world&apos;s files can&apos;t be read.</source>
+        <translation>ワールドのファイル一覧を読み込めません。</translation>
+    </message>
+    <message>
+        <source>The list of the world&apos;s files was changed.</source>
+        <translation>ワールドのファイル一覧が変更されています。</translation>
+    </message>
+    <message>
+        <source>%1 is missing or cut short.</source>
+        <translation>%1がないか、途中で切れています。</translation>
+    </message>
+    <message>
+        <source>It was stopped.</source>
+        <translation>中止されました。</translation>
+    </message>
+    <message>
+        <source>%1 is damaged.</source>
+        <translation>%1が破損しています。</translation>
+    </message>
+    <message>
+        <source>The world is still open in Minecraft.</source>
+        <translation>ワールドがまだMinecraftで開いています。</translation>
+    </message>
+    <message>
+        <source>%1 is a link to another place, and what is there can&apos;t be kept with the world.</source>
+        <translation>%1は別の場所へのリンクです。リンク先にあるものは、ワールドと一緒に保管できません。</translation>
+    </message>
+    <message>
+        <source>The world has too many files.</source>
+        <translation>ワールドのファイルが多すぎます。</translation>
+    </message>
+    <message>
+        <source>The folder for the world&apos;s copies can&apos;t be made.</source>
+        <translation>ワールドのコピー用フォルダーを作成できません。</translation>
+    </message>
+    <message>
+        <source>The world is too big to be kept with friends.</source>
+        <translation>ワールドが大きすぎて、フレンドと続けられません。</translation>
+    </message>
+    <message>
+        <source>The folder for the world&apos;s copies can&apos;t be written to.</source>
+        <translation>ワールドのコピー用フォルダーに書き込めません。</translation>
+    </message>
+    <message>
+        <source>%1 could not be kept.</source>
+        <translation>%1を保管できませんでした。</translation>
+    </message>
+    <message>
+        <source>%1 could not be kept: %2</source>
+        <translation>%1を保管できませんでした：%2</translation>
+    </message>
+    <message>
+        <source>The drive did not take %1.</source>
+        <translation>%1をドライブに保存できませんでした。</translation>
+    </message>
+    <message>
+        <source>The world changed while it was being kept.</source>
+        <translation>保管中にワールドが変更されました。</translation>
+    </message>
+    <message>
+        <source>The world has files with names that not every PC can keep.</source>
+        <translation>PCによっては保存できない名前のファイルが、ワールドに含まれています。</translation>
+    </message>
+    <message>
+        <source>What the world says about itself (level.dat) can&apos;t be read.</source>
+        <translation>ワールド自体の情報（level.dat）を読み込めません。</translation>
+    </message>
+    <message>
+        <source>%1 was in the world before and is gone.</source>
+        <translation>前にワールドにあった%1がなくなっています。</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln files that were in the world before are gone, the first is %1.</source>
+        <translation>
+            <numerusform>前にワールドにあったファイル%Ln個がなくなっています。最初のファイルは%1です。</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>A part of the land or of a player is damaged: %1.</source>
+        <translation>地形またはプレイヤーのデータの一部が破損しています：%1。</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln parts of the land or of players are damaged, the first is %1.</source>
+        <translation>
+            <numerusform>地形またはプレイヤーのデータが%Ln個破損しています。最初のデータは%1です。</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1 could not be written: %2</source>
+        <translation>%1に書き込めませんでした：%2</translation>
+    </message>
+    <message>
+        <source>A piece of %1 is missing.</source>
+        <translation>%1の一部がありません。</translation>
+    </message>
+    <message>
+        <source>The folder of the world can&apos;t be made.</source>
+        <translation>ワールドのフォルダーを作成できません。</translation>
+    </message>
+    <message>
+        <source>%1 is a link to another place.</source>
+        <translation>%1は別の場所へのリンクです。</translation>
+    </message>
+    <message>
+        <source>%1 can&apos;t be taken out of the world. Something has it open.</source>
+        <translation>%1をワールドから取り出せません。何かが開いています。</translation>
+    </message>
+    <message>
+        <source>The folder of the world can&apos;t be written to.</source>
+        <translation>ワールドのフォルダーに書き込めません。</translation>
+    </message>
+    <message>
+        <source>The copy of %1 on this PC is damaged.</source>
+        <translation>このPCにある%1のコピーが破損しています。</translation>
+    </message>
+    <message>
+        <source>%1 could not be copied: %2</source>
+        <translation>%1をコピーできませんでした：%2</translation>
+    </message>
+    <message>
+        <source>%1 can&apos;t be put into the world. Something has it open.</source>
+        <translation>%1をワールドに入れられません。何かが開いています。</translation>
+    </message>
+</context>
+<context>
+    <name>WorldKeep::KeptWorld</name>
+    <message>
+        <source>Portal&apos;s note about this world can&apos;t be read right now.</source>
+        <translation>Portalがこのワールドの記録を今は読み込めません。</translation>
+    </message>
+    <message>
+        <source>The worlds of this instance are on another drive than the instance, so this one can&apos;t be kept with friends.</source>
+        <translation>この起動構成のワールドは起動構成とは別のドライブにあるため、このワールドはフレンドと続けられません。</translation>
+    </message>
+    <message>
+        <source>The first copy of the world isn&apos;t complete.</source>
+        <translation>ワールドの最初のコピーが完成していません。</translation>
+    </message>
+    <message>
+        <source>The world isn&apos;t among the worlds of this instance.</source>
+        <translation>このワールドは、この起動構成のワールドの中にありません。</translation>
+    </message>
+    <message>
+        <source>Portal can&apos;t write its note about this world.</source>
+        <translation>Portalがこのワールドの記録を書き込めません。</translation>
+    </message>
+    <message>
+        <source>The folder of this world isn&apos;t where Portal left it.</source>
+        <translation>このワールドのフォルダーが、Portalが置いた場所にありません。</translation>
+    </message>
+    <message>
+        <source>The evening before isn&apos;t put away yet.</source>
+        <translation>前回のプレイ分がまだ保管されていません。</translation>
+    </message>
+    <message>
+        <source>The newest state of the world isn&apos;t on this PC yet.</source>
+        <translation>ワールドの最新の状態は、まだこのPCにありません。</translation>
+    </message>
+    <message>
+        <source>The world can&apos;t be put into Minecraft&apos;s list. Something has its folder open.</source>
+        <translation>ワールドをMinecraftの一覧に入れられません。何かがフォルダーを開いています。</translation>
+    </message>
+    <message>
+        <source>Something was changed in this world.</source>
+        <translation>このワールドの内容が変更されています。</translation>
+    </message>
+    <message>
+        <source>An old folder of this world is in the way.</source>
+        <translation>このワールドの古いフォルダーが残っています。</translation>
+    </message>
+    <message>
+        <source>The world can&apos;t be put away. Something has its folder open.</source>
+        <translation>ワールドを保管できません。何かがフォルダーを開いています。</translation>
+    </message>
+    <message>
+        <source>The state this evening began with is gone, so Portal can&apos;t tell whether everything is there.</source>
+        <translation>今回のプレイを始めたときの状態がなくなったため、すべてそろっているかをPortalが確認できません。</translation>
+    </message>
+    <message>
+        <source>That state of the world isn&apos;t on this PC.</source>
+        <translation>ワールドのその時点の状態は、このPCにありません。</translation>
+    </message>
+    <message>
+        <source>The world is still open in Minecraft.</source>
+        <translation>ワールドがまだMinecraftで開いています。</translation>
+    </message>
+    <message>
+        <source>The world can&apos;t be put into Minecraft&apos;s list.</source>
+        <translation>ワールドをMinecraftの一覧に入れられません。</translation>
     </message>
 </context>
 <context>
@@ -48601,6 +56233,1434 @@ Do you wish to proceed?</source>
     <message>
         <source>Worlds</source>
         <translation>ワールド</translation>
+    </message>
+</context>
+<context>
+    <name>WorldMap</name>
+    <message>
+        <source>Below the place where you came into this world</source>
+        <translation>このワールドに最初に入った場所の真下</translation>
+    </message>
+    <message>
+        <source>The middle of the End</source>
+        <translation>ジ・エンドの中心</translation>
+    </message>
+    <message>
+        <source>Where you came into this world</source>
+        <translation>このワールドに最初に入った場所</translation>
+    </message>
+    <message>
+        <source>The same place as where you came into this world</source>
+        <translation>このワールドに最初に入った場所と同じ位置</translation>
+    </message>
+    <message>
+        <source>Map of %1</source>
+        <translation>%1の地図</translation>
+    </message>
+    <message>
+        <source>Map</source>
+        <translation>地図</translation>
+    </message>
+    <message>
+        <source>The heaviest places are in the list beside it</source>
+        <translation>特に容量の大きい場所は、横の一覧にあります</translation>
+    </message>
+</context>
+<context>
+    <name>WorldSpace</name>
+    <message>
+        <source>%1 chests</source>
+        <translation>チェスト%1個</translation>
+    </message>
+    <message>
+        <source>%1 trapped chests</source>
+        <translation>トラップチェスト%1個</translation>
+    </message>
+    <message>
+        <source>%1 barrels</source>
+        <translation>樽%1個</translation>
+    </message>
+    <message>
+        <source>%1 shulker boxes</source>
+        <translation>シュルカーボックス%1個</translation>
+    </message>
+    <message>
+        <source>%1 hoppers</source>
+        <translation>ホッパー%1個</translation>
+    </message>
+    <message>
+        <source>%1 furnaces</source>
+        <translation>かまど%1個</translation>
+    </message>
+    <message>
+        <source>%1 blast furnaces</source>
+        <translation>溶鉱炉%1個</translation>
+    </message>
+    <message>
+        <source>%1 smokers</source>
+        <translation>燻製器%1個</translation>
+    </message>
+    <message>
+        <source>%1 droppers</source>
+        <translation>ドロッパー%1個</translation>
+    </message>
+    <message>
+        <source>%1 dispensers</source>
+        <translation>ディスペンサー%1個</translation>
+    </message>
+    <message>
+        <source>%1 comparators</source>
+        <translation>コンパレーター%1個</translation>
+    </message>
+    <message>
+        <source>%1 brewing stands</source>
+        <translation>醸造台%1個</translation>
+    </message>
+    <message>
+        <source>%1 signs</source>
+        <translation>看板%1個</translation>
+    </message>
+    <message>
+        <source>%1 hanging signs</source>
+        <translation>吊り看板%1個</translation>
+    </message>
+    <message>
+        <source>%1 banners</source>
+        <translation>旗%1個</translation>
+    </message>
+    <message>
+        <source>%1 heads</source>
+        <translation>頭%1個</translation>
+    </message>
+    <message>
+        <source>%1 beds</source>
+        <translation>ベッド%1個</translation>
+    </message>
+    <message>
+        <source>%1 beehives</source>
+        <translation>養蜂箱%1個</translation>
+    </message>
+    <message>
+        <source>%1 campfires</source>
+        <translation>焚き火%1個</translation>
+    </message>
+    <message>
+        <source>%1 decorated pots</source>
+        <translation>飾り壺%1個</translation>
+    </message>
+    <message>
+        <source>%1 chiseled bookshelves</source>
+        <translation>模様入りの本棚%1個</translation>
+    </message>
+    <message>
+        <source>%1 spawners</source>
+        <translation>スポナー%1個</translation>
+    </message>
+    <message>
+        <source>%1 GB</source>
+        <translation>%1 GB</translation>
+    </message>
+    <message>
+        <source>%1 MB</source>
+        <translation>%1 MB</translation>
+    </message>
+    <message>
+        <source>%1 KB</source>
+        <translation>%1 KB</translation>
+    </message>
+    <message>
+        <source>Overworld</source>
+        <translation>オーバーワールド</translation>
+    </message>
+    <message>
+        <source>The Nether</source>
+        <translation>ネザー</translation>
+    </message>
+    <message>
+        <source>The End</source>
+        <translation>ジ・エンド</translation>
+    </message>
+    <message>
+        <source>Dimension %1</source>
+        <translation>ディメンション%1</translation>
+    </message>
+    <message>
+        <source>Land and buildings</source>
+        <translation>地形と建築物</translation>
+    </message>
+    <message>
+        <source>Animals, monsters and items</source>
+        <translation>動物、モンスター、アイテム</translation>
+    </message>
+    <message>
+        <source>Beds, bells and portals</source>
+        <translation>ベッド、鐘、ポータル</translation>
+    </message>
+    <message>
+        <source>Players</source>
+        <translation>プレイヤー</translation>
+    </message>
+    <message>
+        <source>Far view of your mods</source>
+        <translation>Modの遠景データ</translation>
+    </message>
+    <message>
+        <source>Maps</source>
+        <translation>地図</translation>
+    </message>
+    <message>
+        <source>Data packs</source>
+        <translation>データパック</translation>
+    </message>
+    <message>
+        <source>Kept by mods</source>
+        <translation>Modのデータ</translation>
+    </message>
+    <message>
+        <source>Everything else</source>
+        <translation>その他</translation>
+    </message>
+</context>
+<context>
+    <name>WorldSpaceSheet</name>
+    <message>
+        <source>less than a minute here</source>
+        <translation>ここで1分未満</translation>
+    </message>
+    <message>
+        <source>%1 min here</source>
+        <translation>ここで%1分</translation>
+    </message>
+    <message>
+        <source>%1 h here</source>
+        <translation>ここで%1時間</translation>
+    </message>
+    <message>
+        <source>What takes up space in %1</source>
+        <translation>%1の容量の内訳</translation>
+    </message>
+    <message>
+        <source>Looking at the world</source>
+        <translation>ワールドを確認中</translation>
+    </message>
+    <message>
+        <source>This world is not there any more</source>
+        <translation>このワールドはもうありません</translation>
+    </message>
+    <message>
+        <source>No land here yet</source>
+        <translation>ここにはまだ地形がありません</translation>
+    </message>
+    <message>
+        <source>Its folder was moved or deleted.</source>
+        <translation>フォルダーが移動または削除されました。</translation>
+    </message>
+    <message>
+        <source>Minecraft makes the land when somebody goes there.</source>
+        <translation>地形は、誰かがそこへ行くとMinecraftが生成します。</translation>
+    </message>
+    <message>
+        <source>Land</source>
+        <translation>地形</translation>
+    </message>
+    <message>
+        <source>The world from above</source>
+        <translation>上から見たワールド</translation>
+    </message>
+    <message>
+        <source>Size</source>
+        <translation>サイズ</translation>
+    </message>
+    <message>
+        <source>Where the size is</source>
+        <translation>容量の分布</translation>
+    </message>
+    <message>
+        <source>Time</source>
+        <translation>時間</translation>
+    </message>
+    <message>
+        <source>Where Minecraft noted that somebody was near, and for how long</source>
+        <translation>Minecraftの記録による、近くに人がいた場所と時間</translation>
+    </message>
+    <message>
+        <source>small</source>
+        <translation>小</translation>
+    </message>
+    <message>
+        <source>a minute</source>
+        <translation>1分</translation>
+    </message>
+    <message>
+        <source>256 KB a chunk</source>
+        <translation>1チャンク256 KB</translation>
+    </message>
+    <message>
+        <source>100 hours</source>
+        <translation>100時間</translation>
+    </message>
+    <message>
+        <source>%1, %2: </source>
+        <translation>%1、%2： </translation>
+    </message>
+    <message>
+        <source>cannot be read</source>
+        <translation>読み込めません</translation>
+    </message>
+    <message>
+        <source>no time noted</source>
+        <translation>時間の記録なし</translation>
+    </message>
+    <message>
+        <source>All of it</source>
+        <translation>全体を表示</translation>
+    </message>
+    <message>
+        <source>Closer</source>
+        <translation>拡大</translation>
+    </message>
+    <message>
+        <source>Further away</source>
+        <translation>縮小</translation>
+    </message>
+    <message>
+        <source>Portal is packing this world tighter. The map goes on when that is done.</source>
+        <translation>Portalがこのワールドのすき間を整理しています。終わると地図の描画を再開します。</translation>
+    </message>
+    <message>
+        <source>Minecraft has this world open. This is the map from last time.</source>
+        <translation>このワールドはMinecraftで開いています。これは前回の地図です。</translation>
+    </message>
+    <message>
+        <source>The rest of the map is drawn when the game is closed.</source>
+        <translation>地図の残りは、ゲームを閉じると描画されます。</translation>
+    </message>
+    <message>
+        <source>Drawing the map, %1%</source>
+        <translation>地図を描画中、%1%</translation>
+    </message>
+    <message>
+        <source>Last played in Minecraft %1</source>
+        <translation>最後にプレイしたバージョン：Minecraft %1</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>閉じる</translation>
+    </message>
+    <message>
+        <source>Dimensions</source>
+        <translation>ディメンション</translation>
+    </message>
+    <message>
+        <source>%1, left over</source>
+        <translation>%1（以前の残り）</translation>
+    </message>
+    <message>
+        <source>What you can do</source>
+        <translation>できること</translation>
+    </message>
+    <message>
+        <source>Still reading. Nothing so far.</source>
+        <translation>読み込み中です。今のところ何もありません。</translation>
+    </message>
+    <message>
+        <source>Nothing to clean up. All of this is your world.</source>
+        <translation>整理するものはありません。すべてワールドの内容です。</translation>
+    </message>
+    <message>
+        <source>Close the world first</source>
+        <translation>先にワールドを閉じてください</translation>
+    </message>
+    <message>
+        <source>Packing, %1%</source>
+        <translation>すき間を整理中、%1%</translation>
+    </message>
+    <message>
+        <source>Open folder</source>
+        <translation>フォルダーを開く</translation>
+    </message>
+    <message>
+        <source>What it is</source>
+        <translation>内訳</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1、%2</translation>
+    </message>
+    <message>
+        <source>Where most time was spent</source>
+        <translation>最も長くいた場所</translation>
+    </message>
+    <message>
+        <source>%1 min</source>
+        <translation>%1分</translation>
+    </message>
+    <message>
+        <source>about an hour</source>
+        <translation>約1時間</translation>
+    </message>
+    <message>
+        <source>%1 h</source>
+        <translation>%1時間</translation>
+    </message>
+    <message>
+        <source>Show it on the map</source>
+        <translation>地図に表示</translation>
+    </message>
+    <message>
+        <source>Heaviest places</source>
+        <translation>特に容量の大きい場所</translation>
+    </message>
+    <message>
+        <source>Still reading. A heavier one may turn up.</source>
+        <translation>読み込み中です。もっと大きい場所が見つかる可能性があります。</translation>
+    </message>
+    <message>
+        <source>None stands out. The size is spread over all of the land.</source>
+        <translation>特に目立つ場所はありません。容量は地形全体に広がっています。</translation>
+    </message>
+</context>
+<context>
+    <name>WorldTest</name>
+    <message>
+        <source>A folder for the copy could not be made.</source>
+        <translation>コピー用のフォルダーを作成できませんでした。</translation>
+    </message>
+    <message>
+        <source>%1 could not be copied: %2</source>
+        <translation>%1をコピーできませんでした：%2</translation>
+    </message>
+    <message numerus="yes">
+        <source>%1 and %Ln more</source>
+        <translation>
+            <numerusform>%1ほか%Ln件</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1 and %2</source>
+        <translation>%1と%2</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln chunks</source>
+        <translation>
+            <numerusform>%Lnチャンク</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1, in %2</source>
+        <translation>%1（%2内）</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln kinds of blocks, in %1 or more (%2)</source>
+        <translation>
+            <numerusform>%Ln種類のブロックが%1以上に（%2）</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>in chests: %1</source>
+        <translation>チェストの中：%1</translation>
+    </message>
+    <message>
+        <source>carried: %1</source>
+        <translation>持ち物：%1</translation>
+    </message>
+    <message>
+        <source>creatures: %1</source>
+        <translation>生き物：%1</translation>
+    </message>
+    <message>
+        <source>places: %1</source>
+        <translation>場所：%1</translation>
+    </message>
+    <message>
+        <source>Another mod needs it, and it was not in the test.</source>
+        <translation>別のModに必要ですが、テストに含まれていませんでした。</translation>
+    </message>
+    <message>
+        <source>Your world has something from it: %1.</source>
+        <translation>ワールドにこのModのものがあります：%1。</translation>
+    </message>
+    <message>
+        <source>Portal found nothing from it in your world. Without the new version it is switched off.</source>
+        <translation>ワールドには、このModのものは見つかりませんでした。新しいバージョンがないため、オフになります。</translation>
+    </message>
+    <message>
+        <source>Not all of your world could be read, so whether it has something from this mod can&apos;t be told. Without the new version it is switched off.</source>
+        <translation>ワールドの一部を読み込めなかったため、このModのものがあるかどうかは分かりません。新しいバージョンがないため、オフになります。</translation>
+    </message>
+    <message>
+        <source>%1 is not in %2</source>
+        <translation>%1は%2にありません</translation>
+    </message>
+    <message>
+        <source>%1 no longer has some of what is in your world</source>
+        <translation>%1から、ワールドにあるものの一部がなくなっています</translation>
+    </message>
+    <message>
+        <source>%1. All of it would be gone.</source>
+        <translation>%1。すべて失われます。</translation>
+    </message>
+    <message>
+        <source>%1. All of it would be gone, and its blocks leave holes.</source>
+        <translation>%1。すべて失われ、ブロックのあった場所は穴になります。</translation>
+    </message>
+    <message>
+        <source>Every block has a place in it</source>
+        <translation>ブロックはすべて引き継げます</translation>
+    </message>
+    <message numerus="yes">
+        <source>Portal read all %Ln chunks of your world and compared them with the mods for this version.</source>
+        <translation>
+            <numerusform>Portalがワールドの全%Lnチャンクを読み込み、このバージョン向けのModと照合しました。</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1 has no version for it</source>
+        <translation>%1には対応版がありません</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln mods have no version for it</source>
+        <translation>
+            <numerusform>Mod%Ln個には対応版がありません</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Not all of your world and mods could be read, so whether something from there is lost can&apos;t be told.</source>
+        <translation>ワールドとModの一部を読み込めなかったため、そこから何か失われるかどうかは分かりません。</translation>
+    </message>
+    <message>
+        <source>Portal found nothing from there in the blocks, chests and creatures of your world. Biomes can&apos;t be told in a world this old.</source>
+        <translation>ワールドのブロック、チェスト、生き物には、これに関係するものは見つかりませんでした。これほど古いワールドでは、バイオームは確認できません。</translation>
+    </message>
+    <message>
+        <source>Portal found nothing from there in the blocks, chests, creatures and places of your world. What a mod keeps in files of its own, like a map&apos;s markers, it did not look at.</source>
+        <translation>ワールドのブロック、チェスト、生き物、場所には、これに関係するものは見つかりませんでした。地図の目印など、Modが独自のファイルに保存しているものは確認していません。</translation>
+    </message>
+    <message>
+        <source>The game did not finish saving</source>
+        <translation>ゲームの保存が完了しませんでした</translation>
+    </message>
+    <message>
+        <source>So what you carry and the land could not be compared afterwards.</source>
+        <translation>そのため、持ち物と地形を後から比較できませんでした。</translation>
+    </message>
+    <message>
+        <source>What you carry could not be compared</source>
+        <translation>持ち物を比較できませんでした</translation>
+    </message>
+    <message>
+        <source>The game&apos;s own file about you could not be read afterwards.</source>
+        <translation>自分のプレイヤーデータを、後から読み込めませんでした。</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln stacks you carry are gone</source>
+        <translation>
+            <numerusform>持ち物が%Lnスタックなくなりました</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Some of what you carry is gone</source>
+        <translation>持ち物の一部がなくなりました</translation>
+    </message>
+    <message>
+        <source>The game did not say which.</source>
+        <translation>どれなのか、ゲームからの情報はありません。</translation>
+    </message>
+    <message>
+        <source>You still have everything you carry</source>
+        <translation>持ち物はすべてそろっています</translation>
+    </message>
+    <message numerus="yes">
+        <source>All %Ln stacks, your armor and your ender chest included.</source>
+        <translation>
+            <numerusform>全%Lnスタック。防具とエンダーチェストの中身も含みます。</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>The game threw %Ln chunks away</source>
+        <translation>
+            <numerusform>ゲームが%Lnチャンクを破棄しました</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>They were in the copy before it was opened and not after. Minecraft would build new land there.</source>
+        <translation>コピーを開く前にはあり、開いた後にはなくなっていました。その場所には、Minecraftが新しい地形を生成します。</translation>
+    </message>
+    <message>
+        <source>The game had trouble with some of the land</source>
+        <translation>一部の地形で、ゲームに問題が発生しました</translation>
+    </message>
+    <message numerus="yes">
+        <source>It said so %Ln times while the copy was open.</source>
+        <translation>
+            <numerusform>コピーを開いている間に、ゲームが%Ln回報告しました。</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The game did not know some of what it found</source>
+        <translation>ゲームが認識できないものがありました</translation>
+    </message>
+    <message numerus="yes">
+        <source>The game itself opened %1 of %Ln chunks</source>
+        <translation>
+            <numerusform>ゲームが実際に開いたのは、%Lnチャンクのうち%1個です</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The game itself opened only the land around you</source>
+        <translation>ゲームが実際に開いたのは、自分の周りの地形だけです</translation>
+    </message>
+    <message>
+        <source>How machines, farms and other mods behave over time only shows when you play there.</source>
+        <translation>機械や農場、ほかのModが時間とともにどう動くかは、実際にプレイしないと分かりません。</translation>
+    </message>
+    <message>
+        <source>Some of your world belongs to no mod Portal knows</source>
+        <translation>ワールドの一部は、Portalの知らないModのものです</translation>
+    </message>
+    <message>
+        <source>It goes by %1. Portal can&apos;t tell which mod that is, or whether it survives.</source>
+        <translation>%1という名前のものです。どのModのものか、引き継げるかどうかは、Portalには分かりません。</translation>
+    </message>
+    <message>
+        <source>Some mod files could not be read</source>
+        <translation>一部のModファイルを読み込めませんでした</translation>
+    </message>
+    <message>
+        <source>Nobody says whether %1 fits this version</source>
+        <translation>%1がこのバージョンに合うかどうかの情報がありません</translation>
+    </message>
+    <message numerus="yes">
+        <source>Nobody says whether %Ln mods fit this version</source>
+        <translation>
+            <numerusform>Mod%Ln個がこのバージョンに合うかどうかの情報がありません</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Neither Modrinth nor CurseForge knows the file. It was tried as it is.</source>
+        <translation>ModrinthとCurseForgeのどちらにもないファイルです。そのまま試しました。</translation>
+    </message>
+    <message>
+        <source>%1. They were tried as they are.</source>
+        <translation>%1。そのまま試しました。</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln chunks or files of your world could not be read</source>
+        <translation>
+            <numerusform>ワールドのチャンクまたはファイル%Ln個を読み込めませんでした</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>This result says nothing about what is in them.</source>
+        <translation>それらに何が入っているかは、この結果からは分かりません。</translation>
+    </message>
+    <message>
+        <source>It opens, but not all of it survives</source>
+        <translation>開けますが、すべては引き継げません</translation>
+    </message>
+    <message>
+        <source>Your world opens in %1</source>
+        <translation>ワールドは%1で開けます</translation>
+    </message>
+    <message>
+        <source>The copy opened in %1. This is what would be gone.</source>
+        <translation>コピーは%1で開きました。失われるものは次のとおりです。</translation>
+    </message>
+    <message>
+        <source>Nothing Portal can check is lost.</source>
+        <translation>Portalが確認できる範囲では、何も失われません。</translation>
+    </message>
+    <message>
+        <source>It opens, and then the game stops</source>
+        <translation>開けますが、その後ゲームが停止します</translation>
+    </message>
+    <message>
+        <source>%1 stops before you are in the world</source>
+        <translation>%1は、ワールドに入る前に停止します</translation>
+    </message>
+    <message>
+        <source>The game closed without saying why.</source>
+        <translation>ゲームが理由を示さずに終了しました。</translation>
+    </message>
+    <message>
+        <source>Minecraft waited for an answer</source>
+        <translation>Minecraftが回答を待っていました</translation>
+    </message>
+    <message>
+        <source>It came up, but did not open the copy by itself. It may have asked something in its window.</source>
+        <translation>起動しましたが、コピーが自動で開きませんでした。ゲームのウィンドウで何か確認を求めていた可能性があります。</translation>
+    </message>
+    <message>
+        <source>The game was closed too early</source>
+        <translation>ゲームの終了が早すぎました</translation>
+    </message>
+    <message>
+        <source>It was not in the world yet, so only the comparison with the mods says anything.</source>
+        <translation>まだワールドに入っていなかったため、参考になるのはModとの照合結果だけです。</translation>
+    </message>
+    <message>
+        <source>Not all of it would survive</source>
+        <translation>一部は引き継げません</translation>
+    </message>
+    <message>
+        <source>Nothing speaks against it so far</source>
+        <translation>今のところ問題は見つかっていません</translation>
+    </message>
+    <message>
+        <source>%1 cannot be told to open a world by itself, so Portal compared your world with the mods and did not start the game.</source>
+        <translation>%1は自動でワールドを開けないため、Portalはゲームを起動せずに、ワールドとModを照合しました。</translation>
+    </message>
+    <message>
+        <source>It took too long</source>
+        <translation>時間がかかりすぎました</translation>
+    </message>
+    <message>
+        <source>The game had not come up when Portal stopped waiting.</source>
+        <translation>Portalが待つのをやめた時点で、ゲームはまだ起動していませんでした。</translation>
+    </message>
+    <message>
+        <source>%1 has to be in the test</source>
+        <translation>テストには%1が必要です</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln mods have to be in the test</source>
+        <translation>
+            <numerusform>テストにはMod%Ln個が必要です</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Only you can download it for this version, and your world has something from it. Get it, leave it in your downloads, and try again.</source>
+        <translation>このバージョン向けのファイルは自分でダウンロードする必要があり、ワールドにはこのModのものがあります。ダウンロードフォルダーに保存してから、もう一度お試しください。</translation>
+    </message>
+    <message>
+        <source>Only you can download them for this version, and your world has something from them. Get them, leave them in your downloads, and try again.</source>
+        <translation>このバージョン向けのファイルは自分でダウンロードする必要があり、ワールドにはこれらのModのものがあります。ダウンロードフォルダーに保存してから、もう一度お試しください。</translation>
+    </message>
+</context>
+<context>
+    <name>WorldTest::TrialMods</name>
+    <message>
+        <source>There is no connection to the mod sites.</source>
+        <translation>Modサイトに接続できません。</translation>
+    </message>
+    <message>
+        <source>The mod sites ask to be left alone for a while. Try again in a few minutes.</source>
+        <translation>Modサイトから、しばらくアクセスを控えるよう求められています。数分後にもう一度お試しください。</translation>
+    </message>
+    <message>
+        <source>The mod sites do not answer right now.</source>
+        <translation>今はModサイトが応答しません。</translation>
+    </message>
+</context>
+<context>
+    <name>WorldTest::WorldTrial</name>
+    <message>
+        <source>This version of the pack has files that only you can download, so Portal cannot try it by itself.</source>
+        <translation>このバージョンのパックには、自分でダウンロードする必要があるファイルが含まれるため、Portalが自動で試すことはできません。</translation>
+    </message>
+    <message>
+        <source>This version of the pack brings files that neither Modrinth nor CurseForge has checked, so Portal does not run it without you.</source>
+        <translation>このバージョンのパックには、ModrinthもCurseForgeも確認していないファイルが含まれるため、Portalが自動で実行することはありません。</translation>
+    </message>
+    <message>
+        <source>What Portal found out when it tried your worlds on other versions is gone. The worlds are fine.</source>
+        <translation>ほかのバージョンでワールドを試した結果がなくなりました。ワールドに問題はありません。</translation>
+    </message>
+    <message>
+        <source>Another world is being tried. One at a time.</source>
+        <translation>別のワールドを試しています。一度に試せるのは1つだけです。</translation>
+    </message>
+    <message>
+        <source>A game is running. Close it first, or both would be slow.</source>
+        <translation>ゲームが実行中です。同時に動かすとどちらも遅くなるため、先に閉じてください。</translation>
+    </message>
+    <message>
+        <source>Your instances are being moved. Try it once that is done.</source>
+        <translation>起動構成を移動中です。終わってから試してください。</translation>
+    </message>
+    <message>
+        <source>Something is being installed. Try it once that is done.</source>
+        <translation>インストール中のものがあります。終わってから試してください。</translation>
+    </message>
+    <message>
+        <source>Sign in first. Minecraft only starts for someone who has it.</source>
+        <translation>先にサインインしてください。Minecraftを起動できるのは、所有しているアカウントだけです。</translation>
+    </message>
+    <message>
+        <source>The world is open. Close it first.</source>
+        <translation>ワールドが開いています。先に閉じてください。</translation>
+    </message>
+    <message>
+        <source>There is no place for the copy beside your instances.</source>
+        <translation>起動構成と同じ場所に、コピーを置けません。</translation>
+    </message>
+    <message>
+        <source>Trying %1 on %2</source>
+        <translation>%1を%2で試しています</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is a link to a folder somewhere else, so Portal cannot make a copy that is safe to play with.</source>
+        <translation>「%1」は別の場所のフォルダーへのリンクのため、Portalは安全に試せるコピーを作成できません。</translation>
+    </message>
+    <message>
+        <source>The copy needs %1 and the drive has %2 left.</source>
+        <translation>コピーには%1必要ですが、ドライブの空きは%2です。</translation>
+    </message>
+    <message>
+        <source>The world was opened while it was being copied. Close it and try again.</source>
+        <translation>コピー中にワールドが開かれました。閉じてから、もう一度お試しください。</translation>
+    </message>
+    <message>
+        <source>What the instance is made of (mmc-pack.json) cannot be read.</source>
+        <translation>起動構成の構成情報（mmc-pack.json）を読み込めません。</translation>
+    </message>
+    <message>
+        <source>%1 is edited by hand in this instance, so its version cannot change.</source>
+        <translation>この起動構成の%1は手動で編集されているため、バージョンを変更できません。</translation>
+    </message>
+    <message>
+        <source>The details of %1 could not be fetched. Check the connection.</source>
+        <translation>%1の詳細を取得できませんでした。接続を確認してください。</translation>
+    </message>
+    <message>
+        <source>The instance is gone.</source>
+        <translation>起動構成がなくなりました。</translation>
+    </message>
+    <message>
+        <source>%1 could not be put together.</source>
+        <translation>%1を準備できませんでした。</translation>
+    </message>
+    <message>
+        <source>The copy of the world could not be put into the new version.</source>
+        <translation>ワールドのコピーを新しいバージョンに入れられませんでした。</translation>
+    </message>
+    <message>
+        <source>The game could not be started.</source>
+        <translation>ゲームを起動できませんでした。</translation>
+    </message>
+    <message>
+        <source>%1 could not be tried</source>
+        <translation>%1を試せませんでした</translation>
+    </message>
+    <message>
+        <source>%1. %2</source>
+        <translation>%1。%2</translation>
+    </message>
+    <message>
+        <source>Show</source>
+        <translation>表示</translation>
+    </message>
+</context>
+<context>
+    <name>WorldTrialSheet</name>
+    <message>
+        <source>Only you can download</source>
+        <translation>自分でダウンロードが必要</translation>
+    </message>
+    <message>
+        <source>Doesn&apos;t survive</source>
+        <translation>引き継げません</translation>
+    </message>
+    <message>
+        <source>Survives</source>
+        <translation>引き継げます</translation>
+    </message>
+    <message>
+        <source>Can&apos;t be told</source>
+        <translation>確認できません</translation>
+    </message>
+    <message>
+        <source>Makes no difference</source>
+        <translation>影響なし</translation>
+    </message>
+    <message>
+        <source>The instance runs another version by now, so this no longer holds.</source>
+        <translation>起動構成のバージョンが変わったため、この結果は当てはまりません。</translation>
+    </message>
+    <message>
+        <source>Its mods have changed since, so try it again before you rely on this.</source>
+        <translation>その後Modが変わっているため、この結果を参考にする前にもう一度試してください。</translation>
+    </message>
+    <message>
+        <source>Try it again before you change for real.</source>
+        <translation>実際に変更する前に、もう一度試してください。</translation>
+    </message>
+    <message>
+        <source>You played the world since, so try it again before you rely on this.</source>
+        <translation>その後ワールドをプレイしたため、この結果を参考にする前にもう一度試してください。</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln mods get the versions they were tried with.</source>
+        <translation>
+            <numerusform>Mod%Ln個が、テストしたバージョンになります。</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln more come along, because they need them.</source>
+        <translation>
+            <numerusform>必要とされるMod%Ln個も追加されます。</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Switched off, because there is no new version of it in the test: %1.</source>
+        <translation>テストに新しいバージョンがないためオフ：%1。</translation>
+    </message>
+    <message numerus="yes">
+        <source>%1 and %Ln more</source>
+        <translation>
+            <numerusform>%1ほか%Ln件</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Nothing was changed</source>
+        <translation>何も変更していません</translation>
+    </message>
+    <message>
+        <source>The backup did not work: %1</source>
+        <translation>バックアップできませんでした：%1</translation>
+    </message>
+    <message>
+        <source>Backed up</source>
+        <translation>バックアップ済み</translation>
+    </message>
+    <message>
+        <source>The pack&apos;s own page takes it from here.</source>
+        <translation>この先はパックのページで進めます。</translation>
+    </message>
+    <message>
+        <source>Try %1 on another version</source>
+        <translation>%1を別のバージョンで試す</translation>
+    </message>
+    <message>
+        <source>Trying %1 on %2</source>
+        <translation>%1を%2で試しています</translation>
+    </message>
+    <message>
+        <source>Portal copies the world and your mods, opens the copy in the new version for half a minute and tells you what survived. Your own world is only read.</source>
+        <translation>PortalがワールドとModをコピーし、新しいバージョンで30秒ほど開いて、何を引き継げたかをお知らせします。元のワールドは読み取るだけです。</translation>
+    </message>
+    <message>
+        <source>This is a copy. You can close this and do something else in Portal; the bell tells you when it is done.</source>
+        <translation>これはコピーです。この画面を閉じて、Portalでほかのことをして構いません。終わったら通知でお知らせします。</translation>
+    </message>
+    <message>
+        <source>The test did not get to an answer</source>
+        <translation>テストの結果が出ませんでした</translation>
+    </message>
+    <message>
+        <source>Another world is being tried on %1</source>
+        <translation>別のワールドを%1で試しています</translation>
+    </message>
+    <message>
+        <source>One at a time, so the game has the PC to itself.</source>
+        <translation>ゲームがPCを十分に使えるように、1つずつ試します。</translation>
+    </message>
+    <message>
+        <source>Looking for a newer version of the pack</source>
+        <translation>パックの新しいバージョンを探しています</translation>
+    </message>
+    <message>
+        <source>The newest version of the pack, for Minecraft %1. The mods you added yourself come along.</source>
+        <translation>Minecraft %1向けの、パックの最新バージョンです。自分で追加したModも引き継がれます。</translation>
+    </message>
+    <message>
+        <source>The newest version of the pack. The mods you added yourself come along.</source>
+        <translation>パックの最新バージョンです。自分で追加したModも引き継がれます。</translation>
+    </message>
+    <message>
+        <source>You have the newest version of the pack, so there is nothing to try yet.</source>
+        <translation>パックは最新バージョンのため、今は試すものがありません。</translation>
+    </message>
+    <message>
+        <source>The versions of the pack could not be fetched. Check the connection.</source>
+        <translation>パックのバージョン一覧を取得できませんでした。接続を確認してください。</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>再試行</translation>
+    </message>
+    <message>
+        <source>Minecraft version</source>
+        <translation>Minecraftのバージョン</translation>
+    </message>
+    <message>
+        <source>Find a version</source>
+        <translation>バージョンを検索</translation>
+    </message>
+    <message>
+        <source>%1 (snapshot)</source>
+        <translation>%1（スナップショット）</translation>
+    </message>
+    <message>
+        <source>Loading versions</source>
+        <translation>バージョンを読み込み中</translation>
+    </message>
+    <message>
+        <source>Could not load versions</source>
+        <translation>バージョンを読み込めませんでした</translation>
+    </message>
+    <message>
+        <source>This is the newest version</source>
+        <translation>最新バージョンです</translation>
+    </message>
+    <message>
+        <source>Snapshots</source>
+        <translation>スナップショット</translation>
+    </message>
+    <message>
+        <source>Still looking up %1 for this version.</source>
+        <translation>このバージョン向けの%1をまだ探しています。</translation>
+    </message>
+    <message>
+        <source>With %1 %2 and the builds of your mods for that version.</source>
+        <translation>%1 %2と、そのバージョン向けのModを使います。</translation>
+    </message>
+    <message>
+        <source>%1.</source>
+        <translation>%1。</translation>
+    </message>
+    <message>
+        <source>Minecraft opens by itself, without sound, and closes again. Leave its window alone. It does not count as playing, and friends do not see it.</source>
+        <translation>Minecraftが音なしで自動的に開き、また閉じます。ウィンドウには触らないでください。プレイ時間には数えず、フレンドにも表示されません。</translation>
+    </message>
+    <message>
+        <source>Copying the world</source>
+        <translation>ワールドをコピー中</translation>
+    </message>
+    <message>
+        <source>Fetching %1 and reading what is in your world</source>
+        <translation>%1を取得し、ワールドの内容を読み込み中</translation>
+    </message>
+    <message>
+        <source>Starting Minecraft</source>
+        <translation>Minecraftを起動中</translation>
+    </message>
+    <message>
+        <source>Opening the copy</source>
+        <translation>コピーを開いています</translation>
+    </message>
+    <message>
+        <source>In the world, looking around</source>
+        <translation>ワールドに入って確認中</translation>
+    </message>
+    <message>
+        <source>Closing it and comparing</source>
+        <translation>閉じて比較中</translation>
+    </message>
+    <message>
+        <source>%1, done</source>
+        <translation>%1、完了</translation>
+    </message>
+    <message>
+        <source>%1, now</source>
+        <translation>%1、実行中</translation>
+    </message>
+    <message>
+        <source>%1%</source>
+        <translation>%1%</translation>
+    </message>
+    <message>
+        <source>Minecraft may be asking something</source>
+        <translation>Minecraftが確認を求めている可能性があります</translation>
+    </message>
+    <message>
+        <source>Look at its window and answer there. Whatever you pick, it is only the copy.</source>
+        <translation>ゲームのウィンドウを見て、そこで回答してください。何を選んでも、影響するのはコピーだけです。</translation>
+    </message>
+    <message>
+        <source>The mods did not come along</source>
+        <translation>Modが対応版になっていません</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln mods did not come along</source>
+        <translation>
+            <numerusform>Mod%Ln個が対応版になっていません</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The instance is on the new version. Bring them before you open a world in it, or what your worlds have from them is lost. The backups are made.</source>
+        <translation>起動構成は新しいバージョンになりました。ワールドを開く前にModの対応版を取得してください。取得しないと、ワールドにあるこれらのModの内容が失われます。バックアップは作成済みです。</translation>
+    </message>
+    <message>
+        <source>Bringing them</source>
+        <translation>対応版を取得しています</translation>
+    </message>
+    <message>
+        <source>Bring them</source>
+        <translation>対応版を取得</translation>
+    </message>
+    <message>
+        <source>I&apos;ll do it myself</source>
+        <translation>自分で行う</translation>
+    </message>
+    <message>
+        <source>Open its page</source>
+        <translation>ページを開く</translation>
+    </message>
+    <message>
+        <source>Open the page of %1</source>
+        <translation>%1のページを開く</translation>
+    </message>
+    <message>
+        <source>Tried on %1, %2. %3</source>
+        <translation>%1でのテスト、%2。%3</translation>
+    </message>
+    <message>
+        <source>Tried on %1, %2.</source>
+        <translation>%1でのテスト、%2。</translation>
+    </message>
+    <message>
+        <source>Changing for real backs the world up first. That backup is the only way back to %1.</source>
+        <translation>実際に変更する前に、ワールドをバックアップします。%1に戻すには、そのバックアップが必要です。</translation>
+    </message>
+    <message numerus="yes">
+        <source>Changing for real moves the whole instance, with the %Ln other worlds in it, which were not tried. The backups are the only way back to %1.</source>
+        <translation>
+            <numerusform>実際に変更すると、試していないほかのワールド%Ln個も含めて、起動構成全体が変わります。%1に戻すには、バックアップが必要です。</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Back up the other %Ln worlds too</source>
+        <translation>
+            <numerusform>ほかのワールド%Ln個もバックアップ</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>戻る</translation>
+    </message>
+    <message>
+        <source>Hide</source>
+        <translation>隠す</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>キャンセル</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>閉じる</translation>
+    </message>
+    <message>
+        <source>Stop the test</source>
+        <translation>テストを中止</translation>
+    </message>
+    <message>
+        <source>Try another version</source>
+        <translation>別のバージョンで試す</translation>
+    </message>
+    <message>
+        <source>Backing up</source>
+        <translation>バックアップ中</translation>
+    </message>
+    <message>
+        <source>Bringing the mods</source>
+        <translation>Modの対応版を取得しています</translation>
+    </message>
+    <message>
+        <source>Changing</source>
+        <translation>変更中</translation>
+    </message>
+    <message>
+        <source>Change for real</source>
+        <translation>実際に変更</translation>
+    </message>
+    <message>
+        <source>Try it</source>
+        <translation>試す</translation>
+    </message>
+</context>
+<context>
+    <name>WorldWords</name>
+    <message numerus="yes">
+        <source>%Ln evenings</source>
+        <translation>
+            <numerusform>プレイ%Ln回分</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>today at %1</source>
+        <translation>今日の%1</translation>
+    </message>
+    <message>
+        <source>tomorrow at %1</source>
+        <translation>明日の%1</translation>
+    </message>
+    <message>
+        <source>%1 wants to keep it going with you</source>
+        <translation>%1から、一緒に続ける誘いが届いています</translation>
+    </message>
+    <message>
+        <source>One step is missing to carry it on</source>
+        <translation>続きをプレイするには、あと1つ手順があります</translation>
+    </message>
+    <message>
+        <source>Its instance isn&apos;t here any more</source>
+        <translation>このワールドの起動構成がもうありません</translation>
+    </message>
+    <message>
+        <source>Not in any instance here yet</source>
+        <translation>まだどの起動構成にも入っていません</translation>
+    </message>
+    <message>
+        <source>It&apos;s free</source>
+        <translation>今すぐプレイできます</translation>
+    </message>
+    <message>
+        <source>On its way to you, %1%</source>
+        <translation>受信中、%1%</translation>
+    </message>
+    <message>
+        <source>On its way to you</source>
+        <translation>受信中</translation>
+    </message>
+    <message>
+        <source>The newest evening is in Google Drive</source>
+        <translation>最新のプレイ分はGoogle Driveにあります</translation>
+    </message>
+    <message>
+        <source>The newest evening is on %1&apos;s PC</source>
+        <translation>最新のプレイ分は%1のPCにあります</translation>
+    </message>
+    <message>
+        <source>The newest evening isn&apos;t here yet</source>
+        <translation>最新のプレイ分はまだここにありません</translation>
+    </message>
+    <message>
+        <source>%1 is playing it</source>
+        <translation>%1がプレイ中</translation>
+    </message>
+    <message>
+        <source>Somebody is playing it</source>
+        <translation>誰かがプレイ中です</translation>
+    </message>
+    <message>
+        <source>%1&apos;s PC went away in the middle</source>
+        <translation>%1のPCとの接続が途中で切れました</translation>
+    </message>
+    <message>
+        <source>Open on your other PC</source>
+        <translation>自分の別のPCで開いています</translation>
+    </message>
+    <message>
+        <source>You&apos;re in it</source>
+        <translation>プレイ中です</translation>
+    </message>
+    <message>
+        <source>Getting it ready</source>
+        <translation>準備しています</translation>
+    </message>
+    <message>
+        <source>Putting your evening away</source>
+        <translation>今回のプレイ分を保管しています</translation>
+    </message>
+    <message>
+        <source>Your evening is safe on this PC</source>
+        <translation>今回のプレイ分は、このPCに保存されています</translation>
+    </message>
+    <message>
+        <source>Minecraft stopped in the middle</source>
+        <translation>途中でMinecraftが停止しました</translation>
+    </message>
+    <message>
+        <source>Nobody has it open</source>
+        <translation>誰も開いていません</translation>
+    </message>
+    <message>
+        <source>Portal is offline</source>
+        <translation>Portalはオフラインです</translation>
+    </message>
+    <message>
+        <source>The folder of your evening is gone</source>
+        <translation>今回のプレイ分のフォルダーがありません</translation>
+    </message>
+    <message>
+        <source>Something is wrong with its folder</source>
+        <translation>フォルダーに問題があります</translation>
+    </message>
+    <message>
+        <source>No longer shared</source>
+        <translation>共有は終了しました</translation>
+    </message>
+    <message>
+        <source>On its way to %1, %2</source>
+        <translation>%1に送信中、%2</translation>
+    </message>
+    <message>
+        <source>On its way to %1</source>
+        <translation>%1に送信中</translation>
+    </message>
+    <message>
+        <source>Your Google Drive is full, so friends can play on only while your PC is on</source>
+        <translation>Google Driveの容量がいっぱいのため、フレンドが続きをプレイできるのはこのPCがオンの間だけです</translation>
+    </message>
+    <message>
+        <source>Your Google account may not share files, so friends can play on only while your PC is on</source>
+        <translation>Googleアカウントでファイルを共有できないため、フレンドが続きをプレイできるのはこのPCがオンの間だけです</translation>
+    </message>
+    <message>
+        <source>On its way to your Google Drive, %1</source>
+        <translation>Google Driveに送信中、%1</translation>
+    </message>
+    <message>
+        <source>On its way to your Google Drive</source>
+        <translation>Google Driveに送信中</translation>
+    </message>
+    <message>
+        <source>It was deleted or moved. Everything up to the evening before is safe</source>
+        <translation>削除または移動されました。その前のプレイ分までは残っています</translation>
+    </message>
+    <message>
+        <source>With Google Drive you can play it while everybody else is away</source>
+        <translation>Google Driveを使うと、みんながいないときにもプレイできます</translation>
+    </message>
+    <message>
+        <source>The others get it when Portal is back online</source>
+        <translation>Portalがオンラインに戻ると、ほかの人に届きます</translation>
+    </message>
+    <message>
+        <source>Come in as soon as somebody opens it</source>
+        <translation>誰かが開いたら、すぐに参加できます</translation>
+    </message>
+    <message>
+        <source>You and %1 aren&apos;t friends on Portal yet</source>
+        <translation>%1とはまだPortalのフレンドではありません</translation>
+    </message>
+    <message>
+        <source>You can go on without it from %1</source>
+        <translation>%1から、待たずに続けられます</translation>
+    </message>
+    <message>
+        <source>Your PC gets the key once a friend who has it is online with you</source>
+        <translation>鍵を持つフレンドと同時にオンラインになると、このPCに鍵が届きます</translation>
+    </message>
+    <message>
+        <source>You appear offline, so nobody&apos;s PC was asked for it</source>
+        <translation>オフライン表示のため、誰のPCにも問い合わせていません</translation>
+    </message>
+    <message>
+        <source>You and %1 aren&apos;t friends on Portal, so it can&apos;t come from their PC</source>
+        <translation>%1とはPortalのフレンドではないため、相手のPCから受け取れません</translation>
+    </message>
+    <message>
+        <source>It comes by itself once you&apos;re both online</source>
+        <translation>両方がオンラインになると、自動で届きます</translation>
+    </message>
+    <message>
+        <source>The last evening is only on this PC so far</source>
+        <translation>最後のプレイ分は、まだこのPCにしかありません</translation>
+    </message>
+    <message>
+        <source>Nobody has played it yet</source>
+        <translation>まだ誰もプレイしていません</translation>
+    </message>
+    <message>
+        <source>You played last, %1</source>
+        <translation>最後にプレイしたのは自分、%1</translation>
+    </message>
+    <message>
+        <source>%1 played last, %2</source>
+        <translation>最後にプレイしたのは%1、%2</translation>
+    </message>
+    <message>
+        <source>Take a look</source>
+        <translation>見てみる</translation>
+    </message>
+    <message>
+        <source>Connect Google Drive</source>
+        <translation>Google Driveと連携</translation>
+    </message>
+    <message>
+        <source>Choose an instance</source>
+        <translation>起動構成を選択</translation>
+    </message>
+    <message>
+        <source>Play</source>
+        <translation>プレイ</translation>
+    </message>
+    <message>
+        <source>Go on without it</source>
+        <translation>待たずに続ける</translation>
+    </message>
+    <message>
+        <source>Join</source>
+        <translation>参加</translation>
+    </message>
+    <message>
+        <source>Add %1</source>
+        <translation>%1を追加</translation>
+    </message>
+    <message>
+        <source>Play anyway</source>
+        <translation>それでもプレイ</translation>
+    </message>
+    <message>
+        <source>Decide</source>
+        <translation>選ぶ</translation>
+    </message>
+    <message>
+        <source>Look again</source>
+        <translation>もう一度確認</translation>
+    </message>
+    <message>
+        <source>Asked to carry it on, no answer yet</source>
+        <translation>続きをプレイできる人として招待済み、返答待ち</translation>
+    </message>
+    <message>
+        <source>Asked to come in, no answer yet</source>
+        <translation>参加できる人として招待済み、返答待ち</translation>
+    </message>
+    <message>
+        <source>Owner, has it open now</source>
+        <translation>オーナー、現在開いています</translation>
+    </message>
+    <message>
+        <source>Has it open now</source>
+        <translation>現在開いています</translation>
+    </message>
+    <message>
+        <source>Owner</source>
+        <translation>オーナー</translation>
+    </message>
+    <message>
+        <source>May carry it on</source>
+        <translation>続きをプレイできる</translation>
+    </message>
+    <message>
+        <source>May come in</source>
+        <translation>参加できる</translation>
+    </message>
+    <message>
+        <source>has no copy yet</source>
+        <translation>コピーはまだありません</translation>
+    </message>
+    <message>
+        <source>has the newest evening</source>
+        <translation>最新のプレイ分があります</translation>
+    </message>
+    <message>
+        <source>%1 behind</source>
+        <translation>%1遅れ</translation>
+    </message>
+    <message>
+        <source>you</source>
+        <translation>自分</translation>
+    </message>
+    <message>
+        <source>Everybody who may carry it on has the newest evening</source>
+        <translation>続きをプレイできる全員に、最新のプレイ分があります</translation>
+    </message>
+    <message>
+        <source>The newest evening is with %1</source>
+        <translation>最新のプレイ分があるのは%1です</translation>
+    </message>
+    <message>
+        <source>The newest evening is in Google Drive, so nobody&apos;s PC has to be on</source>
+        <translation>最新のプレイ分はGoogle Driveにあるため、誰のPCもオンにしておく必要はありません</translation>
+    </message>
+    <message>
+        <source>Still on its way to: %1</source>
+        <translation>まだ届いていない人：%1</translation>
     </message>
 </context>
 <context>
