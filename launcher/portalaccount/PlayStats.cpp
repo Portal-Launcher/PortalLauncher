@@ -87,12 +87,34 @@ QString crashesNote()
     return QStringLiteral("stats:crashes");
 }
 
+// The crashes of a player who keeps no year and helps make Portal better: when and on what, and nothing about what was
+// played. Those of a player who keeps both are in their sessions.
+QString crashListNote()
+{
+    return QStringLiteral("help:crashes");
+}
+
+// An answer to "Help make Portal better" that no account has been told yet: this PC's, not an account's.
+QString thisPc()
+{
+    return QStringLiteral("pc");
+}
+QString answerNote()
+{
+    return QStringLiteral("help:answer");
+}
+
+// A choice the service would not take is offered again after this long. Every change of a choice has the account read
+// again, and that reading would offer it again at once.
+constexpr qint64 kOfferAgainAfter = 10 * 60 * 1000;
+
 // How often a game that is up is written down: what a PC that goes off without warning loses at most.
 constexpr int kMarkEvery = 5 * 60 * 1000;
 
 // What the service takes in one round.
 constexpr qsizetype kPlaysAtOnce = 500;
 constexpr qsizetype kWorldsAtOnce = 200;
+constexpr qsizetype kCrashesAtOnce = 50;
 constexpr qsizetype kWorldBytesAtOnce = 2 * 1024 * 1024;
 constexpr qsizetype kWorldsRemembered = 2000;
 
@@ -698,7 +720,7 @@ PlayStats::PlayStats(Account* account, Later* later) : QObject(account), m_servi
         });
     };
     m_behindPrivate = behindPrivate;
-    m_ledger = new PlayLedger(account, later, [this](const QString& who) { return wanted(who); }, this);
+    m_ledger = new PlayLedger(account, later, [this](const QString& who) { return wanted(who); }, [this](const QString& who) { return helps(who); }, this);
     // Whether statistics are on is remembered each time the service says; the round itself is planned by Later.
     connect(m_service, &Account::meChanged, this, [this] {
         noteChoice();
@@ -739,26 +761,107 @@ void PlayStats::noteChoice()
     m_service->box().setNote(m_service->id(), QStringLiteral("stats:on"), on);
     // Off: nothing more is recorded, and nothing that waited goes.
     if (!on)
-        dropWaiting(m_service->id());
+        dropYear(m_service->id());
+
+    if (!InstallChoice::offPending())
+        sendAnswer();
+    m_service->box().setNote(m_service->id(), QStringLiteral("help:on"), m_service->me().value(QStringLiteral("prefs")).toObject().value(QStringLiteral("help")));
+    // An answer on its way decides about what waits when the account has it.
+    if (!helps(m_service->id()) && !m_service->box().note(thisPc(), answerNote()).isBool())
+        dropHelp(m_service->id());
+    emit helpChanged();
+}
+
+void PlayStats::answerHelp(bool on)
+{
+    m_service->box().setNote(thisPc(), answerNote(), on);
+    m_answerAfter = 0;
+    // A no counts from the moment it is given.
+    if (!on && !m_service->id().isEmpty())
+        dropHelp(m_service->id());
+    if (!InstallChoice::offPending())
+        sendAnswer();
+    emit helpChanged();
+}
+
+QJsonValue PlayStats::helpAnswer() const
+{
+    const QJsonValue here = m_service->box().note(thisPc(), answerNote());
+    if (here.isBool())
+        return here;
+    if (m_service->signedIn() && !m_service->me().isEmpty()) {
+        const QJsonValue help = m_service->me().value(QStringLiteral("prefs")).toObject().value(QStringLiteral("help"));
+        return help.isBool() ? help : QJsonValue(QJsonValue::Null);
+    }
+    const QJsonValue noted = m_service->box().note(m_service->id(), QStringLiteral("help:on"));
+    return noted.isBool() ? noted : QJsonValue(QJsonValue::Null);
+}
+
+bool PlayStats::helps(const QString& account) const
+{
+    if (account.isEmpty() || account != m_service->id() || m_installOffSent || InstallChoice::offPending())
+        return false;
+    // One on its way counts once the account has it.
+    return !m_service->box().note(thisPc(), answerNote()).isBool() && helpAnswer().toBool(false);
+}
+
+void PlayStats::sendAnswer(bool changed)
+{
+    const QJsonValue answer = m_service->box().note(thisPc(), answerNote());
+    const QJsonObject prefs = m_service->me().value(QStringLiteral("prefs")).toObject();
+    // A service that does not know the question yet is not told; the answer waits.
+    if (!answer.isBool() || m_answering || !m_service->signedIn() || !prefs.contains(QStringLiteral("help")) || m_clock() < m_answerAfter)
+        return;
+    if (!changed && prefs.value(QStringLiteral("help")) == answer) {
+        m_service->box().setNote(thisPc(), answerNote(), QJsonValue());
+        return;
+    }
+    m_answering = true;
+    auto then = [this, answer](const Reply& reply) {
+        m_answering = false;
+        // Answered the other way while this was out: that one goes now, whatever the account said before.
+        if (m_service->box().note(thisPc(), answerNote()) != answer)
+            sendAnswer(true);
+        else if (reply.ok)
+            m_service->box().setNote(thisPc(), answerNote(), QJsonValue());
+        else
+            m_answerAfter = m_clock() + kOfferAgainAfter;
+        emit helpChanged();
+    };
+    const QJsonObject body{ { QStringLiteral("help"), answer } };
+    if (auto* service = qobject_cast<Service*>(m_service))
+        service->setPrefs(this, body, then);
+    else
+        m_service->call(this, "PATCH", QStringLiteral("/me"), body, then);
 }
 
 void PlayStats::turnOffForInstall()
 {
-    if (m_installOffAsked)
+    if (m_installOffAsked || m_clock() < m_installOffAfter)
         return;
     m_installOffAsked = true;
-    auto then = [this](const Reply& reply) {
+    // Off alone means both to the service, for an account from before the second switch. An answer given in this
+    // launcher's own setup is newer than the installer, and goes along.
+    QJsonObject body{ { QStringLiteral("stats"), false } };
+    const QJsonValue answer = m_service->box().note(thisPc(), answerNote());
+    if (answer.isBool())
+        body.insert(QStringLiteral("help"), answer);
+    auto then = [this, answer](const Reply& reply) {
         m_installOffAsked = false;
-        if (!reply.ok)
-            return;  // asked again the next time the service answers
+        if (!reply.ok) {
+            m_installOffAfter = m_clock() + kOfferAgainAfter;  // asked again when the service answers after that
+            return;
+        }
         InstallChoice::markDone();
         m_installOffSent = true;
+        if (answer.isBool() && m_service->box().note(thisPc(), answerNote()) == answer)
+            m_service->box().setNote(thisPc(), answerNote(), QJsonValue());
     };
     // The real service reads the account again afterwards, so every switch on every screen follows at once.
     if (auto* service = qobject_cast<Service*>(m_service))
-        service->setPref(this, QStringLiteral("stats"), false, then);
+        service->setPrefs(this, body, then);
     else
-        m_service->call(this, "PATCH", QStringLiteral("/me"), { { QStringLiteral("stats"), false } }, then);
+        m_service->call(this, "PATCH", QStringLiteral("/me"), body, then);
 }
 
 bool PlayStats::wanted(const QString& account) const
@@ -776,11 +879,25 @@ bool PlayStats::wanted(const QString& account) const
     return !noted.isBool() || noted.toBool();
 }
 
-void PlayStats::dropWaiting(const QString& account)
+void PlayStats::dropYear(const QString& account)
 {
-    for (const QString& note : { waitingNote(), worldsNote(), openNote(), crashesNote() })
+    for (const QString& note : { waitingNote(), worldsNote(), openNote() })
         m_service->box().setNote(account, note, QJsonValue());
-    m_ledger->clear(account);
+    m_ledger->clearInstances(account);
+}
+
+void PlayStats::dropHelp(const QString& account)
+{
+    for (const QString& note : { crashesNote(), crashListNote() })
+        m_service->box().setNote(account, note, QJsonValue());
+    m_ledger->clearUses(account);
+    // A session that waits keeps what is the player's year.
+    QJsonArray waiting = m_service->box().note(account, waitingNote()).toArray();
+    if (waiting.isEmpty())
+        return;
+    for (qsizetype i = 0; i < waiting.size(); ++i)
+        waiting.replace(i, withoutHelp(waiting.at(i).toObject()));
+    m_service->box().setNote(account, waitingNote(), waiting);
 }
 
 void PlayStats::started(const QString& instanceId, const Game& game, const QString& gameRoot)
@@ -1092,7 +1209,7 @@ void PlayStats::recover(const QString& account)
         if (session.ended.isEmpty())
             session.ended = QStringLiteral("lost");
         if (session.start > 0 && session.end - session.start >= 5000 && wanted(account)) {
-            waiting.append(session.record());
+            waiting.append(helps(account) ? session.record() : withoutHelp(session.record()));
             kept = true;
         }
     }
@@ -1109,7 +1226,7 @@ void PlayStats::forget()
 {
     m_full = false;
     if (m_service->signedIn()) {
-        for (const QString& note : { waitingNote(), worldsNote(), worldsSentNote(), crashesNote() })
+        for (const QString& note : { waitingNote(), worldsNote(), worldsSentNote(), crashesNote(), crashListNote() })
             m_service->box().setNote(m_service->id(), note, QJsonValue());
         m_ledger->forget(m_service->id());
     }
@@ -1119,7 +1236,7 @@ void PlayStats::fixTried(const QString& instanceId)
 {
     PlayLedger::count(QStringLiteral("fix.run"));
     const QString account = m_service->id();
-    if (!wanted(account))
+    if (!helps(account))
         return;
     QJsonObject crashes = m_service->box().note(account, crashesNote()).toObject();
     QJsonObject last = crashes.value(instanceId).toObject();
@@ -1130,8 +1247,26 @@ void PlayStats::fixTried(const QString& instanceId)
     m_service->box().setNote(account, crashesNote(), crashes);
 }
 
-void PlayStats::amend(const QString& account, const QString& id, const QJsonObject& fields)
+void PlayStats::amend(const QString& account, const QString& id, const QJsonObject& found)
 {
+    const bool help = helps(account);
+    if (help) {
+        QJsonArray crashes = m_service->box().note(account, crashListNote()).toArray();
+        for (qsizetype i = 0; i < crashes.size(); ++i) {
+            QJsonObject one = crashes.at(i).toObject();
+            if (one.value(QStringLiteral("id")).toString() != id)
+                continue;
+            const QJsonValue cause = found.value(QStringLiteral("crash")).toObject().value(QStringLiteral("cause"));
+            if (cause.isString())
+                one.insert(QStringLiteral("cause"), cause);
+            if (found.contains(QStringLiteral("fixed")))
+                one.insert(QStringLiteral("fixed"), found.value(QStringLiteral("fixed")));
+            crashes.replace(i, one);
+            m_service->box().setNote(account, crashListNote(), crashes);
+            return;
+        }
+    }
+    const QJsonObject fields = help ? found : withoutHelp(found);
     if (fields.isEmpty() || !wanted(account))
         return;
     QJsonArray waiting = m_service->box().note(account, waitingNote()).toArray();
@@ -1173,10 +1308,12 @@ void PlayStats::stopped(const QString& instanceId, bool crashed)
     }
     // A start that never reached the game (it failed while downloading, or was cancelled) is not a session.
     // Another account was switched to while the game ran: the session is nobody's to keep.
-    if (!run.up || !wanted(run.account))
+    const QString account = run.account;
+    const bool year = wanted(account);
+    const bool help = helps(account);
+    if (!run.up || (!year && !help))
         return;
 
-    const QString account = run.account;
     // How long it ran is counted on a clock that only goes forward: setting the PC's clock mid-game changes nothing.
     const qint64 played = std::clamp<qint64>(m_clock() - run.upAt, 0, kLongest);
     Session session = run.session;
@@ -1192,46 +1329,62 @@ void PlayStats::stopped(const QString& instanceId, bool crashed)
     session.code = run.exitCode;
 
     // The crash before this one: fixed if "Fix it" was used since and this game did not crash.
-    QJsonObject crashes = m_service->box().note(account, crashesNote()).toObject();
-    const QJsonObject before = crashes.value(instanceId).toObject();
-    if (!before.isEmpty() && !session.crashed() && before.value(QStringLiteral("fix")).toBool())
-        amend(account, before.value(QStringLiteral("id")).toString(), QJsonObject{ { QStringLiteral("fixed"), true } });
-    if (session.crashed())
-        crashes.insert(instanceId, QJsonObject{ { QStringLiteral("id"), run.id }, { QStringLiteral("fix"), false } });
-    else
-        crashes.remove(instanceId);
-    m_service->box().setNote(account, crashesNote(), crashes.isEmpty() ? QJsonValue() : QJsonValue(crashes));
+    if (help) {
+        QJsonObject crashes = m_service->box().note(account, crashesNote()).toObject();
+        const QJsonObject before = crashes.value(instanceId).toObject();
+        if (!before.isEmpty() && !session.crashed() && before.value(QStringLiteral("fix")).toBool())
+            amend(account, before.value(QStringLiteral("id")).toString(), QJsonObject{ { QStringLiteral("fixed"), true } });
+        if (session.crashed())
+            crashes.insert(instanceId, QJsonObject{ { QStringLiteral("id"), run.id }, { QStringLiteral("fix"), false } });
+        else
+            crashes.remove(instanceId);
+        m_service->box().setNote(account, crashesNote(), crashes.isEmpty() ? QJsonValue() : QJsonValue(crashes));
+    }
 
     // Under five seconds is a start that did not happen, not a session.
-    const bool kept = played >= 5000;
+    const bool kept = year && played >= 5000;
+    // With no session to be in, a crash goes by itself: when and on what, never what was played.
+    const bool alone = help && !year && played >= 5000 && session.crashed();
+    if (alone) {
+        const QJsonObject all = session.record();
+        QJsonObject one{ { QStringLiteral("id"), run.id }, { QStringLiteral("at"), static_cast<double>(session.end) }, { QStringLiteral("offset"), session.offset } };
+        for (const QString& key : { QStringLiteral("minecraft"), QStringLiteral("loader") })
+            one.insert(key, all.value(key).toString().left(32));
+        QJsonArray list = m_service->box().note(account, crashListNote()).toArray();
+        list.append(one);
+        while (list.size() > kCrashesAtOnce)
+            list.removeFirst();
+        m_service->box().setNote(account, crashListNote(), list);
+    }
     if (kept) {
         QJsonArray waiting = m_service->box().note(account, waitingNote()).toArray();
-        waiting.append(session.record());
+        waiting.append(help ? session.record() : withoutHelp(session.record()));
         while (waiting.size() > kWaitingAtMost)
             waiting.removeFirst();
         m_service->box().setNote(account, waitingNote(), waiting);
     }
     m_later->nudge();
+    if (!year && !alone)
+        return;
 
     // What the game itself counted in the worlds that were played, the screenshots taken and what a crash names,
     // as they stand now that the game is down. Reading them means opening files: not on the thread the window draws
     // on. The worlds are read only for the player the account is: another account's, or an offline name's, are
     // somebody else's numbers.
-    const int year = QDateTime::fromMSecsSinceEpoch(run.start).date().year();
-    const QString player = !run.launch.player.isEmpty() && plain(run.launch.player) == plain(account) ? account : QString();
+    const int began = QDateTime::fromMSecsSinceEpoch(run.start).date().year();
+    const QString player = year && !run.launch.player.isEmpty() && plain(run.launch.player) == plain(account) ? account : QString();
     auto* reading = new QFutureWatcher<Afterwards>(this);
-    connect(reading, &QFutureWatcher<Afterwards>::finished, this, [this, reading, run, account, year, instanceId, kept, end = session.end] {
+    connect(reading, &QFutureWatcher<Afterwards>::finished, this, [this, reading, run, account, began, instanceId, kept, alone, end = session.end] {
         reading->deleteLater();
-        if (!wanted(account))
-            return;
         const Afterwards found = reading->result();
-        if (kept) {
+        if (kept || alone) {
             QJsonObject more{ { QStringLiteral("shots"), std::min(found.shots, 100000) } };
             if (!found.cause.isEmpty())
                 more.insert(QStringLiteral("crash"), QJsonObject{ { QStringLiteral("cause"), found.cause.left(80) } });
             amend(account, run.id, more);
         }
-        sendWorlds(found.worlds, run, account, year, instanceId, end);
+        if (wanted(account))
+            sendWorlds(found.worlds, run, account, began, instanceId, end);
     });
     reading->setFuture(QtConcurrent::run(lookAfterwards, run.root, player, run.start, session.end, session.crashed(), run.launch.modList));
 }
@@ -1293,7 +1446,7 @@ void PlayStats::addSections()
         const QJsonArray all = sessionsWithoutPrivate(m_service->box().note(account, waitingNote()).toArray(), PrivateServers::Store::get());
         QJsonArray now;
         for (qsizetype i = 0; i < all.size() && i < kPlaysAtOnce; ++i)
-            now.append(all.at(i));
+            now.append(helps(account) ? all.at(i) : QJsonValue(withoutHelp(all.at(i).toObject())));
         return now;
     };
     plays.done = [this](const QString& account, const QJsonValue& sent, const QJsonValue& answer) {
@@ -1381,6 +1534,29 @@ void PlayStats::addSections()
         m_service->box().setNote(account, worldsSentNote(), taken.isEmpty() ? QJsonValue() : QJsonValue(taken));
     };
     m_later->add(worlds);
+
+    Later::Section crashes;
+    crashes.name = QStringLiteral("crashes");
+    crashes.take = [this](const QString& account) -> QJsonValue { return helps(account) ? m_service->box().note(account, crashListNote()) : QJsonValue(); };
+    crashes.done = [this](const QString& account, const QJsonValue& sent, const QJsonValue& answer) {
+        const QJsonObject said = answer.toObject();
+        if (Later::notNow(said.value(QStringLiteral("error")).toString()))
+            return;
+        QSet<QString> gone;
+        for (const auto& one : sent.toArray())
+            gone.insert(one.toObject().value(QStringLiteral("id")).toString());
+        for (const auto& value : said.value(QStringLiteral("rejected")).toArray()) {
+            if (Later::notNow(value.toObject().value(QStringLiteral("why")).toString()))
+                gone.remove(value.toObject().value(QStringLiteral("id")).toString());
+        }
+        QJsonArray left;
+        for (const auto& one : m_service->box().note(account, crashListNote()).toArray()) {
+            if (!gone.contains(one.toObject().value(QStringLiteral("id")).toString()))
+                left.append(one);
+        }
+        m_service->box().setNote(account, crashListNote(), left.isEmpty() ? QJsonValue() : QJsonValue(left));
+    };
+    m_later->add(crashes);
 }
 
 }  // namespace PortalAccount

@@ -123,6 +123,15 @@ QJsonObject Session::record() const
     return out;
 }
 
+QJsonObject withoutHelp(QJsonObject record)
+{
+    for (const QString& key : { QStringLiteral("crashed"), QStringLiteral("crash"), QStringLiteral("fixed"), QStringLiteral("memoryMb"), QStringLiteral("java") })
+        record.remove(key);
+    if (record.value(QStringLiteral("ended")).toString() == QLatin1String("crashed"))
+        record.remove(QStringLiteral("ended"));
+    return record;
+}
+
 QJsonObject Session::mark() const
 {
     QJsonObject out = record();

@@ -41,15 +41,17 @@ QJsonObject setupOfThisPc();
 // What the statistics keep beside the sessions, for the player's year and for the admin: the instances that were
 // played (only when they changed), how often the launcher's features were used each day, and the PC once a day.
 // All of it waits on this PC in the account's notes and goes with the next round of what can wait (Later), only
-// while the account has statistics on. Nothing here reads a file on the window's thread.
+// the instances while the account keeps its year, feature use and the PC only while its owner helps make Portal
+// better. Nothing here reads a file on the window's thread.
 class PlayLedger : public QObject {
     Q_OBJECT
    public:
-    PlayLedger(Account* account, Later* later, std::function<bool(const QString& account)> wanted, QObject* parent = nullptr);
+    PlayLedger(Account* account, Later* later, std::function<bool(const QString& account)> wanted, std::function<bool(const QString& account)> helps,
+               QObject* parent = nullptr);
     ~PlayLedger() override;
 
     // Counts a use of one of the launcher's features for today, for the account signed in. Does nothing before the
-    // launcher has statistics running, for a name not on the list, or while statistics are off.
+    // launcher has statistics running, for a name not on the list, or while the player does not help make Portal better.
     static void count(const QString& name, int times = 1);
     // Whether a search box going from `before` to `now` is a new search, not the same one typed further.
     static bool newSearch(const QString& before, const QString& now);
@@ -61,8 +63,10 @@ class PlayLedger : public QObject {
     void used(const QString& name, int times = 1);
     // The instance as it was played. Waits to be sent only when it differs from what the service last took.
     void describe(const QString& account, const QJsonObject& instance);
-    // Statistics were turned off: nothing that waited is sent.
-    void clear(const QString& account);
+    // The player's year was turned off: no instance that waited is sent.
+    void clearInstances(const QString& account);
+    // They do not help make Portal better, or not any more: no feature use that waited is sent.
+    void clearUses(const QString& account);
     // The statistics were deleted: what the service had is gone too, so every instance is described again.
     void forget(const QString& account);
 
@@ -76,6 +80,7 @@ class PlayLedger : public QObject {
     Account* m_service;
     Later* m_later;
     std::function<bool(const QString&)> m_wanted;
+    std::function<bool(const QString&)> m_helps;
     std::function<QString()> m_today;
     QJsonObject m_setup;
 };
