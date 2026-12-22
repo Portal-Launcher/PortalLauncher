@@ -396,7 +396,7 @@ Item {
     property string deleteMeasuring: ""
 
     function deleteDetail(frees, sharedBytes, sharedFiles, others) {
-        const undo = qsTr("It goes to the recycle bin, and a message right after lets you undo it.")
+        const undo = (Qt.platform.os === "windows" ? qsTr("It goes to the recycle bin, and a message right after lets you undo it.") : qsTr("It goes to the trash, and a message right after lets you undo it."))
         if (frees < 0)
             return undo
         let text = qsTr("%1 comes back once the bin is emptied.").arg(InstanceWords.bytes(frees))
@@ -838,7 +838,8 @@ Item {
             // Deleted one after the other they come one by one, and the open question is about all of them.
             const ids = page.refusedShots.concat(more)
             page.confirm(ids.length === 1 ? qsTr("Delete this screenshot for good?") : qsTr("Delete %Ln screenshots for good?", "", ids.length),
-                         ids.length === 1 ? qsTr("The recycle bin did not take it. This cannot be undone.") : qsTr("The recycle bin did not take them. This cannot be undone."),
+                         ids.length === 1 ? (Qt.platform.os === "windows" ? qsTr("The recycle bin did not take it. This cannot be undone.") : qsTr("The trash did not take it. This cannot be undone."))
+                                          : (Qt.platform.os === "windows" ? qsTr("The recycle bin did not take them. This cannot be undone.") : qsTr("The trash did not take them. This cannot be undone.")),
                          qsTr("Delete for good"), () => info.screenshots.removeForGood(ids))
             page.refusedShots = ids
         }

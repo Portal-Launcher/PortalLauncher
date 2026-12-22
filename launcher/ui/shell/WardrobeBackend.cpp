@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "WardrobeBackend.h"
+#include "SystemWords.h"
 
 #include <QCoreApplication>
 #include <QDir>
@@ -809,7 +810,7 @@ QVariant WardrobeBackend::rename(const QString& skinId, const QString& name)
     if (!problem.isEmpty())
         return refuse(problem);
     if (wanted.compare(skinId, Qt::CaseInsensitive) == 0)
-        return refuse(tr("Names that differ only in capital letters are the same name on Windows. Pick another one."));
+        return refuse((OnWindows ? tr("Names that differ only in capital letters are the same name on Windows. Pick another one.") : tr("Names that differ only in capital letters are the same name to Portal. Pick another one.")));
     for (auto it = m_skinAt.constBegin(); it != m_skinAt.constEnd(); ++it) {
         if (it.key().compare(wanted, Qt::CaseInsensitive) == 0)
             return refuse(tr("You already have a skin called %1.").arg(it.key()));
@@ -1064,10 +1065,7 @@ QString WardrobeBackend::paste()
 
 void WardrobeBackend::scanOtherLaunchers()
 {
-    QString roaming = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation);
-#ifdef Q_OS_WIN
-    roaming = QDir::fromNativeSeparators(qEnvironmentVariable("APPDATA"));
-#endif
+    QString roaming = Wardrobe::launcherDataFolder();
 #ifdef LAUNCHER_UI_DRIVER
     // A scripted run is pointed at a made-up folder, or looks nowhere at all.
     if (UiDriver::requested())
@@ -2049,10 +2047,7 @@ void WardrobeBackend::wearFromHistory(const QString& key)
 
 void WardrobeBackend::scanForHistory()
 {
-    QString roaming = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation);
-#ifdef Q_OS_WIN
-    roaming = QDir::fromNativeSeparators(qEnvironmentVariable("APPDATA"));
-#endif
+    QString roaming = Wardrobe::launcherDataFolder();
 #ifdef LAUNCHER_UI_DRIVER
     if (UiDriver::requested())
         roaming = m_importRoot;

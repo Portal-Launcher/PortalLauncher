@@ -24,6 +24,7 @@ SettingsSection {
             id: languageRow
             label: qsTr("Language")
             description: qsTr("The language Portal speaks, switched as soon as you pick one. Minecraft keeps its own language setting.")
+                + (Settings.languagesLeftOut ? " " + qsTr("Languages this system has no font for are left out. Noto Sans CJK adds Chinese, Japanese and Korean.") : "")
             keywords: "translation locale language english deutsch français español português русский 中文 日本語 한국어"
             store: Settings
             settingKey: "language"
@@ -46,8 +47,8 @@ SettingsSection {
         }
 
         SettingsToggleRow {
-            label: qsTr("Dates and numbers the way Windows writes them")
-            description: qsTr("Off, they follow the language above. On, they follow your region in Windows, such as 24 hour clocks or a comma before decimals.")
+            label: (Qt.platform.os === "windows" ? qsTr("Dates and numbers the way Windows writes them") : qsTr("Dates and numbers the way your system writes them"))
+            description: (Qt.platform.os === "windows" ? qsTr("Off, they follow the language above. On, they follow your region in Windows, such as 24 hour clocks or a comma before decimals.") : qsTr("Off, they follow the language above. On, they follow the region in your system's settings, such as 24 hour clocks or a comma before decimals."))
             keywords: "locale region format date time number decimal system clock"
             store: pane.more
             settingKey: "systemLocale"

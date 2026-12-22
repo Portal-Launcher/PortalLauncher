@@ -256,7 +256,10 @@ Item {
             App.openLegacy("edit", instance.instanceId)
     }
 
-    Component.onCompleted: go(page, {})
+    Component.onCompleted: {
+        go(page, {})
+        SourceUpdate.watch()
+    }
 
     // When the first page stood there whole, when the library had been read under it, and
     // when the warm-up below was over, by the window's clock (Date.now()). A scripted run
@@ -611,7 +614,7 @@ Item {
         target: Library
         function onRemoved(name, removal) {
             if (removal > 0)
-                App.toastAction("success", qsTr("%1 moved to the recycle bin").arg(name), "", qsTr("Undo"), "library.undoRemove:" + removal)
+                App.toastAction("success", (Qt.platform.os === "windows" ? qsTr("%1 moved to the recycle bin") : qsTr("%1 moved to the trash")).arg(name), "", qsTr("Undo"), "library.undoRemove:" + removal)
             else
                 App.toast("info", qsTr("%1 was deleted").arg(name))
         }
@@ -626,7 +629,7 @@ Item {
             App.toast("error", qsTr("%1 could not be deleted").arg(name), qsTr("Some of its files are still there. Close anything using them and try again."))
         }
         function onUndoFailed(name) {
-            App.toast("error", qsTr("%1 could not be restored").arg(name), qsTr("It is still in the recycle bin. Restore it from there."))
+            App.toast("error", qsTr("%1 could not be restored").arg(name), (Qt.platform.os === "windows" ? qsTr("It is still in the recycle bin. Restore it from there.") : qsTr("It is still in the trash. Restore it from there.")))
         }
         function onSettingsKept(name, folder) {
             // Revealing opens the folder a path is in.
@@ -638,6 +641,8 @@ Item {
         function onToastActionTriggered(actionKey) {
             if (actionKey.startsWith("library.undoRemove:"))
                 Library.undoRemove(Number(actionKey.slice(19)))
+            else if (actionKey === "portal.source.get")
+                SourceUpdate.rebuild()
             else if (actionKey.startsWith("library.reveal:"))
                 LibraryJobs.reveal(actionKey.slice(15))
             else if (actionKey.startsWith("library.openCopy:"))
@@ -1156,6 +1161,15 @@ Item {
         function onToastActionRequested(kind, title, detail, actionLabel, actionKey) {
             toasts.active = true
             toasts.item.show(kind, title, detail, actionLabel, actionKey)
+        }
+    }
+
+    // A Mac's Portal has no updater of its own: it looks for a new version and says when one is out.
+    Connections {
+        target: SourceUpdate
+        function onOut(version) {
+            App.toastAction("info", qsTr("Portal %1 is out").arg(version), qsTr("Quit Portal first. Then open the disk image and drag Portal Launcher into Applications to replace this one."),
+                            qsTr("Download"), "portal.source.get")
         }
     }
 

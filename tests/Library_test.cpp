@@ -33,6 +33,7 @@
  *      limitations under the License.
  */
 
+#include <QTemporaryDir>
 #include <QTest>
 #include "Json.h"
 
@@ -42,6 +43,7 @@
 #include <minecraft/MojangVersionFormat.h>
 #include <minecraft/OneSixVersionFormat.h>
 #include <net/HttpMetaCache.h>
+#include <settings/INISettingsObject.h>
 
 class LibraryTest : public QObject {
     Q_OBJECT
@@ -70,6 +72,27 @@ class LibraryTest : public QObject {
         cache.reset(new HttpMetaCache());
         cache->addBase("libraries", QDir("libraries").absolutePath());
         dataDir = QDir(QFINDTESTDATA("testdata/Libraries")).absolutePath();
+    }
+    // Before any Java was looked at, the files made for this system count as wanted: they are fetched with a new instance.
+    void systemFilesAreWantedBeforeAnyJavaIsKnown()
+    {
+        QTemporaryDir dir;
+        INISettingsObject settings(dir.filePath("settings.cfg"));
+        settings.registerSetting("JavaArchitecture", "");
+        settings.registerSetting("JavaRealArchitecture", "");
+        RuntimeContext fresh;
+        fresh.updateFromInstanceSettings(&settings);
+        QVERIFY(!fresh.mappedJavaRealArchitecture().isEmpty());
+        QVERIFY(fresh.classifierMatches(fresh.system + "-" + fresh.mappedJavaRealArchitecture()));
+        if (SysInfo::useQTForArch() == "x86_64")
+            QVERIFY(fresh.classifierMatches(fresh.system));
+
+        // One that was looked at is believed
+        settings.set("JavaArchitecture", "32");
+        settings.set("JavaRealArchitecture", "i386");
+        fresh.updateFromInstanceSettings(&settings);
+        QCOMPARE(fresh.mappedJavaRealArchitecture(), QString("x86"));
+        QCOMPARE(fresh.javaArchitecture, QString("32"));
     }
     void test_legacy()
     {

@@ -771,6 +771,10 @@ If you&apos;re new here, you can select the &quot;Add Microsoft&quot; button to 
         <translation>Portal следует за Windows, где сейчас выбрана %1 тема.</translation>
     </message>
     <message>
+        <source>Portal follows your system, which is set to %1 right now.</source>
+        <translation>Portal следует за системой, где сейчас выбрана %1 тема.</translation>
+    </message>
+    <message>
         <source>dark</source>
         <translation>тёмная</translation>
     </message>
@@ -3287,7 +3291,15 @@ Are you sure?</source>
         <translation>Корзина не смогла их принять, поэтому это нельзя отменить. Вместе с ними удалятся их миры, моды и настройки.</translation>
     </message>
     <message>
+        <source>The trash could not take them, so this cannot be undone. Their worlds, mods and settings go with them.</source>
+        <translation>Корзина не смогла их принять, поэтому это нельзя отменить. Вместе с ними удалятся их миры, моды и настройки.</translation>
+    </message>
+    <message>
         <source>The recycle bin could not take it, so this cannot be undone. Its worlds, mods and settings go with it.</source>
+        <translation>Корзина не смогла его принять, поэтому это нельзя отменить. Вместе с ним удалятся его миры, моды и настройки.</translation>
+    </message>
+    <message>
+        <source>The trash could not take it, so this cannot be undone. Its worlds, mods and settings go with it.</source>
         <translation>Корзина не смогла его принять, поэтому это нельзя отменить. Вместе с ним удалятся его миры, моды и настройки.</translation>
     </message>
     <message>
@@ -7770,6 +7782,10 @@ Are you sure you want to do this?</source>
     <message>
         <source>%1 is a link to another folder, and Windows does not let Portal make it again in the new place</source>
         <translation>%1 — ссылка на другую папку, и Windows не позволяет Portal воссоздать её в новом месте</translation>
+    </message>
+    <message>
+        <source>%1 is a link to another folder, and it could not be made again in the new place</source>
+        <translation>%1 — ссылка на другую папку, и её не удалось воссоздать в новом месте</translation>
     </message>
     <message>
         <source>Portal cannot reach %1 right now.</source>
@@ -13400,8 +13416,20 @@ What would you like to do with %2?</source>
         <source>Moved to the recycle bin</source>
         <translation>Перемещено в корзину</translation>
     </message>
+    <message>
+        <source>Moved to the trash</source>
+        <translation>Перемещено в корзину</translation>
+    </message>
     <message numerus="yes">
         <source>Moved %Ln screenshots to the recycle bin</source>
+        <translation>
+            <numerusform>%Ln снимок экрана перемещён в корзину</numerusform>
+            <numerusform>%Ln снимка экрана перемещены в корзину</numerusform>
+            <numerusform>%Ln снимков экрана перемещено в корзину</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Moved %Ln screenshots to the trash</source>
         <translation>
             <numerusform>%Ln снимок экрана перемещён в корзину</numerusform>
             <numerusform>%Ln снимка экрана перемещены в корзину</numerusform>
@@ -13697,6 +13725,10 @@ Pack update available: %1</source>
     <message>
         <source>Anyone with the link can read it. Portal takes out what names you first: sign-in tokens, your Windows user name and your account names, also where they appear in folder paths.</source>
         <translation>Прочитать его сможет любой, у кого есть ссылка. Portal сначала убирает то, что может вас выдать: токены входа, имя пользователя Windows и имена учётных записей, в том числе в путях к папкам.</translation>
+    </message>
+    <message>
+        <source>Anyone with the link can read it. Portal takes out what names you first: sign-in tokens, your user name on this computer and your account names, also where they appear in folder paths.</source>
+        <translation>Прочитать его сможет любой, у кого есть ссылка. Portal сначала убирает то, что может вас выдать: токены входа, имя пользователя на этом компьютере и имена учётных записей, в том числе в путях к папкам.</translation>
     </message>
     <message>
         <source>What is sent: %1 of %2.</source>
@@ -14419,6 +14451,10 @@ Pack update available: %1</source>
         <translation>Он отправится в корзину, а сразу после этого появится сообщение, где удаление можно отменить.</translation>
     </message>
     <message>
+        <source>It goes to the trash, and a message right after lets you undo it.</source>
+        <translation>Он отправится в корзину, а сразу после этого появится сообщение, где удаление можно отменить.</translation>
+    </message>
+    <message>
         <source>%1 comes back once the bin is emptied.</source>
         <translation>%1 освободится, когда корзина будет очищена.</translation>
     </message>
@@ -14495,7 +14531,15 @@ Pack update available: %1</source>
         <translation>Корзина не смогла его принять, поэтому это нельзя отменить.</translation>
     </message>
     <message>
+        <source>The trash did not take it. This cannot be undone.</source>
+        <translation>Корзина не смогла его принять, поэтому это нельзя отменить.</translation>
+    </message>
+    <message>
         <source>The recycle bin did not take them. This cannot be undone.</source>
+        <translation>Корзина не смогла их принять, поэтому это нельзя отменить.</translation>
+    </message>
+    <message>
+        <source>The trash did not take them. This cannot be undone.</source>
         <translation>Корзина не смогла их принять, поэтому это нельзя отменить.</translation>
     </message>
     <message>
@@ -15850,6 +15894,10 @@ Pack update available: %1</source>
         <translation>Задаются для игры и для команд выше, в дополнение к тем, что уже есть в Windows. Добавив хотя бы одну, вы дадите этому экземпляру собственный список.</translation>
     </message>
     <message>
+        <source>Set for the game and for the commands above, on top of the ones your system already has. Adding one gives this instance a list of its own.</source>
+        <translation>Задаются для игры и для команд выше, в дополнение к тем, что уже есть в системе. Добавив хотя бы одну, вы дадите этому экземпляру собственный список.</translation>
+    </message>
+    <message>
         <source>Compatibility</source>
         <translation>Совместимость</translation>
     </message>
@@ -15922,12 +15970,20 @@ Pack update available: %1</source>
         <translation>Feral GameMode</translation>
     </message>
     <message>
+        <source>GameMode is not on this system, or Portal cannot reach it from here, so this does nothing yet.</source>
+        <translation>GameMode нет в этой системе или Portal не может к нему обратиться, поэтому пока это ничего не меняет.</translation>
+    </message>
+    <message>
         <source>Asks the system to favour the game while it runs.</source>
         <translation>Просит систему отдавать игре приоритет, пока она работает.</translation>
     </message>
     <message>
         <source>MangoHud</source>
         <translation>MangoHud</translation>
+    </message>
+    <message>
+        <source>MangoHud is not installed, so this does nothing yet. Install it with your system&apos;s package manager and open Portal again.</source>
+        <translation>MangoHud не установлен, поэтому пока это ничего не меняет. Установите его через менеджер пакетов системы и снова откройте Portal.</translation>
     </message>
     <message>
         <source>Draws frame rate and temperatures over the game.</source>
@@ -19077,6 +19133,10 @@ Reason:
         <translation>В корзину. Одно «Отменить» вернёт их все.</translation>
     </message>
     <message>
+        <source>To the trash. One Undo brings them all back.</source>
+        <translation>В корзину. Одно «Отменить» вернёт их все.</translation>
+    </message>
+    <message>
         <source>Select all %1</source>
         <translation>Выбрать все (%1)</translation>
     </message>
@@ -19803,6 +19863,10 @@ Reason:
         <translation>%1 — перемещено в корзину</translation>
     </message>
     <message>
+        <source>%1 moved to the trash</source>
+        <translation>%1 — перемещено в корзину</translation>
+    </message>
+    <message>
         <source>Undo</source>
         <translation>Отменить</translation>
     </message>
@@ -19824,6 +19888,10 @@ Reason:
     </message>
     <message>
         <source>It is still in the recycle bin. Restore it from there.</source>
+        <translation>Всё ещё лежит в корзине. Восстановите оттуда.</translation>
+    </message>
+    <message>
+        <source>It is still in the trash. Restore it from there.</source>
         <translation>Всё ещё лежит в корзине. Восстановите оттуда.</translation>
     </message>
     <message>
@@ -19873,6 +19941,14 @@ Reason:
     <message>
         <source>Press Play to download the game and start.</source>
         <translation>Нажмите «Играть», чтобы скачать игру и запустить её.</translation>
+    </message>
+    <message>
+        <source>Open the disk image and drag Portal Launcher into Applications to replace this one.</source>
+        <translation>Откройте образ диска и перетащите Portal Launcher в «Программы», чтобы заменить эту версию.</translation>
+    </message>
+    <message>
+        <source>Quit Portal first. Then open the disk image and drag Portal Launcher into Applications to replace this one.</source>
+        <translation>Сначала закройте Portal. Затем откройте образ диска и перетащите Portal Launcher в «Программы», чтобы заменить эту версию.</translation>
     </message>
 </context>
 <context>
@@ -23564,6 +23640,10 @@ Your own files are never modified.</source>
         <translation>Доступ к %1 запрещён (%2). Возможно, папку блокирует антивирус или контролируемый доступ к папкам Windows: разрешите там Portal и попробуйте снова.</translation>
     </message>
     <message>
+        <source>Access to %1 was denied (%2). Check that the folder belongs to you and that you may write to it, then try again.</source>
+        <translation>Доступ к %1 запрещён (%2). Проверьте, что папка принадлежит вам и в неё можно записывать, и попробуйте снова.</translation>
+    </message>
+    <message>
         <source>A file could not be saved in %1 (%2). Check that the drive is connected and has room, then try again.</source>
         <translation>Не удалось сохранить файл в %1 (%2). Проверьте, что диск подключён и на нём есть место, и попробуйте снова.</translation>
     </message>
@@ -24649,7 +24729,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Sharing and privacy</source>
-        <translation>Общий доступ и конфиденциальность</translation>
+        <translation>Доступ и приватность</translation>
     </message>
     <message>
         <source>Shortcuts</source>
@@ -24874,8 +24954,16 @@ Are you sure?</source>
         <translation>Сколько из %1 этого ПК может использовать Minecraft. Остальное остаётся Windows.</translation>
     </message>
     <message>
+        <source>How much of this PC&apos;s %1 Minecraft may use. Your system keeps the rest.</source>
+        <translation>Сколько из %1 этого ПК может использовать Minecraft. Остальное остаётся системе.</translation>
+    </message>
+    <message>
         <source>How much memory Minecraft may use. Windows keeps the rest.</source>
         <translation>Сколько памяти может использовать Minecraft. Остальное остаётся Windows.</translation>
+    </message>
+    <message>
+        <source>How much memory Minecraft may use. Your system keeps the rest.</source>
+        <translation>Сколько памяти может использовать Minecraft. Остальное остаётся системе.</translation>
     </message>
     <message>
         <source>Portal chose this from the memory this PC has.</source>
@@ -25334,6 +25422,14 @@ Are you sure?</source>
         <source>%1 in %2</source>
         <comment>a shortcut: the world or server, and the instance</comment>
         <translation>%1 в %2</translation>
+    </message>
+    <message>
+        <source>No shortcut was made</source>
+        <translation>Ярлык не создан</translation>
+    </message>
+    <message>
+        <source>This system has no desktop folder to put it in.</source>
+        <translation>В этой системе нет папки рабочего стола, куда его можно поместить.</translation>
     </message>
     <message>
         <source>instance</source>
@@ -26909,6 +27005,10 @@ Are you sure?</source>
         <translation>Файл используется, или корзина недоступна.</translation>
     </message>
     <message>
+        <source>The file is in use or the trash is not available.</source>
+        <translation>Файл используется, или корзина недоступна.</translation>
+    </message>
+    <message>
         <source>Removed %1</source>
         <translation>Удалено: %1</translation>
     </message>
@@ -26962,6 +27062,10 @@ Are you sure?</source>
     </message>
     <message>
         <source>Not put back: %1. It may be there again already, open in another program, or gone from the recycle bin.</source>
+        <translation>Не возвращено: %1. Возможно, файл уже на месте, открыт в другой программе или его больше нет в корзине.</translation>
+    </message>
+    <message>
+        <source>Not put back: %1. It may be there again already, open in another program, or gone from the trash.</source>
         <translation>Не возвращено: %1. Возможно, файл уже на месте, открыт в другой программе или его больше нет в корзине.</translation>
     </message>
     <message>
@@ -27042,6 +27146,10 @@ Are you sure?</source>
     </message>
     <message>
         <source>They are in use, or the recycle bin is not available.</source>
+        <translation>Они используются, или корзина недоступна.</translation>
+    </message>
+    <message>
+        <source>They are in use, or the trash is not available.</source>
         <translation>Они используются, или корзина недоступна.</translation>
     </message>
     <message>
@@ -27770,7 +27878,15 @@ Are you sure?</source>
         <translation>Не удалось переместить в корзину.</translation>
     </message>
     <message>
+        <source>The trash did not take it.</source>
+        <translation>Не удалось переместить в корзину.</translation>
+    </message>
+    <message>
         <source>The recycle bin did not take them.</source>
+        <translation>Не удалось переместить их в корзину.</translation>
+    </message>
+    <message>
+        <source>The trash did not take them.</source>
         <translation>Не удалось переместить их в корзину.</translation>
     </message>
     <message>
@@ -27798,7 +27914,15 @@ Are you sure?</source>
         <translation>Возможно, он ещё в корзине.</translation>
     </message>
     <message>
+        <source>It may still be in the trash.</source>
+        <translation>Возможно, он ещё в корзине.</translation>
+    </message>
+    <message>
         <source>They may still be in the recycle bin.</source>
+        <translation>Возможно, они ещё в корзине.</translation>
+    </message>
+    <message>
+        <source>They may still be in the trash.</source>
         <translation>Возможно, они ещё в корзине.</translation>
     </message>
 </context>
@@ -27928,6 +28052,18 @@ Are you sure?</source>
     <message>
         <source>Copying %1</source>
         <translation>Копирование «%1»</translation>
+    </message>
+    <message>
+        <source>Exporting %1</source>
+        <translation>Экспорт «%1»</translation>
+    </message>
+    <message>
+        <source>The copy shares folders with %1</source>
+        <translation>У копии общие папки с %1</translation>
+    </message>
+    <message>
+        <source>Both use the same files there, because these folders are links: %1. A change in one changes the other.</source>
+        <translation>Оба экземпляра используют там одни и те же файлы, потому что эти папки — ссылки: %1. Изменение в одном меняет и другой.</translation>
     </message>
     <message>
         <source>Close the game first. A copy made while Minecraft is writing its files can come out broken.</source>
@@ -29274,12 +29410,20 @@ Are you sure?</source>
         <translation>Windows не может найти программу %1.</translation>
     </message>
     <message>
+        <source>Your system cannot find a program called %1.</source>
+        <translation>Система не может найти программу %1.</translation>
+    </message>
+    <message>
         <source>There is no program at that path any more.</source>
         <translation>По этому пути больше нет программы.</translation>
     </message>
     <message>
         <source>That file is not a program Windows can start.</source>
         <translation>Этот файл — не программа, которую может запустить Windows.</translation>
+    </message>
+    <message>
+        <source>That file is not a program that can be started here. It may not be marked as one.</source>
+        <translation>Этот файл — не программа, которую можно здесь запустить. Возможно, он не помечен как исполняемый.</translation>
     </message>
     <message>
         <source>Drive %1 is not connected.</source>
@@ -29744,6 +29888,10 @@ Are you sure?</source>
         <translation>Не удалось переместить экземпляр в корзину, поэтому ничего не изменилось.</translation>
     </message>
     <message>
+        <source>The instance could not be moved to the trash, so nothing was changed.</source>
+        <translation>Не удалось переместить экземпляр в корзину, поэтому ничего не изменилось.</translation>
+    </message>
+    <message>
         <source>Restoring %1</source>
         <translation>Восстановление «%1»</translation>
     </message>
@@ -29760,7 +29908,15 @@ Are you sure?</source>
         <translation>Корзина его не приняла.</translation>
     </message>
     <message>
+        <source>The trash would not take it.</source>
+        <translation>Корзина его не приняла.</translation>
+    </message>
+    <message>
         <source>An instance that is running cannot be moved to the recycle bin.</source>
+        <translation>Запущенный экземпляр нельзя переместить в корзину.</translation>
+    </message>
+    <message>
+        <source>An instance that is running cannot be moved to the trash.</source>
         <translation>Запущенный экземпляр нельзя переместить в корзину.</translation>
     </message>
     <message>
@@ -29769,6 +29925,10 @@ Are you sure?</source>
     </message>
     <message>
         <source>Look for it in the recycle bin.</source>
+        <translation>Ищите его в корзине.</translation>
+    </message>
+    <message>
+        <source>Look for it in the trash.</source>
         <translation>Ищите его в корзине.</translation>
     </message>
 </context>
@@ -30681,6 +30841,10 @@ Are you sure?</source>
         <translation>В Windows имена, отличающиеся только регистром букв, считаются одинаковыми. Выберите другое.</translation>
     </message>
     <message>
+        <source>Names that differ only in capital letters are the same name to Portal. Pick another one.</source>
+        <translation>Для Portal имена, отличающиеся только регистром букв, одинаковы. Выберите другое.</translation>
+    </message>
+    <message>
         <source>You already have a skin called %1.</source>
         <translation>У вас уже есть скин «%1».</translation>
     </message>
@@ -31065,6 +31229,10 @@ Are you sure?</source>
     <message>
         <source>Nothing to add from the clipboard</source>
         <translation>В буфере обмена нечего добавить</translation>
+    </message>
+    <message>
+        <source>Copy a pack file, a Modrinth or CurseForge link, an invite link or a share code, then press Command V again.</source>
+        <translation>Скопируйте файл сборки, ссылку Modrinth или CurseForge, ссылку-приглашение или код обмена, затем снова нажмите Cmd V.</translation>
     </message>
     <message>
         <source>Copy a pack file, a Modrinth or CurseForge link, an invite link or a share code, then press Ctrl V again.</source>
@@ -31561,7 +31729,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>&quot;What I am playing&quot; is switched off, so nobody hears that you are playing. Switch it on under Settings, Sharing and privacy, and friends can come in.</source>
-        <translation>«Во что я играю» выключено, поэтому никто не видит, что вы играете. Включите его в «Настройки» → «Общий доступ и конфиденциальность», и друзья смогут присоединиться.</translation>
+        <translation>«Во что я играю» выключено, поэтому никто не видит, что вы играете. Включите его в «Настройки» → «Доступ и приватность», и друзья смогут присоединиться.</translation>
     </message>
 </context>
 <context>
@@ -32450,6 +32618,22 @@ Portal можно скачать на странице релизов: %1</trans
         <translation>Проверьте подключение и повторите.</translation>
     </message>
     <message>
+        <source>Portal was not updated</source>
+        <translation>Portal не обновлён</translation>
+    </message>
+    <message>
+        <source>Portal has no permission to change files in %1, so it could not be updated there. Move Portal&apos;s file to a folder of your own and update it again.</source>
+        <translation>У Portal нет права изменять файлы в %1, поэтому обновить его там не удалось. Переместите файл Portal в свою папку и обновите снова.</translation>
+    </message>
+    <message>
+        <source>Portal %1 has no download for this computer yet. Try again later.</source>
+        <translation>Для Portal %1 пока нет загрузки для этого компьютера. Попробуйте позже.</translation>
+    </message>
+    <message>
+        <source>Portal %1 does not say what its download should contain, so there is no way to check it. Nothing was changed.</source>
+        <translation>Portal %1 не сообщает, что должно быть в загрузке, поэтому её нельзя проверить. Ничего не изменилось.</translation>
+    </message>
+    <message>
         <source>Update already in progress
 </source>
         <translation>Обновление уже выполняется
@@ -32600,6 +32784,26 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>Could not reach GitHub to check for updates. This is usually temporary - check your connection and try again in a few minutes. (request: %1, reason: %2)</source>
         <translation>Не удалось связаться с GitHub для проверки обновлений. Обычно это временно — проверьте подключение и попробуйте через несколько минут. (запрос: %1, причина: %2)</translation>
+    </message>
+    <message>
+        <source>The new version could not be downloaded, so Portal is unchanged. Check your connection and try again.</source>
+        <translation>Не удалось скачать новую версию, поэтому Portal остался прежним. Проверьте подключение и попробуйте снова.</translation>
+    </message>
+    <message>
+        <source>The download does not match what Portal %1 should contain, so it was not used. Portal is unchanged.</source>
+        <translation>Загрузка не совпадает с тем, что должно быть в Portal %1, поэтому она не использована. Portal остался прежним.</translation>
+    </message>
+    <message>
+        <source>Portal %1 is in place.</source>
+        <translation>Portal %1 установлен.</translation>
+    </message>
+    <message>
+        <source>The new version could not be saved beside Portal&apos;s file in %1. Check that there is enough free space there, then try again. Portal is unchanged.</source>
+        <translation>Не удалось сохранить новую версию рядом с файлом Portal в %1. Проверьте, достаточно ли там свободного места, и попробуйте снова. Portal остался прежним.</translation>
+    </message>
+    <message>
+        <source>Portal could not be opened again: %1</source>
+        <translation>Не удалось снова открыть Portal: %1</translation>
     </message>
 </context>
 <context>
@@ -33388,6 +33592,10 @@ This message will be displayed until you remove this from the JVM arguments.</so
         <translation>Windows не хватило памяти, чтобы выделить её Java</translation>
     </message>
     <message>
+        <source>The computer ran out of memory to give Java</source>
+        <translation>Компьютеру не хватило памяти, чтобы выделить её Java</translation>
+    </message>
+    <message>
         <source>Java asked the system for memory of its own and did not get it. That happens when the game is told it may take most of the PC&apos;s memory, so nothing is left over for Java itself.</source>
         <translation>Java запросила у системы память для себя и не получила её. Так бывает, когда игре разрешено занять большую часть памяти ПК и для самой Java ничего не остаётся.</translation>
     </message>
@@ -33552,8 +33760,16 @@ This message will be displayed until you remove this from the JVM arguments.</so
         <translation>Игре не удалось создать окно OpenGL. Дело в графическом драйвере, а не в моде; часто это случается, когда обновление Windows заменяет драйвер видеокарты на стандартный.</translation>
     </message>
     <message>
+        <source>The game could not create an OpenGL window. That is the graphics driver, not a mod.</source>
+        <translation>Игре не удалось создать окно OpenGL. Дело в графическом драйвере, а не в моде.</translation>
+    </message>
+    <message>
         <source>Update your graphics driver from the GPU maker&apos;s site (NVIDIA/AMD/Intel), then reboot. On laptops, also make sure Java runs on the dedicated GPU in Windows graphics settings.</source>
         <translation>Обновите графический драйвер с сайта производителя видеокарты (NVIDIA/AMD/Intel), затем перезагрузите компьютер. На ноутбуках также проверьте в настройках графики Windows, что Java работает на дискретной видеокарте.</translation>
+    </message>
+    <message>
+        <source>Install your system&apos;s updates, which bring the graphics driver, then restart the computer.</source>
+        <translation>Установите обновления системы — с ними приходит и графический драйвер, — затем перезагрузите компьютер.</translation>
     </message>
     <message>
         <source>Two mods (or a mod and the game) do not fit together</source>
@@ -36844,6 +37060,14 @@ Are you sure?</source>
         <translation>Переместить</translation>
     </message>
     <message>
+        <source>Its drive is almost full: %1 free of %2</source>
+        <translation>Диск почти заполнен: свободно %1 из %2</translation>
+    </message>
+    <message>
+        <source>Its drive has %1 free of %2</source>
+        <translation>На диске свободно %1 из %2</translation>
+    </message>
+    <message>
         <source>Drive %1 is almost full: %2 free of %3</source>
         <translation>Диск %1 почти заполнен: свободно %2 из %3</translation>
     </message>
@@ -36854,6 +37078,14 @@ Are you sure?</source>
     <message>
         <source>Open in Explorer</source>
         <translation>Открыть в Проводнике</translation>
+    </message>
+    <message>
+        <source>Open in Finder</source>
+        <translation>Открыть в Finder</translation>
+    </message>
+    <message>
+        <source>Open this folder</source>
+        <translation>Открыть эту папку</translation>
     </message>
     <message>
         <source>Make default</source>
@@ -37675,6 +37907,10 @@ Are you sure?</source>
         <translation>Тёмная — обсидиановый стиль, в котором создавался Portal. «Как в системе» следует за Windows при смене дня и ночи.</translation>
     </message>
     <message>
+        <source>Dark is the obsidian look Portal was drawn in. Match system follows your system as it switches between day and night.</source>
+        <translation>Тёмная — обсидиановый стиль, в котором создавался Portal. «Как в системе» следует за системой при смене дня и ночи.</translation>
+    </message>
+    <message>
         <source>Match system</source>
         <translation>Как в системе</translation>
     </message>
@@ -37816,6 +38052,10 @@ Are you sure?</source>
     <message>
         <source>Controller</source>
         <translation>Контроллер</translation>
+    </message>
+    <message>
+        <source>Portal cannot read controllers on this system yet. Minecraft itself still can, with a controller mod.</source>
+        <translation>В этой системе Portal пока не умеет работать с геймпадами. Сама игра умеет — с модом для геймпада.</translation>
     </message>
     <message>
         <source>Portal works with an Xbox controller, a Steam Deck&apos;s own controls, or any controller Steam passes on as one. Pick it up and it takes over; touch the mouse or the keyboard and they do.</source>
@@ -38025,6 +38265,10 @@ Are you sure?</source>
         <translation>Где Portal хранит всё остальное. Путь без буквы диска отсчитывается от собственной папки данных Portal.</translation>
     </message>
     <message>
+        <source>Where Portal keeps the rest. A path that does not start with a slash is inside Portal&apos;s own data folder.</source>
+        <translation>Где Portal хранит всё остальное. Путь, который не начинается с косой черты, отсчитывается от собственной папки данных Portal.</translation>
+    </message>
+    <message>
         <source>Mods folder</source>
         <translation>Папка модов</translation>
     </message>
@@ -38069,8 +38313,16 @@ Are you sure?</source>
         <translation>Программа, которая открывается при правке изменённого компонента экземпляра. Если пусто — та, которой Windows открывает файлы .json.</translation>
     </message>
     <message>
+        <source>The program that opens when you edit a customized component of an instance. Empty uses whatever your system opens .json files with.</source>
+        <translation>Программа, которая открывается при правке изменённого компонента экземпляра. Если пусто — та, которой система открывает файлы .json.</translation>
+    </message>
+    <message>
         <source>The Windows default</source>
         <translation>Как в Windows</translation>
+    </message>
+    <message>
+        <source>The system&apos;s default</source>
+        <translation>Как в системе</translation>
     </message>
 </context>
 <context>
@@ -38096,6 +38348,10 @@ Are you sure?</source>
         <translation>Язык Portal — меняется сразу, как только вы его выберете. У Minecraft своя настройка языка.</translation>
     </message>
     <message>
+        <source>Languages this system has no font for are left out. Noto Sans CJK adds Chinese, Japanese and Korean.</source>
+        <translation>Языков, для которых в системе нет шрифта, в списке нет. Noto Sans CJK добавляет китайский, японский и корейский.</translation>
+    </message>
+    <message>
         <source>Search languages</source>
         <translation>Поиск языков</translation>
     </message>
@@ -38108,8 +38364,16 @@ Are you sure?</source>
         <translation>Даты и числа как в Windows</translation>
     </message>
     <message>
+        <source>Dates and numbers the way your system writes them</source>
+        <translation>Даты и числа как в системе</translation>
+    </message>
+    <message>
         <source>Off, they follow the language above. On, they follow your region in Windows, such as 24 hour clocks or a comma before decimals.</source>
         <translation>Если выключено, они следуют языку выше. Если включено — региону в Windows, например 24-часовому формату времени или запятой перед дробной частью.</translation>
+    </message>
+    <message>
+        <source>Off, they follow the language above. On, they follow the region in your system&apos;s settings, such as 24 hour clocks or a comma before decimals.</source>
+        <translation>Если выключено, они следуют языку выше. Если включено — региону из настроек системы, например 24-часовому формату времени или запятой перед дробной частью.</translation>
     </message>
     <message>
         <source>Updates</source>
@@ -38635,6 +38899,10 @@ Are you sure?</source>
         <translation>Тогда для Windows и всего остального останется только %1. Когда памяти на ПК не хватает, игра может подтормаживать.</translation>
     </message>
     <message>
+        <source>This leaves only %1 for your system and everything else. The game can stutter when the PC runs out.</source>
+        <translation>Тогда для системы и всего остального останется только %1. Когда памяти на ПК не хватает, игра может подтормаживать.</translation>
+    </message>
+    <message>
         <source>More than most packs need. This PC has %1, so there is room.</source>
         <translation>Больше, чем нужно большинству сборок. На этом ПК %1, так что запас есть.</translation>
     </message>
@@ -39031,6 +39299,10 @@ Are you sure?</source>
         <translation>Добавляются к тем, что уже есть в Windows, — для игры и для команд выше. У экземпляра может быть свой список.</translation>
     </message>
     <message>
+        <source>Added on top of the ones your system already has, for the game and for the commands above. An instance can keep a list of its own.</source>
+        <translation>Добавляются к тем, что уже есть в системе, — для игры и для команд выше. У экземпляра может быть свой список.</translation>
+    </message>
+    <message>
         <source>none</source>
         <translation>нет</translation>
     </message>
@@ -39095,12 +39367,20 @@ Are you sure?</source>
         <translation>Feral GameMode</translation>
     </message>
     <message>
+        <source>GameMode is not on this system, or Portal cannot reach it from here, so this does nothing yet.</source>
+        <translation>GameMode нет в этой системе или Portal не может к нему обратиться, поэтому пока это ничего не меняет.</translation>
+    </message>
+    <message>
         <source>Asks the system to favour the game while it runs.</source>
         <translation>Просит систему отдавать игре приоритет, пока она работает.</translation>
     </message>
     <message>
         <source>MangoHud</source>
         <translation>MangoHud</translation>
+    </message>
+    <message>
+        <source>MangoHud is not installed, so this does nothing yet. Install it with your system&apos;s package manager and open Portal again.</source>
+        <translation>MangoHud не установлен, поэтому пока это ничего не меняет. Установите его через менеджер пакетов системы и снова откройте Portal.</translation>
     </message>
     <message>
         <source>Draws frame rate and temperatures over the game.</source>
@@ -39333,6 +39613,10 @@ Are you sure?</source>
         <translation>Как в Windows</translation>
     </message>
     <message>
+        <source>The one your system uses</source>
+        <translation>Как в системе</translation>
+    </message>
+    <message>
         <source>None</source>
         <translation>Нет</translation>
     </message>
@@ -39405,8 +39689,16 @@ Are you sure?</source>
         <translation>Portal использует прокси из настроек Windows, если он там задан.</translation>
     </message>
     <message>
+        <source>Portal uses the proxy your system is set up with, if there is one.</source>
+        <translation>Portal использует прокси из настроек системы, если он там задан.</translation>
+    </message>
+    <message>
         <source>Portal talks to the internet directly, whatever Windows says.</source>
         <translation>Portal подключается к интернету напрямую, что бы ни было настроено в Windows.</translation>
+    </message>
+    <message>
+        <source>Portal talks to the internet directly, whatever your system says.</source>
+        <translation>Portal подключается к интернету напрямую, что бы ни было настроено в системе.</translation>
     </message>
     <message>
         <source>Everything Portal downloads goes through the server below. The game makes its own connections.</source>
@@ -40212,7 +40504,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Friends see that you are online, away, or playing. Off, you look offline to everyone and nobody can ask to join your world. What is shown about the game itself is under Sharing and privacy.</source>
-        <translation>Друзья видят, что вы в сети, отошли или играете. Если выключено, для всех вы не в сети и никто не может попроситься в ваш мир. Что показывается о самой игре, задаётся в разделе «Общий доступ и конфиденциальность».</translation>
+        <translation>Друзья видят, что вы в сети, отошли или играете. Если выключено, для всех вы не в сети и никто не может попроситься в ваш мир. Что показывается о самой игре, задаётся в разделе «Доступ и приватность».</translation>
     </message>
     <message>
         <source>Friends you have in Minecraft</source>
@@ -40439,7 +40731,7 @@ Are you sure?</source>
     <name>SettingsPanePrivacy</name>
     <message>
         <source>Sharing and privacy</source>
-        <translation>Общий доступ и конфиденциальность</translation>
+        <translation>Доступ и приватность</translation>
     </message>
     <message>
         <source>What other people can see about you, and what leaves this PC.</source>
@@ -41200,11 +41492,19 @@ Are you sure?</source>
         <translation>Моды, которые больше не использует ни один экземпляр. Они хранятся, потому что их ещё может вернуть отмена (%1) или корзина (%2), и исчезнут вместе с ними.</translation>
     </message>
     <message>
+        <source>Mods no instance uses any more, kept because an undo (%1) or the trash (%2) can still bring them back. They go when those do.</source>
+        <translation>Моды, которые больше не использует ни один экземпляр. Они хранятся, потому что их ещё может вернуть отмена (%1) или корзина (%2), и исчезнут вместе с ними.</translation>
+    </message>
+    <message>
         <source>Mods no instance uses any more, kept because an undo can still put them back: the last working set of an instance, or what it had before a mod update. They go when those do.</source>
         <translation>Моды, которые больше не использует ни один экземпляр. Они хранятся, потому что их ещё может вернуть отмена: последний рабочий набор экземпляра или то, что было до обновления мода. Они исчезнут вместе с ними.</translation>
     </message>
     <message>
         <source>Mods no instance uses any more, kept because something can still bring them back: an instance or mod in the recycle bin, or a copy outside Portal. They go once nothing does.</source>
+        <translation>Моды, которые больше не использует ни один экземпляр. Они хранятся, потому что их ещё может что-то вернуть: экземпляр или мод в корзине либо копия вне Portal. Они исчезнут, когда ничего такого не останется.</translation>
+    </message>
+    <message>
+        <source>Mods no instance uses any more, kept because something can still bring them back: an instance or mod in the trash, or a copy outside Portal. They go once nothing does.</source>
         <translation>Моды, которые больше не использует ни один экземпляр. Они хранятся, потому что их ещё может что-то вернуть: экземпляр или мод в корзине либо копия вне Portal. Они исчезнут, когда ничего такого не останется.</translation>
     </message>
     <message>
@@ -41723,7 +42023,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Sharing and privacy</source>
-        <translation>Общий доступ и конфиденциальность</translation>
+        <translation>Доступ и приватность</translation>
     </message>
     <message>
         <source>Shortcuts</source>
@@ -41749,6 +42049,10 @@ Are you sure?</source>
     <name>SettingsStorageDialog</name>
     <message>
         <source>%1 moved to the recycle bin. Portal now uses %2 less.</source>
+        <translation>«%1» перемещён в корзину. Теперь Portal занимает на %2 меньше.</translation>
+    </message>
+    <message>
+        <source>%1 moved to the trash. Portal now uses %2 less.</source>
         <translation>«%1» перемещён в корзину. Теперь Portal занимает на %2 меньше.</translation>
     </message>
     <message>
@@ -41887,7 +42191,15 @@ Are you sure?</source>
         <translation>Переместить этот архив в корзину</translation>
     </message>
     <message>
+        <source>Move this archive to the trash</source>
+        <translation>Переместить этот архив в корзину</translation>
+    </message>
+    <message>
         <source>Move this instance to the recycle bin</source>
+        <translation>Переместить этот экземпляр в корзину</translation>
+    </message>
+    <message>
+        <source>Move this instance to the trash</source>
         <translation>Переместить этот экземпляр в корзину</translation>
     </message>
     <message>
@@ -42340,6 +42652,10 @@ Are you sure?</source>
         <translation>%1 — перемещено в корзину</translation>
     </message>
     <message>
+        <source>%1 moved to the trash</source>
+        <translation>%1 — перемещено в корзину</translation>
+    </message>
+    <message>
         <source>Portal now uses %1 less.</source>
         <translation>Теперь Portal занимает на %1 меньше.</translation>
     </message>
@@ -42361,6 +42677,10 @@ Are you sure?</source>
     <message>
         <source>Dismiss</source>
         <translation>Закрыть</translation>
+    </message>
+    <message>
+        <source>Press Command Z to undo</source>
+        <translation>Нажмите Cmd+Z, чтобы отменить</translation>
     </message>
 </context>
 <context>
@@ -48790,6 +49110,10 @@ Are you sure?</source>
     <message>
         <source>Windows keeps that name for itself. Pick another one.</source>
         <translation>Это имя зарезервировано Windows. Выберите другое.</translation>
+    </message>
+    <message>
+        <source>That name does not work on Windows, where a friend may open it. Pick another one.</source>
+        <translation>Такое имя не работает в Windows, где скин может открыть друг. Выберите другое.</translation>
     </message>
     <message>
         <source>Skin</source>

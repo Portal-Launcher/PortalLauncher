@@ -771,6 +771,10 @@ Si eres nuevo aquí, puedes seleccionar el botón «Añadir Microsoft» para vin
         <translation>Portal sigue a Windows, que ahora está en modo %1.</translation>
     </message>
     <message>
+        <source>Portal follows your system, which is set to %1 right now.</source>
+        <translation>Portal sigue a tu sistema, que ahora está en modo %1.</translation>
+    </message>
+    <message>
         <source>dark</source>
         <translation>oscuro</translation>
     </message>
@@ -3282,8 +3286,16 @@ Are you sure?</source>
         <translation>No se pudieron mover a la papelera de reciclaje, así que esto no se puede deshacer. Sus mundos, mods y ajustes se eliminarán con ellas.</translation>
     </message>
     <message>
+        <source>The trash could not take them, so this cannot be undone. Their worlds, mods and settings go with them.</source>
+        <translation>No se pudieron mover a la papelera, así que esto no se puede deshacer. Sus mundos, mods y ajustes se eliminarán con ellas.</translation>
+    </message>
+    <message>
         <source>The recycle bin could not take it, so this cannot be undone. Its worlds, mods and settings go with it.</source>
         <translation>No se pudo mover a la papelera de reciclaje, así que esto no se puede deshacer. Sus mundos, mods y ajustes se eliminarán con ella.</translation>
+    </message>
+    <message>
+        <source>The trash could not take it, so this cannot be undone. Its worlds, mods and settings go with it.</source>
+        <translation>No se pudo mover a la papelera, así que esto no se puede deshacer. Sus mundos, mods y ajustes se eliminarán con ella.</translation>
     </message>
     <message>
         <source>Keep them</source>
@@ -7726,6 +7738,10 @@ Are you sure you want to do this?</source>
     <message>
         <source>%1 is a link to another folder, and Windows does not let Portal make it again in the new place</source>
         <translation>%1 es un enlace a otra carpeta, y Windows no deja que Portal lo vuelva a crear en el nuevo lugar</translation>
+    </message>
+    <message>
+        <source>%1 is a link to another folder, and it could not be made again in the new place</source>
+        <translation>%1 es un enlace a otra carpeta y no se pudo volver a crear en el nuevo lugar</translation>
     </message>
     <message>
         <source>Portal cannot reach %1 right now.</source>
@@ -13308,11 +13324,22 @@ What would you like to do with %2?</source>
         <source>Moved to the recycle bin</source>
         <translation>Se movió a la papelera de reciclaje</translation>
     </message>
+    <message>
+        <source>Moved to the trash</source>
+        <translation>Se movió a la papelera</translation>
+    </message>
     <message numerus="yes">
         <source>Moved %Ln screenshots to the recycle bin</source>
         <translation>
             <numerusform>%Ln captura movida a la papelera de reciclaje</numerusform>
             <numerusform>%Ln capturas movidas a la papelera de reciclaje</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Moved %Ln screenshots to the trash</source>
+        <translation>
+            <numerusform>%Ln captura movida a la papelera</numerusform>
+            <numerusform>%Ln capturas movidas a la papelera</numerusform>
         </translation>
     </message>
     <message>
@@ -13604,6 +13631,10 @@ Actualización del pack disponible: %1</translation>
     <message>
         <source>Anyone with the link can read it. Portal takes out what names you first: sign-in tokens, your Windows user name and your account names, also where they appear in folder paths.</source>
         <translation>Cualquiera con el enlace puede leerlo. Antes, Portal quita lo que te identifica: tokens de inicio de sesión, tu nombre de usuario de Windows y los nombres de tus cuentas, también donde aparecen en rutas de carpetas.</translation>
+    </message>
+    <message>
+        <source>Anyone with the link can read it. Portal takes out what names you first: sign-in tokens, your user name on this computer and your account names, also where they appear in folder paths.</source>
+        <translation>Cualquiera con el enlace puede leerlo. Antes, Portal quita lo que te identifica: tokens de inicio de sesión, tu nombre de usuario en este ordenador y los nombres de tus cuentas, también donde aparecen en rutas de carpetas.</translation>
     </message>
     <message>
         <source>What is sent: %1 of %2.</source>
@@ -14314,6 +14345,10 @@ Actualización del pack disponible: %1</translation>
         <translation>Va a la papelera de reciclaje, y un mensaje justo después te permite deshacerlo.</translation>
     </message>
     <message>
+        <source>It goes to the trash, and a message right after lets you undo it.</source>
+        <translation>Va a la papelera, y un mensaje justo después te permite deshacerlo.</translation>
+    </message>
+    <message>
         <source>%1 comes back once the bin is emptied.</source>
         <translation>Recuperarás %1 cuando se vacíe la papelera.</translation>
     </message>
@@ -14388,8 +14423,16 @@ Actualización del pack disponible: %1</translation>
         <translation>La papelera de reciclaje no la aceptó. Esto no se puede deshacer.</translation>
     </message>
     <message>
+        <source>The trash did not take it. This cannot be undone.</source>
+        <translation>La papelera no la aceptó. Esto no se puede deshacer.</translation>
+    </message>
+    <message>
         <source>The recycle bin did not take them. This cannot be undone.</source>
         <translation>La papelera de reciclaje no las aceptó. Esto no se puede deshacer.</translation>
+    </message>
+    <message>
+        <source>The trash did not take them. This cannot be undone.</source>
+        <translation>La papelera no las aceptó. Esto no se puede deshacer.</translation>
     </message>
     <message>
         <source>Delete for good</source>
@@ -15730,6 +15773,10 @@ Actualización del pack disponible: %1</translation>
         <translation>Se definen para el juego y para los comandos de arriba, además de las que Windows ya tiene. Añadir una le da a esta instancia su propia lista.</translation>
     </message>
     <message>
+        <source>Set for the game and for the commands above, on top of the ones your system already has. Adding one gives this instance a list of its own.</source>
+        <translation>Se definen para el juego y para los comandos de arriba, además de las que tu sistema ya tiene. Añadir una le da a esta instancia su propia lista.</translation>
+    </message>
+    <message>
         <source>Compatibility</source>
         <translation>Compatibilidad</translation>
     </message>
@@ -15802,12 +15849,20 @@ Actualización del pack disponible: %1</translation>
         <translation>Feral GameMode</translation>
     </message>
     <message>
+        <source>GameMode is not on this system, or Portal cannot reach it from here, so this does nothing yet.</source>
+        <translation>GameMode no está en este sistema, o Portal no puede acceder a él desde aquí, así que esto aún no hace nada.</translation>
+    </message>
+    <message>
         <source>Asks the system to favour the game while it runs.</source>
         <translation>Pide al sistema que dé prioridad al juego mientras se ejecuta.</translation>
     </message>
     <message>
         <source>MangoHud</source>
         <translation>MangoHud</translation>
+    </message>
+    <message>
+        <source>MangoHud is not installed, so this does nothing yet. Install it with your system&apos;s package manager and open Portal again.</source>
+        <translation>MangoHud no está instalado, así que esto aún no hace nada. Instálalo con el gestor de paquetes de tu sistema y vuelve a abrir Portal.</translation>
     </message>
     <message>
         <source>Draws frame rate and temperatures over the game.</source>
@@ -18941,6 +18996,10 @@ Motivo:
         <translation>A la papelera de reciclaje. Un solo Deshacer las recupera todas.</translation>
     </message>
     <message>
+        <source>To the trash. One Undo brings them all back.</source>
+        <translation>A la papelera. Un solo Deshacer las recupera todas.</translation>
+    </message>
+    <message>
         <source>Select all %1</source>
         <translation>Seleccionar las %1</translation>
     </message>
@@ -19665,6 +19724,10 @@ Motivo:
         <translation>%1 se movió a la papelera de reciclaje</translation>
     </message>
     <message>
+        <source>%1 moved to the trash</source>
+        <translation>%1 se movió a la papelera</translation>
+    </message>
+    <message>
         <source>Undo</source>
         <translation>Deshacer</translation>
     </message>
@@ -19687,6 +19750,10 @@ Motivo:
     <message>
         <source>It is still in the recycle bin. Restore it from there.</source>
         <translation>Sigue en la papelera de reciclaje. Restáurala desde allí.</translation>
+    </message>
+    <message>
+        <source>It is still in the trash. Restore it from there.</source>
+        <translation>Sigue en la papelera. Restáurala desde allí.</translation>
     </message>
     <message>
         <source>Your older settings for %1 are kept</source>
@@ -19735,6 +19802,14 @@ Motivo:
     <message>
         <source>Press Play to download the game and start.</source>
         <translation>Pulsa Jugar para descargar el juego y empezar.</translation>
+    </message>
+    <message>
+        <source>Open the disk image and drag Portal Launcher into Applications to replace this one.</source>
+        <translation>Abre la imagen de disco y arrastra Portal Launcher a Aplicaciones para reemplazar esta versión.</translation>
+    </message>
+    <message>
+        <source>Quit Portal first. Then open the disk image and drag Portal Launcher into Applications to replace this one.</source>
+        <translation>Primero cierra Portal. Después abre la imagen de disco y arrastra Portal Launcher a Aplicaciones para reemplazar esta versión.</translation>
     </message>
 </context>
 <context>
@@ -23397,6 +23472,10 @@ Tus propios archivos nunca se modifican.</translation>
         <translation>Se denegó el acceso a %1 (%2). Puede que un antivirus o el acceso controlado a carpetas de Windows esté bloqueando la carpeta: permite Portal allí e inténtalo de nuevo.</translation>
     </message>
     <message>
+        <source>Access to %1 was denied (%2). Check that the folder belongs to you and that you may write to it, then try again.</source>
+        <translation>Se denegó el acceso a %1 (%2). Comprueba que la carpeta es tuya y que puedes escribir en ella, y vuelve a intentarlo.</translation>
+    </message>
+    <message>
         <source>A file could not be saved in %1 (%2). Check that the drive is connected and has room, then try again.</source>
         <translation>No se pudo guardar un archivo en %1 (%2). Comprueba que la unidad esté conectada y tenga espacio, e inténtalo de nuevo.</translation>
     </message>
@@ -24697,8 +24776,16 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
         <translation>Cuánto de los %1 de este PC puede usar Minecraft. Windows se queda con el resto.</translation>
     </message>
     <message>
+        <source>How much of this PC&apos;s %1 Minecraft may use. Your system keeps the rest.</source>
+        <translation>Cuánto de los %1 de este PC puede usar Minecraft. Tu sistema se queda con el resto.</translation>
+    </message>
+    <message>
         <source>How much memory Minecraft may use. Windows keeps the rest.</source>
         <translation>Cuánta memoria puede usar Minecraft. Windows se queda con el resto.</translation>
+    </message>
+    <message>
+        <source>How much memory Minecraft may use. Your system keeps the rest.</source>
+        <translation>Cuánta memoria puede usar Minecraft. Tu sistema se queda con el resto.</translation>
     </message>
     <message>
         <source>Portal chose this from the memory this PC has.</source>
@@ -25157,6 +25244,14 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
         <source>%1 in %2</source>
         <comment>a shortcut: the world or server, and the instance</comment>
         <translation>%1 en %2</translation>
+    </message>
+    <message>
+        <source>No shortcut was made</source>
+        <translation>No se creó ningún acceso directo</translation>
+    </message>
+    <message>
+        <source>This system has no desktop folder to put it in.</source>
+        <translation>Este sistema no tiene una carpeta de escritorio donde ponerlo.</translation>
     </message>
     <message>
         <source>instance</source>
@@ -26723,6 +26818,10 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
         <translation>El archivo está en uso o la papelera de reciclaje no está disponible.</translation>
     </message>
     <message>
+        <source>The file is in use or the trash is not available.</source>
+        <translation>El archivo está en uso o la papelera no está disponible.</translation>
+    </message>
+    <message>
         <source>Removed %1</source>
         <translation>Se quitó %1</translation>
     </message>
@@ -26777,6 +26876,10 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     <message>
         <source>Not put back: %1. It may be there again already, open in another program, or gone from the recycle bin.</source>
         <translation>No se restauró: %1. Puede que ya esté ahí de nuevo, que esté abierto en otro programa o que ya no esté en la papelera de reciclaje.</translation>
+    </message>
+    <message>
+        <source>Not put back: %1. It may be there again already, open in another program, or gone from the trash.</source>
+        <translation>No se restauró: %1. Puede que ya esté ahí de nuevo, que esté abierto en otro programa o que ya no esté en la papelera.</translation>
     </message>
     <message>
         <source>Undone: %1</source>
@@ -26857,6 +26960,10 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     <message>
         <source>They are in use, or the recycle bin is not available.</source>
         <translation>Están en uso o la papelera de reciclaje no está disponible.</translation>
+    </message>
+    <message>
+        <source>They are in use, or the trash is not available.</source>
+        <translation>Están en uso o la papelera no está disponible.</translation>
     </message>
     <message>
         <source>Went back to a working set</source>
@@ -27577,8 +27684,16 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
         <translation>No se pudo mover a la papelera de reciclaje.</translation>
     </message>
     <message>
+        <source>The trash did not take it.</source>
+        <translation>No se pudo mover a la papelera.</translation>
+    </message>
+    <message>
         <source>The recycle bin did not take them.</source>
         <translation>No se pudieron mover a la papelera de reciclaje.</translation>
+    </message>
+    <message>
+        <source>The trash did not take them.</source>
+        <translation>No se pudieron mover a la papelera.</translation>
     </message>
     <message>
         <source>Another program may have it open.</source>
@@ -27604,8 +27719,16 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
         <translation>Puede que siga en la papelera de reciclaje.</translation>
     </message>
     <message>
+        <source>It may still be in the trash.</source>
+        <translation>Puede que siga en la papelera.</translation>
+    </message>
+    <message>
         <source>They may still be in the recycle bin.</source>
         <translation>Puede que sigan en la papelera de reciclaje.</translation>
+    </message>
+    <message>
+        <source>They may still be in the trash.</source>
+        <translation>Puede que sigan en la papelera.</translation>
     </message>
 </context>
 <context>
@@ -27731,6 +27854,18 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     <message>
         <source>Copying %1</source>
         <translation>Copiando %1</translation>
+    </message>
+    <message>
+        <source>Exporting %1</source>
+        <translation>Exportando %1</translation>
+    </message>
+    <message>
+        <source>The copy shares folders with %1</source>
+        <translation>La copia comparte carpetas con %1</translation>
+    </message>
+    <message>
+        <source>Both use the same files there, because these folders are links: %1. A change in one changes the other.</source>
+        <translation>Las dos usan allí los mismos archivos, porque estas carpetas son enlaces: %1. Un cambio en una cambia también la otra.</translation>
     </message>
     <message>
         <source>Close the game first. A copy made while Minecraft is writing its files can come out broken.</source>
@@ -29066,12 +29201,20 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
         <translation>Windows no encuentra ningún programa llamado %1.</translation>
     </message>
     <message>
+        <source>Your system cannot find a program called %1.</source>
+        <translation>Tu sistema no encuentra ningún programa llamado %1.</translation>
+    </message>
+    <message>
         <source>There is no program at that path any more.</source>
         <translation>Ya no hay ningún programa en esa ruta.</translation>
     </message>
     <message>
         <source>That file is not a program Windows can start.</source>
         <translation>Ese archivo no es un programa que Windows pueda iniciar.</translation>
+    </message>
+    <message>
+        <source>That file is not a program that can be started here. It may not be marked as one.</source>
+        <translation>Ese archivo no es un programa que se pueda iniciar aquí. Puede que no esté marcado como ejecutable.</translation>
     </message>
     <message>
         <source>Drive %1 is not connected.</source>
@@ -29531,6 +29674,10 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
         <translation>No se pudo mover la instancia a la papelera de reciclaje, así que no se cambió nada.</translation>
     </message>
     <message>
+        <source>The instance could not be moved to the trash, so nothing was changed.</source>
+        <translation>No se pudo mover la instancia a la papelera, así que no se cambió nada.</translation>
+    </message>
+    <message>
         <source>Restoring %1</source>
         <translation>Restaurando %1</translation>
     </message>
@@ -29547,8 +29694,16 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
         <translation>La papelera de reciclaje no la aceptó.</translation>
     </message>
     <message>
+        <source>The trash would not take it.</source>
+        <translation>La papelera no la aceptó.</translation>
+    </message>
+    <message>
         <source>An instance that is running cannot be moved to the recycle bin.</source>
         <translation>No se puede mover a la papelera de reciclaje una instancia que está en marcha.</translation>
+    </message>
+    <message>
+        <source>An instance that is running cannot be moved to the trash.</source>
+        <translation>No se puede mover a la papelera una instancia que está en marcha.</translation>
     </message>
     <message>
         <source>%1 could not be taken back</source>
@@ -29557,6 +29712,10 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     <message>
         <source>Look for it in the recycle bin.</source>
         <translation>Búscala en la papelera de reciclaje.</translation>
+    </message>
+    <message>
+        <source>Look for it in the trash.</source>
+        <translation>Búscala en la papelera.</translation>
     </message>
 </context>
 <context>
@@ -30462,6 +30621,10 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
         <translation>En Windows, los nombres que solo se diferencian en mayúsculas son el mismo nombre. Elige otro.</translation>
     </message>
     <message>
+        <source>Names that differ only in capital letters are the same name to Portal. Pick another one.</source>
+        <translation>Para Portal, los nombres que solo se diferencian en mayúsculas son el mismo nombre. Elige otro.</translation>
+    </message>
+    <message>
         <source>You already have a skin called %1.</source>
         <translation>Ya tienes una skin llamada %1.</translation>
     </message>
@@ -30846,6 +31009,10 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     <message>
         <source>Nothing to add from the clipboard</source>
         <translation>No hay nada que añadir desde el portapapeles</translation>
+    </message>
+    <message>
+        <source>Copy a pack file, a Modrinth or CurseForge link, an invite link or a share code, then press Command V again.</source>
+        <translation>Copia un archivo de pack, un enlace de Modrinth o CurseForge, un enlace de invitación o un código para compartir y vuelve a pulsar Cmd V.</translation>
     </message>
     <message>
         <source>Copy a pack file, a Modrinth or CurseForge link, an invite link or a share code, then press Ctrl V again.</source>
@@ -32228,6 +32395,22 @@ Puedes obtener Portal en su página de versiones: %1</translation>
         <translation>Revisa tu conexión y vuelve a intentarlo.</translation>
     </message>
     <message>
+        <source>Portal was not updated</source>
+        <translation>Portal no se actualizó</translation>
+    </message>
+    <message>
+        <source>Portal has no permission to change files in %1, so it could not be updated there. Move Portal&apos;s file to a folder of your own and update it again.</source>
+        <translation>Portal no tiene permiso para cambiar archivos en %1, así que no se pudo actualizar allí. Mueve el archivo de Portal a una carpeta tuya y vuelve a actualizarlo.</translation>
+    </message>
+    <message>
+        <source>Portal %1 has no download for this computer yet. Try again later.</source>
+        <translation>Portal %1 aún no tiene descarga para este ordenador. Inténtalo más tarde.</translation>
+    </message>
+    <message>
+        <source>Portal %1 does not say what its download should contain, so there is no way to check it. Nothing was changed.</source>
+        <translation>Portal %1 no dice qué debe contener su descarga, así que no hay forma de comprobarla. No se cambió nada.</translation>
+    </message>
+    <message>
         <source>Update already in progress
 </source>
         <translation>Actualización ya en curso
@@ -32378,6 +32561,26 @@ Para sobrescribir este bloqueo y continuar con la actualización de todos modos,
     <message>
         <source>Could not reach GitHub to check for updates. This is usually temporary - check your connection and try again in a few minutes. (request: %1, reason: %2)</source>
         <translation>No se pudo conectar con GitHub para buscar actualizaciones. Suele ser temporal: revisa tu conexión y vuelve a intentarlo en unos minutos. (solicitud: %1, motivo: %2)</translation>
+    </message>
+    <message>
+        <source>The new version could not be downloaded, so Portal is unchanged. Check your connection and try again.</source>
+        <translation>No se pudo descargar la nueva versión, así que Portal sigue igual. Comprueba tu conexión y vuelve a intentarlo.</translation>
+    </message>
+    <message>
+        <source>The download does not match what Portal %1 should contain, so it was not used. Portal is unchanged.</source>
+        <translation>La descarga no coincide con lo que debe contener Portal %1, así que no se usó. Portal sigue igual.</translation>
+    </message>
+    <message>
+        <source>Portal %1 is in place.</source>
+        <translation>Portal %1 está instalado.</translation>
+    </message>
+    <message>
+        <source>The new version could not be saved beside Portal&apos;s file in %1. Check that there is enough free space there, then try again. Portal is unchanged.</source>
+        <translation>No se pudo guardar la nueva versión junto al archivo de Portal en %1. Comprueba que haya suficiente espacio libre allí y vuelve a intentarlo. Portal sigue igual.</translation>
+    </message>
+    <message>
+        <source>Portal could not be opened again: %1</source>
+        <translation>No se pudo volver a abrir Portal: %1</translation>
     </message>
 </context>
 <context>
@@ -33159,6 +33362,10 @@ Este mensaje seguirá apareciendo hasta que elimines este argumento de los argum
         <translation>Windows se quedó sin memoria para dar a Java</translation>
     </message>
     <message>
+        <source>The computer ran out of memory to give Java</source>
+        <translation>El ordenador se quedó sin memoria para dar a Java</translation>
+    </message>
+    <message>
         <source>Java asked the system for memory of its own and did not get it. That happens when the game is told it may take most of the PC&apos;s memory, so nothing is left over for Java itself.</source>
         <translation>Java pidió memoria propia al sistema y no la obtuvo. Eso pasa cuando se le dice al juego que puede tomar la mayor parte de la memoria del PC, y no queda nada para el propio Java.</translation>
     </message>
@@ -33323,8 +33530,16 @@ Este mensaje seguirá apareciendo hasta que elimines este argumento de los argum
         <translation>El juego no pudo crear una ventana OpenGL. Es cosa del controlador gráfico, no de un mod, y suele pasar después de que una actualización de Windows reemplace el controlador de la GPU por uno genérico.</translation>
     </message>
     <message>
+        <source>The game could not create an OpenGL window. That is the graphics driver, not a mod.</source>
+        <translation>El juego no pudo crear una ventana OpenGL. Es cosa del controlador gráfico, no de un mod.</translation>
+    </message>
+    <message>
         <source>Update your graphics driver from the GPU maker&apos;s site (NVIDIA/AMD/Intel), then reboot. On laptops, also make sure Java runs on the dedicated GPU in Windows graphics settings.</source>
         <translation>Actualiza tu controlador gráfico desde el sitio del fabricante de la GPU (NVIDIA/AMD/Intel) y reinicia. En portátiles, asegúrate también de que Java use la GPU dedicada en la configuración de gráficos de Windows.</translation>
+    </message>
+    <message>
+        <source>Install your system&apos;s updates, which bring the graphics driver, then restart the computer.</source>
+        <translation>Instala las actualizaciones de tu sistema, que traen el controlador gráfico, y reinicia el ordenador.</translation>
     </message>
     <message>
         <source>Two mods (or a mod and the game) do not fit together</source>
@@ -36594,6 +36809,14 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
         <translation>Moverla</translation>
     </message>
     <message>
+        <source>Its drive is almost full: %1 free of %2</source>
+        <translation>Su unidad está casi llena: %1 libres de %2</translation>
+    </message>
+    <message>
+        <source>Its drive has %1 free of %2</source>
+        <translation>Su unidad tiene %1 libres de %2</translation>
+    </message>
+    <message>
         <source>Drive %1 is almost full: %2 free of %3</source>
         <translation>La unidad %1 está casi llena: %2 libres de %3</translation>
     </message>
@@ -36604,6 +36827,14 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
     <message>
         <source>Open in Explorer</source>
         <translation>Abrir en el Explorador</translation>
+    </message>
+    <message>
+        <source>Open in Finder</source>
+        <translation>Abrir en el Finder</translation>
+    </message>
+    <message>
+        <source>Open this folder</source>
+        <translation>Abrir esta carpeta</translation>
     </message>
     <message>
         <source>Make default</source>
@@ -37422,6 +37653,10 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
         <translation>Oscuro es el aspecto de obsidiana con el que se diseñó Portal. “Según el sistema” sigue a Windows cuando cambia entre día y noche.</translation>
     </message>
     <message>
+        <source>Dark is the obsidian look Portal was drawn in. Match system follows your system as it switches between day and night.</source>
+        <translation>Oscuro es el aspecto de obsidiana con el que se diseñó Portal. “Según el sistema” sigue a tu sistema cuando cambia entre día y noche.</translation>
+    </message>
+    <message>
         <source>Match system</source>
         <translation>Según el sistema</translation>
     </message>
@@ -37563,6 +37798,10 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
     <message>
         <source>Controller</source>
         <translation>Mando</translation>
+    </message>
+    <message>
+        <source>Portal cannot read controllers on this system yet. Minecraft itself still can, with a controller mod.</source>
+        <translation>Portal aún no puede leer mandos en este sistema. Minecraft sí puede, con un mod de mandos.</translation>
     </message>
     <message>
         <source>Portal works with an Xbox controller, a Steam Deck&apos;s own controls, or any controller Steam passes on as one. Pick it up and it takes over; touch the mouse or the keyboard and they do.</source>
@@ -37772,6 +38011,10 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
         <translation>Donde Portal guarda lo demás. Una ruta que no empieza por una letra de unidad está dentro de la carpeta de datos de Portal.</translation>
     </message>
     <message>
+        <source>Where Portal keeps the rest. A path that does not start with a slash is inside Portal&apos;s own data folder.</source>
+        <translation>Donde Portal guarda lo demás. Una ruta que no empieza por una barra está dentro de la carpeta de datos de Portal.</translation>
+    </message>
+    <message>
         <source>Mods folder</source>
         <translation>Carpeta de mods</translation>
     </message>
@@ -37816,8 +38059,16 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
         <translation>El programa que se abre al editar un componente personalizado de una instancia. Si está vacío, se usa el programa con el que Windows abre los archivos .json.</translation>
     </message>
     <message>
+        <source>The program that opens when you edit a customized component of an instance. Empty uses whatever your system opens .json files with.</source>
+        <translation>El programa que se abre al editar un componente personalizado de una instancia. Si está vacío, se usa el programa con el que tu sistema abre los archivos .json.</translation>
+    </message>
+    <message>
         <source>The Windows default</source>
         <translation>El predeterminado de Windows</translation>
+    </message>
+    <message>
+        <source>The system&apos;s default</source>
+        <translation>El predeterminado del sistema</translation>
     </message>
 </context>
 <context>
@@ -37843,6 +38094,10 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
         <translation>El idioma de Portal, que cambia en cuanto eliges uno. Minecraft tiene su propio ajuste de idioma.</translation>
     </message>
     <message>
+        <source>Languages this system has no font for are left out. Noto Sans CJK adds Chinese, Japanese and Korean.</source>
+        <translation>Los idiomas para los que este sistema no tiene fuente no aparecen. Noto Sans CJK añade chino, japonés y coreano.</translation>
+    </message>
+    <message>
         <source>Search languages</source>
         <translation>Buscar idiomas</translation>
     </message>
@@ -37855,8 +38110,16 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
         <translation>Fechas y números como los escribe Windows</translation>
     </message>
     <message>
+        <source>Dates and numbers the way your system writes them</source>
+        <translation>Fechas y números como los escribe tu sistema</translation>
+    </message>
+    <message>
         <source>Off, they follow the language above. On, they follow your region in Windows, such as 24 hour clocks or a comma before decimals.</source>
         <translation>Desactivado: siguen el idioma de arriba. Activado: siguen tu región en Windows, como el reloj de 24 horas o la coma decimal.</translation>
+    </message>
+    <message>
+        <source>Off, they follow the language above. On, they follow the region in your system&apos;s settings, such as 24 hour clocks or a comma before decimals.</source>
+        <translation>Desactivado: siguen el idioma de arriba. Activado: siguen la región de los ajustes de tu sistema, como el reloj de 24 horas o la coma decimal.</translation>
     </message>
     <message>
         <source>Updates</source>
@@ -38382,6 +38645,10 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
         <translation>Esto deja solo %1 para Windows y todo lo demás. El juego puede trabarse cuando el PC se queda sin memoria.</translation>
     </message>
     <message>
+        <source>This leaves only %1 for your system and everything else. The game can stutter when the PC runs out.</source>
+        <translation>Esto deja solo %1 para tu sistema y todo lo demás. El juego puede trabarse cuando el PC se queda sin memoria.</translation>
+    </message>
+    <message>
         <source>More than most packs need. This PC has %1, so there is room.</source>
         <translation>Más de lo que necesitan la mayoría de los packs. Este PC tiene %1, así que hay margen.</translation>
     </message>
@@ -38778,6 +39045,10 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
         <translation>Se añaden a las que Windows ya tiene, para el juego y para los comandos de arriba. Una instancia puede tener su propia lista.</translation>
     </message>
     <message>
+        <source>Added on top of the ones your system already has, for the game and for the commands above. An instance can keep a list of its own.</source>
+        <translation>Se añaden a las que tu sistema ya tiene, para el juego y para los comandos de arriba. Una instancia puede tener su propia lista.</translation>
+    </message>
+    <message>
         <source>none</source>
         <translation>ninguno</translation>
     </message>
@@ -38842,12 +39113,20 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
         <translation>Feral GameMode</translation>
     </message>
     <message>
+        <source>GameMode is not on this system, or Portal cannot reach it from here, so this does nothing yet.</source>
+        <translation>GameMode no está en este sistema, o Portal no puede acceder a él desde aquí, así que esto aún no hace nada.</translation>
+    </message>
+    <message>
         <source>Asks the system to favour the game while it runs.</source>
         <translation>Pide al sistema que dé prioridad al juego mientras se ejecuta.</translation>
     </message>
     <message>
         <source>MangoHud</source>
         <translation>MangoHud</translation>
+    </message>
+    <message>
+        <source>MangoHud is not installed, so this does nothing yet. Install it with your system&apos;s package manager and open Portal again.</source>
+        <translation>MangoHud no está instalado, así que esto aún no hace nada. Instálalo con el gestor de paquetes de tu sistema y vuelve a abrir Portal.</translation>
     </message>
     <message>
         <source>Draws frame rate and temperatures over the game.</source>
@@ -39080,6 +39359,10 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
         <translation>El que usa Windows</translation>
     </message>
     <message>
+        <source>The one your system uses</source>
+        <translation>El que usa tu sistema</translation>
+    </message>
+    <message>
         <source>None</source>
         <translation>Ninguno</translation>
     </message>
@@ -39152,8 +39435,16 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
         <translation>Portal usa el proxy configurado en Windows, si hay uno.</translation>
     </message>
     <message>
+        <source>Portal uses the proxy your system is set up with, if there is one.</source>
+        <translation>Portal usa el proxy configurado en tu sistema, si hay uno.</translation>
+    </message>
+    <message>
         <source>Portal talks to the internet directly, whatever Windows says.</source>
         <translation>Portal se conecta a internet directamente, diga lo que diga Windows.</translation>
+    </message>
+    <message>
+        <source>Portal talks to the internet directly, whatever your system says.</source>
+        <translation>Portal se conecta a internet directamente, diga lo que diga tu sistema.</translation>
     </message>
     <message>
         <source>Everything Portal downloads goes through the server below. The game makes its own connections.</source>
@@ -40944,12 +41235,20 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
         <translation>Mods que ya no usa ninguna instancia, guardados porque un deshacer (%1) o la papelera de reciclaje (%2) aún pueden recuperarlos. Se van cuando estos se vayan.</translation>
     </message>
     <message>
+        <source>Mods no instance uses any more, kept because an undo (%1) or the trash (%2) can still bring them back. They go when those do.</source>
+        <translation>Mods que ya no usa ninguna instancia, guardados porque un deshacer (%1) o la papelera (%2) aún pueden recuperarlos. Se van cuando estos se vayan.</translation>
+    </message>
+    <message>
         <source>Mods no instance uses any more, kept because an undo can still put them back: the last working set of an instance, or what it had before a mod update. They go when those do.</source>
         <translation>Mods que ya no usa ninguna instancia, guardados porque aún se pueden recuperar al deshacer: la última configuración que funcionaba de una instancia, o lo que tenía antes de actualizar un mod. Se van cuando estos se vayan.</translation>
     </message>
     <message>
         <source>Mods no instance uses any more, kept because something can still bring them back: an instance or mod in the recycle bin, or a copy outside Portal. They go once nothing does.</source>
         <translation>Mods que ya no usa ninguna instancia, guardados porque algo aún puede recuperarlos: una instancia o un mod en la papelera de reciclaje, o una copia fuera de Portal. Se van cuando ya nada pueda.</translation>
+    </message>
+    <message>
+        <source>Mods no instance uses any more, kept because something can still bring them back: an instance or mod in the trash, or a copy outside Portal. They go once nothing does.</source>
+        <translation>Mods que ya no usa ninguna instancia, guardados porque algo aún puede recuperarlos: una instancia o un mod en la papelera, o una copia fuera de Portal. Se van cuando ya nada pueda.</translation>
     </message>
     <message>
         <source>Not used by anything</source>
@@ -41486,6 +41785,10 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
         <translation>%1 se movió a la papelera de reciclaje. Portal usa ahora %2 menos.</translation>
     </message>
     <message>
+        <source>%1 moved to the trash. Portal now uses %2 less.</source>
+        <translation>%1 se movió a la papelera. Portal usa ahora %2 menos.</translation>
+    </message>
+    <message>
         <source>Instance storage</source>
         <translation>Almacenamiento de instancias</translation>
     </message>
@@ -41620,8 +41923,16 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
         <translation>Mover este archivo comprimido a la papelera de reciclaje</translation>
     </message>
     <message>
+        <source>Move this archive to the trash</source>
+        <translation>Mover este archivo comprimido a la papelera</translation>
+    </message>
+    <message>
         <source>Move this instance to the recycle bin</source>
         <translation>Mover esta instancia a la papelera de reciclaje</translation>
+    </message>
+    <message>
+        <source>Move this instance to the trash</source>
+        <translation>Mover esta instancia a la papelera</translation>
     </message>
     <message>
         <source>Measuring</source>
@@ -42066,6 +42377,10 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
         <translation>%1 se movió a la papelera de reciclaje</translation>
     </message>
     <message>
+        <source>%1 moved to the trash</source>
+        <translation>%1 se movió a la papelera</translation>
+    </message>
+    <message>
         <source>Portal now uses %1 less.</source>
         <translation>Portal usa ahora %1 menos.</translation>
     </message>
@@ -42087,6 +42402,10 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
     <message>
         <source>Dismiss</source>
         <translation>Descartar</translation>
+    </message>
+    <message>
+        <source>Press Command Z to undo</source>
+        <translation>Pulsa Cmd Z para deshacer</translation>
     </message>
 </context>
 <context>
@@ -48476,6 +48795,10 @@ Esta acción es permanente y eliminará por completo tus personalizaciones.
     <message>
         <source>Windows keeps that name for itself. Pick another one.</source>
         <translation>Windows reserva ese nombre para sí. Elige otro.</translation>
+    </message>
+    <message>
+        <source>That name does not work on Windows, where a friend may open it. Pick another one.</source>
+        <translation>Ese nombre no funciona en Windows, donde un amigo podría abrirlo. Elige otro.</translation>
     </message>
     <message>
         <source>Skin</source>

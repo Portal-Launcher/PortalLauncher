@@ -17,6 +17,10 @@ class InstanceCopyTask : public InstanceTask {
    public:
     explicit InstanceCopyTask(BaseInstance* origInstance, const InstanceCopyPrefs& prefs);
 
+    // The folders of a game that are links to a folder elsewhere ("saves", or one world in it). A copy links to the same
+    // ones, so it is not on its own there, and whoever made it is told.
+    static QStringList linkedFolders(const QString& gameRoot);
+
    protected:
     //! Entry point for tasks.
     virtual void executeTask() override;

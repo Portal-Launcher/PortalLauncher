@@ -63,11 +63,18 @@ public final class StatsAgent {
     public static void agentmain(String args, Instrumentation inst) {
     }
 
-    /** {@code requests=off}, {@code dir=<folder>}, {@code off}; comma separated. Anything else is passed over. */
+    /**
+     * {@code mc=<version>} and {@code loader=<name>}, which the launcher knows and an old game does not say;
+     * {@code requests=off}, {@code dir=<folder>}, {@code off}; comma separated. Anything else is passed over.
+     */
     static final class Options {
         boolean requests = true;
         boolean off;
         boolean quick; // every time of the schedule 1000 times shorter: for the checks only
+        int first; // the seconds after joining at which the server is asked first: for the real-game check only
+        boolean time; // how long each task took on the game's thread goes into agent-times.txt: for that check only
+        boolean any; // also into a game that is not on the list of those played: for the real-game check, which makes it
+        String mc, loader;
         // a failure made on purpose, for the checks only: "game" in the task on the game's thread, "watch" on the
         // agent's own thread once a session is under way
         String fail;
@@ -83,6 +90,16 @@ public final class StatsAgent {
                     o.off = true;
                 else if (p.equals("quick"))
                     o.quick = true;
+                else if (p.equals("time"))
+                    o.time = true;
+                else if (p.matches("first=[1-9][0-9]{0,2}"))
+                    o.first = Integer.parseInt(p.substring(6));
+                else if (p.equals("any"))
+                    o.any = true;
+                else if (p.startsWith("mc=") && p.length() <= 3 + 32 && p.length() > 3)
+                    o.mc = p.substring(3);
+                else if (p.startsWith("loader=") && p.length() <= 7 + 32 && p.length() > 7)
+                    o.loader = p.substring(7);
                 else if (p.equals("fail=game") || p.equals("fail=watch"))
                     o.fail = p.substring(5);
                 else if (p.equals("requests=off"))

@@ -45,6 +45,13 @@ struct RuntimeContext {
     {
         javaArchitecture = instanceSettings->get("JavaArchitecture").toString();
         javaRealArchitecture = instanceSettings->get("JavaRealArchitecture").toString();
+        // No Java has been looked at yet: an instance made on a fresh Portal, with its files fetched right away. It will be
+        // the computer's own kind. With nothing here every file for one system only was left out, and the game did not
+        // start until Portal could fetch them.
+        if (javaRealArchitecture.isEmpty()) {
+            javaRealArchitecture = SysInfo::useQTForArch();
+            javaArchitecture = javaRealArchitecture.contains(QLatin1String("64")) ? QStringLiteral("64") : QStringLiteral("32");
+        }
     }
 
     QString getClassifier() const { return system + "-" + mappedJavaRealArchitecture(); }

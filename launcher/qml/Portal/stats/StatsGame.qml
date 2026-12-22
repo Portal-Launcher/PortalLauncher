@@ -74,7 +74,8 @@ Column {
     // And what counts the servers, which the game does not keep here.
     readonly property var reach: Words.serverReach(instance, agentOff,
                                                    { available: Together.available, signedIn: Together.available && Together.signedIn, keeps: keeps,
-                                                     player: Together.name || "" })
+                                                     player: Together.name || "" },
+                                                   instance ? Stats.countsServers(String(instance.loader || ""), String(instance.mcVersion || "")) : true)
 
     InstancePanel {
         id: head

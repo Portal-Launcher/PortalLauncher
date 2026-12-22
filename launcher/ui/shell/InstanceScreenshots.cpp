@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "InstanceScreenshots.h"
+#include "SystemWords.h"
 
 #include <QClipboard>
 #include <QDateTime>
@@ -852,7 +853,8 @@ void InstanceScreenshots::binned(const QString& root, const QList<Binned>& gone,
         return;
     if (root != m_root) {
         say(QStringLiteral("error"), stayed.size() == 1 ? tr("A screenshot could not be deleted") : tr("%Ln screenshots could not be deleted", nullptr, static_cast<int>(stayed.size())),
-            stayed.size() == 1 ? tr("The recycle bin did not take it.") : tr("The recycle bin did not take them."));
+            stayed.size() == 1 ? (OnWindows ? tr("The recycle bin did not take it.") : tr("The trash did not take it."))
+                               : (OnWindows ? tr("The recycle bin did not take them.") : tr("The trash did not take them.")));
         return;
     }
     QStringList ids;
@@ -922,7 +924,8 @@ bool InstanceScreenshots::undoRemove(int token)
     if (!left.isEmpty()) {
         m_binned.insert(token, left);
         say(QStringLiteral("error"), left.size() == 1 ? tr("Could not restore a screenshot") : tr("Could not restore %Ln screenshots", nullptr, static_cast<int>(left.size())),
-            left.size() == 1 ? tr("It may still be in the recycle bin.") : tr("They may still be in the recycle bin."));
+            left.size() == 1 ? (OnWindows ? tr("It may still be in the recycle bin.") : tr("It may still be in the trash."))
+                             : (OnWindows ? tr("They may still be in the recycle bin.") : tr("They may still be in the trash.")));
     }
     return left.size() < list.size();
 }
