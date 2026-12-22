@@ -22,7 +22,6 @@
 #include "modplatform/modrinth/shared/ModrinthSharedTurn.h"
 #include "net/ApiRequest.h"
 #include "net/ChecksumValidator.h"
-#include "net/ContentCache.h"
 #include "net/SizeValidator.h"
 
 #ifdef Q_OS_WIN32
@@ -213,23 +212,54 @@ bool FilesTask::abort()
     if (m_over)
         return true;
     m_over = true;
+    const auto end = [this] {
+        letGo();
+        emitAborted();
+    };
+    QList<int> here;
     if (m_job) {
+        const bool fetching = m_job->isRunning();
         m_job->disconnect(this);
         m_job->abort();
+        if (fetching)
+            here = arrived({});
     }
     // Something is being copied into the folder that goes, on another thread. The next one may not have the instance
     // before that is over.
     if (m_storing && m_storing->isRunning()) {
-        connect(m_storing.get(), &Task::finished, this, [this] {
-            letGo();
-            emitAborted();
-        });
+        connect(m_storing.get(), &Task::finished, this, end);
         m_storing->abort();
         return true;
     }
-    letGo();
-    emitAborted();
+    if (here.isEmpty()) {
+        end();
+        return true;
+    }
+    // Whoever stops a long download and comes back later only waits for the rest of it.
+    m_storing.reset(new ContentCache::KeepTask(wanted(here)));
+    connect(m_storing.get(), &Task::finished, this, end);
+    m_storing->start();
     return true;
+}
+
+// The files that came whole, each under its own hash. A download has its name only once all of it is here and right.
+QList<int> FilesTask::arrived(const QSet<int>& missing) const
+{
+    QList<int> out;
+    for (int i = 0; i < m_steps.size() && i < m_places.size(); i++) {
+        const InstallStep& step = m_steps.at(i);
+        if (!m_pooled.value(i) && !missing.contains(i) && step.local.isEmpty() && hasHash(step.version) && QFile::exists(m_places.at(i).staged))
+            out.append(i);
+    }
+    return out;
+}
+
+QList<ContentCache::Wanted> FilesTask::wanted(const QList<int>& steps) const
+{
+    QList<ContentCache::Wanted> out;
+    for (const int i : steps)
+        out.append({ m_places.at(i).staged, m_steps.at(i).version.hashType, m_steps.at(i).version.hash });
+    return out;
 }
 
 void FilesTask::letGo()
@@ -386,14 +416,11 @@ void FilesTask::download(const QList<int>& steps)
 
 void FilesTask::keepInStore(const QList<int>& steps, std::function<void()> then)
 {
-    QList<ContentCache::Wanted> files;
-    for (const int i : steps)
-        files.append({ m_places.at(i).staged, m_steps.at(i).version.hashType, m_steps.at(i).version.hash });
-    if (files.isEmpty()) {
+    if (steps.isEmpty()) {
         then();
         return;
     }
-    m_storing.reset(new ContentCache::KeepTask(files));
+    m_storing.reset(new ContentCache::KeepTask(wanted(steps)));
     connect(m_storing.get(), &Task::finished, this, [this, then = std::move(then)] {
         if (!m_over)
             then();
@@ -425,13 +452,7 @@ void FilesTask::failDownload(const QString& reason)
         why = downloadProblem(title, m_failures.isEmpty() ? 0 : m_failures.constFirst().status, reason);
     }
     // What did arrive is kept for the next try, in the store and not in the instance.
-    QList<int> arrived;
-    for (int i = 0; i < m_steps.size(); i++) {
-        const InstallStep& step = m_steps.at(i);
-        if (!m_pooled.value(i) && !missing.contains(i) && step.local.isEmpty() && hasHash(step.version) && QFile::exists(m_places.at(i).staged))
-            arrived.append(i);
-    }
-    keepInStore(arrived, [this, why] { failWith(why); });
+    keepInStore(arrived(missing), [this, why] { failWith(why); });
 }
 
 void FilesTask::finishFiles()

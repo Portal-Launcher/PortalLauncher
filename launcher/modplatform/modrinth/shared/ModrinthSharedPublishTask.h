@@ -16,6 +16,7 @@
 #include <optional>
 
 #include "ModrinthSharedAttachment.h"
+#include "minecraft/FolderSwap.h"
 #include "minecraft/ServersDat.h"
 #include "portalsocial/ShareNotes.h"
 #include "tasks/Task.h"
@@ -125,6 +126,7 @@ class ModrinthSharedPublishTask : public Task {
     std::atomic_bool m_aborted{ false };
     bool m_abortEmitted = false;
     bool m_waitingTurn = false;
+    std::unique_ptr<FolderSwap::Reading> m_reading;  // no update exchanges the files while they are read and sent
     QString m_fingerprint;
     std::unique_ptr<QTemporaryDir> m_configTempDir;  // holds the config bundle during upload
 

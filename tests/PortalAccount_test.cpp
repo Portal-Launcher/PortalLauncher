@@ -591,7 +591,7 @@ class PortalAccountTest : public QObject {
         box.setToken(kBob, QStringLiteral("bob-token"));
         QVERIFY(QFile::copy(path, path + ".bad"));
         QFile torn(path + ".20260101-120000.bad");
-        QVERIFY(torn.open(QIODevice::WriteOnly) && torn.write("{"half":{"token":"abc") > 0);
+        QVERIFY(torn.open(QIODevice::WriteOnly) && torn.write("{\"half\":{\"token\":\"abc") > 0);
         torn.close();
         const QJsonObject notes = box.notes(kAlice);
         QCOMPARE(notes.keys(), QStringList{ "known" });

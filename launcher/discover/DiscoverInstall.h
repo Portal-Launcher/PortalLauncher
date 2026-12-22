@@ -11,6 +11,7 @@
 #include "modplatform/ModIndex.h"
 #include <functional>
 
+#include "net/ContentCache.h"
 #include "net/NetJob.h"
 #include "store/ContentSwap.h"
 #include "tasks/Task.h"
@@ -94,6 +95,8 @@ class FilesTask : public Task {
     void checkLocal(std::function<void()> then);
     // Takes these into the store, off this thread, and goes on when it is done.
     void keepInStore(const QList<int>& steps, std::function<void()> then);
+    QList<int> arrived(const QSet<int>& missing) const;
+    QList<ContentCache::Wanted> wanted(const QList<int>& steps) const;
     void failDownload(const QString& reason);
     void lookForTwins();
     // A mod that is in the instance under another name or from another site, or twice in this very install.
