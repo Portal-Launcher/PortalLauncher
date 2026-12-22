@@ -33,7 +33,7 @@ final class Game {
         { Names.INTERMEDIARY, Names.INTERMEDIARY }, // Fabric, Quilt
         { Names.MOJANG, Names.MOJANG }, // 26.1 on, NeoForge, Forge from 1.20.6
         { Names.MOJANG, Names.SRG }, // Forge 1.17 to 1.20.x
-        { Names.SRG, Names.SRG }, // Forge 1.14.4 to 1.16.5
+        { Names.SRG, Names.SRG }, // Forge 1.7.10 to 1.16.5
     };
 
     static final String MINECRAFT = "net/minecraft/client/Minecraft";
@@ -72,7 +72,13 @@ final class Game {
      * naming the table has for this version).
      */
     static Game find(Names names, ClassLoader loader, Instrumentation inst) throws Exception {
+        // The Minecraft class has the same name in Mojang's and in Forge's naming, so it alone does not tell the two apart.
+        // Where Forge has class names of its own (up to 1.16.5) they go with its member names and never with Mojang's
+        // classes; before 1.14 there were no Mojang names at all, and what the table calls so is only how the agent asks.
+        boolean ownClasses = names.className(MINECRAFT, Names.SRG) != null, old = names.has("mc.addTask");
         for (int[] n : NAMINGS) {
+            if (n[0] == Names.MOJANG && (old || ownClasses && n[1] == Names.SRG))
+                continue;
             String name = names.className(MINECRAFT, n[0]);
             if (name == null || !names.has("mc.instance") || names.member("mc.instance").name(n[1]) == null)
                 continue;
@@ -229,6 +235,10 @@ final class Game {
 
     static Object call(MethodHandle h, Object a, Object b) throws Throwable {
         return (Object) h.invokeExact(a, b);
+    }
+
+    static Object call(MethodHandle h, Object a, int b) throws Throwable {
+        return (Object) h.invokeExact(a, (Object) Integer.valueOf(b));
     }
 
     static Set<String> classesIn(String desc) {

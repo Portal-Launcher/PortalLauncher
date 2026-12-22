@@ -23,7 +23,7 @@ import java.util.concurrent.Executor;
  *
  * What it looks at it reads from the game's fields without stopping the game (a read of a reference, nothing more).
  * The two things that have to happen on the game's own thread are handed to it through the game's task queue, the
- * one the game uses itself ({@code Minecraft} is an {@link Executor}): copying the numbers (a copy of a few thousand
+ * one the game uses itself ({@code Minecraft} is an {@link Executor}, before 1.14 it has a method for it): copying the numbers (a copy of a few thousand
  * references, tens of microseconds, once a minute) and sending the request (one packet, every two hours). Everything
  * else (turning the numbers into text, the files) is done here.
  *
@@ -50,6 +50,7 @@ final class Watch implements Runnable {
     private final StatsAgent.Options options;
     private final Random random = new Random();
     final ConcurrentLinkedQueue<Copy> copies = new ConcurrentLinkedQueue<>();
+    private final ConcurrentLinkedQueue<Long> times = new ConcurrentLinkedQueue<>(); // only with the "time" option
 
     Game game;
     Object mc;
@@ -67,8 +68,8 @@ final class Watch implements Runnable {
         this.inst = inst;
         this.options = options;
         q = options.quick ? 1000 : 1;
-        firstAfter = FIRST_AFTER / q;
-        firstSpread = FIRST_SPREAD / q;
+        firstAfter = options.first > 0 ? options.first * 1000L : FIRST_AFTER / q;
+        firstSpread = options.first > 0 ? 1 : FIRST_SPREAD / q;
         every = EVERY / q;
         jitterMs = JITTER / q;
         neverWithin = NEVER_WITHIN / q;
@@ -86,6 +87,9 @@ final class Watch implements Runnable {
         long inWorldSince, nextAsk, nextCopy, copyAt, copyAgain;
         boolean statsOpen, ended, done;
         volatile Object counter, advancements; // what was copied from last, for the copy after leaving
+        volatile boolean copied; // a copy came back whole from the game's thread: only then is the server asked
+        /** The names of a game's statistics before 1.13, read on the game's thread while in the world. */
+        final Map<Object, String> oldNames = new java.util.IdentityHashMap<>();
         String lastText;
 
         Session(Object connection) {
@@ -99,6 +103,7 @@ final class Watch implements Runnable {
         final long at;
         Object[] statKeys = new Object[0], advKeys = new Object[0], advValues = new Object[0];
         int[] statValues = new int[0];
+        String[] oldNames; // before 1.13: what the game calls each statKey (null: it could not say)
 
         Copy(Session session, long at) {
             this.session = session;
@@ -142,13 +147,14 @@ final class Watch implements Runnable {
     // Waiting for the game
 
     /**
-     * Minecraft names its main thread "Render thread" right before it makes the game (every version from 1.14).
+     * Minecraft names its main thread right before it makes the game: "Render thread" now, "Client thread" in older
+     * versions.
      * Seen twice, two seconds apart, the game's main class is loaded and its instance on the way.
      */
     private Thread waitForGame() throws InterruptedException {
         Thread seen = null;
         for (;;) {
-            Thread now = thread("Render thread");
+            Thread now = thread("Render thread", "Client thread");
             if (now != null && now == seen)
                 return now;
             seen = now;
@@ -156,15 +162,17 @@ final class Watch implements Runnable {
         }
     }
 
-    static Thread thread(String name) {
+    static Thread thread(String... names) {
         ThreadGroup g = Thread.currentThread().getThreadGroup();
         while (g.getParent() != null)
             g = g.getParent();
         Thread[] all = new Thread[g.activeCount() + 16];
         int n = g.enumerate(all, true);
         for (int i = 0; i < n; i++) {
-            if (name.equals(all[i].getName()))
-                return all[i];
+            for (String name : names) {
+                if (name.equals(all[i].getName()))
+                    return all[i];
+            }
         }
         return null;
     }
@@ -179,9 +187,9 @@ final class Watch implements Runnable {
         if (version == null)
             version = version(ClassLoader.getSystemClassLoader());
         if (version == null)
-            return stop("the game's version.json was not found");
-        if (!playedFrom(version, PLAYED_FROM))
-            return stop("Minecraft " + version + " is older than the versions played with the agent");
+            version = options.mc; // a game before 1.14 has no version.json; the launcher knows what it starts
+        if (version == null)
+            return stop("the game does not say which version it is");
         InputStream table = Watch.class.getResourceAsStream("/portal-stats/names.txt");
         Names names = Names.read(table, version);
         if (names == null)
@@ -196,24 +204,45 @@ final class Watch implements Runnable {
         }
         if (game == null)
             return stop("Minecraft " + version + " runs with names the agent does not know");
-        // Under Forge and NeoForge only the versions played in the real-game check: which of the two it is, from a class
-        // each has loaded by now in the game's own loader (nothing is loaded for it).
+        // Only a version and loader that was played in the real-game check. Forge and NeoForge are told by a class each has
+        // loaded by now in the game's own loader (nothing is loaded for it), the others by the launcher.
         ClassLoader own = game.minecraft.getClassLoader();
+        String brand;
         if (modLauncher(own == null ? null : own.getClass().getName(), game.classNaming, game.memberNaming)) {
-            String brand = own == null ? null
+            brand = own == null ? null
                 : Game.loaded(own, NEOFORGE_MARK.replace('.', '/')) != null ? "neoforge"
                 : Game.loaded(own, FORGE_MARK.replace('.', '/')) != null ? "forge" : null;
-            if (!moddedPlayed(brand, version))
-                return stop((brand == null ? "a modlauncher game" : brand) + " " + version + " is not checked yet");
+            if (brand == null)
+                return stop("a modded game " + version + " the agent does not know");
+        } else {
+            brand = options.loader != null ? options.loader : game.classNaming == Names.INTERMEDIARY ? "fabric" : "vanilla";
         }
+        if (!options.any && !played(Watch.class.getResourceAsStream("/portal-stats/played.txt"), brand, version))
+            return stop(brand + " " + version + " is not one the agent was played with");
         for (int i = 0; mc == null && i < 60; i++) {
             mc = Game.call(game.handle("mc.instance"));
             if (mc == null)
                 Thread.sleep(1000);
         }
-        if (!(mc instanceof Executor))
+        if (mc instanceof Executor) {
+            gameThread = (Executor) mc;
+        } else if (game.has("mc.addTask")) {
+            final MethodHandle add = game.handle("mc.addTask");
+            if (add == null)
+                return stop("the game's task queue is not there");
+            gameThread = new Executor() {
+                @Override
+                public void execute(Runnable task) {
+                    try {
+                        Game.call(add, mc, task);
+                    } catch (Throwable t) {
+                        throw new IllegalStateException(t);
+                    }
+                }
+            };
+        } else {
             return stop("the game is not what the agent expects");
-        gameThread = (Executor) mc;
+        }
         statsScreen = game.names.knows(STATS_SCREEN) ? game.runtimeName(STATS_SCREEN) : null;
         game.allowLoading(COMMAND, COMMAND + "$Action");
         // the agent's own classes the game's thread runs, loaded now rather than in the middle of a frame
@@ -254,7 +283,11 @@ final class Watch implements Runnable {
 
     static String versionId(String json) {
         java.util.regex.Matcher m = java.util.regex.Pattern.compile("\"id\"\\s*:\\s*\"([^\"\\\\]{1,64})\"").matcher(json);
-        return m.find() ? m.group(1) : null;
+        if (!m.find())
+            return null;
+        String id = m.group(1); // "1.14 / 5dac5567e13e46bdb0c1d90aa8d8b3f7" in the first releases that had the file
+        int more = id.indexOf(" / ");
+        return more > 0 ? id.substring(0, more) : id;
     }
 
     // Each second
@@ -309,7 +342,9 @@ final class Watch implements Runnable {
             s.statsOpen = open;
         }
 
-        if (options.requests && now >= s.nextAsk)
+        // Nothing is asked before one copy came back whole from the game's thread: a game that is not what the table says
+        // is found out by reading it, never by sending something from it.
+        if (options.requests && now >= s.nextAsk && s.copied)
             ask(s, now);
 
         boolean copy = now >= s.nextCopy;
@@ -369,8 +404,11 @@ final class Watch implements Runnable {
     }
 
     private boolean copyReady() throws Throwable {
-        return game.handle("player.stats") != null && game.handle("counter.stats") != null
-            && game.handle("listener.advancements") != null && game.handle("advancements.progress") != null;
+        for (String key : COPY_USES) {
+            if (game.has(key) && game.handle(key) == null)
+                return false;
+        }
+        return true;
     }
 
     /** A new connection: is it one to keep? Null while that cannot be told yet. */
@@ -401,10 +439,13 @@ final class Watch implements Runnable {
                 return null;
             realm = server != null && Boolean.TRUE.equals(Game.call(h, server));
         } else {
-            MethodHandle h = game.handle(require(game.either("mc.isConnectedToRealms")));
-            if (h == null)
-                return null;
-            realm = Boolean.TRUE.equals(Game.call(h, mc));
+            // 1.8.4 and older have no Realms that still work, and nothing that would say so
+            if (game.has("mc.isConnectedToRealms")) {
+                MethodHandle h = game.handle("mc.isConnectedToRealms");
+                if (h == null)
+                    return null;
+                realm = Boolean.TRUE.equals(Game.call(h, mc));
+            }
         }
         if (realm) {
             // A Realm's address changes from one start of it to the next, and its own id is not kept by the game where
@@ -471,39 +512,30 @@ final class Watch implements Runnable {
     }
 
     /**
-     * The first Minecraft the agent goes into. The table has names from 1.14.4 on, but a version older than the oldest
-     * played in the real-game check (.github/workflows/stats-agent.yml) gets nothing until one of its era is played.
+     * Whether this loader and version is in played.txt, the list of games the real-game check has played with the agent
+     * (.github/workflows/stats-agent.yml). The launcher reads the same list and does not even add the agent to others.
      */
-    static final String PLAYED_FROM = "1.19";
-
-    /** Whether release {@code version} is {@code from} or newer; false for anything that is not a plain release id. */
-    static boolean playedFrom(String version, String from) {
-        String[] x = version.split("\\."), y = from.split("\\.");
-        try {
-            for (int i = 0; i < Math.max(x.length, y.length); i++) {
-                int p = i < x.length ? Integer.parseInt(x[i]) : 0, q = i < y.length ? Integer.parseInt(y[i]) : 0;
-                if (p != q)
-                    return p > q;
-            }
-        } catch (NumberFormatException e) {
+    static boolean played(InputStream list, String loader, String version) throws IOException {
+        if (list == null || loader == null || version == null)
             return false;
+        java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(list, "UTF-8"));
+        try {
+            for (String line; (line = r.readLine()) != null;) {
+                String[] w = line.trim().split("\\s+");
+                if (w.length >= 2 && w[0].equals(loader) && w[1].equals(version))
+                    return true;
+            }
+            return false;
+        } finally {
+            r.close();
         }
-        return true;
     }
-
-    /**
-     * The Forge and NeoForge versions played in the real-game check (.github/workflows/stats-agent.yml), as
-     * "forge 1.20.1". The agent also goes into the others from {@link #PLAYED_FROM} on whose names the table has from
-     * the published mappings (Forge's SRG from MCPConfig, Mojang's): every member is still looked up exactly, and the
-     * first that is not found stands the agent down.
-     */
-    static final String[] PLAYED_MODDED = { "forge 1.20.1", "neoforge 1.21.1" };
 
     /** The classes each loader has loaded long before a player is in a world, in the game's own loader. */
     static final String FORGE_MARK = "net.minecraftforge.common.MinecraftForge", NEOFORGE_MARK = "net.neoforged.neoforge.common.NeoForge";
 
     /**
-     * Whether the game runs under modlauncher (Forge's and NeoForge's loader): SRG names, or the game's classes in a
+     * Whether the game runs under Forge or NeoForge (modlauncher, or LaunchWrapper before 1.13): SRG names, or the game's classes in a
      * loader of modlauncher's (cpw.mods), Forge's or NeoForge's.
      */
     static boolean modLauncher(String loaderClass, int classNaming, int memberNaming) {
@@ -511,21 +543,6 @@ final class Watch implements Runnable {
             return true;
         return loaderClass != null && (loaderClass.startsWith("cpw.mods.") || loaderClass.startsWith("net.minecraftforge.")
             || loaderClass.startsWith("net.neoforged."));
-    }
-
-    /**
-     * Whether a game under modlauncher is one the agent goes into: {@code brand} "forge" or "neoforge" (null when
-     * neither mark is loaded: stood down), on a version from {@link #PLAYED_FROM} on (the table has its names, or the
-     * agent stands down before this).
-     */
-    static boolean moddedPlayed(String brand, String version) {
-        if (brand == null || version == null)
-            return false;
-        for (String p : PLAYED_MODDED) {
-            if (p.equals(brand + " " + version))
-                return true;
-        }
-        return playedFrom(version, PLAYED_FROM);
     }
 
     /** 069a79f444e94726a5befca90e38aaf5 and 069A79F4-44E9-... both become 069a79f4-44e9-4726-a5be-fca90e38aaf5. */
@@ -554,15 +571,17 @@ final class Watch implements Runnable {
      * thread, so the game's thread only calls them: the first copy costs it what every other one does.
      */
     private void post(Session s, boolean ask) throws Exception {
-        for (String key : ask ? ASK_USES : COPY_USES)
-            game.handle(key);
+        for (String key : ask ? ASK_USES : COPY_USES) {
+            if (game.has(key))
+                game.handle(key);
+        }
         if (ask)
             game.handle(game.either("listener.send", "common.send"));
         gameThread.execute(new OnGame(this, s, ask));
     }
 
     static final String[] COPY_USES = { "mc.player", "mc.connection", "player.stats", "listener.advancements", "counter.stats",
-        "advancements.progress" };
+        "counter.oldStats", "stat.id", "statValue.get", "item.registry", "registry.byId", "registry.name", "advancements.progress" };
     static final String[] ASK_USES = { "mc.player", "mc.connection", "action.requestStats", "command.new" };
 
     // On the game's thread
@@ -583,16 +602,21 @@ final class Watch implements Runnable {
         public void run() {
             if (off)
                 return;
+            long began = watch.options.time ? System.nanoTime() : 0;
             try {
                 if ("game".equals(watch.options.fail))
                     throw new NoSuchMethodError("made on purpose by the check");
                 if (ask)
                     watch.request(session);
-                else
+                else {
                     watch.copies.add(watch.copy(session, true));
+                    session.copied = true;
+                }
             } catch (Throwable t) {
                 failLater(ask ? "sending the request" : "copying", t);
             }
+            if (began != 0)
+                watch.times.add((System.nanoTime() - began) / 1000);
         }
     }
 
@@ -619,24 +643,32 @@ final class Watch implements Runnable {
                 if (now != null)
                     counter = now;
             }
-            if (Game.call(game.handle("mc.connection"), mc) == s.connection) {
+            if (game.has("listener.advancements") && Game.call(game.handle("mc.connection"), mc) == s.connection) {
                 Object now = Game.call(game.handle("listener.advancements"), s.connection);
                 if (now != null)
                     advancements = now;
             }
         }
         if (counter != null) {
-            Map<?, ?> m = (Map<?, ?>) Game.call(game.handle("counter.stats"), counter);
+            boolean old = !game.has("counter.stats");
+            Map<?, ?> m = (Map<?, ?>) Game.call(game.handle(old ? "counter.oldStats" : "counter.stats"), counter);
             int n = m.size(), i = 0;
             Object[] keys = new Object[n];
             int[] values = new int[n];
+            String[] called = old ? new String[n] : null;
+            MethodHandle number = old ? game.handle("statValue.get") : null;
             for (Map.Entry<?, ?> e : m.entrySet()) {
                 if (i == n)
                     break;
                 Object v = e.getValue();
                 keys[i] = e.getKey();
+                if (old) {
+                    called[i] = oldName(s, e.getKey(), live && !s.ended);
+                    v = v == null ? null : Game.call(number, v);
+                }
                 values[i++] = v instanceof Integer ? ((Integer) v).intValue() : 0;
             }
+            c.oldNames = called;
             c.statKeys = i == n ? keys : java.util.Arrays.copyOf(keys, i);
             c.statValues = i == n ? values : java.util.Arrays.copyOf(values, i);
         }
@@ -658,6 +690,45 @@ final class Watch implements Runnable {
         return c;
     }
 
+    /**
+     * What a game before 1.13 calls a statistic: its own id, "stat.mineBlock.minecraft.stone". 1.7.10 has a number there
+     * ("stat.mineBlock.1"), which means something only while on this server: with Forge every server and world has numbers of
+     * its own. So the item's name is asked of the game's registry while in the world, once for each statistic, and kept
+     * for the session. A number the registry has no name for is left out.
+     */
+    private String oldName(Session s, Object stat, boolean inWorld) throws Throwable {
+        String known = s.oldNames.get(stat);
+        if (known != null || !inWorld)
+            return known;
+        MethodHandle h = game.handle("stat.id");
+        String id = h == null ? null : (String) Game.call(h, stat);
+        if (id != null && game.has("item.registry")) {
+            int number = trailingNumber(id);
+            if (number >= 0) {
+                MethodHandle all = game.handle("item.registry"), byId = game.handle("registry.byId"), called = game.handle("registry.name");
+                if (all == null || byId == null || called == null)
+                    return null;
+                Object items = Game.call(all);
+                Object item = items == null ? null : Game.call(byId, items, number);
+                String name = item == null ? null : (String) Game.call(called, items, item);
+                id = name == null || name.indexOf(':') <= 0 ? null
+                    : id.substring(0, id.lastIndexOf('.') + 1) + name.substring(0, name.indexOf(':')) + '.' + name.substring(name.indexOf(':') + 1);
+            }
+        }
+        if (id != null)
+            s.oldNames.put(stat, id);
+        return id;
+    }
+
+    /** 1 of "stat.mineBlock.1", for the four kinds that count an item or block; -1 for any other statistic. */
+    static int trailingNumber(String id) {
+        for (String kind : new String[] { "stat.mineBlock.", "stat.craftItem.", "stat.useItem.", "stat.breakItem." }) {
+            if (id.startsWith(kind) && id.length() <= kind.length() + 6 && id.substring(kind.length()).matches("[0-9]+"))
+                return Integer.parseInt(id.substring(kind.length()));
+        }
+        return -1;
+    }
+
     // Back on the agent's thread
 
     /** Turns what was copied into files. */
@@ -674,11 +745,16 @@ final class Watch implements Runnable {
         if (s.ended)
             s.done = true;
         Record r = new Record(s.kind, s.uuid, s.host, c.at);
-        MethodHandle name = c.statKeys.length > 0 ? game.handle("criteria.name") : null;
-        if (c.statKeys.length > 0 && name == null)
-            return; // cannot be: a statistic is there, so its class is loaded. Not now, then.
-        for (int i = 0; i < c.statKeys.length; i++)
-            r.stat((String) Game.call(name, c.statKeys[i]), c.statValues[i]);
+        if (c.oldNames != null) {
+            for (int i = 0; i < c.statKeys.length; i++)
+                r.flat(c.oldNames[i], c.statValues[i]);
+        } else {
+            MethodHandle name = c.statKeys.length > 0 ? game.handle("criteria.name") : null;
+            if (c.statKeys.length > 0 && name == null)
+                return; // cannot be: a statistic is there, so its class is loaded. Not now, then.
+            for (int i = 0; i < c.statKeys.length; i++)
+                r.stat((String) Game.call(name, c.statKeys[i]), c.statValues[i]);
+        }
         if (r.isEmpty())
             return; // nothing from the server yet (it says nothing until asked): the file there stays as it is
         if (c.advKeys.length > 0) {
@@ -724,6 +800,12 @@ final class Watch implements Runnable {
                 if (s != null && !s.done && s.counter != null)
                     write(copy(s, false));
                 disk.again();
+                if (options.time) {
+                    StringBuilder all = new StringBuilder();
+                    for (Long us : times)
+                        all.append(us).append('\n');
+                    disk.keep("agent-times.txt", all.toString());
+                }
             }
         } catch (Throwable t) {
             // the game is going; nothing to switch off any more
