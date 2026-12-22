@@ -27,6 +27,8 @@ constexpr quint32 MAGIC = 0x504d4150;  // "PMAP"
 // Counts up when the way a map is drawn changes, and every region is read again.
 constexpr quint32 DRAWN = 1;
 constexpr int HEAVIEST = 32;
+// Land that is there and not drawn yet.
+constexpr QRgb UNSEEN = 0xff2c2742;
 // A region file is 10 MB or so; one far beyond that is read in no hurry but not into all of the memory either.
 constexpr qint64 BIGGEST = 1024LL * 1024 * 1024;
 
@@ -317,14 +319,49 @@ bool MapBook::recall(int dimension, const RegionFile& file, RegionLook* look)
         return false;
     QDataStream in(&kept);
     Kept out;
-    if (!readHead(in, &out) || out.size != file.size || out.modified != file.modified || !readRest(in, &out, false))
+    if (!readHead(in, &out) || !readRest(in, &out, false))
         return false;
     QImage middle;
     if (!out.middle.isEmpty())
         middle.loadFromData(out.middle, "JPG");
     remember(dimension, file.place, out.look, middle);
+    if (out.size != file.size || out.modified != file.modified)
+        return false;
     if (look)
         *look = std::move(out.look);
+    return true;
+}
+
+bool MapBook::outline(int dimension, const RegionFile& file)
+{
+    const Key key = keyOf(dimension, file.place.x, file.place.z);
+    {
+        const QMutexLocker locked(&m_lock);
+        if (m_small.contains(key))
+            return false;
+    }
+    QFile region(file.path);
+    if (!region.open(QIODevice::ReadOnly | QIODevice::Unbuffered))
+        return false;
+    const auto head = RegionHead::read(region);
+    if (!head || head->chunks == 0)
+        return false;
+    Small one;
+    one.land = QImage(32, 32, QImage::Format_ARGB32_Premultiplied);
+    one.land.fill(Qt::transparent);
+    for (int i = 0; i < CHUNKS; i++) {
+        const RegionHead::Slot& slot = head->table[static_cast<size_t>(i)];
+        if (!slot.there())
+            continue;
+        one.size[static_cast<size_t>(i)] = step(shareOfSize(slot.sectors * static_cast<quint32>(SECTOR)));
+        one.lived[static_cast<size_t>(i)] = 255;
+        reinterpret_cast<QRgb*>(one.land.scanLine(i >> 5))[i & 31] = UNSEEN;
+    }
+    const QMutexLocker locked(&m_lock);
+    // It may have been read meanwhile.
+    if (m_small.contains(key))
+        return false;
+    m_small.insert(key, one);
     return true;
 }
 
