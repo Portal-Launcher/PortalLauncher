@@ -161,7 +161,7 @@ Dialog {
         }
         Label {
             visible: dialog.damage.length > 4
-            text: qsTr("and %1 more").arg(dialog.damage.length - 4)
+            text: qsTr("and %Ln more", "", dialog.damage.length - 4)
             role: "small"
             color: Theme.textMuted
         }

@@ -35,6 +35,13 @@ enum class Kind {
 };
 constexpr int KINDS = 9;
 
+// "31 MB", "6.1 GB": as the pages word a size.
+QString sizeWord(qint64 bytes);
+
+// Whether a file is only a name here and its bytes are in OneDrive or the like. Reading it would download it, and with
+// it, one by one, the whole world.
+bool onlyInTheCloud(const QString& path);
+
 struct RegionFile {
     RegionPlace place;
     QString path;

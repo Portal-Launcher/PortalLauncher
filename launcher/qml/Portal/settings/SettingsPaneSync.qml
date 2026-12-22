@@ -97,20 +97,24 @@ SettingsSection {
                     width: parent.width
                     height: startRow.height + 6
 
-                    Row {
+                    // The choice gives way to the words beside it; where even that is not enough, the button goes below.
+                    Flow {
                         id: startRow
                         y: 6
+                        width: parent.width
                         spacing: 10
 
                         Label {
-                            anchors.verticalCenter: parent.verticalCenter
+                            id: startWord
+                            height: Theme.controlHeight
+                            verticalAlignment: Text.AlignVCenter
                             text: qsTr("Start from")
                             role: "strong"
                         }
                         Select {
                             id: startPicker
                             objectName: "syncStartFrom"
-                            width: Math.min(280, pane.width - 300)
+                            width: Math.max(150, Math.min(280, startRow.width - startWord.width - startButton.width - 21))
                             popupWidth: 340
                             enabled: Library.count > 1
                             searchable: Library.count > 8
@@ -125,6 +129,7 @@ SettingsSection {
                             }
                         }
                         Button {
+                            id: startButton
                             objectName: "syncTurnOn"
                             variant: "primary"
                             enabled: Library.count > 1 && pane.startInstance !== null

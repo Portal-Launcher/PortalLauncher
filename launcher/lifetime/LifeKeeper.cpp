@@ -14,6 +14,7 @@
 #include <QSysInfo>
 #include <QtConcurrentRun>
 
+#include <algorithm>
 #include <utility>
 
 #include "Application.h"
@@ -42,6 +43,8 @@ const QString kOwnFolder = QStringLiteral("minecraft-folder");
 constexpr qint64 kDay = 24LL * 60 * 60 * 1000;
 // A profile is not a live feed: the account hears of new hours every third day at most.
 constexpr qint64 kTellEvery = 3 * kDay;
+// Turned down for now, a summary is offered again after this, in ms. The account takes one an hour from all PCs together.
+constexpr qint64 kTellAgain = 60 * 60 * 1000;
 // How old the account's copy may be when a card is made from it, in ms.
 constexpr qint64 kFreshFor = 60 * 60 * 1000;
 
@@ -247,12 +250,22 @@ void LifeKeeper::begin()
     if (PortalAccount::Service::available())
         joinAccount();
     // Not while the first window is being put together.
-    QTimer::singleShot(12000, this, [this] {
-        takeSessions();
-        lookAt({});
-        if (ownFolder() && !m_worldsWaiting.contains(kOwnFolder))
-            m_worldsWaiting.append(kOwnFolder);
-    });
+    QTimer::singleShot(12000, this, &LifeKeeper::settle);
+}
+
+void LifeKeeper::settle()
+{
+    if (!APPLICATION->instances()->isLoaded()) {
+        connect(APPLICATION->instances(), &InstanceList::loaded, this, &LifeKeeper::settle, Qt::SingleShotConnection);
+        return;
+    }
+    takeSessions();
+    lookAt({});
+    if (ownFolder() && !m_worldsWaiting.contains(kOwnFolder))
+        m_worldsWaiting.append(kOwnFolder);
+    m_settled = true;
+    if (m_hearAgain)
+        m_hearAgain();
 }
 
 QStringList LifeKeeper::players() const
@@ -345,6 +358,7 @@ void LifeKeeper::lookAtHands()
     const qint64 clock = now();
     const qint64 passed = clock - std::exchange(m_lookedAt, clock);
     const qint64 untouched = m_hands ? m_hands->untouched() : -1;
+    const bool blind = m_hands && m_hands->blind();
     bool any = false;
     for (auto it = m_playing.begin(); it != m_playing.end(); ++it) {
         if (passed > 4 * Hands::kLookEvery)
@@ -354,7 +368,7 @@ void LifeKeeper::lookAtHands()
         if (!task)
             continue;
         any = true;
-        it->hands.look(clock, std::max(since, passed), m_hands && m_hands->inFront(task->pid()), untouched);
+        it->hands.look(clock, std::max(since, passed), m_hands && m_hands->inFront(task->pid()), untouched, blind);
     }
     if (!any)
         m_handsTimer.stop();
@@ -362,7 +376,6 @@ void LifeKeeper::lookAtHands()
 
 void LifeKeeper::takeSessions()
 {
-    m_tookSessions = true;
     // A PC that wakes up and a game that ends in the same moment: the gap is seen before the session is taken.
     if (m_handsTimer.isActive() && now() - m_lookedAt > Hands::kLookEvery)
         lookAtHands();
@@ -724,13 +737,7 @@ const Life& LifeKeeper::life() const
             shares.insert(it.key(), Share::merged(*here, there));
         }
     }
-    QSet<QString> pcs;
-    for (auto it = shares.cbegin(); it != shares.cend(); ++it) {
-        if (!it->months.isEmpty() || !it->origins.isEmpty())
-            pcs.insert(Ledger::pcOf(it.key()));
-    }
-    m_life = lifeOf(shares.values());
-    m_life->pcs = static_cast<int>(pcs.size());
+    m_life = lifeOf(shares);
     m_lifeOf = who;
     return *m_life;
 }
@@ -745,9 +752,6 @@ void LifeKeeper::heed(const QString& account, const QJsonObject& there, bool hea
 {
     if (!m_readable || there.isEmpty())
         return;
-    // The history first: whose sessions are news to the account can be said only once they are all here.
-    if (!m_tookSessions)
-        takeSessions();
     const QString name = m_ledger.pc();
     if (!m_ledger.catchUp(plain(account), Share::fromJson(there)))
         return;
@@ -771,7 +775,7 @@ QJsonObject LifeKeeper::toldShares()
 {
     PortalAccount::Service* account = PortalAccount::Service::get();
     const QString id = account->id();
-    if (std::exchange(m_heeded, id) != id) {
+    if (m_settled && std::exchange(m_heeded, id) != id) {
         for (const QJsonObject& known : { account->box().note(id, QStringLiteral("life:told")).toObject().value(QStringLiteral("pcs")).toObject(),
                                           account->box().note(id, QStringLiteral("life:pcs")).toObject() })
             heed(id, known.value(m_ledger.pc()).toObject(), false);
@@ -791,7 +795,7 @@ QJsonObject LifeKeeper::toldShares()
     };
     // Nothing is told before the first look is over: a first number that is half is one everybody saw.
     // And nothing new while the record can't be read: it would be told, and not written down.
-    if (m_firstRead || !m_readable || (!was.isEmpty() && now() - at < kTellEvery && now() >= at)) {
+    if (!m_settled || m_firstRead || !m_readable || (!was.isEmpty() && now() - at < kTellEvery && now() >= at)) {
         QJsonObject out;
         for (auto it = was.constBegin(); it != was.constEnd(); ++it)
             out.insert(it.key(), grown(it.key(), it.value().toObject()));
@@ -822,7 +826,7 @@ void LifeKeeper::joinAccount()
     PortalAccount::AccountSync::Source life;
     life.key = QStringLiteral("life");
     life.always = true;
-    life.ready = [this, account] { return sharing(account->id()); };
+    life.ready = [this, account] { return m_settled && sharing(account->id()); };
     life.read = [this] { return toldShares(); };
     life.apply = [this, account](const QJsonObject& changed) {
         QJsonObject pcs = account->box().note(account->id(), QStringLiteral("life:pcs")).toObject();
@@ -846,24 +850,61 @@ void LifeKeeper::joinAccount()
         m_ledger.forget(plain(account->id()), static_cast<qint64>(at));
         account->box().setNote(account->id(), QStringLiteral("life:pcs"), QJsonValue());
         account->box().setNote(account->id(), QStringLiteral("life:told"), QJsonValue());
+        // The page went with them, so what is played from now on is not "as it was".
+        account->box().setNote(account->id(), QStringLiteral("card:sent"), QJsonValue());
+        m_cardThere = 0;
         dirty();
     };
     sync->add(life);
     connect(this, &LifeKeeper::changed, sync, [sync] { sync->touched(QStringLiteral("life")); });
     // Statistics switched on again: from here on it is told.
     connect(account, &PortalAccount::Account::meChanged, sync, [sync, this, account] {
+        const QJsonObject prefs = account->me().value(QStringLiteral("prefs")).toObject();
+        const QJsonValue there = account->me().value(QStringLiteral("card"));
+        m_cardThere = there.isDouble() ? static_cast<qint64>(there.toDouble()) : 0;
+        // The account has the one answer to who may see the page, for every PC, and an account made anew has none.
+        // Kept here for when it cannot be asked.
+        if (const QJsonValue told = prefs.value(QStringLiteral("told")); told.isBool() && told.toBool() != account->box().note(account->id(), QStringLiteral("card:told")).toBool()) {
+            account->box().setNote(account->id(), QStringLiteral("card:told"), told.toBool());
+            PortalAccount::Later::get()->nudge();
+            emit changed();
+        }
+        // The account says itself whether its page has a summary, whoever took it away and wherever: statistics switched
+        // off and on, or an account deleted and made anew. What this PC sent before that is no longer there.
+        if ((prefs.value(QStringLiteral("stats")) == QJsonValue(false) || (there.isDouble() && m_cardThere == 0))
+            && !account->box().note(account->id(), QStringLiteral("card:sent")).toObject().value(QStringLiteral("card")).toObject().isEmpty()) {
+            account->box().setNote(account->id(), QStringLiteral("card:sent"), QJsonValue());
+            PortalAccount::Later::get()->nudge();
+        }
         const bool on = sharing(account->id());
-        if (std::exchange(m_shared, on) != on && on)
+        if (std::exchange(m_shared, on) == on)
+            return;
+        if (on)
             sync->back(QStringLiteral("life"));
+        emit changed();
     });
 
     PortalAccount::Later::Section card;
     card.name = QStringLiteral("card");
     card.take = [this](const QString& who) { return cardDue(who); };
-    card.done = [account](const QString& who, const QJsonValue& sent, const QJsonValue& answer) {
-        if (PortalAccount::Later::notNow(answer.toObject().value(QStringLiteral("error")).toString()))
+    // The first one goes right after the player said who may see it. A friend may be looking already.
+    card.soon = [this, account](const QString& who) {
+        return m_cardThere == 0 && account->box().note(who, QStringLiteral("card:sent")).toObject().value(QStringLiteral("card")).toObject().isEmpty();
+    };
+    card.done = [this, account](const QString& who, const QJsonValue& sent, const QJsonValue& answer) {
+        const QString error = answer.toObject().value(QStringLiteral("error")).toString();
+        if (error == QLatin1String("stats_off"))
             return;
-        account->box().setNote(who, QStringLiteral("card:sent"), QJsonObject{ { QStringLiteral("at"), now() }, { QStringLiteral("card"), sent } });
+        // Not now, as when another PC was a moment sooner: not again before the account can take one.
+        if (PortalAccount::Later::notNow(error)) {
+            account->box().setNote(who, QStringLiteral("card:sent"),
+                                   QJsonObject{ { QStringLiteral("at"), now() - kTellEvery + kTellAgain }, { QStringLiteral("card"), account->box().note(who, QStringLiteral("card:sent")).toObject().value(QStringLiteral("card")).toObject() } });
+            QTimer::singleShot(static_cast<int>(kTellAgain) + 1000, this, [] { PortalAccount::Later::get()->nudge(); });
+            return;
+        }
+        // One that was turned down is not what the page shows, and is tried again when the next is due.
+        account->box().setNote(who, QStringLiteral("card:sent"),
+                               QJsonObject{ { QStringLiteral("at"), now() }, { QStringLiteral("card"), error.isEmpty() ? sent : QJsonValue(QJsonObject()) } });
     };
     PortalAccount::Later::get()->add(card);
 }
@@ -873,7 +914,8 @@ QJsonValue LifeKeeper::cardDue(const QString& account)
     if (!sharing(account) || !told() || m_firstRead || plain(account) != player())
         return {};
     const QJsonObject last = PortalAccount::Service::get()->box().note(account, QStringLiteral("card:sent")).toObject();
-    const qint64 at = static_cast<qint64>(last.value(QStringLiteral("at")).toDouble());
+    // Another PC may have sent one since: it had this one's hours in it as well.
+    const qint64 at = std::max(static_cast<qint64>(last.value(QStringLiteral("at")).toDouble()), m_cardThere);
     if (now() >= at && now() - at < kTellEvery)
         return {};
     // Two PCs make this card in turn. Each makes it from what the account has of both, read just now, and not from what
@@ -891,9 +933,9 @@ QJsonValue LifeKeeper::cardDue(const QString& account)
     const QJsonObject own = toldShares();
     for (auto it = own.constBegin(); it != own.constEnd(); ++it)
         pcs.insert(it.key(), it.value());
-    QList<Share> shares;
+    QHash<QString, Share> shares;
     for (auto it = pcs.constBegin(); it != pcs.constEnd(); ++it)
-        shares.append(Share::fromJson(it.value().toObject()));
+        shares.insert(it.key(), Share::fromJson(it.value().toObject()));
     const QJsonObject card = cardOf(lifeOf(shares));
     if (card.isEmpty())
         return {};
@@ -905,6 +947,14 @@ QJsonValue LifeKeeper::cardDue(const QString& account)
     return card;
 }
 
+QJsonObject LifeKeeper::ownCard() const
+{
+    // Half read, it would be less than what is known.
+    if (m_firstRead || !told() || !sharing(PortalAccount::Service::get()->id()) || plain(PortalAccount::Service::get()->id()) != player())
+        return {};
+    return cardOf(life());
+}
+
 bool LifeKeeper::told() const
 {
     return PortalAccount::Service::available() && PortalAccount::Service::get()->box().note(PortalAccount::Service::get()->id(), QStringLiteral("card:told")).toBool();
@@ -912,18 +962,8 @@ bool LifeKeeper::told() const
 
 bool LifeKeeper::tellDue() const
 {
-    return PortalAccount::Service::available() && PortalAccount::Service::get()->signedIn() && sharing(PortalAccount::Service::get()->id()) && !told() && !m_firstRead &&
-           life().total >= 60 * 60;
-}
-
-void LifeKeeper::setTold()
-{
-    if (!PortalAccount::Service::available())
-        return;
-    PortalAccount::Service* account = PortalAccount::Service::get();
-    account->box().setNote(account->id(), QStringLiteral("card:told"), true);
-    PortalAccount::Later::get()->nudge();
-    emit changed();
+    // Not before the account has said whether it was answered on another PC.
+    return PortalAccount::Service::available() && PortalAccount::Service::get()->signedIn() && !PortalAccount::Service::get()->me().isEmpty() && !told();
 }
 
 }  // namespace Portal::Lifetime

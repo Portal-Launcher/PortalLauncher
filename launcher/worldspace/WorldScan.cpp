@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "WorldScan.h"
 
+#include <QCoreApplication>
 #include <QCryptographicHash>
 #include <QDir>
+#include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
 #include <QPointer>
@@ -10,8 +12,11 @@
 
 #include <algorithm>
 #include <cmath>
+#include <optional>
+#include <utility>
 
 #include "BlockTextures.h"
+#include "PackTighter.h"
 
 namespace WorldSpace {
 
@@ -28,6 +33,14 @@ QString folderFor(const QString& cache, const QString& world)
     return QDir(cache).filePath(QString::fromLatin1(QCryptographicHash::hash(real.toUtf8(), QCryptographicHash::Sha1).toHex().first(20)));
 }
 
+// What somebody looks at right now is not done out of everybody's way: on a busy PC the lowest rank hardly gets a turn.
+class InFront {
+   public:
+    InFront() { QThread::currentThread()->setPriority(QThread::NormalPriority); }
+    ~InFront() { QThread::currentThread()->setPriority(QThread::LowestPriority); }
+    Q_DISABLE_COPY_MOVE(InFront)
+};
+
 }  // namespace
 
 WorldScan::WorldScan(QString world, QStringList jars, const QString& cache, QObject* parent)
@@ -37,16 +50,27 @@ WorldScan::WorldScan(QString world, QStringList jars, const QString& cache, QObj
     , m_cache(cache)
     , m_book(std::make_shared<MapBook>(folderFor(cache, m_world)))
     , m_shared(std::make_shared<Shared>())
+    , m_pool(new QThreadPool)
 {
-    m_pool.setMaxThreadCount(std::clamp(QThread::idealThreadCount() / 2 - 1, 1, 3));
-    m_pool.setThreadPriority(QThread::LowestPriority);
+    m_pool->setMaxThreadCount(std::clamp(QThread::idealThreadCount() / 2 - 1, 1, 3));
+    m_pool->setThreadPriority(QThread::LowestPriority);
+    m_wait.setSingleShot(true);
+    m_wait.setInterval(20);
+    connect(&m_wait, &QTimer::timeout, this, &WorldScan::go);
 }
 
 WorldScan::~WorldScan()
 {
     m_shared->stop = true;
-    // A chunk takes a millisecond; the pool may not go before its threads are done with it.
-    m_pool.waitForDone();
+    // The threads end by themselves, and the pool goes after them.
+    if (m_pool->activeThreadCount() == 0) {
+        delete m_pool;
+        return;
+    }
+    QThreadPool::globalInstance()->start([pool = m_pool] {
+        pool->waitForDone();
+        pool->deleteLater();
+    });
 }
 
 WorldScan::Totals WorldScan::totals(int dimension) const
@@ -65,17 +89,28 @@ void WorldScan::start()
 {
     if (m_running || m_finished)
         return;
-    // Those that were told to stop finish their chunk first, or two would count the same region.
-    m_pool.waitForDone();
-    m_shared->stop = false;
     m_running = true;
+    go();
+}
+
+void WorldScan::go()
+{
+    if (!m_running || m_wait.isActive())
+        return;
+    // Those that were told to stop finish their chunk first, or two would count the same region.
+    if (m_pool->activeThreadCount() > 0) {
+        m_wait.start();
+        return;
+    }
+    m_shared->stop = false;
     if (m_listed) {
         work();
         return;
     }
     const QPointer<WorldScan> self(this);
     const auto shared = m_shared;
-    m_pool.start([self, shared, world = m_world, book = m_book, cache = m_cache] {
+    m_pool->start([self, shared, world = m_world, book = m_book, cache = m_cache] {
+        std::optional<InFront> front(std::in_place);
         const Lock state = lockOf(world);
         Content content = contentOf(world, &shared->stop);
         const LevelFacts facts = readLevel(world);
@@ -85,9 +120,8 @@ void WorldScan::start()
         QDir().mkpath(book->folder());
         if (QFile used(QDir(book->folder()).filePath(QStringLiteral("used"))); used.open(QIODevice::WriteOnly))
             used.write(world.toUtf8());
-        MapBook::trim(cache, MOST_ON_DISK, book->folder());
         QMetaObject::invokeMethod(
-            self.data(),
+            qApp,
             [self, state, content = std::move(content), facts] {
                 if (!self || self->m_listed)
                     return;
@@ -98,6 +132,9 @@ void WorldScan::start()
                 self->begin();
             },
             Qt::QueuedConnection);
+        // Nobody waits for this one.
+        front.reset();
+        MapBook::trim(cache, MOST_ON_DISK, book->folder());
     });
 }
 
@@ -117,6 +154,10 @@ void WorldScan::begin()
         for (const RegionFile& file : std::as_const(land))
             todo.append({ static_cast<int>(d), file });
     }
+    QStringList names;
+    for (const Dimension& dimension : std::as_const(m_content.dimensions))
+        names.append(dimension.folder);
+    m_book->setNames(names);
     // Taken from the end.
     std::reverse(todo.begin(), todo.end());
     {
@@ -148,8 +189,9 @@ void WorldScan::work()
     // While the world is open what is kept can be shown, and nothing of it is read.
     const bool open = m_state != Lock::Free;
 
-    m_pool.start([self, shared, book = m_book, jars = m_jars, colours = QDir(m_cache).filePath(QStringLiteral("../block-colours")), world = m_world, open, end,
-                  pool = &m_pool] {
+    m_pool->start([self, shared, book = m_book, jars = m_jars, colours = QDir(m_cache).filePath(QStringLiteral("../block-colours")), world = m_world, open, end,
+                  pool = m_pool] {
+        std::optional<InFront> front(std::in_place);
         // What is kept comes first and all at once: a world looked at before is there in a moment.
         QList<Work> todo;
         {
@@ -160,11 +202,13 @@ void WorldScan::work()
             const QMutexLocker locked(&shared->lock);
             Totals& all = shared->totals[dimension];
             all.regions++;
-            all.failed += look.good ? 0 : 1;
+            all.failed += look.good || look.away ? 0 : 1;
+            all.away += look.away ? 1 : 0;
             all.chunks += look.chunks;
             all.damaged += look.damaged;
             all.used += look.used;
-            all.spare += look.spare;
+            // What is too little to pack is no promise.
+            all.spare += look.spare >= WORTH_PACKING ? look.spare : 0;
             all.heavy.append(look.heavy);
             std::sort(all.heavy.begin(), all.heavy.end(), [](const Heavy& a, const Heavy& b) { return a.bytes > b.bytes; });
             if (all.heavy.size() > HEAVIEST)
@@ -172,7 +216,7 @@ void WorldScan::work()
         };
         const auto say = [self](int dimension, RegionPlace place) {
             QMetaObject::invokeMethod(
-                self.data(),
+                qApp,
                 [self, dimension, place] {
                     if (!self)
                         return;
@@ -181,6 +225,20 @@ void WorldScan::work()
                 },
                 Qt::QueuedConnection);
         };
+        // The shape of all of it goes before everything: as it was last time, or from the list of files alone. So a world of
+        // any size is on the map before the first file of it is opened.
+        for (const Work& one : std::as_const(todo))
+            book->sketch(one.dimension, one.file);
+        QMetaObject::invokeMethod(
+            qApp,
+            [self, todo] {
+                for (const Work& one : todo) {
+                    if (!self)
+                        return;
+                    emit self->regionReady(one.dimension, one.file.place.x, one.file.place.z);
+                }
+            },
+            Qt::QueuedConnection);
         QList<Work> left;
         for (qsizetype i = todo.size() - 1; i >= 0; i--) {
             if (shared->stop) {
@@ -188,9 +246,11 @@ void WorldScan::work()
                 continue;
             }
             RegionLook look;
+            const bool shown = book->known(todo.at(i).dimension, todo.at(i).file.place);
             if (book->recall(todo.at(i).dimension, todo.at(i).file, &look)) {
                 count(todo.at(i).dimension, look);
-                say(todo.at(i).dimension, todo.at(i).file.place);
+                if (!shown || i == 0)
+                    say(todo.at(i).dimension, todo.at(i).file.place);
             } else {
                 left.append(todo.at(i));
             }
@@ -202,17 +262,26 @@ void WorldScan::work()
         }
         if (shared->stop)
             return;
+        // From here on it is work nobody waits for.
+        front.reset();
+        book->save();
         if (left.isEmpty() || open) {
-            QMetaObject::invokeMethod(self.data(), end, Qt::QueuedConnection);
+            QMetaObject::invokeMethod(qApp, end, Qt::QueuedConnection);
             return;
         }
         const auto outlines = [shared, book, left, say] {
-            for (qsizetype i = left.size() - 1; i >= 0 && !shared->stop; i--) {
+            QElapsedTimer clock;
+            clock.start();
+            int seen = 0;
+            for (qsizetype i = left.size() - 1; i >= 0 && !shared->stop; i--, seen++) {
+                // Where every file that is opened gets looked into first, this only holds the reading up.
+                if (clock.elapsed() > 1000 && seen < clock.elapsed() / 10)
+                    return;
                 if (book->outline(left.at(i).dimension, left.at(i).file))
                     say(left.at(i).dimension, left.at(i).file.place);
             }
         };
-        // The shape of the whole world comes while the first of it is drawn. With one thread it goes first.
+        // Its true edges and what each chunk weighs come while the first of it is drawn. With one thread they go first.
         const bool beside = pool->maxThreadCount() > 1;
         if (beside)
             pool->start(outlines);
@@ -257,8 +326,15 @@ void WorldScan::work()
                 count(next.dimension, look);
                 say(next.dimension, next.file.place);
             }
-            if (--shared->left == 0 && !shared->stop)
-                QMetaObject::invokeMethod(self.data(), end, Qt::QueuedConnection);
+            if (--shared->left > 0)
+                return;
+            // Whoever closes the map does not wait for this.
+            if (shared->stop) {
+                QThreadPool::globalInstance()->start([book] { book->save(); });
+                return;
+            }
+            book->save();
+            QMetaObject::invokeMethod(qApp, end, Qt::QueuedConnection);
         };
         const int readers = static_cast<int>(std::min<qsizetype>(pool->maxThreadCount(), left.size()));
         shared->left = readers;

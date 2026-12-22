@@ -141,7 +141,12 @@ HomeRow {
             row.acted()
     }
 
-    implicitHeight: 60
+    // Portal's own sentences are read whole, on a second line where one is not enough; names of mods and packs are
+    // a list, and a list is cut.
+    readonly property bool sentence: kind === "account" || kind === "disk"
+    readonly property bool tall: sentence && detailText.lineCount > 1
+
+    implicitHeight: tall ? 78 : 60
     // The row does not take clicks, its button does; assistive tools press the row.
     clickable: false
     inner: button
@@ -185,20 +190,25 @@ HomeRow {
     }
 
     Label {
+        id: titleText
         x: 58
-        y: 11
+        // With the list's rows all as tall as the tallest, the words stay in the middle of theirs.
+        y: Math.round((row.height - 21 - detailText.height) / 2) - 2
         width: Math.max(40, button.x - 14 - x)
         text: row.title
         role: "strong"
     }
     Label {
+        id: detailText
         x: 58
-        y: 32
+        y: titleText.y + 21
         width: Math.max(40, button.x - 14 - x)
         text: row.detail
         role: "small"
         tabular: true
         color: Theme.textMuted
+        wrapMode: row.sentence ? Text.WordWrap : Text.NoWrap
+        maximumLineCount: row.sentence ? 2 : 1
     }
 
     ProgressBar {

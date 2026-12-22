@@ -36,6 +36,10 @@ Item {
     readonly property var pendingUpdates: detail.content.updatable
     readonly property int heldUpdates: detail.content.heldCount
 
+    // Read once for the whole tab: every read of the list copies all of it, and there can be thousands.
+    readonly property var shotList: detail.screenshots.all
+    readonly property int shotCount: shotList.length
+
     // After a crash: the last set that closed the game cleanly, and what going back would change.
     readonly property var lastGood: detail.health.lastGood
     readonly property var goodDiff: detail.health.lastGoodDiff
@@ -114,7 +118,7 @@ Item {
 
     function probe() {
         return { rows: rowKeys, blocked: blocked, healthKnown: healthKnown, crashWay: crashWay, crashWays: crashWays.map(w => w.key), goodDiff: goodDiff.length,
-                 members: sharing.members.length, worlds: detail.worlds.all.length, screenshots: detail.screenshots.all.length, pack: pack,
+                 members: sharing.members.length, worlds: detail.worlds.all.length, screenshots: tab.shotCount, pack: pack,
                  packNotes: { state: packNotes.state, version: packNotes.version, forUpdate: packNotes.forUpdate, update: packNotes.updateVersion, length: packNotes.notes.length } }
     }
 
@@ -273,6 +277,7 @@ Item {
                     objectName: "checkUpdates"
                     visible: (nowLine.mode === "ready" || nowLine.mode === "signIn") && tab.healthKnown && tab.hasMods
                     anchors.right: parent.right
+                    anchors.rightMargin: -rightPadding
                     y: Math.max(0, Math.round((nowWords.height - height) / 2))
                     variant: "ghost"
                     size: "sm"
@@ -846,7 +851,7 @@ Item {
             Column {
                 id: shots
                 objectName: "overviewShots"
-                visible: tab.detail.screenshots.all.length > 0
+                visible: tab.shotCount > 0
                 width: parent.width
                 spacing: 10
 
@@ -854,7 +859,7 @@ Item {
                 // The newest picture large, the ones before it in pairs beside it.
                 readonly property int columns: inner >= 880 ? 4 : 3
                 readonly property int placed: 1 + (columns - 2) * 2
-                readonly property bool mosaic: tab.detail.screenshots.all.length >= placed
+                readonly property bool mosaic: tab.shotCount >= placed
                 readonly property real cellWidth: Math.floor((inner - (columns - 1) * 8) / columns)
                 readonly property real cellHeight: Math.round(cellWidth * 9 / 16)
 
@@ -867,6 +872,9 @@ Item {
 
                     hoverEnabled: true
                     focusPolicy: Qt.StrongFocus
+                    // Qt presses a button on Space alone.
+                    Keys.onReturnPressed: event => { if (!event.isAutoRepeat) click() }
+                    Keys.onEnterPressed: event => { if (!event.isAutoRepeat) click() }
                     onClicked: tab.host.showShot(index)
 
                     Accessible.role: Accessible.Button
@@ -897,7 +905,7 @@ Item {
 
                     Button {
                         variant: "ghost"
-                        text: Format.count(tab.detail.screenshots.all.length, qsTr("Open"), qsTr("All %1"))
+                        text: Format.count(tab.shotCount, qsTr("Open"), qsTr("All %1"))
                         trailingIconName: "arrow-right"
                         Accessible.name: qsTr("All screenshots")
                         onClicked: tab.host.openTab("screenshots")
@@ -910,7 +918,7 @@ Item {
                     height: shots.cellHeight * 2 + 8
 
                     Repeater {
-                        model: tab.built && shots.mosaic ? tab.detail.screenshots.all.slice(0, shots.placed) : []
+                        model: tab.built && shots.mosaic ? tab.shotList.slice(0, shots.placed) : []
 
                         Shot {
                             readonly property int place: index - 1
@@ -930,7 +938,7 @@ Item {
                     spacing: 8
 
                     Repeater {
-                        model: !tab.built || shots.mosaic ? [] : tab.detail.screenshots.all.slice(0, strip.fit)
+                        model: !tab.built || shots.mosaic ? [] : tab.shotList.slice(0, strip.fit)
 
                         Shot {
                             width: strip.thumbWidth
@@ -944,7 +952,7 @@ Item {
             EmptyList {
                 objectName: "overviewNothingYet"
                 visible: tab.detail.ready.worlds === true && tab.detail.ready.screenshots === true
-                         && tab.detail.worlds.all.length === 0 && tab.detail.screenshots.all.length === 0
+                         && tab.detail.worlds.all.length === 0 && tab.shotCount === 0
                 width: parent.width
                 stacked: false
                 text: qsTr("No worlds or screenshots yet")
@@ -1083,7 +1091,18 @@ Item {
                     y: -12
                     width: parent.width
 
+                    // One line down the whole list: as far right as the longest label needs, and never past two fifths.
+                    readonly property real labels: {
+                        let widest = 112
+                        for (const row of children) {
+                            if (row.visible && row.labelNeeds !== undefined)
+                                widest = Math.max(widest, row.labelNeeds)
+                        }
+                        return Math.min(widest, Math.max(112, Math.floor(width * 0.42)))
+                    }
+
                     InstanceFactRow {
+                        labelWidth: factRows.labels
                         objectName: "factContent"
                         width: parent.width
                         first: true
@@ -1094,6 +1113,7 @@ Item {
                     }
 
                     InstanceFactRow {
+                        labelWidth: factRows.labels
                         objectName: "factSharing"
                         width: parent.width
                         label: qsTr("Sharing")
@@ -1120,20 +1140,12 @@ Item {
 
                         // Shifted by the ghost buttons' own padding, so their words line up with the value's.
                         Row {
-                            visible: !tab.sharing.shared || tab.sharing.role === "owner" || facts.hasMembers
+                            // Sharing itself is one of the buttons under the banner.
+                            visible: tab.sharing.shared && (tab.sharing.role === "owner" || facts.hasMembers)
                             x: -10
                             spacing: 4
                             topPadding: 6
 
-                            Button {
-                                objectName: "shareButton"
-                                visible: !tab.sharing.shared
-                                variant: "ghost"
-                                size: "sm"
-                                iconName: "send"
-                                text: qsTr("Share")
-                                onClicked: tab.host.share("")
-                            }
                             Button {
                                 objectName: "inviteButton"
                                 visible: tab.sharing.shared && tab.sharing.role === "owner"
@@ -1156,6 +1168,7 @@ Item {
                     }
 
                     InstanceFactRow {
+                        labelWidth: factRows.labels
                         objectName: "factMemory"
                         visible: tab.detail.has("performance")
                         width: parent.width
@@ -1166,6 +1179,7 @@ Item {
                     }
 
                     InstanceFactRow {
+                        labelWidth: factRows.labels
                         visible: tab.detail.has("boost")
                         width: parent.width
                         label: qsTr("Runtime boost")
@@ -1185,6 +1199,7 @@ Item {
                     }
 
                     InstanceFactRow {
+                        labelWidth: factRows.labels
                         objectName: "startupStat"
                         // A launch the runtime timed, against the ones before it. Nothing to show until there is one.
                         visible: tab.detail.has("performance") && facts.perf.startupSeconds > 0
@@ -1196,6 +1211,7 @@ Item {
                     }
 
                     InstanceFactRow {
+                        labelWidth: factRows.labels
                         visible: tab.inst !== null && tab.inst.size > 0
                         width: parent.width
                         label: qsTr("On disk")

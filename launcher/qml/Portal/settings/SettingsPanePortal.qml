@@ -8,7 +8,7 @@ SettingsSection {
     id: pane
 
     title: qsTr("Account")
-    intro: Together.available ? qsTr("Who you play as, who your friends see, and what follows you to another PC. A Portal account is the Minecraft account you play on; there is no second one and no password.")
+    intro: Together.available ? qsTr("Who you play as, who your friends see, and what follows you to another PC. A Portal account is the Minecraft account you play on, with no extra password.")
                               : qsTr("Who you play as, and the Modrinth account your friends see you under.")
 
     // Not called state: every item already has one of those.
@@ -27,7 +27,8 @@ SettingsSection {
     readonly property string signInPlace: Accounts.signInUrl.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "")
 
     facts: SettingsFacts {
-        height: Together.available ? implicitHeight : 0
+        visible: Together.available && shownCount > 0
+        height: visible ? implicitHeight : 0
         SettingsFact {
             label: qsTr("Portal account")
             display: false
@@ -41,7 +42,10 @@ SettingsSection {
         SettingsFact {
             label: qsTr("Friends see")
             display: false
-            value: !pane.on ? qsTr("Nothing") : Together.prefs.presence === "nobody" ? qsTr("Nothing") : Settings.showPlaying ? qsTr("What you play") : qsTr("Only that you are online")
+            value: !pane.on ? qsTr("Nothing") : Together.prefs.presence === "nobody" ? qsTr("Nothing")
+                 // While a game runs, what they see right now.
+                 : Together.shown.state === "playing" && (Together.shown.playing || "").length > 0 ? (Together.shown.playing.length > 24 ? Together.shown.playing.slice(0, 23).trim() + "\u2026" : Together.shown.playing)
+                 : Settings.showPlaying ? qsTr("What you play") : qsTr("Only that you are online")
         }
         SettingsFact {
             label: qsTr("Can join your world")
@@ -126,7 +130,6 @@ SettingsSection {
     // works without a Portal account.
     SettingsGroup {
         title: qsTr("Connections")
-        caption: qsTr("The default Minecraft account is the one every instance starts with, unless that instance picks another.")
 
         Repeater {
             model: Accounts.all
@@ -248,12 +251,13 @@ SettingsSection {
             objectName: "signInRow"
             present: pane.waiting || pane.failed
             label: pane.failed ? qsTr("Signing in did not work")
-                 : pane.hasCode ? qsTr("Enter this code on Microsoft's page")
+                 : pane.hasCode && Pad.bigScreen ? qsTr("Enter this code on Microsoft's page")
+                 : pane.hasCode ? qsTr("Finish signing in on Microsoft's page")
                  : qsTr("Asking Microsoft for a sign-in code")
             description: pane.failed ? Accounts.signInError
                        // Started from Steam's controller interface, a browser on this screen is hard to work with a pad.
                        : pane.hasCode && Pad.bigScreen ? qsTr("Go to %1 on your phone or another computer and enter the code. Sign in there with the Microsoft account that owns Minecraft, and this page updates by itself.").arg(pane.signInPlace)
-                       : pane.hasCode ? qsTr("Your browser opened %1 with the code filled in. Sign in there with the Microsoft account that owns Minecraft, and this page updates by itself.").arg(pane.signInPlace)
+                       : pane.hasCode ? qsTr("Your browser opened %1. Sign in there with the Microsoft account that owns Minecraft, and this page updates by itself. If it asks for a code, use this one.").arg(pane.signInPlace)
                        : qsTr("This only takes a moment.")
             keywords: "account microsoft sign in code device login"
             iconName: pane.failed ? "circle-alert" : "key-round"
@@ -524,6 +528,7 @@ SettingsSection {
 
         SettingsDriveRow {
             label: qsTr("Google Drive")
+            searchNeeds: "drive"
             keywords: "google drive connect cloud storage shared world offline host friends disconnect delete"
             answers: qsTr("play while the host is offline; disconnect google drive; where are shared worlds kept")
         }
@@ -605,14 +610,14 @@ SettingsSection {
             notes: SettingsNote {
                 visible: text.length > 0
                 busy: pane.step === "connecting"
-                tone: pane.step === "failed" ? "warning" : pane.step === "signedIn" ? "good" : "plain"
+                tone: pane.step === "failed" ? "warning" : pane.step === "signedIn" && Together.online ? "good" : "plain"
                 text: pane.step === "noAccount" ? qsTr("Add a Minecraft account first, above.")
                     : pane.step === "connecting" ? qsTr("Signing in.")
                     : pane.step === "failed" && Together.accountStale ? qsTr("Your Minecraft sign-in ran out. Sign in again and Portal follows by itself.")
                     : pane.step === "failed" && Together.downForAll === "portal" ? qsTr("Portal's service is down for everyone right now, not only on this PC. It signs you in again by itself when it is back.")
                     : pane.step === "failed" && Together.downForAll === "minecraft" ? qsTr("Microsoft's sign-in is down for everyone right now, not only on this PC. Portal signs you in by itself when it is back.")
                     : pane.step === "failed" ? (Together.problem.length > 0 ? Together.problem : qsTr("Portal could not be reached."))
-                    : pane.step === "signedIn" ? (Together.online ? qsTr("Signed in as %1.").arg(Together.name) : qsTr("Signed in as %1. The live line is reconnecting.").arg(Together.name))
+                    : pane.step === "signedIn" ? (Together.online ? qsTr("Signed in as %1.").arg(Together.name) : qsTr("Signed in as %1. Reconnecting, so friends see you as offline for now.").arg(Together.name))
                     : ""
                 // One way out for each state, the same one Home and Friends offer. Trying Portal again cannot
                 // help while the Minecraft sign-in itself has run out: that is signed in again instead.
@@ -809,7 +814,7 @@ SettingsSection {
                                         parts.push(qsTr("%Ln more only on the PC it came from", "", kept.leftOut))
                                     if (kept.here)
                                         parts.push(qsTr("saved from this PC"))
-                                    return parts.join(" \u00b7 ")
+                                    return parts.join(", ")
                                 }
                             }
                         }
@@ -888,6 +893,28 @@ SettingsSection {
             dim: !pane.on
             checked: Together.prefs.presence !== "nobody"
             onFlipped: on => Together.setPref("presence", on ? "friends" : "nobody")
+
+            // The switch shows what it does: this is you in their list, as things are now.
+            below: Column {
+                visible: pane.on
+                width: parent ? parent.width : 0
+                spacing: 4
+
+                Label {
+                    text: qsTr("Your friends see")
+                    role: "small"
+                    color: Theme.textDim
+                }
+                PersonCard {
+                    // The row around it is the switch, and is what is pressed.
+                    opens: false
+                    width: Math.min(implicitWidth, parent.width)
+                    uuid: People.myId
+                    name: Together.name
+                    presence: Together.shown.state === "offline" ? "offline" : "online"
+                    line: ({ playing: Together.shown.playing || "", away: qsTr("Away"), online: qsTr("Online") })[Together.shown.state] ?? qsTr("Offline")
+                }
+            }
         }
 
         SettingRow {
@@ -1101,7 +1128,7 @@ SettingsSection {
         SettingRow {
             present: Together.available
             label: qsTr("Delete your Portal account")
-            description: qsTr("Removes everything Portal keeps about you. Friends lose you from their lists. Your Minecraft account and everything on this PC stay as they are.")
+            description: qsTr("Removes your profile, statistics and everything else Portal keeps for you. Friends lose you from their lists. Reports still being looked at stay until they are decided. Your Minecraft account and everything on this PC stay as they are.")
             keywords: "delete account remove data erase gdpr close"
             dim: !pane.on
 

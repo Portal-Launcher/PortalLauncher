@@ -6,13 +6,13 @@
 #include <QGuiApplication>
 #include <QJsonDocument>
 #include <QPointer>
-#include <QSystemTrayIcon>
 #include <QThread>
 
 #include <algorithm>
 #include <functional>
 
 #include "Application.h"
+#include "DesktopNote.h"
 #include "FileSystem.h"
 #include "ShellApp.h"
 #include "ShellWindow.h"
@@ -193,28 +193,30 @@ void NoticeCentre::speak()
 
 void NoticeCentre::show(const Notices::Saying& saying)
 {
-    App* app = App::current();
-    const QString key = saying.key.isEmpty() ? LIST : OPEN + saying.key;
     const bool front = QGuiApplication::applicationState() == Qt::ApplicationActive && !m_labAway;
-    if (!front && !app->headless() && QSystemTrayIcon::isSystemTrayAvailable() && QSystemTrayIcon::supportsMessages()) {
-        if (!m_tray) {
-            m_tray = new QSystemTrayIcon(QGuiApplication::windowIcon(), this);
-            connect(m_tray, &QSystemTrayIcon::messageClicked, this, [this] {
+    if (!front && !App::current()->headless()) {
+        if (!m_note) {
+            m_note = new DesktopNote(this);
+            connect(m_note, &DesktopNote::pressed, this, [this](const QString& about) {
                 if (Window::active())
                     Window::active()->raise();
-                pressed(m_trayKey);
+                pressed(about);
             });
-            // The icon is only there for as long as its message.
-            connect(qGuiApp, &QGuiApplication::applicationStateChanged, m_tray, [this](Qt::ApplicationState state) {
-                if (state == Qt::ApplicationActive)
-                    m_tray->hide();
-            });
+            connect(m_note, &DesktopNote::refused, this, [this] { showHere(m_said); });
         }
-        m_trayKey = key;
-        m_tray->show();
-        m_tray->showMessage(saying.title, saying.detail, QGuiApplication::windowIcon(), 20 * 1000);
-        return;
+        m_said = saying;
+        if (m_note->show(saying.title, saying.detail, saying.key.isEmpty() ? LIST : OPEN + saying.key))
+            return;
     }
+    showHere(saying);
+}
+
+void NoticeCentre::showHere(const Notices::Saying& saying)
+{
+    App* app = App::current();
+    if (!app)
+        return;
+    const QString key = saying.key.isEmpty() ? LIST : OPEN + saying.key;
     connect(app, &App::toastActionTriggered, this, &NoticeCentre::pressed, Qt::UniqueConnection);
     if (saying.button.isEmpty())
         app->toast(saying.kind, saying.title, saying.detail);

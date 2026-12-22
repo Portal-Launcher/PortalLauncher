@@ -291,6 +291,9 @@ ecm_add_test(StoreCause_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MA
 ecm_add_test(NoticeBook_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME NoticeBook)
 
+ecm_add_test(DesktopNote_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME DesktopNote)
+
 ecm_add_test(Housekeeping_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME Housekeeping)
 
@@ -340,6 +343,9 @@ target_compile_definitions(SettingsRank PRIVATE SETTINGS_QML_DIR="${CMAKE_SOURCE
 
 ecm_add_test(CrashRepair_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME CrashRepair)
+
+ecm_add_test(DiscoverFront_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME DiscoverFront)
 
 ecm_add_test(WholeOrNot_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME WholeOrNot)

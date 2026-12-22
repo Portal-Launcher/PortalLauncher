@@ -57,11 +57,15 @@ class LifeKeeper : public QObject {
     // Worlds are being read for the first time.
     bool reading() const { return m_firstRead && (m_readingWorlds || !m_worldsWaiting.isEmpty()); }
 
-    // The card a profile is drawn from may go to the account: the player has been told, once, who will see it.
+    // The player has said, once and on whichever PC, that others may see their page. Until then the account shows nobody
+    // any part of it, and the card it is drawn from stays here.
     bool told() const;
-    // There is something to show and the player has not been told yet.
+    // What friends would see of the player, made now from what is known here; empty before they said who may.
+    QJsonObject ownCard() const;
+    // It is still to be asked.
     bool tellDue() const;
-    void setTold();
+    // Whether what is played is kept with this account. Off, nobody else sees any of it either.
+    bool sharing(const QString& account) const;
 
    signals:
     void changed();
@@ -104,6 +108,7 @@ class LifeKeeper : public QObject {
     void dirty();
     // Sessions the ledger does not have yet.
     void takeSessions();
+    void settle();
     // Counters, then worlds. An empty id is every instance.
     void lookAt(const QString& instance);
     void lookAtInstances();
@@ -120,7 +125,6 @@ class LifeKeeper : public QObject {
     void lookAtHands();
     QStringList players() const;
     void joinAccount();
-    bool sharing(const QString& account) const;
     // What the account, or the last telling, says of this PC. When that is more than the record here has, the record was
     // put back from a backup, and goes on under a new name. `heard`: as the account has it.
     void heed(const QString& account, const QJsonObject& there, bool heard);
@@ -134,8 +138,11 @@ class LifeKeeper : public QObject {
     bool m_begun = false;
     bool m_readable = true;
     bool m_shared = false;
+    // When the account last took a summary for the page, from any PC, in ms; 0 while it has none.
+    qint64 m_cardThere = 0;
     bool m_firstRead = false;
-    bool m_tookSessions = false;
+    // The history was read, with every instance there to say whether it counts. Nothing is told before that.
+    bool m_settled = false;
     QTimer m_save;
     QTimer m_settle;
     QTimer m_afterGame;

@@ -26,6 +26,7 @@ namespace {
 constexpr quint32 MAGIC = 0x504d4150;  // "PMAP"
 // Counts up when the way a map is drawn changes, and every region is read again.
 constexpr quint32 DRAWN = 1;
+constexpr quint32 OVERVIEW = 0x504f5632;  // "POV2"
 constexpr int HEAVIEST = 32;
 // Land that is there and not drawn yet.
 constexpr QRgb UNSEEN = 0xff2c2742;
@@ -125,6 +126,10 @@ void shade(QImage& land, const std::vector<qint16>& height)
 RegionLook lookAt(const RegionFile& region, Blocks& blocks, const std::atomic_bool* stop)
 {
     RegionLook out;
+    if (onlyInTheCloud(region.path)) {
+        out.away = true;
+        return out;
+    }
     QFile file(region.path);
     if (!file.open(QIODevice::ReadOnly))
         return out;
@@ -239,6 +244,16 @@ double shareOfLived(qint32 seconds)
     return seconds <= 0 ? 0 : std::clamp(std::log1p(seconds / 60.0) / std::log1p(6000.0), 0.02, 1.0);
 }
 
+namespace {
+
+// The other way round, from what the overview keeps of it.
+qint64 livedOf(quint8 kept)
+{
+    return static_cast<qint64>(60.0 * std::expm1((kept - 1) / 253.0 * std::log1p(6000.0)));
+}
+
+}  // namespace
+
 MapBook::MapBook(QString folder) : m_folder(std::move(folder))
 {
     // In MB; a region decoded is one.
@@ -250,9 +265,54 @@ MapBook::Key MapBook::keyOf(int dimension, int x, int z)
     return { dimension, (static_cast<quint64>(static_cast<quint32>(x)) << 32) | static_cast<quint32>(z) };
 }
 
+void MapBook::setNames(const QStringList& names)
+{
+    m_names.clear();
+    for (const QString& name : names)
+        m_names.append(QLatin1Char('d') + QString::fromLatin1(QCryptographicHash::hash(name.toUtf8(), QCryptographicHash::Sha1).toHex().first(12)));
+}
+
+QString MapBook::nameOf(int dimension) const
+{
+    return m_names.value(dimension, QString::number(dimension));
+}
+
+int MapBook::numberOf(const QString& name) const
+{
+    if (!m_names.isEmpty())
+        return static_cast<int>(m_names.indexOf(name));
+    bool number = false;
+    const int out = name.toInt(&number);
+    return number ? out : -1;
+}
+
 QString MapBook::fileOf(int dimension, RegionPlace place) const
 {
-    return QStringLiteral("%1/%2/%3.%4.map").arg(m_folder).arg(dimension).arg(place.x).arg(place.z);
+    return QStringLiteral("%1/%2/%3.%4.map").arg(m_folder, nameOf(dimension)).arg(place.x).arg(place.z);
+}
+
+std::optional<MapBook::Longest> MapBook::longest(int dimension)
+{
+    open();
+    quint8 most = 0;
+    Longest out;
+    const QMutexLocker locked(&m_lock);
+    for (auto it = m_small.constBegin(); it != m_small.constEnd(); ++it) {
+        if (it.key().first != dimension)
+            continue;
+        for (size_t i = 0; i < CHUNKS; i++) {
+            const quint8 here = it->lived[i];
+            if (here == 255 || here <= most)
+                continue;
+            most = here;
+            out.chunkX = static_cast<int>(static_cast<qint32>(it.key().second >> 32)) * 32 + static_cast<int>(i & 31);
+            out.chunkZ = static_cast<int>(static_cast<qint32>(it.key().second & 0xffffffffU)) * 32 + static_cast<int>(i >> 5);
+        }
+    }
+    if (most == 0)
+        return std::nullopt;
+    out.seconds = livedOf(most);
+    return out;
 }
 
 void MapBook::remember(int dimension, RegionPlace place, const RegionLook& look, const QImage& middle)
@@ -312,8 +372,149 @@ bool readRest(QDataStream& in, Kept* out, bool pictures)
 
 }  // namespace
 
+QString MapBook::overview() const
+{
+    return m_folder + QStringLiteral("/overview");
+}
+
+void MapBook::brief(int dimension, RegionPlace place, qint64 size, qint64 modified, const RegionLook& look)
+{
+    const QMutexLocker locked(&m_lock);
+    m_brief.insert(keyOf(dimension, place.x, place.z),
+                   Brief{ size, modified, look.used, look.spare, look.chunks, look.damaged, look.newest, look.oldest, look.heavy });
+    m_changed = true;
+}
+
+void MapBook::open()
+{
+    std::call_once(m_opened, [this] {
+        QSet<Key> files;
+        const QStringList dimensions = QDir(m_folder).entryList(QDir::Dirs | QDir::NoDotAndDotDot);
+        for (const QString& dimension : dimensions) {
+            const int which = numberOf(dimension);
+            if (which < 0)
+                continue;
+            const QStringList names = QDir(m_folder + QLatin1Char('/') + dimension).entryList({ QStringLiteral("*.map") }, QDir::Files);
+            for (const QString& name : names) {
+                const QStringList parts = name.split(QLatin1Char('.'));
+                if (parts.size() == 3)
+                    files.insert(keyOf(which, parts.at(0).toInt(), parts.at(1).toInt()));
+            }
+        }
+        QHash<Key, Small> smalls;
+        QHash<Key, Brief> briefs;
+        if (QFile kept(overview()); kept.open(QIODevice::ReadOnly)) {
+            const QByteArray all = qUncompress(kept.readAll());
+            QDataStream in(all);
+            quint32 magic = 0;
+            quint32 drawn = 0;
+            qint32 count = 0;
+            in >> magic >> drawn >> count;
+            const bool ours = in.status() == QDataStream::Ok && magic == OVERVIEW && drawn == DRAWN;
+            for (qint32 i = 0; ours && i < count; i++) {
+                Key key;
+                QString name;
+                Brief said;
+                Small one;
+                QByteArray land;
+                qint32 heavy = 0;
+                in >> name >> key.second >> said.size >> said.modified >> said.used >> said.spare >> said.chunks >> said.damaged >> said.newest
+                    >> said.oldest >> heavy;
+                for (qint32 h = 0; h < heavy && h < HEAVIEST && in.status() == QDataStream::Ok; h++) {
+                    Heavy place;
+                    in >> place.chunkX >> place.chunkZ >> place.bytes >> place.things >> place.most >> place.mostCount;
+                    said.heavy.append(place);
+                }
+                in.readRawData(reinterpret_cast<char*>(one.size.data()), CHUNKS);
+                in.readRawData(reinterpret_cast<char*>(one.lived.data()), CHUNKS);
+                in >> land;
+                // Cut off or damaged: what came before is good, the rest is asked of the regions' own files.
+                if (in.status() != QDataStream::Ok || in.atEnd() != (i == count - 1))
+                    break;
+                if (land.size() == 32 * 32 * 4)
+                    one.land = QImage(reinterpret_cast<const uchar*>(land.constData()), 32, 32, 128, QImage::Format_ARGB32_Premultiplied).copy();
+                key.first = numberOf(name);
+                if (key.first < 0)
+                    continue;
+                smalls.insert(key, one);
+                briefs.insert(key, said);
+            }
+        }
+        const QMutexLocker locked(&m_lock);
+        m_files = std::move(files);
+        for (auto it = smalls.cbegin(); it != smalls.cend(); ++it) {
+            // Without its own file there is nothing to show of it up close, so it is read again.
+            if (m_small.contains(it.key()) || !m_files.contains(it.key()))
+                continue;
+            m_small.insert(it.key(), it.value());
+            m_brief.insert(it.key(), briefs.value(it.key()));
+        }
+    });
+}
+
+void MapBook::save()
+{
+    QByteArray all;
+    {
+        const QMutexLocker locked(&m_lock);
+        if (!m_changed)
+            return;
+        m_changed = false;
+        QDataStream to(&all, QIODevice::WriteOnly);
+        to << OVERVIEW << DRAWN << static_cast<qint32>(m_brief.size());
+        for (auto it = m_brief.cbegin(); it != m_brief.cend(); ++it) {
+            const Brief& said = it.value();
+            const Small one = m_small.value(it.key());
+            const auto heavy = std::min<qsizetype>(said.heavy.size(), HEAVIEST);
+            to << nameOf(it.key().first) << it.key().second << said.size << said.modified << said.used << said.spare << said.chunks << said.damaged
+               << said.newest << said.oldest << static_cast<qint32>(heavy);
+            for (qsizetype h = 0; h < heavy; h++) {
+                const Heavy& place = said.heavy.at(h);
+                to << place.chunkX << place.chunkZ << place.bytes << place.things << place.most << place.mostCount;
+            }
+            to.writeRawData(reinterpret_cast<const char*>(one.size.data()), CHUNKS);
+            to.writeRawData(reinterpret_cast<const char*>(one.lived.data()), CHUNKS);
+            const bool whole = one.land.sizeInBytes() == 32 * 32 * 4 && one.land.format() == QImage::Format_ARGB32_Premultiplied;
+            to << (whole ? QByteArray(reinterpret_cast<const char*>(one.land.constBits()), one.land.sizeInBytes()) : QByteArray());
+        }
+    }
+    if (QSaveFile kept(overview()); kept.open(QIODevice::WriteOnly)) {
+        kept.write(qCompress(all, 1));
+        kept.commit();
+    }
+}
+
+bool MapBook::known(int dimension, RegionPlace place)
+{
+    open();
+    const QMutexLocker locked(&m_lock);
+    return m_brief.contains(keyOf(dimension, place.x, place.z));
+}
+
 bool MapBook::recall(int dimension, const RegionFile& file, RegionLook* look)
 {
+    open();
+    {
+        const Key key = keyOf(dimension, file.place.x, file.place.z);
+        const QMutexLocker locked(&m_lock);
+        if (const auto said = m_brief.constFind(key); said != m_brief.constEnd()) {
+            if (said->size != file.size || said->modified != file.modified)
+                return false;
+            if (look) {
+                look->good = true;
+                look->used = said->used;
+                look->spare = said->spare;
+                look->chunks = said->chunks;
+                look->damaged = said->damaged;
+                look->newest = said->newest;
+                look->oldest = said->oldest;
+                look->heavy = said->heavy;
+            }
+            return true;
+        }
+        if (!m_files.contains(key))
+            return false;
+    }
     QFile kept(fileOf(dimension, file.place));
     if (!kept.open(QIODevice::ReadOnly))
         return false;
@@ -325,6 +526,7 @@ bool MapBook::recall(int dimension, const RegionFile& file, RegionLook* look)
     if (!out.middle.isEmpty())
         middle.loadFromData(out.middle, "JPG");
     remember(dimension, file.place, out.look, middle);
+    brief(dimension, file.place, out.size, out.modified, out.look);
     if (out.size != file.size || out.modified != file.modified)
         return false;
     if (look)
@@ -332,16 +534,41 @@ bool MapBook::recall(int dimension, const RegionFile& file, RegionLook* look)
     return true;
 }
 
+bool MapBook::sketch(int dimension, const RegionFile& file)
+{
+    // A file that is only a head has no land in it.
+    const qint64 land = file.size - 2 * SECTOR;
+    if (land <= 0)
+        return false;
+    open();
+    Small one;
+    one.sketched = true;
+    one.land = QImage(32, 32, QImage::Format_ARGB32_Premultiplied);
+    one.land.fill(UNSEEN);
+    one.size.fill(step(shareOfSize(static_cast<quint32>(std::min<qint64>(land / CHUNKS, 0xffffffffLL)))));
+    one.lived.fill(255);
+    const Key key = keyOf(dimension, file.place.x, file.place.z);
+    const QMutexLocker locked(&m_lock);
+    if (m_small.contains(key))
+        return false;
+    m_small.insert(key, one);
+    return true;
+}
+
 bool MapBook::outline(int dimension, const RegionFile& file)
 {
     const Key key = keyOf(dimension, file.place.x, file.place.z);
+    const auto better = [this, key] {
+        const auto known = m_small.constFind(key);
+        return known != m_small.constEnd() && !known->sketched;
+    };
     {
         const QMutexLocker locked(&m_lock);
-        if (m_small.contains(key))
+        if (better())
             return false;
     }
     QFile region(file.path);
-    if (!region.open(QIODevice::ReadOnly | QIODevice::Unbuffered))
+    if (onlyInTheCloud(file.path) || !region.open(QIODevice::ReadOnly | QIODevice::Unbuffered))
         return false;
     const auto head = RegionHead::read(region);
     if (!head || head->chunks == 0)
@@ -359,7 +586,7 @@ bool MapBook::outline(int dimension, const RegionFile& file)
     }
     const QMutexLocker locked(&m_lock);
     // It may have been read meanwhile.
-    if (m_small.contains(key))
+    if (better())
         return false;
     m_small.insert(key, one);
     return true;
@@ -376,6 +603,7 @@ void MapBook::put(int dimension, const RegionFile& file, const RegionLook& look)
     }
     const QString path = fileOf(dimension, file.place);
     QDir().mkpath(QFileInfo(path).absolutePath());
+    bool onDisk = false;
     // Without it on disk the map still shows from afar, and is read again the next time. So it is no reason to stop.
     if (QSaveFile kept(path); kept.open(QIODevice::WriteOnly)) {
         QDataStream to(&kept);
@@ -386,9 +614,11 @@ void MapBook::put(int dimension, const RegionFile& file, const RegionLook& look)
         for (const Heavy& one : look.heavy)
             to << one.chunkX << one.chunkZ << one.bytes << one.things << one.most << one.mostCount;
         to << (middle.isNull() ? QByteArray() : jpeg(middle, 90)) << land;
-        kept.commit();
+        onDisk = kept.commit();
     }
     remember(dimension, file.place, look, middle);
+    if (onDisk)
+        brief(dimension, file.place, file.size, file.modified, look);
 }
 
 std::shared_ptr<MapBook::Loaded> MapBook::loaded(int dimension, RegionPlace place, bool whole)
@@ -409,8 +639,11 @@ std::shared_ptr<MapBook::Loaded> MapBook::loaded(int dimension, RegionPlace plac
         return {};
     QDataStream in(&kept);
     Kept from;
-    if (!readHead(in, &from) || !readRest(in, &from, whole))
+    if (!readHead(in, &from) || !readRest(in, &from, whole)) {
+        // The overview would go on saying that it is there. Without the file the region is read again the next time.
+        kept.remove();
         return {};
+    }
     auto out = std::make_shared<Loaded>();
     out->facts = from.look.facts;
     if (QImage middle; middle.loadFromData(from.middle, "JPG"))
@@ -477,7 +710,8 @@ QImage MapBook::tile(int dimension, Layer layer, int level, int x, int z)
                 const bool nothing = layer == Layer::Lived && (value == 0 || value == 255);
                 const double share = (value - 1) / 253.0;
                 const QRgb full = nothing ? qRgb(12, 10, 19) : rampAt(ramp, share);
-                const double solid = nothing ? 0.72 : 0.66 + 0.22 * share;
+                // Where everything is as big as it usually is one looks at the land. What is heavy stands out from it.
+                const double solid = nothing ? 0.72 : layer == Layer::Size ? 0.24 + 0.68 * share : 0.66 + 0.22 * share;
                 colour = qPremultiply(qRgba(qRed(full), qGreen(full), qBlue(full), static_cast<int>(solid * 255)));
             }
             reinterpret_cast<QRgb*>(over.scanLine(c >> 5))[c & 31] = colour;

@@ -68,8 +68,10 @@
 #include "WorldSpaceBackend.h"
 #include "WorldTrialBackend.h"
 #include "UpdatesBackend.h"
+#include "WorldMove.h"
 #include "FavoritesBackend.h"
 #include "CreatorsBackend.h"
+#include "ReviewsBackend.h"
 #include "StorefrontBackend.h"
 #include "PeopleBackend.h"
 #include "StatsBackend.h"
@@ -176,9 +178,11 @@ void registerBackend()
     qmlRegisterSingletonType<SharedWorlds>(uri, 1, 0, "SharedWorlds", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(SharedWorlds::of(Window::active())); });
     qmlRegisterSingletonType<FavoritesBackend>(uri, 1, 0, "Favorites", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(FavoritesBackend::of(Window::active())); });
     qmlRegisterSingletonType<CreatorsBackend>(uri, 1, 0, "Creators", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(CreatorsBackend::of(Window::active())); });
+    qmlRegisterSingletonType<ReviewsBackend>(uri, 1, 0, "Reviews", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(ReviewsBackend::of(Window::active())); });
     qmlRegisterSingletonType<StorefrontBackend>(uri, 1, 0, "Storefront", [](QQmlEngine*, QJSEngine*) -> QObject* {
-        // The creators somebody follows have a section on the page, so they are there before it is.
+        // The creators and the people somebody follows have a section on the page, so they are there before it is.
         CreatorsBackend::of(Window::active());
+        ReviewsBackend::of(Window::active());
         return lend(StorefrontBackend::of(Window::active()));
     });
     qmlRegisterSingletonType<PeopleBackend>(uri, 1, 0, "People", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(PeopleBackend::of(Window::active())); });
@@ -253,11 +257,14 @@ bool Window::load()
     m_wayIn = new WayIn(m_app, m_library, this);
     // Looks for mod updates on its own from the start, whether or not a page asks.
     UpdatesBackend::of(this);
+    // An instance that is on a new version and still waits for its mods.
+    new WorldMove(m_library, this);
     // What waits for the player. Made now, so what came in without a window is said in this one.
     NoticeCentre::get()->greet();
     CreatorsBackend::startFor(this);
     // A friend who asks to compare is on the bell, whether or not a page about people was opened.
     PeopleBackend::of(this);
+    ReviewsBackend::startFor(this);
     // An outfit tied to an instance goes on as it starts, whether or not the wardrobe was opened.
     connect(m_library, &Library::launchStarting, this, [this](const QString& instanceId, const QString& accountId, bool offline) {
         if (WardrobeBackend* wardrobe = this->wardrobe())

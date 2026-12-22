@@ -19,6 +19,8 @@ T.Button {
     property string server              // where they are playing, "" when single player or unknown
     // Only the best Join on a screen is violet; the others use the quiet style.
     property bool primary: true
+    // On the card that leads the page.
+    property bool large: false
     // "open" or "ask" when the friend is in a world you can come into; then `friendId` says whose.
     property string world: ""
     property string friendId: ""
@@ -45,8 +47,8 @@ T.Button {
                      : step === "connecting" ? qsTr("Connecting") : step === "matching" ? qsTr("Matching mods") : step === "starting" ? qsTr("Starting") : step === "failed" ? qsTr("Didn't join")
                      : world === "open" ? qsTr("Join") : qsTr("Ask to join"))
         : running ? qsTr("Playing now") : launching ? qsTr("Starting") : installing ? qsTr("Installing") : failed ? qsTr("Didn't start") : instance === null ? qsTr("Install and join") : qsTr("Join")
-    implicitHeight: 30
-    implicitWidth: Math.max(64, row.implicitWidth + 24)
+    implicitHeight: large ? 44 : 30
+    implicitWidth: Math.max(large ? 128 : 64, row.implicitWidth + (large ? 40 : 24))
     hoverEnabled: true
     focusPolicy: Qt.StrongFocus
     scale: down && !working && !running ? Theme.pressScale : 1
@@ -83,13 +85,14 @@ T.Button {
             Icon {
                 visible: !button.working && !button.running
                 name: button.failed ? "circle-alert" : button.toWorld ? (button.world === "open" ? "play" : "door-open") : button.instance === null ? "download" : "play"
-                size: 14
+                size: button.large ? 17 : 14
                 color: button.failed ? Theme.danger : button.ink
                 anchors.verticalCenter: parent.verticalCenter
             }
             Label {
                 text: button.text
                 role: "strong"
+                font.pixelSize: button.large ? 15 : 13
                 font.weight: Font.DemiBold
                 color: button.running || button.working || button.failed ? Theme.text : button.ink
                 anchors.verticalCenter: parent.verticalCenter

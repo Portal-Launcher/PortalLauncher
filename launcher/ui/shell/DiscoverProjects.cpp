@@ -501,6 +501,11 @@ void Discover::applyDetail(const QString& key, const Discovery::ProjectAnswer& a
             if (hit.value(QLatin1String(held)).toString().isEmpty() && before.contains(QLatin1String(held)))
                 hit.insert(QLatin1String(held), before.value(QLatin1String(held)));
         }
+        // Only a search names both.
+        if (hit.value(QStringLiteral("authorId")).toString().isEmpty() && before.contains(QStringLiteral("authorId"))) {
+            hit.insert(QStringLiteral("authorId"), before.value(QStringLiteral("authorId")));
+            hit.insert(QStringLiteral("group"), before.value(QStringLiteral("group")));
+        }
     }
     // What a search said a moment ago is newer than a copy kept from another day.
     if (!saved || before.isEmpty())
@@ -916,6 +921,12 @@ void Discover::publishOpen(int what)
             const QString owner = data.detail.value(QStringLiteral("owner")).toString();
             if (project.value(QStringLiteral("author")).toString().isEmpty() && !owner.isEmpty()) {
                 project.insert(QStringLiteral("author"), owner);
+                if (project.value(QStringLiteral("authorId")).toString().isEmpty()) {
+                    for (const QVariant& member : data.detail.value(QStringLiteral("members")).toList()) {
+                        if (member.toMap().value(QStringLiteral("name")).toString() == owner)
+                            project.insert(QStringLiteral("authorId"), member.toMap().value(QStringLiteral("id")));
+                    }
+                }
                 remember(project);
             }
             for (auto it = data.detail.constBegin(); it != data.detail.constEnd(); ++it)

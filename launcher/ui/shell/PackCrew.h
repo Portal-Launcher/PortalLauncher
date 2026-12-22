@@ -368,6 +368,8 @@ class PackCrew : public QObject {
     // The calls that made something new and have no answer yet, each with the word it went out with.
     QHash<QByteArray, QString> m_said;
     bool m_asked = false;
+    // What available() was when it was last said.
+    bool m_offered = false;
     bool m_lab = false;
 };
 

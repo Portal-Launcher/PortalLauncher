@@ -72,7 +72,7 @@ Item {
             switch (outcome) {
             case "found":
                 field.tone = "good"
-                field.message = qsTr("Found %1. Accept it below to install it.").arg(name)
+                field.message = qsTr("Found %1. It waits at the top with your invites.").arg(name)
                 input.clear()
                 // A turn later, once the invite surely sits in the list.
                 Qt.callLater(() => field.foundPack = packId)

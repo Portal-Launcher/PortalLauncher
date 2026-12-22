@@ -61,14 +61,21 @@ QtObject {
     }
 
     // A new instance that is still being put together ("preview") gets the scene it will have.
-    // Something that is not in the library (a friend's pack) goes by its own id.
+    // Something that is not in the library (a friend's pack, a world) goes by its name, the same one everywhere.
     function of(instance) {
         if (!instance)
             return -1
         if (instance.instanceId === "preview")
             return names.indexOf(pick(instance.name, used))
         const own = names.indexOf(given[instance.instanceId])
-        return own < 0 ? hashed(instance.instanceId) : own
+        return own < 0 ? suited(instance.instanceId || instance.name || "", instance.name || "") : own
+    }
+
+    // The scene of something that is not in the library, such as a project without a picture: a place its
+    // name speaks of, else one by its id. Always the same one, and no instance's scene depends on it.
+    function suited(id, name) {
+        const place = places.find(p => p[0].test(name))
+        return place ? names.indexOf(place[1 + Math.abs(Theme.hash(id)) % (place.length - 1)]) : hashed(id)
     }
 
     function picture(number) {

@@ -33,11 +33,11 @@
 #include "discover/DiscoverFetch.h"
 #include "icons/IconList.h"
 #include "minecraft/MinecraftInstance.h"
-#include "net/Online.h"
 #include "minecraft/FolderSwap.h"
 #include "minecraft/InstanceReady.h"
 #include "modplatform/modrinth/shared/ModrinthSharedSyncTask.h"
 #include "modplatform/modrinth/shared/ModrinthSharedTurn.h"
+#include "net/Online.h"
 #include "ui/dialogs/BlockedModsDialog.h"
 #include "portalaccount/PlayLedger.h"
 
@@ -440,16 +440,16 @@ void Discover::pump()
         // Only one modpack is built at a time; the launcher's tasks for it are not made to overlap.
         if (job->type() == QLatin1String("modpack") && m_packRun)
             continue;
+        // Nor while a pack from a file goes in: its questions would be answered here. Library::creatingChanged comes
+        // when it is done.
+        if (job->type() == QLatin1String("modpack") && Discovery::Prompts::active() && Discovery::Prompts::active() != this)
+            continue;
         // It would only fail. It keeps its place and starts by itself once the connection is back.
         if (Discovery::pointless()) {
             job->setWaitingFor(QStringLiteral("internet"));
             continue;
         }
         job->setWaitingFor(QString());
-        // Nor while a pack from a file goes in: its questions would be answered here. Library::creatingChanged comes
-        // when it is done.
-        if (job->type() == QLatin1String("modpack") && Discovery::Prompts::active() && Discovery::Prompts::active() != this)
-            continue;
         startJob(job);
         return;
     }

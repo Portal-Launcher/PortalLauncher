@@ -15,6 +15,9 @@ Item {
     property string presence: ""
     opacity: presence === "offline" ? 0.5 : presence === "away" ? 0.75 : 1
 
+    // On a picture the plate is dark in either theme, so the letter is white.
+    property bool onArt: false
+
     width: size
     height: size
 
@@ -22,7 +25,7 @@ Item {
         id: plate
         anchors.fill: parent
         radius: Math.round(avatar.size * 0.24)
-        color: Theme.accentWash
+        color: avatar.onArt ? Theme.artPlate : Theme.accentWash
         clip: true
 
         Label {
@@ -31,7 +34,7 @@ Item {
             text: avatar.name.length > 0 ? avatar.name.charAt(0).toUpperCase() : "?"
             font.pixelSize: Math.round(avatar.size * 0.44)
             font.weight: Font.DemiBold
-            color: Theme.accentText
+            color: avatar.onArt ? Theme.onArt : Theme.accentText
         }
         Image {
             id: picture

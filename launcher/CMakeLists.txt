@@ -1978,6 +1978,8 @@ set(LAUNCHER_SOURCES
     ui/shell/UpdatesBackend.h
     notices/NoticeBook.cpp
     notices/NoticeBook.h
+    ui/shell/DesktopNote.cpp
+    ui/shell/DesktopNote.h
     ui/shell/NoticesBackend.cpp
     ui/shell/NoticesBackend.h
     # A world that friends carry on for each other
@@ -2024,6 +2026,8 @@ set(LAUNCHER_SOURCES
     worldtest/TrialVerdict.h
     worldtest/WorldTrial.cpp
     worldtest/WorldTrial.h
+    ui/shell/WorldMove.cpp
+    ui/shell/WorldMove.h
     ui/shell/WorldMapImages.cpp
     ui/shell/WorldMapImages.h
     ui/shell/WorldSpaceBackend.cpp
@@ -2100,8 +2104,12 @@ set(LAUNCHER_SOURCES
     discover/FrontPicks.h
     discover/FrontPlan.cpp
     discover/FrontPlan.h
+    discover/ReviewWords.cpp
+    discover/ReviewWords.h
     ui/shell/CreatorsBackend.cpp
     ui/shell/CreatorsBackend.h
+    ui/shell/ReviewsBackend.cpp
+    ui/shell/ReviewsBackend.h
     ui/shell/StorefrontBackend.cpp
     ui/shell/StorefrontBackend.h
 )
@@ -2436,6 +2444,7 @@ if(APPLE)
         "-framework Carbon"
         "-framework Foundation"
         "-framework ApplicationServices"
+        "-framework IOKit"
     )
     if(Launcher_ENABLE_UPDATER)
         target_link_libraries(Launcher_logic ${SPARKLE_FRAMEWORK})

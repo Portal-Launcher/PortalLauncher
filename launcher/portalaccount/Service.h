@@ -76,6 +76,11 @@ class Service : public Account {
     QString name() const { return m_name; }
     // The live line is up. While it is down nobody is called online.
     bool online() const { return m_lineReady; }
+    // The service said with its first word that it has worlds friends carry on for each other.
+    bool keepsWorlds() const { return m_lineReady && m_keepsWorlds; }
+    // The service said with its first word that it has packs friends look after together, and calls for help.
+    // It stays said while the line is away for a moment.
+    bool looksAfterPacks() const { return m_looksAfterPacks; }
     // The live line was tried and did not open. It is tried again by itself.
     bool unreached() const { return signedIn() && !m_lineReady && m_lineFailures > 0; }
     // What GET /me says: prefs, links, admin, session. Empty until it has answered.
@@ -118,6 +123,8 @@ class Service : public Account {
     // What the person is doing, for friends. Playing beats everything else.
     void startedPlaying(const QString& instanceId, const Game& game);
     void stoppedPlaying(const QString& instanceId);
+    // Nobody has touched the launcher for a while, and no game runs.
+    bool away() const { return m_idle; }
     Game playing() const { return m_playing.isEmpty() ? Game() : m_playing.constLast().second; }
     QString playingInstance() const { return m_playing.isEmpty() ? QString() : m_playing.constLast().first; }
     // The "show friends what I play" switch moved.
@@ -140,6 +147,8 @@ class Service : public Account {
     void accountDropped(const QString& id);
     // It would not open, or closed before it was up.
     void lineFailed();
+    // What friends see of the person may be another thing now.
+    void shownChanged();
     // "Show friends what I play" was switched, and the service has been told.
     void sharingSaid();
     // The account was deleted somewhere else. It is switched off here and not made again by itself.
@@ -229,6 +238,8 @@ class Service : public Account {
 
     QWebSocket* m_line = nullptr;
     bool m_lineReady = false;
+    bool m_keepsWorlds = false;
+    bool m_looksAfterPacks = false;
     int m_lineFailures = 0;
     // Times in a row this PC was the one put off the line for another PC of the same account, and since when
     // the line has been up. The way back grows with it, so many PCs of one account do not push each other out for ever.

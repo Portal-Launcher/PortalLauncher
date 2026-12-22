@@ -172,15 +172,26 @@ PackCrew::PackCrew(Window* window, Library* library, App* app) : QObject(window)
             return;
         m_asked = false;
         m_said.clear();
+        m_offered = false;
         m_packs.clear();
         ++m_revision;
         emit changed();
     });
     // The line says which packs changed while it is up. After a gap in it, everything is asked for once.
     connect(service, &Service::lineChanged, this, [this] {
-        if (!Service::get()->online())
+        if (!Service::get()->online()) {
             m_asked = false;
-        else if (!m_asked)
+            return;
+        }
+        // A service without packs is not asked about them, and nothing here speaks of them.
+        if (const bool offered = available(); offered != m_offered) {
+            m_offered = offered;
+            if (!offered)
+                m_packs.clear();
+            ++m_revision;
+            emit changed();
+        }
+        if (!m_asked)
             refresh();
     });
     connect(service, &Service::heard, this, [this](const QJsonObject& message) {
@@ -202,7 +213,7 @@ PackCrew::PackCrew(Window* window, Library* library, App* app) : QObject(window)
         connect(centre, &NoticeCentre::acted, this, [this](const QString& action, const QString&) {
             static const QString show = QStringLiteral("crew.show:");
             static const QString more = QStringLiteral("crew.bring:");
-            if (!mine())
+            if (!mine() || !available())
                 return;
             if (action.startsWith(show))
                 emit showWanted(action.mid(show.size()));
@@ -210,6 +221,7 @@ PackCrew::PackCrew(Window* window, Library* library, App* app) : QObject(window)
                 bring(action.mid(more.size()));
         });
     }
+    m_offered = available();
     if (service->online())
         refresh();
 }
@@ -221,7 +233,7 @@ bool PackCrew::mine() const
 
 bool PackCrew::available() const
 {
-    return m_lab || (Service::available() && Service::get()->signedIn());
+    return m_lab || (Service::available() && Service::get()->signedIn() && Service::get()->looksAfterPacks());
 }
 
 Sharing* PackCrew::sharing() const
@@ -247,7 +259,7 @@ QString PackCrew::rootOf(const QString& instanceId) const
 void PackCrew::call(const QByteArray& verb, const QString& path, const QJsonObject& body, const QString& share, const QString& what, const std::function<void()>& then)
 {
     if (!available()) {
-        emit told(share, what, tr("Sign in to Portal first."));
+        emit told(share, what, Service::available() && Service::get()->signedIn() ? tr("Portal could not be reached. Try again in a moment.") : tr("Sign in to Portal first."));
         return;
     }
     Service::get()->call(this, verb, path, body, [this, share, what, then, key = body.value(str("key")).toString()](const Reply& reply) {
@@ -442,7 +454,7 @@ void PackCrew::withList(const QString& share, const QString& what, const std::fu
         return;
     }
     if (!available()) {
-        emit told(share, what, tr("Sign in to Portal first."));
+        emit told(share, what, Service::available() && Service::get()->signedIn() ? tr("Portal could not be reached. Try again in a moment.") : tr("Sign in to Portal first."));
         return;
     }
     const auto note = Attachment::load(root);

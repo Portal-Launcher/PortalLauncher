@@ -429,7 +429,7 @@ FocusScope {
                 objectName: "homePlay"
                 instance: hero.instance
                 focus: true
-                width: hero.width < 620 ? 156 : 184
+                width: Math.max(hero.width < 620 ? 156 : 184, needed)
             }
             HomeArtButton {
                 id: chip

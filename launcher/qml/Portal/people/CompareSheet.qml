@@ -14,9 +14,11 @@ Dialog {
     property var page: null
     property string them
     property string pack: ""           // a pack both play, or "" for everything
+    property bool flying: false
 
     function show() {
         pack = ""
+        flying = false
         if (!People.mine.state)
             People.loadMine()
         open()
@@ -29,8 +31,12 @@ Dialog {
     readonly property var story: me && other ? Compare.story(me, other, pack) : null
     readonly property bool untold: People.life.tell === true
     // Nothing of yours is there to stand beside theirs: that is yours to change, so the way there is here.
+    readonly property bool mineOff: People.life.kept === false
     readonly property bool mineHidden: People.mine.state === "ready" && (People.mine.who || {}).stats === "nobody"
-    readonly property bool mineMissing: story !== null && story.me.length === 0 && (untold || mineHidden)
+    readonly property bool mineMissing: story !== null && story.me.length === 0 && !mineOff && (untold || mineHidden)
+    // Before both sides have hours to add up, what there is stands there alone, and where the other's would go.
+    readonly property var sums: !story ? [] : story.together.length > 0 ? story.together
+        : other.hours && !pack ? [{ number: PeopleWords.hours(other.hours.total), label: mineMissing ? qsTr("hours so far, all of them %1's.\nYours go here too.").arg(them) : qsTr("hours so far, all of them %1's").arg(them) }] : []
 
     title: qsTr("You and %1").arg(them)
     width: Math.min(900, parent ? parent.width - 48 : 900)
@@ -63,10 +69,12 @@ Dialog {
 
     Item {
         id: stage
-        width: parent.width
+        // From one side of the window to the other: the light ends nowhere, it only gets less.
+        x: -27
+        width: parent.width + 54
         // As tall as the window has room for beside the words.
         height: Math.max(180, Math.min(330, (sheet.parent ? sheet.parent.height : 800) - 480))
-        readonly property real stand: Math.round(width * 0.36)
+        readonly property real stand: Math.round(width * 0.4)
 
         CompareFigure {
             id: mineFigure
@@ -75,9 +83,11 @@ Dialog {
             name: People.myName
             stand: stage.stand
             running: sheet.opened
+            wings: sheet.flying
         }
         CompareFigure {
             id: theirFigure
+            wings: sheet.flying
             anchors.fill: parent
             first: false
             uuid: sheet.page ? sheet.page.personId : ""
@@ -86,11 +96,36 @@ Dialog {
             running: sheet.opened
         }
 
+        Rectangle {
+            width: parent.width
+            height: 28
+            gradient: Gradient {
+                GradientStop { position: 0; color: Theme.surface }
+                GradientStop { position: 1; color: Theme.alpha(Theme.surface, 0) }
+            }
+        }
+        Rectangle {
+            width: parent.width
+            height: 40
+            anchors.bottom: parent.bottom
+            gradient: Gradient {
+                GradientStop { position: 0; color: Theme.alpha(Theme.surface, 0) }
+                GradientStop { position: 1; color: Theme.surface }
+            }
+        }
+
+        ShaderEffect {
+            anchors.fill: parent
+            property real amount: Theme.dark ? 0.014 : 0.02
+            property vector2d size: Qt.vector2d(width, height)
+            fragmentShader: "../shaders/grain.frag.qsb"
+        }
+
         // Together: one sum, never two numbers against each other.
         Column {
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.verticalCenter: parent.verticalCenter
-            width: Math.max(120, stage.width - 2 * stage.stand + 40)
+            width: Math.max(120, stage.width - 2 * stage.stand + 100)
             spacing: 2
 
             Spinner {
@@ -110,7 +145,8 @@ Dialog {
                 elide: Text.ElideNone
             }
             Repeater {
-                model: sheet.story ? sheet.story.together : []
+                // A low stage holds two sums; a third would run out of it at both ends.
+                model: sheet.sums.slice(0, stage.height < 260 ? 2 : 3)
 
                 Column {
                     id: sum
@@ -118,6 +154,34 @@ Dialog {
                     required property int index
                     width: parent.width
                     topPadding: index === 0 ? 0 : 12
+
+                    // What the two flew together: both show their wings while it is looked at.
+                    readonly property bool wings: modelData.key === "flown"
+                    readonly property bool looked: wings && (over.hovered || activeFocus)
+                    activeFocusOnTab: wings
+                    Accessible.role: Accessible.StaticText
+                    Accessible.name: modelData.number + " " + modelData.label
+                    onLookedChanged: {
+                        if (looked)
+                            rest.restart()
+                        else if (wings) {
+                            rest.stop()
+                            sheet.flying = false
+                        }
+                    }
+                    Timer { id: rest; interval: 180; onTriggered: sheet.flying = true }
+                    HoverHandler { id: over; enabled: sum.wings }
+
+                    Item {
+                        width: parent.width
+                        height: 0
+                        Item {
+                            y: -4
+                            width: sum.width
+                            height: sum.height - sum.topPadding + 8
+                            FocusRing { visible: sum.activeFocus }
+                        }
+                    }
 
                     Label {
                         width: parent.width
@@ -141,9 +205,10 @@ Dialog {
         }
     }
 
+    // Each under their own figure, on the same middle.
     Row {
         width: parent.width
-        spacing: 32
+        spacing: width - 2 * Math.round(stage.stand - 54)
         bottomPadding: 6
 
         Repeater {
@@ -155,9 +220,9 @@ Dialog {
             Column {
                 id: side
                 required property var modelData
-                readonly property int edge: modelData.left ? Text.AlignLeft : Text.AlignRight
+                readonly property int edge: Text.AlignHCenter
                 readonly property color tone: modelData.left ? mineFigure.tone : theirFigure.tone
-                width: (parent.width - 32) / 2
+                width: Math.round(stage.stand - 54)
                 spacing: 12
 
                 Label {
@@ -192,7 +257,9 @@ Dialog {
                     horizontalAlignment: side.edge
                     text: side.modelData.left && sheet.untold ? qsTr("Your side is empty because you have not said yet who may see your profile.")
                         : side.modelData.sent ? (side.modelData.left ? qsTr("You play a bit of everything.") : qsTr("Plays a bit of everything."))
-                        : side.modelData.left && sheet.mineHidden ? qsTr("You keep your statistics to yourself.") : qsTr("No statistics to see here yet.")
+                        : !side.modelData.left ? qsTr("No statistics to see here yet.")
+                        : sheet.mineOff ? qsTr("Your play statistics are not kept with your account, so there is nothing to put beside theirs.")
+                        : sheet.mineHidden ? qsTr("You keep your statistics to yourself.") : qsTr("Your numbers are on their way to your account. They will be here the next time you look.")
                     color: Theme.textMuted
                     wrapMode: Text.WordWrap
                     elide: Text.ElideNone
@@ -200,6 +267,7 @@ Dialog {
                 }
                 Button {
                     objectName: "compareChoose"
+                    anchors.horizontalCenter: parent.horizontalCenter
                     visible: side.modelData.left && sheet.mineMissing
                     text: qsTr("Choose who sees this")
                     onClicked: {
@@ -213,15 +281,21 @@ Dialog {
     }
 
     actions: [
+        // At the other end: it is not what somebody means who is done looking.
         Button {
+            id: stop
+            objectName: "compareStop"
             variant: "ghost"
             text: qsTr("Stop comparing")
-            onClicked: {
-                People.compare(sheet.page.personId, sheet.them, false)
-                sheet.close()
-            }
+            opacity: hovered || activeFocus ? 1 : 0.72
+            onClicked: sheet.page.askStop()
+        },
+        Item {
+            width: Math.max(0, sheet.width - 56 - stop.width - done.width - 16 + 12)
+            height: 1
         },
         Button {
+            id: done
             text: qsTr("Close")
             onClicked: sheet.close()
         }

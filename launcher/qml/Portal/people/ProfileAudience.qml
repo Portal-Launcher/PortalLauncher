@@ -89,12 +89,16 @@ Item {
                     }
                 }
             }
-            Row {
+            Item {
                 visible: lead.page !== null && lead.page.badges.length > 0
-                spacing: 4
-                Label { anchors.verticalCenter: parent.verticalCenter; text: qsTr("Badges"); color: Theme.textMuted }
+                width: parent.width
+                height: 32
+                Label { anchors.verticalCenter: parent.verticalCenter; text: qsTr("Badges"); role: "strong" }
                 AudienceChip {
                     objectName: "audience-badges"
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    usual: lead.page ? lead.page.usual : ""
                     about: qsTr("your badges")
                     audience: lead.page.who.badges || "friends"
                     onPicked: audience => lead.page.choose("badges", audience)

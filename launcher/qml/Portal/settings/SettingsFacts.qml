@@ -17,6 +17,15 @@ Item {
         return n
     }
 
+    // Whether any value on the band is set large: then the small ones stand on its line.
+    readonly property bool large: {
+        for (const child of grid.children) {
+            if (child.present === true && child.display)
+                return true
+        }
+        return false
+    }
+
     width: parent ? parent.width : 0
     implicitHeight: shownCount > 0 ? grid.height : 0
     height: implicitHeight
@@ -25,7 +34,16 @@ Item {
     Grid {
         id: grid
 
-        readonly property int perLine: Math.max(1, Math.min(band.shownCount, Math.floor((band.width + 28) / 178)))
+        // The widest fact sets how many stand on a line, down to two: a very long value is cut before it takes one alone.
+        readonly property real widest: {
+            let most = 178
+            for (const child of children) {
+                if (child.present === true)
+                    most = Math.max(most, child.needed)
+            }
+            return Math.min(most, Math.max(178, (band.width + 28) / 2))
+        }
+        readonly property int perLine: Math.max(1, Math.min(band.shownCount, Math.floor((band.width + 28) / widest)))
         readonly property real cellWidth: Math.floor((band.width + 28) / perLine)
 
         width: parent.width

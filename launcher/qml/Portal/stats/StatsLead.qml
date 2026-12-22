@@ -32,6 +32,9 @@ T.AbstractButton {
     implicitHeight: 260
     hoverEnabled: true
     focusPolicy: Qt.StrongFocus
+    // Qt presses a button on Space alone.
+    Keys.onReturnPressed: event => { if (!event.isAutoRepeat) click() }
+    Keys.onEnterPressed: event => { if (!event.isAutoRepeat) click() }
     enabled: instance !== null
     Accessible.role: Accessible.Button
     Accessible.name: spoken
@@ -67,7 +70,8 @@ T.AbstractButton {
                 GradientStop { position: 0.42; color: Theme.alpha(Theme.obsidian, 0.6) }
                 GradientStop { position: 0.72; color: Theme.alpha(Theme.obsidian, 0) }
                 // Behind the name of the pack at the right.
-                GradientStop { position: 1; color: Theme.alpha(Theme.obsidian, 0.62) }
+                GradientStop { position: 0.88; color: Theme.alpha(Theme.obsidian, 0.5) }
+                GradientStop { position: 1; color: Theme.alpha(Theme.obsidian, 0.7) }
             }
         }
         Rectangle {
@@ -133,12 +137,22 @@ T.AbstractButton {
                 role: "small"
                 color: Theme.onArtMuted
             }
-            Label {
+            Row {
                 anchors.right: parent.right
-                width: Math.min(implicitWidth, lead.width * 0.34)
-                text: lead.instance ? lead.instance.name : ""
-                role: "title"
-                color: Theme.onArt
+                spacing: 8
+
+                Label {
+                    width: Math.min(implicitWidth, lead.width * 0.34)
+                    text: lead.instance ? lead.instance.name : ""
+                    role: "title"
+                    color: Theme.onArt
+                }
+                Icon {
+                    anchors.verticalCenter: parent.verticalCenter
+                    name: "arrow-right"
+                    size: 16
+                    color: Theme.onArt
+                }
             }
         }
     }

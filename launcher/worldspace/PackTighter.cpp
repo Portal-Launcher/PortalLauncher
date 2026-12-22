@@ -34,8 +34,6 @@ namespace {
 
 // Beside the region it is made from. Minecraft only looks at names that end in .mca.
 const QString BESIDE = QStringLiteral(".portal-pack");
-// Less than this is not worth writing a file again for.
-constexpr qint64 WORTH = 64 * 1024;
 // A region is a few MB; one this big is something else.
 constexpr qint64 MOST = 1024LL * 1024 * 1024;
 
@@ -227,14 +225,12 @@ Packing packRegion(const QString& path, qint64* saved)
 {
     *saved = 0;
     const QFileInfo before(path);
-    if (!before.isFile() || before.isSymLink() || !before.isWritable() || before.size() > MOST)
+    if (!before.isFile() || before.size() > MOST)
         return Packing::LeftAlone;
-    if (before.size() < 2 * SECTOR + WORTH)
+    if (before.size() < 2 * SECTOR + WORTH_PACKING)
         return Packing::NothingToGain;
-    // With a second name it is somebody's copy as well, and the space would not come back.
-    const auto identity = PortalSettings::identityOf(path);
-    if (!identity || identity->links != 1)
-        return Packing::LeftAlone;
+    if (onlyInTheCloud(path))
+        return Packing::Guarded;
     const qint64 size = before.size();
     const QDateTime modified = before.lastModified();
 
@@ -245,8 +241,12 @@ Packing packRegion(const QString& path, qint64* saved)
     const auto head = RegionHead::read(file);
     if (!head)
         return Packing::LeftAlone;
-    if (size - head->used < WORTH)
+    if (size - head->used < WORTH_PACKING)
         return Packing::NothingToGain;
+    // With a second name it is somebody's copy as well, and the space would not come back.
+    const auto identity = PortalSettings::identityOf(path);
+    if (before.isSymLink() || !before.isWritable() || !identity || identity->links != 1)
+        return Packing::Guarded;
     if (!file.seek(0))
         return Packing::Failed;
     const QByteArray old = file.readAll();
@@ -256,7 +256,7 @@ Packing packRegion(const QString& path, qint64* saved)
     const QByteArray packed = withoutGaps(old);
     if (packed.isEmpty())
         return Packing::LeftAlone;
-    if (old.size() - packed.size() < WORTH)
+    if (old.size() - packed.size() < WORTH_PACKING)
         return Packing::NothingToGain;
     const QStorageInfo drive(before.absolutePath());
     if (drive.isValid() && drive.bytesAvailable() < packed.size() + 64LL * 1024 * 1024)
@@ -345,6 +345,9 @@ Packed packWorld(const QString& world, const std::atomic_bool& stop, const std::
                 return out;
             case Packing::LeftAlone:
                 out.leftAlone++;
+                break;
+            case Packing::Guarded:
+                out.guarded++;
                 break;
             case Packing::Busy:
             case Packing::Failed:

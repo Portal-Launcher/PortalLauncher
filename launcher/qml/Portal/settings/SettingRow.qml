@@ -244,7 +244,8 @@ FocusScope {
         visible: !row.first
         x: 16
         width: parent.width - 32
-        height: 1
+        // One whole step of the screen, wherever the row ends: at 125% a line of 1 is one step here and two there.
+        height: Math.max(1, Math.floor(Screen.devicePixelRatio)) / Math.max(1, Screen.devicePixelRatio)
         color: Theme.line
     }
 
@@ -370,8 +371,10 @@ FocusScope {
             }
             Column {
                 id: noteSlot
+                // Never hidden for having nothing in it: a note inside something hidden is not counted when it comes.
                 visible: !row.locked
                 width: parent.width
+                height: implicitHeight > topPadding ? implicitHeight : 0
                 topPadding: children.length > 0 ? 3 : 0
                 spacing: 6
             }

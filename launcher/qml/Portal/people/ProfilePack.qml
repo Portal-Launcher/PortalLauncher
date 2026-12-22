@@ -72,7 +72,7 @@ Item {
     Column {
         anchors.left: tile.right
         anchors.leftMargin: 12
-        anchors.right: pin.visible ? pin.left : parent.right
+        anchors.right: pin.active ? pin.left : parent.right
         anchors.rightMargin: 6
         anchors.verticalCenter: parent.verticalCenter
         spacing: 2
@@ -94,17 +94,19 @@ Item {
             color: Theme.textMuted
         }
     }
-    IconButton {
+    Loader {
         id: pin
-        visible: row.pinning
+        active: row.pinning
         anchors.right: parent.right
         anchors.rightMargin: 6
         anchors.verticalCenter: parent.verticalCenter
-        extent: 28
-        iconSize: 14
-        iconName: "pin"
-        active: row.pinned
-        tip: row.pinned ? qsTr("No longer first") : qsTr("Show it first")
-        onClicked: row.pinToggled()
+        sourceComponent: IconButton {
+            extent: 28
+            iconSize: 14
+            iconName: "pin"
+            active: row.pinned
+            tip: row.pinned ? qsTr("No longer first") : qsTr("Show it first")
+            onClicked: row.pinToggled()
+        }
     }
 }

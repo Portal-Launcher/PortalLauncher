@@ -30,7 +30,7 @@ Item {
     readonly property bool loading: wearState === "loading"
     // Nothing on the stage that arms, a cape or layers could apply to.
     readonly property bool bare: skin === null && !loading && wearState !== "unsaved"
-    readonly property int labelWidth: 62
+    readonly property int labelWidth: Math.max(62, Math.ceil(Math.max(armsLabel.implicitWidth, capeLabel.implicitWidth, showLabel.implicitWidth)) + 14)
     readonly property string heading: {
         if (skin)
             return skin.name
@@ -165,6 +165,7 @@ Item {
             height: Theme.controlHeight
 
             Label {
+                id: armsLabel
                 anchors.verticalCenter: parent.verticalCenter
                 text: qsTr("Arms")
                 color: Theme.textMuted
@@ -173,6 +174,7 @@ Item {
                 id: arms
                 objectName: "armStyle"
                 x: details.labelWidth
+                visible: details.skin !== null || details.loading
                 enabled: details.skin !== null
                 opacity: enabled ? 1 : 0.5
                 value: details.slim
@@ -185,6 +187,14 @@ Item {
                     value = Qt.binding(() => details.slim)
                 }
             }
+            // What a skin that is not saved has is said, not offered.
+            Label {
+                x: details.labelWidth
+                width: parent.width - x
+                anchors.verticalCenter: parent.verticalCenter
+                visible: !arms.visible
+                text: details.slim ? qsTr("Slim") : qsTr("Classic")
+            }
         }
 
         Item {
@@ -193,6 +203,7 @@ Item {
             height: details.canPickCape ? capeList.height : Theme.controlHeight
 
             Label {
+                id: capeLabel
                 y: details.canPickCape ? 18 : 8
                 text: qsTr("Cape")
                 color: Theme.textMuted
@@ -221,7 +232,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 // An account with no capes has its own line above, so this one keeps quiet for it.
                 visible: !details.loading && (!Wardrobe.signedIn || details.skin === null)
-                text: !Wardrobe.signedIn ? qsTr("Sign in to pick a cape.") : qsTr("Save this skin to pick a cape for it.")
+                text: !Wardrobe.signedIn ? qsTr("Sign in to pick a cape.") : qsTr("Save this skin to pick its arms and a cape.")
                 role: "small"
                 color: Theme.textDim
                 wrapMode: Text.WordWrap
@@ -235,6 +246,7 @@ Item {
             visible: details.stage !== null && !details.compact && !details.bare
 
             Label {
+                id: showLabel
                 anchors.verticalCenter: parent.verticalCenter
                 text: qsTr("Show")
                 color: Theme.textMuted

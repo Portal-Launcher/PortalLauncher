@@ -41,6 +41,8 @@ Item {
         return at >= 0 ? Theme.series[at] : Theme.accent
     }
     readonly property bool played: (play.total || 0) >= 60 || (play.sessions || 0) > 0
+    // Its time is known, but not when it was played: an instance that came with its hours from another launcher.
+    readonly property bool dated: (play.sessions || 0) > 0
     readonly property bool fresh: !played && game.state === "ready" && (game.counted || 0) === 0 && (game.unreadable || 0) === 0
     readonly property var thisWeek: play.weeks && play.weeks.length > 0 ? play.weeks[play.weeks.length - 1] : null
     // Not played this week nor for a fortnight: the figures say what its play was, not a zero and a date the
@@ -201,10 +203,20 @@ Item {
                 }
             }
 
+            // Hours without a history: a row of zeros and an empty chart would say it was never played.
+            EmptyList {
+                objectName: "statsUndated"
+                visible: tab.played && !tab.dated
+                width: parent.width
+                stacked: false
+                text: qsTr("%1 played before Portal kept a history").arg(Words.span(tab.play.total || 0))
+                detail: qsTr("Sessions, streaks and charts start with your next game.")
+            }
+
             // The figures the view leads with.
             Item {
                 id: summary
-                visible: tab.played
+                visible: tab.played && tab.dated
                 objectName: "statsSummary"
                 width: parent.width
                 height: summaryGrid.height
@@ -236,10 +248,11 @@ Item {
                         // The banner says how long in all; this says in how many sittings.
                         label: qsTr("Sessions")
                         value: Words.whole(tab.play.sessions || 0)
-                        // How much of it the hands were on the game, once an hour of it was measured.
+                        // How much of it the hands were on the game, once an hour and most of what was played was measured: a controller
+                        // Portal can't read leaves out the rest, and that may not pass for all of it.
                         readonly property var hands: tab.instance && People.life !== undefined && People.life.hands ? (People.life.hands[tab.instance.instanceId] || null) : null
                         detail: (tab.play.sessions || 0) === 0 ? ""
-                              : hands && hands.on + hands.off >= 3600 ? qsTr("About %1 each, hands on %2% of it").arg(Words.span((tab.play.seconds || 0) / tab.play.sessions)).arg(Math.round(100 * hands.on / (hands.on + hands.off)))
+                              : hands && hands.on + hands.off >= Math.max(3600, (tab.play.seconds || 0) / 2) ? qsTr("About %1 each, hands on %2% of it").arg(Words.span((tab.play.seconds || 0) / tab.play.sessions)).arg(Math.round(100 * hands.on / (hands.on + hands.off)))
                               : qsTr("About %1 each").arg(Words.span((tab.play.seconds || 0) / tab.play.sessions))
                     }
                     StatsTile {
@@ -263,8 +276,8 @@ Item {
                         readonly property int best: tab.play.bestStreak || 0
                         label: tab.resting ? qsTr("Best streak") : streak > 0 || since === 0 ? qsTr("Streak") : qsTr("Last played")
                         value: tab.resting ? Words.whole(best) : streak > 0 || since === 0 ? Words.whole(streak) : Words.agoParts(tab.play.lastStart)[0]
-                        unit: tab.resting ? (best === 1 ? qsTr("day") : qsTr("days"))
-                            : streak > 0 || since === 0 ? (streak === 1 ? qsTr("day") : qsTr("days")) : Words.agoParts(tab.play.lastStart)[1]
+                        unit: tab.resting ? qsTr("days", "", best)
+                            : streak > 0 || since === 0 ? qsTr("days", "", streak) : Words.agoParts(tab.play.lastStart)[1]
                         detail: tab.resting ? ((tab.play.bestStreakEnd || 0) > 0 ? qsTr("Ended %1").arg(Words.date(tab.play.bestStreakEnd)) : "")
                               : streak === 0 ? ((tab.play.bestStreak || 0) > 1 ? qsTr("Best streak %1").arg(Words.days(tab.play.bestStreak)) : "")
                               : (tab.play.bestStreak || 0) > streak ? qsTr("Best %1").arg(Words.days(tab.play.bestStreak))
@@ -284,7 +297,7 @@ Item {
 
             // The charts and lists are made a turn after the tab, so it opens at once (see InstancePage).
             Loader {
-                visible: tab.played
+                visible: tab.played && tab.dated
                 width: parent.width
                 active: tab.built
                 asynchronous: true

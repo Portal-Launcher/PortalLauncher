@@ -26,6 +26,13 @@ Item {
             navigate("discover", { projectId: key, type: "modpack", projectTab: "versions", packInstanceId: instance.instanceId })
     }
 
+    // Where the pack is rated: the reviews tab of its own page.
+    function openReview() {
+        const key = InstanceWords.packProjectKey(instance ? instance.pack : null)
+        if (key.length > 0)
+            navigate("discover", { projectId: key, type: "modpack", projectTab: "reviews" })
+    }
+
     // With no instance there is nothing to play or edit; the shell says so over the page.
     enabled: instance !== null
 
@@ -578,6 +585,8 @@ Item {
                 anchors.fill: parent
                 visible: current
                 asynchronous: true
+                // Nothing of a tab shows before all of it is there; its stand-in has the page until then.
+                opacity: 0
                 // A tab is built when it is first wanted and let go when the page moves to another
                 // instance. One that is still being built is left to finish first: taking it away half
                 // made upsets the engine.
@@ -598,6 +607,7 @@ Item {
                         Qt.callLater(release)
                     } else {
                         source = ""
+                        opacity = 0
                     }
                 }
 
@@ -612,10 +622,12 @@ Item {
                 }
                 onStatusChanged: settle()
                 onItemChanged: slots.built++
-                onCurrentChanged: if (current) enter.restart()
+                onCurrentChanged: if (current && status === Loader.Ready) enter.restart()
                 onLoaded: {
-                    if (current)
+                    if (current) {
+                        enter.restart()
                         item.forceActiveFocus()
+                    }
                     // Lists get their rows a turn after the tab is finished, never while it is being built.
                     Qt.callLater(() => {
                         slot.fill()
@@ -745,7 +757,7 @@ Item {
             tabs: [
                 { key: "overview", label: qsTr("Overview") },
                 // A count shows once its list speaks for this instance, never the one left over from the last.
-                { key: "content", label: qsTr("Content"), count: !info.ready.content || info.content.loading ? undefined : Number(info.content.count).toLocaleString(Qt.locale(), "f", 0) },
+                { key: "content", label: qsTr("Content"), count: !info.ready.content || info.content.loading || info.content.count === 0 ? undefined : Number(info.content.count).toLocaleString(Qt.locale(), "f", 0) },
                 { key: "worlds", label: qsTr("Worlds"), count: info.ready.worlds && info.worlds.all.length > 0 ? info.worlds.all.length : undefined },
                 { key: "servers", label: qsTr("Servers"), count: info.ready.servers && info.servers.all.length > 0 ? info.servers.all.length : undefined },
                 { key: "screenshots", label: qsTr("Screenshots"), count: info.ready.screenshots && info.screenshots.all.length > 0 ? info.screenshots.all.length : undefined },
@@ -774,7 +786,8 @@ Item {
         onExportRequested: page.exportInstance()
         onShareRequested: view => page.share(view)
         onDeleteRequested: page.deleteInstance()
-          onPackVersionsRequested: page.openPackVersions()
+        onPackVersionsRequested: page.openPackVersions()
+        onReviewRequested: page.openReview()
     }
 
     // Name, icon and cover are the library's own dialog, built the first time it is asked for.

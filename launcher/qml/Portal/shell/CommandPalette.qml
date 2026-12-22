@@ -118,6 +118,14 @@ T.Popup {
     readonly property var settingsFallback: PaletteData.settingsEntries().map(e => ({ title: e.title, hint: e.hint, section: e.section, query: "", hay: e.title.toLowerCase(), more: e.text.toLowerCase() }))
     // Every row of every settings section, read from the section files once, so a row is found before the page was ever opened.
     property var settingsIndex: []
+    // One of the rows comes and goes with it.
+    readonly property bool driveOffered: SharedWorlds.drive.offered === true
+    onDriveOfferedChanged: {
+        if (settingsIndex.length > 0) {
+            settingsIndex = []
+            readSettingsIndex()
+        }
+    }
     readonly property var settingsList: settingsIndex.length > 0 ? settingsIndex : settingsRows.length > 0 ? settingsRows : settingsFallback
     // The same for what is searched on every key: made when the commands change, not per key.
     readonly property var commandHay: commands.map(c => c.title.toLowerCase())
@@ -365,7 +373,7 @@ T.Popup {
                 continue
             pageRows.push({ s: s + (typed ? 6 : -pi), title: p.title, hint: "", icon: p.icon, image: "", keys: p.keys, verb: verbOpen, altVerb: "", run: () => commander.navigate(p.page, {}), alt: null })
         }
-        add(3, qsTr("Pages"), typed ? 4 : 6, pageRows)
+        add(3, qsTr("Pages"), typed ? 4 : pageEntries.length, pageRows)
 
         const actionRows = []
         for (let ci = 0; ci < commands.length; ci++) {

@@ -244,8 +244,9 @@ Item {
                         label: qsTr("This week")
                         value: Words.spanParts(page.thisWeek ? page.thisWeek.seconds : 0)[0]
                         unit: Words.spanParts(page.thisWeek ? page.thisWeek.seconds : 0)[1]
-                        readonly property var topPack: page.thisWeek && page.thisWeek.played && page.thisWeek.played.length > 0 ? Library.byId(page.thisWeek.played[0].instanceId) : null
-                        detail: topPack ? qsTr("Most in %1").arg(topPack.name) : ""
+                        // Which pack it went to is said at the picture above.
+                        readonly property var before: page.play.weeks && page.play.weeks.length > 1 ? page.play.weeks[page.play.weeks.length - 2] : null
+                        detail: before && before.seconds >= 60 ? qsTr("%1 last week").arg(Words.span(before.seconds)) : ""
                     }
                     StatsTile {
                         width: parent.cellWidth
@@ -255,7 +256,7 @@ Item {
                         readonly property int since: (page.play.lastStart || 0) > 0 ? Math.max(2, Math.floor((Date.now() - page.play.lastStart) / 86400000)) : 0
                         label: streak > 0 || since === 0 ? qsTr("Streak") : qsTr("Last played")
                         value: streak > 0 || since === 0 ? Words.whole(streak) : Words.agoParts(page.play.lastStart)[0]
-                        unit: streak > 0 || since === 0 ? (streak === 1 ? qsTr("day") : qsTr("days")) : Words.agoParts(page.play.lastStart)[1]
+                        unit: streak > 0 || since === 0 ? qsTr("days", "", streak) : Words.agoParts(page.play.lastStart)[1]
                         detail: streak === 0 ? ((page.play.bestStreak || 0) > 1 ? qsTr("Best streak %1").arg(Words.days(page.play.bestStreak)) : "")
                               : (page.play.bestStreak || 0) > streak ? qsTr("Best %1").arg(Words.days(page.play.bestStreak))
                               : streak > 1 ? qsTr("Your best yet") : ""
@@ -282,7 +283,7 @@ Item {
                     objectName: "statsLifetime"
                     title: qsTr("Your life in Minecraft")
                     note: People.life.since > 0 ? qsTr("Since %1").arg(PeopleWords.month(People.life.since)) : ""
-                    spacing: 14
+                    spacing: 22
 
                     LifeLine {
                         width: parent.width
@@ -402,6 +403,8 @@ Item {
                             }
                             Column {
                                 id: rankTime
+                                // One width for all, so every bar is measured against the same length.
+                                width: 116
                                 anchors.right: parent.right
                                 anchors.rightMargin: 8
                                 anchors.verticalCenter: parent.verticalCenter
