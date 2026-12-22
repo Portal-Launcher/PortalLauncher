@@ -132,10 +132,7 @@ Popover {
                 readonly property bool wordy: notice.act === "fix" || notice.act === "answer"
                 readonly property bool current: ListView.isCurrentItem && list.activeFocus
                 readonly property string when: notice.at > 0 && !fold && notice.act !== "update" ? Format.ago(notice.at) : ""
-                readonly property string said: {
-                    const parts = [String(notice.detail || ""), when].filter(t => t.length > 0)
-                    return parts.join(", ")
-                }
+                readonly property string said: String(notice.detail || "")
 
                 function press() {
                     if (heading)
@@ -158,7 +155,7 @@ Popover {
                 Component.onCompleted: fresh = notice.fresh === true
 
                 width: list.width
-                height: heading ? 34 : Math.max(56, words.implicitHeight + 20)
+                height: heading ? 38 : Math.max(56, words.implicitHeight + 22)
 
                 Keys.onReturnPressed: press()
                 Keys.onEnterPressed: press()
@@ -166,7 +163,7 @@ Popover {
                 Keys.onDeletePressed: putAway()
 
                 Accessible.role: heading ? Accessible.Heading : Accessible.ListItem
-                Accessible.name: heading ? notice.title : [notice.title, said, fresh ? qsTr("New") : ""].filter(t => String(t).length > 0).join(", ")
+                Accessible.name: heading ? notice.title : [notice.title, said, when, fresh ? qsTr("New") : ""].filter(t => String(t).length > 0).join(", ")
                 Accessible.onPressAction: press()
 
                 Label {
@@ -260,14 +257,30 @@ Popover {
                         width: buttons.x - x - 10
                         spacing: 2
 
-                        Label {
+                        // When it was stands beside the name, where nothing cuts it off.
+                        Item {
                             width: parent.width
-                            text: row.heading ? "" : row.notice.title || ""
-                            role: "strong"
-                            // What came since the list was last open stands out; what was seen steps back.
-                            font.weight: row.fresh ? Font.DemiBold : Font.Medium
-                            color: row.fresh ? Theme.text : Theme.textMuted
-                            elide: Text.ElideRight
+                            height: headline.implicitHeight
+
+                            Label {
+                                id: headline
+                                width: Math.min(implicitWidth, parent.width - (age.visible ? age.width + 8 : 0))
+                                text: row.heading ? "" : row.notice.title || ""
+                                role: "strong"
+                                // What came since the list was last open stands out; what was seen steps back.
+                                font.weight: row.fresh ? Font.DemiBold : Font.Medium
+                                color: row.fresh ? Theme.text : Theme.textMuted
+                                elide: Text.ElideRight
+                            }
+                            Label {
+                                id: age
+                                visible: text.length > 0
+                                anchors.baseline: headline.baseline
+                                x: headline.width + 8
+                                text: row.when
+                                role: "small"
+                                color: Theme.textDim
+                            }
                         }
                         Label {
                             visible: text.length > 0
