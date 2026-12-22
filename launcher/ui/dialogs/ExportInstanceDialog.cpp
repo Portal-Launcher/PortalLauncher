@@ -44,6 +44,8 @@
 #include "FileIgnoreProxy.h"
 #include "QObjectPtr.h"
 #include "archive/ExportToZipTask.h"
+#include "minecraft/FolderSwap.h"
+#include "minecraft/InstanceReady.h"
 #include "ui/dialogs/CustomMessageBox.h"
 #include "ui/dialogs/ProgressDialog.h"
 #include "ui_ExportInstanceDialog.h"
@@ -145,6 +147,12 @@ void ExportInstanceDialog::doExport()
         return;
     }
 
+    if (const QString held = InstanceReady::unsettled(m_instance); !held.isEmpty()) {
+        QMessageBox::warning(this, tr("Error"), held);
+        QDialog::done(QDialog::Rejected);
+        return;
+    }
+    const auto reading = std::make_shared<FolderSwap::Reading>(m_instance->instanceRoot());
     SaveIcon(m_instance);
 
     auto files = QFileInfoList();
@@ -156,6 +164,7 @@ void ExportInstanceDialog::doExport()
     }
 
     auto task = makeShared<MMCZip::ExportToZipTask>(output, m_instance->instanceRoot(), files, "", true);
+    task->keepUntilDone(reading);
 
     connect(task.get(), &Task::failed, this,
             [this, output](QString reason) { CustomMessageBox::selectable(this, tr("Error"), reason, QMessageBox::Critical)->show(); });

@@ -74,7 +74,12 @@ class SkinHistory {
     QString setAsidePath() const { return m_setAside; }
     bool isDirty() const { return m_dirty; }
     // For a caller that writes serialize() itself, off this thread.
-    void markSaved() { m_dirty = false; }
+    // From here on the file is there and ours, so it is not read again and put under what was changed since.
+    void markSaved()
+    {
+        m_dirty = false;
+        m_file.written();
+    }
     void markDirty() { m_dirty = true; }
 
     // Portal saw the account wearing `png`. `how` says when: "account", "wardrobe" or "wore".

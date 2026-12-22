@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "InstanceServers.h"
 
-#include <QDateTime>
 #include <QFile>
 #include <QFileInfo>
 
@@ -52,10 +51,7 @@ InstanceServers::InstanceServers(QObject* parent) : QObject(parent), m_watcher(t
     m_reload.setSingleShot(true);
     m_reload.setInterval(500);
     connect(&m_reload, &QTimer::timeout, this, [this] {
-        // Not the echo of our own save.
-        if (QDateTime::currentMSecsSinceEpoch() - m_savedAt < 1500)
-            return;
-        load();
+        load(true);
     });
     connect(&m_watcher, &QFileSystemWatcher::fileChanged, this, [this] {
         // Editors replace the file, which drops it from the watch.
@@ -118,7 +114,7 @@ void InstanceServers::setInstance(QObject* instance)
     load();
 }
 
-void InstanceServers::load()
+void InstanceServers::load(bool again)
 {
     ServersDat::File file(path());
     if (m_item && file.read(1) == ServersDat::File::State::Unreadable) {
@@ -128,7 +124,15 @@ void InstanceServers::load()
         emit allChanged();
         return;
     }
+    // Our own save comes back this way too.
+    if (again && file.sameAs(m_file))
+        return;
     m_file = file;
+    showFile();
+}
+
+void InstanceServers::showFile()
+{
 
     // Rows the page holds stay while the list is read again.
     // The same server can be in the list twice, and each line keeps a row.
@@ -137,7 +141,7 @@ void InstanceServers::load()
     for (auto it = before.crbegin(); it != before.crend(); ++it)
         old.insert((*it)->address() + QLatin1Char('\n') + (*it)->name(), *it);
 
-    QList<ServerEntry::Stored> stored = file.servers;
+    QList<ServerEntry::Stored> stored = m_file.servers;
     for (ServerEntry::Stored& s : stored) {
         if (s.name.isEmpty())
             s.name = s.address;
@@ -174,11 +178,14 @@ bool InstanceServers::save()
     m_file.servers.clear();
     for (const ServerEntry* entry : entries())
         m_file.servers.append(entry->stored());
-    if (const QString why = m_file.write(); !why.isEmpty()) {
+    bool joined = false;
+    if (const QString why = m_file.write(&joined); !why.isEmpty()) {
         say(QStringLiteral("error"), tr("Could not save the server list"), why);
         return false;
     }
-    m_savedAt = QDateTime::currentMSecsSinceEpoch();
+    // The game changed the list as well, and this is what both came to.
+    if (joined)
+        QMetaObject::invokeMethod(this, [this] { showFile(); }, Qt::QueuedConnection);
     if (!m_watcher.files().contains(path()) && QFile::exists(path()))
         m_watcher.addPath(path());
     return true;

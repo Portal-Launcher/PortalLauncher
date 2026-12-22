@@ -154,7 +154,7 @@ Dialog {
 
     title: qsTr("New instance")
     subtitle: qsTr("One copy of Minecraft with its own version, mods and worlds.")
-    width: Math.min(780, parent.width - 48)
+    width: Math.min(780, roomWide - 48)
     dismissable: !waiting
 
     onAboutToShow: {

@@ -216,8 +216,8 @@ Item {
                         iconName: "undo-2"
                         enabled: doc.modified
                         onTriggered: {
-                            if (editor.skin)
-                                doc.replace(editor.skin.file)
+                            doc.revert()
+                            editor.swatches = doc.palette(16)
                         }
                     }
                 }

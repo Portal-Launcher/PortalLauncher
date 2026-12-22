@@ -55,6 +55,8 @@ void FlamePackExportTask::executeTask()
         emitFailed(held);
         return;
     }
+    m_reading = std::make_unique<FolderSwap::Reading>(m_options.instance->instanceRoot());
+    connect(this, &Task::finished, this, [this] { m_reading.reset(); });
     setStatus(tr("Searching for files..."));
     setProgress(0, 5);
     // The manifest's game version and loader come from the component list, which nothing may have read yet.

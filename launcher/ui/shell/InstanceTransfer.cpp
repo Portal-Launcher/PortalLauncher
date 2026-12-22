@@ -24,6 +24,7 @@
 #include "ShellLibrary.h"
 #include "archive/ExportToZipTask.h"
 #include "minecraft/Component.h"
+#include "minecraft/FolderSwap.h"
 #include "minecraft/MinecraftInstance.h"
 #include "minecraft/PackProfile.h"
 #include "minecraft/VersionFile.h"
@@ -394,12 +395,13 @@ void InstanceTransfer::exportTo(const QString& format, const QString& file, cons
         m_progress = 0;
         emit progressChanged();
         QPointer<InstanceTransfer> self(this);
-        (void)QtConcurrent::run([self, root, output, excluded, stats, finish] {
+        const auto reading = std::make_shared<FolderSwap::Reading>(root);
+        (void)QtConcurrent::run([self, root, output, excluded, stats, finish, reading] {
             QFileInfoList files;
             const bool listed = MMCZip::collectFileListRecursively(root, nullptr, &files, excluded);
             QMetaObject::invokeMethod(
                 qApp,
-                [self, root, output, files, listed, stats, finish] {
+                [self, root, output, files, listed, stats, finish, reading] {
                     if (!self)
                         return;
                     self->setBusy(QString());
@@ -408,6 +410,7 @@ void InstanceTransfer::exportTo(const QString& format, const QString& file, cons
                         return;
                     }
                     auto* task = new MMCZip::ExportToZipTask(output, root, files, QString(), true);
+                    task->keepUntilDone(reading);
                     task->setExcludeFiles(stats.keys());
                     for (auto it = stats.begin(); it != stats.end(); ++it)
                         task->addExtraFile(it.key(), it.value());

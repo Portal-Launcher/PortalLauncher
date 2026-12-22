@@ -5,6 +5,7 @@
 #include <QHash>
 #include <QObject>
 #include <QPointer>
+
 #include <QTimer>
 #include <QUrl>
 #include <QVariantList>
@@ -118,6 +119,8 @@ class InstanceWorlds : public QObject {
     void instanceChanged();
     void allChanged();
     void importingChanged();
+    // A world the page deleted is gone, and is in `removed` now: restoreRemoved can bring it back.
+    void worldRemoved(QObject* world, const QString& name);
 
    private:
     QString savesDir() const;
@@ -142,6 +145,8 @@ class InstanceWorlds : public QObject {
     int m_importing = 0;
     // Where a deleted world sits in the recycle bin this session.
     QHash<QString, QString> m_inBin;
+    // Worlds that were just deleted here (folder and name), until the list has been read without them.
+    QHash<QString, QString> m_deleted;
 };
 
 }  // namespace Portal

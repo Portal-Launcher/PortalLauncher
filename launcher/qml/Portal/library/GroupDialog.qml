@@ -42,7 +42,7 @@ Dialog {
             return qsTr("%1 and %2 go in it.").arg(names[0]).arg(names[1])
         return qsTr("%1, %2 and %3 more go in it.").arg(names[0]).arg(names[1]).arg(joining.length - 2)
     }
-    width: Math.min(440, parent.width - 48)
+    width: Math.min(440, roomWide - 48)
 
     function edit(group) {
         creating = false

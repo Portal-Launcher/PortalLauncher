@@ -8,6 +8,7 @@
 #include "QObjectPtr.h"
 #include "minecraft/MinecraftInstance.h"
 #include "minecraft/PackProfile.h"
+#include "minecraft/PlayersFiles.h"
 
 #include "minecraft/mod/Mod.h"
 #include "modplatform/EnsureMetadataTask.h"
@@ -100,6 +101,7 @@ void ModrinthCreationTask::executeTask()
     if (!parseManifest(indexPath, m_files, true, false)) {
         return;
     }
+    m_indexRead = true;
 
     auto versionName = inst->getManagedPackVersionName();
     m_rootPath = QFileInfo(inst->gameRoot()).fileName();
@@ -161,14 +163,14 @@ void ModrinthCreationTask::executeTask()
         // Some files were removed from the old version, and some will be downloaded in an updated version,
         // so we're fine removing them!
         if (!oldFiles.empty()) {
+            carrySwitches(oldFiles, oldMinecraftDir);
             for (const auto& file : oldFiles) {
                 scheduleToDelete(m_parent, oldMinecraftDir, file.path, true);
             }
         }
 
-        // We will remove all the previous overrides, to prevent duplicate files!
-        // TODO: Currently 'overrides' will always override the stuff on update. How do we preserve unchanged overrides?
-        // FIXME: We may want to do something about disabled mods.
+        // We will remove all the previous overrides, to prevent duplicate files! What the player changed in them is looked
+        // after when the update goes in, see PlayersFiles.
         auto oldOverrides = Override::readOverrides("overrides", oldIndexFolder);
         for (const auto& entry : oldOverrides) {
             scheduleToDelete(m_parent, oldMinecraftDir, entry);
@@ -203,13 +205,45 @@ void ModrinthCreationTask::executeTask()
     createInstance();
 }
 
+void ModrinthCreationTask::carrySwitches(const std::vector<File>& oldFiles, const QDir& oldGame)
+{
+    // cdn.modrinth.com/data/<project>/versions/<version>/<file>
+    const auto projectOf = [](const File& file) -> QString {
+        for (const QUrl& url : file.downloads) {
+            const QStringList parts = url.path().split(QLatin1Char('/'), Qt::SkipEmptyParts);
+            if (parts.size() >= 4 && parts.at(0) == QLatin1String("data"))
+                return parts.at(1);
+        }
+        return {};
+    };
+    const auto off = QStringLiteral(".disabled");
+    const auto nameOf = [&off](const QString& path) { return path.endsWith(off) ? path.chopped(off.size()) : path; };
+
+    QHash<QString, bool> switchedOn;
+    for (const File& file : oldFiles) {
+        const QString project = projectOf(file);
+        const QString name = nameOf(file.path);
+        if (project.isEmpty())
+            continue;
+        if (oldGame.exists(name))
+            switchedOn.insert(project, true);
+        else if (oldGame.exists(name + off))
+            switchedOn.insert(project, false);
+    }
+    for (File& file : m_files) {
+        const auto was = switchedOn.constFind(projectOf(file));
+        if (was != switchedOn.constEnd())
+            file.path = *was ? nameOf(file.path) : nameOf(file.path) + off;
+    }
+}
+
 // https://docs.modrinth.com/docs/modpacks/format_definition/
 void ModrinthCreationTask::createInstance()
 {
     QString parentFolder(FS::PathCombine(m_stagingPath, "mrpack"));
 
     QString indexPath = FS::PathCombine(m_stagingPath, "modrinth.index.json");
-    if (m_files.empty() && !parseManifest(indexPath, m_files, true, true)) {
+    if (!m_indexRead && !parseManifest(indexPath, m_files, true, true)) {
         return;
     }
 
@@ -244,6 +278,8 @@ void ModrinthCreationTask::createInstance()
             return;
         }
     }
+
+    PlayersFiles::record(m_stagingPath, m_rootPath);
 
     if (!promptForUntrustedMods()) {
         emitAborted();

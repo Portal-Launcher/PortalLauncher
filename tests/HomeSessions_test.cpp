@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include <QDateTime>
+#include <QDir>
 #include <QFile>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -14,12 +15,19 @@ using namespace Portal::Home;
 
 namespace {
 
+constexpr qint64 minuteMs = 60 * 1000;
 constexpr qint64 hourMs = 3600 * 1000;
 constexpr qint64 dayMs = 24 * hourMs;
 
 qint64 at(const QTimeZone& zone, int year, int month, int day, int hour = 0, int minute = 0)
 {
     return QDateTime(QDate(year, month, day), QTime(hour, minute), zone).toMSecsSinceEpoch();
+}
+
+// Both clocks at the same time, as on a PC that was never asleep.
+SessionTracker::Moment both(qint64 ms)
+{
+    return { ms, ms };
 }
 
 void writeFile(const QString& path, const QByteArray& data)
@@ -38,51 +46,124 @@ class HomeSessionsTest : public QObject {
     void trackerPairsAStartWithItsEnd()
     {
         SessionTracker tracker;
-        tracker.started("a", 1000);
+        tracker.started("a", both(1000), "1.21.1", "fabric");
         QVERIFY(tracker.tracking("a"));
-        const auto session = tracker.ended("a", 61000);
-        QVERIFY(session.has_value());
-        QCOMPARE(session->instanceId, QString("a"));
-        QCOMPARE(session->start, qint64(1000));
-        QCOMPARE(session->seconds, qint64(60));
+        const auto over = tracker.ended("a", both(61000));
+        QVERIFY(over.has_value());
+        QCOMPARE(over->session, (Session{ "a", 1000, 60, "", "1.21.1", "fabric" }));
+        QCOMPARE(over->before, qint64(0));
         QVERIFY(!tracker.tracking("a"));
         // The end of a session that was never seen start gives nothing.
-        QVERIFY(!tracker.ended("a", 99000).has_value());
-        QVERIFY(!tracker.ended("never", 99000).has_value());
+        QVERIFY(!tracker.ended("a", both(99000)).has_value());
+        QVERIFY(!tracker.ended("never", both(99000)).has_value());
     }
 
     void trackerDropsSessionsThatMakeNoSense()
     {
         SessionTracker tracker;
         // Under a second.
-        tracker.started("a", 0);
-        QVERIFY(!tracker.ended("a", 400).has_value());
-        // The clock went backwards.
-        tracker.started("a", 10000);
-        QVERIFY(!tracker.ended("a", 5000).has_value());
-        // A month and a day is a clock that jumped.
-        tracker.started("a", 0);
-        QVERIFY(!tracker.ended("a", 31 * dayMs).has_value());
+        tracker.started("a", both(1000));
+        QVERIFY(!tracker.ended("a", both(1400)).has_value());
+        // A month and a day without a look in between is a PC that slept.
+        tracker.started("a", both(1000));
+        QVERIFY(!tracker.ended("a", both(31 * dayMs)).has_value());
         // Half a second rounds up to the second.
-        tracker.started("a", 0);
-        QCOMPARE(tracker.ended("a", 600)->seconds, qint64(1));
+        tracker.started("a", both(1000));
+        QCOMPARE(tracker.ended("a", both(1600))->session.seconds, qint64(1));
+    }
+
+    void sleepIsNotPlayed_data()
+    {
+        QTest::addColumn<bool>("steadySleeps");
+        // The clock that only goes forward stands still while the PC sleeps on some systems, and goes on elsewhere.
+        QTest::newRow("the steady clock goes on") << false;
+        QTest::newRow("the steady clock stands still") << true;
+    }
+
+    void sleepIsNotPlayed()
+    {
+        QFETCH(bool, steadySleeps);
+        SessionTracker tracker;
+        SessionTracker::Moment now{ 20 * dayMs, 5000 };
+        const qint64 start = now.wall;
+        const auto pass = [&now](qint64 ms) {
+            now.wall += ms;
+            now.steady += ms;
+        };
+        tracker.started("a", now, "1.20.1");
+        for (int i = 0; i < 30; i++) {
+            pass(minuteMs);
+            QVERIFY(!tracker.looked("a", now).has_value());
+        }
+        // The lid is closed for the night.
+        now.wall += 8 * hourMs;
+        now.steady += steadySleeps ? 20 : 8 * hourMs;
+        const qint64 woke = now.wall;
+        const auto evening = tracker.looked("a", now);
+        QVERIFY(evening.has_value());
+        QCOMPARE(evening->session, (Session{ "a", start, 1800, "", "1.20.1", "" }));
+        // The game is still up, and goes on as a session of its own.
+        pass(minuteMs);
+        QVERIFY(!tracker.looked("a", now).has_value());
+        pass(30 * 1000);
+        const auto morning = tracker.ended("a", now);
+        QVERIFY(morning.has_value());
+        QCOMPARE(morning->session, (Session{ "a", woke, 90, "", "1.20.1", "" }));
+        QCOMPARE(morning->before, qint64(1800));
+    }
+
+    void aGameThatIsGoneWhenThePcWakesUpEndsBeforeIt()
+    {
+        SessionTracker tracker;
+        tracker.started("a", both(1000));
+        QVERIFY(!tracker.looked("a", both(1000 + minuteMs)).has_value());
+        const auto over = tracker.ended("a", both(1000 + 9 * hourMs));
+        QVERIFY(over.has_value());
+        QCOMPARE(over->session.start, qint64(1000));
+        QCOMPARE(over->session.seconds, qint64(60));
+    }
+
+    void aClockThatIsSetTakesNoTimeAway()
+    {
+        SessionTracker tracker;
+        tracker.started("a", { 100 * dayMs, 0 });
+        QVERIFY(!tracker.looked("a", { 100 * dayMs + minuteMs, minuteMs }).has_value());
+        // Set back by three days while the game is up.
+        const auto before = tracker.looked("a", { 97 * dayMs, 2 * minuteMs });
+        QVERIFY(before.has_value());
+        QCOMPARE(before->session.seconds, qint64(60));
+        const auto after = tracker.ended("a", { 97 * dayMs + minuteMs, 3 * minuteMs });
+        QVERIFY(after.has_value());
+        QCOMPARE(after->session.start, 97 * dayMs);
+        QCOMPARE(after->session.seconds, qint64(60));
+    }
+
+    void marksRoundTrip()
+    {
+        const QList<Stretch> open{ { { "a", 1'700'000'000'000, 600, "", "1.21.1", "neoforge" }, 90, false },
+                                   { { "b", 1'700'000'100'000, 30, "crashed", "", "" }, 0, true } };
+        QCOMPARE(stretchesOf(marksOf(open)).value_or(QList<Stretch>()), open);
+        QVERIFY(stretchesOf(marksOf({})).has_value());
+        QVERIFY(!stretchesOf("{ half").has_value());
+        QVERIFY(!stretchesOf(R"({"formatVersion": 99, "open": []})").has_value());
     }
 
     void trackerKeepsTheNewerStart()
     {
         SessionTracker tracker;
-        tracker.started("a", 1000);
-        tracker.started("a", 500000);
-        QCOMPARE(tracker.ended("a", 560000)->seconds, qint64(60));
+        tracker.started("a", both(1000));
+        tracker.started("a", both(500000));
+        QCOMPARE(tracker.ended("a", both(560000))->session.seconds, qint64(60));
     }
 
     void trackerKeepsInstancesApart()
     {
         SessionTracker tracker;
-        tracker.started("a", 0);
-        tracker.started("b", 10000);
-        QCOMPARE(tracker.ended("b", 70000)->seconds, qint64(60));
-        QCOMPARE(tracker.ended("a", 100000)->seconds, qint64(100));
+        tracker.started("a", both(1000));
+        tracker.started("b", both(11000));
+        QCOMPARE(tracker.running().size(), 2);
+        QCOMPARE(tracker.ended("b", both(71000))->session.seconds, qint64(60));
+        QCOMPARE(tracker.ended("a", both(101000))->session.seconds, qint64(100));
     }
 
     void logRoundTrip()
@@ -116,9 +197,10 @@ class HomeSessionsTest : public QObject {
         QVERIFY(log.append({ "old", now - 401 * dayMs, 3600 }, now - 401 * dayMs + 2 * hourMs));
         QCOMPARE(log.sessions().size(), 1);
         // Started before the cut but still running into it: kept.
-        QVERIFY(log.append({ "edge", now - 400 * dayMs - hourMs, 2 * 3600 }, now));
-        QVERIFY(log.append({ "new", now - hourMs, 600 }, now));
-        QCOMPARE(log.sessions().size(), 2);
+        QVERIFY(log.append({ "edge", now - 400 * dayMs + hourMs, 2 * 3600 }, now));
+        for (int i = sureOfTheDate; i > 0; i--)
+            QVERIFY(log.append({ "new", now - i * 60 * 1000, 60 }, now));
+        QCOMPARE(log.sessions().size(), sureOfTheDate + 1);
         QCOMPARE(log.sessions()[0].instanceId, QString("edge"));
         QCOMPARE(log.sessions()[1].instanceId, QString("new"));
 
@@ -126,6 +208,77 @@ class HomeSessionsTest : public QObject {
         const QList<Session> kept = SessionLog::pruned({ { "a", now - 500 * dayMs, 60 }, { "b", now - 399 * dayMs, 60 } }, now);
         QCOMPARE(kept.size(), 1);
         QCOMPARE(kept[0].instanceId, QString("b"));
+    }
+
+    void aClockYearsAheadEmptiesNothing()
+    {
+        QTemporaryDir dir;
+        const QString path = dir.filePath("portal-sessions.json");
+        const qint64 now = at(QTimeZone::utc(), 2026, 6, 1, 12);
+        SessionLog log(path);
+        QVERIFY(log.load());
+        for (int i = 60; i > 0; i--)
+            QVERIFY(log.append({ "a", now - i * dayMs, 600 }, now));
+        const qint64 wrong = at(QTimeZone::utc(), 2036, 6, 1, 12);
+        QVERIFY(log.append({ "a", wrong - hourMs, 600 }, wrong));
+        QCOMPARE(log.sessions().size(), 61);
+        SessionLog again(path);
+        QVERIFY(again.load());
+        QCOMPARE(again.sessions().size(), 61);
+    }
+
+    void aSessionIsInTheFileOnce()
+    {
+        QTemporaryDir dir;
+        SessionLog log(dir.filePath("portal-sessions.json"));
+        QVERIFY(log.load());
+        const Session one{ "a", 1'700'000'000'000, 60 };
+        QVERIFY(log.append(one, 1'700'000'100'000));
+        QVERIFY(log.append(one, 1'700'000'100'000));
+        QVERIFY(log.append({ "b", one.start, 60 }, 1'700'000'100'000));
+        QCOMPARE(log.sessions().size(), 2);
+    }
+
+    void aSecondDamagedFileLeavesTheFirstOneThere()
+    {
+        QTemporaryDir dir;
+        const QString path = dir.filePath("portal-sessions.json");
+        for (const char* damage : { "{ first", "{ second" }) {
+            writeFile(path, damage);
+            SessionLog log(path);
+            QVERIFY(!log.load());
+        }
+        QFile first(path + ".bad");
+        QVERIFY(first.open(QIODevice::ReadOnly));
+        QCOMPARE(first.readAll(), QByteArray("{ first"));
+        QCOMPARE(QDir(dir.path()).entryList(QDir::Files).size(), 2);
+    }
+
+    void aHistoryThatCannotBeReadJustNowIsNotLost()
+    {
+        QTemporaryDir dir;
+        const QString path = dir.filePath("portal-sessions.json");
+        const QByteArray before = R"({"formatVersion": 1, "sessions": [{"id": "old", "start": 1700000000000, "seconds": 60}]})";
+        // A folder of that name cannot be read, whoever asks.
+        QVERIFY(QDir(dir.path()).mkdir("portal-sessions.json"));
+        SessionLog log(path);
+        QVERIFY(!log.load());
+        QVERIFY(log.blocked());
+        QVERIFY(log.setAsidePath().isEmpty());
+        QVERIFY(!log.append({ "new", 1'700'000'200'000, 60 }, 1'700'000'300'000));
+        QVERIFY(!log.tryAgain());
+        QCOMPARE(log.sessions().size(), 1);
+
+        QVERIFY(QDir(dir.path()).rmdir("portal-sessions.json"));
+        writeFile(path, before);
+        QVERIFY(log.tryAgain());
+        QVERIFY(!log.blocked());
+        QVERIFY(log.append({ "new", 1'700'000'200'000, 60 }, 1'700'000'300'000));
+        SessionLog again(path);
+        QVERIFY(again.load());
+        QCOMPARE(again.sessions().size(), 2);
+        QCOMPARE(again.sessions()[0].instanceId, QString("old"));
+        QCOMPARE(again.sessions()[1].instanceId, QString("new"));
     }
 
     void logSetsAsideAFileItCannotRead()

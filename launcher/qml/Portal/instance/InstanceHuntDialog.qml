@@ -29,7 +29,7 @@ Dialog {
     }
 
     objectName: "huntDialog"
-    width: Math.min(560, parent.width - 48)
+    width: Math.min(560, roomWide - 48)
     // A test in progress is not closed from here: the game has the files open.
     dismissable: !(state === "testing")
     title: {

@@ -612,7 +612,7 @@ void InstanceHunt::testEnded()
                         QString why;
                         if (!self->apply(CrashHunt::onNow(self->m_state), &why))
                             self->m_note = why;
-                        self->write();
+                        self->keepAnswer();
                         emit self->changed();
                         return;
                     }
@@ -632,6 +632,12 @@ void InstanceHunt::testEnded()
     });
 }
 
+void InstanceHunt::keepAnswer()
+{
+    if (!write() && m_note.isEmpty())
+        m_note = tr("That answer could not be saved in the instance folder. The search goes on, but if Portal closes now it starts from the answer before.");
+}
+
 void InstanceHunt::answer(bool crashed)
 {
     if (!m_live || CrashHunt::over(m_state) || m_testing || m_reading)
@@ -649,7 +655,7 @@ void InstanceHunt::answer(bool crashed)
         // Said where the next test is set up, so nobody tests a set other than the one shown.
         m_note = why;
     }
-    write();
+    keepAnswer();
     emit changed();
 }
 
@@ -663,7 +669,7 @@ void InstanceHunt::takeBack()
     QString why;
     if (!apply(CrashHunt::onNow(m_state), &why))
         m_note = why;
-    write();
+    keepAnswer();
     emit changed();
 }
 

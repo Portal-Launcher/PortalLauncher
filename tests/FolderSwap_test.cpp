@@ -344,11 +344,12 @@ class FolderSwapTest : public QObject {
         plan.stopBefore = 15;
         QVERIFY(!FolderSwap::swap(plan).isEmpty());
         const Tree halfway = treeOf(pack.live);
-        FolderSwap::setUnderWay(pack.live, true);
+        QVERIFY(FolderSwap::claim(pack.live));
+        QVERIFY(!FolderSwap::claim(pack.live));
         QVERIFY(FolderSwap::underWay(pack.live + "/"));
         QVERIFY(!FolderSwap::settle(pack.live).isEmpty());
         QCOMPARE(treeOf(pack.live), halfway);
-        FolderSwap::setUnderWay(pack.live, false);
+        FolderSwap::release(pack.live);
         QCOMPARE(FolderSwap::settle(pack.live), QString());
         QCOMPARE(treeOf(pack.live), pack.before);
     }

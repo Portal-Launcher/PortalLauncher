@@ -48,12 +48,30 @@ QString swap(const Plan& plan);
 
 // Whether a swap of this folder is under way in this run of the launcher.
 bool underWay(const QString& live);
-// Set by whoever calls swap(), from before it looks at the folder until finish() is through.
-void setUnderWay(const QString& live, bool on);
+// For whoever calls swap(), from before it looks at the folder until finish() is through. Also for whoever else needs
+// all files of the folder to stay as they are for a while; `why` is what settle() then says, a sentence for the player.
+// False when somebody has it already: then nothing may be started, nor released.
+[[nodiscard]] bool claim(const QString& live, const QString& why = {});
+void release(const QString& live);
+
+// Held by whoever copies or packs the folder for a while: an update waits until all of these are gone, so no copy is half
+// the one version and half the other. Ask settle() first.
+class Reading {
+   public:
+    explicit Reading(const QString& live);
+    ~Reading();
+    Reading(const Reading&) = delete;
+    Reading& operator=(const Reading&) = delete;
+
+   private:
+    QString m_key;
+};
+bool beingRead(const QString& live);
 
 // Before anything reads or uses the folder: puts back what an interrupted swap had moved. Empty when the folder is
-// whole, else why it is not. One look for a folder when there is nothing to do.
+// whole and nobody is at work on it, else why not. One look for a folder when there is nothing to do.
 // `putBack` is set when files were moved, so what was read from them before is out of date.
+// A file another program has open is waited for, on the thread the window draws on only for a moment.
 QString settle(const QString& live, bool* putBack = nullptr);
 
 // What a finished swap still has to say (Plan::after). Nothing when there is none, or it cannot be read right now.

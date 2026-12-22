@@ -79,6 +79,8 @@ class InstanceHunt : public QObject {
     bool putBack(QString* why);
     bool unchanged(QString* what) const;
     bool write();
+    // write() for an answer: which mods are off is safe by then (see apply), so a failure is said and the search goes on.
+    void keepAnswer();
     void readPaused();
     void onActivity();
     void testEnded();

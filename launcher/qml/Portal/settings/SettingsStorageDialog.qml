@@ -65,7 +65,7 @@ Dialog {
         return true
     }
 
-    width: Math.min(800, parent.width - 48)
+    width: Math.min(800, roomWide - 48)
     title: qsTr("Instance storage")
     subtitle: Storage.archives.length > 0
               ? qsTr("%1 using %2. %3 archived, using %4.").arg(Format.count(Storage.instances.length, qsTr("1 instance"), qsTr("%1 instances"))).arg(SettingsText.bytes(Storage.instancesBytes)).arg(Storage.archives.length).arg(SettingsText.bytes(Storage.archivesBytes))

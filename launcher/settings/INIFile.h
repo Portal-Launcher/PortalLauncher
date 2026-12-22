@@ -39,6 +39,7 @@
 #include <QIODevice>
 #include <QString>
 #include <QVariant>
+#include <optional>
 
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -64,9 +65,14 @@ class INIFile : public QMap<QString, QVariant> {
     QVariant get(const QString& key, QVariant def) const;
     void set(const QString& key, QVariant val);
 
+    // Parts of it could not be read at load(): a copy is kept, and what is here is what could.
+    bool wasDamaged() const { return m_damaged; }
+
    private:
+    bool m_damaged = false;
     // Reads `path`, which is `fileName` itself or a copy with its unreadable lines left out.
     bool loadReadable(const QString& path, const QString& fileName);
-    bool saveOnce(const QString& fileName);
+    // The file as it would be saved.
+    std::optional<QByteArray> written() const;
     bool isEmptyButForVersion() const;
 };

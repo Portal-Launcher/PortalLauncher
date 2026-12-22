@@ -80,6 +80,7 @@ auto ExportToZipTask::exportZip() -> Result<>
 
 void ExportToZipTask::finish()
 {
+    m_held.reset();
     const bool stopped = m_buildZipFuture.isCanceled();
     const auto result = stopped ? Result<>{} : m_buildZipFuture.result();
     if (stopped || !result) {

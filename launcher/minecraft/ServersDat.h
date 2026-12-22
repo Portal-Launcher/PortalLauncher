@@ -49,14 +49,23 @@ class File {
     State read(int tries = 5);
     State state() const { return m_state; }
 
+    // Both read the very same thing, so there is nothing new to show.
+    bool sameAs(const File& other) const { return m_state == other.m_state && m_path == other.m_path && m_bytes == other.m_bytes; }
+
     QList<Entry> servers;
 
-    // Puts `servers` in the file. A damaged file is kept aside first; one that was not read is left alone.
+    // Puts `servers` in the file. A damaged file is kept aside first; one that was not read is left alone. What the game
+    // wrote since it was read stays: `servers` is then what both came to, and `joined` says so.
     // Empty when it worked, else why not.
-    QString write();
+    QString write(bool* joined = nullptr);
 
    private:
+    void joinWith(const File& theirs);
+
     QString m_path;
+    // What the file said when it was last read or written, and which servers those were.
+    QByteArray m_bytes;
+    QList<Entry> m_before;
     KeptFile m_file;
     State m_state = State::NotRead;
     // The rest of the file.
