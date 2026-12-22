@@ -108,6 +108,7 @@ Item {
                 name: card.who
                 minecraftUuid: card.uuid
                 bust: card.uuid.length > 0
+                ringColor: card.base
             }
             Rectangle {
                 visible: card.who.length === 0

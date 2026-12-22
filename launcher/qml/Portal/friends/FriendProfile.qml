@@ -268,6 +268,7 @@ FocusScope {
                     name: profile.modrinthName
                     image: profile.gone ? "" : String(profile.who.avatar || "")
                     presence: profile.onList ? (profile.who.presence || "") : ""
+                    ringColor: Theme.window
                 }
                 Label {
                     anchors.verticalCenter: parent.verticalCenter
@@ -298,6 +299,14 @@ FocusScope {
                 spacing: 8
                 visible: presenceWords.text.length > 0
 
+                Rectangle {
+                    visible: profile.onList && profile.who.presence !== "offline" && Friends.presenceKnown
+                    width: 8
+                    height: 8
+                    radius: 4
+                    color: Theme.positive
+                    anchors.verticalCenter: parent.verticalCenter
+                }
                 Label {
                     id: presenceWords
                     anchors.verticalCenter: parent.verticalCenter

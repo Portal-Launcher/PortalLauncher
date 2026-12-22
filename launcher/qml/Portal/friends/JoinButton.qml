@@ -85,11 +85,19 @@ T.Button {
                 color: button.failed ? Theme.danger : button.ink
                 anchors.verticalCenter: parent.verticalCenter
             }
+            Rectangle {
+                visible: button.running
+                width: 6
+                height: 6
+                radius: 3
+                color: Theme.positive
+                anchors.verticalCenter: parent.verticalCenter
+            }
             Label {
                 text: button.text
                 role: "strong"
                 font.weight: Font.DemiBold
-                color: button.running ? Theme.text : button.working || button.failed ? Theme.text : button.ink
+                color: button.running ? Theme.positive : button.working || button.failed ? Theme.text : button.ink
                 anchors.verticalCenter: parent.verticalCenter
             }
             Spinner {
@@ -113,7 +121,7 @@ T.Button {
 
     background: Rectangle {
         radius: Theme.radius
-        color: button.running ? Theme.raised
+        color: button.running ? Theme.alpha(Theme.positive, 0.12)
              : button.working || button.failed ? Theme.raised
              : button.primary ? (button.down ? Theme.accentPressed : button.hovered ? Theme.accentHover : Theme.accent)
              : (button.down ? Theme.pressed : button.hovered ? Theme.hover : Theme.raised)
