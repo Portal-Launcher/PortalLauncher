@@ -226,7 +226,7 @@ Worlds::Worlds(QObject* parent) : QObject(parent)
             return;
         m_toldSharing.append(key);
         emit trouble(tr("Friends can't join yet"),
-                     tr("Portal can't see which of your worlds is open, and one in this instance is shared with chosen people only. It keeps looking, and friends can join as soon as it is sure."));
+                     tr("This may be a world that is shared with chosen people only, and Portal can't tell yet. It keeps looking, and friends can join as soon as it is sure."));
     });
     // Goodbyes come before the links' thread stops, whichever of the two the program gets to first.
     connect(qApp, &QCoreApplication::aboutToQuit, this, &Worlds::quitting);

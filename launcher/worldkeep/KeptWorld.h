@@ -86,6 +86,8 @@ class KeptWorld {
     bool forgetTaking();
     // Whether the game never wrote into it since it was given to it.
     bool untouched() const;
+    // Its folder is nowhere any more: deleted in Minecraft's own list, or moved by hand.
+    bool lost() const;
     // Then it goes home as it came, and the taking is over with nothing of it to keep.
     QString putBack();
     // The owner goes back to an earlier state. It becomes the next save, so nothing leaves the line; the world is out to
