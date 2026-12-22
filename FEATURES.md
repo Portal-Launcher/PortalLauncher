@@ -173,11 +173,11 @@ Each of these works by itself. "Take it out" says what to remove when it is not 
 **What you get.** The owner of a shared pack picks friends who look after it too. They change the pack in their own instance and send what is different, with a line why. For each friend the owner chooses:
 
 - *Can suggest* (what a friend gets first). The owner takes all of it or single mods. Portal fetches exactly those files from Modrinth, checks that the pack still starts, and makes the version.
-- *Can change it.* The change goes to everybody who plays the pack, also while the owner is away. Members get it the way they get the owner's own updates, with the name of who changed what. The owner is told, can take single changes out again, and can take the right away: what is in no version yet then stops counting.
+- *Can change it.* The change goes to everybody who plays the pack, also while the owner is away. Members get it the way they get the owner's own updates, with the name of who changed what. The owner is told, can take single changes out again, and can take the right away: what is in no version yet then stops counting. The same happens when the friendship ends, or that account is suspended or deleted.
 
 When two people changed the same mod, both sides are shown and somebody chooses; nothing is overwritten. What somebody sent together goes in together or not at all. Every version says who changed what. Before a change goes out, Portal tries whether the pack would still start with it, and says so when it could not find out. The owner can go back to an earlier version: Portal asks Modrinth what that version had, shows what changes, and makes a new version of it, so that can be undone too.
 
-**What it can't do.** Modrinth knows one owner per pack and nobody beside them. What a friend changes directly is kept by Portal's service, so friends who play the pack in the Modrinth App only get it with the owner's next version. Should a push of the owner's break off halfway, friends' changes go over the last version that is complete, so nobody waits for the owner to try again. Only files on Modrinth, by id and hash; CurseForge files and loose jars can only come from the owner. When Portal gives no answer, or somebody is signed out of it, Play leaves a pack with friends' changes as it is, also when the owner has a newer version, because nobody can say then which of those changes stay. The player is told, and can update by hand; the window shows what goes.
+**What it can't do.** Modrinth knows one owner per pack and nobody beside them. Who looks after it is therefore on a list of Portal's, which the pack itself names, so friends find it once they have the owner's next version of the pack. What a friend changes directly is kept by Portal's service, so friends who play the pack in the Modrinth App only get it with the owner's next version. Should a push of the owner's break off halfway, friends' changes go over the last version that is complete, so nobody waits for the owner to try again. Only files on Modrinth, by id and hash; CurseForge files and loose jars can only come from the owner. When Portal gives no answer, or somebody is signed out of it, Play leaves a pack with friends' changes as it is, also when the owner has a newer version, because nobody can say then which of those changes stay. The player is told, and can update by hand; the window shows what goes.
 
 **The owner of Portal can change this.** Letting a friend change a pack without a yes puts programs on other people's PCs, so it is given by name and never by itself. To have suggestions only: remove "Can change it" from the choice in `PackCrewDialog.qml`, and have `let` in `src/packs.ts` refuse it.
 
@@ -189,11 +189,11 @@ When two people changed the same mod, both sides are shown and somebody chooses;
 
 ## Test versions of a pack
 
-**What you get.** A mod tried beside the pack: an instance of its own, with your settings and without your worlds, that only those get who press "Try it". Whoever starts it picks who may, everybody or some friends. A world can be copied into it; the one of the pack is never opened. You see what differs, then bring it into the pack or throw it away, and anybody can leave the test again.
+**What you get.** A mod tried beside the pack: an instance of its own, with your settings and without your worlds, that only those get who press "Try it". Whoever starts it picks who may, everybody or some friends. Only they, the owner of the pack and friends who may change it can put something into it, and everybody who tries it sees what is new, and from whom, before it goes in. A world can be copied into it; the one of the pack is never opened. You see what differs, then bring it into the pack or throw it away, and anybody can leave the test again.
 
 **Where.** A shared pack, "Look after it together", Tests; the page of the test instance says what it is and what is new in it.
 
-**Take it out.** Remove the Tests tab in `PackCrewDialog.qml`, `TestAddDialog.qml` and the row "test" in `InstanceOverviewTab.qml`. Test instances stay as ordinary instances. Needs "Looking after a pack together".
+**Take it out.** Remove the Tests tab in `PackCrewDialog.qml`, `TestAddDialog.qml`, `TestNewsDialog.qml` and the row "test" in `InstanceOverviewTab.qml`. Test instances stay as ordinary instances. Needs "Looking after a pack together".
 
 ## Help from a friend
 
