@@ -42,6 +42,8 @@ jobs:
             exit 1
           fi
           echo "Tag $tag, version $want"
+      - name: The games people play most have their statistics on servers
+        run: python3 libraries/portal-stats-agent/tools/plan.py release
       # This launcher asks "Help make Portal better" and says that nothing of the kind is kept before a yes. Only an
       # account service that knows the question keeps to that, so the service goes live first. The order is: website,
       # service, launcher. Nothing is built until the live service says it knows.

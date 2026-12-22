@@ -1,8 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "Hardware.h"
 
+#include <QList>
 #include <QRegularExpression>
 #include <QThread>
+
+#include <utility>
 
 #include "HardwareInfo.h"
 
@@ -31,6 +34,32 @@ QString tidyName(const QString& raw)
     name.remove(QStringLiteral("(R)")).remove(QStringLiteral("(TM)")).remove(QStringLiteral("(tm)"));
     name.replace(QRegularExpression(QStringLiteral("\\s+")), QStringLiteral(" "));
     return name.trimmed();
+}
+
+QString cardName(const QString& line)
+{
+    QString name = line;
+    name.remove(QStringLiteral("GPU:"));
+    name = name.section(QLatin1Char(';'), 0, 0).section(QStringLiteral(" (driver in use"), 0, 0);
+    name.remove(QRegularExpression(QStringLiteral("\\(rev [0-9a-f]+\\)")));
+    static const QList<std::pair<QString, QString>> makers = { { QStringLiteral("Advanced Micro Devices, Inc. [AMD/ATI]"), QStringLiteral("AMD") },
+                                                              { QStringLiteral("NVIDIA Corporation"), QStringLiteral("NVIDIA") },
+                                                              { QStringLiteral("Intel Corporation"), QStringLiteral("Intel") } };
+    name = name.trimmed();
+    for (const auto& [full, maker] : makers) {
+        if (!name.startsWith(full))
+            continue;
+        name = name.mid(full.size()).trimmed();
+        // The chip's name first, and what the shops call it in brackets.
+        const qsizetype open = name.lastIndexOf(QLatin1Char('['));
+        const qsizetype close = name.lastIndexOf(QLatin1Char(']'));
+        if (open >= 0 && close > open + 1)
+            name = name.mid(open + 1, close - open - 1);
+        if (!name.startsWith(maker))
+            name.prepend(maker + QLatin1Char(' '));
+        break;
+    }
+    return tidyName(name);
 }
 
 namespace {
@@ -94,7 +123,7 @@ Hardware readHardware()
     if (hw.gpu.isEmpty()) {
         const QStringList gpus = HardwareInfo::gpuInfo();
         if (!gpus.isEmpty())
-            hw.gpu = tidyName(QString(gpus.first()).remove(QStringLiteral("GPU:")));
+            hw.gpu = cardName(gpus.first());
     }
     // A name the system could not discover comes back as a sentence about the failure.
     if (hw.gpu.startsWith(QLatin1String("GPU discovery failed")))

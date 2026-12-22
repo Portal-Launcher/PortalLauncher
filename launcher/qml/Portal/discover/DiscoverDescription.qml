@@ -1,4 +1,5 @@
 import QtQuick
+import Portal.Backend
 
 // The description of the project on the sheet. Made once and kept: a new
 // project hands the same browser new text. WebEngine is available on the
@@ -19,6 +20,10 @@ Loader {
     signal shown()
 
     Component.onCompleted: {
+        if (Settings.has.webPages === false) {
+            source = "DiscoverPlainDescription.qml"
+            return
+        }
         const browser = Qt.createComponent("DiscoverWebDescription.qml")
         if (browser.status === Component.Ready)
             sourceComponent = browser

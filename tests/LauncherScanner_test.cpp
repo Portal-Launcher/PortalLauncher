@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
+#include <QDir>
+#include <QScopeGuard>
 #include <QTemporaryDir>
 #include <QTest>
 
@@ -250,6 +252,44 @@ class LauncherScannerTest : public QObject {
         QVERIFY(scanPath(FS::PathCombine(root.path(), "Instances", "Junk")).isEmpty());
         QVERIFY(scanPath(FS::PathCombine(root.path(), "does-not-exist")).isEmpty());
     }
+
+#ifndef Q_OS_WIN
+    // Where the other launchers keep their instances on Linux and macOS, each found once.
+    void test_defaultLocations()
+    {
+        QTemporaryDir home;
+        const QByteArray was = qgetenv("HOME");
+        const QByteArray wasConfig = qgetenv("XDG_CONFIG_HOME");
+        const QByteArray wasData = qgetenv("XDG_DATA_HOME");
+        const auto back = qScopeGuard([&] {
+            qputenv("HOME", was);
+            wasConfig.isNull() ? qunsetenv("XDG_CONFIG_HOME") : qputenv("XDG_CONFIG_HOME", wasConfig);
+            wasData.isNull() ? qunsetenv("XDG_DATA_HOME") : qputenv("XDG_DATA_HOME", wasData);
+        });
+        qputenv("HOME", home.path().toUtf8());
+        qunsetenv("XDG_CONFIG_HOME");
+        qunsetenv("XDG_DATA_HOME");
+        const auto curse = [&](const QString& at, const QByteArray& name) {
+            return writeFile(home.filePath(at) + "/minecraftinstance.json", "{\"gameVersion\":\"1.20.1\",\"name\":\"" + name + "\"}");
+        };
+        QStringList want{ "Curse" };
+        QVERIFY(curse("Documents/curseforge/minecraft/Instances/One", "Curse"));
+#ifdef Q_OS_LINUX
+        // A German desktop
+        QVERIFY(writeFile(home.filePath(".config/user-dirs.dirs"), "XDG_DOCUMENTS_DIR=\"$HOME/Dokumente\"\n"));
+        QVERIFY(QDir().mkpath(home.filePath("Dokumente")));
+        QVERIFY(curse("Dokumente/curseforge/minecraft/Instances/Two", "Curse, Dokumente"));
+        want << "Curse, Dokumente";
+#endif
+        QStringList got;
+        for (const auto& inst : scanDefaultLocations()) {
+            if (inst.gameDir.startsWith(home.path()))
+                got << inst.name;
+        }
+        got.sort();
+        QCOMPARE(got, want);
+    }
+#endif
 };
 
 QTEST_GUILESS_MAIN(LauncherScannerTest)

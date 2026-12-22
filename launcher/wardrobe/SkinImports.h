@@ -17,6 +17,9 @@ struct FoundSkin {
     QString digest;    // tells two copies of the same picture apart from two skins
 };
 
+// The folder most launchers keep their data in on this system.
+QString launcherDataFolder();
+
 // Looks through the folders the known launchers use under `roaming`
 // (%APPDATA%) and returns every usable skin, each picture once.
 // `skip` is a folder to leave out: the launcher's own skins.

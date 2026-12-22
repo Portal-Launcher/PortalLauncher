@@ -24,14 +24,15 @@ struct Found {
     SearchRow row;
 };
 
-QList<Found> everyRow()
+// As Windows shows them, wherever the test runs; the other systems have their own test below.
+QList<Found> everyRow(const QString& system = QStringLiteral("windows"), const QStringList& panes = kPanes)
 {
     QList<Found> out;
-    for (const QString& pane : kPanes) {
+    for (const QString& pane : panes) {
         QFile file(QDir(QStringLiteral(SETTINGS_QML_DIR)).filePath(pane));
         if (!file.open(QIODevice::ReadOnly))
             continue;
-        for (const SearchRow& row : paneRows(QString::fromUtf8(file.readAll())))
+        for (const SearchRow& row : paneRows(QString::fromUtf8(file.readAll()), system))
             out.append({ pane, row });
     }
     return out;
@@ -215,14 +216,45 @@ class SettingsFindTest : public QObject {
         QVERIFY2(hits.contains(row), qPrintable(QStringLiteral("\"%1\" found: %2").arg(query, hits.join(QStringLiteral(" | ")))));
     }
 
+    // What another system alone has is not found, and a sentence is found as this system says it.
+    void findsWhatThisSystemHas()
+    {
+        const auto windows = everyRow(QStringLiteral("windows"));
+        const auto mac = everyRow(QStringLiteral("osx"));
+        const auto linuxRows = everyRow(QStringLiteral("linux"));
+        const QString titleBar = QStringLiteral("Use Windows' own title bar");
+        QVERIFY(labelsFor(windows, "title bar").contains(titleBar));
+        QVERIFY(!labelsFor(mac, "title bar").contains(titleBar));
+        QVERIFY(!labelsFor(linuxRows, "title bar").contains(titleBar));
+        QVERIFY(!labelsFor(linuxRows, "mangohud").isEmpty());
+        QVERIFY(labelsFor(windows, "mangohud").isEmpty());
+        const QString shrink = QStringLiteral("Shrink resource packs before sharing");
+        QVERIFY(labelsFor(windows, "shrink resource packs").contains(shrink));
+        QVERIFY(!labelsFor(mac, "shrink resource packs").contains(shrink));
+        QVERIFY(!labelsFor(linuxRows, "shrink resource packs").contains(shrink));
+        const QString controller = QStringLiteral("Use a controller");
+        const QStringList pad = { "SettingsPaneController.qml" };
+        QVERIFY(labelsFor(everyRow("windows", pad), "gamepad").contains(controller));
+        QVERIFY(labelsFor(everyRow("linux", pad), "gamepad").contains(controller));
+        QVERIFY(!labelsFor(everyRow("osx", pad), "gamepad").contains(controller));
+        QCOMPARE(labelsFor(windows, "date format"), QStringList{ "Dates and numbers the way Windows writes them" });
+        QCOMPARE(labelsFor(linuxRows, "date format"), QStringList{ "Dates and numbers the way your system writes them" });
+        for (const QList<Found>& rows : { mac, linuxRows }) {
+            for (const Found& found : rows)
+                QVERIFY2(!found.row.label.contains("Windows"), qPrintable(found.row.label));
+        }
+    }
+
     // Every setting in the table has a row that binds it, so nothing the table carries is
     // left without a place on the page.
     void everySettingHasARow()
     {
         QSet<QString> bound;
-        for (const Found& found : everyRow()) {
-            for (const QString& key : found.row.keys)
-                bound.insert(key);
+        for (const char* const system : { "windows", "osx", "linux" }) {
+            for (const Found& found : everyRow(QString::fromLatin1(system))) {
+                for (const QString& key : found.row.keys)
+                    bound.insert(key);
+            }
         }
         for (const CatalogEntry& entry : launcherCatalog())
             QVERIFY2(bound.contains(QString::fromLatin1(entry.key)), entry.key);

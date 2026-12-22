@@ -10,4 +10,4 @@ Icon=@Launcher_AppID@
 Categories=Game;ActionGame;AdventureGame;Simulation;
 Keywords=game;minecraft;mc;launcher;modpack;mods;modrinth;curseforge;fabric;forge;neoforge;quilt;friends;prism;portal;
 StartupWMClass=@Launcher_CommonName@
-MimeType=application/zip;application/x-modrinth-modpack+zip;x-scheme-handler/curseforge;x-scheme-handler/modrinth;x-scheme-handler/@Launcher_APP_BINARY_NAME@;
+MimeType=application/x-modrinth-modpack+zip;x-scheme-handler/curseforge;x-scheme-handler/modrinth;x-scheme-handler/@Launcher_APP_BINARY_NAME@;x-scheme-handler/portal;

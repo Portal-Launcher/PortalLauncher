@@ -324,7 +324,7 @@ void WorldTrialView::backUp(const QStringList& folders)
     read();
     const bool ofPack = !m_result.value(QStringLiteral("packVersionId")).toString().isEmpty();
     if (m_result.isEmpty() || m_result.value(QStringLiteral("stale")).toBool()) {
-        emit backedUp(false, tr("The world, its mods or its version are others since it was tried. Try it once more first."));
+        emit backedUp(false, tr("The world, its mods or its version have changed since it was tried. Try it once more first."));
         return;
     }
     m_backingUp = true;

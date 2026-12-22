@@ -81,7 +81,7 @@ Item {
             pages.focusPage(page)
     }
 
-    // Ctrl+N, the palette, the Library's button and "Duplicate" all open the one create
+    // Ctrl+N, the palette and the Library's button all open the one create
     // dialog, over whatever page is showing. It is built the first time it is asked for.
     function newInstance(preset) {
         if (!available("library")) {
@@ -93,6 +93,16 @@ Item {
         } else {
             creator.preset = preset || {}
             creator.active = true
+        }
+    }
+
+    // The same dialog from a card, the palette and the instance's own page.
+    function duplicateInstance(instance) {
+        if (duplicator.item) {
+            duplicator.item.show(instance)
+        } else {
+            duplicator.target = instance
+            duplicator.active = true
         }
     }
 
@@ -311,7 +321,10 @@ Item {
             App.openLegacy("edit", instance.instanceId)
     }
 
-    Component.onCompleted: go(page, {})
+    Component.onCompleted: {
+        go(page, {})
+        SourceUpdate.watch()
+    }
 
     // When the first page stood there whole, when the library had been read under it, and
     // when the warm-up below was over, by the window's clock (Date.now()). A scripted run
@@ -666,7 +679,7 @@ Item {
         target: Library
         function onRemoved(name, removal) {
             if (removal > 0)
-                App.toastAction("success", qsTr("%1 moved to the recycle bin").arg(name), "", qsTr("Undo"), "library.undoRemove:" + removal)
+                App.toastAction("success", (Qt.platform.os === "windows" ? qsTr("%1 moved to the recycle bin") : qsTr("%1 moved to the trash")).arg(name), "", qsTr("Undo"), "library.undoRemove:" + removal)
             else
                 App.toast("info", qsTr("%1 was deleted").arg(name))
         }
@@ -681,7 +694,7 @@ Item {
             App.toast("error", qsTr("%1 could not be deleted").arg(name), qsTr("Some of its files are still there. Close anything using them and try again."))
         }
         function onUndoFailed(name) {
-            App.toast("error", qsTr("%1 could not be restored").arg(name), qsTr("It is still in the recycle bin. Restore it from there."))
+            App.toast("error", qsTr("%1 could not be restored").arg(name), (Qt.platform.os === "windows" ? qsTr("It is still in the recycle bin. Restore it from there.") : qsTr("It is still in the trash. Restore it from there.")))
         }
         function onSettingsKept(name, folder) {
             // Revealing opens the folder a path is in.
@@ -693,8 +706,12 @@ Item {
         function onToastActionTriggered(actionKey) {
             if (actionKey.startsWith("library.undoRemove:"))
                 Library.undoRemove(Number(actionKey.slice(19)))
+            else if (actionKey === "portal.source.get")
+                SourceUpdate.rebuild()
             else if (actionKey.startsWith("library.reveal:"))
                 LibraryJobs.reveal(actionKey.slice(15))
+            else if (actionKey.startsWith("library.openCopy:"))
+                shell.go("instance", { id: actionKey.slice(17) })
             else if (actionKey.startsWith("play.fix:")) {
                 // play.fix:<fix>:<instance id>:<account id>
                 const parts = actionKey.split(":")
@@ -706,6 +723,9 @@ Item {
         target: LibraryFlow
         function onCreateRequested(preset) {
             shell.newInstance(preset)
+        }
+        function onDuplicateRequested(instance) {
+            shell.duplicateInstance(instance)
         }
         function onExportRequested(instance) {
             shell.exportInstance(instance)
@@ -1243,6 +1263,15 @@ Item {
         }
     }
 
+    // A Mac's Portal has no updater of its own: it looks for a new version and says when one is out.
+    Connections {
+        target: SourceUpdate
+        function onOut(version) {
+            App.toastAction("info", qsTr("Portal %1 is out").arg(version), qsTr("Quit Portal first. Then open the disk image and drag Portal Launcher into Applications to replace this one."),
+                            qsTr("Download"), "portal.source.get")
+        }
+    }
+
     Loader {
         id: forGood
         property var asked: null
@@ -1296,6 +1325,23 @@ Item {
             App.toast("success", qsTr("%1 is ready").arg(instance.name),
                       leftOut.length > 0 ? qsTr("Left out of the zip, to keep your PC safe: %1. Set them yourself in the instance's settings if you trust where it came from.").arg(leftOut)
                                          : instance.fetching ? qsTr("Its game files are downloading in the background. Press Play whenever you like.") : qsTr("Press Play to download the game and start."))
+        }
+    }
+    Loader {
+        id: duplicator
+        property var target: null
+        active: false
+        source: active ? "../instance/InstanceDuplicateDialog.qml" : ""
+        onLoaded: item.show(target)
+    }
+    Connections {
+        target: duplicator.item
+        ignoreUnknownSignals: true
+        function onCopied(made) {
+            if (made)
+                App.toastAction("success", qsTr("Made %1").arg(made.name), "", qsTr("Open"), "library.openCopy:" + made.instanceId)
+            else
+                App.toast("success", qsTr("Copy made"), qsTr("It is in your library."))
         }
     }
     Loader {

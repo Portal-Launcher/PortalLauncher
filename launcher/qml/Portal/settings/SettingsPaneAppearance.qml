@@ -15,7 +15,7 @@ SettingsSection {
             id: themeRow
             label: qsTr("Theme")
             answers: qsTr("dark mode; light mode; night mode; follow windows dark mode")
-            description: qsTr("Dark is the obsidian look Portal was drawn in. Match system follows Windows as it switches between day and night.")
+            description: (Qt.platform.os === "windows" ? qsTr("Dark is the obsidian look Portal was drawn in. Match system follows Windows as it switches between day and night.") : qsTr("Dark is the obsidian look Portal was drawn in. Match system follows your system as it switches between day and night."))
             keywords: "dark light mode night day system color scheme"
             store: Settings
             settingKey: "theme"
@@ -110,6 +110,7 @@ SettingsSection {
             label: qsTr("Use Windows' own title bar")
             description: qsTr("Off, Portal's top bar is the title bar and has its own window buttons. On, Windows draws its usual title bar above it, which some window tools and themes expect.")
             keywords: "title bar window frame chrome caption native system border"
+            present: Qt.platform.os === "windows"
             store: SettingsUi.more
             settingKey: "systemTitleBar"
             switchName: "systemTitleBarSwitch"

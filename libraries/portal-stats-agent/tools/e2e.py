@@ -1,16 +1,26 @@
 #!/usr/bin/env python3
-"""The stats agent in a real game on a real server.
+"""The stats agent in real games on real servers.
 
-Downloads a Minecraft client and server (and Fabric, when asked), starts the server in offline mode on this machine,
-starts the client with the agent under Xvfb with --quickPlayMultiplayer (or --server before 1.20) at this machine's
-own network address (the agent keeps nothing for 127.0.0.1), and waits, with the agent's real schedule, for the
-server's file. On the way it hands the player an advancement and a recipe from the server console, and at the end it
-kicks the player and closes the game. Then it checks the file, the agent's state and log, and that the game's output
-has nothing from the agent in it. With a JDK it also says the agent thread's CPU time and what its objects hold.
+For each game (a Minecraft version with a loader) it downloads the client and server, puts the loader in as the loader's
+own installer or service says, starts the server in offline mode on this machine and the client with the agent under Xvfb,
+and joins at this machine's own network address (the agent keeps nothing for 127.0.0.1).
 
-    e2e.py --version 1.21.4 --java /path/to/java --agent portal-stats-agent.jar --work DIR [--loader fabric]
+Then it plays. Through the keyboard and mouse the player walks, jumps three times, sneaks, digs straight down through
+grass and two dirt, hits a cow in the hole; the server's console hands out an advancement (an achievement before 1.12)
+and drops the player to death. So what happened is known. The agent asks the server as it always does, and its file is
+compared twice: with what was done, and key by key with the file the server itself keeps for the player.
 
-Python's standard library only. Prints what it checked; exits 1 on the first thing that is wrong.
+    e2e.py --games vanilla:1.21.4,forge:1.12.2 --javas 8=/path/java,21=/path/java --agent portal-stats-agent.jar --work DIR
+
+writes DIR/results.json (tools/table.py makes the list of played games from those). One game with --fail, --mods or
+--schedule checks one more thing each: that a failure of the agent leaves the game alone, that it lives with a modpack's
+mods, and that the agent's real times hold (in the other runs it asks 45 seconds after joining, so all is done by then).
+
+The client joins through a door of this script's own, which holds the connection until the game has finished loading. A
+game before 1.20 told to join on starting (--server) does so while it still loads its models, and a server this near
+answers so soon that the game draws a block it has no model for and stops, with or without the agent.
+
+Python's standard library only. Exits 1 when a game did not pass.
 """
 
 import argparse
@@ -24,16 +34,23 @@ import signal
 import socket
 import subprocess
 import sys
+import threading
 import time
+import traceback
 import urllib.request
 import uuid
 import zipfile
 
 MANIFEST = "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json"
 FABRIC = "https://meta.fabricmc.net/v2/versions/loader/{v}"
+QUILT = "https://meta.quiltmc.org/v3/versions/loader/{v}"
+FORGE_VERSIONS = "https://maven.minecraftforge.net/net/minecraftforge/forge/maven-metadata.xml"
 FORGE_PROMOS = "https://files.minecraftforge.net/net/minecraftforge/forge/promotions_slim.json"
 FORGE_INSTALLER = "https://maven.minecraftforge.net/net/minecraftforge/forge/{v}/forge-{v}-installer.jar"
 NEOFORGE_VERSIONS = "https://maven.neoforged.net/api/maven/versions/releases/net/neoforged/neoforge"
+# NeoForge for 1.20.1 was still a Forge, under its old name
+NEOFORGE_1201 = "https://maven.neoforged.net/releases/net/neoforged/forge/maven-metadata.xml"
+NEOFORGE_1201_INSTALLER = "https://maven.neoforged.net/releases/net/neoforged/forge/{v}/forge-{v}-installer.jar"
 NEOFORGE_INSTALLER = "https://maven.neoforged.net/releases/net/neoforged/neoforge/{v}/neoforge-{v}-installer.jar"
 MODRINTH = "https://api.modrinth.com/v2/project/{slug}/version?loaders=%5B%22{loader}%22%5D&game_versions=%5B%22{version}%22%5D"
 NAME = "PortalTest"
@@ -43,9 +60,12 @@ def say(*a):
     print(*a, flush=True)
 
 
+class Failed(Exception):
+    pass
+
+
 def fail(why):
-    say("E2E FAILED: " + why)
-    sys.exit(1)
+    raise Failed(why)
 
 
 def fetch(url, path=None, sha1=None):
@@ -65,7 +85,7 @@ def fetch(url, path=None, sha1=None):
                 os.replace(path + ".part", path)
             return data
         except Exception as e:  # noqa: BLE001
-            if attempt == 3:
+            if attempt == 3 or getattr(e, "code", 0) in (403, 404):
                 raise
             say("  again:", url, e)
             time.sleep(3 * (attempt + 1))
@@ -101,7 +121,7 @@ def own_address():
 
 def prepare(args):
     work = args.work
-    lib_dir = os.path.join(work, "libraries")
+    lib_dir = os.path.join(args.shared, "libraries")
     natives = os.path.join(work, "natives")
     os.makedirs(natives, exist_ok=True)
     manifest = json.loads(fetch(MANIFEST))
@@ -131,30 +151,36 @@ def prepare(args):
             jobs.append((c["url"], p, c["sha1"]))
             native_jars.append(p)
     main = info["mainClass"]
-    if args.loader == "fabric":
-        loaders = json.loads(fetch(FABRIC.format(v=args.version)))
-        loader = next(x for x in loaders if x["loader"]["stable"])["loader"]["version"]
-        profile = json.loads(fetch(FABRIC.format(v=args.version) + "/" + loader + "/profile/json"))
-        say("Fabric loader", loader)
+    if args.loader in ("fabric", "quilt"):
+        meta_url = (FABRIC if args.loader == "fabric" else QUILT).format(v=args.version)
+        loaders = json.loads(fetch(meta_url))
+        if args.loader == "fabric":
+            loader = next(x for x in loaders if x["loader"]["stable"])["loader"]["version"]
+        else:
+            released = [x["loader"]["version"] for x in loaders if "-" not in x["loader"]["version"]]
+            loader = max(released, key=vkey)
+        profile = json.loads(fetch(meta_url + "/" + loader + "/profile/json"))
+        args.build = loader
+        say(args.loader, "loader", loader)
         main = profile["mainClass"]
-        fabric_cp = []
+        loader_cp = []
         for lib in profile["libraries"]:
             p = os.path.join(lib_dir, maven_path(lib["name"]))
             jobs.append((lib["url"].rstrip("/") + "/" + maven_path(lib["name"]), p, lib.get("sha1")))
-            fabric_cp.append(p)
-        # Fabric's own ASM wins over any the game lists
+            loader_cp.append(p)
+        # the loader's own ASM wins over any the game lists
         names = {":".join(lib["name"].split(":")[:2]) for lib in profile["libraries"]}
-        cp = fabric_cp + [p for ga, p in named if ga not in names]
+        cp = loader_cp + [p for ga, p in named if ga not in names]
     index = info.get("assetIndex")
     if index:
         # every asset but the sounds, which are most of the download and which a game with no sound card never opens
-        listed = json.loads(fetch(index["url"], os.path.join(work, "assets", "indexes", index["id"] + ".json"), index["sha1"]))
+        listed = json.loads(fetch(index["url"], os.path.join(args.shared, "assets", "indexes", index["id"] + ".json"), index["sha1"]))
         for name, obj in listed["objects"].items():
             if name.endswith(".ogg"):
                 continue
             h = obj["hash"]
             jobs.append(("https://resources.download.minecraft.net/%s/%s" % (h[:2], h),
-                         os.path.join(work, "assets", "objects", h[:2], h), h))
+                         os.path.join(args.shared, "assets", "objects", h[:2], h), h))
     with concurrent.futures.ThreadPoolExecutor(16) as pool:
         list(pool.map(lambda j: fetch(j[0], j[1], j[2]), jobs))
     for jar in native_jars:
@@ -163,11 +189,80 @@ def prepare(args):
                 if n.endswith(".so") and "/" not in n.strip("/"):
                     z.extract(n, natives)
     extra = {"jvm": [], "game": [], "name": args.version}
-    if args.loader in ("forge", "neoforge"):
+    if args.loader == "forge" and vkey(args.version) < (1, 13):
+        main, cp = launchwrapper(args, named, client, extra)
+    elif args.loader in ("forge", "neoforge"):
         main, cp = modlauncher(args, info, named, client, extra)
     else:
         cp.append(client)
     return info, main, cp, natives, server, extra
+
+
+def newest(versions, prefix):
+    """The newest build whose name starts so: a released one, or a beta where there is nothing else yet."""
+    fit = [x for x in versions if x.startswith(prefix) and "alpha" not in x and "snapshot" not in x and "+" not in x]
+    if not fit:
+        fail("no build %s* of the loader" % prefix)
+    return max(fit, key=lambda x: ("beta" not in x, vkey(x, 9)))
+
+
+def loader_build(args):
+    """The build of Forge or NeoForge to play, and where its installer is: the recommended one, else the newest."""
+    if args.loader == "forge":
+        promos = json.loads(fetch(FORGE_PROMOS))["promos"]
+        v = promos.get(args.version + "-recommended") or promos.get(args.version + "-latest")
+        listed = re.findall(r"<version>([^<]+)</version>", fetch(FORGE_VERSIONS).decode())
+        full = newest([x for x in listed if v is None or x.startswith(args.version + "-" + v)], args.version + "-")
+        return full, FORGE_INSTALLER.format(v=full)
+    if args.version == "1.20.1":
+        full = newest(re.findall(r"<version>([^<]+)</version>", fetch(NEOFORGE_1201).decode()), "1.20.1-")
+        return full, NEOFORGE_1201_INSTALLER.format(v=full)
+    # NeoForge numbers its releases after the game's: 21.1.x is for 1.21.1, 26.1.0.x for 26.1
+    parts = args.version.split(".")
+    prefix = ".".join(parts[1:] + ["0"] * (3 - len(parts))) if parts[0] == "1" else ".".join(parts + ["0"] * (3 - len(parts)))
+    full = newest(json.loads(fetch(NEOFORGE_VERSIONS))["versions"], prefix + ".")
+    return full, NEOFORGE_INSTALLER.format(v=full)
+
+
+def launchwrapper(args, named, client, extra):
+    """Forge before 1.13, whose installer only installs from a window: its version json and its jar are read out of the
+    installer, and its libraries fetched from where that json says, as every launcher does it."""
+    full, url = loader_build(args)
+    args.build = full
+    say("forge", full)
+    path = os.path.join(args.work, "installer", os.path.basename(url))
+    fetch(url, path)
+    lib_dir = os.path.join(args.shared, "libraries")
+    own_cp, owned = [], set()
+    with zipfile.ZipFile(path) as z:
+        profile = json.loads(z.read("install_profile.json"))
+        own = profile.get("versionInfo") or json.loads(z.read(profile["json"].lstrip("/")))
+        for lib in own["libraries"]:
+            if lib.get("clientreq") is False or not allowed(lib):
+                continue
+            p = os.path.join(lib_dir, maven_path(lib["name"]))
+            owned.add(":".join(lib["name"].split(":")[:2]))
+            own_cp.append(p)
+            if lib["name"].startswith("net.minecraftforge:forge:"):
+                inside = profile.get("install", {}).get("filePath") or next(
+                    n for n in z.namelist() if n.startswith("maven/net/minecraftforge/forge/") and n.endswith(".jar"))
+                os.makedirs(os.path.dirname(p), exist_ok=True)
+                with open(p, "wb") as f:
+                    f.write(z.read(inside))
+                continue
+            said = lib.get("downloads", {}).get("artifact", {}).get("url")
+            places = ([said] if said else []) + [base + maven_path(lib["name"]) for base in (
+                "https://libraries.minecraft.net/", "https://maven.minecraftforge.net/", "https://repo1.maven.org/maven2/")]
+            for i, place in enumerate(places):
+                try:
+                    fetch(place, p)
+                    break
+                except Exception:  # noqa: BLE001
+                    if i == len(places) - 1:
+                        fail("no " + lib["name"] + " anywhere")
+    extra["name"] = own["id"]
+    extra["template"] = own.get("minecraftArguments")
+    return own["mainClass"], own_cp + [p for ga, p in named if ga not in owned] + [client]
 
 
 def modlauncher(args, info, named, client, extra):
@@ -177,17 +272,8 @@ def modlauncher(args, info, named, client, extra):
     os.makedirs(root, exist_ok=True)
     with open(os.path.join(root, "launcher_profiles.json"), "w") as f:
         f.write('{"profiles": {}}')
-    if args.loader == "forge":
-        promos = json.loads(fetch(FORGE_PROMOS))["promos"]
-        v = promos.get(args.version + "-recommended") or promos[args.version + "-latest"]
-        full = args.version + "-" + v
-        url = FORGE_INSTALLER.format(v=full)
-    else:
-        # NeoForge numbers its releases after the game's: 21.1.x is for 1.21.1
-        major = ".".join(args.version.split(".")[1:]) if args.version.count(".") == 2 else args.version.split(".", 1)[1] + ".0"
-        versions = json.loads(fetch(NEOFORGE_VERSIONS))["versions"]
-        full = [x for x in versions if x.startswith(major + ".") and "beta" not in x and "alpha" not in x][-1]
-        url = NEOFORGE_INSTALLER.format(v=full)
+    full, url = loader_build(args)
+    args.build = full
     say(args.loader, full)
     installer = os.path.join(args.work, "installer", os.path.basename(url))
     fetch(url, installer)
@@ -268,8 +354,183 @@ def put_mods(args, folder):
                    if d.get("dependency_type") == "required" and d.get("project_id") and d["project_id"] not in seen]
 
 
-def vkey(v):
-    return tuple(int(x) for x in re.findall(r"\d+", v)[:3])
+def vkey(v, parts=3):
+    return tuple(int(x) for x in re.findall(r"\d+", v)[:parts])
+
+
+def java_for(version, loader):
+    """The Java a launcher gives this game: what the game itself asks for."""
+    v = vkey(version)
+    return 25 if v >= (26,) else 21 if v >= (1, 20, 5) else 17 if v >= (1, 17) else 8
+
+
+class Door:
+    """Where the client joins: it lets the connection through to the server once the game has finished loading, which is
+    when it has said nothing for a few seconds."""
+
+    def __init__(self, address, port, to, log):
+        self.to, self.log = to, log
+        self.listen = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        self.listen.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        self.listen.bind((address, port))
+        self.listen.listen(8)
+        self.opened = False
+        threading.Thread(target=self.run, daemon=True).start()
+
+    def loaded(self):
+        end = time.time() + 25
+        while time.time() < end and time.time() - os.path.getmtime(self.log) < 4:
+            time.sleep(0.25)
+
+    def run(self):
+        while True:
+            try:
+                client, _ = self.listen.accept()
+            except OSError:
+                return
+            threading.Thread(target=self.through, args=(client,), daemon=True).start()
+
+    def through(self, client):
+        if not self.opened:
+            self.loaded()
+            self.opened = True
+        server = socket.create_connection(self.to)
+        for a, b in ((client, server), (server, client)):
+            a.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+            threading.Thread(target=self.pump, args=(a, b), daemon=True).start()
+
+    @staticmethod
+    def pump(a, b):
+        try:
+            while True:
+                data = a.recv(65536)
+                if not data:
+                    break
+                b.sendall(data)
+        except OSError:
+            pass
+        for s in (a, b):
+            try:
+                s.shutdown(socket.SHUT_RDWR)
+            except OSError:
+                pass
+
+    def close(self):
+        self.listen.close()
+
+
+def xdo(*words):
+    subprocess.run(["xdotool"] + [str(w) for w in words], capture_output=True, timeout=20)
+
+
+def held(kind, what, seconds):
+    xdo(kind + "down", what)
+    time.sleep(seconds)
+    xdo(kind + "up", what)
+
+
+# Counts that go on by themselves while the player does nothing: not the same from one second to the next
+MOVING = re.compile(r"(play_time|play_one_minute|total_world_time|time_since_|playOneMinute|timeSinceDeath|sneak_time|sneakTime)")
+JUMPS, DUG = 3, {"grass": 1, "dirt": 2}
+
+
+def play(args, server):
+    """What the player does, in about 35 seconds. Everything after this is compared with it."""
+    v = vkey(args.version)
+    ground = -60 if v >= (1, 18) else 4
+
+    def to(x, y):
+        command(server, "tp %s %s %s %s" % (NAME, x, y, x))
+    time.sleep(3)
+    window = subprocess.run(["xdotool", "search", "--onlyvisible", "--name", "Minecraft"], capture_output=True, text=True).stdout.split()
+    if not window:
+        fail("the game has no window to play in")
+    xdo("windowactivate", "--sync", window[-1])
+    xdo("windowfocus", window[-1])
+    to(100.5, ground)
+    time.sleep(2)
+    xdo("click", 1)  # the first click only gives the mouse to the game, where it does not have it yet
+    held("key", "w", 2)
+    time.sleep(0.5)
+    for _ in range(JUMPS):
+        held("key", "space", 0.12)
+        time.sleep(1)
+    held("key", "shift", 1)
+    to(120.5, ground)
+    time.sleep(1.5)
+    for _ in range(10):  # to straight down, where looking stops
+        xdo("mousemove_relative", "--", 0, 200)
+        time.sleep(0.05)
+    held("mouse", 1, 8)  # grass, dirt, dirt; below them is bedrock
+    time.sleep(0.5)
+    cow = "Cow" if v < (1, 11) else "cow"
+    command(server, "summon %s 120.5 %d 120.5 {HealF:1.0f,Health:1.0f}" % (cow, ground - 3))
+    time.sleep(1.2)
+    for _ in range(3):
+        xdo("click", 1)
+        time.sleep(0.8)
+    if v >= (1, 12):
+        command(server, "advancement grant %s only minecraft:story/root" % NAME)
+        command(server, "advancement grant %s only minecraft:recipes/misc/charcoal" % NAME)
+    else:
+        command(server, "achievement give achievement.openInventory %s" % NAME)
+    to(140.5, ground + 60)
+    time.sleep(5)
+
+
+def plain(stats):
+    """A stats file, the server's or the agent's, as {name: count}: "minecraft:mined minecraft:dirt" or "stat.jump"."""
+    out = {}
+    if "stats" in stats and not stats.get("flat"):
+        for kind, of in stats["stats"].items():
+            for what, n in of.items():
+                out[kind + " " + what] = n
+        return out
+    for k, n in (stats.get("flat") or stats).items():
+        # 1.7.10's own file has numbers for blocks and items; the few that come up here
+        m = re.fullmatch(r"(stat\.(?:mineBlock|useItem|craftItem|breakItem)\.)(\d+)", k)
+        if m:
+            k = m.group(1) + {"1": "minecraft.stone", "2": "minecraft.grass", "3": "minecraft.dirt"}.get(m.group(2), "?" + m.group(2))
+        out[k] = n["value"] if isinstance(n, dict) else n
+    return out
+
+
+def compare(args, record, server_dir, player):
+    """The agent's numbers beside the server's own, and beside what was done. Gives {figure: count}."""
+    found = []
+    for folder, _, files in os.walk(server_dir):
+        if os.path.basename(folder) == "stats" and player + ".json" in files:
+            found.append(os.path.join(folder, player + ".json"))
+    if len(found) != 1:
+        fail("the server's own statistics file: %s" % found)
+    with open(found[0], encoding="utf-8") as f:
+        raw = f.read()
+    shutil.copyfile(found[0], os.path.join(args.work, "server-stats.json"))
+    theirs, ours = plain(json.loads(raw)), plain(record)
+    wrong = {k: (ours.get(k), theirs.get(k)) for k in set(ours) | set(theirs)
+             if not MOVING.search(k) and ours.get(k, 0) != theirs.get(k, 0)}
+    if wrong:
+        fail("not what the server has (agent, server): %s" % wrong)
+    late = {k: (ours.get(k), theirs.get(k)) for k in set(ours) | set(theirs)
+            if MOVING.search(k) and "since" not in k and not (0 <= theirs.get(k, 0) - ours.get(k, 0) <= 20 * 60)}
+    if late:
+        fail("times that are not the server's of a moment ago (agent, server): %s" % late)
+
+    old = vkey(args.version) < (1, 13)
+
+    def custom(new, was):
+        return ours.get("stat." + was, 0) if old else ours.get("minecraft:custom minecraft:" + new, 0)
+    mined = {k.replace("grass_block", "grass").split(":")[-1].split(".")[-1]: n for k, n in ours.items()
+             if k.startswith(("minecraft:mined ", "stat.mineBlock."))}
+    killed = sum(n for k, n in ours.items() if k.startswith(("minecraft:killed ", "stat.killEntity.")))
+    figures = {"jumps": custom("jump", "jump"), "walked_cm": custom("walk_one_cm", "walkOneCm"), "blocks": sum(mined.values()),
+               "mobs": custom("mob_kills", "mobKills"), "deaths": custom("deaths", "deaths")}
+    want = {"jumps": JUMPS, "blocks": sum(DUG.values()), "mobs": 1, "deaths": 1}
+    off = {k: (figures[k], n) for k, n in want.items() if figures[k] != n}
+    if off or mined != DUG or killed != 1 or not 200 <= figures["walked_cm"] <= 3000:
+        fail("not what was done: %s, dug %s, killed %s" % (figures, mined, killed))
+    figures["compared"] = len(set(ours) | set(theirs))
+    return figures
 
 
 def start_server(args, server_jar, java):
@@ -280,8 +541,8 @@ def start_server(args, server_jar, java):
     with open(os.path.join(sdir, "server.properties"), "w") as f:
         f.write("\n".join(["online-mode=false", "enforce-secure-profile=false", "level-type=" + flat,
                            "generate-structures=false", "spawn-monsters=false", "spawn-animals=false", "view-distance=3",
-                           "simulation-distance=3", "server-port=25565", "motd=Portal stats agent e2e", "allow-flight=true",
-                           "spawn-protection=0", ""]))
+                           "simulation-distance=3", "server-port=25566", "server-ip=127.0.0.1", "motd=Portal stats agent e2e", "allow-flight=true",
+                           "spawn-protection=0", "op-permission-level=4", ""]))
     log = open(os.path.join(args.work, "server.log"), "w")
     p = subprocess.Popen([java, "-Xmx1G", "-jar", "server.jar", "nogui"], cwd=sdir, stdin=subprocess.PIPE,
                          stdout=log, stderr=subprocess.STDOUT, text=True)
@@ -322,7 +583,7 @@ def render_cpu(java, pid):
     if not jstack:
         return None, ""
     dump = subprocess.run([jstack, str(pid)], capture_output=True, text=True).stdout
-    r = re.search(r'"Render thread"[^\n]*cpu=([0-9.]+)ms', dump)
+    r = re.search(r'"(?:Render|Client) thread"[^\n]*cpu=([0-9.]+)ms', dump)
     return (float(r.group(1)) if r else None), dump
 
 
@@ -368,30 +629,21 @@ def failed(args, java, client, server, stats_dir, joined):
     out = open(os.path.join(args.work, "client.log"), errors="replace").read()
     if "portal_launcher" in out or "Portal stats" in out or "made on purpose" in out:
         fail("the game's output has the agent in it")
-    say("E2E OK (fail=%s): the agent switched itself off and the game played on" % args.fail)
+    say("the agent switched itself off and the game played on (fail=%s)" % args.fail)
 
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--version", required=True)
-    ap.add_argument("--java", required=True)
-    ap.add_argument("--agent", required=True)
-    ap.add_argument("--work", required=True)
-    ap.add_argument("--loader", default="vanilla")
-    ap.add_argument("--wait", type=int, default=240, help="seconds to wait for the file once the player is in")
-    ap.add_argument("--fail", choices=["game", "watch"], help="make the agent fail on purpose, on the game's thread or its own, "
-                    "and check the game plays on as if it were not there")
-    ap.add_argument("--mods", default="", help="Modrinth projects to put in the mods folder, separated by commas")
-    ap.add_argument("--no-agent", action="store_true", help="the same game with no agent: how it plays without it")
-    args = ap.parse_args()
-    args.work = os.path.abspath(args.work)
-    os.makedirs(args.work, exist_ok=True)
+def one(args):
+    """One game, from its files to what the agent left. Gives what the table keeps of it."""
     java = args.java
+    args.build = None
+    result = {"loader": args.loader, "version": args.version, "java": java_for(args.version, args.loader)}
 
     info, main_class, cp, natives, server_jar, extra = prepare(args)
     say("Minecraft", args.version, args.loader, "main", main_class, "classpath", len(cp), "jars")
+    result["build"] = args.build
     server = start_server(args, server_jar, java)
     if not server_said(args, r"Done \(", 300):
+        server.kill()
         fail("the server did not start")
     say("server up")
 
@@ -406,78 +658,94 @@ def main():
     address = own_address()
     say("joining", address + ":25565")
     player = offline_uuid(NAME)
+    log_path = os.path.join(args.work, "client.log")
+    client_log = open(log_path, "w")
+    door = Door(address, 25565, ("127.0.0.1", 25566), log_path)
     newer = "quickPlay" in json.dumps(info.get("arguments", {}))
     join = ["--quickPlayMultiplayer", address + ":25565"] if newer else ["--server", address, "--port", "25565"]
     # Before 1.20 a token the services refuse (401) turns multiplayer off, and the game then passes over --server;
     # services it cannot reach at all leave it on, as for any player whose connection to Mojang is down.
     offline = [] if newer else ["-Dminecraft.api.%s.host=https://unreachable.invalid" % k for k in ("auth", "account", "session", "services")]
-    agent = [] if args.no_agent else ["-javaagent:" + os.path.abspath(args.agent) + ("=fail=" + args.fail if args.fail else "")]
+    # as the launcher adds it, with the version and loader; "any" lets it into games that are not on its list yet
+    options = ["mc=" + args.version, "loader=" + args.loader, "any", "time"]
+    if args.fail:
+        options.append("fail=" + args.fail)
+    elif not args.schedule:
+        options.append("first=%d" % FIRST_ASK)
+    agent = [] if args.no_agent else ["-javaagent:" + os.path.abspath(args.agent) + "=" + ",".join(options)]
+    assets = os.path.join(args.shared, "assets")
+    index = info.get("assetIndex", {}).get("id", "1")
+    template = extra.get("template") or info.get("minecraftArguments")
+    if template:
+        # before 1.13 the arguments are one line with blanks to fill in
+        blanks = {"auth_player_name": NAME, "version_name": extra["name"], "game_directory": game, "assets_root": assets,
+                  "assets_index_name": index, "auth_uuid": player.replace("-", ""), "auth_access_token": "0", "user_type": "legacy",
+                  "user_properties": "{}", "version_type": "release", "game_assets": assets}
+        arguments = [re.sub(r"\$\{(\w+)\}", lambda m: blanks.get(m.group(1), ""), w) for w in template.split(" ")]
+    else:
+        arguments = ["--username", NAME, "--uuid", player.replace("-", ""), "--accessToken", "0",
+                     "--userType", "msa" if vkey(args.version) >= (1, 20) else "legacy", "--version", extra["name"],
+                     "--versionType", "release", "--gameDir", game, "--assetsDir", assets, "--assetIndex", index]
     cmd = [java, "-Xmx2G"] + agent + ["-Djava.library.path=" + natives] + offline + extra["jvm"] + [
-           "-cp", os.pathsep.join(cp), main_class,
-           "--username", NAME, "--uuid", player.replace("-", ""), "--accessToken", "0",
-           "--userType", "msa" if vkey(args.version) >= (1, 20) else "legacy",
-           "--version", extra["name"], "--versionType", "release", "--gameDir", game,
-           "--assetsDir", os.path.join(args.work, "assets"), "--assetIndex", info.get("assetIndex", {}).get("id", "1"),
-           "--width", "854", "--height", "480"] + extra["game"] + join
-    client_log = open(os.path.join(args.work, "client.log"), "w")
+        "-cp", os.pathsep.join(cp), main_class] + arguments + ["--width", "854", "--height", "480"] + extra["game"] + join
     env = dict(os.environ, LIBGL_ALWAYS_SOFTWARE="1")
     started = time.time()
     client = subprocess.Popen(cmd, cwd=game, stdout=client_log, stderr=subprocess.STDOUT, env=env)
+    stats_dir = os.path.join(game, ".portal", "stats")
     try:
-        if not server_said(args, NAME + " joined the game", 420):
-            jstack = jdk_tool(java, "jstack")
-            if jstack and client.poll() is None:
-                dump = subprocess.run([jstack, str(client.pid)], capture_output=True, text=True).stdout
-                for block in dump.split("\n\n"):
-                    if "Render thread" in block or "Portal" in block or "portal_launcher" in block:
-                        say(block)
-            # what the game shows, for the artifact
-            if shutil.which("import"):
-                subprocess.run(["import", "-window", "root", os.path.join(args.work, "screen.png")], capture_output=True)
-            fail("the player never joined (client.log has why)")
+        end = time.time() + 300
+        while not server_said(args, NAME + " joined the game", 2):
+            if client.poll() is not None:
+                fail("the game stopped before it was on the server (exit %s, client.log has why)" % client.returncode)
+            if time.time() > end:
+                jstack = jdk_tool(java, "jstack")
+                if jstack:
+                    dump = subprocess.run([jstack, str(client.pid)], capture_output=True, text=True).stdout
+                    for block in dump.split("\n\n"):
+                        if "Render thread" in block or "Client thread" in block or "Portal" in block:
+                            say(block)
+                fail("the player never joined (client.log has why)")
         joined = time.time()
         say("in the world after %.0f s" % (joined - started))
-        time.sleep(5)
-        command(server, "advancement grant %s only minecraft:story/root" % NAME)
-        command(server, "advancement grant %s only minecraft:recipes/misc/charcoal" % NAME)
-
-        stats_dir = os.path.join(game, ".portal", "stats")
-        if args.no_agent:
-            end = time.time() + 90
-            while time.time() < end and client.poll() is None:
-                time.sleep(1)
-            if client.poll() is not None:
-                fail("with no agent, the game stopped %.0f s after joining (exit %s)" % (time.time() - joined, client.returncode))
-            say("E2E OK (no agent): the game played 90 s on the server")
-            return
         if args.fail:
             failed(args, java, client, server, stats_dir, joined)
-            return
+            return result
+        play(args, server)
+        if client.poll() is not None:
+            fail("the game stopped while playing (exit %s, client.log has why)" % client.returncode)
+        if args.no_agent:
+            time.sleep(20)
+            if client.poll() is not None:
+                fail("with no agent, the game stopped %.0f s after joining (exit %s)" % (time.time() - joined, client.returncode))
+            say("no agent: the game played on the server")
+            return result
         want = "server-" + hashlib.sha256(("server " + address + ":25565").encode()).hexdigest()[:24] + ".json"
         path = os.path.join(stats_dir, want)
         end = joined + args.wait
-        text = None
-        while time.time() < end and client.poll() is None:
-            if os.path.isfile(path):
-                text = open(path, encoding="utf-8").read()
-                if "minecraft:story/root" in text:
-                    break
-            time.sleep(1)
-        if text is None:
-            fail("no %s after %d s in the world" % (want, args.wait))
+        while time.time() < end and client.poll() is None and not os.path.isfile(path):
+            time.sleep(0.5)
+        if not os.path.isfile(path):
+            log = os.path.join(stats_dir, "agent.log")
+            fail("no %s after %d s in the world; the agent's log: %s" % (want, time.time() - joined,
+                 open(log).read().strip() if os.path.isfile(log) else "none"))
         say("file written %.0f s after joining" % (os.path.getmtime(path) - joined))
+        time.sleep(1)
+        record = json.loads(open(path, encoding="utf-8").read())
+        command(server, "save-all")
+        time.sleep(2)
+        result["figures"] = compare(args, record, os.path.dirname(server_jar), player)
+        say("the same as the server's own file, and as what was done:", json.dumps(result["figures"]))
 
-        cpu = None
         jstack = jdk_tool(java, "jstack")
         jcmd = jdk_tool(java, "jcmd")
         if jstack:
             dump = subprocess.run([jstack, str(client.pid)], capture_output=True, text=True).stdout
             m = re.search(r'"Portal stats"[^\n]*cpu=([0-9.]+)ms', dump)
-            r = re.search(r'"Render thread"[^\n]*cpu=([0-9.]+)ms', dump)
+            r = re.search(r'"(?:Render|Client) thread"[^\n]*cpu=([0-9.]+)ms', dump)
             if m:
-                cpu = float(m.group(1))
-                say("CPU: the agent's thread %.1f ms, the game's render thread %s ms, over %.0f s"
-                    % (cpu, r.group(1) if r else "?", time.time() - started))
+                result["agent_cpu_ms"] = float(m.group(1))
+                say("CPU: the agent's thread %s ms, the game's thread %s ms, over %.0f s"
+                    % (m.group(1), r.group(1) if r else "?", time.time() - started))
         if jcmd:
             hist = subprocess.run([jcmd, str(client.pid), "GC.class_histogram"], capture_output=True, text=True).stdout
             ours = [line for line in hist.splitlines() if "portal_launcher.stats" in line]
@@ -485,20 +753,25 @@ def main():
             say("heap: the agent's own objects %d bytes in %d classes" % (total, len(ours)))
 
         command(server, "kick %s" % NAME)
-        time.sleep(4)
+        time.sleep(3)
         client.send_signal(signal.SIGTERM)
         try:
             client.wait(60)
         except subprocess.TimeoutExpired:
             client.kill()
     finally:
+        # what the game showed, for the artifact
+        if client.poll() is None and shutil.which("import"):
+            subprocess.run(["import", "-window", "root", os.path.join(args.work, "screen.png")], capture_output=True)
         if client.poll() is None:
             client.kill()
-        command(server, "stop")
+        door.close()
         try:
-            server.wait(60)
-        except subprocess.TimeoutExpired:
+            command(server, "stop")
+            server.wait(40)
+        except (OSError, subprocess.TimeoutExpired):
             server.kill()
+        client_log.close()
 
     # What the agent left
     record = json.loads(open(path, encoding="utf-8").read())
@@ -509,27 +782,103 @@ def main():
         fail("uuid %s, want %s" % (record.get("uuid"), player))
     if "host" in record:
         fail("a host for a server reached by a private address")
-    custom = record.get("stats", {}).get("minecraft:custom", {})
-    if not any(k in custom for k in ("minecraft:play_time", "minecraft:play_one_minute", "minecraft:time_since_death")):
-        fail("no time played among %s" % sorted(custom)[:10])
     adv = record.get("advancements", {})
-    if "minecraft:story/root" not in adv or adv["minecraft:story/root"] < started * 1000 - 60000:
-        fail("the advancement handed out: %s" % adv)
-    if any("recipes/" in a for a in adv):
-        fail("a recipe among the advancements")
+    if vkey(args.version) >= (1, 12):
+        if "minecraft:story/root" not in adv or adv["minecraft:story/root"] < started * 1000 - 60000:
+            fail("the advancement handed out: %s" % adv)
+        if any("recipes/" in a for a in adv):
+            fail("a recipe among the advancements")
+        result["figures"]["advancements"] = len(adv)
+    else:
+        if record["flat"].get("achievement.openInventory") != 1:
+            fail("the achievement handed out: %s" % {k: n for k, n in record["flat"].items() if "achievement" in k})
+        result["figures"]["advancements"] = sum(1 for k in record["flat"] if k.startswith("achievement."))
     state = [w for line in open(os.path.join(stats_dir, "agent-state.txt")) if not line.startswith("#") for w in line.split()]
     if len(state) != 2 or state[0] != want[len("server-"):-len(".json")]:
         fail("the agent's state: %s" % state)
     if os.path.isfile(os.path.join(stats_dir, "agent.log")):
         fail("the agent's log: " + open(os.path.join(stats_dir, "agent.log")).read())
-    out = open(os.path.join(args.work, "client.log"), errors="replace").read()
-    if "portal_launcher" in out or "Portal stats" in out:
-        fail("the game's output has the agent in it:\n" + "\n".join(
-            line for line in out.splitlines() if "portal_launcher" in line or "Portal stats" in line))
-    say("statistics kept: %d in %d categories, advancements %d" % (
-        sum(len(v) for v in record["stats"].values()), len(record["stats"]), len(adv)))
-    say("E2E OK")
+    out = open(log_path, errors="replace").read()
+    named = [line for line in out.splitlines() if "portal_launcher" in line or "Portal stats" in line]
+    if named:
+        fail("the game's output has the agent in it:\n" + "\n".join(named[:10]))
+    times = os.path.join(stats_dir, "agent-times.txt")
+    if os.path.isfile(times):
+        us = sorted(int(x) for x in open(times).read().split())
+        result["game_thread_us"] = {"tasks": len(us), "median": us[len(us) // 2], "most": us[-1]}
+        say("on the game's thread:", json.dumps(result["game_thread_us"]))
+    return result
+
+
+FIRST_ASK = 45  # seconds after joining: when everything play() does is over
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--games", required=True, help="loader:version, separated by commas")
+    ap.add_argument("--javas", required=True, help="8=/path/to/java,17=...: the game is given the one it asks for")
+    ap.add_argument("--agent", required=True)
+    ap.add_argument("--work", required=True)
+    ap.add_argument("--wait", type=int, default=150, help="seconds in the world to wait for the file")
+    ap.add_argument("--schedule", action="store_true", help="with the agent's real times: it asks 45 to 90 seconds after joining")
+    ap.add_argument("--fail", choices=["game", "watch"], help="make the agent fail on purpose, on the game's thread or its own, "
+                    "and check the game plays on as if it were not there")
+    ap.add_argument("--mods", default="", help="Modrinth projects to put in the mods folder, separated by commas")
+    ap.add_argument("--no-agent", action="store_true", help="the same game with no agent: how it plays without it")
+    ap.add_argument("--result", help=argparse.SUPPRESS)  # one game in a process of its own
+    args = ap.parse_args()
+    args.work = os.path.abspath(args.work)
+    javas = dict(x.split("=", 1) for x in args.javas.split(","))
+    games = [g.split(":") for g in args.games.split(",") if g]
+
+    if args.result:
+        args.loader, args.version = games[0]
+        args.shared = os.path.dirname(args.work)
+        args.java = javas[str(java_for(args.version, args.loader))]
+        os.makedirs(args.work, exist_ok=True)
+        try:
+            result = dict(one(args), ok=True)
+        except Failed as e:
+            result = {"loader": args.loader, "version": args.version, "build": args.build, "ok": False, "why": str(e)}
+        except Exception as e:  # noqa: BLE001
+            traceback.print_exc()
+            result = {"loader": args.loader, "version": args.version, "build": args.build, "ok": False, "why": "the check itself: %r" % e}
+        with open(args.result, "w") as f:
+            json.dump(result, f)
+        say(("E2E OK " if result["ok"] else "E2E FAILED ") + args.loader + " " + args.version + (": " + result["why"] if not result["ok"] else ""))
+        return 0 if result["ok"] else 1
+
+    os.makedirs(args.work, exist_ok=True)
+    results = []
+    for loader, version in games:
+        work = os.path.join(args.work, loader + "-" + version)
+        out = os.path.join(args.work, "one.json")
+        say("::group::%s %s" % (loader, version))
+        cmd = [sys.executable, os.path.abspath(__file__)] + sys.argv[1:]
+        cmd += ["--games", loader + ":" + version, "--work", work, "--result", out]
+        for attempt in (1, 2):  # a mirror that is down for a moment, a window that came up late: once more, and said so
+            if os.path.isfile(out):
+                os.remove(out)
+            shutil.rmtree(work, ignore_errors=True)
+            try:
+                subprocess.run(cmd, timeout=600)
+            except subprocess.TimeoutExpired:
+                say("more than ten minutes")
+            result = json.load(open(out)) if os.path.isfile(out) else {"loader": loader, "version": version, "ok": False, "why": "no result"}
+            if result["ok"]:
+                break
+        if attempt > 1:
+            result["tries"] = attempt
+        results.append(result)
+        say("::endgroup::")
+        say(("OK      " if result["ok"] else "FAILED  ") + loader + " " + version + ("" if result["ok"] else ": " + result["why"][:300]))
+        # the logs and what was kept stay for the artifact; the game's own files make room for the next one
+        for big in ("versions", "install", "natives", "installer", "game/saves", "game/mods", "server"):
+            shutil.rmtree(os.path.join(work, big), ignore_errors=True)
+    with open(os.path.join(args.work, "results.json"), "w") as f:
+        json.dump(results, f, indent=1)
+    return 0 if all(r["ok"] for r in results) else 1
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

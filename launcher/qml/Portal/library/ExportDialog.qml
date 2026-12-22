@@ -80,11 +80,13 @@ Dialog {
         LibraryJobs.forgetFiles()
     }
 
-    // A pack is for other people, so worlds stay home unless asked for.
+    // The whole instance is everything; a pack is for other people, so what is yours stays home unless asked for.
     function resetChoices() {
-        worlds.checkState = pack ? Qt.Unchecked : Qt.Checked
-        screenshots.checkState = Qt.Unchecked
-        backups.checkState = Qt.Unchecked
+        const state = pack ? Qt.Unchecked : Qt.Checked
+        worlds.checkState = state
+        screenshots.checkState = state
+        backups.checkState = state
+        settings.checkState = state
     }
 
     function lookAtFiles() {
@@ -92,6 +94,7 @@ Dialog {
         picker.setGroups(["worlds"], worlds.checkState !== Qt.Unchecked)
         picker.setGroups(["screenshots"], screenshots.checkState !== Qt.Unchecked)
         picker.setGroups(["backups"], backups.checkState !== Qt.Unchecked)
+        picker.setGroups(["settings"], settings.checkState !== Qt.Unchecked)
     }
 
     Connections {
@@ -101,6 +104,7 @@ Dialog {
             picker.follow(worlds, ["worlds"])
             picker.follow(screenshots, ["screenshots"])
             picker.follow(backups, ["backups"])
+            picker.follow(settings, ["settings"])
             privacy.restart()
         }
     }
@@ -109,7 +113,7 @@ Dialog {
         if (!canExport)
             return
         error = ""
-        const output = chosenFile.length > 0 ? chosenFile : LibraryJobs.chooseExportFile(instance, format, nameField.text.trim())
+        const output = chosenFile.length > 0 ? chosenFile : LibraryJobs.chooseExportFile(instance, format, nameField.text.trim() + (pack ? " " + versionField.text.trim() : ""))
         if (output.length === 0)
             return
         privacy.stop()
@@ -130,6 +134,7 @@ Dialog {
             worlds: worlds.checkState !== Qt.Unchecked,
             screenshots: screenshots.checkState !== Qt.Unchecked,
             backups: backups.checkState !== Qt.Unchecked,
+            settings: settings.checkState !== Qt.Unchecked,
             playtime: playtime.checked
         }
     }
@@ -299,9 +304,19 @@ Dialog {
             enabled: !dialog.busy
             visible: !dialog.pack
             tristate: true
-            text: qsTr("World backups and the snapshots kept before mod updates")
+            text: qsTr("World backups")
             nextCheckState: () => backups.checkState === Qt.Checked ? Qt.Unchecked : Qt.Checked
             onClicked: picker.setGroups(["backups"], checkState === Qt.Checked)
+            onCheckStateChanged: privacy.restart()
+        }
+        CheckBox {
+            id: settings
+            objectName: "exportSettings"
+            enabled: !dialog.busy
+            tristate: true
+            text: qsTr("Your game settings and server list")
+            nextCheckState: () => settings.checkState === Qt.Checked ? Qt.Unchecked : Qt.Checked
+            onClicked: picker.setGroups(["settings"], checkState === Qt.Checked)
             onCheckStateChanged: privacy.restart()
         }
         Column {
@@ -339,7 +354,7 @@ Dialog {
         }
         Label {
             width: parent.width
-            text: qsTr("Mods, resource packs, shaders, configs and options come along too. Logs, crash reports and caches never do.")
+            text: qsTr("Mods, resource packs, shaders and configs come along too. Logs, crash reports and caches never do.")
             role: "small"
             color: Theme.textDim
             wrapMode: Text.WordWrap

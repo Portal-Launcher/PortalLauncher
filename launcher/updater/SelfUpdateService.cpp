@@ -150,7 +150,7 @@ Service::Service(QObject* parent) : QObject(parent), m_scripted(scriptedRun())
         places.installer = FS::PathCombine(root, QStringLiteral("PortalLauncherInstaller.exe"));
         m_port = new LabPort(root, places.helper, places.installer, places.prismUpdater, data, way, this);
     } else {
-        m_settings = makeUpdateSettings();
+        m_settings = makeUpdateSettings({}, places.cacheFile);
         m_port = new EnginePort(root, places.helper, places.prismUpdater, data, this);
         // "Check for updates by itself" from before, once.
         moveOldSwitch(*m_settings, places.cacheFile, APPLICATION->settings()->get(QStringLiteral("UpdaterBetaChannel")).toBool());

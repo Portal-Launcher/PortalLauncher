@@ -41,6 +41,9 @@
 #endif
 
 #include "Application.h"
+#ifdef Q_OS_LINUX
+#include "LinuxDesktop.h"
+#endif
 #include "Restart.h"
 #include "StartupGuard.h"
 #include "diag/CrashGuard.h"
@@ -89,8 +92,16 @@ int main(int argc, char* argv[])
     // page. Anyone who sets Chromium's flags themselves is left alone.
     if (qEnvironmentVariableIsEmpty("QTWEBENGINE_CHROMIUM_FLAGS"))
         qputenv("QTWEBENGINE_CHROMIUM_FLAGS", "--disable-gpu");
+#ifdef Q_OS_LINUX
+    // What an earlier Portal found out and handed on in a restart is asked again: the system may let one since.
+    if (qgetenv("PORTAL_PLAIN_DESCRIPTIONS") == "here")
+        qunsetenv("PORTAL_PLAIN_DESCRIPTIONS");
+    // Settings::has() passes it on to the page. QTWEBENGINE_DISABLE_SANDBOX is somebody's own choice, and stands.
+    if (!qEnvironmentVariableIsSet("QTWEBENGINE_DISABLE_SANDBOX") && !LinuxDesktop::canShutPagesIn())
+        qputenv("PORTAL_PLAIN_DESCRIPTIONS", "here");
+#endif
     // PORTAL_NO_WEB_INIT leaves it out, for measuring what it costs at start.
-    if (!qEnvironmentVariableIsSet("PORTAL_NO_WEB_INIT"))
+    if (!qEnvironmentVariableIsSet("PORTAL_NO_WEB_INIT") && !qEnvironmentVariableIsSet("PORTAL_PLAIN_DESCRIPTIONS"))
         QtWebEngineQuick::initialize();
 #endif
     // initialize Qt

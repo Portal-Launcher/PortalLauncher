@@ -29,6 +29,8 @@ struct GpuAdapter {
     quint64 sharedSystemMemory = 0;
     /** DXGI's software flag, set for WARP */
     bool software = false;
+    /** Windows' own number for it, which changes with every start of the PC: to match what a process draws on. */
+    quint64 luid = 0;
 };
 
 class AdapterEnumerator {

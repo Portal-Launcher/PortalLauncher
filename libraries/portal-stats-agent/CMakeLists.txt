@@ -23,7 +23,7 @@ set(PORTAL_STATS_MANIFEST "${CMAKE_CURRENT_SOURCE_DIR}/manifest.txt")
 
 set(CMAKE_JAVA_COMPILE_FLAGS --release 8 -Xlint:all,-options -encoding UTF-8)
 add_jar(portal_stats_agent ${PORTAL_STATS_SRC}
-    RESOURCES NAMESPACE "portal-stats" src/main/resources/portal-stats/names.txt
+    RESOURCES NAMESPACE "portal-stats" src/main/resources/portal-stats/names.txt src/main/resources/portal-stats/played.txt
     MANIFEST "${PORTAL_STATS_MANIFEST}"
     OUTPUT_NAME portal-stats-agent)
 get_target_property(PORTAL_STATS_JAR portal_stats_agent JAR_FILE)
@@ -36,9 +36,11 @@ set(PORTAL_STATS_HASH_DIR "${CMAKE_BINARY_DIR}/portal-stats-agent")
 set(PORTAL_STATS_HASH "${PORTAL_STATS_HASH_DIR}/PortalStatsAgentHash.h")
 add_custom_command(
     OUTPUT "${PORTAL_STATS_HASH}"
-    COMMAND ${CMAKE_COMMAND} -D "JAR=${PORTAL_STATS_JAR}" -D "OUT=${PORTAL_STATS_HASH}" -P "${CMAKE_CURRENT_SOURCE_DIR}/hash.cmake"
+    COMMAND ${CMAKE_COMMAND} -D "JAR=${PORTAL_STATS_JAR}" -D "OUT=${PORTAL_STATS_HASH}"
+            -D "PLAYED=${CMAKE_CURRENT_SOURCE_DIR}/src/main/resources/portal-stats/played.txt" -P "${CMAKE_CURRENT_SOURCE_DIR}/hash.cmake"
     DEPENDS portal_stats_agent "${PORTAL_STATS_JAR}" "${CMAKE_CURRENT_SOURCE_DIR}/hash.cmake"
-    COMMENT "Writing the stats agent's SHA-256 for the launcher"
+            "${CMAKE_CURRENT_SOURCE_DIR}/src/main/resources/portal-stats/played.txt"
+    COMMENT "Writing the stats agent's SHA-256 and its games for the launcher"
     VERBATIM)
 add_custom_target(portal-stats-agent-hash ALL DEPENDS "${PORTAL_STATS_HASH}")
 set(PORTAL_STATS_AGENT_HASH_DIR "${PORTAL_STATS_HASH_DIR}" CACHE INTERNAL "where PortalStatsAgentHash.h is written")
@@ -53,11 +55,14 @@ if(BUILD_TESTING)
     set(CMAKE_JAVA_COMPILE_FLAGS --release 8 -Xlint:-options -encoding UTF-8)
     file(GLOB_RECURSE PORTAL_STATS_TEST_SRC "${CMAKE_CURRENT_SOURCE_DIR}/src/test/java/checks/*.java")
     file(GLOB_RECURSE PORTAL_STATS_GAME_SRC "${CMAKE_CURRENT_SOURCE_DIR}/src/test/java/game/*.java")
+    file(GLOB_RECURSE PORTAL_STATS_OLDGAME_SRC "${CMAKE_CURRENT_SOURCE_DIR}/src/test/java/oldgame/*.java")
     add_jar(portal_stats_test_game ${PORTAL_STATS_GAME_SRC} OUTPUT_NAME portal-stats-test-game)
+    add_jar(portal_stats_test_oldgame ${PORTAL_STATS_OLDGAME_SRC} OUTPUT_NAME portal-stats-test-oldgame)
     add_jar(portal_stats_test ${PORTAL_STATS_TEST_SRC} INCLUDE_JARS "${PORTAL_STATS_JAR}" OUTPUT_NAME portal-stats-test)
     add_dependencies(portal_stats_test portal_stats_agent)
     get_target_property(PORTAL_STATS_TEST_JAR portal_stats_test JAR_FILE)
     get_target_property(PORTAL_STATS_GAME_JAR portal_stats_test_game JAR_FILE)
+    get_target_property(PORTAL_STATS_OLDGAME_JAR portal_stats_test_oldgame JAR_FILE)
     if(WIN32)
         set(PORTAL_STATS_SEP ";")
     else()
@@ -66,6 +71,7 @@ if(BUILD_TESTING)
     add_test(NAME PortalStatsAgent COMMAND "${Java_JAVA_EXECUTABLE}"
         "-Dchecks.agent=${PORTAL_STATS_JAR}"
         "-Dchecks.game=${PORTAL_STATS_GAME_JAR}"
+        "-Dchecks.oldgame=${PORTAL_STATS_OLDGAME_JAR}"
         "-Dchecks.java=${Java_JAVA_EXECUTABLE}"
         -cp "${PORTAL_STATS_TEST_JAR}${PORTAL_STATS_SEP}${PORTAL_STATS_JAR}"
         io.github.portal_launcher.stats.Checks)

@@ -24,6 +24,7 @@ SettingsSection {
             id: languageRow
             label: qsTr("Language")
             description: qsTr("The language Portal speaks, switched as soon as you pick one. Minecraft keeps its own language setting.")
+                + (Settings.languagesLeftOut ? " " + qsTr("Languages this system has no font for are left out. Noto Sans CJK adds Chinese, Japanese and Korean.") : "")
             keywords: "translation locale language english deutsch français español português русский 中文 日本語 한국어"
             store: Settings
             settingKey: "language"
@@ -46,8 +47,8 @@ SettingsSection {
         }
 
         SettingsToggleRow {
-            label: qsTr("Dates and numbers the way Windows writes them")
-            description: qsTr("Off, they follow the language above. On, they follow your region in Windows, such as 24 hour clocks or a comma before decimals.")
+            label: (Qt.platform.os === "windows" ? qsTr("Dates and numbers the way Windows writes them") : qsTr("Dates and numbers the way your system writes them"))
+            description: (Qt.platform.os === "windows" ? qsTr("Off, they follow the language above. On, they follow your region in Windows, such as 24 hour clocks or a comma before decimals.") : qsTr("Off, they follow the language above. On, they follow the region in your system's settings, such as 24 hour clocks or a comma before decimals."))
             keywords: "locale region format date time number decimal system clock"
             store: pane.more
             settingKey: "systemLocale"
@@ -191,14 +192,14 @@ SettingsSection {
                     tone: updateRow.phase === "current" ? "good" : "plain"
                     iconName: updateRow.phase === "current" ? "check" : "clock"
                     text: updateRow.phase === "checking" ? qsTr("Looking for a newer version.")
-                        : updateRow.phase === "current" ? (PortalUpdate.lastCheck > 0 ? qsTr("You are up to date. Checked %1.").arg(Format.ago(PortalUpdate.lastCheck).toLowerCase()) : qsTr("You are up to date."))
-                        : PortalUpdate.lastCheck > 0 ? qsTr("Last checked %1.").arg(Format.ago(PortalUpdate.lastCheck).toLowerCase()) : qsTr("Not checked yet.")
+                        : updateRow.phase === "current" ? (PortalUpdate.lastCheck > 0 ? qsTr("You are up to date. Checked %1.").arg(Format.agoInside(PortalUpdate.lastCheck)) : qsTr("You are up to date."))
+                        : PortalUpdate.lastCheck > 0 ? qsTr("Last checked %1.").arg(Format.agoInside(PortalUpdate.lastCheck)) : qsTr("Not checked yet.")
                 },
                 SettingsNote {
                     // The version on this PC stays said while a newer one is offered.
                     visible: updateRow.phase === "ready" || updateRow.phase === "out" || updateRow.phase === "fetching" || (updateRow.phase === "failed" && updateRow.next.length > 0)
                     iconName: "info"
-                    text: PortalUpdate.lastCheck > 0 ? qsTr("You have Portal %1. Checked %2.").arg(PortalUpdate.running).arg(Format.ago(PortalUpdate.lastCheck).toLowerCase())
+                    text: PortalUpdate.lastCheck > 0 ? qsTr("You have Portal %1. Checked %2.").arg(PortalUpdate.running).arg(Format.agoInside(PortalUpdate.lastCheck))
                                                      : qsTr("You have Portal %1.").arg(PortalUpdate.running)
                 },
                 SettingsNote {
