@@ -520,6 +520,48 @@ class SettingsBackendTest : public QObject {
         QVERIFY(QFileInfo::exists(info.zipPath));
     }
 
+    // The instance is in the recycle bin by then: an archive the page does not show is one the player believes lost.
+    void anArchiveIsListedWithoutItsDescription()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString folder = archiveFolder(dir.path());
+        const QString instances = dir.path() + "/instances";
+        writeFile(folder + "/My pack-20260101-120000.zip", 100);
+        writeFile(folder + "/My pack-20260101-120000.json", 5);  // not json
+        writeFile(folder + "/Other-20260102-120000-2.zip", 100);
+        writeFile(folder + "/holiday.zip", 100);  // nothing the launcher made
+
+        const QList<ArchiveInfo> listed = listArchives(folder, instances);
+        QCOMPARE(listed.size(), 2);
+        QCOMPARE(listed[0].folderName, QString("Other"));
+        QCOMPARE(listed[1].folderName, QString("My pack"));
+        QCOMPARE(listed[1].name, QString("My pack"));
+        QCOMPARE(listed[1].instancesDir, instances);
+        QCOMPARE(QFileInfo(listed[1].zipPath).fileName(), QString("My pack-20260101-120000.zip"));
+        QVERIFY(listed[1].archivedAtMs > 0);
+        QVERIFY(listed[0].archiveId != listed[1].archiveId);
+    }
+
+    void aDescriptionThatCannotBeWrittenIsAnError()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString folder = archiveFolder(dir.path());
+        ArchiveInfo info;
+        info.archiveId = archiveIdFor("pack");
+        info.zipPath = folder + "/pack-20260101-120000.zip";
+        writeFile(info.zipPath, 100);
+        // a folder where the file goes
+        for (const QString& path : filesOfArchive(info)) {
+            if (path != info.zipPath)
+                QVERIFY(QDir().mkpath(path));
+        }
+        QString error;
+        QVERIFY(!saveInfo(info, &error));
+        QVERIFY(!error.isEmpty());
+    }
+
     void aStoppedArchiveLeavesNothingBehind()
     {
         QTemporaryDir dir;

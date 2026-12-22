@@ -49,6 +49,7 @@
 
 #include "minecraft/MinecraftInstance.h"
 #include "minecraft/PackProfile.h"
+#include "minecraft/PlayersFiles.h"
 
 #include "modplatform/helpers/OverrideUtils.h"
 
@@ -215,9 +216,8 @@ void FlameCreationTask::executeTask()
 
         const QDir oldMinecraftDir(inst->gameRoot());
 
-        // We will remove all the previous overrides, to prevent duplicate files!
-        // TODO: Currently 'overrides' will always override the stuff on update. How do we preserve unchanged overrides?
-        // FIXME: We may want to do something about disabled mods.
+        // We will remove all the previous overrides, to prevent duplicate files! What the player changed in them is looked
+        // after when the update goes in, see PlayersFiles.
         auto oldOverrides = Override::readOverrides("overrides", oldIndexFolder);
         for (const auto& entry : oldOverrides) {
             scheduleToDelete(m_parent, oldMinecraftDir, entry);
@@ -265,6 +265,10 @@ void FlameCreationTask::executeTask()
                             }
 
                             const QString relativePath(FS::PathCombine(file.targetFolder, file.version.fileName));
+                            if (oldMinecraftDir.exists(relativePath))
+                                m_wasOn.insert(file.version.addonId.toInt(), true);
+                            else if (oldMinecraftDir.exists(relativePath + ".disabled"))
+                                m_wasOn.insert(file.version.addonId.toInt(), false);
                             scheduleToDelete(m_parent, oldMinecraftDir, relativePath, true);
                         }
                         return {};
@@ -277,15 +281,11 @@ void FlameCreationTask::executeTask()
 
                     createInst();
                 });
-        connect(job.get(), &Task::aborted, this, [warnUser] {
-            warnUser(tr("Failed to fetch the old files."),
-                     tr("We couldn't fetch the old files because the task was aborted. This may cause "
-                        "some of the files to be duplicated. Do you want to continue?"));
-        });
-        connect(job.get(), &Task::failed, this, [warnUser](const QString& reason) {
-            warnUser(tr("Failed to fetch the old files."), tr("We couldn't fetch the old files because: %1. This may cause some of the "
-                                                              "files to be duplicated. Do you want to continue?")
-                                                               .arg(reason));
+        connect(job.get(), &Task::aborted, this, &FlameCreationTask::emitAborted);
+        // Going on without it would leave the mods of both versions in the instance, and the game would not start.
+        connect(job.get(), &Task::failed, this, [this](const QString& reason) {
+            emitFailed(tr("CurseForge did not say which files the old version had, so nothing was changed. Try again in a moment.\n%1")
+                           .arg(reason));
         });
 
         m_processUpdateFileInfoJob = job;
@@ -403,6 +403,8 @@ void FlameCreationTask::createInstance()
                 tr("The specified overrides folder (%1) is missing. Maybe the modpack was already used before?").arg(m_pack.overrides));
         }
     }
+
+    PlayersFiles::record(m_stagingPath, m_rootPath);
 
     if (!promptForUntrustedMods()) {
         emitAborted();
@@ -595,13 +597,21 @@ void FlameCreationTask::continueCreateInstance(const QString& loaderVersion)
     m_modIdResolver->start();
 }
 
+bool FlameCreationTask::arrivesOff(const Flame::File& file) const
+{
+    if (const auto was = m_wasOn.constFind(file.projectId); was != m_wasOn.constEnd())
+        return !*was;
+    const auto name = FS::RemoveInvalidPathChars(file.version.fileName);
+    return !file.required && !m_selectedOptionalMods.contains(FS::PathCombine(file.targetFolder, name));
+}
+
 void FlameCreationTask::idResolverSucceeded()
 {
     auto results = m_modIdResolver->getResults().files;
 
     QStringList optionalFiles;
     for (auto& result : results) {
-        if (!result.required) {
+        if (!result.required && !m_wasOn.contains(result.projectId)) {
             optionalFiles << FS::PathCombine(result.targetFolder, result.version.fileName);
         }
     }
@@ -638,10 +648,7 @@ void FlameCreationTask::idResolverSucceeded()
             blockedMod.matched = false;
             blockedMod.localPath = "";
             blockedMod.targetFolder = result.targetFolder;
-            auto fileName = result.version.fileName;
-            fileName = FS::RemoveInvalidPathChars(fileName);
-            auto relpath = FS::PathCombine(result.targetFolder, fileName);
-            blockedMod.disabled = !result.required && !m_selectedOptionalMods.contains(relpath);
+            blockedMod.disabled = arrivesOff(result);
 
             blockedMods.append(blockedMod);
 
@@ -687,7 +694,7 @@ void FlameCreationTask::setupDownloadJob()
         fileName = FS::RemoveInvalidPathChars(fileName);
         auto relpath = FS::PathCombine(result.targetFolder, fileName);
 
-        if (!result.required && !m_selectedOptionalMods.contains(relpath)) {
+        if (arrivesOff(result)) {
             relpath += ".disabled";
         }
 

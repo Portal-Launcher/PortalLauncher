@@ -14,8 +14,11 @@ Item {
     property int goodMaxMb: 8192
     property string name: ""
 
+    // Said once the handle is let go; each step on the way there would write the settings again.
     signal moved(int mb)
 
+    // What the slider stands on, also while it is being dragged.
+    readonly property int shownMb: slider.dragged ? toMb(slider.value) : valueMb
     readonly property int floorMb: 1024
     readonly property real span: Math.log2(Math.max(2, totalMb / floorMb))
     readonly property var ticks: {
@@ -77,11 +80,26 @@ Item {
         to: 1
         value: mem.toPosition(mem.valueMb)
         Accessible.name: mem.name
-        Accessible.description: SettingsText.memory(mem.valueMb)
-        onMoved: {
+        Accessible.description: SettingsText.memory(mem.shownMb)
+
+        property bool dragged: false
+
+        function take() {
             const mb = mem.toMb(value)
+            dragged = false
             value = Qt.binding(() => mem.toPosition(mem.valueMb))
             mem.moved(mb)
+        }
+
+        onMoved: {
+            if (pressed)
+                dragged = true
+            else
+                take()
+        }
+        onPressedChanged: {
+            if (!pressed && dragged)
+                take()
         }
         Keys.onLeftPressed: mem.nudge(-1)
         Keys.onRightPressed: mem.nudge(1)

@@ -64,6 +64,26 @@ class SettingsSync {
      */
     HarvestResult harvest(const Participant& instance, const QDateTime& playedAt);
 
+    /**
+     * The first copy: what this instance has now becomes the shared values, all of them. What was shared
+     * before sync was switched off is not mixed in. The history stays. Needs a fixed source in the config.
+     */
+    HarvestResult startFrom(const Participant& instance);
+
+    // ---- when something happens to an instance ---------------------------
+    /** An update of the pack has replaced its files; see SyncEngine::filesReplaced. */
+    bool filesReplaced(const Participant& instance, bool playersKept, QString* error = nullptr)
+    {
+        return m_engine.filesReplaced(instance, playersKept, error);
+    }
+    /** It is gone. A new one of the same name starts from its own values. False when it could not be forgotten yet. */
+    bool forget(const QString& instanceId) const { return m_store.removeSnapshot(instanceId); }
+    /** Its folder has a new name. False when that could not be written down yet. */
+    bool renamed(const QString& from, const QString& to, const std::function<QString(const QString&)>& moved, QString* error = nullptr)
+    {
+        return m_store.renameInstance(from, to, moved, error);
+    }
+
     // ---- for a settings page ---------------------------------------------
     /** What beforeLaunch would change now, without changing anything. */
     Plan plan(const Participant& instance) const;
@@ -77,6 +97,8 @@ class SettingsSync {
     // ---- the store -------------------------------------------------------
     SyncStore::LoadState storeState() const { return m_store.loadState(); }
     const SyncStore& store() const { return m_store; }
+    /** False while the store file is there but cannot be read. It is looked at again with every call. */
+    bool storeReady(QString* error = nullptr) { return m_store.ready(error); }
     /** Reads the store file again, for when something else may have written it. */
     void reloadStore();
 

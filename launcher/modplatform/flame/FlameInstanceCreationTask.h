@@ -118,4 +118,7 @@ class FlameCreationTask final : public InstanceTask {
     std::unique_ptr<MinecraftInstance> m_newInstance;
 
     QStringList m_selectedOptionalMods;
+    // By project: whether the player had it switched on in the version this replaces. It arrives like that.
+    QHash<int, bool> m_wasOn;
+    bool arrivesOff(const Flame::File& file) const;
 };

@@ -177,7 +177,8 @@ class InstanceList : public QAbstractListModel {
 
     /**
      * Puts the new version of an instance that is ready in \p staged in the place of the old one, on a worker thread, all of
-     * it or none of it (FolderSwap). \p done gets an empty text, or why the instance stays as it was.
+     * it or none of it (FolderSwap). \p done gets an empty text, or why the instance stays as it was. What the player
+     * changed is looked after by PlayersFiles.
      */
     void placeUpdate(const QString& staged,
                      const InstanceTask& instanceTask,
@@ -192,7 +193,7 @@ class InstanceList : public QAbstractListModel {
      * - for instance, when updating it.
      */
     // On the last try the files are copied when they cannot be moved.
-    bool commitStagedInstance(const QString& keyPath, const InstanceTask& instanceTask, QString groupName, bool lastTry = false);
+    bool commitStagedInstance(const QString& keyPath, const InstanceTask& instanceTask, QString groupName);
 
     int64_t getTotalPlayTime();
 
@@ -215,6 +216,8 @@ class InstanceList : public QAbstractListModel {
    signals:
     void instancesChanged();
     void instanceSelectRequest(QString instanceId);
+    /// An update brought its own version of settings the player had changed; theirs are in \p folder.
+    void settingsKept(const QString& instanceId, const QString& folder);
     void groupsChanged(QSet<QString> groups);
     /// The load that loadListLater() started is complete.
     void loaded();

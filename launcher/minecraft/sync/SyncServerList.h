@@ -15,6 +15,7 @@ namespace Sync {
 class ServersDatMerger : public WholeFileMerger {
    public:
     int missingCount(const QString& from, const QString& into) override;
+    bool readable(const QString& path) override;
     bool merge(const QString& from, const QString& into, QString* error) override;
 };
 

@@ -8,6 +8,7 @@
 #include "crashfix/ModHold.h"
 #include "minecraft/MinecraftInstance.h"
 #include "minecraft/PackProfile.h"
+#include "minecraft/sync/SyncService.h"
 #include "settings/SettingsObject.h"
 
 namespace InstanceReady {
@@ -36,8 +37,17 @@ QString unsettled(BaseInstance* instance)
 bool takeUpdate(BaseInstance* instance)
 {
     const auto after = FolderSwap::after(instance->instanceRoot());
+    if (!after)
+        return false;
+    if (auto* sync = Sync::Service::instance()) {
+        Sync::Facts facts;
+        facts.id = instance->id();
+        facts.name = instance->name();
+        facts.gameDir = instance->gameRoot();
+        sync->filesReplaced(facts);
+    }
     SettingsObject* settings = instance->settings();
-    if (!after || !settings->isRead())
+    if (!settings->isRead())
         return false;
     const auto text = [&after](const char* key) { return after->value(QLatin1String(key)).toString(); };
     {

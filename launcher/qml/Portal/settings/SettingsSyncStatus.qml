@@ -22,6 +22,7 @@ Panel {
     readonly property int waitingInstances: first ? SettingsSync.pending.length
         : SettingsSync.pending.filter(group => group.changes.some(change => SettingsSync.skipped[change.changeId] !== true)).length
     readonly property var source: SettingsSync.source
+    readonly property bool sourceGone: !source && !first && SettingsSync.rule === "fixed" && SettingsSync.fixedSource.length > 0
     readonly property var last: SettingsSync.history.length > 0 ? SettingsSync.history[0] : null
     readonly property bool stackedActions: width < 560
 
@@ -74,6 +75,7 @@ Panel {
                     width: parent.width
                     text: block.syncing ? qsTr("Copying settings")
                         : block.checking ? qsTr("Looking for differences")
+                        : block.sourceGone ? qsTr("The instance to copy from is gone")
                         : !block.source ? qsTr("Nothing to copy from yet")
                         : block.waiting > 0 ? qsTr("%1 in %2").arg(Format.count(block.waiting, qsTr("1 setting differs"), qsTr("%1 settings differ"))).arg(Format.count(block.waitingInstances, qsTr("1 instance"), qsTr("%1 instances")))
                         : block.held > 0 ? qsTr("Everything else is in step")
@@ -86,6 +88,7 @@ Panel {
                     width: parent.width
                     text: block.syncing ? qsTr("Backing up the old files, then writing the new ones.")
                         : block.checking ? qsTr("Reading the settings of every instance that takes part.")
+                        : block.sourceGone ? qsTr("Nothing is copied until you choose another one below.")
                         : !block.source ? qsTr("Play an instance once and Portal has settings to copy to the others.")
                         : block.waiting === 0 && block.held > 0 ? qsTr("%1 left as you have them, because you skipped or undid them. Review changes to tick any of them again.").arg(Format.count(block.held, qsTr("1 setting is"), qsTr("%1 settings are")))
                         : block.waiting === 0 ? qsTr("Every instance that takes part has the same settings in the categories below.")
