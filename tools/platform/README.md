@@ -2,14 +2,15 @@
 
 The tests check the parts. This checks the whole: the file people download, opened as they open it, starting a real
 Minecraft. `.github/workflows/platform-check.yml` runs it on GitHub's Linux and macOS machines, for a release or for a
-finished Build run. It never runs on a push: it takes a Mac for most of an hour. Its Windows part is the walk through
+finished Build run. It runs by itself once for each release, when that is published, and never on a push: it takes a Mac
+for most of an hour. **Before a release, start it by hand** with the number of the Build run whose files will go out. Its Windows part is the walk through
 the pages in every language and nothing else: the rest is checked there by the tests and by playing on it.
 
 Actions > Linux and macOS check > Run workflow, with a release (`2.2.0`) or the number of a Build run.
 
 | Part | What it does |
 | --- | --- |
-| `portal_check.py play` | Portal fetches Java, the game and the loader itself, then the game is followed to its title screen and into a world |
+| `portal_check.py play` | Portal fetches Java, the game and the loader itself, then the game is followed to its title screen and into a world, and Portal's own Stop ends it |
 | `portal_check.py pages` | walks through Portal's pages in each language, takes a picture of each and lists every text that does not fit |
 | `portal_check.py first` | the very first start on a computer set to each language |
 | `portal_check.py links` | asks the system to open the links a website has for Portal |

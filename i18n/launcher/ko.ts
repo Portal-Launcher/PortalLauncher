@@ -18740,6 +18740,10 @@ Reason:
         <source>Open the disk image and drag Portal Launcher into Applications to replace this one.</source>
         <translation>디스크 이미지를 열고 Portal Launcher를 응용 프로그램으로 끌어다 놓으면 이 버전이 바뀌어요.</translation>
     </message>
+    <message>
+        <source>Quit Portal first. Then open the disk image and drag Portal Launcher into Applications to replace this one.</source>
+        <translation>먼저 Portal을 종료하세요. 그런 다음 디스크 이미지를 열고 Portal Launcher를 응용 프로그램으로 끌어다 놓으면 이 버전이 바뀌어요.</translation>
+    </message>
 </context>
 <context>
     <name>MainWindow</name>
@@ -26224,6 +26228,14 @@ Are you sure?</source>
         <translation>%1 내보내는 중</translation>
     </message>
     <message>
+        <source>The copy shares folders with %1</source>
+        <translation>복사본이 %1의 폴더를 함께 써요</translation>
+    </message>
+    <message>
+        <source>Both use the same files there, because these folders are links: %1. A change in one changes the other.</source>
+        <translation>이 폴더들은 링크라서 둘 다 같은 파일을 써요: %1. 한쪽에서 바꾸면 다른 쪽도 바뀌어요.</translation>
+    </message>
+    <message>
         <source>Close the game first. A copy made while Minecraft is writing its files can come out broken.</source>
         <translation>먼저 게임을 종료하세요. Minecraft가 파일을 쓰는 중에 복사하면 사본이 손상될 수 있어요.</translation>
     </message>
@@ -30377,6 +30389,10 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>Portal %1 is in place.</source>
         <translation>Portal %1을(를) 설치했어요.</translation>
+    </message>
+    <message>
+        <source>The new version could not be saved beside Portal&apos;s file in %1. Check that there is enough free space there, then try again. Portal is unchanged.</source>
+        <translation>%1에 있는 Portal 파일 옆에 새 버전을 저장하지 못했어요. 그곳에 여유 공간이 충분한지 확인하고 다시 시도하세요. Portal은 그대로예요.</translation>
     </message>
     <message>
         <source>Portal could not be opened again: %1</source>

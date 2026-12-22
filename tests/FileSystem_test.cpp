@@ -8,9 +8,13 @@
 #include <tasks/Task.h>
 
 #include <FileSystem.h>
+#include <InstanceCopyTask.h>
 #include <StringUtils.h>
 
 #include <filesystem>
+#ifndef Q_OS_WIN
+#include <sys/stat.h>
+#endif
 namespace fs = std::filesystem;
 
 class LinkTask : public Task {
@@ -331,6 +335,9 @@ class FileSystemTest : public QObject {
         QVERIFY(QFile::link(root.filePath("shared"), root.filePath("from/minecraft/saves")));
         QVERIFY(QFile::link(root.filePath("shared/one.txt"), root.filePath("from/minecraft/linked.txt")));
 
+        // A pipe some program left there: nothing to copy, and nothing to wait for
+        QCOMPARE(::mkfifo(QFile::encodeName(root.filePath("from/minecraft/pipe")).constData(), 0600), 0);
+
         FS::copy copier(root.filePath("from"), root.filePath("to"));
         copier.keepFolderLinks(true);
         QVERIFY(copier(true));
@@ -345,6 +352,9 @@ class FileSystemTest : public QObject {
         QVERIFY(QFileInfo(root.filePath("to/minecraft/linked.txt")).isFile());
         QVERIFY(!QFileInfo(root.filePath("to/minecraft/linked.txt")).isSymLink());
         QVERIFY(QFileInfo(root.filePath("shared/World/level.dat")).isFile());
+        QVERIFY(!QFileInfo::exists(root.filePath("to/minecraft/pipe")));
+        // And whoever made the copy hears that it is not on its own there.
+        QCOMPARE(InstanceCopyTask::linkedFolders(root.filePath("to/minecraft")), QStringList{ "saves" });
     }
 #endif
 

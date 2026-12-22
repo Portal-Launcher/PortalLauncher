@@ -312,6 +312,11 @@ class SettingsRankTest : public QObject {
                 if (it.next().captured(1) != QLatin1String("SettingsStorageRow"))
                     written++;
             }
+            // The index here is Windows' own: a row that only another system has is not in it (paneRows).
+            static const QRegularExpression elsewhere(QStringLiteral("^\\s*present\\s*:\\s*(Qt\\.platform\\.os === \"(?!windows)|.*// only on (?!.*windows))"),
+                                                      QRegularExpression::MultilineOption);
+            for (auto it = elsewhere.globalMatch(source); it.hasNext(); it.next())
+                written--;
             const auto indexed = std::count_if(everyRow().begin(), everyRow().end(), [p](const Row& one) { return one.pane == p; });
             if (indexed != written)
                 missing.append(QStringLiteral("%1: %2 rows written, %3 indexed").arg(kPanes.at(p)).arg(written).arg(indexed));

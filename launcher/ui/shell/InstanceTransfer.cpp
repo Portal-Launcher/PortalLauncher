@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "InstanceTransfer.h"
 
+#include <QCoreApplication>
 #include <QDir>
 #include <QFileDialog>
 #include <QFileInfo>
+#include <QLocale>
 #include <QSet>
 #include <QStandardPaths>
 #include <QTimer>
@@ -22,6 +24,7 @@
 #include "InstanceItem.h"
 #include "InstanceList.h"
 #include "ShellLibrary.h"
+#include "ShellNotice.h"
 #include "archive/ExportToZipTask.h"
 #include "minecraft/Component.h"
 #include "minecraft/FolderSwap.h"
@@ -178,6 +181,15 @@ void InstanceTransfer::run(const QString& what, Task* task, std::function<void(b
     task->start();
 }
 
+void sayWhatACopyShares(const QString& copyGameRoot, const QString& original)
+{
+    const QStringList shared = InstanceCopyTask::linkedFolders(copyGameRoot);
+    if (!shared.isEmpty())
+        say(QStringLiteral("warning"), QCoreApplication::translate("Portal::InstanceTransfer", "The copy shares folders with %1").arg(original),
+            QCoreApplication::translate("Portal::InstanceTransfer", "Both use the same files there, because these folders are links: %1. A change in one changes the other.")
+                .arg(QLocale().createSeparatedList(shared)));
+}
+
 void InstanceTransfer::duplicate(const QString& name, const QVariantMap& options)
 {
     BaseInstance* inst = m_item ? m_item->instance() : nullptr;
@@ -209,7 +221,7 @@ void InstanceTransfer::duplicate(const QString& name, const QVariantMap& options
     auto madeId = std::make_shared<QString>();
     connect(APPLICATION->instances(), &InstanceList::instanceSelectRequest, staged, [madeId](const QString& id) { *madeId = id; });
     QPointer<Library> guard(m_item->library());
-    run(QStringLiteral("copy"), staged, [this, guard, madeId](bool ok, const QString& reason) {
+    run(QStringLiteral("copy"), staged, [this, guard, madeId, original = inst->name()](bool ok, const QString& reason) {
         if (!ok) {
             emit failed(reason.isEmpty() ? tr("The copy was cancelled.") : reason);
             return;
@@ -223,6 +235,7 @@ void InstanceTransfer::duplicate(const QString& name, const QVariantMap& options
         if (BaseInstance* made = APPLICATION->instances()->getInstanceById(*madeId)) {
             const QString sets = GoodSets::rootFor(made->instanceRoot());
             (void)QtConcurrent::run([sets] { QDir(sets).removeRecursively(); });
+            sayWhatACopyShares(made->gameRoot(), original);
         }
         handOverCopy(guard, *madeId, 0);
     });

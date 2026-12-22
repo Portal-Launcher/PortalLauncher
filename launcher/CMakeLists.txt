@@ -777,6 +777,8 @@ set(LINKEXE_SOURCES
 set(PRISMUPDATER_SOURCES
     updater/UpdateManifest.h
     updater/UpdateTagFilter.h
+    updater/AppImageFile.h
+    updater/AppImageFile.cpp
     updater/prismupdater/PrismUpdater.h
     updater/prismupdater/PrismUpdater.cpp
     updater/prismupdater/UpdaterDialogs.h

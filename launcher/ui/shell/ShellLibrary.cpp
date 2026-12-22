@@ -1217,11 +1217,14 @@ void Library::create(const QVariantMap& spec)
         filePrompts().packName = name;
         Discovery::Prompts::setActive(&filePrompts());
     }
-    connect(staged, &Task::succeeded, this, [this, fetchAfter] {
+    const InstanceItem* copied = from == QLatin1String("instance") ? itemFor(spec.value("sourceId").toString()) : nullptr;
+    connect(staged, &Task::succeeded, this, [this, fetchAfter, original = copied ? copied->name() : QString()] {
         InstanceItem* item = m_byId.value(m_createdId);
         finishCreating();
         if (item) {
             applyAfterCreate(item);
+            if (!original.isEmpty() && item->instance())
+                sayWhatACopyShares(item->instance()->gameRoot(), original);
             // the files start first, so what is said about the new instance can say they are coming
             if (fetchAfter)
                 fetchGameFiles(item, false, true);

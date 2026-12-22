@@ -228,6 +228,14 @@ class SettingsFindTest : public QObject {
         QVERIFY(!labelsFor(linuxRows, "title bar").contains(titleBar));
         QVERIFY(!labelsFor(linuxRows, "mangohud").isEmpty());
         QVERIFY(labelsFor(windows, "mangohud").isEmpty());
+        const QString shrink = QStringLiteral("Shrink resource packs before sharing");
+        QVERIFY(labelsFor(windows, "shrink resource packs").contains(shrink));
+        QVERIFY(!labelsFor(mac, "shrink resource packs").contains(shrink));
+        QVERIFY(!labelsFor(linuxRows, "shrink resource packs").contains(shrink));
+        const QString controller = QStringLiteral("Use a controller");
+        QVERIFY(labelsFor(windows, "gamepad").contains(controller));
+        QVERIFY(labelsFor(linuxRows, "gamepad").contains(controller));
+        QVERIFY(!labelsFor(mac, "gamepad").contains(controller));
         QCOMPARE(labelsFor(windows, "date format"), QStringList{ "Dates and numbers the way Windows writes them" });
         QCOMPARE(labelsFor(linuxRows, "date format"), QStringList{ "Dates and numbers the way your system writes them" });
         for (const QList<Found>& rows : { mac, linuxRows }) {

@@ -18859,6 +18859,10 @@ Motivo:
         <source>Open the disk image and drag Portal Launcher into Applications to replace this one.</source>
         <translation>Abre la imagen de disco y arrastra Portal Launcher a Aplicaciones para reemplazar esta versión.</translation>
     </message>
+    <message>
+        <source>Quit Portal first. Then open the disk image and drag Portal Launcher into Applications to replace this one.</source>
+        <translation>Primero cierra Portal. Después abre la imagen de disco y arrastra Portal Launcher a Aplicaciones para reemplazar esta versión.</translation>
+    </message>
 </context>
 <context>
     <name>MainWindow</name>
@@ -26382,6 +26386,14 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
         <translation>Exportando %1</translation>
     </message>
     <message>
+        <source>The copy shares folders with %1</source>
+        <translation>La copia comparte carpetas con %1</translation>
+    </message>
+    <message>
+        <source>Both use the same files there, because these folders are links: %1. A change in one changes the other.</source>
+        <translation>Las dos usan allí los mismos archivos, porque estas carpetas son enlaces: %1. Un cambio en una cambia también la otra.</translation>
+    </message>
+    <message>
         <source>Close the game first. A copy made while Minecraft is writing its files can come out broken.</source>
         <translation>Cierra el juego primero. Una copia hecha mientras Minecraft escribe sus archivos puede quedar dañada.</translation>
     </message>
@@ -30552,6 +30564,10 @@ Para sobrescribir este bloqueo y continuar con la actualización de todos modos,
     <message>
         <source>Portal %1 is in place.</source>
         <translation>Portal %1 está instalado.</translation>
+    </message>
+    <message>
+        <source>The new version could not be saved beside Portal&apos;s file in %1. Check that there is enough free space there, then try again. Portal is unchanged.</source>
+        <translation>No se pudo guardar la nueva versión junto al archivo de Portal en %1. Comprueba que haya suficiente espacio libre allí y vuelve a intentarlo. Portal sigue igual.</translation>
     </message>
     <message>
         <source>Portal could not be opened again: %1</source>

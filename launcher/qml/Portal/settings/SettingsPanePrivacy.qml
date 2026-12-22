@@ -271,7 +271,7 @@ SettingsSection {
             store: Settings
             settingKey: "optimizeResourcePacks"
             // The program that does it comes with Portal for Windows only.
-            present: Settings.has.shrinkPacks !== false
+            present: Settings.has.shrinkPacks !== false // only on windows
         }
     }
 

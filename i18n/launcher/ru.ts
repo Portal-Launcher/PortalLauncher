@@ -18978,6 +18978,10 @@ Reason:
         <source>Open the disk image and drag Portal Launcher into Applications to replace this one.</source>
         <translation>Откройте образ диска и перетащите Portal Launcher в «Программы», чтобы заменить эту версию.</translation>
     </message>
+    <message>
+        <source>Quit Portal first. Then open the disk image and drag Portal Launcher into Applications to replace this one.</source>
+        <translation>Сначала закройте Portal. Затем откройте образ диска и перетащите Portal Launcher в «Программы», чтобы заменить эту версию.</translation>
+    </message>
 </context>
 <context>
     <name>MainWindow</name>
@@ -26540,6 +26544,14 @@ Are you sure?</source>
         <translation>Экспорт «%1»</translation>
     </message>
     <message>
+        <source>The copy shares folders with %1</source>
+        <translation>У копии общие папки с %1</translation>
+    </message>
+    <message>
+        <source>Both use the same files there, because these folders are links: %1. A change in one changes the other.</source>
+        <translation>Оба экземпляра используют там одни и те же файлы, потому что эти папки — ссылки: %1. Изменение в одном меняет и другой.</translation>
+    </message>
+    <message>
         <source>Close the game first. A copy made while Minecraft is writing its files can come out broken.</source>
         <translation>Сначала закройте игру. Копия, сделанная, пока Minecraft записывает файлы, может оказаться повреждённой.</translation>
     </message>
@@ -30727,6 +30739,10 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>Portal %1 is in place.</source>
         <translation>Portal %1 установлен.</translation>
+    </message>
+    <message>
+        <source>The new version could not be saved beside Portal&apos;s file in %1. Check that there is enough free space there, then try again. Portal is unchanged.</source>
+        <translation>Не удалось сохранить новую версию рядом с файлом Portal в %1. Проверьте, достаточно ли там свободного места, и попробуйте снова. Portal остался прежним.</translation>
     </message>
     <message>
         <source>Portal could not be opened again: %1</source>

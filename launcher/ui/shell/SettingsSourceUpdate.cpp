@@ -135,8 +135,8 @@ void SourceUpdate::watch()
 
 void SourceUpdate::look()
 {
-    // Somebody is asking right now, or the answer is already on the page.
-    if (m_state == QLatin1String("checking") || m_state == QLatin1String("available"))
+    // Somebody is asking right now.
+    if (m_state == QLatin1String("checking"))
         return;
     ForkUpdater::ask(this, [this](const ForkUpdater::Answer& answer) {
         if (!answer.ok || !answer.newer || m_state == QLatin1String("checking") || m_told == answer.latest)
