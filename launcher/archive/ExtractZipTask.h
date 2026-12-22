@@ -42,7 +42,7 @@ class ExtractZipTask : public Task {
     // Let go of while it is unpacking (a Java download that was left): the worker stops at the next file, and is waited for.
     virtual ~ExtractZipTask()
     {
-        m_zipFuture.cancel();
+        m_stop = true;
         m_zipFuture.waitForFinished();
     }
 
