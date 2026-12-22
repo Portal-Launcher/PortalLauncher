@@ -17,6 +17,7 @@ class LogScrubTest : public QObject {
         known.people = { "Ann Lee", "LAPTOP-ANN" };
         known.secrets = { "0", "opaqueSecretValue123" };
         known.homes = { "D:/Profiles/annlee" };
+        known.servers = { "home.example.com", "localhost" };
         return known;
     }
 
@@ -46,8 +47,18 @@ class LogScrubTest : public QObject {
         row("xbox", "XBL3.0 x=123;abc", "XBL3.0 x=<token>");
         row("cookie", "Set-Cookie: sid=abc; path=/", "Set-Cookie: <token>");
         row("item called cookie", "minecraft:cookie: no model", "minecraft:cookie: no model");
+        row("session value", "GET /x?session=abc123&y=1", "GET /x?session=<token>&y=1");
+        row("session property", "play_session=abc123; x", "play_session=<token>; x");
+        row("session as a word", "session = null", "session = null");
+        row("other word", "obsession=abc123", "obsession=abc123");
+        row("private server", "Connecting to Home.Example.com., 25565", "Connecting to <server>., 25565");
+        row("private server and where it is", "x home.example.com/203.0.113.7:25565 y", "x <server>:25565 y");
+        row("private server looked up", "SRV _minecraft._tcp.home.example.com failed", "SRV <server> failed");
+        row("another server", "to myhome.example.com and home.example.com.net", "to myhome.example.com and home.example.com.net");
+        row("this PC", "Connecting to localhost, 25565", "Connecting to localhost, 25565");
         row("jwt", "id eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.dozjgNryP4J3 x", "id <token> x");
         row("github key", "key ghp_abcdefghijklmnopqrstuvwxyz0123456789", "key <token>");
+        row("webhook", ("post https://discord" + QByteArray(".com/api/web") + "hooks/123456789012345678/" + QByteArray(60, 'a')).constData(), "post <token>");
         row("proxy password", "http://me:secret@proxy.example:80/", "http://me:<token>@proxy.example:80/");
         row("token of an account", "value opaqueSecretValue123 seen", "value <token> seen");
         row("offline token is no secret", "took 0 ms, 100 left", "took 0 ms, 100 left");

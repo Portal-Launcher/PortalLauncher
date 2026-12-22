@@ -7,8 +7,12 @@
  */
 #pragma once
 
+#include <QByteArray>
 #include <QList>
 #include <QString>
+
+#include <functional>
+#include <optional>
 
 namespace ServersDat {
 
@@ -25,5 +29,9 @@ QList<Entry> read(const QString& serversDatPath);
  *  user already has. Returns how many entries were added, or -1 when the
  *  file could not be read or written. */
 int mergeAppend(const QString& serversDatPath, const QList<Entry>& entries);
+
+/** The bytes of a servers.dat without the entries `drop` says yes to; everything else in it (icons, order, what
+ *  mods keep there) stays. Nothing when it is no server list that can be read. The same bytes when nothing goes. */
+std::optional<QByteArray> without(const QByteArray& serversDat, const std::function<bool(const Entry&)>& drop, int* dropped = nullptr);
 
 }  // namespace ServersDat

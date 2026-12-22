@@ -55,6 +55,10 @@ set(CORE_SOURCES
     PlayStats.cpp
     InstanceCfgRules.h
     InstanceCfgRules.cpp
+    SecretScan.h
+    SecretScan.cpp
+    PrivateServers.h
+    PrivateServers.cpp
     InstanceImportTask.h
     InstanceImportTask.cpp
 
@@ -1871,6 +1875,8 @@ set(LAUNCHER_SOURCES
     crashfix/CrashHunt.h
     crashfix/CrashLadder.cpp
     crashfix/CrashLadder.h
+    crashfix/SecretShapes.cpp
+    crashfix/SecretShapes.h
     crashfix/LogScrub.cpp
     crashfix/LogScrub.h
     crashfix/RunStage.cpp
