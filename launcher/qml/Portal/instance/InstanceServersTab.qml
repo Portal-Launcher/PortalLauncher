@@ -433,7 +433,7 @@ FocusScope {
             text: tab.servers.all.length === 0 ? qsTr("No servers")
                 : qsTr("%Ln servers", "", tab.servers.all.length) + ", "
                   // Once they have answered, asking again now and then is done quietly.
-                  + (tab.known < tab.servers.all.length ? qsTr("pinging") : qsTr("%1 online").arg(tab.servers.all.filter(s => s.status === "online").length))
+                  + (tab.known < tab.servers.all.length ? qsTr("pinging") : qsTr("%Ln online", "", tab.servers.all.filter(s => s.status === "online").length))
             color: Theme.textMuted
         }
         Row {

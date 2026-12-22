@@ -57,7 +57,7 @@ Dialog {
         Label {
             anchors.verticalCenter: parent.verticalCenter
             rightPadding: 8
-            text: dialog.chosenCount === 0 ? qsTr("No instance chosen") : dialog.chosenCount === 1 ? qsTr("1 instance") : qsTr("%1 instances").arg(dialog.chosenCount)
+            text: dialog.chosenCount === 0 ? qsTr("No instance chosen") : qsTr("%Ln instances", "", dialog.chosenCount)
             role: "small"
             color: Theme.textDim
         },
