@@ -1510,9 +1510,12 @@ bool Together::openPack(const QVariantMap& game)
     const bool flame = parts.at(0) == QLatin1String("flame");
     if (!flame && parts.at(0) != QLatin1String("modrinth"))
         return false;
+    // The version the friend plays, not the newest: a world only takes who has the same mods.
     emit m_app->navigateRequested(str("discover"), { { str("projectId"), Discovery::projectKey(flame ? str("curseforge") : str("modrinth"), parts.at(1)) },
                                                     { str("type"), str("modpack") },
-                                                    { str("projectTab"), str("versions") } });
+                                                    { str("projectTab"), str("versions") },
+                                                    { str("pick"), !parts.value(2).isEmpty() },
+                                                    { str("pickVersion"), parts.value(2) } });
     return true;
 }
 

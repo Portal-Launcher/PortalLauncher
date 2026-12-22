@@ -409,10 +409,15 @@ Item {
         width: area.height >= 400 ? host.areaWidth : area.height >= 300 ? 340 : 290
         height: Math.min(390, parent.height)
         visible: host.empty
-        iconName: "search-x"
+        iconName: host.link !== "" ? "link" : "search-x"
         art: true
-        title: host.appliedQuery !== "" ? qsTr("Nothing matches \"%1\"").arg(host.appliedQuery) : qsTr("Nothing fits these filters")
+        title: host.link !== "" ? host.linkRead.title : host.address ? qsTr("Portal cannot open that link") : host.appliedQuery !== "" ? qsTr("Nothing matches \"%1\"").arg(host.appliedQuery) : qsTr("Nothing fits these filters")
         detail: {
+            if (host.link !== "")
+                return host.context !== null ? qsTr("Its page opens for %1. Nothing is added until you say so there.").arg(host.context.name)
+                                             : qsTr("Nothing is downloaded until you say so on the next page.")
+            if (host.address)
+                return qsTr("Links to a project on Modrinth or CurseForge open here, and so does a link that ends in .mrpack or .zip. For anything else, search by its name.")
             const where = qsTr("%1 on %2").arg(host.typeLabel).arg(host.sourceText)
             if (host.suggestions.length === 0)
                 return qsTr("Looked through %1. Check the spelling, or try a shorter search.").arg(where)
