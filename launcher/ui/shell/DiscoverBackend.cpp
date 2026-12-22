@@ -697,7 +697,7 @@ void Discover::loadFront(const QString& type)
     if (top.count > 0) {
         FrontSpec s = spec(QStringLiteral("foryou"), Discovery::usesLoader(type) ? tr("Because you play %1 %2").arg(loaderLabel(top.loader), top.version) : tr("Because you play %1").arg(top.version),
                            QStringLiteral("downloads"));
-        s.note = top.count == 1 ? tr("Fits 1 of your instances") : tr("Fits %1 of your instances").arg(top.count);
+        s.note = tr("Fits %Ln of your instances", "", top.count);
         s.filters.fitVersion = top.version;
         s.filters.fitLoader = top.loader;
         s.version = top.version;

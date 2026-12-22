@@ -70,7 +70,7 @@ Dialog {
     }
 
     width: Math.min(640, roomWide - 48)
-    title: !pack ? "" : view === "confirm" ? (files.length === 1 ? qsTr("Add 1 file that is not from Modrinth?") : qsTr("Add %1 files that are not from Modrinth?").arg(files.length))
+    title: !pack ? "" : view === "confirm" ? qsTr("Add %Ln files that are not from Modrinth?", "", files.length)
          : view === "done" ? qsTr("%1 is up to date").arg(Social.clip(pack.name, 36))
          : view === "leave" ? qsTr("Leave %1?").arg(Social.clip(pack.name, 40))
          : firstInstall ? qsTr("Finish installing %1").arg(Social.clip(pack.name, 32)) : update || view === "working" ? qsTr("Update for %1").arg(Social.clip(pack.name, 38))
@@ -380,7 +380,7 @@ Dialog {
                                 anchors.verticalCenter: parent.verticalCenter
                             }
                             Label {
-                                text: dialog.pack ? Format.count(dialog.pack.members.length, qsTr("1 person in this pack"), qsTr("%1 people in this pack")) : ""
+                                text: dialog.pack ? qsTr("%Ln people in this pack", "", dialog.pack.members.length) : ""
                                 role: "small"
                                 color: Theme.textMuted
                                 anchors.verticalCenter: parent.verticalCenter
@@ -473,7 +473,7 @@ Dialog {
                         }
                         Label {
                             width: parent.width - 23
-                            text: Format.count(dialog.files.length, qsTr("1 file is not from Modrinth. You are asked about it next."), qsTr("%1 files are not from Modrinth. You are asked about them next."))
+                            text: qsTr("%Ln files are not from Modrinth. You are asked about them next.", "", dialog.files.length)
                             role: "small"
                             color: Theme.textMuted
                             anchors.verticalCenter: parent.verticalCenter

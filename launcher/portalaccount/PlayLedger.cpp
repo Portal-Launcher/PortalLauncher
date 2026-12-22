@@ -262,8 +262,9 @@ QJsonObject setupOfThisPc()
     return out;
 }
 
-PlayLedger::PlayLedger(Account* account, Later* later, std::function<bool(const QString&)> wanted, QObject* parent)
-    : QObject(parent), m_service(account), m_later(later), m_wanted(std::move(wanted)), m_today(today)
+PlayLedger::PlayLedger(Account* account, Later* later, std::function<bool(const QString&)> wanted, std::function<bool(const QString&)> helps,
+                       QObject* parent)
+    : QObject(parent), m_service(account), m_later(later), m_wanted(std::move(wanted)), m_helps(std::move(helps)), m_today(today)
 {
     s_current = this;
     addSections();
@@ -326,7 +327,7 @@ bool PlayLedger::knownUse(const QString& name)
 void PlayLedger::used(const QString& name, int times)
 {
     const QString account = m_service->id();
-    if (times <= 0 || account.isEmpty() || !knownUse(name) || !m_wanted(account))
+    if (times <= 0 || account.isEmpty() || !knownUse(name) || !m_helps(account))
         return;
     QJsonObject days = m_service->box().note(account, usesNote()).toObject();
     const QString day = m_today();
@@ -361,16 +362,21 @@ void PlayLedger::describe(const QString& account, const QJsonObject& instance)
     m_later->nudge();
 }
 
-void PlayLedger::clear(const QString& account)
+void PlayLedger::clearInstances(const QString& account)
 {
     m_service->box().setNote(account, pendingNote(), QJsonValue());
+}
+
+void PlayLedger::clearUses(const QString& account)
+{
     m_service->box().setNote(account, usesNote(), QJsonValue());
     m_service->box().setNote(account, usesTakenNote(), QJsonValue());
 }
 
 void PlayLedger::forget(const QString& account)
 {
-    clear(account);
+    clearInstances(account);
+    clearUses(account);
     m_service->box().setNote(account, describedNote(), QJsonValue());
 }
 
@@ -426,7 +432,7 @@ void PlayLedger::addSections()
     uses.name = QStringLiteral("uses");
     // Each day goes as its total so far, oldest first, only while the total is more than the service last took.
     uses.take = [this](const QString& account) -> QJsonValue {
-        if (!m_wanted(account))
+        if (!m_helps(account))
             return {};
         const QJsonObject days = m_service->box().note(account, usesNote()).toObject();
         const QJsonObject taken = m_service->box().note(account, usesTakenNote()).toObject();
@@ -468,7 +474,7 @@ void PlayLedger::addSections()
     Later::Section setup;
     setup.name = QStringLiteral("setup");
     setup.take = [this](const QString& account) -> QJsonValue {
-        if (m_setup.isEmpty() || !m_wanted(account) || m_service->box().note(account, setupDayNote()).toString() == m_today())
+        if (m_setup.isEmpty() || !m_helps(account) || m_service->box().note(account, setupDayNote()).toString() == m_today())
             return {};
         QJsonObject now = m_setup;
         // The screens are only known on the window's thread, and they change: asked as it is sent.
