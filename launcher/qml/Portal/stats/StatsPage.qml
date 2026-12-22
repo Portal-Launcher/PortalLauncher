@@ -2,6 +2,8 @@ import QtQuick
 import Portal
 import Portal.Backend
 import "StatsWords.js" as Words
+import "../people"
+import "../people/PeopleWords.js" as PeopleWords
 import "../Format.js" as Format
 
 // Every instance together: how much and when you play, what you play most and on which versions,
@@ -299,6 +301,39 @@ Item {
                         value: Words.spanParts(page.play.longest)[0]
                         unit: Words.spanParts(page.play.longest)[1]
                         detail: (page.play.longestAt || 0) > 0 ? Words.date(page.play.longestAt) : ""
+                    }
+                }
+            }
+
+            // Everything ever played, on every PC and in instances long gone: more than the instances here can tell.
+            Loader {
+                width: parent.width
+                active: page.built && People.life !== undefined && (People.life.total || 0) >= 3600
+                visible: active
+                asynchronous: true
+                sourceComponent: InstancePanel {
+                    objectName: "statsLifetime"
+                    title: qsTr("Your life in Minecraft")
+                    iconName: "hourglass"
+                    note: People.life.since > 0 ? qsTr("Since %1").arg(PeopleWords.month(People.life.since)) : ""
+                    spacing: 14
+
+                    Label {
+                        text: PeopleWords.hoursLong(People.life.total)
+                        role: "display"
+                        tabular: true
+                    }
+                    LifeLine {
+                        width: parent.width
+                        years: People.life.years || ({})
+                        since: People.life.since || 0
+                        firsts: (People.life.card || {}).firsts || []
+                        tone: Theme.series[0]
+                    }
+                    LifeSources {
+                        width: parent.width
+                        life: People.life
+                        tone: Theme.series[0]
                     }
                 }
             }

@@ -53,9 +53,11 @@ FocusScope {
     readonly property bool stranger: !own && !isFriend || seenAs === "everyone"
     readonly property string comparing: People.compares.length >= 0 ? People.comparing(personId) : ""
 
-    readonly property var life: facts.hours || null
-    readonly property var traits: (facts.best || []).map(b => PeopleWords.trait(b.key, b.n)).filter(t => t !== null)
-    readonly property var firsts: facts.firsts || []
+    // Your own hours come from this PC's record, which knows the last hour played; everybody else gets the card.
+    readonly property var record: own && seenAs === "self" && (People.life.total || 0) >= 3600 ? People.life : null
+    readonly property var life: record ? { total: record.total, since: record.since, years: record.years } : facts.hours || null
+    readonly property var traits: ((record && record.card && record.card.best) || facts.best || []).map(b => PeopleWords.trait(b.key, b.n)).filter(t => t !== null)
+    readonly property var firsts: (record && record.card && record.card.firsts) || facts.firsts || []
     readonly property var packs: facts.packs || []
     readonly property var capes: {
         const all = (facts.capes || []).slice()
@@ -113,6 +115,9 @@ FocusScope {
         page.navigate("discover", { projectId: key.startsWith("curseforge:") ? "cf:" + key.slice(11) : key.slice(9), type: "modpack" })
     }
     function edit(on) {
+        // Leaving the choices is having made them.
+        if (editing && !on && People.life.tell === true)
+            People.toldWhoSees()
         editing = on
         if (on) {
             seenAs = "self"
@@ -531,6 +536,48 @@ FocusScope {
                 actionText: qsTr("Try again")
                 onActed: page.own ? People.loadMine() : People.refresh(page.personId)
             }
+            // Once, before the first of it goes to anybody.
+            Rectangle {
+                visible: page.own && page.seenAs === "self" && !page.editing && People.life.tell === true
+                width: parent.width
+                height: visible ? tellWords.implicitHeight + 32 : 0
+                radius: Theme.radiusLg
+                color: Theme.surface
+
+                Column {
+                    id: tellWords
+                    x: 18
+                    y: 16
+                    width: parent.width - 36
+                    spacing: 4
+
+                    Label { text: qsTr("Your friends get to see this page"); role: "title"; width: parent.width }
+                    Label {
+                        width: Math.min(parent.width, 620)
+                        text: qsTr("Your hours, firsts, statistics and the packs you play. Nobody else does unless you say so, and nothing has been sent yet. You can change every part now or any time.")
+                        color: Theme.textMuted
+                        wrapMode: Text.WordWrap
+                        elide: Text.ElideNone
+                        lineHeight: 1.25
+                        bottomPadding: 8
+                    }
+                    Row {
+                        spacing: 8
+                        Button {
+                            objectName: "personTold"
+                            variant: "primary"
+                            text: qsTr("Fine")
+                            onClicked: People.toldWhoSees()
+                        }
+                        Button {
+                            objectName: "personChoose"
+                            text: qsTr("Choose who sees what")
+                            onClicked: page.edit(true)
+                        }
+                    }
+                }
+            }
+            Item { width: 1; height: 24; visible: page.own && page.seenAs === "self" && !page.editing && People.life.tell === true }
             ProfileNotice {
                 visible: page.own && page.mine.wordsHidden === true && page.seenAs === "self"
                 tone: "warning"
@@ -628,6 +675,14 @@ FocusScope {
                     firsts: page.firsts
                     tone: page.tone
                     byMonth: page.stranger
+                }
+                Item { width: 1; height: 24; visible: lifeSources.visible }
+                LifeSources {
+                    id: lifeSources
+                    width: parent.width
+                    visible: page.own && page.seenAs === "self" && !page.editing && (People.life.total !== undefined)
+                    life: People.life
+                    tone: page.tone
                 }
                 Item { width: 1; height: 36 }
             }

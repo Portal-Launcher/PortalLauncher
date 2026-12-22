@@ -201,7 +201,7 @@ T.Popup {
     function readSettingsIndex() {
         if (settingsIndex.length > 0 || Settings.searchRows === undefined)
             return
-        const sections = SettingsSections.all().filter(s => (s.key !== "performance" || Runtime.available === true) && (s.key !== "sync" || Settings.syncAvailable) && (s.key !== "portal" || Together.available))
+        const sections = SettingsSections.all().filter(s => (s.key !== "performance" || Runtime.available === true) && (s.key !== "sync" || Settings.syncAvailable))
             .map(s => ({ key: s.key, title: s.title, url: String(Qt.resolvedUrl("../settings/" + s.source)) }))
         const rows = Settings.searchRows(sections).map(r => ({
             title: r.label, hint: r.advanced ? qsTr("Advanced, in %1").arg(r.section) : qsTr("Settings, %1").arg(r.section), section: "", query: r.label,

@@ -39,6 +39,7 @@ class LifeKeeper : public QObject {
     qint64 unnamed() const { return m_ledger.unnamed(); }
     QList<Doubt> doubts() const { return m_ledger.doubts(); }
     QHash<QString, QString> originNames() const;
+    const QList<Session>& sessions() const { return m_ledger.sessions(); }
     // Answers to the two questions it may have: the hours nobody noted a player for, and an instance that looks like a copy.
     void nameUnnamed();
     void countDoubt(const QString& instance);

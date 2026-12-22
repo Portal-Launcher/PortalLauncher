@@ -684,7 +684,19 @@ QVariantMap PeopleBackend::life() const
     const QHash<QString, QString> names = keeper->originNames();
     for (const Lifetime::Doubt& doubt : keeper->doubts())
         doubts.append(QVariantMap{ { str("instance"), doubt.instance }, { str("name"), doubt.name }, { str("of"), names.value(doubt.origin) }, { str("seconds"), n(doubt.seconds) } });
+    // By instance, as far as it was measured.
+    QHash<QString, std::pair<qint64, qint64>> measured;
+    for (const Lifetime::Session& one : keeper->sessions()) {
+        if (one.on + one.off > 0) {
+            measured[one.instance].first += one.on;
+            measured[one.instance].second += one.off;
+        }
+    }
+    QVariantMap hands;
+    for (auto it = measured.cbegin(); it != measured.cend(); ++it)
+        hands.insert(it.key(), QVariantMap{ { str("on"), n(it->first) }, { str("off"), n(it->second) } });
     m_life = { { str("player"), keeper->player() },
+               { str("hands"), hands },
                { str("total"), n(life.total) },
                { str("dated"), n(life.dated) },
                { str("undated"), n(life.undated) },
