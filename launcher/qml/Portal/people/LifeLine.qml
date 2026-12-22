@@ -103,6 +103,8 @@ Column {
                 readonly property int tall: modelData.seconds > 0 ? Math.max(4, Math.round(plot.barsHeight * modelData.seconds / line.peak)) : 0
 
                 x: Math.round(index * plot.slot)
+                // Its hours are wider than a thin bar, and lie over the ones beside it.
+                z: said ? 1 : 0
                 width: plot.wide
                 height: plot.height
 
