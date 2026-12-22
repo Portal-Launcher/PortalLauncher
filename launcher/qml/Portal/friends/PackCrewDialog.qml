@@ -398,6 +398,7 @@ Dialog {
                         spacing: 8
 
                         Button {
+                            objectName: "crewCancelBack"
                             size: "sm"
                             variant: "ghost"
                             text: qsTr("Cancel")
