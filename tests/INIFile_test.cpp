@@ -2,9 +2,12 @@
 
 #include <settings/INIFile.h>
 #include <QDir>
+#include <QFileSystemWatcher>
 #include <QHash>
 #include <QList>
+#include <QScopeGuard>
 #include <QSettings>
+#include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTemporaryFile>
 #include <QVariant>
@@ -88,6 +91,8 @@ class IniFileTest : public QObject {
             before.insert(name, qgetenv(name));
             qputenv(name, QFile::encodeName(QDir::toNativeSeparators(dir.filePath("block/inside"))));
         }
+        const auto usual = qScopeGuard([] { INIFile::workIn({}); });
+        INIFile::workIn(dir.path());
         INIFile f;
         f.set("a", "kept");
         const bool saved = f.saveFile(dir.filePath("settings.cfg"));
@@ -105,7 +110,7 @@ class IniFileTest : public QObject {
         QCOMPARE(QDir(dir.path()).entryList(QDir::Files | QDir::Hidden), QStringList({ "block", "settings.cfg" }));
     }
 
-    // It holds passwords for a moment, so it is made beside the file, and what a killed Portal left of it goes.
+    // It holds passwords for a moment, so it is made in the data folder, and what a killed Portal left of it goes.
     void whatWasLeftHalfWrittenGoes()
     {
         QTemporaryDir dir;
@@ -113,22 +118,40 @@ class IniFileTest : public QObject {
             QFile file(dir.filePath(name));
             QVERIFY(file.open(QIODevice::WriteOnly));
             file.write("ProxyPass=secret\n");
+            // or writing it at the close dates it anew
+            QVERIFY(file.flush());
             QVERIFY(file.setFileTime(QDateTime::currentDateTime().addSecs(-secondsAgo), QFileDevice::FileModificationTime));
         };
         const QString id(32, QLatin1Char('a'));
         const QString young(32, QLatin1Char('b'));
-        left("settings.cfg." + id + ".part", 3600);
-        left("settings.cfg." + young + ".part", 0);  // another Portal's, at this moment
-        left("other.cfg." + id + ".part", 3600);
-        left("settings.cfg.AbCdEf.part", 3600);
-        left("settings.cfg." + id + ".part.lock", 3600);
-        left("settings.cfg." + id + ".part.XyZabc", 3600);
-        left("settings.cfg.mine.part", 3600);
+        left("settings." + id + ".part", 3600);
+        left("settings." + young + ".part", 0);  // another Portal's, at this moment
+        left("other." + id + ".part", 3600);
+        left("settings.AbCdEf.part", 3600);
+        left("settings." + id + ".part.lock", 3600);
+        left("settings." + id + ".part.XyZabc", 3600);
+        left("settings.mine.part", 3600);
+        const auto usual = qScopeGuard([] { INIFile::workIn({}); });
+        INIFile::workIn(dir.path());
+        QCOMPARE(QDir(dir.path()).entryList(QDir::Files),
+                 QStringList({ "other." + id + ".part", "settings." + young + ".part", "settings.mine.part" }));
+    }
+
+    // An instance that is being copied or packed must not meet a file that is gone a moment later.
+    void nothingIsMadeBesideTheFile()
+    {
+        QTemporaryDir work;
+        QTemporaryDir instance;
+        const auto usual = qScopeGuard([] { INIFile::workIn({}); });
+        INIFile::workIn(work.path());
+        QFileSystemWatcher watcher({ work.path() });
+        QSignalSpy used(&watcher, &QFileSystemWatcher::directoryChanged);
         INIFile f;
         f.set("a", "kept");
-        QVERIFY(f.saveFile(dir.filePath("settings.cfg")));
-        QCOMPARE(QDir(dir.path()).entryList(QDir::Files),
-                 QStringList({ "other.cfg." + id + ".part", "settings.cfg", "settings.cfg." + young + ".part", "settings.cfg.mine.part" }));
+        QVERIFY(f.saveFile(instance.filePath("instance.cfg")));
+        QTRY_VERIFY(!used.isEmpty());
+        QVERIFY(QDir(work.path()).isEmpty());
+        QCOMPARE(QDir(instance.path()).entryList(QDir::Files | QDir::Hidden), QStringList({ "instance.cfg" }));
     }
 
     void test_SaveLoadLists()
