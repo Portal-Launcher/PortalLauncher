@@ -25,6 +25,7 @@
 #include "minecraft/Library.h"
 #include "minecraft/MinecraftInstance.h"
 #include "minecraft/PackProfile.h"
+#include "worldspace/HeavyPlaces.h"
 #include "worldspace/PackTighter.h"
 
 namespace Portal {
@@ -316,15 +317,27 @@ QVariantList WorldSpaceView::heavy(int dimension) const
     QVariantList out;
     if (!m_scan || dimension < 0 || dimension >= m_dimensions.size())
         return out;
-    for (const Heavy& one : m_scan->totals(dimension).heavy) {
-        QString why;
-        if (one.mostCount >= 16)
-            why = tr("%1 of \"%2\"").arg(one.mostCount).arg(plain(one.most));
-        else if (one.things > 0)
-            why = one.things == 1 ? tr("1 chest, sign or machine") : tr("%1 chests, signs and machines").arg(one.things);
-        else
-            why = tr("Many different blocks");
-        out.append(QVariantMap{ { "x", one.chunkX * 16 + 8 }, { "z", one.chunkZ * 16 + 8 }, { "bytes", static_cast<double>(one.bytes) }, { "why", why } });
+    const WorldScan::Totals totals = m_scan->totals(dimension);
+    for (const HeavyPlace& one : placesOf(totals.heavy, totals.used / std::max(1, totals.chunks))) {
+        QStringList why;
+        if (one.mostCount >= 16) {
+            QString name = plain(one.most);
+            if (!name.isEmpty())
+                name[0] = name.at(0).toUpper();
+            why.append(tr("%1 × %2").arg(QLocale().toString(one.mostCount), name));
+        } else if (one.things > 0) {
+            why.append(one.things == 1 ? tr("1 chest, sign or machine") : tr("%1 chests, signs and machines").arg(one.things));
+        } else {
+            why.append(tr("Many different blocks"));
+        }
+        if (one.chunks > 1)
+            why.append(tr("%1 chunks").arg(one.chunks));
+        out.append(QVariantMap{ { "x", (2 * one.chunkX + one.wide) * 8 },
+                                { "z", (2 * one.chunkZ + one.deep) * 8 },
+                                { "wide", one.wide * 16 },
+                                { "deep", one.deep * 16 },
+                                { "bytes", static_cast<double>(one.bytes) },
+                                { "why", why.join(QStringLiteral(", ")) } });
     }
     return out;
 }
