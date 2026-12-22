@@ -205,7 +205,7 @@ QString choiceLabel(const QString& key, const QString& value)
 {
     if (key == GraphicsKey) {
         if (value == QLatin1String("\"default\""))
-            return words("Game's choice");
+            return words(QT_TRANSLATE_NOOP("GameOptions", "Game's choice"));
         if (value == QLatin1String("\"vulkan\""))
             return QStringLiteral("Vulkan");
         if (value == QLatin1String("\"opengl\""))
@@ -351,22 +351,22 @@ QList<Option> options(const Sync::OptionsDocument& file)
 QString groupTitle(const QString& group)
 {
     if (group == QLatin1String("video"))
-        return words("Video");
+        return words(QT_TRANSLATE_NOOP("GameOptions", "Video"));
     if (group == QLatin1String("audio"))
-        return words("Sound");
+        return words(QT_TRANSLATE_NOOP("GameOptions", "Sound"));
     if (group == QLatin1String("controls"))
-        return words("Controls");
+        return words(QT_TRANSLATE_NOOP("GameOptions", "Controls"));
     if (group == QLatin1String("keys"))
-        return words("Key bindings");
+        return words(QT_TRANSLATE_NOOP("GameOptions", "Key bindings"));
     if (group == QLatin1String("chat"))
-        return words("Chat and multiplayer");
+        return words(QT_TRANSLATE_NOOP("GameOptions", "Chat and multiplayer"));
     if (group == QLatin1String("accessibility"))
-        return words("Language and accessibility");
+        return words(QT_TRANSLATE_NOOP("GameOptions", "Language and accessibility"));
     if (group == QLatin1String("skin"))
-        return words("Skin");
+        return words(QT_TRANSLATE_NOOP("GameOptions", "Skin"));
     if (group == QLatin1String("resource-packs"))
-        return words("Resource packs");
-    return words("Everything else");
+        return words(QT_TRANSLATE_NOOP("GameOptions", "Resource packs"));
+    return words(QT_TRANSLATE_NOOP("GameOptions", "Everything else"));
 }
 
 Value valueFor(const Option& option, const QString& input)
@@ -376,13 +376,13 @@ Value valueFor(const Option& option, const QString& input)
         case Kind::Toggle:
             if (text == QLatin1String("true") || text == QLatin1String("false"))
                 return { text, {} };
-            return { {}, words("This is either on or off.") };
+            return { {}, words(QT_TRANSLATE_NOOP("GameOptions", "This is either on or off.")) };
         case Kind::Choice:
             for (const Choice& choice : option.choices) {
                 if (choice.value == text)
                     return { text, {} };
             }
-            return { {}, words("The game does not offer that.") };
+            return { {}, words(QT_TRANSLATE_NOOP("GameOptions", "The game does not offer that.")) };
         case Kind::Key: {
             static const QRegularExpression named(
                 QStringLiteral("^(?:key\\.(?:keyboard|mouse)\\.[a-z0-9.]+|scancode\\.\\d+)(?::[A-Z_]+(?:,[A-Z_]+)*)?$"));
@@ -390,13 +390,13 @@ Value valueFor(const Option& option, const QString& input)
             // Two ways to write a key, and a game only reads its own.
             if ((isLegacyKey(option.value) ? numbered : named).match(text).hasMatch())
                 return { text, {} };
-            return { {}, words("Minecraft does not know this key.") };
+            return { {}, words(QT_TRANSLATE_NOOP("GameOptions", "Minecraft does not know this key.")) };
         }
         case Kind::Slider: {
             bool ok = false;
             const double number = text.toDouble(&ok);
             if (!ok || !std::isfinite(number) || number < option.from || number > option.to)
-                return { {}, words("Choose between %1 and %2.").arg(option.from).arg(option.to) };
+                return { {}, words(QT_TRANSLATE_NOOP("GameOptions", "Choose between %1 and %2.")).arg(option.from).arg(option.to) };
             if (option.key == QLatin1String("fov")) {
                 // Either a share of the way from 70 degrees, or plain degrees.
                 const bool degrees = std::abs(option.value.toDouble()) > 2;
@@ -410,29 +410,29 @@ Value valueFor(const Option& option, const QString& input)
             // A comma is how half the world writes a decimal.
             const double number = QString(text).replace(QLatin1Char(','), QLatin1Char('.')).toDouble(&ok);
             if (!ok || !std::isfinite(number) || std::abs(number) > 1e9)
-                return { {}, words("This has to be a number.") };
+                return { {}, words(QT_TRANSLATE_NOOP("GameOptions", "This has to be a number.")) };
             const bool whole = isWhole(option.value);
             if (whole && number != std::round(number))
-                return { {}, words("This has to be a whole number.") };
+                return { {}, words(QT_TRANSLATE_NOOP("GameOptions", "This has to be a whole number.")) };
             return { decimal(number, whole), {} };
         }
         case Kind::List:
             if (!QJsonDocument::fromJson(text.toUtf8()).isArray() || text.contains(QLatin1Char('\n')) || text.contains(QLatin1Char('\r')))
-                return { {}, words("This has to be a list in square brackets, with every name in quotes.") };
+                return { {}, words(QT_TRANSLATE_NOOP("GameOptions", "This has to be a list in square brackets, with every name in quotes.")) };
             return { text, {} };
         case Kind::Text:
             break;
     }
     for (const QChar c : input) {
         if (c.category() == QChar::Other_Control)
-            return { {}, words("This has to fit on one line.") };
+            return { {}, words(QT_TRANSLATE_NOOP("GameOptions", "This has to fit on one line.")) };
     }
     if (input.size() > 4096)
-        return { {}, words("This is too long.") };
+        return { {}, words(QT_TRANSLATE_NOOP("GameOptions", "This is too long.")) };
     if (!quoted(option.value))
         return { input, {} };
     if (input.contains(QLatin1Char('"')) || input.contains(QLatin1Char('\\')))
-        return { {}, words("Quotes and backslashes cannot be used here.") };
+        return { {}, words(QT_TRANSLATE_NOOP("GameOptions", "Quotes and backslashes cannot be used here.")) };
     return { QLatin1Char('"') + input + QLatin1Char('"'), {} };
 }
 
@@ -440,9 +440,9 @@ QString sliderWords(const Option& option, double number)
 {
     const Scale* scale = scaleOf(option.key);
     if (option.key == QLatin1String("renderDistance") || option.key == QLatin1String("simulationDistance"))
-        return words("%1 chunks").arg(number);
+        return words(QT_TRANSLATE_NOOP("GameOptions", "%1 chunks")).arg(number);
     if (option.key == QLatin1String("maxFps") && number < 260)
-        return words("%1 fps").arg(number);
+        return words(QT_TRANSLATE_NOOP("GameOptions", "%1 fps")).arg(number);
     // Moody, Bright, Auto and Unlimited: the ends of these have names.
     if (option.key == QLatin1String("gamma"))
         return Sync::friendlyValue(option.key, QString::number(number / 100));
@@ -528,14 +528,14 @@ Saved write(const QString& path, const QMap<QString, QString>& values, const QSt
     Saved out;
     const Contents now = read(path);
     if (now.state != Contents::State::Ready) {
-        out.problem = now.state == Contents::State::Missing ? words("options.txt is no longer there.")
-            : words("options.txt could not be read.");
+        out.problem = now.state == Contents::State::Missing ? words(QT_TRANSLATE_NOOP("GameOptions", "options.txt is no longer there."))
+            : words(QT_TRANSLATE_NOOP("GameOptions", "options.txt could not be read."));
         return out;
     }
     auto document = Sync::OptionsDocument::parse(now.bytes, Sync::OptionsDocument::Syntax::ColonLines);
     for (auto it = values.begin(); it != values.end(); ++it) {
         if (!document.setValue(it.key(), it.value())) {
-            out.problem = words("%1 is no longer in options.txt.").arg(titleOf(it.key()));
+            out.problem = words(QT_TRANSLATE_NOOP("GameOptions", "%1 is no longer in options.txt.")).arg(titleOf(it.key()));
             return out;
         }
     }
@@ -546,12 +546,12 @@ Saved write(const QString& path, const QMap<QString, QString>& values, const QSt
         return out;
     }
     if (!backups.isEmpty() && !keepCopy(backups, now.bytes)) {
-        out.problem = words("Nothing was changed, because the copy to go back to could not be made.");
+        out.problem = words(QT_TRANSLATE_NOOP("GameOptions", "Nothing was changed, because the copy to go back to could not be made."));
         return out;
     }
     out.ok = put(path, out.after);
     if (!out.ok)
-        out.problem = words("options.txt could not be written.");
+        out.problem = words(QT_TRANSLATE_NOOP("GameOptions", "options.txt could not be written."));
     return out;
 }
 
@@ -560,14 +560,14 @@ Saved takeBack(const QString& path, const Saved& saved)
     Saved out;
     const Contents now = read(path);
     if (now.state != Contents::State::Ready || now.bytes != saved.after) {
-        out.problem = words("options.txt has changed since, so it was left as it is.");
+        out.problem = words(QT_TRANSLATE_NOOP("GameOptions", "options.txt has changed since, so it was left as it is."));
         return out;
     }
     out.before = saved.after;
     out.after = saved.before;
     out.ok = put(path, out.after);
     if (!out.ok)
-        out.problem = words("options.txt could not be written.");
+        out.problem = words(QT_TRANSLATE_NOOP("GameOptions", "options.txt could not be written."));
     return out;
 }
 

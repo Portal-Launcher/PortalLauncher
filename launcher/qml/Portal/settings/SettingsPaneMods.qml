@@ -67,7 +67,7 @@ SettingsSection {
 
         SettingsChoiceRow {
             label: qsTr("Look for mod updates again")
-            description: pane.more === null ? "" : pane.more.modUpdatesEvery === "never" ? qsTr("Only when Portal starts or when you press Look now.")
+            description: pane.more === null ? "" : pane.more.modUpdatesEvery === "never" ? qsTr("Only when Portal starts or when you press Check now.")
                        : pane.more.modUpdatesEvery === "hourly" ? qsTr("Every hour while Portal is open. What was found is kept, so a site is only asked again when something changed or an hour has passed.")
                        : pane.more.modUpdatesEvery === "daily" ? qsTr("Once a day while Portal is open.")
                        : qsTr("Every six hours while Portal is open.")

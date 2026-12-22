@@ -1,8 +1,7 @@
 # Portal Installer: one program that installs, updates, changes version, repairs and removes Portal
 
-This is the plan and the contract the four parts are built against. Each part has its own branch and its own
-team. When a part needs to change something in the contract, it says so to the integration lead first, and the
-change lands in this file on `portal-installer` before anybody builds on it.
+This is the plan and the contract its four parts are built against. A change to the contract lands in this file
+before anything is built on it.
 
 ## What it is
 
@@ -27,7 +26,7 @@ reputation build up on it and stop warning. That decides the design:
   - The installer ignores fields it does not know.
   - A `schema` it does not know makes it fall back to downloading the release's whole zip, which it can always
     do, never to failing.
-  - The engine team writes these rules down next to the format.
+  - These rules are written down next to the format.
 - **The launcher applies its own updates** with `PortalUpdate.exe`, a small helper that ships inside the
   launcher's own files and is updated with every release. The installer is not involved, so nothing about
   updating the launcher can ever require a new installer. The helper and the installer use the same engine.
@@ -73,9 +72,6 @@ Nothing merges below 9.
 | Update engine and releases | `update-engine` | `libraries/portal-update/`, `.github/workflows/release.yml`, `.github/scripts/` | The file manifest every release publishes, the C++ engine (versions, plan, download, check, apply, roll back), its tests and benchmarks. |
 | Installer program | `installer-host` | `installer/host/`, `installer/apply/`, `.github/workflows/web-installer.yml` | `PortalUpdate.exe`, the small helper that ships in the launcher and applies its updates, with a tiny native window the design team specifies. And the Windows program: window, WebView2, the bridge, install and uninstall registration, shortcuts, the command line, the fallback without WebView2, the CI build and its size budget. |
 | Launcher | `launcher-updates` | `launcher/updater/`, `launcher/ui/shell/`, `launcher/qml/Portal/` | Updates in the launcher: the check, the background fetch, the notice in Notifications, the switch in Settings and in the notice, and handing over to the installer. |
-
-They meet in `portal-installer`. The integration lead merges each part when it is ready, runs the whole together,
-and merges `portal-installer` into `main` for a release (2.2.0).
 
 ## Files of a release: the manifest
 
@@ -127,8 +123,7 @@ Files in neither manifest are never touched: a user's own files in the folder, `
 
 C++23, no Qt, so the installer stays small and the launcher can use it as it is. On Windows it uses WinHTTP,
 BCrypt for SHA-256 and zlib for inflate. The header is `libraries/portal-update/include/portal/update.h`. The
-API is below; the engine team may refine names and fields, but publishes the header on `update-engine` first
-and tells the lead.
+API is below; names and fields may be refined; the header is the one that counts.
 
 ```cpp
 namespace portal::update {
@@ -308,7 +303,8 @@ Only a first install asks. An update, a repair or a change of version leaves the
 The installer can only turn statistics off, never on: an account whose owner turned them off stays off whatever an
 install says. While `Statistics` is 0 and `StatisticsOffAt` differs from `StatisticsOffDone`, the launcher keeps
 nothing and sends nothing, and once the Portal account is signed in it turns statistics off on the account and
-writes `StatisticsOffDone` (launcher/portalaccount/InstallChoice.h). After that the account's own switch, in the
+writes `StatisticsOffDone` (launcher/portalaccount/InstallChoice.h). It says nothing about "Help make Portal better",
+which the launcher asks by itself during setup: an answer the account has stays. After that the account's own switch, in the
 launcher's Settings, on the website or on the year page, is the truth again. An uninstall removes the key with the
 rest of `HKCU\Software\PortalLauncher`.
 
@@ -364,15 +360,3 @@ Learned from 2.1.1, where an install succeeded but Portal never opened for one u
 - Tests never touch the user's real install or data folder. They use temporary folders and a local HTTP
   server with range support that serves fake releases.
 - Logs never hold tokens or user names.
-
-## How we work
-
-- Each team works in its own worktree and branch, and commits as the user, Tinsley Devers, with no AI
-  attribution anywhere. LF endings, MSVC /W4 with warnings as errors, and the repo's clang-format.
-- Each team posts screenshots or measurements for every review round, and fixes everything a review finds
-  before calling a round done. Three rounds at least, scored on the scale above.
-- The launcher team runs the interface from disk as `tools/dev/LAB.md` says, and never installs a lab build.
-- No keyboard-shortcut hints in any interface or picture.
-- Sound and pictures: ElevenLabs and the Codex CLI are available. Codex makes images through `codex exec`
-  (see the user's memory note). Anything made is reviewed against the art bar: the portal animation on
-  portallauncher.com (`src/js/vortex.glsl` in portal-web) is the minimum, and crude art is rejected.
