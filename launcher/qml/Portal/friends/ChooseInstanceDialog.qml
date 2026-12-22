@@ -16,6 +16,8 @@ Dialog {
 
     // The New instance window, with the friend's game version and loader already chosen.
     signal createRequested(var preset)
+    // The friend's pack is being fetched; whoever hears this asks again once it is there.
+    signal packRequested(var wait)
 
     readonly property string wanted: {
         const parts = []
@@ -56,7 +58,7 @@ Dialog {
     title: options.length > 0 ? qsTr("Which instance joins %1?").arg(friendName) : qsTr("Nothing here can join %1 yet").arg(friendName)
     subtitle: options.length > 0
         ? qsTr("%1 is playing %2. The game has to be the same on both sides, mods included.").arg(friendName).arg(game.name && game.name.length > 0 ? (wanted.length > 0 ? qsTr("%1 (%2)").arg(game.name).arg(wanted) : game.name) : wanted.length > 0 ? wanted : qsTr("Minecraft"))
-        : hasPack ? qsTr("%1 is playing %2 on %3. Get the same pack and Join works from then on.").arg(friendName).arg(game.name || qsTr("a pack")).arg(wanted)
+        : hasPack ? qsTr("%1 is playing %2 on %3. Portal can get you the same version of it, and asks again as soon as it is ready.").arg(friendName).arg(game.name || qsTr("a pack")).arg(wanted)
                   : qsTr("%1 is playing on %2, and none of your instances has that game version. Make one with the same version and loader. Portal asks again as soon as it is ready.").arg(friendName).arg(wanted)
 
     Column {
@@ -154,8 +156,10 @@ Dialog {
             iconName: "download"
             text: qsTr("Get the pack")
             onClicked: {
-                if (Together.openPack(dialog.game))
-                    dialog.close()
+                if (!Together.openPack(dialog.game))
+                    return
+                dialog.packRequested({ userId: dialog.userId, friendName: dialog.friendName, game: dialog.game, inviteId: dialog.inviteId, pack: true })
+                dialog.close()
             }
         },
         Button {

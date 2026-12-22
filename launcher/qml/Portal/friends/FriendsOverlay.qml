@@ -163,12 +163,17 @@ Item {
             pendingFor.restart()
             overlay.createRequested(preset)
         }
+        onPackRequested: wait => {
+            overlay.pendingJoin = wait
+            pendingFor.restart()
+        }
     }
 
     property var pendingJoin: null
     Timer {
         id: pendingFor
-        interval: 15 * 60 * 1000
+        // A large pack on a slow line takes its time.
+        interval: overlay.pendingJoin && overlay.pendingJoin.pack ? 90 * 60 * 1000 : 15 * 60 * 1000
         onTriggered: overlay.pendingJoin = null
     }
     Connections {
@@ -176,7 +181,9 @@ Item {
         enabled: overlay.pendingJoin !== null
         function onChanged() {
             const wait = overlay.pendingJoin
-            if (!wait || Together.choices(wait.game).length === 0)
+            const here = wait ? Together.choices(wait.game) : []
+            // One of the same Minecraft version may have been there all along; it is the pack that is waited for.
+            if (here.length === 0 || (wait.pack && !here.some(o => o.fit === "pack")))
                 return
             overlay.pendingJoin = null
             chooser.ask(wait.userId, wait.friendName, wait.game, wait.inviteId)
