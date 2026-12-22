@@ -1059,6 +1059,17 @@ void UiDriver::next()
         }
         proceed();
     } else if (what == "shot") {
+        // A run for pictures (a real-looking library, see run-ui-script.ps1) photographs a page once it is all
+        // there, however slow the PC is today. `now` takes it as it is; `settled` asks for the wait anywhere.
+        if (step["settled"].toBool(!qEnvironmentVariableIsEmpty("PORTAL_LAB_PICTURES")) && !step["now"].toBool()) {
+            whenSettled(step["ms"].toInt(20000), [this, step, proceed](const QString& still) {
+                shot(step["name"].toString("shot"));
+                if (!still.isEmpty())
+                    note(step, { { "unsettled", still } });
+                proceed();
+            });
+            return;
+        }
         shot(step["name"].toString("shot"));
         proceed();
     } else if (what == "until") {
@@ -1387,6 +1398,53 @@ void UiDriver::animate(const QJsonObject& step, const std::function<void()>& pro
         proceed();
     });
     animation->start();
+}
+
+// The first thing on screen that is still on its way: a picture being read, a page being made, a grey placeholder.
+static QString stillComing(const QQuickItem* item, const QRectF& window)
+{
+    if (!item->isVisible() || item->opacity() < 0.01)
+        return {};
+    const QString type = QString::fromLatin1(item->metaObject()->className());
+    const bool onScreen = item->mapRectToScene(QRectF(0, 0, item->width(), item->height())).intersects(window);
+    if (onScreen && type.contains(QLatin1String("Skeleton")))
+        return type;
+    // Image.Loading and Loader.Loading are both 2.
+    if ((item->inherits("QQuickImageBase") && onScreen) || item->inherits("QQuickLoader")) {
+        if (item->property("status").toInt() == 2)
+            return type + QLatin1Char(' ') + item->property("source").toUrl().toDisplayString();
+    }
+    // A clipped list keeps rows ready above and below what it shows; those are nobody's business here.
+    if (item->clip() && !onScreen)
+        return {};
+    const QList<QQuickItem*> children = item->childItems();
+    for (const QQuickItem* child : children) {
+        if (const QString still = stillComing(child, window); !still.isEmpty())
+            return still;
+    }
+    return {};
+}
+
+void UiDriver::whenSettled(int limitMs, const std::function<void(const QString& still)>& then)
+{
+    auto waited = std::make_shared<QElapsedTimer>();
+    auto calm = std::make_shared<QElapsedTimer>();
+    waited->start();
+    calm->start();
+    auto* poll = new QTimer(m_window);
+    poll->setInterval(100);
+    connect(poll, &QTimer::timeout, m_window, [this, limitMs, waited, calm, poll, then] {
+        const QString still = stillComing(m_window->contentItem(), QRectF(0, 0, m_window->width(), m_window->height()));
+        if (!still.isEmpty())
+            calm->restart();
+        // Nearly a second with nothing on its way: one picture often asks for the next, and a cover fades in.
+        if (calm->elapsed() < 900 && waited->elapsed() < limitMs)
+            return;
+        poll->stop();
+        poll->deleteLater();
+        then(still);
+    });
+    poll->start();
 }
 
 void UiDriver::shot(const QString& name)

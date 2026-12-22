@@ -77,7 +77,7 @@ if ($Account) {
     $env:PORTAL_LAB_ACCOUNT = $lines[0]
     $env:PORTAL_API_URL = $lines[1]
 } else { Remove-Item Env:\PORTAL_LAB_ACCOUNT -ErrorAction SilentlyContinue }
-if ((Test-Path (Join-Path $Fixture '.portal-real')) -and -not $Plain) { $env:PORTAL_LAB_QUIET_SITES = '1' } else { Remove-Item Env:\PORTAL_LAB_QUIET_SITES -ErrorAction SilentlyContinue }
+if ((Test-Path (Join-Path $Fixture '.portal-real')) -and -not $Plain) { $env:PORTAL_LAB_PICTURES = '1' } else { Remove-Item Env:\PORTAL_LAB_PICTURES -ErrorAction SilentlyContinue }
 if ($LiveSites) { $env:PORTAL_LIVE_SITES = '1' } else { Remove-Item Env:\PORTAL_LIVE_SITES -ErrorAction SilentlyContinue }
 if ($FromSource) {
     # The index `import Portal` needs, made fresh so a new file is known at once.

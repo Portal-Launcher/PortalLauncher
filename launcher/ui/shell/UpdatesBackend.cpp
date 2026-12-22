@@ -810,7 +810,7 @@ void UpdatesBackend::scanned(const QString& instanceId, const ::Updates::Scanned
     if (keptFromSites()) {
 #ifdef LAUNCHER_UI_DRIVER
         // A run for pictures (run-ui-script.ps1 on a real-looking library) shows the ordinary day: looked, nothing new.
-        if (!qEnvironmentVariableIsEmpty("PORTAL_LAB_QUIET_SITES")) {
+        if (!qEnvironmentVariableIsEmpty("PORTAL_LAB_PICTURES")) {
             watch.saved = { sweep->fingerprint, now(), {} };
             watch.state = QStringLiteral("ready");
             watch.cached = false;
