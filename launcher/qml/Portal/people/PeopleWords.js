@@ -35,13 +35,13 @@ function day(ms) {
 // Roads people know, in kilometres. A distance is said with the longest one it covers that is not on the page yet.
 const roads = [
     { km: 42.195, one: QT_TR_NOOP("A marathon"), many: QT_TR_NOOP("%1 marathons") },
-    { km: 344, one: QT_TR_NOOP("From London to Paris"), back: QT_TR_NOOP("From London to Paris and back"), many: QT_TR_NOOP("%1 times from London to Paris") },
-    { km: 878, one: QT_TR_NOOP("From Paris to Berlin"), back: QT_TR_NOOP("From Paris to Berlin and back"), many: QT_TR_NOOP("%1 times from Paris to Berlin") },
-    { km: 1184, one: QT_TR_NOOP("From Berlin to Rome"), back: QT_TR_NOOP("From Berlin to Rome and back"), many: QT_TR_NOOP("%1 times from Berlin to Rome") },
-    { km: 3940, one: QT_TR_NOOP("From New York to Los Angeles"), back: QT_TR_NOOP("From New York to Los Angeles and back"), many: QT_TR_NOOP("%1 times from New York to Los Angeles") },
-    { km: 9560, one: QT_TR_NOOP("From London to Tokyo"), back: QT_TR_NOOP("From London to Tokyo and back"), many: QT_TR_NOOP("%1 times from London to Tokyo") },
+    { km: 344, one: QT_TR_NOOP("From London to Paris"), back: QT_TR_NOOP("From London to Paris and back"), past: QT_TR_NOOP("Farther than from London to Paris"), many: QT_TR_NOOP("%1 times from London to Paris") },
+    { km: 878, one: QT_TR_NOOP("From Paris to Berlin"), back: QT_TR_NOOP("From Paris to Berlin and back"), past: QT_TR_NOOP("Farther than from Paris to Berlin"), many: QT_TR_NOOP("%1 times from Paris to Berlin") },
+    { km: 1184, one: QT_TR_NOOP("From Berlin to Rome"), back: QT_TR_NOOP("From Berlin to Rome and back"), past: QT_TR_NOOP("Farther than from Berlin to Rome"), many: QT_TR_NOOP("%1 times from Berlin to Rome") },
+    { km: 3940, one: QT_TR_NOOP("From New York to Los Angeles"), back: QT_TR_NOOP("From New York to Los Angeles and back"), past: QT_TR_NOOP("Farther than from New York to Los Angeles"), many: QT_TR_NOOP("%1 times from New York to Los Angeles") },
+    { km: 9560, one: QT_TR_NOOP("From London to Tokyo"), back: QT_TR_NOOP("From London to Tokyo and back"), past: QT_TR_NOOP("Farther than from London to Tokyo"), many: QT_TR_NOOP("%1 times from London to Tokyo") },
     { km: 40075, one: QT_TR_NOOP("Once around the Earth"), many: QT_TR_NOOP("%1 times around the Earth") },
-    { km: 384400, one: QT_TR_NOOP("From here to the Moon"), back: QT_TR_NOOP("To the Moon and back"), many: QT_TR_NOOP("%1 times to the Moon") }
+    { km: 384400, one: QT_TR_NOOP("From here to the Moon"), back: QT_TR_NOOP("To the Moon and back"), past: QT_TR_NOOP("Farther than from here to the Moon"), many: QT_TR_NOOP("%1 times to the Moon") }
 ]
 
 // `used`: the roads the page has already named, so two distances never say the same one.
@@ -52,8 +52,8 @@ function road(km, used) {
         if (n < 0.97 || used && used[i])
             continue
         const times = () => n < 10 ? (Math.round(n * 10) / 10).toLocaleString(Qt.locale(), "f", Math.round(n * 10) % 10 === 0 ? 0 : 1) : whole(n)
-        // A little short of there and back is still the way there.
-        const said = n < 1.9 ? qsTr(r.one) : r.back && n < 2.9 ? qsTr(r.back) : qsTr(r.many).arg(times())
+        // About that far is that far, and so is there and back. Anything else says that it is more, or how many times.
+        const said = n < 1.15 ? qsTr(r.one) : n < 1.9 && r.past ? qsTr(r.past) : r.back && n >= 1.9 && n < 2.2 ? qsTr(r.back) : qsTr(r.many).arg(times())
         if (used)
             used[i] = true
         return said

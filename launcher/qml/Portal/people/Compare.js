@@ -10,7 +10,7 @@ const groups = [
     { name: QT_TR_NOOP("Building"), keys: ["mined", "placed", "crafted", "enchanted"] },
     { name: QT_TR_NOOP("Out in the world"), keys: ["killed", "raids", "fished", "bred", "traded", "slept", "advancements", "deaths"] }
 ]
-// `of`: what more of it is, more, farther, longer or more often. The two sentences end in that: "twice as far".
+// `rare`: too seldom to say by the hour, so by a hundred of them. `of`: what more of it is, more, farther, longer or more often. The two sentences end in that: "twice as far".
 const counts = {
     flown: { name: QT_TR_NOOP("On wings"), of: "far", act: "wings", you: QT_TR_NOOP("You flew %1."), they: QT_TR_NOOP("%1 flew %2.") },
     walked: { name: QT_TR_NOOP("On foot"), of: "far", act: "walk", you: QT_TR_NOOP("You walked %1."), they: QT_TR_NOOP("%1 walked %2.") },
@@ -23,14 +23,14 @@ const counts = {
     crafted: { name: QT_TR_NOOP("Things made"), you: QT_TR_NOOP("You made %1."), they: QT_TR_NOOP("%1 made %2.") },
     enchanted: { name: QT_TR_NOOP("Things enchanted"), you: QT_TR_NOOP("You enchanted %1."), they: QT_TR_NOOP("%1 enchanted %2.") },
     killed: { name: QT_TR_NOOP("Monsters beaten"), you: QT_TR_NOOP("You beat %1."), they: QT_TR_NOOP("%1 beat %2.") },
-    raids: { name: QT_TR_NOOP("Villages defended"), you: QT_TR_NOOP("You defended %1."), they: QT_TR_NOOP("%1 defended %2.") },
+    raids: { name: QT_TR_NOOP("Villages defended"), rare: true, you: QT_TR_NOOP("You defended %1."), they: QT_TR_NOOP("%1 defended %2.") },
     fished: { name: QT_TR_NOOP("Fish landed"), you: QT_TR_NOOP("You landed %1."), they: QT_TR_NOOP("%1 landed %2.") },
     bred: { name: QT_TR_NOOP("Animals raised"), you: QT_TR_NOOP("You raised %1."), they: QT_TR_NOOP("%1 raised %2.") },
     traded: { name: QT_TR_NOOP("Villager deals"), you: QT_TR_NOOP("You struck %1."), they: QT_TR_NOOP("%1 struck %2.") },
-    slept: { name: QT_TR_NOOP("Nights slept"), you: QT_TR_NOOP("You slept through %1."), they: QT_TR_NOOP("%1 slept through %2.") },
-    advancements: { name: QT_TR_NOOP("Advancements"), you: QT_TR_NOOP("You earned %1."), they: QT_TR_NOOP("%1 earned %2.") },
+    slept: { name: QT_TR_NOOP("Nights slept"), rare: true, you: QT_TR_NOOP("You slept through %1."), they: QT_TR_NOOP("%1 slept through %2.") },
+    advancements: { name: QT_TR_NOOP("Advancements"), rare: true, you: QT_TR_NOOP("You earned %1."), they: QT_TR_NOOP("%1 earned %2.") },
     // Nobody is ahead in this one.
-    deaths: { name: QT_TR_NOOP("Deaths"), of: "often", even: true, you: QT_TR_NOOP("You got back up %1."), they: QT_TR_NOOP("%1 got back up %2.") },
+    deaths: { name: QT_TR_NOOP("Deaths"), of: "often", even: true, rare: true, you: QT_TR_NOOP("You got back up %1."), they: QT_TR_NOOP("%1 got back up %2.") },
     hours: { of: "long", you: QT_TR_NOOP("You have played %1."), they: QT_TR_NOOP("%1 has played %2.") }
 }
 // Closer than this is as good as the same: neither is ahead.
@@ -52,24 +52,21 @@ function part(side, pack) {
     return { seconds: seconds > 0 ? seconds : null, counted: time.counted || 0, built: time.built || 0, stats: from.stats && Object.keys(from.stats).length > 0 ? from.stats : null }
 }
 
-// As it is written: whole in the headline, short in a row.
-function said(n, way, each, full) {
-    if (n === null)
-        return ""
-    // By the hour a way can be shorter than a kilometre.
-    if (way && each && n > 0 && n < 100000)
-        return qsTr("%1 m").arg(PeopleWords.whole(n / 100))
-    const about = way ? n / 100000 : n
-    const digits = about === 0 || about >= 10 ? 0 : each && about < 1 ? 2 : each || way ? 1 : 0
-    const number = !full && about >= 1e6 ? PeopleWords.short(about) : trimmed(about, digits)
-    return way ? qsTr("%1 km").arg(number) : number
-}
-
-// Without noughts at the end that say nothing: 0.5, not 0.50.
-function trimmed(n, digits) {
-    for (let round = Math.round(n * Math.pow(10, digits)); digits > 0 && round % 10 === 0; round /= 10)
-        digits--
-    return n.toLocaleString(Qt.locale(), "f", digits)
+// Both as they are written, with as many decimals as the smaller one needs: whole in the headline, short in a row.
+function pair(a, b, way, each, full) {
+    const about = [a, b].filter(n => n > 0).map(n => way ? n / 100000 : n)
+    const least = Math.min(...about.filter(n => !way || n >= 1))
+    const digits = !isFinite(least) || least >= (each ? 100 : 10) ? 0 : each ? (least < 1 ? 2 : 1) : way ? 1 : 0
+    return [a, b].map(n => {
+        if (n === null)
+            return ""
+        // By the hour a way can be shorter than a kilometre.
+        if (way && each && n > 0 && n < 100000)
+            return qsTr("%1 m").arg(PeopleWords.whole(n / 100))
+        const km = way ? n / 100000 : n
+        const number = !full && km >= 1e6 ? PeopleWords.short(km) : km.toLocaleString(Qt.locale(), "f", km > 0 ? digits : 0)
+        return way ? qsTr("%1 km").arg(number) : number
+    })
 }
 
 // Who has more: "me", "them", or "" when it is as good as even or only one of the two is shown.
@@ -87,11 +84,10 @@ function lean(r) {
 
 function row(key, name, a, b, more) {
     const out = Object.assign({ key: key, name: name, me: a, them: b, way: false, each: false, even: false, act: "", kind: "count" }, more)
-    const write = full => n => out.kind === "hours" ? n === null ? "" : n < 360 ? "0" : PeopleWords.hours(n) : said(n, out.way, out.each, full)
-    out.mine = write(false)(a)
-    out.theirs = write(false)(b)
-    out.mineFull = write(true)(a)
-    out.theirsFull = write(true)(b)
+    const hours = n => n === null ? "" : n < 360 ? "0" : PeopleWords.hours(n)
+    const write = full => out.kind === "hours" ? [hours(a), hours(b)] : pair(a, b, out.way, out.each, full);
+    [out.mine, out.theirs] = write(false);
+    [out.mineFull, out.theirsFull] = write(true)
     // What reads the same is the same.
     out.lead = out.even || out.mineFull === out.theirsFull ? "" : ahead(a, b)
     out.most = Math.max(a || 0, b || 0)
@@ -113,13 +109,14 @@ function chapters(me, them, pack, each) {
         out.push({ name: "", rows: [row("hours", pack ? qsTr("Hours in this pack") : qsTr("Hours of Minecraft"), a.seconds, b.seconds, { kind: "hours" })] })
     // Building is counted in creative as well, and by that time.
     const took = (side, key) => key === "placed" ? side.built : side.counted
-    const of = (side, key) => side.stats === null ? null : each ? (side.stats[key] || 0) / (took(side, key) / 3600) : side.stats[key] || 0
+    const of = (side, key) => side.stats === null ? null : each ? (side.stats[key] || 0) / (took(side, key) / 3600) * (counts[key].rare ? 100 : 1) : side.stats[key] || 0
     for (const group of groups) {
         const rows = group.keys.filter(key => (a.stats && a.stats[key] > 0) || (b.stats && b.stats[key] > 0))
             .filter(key => !each || (took(a, key) >= 3600 && took(b, key) >= 3600))
-            .map(key => row(key, qsTr(counts[key].name), of(a, key), of(b, key), { way: counts[key].of === "far", act: counts[key].act || "", even: counts[key].even === true, each: each }))
+            .map(key => row(key, each && counts[key].rare ? qsTr("%1 in 100 hours").arg(qsTr(counts[key].name)) : qsTr(counts[key].name), of(a, key), of(b, key), {
+                rare: counts[key].rare === true, way: counts[key].of === "far", act: counts[key].act || "", even: counts[key].even === true, each: each }))
             // Next to nothing for both is not worth a row.
-            .filter(r => !each || r.most >= (r.way ? 1000 : 0.05))
+            .filter(r => !each || r.most >= (r.way ? 1000 : r.rare ? 1 : 0.05))
         if (rows.length > 0)
             out.push({ name: qsTr(group.name), rows: rows })
     }
@@ -138,7 +135,7 @@ function chapters(me, them, pack, each) {
         const m = mine[key]
         const t = theirs[key]
         const same = PeopleWords.day(m) === PeopleWords.day(t)
-        return { key: "first-" + key, first: key, kind: "first", name: PeopleWords.first(key).label, me: m, them: t, act: "", most: 0,
+        return { key: "first-" + key, first: key, kind: "first", name: PeopleWords.first(key).label, me: m, them: t, act: key === "elytra" ? "wings" : "", most: 0,
                  mine: PeopleWords.day(m), theirs: PeopleWords.day(t), mineFull: PeopleWords.day(m), theirsFull: PeopleWords.day(t), lead: same ? "" : m < t ? "me" : "them" }
     }).sort((x, y) => Math.min(x.me, x.them) - Math.min(y.me, y.them))
     if (firsts.length > 0)
@@ -148,11 +145,18 @@ function chapters(me, them, pack, each) {
     const my = years(me)
     const their = years(them)
     if (my && their) {
-        const all = Object.keys(Object.assign({}, my, their)).filter(y => my[y] >= 3600 || their[y] >= 3600).sort().reverse()
+        // From the first year both have hours of. What somebody played before is in their total, without a year, and a
+        // nought there would be wrong.
+        const from = Math.max(...[my, their].map(one => Math.min(...Object.keys(one).map(Number))))
+        const all = Object.keys(Object.assign({}, my, their)).filter(y => y >= from && (my[y] >= 3600 || their[y] >= 3600)).sort().reverse()
+        // What is left of each total, or the years would look like all there is.
+        const rest = (side, one) => Math.max(0, side.hours.total - all.reduce((sum, y) => sum + (one[y] || 0), 0))
+        const [before, theirsBefore] = [rest(me, my), rest(them, their)]
         const most = all.reduce((m, y) => Math.max(m, my[y] || 0, their[y] || 0), 1)
         // The years share one measure, so the fullest of them all is the longest bar.
         if (all.length > 1)
-            out.push({ name: qsTr("Hours, year by year"), rows: all.map(y => Object.assign(row("year-" + y, y, my[y] || 0, their[y] || 0, { kind: "hours", year: true }), { most: most })) })
+            out.push({ name: qsTr("Hours, year by year"), rows: all.map(y => Object.assign(row("year-" + y, y, my[y] || 0, their[y] || 0, { kind: "hours", year: true }), { most: most }))
+                .concat(before >= 3600 || theirsBefore >= 3600 ? [Object.assign(row("year-before", qsTr("Earlier, or without a date"), before, theirsBefore, { kind: "hours", year: true, even: true, loose: true }), { most: 0 })] : []) })
     }
     return out
 }
@@ -185,15 +189,15 @@ function times(n) {
 function apart(ms) {
     const days = Math.round(ms / 86400000)
     if (days < 60)
-        return days === 1 ? qsTr("a day") : qsTr("%1 days").arg(days)
+        return days === 1 ? qsTr("a day") : qsTr("%Ln days", "", days)
     if (days < 730)
-        return qsTr("%1 months").arg(Math.round(days / 30.4))
+        return qsTr("%Ln months", "", Math.round(days / 30.4))
     return qsTr("%1 years").arg(times(Math.floor(days / 365.25 * 2) / 2))
 }
 
 // What the two numbers are to each other, in a sentence.
 function sentence(r, name) {
-    if (!r || r.me === null || r.them === null)
+    if (!r || r.me === null || r.them === null || r.loose)
         return ""
     const mine = r.lead === "me"
     if (r.kind === "first")
@@ -214,19 +218,23 @@ function sentence(r, name) {
         return my ? qsTr("You played %1 that year.").arg(degree(ratio, "long")) : qsTr("%1 played %2 that year.").arg(name).arg(degree(ratio, "long"))
     const about = counts[r.key]
     const by = degree(ratio, about.of)
-    return my ? qsTr(about.you).arg(by) : qsTr(about.they).arg(name).arg(by)
+    const all = my ? qsTr(about.you).arg(by) : qsTr(about.they).arg(name).arg(by)
+    if (!r.each)
+        return all
+    const inside = all.replace(/^You /, you => you.toLowerCase())
+    return r.rare ? qsTr("In 100 hours, %1").arg(inside) : qsTr("In an hour, %1").arg(inside)
 }
 
 // What the difference is like, where there is something it is like.
 function gap(r) {
     if (r && r.kind === "count" && r.each)
-        return qsTr("By the hours in your own worlds.")
+        return qsTr("Counted over the hours in your own worlds, without servers.")
     if (!r || r.kind !== "count" || r.me === null || r.them === null || !counts[r.key])
         return ""
     if (!r.lead)
         return ""
     const about = PeopleWords.trait(r.key, Math.abs(r.me - r.them))
-    return about && about.like ? qsTr("Between you: %1").arg(about.like.replace(/^(A|From|More) /, first => first.toLowerCase())) : ""
+    return about && about.like ? qsTr("Between you: %1").arg(about.like.replace(/^(A|From|More|Farther|To) /, first => first.toLowerCase())) : ""
 }
 
 // What the page opens on: something the two can act out, and of those the one an hour of theirs differs in most.
@@ -235,7 +243,7 @@ function opening(all) {
     let most = 0
     for (const chapter of all) {
         for (const r of chapter.rows) {
-            const by = r.act && r.act !== "jump" && r.lead && Math.min(r.me, r.them) > 0 ? Math.abs(lean(r)) + (r.act === "wings" ? 0.2 : 0) : 0
+            const by = r.kind === "count" && r.act && r.act !== "jump" && r.lead && Math.min(r.me, r.them) > 0 ? Math.abs(lean(r)) + (r.act === "wings" ? 0.2 : 0) : 0
             if (by > most) {
                 most = by
                 best = r

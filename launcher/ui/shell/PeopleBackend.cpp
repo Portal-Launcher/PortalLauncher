@@ -255,6 +255,8 @@ void PeopleBackend::refresh(const QString& id)
     if (plain.isEmpty() || !available())
         return;
     ask(m_people, plain, str("/people/") + plain);
+    if (m_comparisons.contains(plain))
+        ask(m_comparisons, plain, str("/compares/") + plain);
     bump();
 }
 
@@ -421,8 +423,10 @@ QVariantMap PeopleBackend::comparison(const QString& id)
         QVariantList packs = me.value(str("packs")).toList();
         for (QVariant& one : packs) {
             QVariantMap pack = one.toMap();
-            if (!seen("hours"))
-                pack.remove(str("seconds"));
+            if (!seen("hours")) {
+                for (const char* hours : { "seconds", "counted", "built" })
+                    pack.remove(QLatin1String(hours));
+            }
             if (!seen("stats"))
                 pack.remove(str("stats"));
             one = pack;
