@@ -128,8 +128,6 @@ class Worlds : public QObject {
     const Visit& visit() const { return m_visit; }
     // Asking, waiting, connecting, starting or in: anything but not started and failed.
     bool onTheWayTo(const QString& hostId) const { return m_visit.host == hostId && m_visit.step != Visit::Step::None && m_visit.step != Visit::Step::Failed; }
-    // Asked while a visit ends: whether it ends because they are no friend any more, also when the list still says so.
-    bool endedForGood(const QString& hostId) const { return m_parting == hostId || (Service::get()->people().loaded() && !Service::get()->people().find(hostId)); }
     // The instances here that run the friend's version, best first is matchInstance()'s answer.
     static QList<Candidate> instances();
     // `sure`: goes in with that one also when the friend's launcher does not say what the world runs. Without it the
@@ -219,7 +217,6 @@ class Worlds : public QObject {
     void keepDoor();
     // What was chosen for the whole PC, before each account chose for itself.
     void settleChoices();
-    QString m_parting;
     // How long each friend has been waited for in this world, whatever number of links that took.
     QHash<QString, std::shared_ptr<HostTalk::Stay>> m_stays;
     // Friends on whose way in somebody else was turned away, which is said once for each.

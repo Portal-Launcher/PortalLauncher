@@ -92,9 +92,8 @@ class JoinMods : public QObject {
         std::function<void(bool mods)> asks;
     };
     void look(const Way& way, const PortalAccount::WorldMods& world);
-    // The world is closed, or the player was sent away. What is being fetched goes on by itself for the next time. With
-    // `forGood` the friendship ended with it: nothing more is fetched for somebody who is no friend any more.
-    void closed(const QString& friendId, bool forGood);
+    // The visit is over, whatever ended it: what the player said yes to was for this world, so nothing more is fetched.
+    void closed(const QString& friendId);
 
     QString phase() const { return m_phase; }
     QString friendName() const { return m_way.friendName; }
