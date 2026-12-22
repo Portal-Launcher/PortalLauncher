@@ -111,9 +111,10 @@
 #include <QWindow>
 #include <memory>
 
+#include "portalsocial/RunNotes.h"
+
 #ifdef Q_OS_LINUX
 #include "LibraryUtils.h"
-#include "portalsocial/RunNotes.h"
 #endif
 
 #ifdef WITH_QTDBUS

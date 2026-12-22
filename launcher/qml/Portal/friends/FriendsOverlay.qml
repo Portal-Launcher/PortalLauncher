@@ -403,7 +403,9 @@ Item {
             break
         case "help":
             HelpDesk.lab(c)
-            if (c.show)
+            if (c.showNewest)
+                HelpDesk.showWanted(HelpDesk.letters()[0].id)
+            else if (c.show)
                 HelpDesk.showWanted(c.show)
             else if (c.ask)
                 ShareFlow.askForHelp(c.ask)
