@@ -558,6 +558,8 @@ Item {
                 anchors.fill: parent
                 visible: current
                 asynchronous: true
+                // Nothing of a tab shows before all of it is there; its stand-in has the page until then.
+                opacity: 0
                 // A tab is built when it is first wanted and let go when the page moves to another
                 // instance. One that is still being built is left to finish first: taking it away half
                 // made upsets the engine.
@@ -569,17 +571,21 @@ Item {
                 }
 
                 function release() {
-                    if (!wanted && status === Loader.Ready)
+                    if (!wanted && status === Loader.Ready) {
                         source = ""
+                        opacity = 0
+                    }
                 }
 
                 onWantedChanged: settle()
                 onStatusChanged: settle()
                 onItemChanged: slots.built++
-                onCurrentChanged: if (current) enter.restart()
+                onCurrentChanged: if (current && status === Loader.Ready) enter.restart()
                 onLoaded: {
-                    if (current)
+                    if (current) {
+                        enter.restart()
                         item.forceActiveFocus()
+                    }
                     // Lists get their rows a turn after the tab is finished, never while it is being built.
                     Qt.callLater(() => {
                         if (slot.item && slot.item.built !== undefined)
