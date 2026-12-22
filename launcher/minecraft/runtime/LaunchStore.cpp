@@ -79,19 +79,26 @@ QString LaunchStore::filePath(const QString& instanceId) const
     return QDir(m_dir).filePath(QStringLiteral("launches-") + name + QStringLiteral(".json"));
 }
 
-QList<LaunchRecord> LaunchStore::recent(const QString& instanceId) const
+QList<LaunchRecord> LaunchStore::recent(const QString& instanceId, bool* mayWrite) const
 {
+    if (mayWrite)
+        *mayWrite = true;
     QList<LaunchRecord> records;
     const QString path = filePath(instanceId);
     KeptFile::State state = KeptFile::State::NotRead;
     const QByteArray bytes = KeptFile::bytesOf(path, &state).value_or(QByteArray());
-    if (state != KeptFile::State::Read)
+    if (state != KeptFile::State::Read) {
+        if (mayWrite)
+            *mayWrite = state == KeptFile::State::Missing;
         return records;
+    }
     QJsonParseError parse;
     const QJsonDocument doc = QJsonDocument::fromJson(bytes, &parse);
     if (parse.error != QJsonParseError::NoError || !doc.isObject() ||
         doc.object().value(QLatin1String("formatVersion")).toInt() != FormatVersion) {
-        SetAside::keep(path, {});
+        const bool kept = SetAside::keep(path, {});
+        if (mayWrite)
+            *mayWrite = kept;
         return records;
     }
     for (const QJsonValue& value : doc.object().value(QLatin1String("launches")).toArray()) {
@@ -112,7 +119,13 @@ QList<LaunchRecord> LaunchStore::recent(const QString& instanceId) const
 
 bool LaunchStore::record(const QString& instanceId, const LaunchRecord& record, QString* error) const
 {
-    QList<LaunchRecord> records = recent(instanceId);
+    bool mayWrite = true;
+    QList<LaunchRecord> records = recent(instanceId, &mayWrite);
+    if (!mayWrite) {
+        if (error)
+            *error = QStringLiteral("%1 cannot be read right now").arg(QDir::toNativeSeparators(filePath(instanceId)));
+        return false;
+    }
     records.append(record);
     while (records.size() > m_keep)
         records.removeFirst();

@@ -375,8 +375,10 @@ void Window::deliverNotices()
             const QFileInfo file(kept.file);
             const QString detail = kept.copy.isEmpty() ? kept.why
                                                        : tr("%1 The file as it was is kept next to it as %2.").arg(kept.why, QFileInfo(kept.copy).fileName());
-            m_app->toastAction(QStringLiteral("warning"),
-                               kept.waiting ? tr("%1 cannot be read").arg(file.fileName()) : tr("%1 was damaged").arg(file.fileName()), detail,
+            const QString title = kept.what == SetAside::Kept::What::Unreadable ? tr("%1 cannot be read")
+                                  : kept.what == SetAside::Kept::What::NotSaved ? tr("%1 cannot be saved")
+                                                                                : tr("%1 was damaged");
+            m_app->toastAction(QStringLiteral("warning"), title.arg(file.fileName()), detail,
                                tr("Open the folder"),
                                QStringLiteral("setaside.folder:") + file.absolutePath());
         }
