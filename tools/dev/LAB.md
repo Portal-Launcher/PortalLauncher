@@ -58,7 +58,9 @@ minute, once per fixture.
   every time and need no connection.
 - The packs belong to their makers. Their names and pictures are fetched when needed and kept in the temp folder
   for a week. **Never commit them**, and never put a picture that shows them on the website or in a release.
-- Give the first page five seconds before a picture: covers fade in once they are read.
+- A picture waits by itself until the page is all there, so a script needs no guessed `wait` before a `shot`.
+- For friends online: `friends-fixture.ps1 -Fixture <fixture>` after the first run, and as the script's first step
+  `{"do": "call", "cmd": "friends", "what": "replay", "dir": "<fixture>/friends-replies", "dataset": "real"}`.
 
 ## What a change needs
 
@@ -119,7 +121,7 @@ object (0 to 1, default the middle).
 | --- | --- | --- |
 | `resize` | `w`, `h` | size of the window; pictures come out at the screen's scale |
 | `wait` | `ms` | |
-| `shot` | `name` | `<name>.png` in the out folder |
+| `shot` | `name`, `now`, `ms` | `<name>.png` in the out folder. On a real-looking library it first waits until nothing on screen is loading (at most `ms`, 20 s), and notes `unsettled` in the results if something still was; `now` takes it at once, for a picture of the loading itself |
 | `call` | `cmd` and whatever it takes | a lab command, see below; the answer lands in `results.json` |
 | `until` | `call`, `key`, `ms` | repeats a lab command until its answer has `key` true |
 | `click`, `doubleclick`, `rightclick`, `move`, `press`, `release` | a target | |
