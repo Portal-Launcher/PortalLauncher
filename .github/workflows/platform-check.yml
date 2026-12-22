@@ -15,8 +15,10 @@ on:
         type: boolean
         default: true
       mac:
-        type: boolean
-        default: true
+        description: Which Macs. Portal is built for both kinds
+        type: choice
+        options: [both, apple, intel, none]
+        default: both
       windows:
         description: Every page in every language on Windows as well
         type: boolean
@@ -44,7 +46,7 @@ jobs:
     outputs:
       from: ${{ steps.read.outputs.from }}
       linux: ${{ steps.read.outputs.linux }}
-      mac: ${{ steps.read.outputs.mac }}
+      macs: ${{ steps.macs.outputs.macs }}
       windows: ${{ steps.read.outputs.windows }}
       languages: ${{ steps.read.outputs.languages }}
     steps:
@@ -53,7 +55,7 @@ jobs:
         env:
           FROM: ${{ inputs.from || github.event.release.tag_name }}
           LINUX: ${{ github.event_name == 'release' || inputs.linux }}
-          MAC: ${{ github.event_name == 'release' || inputs.mac }}
+          MAC: ${{ inputs.mac || 'both' }}
           WINDOWS: ${{ github.event_name == 'release' || inputs.windows }}
           LANGUAGES: ${{ inputs.languages }}
         run: |
@@ -62,6 +64,19 @@ jobs:
           else
             grep -E '^(from|linux|mac|windows|languages)=' tools/platform/try.env | tee -a "$GITHUB_OUTPUT"
           fi
+      - id: macs
+        env:
+          MAC: ${{ steps.read.outputs.mac }}
+        run: |
+          apple='{"name": "Apple silicon", "os": "macos-26", "file": "macos"}'
+          intel='{"name": "Intel", "os": "macos-26-intel", "file": "macos-intel"}'
+          case $MAC in
+            both) macs="[$apple, $intel]" ;;
+            apple) macs="[$apple]" ;;
+            intel) macs="[$intel]" ;;
+            *) macs="[]" ;;
+          esac
+          echo "macs=$macs" | tee -a "$GITHUB_OUTPUT"
 
   linux-games:
     name: Games on Linux
@@ -188,10 +203,14 @@ jobs:
           path: out/
 
   mac:
-    name: macOS
+    name: macOS (${{ matrix.mac.name }})
     needs: what
-    if: ${{ needs.what.outputs.mac == 'true' }}
-    runs-on: macos-26
+    if: ${{ needs.what.outputs.macs != '[]' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        mac: ${{ fromJSON(needs.what.outputs.macs) }}
+    runs-on: ${{ matrix.mac.os }}
     timeout-minutes: 120
     permissions:
       contents: read
@@ -249,7 +268,7 @@ jobs:
       - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
-          name: macos
+          name: ${{ matrix.mac.file }}
           path: out/
 
   windows:

@@ -7,6 +7,8 @@ for most of an hour. **Before a release, start it by hand** with the number of t
 the pages in every language and nothing else: the rest is checked there by the tests and by playing on it.
 
 Actions > Linux and macOS check > Run workflow, with a release (`2.2.0`) or the number of a Build run.
+Portal is one file for both kinds of Mac, so both are checked: Apple silicon and Intel. When GitHub has no Mac free it
+gives a job up after a while without having started it; run that job again.
 
 | Part | What it does |
 | --- | --- |
