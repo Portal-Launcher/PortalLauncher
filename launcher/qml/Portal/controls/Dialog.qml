@@ -10,6 +10,8 @@ T.Popup {
     property string subtitle
     property alias actions: actionRow.data
     default property alias body: bodyColumn.data
+    // What one has to know before pressing a button. It stays above them while the body scrolls.
+    property alias foot: footColumn.data
     property bool dismissable: true
 
     parent: T.Overlay.overlay
@@ -100,7 +102,7 @@ T.Popup {
             bottomPadding: 18
 
             // The room the body has once the title and the buttons are in place.
-            readonly property real bodyRoom: Math.max(120, dialog.parent.height - 48 - topPadding - bottomPadding - titleBlock.height - bodyGap.height - actionGap.height - actionRow.height)
+            readonly property real bodyRoom: Math.max(120, dialog.parent.height - 48 - topPadding - bottomPadding - titleBlock.height - bodyGap.height - footBlock.height - actionGap.height - actionRow.height)
 
             Item {
                 id: titleBlock
@@ -168,6 +170,30 @@ T.Popup {
                     x: 24
                     width: bodyFlick.width - 48
                     spacing: 12
+                }
+            }
+
+            Item {
+                id: footBlock
+                readonly property bool used: footColumn.visibleChildren.length > 0
+                width: parent.width
+                height: used ? footColumn.height + 28 : 0
+
+                // Also says that the body goes on below.
+                Rectangle {
+                    visible: footBlock.used || bodyFlick.contentY + bodyFlick.height < bodyFlick.contentHeight - 1
+                    x: 24
+                    y: footBlock.used ? 14 : 0
+                    width: parent.width - 48
+                    height: 1
+                    color: Theme.line
+                }
+                Column {
+                    id: footColumn
+                    x: 24
+                    y: 28
+                    width: parent.width - 48
+                    spacing: 8
                 }
             }
 
