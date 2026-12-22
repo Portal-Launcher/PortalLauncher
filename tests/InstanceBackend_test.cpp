@@ -368,9 +368,10 @@ class InstanceBackendTest : public QObject {
         // Asked twice, as an impatient key does.
         shots.remove({ files.at(0), files.at(2), "../../elsewhere.png" });
         shots.remove({ files.at(0) });
-        QTRY_COMPARE(shots.all().size(), 1);
+        // Out of the list at once, whatever the bin takes.
+        QCOMPARE(shots.all().size(), 1);
+        QTRY_COMPARE(counts, QList<int>{ 2 });
         QVERIFY(!QFileInfo::exists(game + "/screenshots/" + files.at(0)));
-        QCOMPARE(counts, QList<int>{ 2 });
         QVERIFY(tokens.at(0) > 0);
         QVERIFY(shots.favorites().isEmpty());
         shots.remove({ files.at(1) });
@@ -404,8 +405,10 @@ class InstanceBackendTest : public QObject {
         // No bin: they stay, and the page asks.
         Portal::Bin::setRefusing(true);
         shots.remove({ files.at(1), files.at(2) });
+        QCOMPARE(shots.all().size(), 1);
         QTRY_COMPARE(refused.size(), 2);
         QCOMPARE(shots.all().size(), 3);
+        QCOMPARE(shots.all().first().toMap().value("shotId").toString(), files.at(2));
         QVERIFY(QFileInfo::exists(game + "/screenshots/" + files.at(1)));
         Portal::Bin::setRefusing(false);
         shots.removeForGood({ files.at(1) });
@@ -435,6 +438,7 @@ class InstanceBackendTest : public QObject {
         };
         InstanceServers servers;
         servers.look(dir.path());
+        QCOMPARE(servers.names().value("two.example.net"), QString("Two"));
         const auto row = [&servers](int at) { return servers.all().at(at).value<ServerEntry*>(); };
         QCOMPARE(servers.all().size(), 3);
         const int two = servers.remove(row(1));
@@ -488,6 +492,9 @@ class InstanceBackendTest : public QObject {
         QCOMPARE(place.value("key").toString(), InstanceScreenshots::serverKey("Play.Example.net:25565"));
         QVERIFY(InstanceScreenshots::serverKey("play.example.net:25570") != InstanceScreenshots::serverKey("play.example.net"));
         QCOMPARE(place.value("count").toInt(), 1);
+        QCOMPARE(place.value("name").toString(), QString("play.example.net"));
+        shots.setServerNames({ { InstanceScreenshots::serverKey("play.example.net"), "Friday build night" } });
+        QCOMPARE(shots.places().first().toMap().value("name").toString(), QString("Friday build night"));
     }
 
     void backupsRememberWhyTheyExist()

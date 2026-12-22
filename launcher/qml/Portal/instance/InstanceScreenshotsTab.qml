@@ -771,6 +771,7 @@ FocusScope {
         Menu {
             id: worldPicture
             title: qsTr("Use as a world's picture")
+            iconName: "earth"
             enabled: !shotMenu.many && tab.host.detail.worlds.all.length > 0
             // The world it was taken in comes first.
             Instantiator {

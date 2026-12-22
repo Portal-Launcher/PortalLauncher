@@ -99,6 +99,8 @@ class InstanceServers : public QObject {
     QVariantList all() const { return m_all; }
     bool pinging() const { return m_pinger.busy(); }
     bool active() const { return m_active; }
+    // What the player calls each server, by address. Without the ones that only have the name the game gives them all.
+    QHash<QString, QString> names() const;
     void setActive(bool on);
 
     Q_INVOKABLE void refresh();
@@ -118,6 +120,7 @@ class InstanceServers : public QObject {
     void allChanged();
     void pingingChanged();
     void activeChanged();
+    void namesChanged();
 
    private:
     QString path() const { return m_path; }

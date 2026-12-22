@@ -31,7 +31,7 @@ T.MenuItem {
 
             Icon {
                 width: 16
-                name: item.checkable ? (item.checked ? "check" : "") : item.iconName
+                name: item.checkable ? (item.checked ? "check" : "") : item.subMenu ? item.subMenu.iconName || "" : item.iconName
                 size: 15
                 color: item.destructive && item.enabled ? Theme.danger : item.highlighted ? Theme.text : Theme.textMuted
                 anchors.verticalCenter: parent.verticalCenter
