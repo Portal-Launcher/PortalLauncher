@@ -18,6 +18,7 @@
 #include "cli/CliTalk.h"
 #include "cli/CliWork.h"
 
+using Cli::argumentsForRestart;
 using Cli::Answer;
 using Cli::Command;
 

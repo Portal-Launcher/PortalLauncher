@@ -234,7 +234,9 @@ void Request::downloadError(QNetworkReply::NetworkError error)
         // refused answer both leave the running state first.
         m_timedOut = m_state == State::Running;
         qCCritical(m_logCat) << getUid().toString() << (m_timedOut ? "Timed out" : "Aborted") << m_url.toString();
-        m_state = State::Failed;
+        // A network that swallows requests is as good as none: the copy that is here will do.
+        const bool localWillDo = m_timedOut && m_options.testFlag(Option::AcceptLocalFiles) && m_sink->hasLocalData();
+        m_state = localWillDo ? State::Succeeded : State::Failed;
     } else if (replyStatusCode() == 429 /* HTTP Too Many Requests*/ && m_options.testFlag(Option::AutoRetry)) {
         qCDebug(m_logCat) << getUid().toString() << "Rate Limited!";
         auto delay = static_cast<int64_t>(10 * std::pow(2, m_retryCount));
@@ -471,6 +473,9 @@ void Request::downloadReadyRead()
             m_failReason = result.error();
             m_sinkProblem = m_failReason;
             qCCritical(m_logCat) << getUid().toString() << "Failed to process response chunk:" << m_failReason;
+            // A full drive does not get better by downloading the rest.
+            m_reply->abort();
+            return;
         }
         // qDebug() << "Request" << m_url.toString() << "gained" << data.size() << "bytes";
     } else {

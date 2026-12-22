@@ -594,6 +594,12 @@ void Storage::measureCaches()
 
 void Storage::clearCaches(const QStringList& keys, const QString& announce)
 {
+    // An install under way reads what it has just downloaded from there.
+    const bool usedByInstalls = keys.contains(QLatin1String("downloads")) || keys.contains(QLatin1String("metadata"));
+    if (const Activity* activity = Activity::current(); usedByInstalls && activity && activity->busy() > 0) {
+        m_app->toast(QStringLiteral("info"), tr("Portal is still busy"), tr("Let the downloads finish, then clear these."));
+        return;
+    }
     const auto cancel = m_cancel;
     const Places in = placesFor(instancePairs());
     const QPointer<Storage> self(this);

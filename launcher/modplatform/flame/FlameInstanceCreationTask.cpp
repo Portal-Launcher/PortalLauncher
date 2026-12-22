@@ -83,6 +83,10 @@ bool FlameCreationTask::abort()
         return false;
     }
 
+    // This one ends when it has put down the file it has in hand, and only then may the folder go.
+    if (m_store && m_store->isRunning()) {
+        return m_store->abort();
+    }
     if (m_processUpdateFileInfoJob) {
         m_processUpdateFileInfoJob->abort();
     }
@@ -671,7 +675,11 @@ void FlameCreationTask::idResolverSucceeded()
 
 void FlameCreationTask::setupDownloadJob()
 {
-    m_filesJob.reset(new NetJob(tr("Mod Download Flame"), APPLICATION->network()));
+    struct Download {
+        QString url;
+        ContentCache::Wanted file;
+    };
+    QList<Download> downloads;
     auto results = m_modIdResolver->getResults().files;
 
     for (const auto& result : results) {
@@ -693,42 +701,61 @@ void FlameCreationTask::setupDownloadJob()
         }
 
         if (!result.version.downloadUrl.isEmpty()) {
-            // Another instance may already have this exact file: link it from
-            // the content pool instead of downloading it again.
-            const QString hashType = result.version.hashType;
-            const QString hash = result.version.hash;
-            if (!hashType.isEmpty() && !hash.isEmpty()) {
-                const QString cached = ContentCache::find(hashType, hash);
-                if (!cached.isEmpty() && ContentCache::deploy(cached, *path, hashType, hash)) {
-                    qDebug() << "Served" << fileName << "from the content pool";
-                    continue;
-                }
-                m_pooledAfterDownload.append({ *path, hashType, hash });
-            }
-            qDebug() << "Will download" << result.version.downloadUrl << "to" << *path;
-            auto dl = Net::ApiRequest::makeFile(result.version.downloadUrl, *path);
-            if (!hashType.isEmpty() && !hash.isEmpty()) {
-                const auto algorithm = Hashing::algorithmFromString(hashType);
-                if (algorithm == Hashing::Algorithm::Sha1) {
-                    dl->addValidator(new Net::ChecksumValidator(QCryptographicHash::Sha1, hash));
-                } else if (algorithm == Hashing::Algorithm::Md5) {
-                    dl->addValidator(new Net::ChecksumValidator(QCryptographicHash::Md5, hash));
-                }
-            }
-            m_filesJob->addNetAction(dl);
+            downloads.append(Download{ result.version.downloadUrl, { *path, result.version.hashType, result.version.hash } });
         }
     }
 
-    connect(m_filesJob.get(), &NetJob::succeeded, this, [this]() {
-        // downloads were hash-checked on the way in; pool them for the next instance
-        for (const auto& pooled : m_pooledAfterDownload) {
-            ContentCache::store(pooled.hashType, pooled.hash, pooled.path);
+    setStatus(tr("Downloading mods..."));
+    QList<ContentCache::Wanted> known;
+    for (const auto& download : downloads) {
+        if (!download.file.hashType.isEmpty() && !download.file.hash.isEmpty()) {
+            known.append(download.file);
         }
-        m_pooledAfterDownload.clear();
+    }
+    // Another instance may already have some of these exact files: they are linked from
+    // the content pool instead of downloaded again.
+    auto take = makeShared<ContentCache::TakeTask>(known);
+    connect(take.get(), &Task::aborted, this, &FlameCreationTask::emitAborted);
+    connect(take.get(), &Task::succeeded, this, [this, downloads, take = take.get()] {
+        const QSet<QString> taken = take->taken();
+        qDebug() << "Served" << taken.size() << "of" << downloads.size() << "files from the content pool";
+
+        QList<ContentCache::Wanted> fresh;
+        auto job = makeShared<NetJob>(tr("Mod Download Flame"), APPLICATION->network());
+        for (const auto& [url, file] : downloads) {
+            if (taken.contains(file.path)) {
+                continue;
+            }
+            qDebug() << "Will download" << url << "to" << file.path;
+            auto dl = Net::ApiRequest::makeFile(url, file.path);
+            if (!file.hashType.isEmpty() && !file.hash.isEmpty()) {
+                fresh.append(file);
+                const auto algorithm = Hashing::algorithmFromString(file.hashType);
+                if (algorithm == Hashing::Algorithm::Sha1) {
+                    dl->addValidator(new Net::ChecksumValidator(QCryptographicHash::Sha1, file.hash));
+                } else if (algorithm == Hashing::Algorithm::Md5) {
+                    dl->addValidator(new Net::ChecksumValidator(QCryptographicHash::Md5, file.hash));
+                }
+            }
+            job->addNetAction(dl);
+        }
+        runDownloadJob(job, fresh);
     });
-    connect(m_filesJob.get(), &NetJob::finished, this, [this]() {
+    m_store = take;
+    take->start();
+}
+
+void FlameCreationTask::runDownloadJob(const NetJob::Ptr& job, const QList<ContentCache::Wanted>& fresh)
+{
+    m_filesJob = job;
+    connect(m_filesJob.get(), &NetJob::succeeded, this, [this, fresh]() {
         m_filesJob.reset();
-        validateOtherResources();
+        // downloads were hash-checked on the way in; pool them for the next instance
+        auto keep = makeShared<ContentCache::KeepTask>(fresh);
+        connect(keep.get(), &Task::succeeded, this, &FlameCreationTask::validateOtherResources);
+        connect(keep.get(), &Task::aborted, this, &FlameCreationTask::emitAborted);
+        m_store = keep;
+        keep->start();
     });
     connect(m_filesJob.get(), &NetJob::failed, this, [this](QString reason) {
         m_filesJob.reset();
@@ -740,7 +767,6 @@ void FlameCreationTask::setupDownloadJob()
     });
     connect(m_filesJob.get(), &NetJob::stepProgress, this, &FlameCreationTask::propagateStepProgress);
 
-    setStatus(tr("Downloading mods..."));
     m_filesJob->start();
 }
 

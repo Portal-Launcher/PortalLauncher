@@ -469,6 +469,8 @@ set(TASKS_SOURCES
     tasks/Task.cpp
     tasks/ConcurrentTask.h
     tasks/ConcurrentTask.cpp
+    tasks/WorkerTask.h
+    tasks/WorkerTask.cpp
     tasks/SequentialTask.h
     tasks/SequentialTask.cpp
     tasks/MultipleOptionsTask.h

@@ -195,7 +195,7 @@ bool restoreBackup(const QString& instanceRoot, const QString& worldsDir, const 
         return fail(QObject::tr("The worlds folder cannot be written to."));
 
     // The zip stores everything under "<world folder>/". The folder may have had another name when it was made.
-    const auto unpacked = MMCZip::extractDir(zipPath, incoming, MMCZip::Names::AsPacked);
+    const auto unpacked = MMCZip::restoreDir(zipPath, incoming);
     const QStringList tops = QDir(incoming).entryList(QDir::Dirs | QDir::Hidden | QDir::NoDotAndDotDot);
     if (!unpacked || unpacked->isEmpty() || tops.isEmpty()) {
         if (!unpacked)

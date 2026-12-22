@@ -239,7 +239,7 @@ bool restoreArchive(const ArchiveInfo& info, QString* error)
             *error = QObject::tr("The folder %1 is not there any more").arg(QDir::toNativeSeparators(info.instancesDir));
         return false;
     }
-    const auto extracted = MMCZip::extractDir(info.zipPath, info.instancesDir, MMCZip::Names::AsPacked);
+    const auto extracted = MMCZip::restoreDir(info.zipPath, info.instancesDir);
     // The archive is the only copy there is. It counts as unpacked when every byte that went in is out again.
     qint64 bytes = 0;
     if (extracted) {

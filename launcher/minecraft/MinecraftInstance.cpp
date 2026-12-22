@@ -1347,7 +1347,7 @@ LaunchTask* MinecraftInstance::createLaunchTask(AuthSessionPtr session, Minecraf
 
     // Portal Runtime decides the Java arguments, the agent and the managed mods
     if (m_runtimeLaunch) {
-        process->appendStep(makeShared<RuntimePrepare>(pptr));
+        process->appendStep(makeShared<RuntimePrepare>(pptr, session->launchMode != LaunchMode::Offline));
     }
 
     // make sure we have enough RAM, warn the user if we don't

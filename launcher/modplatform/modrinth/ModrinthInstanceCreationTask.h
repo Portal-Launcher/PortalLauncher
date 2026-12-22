@@ -14,6 +14,7 @@
 #include "BaseInstance.h"
 #include "InstanceTask.h"
 #include "minecraft/ModLoaderType.h"
+#include "net/ContentCache.h"
 
 class Resource;
 
@@ -26,6 +27,8 @@ class ModrinthCreationTask final : public InstanceTask {
         QByteArray hash;
         QQueue<QUrl> downloads;
         bool required = true;
+        // Where it goes, once the path has been checked.
+        QString target;
     };
 
    public:
@@ -49,6 +52,7 @@ class ModrinthCreationTask final : public InstanceTask {
    private:
     bool parseManifest(const QString&, std::vector<File>&, bool setInternalData = true, bool showOptionalDialog = true);
 
+    void downloadFiles(const QList<ContentCache::Wanted>& known, const QSet<QString>& taken, const QString& preferredLoader);
     void ensureMetaLoop();
     void setManagedPack(BaseInstance* instance);
 
@@ -71,9 +75,6 @@ class ModrinthCreationTask final : public InstanceTask {
 
     QHash<QString, Resource*> m_resources;
 
-    // Files downloaded for this pack that go into the content pool once the job has verified them.
-    struct PooledFile {
-        QString path, hashType, hash;
-    };
-    QList<PooledFile> m_pooledAfterDownload;
+    // Files on their way out of the shared store or into it.
+    Task::Ptr m_store;
 };

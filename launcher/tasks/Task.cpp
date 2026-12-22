@@ -37,6 +37,7 @@
 #include "Task.h"
 
 #include <QDebug>
+#include <QEventLoop>
 
 #include "AssertHelpers.h"
 
@@ -114,6 +115,18 @@ void Task::start()
     m_state = State::Running;
     emit started();
     executeTask();
+}
+
+void Task::startAndWait()
+{
+    QEventLoop loop;
+    connect(this, &Task::finished, &loop, &QEventLoop::quit);
+    if (!isRunning()) {
+        start();
+    }
+    if (isRunning()) {
+        loop.exec();
+    }
 }
 
 void Task::emitFailed(QString reason)

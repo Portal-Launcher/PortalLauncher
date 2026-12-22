@@ -33,6 +33,7 @@
 #include <windows.h>
 #endif
 
+#include "ActivityLedger.h"
 #include "Application.h"
 #include "BaseInstance.h"
 #include "BuildConfig.h"
@@ -1371,6 +1372,11 @@ void Settings::restart()
     }
     if (!APPLICATION->updatesAreAllowed()) {
         m_app->toast(QStringLiteral("info"), tr("Close the game first"), tr("Portal cannot restart while a game is running."));
+        return;
+    }
+    // Closing the window asks about these; a restart would drop them without a word.
+    if (const Activity* activity = Activity::current(); activity && activity->busy() > 0) {
+        m_app->toast(QStringLiteral("info"), tr("Portal is still busy"), tr("Let the downloads finish, then restart."));
         return;
     }
     const QString exe = QDir::toNativeSeparators(QCoreApplication::applicationFilePath());

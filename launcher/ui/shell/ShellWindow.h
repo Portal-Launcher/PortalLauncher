@@ -16,6 +16,7 @@ class Accounts;
 class Activity;
 class App;
 class Catalog;
+class DiscoverImageProvider;
 class Feed;
 class Library;
 class LibraryJobs;
