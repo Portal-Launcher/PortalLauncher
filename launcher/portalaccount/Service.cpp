@@ -723,8 +723,23 @@ Service::Callback whileThere(QObject* ctx, const Service::Callback& then)
 
 void Service::setPref(QObject* ctx, const QString& key, const QJsonValue& value, const Callback& answer)
 {
+    QJsonObject body{ { key, value } };
+    // The player's year and helping make Portal better go their own ways: the service takes `stats` alone, as launchers
+    // from before the second switch send it, to mean both.
+    const QJsonValue help = m_me.value(QStringLiteral("prefs")).toObject().value(QStringLiteral("help"));
+    if (key == QLatin1String("stats") && help.isBool())
+        body.insert(QStringLiteral("help"), help);
+    setPrefs(ctx, body, answer);
+}
+
+void Service::setPrefs(QObject* ctx, const QJsonObject& body, const Callback& answer)
+{
     const Callback then = whileThere(ctx, answer);
-    call(this, "PATCH", QStringLiteral("/me"), { { key, value } }, [this, then](const Reply& reply) {
+    call(this, "PATCH", QStringLiteral("/me"), body, [this, then, who = m_id](const Reply& reply) {
+        // What it answers holds at once, so a switch does not go back and forth while /me is asked again.
+        const QJsonValue prefs = reply.body.value(QStringLiteral("prefs"));
+        if (reply.ok && prefs.isObject() && who == m_id && !m_me.isEmpty())
+            m_me.insert(QStringLiteral("prefs"), prefs);
         // Also after a refusal, so a switch goes back to what is true.
         refreshMe();
         if (then)

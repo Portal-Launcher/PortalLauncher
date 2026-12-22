@@ -87,6 +87,13 @@ class PlayStats : public QObject {
     void stopped(const QString& instanceId, bool crashed);
     // The crash of this instance's last game is being fixed with "Fix it": if its next game runs, the crash was fixed.
     void fixTried(const QString& instanceId);
+    // "Help make Portal better": which features are used, what kind of PC it is, and crashes. Asked once during setup
+    // and changed in Settings. Until somebody answers, nothing of the kind is kept or sent. It has nothing to do with
+    // the player's year (`stats`): either may be on alone. An answer given before anybody is signed in, or with no
+    // connection, waits on this PC and is handed to the next account that is.
+    void answerHelp(bool on);
+    // The answer as far as it is known: true, false, or null when nobody has given one.
+    QJsonValue helpAnswer() const;
     // Sessions that waited to be sent are dropped: the person removed their statistics.
     void forget();
     // The game of this instance is up: downloads and the loader's own start are over, the time played begins.
@@ -121,6 +128,10 @@ class PlayStats : public QObject {
     // this account, kept on this PC. A test brings its own.
     void setAgentAllowed(std::function<bool()> allowed) { m_agentAllowed = std::move(allowed); }
 
+   signals:
+    // What helpAnswer() says may have changed.
+    void helpChanged();
+
    public slots:
     // From the instance: the game itself is up (or down again).
     void gameChanged(bool up);
@@ -129,12 +140,18 @@ class PlayStats : public QObject {
     // Whether this account has statistics switched on. Asked of the service when it has answered, and
     // remembered on this PC, so a session played with no connection is kept for later like any other.
     bool wanted(const QString& account) const;
+    // The same for helping make Portal better.
+    bool helps(const QString& account) const;
+    // Hands an answer that waits on this PC to the account.
+    void sendAnswer(bool changed = false);
     void noteChoice();
     // Statistics were turned off while installing: the account is told so (InstallChoice.h).
     void turnOffForInstall();
     void addSections();
     void recover(const QString& account);
-    void dropWaiting(const QString& account);
+    // What waits of the player's year, and of helping make Portal better.
+    void dropYear(const QString& account);
+    void dropHelp(const QString& account);
     void watch(MinecraftInstance* instance);
     void markSoon();
     // Adds to a session that waits to be sent what was found out after it ended. Gone already: nothing.
@@ -177,6 +194,10 @@ class PlayStats : public QObject {
     Account* m_service;
     bool m_installOffAsked = false;  // the account is being told of an off from the installer
     bool m_installOffSent = false;   // and has been, but has not answered with its new choice yet
+    bool m_answering = false;        // the account is being told of an answer
+    // Neither is offered again before these times, on m_clock.
+    qint64 m_installOffAfter = 0;
+    qint64 m_answerAfter = 0;
     Later* m_later;
     PlayLedger* m_ledger;
     std::function<qint64()> m_clock;

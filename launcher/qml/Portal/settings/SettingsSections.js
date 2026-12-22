@@ -19,7 +19,7 @@ function all() {
         { key: "folders", title: qsTr("Folders"), icon: "folder-open", source: "SettingsPaneFolders.qml", estimate: 700 },
         { key: "network", title: qsTr("Network"), icon: "globe", source: "SettingsPaneNetwork.qml", estimate: 760 },
         { key: "accounts", title: qsTr("Accounts"), icon: "user-round", source: "SettingsPaneAccounts.qml", estimate: 701 },
-        { key: "portal", title: qsTr("Portal account"), icon: "users", source: "SettingsPanePortal.qml", estimate: 1150 },
+        { key: "portal", title: qsTr("Portal account"), icon: "users", source: "SettingsPanePortal.qml", estimate: 1400 },
         { key: "sync", title: qsTr("Sync"), icon: "refresh-cw", source: "SettingsPaneSync.qml", estimate: 600 },
         { key: "storage", title: qsTr("Storage"), icon: "hard-drive", source: "SettingsPaneStorage.qml", estimate: 1024 },
         { key: "privacy", title: qsTr("Sharing and privacy"), icon: "shield", source: "SettingsPanePrivacy.qml", estimate: 700 },

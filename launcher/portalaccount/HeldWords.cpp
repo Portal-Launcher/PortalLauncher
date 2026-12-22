@@ -1,0 +1,105 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#include "HeldWords.h"
+
+#include <QCoreApplication>
+#include <QJsonArray>
+#include <QLocale>
+#include <QStringList>
+
+#include <algorithm>
+
+namespace PortalAccount {
+
+namespace {
+
+QString tr(const char* text)
+{
+    return QCoreApplication::translate("PortalAccount::HeldWords", text);
+}
+
+// "1 friend", "12 friends", or nothing for none. `many` has %1 where the number goes.
+QString several(qint64 n, const QString& one, const QString& many)
+{
+    return n <= 0 ? QString() : n == 1 ? one : many.arg(QLocale().toString(n));
+}
+
+QString joined(QStringList parts)
+{
+    parts.removeAll(QString());
+    return parts.join(QStringLiteral(", "));
+}
+
+qint64 countOf(const QJsonObject& from, const char* list)
+{
+    return from.value(QLatin1String(list)).toArray().size();
+}
+
+qint64 number(const QJsonObject& from, const char* key)
+{
+    return static_cast<qint64>(from.value(QLatin1String(key)).toDouble());
+}
+
+QString listName(const QString& key)
+{
+    if (key == QLatin1String("settings"))
+        return tr("launcher settings");
+    if (key == QLatin1String("look"))
+        return tr("the look of Portal");
+    if (key == QLatin1String("favorites"))
+        return tr("favorites");
+    if (key == QLatin1String("people"))
+        return tr("notes about friends");
+    if (key == QLatin1String("packs"))
+        return tr("instances");
+    if (key == QLatin1String("hosting"))
+        return tr("hosting");
+    // One a newer Portal keeps: named as the service names it, never left out.
+    return key;
+}
+
+}  // namespace
+
+QVariantList heldWords(const QJsonObject& me, const QJsonObject& friends, const QJsonObject& sessions, const QJsonObject& sync, const QJsonObject& stats)
+{
+    QVariantList out;
+    const auto add = [&out](const QString& kind, const QString& what) {
+        out.append(QVariantMap{ { QStringLiteral("kind"), kind }, { QStringLiteral("what"), what.isEmpty() ? tr("Nothing") : what } });
+    };
+    const QJsonObject prefs = me.value(QStringLiteral("prefs")).toObject();
+    const QJsonObject used = stats.value(QStringLiteral("used")).toObject();
+
+    add(tr("Your Minecraft name and ID"), me.value(QStringLiteral("name")).toString());
+    add(tr("Your choices"), tr("The switches on this page"));
+    add(tr("People"), joined({ several(countOf(friends, "friends"), tr("1 friend"), tr("%1 friends")),
+                               several(countOf(friends, "incoming") + countOf(friends, "outgoing"), tr("1 waiting request"), tr("%1 waiting requests")),
+                               several(countOf(friends, "imported"), tr("1 Modrinth friend not on Portal"), tr("%1 Modrinth friends not on Portal")),
+                               several(countOf(friends, "blocked"), tr("1 blocked player"), tr("%1 blocked players")),
+                               several(countOf(friends, "turnedDown"), tr("1 player you turned down"), tr("%1 players you turned down")) }));
+    add(tr("Where you are signed in"), several(countOf(sessions, "sessions"), tr("1 PC or browser"), tr("%1 PCs and browsers")));
+
+    QStringList links;
+    for (const auto& link : me.value(QStringLiteral("links")).toArray())
+        links.append(tr("Your ID and name there, %1").arg(link.toObject().value(QStringLiteral("name")).toString()));
+    add(tr("Modrinth"), joined(links));
+
+    QStringList lists;
+    for (const auto& doc : sync.value(QStringLiteral("documents")).toArray())
+        lists.append(listName(doc.toObject().value(QStringLiteral("key")).toString()));
+    add(tr("Kept for your other PCs"),
+        joined({ joined(lists), several(number(sync.value(QStringLiteral("files")).toObject(), "files"), tr("1 config file"), tr("%1 config files")) }));
+
+    int first = 0;
+    for (const auto& year : stats.value(QStringLiteral("years")).toArray())
+        first = first == 0 ? year.toInt() : std::min(first, year.toInt());
+    const QString played = joined({ several(number(used, "plays"), tr("1 session"), tr("%1 sessions")), several(number(used, "worlds"), tr("1 world"), tr("%1 worlds")),
+                                    several(number(used, "instances"), tr("1 instance"), tr("%1 instances")), first > 0 ? tr("from %1").arg(first) : QString() });
+    add(tr("Play statistics"), !played.isEmpty() || prefs.value(QStringLiteral("stats")).toBool(true) ? played : tr("Nothing, and they are turned off"));
+
+    const QString helped = joined({ used.value(QStringLiteral("pc")).toBool() ? tr("what kind of PC you have") : QString(),
+                                    several(number(used, "uses"), tr("1 day of which features you used"), tr("%1 days of which features you used")),
+                                    several(number(used, "crashes"), tr("the number of 1 crash it counted"), tr("the numbers of %1 crashes it counted")) });
+    add(tr("Help make Portal better"), !helped.isEmpty() || prefs.value(QStringLiteral("help")).toBool(false) ? helped : tr("Nothing, and it is not turned on"));
+    return out;
+}
+
+}  // namespace PortalAccount

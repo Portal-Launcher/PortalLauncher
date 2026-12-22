@@ -72,6 +72,10 @@ struct Session {
     static Session fromMark(const QJsonObject& mark);
 };
 
+// A record without what is only for helping make Portal better: that it crashed and why, whether that was fixed, and
+// the memory and the Java it ran with.
+QJsonObject withoutHelp(QJsonObject record);
+
 // The name a session's instance goes by in the statistics: the same on this PC every time, and nobody can read the
 // account or the instance out of it.
 QString instanceKey(const QString& accountId, const QString& instanceId);

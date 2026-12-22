@@ -85,6 +85,8 @@ class Service : public Account {
     const QJsonObject& revs() const override { return m_revs; }
     // The answer never comes once `ctx` is gone, as with call().
     void setPref(QObject* ctx, const QString& key, const QJsonValue& value, const Callback& then = {});
+    // Several choices at once, sent as they are.
+    void setPrefs(QObject* ctx, const QJsonObject& body, const Callback& then = {});
 
     const People& people() const { return m_people; }
     // Asks for the whole list again. The line keeps it current; this is for after a change made here.
