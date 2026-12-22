@@ -225,6 +225,7 @@ Item {
 
             Item {
                 id: first
+                objectName: "first-" + modelData.key
                 required property var modelData
                 readonly property int bar: line.barOf(modelData.at)
                 // Held up by the pointer, or by the bar it belongs to.
