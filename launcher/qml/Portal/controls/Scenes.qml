@@ -5,16 +5,28 @@ import Portal
 import Portal.Backend
 
 // The pictures that stand in for a cover: twelve views of a block world, each the size of a
-// screenshot. They are given out once for the whole library, so a pack has the same one on Home,
-// in the library and on its own page, and none is given out a second time while another is still
-// free. In the order the instances were made: a new one takes what is left and moves nobody.
+// screenshot. Only an instance without a picture of its own is given one, once, and keeps it: adding
+// or deleting others never changes it. A pack whose name says where it goes gets a view of that
+// place; the rest get whichever is least used.
 QtObject {
     id: scenes
 
     readonly property var names: ["river-dusk", "meadow-noon", "amethyst-cave", "red-canyon", "snow-peaks", "autumn-morning",
         "glowing-reef", "village-evening", "ember-hall", "cherry-spring", "desert-night", "blue-fungus"]
     readonly property int count: names.length
-    // instanceId: number of the scene.
+    // Words in a pack's name, and the place they speak of.
+    readonly property var places: [
+        [/nether|hell|inferno|infernal|dungeon|forge/i, "ember-hall"],
+        [/snow|\bice\b|frost|winter|frozen|arctic/i, "snow-peaks"],
+        [/ocean|\bsea\b|pirate|island|raft|aqua/i, "glowing-reef"],
+        [/magic|arcane|mystic|wizard|crystal|\bcave/i, "amethyst-cave"],
+        [/farm|cottage|cozy|village|medieval/i, "village-evening"],
+        [/desert|\bsand|egypt|western/i, "desert-night"],
+        [/fung|mushroom|alien/i, "blue-fungus"],
+        [/cherry|sakura|blossom/i, "cherry-spring"],
+        [/autumn|forest|\bwood/i, "autumn-morning"]
+    ]
+    // instanceId: name of the scene. Kept between starts by name, so a change of the list moves nobody.
     property var given: ({})
     property string known: ""
 
@@ -26,8 +38,8 @@ QtObject {
     function of(instance) {
         if (!instance)
             return -1
-        const own = given[instance.instanceId]
-        return own === undefined ? hashed(instance.instanceId) : own
+        const own = names.indexOf(given[instance.instanceId])
+        return own < 0 ? hashed(instance.instanceId) : own
     }
 
     function picture(number) {
@@ -35,31 +47,59 @@ QtObject {
     }
 
     function deal() {
-        const all = Library.all
-        const ids = []
-        for (const inst of all) {
+        const all = []
+        for (const inst of Library.all) {
             if (inst)
-                ids.push(inst.instanceId)
+                all.push(inst)
         }
-        // The library says it changed for every minute played; only who is in it matters here.
-        const now = ids.slice().sort().join("\n")
+        // The library says it changed for every minute played; only who is in it, and who still has no
+        // picture, matters here.
+        const now = all.map(inst => inst.instanceId + (String(inst.cover).length > 0 ? "+" : "-")).sort().join("\n")
         if (now === known)
             return
         known = now
-        const order = all.filter(inst => inst).map(inst => ({ id: inst.instanceId, made: inst.created }))
-        order.sort((a, b) => a.made - b.made || (a.id < b.id ? -1 : 1))
-        const used = new Array(count).fill(0)
+        const used = {}
+        for (const name of names)
+            used[name] = 0
         const out = {}
-        for (let n = 0; n < order.length; n++) {
-            const least = Math.min(...used)
-            let scene = hashed(order[n].id)
-            // Five is prime to twelve, so the steps reach every scene.
-            while (used[scene] > least)
-                scene = (scene + 5) % count
-            used[scene]++
-            out[order[n].id] = scene
+        const waiting = []
+        for (const inst of all) {
+            const own = given[inst.instanceId]
+            const bare = String(inst.cover).length === 0
+            if (used[own] !== undefined) {
+                out[inst.instanceId] = own
+                if (bare)
+                    used[own]++
+            } else if (bare) {
+                waiting.push(inst)
+            }
         }
-        given = out
+        waiting.sort((a, b) => a.created - b.created || (a.instanceId < b.instanceId ? -1 : 1))
+        for (const inst of waiting) {
+            const least = Math.min(...Object.values(used))
+            const place = places.find(p => p[0].test(inst.name) && used[p[1]] <= least + 1)
+            let at = hashed(inst.instanceId)
+            // Five is prime to twelve, so the steps reach every scene.
+            while (used[names[at]] > least)
+                at = (at + 5) % count
+            const scene = place ? place[1] : names[at]
+            used[scene]++
+            out[inst.instanceId] = scene
+        }
+        const kept = JSON.stringify(out)
+        if (kept !== JSON.stringify(given)) {
+            given = out
+            Library.setPref("scenes", kept)
+        }
+    }
+
+    function recall() {
+        try {
+            const kept = JSON.parse(String(Library.pref("scenes", "{}")))
+            return kept !== null && typeof kept === "object" ? kept : {}
+        } catch (e) {
+            return {}
+        }
     }
 
     readonly property Connections follow: Connections {
@@ -68,5 +108,8 @@ QtObject {
             scenes.deal()
         }
     }
-    Component.onCompleted: deal()
+    Component.onCompleted: {
+        given = recall()
+        deal()
+    }
 }

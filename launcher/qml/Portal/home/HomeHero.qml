@@ -146,7 +146,8 @@ FocusScope {
         readonly property bool pictured: hero.instance !== null && String(hero.instance.cover).length > 0
         readonly property bool small: hero.instance !== null && !pictured && String(hero.instance.posterMark).startsWith("file:")
         source: !hero.instance || small ? "" : pictured ? hero.instance.cover : Scenes.picture(Scenes.of(hero.instance))
-        focusY: 0.62
+        // Portal's own scenes hold what they show in the middle; a pack's picture usually a little lower.
+        focusY: pictured ? 0.62 : 0.5
         scrim: 0.6
 
         // The art leans away from the cursor by a few pixels. Still when motion is reduced.
