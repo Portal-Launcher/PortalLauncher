@@ -8,7 +8,7 @@ SettingsSection {
     id: pane
 
     title: qsTr("Account")
-    intro: Together.available ? qsTr("Who you play as, who your friends see, and what follows you to another PC. A Portal account is the Minecraft account you play on; there is no second one and no password.")
+    intro: Together.available ? qsTr("Who you play as, who your friends see, and what follows you to another PC. A Portal account is the Minecraft account you play on, with no extra password.")
                               : qsTr("Who you play as, and the Modrinth account your friends see you under.")
 
     // Not called state: every item already has one of those.
@@ -886,15 +886,24 @@ SettingsSection {
             onFlipped: on => Together.setPref("presence", on ? "friends" : "nobody")
 
             // The switch shows what it does: this is you in their list, as things are now.
-            below: PersonCard {
+            below: Column {
                 visible: pane.on
-                width: Math.min(implicitWidth, parent ? parent.width : implicitWidth)
-                height: visible ? implicitHeight : 0
-                uuid: Together.uuid
-                name: Together.name
-                presence: Together.prefs.presence === "nobody" ? "offline" : "online"
-                line: Together.prefs.presence === "nobody" ? qsTr("Offline, as your friends see you")
-                    : Settings.showPlaying ? qsTr("Online, or what you are playing, as your friends see you") : qsTr("Online, as your friends see you")
+                spacing: 4
+
+                Label {
+                    text: qsTr("Your friends see")
+                    role: "small"
+                    color: Theme.textDim
+                }
+                PersonCard {
+                    // The row around it is the switch, and is what is pressed.
+                    opens: false
+                    width: implicitWidth
+                    uuid: People.myId
+                    name: Together.name
+                    presence: Together.shown.state === "offline" ? "offline" : "online"
+                    line: ({ playing: Together.shown.playing || "", away: qsTr("Away"), online: qsTr("Online") })[Together.shown.state] ?? qsTr("Offline")
+                }
             }
         }
 

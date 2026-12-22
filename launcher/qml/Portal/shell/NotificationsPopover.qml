@@ -129,13 +129,10 @@ Popover {
                 // New when the list came up; it does not go out under the reader's eyes.
                 property bool fresh: false
                 readonly property bool canPutAway: !heading && !fold && notice.act !== "answer"
-                readonly property bool wordy: notice.act === "fix" || notice.act === "answer"
                 readonly property bool current: ListView.isCurrentItem && list.activeFocus
                 readonly property string when: notice.at > 0 && !fold && notice.act !== "update" ? Format.ago(notice.at) : ""
-                readonly property string said: {
-                    const parts = [String(notice.detail || ""), when].filter(t => t.length > 0)
-                    return parts.join(", ")
-                }
+                // The time goes to the next line in one piece.
+                readonly property string said: [String(notice.detail || ""), when.replace(/ /g, "\u00a0")].filter(t => t.length > 0).join(", ")
 
                 function press() {
                     if (heading)
@@ -158,7 +155,7 @@ Popover {
                 Component.onCompleted: fresh = notice.fresh === true
 
                 width: list.width
-                height: heading ? 34 : Math.max(56, words.implicitHeight + 20)
+                height: heading ? 38 : Math.max(56, words.implicitHeight + 22)
 
                 Keys.onReturnPressed: press()
                 Keys.onEnterPressed: press()
@@ -276,9 +273,9 @@ Popover {
                             role: "small"
                             color: Theme.textMuted
                             elide: Text.ElideRight
-                            // Something to answer or to put right has to be readable without opening it.
-                            wrapMode: row.wordy ? Text.WordWrap : Text.NoWrap
-                            maximumLineCount: row.wordy ? 3 : 1
+                            // Readable without opening it, up to when it was. Only a list of names is cut short.
+                            wrapMode: row.fold ? Text.NoWrap : Text.WordWrap
+                            maximumLineCount: row.fold ? 1 : 3
                         }
                     }
                     Row {

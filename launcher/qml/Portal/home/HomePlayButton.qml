@@ -21,7 +21,10 @@ T.Button {
     readonly property bool hot: hovered || visualFocus
     readonly property color ink: running ? (hot ? Theme.dangerInk : Theme.onArt) : launching || failed ? Theme.onArt : Theme.accentInk
 
-    implicitWidth: 208
+    // What its words need, for a language with longer ones.
+    readonly property real needed: Math.ceil(says.implicitWidth) + 40
+
+    implicitWidth: Math.max(208, needed)
     implicitHeight: 48
     hoverEnabled: true
     focusPolicy: Qt.StrongFocus
@@ -73,6 +76,7 @@ T.Button {
 
     contentItem: Item {
         Row {
+            id: says
             anchors.centerIn: parent
             visible: !control.launching || control.hot
             spacing: 9

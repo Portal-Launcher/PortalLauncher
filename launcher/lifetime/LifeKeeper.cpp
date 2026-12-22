@@ -912,7 +912,8 @@ QJsonValue LifeKeeper::cardDue(const QString& account)
 
 QJsonObject LifeKeeper::ownCard() const
 {
-    if (!told() || !sharing(PortalAccount::Service::get()->id()) || plain(PortalAccount::Service::get()->id()) != player())
+    // Half read, it would be less than what is known.
+    if (m_firstRead || !told() || !sharing(PortalAccount::Service::get()->id()) || plain(PortalAccount::Service::get()->id()) != player())
         return {};
     return cardOf(life());
 }

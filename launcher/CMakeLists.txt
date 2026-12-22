@@ -1970,6 +1970,8 @@ set(LAUNCHER_SOURCES
     ui/shell/UpdatesBackend.h
     notices/NoticeBook.cpp
     notices/NoticeBook.h
+    ui/shell/DesktopNote.cpp
+    ui/shell/DesktopNote.h
     ui/shell/NoticesBackend.cpp
     ui/shell/NoticesBackend.h
     # A world that friends carry on for each other
