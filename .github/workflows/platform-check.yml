@@ -85,8 +85,11 @@ jobs:
           DISPLAY=:91 glxinfo -B | grep -E 'renderer|core profile version'
       - name: Fetch the package
         run: bash tools/platform/fetch-package.sh "${{ needs.what.outputs.from }}" "$RUNNER_TEMP/package"
+      # A player's computer has no Java, so Portal fetches the one each version needs
+      - name: No Java here
+        run: sudo mv /usr/lib/jvm /usr/lib/jvm-away; ! java -version
       - name: Play
-        timeout-minutes: 50
+        timeout-minutes: 60
         run: |
           play() { DISPLAY=$1 python3 tools/platform/portal_check.py play --portal "$PORTAL" --out "out/$2" --work "$RUNNER_TEMP/$2" --cases "$3" --port "$4" > "$2.txt" 2>&1; }
           mkdir -p out
@@ -145,7 +148,7 @@ jobs:
           for l in zh ja ko ru; do echo "fonts for $l: $(fc-list ":lang=$l" family | sort -u | head -3 | paste -sd';')"; done
           python3 tools/platform/portal_check.py first --portal "$PORTAL" --out out/first-bare
           sudo apt-get install -y -q --no-install-recommends fonts-noto-cjk > /dev/null
-          python3 tools/platform/portal_check.py first --portal "$PORTAL" --out out/first-fonts --languages zh,ja,ko
+          python3 tools/platform/portal_check.py first --portal "$PORTAL" --out out/first-fonts --languages zh_CN,ja,ko
       - name: Links
         timeout-minutes: 6
         if: ${{ !cancelled() }}
@@ -225,15 +228,17 @@ jobs:
       - name: The first start in each language
         timeout-minutes: 15
         if: ${{ !cancelled() }}
-        run: python3 tools/platform/portal_check.py first --portal "$PORTAL" --out out --languages en,de,zh,ja
+        run: python3 tools/platform/portal_check.py first --portal "$PORTAL" --out out
       - name: Links
         timeout-minutes: 6
         if: ${{ !cancelled() }}
         run: python3 tools/platform/portal_check.py links --portal "$PORTAL" --out out
       - name: Play
-        timeout-minutes: 50
+        timeout-minutes: 60
         if: ${{ !cancelled() }}
-        run: python3 tools/platform/portal_check.py play --portal "$PORTAL" --out out --work "$RUNNER_TEMP/play"
+        run: |
+          sudo mv /Library/Java/JavaVirtualMachines /Library/Java/away || true
+          python3 tools/platform/portal_check.py play --portal "$PORTAL" --out out --work "$RUNNER_TEMP/play"
       - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:

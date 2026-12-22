@@ -33,6 +33,7 @@ import sys
 import tempfile
 import time
 import urllib.request
+import zipfile
 
 MAC = sys.platform == "darwin"
 META = "https://meta.prismlauncher.org/v1/"
@@ -116,10 +117,10 @@ def loader_version(uid, game):
     return next((v for v in fits if v.get("recommended")), fits[0])["version"]
 
 
-def make_instance(data, ident, name, game, loader=None, extra_cfg=()):
+def make_instance(data, ident, name, game, loader=None):
     root = os.path.join(data, "instances", ident)
     write(os.path.join(root, "instance.cfg"), "\n".join(
-        ["[General]", "ConfigVersion=1.3", "InstanceType=OneSix", 'name="%s"' % name, "iconKey=default", *extra_cfg]) + "\n")
+        ["[General]", "ConfigVersion=1.3", "InstanceType=OneSix", 'name="%s"' % name, "iconKey=default"]) + "\n")
     components = [{"uid": "net.minecraft", "version": game, "important": True}]
     if loader:
         uid = LOADERS[loader]
@@ -127,11 +128,30 @@ def make_instance(data, ident, name, game, loader=None, extra_cfg=()):
             components.append({"uid": "net.fabricmc.intermediary", "version": game, "dependencyOnly": True})
         components.append({"uid": uid, "version": loader_version(uid, game)})
     write(os.path.join(root, "mmc-pack.json"), json.dumps({"components": components, "formatVersion": 1}))
-    write(os.path.join(root, "minecraft", "options.txt"), "\n".join(
+    write(os.path.join(root, "minecraft", "options.txt"), options(game))
+    return root
+
+
+def make_pack(path, name, game, loader=None):
+    """A pack with nothing in it but the game's version and a loader. Portal fetches both when it takes it in.
+
+    An instance that is only put down in the folder has none of its files yet, and a start without an account
+    fetches no game."""
+    wants = {"minecraft": game}
+    if loader:
+        wants[{"fabric": "fabric-loader", "quilt": "quilt-loader"}.get(loader, loader)] = loader_version(LOADERS[loader], game)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with zipfile.ZipFile(path, "w") as z:
+        z.writestr("modrinth.index.json", json.dumps({"formatVersion": 1, "game": "minecraft", "versionId": "1", "name": name,
+                                                      "files": [], "dependencies": wants}))
+        z.writestr("overrides/options.txt", options(game))
+
+
+def options(game):
+    return "\n".join(
         ["onboardAccessibility:false", "skipMultiplayerWarning:true", "joinedFirstServer:true", "tutorialStep:none",
          "renderDistance:4", "simulationDistance:5", "maxFps:30", "narrator:0", "pauseOnLostFocus:false",
-         "guiScale:2", "lang:" + ("en_US" if vkey(game) < (1, 11) else "en_us"), ""]))
-    return root
+         "guiScale:2", "lang:" + ("en_US" if vkey(game) < (1, 11) else "en_us"), ""])
 
 
 # ---------------------------------------------------------------- pictures
@@ -197,6 +217,8 @@ class Portal:
         for key in list(self.env):
             if key.startswith(("QT_ROOT", "QT_PLUGIN", "QML", "Qt6", "QTWEBENGINE", "DYLD_")) or key == "LD_LIBRARY_PATH":
                 del self.env[key]
+        for key in [k for k in self.env if k.startswith("JAVA_HOME")]:  # and its Javas are not a player's
+            del self.env[key]
         self.process = None
 
     def open(self, limit=120):
@@ -280,20 +302,24 @@ class Game:
         text = read(os.path.join(self.root, "minecraft", "logs", "latest.log"))
         return text if text else read(os.path.join(self.root, "minecraft", "output-client.log"))
 
-    def start(self, *target, limit):
+    def start(self, *target, limit, look=None):
+        """Has Portal start it. `look`: where a picture of Portal goes when nothing has come up after 20 s."""
         latest = os.path.join(self.root, "minecraft", "logs", "latest.log")
         if os.path.exists(latest):
             os.remove(latest)
         code, answer = self.portal.ask("--launch", self.ident, "--offline", PLAYER, *target)
         if code != 0:
             return "Portal would not start it (exit %d): %s" % (code, answer[:300])
-        end = time.time() + limit
-        while time.time() < end:
+        asked = time.time()
+        while time.time() < asked + limit:
             self.pid, self.args = game_process(self.ident)
             if self.pid:
                 return None
             if not self.portal.alive():
                 return "Portal went down while it got the game ready"
+            if look and time.time() > asked + 20:
+                picture(look)
+                look = None
             time.sleep(1)
         return "no game after %d s of getting it ready" % limit
 
@@ -395,20 +421,31 @@ def facts(text):
 
 def play_case(args, portal, case, port):
     game, _, loader = case.partition("+")
-    ident = "check-" + re.sub(r"[^0-9a-z]+", "-", case.lower())
+    ident = root = None
     row = {"case": case, "title": "not reached", "world": "not tried" if args.titles_only else "not reached"}
     began = time.time()
-    cfg = []
-    if vkey(game)[:2] == (1, 16):
-        # 1.16.4 and 1.16.5 turn multiplayer off for a sign-in Mojang refuses, and leave it on when it cannot be asked
-        hosts = " ".join("-Dminecraft.api.%s.host=https://unreachable.invalid" % k for k in ("auth", "account", "session", "services"))
-        cfg = ["OverrideJavaArgs=true", 'JvmArgs="%s"' % hosts]
-    root = make_instance(portal.data, ident, "Check " + case, game, loader or None, cfg)
-    play = Game(portal, ident, root)
+    play = Game(portal, "", "")
     shots = os.path.join(args.out, "shots")
     server = None
     try:
-        why = play.start(limit=args.fetch_limit)
+        pack = os.path.join(args.work, "packs", "Check %s.mrpack" % case)
+        make_pack(pack, "Check " + case, game, loader or None)
+        code, answer = portal.ask("--import-instance", pack, limit=args.fetch_limit)
+        if code != 0:
+            row["problem"] = "Portal did not take the pack in (exit %d): %s" % (code, answer[-400:])
+            row["shot"] = picture(os.path.join(shots, "import-failed-%s.png" % case))
+            return row
+        made = json.loads(answer)["instance"]
+        ident, root = made["id"], made["path"]
+        play.ident, play.root = ident, root
+        row["fetched_s"] = round(time.time() - began)
+        if vkey(game)[:2] == (1, 16):
+            # 1.16.4 and 1.16.5 turn multiplayer off for a sign-in Mojang refuses, and leave it on when it cannot be
+            # asked. Portal takes no Java arguments over from a pack, so they are written down here, as a player's own.
+            hosts = " ".join("-Dminecraft.api.%s.host=https://unreachable.invalid" % k for k in ("auth", "account", "session", "services"))
+            cfg = os.path.join(root, "instance.cfg")
+            write(cfg, read(cfg).replace("[General]\n", '[General]\nOverrideJavaArgs=true\nJvmArgs="%s"\n' % hosts, 1))
+        why = play.start(limit=300, look=os.path.join(shots, ident + "-waiting.png"))
         if why:
             row["problem"] = why
             return row
@@ -471,10 +508,13 @@ def play_case(args, portal, case, port):
         row["problem"] = "the check itself: %s: %s" % (type(e).__name__, e)
         return row
     finally:
-        play.stop()
+        if ident:
+            play.stop()
         if server:
             server.stop()
         row["took_s"] = round(time.time() - began)
+        if not ident:
+            return row
         keep = os.path.join(args.out, "games", ident)
         os.makedirs(keep, exist_ok=True)
         for part in (os.path.join("minecraft", "logs"), os.path.join("minecraft", "crash-reports")):
