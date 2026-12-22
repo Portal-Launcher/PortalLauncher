@@ -209,7 +209,7 @@ Each of these works by itself. "Take it out" says what to remove when it is not 
 - **Statistics.** Your hours over the picture of the pack you played most.
 - **Settings.** The facts of a section on the page itself; the theme choice shows today's Home.
 - **Wardrobe.** The skin's name set large beside the stage.
-- **Friends.** The game most worth joining leads the page as a wide picture with Join on it. The name, the filter and Add friend share one line, and faces and rows are larger. Shared worlds show a picture of their place, and their windows use the same faces and headings.
+- **Friends.** The game most worth joining leads the page as a wide picture: the friends who are in it stand there, with how long they have played and one violet Join. An invite to that pack is answered there too, and is not asked a second time beside it. Friends stand two to a line where there is room, with larger faces. Shared worlds and packs lie open on the page, a world with its picture, name, state and Play together, and their windows use the same faces and headings.
 - **While a page loads.** Its place has the shape the page will open in, and a tab that is half built is never seen.
 - **Dialogs.** A larger title and more air, every one through one shared part. The preview of a copy shows the cover the copy will have.
 - **First-run setup.** Each step stands in a painted place instead of on plain black, and one night passes on the way: evening at sign-in, dusk, stars, a workshop at night, and morning at your first instance. The titles stay on one line from step to step.
