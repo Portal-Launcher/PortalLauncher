@@ -587,7 +587,7 @@ def table(rows):
 
 # ---------------------------------------------------------------- the pages
 
-SETTINGS = ["general", "appearance", "minecraft", "java", "controller", "performance", "mods", "folders", "network", "accounts", "portal", "sync",
+SETTINGS = ["general", "appearance", "minecraft", "controller", "performance", "mods", "folders", "network", "accounts", "portal", "sync",
             "storage", "privacy", "shortcuts", "about"]
 TABS = ["overview", "content", "worlds", "servers", "screenshots", "logs", "settings"]
 PAGES = ["home", "library", "discover", "wardrobe", "friends"] + ["settings/" + s for s in SETTINGS] + ["instance/" + t for t in TABS]
@@ -598,7 +598,8 @@ WALK = """
     property int checkAt: -1
     // One page at a time: the next comes once this one's picture is drawn, or the picture would show the next.
     Timer { id: checkClock; interval: %d; running: true; onTriggered: window.checkStep() }
-    function checkTexts(item, out) {
+    // `button`: the button the item is in. A text that runs over its button's edge is cut there, and knows nothing of it.
+    function checkTexts(item, out, button) {
         if (!item || item.visible === false || item.opacity === 0 || out.length > 80)
             return
         if (item.text !== undefined && item.contentWidth !== undefined && item.font !== undefined && String(item.text).length > 0) {
@@ -608,15 +609,24 @@ WALK = """
             else if (item.width > 0 && over > 1.5 && item.wrapMode === Text.NoWrap && item.elide === Text.ElideNone && item.clip !== true)
                 out.push({ kind: "over", by: Math.round(over), text: String(item.text).slice(0, 120) })
         }
+        if (item.contentWidth !== undefined && button && String(item.text).length > 0) {
+            const from = item.mapToItem(button, 0, 0).x
+            const room = item.horizontalAlignment === Text.AlignHCenter ? (item.width - item.contentWidth) / 2 : 0
+            const over = Math.max(-(from + room), from + room + item.contentWidth - button.width)
+            if (over > 0.5)
+                out.push({ kind: "edge", by: Math.round(over), text: String(item.text).slice(0, 120) })
+        }
+        if (item.down !== undefined && item.hovered !== undefined)
+            button = item
         const kids = item.children
         for (let i = 0; kids && i < kids.length; i++)
-            checkTexts(kids[i], out)
+            checkTexts(kids[i], out, button)
     }
     function checkStep() {
         if (checkAt >= 0) {
             const step = checkSteps[checkAt]
             const found = []
-            checkTexts(main, found)
+            checkTexts(main, found, null)
             console.warn("PORTAL_CHECK texts " + JSON.stringify({ page: step.name, found: found }))
             const asked = main.grabToImage(result => {
                 console.warn("PORTAL_CHECK shot " + step.name + " " + result.saveToFile(step.file))
