@@ -269,12 +269,12 @@ SettingsSection {
             description: {
                 const held = shareGroup.sharing
                 if (held.heldByBackups > 0 && held.heldElsewhere > 0)
-                    return qsTr("Mods no instance uses any more, kept because an undo (%1) or the recycle bin (%2) can still bring them back. They go when those do.").arg(SettingsText.bytes(held.heldByBackups)).arg(SettingsText.bytes(held.heldElsewhere))
+                    return (Qt.platform.os === "windows" ? qsTr("Mods no instance uses any more, kept because an undo (%1) or the recycle bin (%2) can still bring them back. They go when those do.") : qsTr("Mods no instance uses any more, kept because an undo (%1) or the trash (%2) can still bring them back. They go when those do.")).arg(SettingsText.bytes(held.heldByBackups)).arg(SettingsText.bytes(held.heldElsewhere))
                 if (held.heldByBackups > 0)
                     return qsTr("Mods no instance uses any more, kept because an undo can still put them back: the last working set of an instance, or what it had before a mod update. They go when those do.")
-                return qsTr("Mods no instance uses any more, kept because something can still bring them back: an instance or mod in the recycle bin, or a copy outside Portal. They go once nothing does.")
+                return (Qt.platform.os === "windows" ? qsTr("Mods no instance uses any more, kept because something can still bring them back: an instance or mod in the recycle bin, or a copy outside Portal. They go once nothing does.") : qsTr("Mods no instance uses any more, kept because something can still bring them back: an instance or mod in the trash, or a copy outside Portal. They go once nothing does."))
             }
-            keywords: "kept undo recycle bin backup good set held shared"
+            keywords: "kept undo recycle bin trash backup good set held shared"
             iconName: "undo-2"
 
             Label {

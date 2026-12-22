@@ -149,7 +149,7 @@ FocusScope {
                 extent: 28
                 iconName: "trash-2"
                 iconSize: 15
-                tip: line.archived ? qsTr("Move this archive to the recycle bin") : qsTr("Move this instance to the recycle bin")
+                tip: line.archived ? (Qt.platform.os === "windows" ? qsTr("Move this archive to the recycle bin") : qsTr("Move this archive to the trash")) : (Qt.platform.os === "windows" ? qsTr("Move this instance to the recycle bin") : qsTr("Move this instance to the trash"))
                 onClicked: line.recycle()
                 Keys.onRightPressed: event => event.accepted = line.listKeys
                 Keys.onLeftPressed: event => {

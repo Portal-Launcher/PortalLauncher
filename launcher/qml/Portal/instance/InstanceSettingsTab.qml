@@ -1410,7 +1410,7 @@ Item {
                     defaultText: tab.prefs.environmentDefault.length === 0 ? qsTr("none")
                                : qsTr("%1 from Settings").arg(InstanceWords.count(tab.prefs.environmentDefault.length))
                     title: qsTr("Environment variables")
-                    detail: qsTr("Set for the game and for the commands above, on top of the ones Windows already has. Adding one gives this instance a list of its own.")
+                    detail: (Qt.platform.os === "windows" ? qsTr("Set for the game and for the commands above, on top of the ones Windows already has. Adding one gives this instance a list of its own.") : qsTr("Set for the game and for the commands above, on top of the ones your system already has. Adding one gives this instance a list of its own."))
 
                     SettingsPairs {
                         width: envRow.slotWidth
@@ -1514,14 +1514,18 @@ Item {
                     key: "gameMode"
                     kind: "toggle"
                     title: qsTr("Feral GameMode")
-                    detail: qsTr("Asks the system to favour the game while it runs.")
+                    detail: Settings.has.gameMode === false ? qsTr("GameMode is not on this system, or Portal cannot reach it from here, so this does nothing yet.")
+                          : qsTr("Asks the system to favour the game while it runs.")
+                    dimmed: Settings.has.gameMode === false
                 }
                 InstanceSettingRow {
                     present: tab.prefs.values.mangoHud !== undefined
                     key: "mangoHud"
                     kind: "toggle"
                     title: qsTr("MangoHud")
-                    detail: qsTr("Draws frame rate and temperatures over the game.")
+                    detail: Settings.has.mangoHud === false ? qsTr("MangoHud is not installed, so this does nothing yet. Install it with your system's package manager and open Portal again.")
+                          : qsTr("Draws frame rate and temperatures over the game.")
+                    dimmed: Settings.has.mangoHud === false
                 }
                 InstanceSettingRow {
                     present: tab.prefs.values.discreteGpu !== undefined

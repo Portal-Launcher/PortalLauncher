@@ -771,6 +771,10 @@ If you&apos;re new here, you can select the &quot;Add Microsoft&quot; button to 
         <translation>Portal 跟随 Windows，目前为%1模式。</translation>
     </message>
     <message>
+        <source>Portal follows your system, which is set to %1 right now.</source>
+        <translation>Portal 跟随系统，目前为%1模式。</translation>
+    </message>
+    <message>
         <source>dark</source>
         <translation>深色</translation>
     </message>
@@ -3277,7 +3281,15 @@ Are you sure?</source>
         <translation>无法移入回收站，所以此操作无法撤销。它们的世界、Mod 和设置会一并删除。</translation>
     </message>
     <message>
+        <source>The trash could not take them, so this cannot be undone. Their worlds, mods and settings go with them.</source>
+        <translation>无法移入回收站，所以此操作无法撤销。它们的世界、Mod 和设置会一并删除。</translation>
+    </message>
+    <message>
         <source>The recycle bin could not take it, so this cannot be undone. Its worlds, mods and settings go with it.</source>
+        <translation>无法移入回收站，所以此操作无法撤销。它的世界、Mod 和设置会一并删除。</translation>
+    </message>
+    <message>
+        <source>The trash could not take it, so this cannot be undone. Its worlds, mods and settings go with it.</source>
         <translation>无法移入回收站，所以此操作无法撤销。它的世界、Mod 和设置会一并删除。</translation>
     </message>
     <message>
@@ -5979,8 +5991,16 @@ Launch anyway? This may cause slowdowns in the game and your system.</source>
         <translation>截图</translation>
     </message>
     <message>
-        <source>World backups and the snapshots kept before mod updates</source>
-        <translation>世界备份，以及 Mod 更新前保存的快照</translation>
+        <source>World backups</source>
+        <translation>世界备份</translation>
+    </message>
+    <message>
+        <source>Your game settings and server list</source>
+        <translation>你的游戏设置和服务器列表</translation>
+    </message>
+    <message>
+        <source>Mods, resource packs, shaders and configs come along too. Logs, crash reports and caches never do.</source>
+        <translation>Mod、资源包、光影和配置文件也会一并包含。日志、崩溃报告和缓存始终不会包含。</translation>
     </message>
     <message>
         <source>Play time</source>
@@ -5993,10 +6013,6 @@ Launch anyway? This may cause slowdowns in the game and your system.</source>
     <message>
         <source>List switched-off mods as optional</source>
         <translation>将已禁用的 Mod 列为可选</translation>
-    </message>
-    <message>
-        <source>Mods, resource packs, shaders, configs and options come along too. Logs, crash reports and caches never do.</source>
-        <translation>Mod、资源包、光影、配置和选项也会一并导出。日志、崩溃报告和缓存永远不会导出。</translation>
     </message>
     <message>
         <source>Stop</source>
@@ -7678,6 +7694,10 @@ Are you sure you want to do this?</source>
     <message>
         <source>%1 is a link to another folder, and Windows does not let Portal make it again in the new place</source>
         <translation>%1 是指向另一个文件夹的链接，Windows 不允许 Portal 在新位置重新创建它</translation>
+    </message>
+    <message>
+        <source>%1 is a link to another folder, and it could not be made again in the new place</source>
+        <translation>%1 是指向另一个文件夹的链接，无法在新位置重新创建</translation>
     </message>
     <message>
         <source>Portal cannot reach %1 right now.</source>
@@ -11086,6 +11106,13 @@ What would you like to do with %2?</source>
     </message>
 </context>
 <context>
+    <name>InstanceBulkBar</name>
+    <message>
+        <source>Clear selection</source>
+        <translation>清除选择</translation>
+    </message>
+</context>
+<context>
     <name>InstanceCard</name>
     <message>
         <source>%1 played</source>
@@ -12553,133 +12580,6 @@ What would you like to do with %2?</source>
     </message>
 </context>
 <context>
-    <name>InstanceExportDialog</name>
-    <message>
-        <source>Export %1</source>
-        <translation>导出 %1</translation>
-    </message>
-    <message>
-        <source>Logs, crash reports and caches are always left out.</source>
-        <translation>日志、崩溃报告和缓存始终不包含在内。</translation>
-    </message>
-    <message>
-        <source>Portal zip</source>
-        <translation>Portal zip</translation>
-    </message>
-    <message>
-        <source>Everything, for moving to another PC or keeping a backup</source>
-        <translation>全部内容，用于迁移到另一台电脑或留作备份</translation>
-    </message>
-    <message>
-        <source>Modrinth pack</source>
-        <translation>Modrinth 整合包</translation>
-    </message>
-    <message>
-        <source>A .mrpack that Modrinth and other launchers can open</source>
-        <translation>Modrinth 和其他启动器都能打开的 .mrpack</translation>
-    </message>
-    <message>
-        <source>CurseForge pack</source>
-        <translation>CurseForge 整合包</translation>
-    </message>
-    <message>
-        <source>A zip in CurseForge&apos;s pack format</source>
-        <translation>CurseForge 整合包格式的 zip</translation>
-    </message>
-    <message>
-        <source>A copy of the whole instance in one file. Import it on another PC and it is the same instance.</source>
-        <translation>将整个实例打包成一个文件。在另一台电脑上导入后，就是同一个实例。</translation>
-    </message>
-    <message>
-        <source>Mods from Modrinth are listed by where they come from, everything else is packed in. Anyone can import it.</source>
-        <translation>来自 Modrinth 的 Mod 按来源列出，其他内容直接打包。任何人都可以导入。</translation>
-    </message>
-    <message>
-        <source>Mods from CurseForge are listed by where they come from, everything else is packed in.</source>
-        <translation>来自 CurseForge 的 Mod 按来源列出，其他内容直接打包。</translation>
-    </message>
-    <message>
-        <source>Pack name</source>
-        <translation>整合包名称</translation>
-    </message>
-    <message>
-        <source>Version</source>
-        <translation>版本</translation>
-    </message>
-    <message>
-        <source>Pack version</source>
-        <translation>整合包版本</translation>
-    </message>
-    <message>
-        <source>Summary</source>
-        <translation>简介</translation>
-    </message>
-    <message>
-        <source>One line about the pack, optional</source>
-        <translation>一句话介绍整合包（可选）</translation>
-    </message>
-    <message>
-        <source>Author</source>
-        <translation>作者</translation>
-    </message>
-    <message>
-        <source>Optional</source>
-        <translation>可选</translation>
-    </message>
-    <message>
-        <source>Also include</source>
-        <translation>同时包含</translation>
-    </message>
-    <message>
-        <source>Worlds and their backups</source>
-        <translation>世界及其备份</translation>
-    </message>
-    <message>
-        <source>Screenshots</source>
-        <translation>截图</translation>
-    </message>
-    <message>
-        <source>Your game settings and server list</source>
-        <translation>你的游戏设置和服务器列表</translation>
-    </message>
-    <message>
-        <source>Play time</source>
-        <translation>游戏时长</translation>
-    </message>
-    <message>
-        <source>The hours Portal counted for this instance.</source>
-        <translation>Portal 为此实例记录的游戏时长。</translation>
-    </message>
-    <message>
-        <source>Packing the files</source>
-        <translation>正在打包文件</translation>
-    </message>
-    <message>
-        <source>Exported</source>
-        <translation>已导出</translation>
-    </message>
-    <message>
-        <source>Cancel</source>
-        <translation>取消</translation>
-    </message>
-    <message>
-        <source>Choose where to save</source>
-        <translation>选择保存位置</translation>
-    </message>
-    <message>
-        <source>Export</source>
-        <translation>导出</translation>
-    </message>
-    <message>
-        <source>Show in folder</source>
-        <translation>在文件夹中显示</translation>
-    </message>
-    <message>
-        <source>Done</source>
-        <translation>完成</translation>
-    </message>
-</context>
-<context>
     <name>InstanceGameDialog</name>
     <message>
         <source>Minecraft version and loader</source>
@@ -13301,12 +13201,60 @@ What would you like to do with %2?</source>
         <translation>设为封面</translation>
     </message>
     <message>
+        <source>Remove from favorites</source>
+        <translation>从收藏中移除</translation>
+    </message>
+    <message>
+        <source>Add to favorites</source>
+        <translation>添加到收藏</translation>
+    </message>
+    <message>
+        <source>Show all of it</source>
+        <translation>显示全部</translation>
+    </message>
+    <message>
+        <source>Look closer</source>
+        <translation>放大查看</translation>
+    </message>
+    <message>
         <source>Copy</source>
         <translation>复制</translation>
     </message>
     <message>
-        <source>Open the file</source>
-        <translation>打开文件</translation>
+        <source>Save to a folder</source>
+        <translation>保存到文件夹</translation>
+    </message>
+    <message>
+        <source>Show in folder</source>
+        <translation>在文件夹中显示</translation>
+    </message>
+    <message>
+        <source>Moved to the recycle bin</source>
+        <translation>已移到回收站</translation>
+    </message>
+    <message>
+        <source>Moved to the trash</source>
+        <translation>已移到回收站</translation>
+    </message>
+    <message numerus="yes">
+        <source>Moved %Ln screenshots to the recycle bin</source>
+        <translation>
+            <numerusform>已将 %Ln 张截图移到回收站</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Moved %Ln screenshots to the trash</source>
+        <translation>
+            <numerusform>已将 %Ln 张截图移到回收站</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Undo</source>
+        <translation>撤销</translation>
+    </message>
+    <message>
+        <source>Screenshot, %1</source>
+        <translation>截图，%1</translation>
     </message>
     <message>
         <source>Delete</source>
@@ -13589,6 +13537,10 @@ Pack update available: %1</source>
     <message>
         <source>Anyone with the link can read it. Portal takes out what names you first: sign-in tokens, your Windows user name and your account names, also where they appear in folder paths.</source>
         <translation>任何拥有链接的人都能查看。Portal 会先移除能认出你的信息：登录令牌、你的 Windows 用户名和账户名，包括它们出现在文件夹路径中的地方。</translation>
+    </message>
+    <message>
+        <source>Anyone with the link can read it. Portal takes out what names you first: sign-in tokens, your user name on this computer and your account names, also where they appear in folder paths.</source>
+        <translation>任何拥有链接的人都能查看。Portal 会先移除能认出你的信息：登录令牌、你在这台电脑上的用户名和账户名，包括它们出现在文件夹路径中的地方。</translation>
     </message>
     <message>
         <source>What is sent: %1 of %2.</source>
@@ -14287,6 +14239,10 @@ Pack update available: %1</source>
         <translation>它会被移到回收站，紧接着出现的提示可以让你撤销。</translation>
     </message>
     <message>
+        <source>It goes to the trash, and a message right after lets you undo it.</source>
+        <translation>它会被移到回收站，紧接着出现的提示可以让你撤销。</translation>
+    </message>
+    <message>
         <source>%1 comes back once the bin is emptied.</source>
         <translation>清空回收站后会释放 %1。</translation>
     </message>
@@ -14338,25 +14294,45 @@ Pack update available: %1</source>
         <source>Deleted %1</source>
         <translation>已删除 %1</translation>
     </message>
+    <message numerus="yes">
+        <source>Deleted %Ln screenshots</source>
+        <translation>
+            <numerusform>已删除 %Ln 张截图</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Delete this screenshot for good?</source>
+        <translation>永久删除这张截图？</translation>
+    </message>
+    <message numerus="yes">
+        <source>Delete %Ln screenshots for good?</source>
+        <translation>
+            <numerusform>永久删除 %Ln 张截图？</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The recycle bin did not take it. This cannot be undone.</source>
+        <translation>无法移入回收站，所以此操作无法撤销。</translation>
+    </message>
+    <message>
+        <source>The trash did not take it. This cannot be undone.</source>
+        <translation>无法移入回收站，所以此操作无法撤销。</translation>
+    </message>
+    <message>
+        <source>The recycle bin did not take them. This cannot be undone.</source>
+        <translation>无法移入回收站，所以此操作无法撤销。</translation>
+    </message>
+    <message>
+        <source>The trash did not take them. This cannot be undone.</source>
+        <translation>无法移入回收站，所以此操作无法撤销。</translation>
+    </message>
+    <message>
+        <source>Delete for good</source>
+        <translation>永久删除</translation>
+    </message>
     <message>
         <source>Moved &quot;%1&quot; to backups</source>
         <translation>已将“%1”移到备份</translation>
-    </message>
-    <message>
-        <source>Copy made</source>
-        <translation>已创建副本</translation>
-    </message>
-    <message>
-        <source>It is in your library.</source>
-        <translation>它已在你的游戏库中。</translation>
-    </message>
-    <message>
-        <source>Made %1</source>
-        <translation>已创建 %1</translation>
-    </message>
-    <message>
-        <source>Open</source>
-        <translation>打开</translation>
     </message>
     <message>
         <source>Updating %1 to %2</source>
@@ -14430,10 +14406,6 @@ Pack update available: %1</source>
         <translation>截图</translation>
     </message>
     <message>
-        <source>Screenshot %1</source>
-        <translation>截图 %1</translation>
-    </message>
-    <message>
         <source>Use as cover</source>
         <translation>设为封面</translation>
     </message>
@@ -14442,26 +14414,138 @@ Pack update available: %1</source>
         <translation>在游戏中截图后，会显示在这里</translation>
     </message>
     <message>
+        <source>Today</source>
+        <translation>今天</translation>
+    </message>
+    <message>
+        <source>Yesterday</source>
+        <translation>昨天</translation>
+    </message>
+    <message>
+        <source>%1 has a new picture</source>
+        <translation>“%1”换上了新图片</translation>
+    </message>
+    <message>
+        <source>Clear</source>
+        <translation>取消选择</translation>
+    </message>
+    <message>
+        <source>Select all</source>
+        <translation>全选</translation>
+    </message>
+    <message>
         <source>Play</source>
         <translation>开始游戏</translation>
+    </message>
+    <message>
+        <source>No favorites from here</source>
+        <translation>这里没有收藏的截图</translation>
+    </message>
+    <message>
+        <source>No favorites yet</source>
+        <translation>还没有收藏</translation>
+    </message>
+    <message>
+        <source>The star on a screenshot puts it here.</source>
+        <translation>点一下截图上的星标，它就会出现在这里。</translation>
+    </message>
+    <message>
+        <source>Show all</source>
+        <translation>全部显示</translation>
     </message>
     <message>
         <source>No screenshots</source>
         <translation>没有截图</translation>
     </message>
     <message>
-        <source>F2 takes one in game</source>
-        <translation>在游戏中按 F2 截图</translation>
+        <source>Looking for screenshots</source>
+        <translation>正在查找截图</translation>
+    </message>
+    <message>
+        <source>All</source>
+        <translation>全部</translation>
+    </message>
+    <message>
+        <source>Favorites</source>
+        <translation>收藏</translation>
+    </message>
+    <message>
+        <source>Anywhere</source>
+        <translation>所有地点</translation>
+    </message>
+    <message>
+        <source>Taken in one world or on one server</source>
+        <translation>在某个世界或服务器中截的图</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln selected</source>
+        <translation>
+            <numerusform>已选择 %Ln 张</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Remove favorite</source>
+        <translation>取消收藏</translation>
+    </message>
+    <message>
+        <source>Favorite</source>
+        <translation>收藏</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>复制</translation>
+    </message>
+    <message>
+        <source>Save to a folder</source>
+        <translation>保存到文件夹</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>删除</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>打开</translation>
+    </message>
+    <message>
+        <source>Deselect</source>
+        <translation>取消选择</translation>
+    </message>
+    <message>
+        <source>Select</source>
+        <translation>选择</translation>
+    </message>
+    <message>
+        <source>Remove from favorites</source>
+        <translation>从收藏中移除</translation>
+    </message>
+    <message>
+        <source>Add to favorites</source>
+        <translation>添加到收藏</translation>
+    </message>
+    <message numerus="yes">
+        <source>Copy %Ln screenshots</source>
+        <translation>
+            <numerusform>复制 %Ln 张截图</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Show in folder</source>
+        <translation>在文件夹中显示</translation>
+    </message>
+    <message>
+        <source>Use as a world&apos;s picture</source>
+        <translation>设为世界图片</translation>
+    </message>
+    <message numerus="yes">
+        <source>Delete %Ln screenshots</source>
+        <translation>
+            <numerusform>删除 %Ln 张截图</numerusform>
+        </translation>
     </message>
     <message>
         <source>Open folder</source>
         <translation>打开文件夹</translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln screenshots</source>
-        <translation>
-            <numerusform>%Ln 张截图</numerusform>
-        </translation>
     </message>
 </context>
 <context>
@@ -14495,6 +14579,16 @@ Pack update available: %1</source>
 </context>
 <context>
     <name>InstanceServerRow</name>
+    <message numerus="yes">
+        <source>On now: %1 and %Ln more</source>
+        <translation>
+            <numerusform>当前在线：%1，还有另外 %Ln 人</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>On now: %1</source>
+        <translation>当前在线：%1</translation>
+    </message>
     <message>
         <source>%1. Kept private</source>
         <translation>%1。私密</translation>
@@ -14512,36 +14606,38 @@ Pack update available: %1</source>
         <translation>无法连接</translation>
     </message>
     <message>
+        <source>Last screenshot here: %1</source>
+        <translation>在这里的最近一张截图：%1</translation>
+    </message>
+    <message>
         <source>Kept private</source>
         <translation>私密</translation>
     </message>
     <message>
-        <source>No answer. The server may be offline, or the address may be wrong.</source>
-        <translation>没有响应。服务器可能已离线，或地址有误。</translation>
+        <source>No answer</source>
+        <translation>没有响应</translation>
+    </message>
+    <message>
+        <source>The server may be offline, or the address may be wrong.</source>
+        <translation>服务器可能已离线，或者地址有误。</translation>
+    </message>
+    <message>
+        <source>More</source>
+        <translation>更多</translation>
     </message>
     <message>
         <source>%1 ms</source>
         <translation>%1 ms</translation>
     </message>
+    <message numerus="yes">
+        <source>Last screenshot here: %1. %Ln in all</source>
+        <translation>
+            <numerusform>在这里的最近一张截图：%1。共 %Ln 张</numerusform>
+        </translation>
+    </message>
     <message>
         <source>Offline</source>
         <translation>离线</translation>
-    </message>
-    <message>
-        <source>Stop keeping private</source>
-        <translation>取消私密</translation>
-    </message>
-    <message>
-        <source>Keep private</source>
-        <translation>设为私密</translation>
-    </message>
-    <message>
-        <source>Edit</source>
-        <translation>编辑</translation>
-    </message>
-    <message>
-        <source>Remove</source>
-        <translation>移除</translation>
     </message>
     <message>
         <source>Join</source>
@@ -14558,18 +14654,6 @@ Pack update available: %1</source>
 </context>
 <context>
     <name>InstanceServersTab</name>
-    <message>
-        <source>Remove &quot;%1&quot;?</source>
-        <translation>要移除“%1”吗？</translation>
-    </message>
-    <message>
-        <source>It is taken off the server list of this instance. The server itself is not touched.</source>
-        <translation>它会从此实例的服务器列表中移除。服务器本身不受影响。</translation>
-    </message>
-    <message>
-        <source>Remove server</source>
-        <translation>移除服务器</translation>
-    </message>
     <message>
         <source>Servers</source>
         <translation>服务器</translation>
@@ -14611,8 +14695,24 @@ Pack update available: %1</source>
         <translation>正在 Ping</translation>
     </message>
     <message>
-        <source>%1 online</source>
-        <translation>%1 人在线</translation>
+        <source>%1 (%2)</source>
+        <translation>%1（%2）</translation>
+    </message>
+    <message>
+        <source>Removed %1</source>
+        <translation>已移除 %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>Removed %Ln servers</source>
+        <translation>
+            <numerusform>已移除 %Ln 个服务器</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln online</source>
+        <translation>
+            <numerusform>%Ln 个在线</numerusform>
+        </translation>
     </message>
     <message>
         <source>Ping again</source>
@@ -14623,12 +14723,30 @@ Pack update available: %1</source>
         <translation>添加服务器</translation>
     </message>
     <message>
+        <source>Copy address</source>
+        <translation>复制地址</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln screenshots from here</source>
+        <translation>
+            <numerusform>在这里截的 %Ln 张图</numerusform>
+        </translation>
+    </message>
+    <message>
         <source>Make a desktop shortcut</source>
         <translation>创建桌面快捷方式</translation>
     </message>
     <message>
         <source>Edit</source>
         <translation>编辑</translation>
+    </message>
+    <message>
+        <source>Move up</source>
+        <translation>上移</translation>
+    </message>
+    <message>
+        <source>Move down</source>
+        <translation>下移</translation>
     </message>
     <message>
         <source>Stop keeping private</source>
@@ -15534,6 +15652,10 @@ Pack update available: %1</source>
         <translation>为游戏和上述命令设置，在 Windows 已有的变量之外追加。添加一个后，此实例会拥有自己的列表。</translation>
     </message>
     <message>
+        <source>Set for the game and for the commands above, on top of the ones your system already has. Adding one gives this instance a list of its own.</source>
+        <translation>为游戏和上述命令设置，在系统已有的变量之外追加。添加一个后，此实例会拥有自己的列表。</translation>
+    </message>
+    <message>
         <source>Compatibility</source>
         <translation>兼容性</translation>
     </message>
@@ -15606,12 +15728,20 @@ Pack update available: %1</source>
         <translation>Feral GameMode</translation>
     </message>
     <message>
+        <source>GameMode is not on this system, or Portal cannot reach it from here, so this does nothing yet.</source>
+        <translation>此系统上没有 GameMode，或 Portal 在这里无法使用它，所以目前不起作用。</translation>
+    </message>
+    <message>
         <source>Asks the system to favour the game while it runs.</source>
         <translation>请求系统在游戏运行时优先照顾游戏。</translation>
     </message>
     <message>
         <source>MangoHud</source>
         <translation>MangoHud</translation>
+    </message>
+    <message>
+        <source>MangoHud is not installed, so this does nothing yet. Install it with your system&apos;s package manager and open Portal again.</source>
+        <translation>未安装 MangoHud，所以目前不起作用。用系统的软件包管理器安装它，然后重新打开 Portal。</translation>
     </message>
     <message>
         <source>Draws frame rate and temperatures over the game.</source>
@@ -15688,6 +15818,42 @@ Pack update available: %1</source>
     <message>
         <source>Add component</source>
         <translation>添加组件</translation>
+    </message>
+</context>
+<context>
+    <name>InstanceShotTile</name>
+    <message>
+        <source>Yesterday, %1</source>
+        <translation>昨天 %1</translation>
+    </message>
+    <message>
+        <source>%1 %2, %3</source>
+        <extracomment>Day, short month and time: &quot;4 Dec, 18:30&quot;</extracomment>
+        <translation>%2 %1日 %3</translation>
+    </message>
+    <message>
+        <source>Screenshot, %1</source>
+        <translation>截图，%1</translation>
+    </message>
+    <message>
+        <source>favorite</source>
+        <translation>已收藏</translation>
+    </message>
+    <message>
+        <source>Select</source>
+        <translation>选择</translation>
+    </message>
+    <message>
+        <source>Use as cover</source>
+        <translation>设为封面</translation>
+    </message>
+    <message>
+        <source>Remove from favorites</source>
+        <translation>从收藏中移除</translation>
+    </message>
+    <message>
+        <source>Add to favorites</source>
+        <translation>添加到收藏</translation>
     </message>
 </context>
 <context>
@@ -16123,13 +16289,14 @@ Pack update available: %1</source>
         <source> and %1 more</source>
         <translation> 以及另外 %1 项</translation>
     </message>
+    <message>
+        <source>%1, %2</source>
+        <extracomment>Joins two short facts, or a list and its next one. Use the comma of your language.</extracomment>
+        <translation>%1，%2</translation>
+    </message>
 </context>
 <context>
     <name>InstanceWorldCard</name>
-    <message>
-        <source>Cheats on</source>
-        <translation>已开启作弊</translation>
-    </message>
     <message>
         <source>%1 in the game, %2 blocks mined, %3 advancements</source>
         <translation>游戏内 %1，挖掘 %2 个方块，%3 个进度</translation>
@@ -16143,6 +16310,32 @@ Pack update available: %1</source>
         <translation>无法读取统计数据</translation>
     </message>
     <message>
+        <source>Playing it here can lose blocks and items this version does not know. Back it up first.</source>
+        <translation>在这里玩，可能会丢失这个版本不认识的方块和物品。先备份一下。</translation>
+    </message>
+    <message>
+        <source>About %1</source>
+        <translation>关于 %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln screenshots from here</source>
+        <translation>
+            <numerusform>在这里截的 %Ln 张图</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Saved by %1, newer than this instance</source>
+        <translation>由 %1 保存，比这个实例的版本新</translation>
+    </message>
+    <message>
+        <source>another version</source>
+        <translation>其他版本</translation>
+    </message>
+    <message>
+        <source>cheats on</source>
+        <translation>已开启作弊</translation>
+    </message>
+    <message>
         <source>Nothing counted yet</source>
         <translation>还没有统计数据</translation>
     </message>
@@ -16153,6 +16346,18 @@ Pack update available: %1</source>
     <message>
         <source>Minecraft may have been saving it. It is read again when the game closes.</source>
         <translation>Minecraft 可能正在保存它。游戏关闭后会重新读取。</translation>
+    </message>
+    <message>
+        <source>Time in this world</source>
+        <translation>在这个世界的游戏时长</translation>
+    </message>
+    <message>
+        <source>Blocks mined</source>
+        <translation>挖掘方块数</translation>
+    </message>
+    <message>
+        <source>Advancements</source>
+        <translation>进度</translation>
     </message>
     <message>
         <source>Play</source>
@@ -16171,6 +16376,14 @@ Pack update available: %1</source>
         <translation>立即备份</translation>
     </message>
     <message>
+        <source>Played %1, backed up %2</source>
+        <translation>%1玩过，%2备份</translation>
+    </message>
+    <message>
+        <source>Never played, backed up %1</source>
+        <translation>从未玩过，%1备份</translation>
+    </message>
+    <message>
         <source>Backing up</source>
         <translation>正在备份</translation>
     </message>
@@ -16183,12 +16396,16 @@ Pack update available: %1</source>
         <translation>正在复制</translation>
     </message>
     <message>
-        <source>Backed up %1</source>
-        <translation>%1备份</translation>
+        <source>Renaming</source>
+        <translation>正在重命名</translation>
     </message>
     <message>
-        <source>No backups</source>
-        <translation>没有备份</translation>
+        <source>Saving</source>
+        <translation>正在保存</translation>
+    </message>
+    <message>
+        <source>Backed up %1</source>
+        <translation>%1备份</translation>
     </message>
     <message>
         <source>More</source>
@@ -16199,6 +16416,133 @@ Pack update available: %1</source>
         <translation>
             <numerusform>最近 7 天新增 %Ln 个</numerusform>
         </translation>
+    </message>
+</context>
+<context>
+    <name>InstanceWorldName</name>
+    <message>
+        <source>Duplicate &quot;%1&quot;</source>
+        <translation>复制“%1”</translation>
+    </message>
+    <message>
+        <source>Rename this world</source>
+        <translation>重命名这个世界</translation>
+    </message>
+    <message>
+        <source>A second world with everything in this one. What you do in one does not touch the other.</source>
+        <translation>再创建一个内容完全相同的世界。在其中一个里做什么，都不会影响另一个。</translation>
+    </message>
+    <message>
+        <source>The game shows the new name too. Backups and statistics stay with the world.</source>
+        <translation>游戏中也会显示新名称。备份和统计仍会跟着这个世界。</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>名称</translation>
+    </message>
+    <message>
+        <source>Another world here has this name already.</source>
+        <translation>这里已经有同名的世界了。</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>取消</translation>
+    </message>
+    <message>
+        <source>Duplicate</source>
+        <translation>复制</translation>
+    </message>
+    <message>
+        <source>Rename</source>
+        <translation>重命名</translation>
+    </message>
+</context>
+<context>
+    <name>InstanceWorldSheet</name>
+    <message>
+        <source>cheats on</source>
+        <translation>已开启作弊</translation>
+    </message>
+    <message>
+        <source>Screenshot, %1</source>
+        <translation>截图，%1</translation>
+    </message>
+    <message>
+        <source>Seed</source>
+        <translation>种子</translation>
+    </message>
+    <message>
+        <source>Copy seed</source>
+        <translation>复制种子</translation>
+    </message>
+    <message>
+        <source>Last saved by</source>
+        <translation>上次保存的版本</translation>
+    </message>
+    <message>
+        <source>%1, newer than this instance</source>
+        <translation>%1，比这个实例的版本新</translation>
+    </message>
+    <message>
+        <source>Minecraft %1</source>
+        <translation>Minecraft %1</translation>
+    </message>
+    <message>
+        <source>Last played</source>
+        <translation>上次游玩</translation>
+    </message>
+    <message>
+        <source>World day</source>
+        <translation>世界天数</translation>
+    </message>
+    <message>
+        <source>Played for</source>
+        <translation>游戏时长</translation>
+    </message>
+    <message>
+        <source>Blocks mined</source>
+        <translation>挖掘方块数</translation>
+    </message>
+    <message>
+        <source>Size</source>
+        <translation>大小</translation>
+    </message>
+    <message>
+        <source>Backups</source>
+        <translation>备份</translation>
+    </message>
+    <message>
+        <source>None yet</source>
+        <translation>暂无</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln kept, last %1</source>
+        <extracomment>How many backups there are and when the last was made: &quot;3 kept, last yesterday&quot;, &quot;1 kept, last 2 hours ago&quot;</extracomment>
+        <translation>
+            <numerusform>共 %Ln 份，最近一份：%1</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Folder</source>
+        <translation>文件夹</translation>
+    </message>
+    <message>
+        <source>Open folder</source>
+        <translation>打开文件夹</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln screenshots</source>
+        <translation>
+            <numerusform>%Ln 张截图</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>关闭</translation>
+    </message>
+    <message>
+        <source>Play</source>
+        <translation>开始游戏</translation>
     </message>
 </context>
 <context>
@@ -16232,6 +16576,22 @@ Pack update available: %1</source>
         <translation>占用 %1</translation>
     </message>
     <message>
+        <source>Sort by</source>
+        <translation>排序方式</translation>
+    </message>
+    <message>
+        <source>Last played</source>
+        <translation>上次游玩</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>名称</translation>
+    </message>
+    <message>
+        <source>Size</source>
+        <translation>大小</translation>
+    </message>
+    <message>
         <source>Deleted %1</source>
         <translation>已删除 %1</translation>
     </message>
@@ -16256,12 +16616,34 @@ Pack update available: %1</source>
         <translation>玩这个世界</translation>
     </message>
     <message>
+        <source>About this world</source>
+        <translation>关于这个世界</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln screenshots from here</source>
+        <translation>
+            <numerusform>在这里截的 %Ln 张图</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Rename</source>
+        <translation>重命名</translation>
+    </message>
+    <message>
+        <source>Duplicate</source>
+        <translation>复制</translation>
+    </message>
+    <message>
         <source>Back up now</source>
         <translation>立即备份</translation>
     </message>
     <message>
         <source>Restore a backup</source>
         <translation>还原备份</translation>
+    </message>
+    <message>
+        <source>Save as a .zip</source>
+        <translation>保存为 .zip</translation>
     </message>
     <message>
         <source>Copy to another instance</source>
@@ -18477,6 +18859,10 @@ Reason:
         <translation>移到回收站。撤销一次即可全部恢复。</translation>
     </message>
     <message>
+        <source>To the trash. One Undo brings them all back.</source>
+        <translation>移到回收站。撤销一次即可全部恢复。</translation>
+    </message>
+    <message>
         <source>Select all %1</source>
         <translation>全选 %1 个</translation>
     </message>
@@ -19199,6 +19585,10 @@ Reason:
         <translation>%1 已移到回收站</translation>
     </message>
     <message>
+        <source>%1 moved to the trash</source>
+        <translation>%1 已移到回收站</translation>
+    </message>
+    <message>
         <source>Undo</source>
         <translation>撤销</translation>
     </message>
@@ -19223,6 +19613,10 @@ Reason:
         <translation>它还在回收站中，可以从那里还原。</translation>
     </message>
     <message>
+        <source>It is still in the trash. Restore it from there.</source>
+        <translation>它还在回收站中，可以从那里还原。</translation>
+    </message>
+    <message>
         <source>Your older settings for %1 are kept</source>
         <translation>已保留你之前的 %1 设置</translation>
     </message>
@@ -19233,6 +19627,22 @@ Reason:
     <message>
         <source>%1 was exported</source>
         <translation>%1 已导出</translation>
+    </message>
+    <message>
+        <source>Made %1</source>
+        <translation>已创建 %1</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>打开</translation>
+    </message>
+    <message>
+        <source>Copy made</source>
+        <translation>已创建副本</translation>
+    </message>
+    <message>
+        <source>It is in your library.</source>
+        <translation>它已在你的游戏库中。</translation>
     </message>
     <message>
         <source>Show in folder</source>
@@ -19253,6 +19663,14 @@ Reason:
     <message>
         <source>Press Play to download the game and start.</source>
         <translation>点击“开始游戏”即可下载游戏并开始。</translation>
+    </message>
+    <message>
+        <source>Open the disk image and drag Portal Launcher into Applications to replace this one.</source>
+        <translation>打开磁盘映像，将 Portal Launcher 拖到“应用程序”中，替换当前版本。</translation>
+    </message>
+    <message>
+        <source>Quit Portal first. Then open the disk image and drag Portal Launcher into Applications to replace this one.</source>
+        <translation>先退出 Portal。然后打开磁盘映像，将 Portal Launcher 拖到“应用程序”中，替换当前版本。</translation>
     </message>
 </context>
 <context>
@@ -22885,6 +23303,10 @@ Your own files are never modified.</source>
         <translation>访问 %1 被拒绝（%2）。可能是杀毒软件或 Windows“受控制文件夹的访问权限”阻止了该文件夹：在其中允许 Portal，然后重试。</translation>
     </message>
     <message>
+        <source>Access to %1 was denied (%2). Check that the folder belongs to you and that you may write to it, then try again.</source>
+        <translation>访问 %1 被拒绝（%2）。请确认该文件夹属于你且可以写入，然后重试。</translation>
+    </message>
+    <message>
         <source>A file could not be saved in %1 (%2). Check that the drive is connected and has room, then try again.</source>
         <translation>无法在 %1 中保存文件（%2）。检查驱动器是否已连接且有足够空间，然后重试。</translation>
     </message>
@@ -24175,8 +24597,16 @@ Are you sure?</source>
         <translation>这台电脑的 %1 内存中，Minecraft 可以使用多少。其余的留给 Windows。</translation>
     </message>
     <message>
+        <source>How much of this PC&apos;s %1 Minecraft may use. Your system keeps the rest.</source>
+        <translation>这台电脑的 %1 内存中，Minecraft 可以使用多少。其余的留给系统。</translation>
+    </message>
+    <message>
         <source>How much memory Minecraft may use. Windows keeps the rest.</source>
         <translation>Minecraft 可以使用多少内存。其余的留给 Windows。</translation>
+    </message>
+    <message>
+        <source>How much memory Minecraft may use. Your system keeps the rest.</source>
+        <translation>Minecraft 可以使用多少内存。其余的留给系统。</translation>
     </message>
     <message>
         <source>Portal chose this from the memory this PC has.</source>
@@ -24635,6 +25065,14 @@ Are you sure?</source>
         <source>%1 in %2</source>
         <comment>a shortcut: the world or server, and the instance</comment>
         <translation>%2 中的 %1</translation>
+    </message>
+    <message>
+        <source>No shortcut was made</source>
+        <translation>没有创建快捷方式</translation>
+    </message>
+    <message>
+        <source>This system has no desktop folder to put it in.</source>
+        <translation>此系统没有可以放置它的桌面文件夹。</translation>
     </message>
     <message>
         <source>instance</source>
@@ -26192,6 +26630,10 @@ Are you sure?</source>
         <translation>文件正在使用中，或回收站不可用。</translation>
     </message>
     <message>
+        <source>The file is in use or the trash is not available.</source>
+        <translation>文件正在使用中，或回收站不可用。</translation>
+    </message>
+    <message>
         <source>Removed %1</source>
         <translation>已删除 %1</translation>
     </message>
@@ -26245,6 +26687,10 @@ Are you sure?</source>
     </message>
     <message>
         <source>Not put back: %1. It may be there again already, open in another program, or gone from the recycle bin.</source>
+        <translation>没有放回：%1。它可能已经在原处、被其他程序打开着，或已不在回收站中。</translation>
+    </message>
+    <message>
+        <source>Not put back: %1. It may be there again already, open in another program, or gone from the trash.</source>
         <translation>没有放回：%1。它可能已经在原处、被其他程序打开着，或已不在回收站中。</translation>
     </message>
     <message>
@@ -26325,6 +26771,10 @@ Are you sure?</source>
     </message>
     <message>
         <source>They are in use, or the recycle bin is not available.</source>
+        <translation>它们正在使用中，或回收站不可用。</translation>
+    </message>
+    <message>
+        <source>They are in use, or the trash is not available.</source>
         <translation>它们正在使用中，或回收站不可用。</translation>
     </message>
     <message>
@@ -26939,6 +27389,26 @@ Are you sure?</source>
 <context>
     <name>Portal::InstanceScreenshots</name>
     <message>
+        <source>A private server</source>
+        <translation>私密服务器</translation>
+    </message>
+    <message>
+        <source>A friend&apos;s world</source>
+        <translation>好友的世界</translation>
+    </message>
+    <message>
+        <source>Realms</source>
+        <translation>Realms</translation>
+    </message>
+    <message>
+        <source>Favorites cannot be changed here</source>
+        <translation>无法在这里更改收藏</translation>
+    </message>
+    <message>
+        <source>A newer version of Portal keeps them in a way this one cannot write.</source>
+        <translation>较新版本的 Portal 改了收藏的保存方式，这个版本无法写入。</translation>
+    </message>
+    <message>
         <source>Cover changed</source>
         <translation>封面已更改</translation>
     </message>
@@ -26947,20 +27417,122 @@ Are you sure?</source>
         <translation>%1 现在会在你的游戏库中显示这张截图。</translation>
     </message>
     <message>
+        <source>The world&apos;s picture was not changed</source>
+        <translation>世界图片未更改</translation>
+    </message>
+    <message>
+        <source>The world&apos;s picture was not changed back</source>
+        <translation>世界图片未恢复原样</translation>
+    </message>
+    <message>
+        <source>The screenshot could not be read</source>
+        <translation>无法读取这张截图</translation>
+    </message>
+    <message>
         <source>Screenshot copied</source>
         <translation>截图已复制</translation>
     </message>
-    <message>
-        <source>Could not delete the screenshot</source>
-        <translation>无法删除截图</translation>
+    <message numerus="yes">
+        <source>%Ln screenshots copied</source>
+        <translation>
+            <numerusform>已复制 %Ln 张截图</numerusform>
+        </translation>
     </message>
     <message>
-        <source>Could not restore the screenshot</source>
+        <source>Choose where to save</source>
+        <translation>选择保存位置</translation>
+    </message>
+    <message>
+        <source>Screenshot saved</source>
+        <translation>截图已保存</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln screenshots saved</source>
+        <translation>
+            <numerusform>已保存 %Ln 张截图</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>In %1</source>
+        <translation>位于 %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>%1 of %Ln screenshots saved</source>
+        <translation>
+            <numerusform>已保存 %1 张截图，共 %Ln 张</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The screenshot was not saved</source>
+        <translation>截图未保存</translation>
+    </message>
+    <message>
+        <source>The rest could not be written to %1.</source>
+        <translation>其余截图无法写入 %1。</translation>
+    </message>
+    <message>
+        <source>It could not be written to %1.</source>
+        <translation>无法写入 %1。</translation>
+    </message>
+    <message>
+        <source>A screenshot could not be deleted</source>
+        <translation>无法删除截图</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln screenshots could not be deleted</source>
+        <translation>
+            <numerusform>无法删除 %Ln 张截图</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The recycle bin did not take it.</source>
+        <translation>无法移入回收站。</translation>
+    </message>
+    <message>
+        <source>The trash did not take it.</source>
+        <translation>无法移入回收站。</translation>
+    </message>
+    <message>
+        <source>The recycle bin did not take them.</source>
+        <translation>无法将它们移入回收站。</translation>
+    </message>
+    <message>
+        <source>The trash did not take them.</source>
+        <translation>无法将它们移入回收站。</translation>
+    </message>
+    <message>
+        <source>Another program may have it open.</source>
+        <translation>可能有其他程序正打开着文件。</translation>
+    </message>
+    <message>
+        <source>Another program may have them open.</source>
+        <translation>可能有其他程序正打开着它们。</translation>
+    </message>
+    <message>
+        <source>Could not restore a screenshot</source>
         <translation>无法还原截图</translation>
+    </message>
+    <message numerus="yes">
+        <source>Could not restore %Ln screenshots</source>
+        <translation>
+            <numerusform>无法还原 %Ln 张截图</numerusform>
+        </translation>
     </message>
     <message>
         <source>It may still be in the recycle bin.</source>
         <translation>它可能仍在回收站中。</translation>
+    </message>
+    <message>
+        <source>It may still be in the trash.</source>
+        <translation>它可能仍在回收站中。</translation>
+    </message>
+    <message>
+        <source>They may still be in the recycle bin.</source>
+        <translation>它们可能还在回收站里。</translation>
+    </message>
+    <message>
+        <source>They may still be in the trash.</source>
+        <translation>它们可能还在回收站里。</translation>
     </message>
 </context>
 <context>
@@ -26968,6 +27540,14 @@ Are you sure?</source>
     <message>
         <source>Could not save the server list</source>
         <translation>无法保存服务器列表</translation>
+    </message>
+    <message>
+        <source>The instance is not there any more.</source>
+        <translation>这个实例已不存在。</translation>
+    </message>
+    <message>
+        <source>Address copied</source>
+        <translation>地址已复制</translation>
     </message>
     <message>
         <source>The server could not be kept private</source>
@@ -27081,52 +27661,20 @@ Are you sure?</source>
         <translation>正在导出 %1</translation>
     </message>
     <message>
+        <source>The copy shares folders with %1</source>
+        <translation>副本与 %1 共用文件夹</translation>
+    </message>
+    <message>
+        <source>Both use the same files there, because these folders are links: %1. A change in one changes the other.</source>
+        <translation>这些文件夹是链接，所以两者使用相同的文件：%1。一边的更改也会改变另一边。</translation>
+    </message>
+    <message>
         <source>Close the game first. A copy made while Minecraft is writing its files can come out broken.</source>
         <translation>先关闭游戏。Minecraft 正在写入文件时复制，副本可能会损坏。</translation>
     </message>
     <message>
         <source>The copy was cancelled.</source>
         <translation>复制已取消。</translation>
-    </message>
-    <message>
-        <source>Looking for private files</source>
-        <translation>正在查找隐私文件</translation>
-    </message>
-    <message>
-        <source>Modrinth pack (*.mrpack *.zip)</source>
-        <translation>Modrinth 整合包 (*.mrpack *.zip)</translation>
-    </message>
-    <message>
-        <source>Zip file (*.zip)</source>
-        <translation>Zip 文件 (*.zip)</translation>
-    </message>
-    <message>
-        <source>Export %1</source>
-        <translation>导出 %1</translation>
-    </message>
-    <message>
-        <source>The export was cancelled.</source>
-        <translation>导出已取消。</translation>
-    </message>
-    <message>
-        <source>The settings of %1 (instance.cfg) could not be read, so nothing was exported.</source>
-        <translation>无法读取 %1 的设置 (instance.cfg)，因此没有导出任何内容。</translation>
-    </message>
-    <message>
-        <source>The instance folder could not be read.</source>
-        <translation>无法读取实例文件夹。</translation>
-    </message>
-    <message>
-        <source>A pack needs a name and a version.</source>
-        <translation>整合包需要名称和版本。</translation>
-    </message>
-    <message>
-        <source>CurseForge packs cannot be made from a snapshot.</source>
-        <translation>快照版无法制作成 CurseForge 整合包。</translation>
-    </message>
-    <message>
-        <source>Unknown export format.</source>
-        <translation>未知的导出格式。</translation>
     </message>
 </context>
 <context>
@@ -27138,6 +27686,10 @@ Are you sure?</source>
     <message>
         <source>Restoring %1</source>
         <translation>正在还原 %1</translation>
+    </message>
+    <message>
+        <source>Saving %1</source>
+        <translation>正在保存 %1</translation>
     </message>
     <message>
         <source>Copying %1</source>
@@ -27196,8 +27748,82 @@ Are you sure?</source>
         <translation>它现在也在 %1 中。</translation>
     </message>
     <message>
+        <source>A world cannot be renamed while Minecraft has it open.</source>
+        <translation>Minecraft 打开着的世界无法重命名。</translation>
+    </message>
+    <message>
+        <source>%1 was not renamed</source>
+        <translation>%1 未重命名</translation>
+    </message>
+    <message>
+        <source>%1 (copy)</source>
+        <extracomment>The name of a duplicated world: &quot;Skyblock (copy)&quot;</extracomment>
+        <translation>%1（副本）</translation>
+    </message>
+    <message>
+        <source>%1 (copy %2)</source>
+        <extracomment>The next one of the same world: &quot;Skyblock (copy 2)&quot;</extracomment>
+        <translation>%1（副本 %2）</translation>
+    </message>
+    <message>
+        <source>A world cannot be copied while Minecraft has it open.</source>
+        <translation>Minecraft 打开着的世界无法复制。</translation>
+    </message>
+    <message>
+        <source>%1 was not duplicated</source>
+        <translation>%1 未复制</translation>
+    </message>
+    <message>
+        <source>Made %1</source>
+        <translation>已创建 %1</translation>
+    </message>
+    <message>
+        <source>A world cannot be saved to a file while Minecraft has it open.</source>
+        <translation>Minecraft 打开着的世界无法保存为文件。</translation>
+    </message>
+    <message>
+        <source>Save the world as</source>
+        <translation>将世界另存为</translation>
+    </message>
+    <message>
+        <source>%1 was not saved</source>
+        <translation>%1 未保存</translation>
+    </message>
+    <message>
+        <source>Part of it is a link to another folder, and the file would be without that part.</source>
+        <translation>其中一部分是指向其他文件夹的链接，保存的文件会缺少这部分。</translation>
+    </message>
+    <message>
+        <source>Minecraft opened the world while it was being saved. Close the game and try again.</source>
+        <translation>保存过程中，Minecraft 打开了这个世界。关闭游戏后重试。</translation>
+    </message>
+    <message>
+        <source>The file could not be written.</source>
+        <translation>无法写入文件。</translation>
+    </message>
+    <message>
+        <source>Saved %1</source>
+        <translation>已保存 %1</translation>
+    </message>
+    <message>
+        <source>Seed copied</source>
+        <translation>种子已复制</translation>
+    </message>
+    <message>
         <source>Choose a world</source>
         <translation>选择世界</translation>
+    </message>
+    <message numerus="yes">
+        <source>Imported %Ln worlds</source>
+        <translation>
+            <numerusform>已导入 %Ln 个世界</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln files are not worlds</source>
+        <translation>
+            <numerusform>%Ln 个文件不是世界</numerusform>
+        </translation>
     </message>
     <message>
         <source>Worlds (*.zip)</source>
@@ -27206,10 +27832,6 @@ Are you sure?</source>
     <message>
         <source>Imported %1</source>
         <translation>已导入 %1</translation>
-    </message>
-    <message>
-        <source>Imported %1 worlds</source>
-        <translation>已导入 %1 个世界</translation>
     </message>
     <message>
         <source>%1 was not imported</source>
@@ -27222,10 +27844,6 @@ Are you sure?</source>
     <message>
         <source>%1 is not a world</source>
         <translation>%1 不是世界</translation>
-    </message>
-    <message>
-        <source>%1 files are not worlds</source>
-        <translation>%1 个文件不是世界</translation>
     </message>
     <message>
         <source>A world is a folder with a level.dat in it, or a .zip of one.</source>
@@ -28373,12 +28991,20 @@ Are you sure?</source>
         <translation>Windows 找不到名为 %1 的程序。</translation>
     </message>
     <message>
+        <source>Your system cannot find a program called %1.</source>
+        <translation>系统找不到名为 %1 的程序。</translation>
+    </message>
+    <message>
         <source>There is no program at that path any more.</source>
         <translation>那个路径下已经没有程序了。</translation>
     </message>
     <message>
         <source>That file is not a program Windows can start.</source>
         <translation>那个文件不是 Windows 能启动的程序。</translation>
+    </message>
+    <message>
+        <source>That file is not a program that can be started here. It may not be marked as one.</source>
+        <translation>那个文件不是这里能启动的程序。它可能没有标记为可执行。</translation>
     </message>
     <message>
         <source>Drive %1 is not connected.</source>
@@ -28833,6 +29459,10 @@ Are you sure?</source>
         <translation>无法将实例移到回收站，所以没有做任何更改。</translation>
     </message>
     <message>
+        <source>The instance could not be moved to the trash, so nothing was changed.</source>
+        <translation>无法将实例移到回收站，所以没有做任何更改。</translation>
+    </message>
+    <message>
         <source>Restoring %1</source>
         <translation>正在还原 %1</translation>
     </message>
@@ -28849,7 +29479,15 @@ Are you sure?</source>
         <translation>回收站不接受它。</translation>
     </message>
     <message>
+        <source>The trash would not take it.</source>
+        <translation>回收站不接受它。</translation>
+    </message>
+    <message>
         <source>An instance that is running cannot be moved to the recycle bin.</source>
+        <translation>正在运行的实例无法移到回收站。</translation>
+    </message>
+    <message>
+        <source>An instance that is running cannot be moved to the trash.</source>
         <translation>正在运行的实例无法移到回收站。</translation>
     </message>
     <message>
@@ -28858,6 +29496,10 @@ Are you sure?</source>
     </message>
     <message>
         <source>Look for it in the recycle bin.</source>
+        <translation>到回收站里找找。</translation>
+    </message>
+    <message>
+        <source>Look for it in the trash.</source>
         <translation>到回收站里找找。</translation>
     </message>
 </context>
@@ -29758,6 +30400,10 @@ Are you sure?</source>
         <translation>在 Windows 上，只有大小写不同的名称被视为同一个名称。换一个名称。</translation>
     </message>
     <message>
+        <source>Names that differ only in capital letters are the same name to Portal. Pick another one.</source>
+        <translation>对 Portal 来说，只有大小写不同的名称是同一个名称。换一个名称。</translation>
+    </message>
+    <message>
         <source>You already have a skin called %1.</source>
         <translation>你已经有一个名为 %1 的皮肤。</translation>
     </message>
@@ -30142,6 +30788,10 @@ Are you sure?</source>
     <message>
         <source>Nothing to add from the clipboard</source>
         <translation>剪贴板中没有可添加的内容</translation>
+    </message>
+    <message>
+        <source>Copy a pack file, a Modrinth or CurseForge link, an invite link or a share code, then press Command V again.</source>
+        <translation>复制整合包文件、Modrinth 或 CurseForge 链接、邀请链接或分享码，然后再按一次 Cmd V。</translation>
     </message>
     <message>
         <source>Copy a pack file, a Modrinth or CurseForge link, an invite link or a share code, then press Ctrl V again.</source>
@@ -31521,6 +32171,22 @@ You can get Portal from its releases page: %1</source>
         <translation>检查网络连接后重试。</translation>
     </message>
     <message>
+        <source>Portal was not updated</source>
+        <translation>Portal 没有更新</translation>
+    </message>
+    <message>
+        <source>Portal has no permission to change files in %1, so it could not be updated there. Move Portal&apos;s file to a folder of your own and update it again.</source>
+        <translation>Portal 没有权限更改 %1 中的文件，所以无法在那里更新。把 Portal 的文件移到你自己的文件夹，然后再次更新。</translation>
+    </message>
+    <message>
+        <source>Portal %1 has no download for this computer yet. Try again later.</source>
+        <translation>Portal %1 还没有适用于这台电脑的下载。请稍后再试。</translation>
+    </message>
+    <message>
+        <source>Portal %1 does not say what its download should contain, so there is no way to check it. Nothing was changed.</source>
+        <translation>Portal %1 没有说明下载内容应有的样子，所以无法核对。没有做任何更改。</translation>
+    </message>
+    <message>
         <source>Update already in progress
 </source>
         <translation>更新正在进行
@@ -31671,6 +32337,26 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>Could not reach GitHub to check for updates. This is usually temporary - check your connection and try again in a few minutes. (request: %1, reason: %2)</source>
         <translation>无法连接 GitHub 检查更新。这通常是暂时的——检查网络连接，几分钟后再试。（请求：%1，原因：%2）</translation>
+    </message>
+    <message>
+        <source>The new version could not be downloaded, so Portal is unchanged. Check your connection and try again.</source>
+        <translation>无法下载新版本，所以 Portal 保持不变。检查网络连接后重试。</translation>
+    </message>
+    <message>
+        <source>The download does not match what Portal %1 should contain, so it was not used. Portal is unchanged.</source>
+        <translation>下载的文件与 Portal %1 应有的内容不符，所以没有使用。Portal 保持不变。</translation>
+    </message>
+    <message>
+        <source>Portal %1 is in place.</source>
+        <translation>Portal %1 已安装。</translation>
+    </message>
+    <message>
+        <source>The new version could not be saved beside Portal&apos;s file in %1. Check that there is enough free space there, then try again. Portal is unchanged.</source>
+        <translation>无法将新版本保存到 %1 中 Portal 文件的旁边。检查那里是否有足够的可用空间，然后重试。Portal 保持不变。</translation>
+    </message>
+    <message>
+        <source>Portal could not be opened again: %1</source>
+        <translation>无法重新打开 Portal：%1</translation>
     </message>
 </context>
 <context>
@@ -32445,6 +33131,10 @@ This message will be displayed until you remove this from the JVM arguments.</so
         <translation>Windows 没有足够的内存分配给 Java</translation>
     </message>
     <message>
+        <source>The computer ran out of memory to give Java</source>
+        <translation>电脑没有足够的内存分配给 Java</translation>
+    </message>
+    <message>
         <source>Java asked the system for memory of its own and did not get it. That happens when the game is told it may take most of the PC&apos;s memory, so nothing is left over for Java itself.</source>
         <translation>Java 向系统申请自身所需的内存，但没有得到。当游戏被允许占用电脑的大部分内存，没给 Java 本身留下余量时就会这样。</translation>
     </message>
@@ -32609,8 +33299,16 @@ This message will be displayed until you remove this from the JVM arguments.</so
         <translation>游戏无法创建 OpenGL 窗口。这是显卡驱动的问题，不是 Mod 的，常出现在 Windows 更新把显卡驱动替换成通用驱动之后。</translation>
     </message>
     <message>
+        <source>The game could not create an OpenGL window. That is the graphics driver, not a mod.</source>
+        <translation>游戏无法创建 OpenGL 窗口。这是显卡驱动的问题，不是 Mod 的。</translation>
+    </message>
+    <message>
         <source>Update your graphics driver from the GPU maker&apos;s site (NVIDIA/AMD/Intel), then reboot. On laptops, also make sure Java runs on the dedicated GPU in Windows graphics settings.</source>
         <translation>从显卡厂商网站（NVIDIA/AMD/Intel）更新显卡驱动，然后重启。在笔记本电脑上，还要在 Windows 图形设置中确保 Java 使用独立显卡运行。</translation>
+    </message>
+    <message>
+        <source>Install your system&apos;s updates, which bring the graphics driver, then restart the computer.</source>
+        <translation>安装系统更新（其中包含显卡驱动），然后重启电脑。</translation>
     </message>
     <message>
         <source>Two mods (or a mod and the game) do not fit together</source>
@@ -34213,6 +34911,58 @@ Update now?</source>
         <source>It could not be read, so mods that were kept at a version are not anymore.</source>
         <translation>无法读取它，因此之前锁定版本的 Mod 不再锁定。</translation>
     </message>
+    <message>
+        <source>Its level.dat cannot be read right now.</source>
+        <translation>现在无法读取它的 level.dat。</translation>
+    </message>
+    <message>
+        <source>Its level.dat is damaged.</source>
+        <translation>它的 level.dat 已损坏。</translation>
+    </message>
+    <message>
+        <source>Its level.dat could not be written.</source>
+        <translation>无法写入它的 level.dat。</translation>
+    </message>
+    <message>
+        <source>The world is not there any more.</source>
+        <translation>这个世界已不存在。</translation>
+    </message>
+    <message>
+        <source>Part of it is a link to another folder, and both worlds would share that part.</source>
+        <translation>其中一部分是指向其他文件夹的链接，两个世界会共用这部分。</translation>
+    </message>
+    <message>
+        <source>There is not enough room on the drive for a second one.</source>
+        <translation>硬盘空间不足，放不下第二个。</translation>
+    </message>
+    <message>
+        <source>The world could not be copied completely, so nothing was added.</source>
+        <translation>无法完整复制这个世界，所以没有添加任何内容。</translation>
+    </message>
+    <message>
+        <source>Minecraft opened the world while it was being copied. Close the game and try again.</source>
+        <translation>复制过程中，Minecraft 打开了这个世界。关闭游戏后重试。</translation>
+    </message>
+    <message>
+        <source>The copy could not be put with the other worlds.</source>
+        <translation>无法将副本与其他世界放在一起。</translation>
+    </message>
+    <message>
+        <source>The picture cannot be read.</source>
+        <translation>无法读取图片。</translation>
+    </message>
+    <message>
+        <source>The picture it has now cannot be read, so it was left alone.</source>
+        <translation>无法读取它现在的图片，所以没有动它。</translation>
+    </message>
+    <message>
+        <source>The picture could not be made.</source>
+        <translation>无法生成图片。</translation>
+    </message>
+    <message>
+        <source>The picture could not be taken away.</source>
+        <translation>无法移除图片。</translation>
+    </message>
 </context>
 <context>
     <name>RecentPlayerTile</name>
@@ -35807,6 +36557,14 @@ Are you sure?</source>
         <translation>移动它</translation>
     </message>
     <message>
+        <source>Its drive is almost full: %1 free of %2</source>
+        <translation>所在磁盘快满了：可用 %1，共 %2</translation>
+    </message>
+    <message>
+        <source>Its drive has %1 free of %2</source>
+        <translation>所在磁盘可用 %1，共 %2</translation>
+    </message>
+    <message>
         <source>Drive %1 is almost full: %2 free of %3</source>
         <translation>驱动器 %1 快满了：可用 %2，共 %3</translation>
     </message>
@@ -35817,6 +36575,14 @@ Are you sure?</source>
     <message>
         <source>Open in Explorer</source>
         <translation>在资源管理器中打开</translation>
+    </message>
+    <message>
+        <source>Open in Finder</source>
+        <translation>在访达中打开</translation>
+    </message>
+    <message>
+        <source>Open this folder</source>
+        <translation>打开此文件夹</translation>
     </message>
     <message>
         <source>Make default</source>
@@ -36632,6 +37398,10 @@ Are you sure?</source>
         <translation>深色是 Portal 最初设计时的黑曜石外观。跟随系统会随 Windows 在白天和夜晚之间切换。</translation>
     </message>
     <message>
+        <source>Dark is the obsidian look Portal was drawn in. Match system follows your system as it switches between day and night.</source>
+        <translation>深色是 Portal 最初设计时的黑曜石外观。跟随系统会随系统在白天和夜晚之间切换。</translation>
+    </message>
+    <message>
         <source>Match system</source>
         <translation>跟随系统</translation>
     </message>
@@ -36773,6 +37543,10 @@ Are you sure?</source>
     <message>
         <source>Controller</source>
         <translation>手柄</translation>
+    </message>
+    <message>
+        <source>Portal cannot read controllers on this system yet. Minecraft itself still can, with a controller mod.</source>
+        <translation>Portal 目前还不能在此系统上读取手柄。Minecraft 本身可以，装上手柄 Mod 即可。</translation>
     </message>
     <message>
         <source>Portal works with an Xbox controller, a Steam Deck&apos;s own controls, or any controller Steam passes on as one. Pick it up and it takes over; touch the mouse or the keyboard and they do.</source>
@@ -36982,6 +37756,10 @@ Are you sure?</source>
         <translation>Portal 存放其他内容的位置。不以盘符开头的路径位于 Portal 自己的数据文件夹内。</translation>
     </message>
     <message>
+        <source>Where Portal keeps the rest. A path that does not start with a slash is inside Portal&apos;s own data folder.</source>
+        <translation>Portal 存放其他内容的位置。不以斜杠开头的路径位于 Portal 自己的数据文件夹内。</translation>
+    </message>
+    <message>
         <source>Mods folder</source>
         <translation>Mod 文件夹</translation>
     </message>
@@ -37026,8 +37804,16 @@ Are you sure?</source>
         <translation>编辑实例的自定义组件时打开的程序。留空则使用 Windows 打开 .json 文件的默认程序。</translation>
     </message>
     <message>
+        <source>The program that opens when you edit a customized component of an instance. Empty uses whatever your system opens .json files with.</source>
+        <translation>编辑实例的自定义组件时打开的程序。留空则使用系统打开 .json 文件的默认程序。</translation>
+    </message>
+    <message>
         <source>The Windows default</source>
         <translation>Windows 默认</translation>
+    </message>
+    <message>
+        <source>The system&apos;s default</source>
+        <translation>系统默认</translation>
     </message>
 </context>
 <context>
@@ -37053,6 +37839,10 @@ Are you sure?</source>
         <translation>Portal 使用的语言，选择后立即切换。Minecraft 有自己的语言设置。</translation>
     </message>
     <message>
+        <source>Languages this system has no font for are left out. Noto Sans CJK adds Chinese, Japanese and Korean.</source>
+        <translation>系统没有对应字体的语言不会列出。安装 Noto Sans CJK 后即可使用中文、日语和韩语。</translation>
+    </message>
+    <message>
         <source>Search languages</source>
         <translation>搜索语言</translation>
     </message>
@@ -37065,8 +37855,16 @@ Are you sure?</source>
         <translation>按 Windows 的格式显示日期和数字</translation>
     </message>
     <message>
+        <source>Dates and numbers the way your system writes them</source>
+        <translation>按系统的格式显示日期和数字</translation>
+    </message>
+    <message>
         <source>Off, they follow the language above. On, they follow your region in Windows, such as 24 hour clocks or a comma before decimals.</source>
         <translation>关闭时，它们跟随上方的语言。开启时，它们跟随 Windows 中的区域设置，比如 24 小时制或用逗号作小数点。</translation>
+    </message>
+    <message>
+        <source>Off, they follow the language above. On, they follow the region in your system&apos;s settings, such as 24 hour clocks or a comma before decimals.</source>
+        <translation>关闭时，它们跟随上方的语言。开启时，它们跟随系统设置中的区域，比如 24 小时制或用逗号作小数点。</translation>
     </message>
     <message>
         <source>Updates</source>
@@ -37592,6 +38390,10 @@ Are you sure?</source>
         <translation>这样只会给 Windows 和其他程序留下 %1。电脑内存不足时游戏可能会卡顿。</translation>
     </message>
     <message>
+        <source>This leaves only %1 for your system and everything else. The game can stutter when the PC runs out.</source>
+        <translation>这样只会给系统和其他程序留下 %1。电脑内存不足时游戏可能会卡顿。</translation>
+    </message>
+    <message>
         <source>More than most packs need. This PC has %1, so there is room.</source>
         <translation>超过大多数整合包的需求。这台电脑有 %1，空间充足。</translation>
     </message>
@@ -37988,6 +38790,10 @@ Are you sure?</source>
         <translation>在 Windows 已有的变量之上添加，作用于游戏和上方的命令。实例可以保留自己的列表。</translation>
     </message>
     <message>
+        <source>Added on top of the ones your system already has, for the game and for the commands above. An instance can keep a list of its own.</source>
+        <translation>在系统已有的变量之上添加，作用于游戏和上方的命令。实例可以保留自己的列表。</translation>
+    </message>
+    <message>
         <source>none</source>
         <translation>无</translation>
     </message>
@@ -38052,12 +38858,20 @@ Are you sure?</source>
         <translation>Feral GameMode</translation>
     </message>
     <message>
+        <source>GameMode is not on this system, or Portal cannot reach it from here, so this does nothing yet.</source>
+        <translation>此系统上没有 GameMode，或 Portal 在这里无法使用它，所以目前不起作用。</translation>
+    </message>
+    <message>
         <source>Asks the system to favour the game while it runs.</source>
         <translation>请求系统在游戏运行时优先照顾游戏。</translation>
     </message>
     <message>
         <source>MangoHud</source>
         <translation>MangoHud</translation>
+    </message>
+    <message>
+        <source>MangoHud is not installed, so this does nothing yet. Install it with your system&apos;s package manager and open Portal again.</source>
+        <translation>未安装 MangoHud，所以目前不起作用。用系统的软件包管理器安装它，然后重新打开 Portal。</translation>
     </message>
     <message>
         <source>Draws frame rate and temperatures over the game.</source>
@@ -38290,6 +39104,10 @@ Are you sure?</source>
         <translation>使用 Windows 的设置</translation>
     </message>
     <message>
+        <source>The one your system uses</source>
+        <translation>使用系统的设置</translation>
+    </message>
+    <message>
         <source>None</source>
         <translation>无</translation>
     </message>
@@ -38362,8 +39180,16 @@ Are you sure?</source>
         <translation>如果 Windows 设置了代理，Portal 会使用该代理。</translation>
     </message>
     <message>
+        <source>Portal uses the proxy your system is set up with, if there is one.</source>
+        <translation>如果系统设置了代理，Portal 会使用该代理。</translation>
+    </message>
+    <message>
         <source>Portal talks to the internet directly, whatever Windows says.</source>
         <translation>无论 Windows 如何设置，Portal 都直接连接互联网。</translation>
+    </message>
+    <message>
+        <source>Portal talks to the internet directly, whatever your system says.</source>
+        <translation>无论系统如何设置，Portal 都直接连接互联网。</translation>
     </message>
     <message>
         <source>Everything Portal downloads goes through the server below. The game makes its own connections.</source>
@@ -40151,11 +40977,19 @@ Are you sure?</source>
         <translation>已没有实例使用的 Mod，因为撤销（%1）或回收站（%2）仍可将它们恢复而保留。撤销或回收站中的内容消失后，它们也会被移除。</translation>
     </message>
     <message>
+        <source>Mods no instance uses any more, kept because an undo (%1) or the trash (%2) can still bring them back. They go when those do.</source>
+        <translation>已没有实例使用的 Mod，因为撤销（%1）或回收站（%2）仍可将它们恢复而保留。撤销或回收站中的内容消失后，它们也会被移除。</translation>
+    </message>
+    <message>
         <source>Mods no instance uses any more, kept because an undo can still put them back: the last working set of an instance, or what it had before a mod update. They go when those do.</source>
         <translation>已没有实例使用的 Mod，因为撤销仍可将它们放回而保留：实例上一次可用的组合，或 Mod 更新前的内容。这些撤销消失后，它们也会被移除。</translation>
     </message>
     <message>
         <source>Mods no instance uses any more, kept because something can still bring them back: an instance or mod in the recycle bin, or a copy outside Portal. They go once nothing does.</source>
+        <translation>已没有实例使用的 Mod，因为仍有东西可能将它们恢复而保留：回收站中的实例或 Mod，或 Portal 之外的副本。没有东西需要它们后就会被移除。</translation>
+    </message>
+    <message>
+        <source>Mods no instance uses any more, kept because something can still bring them back: an instance or mod in the trash, or a copy outside Portal. They go once nothing does.</source>
         <translation>已没有实例使用的 Mod，因为仍有东西可能将它们恢复而保留：回收站中的实例或 Mod，或 Portal 之外的副本。没有东西需要它们后就会被移除。</translation>
     </message>
     <message>
@@ -40683,6 +41517,10 @@ Are you sure?</source>
         <translation>“%1”已移到回收站。Portal 现在少占用 %2。</translation>
     </message>
     <message>
+        <source>%1 moved to the trash. Portal now uses %2 less.</source>
+        <translation>“%1”已移到回收站。Portal 现在少占用 %2。</translation>
+    </message>
+    <message>
         <source>Instance storage</source>
         <translation>实例存储</translation>
     </message>
@@ -40816,7 +41654,15 @@ Are you sure?</source>
         <translation>将此归档移到回收站</translation>
     </message>
     <message>
+        <source>Move this archive to the trash</source>
+        <translation>将此归档移到回收站</translation>
+    </message>
+    <message>
         <source>Move this instance to the recycle bin</source>
+        <translation>将此实例移到回收站</translation>
+    </message>
+    <message>
+        <source>Move this instance to the trash</source>
         <translation>将此实例移到回收站</translation>
     </message>
     <message>
@@ -41255,6 +42101,10 @@ Are you sure?</source>
         <translation>%1 已移到回收站</translation>
     </message>
     <message>
+        <source>%1 moved to the trash</source>
+        <translation>%1 已移到回收站</translation>
+    </message>
+    <message>
         <source>Portal now uses %1 less.</source>
         <translation>Portal 现在少占用 %1。</translation>
     </message>
@@ -41276,6 +42126,10 @@ Are you sure?</source>
     <message>
         <source>Dismiss</source>
         <translation>关闭</translation>
+    </message>
+    <message>
+        <source>Press Command Z to undo</source>
+        <translation>按 Cmd Z 撤销</translation>
     </message>
 </context>
 <context>
@@ -47625,6 +48479,10 @@ Are you sure?</source>
     <message>
         <source>Windows keeps that name for itself. Pick another one.</source>
         <translation>Windows 保留了这个名称。换一个吧。</translation>
+    </message>
+    <message>
+        <source>That name does not work on Windows, where a friend may open it. Pick another one.</source>
+        <translation>这个名称在 Windows 上不能用，而好友可能会在那里打开它。换一个名称。</translation>
     </message>
     <message>
         <source>Skin</source>

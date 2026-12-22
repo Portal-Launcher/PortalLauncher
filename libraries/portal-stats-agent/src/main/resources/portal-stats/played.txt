@@ -1,0 +1,11 @@
+# The games the Portal stats agent goes into: <loader> <Minecraft version> <how it is known>
+#   played        a real client on a real server, with known actions, its numbers compared with the server's own file
+#   like <version>  the same network protocol as that version, which was played with the same loader
+# Written by tools/table.py from the results of the real-game check (.github/workflows/stats-agent.yml). The agent and the
+# launcher both read it: a game that is not here is started without the agent.
+vanilla 1.19.2 played
+vanilla 1.21.4 played
+vanilla 26.1 played
+fabric 1.20.1 played
+forge 1.20.1 played
+neoforge 1.21.1 played

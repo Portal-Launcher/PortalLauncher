@@ -52,6 +52,11 @@ void makeWorld(const QString& saves, const QString& folder, const QString& name,
     } else {
         data.put("Difficulty", static_cast<int8_t>(3));
         data.put("hardcore", static_cast<int8_t>(hardcore ? 1 : 0));
+        nbt::tag_compound version;
+        version.put("Name", std::string("1.21.1"));
+        data.put("Version", std::move(version));
+        data.put("DataVersion", static_cast<int32_t>(3955));
+        data.put("DayTime", static_cast<int64_t>(24000 * 41 + 500));
     }
     nbt::tag_compound root;
     root.put("Data", std::move(data));
@@ -159,6 +164,11 @@ class HomeScanTest : public QObject {
             QVERIFY(world.hardcore());
             QCOMPARE(world.difficulty(), QString("hard"));
             QVERIFY(!world.cheats());
+            // The second one says nothing about its version or its day, and nothing is made up for it.
+            const bool says = QLatin1String(folder) == QLatin1String("d");
+            QCOMPARE(world.savedBy(), says ? QString("1.21.1") : QString());
+            QCOMPARE(world.dataVersion(), says ? 3955 : 0);
+            QCOMPARE(world.days(), says ? 41 : -1);
         }
         QCOMPARE(scanInstance(dir.path()).worlds[0].gameMode, QString("hardcore"));
     }

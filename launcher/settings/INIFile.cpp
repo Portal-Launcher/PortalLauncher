@@ -38,6 +38,7 @@
 
 #include <AssertHelpers.h>
 #include <FileSystem.h>
+#include "BuildConfig.h"
 
 #include <QDateTime>
 #include <QDebug>
@@ -100,7 +101,10 @@ bool INIFile::saveFile(const QString& fileName, int tries)
         qCritical() << "The settings for" << fileName << "could not be written down";
         return false;
     }
-    if (const QString why = KeptFile::save(fileName, *bytes, {}, tries); !why.isEmpty()) {
+    // Portal's own settings hold the Modrinth sign-in, a CurseForge key and a proxy's password: for this user alone.
+    const bool secret = QFileInfo(fileName).fileName() == BuildConfig.LAUNCHER_CONFIGFILE;
+    const QFileDevice::Permissions rights = secret ? QFileDevice::ReadOwner | QFileDevice::WriteOwner : QFileDevice::Permissions{};
+    if (const QString why = KeptFile::save(fileName, *bytes, rights, tries); !why.isEmpty()) {
         qCritical() << "Could not save INI file" << fileName << ":" << why;
         return false;
     }

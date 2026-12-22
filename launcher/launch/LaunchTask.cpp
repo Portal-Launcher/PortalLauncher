@@ -46,6 +46,14 @@
 #include <variant>
 #include "Commandline.h"
 #include "MessageLevel.h"
+#include "launch/TaskStepWrapper.h"
+#include "launch/steps/CheckJava.h"
+#include "minecraft/launch/AutoInstallJava.h"
+#include "minecraft/launch/ClaimAccount.h"
+#include "minecraft/launch/EnsureAvailableMemory.h"
+#include "minecraft/launch/EnsureOfflineLibraries.h"
+#include "minecraft/launch/LauncherPartLaunch.h"
+#include "minecraft/launch/VerifyJavaInstall.h"
 #include "tasks/Task.h"
 
 void LaunchTask::init()
@@ -91,6 +99,25 @@ void LaunchTask::onReadyForLaunch()
     emit readyForLaunch();
 }
 
+namespace {
+
+QString kindOf(LaunchStep* step)
+{
+    if (qobject_cast<AutoInstallJava*>(step) || qobject_cast<CheckJava*>(step) || qobject_cast<VerifyJavaInstall*>(step))
+        return QStringLiteral("java");
+    if (qobject_cast<TaskStepWrapper*>(step) || qobject_cast<EnsureOfflineLibraries*>(step))
+        return QStringLiteral("download");
+    if (qobject_cast<EnsureAvailableMemory*>(step))
+        return QStringLiteral("memory");
+    if (qobject_cast<ClaimAccount*>(step))
+        return QStringLiteral("account");
+    if (qobject_cast<LauncherPartLaunch*>(step))
+        return QStringLiteral("crash");
+    return QStringLiteral("other");
+}
+
+}  // namespace
+
 void LaunchTask::onStepFinished()
 {
     // initial -> just start the first step
@@ -115,6 +142,7 @@ void LaunchTask::onStepFinished()
     } else if (m_stopPending || step->getState() == Task::State::AbortedByUser) {
         finalizeSteps(Ending::Stopped);
     } else {
+        m_stoppedAt = kindOf(step.get());
         finalizeSteps(Ending::Failed, step->failReason());
     }
 }

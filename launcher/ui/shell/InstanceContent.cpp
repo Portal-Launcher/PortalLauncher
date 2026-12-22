@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "InstanceContent.h"
+#include "SystemWords.h"
 
 #include <QDateTime>
 #include <QCryptographicHash>
@@ -1547,7 +1548,7 @@ void InstanceContent::remove(const QVariantList& list)
                 entry.indexBytes = index.readAll();
         }
         if (!Bin::toBin(entry.original, &entry.inBin) || entry.inBin.isEmpty()) {
-            say(QStringLiteral("error"), tr("Could not remove %1").arg(item->name()), tr("The file is in use or the recycle bin is not available."));
+            say(QStringLiteral("error"), tr("Could not remove %1").arg(item->name()), (OnWindows ? tr("The file is in use or the recycle bin is not available.") : tr("The file is in use or the trash is not available.")));
             continue;
         }
         if (!entry.indexFile.isEmpty())
@@ -1847,7 +1848,7 @@ bool InstanceContent::undo(const QString& changeId)
     if (!left.isEmpty()) {
         const QString what = left.size() <= 3 ? left.join(QLatin1String(", ")) : tr("%1 files").arg(left.size());
         say(QStringLiteral("error"), tr("Could not undo: %1").arg(change->title),
-            tr("Not put back: %1. It may be there again already, open in another program, or gone from the recycle bin.").arg(what));
+            (OnWindows ? tr("Not put back: %1. It may be there again already, open in another program, or gone from the recycle bin.") : tr("Not put back: %1. It may be there again already, open in another program, or gone from the trash.")).arg(what));
         return false;
     }
     for (QList<Change>* list : { &m_history, &m_snapshotHistory })
@@ -2552,7 +2553,7 @@ int InstanceContent::restoreSnapshot(const QString& snapshotId)
     failed += static_cast<int>(stuck.size());
     const int done = static_cast<int>(swaps.size() + on.size() + off.size());
     if (failed > 0)
-        say(QStringLiteral("warning"), tr("%1 files could not be put back").arg(failed), tr("They are in use, or the recycle bin is not available."));
+        say(QStringLiteral("warning"), tr("%1 files could not be put back").arg(failed), (OnWindows ? tr("They are in use, or the recycle bin is not available.") : tr("They are in use, or the trash is not available.")));
     if (done == 0)
         return 0;
     if (!swaps.isEmpty())

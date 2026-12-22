@@ -41,20 +41,27 @@ class SourceUpdate : public QObject {
     QString error() const { return m_error; }
 
     Q_INVOKABLE void check();
+    // On a Mac release: looks by itself a little after the start and every few hours, and says `out` once for each new
+    // version. A look that fails says nothing.
+    Q_INVOKABLE void watch();
     // Starts the rebuild. Portal closes; the script opens it again when it is done.
     // On a Mac release it opens the download of the new disk image instead.
     Q_INVOKABLE void rebuild();
 
    signals:
     void changed();
+    void out(const QString& version);
 
    private:
     void set(const QString& state, const QString& latest = QString(), const QString& error = QString());
+    void look();
 
     QString m_state = QStringLiteral("idle");
     QString m_latest;
     QString m_error;
     int m_run = 0;
+    bool m_watching = false;
+    QString m_told;
 };
 
 }  // namespace Portal
