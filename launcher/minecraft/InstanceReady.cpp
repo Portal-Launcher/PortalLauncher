@@ -28,8 +28,8 @@ QString whole(BaseInstance* instance)
         return why;
     if (takeUpdate(instance))
         FolderSwap::finish(root);
-    // The same for a change of some of its files. One that is running right now is no such thing: whoever starts the game
-    // waits for it.
+    // The same for a change of some of its files. One that is running right now is no such thing. It touches the files in
+    // one go, on this thread and never while the game holds them, so a start comes before that or after it.
     if (auto* minecraft = dynamic_cast<MinecraftInstance*>(instance);
         minecraft && !ModrinthShared::PackTurn::get()->busy(root) && !ModrinthSharedSyncTask::settleEarlier(minecraft))
         return ModrinthSharedSyncTask::halfWayText();

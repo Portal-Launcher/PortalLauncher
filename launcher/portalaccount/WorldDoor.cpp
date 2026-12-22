@@ -109,22 +109,27 @@ void WorldDoor::keepOnly(const People& people)
     m_welcome.removeIf([&](const QString& id) { return people.find(id) == nullptr; });
 }
 
-bool WorldDoor::straightIn(const QString& id, const QString& audience) const
+void WorldDoor::setAudience(const QString& audience)
 {
-    if (audience != QLatin1String("friends") && audience != QLatin1String("ask"))
-        return false;
-    if (m_away.contains(id))
-        return false;
-    return m_welcome.contains(id) || (audience == QLatin1String("friends") && m_known.contains(id));
+    m_audience = audience == QLatin1String("friends") || audience == QLatin1String("ask") ? audience : QStringLiteral("off");
+    if (m_audience == QLatin1String("off"))
+        m_welcome.clear();
 }
 
-QString WorldDoor::told(const QString& audience, const People& people) const
+bool WorldDoor::straightIn(const QString& id) const
 {
-    if (audience != QLatin1String("friends"))
-        return audience;
+    if (m_audience == QLatin1String("off") || m_away.contains(id))
+        return false;
+    return m_welcome.contains(id) || (m_audience == QLatin1String("friends") && m_known.contains(id));
+}
+
+QString WorldDoor::told(const People& people) const
+{
+    if (m_audience != QLatin1String("friends"))
+        return m_audience;
     const auto& friends = people.friends();
-    const bool all = std::all_of(friends.begin(), friends.end(), [&](const Person& one) { return one.confirmed && straightIn(one.id, audience); });
-    return all ? audience : QStringLiteral("ask");
+    const bool all = std::all_of(friends.begin(), friends.end(), [&](const Person& one) { return one.confirmed && straightIn(one.id); });
+    return all ? m_audience : QStringLiteral("ask");
 }
 
 }  // namespace PortalAccount

@@ -45,6 +45,9 @@ class PlayRun : public QObject {
         QString title;
         QString detail;
         QStringList items;
+        // Parallel to `items`: why the player has to see to that one, empty for one Portal can put right. Empty as a
+        // whole when it is the same for all of them.
+        QStringList notes;
         // The one press that puts it right; empty when Portal cannot.
         QString fixLabel;
     };
@@ -114,7 +117,7 @@ class PlayRun : public QObject {
    private:
     void next();
     void ask(const QString& what, const QString& title, const QString& detail, const QStringList& items, const QVariantList& choices,
-             std::function<void(const QString&)> then);
+             std::function<void(const QString&)> then, const QStringList& notes = {});
     void closeQuestion();
     void runShared();
     void runMods();

@@ -39,7 +39,7 @@ class JoinMods : public QObject {
     Q_PROPERTY(QString friendUuid READ friendUuid NOTIFY changed)
     // What the world runs: "Fabric 1.21.1".
     Q_PROPERTY(QString game READ game NOTIFY changed)
-    // [{ name, version, have, size, where: "modrinth"|"curseforge"|"page"|"notListed"|"unknown", looks, page }], what the player has to do something about first.
+    // [{ name, version, have, size, where: "modrinth"|"curseforge"|"page"|"notListed"|"unknown", looks, left, page }], what the player has to do something about first.
     Q_PROPERTY(QVariantList rows READ rows NOTIFY changed)
     // How many of them can be fetched, how many bytes that is, and how many cannot.
     Q_PROPERTY(int fetchable READ fetchable NOTIFY changed)

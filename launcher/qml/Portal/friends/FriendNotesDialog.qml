@@ -72,7 +72,8 @@ Dialog {
         Label {
             width: parent.width
             wrapMode: Text.Wrap
-            text: qsTr("Their Minecraft name stays next to it, and is the one shown when they ask to join your world.")
+            text: nick.text.length >= nick.maximumLength ? qsTr("That is as long as it can be: %1 letters. Their Minecraft name stays next to it.").arg(nick.maximumLength)
+                                                         : qsTr("Their Minecraft name stays next to it, and is the one shown when they ask to join your world.")
             role: "small"
             color: Theme.textDim
         }

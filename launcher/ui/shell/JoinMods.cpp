@@ -395,21 +395,19 @@ void JoinMods::count()
             // One that cannot be had is no loss, and nothing to tell anybody about.
             if (!canCome(match))
                 continue;
-            ++m_looks;
-            if (!m_withLooks)
-                continue;
-        }
-        if (match.where == WorldMatch::Where::CurseForgePage) {
             // Only for the friend's own screen: not worth a walk to a website.
-            if (looks) {
-                --m_looks;
+            if (match.where == WorldMatch::Where::CurseForgePage)
                 continue;
-            }
+            ++m_looks;
+        }
+        // Left out, it stays on the list, so nothing in the window moves under the mouse.
+        const bool left = looks && !m_withLooks;
+        if (!left && match.where == WorldMatch::Where::CurseForgePage) {
             ++m_byHand;
-        } else if (canCome(match)) {
+        } else if (!left && canCome(match)) {
             ++m_fetchable;
             m_bytes += match.mod.size;
-        } else {
+        } else if (!left) {
             ++(match.where == WorldMatch::Where::Unknown ? m_unknown : m_notListed);
         }
         m_rows.append(QVariantMap{ { QStringLiteral("name"), titleOf(match) },
@@ -418,6 +416,7 @@ void JoinMods::count()
                                    { QStringLiteral("size"), static_cast<double>(match.mod.size) },
                                    { QStringLiteral("where"), whereWord(match.where) },
                                    { QStringLiteral("looks"), looks },
+                                   { QStringLiteral("left"), left },
                                    { QStringLiteral("page"), match.page } });
     }
 }
@@ -427,7 +426,7 @@ void JoinMods::offer()
     count();
     setPhase(QStringLiteral("offer"));
     if (m_way.asks)
-        m_way.asks(m_chosen.id.isEmpty() ? !m_rows.isEmpty() : m_chosen.apart.inTheWay() > 0);
+        m_way.asks(m_chosen.id.isEmpty() ? m_fetchable + m_byHand + m_notListed + m_unknown > 0 : m_chosen.apart.inTheWay() > 0);
 }
 
 void JoinMods::again()

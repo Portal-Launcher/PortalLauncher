@@ -149,7 +149,8 @@ void PlayRun::ask(const QString& what,
                   const QString& detail,
                   const QStringList& items,
                   const QVariantList& choices,
-                  std::function<void(const QString&)> then)
+                  std::function<void(const QString&)> then,
+                  const QStringList& notes)
 {
     setPhase(Phase::Asking);
     m_then = std::move(then);
@@ -158,6 +159,7 @@ void PlayRun::ask(const QString& what,
                               { "title", title },
                               { "detail", detail },
                               { "items", items },
+                              { "notes", notes },
                               { "choices", choices },
                               { "blocked", false } };
     emit stage(tr("Waiting for you"), -1);
@@ -286,7 +288,7 @@ void PlayRun::askAboutMods(const ModQuestion& question)
         if (key != QLatin1String("go"))
             return finish(QStringLiteral("cancelled"));
         next();
-    });
+    }, question.notes);
 }
 
 void PlayRun::fixMods()

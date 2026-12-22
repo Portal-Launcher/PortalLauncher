@@ -414,6 +414,19 @@ QString inOneLine(const ModStop& stop, const QString& minecraft)
     return {};
 }
 
+// Why Portal leaves one to the player.
+QString whyNot(ModStop::Kind kind)
+{
+    switch (kind) {
+        case ModStop::Kind::Missing: return Words::tr("Portal didn't find it. Add it yourself, or turn off what needs it.");
+        case ModStop::Kind::SwitchedOff: return Words::tr("Turn it on yourself, or turn off what needs it.");
+        case ModStop::Kind::WrongVersion:
+        case ModStop::Kind::Refuses: return Words::tr("Portal found no version that fits. Turn it off to play without it.");
+        case ModStop::Kind::Clash: return Words::tr("One of the two has to go, and which one is up to you.");
+    }
+    return {};
+}
+
 }  // namespace
 
 Runtime::LoaderFacts gameFactsOf(const InstanceItem* item)
@@ -484,14 +497,17 @@ PlayFlow::PlayRun::Mods hooksFor(Library* library, InstanceItem* item, const QSt
                 QStringList titles;
                 for (const Fix& fix : std::as_const(fixes))
                     titles.append(fix.title);
-                question.detail += QLatin1Char(' ') + Words::tr("Its page on Modrinth asks for %1.").arg(namesOf(titles));
+                question.detail += QLatin1Char(' ') + Words::tr("Its page asks for %1.").arg(namesOf(titles));
             }
         } else {
             question.title = Words::tr("%1 things would stop the game before it opens").arg(look.stops.size());
             for (const ModStop& stop : look.stops)
                 question.items.append(inOneLine(stop, minecraft));
-            if (fixed > 0 && fixed < look.stops.size())
+            if (fixed > 0 && fixed < look.stops.size()) {
                 question.detail = fixed == 1 ? Words::tr("Portal can put one of them right by itself.") : Words::tr("Portal can put %1 of them right by itself.").arg(fixed);
+                for (qsizetype i = 0; i < look.stops.size(); i++)
+                    question.notes.append(look.fixes.at(i).isEmpty() ? whyNot(look.stops.at(i).kind) : QString());
+            }
         }
         if (!fixes.isEmpty())
             question.fixLabel = fixed == look.stops.size() ? fixLabel(fixes) : Words::tr("Fix what Portal can");

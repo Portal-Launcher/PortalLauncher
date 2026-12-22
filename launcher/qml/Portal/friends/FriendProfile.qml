@@ -304,7 +304,9 @@ FocusScope {
                 readonly property var parts: (profile.who.nick ? [qsTr("You call them %1").arg(profile.who.nick)] : []).concat(profile.who.labels || [])
                 visible: profile.onList && parts.length > 0
                 width: parent.width
-                height: visible ? 24 : 0
+                // Clear of the big letters above, which reach below their line.
+                height: visible ? 32 : 0
+                verticalAlignment: Text.AlignBottom
                 text: parts.join("  \u00b7  ")
                 role: "body"
                 color: Theme.textMuted
