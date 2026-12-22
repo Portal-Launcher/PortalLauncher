@@ -5,6 +5,9 @@ import Portal
 T.Menu {
     id: menu
 
+    // Beside its name when it opens from another menu.
+    property string iconName: ""
+
     implicitWidth: Math.max(190, contentItem.implicitWidth + leftPadding + rightPadding)
     implicitHeight: contentItem.implicitHeight + topPadding + bottomPadding
     margins: 8

@@ -2,6 +2,7 @@ import QtQuick
 import Portal
 import Portal.Backend
 import "../Format.js" as Format
+import "InstanceWords.js" as InstanceWords
 
 // Saved servers for this instance, pinged live, one click from joining.
 FocusScope {
@@ -15,6 +16,17 @@ FocusScope {
     readonly property real scrollY: list.visible ? list.contentY - list.originY + list.topMargin : 0
 
     readonly property int barHeight: 62
+    readonly property bool wide: Object.keys(pictures).length > 0 && host.usable > 640
+    readonly property int rowHeight: wide ? 88 : 68
+    // Friends by their name in the game, for the rows that say who is on.
+    readonly property var friends: {
+        const out = {}
+        for (const f of Friends.all)
+            if (String(f.minecraftName || "").length > 0)
+                out[String(f.minecraftName).toLowerCase()] = f.name && f.name !== f.minecraftName ? qsTr("%1 (%2)").arg(f.name).arg(f.minecraftName) : f.minecraftName
+        return out
+    }
+    readonly property int known: servers.all.filter(s => s.status !== "pinging").length
     property int cursor: -1
 
     // The servers are only asked while this tab exists and the page is on screen.
@@ -28,9 +40,93 @@ FocusScope {
         editor.open()
     }
 
-    function askRemove(server) {
-        host.confirm(qsTr("Remove \"%1\"?").arg(server.name), qsTr("It is taken off the server list of this instance. The server itself is not touched."), qsTr("Remove server"),
-                     () => tab.servers.remove(server))
+    // It goes at once and can be taken back, to the place it had.
+    function remove(server) {
+        const called = String(server.name).trim()
+        // What the game calls every server until someone names it says nothing.
+        const name = called.length === 0 || called === "Minecraft Server" ? server.address : called
+        const from = servers
+        const token = from.remove(server)
+        if (token > 0)
+            host.offerJoined("servers", many => many === 1 ? qsTr("Removed %1").arg(name) : qsTr("Removed %Ln servers", "", many), () => from.putBack(token))
+    }
+
+    // What was photographed on each server, by the address it goes by in the log. Before 1.17 the game wrote the port it was
+    // led to even when the address has none: that is the server's own when nothing else is on that address.
+    readonly property bool writesLedPort: /^1\.([0-9]|1[0-6])(\D|$)/.test(inst ? inst.mcVersion : "")
+    readonly property var shots: host.detail.screenshots
+    readonly property var pictures: {
+        const byKey = {}
+        for (const p of shots.places)
+            if (p.kind === "server")
+                byKey[p.key] = p
+        const keys = servers.all.map(s => shots.serverKey(s.address))
+        const out = {}
+        for (let i = 0; i < keys.length; i++) {
+            let place = byKey[keys[i]]
+            if (!place && writesLedPort) {
+                const led = Object.keys(byKey).filter(k => k.startsWith(keys[i] + ":"))
+                if (led.length === 1 && !keys.some(k => k.startsWith(keys[i] + ":")))
+                    place = byKey[led[0]]
+            }
+            if (place)
+                out[servers.all[i].serverId] = place
+        }
+        return out
+    }
+
+    // What stands in for those without a picture, by address. What the game calls every server until someone names it
+    // says nothing about where it goes.
+    readonly property var scenes: InstanceWords.scenesFor(servers.all.map(s => ({ id: s.address, name: /^(Minecraft Server)?$/.test(String(s.name).trim()) ? s.address : s.name })), Scenes)
+
+    // A row on its way to another place: which one, and before which row it would go. Saved once, when it is let go.
+    // Known by its id: the list can change under the pointer.
+    property string carriedId: ""
+    readonly property int carried: carriedId.length > 0 ? servers.all.findIndex(s => s.serverId === carriedId) : -1
+    property int gap: -1
+    Connections {
+        target: tab.servers
+        // Changed by the game or another program: the row under the pointer is made anew, and nobody would let go of it.
+        function onAllChanged() {
+            tab.carriedId = ""
+            tab.gap = -1
+        }
+    }
+    property real carryY: 0
+    function carryTo(y) {
+        carryY = y
+        const at = list.contentItem.mapFromItem(null, 0, y).y
+        gap = Math.max(0, Math.min(servers.all.length, Math.round(at / rowHeight)))
+    }
+    function drop() {
+        const from = carried
+        const to = gap > from ? gap - 1 : gap
+        carriedId = ""
+        gap = -1
+        if (from >= 0 && to >= 0 && to !== from)
+            moveRow(from, to)
+    }
+    // At the edges of the list a row that is being carried moves the list along.
+    Timer {
+        readonly property real up: tab.host.inset + tab.barHeight + 40
+        readonly property real at: tab.carried >= 0 ? tab.carryY - list.mapToItem(null, 0, 0).y : up
+        readonly property real speed: tab.carryY <= 0 ? 0 : at < up ? -8 : at > list.height - 40 ? 8 : 0
+        interval: 16
+        repeat: true
+        running: tab.carried >= 0 && speed !== 0
+        onTriggered: {
+            const top = list.originY - list.topMargin
+            const bottom = Math.max(top, list.originY + list.contentHeight - list.height + list.bottomMargin)
+            list.contentY = Math.max(top, Math.min(bottom, list.contentY + speed))
+            tab.carryTo(tab.carryY)
+        }
+    }
+    function moveRow(from, to) {
+        if (to < 0 || to >= servers.all.length)
+            return
+        servers.move(servers.all[from], to)
+        if (cursor === from)
+            cursor = to
     }
 
     Connections {
@@ -50,12 +146,13 @@ FocusScope {
             list.contentY = at.y - host.inset - barHeight
     }
 
-    // The row's Edit and Remove show only under the pointer; the keyboard and a controller
-    // have them here, beside the row.
-    function showMenu(index) {
+    function showMenu(index, anchor) {
         const at = list.itemAtIndex(index)
         serverMenu.target = servers.all[index]
-        if (at)
+        serverMenu.at = index
+        if (anchor)
+            serverMenu.popup(anchor, anchor.width - serverMenu.width, anchor.height + 4)
+        else if (at)
             serverMenu.popup(at, host.gutter + 58, at.height - 4)
         else
             serverMenu.popup(list, host.gutter + 58, host.inset + barHeight + 20)
@@ -66,6 +163,16 @@ FocusScope {
             edit(null)
         else if (c.what === "editServer")
             edit(servers.all[0])
+        else if (c.what === "removeServer")
+            remove(servers.all[c.index || 0])
+        else if (c.what === "moveServer")
+            moveRow(c.from, c.to)
+        else if (c.what === "serverMenu")
+            showMenu(c.index || 0)
+        else if (c.what === "carryServer") {
+            carriedId = servers.all[c.from].serverId
+            gap = c.to
+        }
     }
 
     ListView {
@@ -122,6 +229,11 @@ FocusScope {
                 return
             }
             const n = tab.servers.all.length
+            if ((event.key === Qt.Key_Up || event.key === Qt.Key_Down) && (event.modifiers & Qt.AltModifier) && tab.cursor >= 0) {
+                tab.moveRow(tab.cursor, tab.cursor + (event.key === Qt.Key_Up ? -1 : 1))
+                event.accepted = true
+                return
+            }
             // Past the first or last row the keyboard moves on, out of the list: the last row
             // hands it to the address box under the list, which the controller could not find
             // from inside the list on its own.
@@ -136,8 +248,12 @@ FocusScope {
                     tab.servers.join(tab.servers.all[tab.cursor])
             } else if (event.key === Qt.Key_F2 && tab.cursor >= 0)
                 tab.edit(tab.servers.all[tab.cursor])
-            else if (event.key === Qt.Key_Delete && tab.cursor >= 0)
-                tab.askRemove(tab.servers.all[tab.cursor])
+            else if (event.key === Qt.Key_Delete && tab.cursor >= 0) {
+                if (!event.isAutoRepeat)
+                    tab.remove(tab.servers.all[tab.cursor])
+            }
+            else if (event.key === Qt.Key_C && (event.modifiers & Qt.ControlModifier) && tab.cursor >= 0)
+                tab.servers.copyAddress(tab.servers.all[tab.cursor])
             else if ((event.key === Qt.Key_Menu || (event.key === Qt.Key_F10 && (event.modifiers & Qt.ShiftModifier))) && tab.cursor >= 0)
                 tab.showMenu(tab.cursor)
             else
@@ -153,8 +269,20 @@ FocusScope {
             required property int index
 
             width: list.width
-            height: 68
+            height: tab.rowHeight
+            opacity: tab.carried === index ? 0.45 : 1
 
+            // Where the row that is being carried would go.
+            Rectangle {
+                visible: tab.carried >= 0 && (tab.gap === slot.index || (tab.gap === tab.servers.all.length && slot.index === tab.gap - 1))
+                x: tab.host.gutter - 10
+                y: tab.gap === slot.index ? -1 : parent.height - 1
+                z: 2
+                width: tab.host.usable + 20
+                height: 2
+                radius: 1
+                color: Theme.accent
+            }
             InstanceServerRow {
                 x: tab.host.gutter - 10
                 width: tab.host.usable + 20
@@ -163,10 +291,22 @@ FocusScope {
                 // Not while the keyboard is down in the address box under the list. With it on the
                 // row's own Join, the row's Edit and Remove come up beside it.
                 current: (tab.cursor === slot.index && list.Window.activeFocusItem === list) || Pad.within(slot)
+                place: tab.pictures[slot.modelData.serverId] ?? null
+                scene: tab.scenes[slot.modelData.address] ?? -1
+                wide: tab.wide
+                friends: tab.friends
+                movable: tab.servers.all.length > 1
+                carried: tab.carried === slot.index
                 onJoinRequested: tab.servers.join(slot.modelData)
-                onEditRequested: tab.edit(slot.modelData)
-                onRemoveRequested: tab.askRemove(slot.modelData)
-                onPrivateRequested: on => tab.servers.keepPrivate(slot.modelData.address, on)
+                onMenuRequested: anchor => tab.showMenu(slot.index, anchor)
+                onPlaceRequested: tab.host.openPlace(place.key)
+                onPictureRequested: tab.host.showShots([place.last.shotId], place.last.shotId)
+                onCarryStarted: {
+                    tab.carriedId = slot.modelData.serverId
+                    tab.gap = slot.index
+                }
+                onCarryMoved: y => tab.carryTo(y)
+                onCarryEnded: tab.drop()
             }
         }
 
@@ -197,6 +337,7 @@ FocusScope {
                 width: tab.host.usable
                 height: 68
                 stacked: false
+                outlined: false
                 text: qsTr("No saved servers")
                 detail: qsTr("The list is shared with the game's own multiplayer menu.")
             }
@@ -204,20 +345,20 @@ FocusScope {
 
         footer: Item {
             width: list.width
-            height: direct.height + 28
+            height: direct.height + 44
 
             function enter() {
                 directAddress.forceActiveFocus(Qt.TabFocusReason)
                 list.positionViewAtEnd()
             }
 
-            Panel {
+            Item {
                 id: direct
                 objectName: "directConnect"
                 x: tab.host.gutter
-                y: 20
+                y: 36
                 width: tab.host.usable
-                height: narrow ? 128 : 82
+                height: narrow ? 112 : 56
 
                 readonly property bool narrow: width < 720
                 readonly property bool valid: directAddress.text.trim().length > 0 && directAddress.text.trim().indexOf(" ") < 0
@@ -232,14 +373,12 @@ FocusScope {
                 Accessible.name: qsTr("Join by address")
 
                 Column {
-                    x: 18
-                    y: 16
-                    width: direct.narrow ? parent.width - 36 : parent.width - 36 - 360
+                    width: direct.narrow ? parent.width : parent.width - 380
                     spacing: 3
 
                     Label {
                         text: qsTr("Join by address")
-                        role: "title"
+                        role: "heading"
                     }
                     Label {
                         width: parent.width
@@ -251,14 +390,14 @@ FocusScope {
                     }
                 }
                 Row {
-                    x: direct.narrow ? 18 : parent.width - width - 18
-                    y: direct.narrow ? 78 : 24
+                    x: direct.narrow ? 0 : parent.width - width
+                    y: direct.narrow ? 68 : 8
                     spacing: 8
 
                     TextField {
                         id: directAddress
                         objectName: "directAddress"
-                        width: direct.narrow ? Math.min(260, direct.width - 36 - 100) : 250
+                        width: direct.narrow ? Math.min(260, direct.width - 100) : 250
                         iconName: "link"
                         placeholderText: qsTr("play.example.net")
                         invalid: text.length > 0 && !direct.valid
@@ -298,8 +437,9 @@ FocusScope {
             x: tab.host.gutter
             anchors.verticalCenter: parent.verticalCenter
             text: tab.servers.all.length === 0 ? qsTr("No servers")
-                : qsTr("%Ln servers", "", tab.servers.all.length) + "  /  "
-                  + (tab.servers.pinging ? qsTr("pinging") : qsTr("%1 online").arg(tab.servers.all.filter(s => s.status === "online").length))
+                : InstanceWords.listed([qsTr("%Ln servers", "", tab.servers.all.length),
+                  // Once they have answered, asking again now and then is done quietly.
+                  tab.known < tab.servers.all.length ? qsTr("pinging") : qsTr("%Ln online", "", tab.servers.all.filter(s => s.status === "online").length)])
             color: Theme.textMuted
         }
         Row {
@@ -329,11 +469,25 @@ FocusScope {
         id: serverMenu
 
         property var target: null
+        property int at: -1
+        readonly property var place: target ? tab.pictures[target.serverId] ?? null : null
 
         MenuItem {
             text: qsTr("Join")
             iconName: "play"
             onTriggered: tab.servers.join(serverMenu.target)
+        }
+        MenuItem {
+            objectName: "serverMenuCopy"
+            text: qsTr("Copy address")
+            iconName: "copy"
+            onTriggered: tab.servers.copyAddress(serverMenu.target)
+        }
+        MenuItem {
+            visible: serverMenu.place !== null
+            text: serverMenu.place ? qsTr("%Ln screenshots from here", "", serverMenu.place.count) : ""
+            iconName: "images"
+            onTriggered: tab.host.openPlace(serverMenu.place.key)
         }
         MenuItem {
             text: qsTr("Make a desktop shortcut")
@@ -346,6 +500,20 @@ FocusScope {
             onTriggered: tab.edit(serverMenu.target)
         }
         MenuItem {
+            visible: tab.servers.all.length > 1
+            text: qsTr("Move up")
+            iconName: "arrow-up"
+            enabled: serverMenu.at > 0
+            onTriggered: tab.moveRow(serverMenu.at, serverMenu.at - 1)
+        }
+        MenuItem {
+            visible: tab.servers.all.length > 1
+            text: qsTr("Move down")
+            iconName: "arrow-down"
+            enabled: serverMenu.at < tab.servers.all.length - 1
+            onTriggered: tab.moveRow(serverMenu.at, serverMenu.at + 1)
+        }
+        MenuItem {
             objectName: "serverMenuPrivate"
             text: serverMenu.target && serverMenu.target.keptPrivate ? qsTr("Stop keeping private") : qsTr("Keep private")
             iconName: serverMenu.target && serverMenu.target.keptPrivate ? "eye" : "eye-off"
@@ -356,7 +524,7 @@ FocusScope {
             text: qsTr("Remove")
             iconName: "trash-2"
             destructive: true
-            onTriggered: tab.askRemove(serverMenu.target)
+            onTriggered: tab.remove(serverMenu.target)
         }
     }
 

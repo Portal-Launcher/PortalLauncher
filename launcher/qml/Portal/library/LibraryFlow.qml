@@ -2,11 +2,12 @@ pragma Singleton
 
 import QtQuick
 
-// Lets any page ask for the two dialogs the shell keeps one of: making an
-// instance (from nothing, or as a copy of one) and exporting one.
+// Lets any page ask for the dialogs the shell keeps one of: making an instance,
+// copying one and exporting one.
 QtObject {
     // preset: {} or { from: "instance", sourceId }
     signal createRequested(var preset)
+    signal duplicateRequested(var instance)
     signal exportRequested(var instance)
 
     function create() {
@@ -15,7 +16,7 @@ QtObject {
 
     function duplicate(instance) {
         if (instance)
-            createRequested({ from: "instance", sourceId: instance.instanceId })
+            duplicateRequested(instance)
     }
 
     function exportInstance(instance) {

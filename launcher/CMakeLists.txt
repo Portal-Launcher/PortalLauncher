@@ -380,6 +380,12 @@ set(MINECRAFT_SOURCES
     minecraft/WorldFiles.h
     minecraft/WorldBackup.h
     minecraft/WorldBackup.cpp
+    minecraft/WorldEdit.h
+    minecraft/WorldEdit.cpp
+    shots/ShotBook.h
+    shots/ShotBook.cpp
+    shots/ShotLog.h
+    shots/ShotLog.cpp
     minecraft/WorldList.h
     minecraft/WorldList.cpp
     minecraft/WorldTasks.h
@@ -2043,6 +2049,8 @@ file(GLOB_RECURSE PORTAL_QML_FILES CONFIGURE_DEPENDS RELATIVE "${PORTAL_QML_SOUR
     "${PORTAL_QML_SOURCE_DIR}/*.js"
     "${PORTAL_QML_SOURCE_DIR}/*.ttf"
     "${PORTAL_QML_SOURCE_DIR}/*.png"
+    "${PORTAL_QML_SOURCE_DIR}/*.webp"
+    "${PORTAL_QML_SOURCE_DIR}/*.jpg"
     "${PORTAL_QML_SOURCE_DIR}/*.qsb"
 )
 list(SORT PORTAL_QML_FILES)

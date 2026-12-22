@@ -18,6 +18,8 @@ namespace {
 
 std::atomic<int> g_refuse{ -1 };
 
+QString g_standIn;
+
 bool scripted()
 {
 #ifdef LAUNCHER_UI_DRIVER
@@ -29,6 +31,11 @@ bool scripted()
 
 }  // namespace
 
+void setStandIn(const QString& folder)
+{
+    g_standIn = folder;
+}
+
 void setRefusing(bool refuse)
 {
     g_refuse.store(refuse ? 1 : 0);
@@ -36,7 +43,7 @@ void setRefusing(bool refuse)
 
 bool refusing()
 {
-    if (!scripted())
+    if (!scripted() && g_standIn.isEmpty())
         return false;
     int now = g_refuse.load();
     if (now < 0) {
@@ -48,12 +55,12 @@ bool refusing()
 
 bool toBin(const QString& path, QString* where)
 {
-    if (!scripted())
+    if (!scripted() && g_standIn.isEmpty())
         return FS::trash(path, where);
 
     if (refusing() || !QFileInfo::exists(path))
         return false;
-    const QDir bin(FS::PathCombine(APPLICATION->dataRoot(), QStringLiteral("scripted-bin")));
+    const QDir bin(g_standIn.isEmpty() ? FS::PathCombine(APPLICATION->dataRoot(), QStringLiteral("scripted-bin")) : g_standIn);
     if (!bin.exists() && !QDir().mkpath(bin.absolutePath()))
         return false;
     const QString name = QFileInfo(path).fileName();

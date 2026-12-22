@@ -295,6 +295,20 @@ class LaunchEndingTest : public QObject {
         QCOMPARE(qint64(rig.instance->totalTimePlayed()), counted);
     }
 
+    void theLastTimePlayedIsKeptWithoutCountingHours()
+    {
+        Rig rig;
+        rig.settings->set("RecordGameTime", false);
+        Counting count(rig);
+        QCOMPARE(rig.instance->lastLaunch(), qint64(0));
+        count.up(true);
+        QVERIFY(rig.instance->lastLaunch() > 0);
+        count.play(5);
+        count.up(false);
+        QCOMPARE(count.total(), qint64(0));
+        QCOMPARE(count.last(), qint64(0));
+    }
+
     void aGameTheLauncherWentDownWithIsKept()
     {
         Rig rig;

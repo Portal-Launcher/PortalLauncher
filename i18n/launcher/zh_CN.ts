@@ -5979,8 +5979,16 @@ Launch anyway? This may cause slowdowns in the game and your system.</source>
         <translation>截图</translation>
     </message>
     <message>
-        <source>World backups and the snapshots kept before mod updates</source>
-        <translation>世界备份，以及 Mod 更新前保存的快照</translation>
+        <source>World backups</source>
+        <translation>世界备份</translation>
+    </message>
+    <message>
+        <source>Your game settings and server list</source>
+        <translation>你的游戏设置和服务器列表</translation>
+    </message>
+    <message>
+        <source>Mods, resource packs, shaders and configs come along too. Logs, crash reports and caches never do.</source>
+        <translation>Mod、资源包、光影和配置文件也会一并包含。日志、崩溃报告和缓存始终不会包含。</translation>
     </message>
     <message>
         <source>Play time</source>
@@ -5993,10 +6001,6 @@ Launch anyway? This may cause slowdowns in the game and your system.</source>
     <message>
         <source>List switched-off mods as optional</source>
         <translation>将已禁用的 Mod 列为可选</translation>
-    </message>
-    <message>
-        <source>Mods, resource packs, shaders, configs and options come along too. Logs, crash reports and caches never do.</source>
-        <translation>Mod、资源包、光影、配置和选项也会一并导出。日志、崩溃报告和缓存永远不会导出。</translation>
     </message>
     <message>
         <source>Stop</source>
@@ -11086,6 +11090,13 @@ What would you like to do with %2?</source>
     </message>
 </context>
 <context>
+    <name>InstanceBulkBar</name>
+    <message>
+        <source>Clear selection</source>
+        <translation>清除选择</translation>
+    </message>
+</context>
+<context>
     <name>InstanceCard</name>
     <message>
         <source>%1 played</source>
@@ -12553,133 +12564,6 @@ What would you like to do with %2?</source>
     </message>
 </context>
 <context>
-    <name>InstanceExportDialog</name>
-    <message>
-        <source>Export %1</source>
-        <translation>导出 %1</translation>
-    </message>
-    <message>
-        <source>Logs, crash reports and caches are always left out.</source>
-        <translation>日志、崩溃报告和缓存始终不包含在内。</translation>
-    </message>
-    <message>
-        <source>Portal zip</source>
-        <translation>Portal zip</translation>
-    </message>
-    <message>
-        <source>Everything, for moving to another PC or keeping a backup</source>
-        <translation>全部内容，用于迁移到另一台电脑或留作备份</translation>
-    </message>
-    <message>
-        <source>Modrinth pack</source>
-        <translation>Modrinth 整合包</translation>
-    </message>
-    <message>
-        <source>A .mrpack that Modrinth and other launchers can open</source>
-        <translation>Modrinth 和其他启动器都能打开的 .mrpack</translation>
-    </message>
-    <message>
-        <source>CurseForge pack</source>
-        <translation>CurseForge 整合包</translation>
-    </message>
-    <message>
-        <source>A zip in CurseForge&apos;s pack format</source>
-        <translation>CurseForge 整合包格式的 zip</translation>
-    </message>
-    <message>
-        <source>A copy of the whole instance in one file. Import it on another PC and it is the same instance.</source>
-        <translation>将整个实例打包成一个文件。在另一台电脑上导入后，就是同一个实例。</translation>
-    </message>
-    <message>
-        <source>Mods from Modrinth are listed by where they come from, everything else is packed in. Anyone can import it.</source>
-        <translation>来自 Modrinth 的 Mod 按来源列出，其他内容直接打包。任何人都可以导入。</translation>
-    </message>
-    <message>
-        <source>Mods from CurseForge are listed by where they come from, everything else is packed in.</source>
-        <translation>来自 CurseForge 的 Mod 按来源列出，其他内容直接打包。</translation>
-    </message>
-    <message>
-        <source>Pack name</source>
-        <translation>整合包名称</translation>
-    </message>
-    <message>
-        <source>Version</source>
-        <translation>版本</translation>
-    </message>
-    <message>
-        <source>Pack version</source>
-        <translation>整合包版本</translation>
-    </message>
-    <message>
-        <source>Summary</source>
-        <translation>简介</translation>
-    </message>
-    <message>
-        <source>One line about the pack, optional</source>
-        <translation>一句话介绍整合包（可选）</translation>
-    </message>
-    <message>
-        <source>Author</source>
-        <translation>作者</translation>
-    </message>
-    <message>
-        <source>Optional</source>
-        <translation>可选</translation>
-    </message>
-    <message>
-        <source>Also include</source>
-        <translation>同时包含</translation>
-    </message>
-    <message>
-        <source>Worlds and their backups</source>
-        <translation>世界及其备份</translation>
-    </message>
-    <message>
-        <source>Screenshots</source>
-        <translation>截图</translation>
-    </message>
-    <message>
-        <source>Your game settings and server list</source>
-        <translation>你的游戏设置和服务器列表</translation>
-    </message>
-    <message>
-        <source>Play time</source>
-        <translation>游戏时长</translation>
-    </message>
-    <message>
-        <source>The hours Portal counted for this instance.</source>
-        <translation>Portal 为此实例记录的游戏时长。</translation>
-    </message>
-    <message>
-        <source>Packing the files</source>
-        <translation>正在打包文件</translation>
-    </message>
-    <message>
-        <source>Exported</source>
-        <translation>已导出</translation>
-    </message>
-    <message>
-        <source>Cancel</source>
-        <translation>取消</translation>
-    </message>
-    <message>
-        <source>Choose where to save</source>
-        <translation>选择保存位置</translation>
-    </message>
-    <message>
-        <source>Export</source>
-        <translation>导出</translation>
-    </message>
-    <message>
-        <source>Show in folder</source>
-        <translation>在文件夹中显示</translation>
-    </message>
-    <message>
-        <source>Done</source>
-        <translation>完成</translation>
-    </message>
-</context>
-<context>
     <name>InstanceGameDialog</name>
     <message>
         <source>Minecraft version and loader</source>
@@ -13301,12 +13185,50 @@ What would you like to do with %2?</source>
         <translation>设为封面</translation>
     </message>
     <message>
+        <source>Remove from favorites</source>
+        <translation>从收藏中移除</translation>
+    </message>
+    <message>
+        <source>Add to favorites</source>
+        <translation>添加到收藏</translation>
+    </message>
+    <message>
+        <source>Show all of it</source>
+        <translation>显示全部</translation>
+    </message>
+    <message>
+        <source>Look closer</source>
+        <translation>放大查看</translation>
+    </message>
+    <message>
         <source>Copy</source>
         <translation>复制</translation>
     </message>
     <message>
-        <source>Open the file</source>
-        <translation>打开文件</translation>
+        <source>Save to a folder</source>
+        <translation>保存到文件夹</translation>
+    </message>
+    <message>
+        <source>Show in folder</source>
+        <translation>在文件夹中显示</translation>
+    </message>
+    <message>
+        <source>Moved to the recycle bin</source>
+        <translation>已移到回收站</translation>
+    </message>
+    <message numerus="yes">
+        <source>Moved %Ln screenshots to the recycle bin</source>
+        <translation>
+            <numerusform>已将 %Ln 张截图移到回收站</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Undo</source>
+        <translation>撤销</translation>
+    </message>
+    <message>
+        <source>Screenshot, %1</source>
+        <translation>截图，%1</translation>
     </message>
     <message>
         <source>Delete</source>
@@ -14338,25 +14260,37 @@ Pack update available: %1</source>
         <source>Deleted %1</source>
         <translation>已删除 %1</translation>
     </message>
+    <message numerus="yes">
+        <source>Deleted %Ln screenshots</source>
+        <translation>
+            <numerusform>已删除 %Ln 张截图</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Delete this screenshot for good?</source>
+        <translation>永久删除这张截图？</translation>
+    </message>
+    <message numerus="yes">
+        <source>Delete %Ln screenshots for good?</source>
+        <translation>
+            <numerusform>永久删除 %Ln 张截图？</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The recycle bin did not take it. This cannot be undone.</source>
+        <translation>无法移入回收站，所以此操作无法撤销。</translation>
+    </message>
+    <message>
+        <source>The recycle bin did not take them. This cannot be undone.</source>
+        <translation>无法移入回收站，所以此操作无法撤销。</translation>
+    </message>
+    <message>
+        <source>Delete for good</source>
+        <translation>永久删除</translation>
+    </message>
     <message>
         <source>Moved &quot;%1&quot; to backups</source>
         <translation>已将“%1”移到备份</translation>
-    </message>
-    <message>
-        <source>Copy made</source>
-        <translation>已创建副本</translation>
-    </message>
-    <message>
-        <source>It is in your library.</source>
-        <translation>它已在你的游戏库中。</translation>
-    </message>
-    <message>
-        <source>Made %1</source>
-        <translation>已创建 %1</translation>
-    </message>
-    <message>
-        <source>Open</source>
-        <translation>打开</translation>
     </message>
     <message>
         <source>Updating %1 to %2</source>
@@ -14430,10 +14364,6 @@ Pack update available: %1</source>
         <translation>截图</translation>
     </message>
     <message>
-        <source>Screenshot %1</source>
-        <translation>截图 %1</translation>
-    </message>
-    <message>
         <source>Use as cover</source>
         <translation>设为封面</translation>
     </message>
@@ -14442,26 +14372,138 @@ Pack update available: %1</source>
         <translation>在游戏中截图后，会显示在这里</translation>
     </message>
     <message>
+        <source>Today</source>
+        <translation>今天</translation>
+    </message>
+    <message>
+        <source>Yesterday</source>
+        <translation>昨天</translation>
+    </message>
+    <message>
+        <source>%1 has a new picture</source>
+        <translation>“%1”换上了新图片</translation>
+    </message>
+    <message>
+        <source>Clear</source>
+        <translation>取消选择</translation>
+    </message>
+    <message>
+        <source>Select all</source>
+        <translation>全选</translation>
+    </message>
+    <message>
         <source>Play</source>
         <translation>开始游戏</translation>
+    </message>
+    <message>
+        <source>No favorites from here</source>
+        <translation>这里没有收藏的截图</translation>
+    </message>
+    <message>
+        <source>No favorites yet</source>
+        <translation>还没有收藏</translation>
+    </message>
+    <message>
+        <source>The star on a screenshot puts it here.</source>
+        <translation>点一下截图上的星标，它就会出现在这里。</translation>
+    </message>
+    <message>
+        <source>Show all</source>
+        <translation>全部显示</translation>
     </message>
     <message>
         <source>No screenshots</source>
         <translation>没有截图</translation>
     </message>
     <message>
-        <source>F2 takes one in game</source>
-        <translation>在游戏中按 F2 截图</translation>
+        <source>Looking for screenshots</source>
+        <translation>正在查找截图</translation>
+    </message>
+    <message>
+        <source>All</source>
+        <translation>全部</translation>
+    </message>
+    <message>
+        <source>Favorites</source>
+        <translation>收藏</translation>
+    </message>
+    <message>
+        <source>Anywhere</source>
+        <translation>所有地点</translation>
+    </message>
+    <message>
+        <source>Taken in one world or on one server</source>
+        <translation>在某个世界或服务器中截的图</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln selected</source>
+        <translation>
+            <numerusform>已选择 %Ln 张</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Remove favorite</source>
+        <translation>取消收藏</translation>
+    </message>
+    <message>
+        <source>Favorite</source>
+        <translation>收藏</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>复制</translation>
+    </message>
+    <message>
+        <source>Save to a folder</source>
+        <translation>保存到文件夹</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>删除</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>打开</translation>
+    </message>
+    <message>
+        <source>Deselect</source>
+        <translation>取消选择</translation>
+    </message>
+    <message>
+        <source>Select</source>
+        <translation>选择</translation>
+    </message>
+    <message>
+        <source>Remove from favorites</source>
+        <translation>从收藏中移除</translation>
+    </message>
+    <message>
+        <source>Add to favorites</source>
+        <translation>添加到收藏</translation>
+    </message>
+    <message numerus="yes">
+        <source>Copy %Ln screenshots</source>
+        <translation>
+            <numerusform>复制 %Ln 张截图</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Show in folder</source>
+        <translation>在文件夹中显示</translation>
+    </message>
+    <message>
+        <source>Use as a world&apos;s picture</source>
+        <translation>设为世界图片</translation>
+    </message>
+    <message numerus="yes">
+        <source>Delete %Ln screenshots</source>
+        <translation>
+            <numerusform>删除 %Ln 张截图</numerusform>
+        </translation>
     </message>
     <message>
         <source>Open folder</source>
         <translation>打开文件夹</translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln screenshots</source>
-        <translation>
-            <numerusform>%Ln 张截图</numerusform>
-        </translation>
     </message>
 </context>
 <context>
@@ -14495,6 +14537,16 @@ Pack update available: %1</source>
 </context>
 <context>
     <name>InstanceServerRow</name>
+    <message numerus="yes">
+        <source>On now: %1 and %Ln more</source>
+        <translation>
+            <numerusform>当前在线：%1，还有另外 %Ln 人</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>On now: %1</source>
+        <translation>当前在线：%1</translation>
+    </message>
     <message>
         <source>%1. Kept private</source>
         <translation>%1。私密</translation>
@@ -14512,36 +14564,38 @@ Pack update available: %1</source>
         <translation>无法连接</translation>
     </message>
     <message>
+        <source>Last screenshot here: %1</source>
+        <translation>在这里的最近一张截图：%1</translation>
+    </message>
+    <message>
         <source>Kept private</source>
         <translation>私密</translation>
     </message>
     <message>
-        <source>No answer. The server may be offline, or the address may be wrong.</source>
-        <translation>没有响应。服务器可能已离线，或地址有误。</translation>
+        <source>No answer</source>
+        <translation>没有响应</translation>
+    </message>
+    <message>
+        <source>The server may be offline, or the address may be wrong.</source>
+        <translation>服务器可能已离线，或者地址有误。</translation>
+    </message>
+    <message>
+        <source>More</source>
+        <translation>更多</translation>
     </message>
     <message>
         <source>%1 ms</source>
         <translation>%1 ms</translation>
     </message>
+    <message numerus="yes">
+        <source>Last screenshot here: %1. %Ln in all</source>
+        <translation>
+            <numerusform>在这里的最近一张截图：%1。共 %Ln 张</numerusform>
+        </translation>
+    </message>
     <message>
         <source>Offline</source>
         <translation>离线</translation>
-    </message>
-    <message>
-        <source>Stop keeping private</source>
-        <translation>取消私密</translation>
-    </message>
-    <message>
-        <source>Keep private</source>
-        <translation>设为私密</translation>
-    </message>
-    <message>
-        <source>Edit</source>
-        <translation>编辑</translation>
-    </message>
-    <message>
-        <source>Remove</source>
-        <translation>移除</translation>
     </message>
     <message>
         <source>Join</source>
@@ -14558,18 +14612,6 @@ Pack update available: %1</source>
 </context>
 <context>
     <name>InstanceServersTab</name>
-    <message>
-        <source>Remove &quot;%1&quot;?</source>
-        <translation>要移除“%1”吗？</translation>
-    </message>
-    <message>
-        <source>It is taken off the server list of this instance. The server itself is not touched.</source>
-        <translation>它会从此实例的服务器列表中移除。服务器本身不受影响。</translation>
-    </message>
-    <message>
-        <source>Remove server</source>
-        <translation>移除服务器</translation>
-    </message>
     <message>
         <source>Servers</source>
         <translation>服务器</translation>
@@ -14611,8 +14653,24 @@ Pack update available: %1</source>
         <translation>正在 Ping</translation>
     </message>
     <message>
-        <source>%1 online</source>
-        <translation>%1 人在线</translation>
+        <source>%1 (%2)</source>
+        <translation>%1（%2）</translation>
+    </message>
+    <message>
+        <source>Removed %1</source>
+        <translation>已移除 %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>Removed %Ln servers</source>
+        <translation>
+            <numerusform>已移除 %Ln 个服务器</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln online</source>
+        <translation>
+            <numerusform>%Ln 个在线</numerusform>
+        </translation>
     </message>
     <message>
         <source>Ping again</source>
@@ -14623,12 +14681,30 @@ Pack update available: %1</source>
         <translation>添加服务器</translation>
     </message>
     <message>
+        <source>Copy address</source>
+        <translation>复制地址</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln screenshots from here</source>
+        <translation>
+            <numerusform>在这里截的 %Ln 张图</numerusform>
+        </translation>
+    </message>
+    <message>
         <source>Make a desktop shortcut</source>
         <translation>创建桌面快捷方式</translation>
     </message>
     <message>
         <source>Edit</source>
         <translation>编辑</translation>
+    </message>
+    <message>
+        <source>Move up</source>
+        <translation>上移</translation>
+    </message>
+    <message>
+        <source>Move down</source>
+        <translation>下移</translation>
     </message>
     <message>
         <source>Stop keeping private</source>
@@ -15691,6 +15767,42 @@ Pack update available: %1</source>
     </message>
 </context>
 <context>
+    <name>InstanceShotTile</name>
+    <message>
+        <source>Yesterday, %1</source>
+        <translation>昨天 %1</translation>
+    </message>
+    <message>
+        <source>%1 %2, %3</source>
+        <extracomment>Day, short month and time: &quot;4 Dec, 18:30&quot;</extracomment>
+        <translation>%2 %1日 %3</translation>
+    </message>
+    <message>
+        <source>Screenshot, %1</source>
+        <translation>截图，%1</translation>
+    </message>
+    <message>
+        <source>favorite</source>
+        <translation>已收藏</translation>
+    </message>
+    <message>
+        <source>Select</source>
+        <translation>选择</translation>
+    </message>
+    <message>
+        <source>Use as cover</source>
+        <translation>设为封面</translation>
+    </message>
+    <message>
+        <source>Remove from favorites</source>
+        <translation>从收藏中移除</translation>
+    </message>
+    <message>
+        <source>Add to favorites</source>
+        <translation>添加到收藏</translation>
+    </message>
+</context>
+<context>
     <name>InstanceStaging</name>
     <message>
         <source>Could not create staging folder</source>
@@ -16123,13 +16235,14 @@ Pack update available: %1</source>
         <source> and %1 more</source>
         <translation> 以及另外 %1 项</translation>
     </message>
+    <message>
+        <source>%1, %2</source>
+        <extracomment>Joins two short facts, or a list and its next one. Use the comma of your language.</extracomment>
+        <translation>%1，%2</translation>
+    </message>
 </context>
 <context>
     <name>InstanceWorldCard</name>
-    <message>
-        <source>Cheats on</source>
-        <translation>已开启作弊</translation>
-    </message>
     <message>
         <source>%1 in the game, %2 blocks mined, %3 advancements</source>
         <translation>游戏内 %1，挖掘 %2 个方块，%3 个进度</translation>
@@ -16143,6 +16256,32 @@ Pack update available: %1</source>
         <translation>无法读取统计数据</translation>
     </message>
     <message>
+        <source>Playing it here can lose blocks and items this version does not know. Back it up first.</source>
+        <translation>在这里玩，可能会丢失这个版本不认识的方块和物品。先备份一下。</translation>
+    </message>
+    <message>
+        <source>About %1</source>
+        <translation>关于 %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln screenshots from here</source>
+        <translation>
+            <numerusform>在这里截的 %Ln 张图</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Saved by %1, newer than this instance</source>
+        <translation>由 %1 保存，比这个实例的版本新</translation>
+    </message>
+    <message>
+        <source>another version</source>
+        <translation>其他版本</translation>
+    </message>
+    <message>
+        <source>cheats on</source>
+        <translation>已开启作弊</translation>
+    </message>
+    <message>
         <source>Nothing counted yet</source>
         <translation>还没有统计数据</translation>
     </message>
@@ -16153,6 +16292,18 @@ Pack update available: %1</source>
     <message>
         <source>Minecraft may have been saving it. It is read again when the game closes.</source>
         <translation>Minecraft 可能正在保存它。游戏关闭后会重新读取。</translation>
+    </message>
+    <message>
+        <source>Time in this world</source>
+        <translation>在这个世界的游戏时长</translation>
+    </message>
+    <message>
+        <source>Blocks mined</source>
+        <translation>挖掘方块数</translation>
+    </message>
+    <message>
+        <source>Advancements</source>
+        <translation>进度</translation>
     </message>
     <message>
         <source>Play</source>
@@ -16171,6 +16322,14 @@ Pack update available: %1</source>
         <translation>立即备份</translation>
     </message>
     <message>
+        <source>Played %1, backed up %2</source>
+        <translation>%1玩过，%2备份</translation>
+    </message>
+    <message>
+        <source>Never played, backed up %1</source>
+        <translation>从未玩过，%1备份</translation>
+    </message>
+    <message>
         <source>Backing up</source>
         <translation>正在备份</translation>
     </message>
@@ -16183,12 +16342,16 @@ Pack update available: %1</source>
         <translation>正在复制</translation>
     </message>
     <message>
-        <source>Backed up %1</source>
-        <translation>%1备份</translation>
+        <source>Renaming</source>
+        <translation>正在重命名</translation>
     </message>
     <message>
-        <source>No backups</source>
-        <translation>没有备份</translation>
+        <source>Saving</source>
+        <translation>正在保存</translation>
+    </message>
+    <message>
+        <source>Backed up %1</source>
+        <translation>%1备份</translation>
     </message>
     <message>
         <source>More</source>
@@ -16199,6 +16362,133 @@ Pack update available: %1</source>
         <translation>
             <numerusform>最近 7 天新增 %Ln 个</numerusform>
         </translation>
+    </message>
+</context>
+<context>
+    <name>InstanceWorldName</name>
+    <message>
+        <source>Duplicate &quot;%1&quot;</source>
+        <translation>复制“%1”</translation>
+    </message>
+    <message>
+        <source>Rename this world</source>
+        <translation>重命名这个世界</translation>
+    </message>
+    <message>
+        <source>A second world with everything in this one. What you do in one does not touch the other.</source>
+        <translation>再创建一个内容完全相同的世界。在其中一个里做什么，都不会影响另一个。</translation>
+    </message>
+    <message>
+        <source>The game shows the new name too. Backups and statistics stay with the world.</source>
+        <translation>游戏中也会显示新名称。备份和统计仍会跟着这个世界。</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>名称</translation>
+    </message>
+    <message>
+        <source>Another world here has this name already.</source>
+        <translation>这里已经有同名的世界了。</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>取消</translation>
+    </message>
+    <message>
+        <source>Duplicate</source>
+        <translation>复制</translation>
+    </message>
+    <message>
+        <source>Rename</source>
+        <translation>重命名</translation>
+    </message>
+</context>
+<context>
+    <name>InstanceWorldSheet</name>
+    <message>
+        <source>cheats on</source>
+        <translation>已开启作弊</translation>
+    </message>
+    <message>
+        <source>Screenshot, %1</source>
+        <translation>截图，%1</translation>
+    </message>
+    <message>
+        <source>Seed</source>
+        <translation>种子</translation>
+    </message>
+    <message>
+        <source>Copy seed</source>
+        <translation>复制种子</translation>
+    </message>
+    <message>
+        <source>Last saved by</source>
+        <translation>上次保存的版本</translation>
+    </message>
+    <message>
+        <source>%1, newer than this instance</source>
+        <translation>%1，比这个实例的版本新</translation>
+    </message>
+    <message>
+        <source>Minecraft %1</source>
+        <translation>Minecraft %1</translation>
+    </message>
+    <message>
+        <source>Last played</source>
+        <translation>上次游玩</translation>
+    </message>
+    <message>
+        <source>World day</source>
+        <translation>世界天数</translation>
+    </message>
+    <message>
+        <source>Played for</source>
+        <translation>游戏时长</translation>
+    </message>
+    <message>
+        <source>Blocks mined</source>
+        <translation>挖掘方块数</translation>
+    </message>
+    <message>
+        <source>Size</source>
+        <translation>大小</translation>
+    </message>
+    <message>
+        <source>Backups</source>
+        <translation>备份</translation>
+    </message>
+    <message>
+        <source>None yet</source>
+        <translation>暂无</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln kept, last %1</source>
+        <extracomment>How many backups there are and when the last was made: &quot;3 kept, last yesterday&quot;, &quot;1 kept, last 2 hours ago&quot;</extracomment>
+        <translation>
+            <numerusform>共 %Ln 份，最近一份：%1</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Folder</source>
+        <translation>文件夹</translation>
+    </message>
+    <message>
+        <source>Open folder</source>
+        <translation>打开文件夹</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln screenshots</source>
+        <translation>
+            <numerusform>%Ln 张截图</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>关闭</translation>
+    </message>
+    <message>
+        <source>Play</source>
+        <translation>开始游戏</translation>
     </message>
 </context>
 <context>
@@ -16232,6 +16522,22 @@ Pack update available: %1</source>
         <translation>占用 %1</translation>
     </message>
     <message>
+        <source>Sort by</source>
+        <translation>排序方式</translation>
+    </message>
+    <message>
+        <source>Last played</source>
+        <translation>上次游玩</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>名称</translation>
+    </message>
+    <message>
+        <source>Size</source>
+        <translation>大小</translation>
+    </message>
+    <message>
         <source>Deleted %1</source>
         <translation>已删除 %1</translation>
     </message>
@@ -16256,12 +16562,34 @@ Pack update available: %1</source>
         <translation>玩这个世界</translation>
     </message>
     <message>
+        <source>About this world</source>
+        <translation>关于这个世界</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln screenshots from here</source>
+        <translation>
+            <numerusform>在这里截的 %Ln 张图</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Rename</source>
+        <translation>重命名</translation>
+    </message>
+    <message>
+        <source>Duplicate</source>
+        <translation>复制</translation>
+    </message>
+    <message>
         <source>Back up now</source>
         <translation>立即备份</translation>
     </message>
     <message>
         <source>Restore a backup</source>
         <translation>还原备份</translation>
+    </message>
+    <message>
+        <source>Save as a .zip</source>
+        <translation>保存为 .zip</translation>
     </message>
     <message>
         <source>Copy to another instance</source>
@@ -19233,6 +19561,22 @@ Reason:
     <message>
         <source>%1 was exported</source>
         <translation>%1 已导出</translation>
+    </message>
+    <message>
+        <source>Made %1</source>
+        <translation>已创建 %1</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>打开</translation>
+    </message>
+    <message>
+        <source>Copy made</source>
+        <translation>已创建副本</translation>
+    </message>
+    <message>
+        <source>It is in your library.</source>
+        <translation>它已在你的游戏库中。</translation>
     </message>
     <message>
         <source>Show in folder</source>
@@ -26939,6 +27283,26 @@ Are you sure?</source>
 <context>
     <name>Portal::InstanceScreenshots</name>
     <message>
+        <source>A private server</source>
+        <translation>私密服务器</translation>
+    </message>
+    <message>
+        <source>A friend&apos;s world</source>
+        <translation>好友的世界</translation>
+    </message>
+    <message>
+        <source>Realms</source>
+        <translation>Realms</translation>
+    </message>
+    <message>
+        <source>Favorites cannot be changed here</source>
+        <translation>无法在这里更改收藏</translation>
+    </message>
+    <message>
+        <source>A newer version of Portal keeps them in a way this one cannot write.</source>
+        <translation>较新版本的 Portal 改了收藏的保存方式，这个版本无法写入。</translation>
+    </message>
+    <message>
         <source>Cover changed</source>
         <translation>封面已更改</translation>
     </message>
@@ -26947,20 +27311,106 @@ Are you sure?</source>
         <translation>%1 现在会在你的游戏库中显示这张截图。</translation>
     </message>
     <message>
+        <source>The world&apos;s picture was not changed</source>
+        <translation>世界图片未更改</translation>
+    </message>
+    <message>
+        <source>The world&apos;s picture was not changed back</source>
+        <translation>世界图片未恢复原样</translation>
+    </message>
+    <message>
+        <source>The screenshot could not be read</source>
+        <translation>无法读取这张截图</translation>
+    </message>
+    <message>
         <source>Screenshot copied</source>
         <translation>截图已复制</translation>
     </message>
-    <message>
-        <source>Could not delete the screenshot</source>
-        <translation>无法删除截图</translation>
+    <message numerus="yes">
+        <source>%Ln screenshots copied</source>
+        <translation>
+            <numerusform>已复制 %Ln 张截图</numerusform>
+        </translation>
     </message>
     <message>
-        <source>Could not restore the screenshot</source>
+        <source>Choose where to save</source>
+        <translation>选择保存位置</translation>
+    </message>
+    <message>
+        <source>Screenshot saved</source>
+        <translation>截图已保存</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln screenshots saved</source>
+        <translation>
+            <numerusform>已保存 %Ln 张截图</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>In %1</source>
+        <translation>位于 %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>%1 of %Ln screenshots saved</source>
+        <translation>
+            <numerusform>已保存 %1 张截图，共 %Ln 张</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The screenshot was not saved</source>
+        <translation>截图未保存</translation>
+    </message>
+    <message>
+        <source>The rest could not be written to %1.</source>
+        <translation>其余截图无法写入 %1。</translation>
+    </message>
+    <message>
+        <source>It could not be written to %1.</source>
+        <translation>无法写入 %1。</translation>
+    </message>
+    <message>
+        <source>A screenshot could not be deleted</source>
+        <translation>无法删除截图</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln screenshots could not be deleted</source>
+        <translation>
+            <numerusform>无法删除 %Ln 张截图</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The recycle bin did not take it.</source>
+        <translation>无法移入回收站。</translation>
+    </message>
+    <message>
+        <source>The recycle bin did not take them.</source>
+        <translation>无法将它们移入回收站。</translation>
+    </message>
+    <message>
+        <source>Another program may have it open.</source>
+        <translation>可能有其他程序正打开着文件。</translation>
+    </message>
+    <message>
+        <source>Another program may have them open.</source>
+        <translation>可能有其他程序正打开着它们。</translation>
+    </message>
+    <message>
+        <source>Could not restore a screenshot</source>
         <translation>无法还原截图</translation>
+    </message>
+    <message numerus="yes">
+        <source>Could not restore %Ln screenshots</source>
+        <translation>
+            <numerusform>无法还原 %Ln 张截图</numerusform>
+        </translation>
     </message>
     <message>
         <source>It may still be in the recycle bin.</source>
         <translation>它可能仍在回收站中。</translation>
+    </message>
+    <message>
+        <source>They may still be in the recycle bin.</source>
+        <translation>它们可能还在回收站里。</translation>
     </message>
 </context>
 <context>
@@ -26968,6 +27418,14 @@ Are you sure?</source>
     <message>
         <source>Could not save the server list</source>
         <translation>无法保存服务器列表</translation>
+    </message>
+    <message>
+        <source>The instance is not there any more.</source>
+        <translation>这个实例已不存在。</translation>
+    </message>
+    <message>
+        <source>Address copied</source>
+        <translation>地址已复制</translation>
     </message>
     <message>
         <source>The server could not be kept private</source>
@@ -27077,56 +27535,12 @@ Are you sure?</source>
         <translation>正在复制 %1</translation>
     </message>
     <message>
-        <source>Exporting %1</source>
-        <translation>正在导出 %1</translation>
-    </message>
-    <message>
         <source>Close the game first. A copy made while Minecraft is writing its files can come out broken.</source>
         <translation>先关闭游戏。Minecraft 正在写入文件时复制，副本可能会损坏。</translation>
     </message>
     <message>
         <source>The copy was cancelled.</source>
         <translation>复制已取消。</translation>
-    </message>
-    <message>
-        <source>Looking for private files</source>
-        <translation>正在查找隐私文件</translation>
-    </message>
-    <message>
-        <source>Modrinth pack (*.mrpack *.zip)</source>
-        <translation>Modrinth 整合包 (*.mrpack *.zip)</translation>
-    </message>
-    <message>
-        <source>Zip file (*.zip)</source>
-        <translation>Zip 文件 (*.zip)</translation>
-    </message>
-    <message>
-        <source>Export %1</source>
-        <translation>导出 %1</translation>
-    </message>
-    <message>
-        <source>The export was cancelled.</source>
-        <translation>导出已取消。</translation>
-    </message>
-    <message>
-        <source>The settings of %1 (instance.cfg) could not be read, so nothing was exported.</source>
-        <translation>无法读取 %1 的设置 (instance.cfg)，因此没有导出任何内容。</translation>
-    </message>
-    <message>
-        <source>The instance folder could not be read.</source>
-        <translation>无法读取实例文件夹。</translation>
-    </message>
-    <message>
-        <source>A pack needs a name and a version.</source>
-        <translation>整合包需要名称和版本。</translation>
-    </message>
-    <message>
-        <source>CurseForge packs cannot be made from a snapshot.</source>
-        <translation>快照版无法制作成 CurseForge 整合包。</translation>
-    </message>
-    <message>
-        <source>Unknown export format.</source>
-        <translation>未知的导出格式。</translation>
     </message>
 </context>
 <context>
@@ -27138,6 +27552,10 @@ Are you sure?</source>
     <message>
         <source>Restoring %1</source>
         <translation>正在还原 %1</translation>
+    </message>
+    <message>
+        <source>Saving %1</source>
+        <translation>正在保存 %1</translation>
     </message>
     <message>
         <source>Copying %1</source>
@@ -27196,8 +27614,82 @@ Are you sure?</source>
         <translation>它现在也在 %1 中。</translation>
     </message>
     <message>
+        <source>A world cannot be renamed while Minecraft has it open.</source>
+        <translation>Minecraft 打开着的世界无法重命名。</translation>
+    </message>
+    <message>
+        <source>%1 was not renamed</source>
+        <translation>%1 未重命名</translation>
+    </message>
+    <message>
+        <source>%1 (copy)</source>
+        <extracomment>The name of a duplicated world: &quot;Skyblock (copy)&quot;</extracomment>
+        <translation>%1（副本）</translation>
+    </message>
+    <message>
+        <source>%1 (copy %2)</source>
+        <extracomment>The next one of the same world: &quot;Skyblock (copy 2)&quot;</extracomment>
+        <translation>%1（副本 %2）</translation>
+    </message>
+    <message>
+        <source>A world cannot be copied while Minecraft has it open.</source>
+        <translation>Minecraft 打开着的世界无法复制。</translation>
+    </message>
+    <message>
+        <source>%1 was not duplicated</source>
+        <translation>%1 未复制</translation>
+    </message>
+    <message>
+        <source>Made %1</source>
+        <translation>已创建 %1</translation>
+    </message>
+    <message>
+        <source>A world cannot be saved to a file while Minecraft has it open.</source>
+        <translation>Minecraft 打开着的世界无法保存为文件。</translation>
+    </message>
+    <message>
+        <source>Save the world as</source>
+        <translation>将世界另存为</translation>
+    </message>
+    <message>
+        <source>%1 was not saved</source>
+        <translation>%1 未保存</translation>
+    </message>
+    <message>
+        <source>Part of it is a link to another folder, and the file would be without that part.</source>
+        <translation>其中一部分是指向其他文件夹的链接，保存的文件会缺少这部分。</translation>
+    </message>
+    <message>
+        <source>Minecraft opened the world while it was being saved. Close the game and try again.</source>
+        <translation>保存过程中，Minecraft 打开了这个世界。关闭游戏后重试。</translation>
+    </message>
+    <message>
+        <source>The file could not be written.</source>
+        <translation>无法写入文件。</translation>
+    </message>
+    <message>
+        <source>Saved %1</source>
+        <translation>已保存 %1</translation>
+    </message>
+    <message>
+        <source>Seed copied</source>
+        <translation>种子已复制</translation>
+    </message>
+    <message>
         <source>Choose a world</source>
         <translation>选择世界</translation>
+    </message>
+    <message numerus="yes">
+        <source>Imported %Ln worlds</source>
+        <translation>
+            <numerusform>已导入 %Ln 个世界</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln files are not worlds</source>
+        <translation>
+            <numerusform>%Ln 个文件不是世界</numerusform>
+        </translation>
     </message>
     <message>
         <source>Worlds (*.zip)</source>
@@ -27206,10 +27698,6 @@ Are you sure?</source>
     <message>
         <source>Imported %1</source>
         <translation>已导入 %1</translation>
-    </message>
-    <message>
-        <source>Imported %1 worlds</source>
-        <translation>已导入 %1 个世界</translation>
     </message>
     <message>
         <source>%1 was not imported</source>
@@ -27222,10 +27710,6 @@ Are you sure?</source>
     <message>
         <source>%1 is not a world</source>
         <translation>%1 不是世界</translation>
-    </message>
-    <message>
-        <source>%1 files are not worlds</source>
-        <translation>%1 个文件不是世界</translation>
     </message>
     <message>
         <source>A world is a folder with a level.dat in it, or a .zip of one.</source>
@@ -34212,6 +34696,58 @@ Update now?</source>
     <message>
         <source>It could not be read, so mods that were kept at a version are not anymore.</source>
         <translation>无法读取它，因此之前锁定版本的 Mod 不再锁定。</translation>
+    </message>
+    <message>
+        <source>Its level.dat cannot be read right now.</source>
+        <translation>现在无法读取它的 level.dat。</translation>
+    </message>
+    <message>
+        <source>Its level.dat is damaged.</source>
+        <translation>它的 level.dat 已损坏。</translation>
+    </message>
+    <message>
+        <source>Its level.dat could not be written.</source>
+        <translation>无法写入它的 level.dat。</translation>
+    </message>
+    <message>
+        <source>The world is not there any more.</source>
+        <translation>这个世界已不存在。</translation>
+    </message>
+    <message>
+        <source>Part of it is a link to another folder, and both worlds would share that part.</source>
+        <translation>其中一部分是指向其他文件夹的链接，两个世界会共用这部分。</translation>
+    </message>
+    <message>
+        <source>There is not enough room on the drive for a second one.</source>
+        <translation>硬盘空间不足，放不下第二个。</translation>
+    </message>
+    <message>
+        <source>The world could not be copied completely, so nothing was added.</source>
+        <translation>无法完整复制这个世界，所以没有添加任何内容。</translation>
+    </message>
+    <message>
+        <source>Minecraft opened the world while it was being copied. Close the game and try again.</source>
+        <translation>复制过程中，Minecraft 打开了这个世界。关闭游戏后重试。</translation>
+    </message>
+    <message>
+        <source>The copy could not be put with the other worlds.</source>
+        <translation>无法将副本与其他世界放在一起。</translation>
+    </message>
+    <message>
+        <source>The picture cannot be read.</source>
+        <translation>无法读取图片。</translation>
+    </message>
+    <message>
+        <source>The picture it has now cannot be read, so it was left alone.</source>
+        <translation>无法读取它现在的图片，所以没有动它。</translation>
+    </message>
+    <message>
+        <source>The picture could not be made.</source>
+        <translation>无法生成图片。</translation>
+    </message>
+    <message>
+        <source>The picture could not be taken away.</source>
+        <translation>无法移除图片。</translation>
     </message>
 </context>
 <context>

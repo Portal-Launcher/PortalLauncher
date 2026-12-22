@@ -5979,8 +5979,16 @@ Launch anyway? This may cause slowdowns in the game and your system.</source>
         <translation>스크린샷</translation>
     </message>
     <message>
-        <source>World backups and the snapshots kept before mod updates</source>
-        <translation>세계 백업과 모드 업데이트 전에 보관한 스냅샷</translation>
+        <source>World backups</source>
+        <translation>세계 백업</translation>
+    </message>
+    <message>
+        <source>Your game settings and server list</source>
+        <translation>게임 설정과 서버 목록</translation>
+    </message>
+    <message>
+        <source>Mods, resource packs, shaders and configs come along too. Logs, crash reports and caches never do.</source>
+        <translation>모드, 리소스 팩, 셰이더, 설정 파일도 함께 들어가요. 로그, 크래시 리포트, 캐시는 들어가지 않아요.</translation>
     </message>
     <message>
         <source>Play time</source>
@@ -5993,10 +6001,6 @@ Launch anyway? This may cause slowdowns in the game and your system.</source>
     <message>
         <source>List switched-off mods as optional</source>
         <translation>꺼 둔 모드를 선택 모드로 표시</translation>
-    </message>
-    <message>
-        <source>Mods, resource packs, shaders, configs and options come along too. Logs, crash reports and caches never do.</source>
-        <translation>모드, 리소스 팩, 셰이더, 설정 파일, 옵션도 함께 담겨요. 로그, 크래시 리포트, 캐시는 담기지 않아요.</translation>
     </message>
     <message>
         <source>Stop</source>
@@ -11086,6 +11090,13 @@ What would you like to do with %2?</source>
     </message>
 </context>
 <context>
+    <name>InstanceBulkBar</name>
+    <message>
+        <source>Clear selection</source>
+        <translation>선택 해제</translation>
+    </message>
+</context>
+<context>
     <name>InstanceCard</name>
     <message>
         <source>%1 played</source>
@@ -12553,133 +12564,6 @@ What would you like to do with %2?</source>
     </message>
 </context>
 <context>
-    <name>InstanceExportDialog</name>
-    <message>
-        <source>Export %1</source>
-        <translation>%1 내보내기</translation>
-    </message>
-    <message>
-        <source>Logs, crash reports and caches are always left out.</source>
-        <translation>로그, 크래시 리포트, 캐시는 항상 빠져요.</translation>
-    </message>
-    <message>
-        <source>Portal zip</source>
-        <translation>Portal zip</translation>
-    </message>
-    <message>
-        <source>Everything, for moving to another PC or keeping a backup</source>
-        <translation>전부 포함, 다른 PC로 옮기거나 백업할 때</translation>
-    </message>
-    <message>
-        <source>Modrinth pack</source>
-        <translation>Modrinth 팩</translation>
-    </message>
-    <message>
-        <source>A .mrpack that Modrinth and other launchers can open</source>
-        <translation>Modrinth와 다른 런처에서 열 수 있는 .mrpack</translation>
-    </message>
-    <message>
-        <source>CurseForge pack</source>
-        <translation>CurseForge 팩</translation>
-    </message>
-    <message>
-        <source>A zip in CurseForge&apos;s pack format</source>
-        <translation>CurseForge 팩 형식의 zip</translation>
-    </message>
-    <message>
-        <source>A copy of the whole instance in one file. Import it on another PC and it is the same instance.</source>
-        <translation>인스턴스 전체를 파일 하나에 담은 사본이에요. 다른 PC에서 가져오면 똑같은 인스턴스가 돼요.</translation>
-    </message>
-    <message>
-        <source>Mods from Modrinth are listed by where they come from, everything else is packed in. Anyone can import it.</source>
-        <translation>Modrinth 모드는 출처만 목록에 담고, 나머지는 모두 파일로 담아요. 누구나 가져올 수 있어요.</translation>
-    </message>
-    <message>
-        <source>Mods from CurseForge are listed by where they come from, everything else is packed in.</source>
-        <translation>CurseForge 모드는 출처만 목록에 담고, 나머지는 모두 파일로 담아요.</translation>
-    </message>
-    <message>
-        <source>Pack name</source>
-        <translation>팩 이름</translation>
-    </message>
-    <message>
-        <source>Version</source>
-        <translation>버전</translation>
-    </message>
-    <message>
-        <source>Pack version</source>
-        <translation>팩 버전</translation>
-    </message>
-    <message>
-        <source>Summary</source>
-        <translation>요약</translation>
-    </message>
-    <message>
-        <source>One line about the pack, optional</source>
-        <translation>팩 한 줄 소개 (선택)</translation>
-    </message>
-    <message>
-        <source>Author</source>
-        <translation>제작자</translation>
-    </message>
-    <message>
-        <source>Optional</source>
-        <translation>선택</translation>
-    </message>
-    <message>
-        <source>Also include</source>
-        <translation>함께 포함</translation>
-    </message>
-    <message>
-        <source>Worlds and their backups</source>
-        <translation>세계와 세계 백업</translation>
-    </message>
-    <message>
-        <source>Screenshots</source>
-        <translation>스크린샷</translation>
-    </message>
-    <message>
-        <source>Your game settings and server list</source>
-        <translation>게임 설정과 서버 목록</translation>
-    </message>
-    <message>
-        <source>Play time</source>
-        <translation>플레이 시간</translation>
-    </message>
-    <message>
-        <source>The hours Portal counted for this instance.</source>
-        <translation>Portal이 이 인스턴스에서 기록한 플레이 시간이에요.</translation>
-    </message>
-    <message>
-        <source>Packing the files</source>
-        <translation>파일 묶는 중</translation>
-    </message>
-    <message>
-        <source>Exported</source>
-        <translation>내보냈어요</translation>
-    </message>
-    <message>
-        <source>Cancel</source>
-        <translation>취소</translation>
-    </message>
-    <message>
-        <source>Choose where to save</source>
-        <translation>저장 위치 선택</translation>
-    </message>
-    <message>
-        <source>Export</source>
-        <translation>내보내기</translation>
-    </message>
-    <message>
-        <source>Show in folder</source>
-        <translation>폴더에서 보기</translation>
-    </message>
-    <message>
-        <source>Done</source>
-        <translation>완료</translation>
-    </message>
-</context>
-<context>
     <name>InstanceGameDialog</name>
     <message>
         <source>Minecraft version and loader</source>
@@ -13301,12 +13185,50 @@ What would you like to do with %2?</source>
         <translation>커버로 사용</translation>
     </message>
     <message>
+        <source>Remove from favorites</source>
+        <translation>즐겨찾기에서 제거</translation>
+    </message>
+    <message>
+        <source>Add to favorites</source>
+        <translation>즐겨찾기에 추가</translation>
+    </message>
+    <message>
+        <source>Show all of it</source>
+        <translation>전체 보기</translation>
+    </message>
+    <message>
+        <source>Look closer</source>
+        <translation>확대</translation>
+    </message>
+    <message>
         <source>Copy</source>
         <translation>복사</translation>
     </message>
     <message>
-        <source>Open the file</source>
-        <translation>파일 열기</translation>
+        <source>Save to a folder</source>
+        <translation>폴더에 저장</translation>
+    </message>
+    <message>
+        <source>Show in folder</source>
+        <translation>폴더에서 보기</translation>
+    </message>
+    <message>
+        <source>Moved to the recycle bin</source>
+        <translation>휴지통으로 옮겼어요</translation>
+    </message>
+    <message numerus="yes">
+        <source>Moved %Ln screenshots to the recycle bin</source>
+        <translation>
+            <numerusform>스크린샷 %Ln개를 휴지통으로 옮겼어요</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Undo</source>
+        <translation>실행 취소</translation>
+    </message>
+    <message>
+        <source>Screenshot, %1</source>
+        <translation>스크린샷, %1</translation>
     </message>
     <message>
         <source>Delete</source>
@@ -14338,25 +14260,37 @@ Pack update available: %1</source>
         <source>Deleted %1</source>
         <translation>%1을(를) 삭제했어요</translation>
     </message>
+    <message numerus="yes">
+        <source>Deleted %Ln screenshots</source>
+        <translation>
+            <numerusform>스크린샷 %Ln개를 삭제했어요</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Delete this screenshot for good?</source>
+        <translation>이 스크린샷을 완전히 삭제할까요?</translation>
+    </message>
+    <message numerus="yes">
+        <source>Delete %Ln screenshots for good?</source>
+        <translation>
+            <numerusform>스크린샷 %Ln개를 완전히 삭제할까요?</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The recycle bin did not take it. This cannot be undone.</source>
+        <translation>휴지통으로 옮기지 못했어요. 완전히 삭제하면 되돌릴 수 없어요.</translation>
+    </message>
+    <message>
+        <source>The recycle bin did not take them. This cannot be undone.</source>
+        <translation>휴지통으로 옮기지 못했어요. 완전히 삭제하면 되돌릴 수 없어요.</translation>
+    </message>
+    <message>
+        <source>Delete for good</source>
+        <translation>완전히 삭제</translation>
+    </message>
     <message>
         <source>Moved &quot;%1&quot; to backups</source>
         <translation>&quot;%1&quot;을(를) 백업으로 옮겼어요</translation>
-    </message>
-    <message>
-        <source>Copy made</source>
-        <translation>사본을 만들었어요</translation>
-    </message>
-    <message>
-        <source>It is in your library.</source>
-        <translation>라이브러리에 있어요.</translation>
-    </message>
-    <message>
-        <source>Made %1</source>
-        <translation>%1을(를) 만들었어요</translation>
-    </message>
-    <message>
-        <source>Open</source>
-        <translation>열기</translation>
     </message>
     <message>
         <source>Updating %1 to %2</source>
@@ -14430,10 +14364,6 @@ Pack update available: %1</source>
         <translation>스크린샷</translation>
     </message>
     <message>
-        <source>Screenshot %1</source>
-        <translation>스크린샷 %1</translation>
-    </message>
-    <message>
         <source>Use as cover</source>
         <translation>커버로 사용</translation>
     </message>
@@ -14442,26 +14372,138 @@ Pack update available: %1</source>
         <translation>게임에서 스크린샷을 찍으면 여기에 표시돼요</translation>
     </message>
     <message>
+        <source>Today</source>
+        <translation>오늘</translation>
+    </message>
+    <message>
+        <source>Yesterday</source>
+        <translation>어제</translation>
+    </message>
+    <message>
+        <source>%1 has a new picture</source>
+        <translation>%1의 이미지를 바꿨어요</translation>
+    </message>
+    <message>
+        <source>Clear</source>
+        <translation>선택 해제</translation>
+    </message>
+    <message>
+        <source>Select all</source>
+        <translation>모두 선택</translation>
+    </message>
+    <message>
         <source>Play</source>
         <translation>플레이</translation>
+    </message>
+    <message>
+        <source>No favorites from here</source>
+        <translation>이곳에서 찍은 즐겨찾기 없음</translation>
+    </message>
+    <message>
+        <source>No favorites yet</source>
+        <translation>아직 즐겨찾기 없음</translation>
+    </message>
+    <message>
+        <source>The star on a screenshot puts it here.</source>
+        <translation>스크린샷의 별을 누르면 여기에 표시돼요.</translation>
+    </message>
+    <message>
+        <source>Show all</source>
+        <translation>모두 보기</translation>
     </message>
     <message>
         <source>No screenshots</source>
         <translation>스크린샷 없음</translation>
     </message>
     <message>
-        <source>F2 takes one in game</source>
-        <translation>게임에서 F2로 찍을 수 있어요</translation>
+        <source>Looking for screenshots</source>
+        <translation>스크린샷을 찾는 중</translation>
+    </message>
+    <message>
+        <source>All</source>
+        <translation>전체</translation>
+    </message>
+    <message>
+        <source>Favorites</source>
+        <translation>즐겨찾기</translation>
+    </message>
+    <message>
+        <source>Anywhere</source>
+        <translation>모든 장소</translation>
+    </message>
+    <message>
+        <source>Taken in one world or on one server</source>
+        <translation>찍은 세계나 서버별로 보기</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln selected</source>
+        <translation>
+            <numerusform>%Ln개 선택됨</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Remove favorite</source>
+        <translation>즐겨찾기 해제</translation>
+    </message>
+    <message>
+        <source>Favorite</source>
+        <translation>즐겨찾기</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>복사</translation>
+    </message>
+    <message>
+        <source>Save to a folder</source>
+        <translation>폴더에 저장</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>삭제</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>열기</translation>
+    </message>
+    <message>
+        <source>Deselect</source>
+        <translation>선택 해제</translation>
+    </message>
+    <message>
+        <source>Select</source>
+        <translation>선택</translation>
+    </message>
+    <message>
+        <source>Remove from favorites</source>
+        <translation>즐겨찾기에서 제거</translation>
+    </message>
+    <message>
+        <source>Add to favorites</source>
+        <translation>즐겨찾기에 추가</translation>
+    </message>
+    <message numerus="yes">
+        <source>Copy %Ln screenshots</source>
+        <translation>
+            <numerusform>스크린샷 %Ln개 복사</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Show in folder</source>
+        <translation>폴더에서 보기</translation>
+    </message>
+    <message>
+        <source>Use as a world&apos;s picture</source>
+        <translation>세계 이미지로 사용</translation>
+    </message>
+    <message numerus="yes">
+        <source>Delete %Ln screenshots</source>
+        <translation>
+            <numerusform>스크린샷 %Ln개 삭제</numerusform>
+        </translation>
     </message>
     <message>
         <source>Open folder</source>
         <translation>폴더 열기</translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln screenshots</source>
-        <translation>
-            <numerusform>스크린샷 %Ln개</numerusform>
-        </translation>
     </message>
 </context>
 <context>
@@ -14495,6 +14537,16 @@ Pack update available: %1</source>
 </context>
 <context>
     <name>InstanceServerRow</name>
+    <message numerus="yes">
+        <source>On now: %1 and %Ln more</source>
+        <translation>
+            <numerusform>접속 중: %1 외 %Ln명</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>On now: %1</source>
+        <translation>접속 중: %1</translation>
+    </message>
     <message>
         <source>%1. Kept private</source>
         <translation>%1. 비공개</translation>
@@ -14512,36 +14564,38 @@ Pack update available: %1</source>
         <translation>연결할 수 없음</translation>
     </message>
     <message>
+        <source>Last screenshot here: %1</source>
+        <translation>여기서 찍은 마지막 스크린샷: %1</translation>
+    </message>
+    <message>
         <source>Kept private</source>
         <translation>비공개</translation>
     </message>
     <message>
-        <source>No answer. The server may be offline, or the address may be wrong.</source>
-        <translation>응답이 없어요. 서버가 꺼져 있거나 주소가 틀렸을 수 있어요.</translation>
+        <source>No answer</source>
+        <translation>응답 없음</translation>
+    </message>
+    <message>
+        <source>The server may be offline, or the address may be wrong.</source>
+        <translation>서버가 오프라인이거나 주소가 잘못됐을 수 있어요.</translation>
+    </message>
+    <message>
+        <source>More</source>
+        <translation>더 보기</translation>
     </message>
     <message>
         <source>%1 ms</source>
         <translation>%1ms</translation>
     </message>
+    <message numerus="yes">
+        <source>Last screenshot here: %1. %Ln in all</source>
+        <translation>
+            <numerusform>여기서 찍은 마지막 스크린샷: %1. 총 %Ln개</numerusform>
+        </translation>
+    </message>
     <message>
         <source>Offline</source>
         <translation>오프라인</translation>
-    </message>
-    <message>
-        <source>Stop keeping private</source>
-        <translation>비공개 해제</translation>
-    </message>
-    <message>
-        <source>Keep private</source>
-        <translation>비공개로 두기</translation>
-    </message>
-    <message>
-        <source>Edit</source>
-        <translation>편집</translation>
-    </message>
-    <message>
-        <source>Remove</source>
-        <translation>제거</translation>
     </message>
     <message>
         <source>Join</source>
@@ -14558,18 +14612,6 @@ Pack update available: %1</source>
 </context>
 <context>
     <name>InstanceServersTab</name>
-    <message>
-        <source>Remove &quot;%1&quot;?</source>
-        <translation>&quot;%1&quot;을(를) 삭제할까요?</translation>
-    </message>
-    <message>
-        <source>It is taken off the server list of this instance. The server itself is not touched.</source>
-        <translation>이 인스턴스의 서버 목록에서 빠져요. 서버 자체는 건드리지 않아요.</translation>
-    </message>
-    <message>
-        <source>Remove server</source>
-        <translation>서버 삭제</translation>
-    </message>
     <message>
         <source>Servers</source>
         <translation>서버</translation>
@@ -14611,8 +14653,24 @@ Pack update available: %1</source>
         <translation>핑 확인 중</translation>
     </message>
     <message>
-        <source>%1 online</source>
-        <translation>%1명 온라인</translation>
+        <source>%1 (%2)</source>
+        <translation>%1 (%2)</translation>
+    </message>
+    <message>
+        <source>Removed %1</source>
+        <translation>%1을(를) 삭제했어요</translation>
+    </message>
+    <message numerus="yes">
+        <source>Removed %Ln servers</source>
+        <translation>
+            <numerusform>서버 %Ln개를 삭제했어요</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln online</source>
+        <translation>
+            <numerusform>%Ln개 온라인</numerusform>
+        </translation>
     </message>
     <message>
         <source>Ping again</source>
@@ -14623,12 +14681,30 @@ Pack update available: %1</source>
         <translation>서버 추가</translation>
     </message>
     <message>
+        <source>Copy address</source>
+        <translation>주소 복사</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln screenshots from here</source>
+        <translation>
+            <numerusform>여기서 찍은 스크린샷 %Ln개</numerusform>
+        </translation>
+    </message>
+    <message>
         <source>Make a desktop shortcut</source>
         <translation>바탕 화면 바로 가기 만들기</translation>
     </message>
     <message>
         <source>Edit</source>
         <translation>편집</translation>
+    </message>
+    <message>
+        <source>Move up</source>
+        <translation>위로 이동</translation>
+    </message>
+    <message>
+        <source>Move down</source>
+        <translation>아래로 이동</translation>
     </message>
     <message>
         <source>Stop keeping private</source>
@@ -15691,6 +15767,42 @@ Pack update available: %1</source>
     </message>
 </context>
 <context>
+    <name>InstanceShotTile</name>
+    <message>
+        <source>Yesterday, %1</source>
+        <translation>어제 %1</translation>
+    </message>
+    <message>
+        <source>%1 %2, %3</source>
+        <extracomment>Day, short month and time: &quot;4 Dec, 18:30&quot;</extracomment>
+        <translation>%2 %1일 %3</translation>
+    </message>
+    <message>
+        <source>Screenshot, %1</source>
+        <translation>스크린샷, %1</translation>
+    </message>
+    <message>
+        <source>favorite</source>
+        <translation>즐겨찾기</translation>
+    </message>
+    <message>
+        <source>Select</source>
+        <translation>선택</translation>
+    </message>
+    <message>
+        <source>Use as cover</source>
+        <translation>커버로 사용</translation>
+    </message>
+    <message>
+        <source>Remove from favorites</source>
+        <translation>즐겨찾기에서 제거</translation>
+    </message>
+    <message>
+        <source>Add to favorites</source>
+        <translation>즐겨찾기에 추가</translation>
+    </message>
+</context>
+<context>
     <name>InstanceStaging</name>
     <message>
         <source>Could not create staging folder</source>
@@ -16123,13 +16235,14 @@ Pack update available: %1</source>
         <source> and %1 more</source>
         <translation> 외 %1개</translation>
     </message>
+    <message>
+        <source>%1, %2</source>
+        <extracomment>Joins two short facts, or a list and its next one. Use the comma of your language.</extracomment>
+        <translation>%1, %2</translation>
+    </message>
 </context>
 <context>
     <name>InstanceWorldCard</name>
-    <message>
-        <source>Cheats on</source>
-        <translation>치트 켜짐</translation>
-    </message>
     <message>
         <source>%1 in the game, %2 blocks mined, %3 advancements</source>
         <translation>게임 시간 %1, 캔 블록 %2개, 발전 과제 %3개</translation>
@@ -16143,6 +16256,32 @@ Pack update available: %1</source>
         <translation>통계를 읽을 수 없어요</translation>
     </message>
     <message>
+        <source>Playing it here can lose blocks and items this version does not know. Back it up first.</source>
+        <translation>여기서 플레이하면 이 버전에 없는 블록과 아이템이 사라질 수 있어요. 먼저 백업하세요.</translation>
+    </message>
+    <message>
+        <source>About %1</source>
+        <translation>%1 정보</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln screenshots from here</source>
+        <translation>
+            <numerusform>여기서 찍은 스크린샷 %Ln개</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Saved by %1, newer than this instance</source>
+        <translation>%1에서 저장됨, 이 인스턴스보다 새로움</translation>
+    </message>
+    <message>
+        <source>another version</source>
+        <translation>다른 버전</translation>
+    </message>
+    <message>
+        <source>cheats on</source>
+        <translation>치트 켜짐</translation>
+    </message>
+    <message>
         <source>Nothing counted yet</source>
         <translation>아직 집계된 게 없어요</translation>
     </message>
@@ -16153,6 +16292,18 @@ Pack update available: %1</source>
     <message>
         <source>Minecraft may have been saving it. It is read again when the game closes.</source>
         <translation>Minecraft가 저장하던 중이었을 수 있어요. 게임을 닫으면 다시 읽어요.</translation>
+    </message>
+    <message>
+        <source>Time in this world</source>
+        <translation>이 세계 플레이 시간</translation>
+    </message>
+    <message>
+        <source>Blocks mined</source>
+        <translation>캔 블록</translation>
+    </message>
+    <message>
+        <source>Advancements</source>
+        <translation>발전 과제</translation>
     </message>
     <message>
         <source>Play</source>
@@ -16171,6 +16322,14 @@ Pack update available: %1</source>
         <translation>지금 백업</translation>
     </message>
     <message>
+        <source>Played %1, backed up %2</source>
+        <translation>%1 플레이, %2 백업됨</translation>
+    </message>
+    <message>
+        <source>Never played, backed up %1</source>
+        <translation>플레이한 적 없음, %1 백업됨</translation>
+    </message>
+    <message>
         <source>Backing up</source>
         <translation>백업 중</translation>
     </message>
@@ -16183,12 +16342,16 @@ Pack update available: %1</source>
         <translation>복사 중</translation>
     </message>
     <message>
-        <source>Backed up %1</source>
-        <translation>%1 백업됨</translation>
+        <source>Renaming</source>
+        <translation>이름 바꾸는 중</translation>
     </message>
     <message>
-        <source>No backups</source>
-        <translation>백업 없음</translation>
+        <source>Saving</source>
+        <translation>저장 중</translation>
+    </message>
+    <message>
+        <source>Backed up %1</source>
+        <translation>%1 백업됨</translation>
     </message>
     <message>
         <source>More</source>
@@ -16199,6 +16362,133 @@ Pack update available: %1</source>
         <translation>
             <numerusform>최근 7일간 새로 %Ln개</numerusform>
         </translation>
+    </message>
+</context>
+<context>
+    <name>InstanceWorldName</name>
+    <message>
+        <source>Duplicate &quot;%1&quot;</source>
+        <translation>&quot;%1&quot; 복제</translation>
+    </message>
+    <message>
+        <source>Rename this world</source>
+        <translation>이 세계 이름 바꾸기</translation>
+    </message>
+    <message>
+        <source>A second world with everything in this one. What you do in one does not touch the other.</source>
+        <translation>이 세계와 똑같은 세계를 하나 더 만들어요. 한쪽에서 한 일은 다른 쪽에 영향을 주지 않아요.</translation>
+    </message>
+    <message>
+        <source>The game shows the new name too. Backups and statistics stay with the world.</source>
+        <translation>게임에도 새 이름으로 표시돼요. 백업과 통계는 그대로 이어져요.</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>이름</translation>
+    </message>
+    <message>
+        <source>Another world here has this name already.</source>
+        <translation>같은 이름의 세계가 이미 있어요.</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>취소</translation>
+    </message>
+    <message>
+        <source>Duplicate</source>
+        <translation>복제</translation>
+    </message>
+    <message>
+        <source>Rename</source>
+        <translation>이름 바꾸기</translation>
+    </message>
+</context>
+<context>
+    <name>InstanceWorldSheet</name>
+    <message>
+        <source>cheats on</source>
+        <translation>치트 켜짐</translation>
+    </message>
+    <message>
+        <source>Screenshot, %1</source>
+        <translation>스크린샷, %1</translation>
+    </message>
+    <message>
+        <source>Seed</source>
+        <translation>시드</translation>
+    </message>
+    <message>
+        <source>Copy seed</source>
+        <translation>시드 복사</translation>
+    </message>
+    <message>
+        <source>Last saved by</source>
+        <translation>마지막으로 저장한 버전</translation>
+    </message>
+    <message>
+        <source>%1, newer than this instance</source>
+        <translation>%1 (이 인스턴스보다 새로움)</translation>
+    </message>
+    <message>
+        <source>Minecraft %1</source>
+        <translation>Minecraft %1</translation>
+    </message>
+    <message>
+        <source>Last played</source>
+        <translation>마지막 플레이</translation>
+    </message>
+    <message>
+        <source>World day</source>
+        <translation>세계 일수</translation>
+    </message>
+    <message>
+        <source>Played for</source>
+        <translation>플레이 시간</translation>
+    </message>
+    <message>
+        <source>Blocks mined</source>
+        <translation>캔 블록</translation>
+    </message>
+    <message>
+        <source>Size</source>
+        <translation>크기</translation>
+    </message>
+    <message>
+        <source>Backups</source>
+        <translation>백업</translation>
+    </message>
+    <message>
+        <source>None yet</source>
+        <translation>아직 없음</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln kept, last %1</source>
+        <extracomment>How many backups there are and when the last was made: &quot;3 kept, last yesterday&quot;, &quot;1 kept, last 2 hours ago&quot;</extracomment>
+        <translation>
+            <numerusform>%Ln개, 마지막 %1</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Folder</source>
+        <translation>폴더</translation>
+    </message>
+    <message>
+        <source>Open folder</source>
+        <translation>폴더 열기</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln screenshots</source>
+        <translation>
+            <numerusform>스크린샷 %Ln개</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>닫기</translation>
+    </message>
+    <message>
+        <source>Play</source>
+        <translation>플레이</translation>
     </message>
 </context>
 <context>
@@ -16232,6 +16522,22 @@ Pack update available: %1</source>
         <translation>디스크 사용량 %1</translation>
     </message>
     <message>
+        <source>Sort by</source>
+        <translation>정렬 기준</translation>
+    </message>
+    <message>
+        <source>Last played</source>
+        <translation>마지막 플레이</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>이름</translation>
+    </message>
+    <message>
+        <source>Size</source>
+        <translation>크기</translation>
+    </message>
+    <message>
         <source>Deleted %1</source>
         <translation>%1을(를) 삭제했어요</translation>
     </message>
@@ -16256,12 +16562,34 @@ Pack update available: %1</source>
         <translation>이 세계 플레이</translation>
     </message>
     <message>
+        <source>About this world</source>
+        <translation>이 세계 정보</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln screenshots from here</source>
+        <translation>
+            <numerusform>여기서 찍은 스크린샷 %Ln개</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Rename</source>
+        <translation>이름 바꾸기</translation>
+    </message>
+    <message>
+        <source>Duplicate</source>
+        <translation>복제</translation>
+    </message>
+    <message>
         <source>Back up now</source>
         <translation>지금 백업</translation>
     </message>
     <message>
         <source>Restore a backup</source>
         <translation>백업 복원</translation>
+    </message>
+    <message>
+        <source>Save as a .zip</source>
+        <translation>.zip으로 저장</translation>
     </message>
     <message>
         <source>Copy to another instance</source>
@@ -19233,6 +19561,22 @@ Reason:
     <message>
         <source>%1 was exported</source>
         <translation>%1을(를) 내보냈어요</translation>
+    </message>
+    <message>
+        <source>Made %1</source>
+        <translation>%1을(를) 만들었어요</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>열기</translation>
+    </message>
+    <message>
+        <source>Copy made</source>
+        <translation>사본을 만들었어요</translation>
+    </message>
+    <message>
+        <source>It is in your library.</source>
+        <translation>라이브러리에 있어요.</translation>
     </message>
     <message>
         <source>Show in folder</source>
@@ -26940,6 +27284,26 @@ Are you sure?</source>
 <context>
     <name>Portal::InstanceScreenshots</name>
     <message>
+        <source>A private server</source>
+        <translation>비공개 서버</translation>
+    </message>
+    <message>
+        <source>A friend&apos;s world</source>
+        <translation>친구의 세계</translation>
+    </message>
+    <message>
+        <source>Realms</source>
+        <translation>Realms</translation>
+    </message>
+    <message>
+        <source>Favorites cannot be changed here</source>
+        <translation>여기서는 즐겨찾기를 바꿀 수 없어요</translation>
+    </message>
+    <message>
+        <source>A newer version of Portal keeps them in a way this one cannot write.</source>
+        <translation>더 새로운 버전의 Portal에서 저장한 형식이라 이 버전에서는 바꿀 수 없어요.</translation>
+    </message>
+    <message>
         <source>Cover changed</source>
         <translation>표지 변경됨</translation>
     </message>
@@ -26948,19 +27312,105 @@ Are you sure?</source>
         <translation>이제 라이브러리의 %1에 이 스크린샷이 표시돼요.</translation>
     </message>
     <message>
+        <source>The world&apos;s picture was not changed</source>
+        <translation>세계 이미지를 바꾸지 못했어요</translation>
+    </message>
+    <message>
+        <source>The world&apos;s picture was not changed back</source>
+        <translation>세계 이미지를 되돌리지 못했어요</translation>
+    </message>
+    <message>
+        <source>The screenshot could not be read</source>
+        <translation>스크린샷을 읽지 못했어요</translation>
+    </message>
+    <message>
         <source>Screenshot copied</source>
         <translation>스크린샷 복사됨</translation>
     </message>
-    <message>
-        <source>Could not delete the screenshot</source>
-        <translation>스크린샷을 삭제하지 못했어요</translation>
+    <message numerus="yes">
+        <source>%Ln screenshots copied</source>
+        <translation>
+            <numerusform>스크린샷 %Ln개 복사됨</numerusform>
+        </translation>
     </message>
     <message>
-        <source>Could not restore the screenshot</source>
+        <source>Choose where to save</source>
+        <translation>저장 위치 선택</translation>
+    </message>
+    <message>
+        <source>Screenshot saved</source>
+        <translation>스크린샷 저장됨</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln screenshots saved</source>
+        <translation>
+            <numerusform>스크린샷 %Ln개 저장됨</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>In %1</source>
+        <translation>저장 위치: %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>%1 of %Ln screenshots saved</source>
+        <translation>
+            <numerusform>스크린샷 %Ln개 중 %1개 저장됨</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The screenshot was not saved</source>
+        <translation>스크린샷을 저장하지 못했어요</translation>
+    </message>
+    <message>
+        <source>The rest could not be written to %1.</source>
+        <translation>나머지는 %1에 저장하지 못했어요.</translation>
+    </message>
+    <message>
+        <source>It could not be written to %1.</source>
+        <translation>%1에 저장하지 못했어요.</translation>
+    </message>
+    <message>
+        <source>A screenshot could not be deleted</source>
+        <translation>스크린샷을 삭제하지 못했어요</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln screenshots could not be deleted</source>
+        <translation>
+            <numerusform>스크린샷 %Ln개를 삭제하지 못했어요</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The recycle bin did not take it.</source>
+        <translation>휴지통으로 옮기지 못했어요.</translation>
+    </message>
+    <message>
+        <source>The recycle bin did not take them.</source>
+        <translation>휴지통으로 옮기지 못했어요.</translation>
+    </message>
+    <message>
+        <source>Another program may have it open.</source>
+        <translation>다른 프로그램이 열고 있을 수 있어요.</translation>
+    </message>
+    <message>
+        <source>Another program may have them open.</source>
+        <translation>다른 프로그램이 열고 있을 수 있어요.</translation>
+    </message>
+    <message>
+        <source>Could not restore a screenshot</source>
         <translation>스크린샷을 복원하지 못했어요</translation>
+    </message>
+    <message numerus="yes">
+        <source>Could not restore %Ln screenshots</source>
+        <translation>
+            <numerusform>스크린샷 %Ln개를 복원하지 못했어요</numerusform>
+        </translation>
     </message>
     <message>
         <source>It may still be in the recycle bin.</source>
+        <translation>아직 휴지통에 있을 수 있어요.</translation>
+    </message>
+    <message>
+        <source>They may still be in the recycle bin.</source>
         <translation>아직 휴지통에 있을 수 있어요.</translation>
     </message>
 </context>
@@ -26969,6 +27419,14 @@ Are you sure?</source>
     <message>
         <source>Could not save the server list</source>
         <translation>서버 목록을 저장하지 못했어요</translation>
+    </message>
+    <message>
+        <source>The instance is not there any more.</source>
+        <translation>인스턴스가 더 이상 없어요.</translation>
+    </message>
+    <message>
+        <source>Address copied</source>
+        <translation>주소 복사됨</translation>
     </message>
     <message>
         <source>The server could not be kept private</source>
@@ -27078,56 +27536,12 @@ Are you sure?</source>
         <translation>%1 복사 중</translation>
     </message>
     <message>
-        <source>Exporting %1</source>
-        <translation>%1 내보내는 중</translation>
-    </message>
-    <message>
         <source>Close the game first. A copy made while Minecraft is writing its files can come out broken.</source>
         <translation>먼저 게임을 종료하세요. Minecraft가 파일을 쓰는 중에 복사하면 사본이 손상될 수 있어요.</translation>
     </message>
     <message>
         <source>The copy was cancelled.</source>
         <translation>복사가 취소됐어요.</translation>
-    </message>
-    <message>
-        <source>Looking for private files</source>
-        <translation>민감한 파일을 찾는 중</translation>
-    </message>
-    <message>
-        <source>Modrinth pack (*.mrpack *.zip)</source>
-        <translation>Modrinth 팩 (*.mrpack *.zip)</translation>
-    </message>
-    <message>
-        <source>Zip file (*.zip)</source>
-        <translation>Zip 파일 (*.zip)</translation>
-    </message>
-    <message>
-        <source>Export %1</source>
-        <translation>%1 내보내기</translation>
-    </message>
-    <message>
-        <source>The export was cancelled.</source>
-        <translation>내보내기가 취소됐어요.</translation>
-    </message>
-    <message>
-        <source>The settings of %1 (instance.cfg) could not be read, so nothing was exported.</source>
-        <translation>%1의 설정(instance.cfg)을 읽지 못해서 아무것도 내보내지 않았어요.</translation>
-    </message>
-    <message>
-        <source>The instance folder could not be read.</source>
-        <translation>인스턴스 폴더를 읽지 못했어요.</translation>
-    </message>
-    <message>
-        <source>A pack needs a name and a version.</source>
-        <translation>팩에는 이름과 버전이 필요해요.</translation>
-    </message>
-    <message>
-        <source>CurseForge packs cannot be made from a snapshot.</source>
-        <translation>스냅샷으로는 CurseForge 팩을 만들 수 없어요.</translation>
-    </message>
-    <message>
-        <source>Unknown export format.</source>
-        <translation>알 수 없는 내보내기 형식이에요.</translation>
     </message>
 </context>
 <context>
@@ -27139,6 +27553,10 @@ Are you sure?</source>
     <message>
         <source>Restoring %1</source>
         <translation>%1 복원 중</translation>
+    </message>
+    <message>
+        <source>Saving %1</source>
+        <translation>%1 저장 중</translation>
     </message>
     <message>
         <source>Copying %1</source>
@@ -27197,8 +27615,82 @@ Are you sure?</source>
         <translation>이제 %1에도 있어요.</translation>
     </message>
     <message>
+        <source>A world cannot be renamed while Minecraft has it open.</source>
+        <translation>Minecraft에서 열려 있는 세계는 이름을 바꿀 수 없어요.</translation>
+    </message>
+    <message>
+        <source>%1 was not renamed</source>
+        <translation>%1의 이름을 바꾸지 못했어요</translation>
+    </message>
+    <message>
+        <source>%1 (copy)</source>
+        <extracomment>The name of a duplicated world: &quot;Skyblock (copy)&quot;</extracomment>
+        <translation>%1 (사본)</translation>
+    </message>
+    <message>
+        <source>%1 (copy %2)</source>
+        <extracomment>The next one of the same world: &quot;Skyblock (copy 2)&quot;</extracomment>
+        <translation>%1 (사본 %2)</translation>
+    </message>
+    <message>
+        <source>A world cannot be copied while Minecraft has it open.</source>
+        <translation>Minecraft에서 열려 있는 세계는 복사할 수 없어요.</translation>
+    </message>
+    <message>
+        <source>%1 was not duplicated</source>
+        <translation>%1을(를) 복제하지 못했어요</translation>
+    </message>
+    <message>
+        <source>Made %1</source>
+        <translation>%1을(를) 만들었어요</translation>
+    </message>
+    <message>
+        <source>A world cannot be saved to a file while Minecraft has it open.</source>
+        <translation>Minecraft에서 열려 있는 세계는 파일로 저장할 수 없어요.</translation>
+    </message>
+    <message>
+        <source>Save the world as</source>
+        <translation>다른 이름으로 세계 저장</translation>
+    </message>
+    <message>
+        <source>%1 was not saved</source>
+        <translation>%1을(를) 저장하지 못했어요</translation>
+    </message>
+    <message>
+        <source>Part of it is a link to another folder, and the file would be without that part.</source>
+        <translation>세계 일부가 다른 폴더로 연결된 링크라서, 파일에 그 부분이 빠지게 돼요.</translation>
+    </message>
+    <message>
+        <source>Minecraft opened the world while it was being saved. Close the game and try again.</source>
+        <translation>저장하는 동안 Minecraft가 세계를 열었어요. 게임을 닫고 다시 시도하세요.</translation>
+    </message>
+    <message>
+        <source>The file could not be written.</source>
+        <translation>파일을 쓰지 못했어요.</translation>
+    </message>
+    <message>
+        <source>Saved %1</source>
+        <translation>%1 저장함</translation>
+    </message>
+    <message>
+        <source>Seed copied</source>
+        <translation>시드 복사됨</translation>
+    </message>
+    <message>
         <source>Choose a world</source>
         <translation>세계 선택</translation>
+    </message>
+    <message numerus="yes">
+        <source>Imported %Ln worlds</source>
+        <translation>
+            <numerusform>세계 %Ln개 가져옴</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln files are not worlds</source>
+        <translation>
+            <numerusform>파일 %Ln개는 세계가 아니에요</numerusform>
+        </translation>
     </message>
     <message>
         <source>Worlds (*.zip)</source>
@@ -27207,10 +27699,6 @@ Are you sure?</source>
     <message>
         <source>Imported %1</source>
         <translation>%1 가져옴</translation>
-    </message>
-    <message>
-        <source>Imported %1 worlds</source>
-        <translation>세계 %1개 가져옴</translation>
     </message>
     <message>
         <source>%1 was not imported</source>
@@ -27223,10 +27711,6 @@ Are you sure?</source>
     <message>
         <source>%1 is not a world</source>
         <translation>%1은(는) 세계가 아니에요</translation>
-    </message>
-    <message>
-        <source>%1 files are not worlds</source>
-        <translation>파일 %1개는 세계가 아니에요</translation>
     </message>
     <message>
         <source>A world is a folder with a level.dat in it, or a .zip of one.</source>
@@ -34213,6 +34697,58 @@ Update now?</source>
     <message>
         <source>It could not be read, so mods that were kept at a version are not anymore.</source>
         <translation>읽을 수 없어서 특정 버전으로 유지하던 모드가 더 이상 유지되지 않아요.</translation>
+    </message>
+    <message>
+        <source>Its level.dat cannot be read right now.</source>
+        <translation>지금은 level.dat을 읽을 수 없어요.</translation>
+    </message>
+    <message>
+        <source>Its level.dat is damaged.</source>
+        <translation>level.dat이 손상됐어요.</translation>
+    </message>
+    <message>
+        <source>Its level.dat could not be written.</source>
+        <translation>level.dat에 쓰지 못했어요.</translation>
+    </message>
+    <message>
+        <source>The world is not there any more.</source>
+        <translation>세계가 더 이상 없어요.</translation>
+    </message>
+    <message>
+        <source>Part of it is a link to another folder, and both worlds would share that part.</source>
+        <translation>세계 일부가 다른 폴더로 연결된 링크라서, 두 세계가 그 부분을 함께 쓰게 돼요.</translation>
+    </message>
+    <message>
+        <source>There is not enough room on the drive for a second one.</source>
+        <translation>드라이브에 세계를 하나 더 만들 공간이 부족해요.</translation>
+    </message>
+    <message>
+        <source>The world could not be copied completely, so nothing was added.</source>
+        <translation>세계를 전부 복사하지 못해서 아무것도 추가하지 않았어요.</translation>
+    </message>
+    <message>
+        <source>Minecraft opened the world while it was being copied. Close the game and try again.</source>
+        <translation>복사하는 동안 Minecraft가 세계를 열었어요. 게임을 닫고 다시 시도하세요.</translation>
+    </message>
+    <message>
+        <source>The copy could not be put with the other worlds.</source>
+        <translation>사본을 다른 세계가 있는 폴더에 넣지 못했어요.</translation>
+    </message>
+    <message>
+        <source>The picture cannot be read.</source>
+        <translation>이미지를 읽을 수 없어요.</translation>
+    </message>
+    <message>
+        <source>The picture it has now cannot be read, so it was left alone.</source>
+        <translation>지금 이미지를 읽을 수 없어서 그대로 두었어요.</translation>
+    </message>
+    <message>
+        <source>The picture could not be made.</source>
+        <translation>이미지를 만들지 못했어요.</translation>
+    </message>
+    <message>
+        <source>The picture could not be taken away.</source>
+        <translation>이미지를 지우지 못했어요.</translation>
     </message>
 </context>
 <context>
