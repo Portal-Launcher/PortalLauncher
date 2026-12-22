@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Templates as T
 import Portal
 import Portal.Backend
+import "../friends"
 import "../Format.js" as Format
 
 // The banner at the top of the instance page: cover art, identity, Play and
@@ -436,6 +437,13 @@ Item {
                     onTriggered: Library.repairGameFiles(hero.instance)
                 }
                 MenuSeparator {}
+                MenuItem {
+                    objectName: "instanceHelp"
+                    visible: HelpDesk.available
+                    text: qsTr("Ask a friend for help")
+                    iconName: "life-buoy"
+                    onTriggered: ShareFlow.askForHelp(hero.instance.instanceId)
+                }
                 MenuItem {
                     objectName: "instanceDuplicate"
                     text: qsTr("Duplicate")

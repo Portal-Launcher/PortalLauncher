@@ -2,6 +2,7 @@
 #pragma once
 
 #include <QHash>
+#include <QJsonArray>
 #include <QJsonObject>
 #include <QObject>
 #include <QPointer>
@@ -82,6 +83,26 @@ class PackCrew : public QObject {
     Q_INVOKABLE void testIntoPack(const QString& share, const QString& test);
     Q_INVOKABLE void dropTest(const QString& share, const QString& test);
 
+    // What is different here from the version of the shared pack this instance has.
+    struct Apart {
+        QString problem;
+        PortalSocial::PackDifference what;
+        PortalSocial::PackNow before;
+        PortalSocial::PackNow now;
+        bool behind = false;
+    };
+    void apart(const QString& instanceId, const std::function<void(const Apart&)>& then);
+    // Brings back what is missing or on another version than the pack. What the player added stays, and nothing goes out.
+    void putRight(const QString& instanceId);
+    using Scanned = std::function<void(bool, const PortalSocial::PackNow&)>;
+    // What is in an instance, with the projects Modrinth knows the files by.
+    void scan(const QString& instanceId, const Scanned& then);
+    QString titleOf(const QString& project) const { return m_titles.value(project); }
+    // Asks for the names of projects; changed() says when they are there.
+    void nameThem(const QStringList& projects);
+    // Asks for the list again.
+    void refresh();
+
     // Scripted runs only.
     Q_INVOKABLE void lab(const QVariantMap& command);
 
@@ -90,10 +111,12 @@ class PackCrew : public QObject {
     void workChanged();
     // { changes: [{ kind, type, name, from, to }], unlisted, behind, failed }
     void compared(const QString& instanceId, const QVariantMap& what);
-    // How something asked for went: what is let, unlet, suggest, take, decline, takeBack, end, test, bring, drop.
+    // How something asked for went: what is let, unlet, suggest, take, decline, takeBack, end, test, bring, drop, right.
     // problem is empty when it did.
     void told(const QString& share, const QString& what, const QString& problem);
     void showWanted(const QString& share);
+    // The calls for help between friends, which come with the list of packs (see HelpDesk).
+    void lettersRead(const QJsonArray& letters);
     void instanceWanted(const QString& instanceId);
 
    private:
@@ -155,16 +178,15 @@ class PackCrew : public QObject {
         double progress = 0;
         QString problem;
         QStringList troubles;
+        // Only this instance is put right; no version is made of it.
+        bool onlyHere = false;
         // For the pack it goes out afterwards; for a test this is what it is then.
         std::optional<Note> note;
         QList<PortalSocial::PackChange> changes;
     };
-    using Scanned = std::function<void(bool, const PortalSocial::PackNow&)>;
-
     PackCrew(Window* window, Library* library, App* app);
 
     bool mine() const;
-    void refresh();
     void readList(const QJsonObject& body);
     void lookAt(const QString& list);
     void read(const QString& list, const QJsonObject& body);
@@ -176,7 +198,6 @@ class PackCrew : public QObject {
 
     Sharing* sharing() const;
     SharedPack* pack(const QString& share) const;
-    void scan(const QString& instanceId, const Scanned& then);
     void learn(const QList<PortalSocial::PackChange>& changes);
     void announce(const Pack& one);
     void sent(const QString& share, int version, bool beforeKnown, const PortalSocial::PackNow& before, const PortalSocial::PackNow& after);
@@ -193,7 +214,7 @@ class PackCrew : public QObject {
     void makeTest(const Note& note);
     void finishTry(InstanceItem* item);
 
-    void begin(const QString& share, const QString& instanceId, const QList<PortalSocial::PackChange>& changes, const std::optional<Note>& note);
+    void begin(const QString& share, const QString& instanceId, const QList<PortalSocial::PackChange>& changes, const std::optional<Note>& note, bool onlyHere = false);
     void findFiles(const PortalSocial::PackNow& now);
     void fill(const PortalSocial::PackNow& now, const QList<Discovery::WorldMatch>& found);
     void watch();

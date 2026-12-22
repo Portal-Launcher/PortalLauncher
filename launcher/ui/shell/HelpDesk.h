@@ -1,0 +1,126 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#pragma once
+
+#include <QHash>
+#include <QJsonArray>
+#include <QObject>
+#include <QString>
+#include <QStringList>
+#include <QVariantList>
+
+#include <functional>
+
+#include "portalsocial/HelpReport.h"
+
+namespace Portal {
+
+class InstanceItem;
+class Library;
+class PackCrew;
+class Window;
+
+// A friend helps with a pack that crashes or runs badly.
+//
+// Who has the trouble sees the very sentences the friend will read, takes out what they like and presses send, each
+// time. What goes is a HelpReport: fixed fields and no log. The friend's launcher works out the likely causes and
+// sends back what Portal could do about them, and that is a proposal too: each one waits for a press on the PC it
+// changes, and can be undone there.
+class HelpDesk : public QObject {
+    Q_OBJECT
+    Q_PROPERTY(bool available READ available NOTIFY changed)
+    // Read it before letter() and letters(): what those return is new each time this is.
+    Q_PROPERTY(int revision READ revision NOTIFY changed)
+
+   public:
+    static HelpDesk* of(Window* window);
+
+    bool available() const;
+    int revision() const { return m_revision; }
+
+    // Newest first, as letter() has them.
+    Q_INVOKABLE QVariantList letters() const;
+    // { id, mine, ask, who: { id, name, uuid }, at, share, name, instanceId, lines: [{ group, text }], partly, causes: [{ title, why,
+    //   likely, fixes: [{ do, to, text }] }], answered, fixes: [{ index, text, state, problem }] }, or an empty map.
+    // `mine` is whether the trouble is on this PC. A fix's state: "", working, done, failed.
+    Q_INVOKABLE QVariantMap letter(const QString& id) const;
+    // Friends who could help with this instance, those who have the same pack first: [{ id, name, uuid, owner }]
+    Q_INVOKABLE QVariantList friendsFor(const QString& instanceId) const;
+
+    // Gathers how the instance runs here: answered with prepared(). Nothing leaves this PC.
+    Q_INVOKABLE void prepare(const QString& instanceId);
+    // Sends what prepared() last showed, without the lines left out.
+    Q_INVOKABLE void send(const QString& instanceId, const QString& who, const QStringList& leftOut);
+    // Would you show me how it runs for you?
+    Q_INVOKABLE void ask(const QString& who, const QString& share, const QString& name);
+    // Works out how the pack runs here, to compare with.
+    Q_INVOKABLE void look(const QString& id);
+    // fixes: [{ do, to }]; none says that nothing was found.
+    Q_INVOKABLE void answer(const QString& id, const QVariantList& fixes);
+    Q_INVOKABLE void close(const QString& id);
+
+    Q_INVOKABLE void apply(const QString& id, int index);
+    Q_INVOKABLE void undo(const QString& id, int index);
+
+    // Scripted runs only.
+    Q_INVOKABLE void lab(const QVariantMap& command);
+
+   signals:
+    void changed();
+    // { failed, lines: [{ group, text }] }
+    void prepared(const QString& instanceId, const QVariantMap& what);
+    // what is send, ask, answer or close; problem is empty when it went.
+    void told(const QString& what, const QString& problem);
+    void showWanted(const QString& id);
+    // Another version of the pack is the cure: its own window shows what comes.
+    void packWanted(const QString& share);
+
+   private:
+    struct Letter {
+        QString id;
+        bool mine = false;
+        bool ask = false;
+        QString other;
+        QString otherName;
+        double at = 0;
+        QString share;
+        QString name;
+        PortalSocial::HelpReport report;
+        double answered = 0;
+        QList<PortalSocial::HelpFix> fixes;
+    };
+    struct Done {
+        QString state;
+        QString problem;
+        // What puts it back; empty for what has its own way back.
+        std::function<void()> back;
+    };
+
+    HelpDesk(Window* window, Library* library, PackCrew* crew);
+
+    void read(const QJsonArray& letters);
+    void announce(const Letter& one) const;
+    const Letter* find(const QString& id) const;
+    QString instanceFor(const Letter& one) const;
+    void gather(const QString& instanceId, bool withPack, const std::function<void(const QString& problem, const PortalSocial::HelpReport&)>& then);
+    void call(const QByteArray& verb, const QString& path, const QJsonObject& body, const QString& what, const std::function<void()>& then = {});
+    void mark(const QString& key, const QString& state, const QString& problem = {}, const std::function<void()>& back = {});
+    void setOption(const QString& key, InstanceItem* item, const QString& option, int value);
+    void setShaderOff(const QString& key, InstanceItem* item);
+    void switchOff(const QString& key, InstanceItem* item, const QString& project);
+    QString nameOf(const QString& project) const;
+    QString words(const PortalSocial::HelpFix& fix) const;
+
+    Window* m_window;
+    Library* m_library;
+    PackCrew* m_crew;
+    int m_revision = 0;
+    bool m_lab = false;
+    QList<Letter> m_letters;
+    QHash<QString, PortalSocial::HelpReport> m_ready;  // by instance: what prepared() showed
+    QHash<QString, PortalSocial::HelpReport> m_here;   // by letter: how the pack runs for the one who helps
+    QHash<QString, Done> m_done;                       // by letter and index
+    // Letter and index of the one that puts the pack right now.
+    QString m_righting;
+};
+
+}  // namespace Portal

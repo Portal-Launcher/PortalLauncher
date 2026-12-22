@@ -179,6 +179,39 @@ Item {
     SharedWorldSheets {}
 
     Loader {
+        id: helpSheet
+        active: false
+        sourceComponent: HelpDialog {}
+    }
+    Connections {
+        target: ShareFlow
+        function onHelpRequested(instanceId) {
+            helpSheet.active = true
+            helpSheet.item.askFor(instanceId, "")
+        }
+    }
+    Connections {
+        target: HelpDesk
+        function onShowWanted(id) {
+            helpSheet.active = true
+            helpSheet.item.show(id)
+        }
+        function onPackWanted(share) {
+            const pack = Sharing.byId(share)
+            if (helpSheet.item)
+                helpSheet.item.close()
+            if (pack)
+                ShareFlow.showUpdate(pack)
+        }
+        function onTold(what, problem) {
+            if (problem.length > 0 && !(helpSheet.item && helpSheet.item.opened))
+                App.toast("error", qsTr("That didn't work"), problem)
+            else if (what === "ask" && problem.length === 0)
+                App.toast("success", qsTr("Asked"), qsTr("You hear about it when they show you how it runs."))
+        }
+    }
+
+    Loader {
         id: crewSheet
         active: false
         sourceComponent: PackCrewDialog {
@@ -365,6 +398,13 @@ Item {
                 ShareFlow.actOnWorld(c.id, c.act)
             if (c.make)
                 ShareFlow.keepGoing(c.make, c.world)
+            break
+        case "help":
+            HelpDesk.lab(c)
+            if (c.show)
+                HelpDesk.showWanted(c.show)
+            else if (c.ask)
+                ShareFlow.askForHelp(c.ask)
             break
         case "crew":
             Crew.lab(c)
