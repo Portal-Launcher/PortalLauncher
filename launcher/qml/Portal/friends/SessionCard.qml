@@ -149,8 +149,8 @@ Item {
         gradient: Gradient {
             orientation: Gradient.Horizontal
             GradientStop { position: 0; color: Theme.alpha(Theme.obsidian, 0.9) }
-            GradientStop { position: shade.reach * 0.85; color: Theme.alpha(Theme.obsidian, 0.76) }
-            GradientStop { position: Math.min(1, shade.reach + 0.2); color: Theme.alpha(Theme.obsidian, 0.12) }
+            GradientStop { position: shade.reach; color: Theme.alpha(Theme.obsidian, 0.76) }
+            GradientStop { position: Math.min(1, shade.reach + 0.22); color: Theme.alpha(Theme.obsidian, 0.12) }
         }
     }
     // Who is in there, standing in the picture and looking at what the card says. Only people whose skin is known:
