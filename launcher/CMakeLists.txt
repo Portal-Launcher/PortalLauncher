@@ -2250,6 +2250,10 @@ if(Launcher_BUILD_UPDATER)
     else()
         target_link_libraries(prism_updater_logic LibArchive::LibArchive)
     endif()
+    # What says that a download is Portal's
+    if(TARGET portal_update)
+        target_link_libraries(prism_updater_logic portal_update)
+    endif()
 
     add_executable("${Launcher_Name}_updater" WIN32 updater/prismupdater/updater_main.cpp)
     target_sources("${Launcher_Name}_updater" PRIVATE updater/prismupdater/updater.exe.manifest)
