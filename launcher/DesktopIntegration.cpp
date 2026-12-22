@@ -207,10 +207,7 @@ Outcome keep(const Places& places, bool registerHandlers)
             run(QStringLiteral("update-mime-database"), { places.dataHome + QStringLiteral("/mime") });
         // Portal opens these links and pack files, as the Windows installer makes it, unless another app already does
         const QString desktop = kId + QStringLiteral(".desktop");
-        for (const QString& type : { QStringLiteral("x-scheme-handler/modrinth"), QStringLiteral("x-scheme-handler/curseforge"),
-                                     QStringLiteral("x-scheme-handler/") + BuildConfig.LAUNCHER_APP_BINARY_NAME,
-                                     QStringLiteral("x-scheme-handler/portal"),
-                                     QStringLiteral("application/x-modrinth-modpack+zip") }) {
+        for (const QString& type : opens()) {
             QByteArray current;
             run(QStringLiteral("xdg-mime"), { QStringLiteral("query"), QStringLiteral("default"), type }, &current);
             if (current.isEmpty())
@@ -218,6 +215,13 @@ Outcome keep(const Places& places, bool registerHandlers)
         }
     }
     return Outcome::Written;
+}
+
+QStringList opens()
+{
+    return { QStringLiteral("x-scheme-handler/modrinth"), QStringLiteral("x-scheme-handler/curseforge"),
+             QStringLiteral("x-scheme-handler/") + BuildConfig.LAUNCHER_APP_BINARY_NAME, QStringLiteral("x-scheme-handler/portal"),
+             QStringLiteral("application/x-modrinth-modpack+zip") };
 }
 
 void keepForThisRun([[maybe_unused]] const QString& dataPath)
