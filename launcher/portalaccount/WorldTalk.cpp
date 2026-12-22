@@ -35,6 +35,7 @@ void sayOn(const QPointer<PeerLink>& link, const QList<QByteArray>& words)
 
 HostTalk::HostTalk(PeerLink* link, std::function<bool()> stillIn, QObject* parent) : QObject(parent), m_link(link), m_stillIn(std::move(stillIn))
 {
+    // One stretch for all of it: a download that says "1 percent" for ever is not a way to keep the door open.
     m_patience.setSingleShot(true);
     m_patience.setInterval(kPatience);
     connect(&m_patience, &QTimer::timeout, this, &HostTalk::tookTooLong);
@@ -65,6 +66,8 @@ void HostTalk::hear(const QByteArray& words)
         case FriendSays::Kind::Other:
             break;
         case FriendSays::Kind::AskMods:
+            if (!m_arrived && !m_patience.isActive())
+                m_patience.start();
             if (m_known) {
                 answer();
             } else {
@@ -98,16 +101,17 @@ void HostTalk::answer()
 void HostTalk::setGetting(int percent)
 {
     const int now = percent >= 100 ? -1 : percent;
-    // The time runs from the first word of it and does not begin again with the next: a download that says "1" for
-    // ever is not a way to keep the door open.
-    if (now >= 0 && !m_patience.isActive())
-        m_patience.start();
-    else if (now < 0)
-        m_patience.stop();
-    if (now == m_getting)
+    if (now == m_getting || (now >= 0 && m_arrived))
         return;
     m_getting = now;
     emit gettingChanged(now);
+}
+
+void HostTalk::arrived()
+{
+    m_arrived = true;
+    m_patience.stop();
+    setGetting(100);
 }
 
 GuestTalk::GuestTalk(PeerLink* link, QObject* parent) : QObject(parent), m_link(link)
@@ -148,8 +152,8 @@ void GuestTalk::finish(const std::optional<WorldMods>& world)
 void GuestTalk::getting(int percent)
 {
     const int step = percent >= 100 ? 100 : std::max(0, percent) / 5 * 5;
-    // Only forwards, and the end once: a link carries only so many words.
-    if (step <= m_told)
+    // Only forwards, and the end once and only after a beginning: a link carries only so many words.
+    if (step <= m_told || (step == 100 && m_told < 0))
         return;
     m_told = step;
     sayOn(m_link, { tellGetting(step) });

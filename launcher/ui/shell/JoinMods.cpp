@@ -425,6 +425,8 @@ void JoinMods::offer()
 {
     count();
     setPhase(QStringLiteral("offer"));
+    if (m_way.asks)
+        m_way.asks();
 }
 
 void JoinMods::again()

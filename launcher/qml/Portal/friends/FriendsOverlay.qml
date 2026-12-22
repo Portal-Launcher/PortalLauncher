@@ -208,7 +208,10 @@ Item {
     // Made the first time it is needed; it opens by itself.
     Loader {
         active: JoinMods.phase.length > 0 || item !== null
-        sourceComponent: JoinModsDialog { parent: overlay }
+        sourceComponent: JoinModsDialog {
+            parent: overlay
+            onPackRequested: wait => overlay.rememberJoin(wait)
+        }
     }
 
     ChooseInstanceDialog {

@@ -76,6 +76,8 @@ class JoinMods : public QObject {
         std::function<void()> back;
         // 0 to 100 while mods are fetched, in steps worth telling somebody about.
         std::function<void(int percent)> getting;
+        // There is something to decide. The player may be looking elsewhere.
+        std::function<void()> asks;
     };
     void look(const Way& way, const PortalAccount::WorldMods& world);
     // The world is closed, or the player was sent away. What is being fetched goes on by itself for the next time.

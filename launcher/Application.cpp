@@ -1291,6 +1291,8 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         m_settings->registerSetting("PortalDirectTold", false);
         // Who may come into a singleplayer world: off, ask (each time) or friends.
         m_settings->registerSetting("WorldHosting", "ask");
+        // Friends who were let into it are told which mods it runs, by file name, so their launcher can get the same ones.
+        m_settings->registerSetting("TellFriendsMods", true);
 
         // Update channel: also offer GitHub pre-releases when set
         m_settings->registerSetting("UpdaterBetaChannel", false);
