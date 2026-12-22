@@ -237,6 +237,47 @@ Shelf again(const QVariantMap& section, Shelf shelf)
     return shelf;
 }
 
+bool samePage(const QVariantList& one, const QVariantList& other)
+{
+    const auto said = [](const QVariantList& page) {
+        QList<QStringList> out;
+        for (const QVariant& value : page) {
+            const QVariantMap section = value.toMap();
+            QStringList row{ section.value(QStringLiteral("key")).toString(), section.value(QStringLiteral("instanceId")).toString() };
+            for (const QVariant& item : section.value(QStringLiteral("items")).toList()) {
+                const QVariantMap map = item.toMap();
+                const QVariantMap hit = hitOf(item);
+                // A collection, a creator and a kind have an ID or a key of their own.
+                row.append(!hit.isEmpty() ? hit.value(QStringLiteral("id")).toString() : map.contains(QStringLiteral("id")) ? map.value(QStringLiteral("id")).toString() : map.value(QStringLiteral("key")).toString());
+            }
+            out.append(row);
+        }
+        return out;
+    };
+    return said(one) == said(other);
+}
+
+QVariantList without(const QVariantList& sections, const QSet<QString>& people)
+{
+    QVariantList out;
+    for (const QVariant& value : sections) {
+        QVariantMap section = value.toMap();
+        const QVariantList items = section.value(QStringLiteral("items")).toList();
+        QVariantList left;
+        for (const QVariant& item : items) {
+            const QVariantList because = item.toMap().value(QStringLiteral("people")).toList();
+            if (std::none_of(because.cbegin(), because.cend(), [&people](const QVariant& one) { return people.contains(one.toMap().value(QStringLiteral("id")).toString()); }))
+                left.append(item);
+        }
+        if (left.isEmpty() && !items.isEmpty())
+            continue;
+        if (left.size() < items.size())
+            section.insert(QStringLiteral("items"), left);
+        out.append(section);
+    }
+    return out;
+}
+
 QVariantList lead(const QVariantList& picked, const QList<Shelf>& from, const std::function<bool(const QVariantMap& hit)>& have, int most)
 {
     QVariantList out;

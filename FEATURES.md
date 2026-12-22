@@ -4,7 +4,7 @@ Each of these works by itself. "Take it out" says what to remove when it is not 
 
 ## Profiles
 
-**What you get.** Everybody on Portal has a page: their skin as a lit figure, their name, badges, hours, a line of their years with the firsts on it, what they are good at, packs, capes, names, and friends in common. You choose who sees each part, and "See it as" shows your page the way a friend or a stranger gets it. Everything starts at friends only.
+**What you get.** Everybody on Portal has a page: their skin as a lit figure, their name, badges, hours, a line of their years with the firsts on it, what they are good at, packs, capes, names, and friends in common. You choose who sees each part, and "See it as" shows your page the way a friend or a stranger gets it. Nobody sees any of it until you say so once, on whichever PC; from then on everything starts at friends only.
 
 **Where.** Your face at the bottom of the sidebar, any person's face or name, and the search bar.
 
@@ -34,7 +34,7 @@ Each of these works by itself. "Take it out" says what to remove when it is not 
 
 ## Hands on the game, and away
 
-**What you get.** How much of the time you were at the keyboard, judged by keys, clicks and sticks and not by whether you moved: reading a quest book is playing, a farm left running for an hour is not. Both count, and only you see the difference.
+**What you get.** How much of the time you were at the keyboard, judged by keys, clicks and sticks and not by whether you moved: reading a quest book is playing, a farm left running for an hour is not. Both count, and no other player sees the difference. With a controller Portal can't read (on Windows one the game reads by itself, on a Mac any) a long quiet counts as neither, and on Linux nothing is measured.
 
 **Where.** Under your lifetime hours in Statistics, and beside Sessions on an instance's statistics.
 
@@ -64,7 +64,7 @@ Each of these works by itself. "Take it out" says what to remove when it is not 
 
 ## Capes and names
 
-**What you get.** Every cape you own, from Minecraft itself, and the names Portal has seen since you began. For everything older, a button opens NameMC in your browser after saying what that tells them. Portal reads nothing from it.
+**What you get.** Every cape you wore while Portal was there, signed by Mojang so nobody can claim one they don't have, with its name, and the names Portal has seen since you began. For everything older, a button opens NameMC in your browser after saying what that tells them. Portal reads nothing from it.
 
 **Where.** On a profile.
 

@@ -57,13 +57,13 @@ class LifeKeeper : public QObject {
     // Worlds are being read for the first time.
     bool reading() const { return m_firstRead && (m_readingWorlds || !m_worldsWaiting.isEmpty()); }
 
-    // The card a profile is drawn from may go to the account: the player has been told, once, who will see it.
+    // The player has said, once and on whichever PC, that others may see their page. Until then the account shows nobody
+    // any part of it, and the card it is drawn from stays here.
     bool told() const;
     // What friends would see of the player, made now from what is known here; empty before they said who may.
     QJsonObject ownCard() const;
-    // There is something to show and the player has not been told yet.
+    // It is still to be asked.
     bool tellDue() const;
-    void setTold();
     // Whether what is played is kept with this account. Off, nobody else sees any of it either.
     bool sharing(const QString& account) const;
 

@@ -1063,7 +1063,7 @@ SettingsSection {
         SettingRow {
             present: Together.available
             label: qsTr("Delete your Portal account")
-            description: qsTr("Removes everything Portal keeps about you. Friends lose you from their lists. Your Minecraft account and everything on this PC stay as they are.")
+            description: qsTr("Removes your profile, statistics and everything else Portal keeps for you. Friends lose you from their lists. Reports still being looked at stay until they are decided. Your Minecraft account and everything on this PC stay as they are.")
             keywords: "delete account remove data erase gdpr close"
             dim: !pane.on
 

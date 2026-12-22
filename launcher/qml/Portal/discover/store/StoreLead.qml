@@ -45,6 +45,7 @@ Item {
             id: under
             anchors.fill: parent
             sideScrim: true
+            wordsTo: words.reach
             decodeSize: Qt.size(1920, 1080)
             full: true
         }
@@ -54,6 +55,7 @@ Item {
             hit: stage.hit
             hot: stage.hovered
             sideScrim: true
+            wordsTo: words.reach
             decodeSize: Qt.size(1920, 1080)
             full: true
 
@@ -89,6 +91,8 @@ Item {
 
         Column {
             id: words
+            // As wide as what is written is, which on most is less than it may be.
+            readonly property real reach: parent.width > 0 ? Math.min(1, (x + Math.max(title.contentWidth, about.contentWidth) + 12) / parent.width) : 0.5
             x: 32
             anchors.bottom: parent.bottom
             anchors.bottomMargin: 30
@@ -132,6 +136,7 @@ Item {
             }
             Item { width: 1; height: 10 }
             Label {
+                id: about
                 width: Math.min(480, parent.width)
                 text: stage.hit ? stage.hit.summary : ""
                 role: "title"
