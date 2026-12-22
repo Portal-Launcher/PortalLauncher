@@ -514,6 +514,8 @@ SettingsSection {
             }
         }
 
+        SettingsDriveRow {}
+
         SettingRow {
             id: offlineRow
 

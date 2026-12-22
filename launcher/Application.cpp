@@ -1142,7 +1142,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
             m_sealed = std::make_unique<SealedStore>(
                 QDir::current().absoluteFilePath(sealed),
                 SealedStore::Sealer{ .seal = isPortable() ? SealedStore::Turn() : SealedStore::Turn(&Sealing::seal), .open = &Sealing::open });
-            static_cast<INISettingsObject*>(m_settings.get())->setSealed(m_sealed.get(), { "ModrinthToken", "FlameKeyOverride", "ProxyPass" });
+            static_cast<INISettingsObject*>(m_settings.get())->setSealed(m_sealed.get(), { "ModrinthToken", "FlameKeyOverride", "ProxyPass", "GoogleDrive" });
         }
         // The updater's own settings were renamed along with the binary
         if (!QFileInfo::exists("portallauncher_update.cfg") && QFileInfo::exists("prismlauncher_update.cfg")) {
@@ -1482,6 +1482,8 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
 
         m_settings->registerSetting("FallbackMRBlockedMods", true);
         m_settings->registerSetting("ModrinthToken", "");
+        // Which Google Drive each Portal account on this PC put its shared worlds in, and the permission for it.
+        m_settings->registerSetting("GoogleDrive", "");
         m_settings->registerSetting("CheckPackUpdates", true);
         m_settings->registerSetting("UserAgentOverride", "");
 
