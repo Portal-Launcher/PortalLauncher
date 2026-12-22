@@ -12,6 +12,7 @@ Item {
     property var player: null   // { uuid, name, avatar, instance, lastSeen, friendName, friendId }
 
     signal activated()
+    signal menuRequested(real x, real y)
 
     readonly property bool linked: player !== null && player.friendName.length > 0
 
@@ -34,6 +35,11 @@ Item {
     TapHandler {
         onTapped: tile.activated()
     }
+    TapHandler {
+        acceptedButtons: Qt.RightButton
+        onTapped: eventPoint => tile.menuRequested(eventPoint.position.x, eventPoint.position.y)
+    }
+    Keys.onMenuPressed: tile.menuRequested(tile.width / 2, tile.height / 2)
 
     Rectangle {
         anchors.fill: parent
@@ -80,6 +86,7 @@ Item {
             // The friend they are, when that says something their own name does not; else when they were here.
             text: !tile.player ? ""
                 : tile.linked && tile.player.friendName.toLowerCase() !== tile.player.name.toLowerCase() ? tile.player.friendName
+                : tile.player.days > 1 ? qsTr("%Ln days", "", tile.player.days)
                 : Social.ago(tile.player.lastSeen)
             role: "caption"
             color: tile.linked ? Theme.accentText : Theme.textDim

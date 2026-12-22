@@ -15,6 +15,8 @@
 #include "minecraft/auth/MinecraftAccount.h"
 #include "modplatform/modrinth/shared/ModrinthSharedApi.h"
 #include "modplatform/modrinth/shared/ModrinthSignInTask.h"
+#include "portalaccount/AccountStore.h"
+#include "portalaccount/Service.h"
 #ifdef LAUNCHER_UI_DRIVER
 #include "UiDriver.h"
 #endif
@@ -42,9 +44,9 @@ bool hasFace(const MinecraftAccountPtr& account)
 QVariantMap describe(const MinecraftAccountPtr& account, bool active, bool checking)
 {
     const AccountState state = account->accountState();
-    // Anything that needs the person to sign in again, or that cannot be used, reads as expired.
-    const bool broken =
-        state == AccountState::Expired || state == AccountState::Errored || state == AccountState::Disabled || state == AccountState::Gone;
+    // Anything that needs the person to sign in again, or that cannot be used, reads as expired. A check that came to
+    // nothing (too many questions at once, an answer nobody can read) says nothing about the sign-in.
+    const bool broken = state == AccountState::Expired || state == AccountState::Disabled || state == AccountState::Gone;
     return QVariantMap{ { "accountId", account->internalId() },
                         { "name", account->profileName() },
                         { "profileId", account->profileId() },
@@ -208,6 +210,10 @@ void Accounts::refreshEnded(const QString& accountId)
             m_app->toast(QStringLiteral("warning"), tr("Microsoft could not be reached"),
                          tr("%1 can still play offline. Check your connection and try again.").arg(name));
             break;
+        case AccountState::Errored:
+            m_app->toast(QStringLiteral("warning"), tr("%1 could not be checked just now").arg(name),
+                         tr("Microsoft gave no useful answer. The saved sign-in is kept; try again in a few minutes."));
+            break;
         case AccountState::Unchecked:
         case AccountState::Working:
             break;
@@ -219,6 +225,13 @@ void Accounts::refreshEnded(const QString& accountId)
 
 // ---- Signing out
 
+namespace {
+QString portalId(const MinecraftAccountPtr& account)
+{
+    return account->profileId().remove(QLatin1Char('-')).toLower();
+}
+}  // namespace
+
 void Accounts::signOut(const QString& accountId)
 {
     const MinecraftAccountPtr account = byId(accountId);
@@ -229,7 +242,10 @@ void Accounts::signOut(const QString& accountId)
     SignedOut kept;
     kept.account = account;
     kept.wasDefault = list->defaultAccount() == account;
+    kept.portal = PortalAccount::Service::get()->box().notes(portalId(account));
     m_signedOut.insert(accountId, kept);
+    // A check that only waited for its turn does not come any more. After Undo it can be asked for again.
+    m_checking.remove(accountId);
     list->removeAccount(list->index(rowOf(account)));
     // With the default gone the first account that is left takes over.
     if (kept.wasDefault && list->count() > 0 && !list->defaultAccount())
@@ -244,6 +260,7 @@ void Accounts::restore(const QVariantMap& account, int index)
     AccountList* list = APPLICATION->accounts();
     const SignedOut kept = it.value();
     m_signedOut.erase(it);
+    PortalAccount::Service::get()->box().giveBack(portalId(kept.account), kept.portal);
     list->addAccount(kept.account);
     // It is added last; move it up to where it was.
     int row = rowOf(kept.account);

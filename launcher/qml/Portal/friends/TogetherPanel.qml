@@ -18,7 +18,9 @@ Column {
     readonly property var visit: Together.visit
     readonly property string step: visit.step || ""
     readonly property string host: visit.name || ""
-    readonly property bool byHand: visit.byHand === true
+    readonly property bool byHand: visit.byHand === true || steppedOut
+    // Out to the title screen, with the way back still open.
+    readonly property bool steppedOut: step === "there" && visit.left === true
     readonly property bool showVisit: step.length > 0 && !(floating && step === "there")
     // Over another page an invite that was put aside waits under the bell; on the Friends page every one shows.
     readonly property var invites: floating ? Together.invites.filter(v => ShareFlow.setAside.indexOf(v.id) < 0) : Together.invites
@@ -124,7 +126,7 @@ Column {
         tone: panel.step === "failed" ? "danger" : panel.step === "there" ? "plain" : "accent"
         who: panel.host
         uuid: panel.visit.uuid || ""
-        busy: panel.step === "asking" || panel.step === "waiting" || panel.step === "connecting" || (panel.step === "starting" && !panel.byHand)
+        busy: panel.step === "asking" || panel.step === "waiting" || panel.step === "connecting" || panel.step === "matching" || (panel.step === "starting" && !panel.byHand)
 
         readonly property var instance: (panel.visit.instanceId || "").length > 0 ? Library.byId(panel.visit.instanceId) : null
         readonly property string instanceName: instance ? instance.name : qsTr("Minecraft")
@@ -132,19 +134,30 @@ Column {
         title: panel.step === "asking" ? qsTr("Asking %1").arg(panel.host)
              : panel.step === "waiting" ? qsTr("Waiting for %1").arg(panel.host)
              : panel.step === "connecting" ? qsTr("Connecting to %1").arg(panel.host)
+             : panel.step === "matching" ? qsTr("Matching mods with %1").arg(panel.host)
              : panel.step === "starting" ? (panel.byHand ? qsTr("Ready to join %1").arg(panel.host) : qsTr("Starting %1").arg(way.instanceName))
+             : panel.steppedOut ? qsTr("You left %1's world").arg(panel.host)
              : panel.step === "there" ? qsTr("You are in %1's world").arg(panel.host)
              : panel.step === "failed" ? qsTr("Could not join %1").arg(panel.host) : ""
         detail: panel.step === "asking" ? qsTr("Looking for their world.")
               : panel.step === "waiting" ? qsTr("They were asked to let you in. The answer comes from their Portal.")
               : panel.step === "connecting" ? qsTr("Setting up a direct line between your two PCs. On it, each of you can see the other's internet address.")
+              : panel.step === "matching" ? qsTr("The world only takes a game with the same mods, so Portal compares them first. The way in stays open for half an hour.")
               : panel.step === "starting" ? (panel.byHand ? qsTr("%1 is already running. In Multiplayer, choose Direct Connection and paste this address.").arg(way.instanceName)
                                                           : qsTr("The game opens and joins by itself. Nothing to type."))
-              : panel.step === "there" ? (panel.byHand ? qsTr("If the game loses the world, the address below still leads there.")
-                                                       : qsTr("The line runs straight between your two PCs."))
+              : panel.steppedOut ? qsTr("Your game is still open, and so is the way back. In Multiplayer, choose Direct Connection and paste this address.")
+              : panel.step === "there" ? (panel.byHand ? qsTr("If the game loses the world, the address below still leads there.") : "")
               : panel.step === "failed" ? (panel.visit.problem || qsTr("Something went wrong on the way.")) : ""
 
-        extra: Rectangle {
+        extra: [
+        LineQuality {
+            objectName: "visitLine"
+            visible: known && (panel.step === "there" || panel.step === "matching" || panel.step === "starting")
+            width: parent ? parent.width : 0
+            line: panel.visit.line || null
+            who: panel.host
+        },
+        Rectangle {
             visible: panel.byHand && (panel.visit.address || "").length > 0 && panel.step !== "failed"
             width: parent ? parent.width : 0
             height: 36
@@ -176,6 +189,7 @@ Column {
                 onClicked: Together.copyAddress()
             }
         }
+        ]
 
         Button {
             objectName: "visitRetry"
@@ -262,13 +276,13 @@ Column {
         iconName: "globe"
 
         readonly property var instance: Together.hostingInstance.length > 0 ? Library.byId(Together.hostingInstance) : null
-        readonly property int here: Together.guests.filter(g => g.here).length
+        readonly property int here: Together.guests.filter(g => g.playing).length
         readonly property string place: instance ? qsTr("Your world in %1").arg(instance.name) : qsTr("Your world")
 
         title: here === 0 ? place : here === 1 ? qsTr("%1, with 1 friend in it").arg(place) : qsTr("%1, with %2 friends in it").arg(place).arg(here)
         detail: Together.audience === "off" ? qsTr("Nobody can join. Friends do not see that it could be joined, and nobody can ask.")
               : Together.audience === "friends" ? qsTr("Friends you added on this PC come in without asking. Anybody else on your list asks once.")
-              : qsTr("Friends can ask to come in, and you answer each time.")
+              : qsTr("Friends can ask to come in. A yes counts until you leave this world.")
 
         extra: [
             Label {
@@ -301,6 +315,12 @@ Column {
                     Item {
                         id: guest
                         required property var modelData
+                        // What they are doing on the way: each of these is something their launcher or the line really says.
+                        readonly property string doing: !modelData.here ? qsTr("connecting")
+                                                      : modelData.playing ? ""
+                                                      : modelData.getting >= 0 ? qsTr("getting the mods, %1%").arg(modelData.getting)
+                                                      : modelData.looking ? qsTr("looking at the mods")
+                                                      : modelData.been ? qsTr("left the world, can come back") : qsTr("starting the game")
 
                         width: parent.width
                         height: 36
@@ -311,16 +331,27 @@ Column {
                             name: guest.modelData.name
                             minecraftUuid: guest.modelData.uuid || ""
                             bust: (guest.modelData.uuid || "").length > 0
-                            presence: guest.modelData.here ? "playing" : ""
+                            presence: guest.modelData.playing ? "playing" : ""
                             ringColor: Theme.surface
                         }
                         Label {
                             x: 36
-                            width: parent.width - 36 - away.width - 8
+                            width: parent.width - 36 - away.width - 8 - (line.visible ? line.width + 10 : 0)
                             anchors.verticalCenter: parent.verticalCenter
-                            text: guest.modelData.here ? guest.modelData.name : qsTr("%1, on the way in").arg(guest.modelData.name)
+                            text: guest.doing.length === 0 ? guest.modelData.name : qsTr("%1, %2").arg(guest.modelData.name).arg(guest.doing)
                             role: "body"
-                            color: guest.modelData.here ? Theme.text : Theme.textMuted
+                            color: guest.modelData.playing ? Theme.text : Theme.textMuted
+                        }
+                        LineQuality {
+                            id: line
+                            objectName: "guestLine-" + guest.modelData.id
+                            compact: true
+                            visible: known && guest.modelData.here
+                            anchors.right: away.left
+                            anchors.rightMargin: 8
+                            anchors.verticalCenter: parent.verticalCenter
+                            line: guest.modelData.line || null
+                            who: guest.modelData.name
                         }
                         Button {
                             id: away

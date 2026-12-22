@@ -97,7 +97,7 @@ ExportPackDialog::ExportPackDialog(MinecraftInstance* instance, QWidget* parent,
     for (auto path : { "logs", "crash-reports", ".cache", ".fabric", ".quilt" }) {
         m_proxy->ignoreFilesWithPath().insert(FS::PathCombine(prefix, path));
     }
-    m_proxy->ignoreFilesWithName().append({ ".DS_Store", "thumbs.db", "Thumbs.db" });
+    m_proxy->ignoreFilesWithName().append({ ".DS_Store", "thumbs.db", "Thumbs.db", ".portal-swap" });
     m_proxy->ignoreFilesWithSuffix().append(".pw.toml");
     m_proxy->setSourceModel(model);
     m_proxy->loadBlockedPathsFromFile(ignoreFileName());

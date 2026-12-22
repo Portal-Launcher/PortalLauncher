@@ -184,6 +184,8 @@ class Library : public ItemSource {
     // A pack being made into an instance brings files neither site checked: asks in the window
     // (the same question Play uses) and waits for the answer. True when the person said to put them in.
     bool askToTrustFiles(const QString& packName, const QStringList& files);
+    // The same for a pack somebody shares, with what it asks for.
+    bool askAboutPack(const QString& packName, const ModrinthShared::PackQuestion& question);
 
     // quiet: started by Portal itself (after creating an instance), so it says nothing unless it fails or finishes.
     void fetchGameFiles(InstanceItem* item, bool repair, bool quiet = false);
@@ -201,6 +203,8 @@ class Library : public ItemSource {
     void createFailed(const QString& reason);
     // `removal` is what undoRemove takes to bring it back, or 0 when it is gone for good.
     void removed(const QString& name, int removal);
+    // It is on its way out: whoever still writes to it stops now.
+    void leaving(const QString& instanceId);
     // The same, with the id, for whoever asked for a removal and waits to hear how it went.
     void leftLibrary(const QString& instanceId, const QString& name, int removal);
     // The recycle bin would not take the instance, so it is still there.
@@ -315,6 +319,7 @@ class Library : public ItemSource {
     QHash<QString, QPointer<PlayFlow::PlayRun>> m_runs;
     QHash<QString, QString> m_questions;
     QVariantMap m_playBlock;
+    bool askInPlace(const QString& packName, const QString& title, const QString& detail, const QStringList& items);
     // Questions somebody waits on in place (askToTrustFiles), by id, with what to do with the answer.
     QHash<QString, std::function<void(const QString&)>> m_answers;
     int m_askSerial = 0;

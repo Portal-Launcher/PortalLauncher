@@ -139,42 +139,7 @@ bool fabricTermAllows(const QString& term, const Version& have)
     return order == 0;
 }
 
-/** "0.16.10 or newer" for a range that only has a lower end, else the range as it is. */
-QString inWords(const QStringList& ranges)
-{
-    if (ranges.size() == 1) {
-        static const QRegularExpression lowerEnd(QStringLiteral("^(?:>=\\s*([^\\s<>]+)|\\[\\s*([^,\\s]+)\\s*,\\s*\\))$"));
-        if (const QRegularExpressionMatch match = lowerEnd.match(ranges.first().trimmed()); match.hasMatch())
-            return QStringLiteral("%1 or newer").arg(match.captured(1) + match.captured(2));
-    }
-    return ranges.join(QStringLiteral(" or "));
-}
-
 // ---- metadata files
-
-QStringList rangesOf(const QJsonValue& value)
-{
-    if (value.isString())
-        return { value.toString() };
-    QStringList out;
-    const QJsonArray list = value.toArray();
-    for (const QJsonValue& item : list) {
-        if (!item.isString())
-            return {};  // Quilt's nested "any" and "all" objects: not read, so not judged
-        out.append(item.toString());
-    }
-    return out;
-}
-
-/** Fabric reads its file leniently, and some have raw line breaks inside text. */
-QJsonObject lenientObject(QByteArray contents)
-{
-    for (char& c : contents) {
-        if (static_cast<unsigned char>(c) < 0x20)
-            c = ' ';
-    }
-    return QJsonDocument::fromJson(contents).object();
-}
 
 QList<LoaderNeeds::Need> fabricNeeds(const QByteArray& contents)
 {
@@ -224,6 +189,8 @@ void readTomlDependencies(const toml::array& list, QList<LoaderNeeds::Need>& out
         const auto* mandatory = (*dependency)["mandatory"].as_boolean();
         if ((!type.isEmpty() && type != QLatin1String("required")) || (mandatory && !mandatory->get()))
             continue;
+        if (text("side").toUpper() == QLatin1String("SERVER"))
+            continue;
         const QString range = text("versionRange");
         if (!range.isEmpty())
             out.append(LoaderNeeds::Need{ id, QStringList{ range } });
@@ -251,7 +218,18 @@ QList<LoaderNeeds::Need> tomlNeeds(const QByteArray& contents)
     if (const toml::array* list = root["dependencies"].as_array()) {
         readTomlDependencies(*list, out);
     } else if (const toml::table* byMod = root["dependencies"].as_table()) {
+        // The loaders look a mod's own table up and no other: a leftover of the example mod says nothing.
+        QStringList ids;
+        if (const toml::array* mods = root["mods"].as_array()) {
+            for (const auto& item : *mods) {
+                const toml::table* mod = item.as_table();
+                if (const auto* id = mod ? (*mod)["modId"].as_string() : nullptr)
+                    ids.append(QString::fromStdString(id->get()));
+            }
+        }
         for (auto it = byMod->cbegin(); it != byMod->cend(); ++it) {
+            if (!ids.isEmpty() && !ids.contains(QString::fromStdString(std::string(it->first.str()))))
+                continue;
             if (const toml::array* ofMod = it->second.as_array())
                 readTomlDependencies(*ofMod, out);
         }
@@ -263,7 +241,6 @@ QList<LoaderNeeds::Need> tomlNeeds(const QByteArray& contents)
 
 constexpr qint64 MaxTail = 22 + 0xffff;        // the end record and the longest comment it can have
 constexpr qint64 MaxIndex = 16 * 1024 * 1024;  // far above any mod's
-constexpr qint64 MaxText = 1024 * 1024;
 
 quint16 le16(const QByteArray& bytes, qint64 at)
 {
@@ -294,6 +271,67 @@ std::optional<QByteArray> inflated(const QByteArray& packed, qint64 size)
 }
 
 }  // namespace
+
+QString leastOf(const QStringList& ranges)
+{
+    if (ranges.size() != 1)
+        return {};
+    static const QRegularExpression lowerEnd(QStringLiteral("^(?:>=\\s*([^\\s<>]+)|\\[\\s*([^,\\s]+)\\s*,\\s*\\))$"));
+    const QRegularExpressionMatch match = lowerEnd.match(ranges.first().trimmed());
+    return match.hasMatch() ? match.captured(1) + match.captured(2) : QString();
+}
+
+QString newerOf(const QString& one, const QString& other)
+{
+    return compareVersions(parseVersion(one), parseVersion(other)) < 0 ? other : one;
+}
+
+/** "0.16.10 or newer" for a range that only has a lower end, else the range as it is. */
+QString rangeInWords(const QStringList& ranges)
+{
+    const QString least = leastOf(ranges);
+    return least.isEmpty() ? ranges.join(QStringLiteral(" or ")) : QStringLiteral("%1 or newer").arg(least);
+}
+
+bool clearlyInside(bool maven, const QString& range, const QString& version)
+{
+    static const QRegularExpression plain(QStringLiteral("^[0-9]+(\\.[0-9]+)*$"));
+    if (!plain.match(version).hasMatch())
+        return false;
+    if (maven) {
+        static const QRegularExpression pieces(QStringLiteral("^\\s*[\\[(]\\s*([0-9.]*)\\s*(,\\s*([0-9.]*)\\s*)?[\\])]\\s*$"));
+        return pieces.match(range).hasMatch() && mavenRangeAllows(range, version);
+    }
+    static const QRegularExpression spaces(QStringLiteral("\\s+"));
+    static const QRegularExpression term(QStringLiteral("^(\\*|(>=|<=|>|<|=|~|\\^)?[0-9]+(\\.[0-9]+)*(\\.[xX*]|-)?)$"));
+    const QStringList terms = range.split(spaces, Qt::SkipEmptyParts);
+    return !terms.isEmpty() && std::all_of(terms.cbegin(), terms.cend(), [](const QString& one) { return term.match(one).hasMatch(); }) &&
+           fabricRangeAllows(range, version);
+}
+
+QStringList rangesOf(const QJsonValue& value)
+{
+    if (value.isString())
+        return { value.toString() };
+    QStringList out;
+    const QJsonArray list = value.toArray();
+    for (const QJsonValue& item : list) {
+        if (!item.isString())
+            return {};  // Quilt's nested "any" and "all" objects: not read, so not judged
+        out.append(item.toString());
+    }
+    return out;
+}
+
+/** Fabric reads its file leniently, and some have raw line breaks inside text. */
+QJsonObject lenientObject(QByteArray contents)
+{
+    for (char& c : contents) {
+        if (static_cast<unsigned char>(c) < 0x20)
+            c = ' ';
+    }
+    return QJsonDocument::fromJson(contents).object();
+}
 
 bool fabricRangeAllows(const QString& range, const QString& version)
 {
@@ -441,30 +479,41 @@ std::optional<UnmetNeed> unmetNeed(const LoaderNeeds& needs, const LoaderFacts& 
             return maven ? mavenRangeAllows(range, unmet.have) : fabricRangeAllows(range, unmet.have);
         });
         if (!allowed) {
-            unmet.wanted = inWords(need.anyOf);
+            unmet.wanted = rangeInWords(need.anyOf);
+            unmet.ranges = need.anyOf;
             return unmet;
         }
     }
     return std::nullopt;
 }
 
-std::optional<QMap<QString, QByteArray>> readFromZip(const RangeReader& read, qint64 size, const QStringList& names)
+std::optional<QMap<QString, QByteArray>> readFromZip(const RangeReader& read, qint64 size, const QStringList& names, qint64 most, bool* whole)
 {
     QMap<QString, QByteArray> out;
-    if (size < 22)
+    const auto cutShort = [whole] {
+        if (whole)
+            *whole = false;
+    };
+    if (size < 22) {
+        cutShort();
         return out;
+    }
 
     const qint64 tailAt = std::max<qint64>(0, size - MaxTail);
     const std::optional<QByteArray> tail = read(tailAt, size - tailAt);
     if (!tail)
         return std::nullopt;
     const qint64 end = tail->lastIndexOf(QByteArray("PK\x05\x06", 4));
-    if (end < 0 || end + 22 > tail->size())
+    if (end < 0 || end + 22 > tail->size()) {
+        cutShort();
         return out;
+    }
     const qint64 indexSize = le32(*tail, end + 12);
     const qint64 indexAt = le32(*tail, end + 16);
-    if (indexSize < 46 || indexSize > MaxIndex || indexAt + indexSize > size)
+    if (indexSize < 46 || indexSize > MaxIndex || indexAt + indexSize > size) {
+        cutShort();
         return out;
+    }
 
     QByteArray index;
     if (indexAt >= tailAt) {
@@ -489,15 +538,21 @@ std::optional<QMap<QString, QByteArray>> readFromZip(const RangeReader& read, qi
         const QString name = QString::fromUtf8(index.mid(at + 46, nameSize));
         at += 46 + nameSize + extraSize + commentSize;
 
-        const bool readable = (method == 0 || method == 8) && (flags & 1) == 0 && plainSize <= MaxText && packedSize <= MaxText;
-        if (!names.contains(name) || !readable || fileAt + 30 > size)
+        const bool readable = (method == 0 || method == 8) && (flags & 1) == 0 && plainSize <= most && packedSize <= most;
+        if (!names.contains(name))
             continue;
+        if (!readable || fileAt + 30 > size) {
+            cutShort();
+            continue;
+        }
         // the file's own header can have a longer extra field than the index says, so a little more is asked for
         std::optional<QByteArray> entry = read(fileAt, std::min<qint64>(30 + nameSize + extraSize + 1024 + packedSize, size - fileAt));
         if (!entry)
             return std::nullopt;
-        if (entry->size() < 30 || le32(*entry, 0) != 0x04034b50)
+        if (entry->size() < 30 || le32(*entry, 0) != 0x04034b50) {
+            cutShort();
             continue;
+        }
         const qint64 dataAt = 30 + le16(*entry, 26) + le16(*entry, 28);
         if (dataAt + packedSize > entry->size()) {
             entry = read(fileAt, std::min<qint64>(dataAt + packedSize, size - fileAt));
@@ -505,13 +560,20 @@ std::optional<QMap<QString, QByteArray>> readFromZip(const RangeReader& read, qi
                 return std::nullopt;
         }
         const QByteArray packed = entry->mid(dataAt, packedSize);
-        if (packed.size() != packedSize)
+        if (packed.size() != packedSize) {
+            cutShort();
             continue;
+        }
         if (method == 0)
             out.insert(name, packed);
         else if (const std::optional<QByteArray> plain = inflated(packed, plainSize))
             out.insert(name, *plain);
+        else
+            cutShort();
     }
+    // The index ends before its end: the rest of it is not readable.
+    if (at < index.size())
+        cutShort();
     return out;
 }
 

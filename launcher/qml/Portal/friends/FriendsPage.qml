@@ -240,7 +240,10 @@ Item {
         rowMenu.popup(anchor, x, y)
     }
 
-    function find(title) {
+    // The pack itself when it is known, else whatever goes by that name.
+    function find(title, publicPack) {
+        if (publicPack && Together.openPack({ pack: publicPack }))
+            return
         page.navigate("discover", { type: "modpack", query: title })
     }
 
@@ -274,7 +277,7 @@ Item {
         else if (Friends.canJoin(f))
             Friends.join(f.userId)
         else
-            page.find(r.name)
+            page.find(r.name, r.publicPack)
     }
 
     // J on a row: join what they are playing, when that can be done.
@@ -303,6 +306,28 @@ Item {
             iconName: "user-round"
             onTriggered: page.openProfile(rowMenu.friend.userId, false)
         }
+        MenuItem {
+            objectName: "friendFavorite"
+            text: rowMenu.friend && rowMenu.friend.favorite ? qsTr("Remove from favourites") : qsTr("Add to favourites")
+            iconName: "star"
+            onTriggered: Friends.notes.setFavorite(rowMenu.friend.userId, !rowMenu.friend.favorite)
+        }
+        MenuItem {
+            objectName: "friendNotes"
+            text: qsTr("Name and labels...")
+            iconName: "tag"
+            onTriggered: notesDialog.edit(rowMenu.friend)
+        }
+        MenuItem {
+            objectName: "friendBell"
+            visible: page.portal
+            height: visible ? implicitHeight : 0
+            enabled: visible
+            text: rowMenu.friend && rowMenu.friend.bell ? qsTr("Stop telling me about their world") : qsTr("Tell me when I can join their world")
+            iconName: rowMenu.friend && rowMenu.friend.bell ? "bell-off" : "bell"
+            onTriggered: page.setBell(rowMenu.friend, !rowMenu.friend.bell)
+        }
+        MenuSeparator {}
         MenuItem {
             objectName: "friendInviteToPack"
             text: qsTr("Invite to a pack...")
@@ -379,6 +404,30 @@ Item {
                 removeDialog.friend = rowMenu.friend
                 removeDialog.open()
             }
+        }
+    }
+
+    // Switched on, it says what will happen, because nothing on the page shows it until it does.
+    function setBell(friend, on) {
+        Friends.notes.setBell(friend.userId, on)
+        if (on)
+            App.toast("info", qsTr("You will hear when %1's world is open to you").arg(friend.name), qsTr("Not while you are in a game yourself."))
+    }
+
+    FriendNotesDialog {
+        id: notesDialog
+    }
+
+    Menu {
+        id: playerMenu
+
+        property var player: null
+
+        MenuItem {
+            objectName: "playerHide"
+            text: qsTr("Don't show this player")
+            iconName: "eye-off"
+            onTriggered: Friends.hidePlayer(playerMenu.player.uuid, playerMenu.player.name)
         }
     }
 
@@ -550,7 +599,7 @@ Item {
     Item {
         id: header
         width: parent.width
-        height: Friends.signedIn && page.hasFriends ? 138 : 84
+        height: Friends.signedIn && page.hasFriends ? (labels.visible ? 176 : 138) : 84
         z: 2
         visible: !page.covered
 
@@ -703,6 +752,42 @@ Item {
             Keys.onDownPressed: {
                 list.forceActiveFocus()
                 list.currentIndex = Math.min(1, list.count - 1)
+            }
+        }
+    }
+
+    // Under the filter once there is something to choose from: favourites and the player's own labels. One line that
+    // is walked sideways, so many labels never push the list down.
+    ListView {
+        id: labels
+        objectName: "friendLabels"
+        readonly property var names: (Friends.notes.favorites > 0 ? ["*"] : []).concat(Friends.notes.labels)
+        // The label that was chosen is gone from everybody: back to everybody, not to an empty list.
+        onNamesChanged: if (view.label.length > 0 && !names.includes(view.label)) view.label = ""
+
+        visible: Friends.signedIn && page.hasFriends && names.length > 0 && !page.covered
+        x: page.gutter
+        y: 128
+        z: 3
+        width: page.listWidth
+        height: 32
+        orientation: ListView.Horizontal
+        spacing: 6
+        clip: true
+        boundsBehavior: Flickable.StopAtBounds
+        model: names
+
+        delegate: Chip {
+            required property string modelData
+            objectName: "labelFilter-" + modelData
+            quiet: true
+            iconName: modelData === "*" ? "star" : ""
+            text: modelData === "*" ? qsTr("Favourites") : modelData
+            checked: view.label === modelData
+            onActiveFocusChanged: if (activeFocus) labels.positionViewAtIndex(labels.names.indexOf(modelData), ListView.Contain)
+            onClicked: {
+                view.label = view.label === modelData ? "" : modelData
+                checked = Qt.binding(() => view.label === modelData)
             }
         }
     }
@@ -892,8 +977,12 @@ Item {
             required property string world
             required property string detail
             required property string artId
+            required property string publicPack
             required property bool idle
             required property bool gone
+            required property string nick
+            required property bool favorite
+            required property bool bell
 
             readonly property bool current: ListView.isCurrentItem && list.activeFocus && page.keyNav
 
@@ -943,6 +1032,7 @@ Item {
                     world: slot.world
                     detail: slot.detail
                     artId: slot.artId
+                    publicPack: slot.publicPack
                     since: slot.since
                     flashAt: slot.flashAt
                     current: slot.current
@@ -962,7 +1052,7 @@ Item {
                     onFocusEntered: slot.entered()
                     onMemberMenuRequested: (userId, anchor, x, y) => page.showMenuFor(userId, anchor, x, y)
                     onMemberProfileRequested: userId => page.openProfile(userId, false)
-                    onFindRequested: page.find(slot.name)
+                    onFindRequested: page.find(slot.name, slot.publicPack)
                 }
             }
             Loader {
@@ -987,6 +1077,9 @@ Item {
                     detail: slot.detail
                     idle: slot.idle
                     gone: slot.gone
+                    nick: slot.nick
+                    favorite: slot.favorite
+                    bell: slot.bell
                     since: slot.since
                     lastSeen: slot.lastSeen
                     flashAt: slot.flashAt
@@ -1020,13 +1113,16 @@ Item {
         anchors.bottom: parent.bottom
         width: page.listWidth
         quiet: true
-        title: qsTr("Nobody matches \"%1\"").arg(search.text)
-        detail: qsTr("Check the spelling, or search by the pack someone is playing.")
+        title: search.text.length === 0 ? qsTr("Nobody here right now") : view.label.length > 0 ? qsTr("Nobody here matches \"%1\"").arg(search.text) : qsTr("Nobody matches \"%1\"").arg(search.text)
+        detail: view.label.length > 0 ? qsTr("Only part of your friends is shown.") : qsTr("Check the spelling, or search by the pack someone is playing.")
 
         Button {
             iconName: "x"
-            text: qsTr("Clear filter")
-            onClicked: search.clear()
+            text: qsTr("Show everybody")
+            onClicked: {
+                view.label = ""
+                search.clear()
+            }
         }
     }
 
@@ -1035,7 +1131,7 @@ Item {
     Column {
         id: waiting
         objectName: "friendsLoading"
-        visible: Friends.signedIn && Friends.loading && !page.hasFriends && !page.covered
+        visible: Friends.signedIn && Friends.loading && !Friends.unreached && !page.hasFriends && !page.covered
         x: page.gutter - 10
         anchors.top: header.bottom
         anchors.topMargin: 16
@@ -1077,10 +1173,30 @@ Item {
         }
     }
 
+    // Signed in, and nobody could be asked who the friends are.
+    EmptyState {
+        objectName: "friendsUnreached"
+        visible: Friends.signedIn && Friends.unreached && !page.hasFriends && !page.covered
+        x: page.gutter
+        anchors.top: header.bottom
+        anchors.bottom: parent.bottom
+        width: page.listWidth
+        iconName: "cloud-off"
+        title: qsTr("Portal can't be reached")
+        detail: qsTr("It can be your connection, or Portal itself. Your friends are still your friends. They show up here by themselves as soon as it answers, and your games keep working.")
+
+        Button {
+            objectName: "friendsRetry"
+            iconName: "rotate-cw"
+            text: qsTr("Try again")
+            onClicked: Friends.reconnect()
+        }
+    }
+
     // Signed in, no friends yet.
     Item {
         id: lonely
-        visible: Friends.signedIn && !page.hasFriends && !Friends.loading && !page.covered
+        visible: Friends.signedIn && !page.hasFriends && !Friends.loading && !Friends.unreached && !page.covered
         x: page.gutter - 10
         anchors.top: header.bottom
         anchors.bottom: parent.bottom
@@ -1319,6 +1435,53 @@ Item {
                 }
             }
 
+            // The note that says which pack an instance belongs to cannot be read. It still plays.
+            Repeater {
+                model: Sharing.damaged
+
+                Rectangle {
+                    id: damaged
+
+                    required property var modelData
+
+                    objectName: "packDamaged-" + modelData.instanceId
+                    width: railColumn.width
+                    height: damagedColumn.height + 28
+                    radius: Theme.radiusLg
+                    color: Theme.surface
+                    border.width: 1
+                    border.color: Theme.line
+
+                    Column {
+                        id: damagedColumn
+                        x: 14
+                        y: 14
+                        width: parent.width - 28
+                        spacing: 10
+
+                        Label {
+                            width: parent.width
+                            text: damaged.modelData.name
+                            role: "strong"
+                        }
+                        Label {
+                            width: parent.width
+                            text: qsTr("The file that says which shared pack this is got damaged, so it gets no updates. The instance and your worlds are fine. Let go of the pack to share it again, or to join again with a new invite.")
+                            role: "small"
+                            color: Theme.textMuted
+                            wrapMode: Text.WordWrap
+                            elide: Text.ElideNone
+                            lineHeight: 1.3
+                        }
+                        Button {
+                            size: "sm"
+                            text: qsTr("Let go of the pack")
+                            onClicked: Sharing.forget(damaged.modelData.instanceId)
+                        }
+                    }
+                }
+            }
+
             // Nothing shared: the heading above already names the place, so it says what sharing does
             // and offers it, in the outline a shared pack's card would take. A picture and a second
             // title here made the rail a stack of posters under a list of people.
@@ -1407,7 +1570,12 @@ Item {
                             required property var modelData
                             objectName: "recent-player-" + modelData.uuid
                             width: recent.tileWidth
+                            id: met
                             player: modelData
+                            onMenuRequested: (x, y) => {
+                                playerMenu.player = modelData
+                                playerMenu.popup(met, x, y)
+                            }
                             onActivated: {
                                 // Someone already linked opens their friend's profile; anyone else is offered to a friend.
                                 if (modelData.friendId && Friends.byId(modelData.friendId)) {
@@ -1591,6 +1759,8 @@ Item {
                 minecraftName.text = friend.minecraftName || ""
                 minecraftDialog.open()
             }
+            onBellRequested: (friend, on) => page.setBell(friend, on)
+            onNotesRequested: friend => notesDialog.edit(friend)
             onBlockRequested: friend => {
                 blockDialog.friend = friend
                 blockDialog.open()

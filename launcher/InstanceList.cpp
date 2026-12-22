@@ -86,6 +86,7 @@
 #include "WatchLock.h"
 #include "minecraft/FolderSwap.h"
 #include "minecraft/InstanceReady.h"
+#include "modplatform/modrinth/shared/ModrinthSharedTurn.h"
 #include "minecraft/MinecraftInstance.h"
 #include "minecraft/PlayersFiles.h"
 #include "minecraft/sync/SyncService.h"
@@ -1545,11 +1546,12 @@ class InstanceStaging : public Task {
         }
         const auto* starting = inst->launchController();
         const bool played = inst->isRunning() || (starting && starting->isRunning());
-        if (played || FolderSwap::beingRead(inst->instanceRoot())) {
+        const bool changing = ModrinthShared::PackTurn::get()->busy(inst->instanceRoot());
+        if (played || changing || FolderSwap::beingRead(inst->instanceRoot())) {
             m_waiting = true;
             setAbortable(true);
             setAbortButtonText(tr("Cancel"));
-            setStatus(played ? tr("Waiting for the game to close") : tr("Waiting for a copy of the instance to finish"));
+            setStatus(played ? tr("Waiting for the game to close") : changing ? tr("Waiting for another change to this instance") : tr("Waiting for a copy of the instance to finish"));
             m_waitTimer.start(1000);
             return;
         }

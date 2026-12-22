@@ -84,7 +84,12 @@ class PeopleApi : public SocialApi {
     QString userId() const override { return Service::get()->id(); }
     QString username() const override { return Service::get()->name(); }
 
-    void friendList(QObject* ctx, Callback cb) override { answerSoon(ctx, cb, friendListJson(Service::get()->people(), userId())); }
+    // Not heard from the service yet is no answer, which is something else than an empty list.
+    void friendList(QObject* ctx, Callback cb) override
+    {
+        const People& people = Service::get()->people();
+        answerSoon(ctx, cb, friendListJson(people, userId()), people.loaded() ? 200 : 0);
+    }
 
     void addFriend(QObject* ctx, const QString& userIdOrName, Callback cb) override
     {
@@ -182,12 +187,16 @@ class PeopleApi : public SocialApi {
     }
     void acceptPendingInvite(QObject* ctx, const QString& packId, Callback cb) override { packs()->acceptPendingInvite(ctx, packId, std::move(cb)); }
     void declinePendingInvite(QObject* ctx, const QString& packId, Callback cb) override { packs()->declinePendingInvite(ctx, packId, std::move(cb)); }
+    void shareMeta(QObject* ctx, const QString& url, Callback cb) override { packs()->shareMeta(ctx, url, std::move(cb)); }
     void deletePack(QObject* ctx, const QString& packId, Callback cb) override { packs()->deletePack(ctx, packId, std::move(cb)); }
     void versions(QObject* ctx, const QStringList& versionIds, Callback cb) override { packs()->versions(ctx, versionIds, std::move(cb)); }
     void projects(QObject* ctx, const QStringList& projectIds, Callback cb) override { packs()->projects(ctx, projectIds, std::move(cb)); }
     void versionFiles(QObject* ctx, const QStringList& sha1s, Callback cb) override { packs()->versionFiles(ctx, sha1s, std::move(cb)); }
     Task* pushTask(BaseInstance* instance, const PortalSocial::PushOptions& options) override { return packs()->pushTask(instance, options); }
-    Task* updateTask(BaseInstance* instance, bool confirmed) override { return packs()->updateTask(instance, confirmed); }
+    Task* updateTask(BaseInstance* instance, int confirmedVersion, ModrinthShared::PackAsker ask) override
+    {
+        return packs()->updateTask(instance, confirmedVersion, std::move(ask));
+    }
 
    private:
     static SocialApi* packs() { return PortalSocial::liveApi(); }
