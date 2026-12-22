@@ -68,7 +68,6 @@ InstancePanel {
     visible: launches.length > 0 || noted > 0 || changes.length > 0
     objectName: "statsLife"
     title: qsTr("What changed")
-    iconName: "history"
     spacing: 20
 
     StatsTimeline {
