@@ -154,6 +154,7 @@ set(NET_SOURCES
     net/HeaderProxy.h
     net/RawHeaderProxy.h
     net/ApiHeaderProxy.h
+    net/NetworkAccess.h
     net/ApiRequest.h
     net/Request.cpp
     net/Request.h
@@ -784,6 +785,7 @@ set(PRISMUPDATER_SOURCES
     net/Sink.h
     net/Validator.h
     net/HeaderProxy.h
+    net/NetworkAccess.h
     net/RawHeaderProxy.h
 
     WebAddress.h
