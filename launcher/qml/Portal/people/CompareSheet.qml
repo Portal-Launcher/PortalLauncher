@@ -129,7 +129,8 @@ Dialog {
                 Label {
                     visible: side.modelData.says.length === 0
                     width: parent.width
-                    text: side.modelData.id === People.myId ? qsTr("Your statistics are hidden from friends, or there is not enough played yet.")
+                    text: side.modelData.id === People.myId && People.life.tell === true ? qsTr("Nothing of yours has been sent yet. Your own profile asks you first who may see it.")
+                        : side.modelData.id === People.myId ? qsTr("Your statistics are hidden from friends, or there is not enough played yet.")
                                                             : qsTr("They hide their statistics, or have not played enough yet.")
                     color: Theme.textDim
                     wrapMode: Text.WordWrap
