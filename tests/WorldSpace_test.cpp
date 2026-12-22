@@ -1,0 +1,348 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#include <QDateTime>
+#include <QDir>
+#include <QDirIterator>
+#include <QFile>
+#include <QSignalSpy>
+#include <QTemporaryDir>
+#include <QTest>
+#include <QtEndian>
+
+#include <algorithm>
+
+#include "worldspace/ChunkLook.h"
+#include "worldspace/MapBook.h"
+#include "worldspace/Nbt.h"
+#include "worldspace/Region.h"
+#include "worldspace/WorldFiles.h"
+#include "worldspace/WorldScan.h"
+
+using namespace WorldSpace;
+
+namespace {
+
+// Writes just enough of Minecraft's format to make worlds to read.
+class Writer {
+   public:
+    QByteArray out;
+
+    Writer() { tag(Nbt::Compound, ""); }
+    void end() { out.append('\0'); }
+    void tag(Nbt::Type type, const char* name)
+    {
+        out.append(static_cast<char>(type));
+        text(name);
+    }
+    void text(const char* value)
+    {
+        const auto size = static_cast<qsizetype>(qstrlen(value));
+        big<quint16>(static_cast<quint16>(size));
+        out.append(value, size);
+    }
+    void integer(const char* name, qint32 value)
+    {
+        tag(Nbt::Int, name);
+        big(value);
+    }
+    void number(const char* name, qint64 value)
+    {
+        tag(Nbt::Long, name);
+        big(value);
+    }
+    void byte(const char* name, int value)
+    {
+        tag(Nbt::Byte, name);
+        out.append(static_cast<char>(value));
+    }
+    void string(const char* name, const char* value)
+    {
+        tag(Nbt::String, name);
+        text(value);
+    }
+    void list(const char* name, Nbt::Type of, qint32 many)
+    {
+        tag(Nbt::List, name);
+        out.append(static_cast<char>(of));
+        big(many);
+    }
+    template <typename T>
+    void big(T value)
+    {
+        char bytes[sizeof(T)];
+        qToBigEndian(value, bytes);
+        out.append(bytes, sizeof(T));
+    }
+};
+
+// Stone from the bottom to y 15, and one layer of `top` on y 16; the way it is stored since 1.18.
+QByteArray chunk(const char* top, qint64 lived, int chests = 0)
+{
+    Writer w;
+    w.integer("DataVersion", 3955);
+    w.string("Status", "minecraft:full");
+    w.number("InhabitedTime", lived);
+    w.list("sections", Nbt::Compound, 2);
+    w.byte("Y", 0);
+    w.tag(Nbt::Compound, "block_states");
+    w.list("palette", Nbt::Compound, 1);
+    w.string("Name", "minecraft:stone");
+    w.end();
+    w.end();
+    w.end();
+    w.byte("Y", 1);
+    w.tag(Nbt::Compound, "block_states");
+    w.list("palette", Nbt::Compound, 2);
+    w.string("Name", "minecraft:air");
+    w.end();
+    w.string("Name", top);
+    w.end();
+    w.tag(Nbt::LongArray, "data");
+    w.big<qint32>(256);
+    // Four bits each, sixteen in a long: the first 16 longs are the lowest layer.
+    for (int i = 0; i < 256; i++)
+        w.big<quint64>(i < 16 ? 0x1111111111111111ULL : 0);
+    w.end();
+    w.end();
+    w.list("block_entities", Nbt::Compound, chests);
+    for (int i = 0; i < chests; i++) {
+        w.string("id", "minecraft:chest");
+        w.end();
+    }
+    w.end();
+    return w.out;
+}
+
+using Chunks = QHash<int, QByteArray>;
+
+// Those in `broken` are there and cannot be read.
+void writeRegion(const QString& path, const Chunks& chunks, const QList<int>& broken = {})
+{
+    QDir().mkpath(QFileInfo(path).path());
+    QByteArray head(8192, '\0');
+    QByteArray body;
+    QList<int> order = chunks.keys();
+    std::sort(order.begin(), order.end());
+    for (const int index : order) {
+        QByteArray packed = qCompress(chunks.value(index)).mid(4);
+        if (broken.contains(index))
+            packed = QByteArray(packed.size(), 'x');
+        QByteArray stored(5, '\0');
+        qToBigEndian<quint32>(static_cast<quint32>(packed.size() + 1), stored.data());
+        stored[4] = 2;
+        stored += packed;
+        const auto sectors = static_cast<quint32>((stored.size() + 4095) / 4096);
+        stored.resize(sectors * 4096, '\0');
+        qToBigEndian<quint32>((static_cast<quint32>(2 + body.size() / 4096) << 8) | sectors, head.data() + index * 4);
+        body += stored;
+    }
+    QFile file(path);
+    QVERIFY(file.open(QIODevice::WriteOnly));
+    file.write(head + body);
+}
+
+void writeFile(const QString& path, const QByteArray& bytes)
+{
+    QDir().mkpath(QFileInfo(path).path());
+    QFile file(path);
+    QVERIFY(file.open(QIODevice::WriteOnly));
+    file.write(bytes);
+}
+
+// Everything in a folder, to see that nothing was touched.
+QHash<QString, QByteArray> all(const QString& folder)
+{
+    QHash<QString, QByteArray> out;
+    QDirIterator it(folder, QDir::Files | QDir::Hidden, QDirIterator::Subdirectories);
+    while (it.hasNext()) {
+        QFile file(it.next());
+        if (file.open(QIODevice::ReadOnly))
+            out.insert(it.filePath(), file.readAll());
+    }
+    return out;
+}
+
+RegionFile regionFile(const QString& path)
+{
+    const QFileInfo info(path);
+    return { regionPlace(info.fileName()).value_or(RegionPlace{}), path, info.size(), info.lastModified().toMSecsSinceEpoch() };
+}
+
+}  // namespace
+
+class WorldSpaceTest : public QObject {
+    Q_OBJECT
+
+   private slots:
+    void readsNames()
+    {
+        QCOMPARE(regionPlace(u"r.-1.4.mca"), (RegionPlace{ -1, 4 }));
+        QVERIFY(!regionPlace(u"r.0.0.mcr"));
+        QVERIFY(!regionPlace(u"r.0.0.mca.bak"));
+        QVERIFY(!regionPlace(u"c.1.2.mcc"));
+        QCOMPARE(regionName({ -3, 0 }), QStringLiteral("r.-3.0.mca"));
+    }
+
+    void looksFromAbove()
+    {
+        Blocks blocks;
+        ChunkReader reader(blocks);
+        const QByteArray bytes = chunk("minecraft:sand", 7200, 20);
+        const ChunkLook& look = reader.read(bytes);
+        QVERIFY(look.good);
+        QVERIFY(look.finished);
+        QCOMPARE(look.dataVersion, 3955);
+        QCOMPARE(look.lived, 7200);
+        QCOMPARE(look.blockEntities, 20);
+        QCOMPARE(look.most, QByteArray("minecraft:chest"));
+        QCOMPARE(look.height[0], qint16(16));
+        QCOMPARE(look.height[255], qint16(16));
+        // Sand is yellow, not blue.
+        QVERIFY(qRed(look.colour[17]) > qBlue(look.colour[17]));
+    }
+
+    // However a chunk is cut or bent, reading it ends and says it is no good or gives something sane.
+    void neverTripsOverDamage()
+    {
+        Blocks blocks;
+        ChunkReader reader(blocks);
+        const QByteArray bytes = chunk("minecraft:grass_block", 100, 3);
+        for (qsizetype cut = 0; cut < bytes.size(); cut += 7)
+            QVERIFY(!reader.read(QByteArrayView(bytes).first(cut)).good);
+        QByteArray bent = bytes;
+        for (qsizetype i = 0; i < bent.size(); i += 5) {
+            const char was = bent.at(i);
+            bent[i] = static_cast<char>(was ^ 0x7f);
+            reader.read(bent);
+            bent[i] = was;
+        }
+    }
+
+    void sortsWhatAWorldIs()
+    {
+        QTemporaryDir dir;
+        const QDir world(dir.path());
+        writeRegion(world.filePath("region/r.0.0.mca"), { { 0, chunk("minecraft:sand", 0) } });
+        writeRegion(world.filePath("DIM-1/region/r.0.0.mca"), { { 0, chunk("minecraft:netherrack", 0) } });
+        writeRegion(world.filePath("dimensions/aether/the_aether/region/r.1.0.mca"), { { 0, chunk("aether:holystone", 0) } });
+        writeFile(world.filePath("entities/r.0.0.mca"), QByteArray(8192, '\0'));
+        writeFile(world.filePath("data/DistantHorizons.sqlite"), QByteArray(5000, 'd'));
+        writeFile(world.filePath("playerdata/a.dat"), QByteArray(300, 'p'));
+        writeFile(world.filePath("level.dat"), "nothing");
+        const Content content = contentOf(dir.path());
+        QVERIFY(content.whole);
+        QCOMPARE(content.dimensions.size(), 3);
+        QStringList ids;
+        for (const Dimension& one : content.dimensions)
+            ids.append(one.id);
+        QVERIFY(ids.contains("minecraft:overworld"));
+        QVERIFY(ids.contains("minecraft:the_nether"));
+        QVERIFY(ids.contains("aether:the_aether"));
+        QCOMPARE(content.kinds[static_cast<size_t>(Kind::FarView)], 5000);
+        QCOMPARE(content.kinds[static_cast<size_t>(Kind::Players)], 300);
+        QCOMPARE(content.farView, QStringList{ "data/DistantHorizons.sqlite" });
+        // Nothing is counted twice or left out.
+        qint64 sum = 0;
+        for (const qint64 one : content.kinds)
+            sum += one;
+        QCOMPARE(sum, content.bytes);
+        qint64 real = 0;
+        for (const QByteArray& bytes : all(dir.path()))
+            real += bytes.size();
+        QCOMPARE(content.bytes, real);
+    }
+
+    void tellsAnOpenWorld()
+    {
+        QTemporaryDir dir;
+        QCOMPARE(lockOf(dir.path()), Lock::Free);
+        writeFile(dir.filePath("session.lock"), "\xe2\x98\x83");
+        QCOMPARE(lockOf(dir.path()), Lock::Free);
+    }
+
+    void keepsAMap()
+    {
+        QTemporaryDir dir;
+        QTemporaryDir cache;
+        const QString path = dir.filePath("region/r.0.0.mca");
+        writeRegion(path, { { 0, chunk("minecraft:sand", 2400) }, { 33, chunk("minecraft:water", 0, 40) }, { 66, chunk("minecraft:stone", 0) } }, { 66 });
+        Blocks blocks;
+        const RegionLook look = lookAt(regionFile(path), blocks, nullptr);
+        QVERIFY(look.good);
+        QCOMPARE(look.chunks, 3);
+        QCOMPARE(look.damaged, 1);
+        QVERIFY(qAlpha(look.land.pixel(3, 3)) == 255);
+        QVERIFY(qAlpha(look.land.pixel(200, 200)) == 0);
+        {
+            MapBook book(cache.path());
+            book.put(0, regionFile(path), look);
+        }
+        // Another start of Portal finds it again.
+        MapBook book(cache.path());
+        QVERIFY(book.recall(0, regionFile(path)));
+        const QImage tile = book.tile(0, Layer::Land, 0, 0, 0);
+        QCOMPARE(tile.size(), QSize(512, 512));
+        QVERIFY(qAlpha(tile.pixel(3, 3)) > 200);
+        QCOMPARE(qAlpha(tile.pixel(200, 200)), 0);
+        QVERIFY(!book.tile(0, Layer::Land, 3, 0, 0).isNull());
+        QVERIFY(book.tile(0, Layer::Land, 0, 5, 5).isNull());
+        const auto fact = book.factAt(0, 1, 1);
+        QVERIFY(fact);
+        QCOMPARE(fact->lived, 0);
+        QCOMPARE(book.factAt(0, 0, 0)->lived, 120);
+        QVERIFY((book.factAt(0, 2, 2)->flags & ChunkFact::Damaged) != 0);
+        QVERIFY(!book.factAt(0, 9, 9));
+        QVERIFY(!book.factAt(0, -1, -1));
+        // The file changed: what was kept does not count any more.
+        writeRegion(path, { { 0, chunk("minecraft:sand", 2400) }, { 1, chunk("minecraft:sand", 0) }, { 2, chunk("minecraft:sand", 0) }, { 3, chunk("minecraft:sand", 0) } });
+        QVERIFY(!book.recall(0, regionFile(path)));
+    }
+
+    void scansAndTouchesNothing()
+    {
+        QTemporaryDir dir;
+        QTemporaryDir cache;
+        for (int x = -2; x < 2; x++)
+            writeRegion(dir.filePath(QStringLiteral("region/r.%1.0.mca").arg(x)), { { 0, chunk("minecraft:sand", 20) }, { 5, chunk("minecraft:stone", 20, 30) } });
+        writeFile(dir.filePath("session.lock"), "x");
+        const auto before = all(dir.path());
+        for (int turn = 0; turn < 2; turn++) {
+            WorldScan scan(dir.path(), {}, cache.filePath("world-maps"));
+            QSignalSpy listed(&scan, &WorldScan::listed);
+            QSignalSpy ended(&scan, &WorldScan::ended);
+            QSignalSpy ready(&scan, &WorldScan::regionReady);
+            scan.start();
+            QVERIFY(ended.wait(20000));
+            QCOMPARE(listed.size(), 1);
+            QTRY_COMPARE(ready.size(), 4);
+            QVERIFY(scan.finished());
+            QCOMPARE(scan.totals(0).chunks, 8);
+            QCOMPARE(scan.totals(0).regions, 4);
+            QVERIFY(!scan.totals(0).heavy.isEmpty());
+        }
+        QCOMPARE(all(dir.path()), before);
+    }
+
+    // Stopped anywhere, and going on, it counts every region once.
+    void stopsAndGoesOn()
+    {
+        QTemporaryDir dir;
+        QTemporaryDir cache;
+        for (int x = 0; x < 12; x++)
+            writeRegion(dir.filePath(QStringLiteral("region/r.%1.0.mca").arg(x)), { { 0, chunk("minecraft:sand", 20) } });
+        WorldScan scan(dir.path(), {}, cache.filePath("world-maps"));
+        QSignalSpy listed(&scan, &WorldScan::listed);
+        scan.start();
+        QVERIFY(listed.wait(20000));
+        for (int i = 0; i < 6 && !scan.finished(); i++) {
+            scan.pause();
+            scan.start();
+            QTest::qWait(1);
+        }
+        QTRY_VERIFY_WITH_TIMEOUT(scan.finished(), 20000);
+        QCOMPARE(scan.totals(0).regions, 12);
+        QCOMPARE(scan.totals(0).chunks, 12);
+    }
+};
+
+QTEST_GUILESS_MAIN(WorldSpaceTest)
+#include "WorldSpace_test.moc"

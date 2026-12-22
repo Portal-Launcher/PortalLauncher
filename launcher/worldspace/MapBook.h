@@ -1,0 +1,114 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#pragma once
+
+#include <QCache>
+#include <QHash>
+#include <QImage>
+#include <QList>
+#include <QMutex>
+#include <QString>
+
+#include <array>
+#include <atomic>
+#include <memory>
+#include <optional>
+
+#include "Blocks.h"
+#include "Region.h"
+#include "WorldFiles.h"
+
+// The map of a world: what each region looks like and weighs, kept on disk so a world is read once and after that only
+// where it changed; and the pictures of it at any distance. Any thread.
+namespace WorldSpace {
+
+struct ChunkFact {
+    enum Flag : quint8 {
+        There = 1,
+        Finished = 2,
+        Damaged = 4,  // it is there and cannot be read
+        Strange = 8,  // stored in a way Portal does not know, which is no damage
+    };
+    quint32 bytes = 0;
+    qint32 lived = -1;  // seconds somebody was near; -1 when it does not say
+    quint8 flags = 0;
+};
+
+// Why a chunk is as big as it is.
+struct Heavy {
+    int chunkX = 0;
+    int chunkZ = 0;
+    qint64 bytes = 0;
+    int things = 0;  // chests, furnaces, signs and machines in it
+    QByteArray most;
+    int mostCount = 0;
+};
+
+struct RegionLook {
+    QImage land;  // 512 by 512, a dot for each block; clear where there is nothing
+    std::array<ChunkFact, CHUNKS> facts{};
+    QList<Heavy> heavy;  // the biggest few
+    bool good = false;
+    // For the shares of the whole world.
+    qint64 used = 0;
+    qint64 spare = 0;  // room in the file no chunk uses
+    int chunks = 0;
+    int damaged = 0;
+    int newest = 0;  // data versions
+    int oldest = 0;
+};
+
+// Reads one region file from start to end, and the .mcc files that belong to it.
+RegionLook lookAt(const RegionFile& file, Blocks& blocks, const std::atomic_bool* stop);
+
+enum class Layer { Land, Size, Lived };
+// The colours a layer goes through from little to much, for the map and for its legend.
+QList<QRgb> rampOf(Layer layer);
+double shareOfSize(quint32 bytes);
+double shareOfLived(qint32 seconds);
+
+class MapBook {
+   public:
+    // `folder` is where the pictures of this world are kept.
+    explicit MapBook(QString folder);
+
+    // Uses what is kept of a region when the file is still the same. False when it has to be read.
+    bool recall(int dimension, const RegionFile& file, RegionLook* look = nullptr);
+    void put(int dimension, const RegionFile& file, const RegionLook& look);
+
+    // One picture of 512 by 512. At level 0 a dot is a block and the picture a region; each level up halves it.
+    // Null when nothing in it has been read.
+    QImage tile(int dimension, Layer layer, int level, int x, int z);
+
+    // One chunk, for the pointer over it. Nothing when it is not there or not read.
+    std::optional<ChunkFact> factAt(int dimension, int chunkX, int chunkZ);
+
+    static constexpr int TILE = 512;
+
+    const QString& folder() const { return m_folder; }
+    // Keeps what is on disk under `most` bytes: the worlds not looked at for longest go first. `keep` stays.
+    static void trim(const QString& root, qint64 most, const QString& keep);
+
+   private:
+    struct Small {
+        QImage land;                       // 32 by 32, a dot for each chunk
+        std::array<quint8, CHUNKS> size{};   // 0 is nothing there
+        std::array<quint8, CHUNKS> lived{};  // 255 is not said
+    };
+    struct Loaded {
+        QImage land;    // 512
+        QImage middle;  // 128
+        std::array<ChunkFact, CHUNKS> facts{};
+    };
+    using Key = QPair<int, quint64>;
+    static Key keyOf(int dimension, int x, int z);
+    QString fileOf(int dimension, RegionPlace place) const;
+    std::shared_ptr<Loaded> loaded(int dimension, RegionPlace place, bool whole);
+    void remember(int dimension, RegionPlace place, const RegionLook& look, const QImage& middle);
+
+    QString m_folder;
+    QMutex m_lock;
+    QHash<Key, Small> m_small;
+    QCache<Key, std::shared_ptr<Loaded>> m_loaded;
+};
+
+}  // namespace WorldSpace
