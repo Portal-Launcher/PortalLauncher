@@ -42,6 +42,20 @@ jobs:
             exit 1
           fi
           echo "Tag $tag, version $want"
+      # This launcher asks "Help make Portal better" and says that nothing of the kind is kept before a yes. Only an
+      # account service that knows the question keeps to that, so the service goes live first. The order is: website,
+      # service, launcher. Nothing is built until the live service says it knows.
+      - name: The live account service knows what this launcher asks
+        run: |
+          url=$(sed -nE 's/^set\(Launcher_PORTAL_API_URL "([^"]+)".*/\1/p' CMakeLists.txt)
+          if ! said=$(curl -sS --fail --retry 4 --retry-all-errors --max-time 20 "$url/status"); then
+            echo "::error::$url/status did not answer, so it is not known whether the account service is ready for this launcher. Run this again once it does."
+            exit 1
+          fi
+          if [ "$(jq -r '.help' <<<"$said")" != true ]; then
+            echo "::error::$url/status does not say \"help\": true. Deploy the account service that keeps \"Help make Portal better\" apart from play statistics, then run this again."
+            exit 1
+          fi
 
   build_release:
     name: Build Release

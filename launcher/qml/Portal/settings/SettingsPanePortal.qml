@@ -557,8 +557,8 @@ SettingsSection {
         SettingsToggleRow {
             label: qsTr("Keep my play statistics")
             answers: qsTr("wrapped; year in review; track playtime; statistics; how long did i play")
-            description: qsTr("On for a Portal account until you turn it off. Keeps each session with your account: when and how long, the pack and its mods, how it ended, the public servers you joined and the friends you played with, and Minecraft's own counts such as blocks mined and advancements earned. Also which Portal features you use and what kind of PC you play on. Never world names, seeds, coordinates or chat. You can see it on the website, and so can Portal's admin. Turning it off stops the recording, and Remove deletes what was kept.")
-            keywords: "statistics stats wrapped year review playtime tracking hours sessions analytics admin privacy opt out"
+            description: qsTr("On for a Portal account until you turn it off. Keeps each session with your account: when and how long, the pack and its mods, how long it took to start, the public servers you joined and the friends you played with, and Minecraft's own counts such as blocks mined and advancements earned. Never world names, seeds, coordinates or chat. You can see it on the website, and so can Portal's admin. Turning it off stops the recording, and Remove deletes what was kept.")
+            keywords: "statistics stats wrapped year review playtime tracking hours sessions admin privacy opt out"
             switchName: "portalStats"
             dim: !pane.on
             checked: pane.on && Together.prefs.stats !== false
@@ -575,7 +575,7 @@ SettingsSection {
 
         SettingRow {
             label: qsTr("Remove my statistics")
-            description: qsTr("Deletes every session, every world and server count and everything else the statistics kept with your account. The switch above decides whether new ones are kept.")
+            description: qsTr("Deletes every session, every world and server count, and what helping make Portal better sent. The switches decide whether anything new is kept.")
             keywords: "delete statistics remove stats erase history"
             dim: !pane.on
 
@@ -589,11 +589,66 @@ SettingsSection {
         }
     }
 
+    SettingsGroup {
+        title: qsTr("Making Portal better")
+
+        SettingsToggleRow {
+            label: qsTr("Help make Portal better")
+            answers: qsTr("telemetry; analytics; usage data; crash reports; diagnostics")
+            description: qsTr("New accounts start with this off. Sends how often you use Portal's features, what kind of PC you have (system, memory and how much the game gets, processor cores, graphics brand, screens, Java, Portal's version and your country), how each session ended, and when a game crashes, when it was, the Minecraft version and loader, the exit code, the mod it came down to and whether Fix it worked. Portal's admin can see it. Never files, logs or chat. It has nothing to do with your play statistics: either can be on without the other. Turning it off stops the sending; Remove my statistics deletes what was sent before.")
+            keywords: "telemetry analytics usage data crash reports diagnostics features pc hardware privacy opt in"
+            switchName: "portalHelp"
+            dim: !pane.on
+            checked: pane.on && Together.helpAnswer === "yes"
+            onFlipped: on => Together.answerHelp(on)
+
+            notes: SettingsNote {
+                visible: pane.on && (Together.helpWaiting || (Together.helpKnown && Together.helpAnswer.length === 0))
+                text: !Together.helpWaiting
+                    ? qsTr("You have not answered this yet, so nothing of the kind is sent.")
+                    : Together.helpAnswer === "yes"
+                    ? (Together.online ? qsTr("Portal's service did not take this yet. It is asked again later, and nothing is sent before then.")
+                                       : qsTr("Portal's service has not heard this yet. It is told when you are connected, and nothing is sent before then."))
+                    : (Together.online ? qsTr("Portal's service did not take this yet. It is asked again later. This PC has stopped sending already.")
+                                       : qsTr("Portal's service has not heard this yet. It is told when you are connected. This PC has stopped sending already."))
+            }
+        }
+    }
+
+    SettingsGroup {
+        title: qsTr("What Portal holds about you")
+
+        SettingRow {
+            label: qsTr("What Portal has right now")
+            answers: qsTr("what does portal know about me; what data is stored; my data; gdpr")
+            description: qsTr("Asks Portal's service what it keeps with your account. Your account on the website shows the same, and lets you download all of it.")
+            keywords: "data stored privacy holds keeps know about me gdpr export download transparency"
+            dim: !pane.on
+
+            Button {
+                objectName: "portalHeld"
+                enabled: pane.on
+                busy: Together.heldState === "looking"
+                iconName: Together.heldState === "known" ? "refresh-cw" : "eye"
+                text: Together.heldState === "known" ? qsTr("Look again") : qsTr("Show")
+                onClicked: Together.lookUpHeld()
+            }
+
+            notes: SettingsNote {
+                visible: Together.heldState === "failed"
+                tone: "warning"
+                text: qsTr("Portal's service did not answer. Nothing was changed; try again in a moment.")
+            }
+
+            below: SettingsHeldList {}
+        }
+    }
+
     Dialog {
         id: forgetDialog
 
         title: qsTr("Remove your play statistics?")
-        subtitle: qsTr("Every session, world and server count and everything else the statistics kept with your account is deleted for good. Your worlds and the play time Portal shows on this PC stay.")
+        subtitle: qsTr("Every session, every world and server count, and what helping make Portal better sent is deleted from your account for good. Your worlds and the play time Portal shows on this PC stay.")
         actions: [
             Button {
                 text: qsTr("Cancel")
