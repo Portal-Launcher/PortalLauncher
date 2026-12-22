@@ -18,6 +18,8 @@ enum class Lock {
     Unknown,  // cannot be told, which is treated like Held by whoever wants to change something
 };
 Lock lockOf(const QString& world);
+// Portal itself has the world right now, see WorldHold.
+bool heldByPortal(const QString& world);
 
 // What a part of a world is, as the player would sort it.
 enum class Kind {

@@ -1,0 +1,317 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#include "PackTighter.h"
+
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QMutex>
+#include <QSet>
+#include <QStorageInfo>
+#include <QtEndian>
+
+#include <algorithm>
+#include <optional>
+
+#include "WorldFiles.h"
+#include "portalsettings/DiskScan.h"
+#include "store/StoreFiles.h"
+
+#ifdef Q_OS_WIN
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#include <io.h>
+#else
+#include <fcntl.h>
+#include <unistd.h>
+#endif
+
+namespace WorldSpace {
+
+namespace {
+
+// Beside the region it is made from. Minecraft only looks at names that end in .mca.
+const QString BESIDE = QStringLiteral(".portal-pack");
+// Less than this is not worth writing a file again for.
+constexpr qint64 WORTH = 64 * 1024;
+// A region is a few MB; one this big is something else.
+constexpr qint64 MOST = 1024LL * 1024 * 1024;
+
+QMutex s_lock;
+QSet<QString> s_held;
+
+QString keyOf(const QString& world)
+{
+    const QString real = QFileInfo(world).canonicalFilePath();
+    return real.isEmpty() ? QDir::cleanPath(world) : real;
+}
+
+bool toDisk(QFile& file)
+{
+    if (!file.flush())
+        return false;
+#ifdef Q_OS_WIN
+    return FlushFileBuffers(reinterpret_cast<HANDLE>(_get_osfhandle(file.handle()))) != 0;
+#else
+    return ::fsync(file.handle()) == 0;
+#endif
+}
+
+struct Piece {
+    int index = 0;
+    RegionHead::Slot slot;
+};
+
+// The chunks in the order they are in the file. Nothing when the list and the file do not agree in every point.
+std::optional<QList<Piece>> pieces(const QByteArray& region)
+{
+    const auto head = RegionHead::from(region, region.size());
+    if (!head)
+        return std::nullopt;
+    QList<Piece> out;
+    for (int i = 0; i < CHUNKS; i++) {
+        const RegionHead::Slot& slot = head->table[static_cast<size_t>(i)];
+        const auto listed = qFromBigEndian<quint32>(region.constData() + i * 4);
+        if (listed == 0)
+            continue;
+        // Listed and not there, or there and not readable: whoever repairs worlds may still get something out of it.
+        if (!slot.there() || storedChunk(region, slot).isEmpty())
+            return std::nullopt;
+        out.append({ i, slot });
+    }
+    std::sort(out.begin(), out.end(), [](const Piece& a, const Piece& b) { return a.slot.first < b.slot.first; });
+    for (qsizetype i = 1; i < out.size(); i++) {
+        // Two chunks in the same place: one of them is wrong, and which one is not for Portal to say.
+        if (out.at(i - 1).slot.first + out.at(i - 1).slot.sectors > out.at(i).slot.first)
+            return std::nullopt;
+    }
+    return out;
+}
+
+}  // namespace
+
+bool heldByPortal(const QString& world)
+{
+    const QString key = keyOf(world);
+    const QMutexLocker locker(&s_lock);
+    return s_held.contains(key);
+}
+
+WorldHold::WorldHold(const QString& world) : m_world(keyOf(world))
+{
+    const QString path = QDir(world).filePath(QStringLiteral("session.lock"));
+    const QMutexLocker locker(&s_lock);
+    // Without the file there is nothing a game would look at, so there is no being sure.
+    if (s_held.contains(m_world) || !QFileInfo(path).isFile())
+        return;
+#ifdef Q_OS_WIN
+    HANDLE file = CreateFileW(reinterpret_cast<const wchar_t*>(QDir::toNativeSeparators(path).utf16()), GENERIC_READ | GENERIC_WRITE,
+                              FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING, 0, nullptr);
+    if (file == INVALID_HANDLE_VALUE)
+        return;
+    OVERLAPPED at{};
+    if (!LockFileEx(file, LOCKFILE_EXCLUSIVE_LOCK | LOCKFILE_FAIL_IMMEDIATELY, 0, MAXDWORD, MAXDWORD, &at)) {
+        CloseHandle(file);
+        return;
+    }
+    m_file = file;
+#else
+    const int file = ::open(QFile::encodeName(path).constData(), O_RDWR | O_CLOEXEC);
+    if (file < 0)
+        return;
+    struct flock lock{};
+    lock.l_type = F_WRLCK;
+    lock.l_whence = SEEK_SET;
+    if (::fcntl(file, F_SETLK, &lock) != 0) {
+        ::close(file);
+        return;
+    }
+    m_file = file;
+#endif
+    m_held = true;
+    // lockOf() asks here first. Opening and closing the file again would let go of the lock on Linux and macOS.
+    s_held.insert(m_world);
+}
+
+WorldHold::~WorldHold()
+{
+    if (!m_held)
+        return;
+    const QMutexLocker locker(&s_lock);
+#ifdef Q_OS_WIN
+    OVERLAPPED at{};
+    UnlockFileEx(m_file, 0, MAXDWORD, MAXDWORD, &at);
+    CloseHandle(m_file);
+#else
+    ::close(m_file);
+#endif
+    s_held.remove(m_world);
+}
+
+QByteArray withoutGaps(const QByteArray& region)
+{
+    const auto all = pieces(region);
+    if (!all)
+        return {};
+    // Both lists as they are; the places are written over below, the times stay.
+    QByteArray out = region.first(2 * SECTOR);
+    out.reserve(region.size());
+    for (const Piece& piece : *all) {
+        const QByteArrayView stored = storedChunk(region, piece.slot);
+        const qint64 first = out.size() / SECTOR;
+        const qint64 sectors = (stored.size() + SECTOR - 1) / SECTOR;
+        qToBigEndian<quint32>(static_cast<quint32>((first << 8) | sectors), out.data() + piece.index * 4);
+        out.append(stored);
+        out.resize((first + sectors) * SECTOR, '\0');
+    }
+    return out;
+}
+
+bool sameChunks(const QByteArray& one, const QByteArray& other)
+{
+    const auto a = RegionHead::from(one, one.size());
+    const auto b = RegionHead::from(other, other.size());
+    if (!a || !b || QByteArrayView(one).sliced(SECTOR, SECTOR) != QByteArrayView(other).sliced(SECTOR, SECTOR))
+        return false;
+    for (size_t i = 0; i < CHUNKS; i++) {
+        if (a->table[i].there() != b->table[i].there())
+            return false;
+        if (a->table[i].there() && storedChunk(one, a->table[i]) != storedChunk(other, b->table[i]))
+            return false;
+    }
+    return true;
+}
+
+Packing packRegion(const QString& path, qint64* saved)
+{
+    *saved = 0;
+    const QFileInfo before(path);
+    if (!before.isFile() || before.isSymLink() || !before.isWritable() || before.size() > MOST)
+        return Packing::LeftAlone;
+    if (before.size() < 2 * SECTOR + WORTH)
+        return Packing::NothingToGain;
+    // With a second name it is somebody's copy as well, and the space would not come back.
+    const auto identity = PortalSettings::identityOf(path);
+    if (!identity || identity->links != 1)
+        return Packing::LeftAlone;
+    const qint64 size = before.size();
+    const QDateTime modified = before.lastModified();
+
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly))
+        return Packing::Busy;
+    // Most files have no gaps worth it, and their list says so.
+    const auto head = RegionHead::read(file);
+    if (!head)
+        return Packing::LeftAlone;
+    if (size - head->used < WORTH)
+        return Packing::NothingToGain;
+    if (!file.seek(0))
+        return Packing::Failed;
+    const QByteArray old = file.readAll();
+    file.close();
+    if (old.size() != size)
+        return Packing::Busy;
+    const QByteArray packed = withoutGaps(old);
+    if (packed.isEmpty())
+        return Packing::LeftAlone;
+    if (old.size() - packed.size() < WORTH)
+        return Packing::NothingToGain;
+    const QStorageInfo drive(before.absolutePath());
+    if (drive.isValid() && drive.bytesAvailable() < packed.size() + 64LL * 1024 * 1024)
+        return Packing::NoRoom;
+
+    const QString beside = path + BESIDE;
+    const auto drop = [&beside](Packing why) {
+        QFile::remove(beside);
+        return why;
+    };
+    {
+        QFile made(beside);
+        if (!made.open(QIODevice::WriteOnly | QIODevice::Truncate))
+            return Packing::Failed;
+        if (made.write(packed) != packed.size() || !toDisk(made)) {
+            const bool full = made.error() == QFileDevice::ResourceError;
+            made.close();
+            return drop(full ? Packing::NoRoom : Packing::Failed);
+        }
+        // The same time as before: the land has not changed, and backups go by it.
+        static_cast<void>(made.setFileTime(modified, QFileDevice::FileModificationTime));
+    }
+    static_cast<void>(QFile::setPermissions(beside, before.permissions()));
+    {
+        QFile made(beside);
+        if (!made.open(QIODevice::ReadOnly) || !sameChunks(old, made.readAll()))
+            return drop(Packing::Failed);
+    }
+    QFileInfo now(path);
+    now.refresh();
+    if (now.size() != size || now.lastModified() != modified)
+        return drop(Packing::Busy);
+    if (!StoreFiles::replace(beside, path))
+        return drop(Packing::Busy);
+    *saved = old.size() - packed.size();
+    return Packing::Done;
+}
+
+Packed packWorld(const QString& world, const std::atomic_bool& stop, const std::function<void(double)>& told)
+{
+    Packed out;
+    const WorldHold hold(world);
+    if (!hold.held()) {
+        out.end = Packed::End::WorldOpen;
+        return out;
+    }
+    const Content content = contentOf(world, &stop);
+    QStringList files;
+    for (const Dimension& dimension : content.dimensions) {
+        // Never changed, only named.
+        if (dimension.leftBehind)
+            continue;
+        const QDir folder(QDir(world).filePath(dimension.folder));
+        for (const QString& part : { QStringLiteral("region"), QStringLiteral("entities"), QStringLiteral("poi") }) {
+            const QDir inside(folder.filePath(part));
+            // A folder that is a link leads out of this world.
+            if (QFileInfo(inside.path()).isSymLink() || QFileInfo(inside.path()).isJunction())
+                continue;
+            // What a run that was cut short left behind. The region beside it is whole.
+            for (const QString& name : inside.entryList({ QString(QStringLiteral("r.*.mca") + BESIDE) }, QDir::Files))
+                QFile::remove(inside.filePath(name));
+            for (const QString& name : inside.entryList({ QStringLiteral("r.*.mca") }, QDir::Files, QDir::Name)) {
+                if (regionPlace(name))
+                    files.append(inside.filePath(name));
+            }
+        }
+    }
+    for (qsizetype i = 0; i < files.size(); i++) {
+        if (stop.load(std::memory_order_relaxed)) {
+            out.end = Packed::End::Stopped;
+            return out;
+        }
+        qint64 saved = 0;
+        switch (packRegion(files.at(i), &saved)) {
+            case Packing::Done:
+                out.files++;
+                out.saved += saved;
+                break;
+            case Packing::NothingToGain:
+                break;
+            case Packing::NoRoom:
+                out.end = Packed::End::NoRoom;
+                return out;
+            case Packing::LeftAlone:
+            case Packing::Busy:
+            case Packing::Failed:
+                out.leftAlone++;
+                break;
+        }
+        if (told)
+            told(static_cast<double>(i + 1) / static_cast<double>(files.size()));
+    }
+    if (!content.whole)
+        out.end = Packed::End::Stopped;
+    return out;
+}
+
+}  // namespace WorldSpace

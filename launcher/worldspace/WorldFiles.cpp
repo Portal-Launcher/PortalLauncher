@@ -101,6 +101,8 @@ Kind kindOf(const QString& path)
 
 Lock lockOf(const QString& world)
 {
+    if (heldByPortal(world))
+        return Lock::Held;
     const QString path = QDir(world).filePath(QStringLiteral("session.lock"));
     if (!QFileInfo::exists(path))
         return Lock::Free;

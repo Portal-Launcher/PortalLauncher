@@ -1,0 +1,62 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#pragma once
+
+#include <QByteArray>
+#include <QString>
+
+#include <atomic>
+#include <functional>
+
+// Closes the gaps in region files. Minecraft puts a chunk that has grown at the end and leaves a hole where it was, and
+// never makes a file smaller. The chunks themselves stay byte for byte what they were: they only move together.
+namespace WorldSpace {
+
+// The world is Portal's for as long as this lives: a game that wants to open it is told that it is in use, the way a
+// second game would be. Nothing is written into the lock file.
+class WorldHold {
+   public:
+    explicit WorldHold(const QString& world);
+    ~WorldHold();
+    WorldHold(const WorldHold&) = delete;
+    WorldHold& operator=(const WorldHold&) = delete;
+    // False when a game has it, or when that cannot be told.
+    bool held() const { return m_held; }
+
+   private:
+    QString m_world;
+    bool m_held = false;
+#ifdef Q_OS_WIN
+    void* m_file = nullptr;
+#else
+    int m_file = -1;
+#endif
+};
+
+enum class Packing {
+    Done,
+    NothingToGain,
+    LeftAlone,  // something in it is not as it should be, or the file has a second name
+    Busy,       // another program has it open or wrote into it meanwhile
+    NoRoom,
+    Failed,
+};
+
+// The same region without its gaps, or nothing when any chunk in it cannot be followed for certain.
+QByteArray withoutGaps(const QByteArray& region);
+// Whether both hold the same chunks, each byte for byte, saved at the same times.
+bool sameChunks(const QByteArray& one, const QByteArray& other);
+
+// One file: the new one is written beside it, read back and compared, and takes its place in one step. At any moment,
+// also when the power goes, the old one or the new one is there whole. `saved` is how much smaller it is.
+Packing packRegion(const QString& path, qint64* saved);
+
+struct Packed {
+    enum class End { Whole, Stopped, WorldOpen, NoRoom } end = End::Whole;
+    qint64 saved = 0;
+    int files = 0;
+    int leftAlone = 0;
+};
+// All of a world's region files but those of a dimension that was left behind. `told` hears how far it is, 0 to 1.
+Packed packWorld(const QString& world, const std::atomic_bool& stop, const std::function<void(double)>& told = {});
+
+}  // namespace WorldSpace

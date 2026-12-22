@@ -9,10 +9,13 @@
 #include <QtEndian>
 
 #include <algorithm>
+#include <atomic>
+#include <filesystem>
 
 #include "worldspace/ChunkLook.h"
 #include "worldspace/MapBook.h"
 #include "worldspace/Nbt.h"
+#include "worldspace/PackTighter.h"
 #include "worldspace/Region.h"
 #include "worldspace/WorldFiles.h"
 #include "worldspace/WorldScan.h"
@@ -180,6 +183,105 @@ class WorldSpaceTest : public QObject {
         QVERIFY(!regionPlace(u"r.0.0.mca.bak"));
         QVERIFY(!regionPlace(u"c.1.2.mcc"));
         QCOMPARE(regionName({ -3, 0 }), QStringLiteral("r.-3.0.mca"));
+    }
+
+    void closesGapsAndNothingElse()
+    {
+        QTemporaryDir dir;
+        const QString world = dir.filePath("World");
+        const QString path = world + "/region/r.0.0.mca";
+        Chunks chunks;
+        for (int i = 0; i < 40; i++)
+            chunks.insert(i * 7, chunk("minecraft:grass_block", i));
+        writeRegion(path, chunks);
+        if (QTest::currentTestFailed())
+            return;
+        const QByteArray tight = all(world).value(path);
+        // The same chunks with holes between them, the last first, and a tail nobody uses.
+        const auto head = RegionHead::from(tight, tight.size());
+        QVERIFY(head);
+        QByteArray loose = tight.first(8192);
+        for (int i = 0; i < CHUNKS; i++)
+            qToBigEndian<quint32>(static_cast<quint32>(1700000000 + i), loose.data() + 4096 + i * 4);
+        for (int i = CHUNKS - 1; i >= 0; i--) {
+            const auto& slot = head->table[static_cast<size_t>(i)];
+            if (!slot.there())
+                continue;
+            loose.append(QByteArray(3 * 4096, 'g'));
+            qToBigEndian<quint32>((static_cast<quint32>(loose.size() / 4096) << 8) | slot.sectors, loose.data() + i * 4);
+            loose.append(tight.mid(slot.first * 4096, slot.sectors * 4096));
+        }
+        loose.append(QByteArray(20 * 4096, 'g'));
+        writeFile(path, loose);
+        writeFile(world + "/session.lock", "x");
+
+        qint64 saved = 0;
+        // With a second name it is somebody's copy too.
+        const QString twin = dir.filePath("twin.mca");
+        std::error_code code;
+        std::filesystem::create_hard_link(path.toStdString(), twin.toStdString(), code);
+        if (!code) {
+            QCOMPARE(packRegion(path, &saved), Packing::LeftAlone);
+            QVERIFY(QFile::remove(twin));
+        }
+        const QDateTime when = QFileInfo(path).lastModified();
+        const std::atomic_bool go{ false };
+        const Packed done = packWorld(world, go);
+        QCOMPARE(done.end, Packed::End::Whole);
+        QCOMPARE(done.files, 1);
+        const QByteArray now = all(world).value(path);
+        QCOMPARE(done.saved, loose.size() - now.size());
+        QCOMPARE(now.size(), tight.size());
+        QVERIFY(sameChunks(loose, now));
+        QCOMPARE(QFileInfo(path).lastModified(), when);
+        // Nothing left beside it, the lock file as it was, and a second time there is nothing to do.
+        QCOMPARE(all(world).size(), 2);
+        QCOMPARE(all(world).value(world + "/session.lock"), QByteArray("x"));
+        QCOMPARE(packWorld(world, go).files, 0);
+        QCOMPARE(lockOf(world), Lock::Free);
+    }
+
+    void leavesAWorldAloneItCannotBeSureOf()
+    {
+        QTemporaryDir dir;
+        const QString world = dir.filePath("World");
+        const QString path = world + "/region/r.0.0.mca";
+        writeRegion(path, { { 0, chunk("minecraft:grass_block", 1) }, { 5, chunk("minecraft:sand", 1) } });
+        if (QTest::currentTestFailed())
+            return;
+        QByteArray region = all(world).value(path) + QByteArray(64 * 4096, 'g');
+        const std::atomic_bool go{ false };
+
+        // Two chunks in one place
+        QByteArray twice = region;
+        std::copy_n(twice.constData(), 4, twice.data() + 9 * 4);
+        QVERIFY(withoutGaps(twice).isEmpty());
+        // One that is listed past the end, and one whose length cannot be
+        QByteArray past = region;
+        qToBigEndian<quint32>((9000U << 8) | 1U, past.data() + 9 * 4);
+        QVERIFY(withoutGaps(past).isEmpty());
+        QByteArray wrong = region;
+        qToBigEndian<quint32>(0x7fffffffU, wrong.data() + 2 * 4096);
+        QVERIFY(withoutGaps(wrong).isEmpty());
+        writeFile(path, wrong);
+
+        // Without a lock file a game could not be told from none.
+        QCOMPARE(packWorld(world, go).end, Packed::End::WorldOpen);
+        writeFile(world + "/session.lock", "x");
+        {
+            const WorldHold mine(world);
+            QVERIFY(mine.held());
+            QCOMPARE(lockOf(world), Lock::Held);
+            QCOMPARE(packWorld(world, go).end, Packed::End::WorldOpen);
+            QVERIFY(!WorldHold(world).held());
+        }
+        QCOMPARE(packWorld(world, go).leftAlone, 1);
+        QCOMPARE(all(world).value(path), wrong);
+        // Told to stop, it does nothing.
+        writeFile(path, region);
+        const std::atomic_bool halt{ true };
+        QCOMPARE(packWorld(world, halt).end, Packed::End::Stopped);
+        QCOMPARE(all(world).value(path), region);
     }
 
     void looksFromAbove()
