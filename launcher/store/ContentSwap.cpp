@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "ContentSwap.h"
 
+#include <QDebug>
 #include <QDir>
+#include <QDirIterator>
 #include <QFile>
 #include <QFileInfo>
 #include <QJsonArray>
@@ -145,6 +147,38 @@ bool undo(const QString& root, const Plan& plan)
         } else if ((!readAll(place, &now) || now != before) && !writeAll(place, before)) {
             all = false;
         }
+    }
+    return all;
+}
+
+// The note is there and says nothing. What stepped aside is all that is known for certain, and it is the player's: each
+// file gets its place again, and what has that place meanwhile waits in `in`, as an undo leaves it.
+bool undoWithoutPlan(const QString& root, const QStringList& beside)
+{
+    bool all = true;
+    const QDir was(wasFolder(root));
+    QStringList left;
+    QDirIterator it(was.path(), QDir::Files | QDir::Hidden | QDir::System | QDir::NoSymLinks, QDirIterator::Subdirectories);
+    while (it.hasNext())
+        left.append(was.relativeFilePath(it.next()));
+    for (const QString& rel : std::as_const(left)) {
+        if (ContentSwap::clean(rel).isEmpty())
+            continue;
+        const QString place = root + QLatin1Char('/') + rel;
+        if (QFile::exists(place)) {
+            QFile::remove(inFolder(root) + rel);
+            if (!move(place, inFolder(root) + rel)) {
+                all = false;
+                continue;
+            }
+        }
+        if (!move(was.filePath(rel), place))
+            all = false;
+    }
+    for (const QString& name : beside) {
+        QByteArray before;
+        if (QFile::exists(besideFolder(root) + name) && (!readAll(besideFolder(root) + name, &before) || !writeAll(QFileInfo(root).path() + QLatin1Char('/') + name, before)))
+            all = false;
     }
     return all;
 }
@@ -333,7 +367,15 @@ ContentSwap::Recovered ContentSwap::recover(const QString& gameRoot)
         QByteArray bytes;
         if (!readAll(planFile(root), &bytes))
             return Recovered::Stuck;
-        const QJsonObject said = QJsonDocument::fromJson(bytes).object();
+        const QJsonDocument note = QJsonDocument::fromJson(bytes);
+        if (!note.isObject()) {
+            qWarning() << "The note of a change to" << root << "is damaged; the old files are put back without it";
+            if (!undoWithoutPlan(root, kBeside) || !removeFile(planFile(root)))
+                return Recovered::Stuck;
+            QDir(swapFolder(root)).removeRecursively();
+            return Recovered::Done;
+        }
+        const QJsonObject said = note.object();
         // The note lies in a folder anything on this PC can write to, so its paths are checked like any other.
         const auto paths = [&](const char* key) {
             QStringList out;

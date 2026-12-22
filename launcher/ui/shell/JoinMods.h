@@ -70,14 +70,16 @@ class JoinMods : public QObject {
         QString friendUuid;
         // The instance the player chose; empty when they have none for this game.
         QString instanceId;
+        // They said so themselves; otherwise it is the best guess, and stands only when it fits.
+        bool sure = false;
         // The game can go, with this instance.
         std::function<void(const QString& instanceId)> go;
         // It will not: the player turned back.
         std::function<void()> back;
         // 0 to 100 while mods are fetched, in steps worth telling somebody about.
         std::function<void(int percent)> getting;
-        // There is something to decide. The player may be looking elsewhere.
-        std::function<void()> asks;
+        // There is something to decide. The player may be looking elsewhere. `mods`: about mods they do not have.
+        std::function<void(bool mods)> asks;
     };
     void look(const Way& way, const PortalAccount::WorldMods& world);
     // The world is closed, or the player was sent away. What is being fetched goes on by itself for the next time.
@@ -178,6 +180,9 @@ class JoinMods : public QObject {
     QString m_problem;
     QPointer<Discovery::WorldModsFind> m_find;
     QPointer<DiscoverJob> m_job;
+    // What the last job fetches and where to. It goes on when the world closes, and is picked up when they come back.
+    QPointer<DiscoverJob> m_lastJob;
+    QStringList m_lastFiles;
     QPointer<Task> m_making;
     // A scripted run shows the files to fetch by hand without a download behind them.
     QVariantList m_labManual;

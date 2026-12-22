@@ -740,6 +740,24 @@ class PortalAccountTest : public QObject {
 
     // Everybody who was on the list when this began to be kept is known; who comes onto it later is not, until the
     // person at this PC adds them, accepts them or lets them in.
+    // Setting it to nobody takes back what was said before, and setting it back does not give it again.
+    void nobodyTakesEveryYesBack()
+    {
+        WorldDoor door = WorldDoor::read(QJsonObject(), People());
+        door.newWorld();
+        door.welcome("ann");
+        door.sendAway("bob");
+        QVERIFY(door.straightIn("ann", "ask"));
+        door.takeBack();
+        QVERIFY(!door.straightIn("ann", "off"));
+        QVERIFY(!door.straightIn("ann", "ask"));
+        // somebody the person knows comes in again with "friends", and who was sent away still asks
+        door.meet("ann");
+        door.meet("bob");
+        QVERIFY(door.straightIn("ann", "friends"));
+        QVERIFY(!door.straightIn("bob", "friends"));
+    }
+
     void aFriendNobodyAddedHereAsksFirst()
     {
         WorldDoor door = WorldDoor::read(QJsonValue(), listOf({ "ann", "bob" }));
@@ -2448,6 +2466,23 @@ class PortalAccountTest : public QObject {
         QCOMPARE(nonsense.size(), 0);
     }
 
+    void aHostSeesThatTheyAreStillDeciding()
+    {
+        if (!PeerLink::supported())
+            QSKIP("built without the connection library");
+        const Pair pair = linked();
+        QVERIFY(pair.host && pair.guest);
+        HostTalk host(pair.host, [] { return true; }, this);
+        host.setWorld(oneModWorld(), {});
+        QVERIFY(!host.looking());
+        GuestTalk guest(pair.guest, this);
+        QTRY_VERIFY(host.looking());
+        // They go in without fetching anything.
+        guest.getting(100);
+        QTRY_VERIFY(!host.looking());
+        QCOMPARE(host.getting(), -1);
+    }
+
     void aHostSeesHowFarTheModsAre()
     {
         if (!PeerLink::supported())
@@ -2466,7 +2501,9 @@ class PortalAccountTest : public QObject {
             guest.getting(percent);
         guest.getting(12);
         QTRY_COMPARE(host.getting(), 40);
-        QCOMPARE(getting.size(), 9);
+        // and before the first of them, that they are looking at the list
+        QCOMPARE(getting.size(), 10);
+        QVERIFY(!host.looking());
         guest.getting(100);
         QTRY_COMPARE(host.getting(), -1);
         // Their game is there: what comes after that is not shown any more.

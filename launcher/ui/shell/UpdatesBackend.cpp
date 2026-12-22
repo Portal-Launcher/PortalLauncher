@@ -1759,11 +1759,12 @@ void UpdatesBackend::loadRuns(const QString& instanceId)
     int kept = 0;
     for (const QString& name : names) {
         const QString path = QDir(dir).filePath(name);
-        bool foreign = false;
-        std::optional<::Updates::Journal> journal = ::Updates::Journal::load(path, homeOf(instanceId), &foreign);
-        if (foreign) {
-            // Not a run of this instance: nothing it says is done, and its files stay for whoever wants to look.
-            qWarning() << "The update run" << name << "in" << instanceId << "names files outside the instance, so it is left alone";
+        bool leave = false;
+        std::optional<::Updates::Journal> journal = ::Updates::Journal::load(path, homeOf(instanceId), &leave);
+        if (leave) {
+            // Held by another program, damaged, from a newer Portal, or no run of this instance. Nothing it says is done,
+            // and the old files in it stay: they may be the only ones.
+            qWarning() << "The update run" << name << "in" << instanceId << "cannot be used, so it is left alone";
             continue;
         }
         if (!journal) {

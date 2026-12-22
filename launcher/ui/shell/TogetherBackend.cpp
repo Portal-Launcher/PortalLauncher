@@ -990,7 +990,9 @@ void Together::askToWiden()
             what.append(tr("Discord shows that you play"));
         else if (it.key() == QLatin1String("discordDetail"))
             what.append(tr("Discord names what you play"));
-        else
+        else if (it.key() == QLatin1String("tellWorldMods"))
+            what.append(tr("friends you let into your world are told which mods it runs"));
+        else if (it.key() == QLatin1String("updateChannel"))
             what.append(tr("beta versions of Portal are installed"));
         ++it;
     }
@@ -1252,7 +1254,7 @@ QVariantList Together::guests() const
         return out;
     for (const Worlds::Guest& one : Worlds::get()->guests())
         out.append(QVariantMap{ { str("id"), one.id }, { str("name"), one.name }, { str("uuid"), PortalSocial::dashedUuid(one.id) }, { str("here"), one.here },
-                                { str("getting"), one.getting }, { str("playing"), one.playing }, { str("been"), one.been }, { str("line"), lineMap(one.line) } });
+                                { str("getting"), one.getting }, { str("looking"), one.looking }, { str("playing"), one.playing }, { str("been"), one.been }, { str("line"), lineMap(one.line) } });
     return out;
 }
 
@@ -1518,7 +1520,13 @@ void Together::compareMods(const PortalAccount::WorldMods& world)
             Worlds::get()->leave();
     };
     way.getting = [](int percent) { Worlds::get()->getting(percent); };
-    way.asks = [this, name = visit.name] { notice(tr("%1's world runs mods you don't have").arg(name), tr("Open Portal to see them and get them.")); };
+    way.sure = visit.sure;
+    way.asks = [this, name = visit.name](bool mods) {
+        if (mods)
+            notice(tr("%1's world runs mods you don't have").arg(name), tr("Open Portal to see them and get them."));
+        else
+            notice(tr("One question before you join %1").arg(name), tr("Open Portal to answer it."));
+    };
     mods->look(way, world);
 }
 

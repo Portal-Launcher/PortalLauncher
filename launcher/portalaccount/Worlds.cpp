@@ -353,6 +353,8 @@ void Worlds::show()
         if (!m_guests.isEmpty() || m_shown)
             closeWorld(m_here);
         m_knocks.clear();
+        // Every yes that was given for this world goes with it.
+        door().takeBack();
     }
     if (!should) {
         m_retry.stop();
@@ -524,6 +526,7 @@ void Worlds::letIn(const QString& pass, const QString& who)
         connect(one->talk, &HostTalk::gettingChanged, this, [this, pass](int percent) {
             if (Guest* here = guest(pass)) {
                 here->getting = percent;
+                here->looking = here->talk && here->talk->looking();
                 emit hostingChanged();
             }
         });
@@ -1006,8 +1009,8 @@ void Worlds::enter(const QString& pass)
 void Worlds::match(PeerLink* link)
 {
     const BaseInstance* instance = APPLICATION->instances()->getInstanceById(m_visit.instanceId);
-    // A game that is up already has the mods it has.
-    if (instance && instance->isRunning()) {
+    // A game that is up already has the mods it has. One that was only guessed at is still compared: it may be the wrong one.
+    if (instance && instance->isRunning() && m_visit.sure) {
         begin();
         return;
     }

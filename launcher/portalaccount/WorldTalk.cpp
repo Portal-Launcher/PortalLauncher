@@ -59,6 +59,8 @@ void HostTalk::say(const QList<QByteArray>& words)
 void HostTalk::hear(const QByteArray& words)
 {
     const FriendSays said = readFriend(words);
+    if ((said.kind == FriendSays::Kind::AskMods || said.kind == FriendSays::Kind::Getting) && !m_arrived && !m_patience.isActive())
+        m_patience.start();
     switch (said.kind) {
         case FriendSays::Kind::Bad:
             emit nonsense();
@@ -66,8 +68,6 @@ void HostTalk::hear(const QByteArray& words)
         case FriendSays::Kind::Other:
             break;
         case FriendSays::Kind::AskMods:
-            if (!m_arrived && !m_patience.isActive())
-                m_patience.start();
             if (m_known) {
                 answer();
             } else {
@@ -95,13 +95,19 @@ void HostTalk::answer()
         world.shared = sharedMark(m_sharedPack, world.salt);
         words = tellMods(world);
     }
-    say(words.isEmpty() ? QList<QByteArray>{ tellNoMods() } : words);
+    const bool told = !words.isEmpty();
+    say(told ? words : QList<QByteArray>{ tellNoMods() });
+    if (told && !m_arrived && m_getting < 0 && !std::exchange(m_looking, true))
+        emit gettingChanged(-1);
 }
 
 void HostTalk::setGetting(int percent)
 {
     const int now = percent >= 100 ? -1 : percent;
-    if (now == m_getting || (now >= 0 && m_arrived))
+    if (now >= 0 && m_arrived)
+        return;
+    const bool looked = std::exchange(m_looking, false);
+    if (now == m_getting && !looked)
         return;
     m_getting = now;
     emit gettingChanged(now);
@@ -152,8 +158,9 @@ void GuestTalk::finish(const std::optional<WorldMods>& world)
 void GuestTalk::getting(int percent)
 {
     const int step = percent >= 100 ? 100 : std::max(0, percent) / 5 * 5;
-    // Only forwards, and the end once and only after a beginning: a link carries only so many words.
-    if (step <= m_told || (step == 100 && m_told < 0))
+    // Only forwards, and the end once: a link carries only so many words. The end alone says that nothing had to be
+    // fetched, or that the player goes in without it.
+    if (step <= m_told)
         return;
     m_told = step;
     sayOn(m_link, { tellGetting(step) });

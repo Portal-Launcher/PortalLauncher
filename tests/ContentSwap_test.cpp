@@ -5,6 +5,8 @@
 #include <QTemporaryDir>
 #include <QTest>
 
+#include <algorithm>
+
 #include "store/ContentSwap.h"
 
 class ContentSwapTest : public QObject {
@@ -216,6 +218,30 @@ class ContentSwapTest : public QObject {
         QVERIFY(swap.keep());
         QCOMPARE(ContentSwap::recover(game), Recovered::Nothing);
         QCOMPARE(tree(dir.path()).value("shared-instance.json"), QByteArray("version 5"));
+    }
+
+    // The note is there and unreadable. Every old file has its place again, and none is thrown away.
+    void aDamagedNoteLosesNoOldFile()
+    {
+        for (int cut = 1; cut < 8; cut++) {
+            QTemporaryDir dir;
+            player(dir.path());
+            const auto before = tree(dir.path());
+            ContentSwap swap(dir.path());
+            plan(swap);
+            ContentSwap::s_cutAfter = cut;
+            const bool done = swap.apply() == Trouble::None;
+            ContentSwap::s_cutAfter = -1;
+            if (done)
+                continue;
+            put(dir.path() + "/.portal-swap/plan.json", "{\"in\":[\"mods/sod");
+            QCOMPARE(ContentSwap::recover(dir.path()), Recovered::Done);
+            const auto now = tree(dir.path());
+            for (auto it = before.begin(); it != before.end(); ++it) {
+                const bool there = std::any_of(now.begin(), now.end(), [&](const QByteArray& bytes) { return bytes == it.value(); });
+                QVERIFY2(there, qPrintable(QStringLiteral("cut after %1: %2 is gone").arg(cut).arg(it.key())));
+            }
+        }
     }
 
     // A note that came with somebody's pack does not reach the instance's own settings.

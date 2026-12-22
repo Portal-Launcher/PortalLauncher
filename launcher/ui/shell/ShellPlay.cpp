@@ -36,6 +36,7 @@
 #include "modplatform/modrinth/shared/ModrinthSharedSyncTask.h"
 #include "modplatform/modrinth/shared/ModrinthSharedTurn.h"
 #include "playflow/PlayRun.h"
+#include "playflow/ProvedMods.h"
 #include "settings/SettingsObject.h"
 #include "tasks/WorkerTask.h"
 #ifdef LAUNCHER_UI_DRIVER
@@ -211,6 +212,8 @@ void Library::launch(QObject* object, const QVariantMap& target)
     // A test of the search for a broken mod: half a pack must never be pulled over or pushed to friends.
     // Or mods that such a search left off and that cannot go back on: the start then stops and says which.
     const bool test = target.value(QStringLiteral("test")).toBool() || !InstanceReady::unsettled(item->instance()).isEmpty();
+    // What an earlier start had read of the mods says nothing about this one.
+    PlayFlow::modsStarting(item->instanceId(), {});
 
     QPointer<InstanceItem> guard(item);
     QPointer<Library> self(this);
