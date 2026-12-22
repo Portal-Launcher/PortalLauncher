@@ -161,6 +161,7 @@ class ModrinthSharedSyncTask : public Task {
     QSet<QString> m_optionalFiles;
     QHash<QString, QString> m_uploadHashes;  // "type/name" of the owner's own files -> what the owner says their hash is
     QList<ServersDat::Entry> m_metaServers;  // the owner's shared server list
+    QString m_crew;                          // where the changes friends suggest are kept, as the pack says
     QStringList m_changeLog;
     // What happened to things of the player's own; comes before what the owner changed.
     QStringList m_yours;

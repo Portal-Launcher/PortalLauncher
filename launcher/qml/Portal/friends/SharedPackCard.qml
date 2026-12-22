@@ -19,6 +19,8 @@ Item {
 
     readonly property var instance: Library.revision >= 0 && pack ? Library.byId(pack.instanceId) : null
     readonly property bool owner: pack !== null && pack.role === "owner"
+    // Changes friends suggested that wait for this owner.
+    readonly property int suggested: owner && Crew.revision >= 0 ? (Crew.of(pack.packId).open || 0) : 0
     readonly property bool pending: pack !== null && (owner ? pack.changeCount > 0 : pack.updateAvailable)
     readonly property bool working: pack !== null && pack.busy.length > 0
     // Nobody can say that this is the newest version.
@@ -247,7 +249,7 @@ Item {
 
         Icon {
             id: doneMark
-            visible: !card.pending && !card.working && !card.unsure
+            visible: !card.pending && !card.working && !card.unsure && card.suggested === 0
             name: "check"
             size: 13
             color: Theme.positive
@@ -261,13 +263,15 @@ Item {
                     return ""
                 if (card.working)
                     return card.pack.progress > 0 ? Math.round(card.pack.progress * 100) + "%" : qsTr("Working")
+                if (card.suggested > 0)
+                    return Format.count(card.suggested, qsTr("1 suggestion"), qsTr("%1 suggestions"))
                 if (card.owner)
                     return card.pack.changeCount === 0 ? qsTr("All pushed") : card.pack.changesKnown ? Format.count(card.pack.changeCount, qsTr("1 change"), qsTr("%1 changes")) : qsTr("Changes to push")
                 return card.pack.updateAvailable ? qsTr("Version %1").arg(card.pack.update.version) : card.pack.ownerUploading ? qsTr("Owner is uploading") : card.pack.unchecked ? qsTr("Version %1, not checked").arg(card.pack.version) : qsTr("Version %1").arg(card.pack.version)
             }
             role: "small"
             tabular: true
-            color: card.working ? Theme.textMuted : card.pending ? Theme.accentText : card.unsure ? Theme.textDim : Theme.positive
+            color: card.working ? Theme.textMuted : card.pending || card.suggested > 0 ? Theme.accentText : card.unsure ? Theme.textDim : Theme.positive
             anchors.verticalCenter: parent.verticalCenter
         }
     }
@@ -282,9 +286,11 @@ Item {
         size: "sm"
         variant: card.pending && card.primary ? "primary" : "secondary"
         busy: card.working
-        text: card.owner && card.pending ? qsTr("Push update") : card.pending ? qsTr("Update now") : qsTr("Open")
+        text: card.suggested > 0 ? qsTr("Take a look") : card.owner && card.pending ? qsTr("Push update") : card.pending ? qsTr("Update now") : qsTr("Open")
         onClicked: {
-            if (card.owner && card.pending)
+            if (card.suggested > 0)
+                ShareFlow.showCrew(card.pack.packId, "changes")
+            else if (card.owner && card.pending)
                 ShareFlow.share(card.instance, "update")
             else if (card.pending)
                 ShareFlow.showUpdate(card.pack)

@@ -17,6 +17,7 @@
 
 #include "FriendsManifest.h"
 #include "modplatform/modrinth/shared/ModrinthSharedAttachment.h"
+#include "portalsocial/PackChanges.h"
 #include "portalsocial/PackState.h"
 #include "portalsocial/ShareNotes.h"
 #include "portalsocial/SocialApi.h"
@@ -330,6 +331,9 @@ class Sharing : public QObject {
     void changed();
     void linkCopied(QObject* pack);
     void memberJoined(QObject* pack, const QString& name);
+    void pushEnded(const QString& packId, bool went);
+    // What friends get now, once it is known for sure. It can come a moment after the push. `before` is what the last one held, when that was written down.
+    void sentOut(const QString& packId, int version, bool beforeKnown, const PortalSocial::PackNow& before, const PortalSocial::PackNow& after);
 
    private:
     struct Local {
@@ -356,6 +360,7 @@ class Sharing : public QObject {
     void describeUpdate(SharedPack* pack, const PortalSocial::RemoteVersion& remote, const QHash<QString, QString>& hashes);
     void describeOptional(SharedPack* pack);
     void scanChanges(SharedPack* pack);
+    void writeDown(SharedPack* pack, const ModrinthShared::Attachment& attachment, bool beforeKnown, const PortalSocial::PackNow& before, const PortalSocial::PackNow& after);
     void finishShare(const QString& instanceId);
     void mintLink(const QString& instanceId, int days, int maxUses, std::function<void(bool)> done);
     void abandonShare(const QString& instanceId);

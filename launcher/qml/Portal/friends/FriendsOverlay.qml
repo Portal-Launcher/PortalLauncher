@@ -178,6 +178,37 @@ Item {
 
     SharedWorldSheets {}
 
+    Loader {
+        id: crewSheet
+        active: false
+        sourceComponent: PackCrewDialog {
+            onNavigate: (page, args) => overlay.navigate(page, args)
+        }
+
+        function show(share, tab) {
+            active = true
+            item.show(share, tab)
+        }
+    }
+    Connections {
+        target: ShareFlow
+        function onCrewRequested(share, tab) { crewSheet.show(share, tab) }
+    }
+    Connections {
+        target: Crew
+        function onShowWanted(share) { crewSheet.show(share, "changes") }
+        function onInstanceWanted(instanceId) {
+            if (crewSheet.item)
+                crewSheet.item.close()
+            overlay.navigate("instance", { id: instanceId })
+        }
+        function onTold(share, what, problem) {
+            // Its own window says it, when that is open.
+            if (problem.length > 0 && !(crewSheet.item && crewSheet.item.opened))
+                App.toast("error", qsTr("That didn't work"), problem)
+        }
+    }
+
     PackUpdateDialog {
         id: updateDialog
         onNavigate: (page, args) => overlay.navigate(page, args)
@@ -334,6 +365,11 @@ Item {
                 ShareFlow.actOnWorld(c.id, c.act)
             if (c.make)
                 ShareFlow.keepGoing(c.make, c.world)
+            break
+        case "crew":
+            Crew.lab(c)
+            if (c.show)
+                ShareFlow.showCrew(c.show, c.tab || "changes")
             break
         case "share": {
             const inst = c.id ? Library.byId(c.id) : c.index !== undefined ? Library.all[c.index] : null

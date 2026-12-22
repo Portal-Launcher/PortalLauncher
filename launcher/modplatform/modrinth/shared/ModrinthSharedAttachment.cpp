@@ -50,6 +50,16 @@ QJsonObject readObject(const QString& path)
 
 }  // namespace
 
+QString testNotePath(const QString& instanceRoot)
+{
+    return FS::PathCombine(instanceRoot, "portal-test.json");
+}
+
+bool isTestVersion(const QString& instanceRoot)
+{
+    return QFile::exists(testNotePath(instanceRoot));
+}
+
 std::optional<Attachment> Attachment::load(const QString& instanceRoot)
 {
     QFile file(filePath(instanceRoot));
@@ -79,6 +89,9 @@ std::optional<Attachment> Attachment::load(const QString& instanceRoot)
     att.declinedVersion = obj.value("declinedVersion").toInt(-1);
     att.ended = obj.value("ended").toBool(false);
     att.lastInviteLink = obj.value("lastInviteLink").toString();
+    att.crew = obj.value("crew").toString();
+    att.crewSent = obj.value("crewSent").toString();
+    att.packLoader = obj.value("packLoader").toString();
     for (const auto& value : obj.value("managedFiles").toArray()) {
         auto fileObj = value.toObject();
         ManagedFile mf;
@@ -141,6 +154,12 @@ bool Attachment::save(const QString& instanceRoot) const
     obj["autoPush"] = autoPush;
     obj["quickFingerprint"] = quickFingerprint;
     obj["lastPushEnvironment"] = lastPushEnvironment;
+    if (!crew.isEmpty())
+        obj["crew"] = crew;
+    if (!crewSent.isEmpty())
+        obj["crewSent"] = crewSent;
+    if (!packLoader.isEmpty())
+        obj["packLoader"] = packLoader;
     obj["lastChangeLog"] = QJsonArray::fromStringList(lastChangeLog);
     obj["lastChangeVersion"] = lastChangeVersion;
     if (declinedVersion >= 0)

@@ -136,6 +136,7 @@ QStringList ownWorkFiles()
         QStringLiteral(".portal-hunt.json"),      // a search for a broken mod
         QStringLiteral("portal-pack-back.json"),  // the pack version to go back to
         QStringLiteral("shared-worlds"),          // worlds kept going with friends: they belong to this account and this PC
+        QStringLiteral("portal-test.json"),       // which test version of a shared pack it is
         QStringLiteral("friend-world.json"),      // whose world it was made for, and which files came from there
     };
 }

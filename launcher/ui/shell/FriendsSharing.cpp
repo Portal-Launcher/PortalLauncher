@@ -1255,11 +1255,30 @@ void Sharing::push(QObject* object, const QString&)
         const QStringList left = sent ? sent->leftOut() : QStringList();
         ShareNotes notes = ShareNotes::load(guard->m_root);
         const auto attachment = Attachment::load(guard->m_root);
+        // What the last version was, and what this one is, for the friends who look after the pack too.
+        PackNow before;
+        before.files = notes.snapshot;
+        const auto loaderOf = [](const QString& environment, PackNow* now) {
+            const QStringList parts = environment.section(QLatin1Char('|'), 0, 0).split(QLatin1Char('/'));
+            if (parts.size() == 3) {
+                now->loader = parts.at(1);
+                now->loaderVersion = parts.at(2);
+            }
+        };
+        loaderOf(guard->m_attachment.lastPushEnvironment, &before);
+        const bool beforeKnown = guard->m_attachment.appliedVersion >= 0 && notes.snapshotVersion == guard->m_attachment.appliedVersion;
+        PackNow after;
+        if (attachment)
+            loaderOf(attachment->lastPushEnvironment, &after);
+        // The list on the page can be from a moment before the last change. Then what went out is read again.
+        const bool exact = attachment && guard->m_currentKnown && guard->m_scannedFingerprint == attachment->quickFingerprint;
+        if (exact)
+            after.files = guard->m_current;
         if (attachment && attachment->appliedVersion != guard->m_attachment.appliedVersion) {
             notes.lastPushAt = nowMs();
             // What was just sent is what the next comparison starts from, when it is known.
-            notes.snapshot = guard->m_currentKnown ? guard->m_current : QList<SnapshotFile>();
-            notes.snapshotVersion = guard->m_currentKnown ? attachment->appliedVersion : -1;
+            notes.snapshot = after.files;
+            notes.snapshotVersion = exact ? attachment->appliedVersion : -1;
             notes.save(guard->m_root);
             toast(QStringLiteral("success"), tr("Version %1 of %2 is out").arg(attachment->appliedVersion).arg(guard->m_name),
                   left.isEmpty() ? tr("Friends get it the next time they play.")
@@ -1268,23 +1287,62 @@ void Sharing::push(QObject* object, const QString&)
             toast(QStringLiteral("info"), tr("%1 was already up to date").arg(guard->m_name));
         }
         guard->m_scannedFingerprint.clear();
+        if (exact)
+            emit sentOut(guard->m_packId, attachment->appliedVersion, beforeKnown, before, after);
+        else if (attachment)
+            writeDown(guard, *attachment, beforeKnown, before, after);
+        emit pushEnded(guard->m_packId, true);
         setBusy(guard, QString(), 0, QString());
         reload(false);
     });
     connect(task, &Task::failed, this, [this, guard](const QString& reason) {
         if (!guard)
             return;
+        emit pushEnded(guard->m_packId, false);
         setBusy(guard, QString(), 0, QString());
         toast(QStringLiteral("error"), tr("The update for %1 did not go out").arg(guard->m_name), reason);
     });
     connect(task, &Task::aborted, this, [this, guard] {
-        if (guard)
-            setBusy(guard, QString(), 0, QString());
+        if (!guard)
+            return;
+        emit pushEnded(guard->m_packId, false);
+        setBusy(guard, QString(), 0, QString());
     });
     connect(task, &Task::finished, task, &QObject::deleteLater);
     if (Activity* activity = Activity::current())
         activity->track(task, QStringLiteral("share"), tr("Sending the update of %1").arg(pack->m_name), pack->m_instanceId);
     task->start();
+}
+
+// What a version holds, read right after it went out. Only when nothing was touched since: a list that is not the one
+// friends got would say wrong things about the next version.
+void Sharing::writeDown(SharedPack* pack, const Attachment& attachment, bool beforeKnown, const PackNow& before, const PackNow& after)
+{
+    const bool configs = sharesConfigs(attachment);
+    (void)QtConcurrent::run([root = pack->m_gameRoot, configs, sent = attachment.quickFingerprint] {
+        const ScanResult scan = scanGameRoot(root);
+        return std::make_pair(scan, ModrinthShared::quickContentFingerprint(root, configs) == sent);
+    }).then(this, [this, guard = QPointer<SharedPack>(pack), version = attachment.appliedVersion, beforeKnown, before, after](const std::pair<ScanResult, bool>& read) {
+        if (!guard || !read.second)
+            return;
+        classifyScan(api(), this, read.first, [this, guard, version, beforeKnown, before, after, scan = read.first](bool ok, const Classification& known) {
+            if (!ok || !guard || !m_packs.contains(guard))
+                return;
+            PackNow now = after;
+            now.files = snapshotOf(buildManifestRows(scan, known));
+            ShareNotes notes = ShareNotes::load(guard->m_root);
+            const auto still = Attachment::load(guard->m_root);
+            if (!still || still->appliedVersion != version)
+                return;
+            if (notes.snapshotVersion != version) {
+                notes.snapshot = now.files;
+                notes.snapshotVersion = version;
+                notes.save(guard->m_root);
+                reload(false);
+            }
+            emit sentOut(guard->m_packId, version, beforeKnown, before, now);
+        });
+    });
 }
 
 void Sharing::update(QObject* object)

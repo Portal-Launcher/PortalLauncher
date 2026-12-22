@@ -192,7 +192,7 @@ Item {
                             world: cell.sharedId.length > 0 ? null : cell.entry
                             counted: world ? tab.counted[world.folder] ?? null : null
                             showCounted: tab.anyCounted
-                            canShare: SharedWorlds.available
+                            canShare: SharedWorlds.available && Crew.testOf(tab.inst.instanceId).test === undefined
                             onShareRequested: ShareFlow.keepGoing(tab.inst.instanceId, world)
                             menuOpen: worldMenu.opened && worldMenu.target === world
                             onPlayRequested: tab.worlds.play(world)
@@ -346,7 +346,7 @@ Item {
         }
         MenuItem {
             objectName: "worldMenuTogether"
-            visible: SharedWorlds.available
+            visible: SharedWorlds.available && Crew.testOf(tab.inst.instanceId).test === undefined
             text: qsTr("Keep it going together")
             iconName: "users"
             enabled: worldMenu.free

@@ -1,0 +1,228 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#pragma once
+
+#include <QHash>
+#include <QJsonObject>
+#include <QObject>
+#include <QPointer>
+#include <QString>
+#include <QStringList>
+#include <QVariantList>
+
+#include <functional>
+#include <optional>
+
+#include "discover/WorldModsFind.h"
+#include "portalsocial/PackChanges.h"
+
+namespace Portal {
+
+class App;
+class DiscoverJob;
+class Friends;
+class InstanceItem;
+class Library;
+class Sharing;
+class SharedPack;
+class Window;
+
+// Shared packs that friends look after together, and test versions of them.
+//
+// Modrinth takes a new version from the pack's owner only. So the others send what they changed, and the owner's
+// launcher puts it in and makes the version. What was sent is only a wish: the files come from Modrinth, are measured
+// against the sums, and the pack is looked at before friends get it. Nothing here remembers what it was doing. What
+// went in is read off the pack itself after every push, so a power cut between two steps needs no repair.
+class PackCrew : public QObject {
+    Q_OBJECT
+    Q_PROPERTY(bool available READ available NOTIFY changed)
+    // Read it before of() and testOf(): what those return is new each time this is.
+    Q_PROPERTY(int revision READ revision NOTIFY changed)
+    // What is being put into an instance now: { share, instanceId, phase, stage, progress, problem, troubles }, phase
+    // "" for nothing, else looking, getting, byHand, checking, sending, trouble, failed or done.
+    Q_PROPERTY(QVariantMap work READ work NOTIFY workChanged)
+
+   public:
+    static PackCrew* of(Window* window);
+
+    bool available() const;
+    int revision() const { return m_revision; }
+    QVariantMap work() const;
+
+    // One shared pack by its id on Modrinth: { known, mine, inside, owner, people, tests, waiting, history, unsent }.
+    Q_INVOKABLE QVariantMap of(const QString& share) const;
+    // Asks the service again, and looks at the files here to say what still fits. For when its window opens.
+    Q_INVOKABLE void look(const QString& share);
+    // Friends who could look after it, those who do first: [{ id, name, uuid, may }]
+    Q_INVOKABLE QVariantList friendsFor(const QString& share) const;
+    Q_INVOKABLE void let(const QString& share, const QString& who);
+    Q_INVOKABLE void unlet(const QString& share, const QString& who);
+    // The owner's end of it, or one's own going.
+    Q_INVOKABLE void end(const QString& share);
+
+    // What is different here from the pack, or from the test this instance is: answered with compared().
+    Q_INVOKABLE void compare(const QString& instanceId);
+    // Sends those of what compared() last named.
+    Q_INVOKABLE void suggest(const QString& instanceId, const QList<int>& which, const QString& why);
+    Q_INVOKABLE void takeBack(const QString& share, int number);
+
+    // The owner's answers. picks: [{ n, items: [index] }]
+    Q_INVOKABLE void take(const QString& share, const QVariantList& picks);
+    Q_INVOKABLE void decline(const QString& share, const QVariantList& picks);
+    // It is in the instance and would not start like this; the owner knows better, or put it right.
+    Q_INVOKABLE void sendAnyway();
+    Q_INVOKABLE void dismiss();
+
+    // The test version this instance is, or an empty map: { name, packName, share, over, news, mine }.
+    Q_INVOKABLE QVariantMap testOf(const QString& instanceId) const;
+    Q_INVOKABLE void startTest(const QString& share, const QString& name);
+    // Makes an instance of its own for it, or opens the one that is there.
+    Q_INVOKABLE void tryTest(const QString& share, const QString& test);
+    Q_INVOKABLE void bring(const QString& instanceId);
+    // Its changes become a suggestion for the pack, and the test is over.
+    Q_INVOKABLE void testIntoPack(const QString& share, const QString& test);
+    Q_INVOKABLE void dropTest(const QString& share, const QString& test);
+
+    // Scripted runs only.
+    Q_INVOKABLE void lab(const QVariantMap& command);
+
+   signals:
+    void changed();
+    void workChanged();
+    // { changes: [{ kind, type, name, from, to }], unlisted, behind, failed }
+    void compared(const QString& instanceId, const QVariantMap& what);
+    // How something asked for went: what is let, unlet, suggest, take, decline, takeBack, end, test, bring, drop.
+    // problem is empty when it did.
+    void told(const QString& share, const QString& what, const QString& problem);
+    void showWanted(const QString& share);
+    void instanceWanted(const QString& instanceId);
+
+   private:
+    struct Set {
+        int n = 0;
+        double at = 0;
+        QString why;
+        QString test;
+        QString who;
+        QString by;
+        int version = 0;
+        // With the place each has on the service: one that can't be read is left out and moves none of the others.
+        QList<std::pair<int, PortalSocial::PackChange>> items;
+    };
+    struct Test {
+        QString id;
+        QString name;
+        double at = 0;
+        int base = 0;
+        QString who;
+        QString by;
+    };
+    struct Pack {
+        QString id;
+        QString share;
+        QString name;
+        int rev = 0;
+        bool mine = false;
+        bool inside = false;
+        QString ownerId;
+        QString ownerName;
+        QVariantList people;
+        QList<Test> tests;
+        QList<Set> sets;
+        bool read = false;
+    };
+    // What makes an instance a test version, kept beside it.
+    struct Note {
+        QString list;
+        QString test;
+        QString share;
+        QString name;
+        QString packName;
+        // The newest change that is in it, and what the test was then.
+        int last = 0;
+        PortalSocial::PackNow then;
+    };
+    struct Compared {
+        QString share;
+        QString test;
+        QList<PortalSocial::PackChange> changes;
+        PortalSocial::PackNow now;
+    };
+    struct Work {
+        QString share;
+        QString instanceId;
+        QString phase;
+        QString stage;
+        double progress = 0;
+        QString problem;
+        QStringList troubles;
+        // For the pack it goes out afterwards; for a test this is what it is then.
+        std::optional<Note> note;
+        QList<PortalSocial::PackChange> changes;
+    };
+    using Scanned = std::function<void(bool, const PortalSocial::PackNow&)>;
+
+    PackCrew(Window* window, Library* library, App* app);
+
+    bool mine() const;
+    void refresh();
+    void readList(const QJsonObject& body);
+    void lookAt(const QString& list);
+    void read(const QString& list, const QJsonObject& body);
+    void forget(const QString& list);
+    const Pack* packOf(const QString& share) const;
+    // The list of a pack one owns, made when it isn't there yet.
+    void withList(const QString& share, const QString& what, const std::function<void(const QString& list)>& then);
+    void call(const QByteArray& verb, const QString& path, const QJsonObject& body, const QString& share, const QString& what, const std::function<void()>& then = {});
+
+    Sharing* sharing() const;
+    SharedPack* pack(const QString& share) const;
+    void scan(const QString& instanceId, const Scanned& then);
+    void learn(const QList<PortalSocial::PackChange>& changes);
+    void announce(const Pack& one);
+    void sent(const QString& share, int version, bool beforeKnown, const PortalSocial::PackNow& before, const PortalSocial::PackNow& after);
+
+    QVariantMap changeMap(const PortalSocial::PackChange& change) const;
+    QVariantMap setMap(const Set& set, PortalSocial::PackNow* running) const;
+    QString nameOf(const PortalSocial::PackChange& change) const;
+
+    static std::optional<Note> readNote(const QString& instanceRoot);
+    static bool writeNote(const QString& instanceRoot, const Note& note);
+    QString rootOf(const QString& instanceId) const;
+    const Note& noteOf(const QString& instanceId) const;
+    static bool holds(const PortalSocial::PackNow& now, const Set& set);
+    void makeTest(const Note& note);
+    void finishTry(InstanceItem* item);
+
+    void begin(const QString& share, const QString& instanceId, const QList<PortalSocial::PackChange>& changes, const std::optional<Note>& note);
+    void findFiles(const PortalSocial::PackNow& now);
+    void fill(const PortalSocial::PackNow& now, const QList<Discovery::WorldMatch>& found);
+    void watch();
+    void moveLoader();
+    void check();
+    void goOut();
+    void finished();
+    void stop(const QString& problem);
+    void phase(const QString& phase, const QString& stage = {}, double progress = 0);
+
+    Window* m_window;
+    Library* m_library;
+    App* m_app;
+    int m_revision = 0;
+    // By the list's own id.
+    QHash<QString, Pack> m_packs;
+    QHash<QString, PortalSocial::PackNow> m_now;  // by share
+    QHash<QString, Compared> m_compared;          // by instance
+    QHash<QString, QString> m_titles;             // by project
+    QHash<QString, QString> m_numbers;            // by version
+    mutable QHash<QString, Note> m_tests;         // by instance; an empty one for those that are no test
+    Work m_work;
+    int m_turn = 0;
+    QPointer<DiscoverJob> m_job;
+    QPointer<Discovery::WorldModsFind> m_find;
+    // The test an instance is being made for.
+    std::optional<Note> m_trying;
+    bool m_asked = false;
+    bool m_lab = false;
+};
+
+}  // namespace Portal

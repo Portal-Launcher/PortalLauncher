@@ -8,14 +8,18 @@
 #include <utility>
 
 #include "ActivityLedger.h"
+#include "Application.h"
+#include "BaseInstance.h"
 #include "ContentImageProvider.h"
 #include "InstanceItem.h"
+#include "InstanceList.h"
 #include "JoinMods.h"
 #include "NoticesBackend.h"
 #include "ShellApp.h"
 #include "ShellLibrary.h"
 #include "ShellWindow.h"
 #include "TogetherBackend.h"
+#include "modplatform/modrinth/shared/ModrinthSharedAttachment.h"
 #include "portalaccount/Keeper.h"
 #include "portalaccount/Service.h"
 #include "portalsocial/PlayerLog.h"
@@ -91,9 +95,17 @@ QString timeLeft(qint64 seconds)
 {
     if (seconds < 0)
         return {};
+    const qint64 most = seconds < 90 ? std::max<qint64>(seconds, 1) : (seconds + 30) / 60;
     if (seconds < 90)
-        return SharedWorlds::tr("%n second(s)", nullptr, static_cast<int>(std::max<qint64>(seconds, 1)));
-    return SharedWorlds::tr("%n minute(s)", nullptr, static_cast<int>((seconds + 30) / 60));
+        return most == 1 ? SharedWorlds::tr("1 second") : SharedWorlds::tr("%1 seconds").arg(most);
+    return most == 1 ? SharedWorlds::tr("1 minute") : SharedWorlds::tr("%1 minutes").arg(most);
+}
+
+// What is tried out must not reach a world others play too.
+bool isTest(const QString& instanceId)
+{
+    const BaseInstance* instance = APPLICATION->instances()->getInstanceById(instanceId);
+    return instance && ModrinthShared::isTestVersion(instance->instanceRoot());
 }
 
 QString listOf(const QStringList& names)
@@ -418,6 +430,10 @@ void SharedWorlds::share(const QString& instanceId, const QString& folder, const
 {
     if (!Service::available())
         return;
+    if (isTest(instanceId)) {
+        emit told({}, str("share"), tr("This instance is a test version of a pack. Keep a world going from the pack itself."));
+        return;
+    }
     const auto id = std::make_shared<QString>();
     *id = Keeper::get()->share(instanceId, folder, name, [self = QPointer<SharedWorlds>(this), id, people](const QString& problem) {
         if (!self)
@@ -459,7 +475,9 @@ void SharedWorlds::play(const QString& id)
         return;
     if (one->card.is == WorldCard::Is::NoPlace) {
         QVariantMap game = one->world.game.json().toVariantMap();
-        emit placeWanted(id, Together::of(m_window)->choices(game));
+        QVariantList places = Together::of(m_window)->choices(game);
+        places.removeIf([](const QVariant& one) { return isTest(one.toMap().value(str("instanceId")).toString()); });
+        emit placeWanted(id, places);
         return;
     }
     Keeper::get()->play(id);
@@ -484,6 +502,10 @@ void SharedWorlds::join(const QString& id)
 
 void SharedWorlds::setPlace(const QString& id, const QString& instanceId)
 {
+    if (isTest(instanceId)) {
+        emit told(id, str("place"), tr("This instance is a test version of a pack. A world you keep going with friends belongs in the pack itself."));
+        return;
+    }
     Keeper::get()->setPlace(id, instanceId, teller(id, str("place")));
 }
 
