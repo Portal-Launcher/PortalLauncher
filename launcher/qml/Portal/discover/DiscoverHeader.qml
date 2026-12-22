@@ -81,7 +81,7 @@ Item {
     Button {
         id: filtersButton
         objectName: "discoverFiltersButton"
-        visible: !host.wide && !host.favorites
+        visible: (!host.wide || host.showFront) && !host.favorites
         anchors.right: parent.right
         anchors.rightMargin: host.gutter
         y: 78

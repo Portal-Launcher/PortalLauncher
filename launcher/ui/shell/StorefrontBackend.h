@@ -1,0 +1,142 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#pragma once
+
+#include <QHash>
+#include <QJsonObject>
+#include <QObject>
+#include <QSet>
+#include <QTimer>
+#include <QVariantList>
+#include <QVariantMap>
+
+#include <functional>
+#include <memory>
+
+#include "discover/FrontPlan.h"
+
+namespace Portal {
+
+class Discover;
+class InstanceItem;
+class Library;
+class Window;
+
+// Discover's front page: what is on it today, for each kind of project. It asks Modrinth,
+// CurseForge and Portal's own service, settles the page in one go (discover/FrontPlan.h), and
+// keeps it on disk, so the page is there in the first frame the next time and still there with
+// no connection. A page that is being looked at is never changed: a newer one waits until
+// Discover is opened again or is asked for.
+class StorefrontBackend : public QObject {
+    Q_OBJECT
+    // Moves when a page is there or another one took its place.
+    Q_PROPERTY(int revision READ revision NOTIFY changed)
+    // "idle", "loading" (nothing to show yet), "ready" or "error", for the kind asked for last.
+    Q_PROPERTY(QString state READ state NOTIFY changed)
+    // Why there is no page: "offline", "rateLimited" or "server".
+    Q_PROPERTY(QString problem READ problem NOTIFY changed)
+    // The page shown is from an earlier day because the sites could not be reached.
+    Q_PROPERTY(bool saved READ saved NOTIFY changed)
+    Q_PROPERTY(double savedAt READ savedAt NOTIFY changed)
+    // A newer page is ready while an older one is being looked at.
+    Q_PROPERTY(bool waiting READ waiting NOTIFY changed)
+    // Moves when the size of a picture somebody asked look() about is known.
+    Q_PROPERTY(int looks READ looks NOTIFY looksChanged)
+
+   public:
+    StorefrontBackend(Library* library, Discover* discover, QObject* parent = nullptr);
+    static StorefrontBackend* of(Window* window);
+
+    int revision() const { return m_revision; }
+    int looks() const { return m_looks; }
+    QString state() const;
+    QString problem() const { return m_problem; }
+    bool saved() const;
+    double savedAt() const;
+    bool waiting() const { return m_next.contains(m_type); }
+
+    // The kind of project the page shows now. Shows what is known at once and asks for the rest.
+    Q_INVOKABLE void load(const QString& type);
+    // The newer page takes the place of the one on screen.
+    Q_INVOKABLE void showNew();
+    Q_INVOKABLE void retry();
+    // { type, made, sections: [{ key, form, title, reason, more, items, … }] }
+    Q_INVOKABLE QVariantMap page(const QString& type) const;
+    // Everything a section was chosen from, for the page behind its "See all".
+    Q_INVOKABLE QVariantMap whole(const QString& type, const QString& key) const;
+    // A picture's own size, { w, h, ink }: zeros until it is here (it is fetched when asked about),
+    // -1 when it could not be had.
+    Q_INVOKABLE QVariantMap look(const QString& picture);
+
+    // What the service said today: ratings, curated lists. Empty until it has answered once.
+    const QJsonObject& document() const { return m_document; }
+
+    // A section that is about now, not about today, added to the page each time it is opened:
+    // what followed creators released, what friends are playing.
+    using Live = std::function<QList<Discovery::Front::Shelf>(const QString& type)>;
+    void addLive(const Live& live) { m_live.append(live); }
+    // Something a live section is made from has changed; the page takes it in the next time it is opened.
+    void liveChanged() { m_liveMoved = true; }
+
+    // Projects by key from both sites, as entries' hits. For lists that only hold IDs.
+    void resolve(QObject* context, const QStringList& keys, const QString& type, const std::function<void(const QHash<QString, QVariantMap>&)>& done);
+
+   signals:
+    void changed();
+    void looksChanged();
+    void documentChanged();
+
+   private:
+    struct Page {
+        qint64 made = 0;
+        QString day;
+        QString about;  // the instance "Because you play" is about, and what it had then
+        QVariantList sections;
+        QVariantMap wholes;
+    };
+    struct Run;
+    using RunPtr = std::shared_ptr<Run>;
+
+    bool have(const QVariantMap& hit) const;
+    QString fileFor(const QString& type) const;
+    bool read(const QString& type, Page* out) const;
+    void write(const QString& type, const Page& page) const;
+    void show(const QString& type, const Page& page);
+    void rememberAll(const QVariantList& sections) const;
+
+    void build(const QString& type);
+    void ask(const RunPtr& run, const QString& list, const QUrl& url, bool flame);
+    void askDocument(const RunPtr& run);
+    void askBecause(const RunPtr& run);
+    void becauseCounts(const RunPtr& run, const QList<QVariantMap>& mods);
+    void becausePacks(const RunPtr& run, const QStringList& marks);
+    void becauseMods(const RunPtr& run, const QStringList& marks);
+    void askFits(const RunPtr& run);
+    void step(const RunPtr& run);
+    void finish(const RunPtr& run);
+    void finishPictures(const RunPtr& run, Page page, QVariantList wanted);
+    void publish(const RunPtr& run, const Page& page);
+    QList<InstanceItem*> aboutInstances() const;
+
+    Library* m_library;
+    Discover* m_discover;
+    int m_revision = 0;
+    int m_looks = 0;
+    QString m_type;
+    QString m_problem;
+    QHash<QString, Page> m_pages;
+    QHash<QString, QVariantList> m_shown;
+    QHash<QString, Page> m_next;
+    QHash<QString, RunPtr> m_runs;
+    QHash<QString, bool> m_stale;
+    QList<Live> m_live;
+    bool m_liveMoved = false;
+    QJsonObject m_document;
+    QString m_documentDay;
+    QHash<QString, QVariantMap> m_seen;
+    QSet<QString> m_looking;
+    QTimer m_looksLater;
+    // In how many packs a mod is. Changes slowly, so it is asked once a month.
+    QJsonObject m_packsWith;
+};
+
+}  // namespace Portal

@@ -45,6 +45,9 @@ class Service : public Account {
     static Service* get();
     // Whether there is a service to talk to at all.
     static bool available();
+    // Where it is, with its version: https://api.portallauncher.com/v1. Empty when there is none. For what is
+    // the same for everybody and needs no sign-in; everything else goes through call().
+    static QString address();
     // Whether a page is on the website that belongs to this build's service. Only such a page is opened signed in.
     static bool ownSite(const QUrl& url);
     // The service's own part of what can wait: the day's check-in. Later::get() calls it once.

@@ -166,6 +166,11 @@ Service* Service::get()
     return instance;
 }
 
+QString Service::address()
+{
+    return serviceAddress();
+}
+
 bool Service::ownSite(const QUrl& url)
 {
     if (!url.isValid())
