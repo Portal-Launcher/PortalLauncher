@@ -84,8 +84,8 @@ Portal is free, with no ads and nothing to buy.
 | **macOS 13 or newer** | `PortalLauncher-macOS-<version>.dmg` from the [latest release](https://github.com/Portal-Launcher/PortalLauncher/releases/latest): open it and drag Portal Launcher into Applications. One app for Apple silicon and Intel Macs. |
 | **Linux** (x86_64, Steam Deck too) | **[PortalLauncher-Linux-x86_64.AppImage](https://github.com/Portal-Launcher/PortalLauncher/releases/latest/download/PortalLauncher-Linux-x86_64.AppImage)**: make it executable (`chmod +x`) and run it. It adds itself to your applications menu. |
 
-- Portal updates itself on Windows and Linux: it checks once a day, or press Check now in Settings > General. On a Mac, Check now says when a new version is out and downloads its disk image.
-- macOS asks the first time you open Portal, because the app is not notarized by Apple yet: press Done, then Open Anyway in System Settings > Privacy & Security (on macOS 13 and 14, Control-click the app and choose Open). You only do this once.
+- Portal updates itself on Windows and Linux: it looks every few hours, or press Check now in Settings > General. On a Mac it says when a new version is out and downloads its disk image for you to open.
+- macOS asks the first time you open Portal, because the app is not notarized by Apple yet: press Done, then Open Anyway in System Settings > Privacy & Security (on macOS 13 and 14, Control-click the app and choose Open). It may ask again after an update.
 - Windows may show "Windows protected your PC" the first time, because the installer is not code signed yet: click "More info", then "Run anyway". [Security and privacy](#security-and-privacy) says how to check the download yourself.
 - Already using Prism Launcher? The first start offers to copy your instances and accounts over.
 

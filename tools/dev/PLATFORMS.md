@@ -7,8 +7,8 @@ Every build makes Linux and macOS next to Windows: `.github/workflows/build.yml`
 | | What people download | How it updates |
 |---|---|---|
 | Windows | `PortalLauncher-Setup-<ver>.exe`, `PortalLauncher-Windows-MSVC-<ver>.zip` | the update engine and `portal-files.json` (libraries/portal-update) |
-| Linux x86_64 | `PortalLauncher-Linux-x86_64.AppImage` (one name in every release) | AppImageUpdate, from `PortalLauncher-Linux-x86_64.AppImage.zsync` in the newest release |
-| macOS 13+, Apple silicon and Intel | `PortalLauncher-macOS-<ver>.dmg`, one universal app | Settings > General > Check now says when a release is out and downloads its dmg (no Sparkle feed yet) |
+| Linux x86_64 | `PortalLauncher-Linux-x86_64.AppImage` (one name in every release) | appimageupdatetool (AppImageUpdate without a window), from `PortalLauncher-Linux-x86_64.AppImage.zsync` in the newest release |
+| macOS 13+, Apple silicon and Intel | `PortalLauncher-macOS-<ver>.dmg`, one universal app | Portal says when a release is out, and Settings > General > Check now asks at once; both download its dmg (no Sparkle feed yet) |
 
 ## What CI checks
 
@@ -18,10 +18,13 @@ Every build makes Linux and macOS next to Windows: `.github/workflows/build.yml`
   The AppImage is unpacked and run under Xvfb; the `.app` is copied out of the dmg and run.
   It must load the scene, draw a frame and show a page in WebEngine.
 - **Linux:** the AppImage's update information names the release's `.zsync`, the `.zsync`
-  describes the file, and `AppImageUpdate.AppImage`, the updater and the menu entry are inside.
+  describes the file, and `appimageupdatetool.AppImage`, the updater and the menu entry are inside.
 - **macOS:** the bundle has the QML modules, `qt.conf`, the cocoa plugin and WebEngine's
   helper, is universal, and loads nothing from outside itself. Only the SQLite Qt Sql driver
   is kept (the Modrinth App import), as on Windows.
+
+- **Played, for every release:** `platform-check.yml` opens the packages people download on a real desktop session,
+  starts real games in them and takes pictures ([tools/platform](../platform/README.md)).
 
 ## The Linux AppImage on a desktop
 
@@ -29,7 +32,7 @@ An AppImage has no installer, so the launcher does what the Windows installer do
 the Start menu: on every start it writes or refreshes
 `~/.local/share/applications/io.github.portal_launcher.PortalLauncher.desktop` with the
 AppImage's path, copies its icons and the `.mrpack` type, and makes Portal the app for
-`modrinth://`, `curseforge://` and `portallauncher://` links where no app is set
+`modrinth://`, `curseforge://`, `portal://` and `portallauncher://` links where no app is set
 (`launcher/DesktopIntegration.*`). It never touches an entry it did not write, leaves
 AppImageLauncher's and Gear Lever's entries alone, and does not bring back an entry
 somebody deleted. `PORTAL_NO_DESKTOP_ENTRY=1` turns it off.

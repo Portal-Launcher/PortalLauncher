@@ -682,8 +682,8 @@ def pages(args):
 
 # ---------------------------------------------------------------- the first start, and links
 
-LOCALES = {"en": "en_US", "de": "de_DE", "es": "es_ES", "fr": "fr_FR", "ja": "ja_JP", "ko": "ko_KR", "pt": "pt_BR", "ru": "ru_RU",
-           "zh": "zh_CN"}
+LOCALES = {"en": "en_US", "de": "de_DE", "es": "es_ES", "fr": "fr_FR", "ja": "ja_JP", "ko": "ko_KR", "pt_BR": "pt_BR", "ru": "ru_RU",
+           "zh_CN": "zh_CN"}
 
 
 def bundle_id(program):
