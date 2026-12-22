@@ -1179,13 +1179,30 @@ Dialog {
         }
     }
 
-    foot: Label {
+    foot: Column {
         visible: dialog.problem.length > 0
         width: parent ? parent.width : 0
-        text: dialog.problem
-        color: Theme.danger
-        wrapMode: Text.WordWrap
-        elide: Text.ElideNone
+        spacing: 10
+
+        Label {
+            width: parent.width
+            text: dialog.problem
+            color: Theme.danger
+            wrapMode: Text.WordWrap
+            elide: Text.ElideNone
+        }
+        // What stands in the way is a press away.
+        Button {
+            objectName: "crewSeeUpdate"
+            visible: !dialog.owner && dialog.shared !== null && dialog.shared.updateAvailable
+            size: "sm"
+            text: qsTr("See the update")
+            onClicked: {
+                const pack = dialog.shared
+                dialog.close()
+                ShareFlow.showUpdate(pack)
+            }
+        }
     }
 
     actions: Button {
