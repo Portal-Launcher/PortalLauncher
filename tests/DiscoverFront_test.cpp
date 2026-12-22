@@ -184,6 +184,68 @@ class DiscoverFrontTest : public QObject {
         QCOMPARE(found.at(1).packs, 2);
     }
 
+    void whatWasPutAway()
+    {
+        for (const char* title : { "[Archived] Old Pack", "Old Pack (Discontinued)", "Old Pack - DISCONTINUED", "ARCHIVED: Old Pack", "Old Pack [deprecated, use New Pack]" })
+            QVERIFY2(putAway(project("aaaaaaaa", title, "ann")), title);
+        for (const char* title : { "Abandoned Ruins", "The Archives", "Legacies", "Archivist's Tower" })
+            QVERIFY2(!putAway(project("aaaaaaaa", title, "ann")), title);
+        QVariantList entries{ entry(project("aaaaaaaa", "[Archived] Old", "ann")), entry(project("bbbbbbbb", "New", "bob")) };
+        leaveOutPutAway(&entries);
+        QCOMPARE(entries.size(), 1);
+    }
+
+    // A section that could not be asked about today comes from the page before, and still gives way to what is above it.
+    void aSectionAgain()
+    {
+        Shelf because;
+        because.key = "because";
+        because.form = "because";
+        because.title = "Because you play %1";
+        because.reason = "They carry the mods that make it what it is";
+        because.least = 1;
+        because.extra = { { "instanceId", "abc" } };
+        because.entries = { entry(project("aaaaaaaa", "One", "ann")), entry(project("bbbbbbbb", "Two", "bob")) };
+        const QVariantMap before = settle({ because }, nothing).first().toMap();
+
+        Shelf empty;
+        empty.key = "because";
+        empty.least = 1;
+        const Shelf back = again(before, empty);
+        QCOMPARE(back.title, because.title);
+        QCOMPARE(back.extra, because.extra);
+        QCOMPARE(settle({ back }, nothing).first().toMap(), before);
+
+        Shelf above;
+        above.key = "rising";
+        above.entries = { entry(project("aaaaaaaa", "One", "ann")) };
+        QCOMPARE(settle({ above, back }, nothing).at(1).toMap().value("items").toList().size(), 1);
+        // At the top of the page the reason would not say whose mods they are.
+        for (const QVariant& one : lead({}, { back }, nothing))
+            QCOMPARE(one.toMap().value("instanceId").toString(), QString("abc"));
+    }
+
+    void collectionsTakeTurns()
+    {
+        const QDate day(2026, 12, 22);
+        const QList<Collection> own = ownCollections("modpack");
+        QStringList first;
+        for (int i = 0; i < own.size(); i++)
+            first.append(picksFor("modpack", {}, day.addDays(i)).collections.at(0).id);
+        QCOMPARE(QSet<QString>(first.begin(), first.end()).size(), own.size());
+        for (const char* type : { "modpack", "mod", "shader", "resourcepack", "datapack" }) {
+            for (const Collection& one : ownCollections(type))
+                QVERIFY2(one.cover.startsWith("image://discover/"), qPrintable(one.id));
+        }
+        // The owner's own stay where the owner put them.
+        const QJsonObject document = json(R"({"kinds":{"mod":{"collections":[{"id":"ours","title":"Ours","cover":"https://cdn.modrinth.com/data/a/images/b.png","items":[{"site":"modrinth","id":"BBBBBBBB"}]}]}}})");
+        for (int i = 0; i < 4; i++) {
+            const Collection top = picksFor("mod", document, day.addDays(i)).collections.at(0);
+            QCOMPARE(top.id, QString("ours"));
+            QVERIFY(top.cover.contains("b.png"));
+        }
+    }
+
     void picksHaveDates()
     {
         const QJsonObject document = json(R"({"kinds":{"modpack":{

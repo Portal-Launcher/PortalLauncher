@@ -44,7 +44,12 @@ double ageDays(const QVariantMap& hit, qint64 now);
 bool isLovedNew(const QVariantMap& hit, qint64 now);
 double lovedNewScore(const QVariantMap& hit, qint64 now);
 
-// Few have found it and most who did kept it: followers for each download, for something that
+// What its maker has put away: "[Archived]", "(Discontinued)". Found only where a name says so about itself, since
+// "Abandoned Ruins" is a fine name for a mod.
+bool putAway(const QVariantMap& hit);
+void leaveOutPutAway(QVariantList* entries);
+
+// Few have found it and more of them follow it than is usual: followers for each download, for something that
 // is still being worked on.
 bool isQuiet(const QVariantMap& hit, qint64 now);
 double quietScore(const QVariantMap& hit);
@@ -83,8 +88,13 @@ struct Shelf {
 // (an entry's `together`, where it reads differently for several). A project that is on both sites counts as one.
 QVariantList settle(const QList<Shelf>& shelves, const std::function<bool(const QVariantMap& hit)>& have);
 
+// A section of an earlier page as a shelf again, for the day what it is made from cannot be had. How many it needs and
+// may show stays as the shelf says.
+Shelf again(const QVariantMap& section, Shelf shelf);
+
 // The one large picture and the four beside it: what somebody picked by hand first, then the best
-// of the other shelves in turn. Only things with a picture, and nothing the person already has.
+// of the other shelves in turn. Only things with a picture, and nothing the person already has. One that is here
+// because of an instance carries its `instanceId`: away from its shelf the reason would not say what it is about.
 QVariantList lead(const QVariantList& picked, const QList<Shelf>& from, const std::function<bool(const QVariantMap& hit)>& have, int most = 5);
 
 // One name for one project, whichever site it is from.

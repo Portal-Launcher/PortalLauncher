@@ -4,12 +4,13 @@ import Portal.Backend
 import ".."
 import "../../Format.js" as Format
 import "../DiscoverUtil.js" as Util
+import "StoreCovers.js" as Covers
 
-// A page behind the front page: one creator's work, one collection, everything in a section, or the creators somebody
-// follows. All four are a heading and a grid; what differs is who says what is in it.
+// A page behind the front page: one creator's work, one collection, all of them, everything in a section, or the
+// creators somebody follows. All are a heading and a grid; what differs is who says what is in it.
 //
 // `place` is { kind: "creator", creator: { key, name, face } }, { kind: "collection", id }, { kind: "section", key } or
-// { kind: "creators" }. It only holds names, so the back button can bring it up again.
+// { kind: "collections" } or { kind: "creators" }. It only holds names, so the back button can bring it up again.
 FocusScope {
     id: view
 
@@ -20,15 +21,15 @@ FocusScope {
     readonly property string type: host.type
     readonly property bool ofCreator: kind === "creator"
     readonly property var maker: ofCreator && Creators.page.key === (place.creator || {}).key ? Creators.page : ofCreator ? place.creator : ({})
-    readonly property var collection: {
-        if (kind !== "collection" || Storefront.revision < 0)
-            return null
-        for (const section of Storefront.page(type).sections) {
-            if (section.form === "collections")
-                return section.items.find(one => one.id === place.id) || null
-        }
-        return null
+    readonly property var collections: {
+        if (kind !== "collection" && kind !== "collections" || Storefront.revision < 0)
+            return []
+        const section = Storefront.page(type).sections.find(s => s.form === "collections")
+        return section ? section.items : []
     }
+    readonly property var collection: kind === "collection" ? collections.find(one => one.id === place.id) || null : null
+    readonly property bool ofCollection: collection !== null
+    readonly property bool coverLost: ofCollection && collection.cover ? Storefront.looks >= 0 && Storefront.look(collection.cover).w < 0 : false
     readonly property var whole: kind === "section" && Storefront.revision >= 0 ? Storefront.whole(type, place.key) : ({})
     readonly property var followed: kind === "creators" ? Creators.list : []
 
@@ -51,8 +52,10 @@ FocusScope {
         return out
     }
     readonly property var hits: items.map(e => e.hit)
-    readonly property string title: ofCreator ? maker.name || "" : kind === "collection" ? (collection ? collection.title : "") : kind === "section" ? whole.title || "" : qsTr("Creators you follow")
-    readonly property string about: ofCreator ? maker.about || "" : kind === "collection" ? (collection ? collection.text : "") : kind === "section" ? whole.text || ""
+    // Each of these is a page of its own, not of projects.
+    readonly property var panels: kind === "collections" ? collections : []
+    readonly property string title: kind === "collections" ? qsTr("Collections") : ofCreator ? maker.name || "" : kind === "collection" ? (collection ? collection.title : "") : kind === "section" ? whole.title || "" : qsTr("Creators you follow")
+    readonly property string about: kind === "collections" ? qsTr("Small sets that belong together, each put together by hand.") : ofCreator ? maker.about || "" : kind === "collection" ? (collection ? collection.text : "") : kind === "section" ? whole.text || ""
         : qsTr("New releases show up on Discover's front page and in your notifications. Only you can see who is here.")
     readonly property string state_: {
         if (ofCreator)
@@ -60,10 +63,21 @@ FocusScope {
         if (kind === "creators")
             return followed.length > 0 ? "ready" : "none"
         // The page it stood on is still being put together, or no longer has it.
-        return all.length > 0 ? "ready" : Storefront.state === "loading" ? "loading" : "gone"
+        return all.length > 0 || panels.length > 0 ? "ready" : Storefront.state === "loading" ? "loading" : "gone"
     }
 
-    readonly property int columns: Math.max(1, Math.floor((width - host.gutter + 18) / (kind === "creators" ? 340 : 288)))
+    readonly property int columns: Math.max(1, Math.floor((width - host.gutter + 18) / (kind === "creators" ? 340 : kind === "collections" ? 380 : 288)))
+
+    // All of a collection is starred as a list of its name, so it can be found, shared and added again as one.
+    readonly property bool starred: ofCollection && Favorites.count >= 0 && Favorites.lists.length >= 0 && hits.every(h => Favorites.has(h))
+    function star() {
+        const there = Favorites.lists.find(l => l.name === collection.title)
+        const list = there ? there.id : Favorites.addList(collection.title)
+        if (list === "")
+            return
+        for (const hit of hits)
+            Favorites.setInList(hit, list, true)
+    }
 
     function load() {
         only = ""
@@ -81,7 +95,7 @@ FocusScope {
 
     function focusFirst() {
         if (grid.count === 0) {
-            back.forceActiveFocus(Qt.TabFocusReason)
+            grid.headerItem.backButton.forceActiveFocus(Qt.TabFocusReason)
             return true
         }
         grid.currentIndex = Math.max(0, grid.currentIndex)
@@ -99,8 +113,8 @@ FocusScope {
         cacheBuffer: 600
         bottomMargin: 48
         cellWidth: Math.floor((width - view.host.gutter + 18) / view.columns)
-        cellHeight: view.kind === "creators" ? 84 : Math.round((cellWidth - 18) * 9 / 16) + 78 + 14
-        model: view.state_ !== "ready" ? 0 : view.kind === "creators" ? view.followed.length : view.items.length
+        cellHeight: view.kind === "creators" ? 84 : view.kind === "collections" ? 340 + 18 : Math.round((cellWidth - 18) * 9 / 16) + 78 + 14
+        model: view.state_ !== "ready" ? 0 : view.kind === "creators" ? view.followed.length : view.kind === "collections" ? view.panels.length : view.items.length
         currentIndex: -1
         highlightMoveDuration: Theme.fast
         keyNavigationEnabled: true
@@ -111,7 +125,7 @@ FocusScope {
         }
         Keys.onUpPressed: event => {
             if (currentIndex < view.columns)
-                back.forceActiveFocus(Qt.BacktabFocusReason)
+                headerItem.backButton.forceActiveFocus(Qt.BacktabFocusReason)
             else
                 event.accepted = false
         }
@@ -119,6 +133,7 @@ FocusScope {
         header: Item {
             width: grid.width
             height: head.y + head.height + 24
+            readonly property alias backButton: back
 
             // It grows as more is known. Whoever is still at the top stays at the top.
             property real was: 0
@@ -134,97 +149,162 @@ FocusScope {
                 width: grid.width - view.host.gutter
                 spacing: 18
 
-                Row {
+                Item {
                     width: parent.width
-                    spacing: 18
+                    height: view.ofCollection ? Math.max(340, crown.height + 64) : crown.height
 
-                    DiscoverIcon {
-                        id: face
-                        visible: view.ofCreator
-                        anchors.verticalCenter: parent.verticalCenter
-                        size: 88
-                        corner: 44
-                        source: view.maker.face || ""
-                        name: view.title
-                    }
-                    Column {
-                        width: parent.width - (face.visible ? face.width + 18 : 0) - tools.width - 18
-                        anchors.verticalCenter: parent.verticalCenter
-                        spacing: 6
-
-                        Label {
-                            width: parent.width
-                            text: view.title
-                            role: "display"
-                            font.pixelSize: 40
-                            wrapMode: Text.WordWrap
-                            maximumLineCount: 2
-                            lineHeightMode: Text.FixedHeight
-                            lineHeight: 46
-                            Accessible.role: Accessible.Heading
+                    // A collection opens with its picture.
+                    Loader {
+                        anchors.fill: parent
+                        active: view.ofCollection
+                        sourceComponent: StoreArt {
+                            hit: Covers.pictureOf(view.collection, view.coverLost)
+                            full: true
+                            layout: "hero"
+                            sideScrim: true
+                            decodeSize: Qt.size(1920, 1080)
                         }
-                        Row {
-                            visible: view.ofCreator && view.maker.site !== undefined
-                            spacing: 10
-                            DiscoverSourceMark {
-                                anchors.verticalCenter: parent.verticalCenter
-                                source: view.maker.site || "modrinth"
-                                alsoOn: ""
-                                size: 14
-                                labelled: true
-                                labelColor: Theme.textMuted
+                    }
+
+                    Row {
+                        id: crown
+                        x: view.ofCollection ? 32 : 0
+                        y: view.ofCollection ? parent.height - height - 32 : 0
+                        width: parent.width - x * 2
+                        spacing: 18
+
+                        DiscoverIcon {
+                            id: face
+                            visible: view.ofCreator
+                            anchors.verticalCenter: parent.verticalCenter
+                            size: 88
+                            corner: 44
+                            source: view.maker.face || ""
+                            name: view.title
+                        }
+                        Column {
+                            width: parent.width - (face.visible ? face.width + 18 : 0) - tools.width - 18
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: 6
+
+                            Label {
+                                width: parent.width
+                                text: view.title
+                                role: "display"
+                                font.pixelSize: 40
+                                color: view.ofCollection ? Theme.onArt : Theme.text
+                                wrapMode: Text.WordWrap
+                                maximumLineCount: 2
+                                lineHeightMode: Text.FixedHeight
+                                lineHeight: 46
+                                Accessible.role: Accessible.Heading
+                            }
+                            Row {
+                                visible: view.ofCreator && view.maker.site !== undefined
+                                spacing: 10
+                                DiscoverSourceMark {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    source: view.maker.site || "modrinth"
+                                    alsoOn: ""
+                                    size: 14
+                                    labelled: true
+                                    labelColor: Theme.textMuted
+                                }
+                                Label {
+                                    visible: view.state_ === "ready"
+                                    text: {
+                                        let n = 0
+                                        for (const entry of view.all)
+                                            n += Math.max(0, entry.hit.downloads)
+                                        const total = view.maker.total || view.all.length, part = total > view.all.length
+                                        return [Format.count(total, qsTr("1 project"), qsTr("%1 projects")), (part ? qsTr("more than %1 downloads") : qsTr("%1 downloads")).arg(Util.shortCount(n))].join(", ")
+                                            + (part ? qsTr(". Here are the best known and the latest.") : "")
+                                    }
+                                    color: Theme.textMuted
+                                }
                             }
                             Label {
-                                visible: view.state_ === "ready"
-                                text: {
-                                    let n = 0
-                                    for (const entry of view.all)
-                                        n += Math.max(0, entry.hit.downloads)
-                                    const total = view.maker.total || view.all.length, part = total > view.all.length
-                                    return [Format.count(total, qsTr("1 project"), qsTr("%1 projects")), (part ? qsTr("more than %1 downloads") : qsTr("%1 downloads")).arg(Util.shortCount(n))].join(", ")
-                                        + (part ? qsTr(". Here are the best known and the latest.") : "")
+                                visible: text !== ""
+                                width: Math.min(parent.width, view.ofCollection ? 520 : 720)
+                                text: view.about
+                                role: view.ofCollection ? "title" : "body"
+                                font.weight: Font.Normal
+                                color: view.ofCollection ? Theme.onArtMuted : Theme.textMuted
+                                wrapMode: Text.WordWrap
+                                maximumLineCount: 4
+                                lineHeight: 1.3
+                            }
+                            Label {
+                                visible: view.kind === "collection" && text !== ""
+                                text: view.collection && view.collection.by ? qsTr("Picked by %1").arg(view.collection.by) : ""
+                                role: "small"
+                                color: Theme.onArtMuted
+                            }
+                            Item {
+                                visible: view.ofCollection
+                                width: 1
+                                height: 8
+                            }
+                            Flow {
+                                visible: view.ofCollection
+                                width: parent.width
+                                spacing: 10
+
+                                // A modpack makes its own instance, so there is nothing to add it to.
+                                Button {
+                                    id: addAll
+                                    objectName: "collectionAdd"
+                                    visible: view.type !== "modpack"
+                                    variant: "primary"
+                                    iconName: "plus"
+                                    text: qsTr("Add to an instance")
+                                    onClicked: view.host.withPopup("favoritesAdd", "FavoritesAddDialog.qml", d => d.openWith(view.hits, view.title, view.host.contextId))
+                                    Keys.onDownPressed: view.focusFirst()
+                                    Keys.onRightPressed: (starAll.enabled ? starAll : back).forceActiveFocus(Qt.TabFocusReason)
                                 }
-                                color: Theme.textMuted
+                                Button {
+                                    id: starAll
+                                    objectName: "collectionStar"
+                                    enabled: !view.starred
+                                    iconName: view.starred ? "check" : "star"
+                                    text: view.starred ? qsTr("In your favorites") : qsTr("Add all to favorites")
+                                    tip: view.starred ? "" : qsTr("They become a list called %1").arg(view.title)
+                                    onClicked: {
+                                        // It is done with after this, and the keyboard needs somewhere to be.
+                                        if (activeFocus)
+                                            back.forceActiveFocus(Qt.TabFocusReason)
+                                        view.star()
+                                    }
+                                    Keys.onDownPressed: view.focusFirst()
+                                    Keys.onRightPressed: back.forceActiveFocus(Qt.TabFocusReason)
+                                    Keys.onLeftPressed: if (addAll.visible) addAll.forceActiveFocus(Qt.TabFocusReason)
+                                }
                             }
                         }
-                        Label {
-                            visible: text !== ""
-                            width: Math.min(parent.width, 720)
-                            text: view.about
-                            color: Theme.textMuted
-                            wrapMode: Text.WordWrap
-                            maximumLineCount: 4
-                            lineHeight: 1.3
-                        }
-                        Label {
-                            visible: view.kind === "collection" && text !== ""
-                            text: view.collection && view.collection.by ? qsTr("Picked by %1").arg(view.collection.by) : ""
-                            role: "small"
-                            color: Theme.textDim
-                        }
-                    }
-                    Row {
-                        id: tools
-                        anchors.verticalCenter: parent.verticalCenter
-                        spacing: 8
+                        Row {
+                            id: tools
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: 8
 
-                        StoreFollow {
-                            visible: view.ofCreator && view.maker.key !== undefined
-                            creator: view.ofCreator ? view.maker : null
-                        }
-                        Button {
-                            visible: view.ofCreator && Creators.count > 0
-                            iconName: "users"
-                            text: qsTr("Everybody you follow")
-                            onClicked: view.host.openPlace({ kind: "creators" })
-                        }
-                        Button {
-                            id: back
-                            objectName: "storePlaceBack"
-                            iconName: "arrow-left"
-                            text: qsTr("Front page")
-                            Keys.onDownPressed: if (grid.count > 0) view.focusFirst()
-                            onClicked: view.host.leavePlace()
+                            StoreFollow {
+                                visible: view.ofCreator && view.maker.key !== undefined
+                                creator: view.ofCreator ? view.maker : null
+                            }
+                            Button {
+                                visible: view.ofCreator && Creators.count > 0
+                                iconName: "users"
+                                text: qsTr("Everybody you follow")
+                                onClicked: view.host.openPlace({ kind: "creators" })
+                            }
+                            Button {
+                                id: back
+                                objectName: "storePlaceBack"
+                                iconName: "arrow-left"
+                                text: view.place.from === "favorites" ? qsTr("Favorites") : qsTr("Front page")
+                                Keys.onDownPressed: if (grid.count > 0) view.focusFirst()
+                                Keys.onLeftPressed: if (view.ofCollection && (starAll.enabled || addAll.visible)) (starAll.enabled ? starAll : addAll).forceActiveFocus(Qt.TabFocusReason)
+                                onClicked: view.host.leavePlace()
+                            }
                         }
                     }
                 }
@@ -258,7 +338,8 @@ FocusScope {
             id: cell
 
             required property int index
-            readonly property var entry: view.kind === "creators" ? null : view.items[index] || null
+            readonly property var entry: view.kind === "creators" || view.kind === "collections" ? null : view.items[index] || null
+            readonly property var panel: view.kind === "collections" ? view.panels[index] || null : null
             readonly property var who: view.kind === "creators" ? view.followed[index] || null : null
 
             width: grid.cellWidth
@@ -269,9 +350,9 @@ FocusScope {
             Loader {
                 id: built
                 width: parent.width - 18
-                height: parent.height - 14
+                height: parent.height - (cell.panel ? 18 : 14)
                 focus: true
-                sourceComponent: cell.who ? person : cell.entry ? project : null
+                sourceComponent: cell.who ? person : cell.entry ? project : cell.panel ? collected : null
             }
             Component {
                 id: project
@@ -282,6 +363,14 @@ FocusScope {
                     onOpened: view.host.showProject(hit, card)
                     onInstallRequested: anchor => view.host.install(hit, anchor)
                     onInstanceRequested: id => view.host.openInstance(Library.byId(id))
+                }
+            }
+            Component {
+                id: collected
+                StoreCollection {
+                    entry: cell.panel
+                    focus: true
+                    onOpened: view.host.openPlace({ kind: "collection", id: entry.id })
                 }
             }
             Component {
@@ -314,7 +403,7 @@ FocusScope {
     }
 
     EmptyState {
-        visible: view.state_ !== "ready" && view.state_ !== "loading" || view.state_ === "ready" && view.items.length === 0 && view.kind !== "creators"
+        visible: view.state_ !== "ready" && view.state_ !== "loading" || view.state_ === "ready" && view.items.length === 0 && view.kind !== "creators" && view.kind !== "collections"
         anchors.horizontalCenter: parent.horizontalCenter
         y: Math.max(150, (parent.height - height) / 2)
         iconName: view.state_ === "none" ? "users" : view.state_ === "gone" || view.state_ === "ready" ? "search-x" : "wifi-off"

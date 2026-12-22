@@ -218,6 +218,7 @@ Item {
                 required property var modelData
                 required property int index
                 readonly property bool up: lead.at === index
+                readonly property string why: stage.reasonOf(modelData)
                 readonly property bool hot: near.hovered || activeFocus
                 readonly property bool storeStop: true
 
@@ -227,7 +228,7 @@ Item {
 
                 Accessible.role: Accessible.RadioButton
                 Accessible.name: modelData.hit.title
-                Accessible.description: modelData.why
+                Accessible.description: why
                 Accessible.checked: up
                 Accessible.onPressAction: lead.at = index
                 Keys.onSpacePressed: lead.at = index
@@ -282,7 +283,7 @@ Item {
                     }
                     Label {
                         width: parent.width
-                        text: pick.modelData.why
+                        text: pick.why
                         role: "small"
                         color: Theme.textMuted
                         wrapMode: Text.WordWrap

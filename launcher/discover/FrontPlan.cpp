@@ -3,6 +3,7 @@
 
 #include <QColor>
 #include <QJsonArray>
+#include <QRegularExpression>
 
 #include <algorithm>
 #include <cmath>
@@ -93,6 +94,20 @@ double lovedNewScore(const QVariantMap& hit, qint64 now)
     // How many times over its own floor it is, so the two sites can stand in one row.
     const double over = follows < 0 ? hit.value(QStringLiteral("downloads")).toDouble() / floors.newDownloads : follows / floors.newFollows;
     return over / std::sqrt(std::max(1.0, ageDays(hit, now)));
+}
+
+bool putAway(const QVariantMap& hit)
+{
+    static const QRegularExpression said(QStringLiteral("[\\[({]\\s*(archived?|discontinued|abandoned|deprecated|unmaintained|outdated)\\b"
+                                                        "|^\\W*(archived|discontinued|deprecated|unmaintained)\\W"
+                                                        "|[-:|]\\s*(archived|discontinued|deprecated|unmaintained)\\W*$"),
+                                         QRegularExpression::CaseInsensitiveOption);
+    return said.match(hit.value(QStringLiteral("title")).toString()).hasMatch();
+}
+
+void leaveOutPutAway(QVariantList* entries)
+{
+    entries->removeIf([](const QVariant& entry) { return putAway(hitOf(entry)); });
 }
 
 bool isQuiet(const QVariantMap& hit, qint64 now)
@@ -209,13 +224,26 @@ QVariantList settle(const QList<Shelf>& shelves, const std::function<bool(const 
     return page;
 }
 
+Shelf again(const QVariantMap& section, Shelf shelf)
+{
+    shelf.extra = section;
+    const auto take = [&shelf](const char* key) { return shelf.extra.take(QLatin1String(key)); };
+    shelf.key = take("key").toString();
+    shelf.form = take("form").toString();
+    shelf.title = take("title").toString();
+    shelf.reason = take("reason").toString();
+    shelf.more = take("more").toBool();
+    shelf.entries = take("items").toList();
+    return shelf;
+}
+
 QVariantList lead(const QVariantList& picked, const QList<Shelf>& from, const std::function<bool(const QVariantMap& hit)>& have, int most)
 {
     QVariantList out;
     QSet<QString> used;
     QSet<QString> makers;
     // Everything up here says why it is here. What its own shelf left unsaid, the shelf says.
-    const auto take = [&](const QVariant& entry, const QString& reason) {
+    const auto take = [&](const QVariant& entry, const QString& reason, const QVariant& instance) {
         const QVariantMap hit = hitOf(entry);
         if (out.size() >= most || hit.isEmpty() || !pictured(hit) || used.contains(sameName(hit)) || makers.contains(makerOf(hit)) || have(hit))
             return false;
@@ -224,11 +252,13 @@ QVariantList lead(const QVariantList& picked, const QList<Shelf>& from, const st
         QVariantMap row = entry.toMap();
         if (row.value(QStringLiteral("why")).toString().isEmpty())
             row.insert(QStringLiteral("why"), reason);
+        if (instance.isValid())
+            row.insert(QStringLiteral("instanceId"), instance);
         out.append(row);
         return true;
     };
     for (const QVariant& entry : picked)
-        take(entry, QString());
+        take(entry, QString(), {});
     // One from each shelf in turn, so the five are not five of the same.
     QList<qsizetype> at(from.size(), 0);
     bool moved = true;
@@ -236,7 +266,7 @@ QVariantList lead(const QVariantList& picked, const QList<Shelf>& from, const st
         moved = false;
         for (qsizetype i = 0; i < from.size() && out.size() < most; i++) {
             while (at[i] < from.at(i).entries.size()) {
-                if (take(from.at(i).entries.at(at[i]++), from.at(i).reason)) {
+                if (take(from.at(i).entries.at(at[i]++), from.at(i).reason, from.at(i).extra.value(QStringLiteral("instanceId")))) {
                     moved = true;
                     break;
                 }

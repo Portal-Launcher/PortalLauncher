@@ -161,6 +161,14 @@ Item {
                     elide: Text.ElideNone
                     lineHeight: 1.4
                 }
+                Label {
+                    visible: card.review.reply !== undefined && card.review.reply.hidden === true
+                    width: parent.width
+                    text: qsTr("Your answer is hidden from others while a report about it is looked at.")
+                    role: "small"
+                    color: Theme.warning
+                    wrapMode: Text.WordWrap
+                }
             }
         }
 

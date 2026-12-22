@@ -123,6 +123,8 @@ class PeopleBackend : public QObject {
     void changed();
     void mineChanged();
     void followsChanged();
+    // Somebody is followed from now on, or no longer.
+    void followed(const QString& id, bool on);
     void comparesChanged();
     void lifeChanged();
     void openRequested(const QString& id, const QString& name);

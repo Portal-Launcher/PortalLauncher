@@ -11,6 +11,9 @@ Dialog {
 
     property string instanceId: ""
     property string listId: ""
+    // Projects that need not be favorites, and what they are called together: a collection from Discover's front page.
+    property var hits: null
+    property string named: ""
     property var plan: ({})
     // Rows the player unticked, by key.
     property var unticked: ({})
@@ -21,10 +24,19 @@ Dialog {
     readonly property string where: plan.instanceName || ""
 
     objectName: "favoritesAddDialog"
-    title: qsTr("Add favorites to an instance")
+    title: hits ? qsTr("Add %1 to an instance").arg(named) : qsTr("Add favorites to an instance")
     width: Math.min(640, parent ? parent.width - 48 : 640)
 
+    function openWith(projects, name, id) {
+        hits = projects
+        named = name
+        start(id, "")
+    }
     function openFor(id, list) {
+        hits = null
+        start(id, list)
+    }
+    function start(id, list) {
         instanceId = id !== "" ? id : instances.length > 0 ? instances[0].id : (Favorites.instances()[0] || { id: "" }).id
         listId = list || ""
         unticked = {}
@@ -33,7 +45,7 @@ Dialog {
     }
 
     function refresh() {
-        plan = instanceId !== "" ? Favorites.plan(instanceId, listId) : ({})
+        plan = instanceId === "" ? ({}) : hits ? Favorites.planOf(instanceId, hits) : Favorites.plan(instanceId, listId)
     }
 
     function setTicked(key, on) {
@@ -49,7 +61,10 @@ Dialog {
         const keys = adding.map(r => r.key)
         if (keys.length === 0)
             return
-        Favorites.addToInstance(instanceId, keys, listId)
+        if (hits)
+            Favorites.addHits(instanceId, hits, keys, named)
+        else
+            Favorites.addToInstance(instanceId, keys, listId)
         close()
     }
 
@@ -81,7 +96,7 @@ Dialog {
 
         Select {
             objectName: "favoritesAddInstance"
-            width: Math.round((parent.width - 10) * 0.6)
+            width: dialog.hits ? parent.width : Math.round((parent.width - 10) * 0.6)
             searchable: true
             model: dialog.instances
             textRole: "name"
@@ -91,6 +106,7 @@ Dialog {
         }
         Select {
             objectName: "favoritesAddList"
+            visible: !dialog.hits
             width: parent.width - 10 - Math.round((parent.width - 10) * 0.6)
             model: [{ id: "", name: qsTr("All favorites") }].concat(Favorites.lists)
             textRole: "name"

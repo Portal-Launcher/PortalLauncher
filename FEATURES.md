@@ -167,7 +167,7 @@ Each of these works by itself. "Take it out" says what to remove when it is not 
 
 ## Discover's front page
 
-**What you get.** Discover opens on a page that is new every day: five projects at the top with their own pictures, what is rising (grew at least twice as fast as others its size), what goes with a pack you play, collections with a line on why each one is in there, what is new and already loved, and quiet favorites. A section with nothing to say is left out. Everything knows what you have: installed, update waiting, queued. The page is there at once from what was saved, also offline.
+**What you get.** Discover opens on a page that is new every day: five projects at the top with their own pictures, what is rising (grew at least twice as fast as others its size), what goes with a pack you play, collections with a cover and a line on why each project is in there (a whole one can go into favorites or an instance in one step), what is new and already loved, and quiet favorites. A section with nothing to say is left out. When a site cannot be reached, the sections it feeds stay as they were yesterday and are tried again half an hour later. Everything knows what you have: installed, update waiting, queued. The page is there at once from what was saved, also offline.
 
 **Where.** Discover, below the search, until you search or filter. The search is as it was.
 

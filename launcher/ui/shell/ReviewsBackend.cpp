@@ -9,10 +9,12 @@
 
 #include <algorithm>
 #include <memory>
+#include <utility>
 
 #include "DiscoverBackend.h"
 #include "InstanceItem.h"
 #include "NoticesBackend.h"
+#include "PeopleBackend.h"
 #include "ShellLibrary.h"
 #include "ShellWindow.h"
 #include "StorefrontBackend.h"
@@ -56,6 +58,20 @@ QString project(const QVariantMap& review)
     return str(review, "project");
 }
 
+// Friends and blocked people, in an order that only changes when they do.
+QStringList circleNow()
+{
+    QStringList friends;
+    for (const PortalAccount::Person& one : service()->people().friends())
+        friends.append(one.id);
+    friends.sort();
+    QStringList blocked;
+    for (const PortalAccount::Request& one : service()->people().blocked())
+        blocked.append(one.id);
+    blocked.sort();
+    return friends << QStringLiteral("|") << blocked;
+}
+
 }  // namespace
 
 ReviewsBackend::ReviewsBackend(Library* library, Discover* discover, StorefrontBackend* store, QObject* parent)
@@ -68,6 +84,18 @@ ReviewsBackend::ReviewsBackend(Library* library, Discover* discover, StorefrontB
             startOver();
     });
     connect(m_store, &StorefrontBackend::documentChanged, this, &ReviewsBackend::bump);
+    // Whose words may be read is decided by who is a friend, blocked or followed. What was kept goes when that changes.
+    connect(service(), &PortalAccount::Service::peopleChanged, this, [this](bool list) {
+        if (!list)
+            return;
+        QStringList circle = circleNow();
+        if (circle == m_circle)
+            return;
+        m_circle = std::move(circle);
+        othersMoved();
+    });
+    if (PeopleBackend* people = PeopleBackend::of(qobject_cast<Window*>(parent)))
+        connect(people, &PeopleBackend::followed, this, &ReviewsBackend::othersMoved);
 
     // What friends play right now, and what the people somebody knows loved.
     m_store->addLive([this](const QString& type) {
@@ -171,6 +199,7 @@ void ReviewsBackend::startOver()
     m_drafts.clear();
     m_loved.clear();
     m_circleAt.clear();
+    m_circle = circleNow();
     m_store->liveChanged();
     emit accountChanged();
     bump();
@@ -178,6 +207,20 @@ void ReviewsBackend::startOver()
         loadMine();
     if (!m_hit.isEmpty())
         open(m_hit);
+}
+
+void ReviewsBackend::othersMoved()
+{
+    m_kept.clear();
+    m_people.clear();
+    m_loved.clear();
+    m_circleAt.clear();
+    m_store->liveChanged();
+    bump();
+    if (!m_hit.isEmpty() && available() && !keysOf(m_hit).isEmpty()) {
+        m_round++;
+        fetch(false);
+    }
 }
 
 void ReviewsBackend::bump()
@@ -411,7 +454,13 @@ void ReviewsBackend::askMaker()
     if (m_page.contains(QStringLiteral("maker")) || m_page.value(QStringLiteral("reviews")).toList().isEmpty())
         return;
     const QString key = str(m_page, "key");
-    service()->call(this, "GET", QStringLiteral("/reviews/maker?project=") + QString::fromLatin1(QUrl::toPercentEncoding(key)), {}, [this, key](const PortalAccount::Reply& reply) {
+    // Somebody may be known as its maker on one of the two sites only.
+    QStringList either;
+    for (const QString& one : keysOf(m_hit))
+        either.append(QStringLiteral("project=") + QString::fromLatin1(QUrl::toPercentEncoding(one)));
+    if (either.isEmpty())
+        return;
+    service()->call(this, "GET", QStringLiteral("/reviews/maker?") + either.join(QLatin1Char('&')), {}, [this, key](const PortalAccount::Reply& reply) {
         if (!reply.ok || str(m_page, "key") != key)
             return;
         m_page.insert(QStringLiteral("maker"), reply.body.value(QStringLiteral("maker")).toBool());
@@ -681,9 +730,11 @@ void ReviewsBackend::loadCircle(const QString& type)
         if (account != m_account)
             return;
         if (reply.ok) {
-            m_loved.insert(type, reply.body.value(QStringLiteral("reviews")).toArray().toVariantList());
-            if (!m_loved.value(type).isEmpty())
+            const QVariantList loved = reply.body.value(QStringLiteral("reviews")).toArray().toVariantList();
+            if (loved != m_loved.value(type)) {
+                m_loved.insert(type, loved);
                 m_store->liveChanged();
+            }
         } else {
             // Asked again in a quarter of an hour, not at every look.
             m_circleAt.insert(type, now() - kCircleFresh + 15 * kMinute);

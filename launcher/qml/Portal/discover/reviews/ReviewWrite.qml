@@ -371,12 +371,12 @@ Item {
                     }
                 }
                 Label {
-                    visible: write.audience !== "nobody" && write.played.minutes > 0
+                    visible: write.played.minutes > 0
                     width: Math.min(parent.width, 760)
                     text: {
                         const with_ = write.played.version ? qsTr("version %1").arg(write.played.version) : ""
                         const game = write.played.game ? qsTr("Minecraft %1").arg(write.played.game) : ""
-                        return qsTr("Goes with it: %1. Your time is only shown to people who may see it on your profile.").arg([Words.time(write.played.minutes, write.hit ? write.hit.type : "mod"), with_, game].filter(t => t !== "").join(", "))
+                        return (write.audience === "nobody" ? qsTr("Kept with it: %1. No other player sees any of it.") : qsTr("Goes with it: %1. Your time is only shown to people who may see it on your profile.")).arg([Words.time(write.played.minutes, write.hit ? write.hit.type : "mod"), with_, game].filter(t => t !== "").join(", "))
                     }
                     role: "small"
                     color: Theme.textDim
