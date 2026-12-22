@@ -403,18 +403,31 @@ QVariantMap PeopleBackend::comparison(const QString& id)
         ask(m_comparisons, plain, str("/compares/") + plain);
     QVariantMap out = show(m_comparisons.value(plain), {});
     // Your side is on this PC, and newer than the service's copy: the sum has to be that of the two profiles beside it.
-    // Only what you let friends see, as there.
+    // Only what you let friends see, as there, and what the service said before you chose otherwise is gone with the choice.
     QVariantMap me = out.value(str("me")).toMap();
     if (!me.isEmpty() && m_mine.value(str("state")).toString() == QLatin1String("ready")) {
+        const Lifetime::LifeKeeper* keeper = Lifetime::LifeKeeper::get();
+        const bool kept = keeper->sharing(myId());
         const QVariantMap who = m_mine.value(str("who")).toMap();
-        const auto seen = [&who](const char* part) { return who.value(QLatin1String(part)).toString() != QLatin1String("nobody"); };
-        const QVariantMap card = Lifetime::LifeKeeper::get()->ownCard().toVariantMap();
-        for (const char* part : { "hours", "stats" }) {
-            if (seen(part) && card.contains(QLatin1String(part)))
+        const auto seen = [&who, kept](const char* part) { return kept && who.value(QLatin1String(part)).toString() != QLatin1String("nobody"); };
+        const QVariantMap card = keeper->ownCard().toVariantMap();
+        for (const char* part : { "hours", "stats", "packs" }) {
+            if (!seen(part))
+                me.remove(QLatin1String(part));
+            else if (card.contains(QLatin1String(part)))
                 me.insert(QLatin1String(part), card.value(QLatin1String(part)));
         }
-        if (seen("packs") && seen("hours") && seen("stats") && card.contains(str("packs")))
-            me.insert(str("packs"), card.value(str("packs")));
+        QVariantList packs = me.value(str("packs")).toList();
+        for (QVariant& one : packs) {
+            QVariantMap pack = one.toMap();
+            if (!seen("hours"))
+                pack.remove(str("seconds"));
+            if (!seen("stats"))
+                pack.remove(str("stats"));
+            one = pack;
+        }
+        if (!packs.isEmpty())
+            me.insert(str("packs"), packs);
         out.insert(str("me"), me);
     }
     return out;

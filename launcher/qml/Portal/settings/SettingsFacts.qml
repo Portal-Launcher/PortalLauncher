@@ -36,12 +36,12 @@ Item {
 
         // The widest fact sets how many stand on a line, down to two: a very long value is cut before it takes one alone.
         readonly property real widest: {
-            let most = 178
+            let most = 170
             for (const child of children) {
                 if (child.present === true)
                     most = Math.max(most, child.needed)
             }
-            return Math.min(most, Math.max(178, (band.width + 28) / 2))
+            return Math.min(most, Math.max(170, (band.width + 28) / 2))
         }
         readonly property int perLine: Math.max(1, Math.min(band.shownCount, Math.floor((band.width + 28) / widest)))
         readonly property real cellWidth: Math.floor((band.width + 28) / perLine)

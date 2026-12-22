@@ -51,7 +51,7 @@ Item {
         insetTop: 6
         insetBottom: 0
         // Open wings go out behind them; they stay where they stand, over their name.
-        readonly property real spill: figure.wings ? 22 : 0
+        readonly property real spill: figure.wings ? 10 : 0
         insetLeft: (figure.first ? 0 : figure.width - figure.stand) - spill
         insetRight: (figure.first ? figure.width - figure.stand : 0) - spill
         // The light is between them.

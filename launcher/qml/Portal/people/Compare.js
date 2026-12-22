@@ -2,8 +2,8 @@
 .import "PeopleWords.js" as PeopleWords
 
 // What two players are beside each other. Each gets the things they do more of in an hour of play than the other does,
-// strongest first, and never more than three; nobody gets a list of what they do less of. Without hours on both sides
-// there is no rate, so what they did stands by itself, unmeasured.
+// strongest first, and never more than three; nobody gets a list of what they do less of. Without hours and counts on
+// both sides there is nothing to measure against, so what they did stands by itself.
 
 // For each count: how somebody who does much of it is called, its icon, and the unit a rate is said in.
 const roles = {
@@ -47,13 +47,14 @@ function part(side, pack) {
 function strengths(own, other) {
     const mine = own.seconds / 3600
     const theirs = other.seconds / 3600
+    const measured = mine >= 1 && theirs >= 1 && Object.keys(other.stats).length > 0
     const out = []
     for (const key in roles) {
         const n = own.stats[key] || 0
         if (n <= 0)
             continue
         const role = roles[key]
-        if (mine >= 1 && theirs >= 1) {
+        if (measured) {
             const here = n / role.unit / mine
             const there = (other.stats[key] || 0) / role.unit / theirs
             // A little more is not who somebody is, and next to nothing is not either.
