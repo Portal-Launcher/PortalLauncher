@@ -1851,12 +1851,26 @@ set(LAUNCHER_SOURCES
     worldspace/Region.h
     worldspace/WorldFiles.cpp
     worldspace/WorldFiles.h
+    worldspace/WorldIds.cpp
+    worldspace/WorldIds.h
     worldspace/WorldScan.cpp
     worldspace/WorldScan.h
+    worldtest/TrialFiles.cpp
+    worldtest/TrialFiles.h
+    worldtest/TrialLog.cpp
+    worldtest/TrialLog.h
+    worldtest/TrialMods.cpp
+    worldtest/TrialMods.h
+    worldtest/TrialVerdict.cpp
+    worldtest/TrialVerdict.h
+    worldtest/WorldTrial.cpp
+    worldtest/WorldTrial.h
     ui/shell/WorldMapImages.cpp
     ui/shell/WorldMapImages.h
     ui/shell/WorldSpaceBackend.cpp
     ui/shell/WorldSpaceBackend.h
+    ui/shell/WorldTrialBackend.cpp
+    ui/shell/WorldTrialBackend.h
     ui/shell/UpdatesRun.cpp
     ui/shell/UpdatesRun.h
     discover/DiscoverHide.cpp
