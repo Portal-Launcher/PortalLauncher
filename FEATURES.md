@@ -54,13 +54,13 @@ Each of these works by itself. "Take it out" says what to remove when it is not 
 
 ## Comparing with a friend
 
-**What you get.** Both say yes first, and either can stop. Then the two of you stand on one floor, with what you did together between you and three things each is good at below. Never a total, never a loser. For a pack you both play, the same for that pack.
+**What you get.** Both say yes first, and either can stop. Then you stand on one side of a page and your friend on the other, with every number you both show between you: yours, theirs, and a bar for each. The number you point at becomes the duel at the top, with one sentence that says what the two are to each other; the light moves to whoever leads, as far as they lead, and both players act it out where they can. In total or for every hour played, for everything or for one pack you both play. Below: who was there first, and the hours year by year. Deaths have no winner.
 
 **Where.** Compare on a friend's profile.
 
-**Files.** `people/CompareSheet.qml`, `people/CompareFigure.qml`, `people/Compare.js`. Service: `compares` in `src/circle.ts`.
+**Files.** `people/CompareView.qml`, `people/CompareRow.qml`, `people/CompareFigure.qml`, `people/Compare.js`. Service: `compares` in `src/circle.ts`.
 
-**Take it out.** Remove those three files and the Compare button. Needs Profiles and Lifetime hours.
+**Take it out.** Remove those four files, `versus` in `ProfilePage.qml` and the Compare button. Needs Profiles and Lifetime hours.
 
 ## Capes and names
 
