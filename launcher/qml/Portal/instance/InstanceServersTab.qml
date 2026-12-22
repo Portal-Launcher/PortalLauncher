@@ -311,6 +311,11 @@ FocusScope {
             onTriggered: tab.servers.join(serverMenu.target)
         }
         MenuItem {
+            text: qsTr("Make a desktop shortcut")
+            iconName: "monitor"
+            onTriggered: App.makeShortcut({ instanceId: tab.inst.instanceId, kind: "server", name: serverMenu.target.name, address: serverMenu.target.address })
+        }
+        MenuItem {
             text: qsTr("Edit")
             iconName: "pencil"
             onTriggered: tab.edit(serverMenu.target)

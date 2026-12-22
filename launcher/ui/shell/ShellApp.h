@@ -49,6 +49,11 @@ class App : public QObject {
     // whoever asked for the toast listens for its key.
     Q_INVOKABLE void toastAction(const QString& kind, const QString& title, const QString& detail, const QString& actionLabel,
                                  const QString& actionKey);
+    // Takes back the messages whose key starts with `prefix`, shown or waiting: their button would do nothing now.
+    Q_INVOKABLE void withdrawToasts(const QString& prefix) { emit toastsWithdrawn(prefix); }
+    // A shortcut on the desktop that starts an instance, or goes straight into a world or a server of it:
+    // { instanceId, kind: "" | "world" | "server", name, folder | address }.
+    Q_INVOKABLE void makeShortcut(const QVariantMap& entry);
     Q_INVOKABLE void openLegacy(const QString& what, const QString& arg = QString());
     Q_INVOKABLE void openExternal(const QString& url);
     // The page on portallauncher.com/help for an article slug (or one of Prism's old page names); the help home without one.
@@ -70,6 +75,7 @@ class App : public QObject {
     void toastRequested(const QString& kind, const QString& title, const QString& detail);
     void toastActionRequested(const QString& kind, const QString& title, const QString& detail, const QString& actionLabel,
                               const QString& actionKey);
+    void toastsWithdrawn(const QString& prefix);
     // Emitted by the toast itself when its button is pressed.
     void toastActionTriggered(const QString& actionKey);
     void legacyRequested(const QString& what, const QString& arg);
