@@ -38,6 +38,15 @@ FocusScope {
         "returning": qsTr("Welcome back")
     })
 
+    // Where each step stands, see SetupBackdrop. The portal has the others to itself.
+    readonly property var places: ({
+        "signin": "village-evening",
+        "import": "river-dusk",
+        "appearance": "cherry-spring",
+        "performance": "brass-works",
+        "first": "autumn-morning"
+    })
+
     property int index: 0
     property int direction: 1
     property Item current: null
@@ -387,6 +396,19 @@ FocusScope {
         visible: !flow.opening
     }
 
+    // The steps between the two portals each stand in a place of their own.
+    SetupBackdrop {
+        anchors.fill: parent
+        visible: opacity > 0
+        opacity: flow.cinematic || flow.opening ? 0 : 1
+        scene: flow.places[flow.step] || ""
+        wide: flow.step !== "signin" && flow.step !== "import"
+
+        Behavior on opacity {
+            NumberAnimation { duration: Theme.slow }
+        }
+    }
+
     PortalVortex {
         id: vortex
         anchors.fill: parent
@@ -546,7 +568,8 @@ FocusScope {
                 height: parent.height
 
                 Item {
-                    visible: !flow.returning
+                    // On the last screen there is nothing left to skip.
+                    visible: !flow.returning && flow.step !== "done"
                     width: skipButton.width + 16
                     height: parent.height
 
