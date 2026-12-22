@@ -346,7 +346,7 @@ Item {
                     extent: 28
                     iconName: entry.job.paused ? "play" : "pause"
                     iconSize: 14
-                    tip: entry.job.paused ? qsTr("Resume (P)") : qsTr("Pause (P)")
+                    tip: entry.job.paused ? qsTr("Resume") : qsTr("Pause")
                     onClicked: entry.pauseOrResume()
                 }
                 Button {
@@ -379,7 +379,7 @@ Item {
                     extent: 28
                     iconName: "x"
                     iconSize: 14
-                    tip: entry.done || entry.failed ? qsTr("Dismiss (Delete)") : qsTr("Cancel (Delete)")
+                    tip: entry.done || entry.failed ? qsTr("Dismiss") : qsTr("Cancel")
                     onClicked: entry.stop()
                 }
             }

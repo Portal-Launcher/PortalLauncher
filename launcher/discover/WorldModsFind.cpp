@@ -11,11 +11,18 @@
 #include <algorithm>
 #include <memory>
 
+#include "SafeNames.h"
 #include "DiscoverFetch.h"
 
 namespace Discovery {
 
 namespace {
+
+// What the site calls the file, as the name it gets here.
+bool aJar(const QString& name)
+{
+    return PortalAccount::isJarName(name) && SafeNames::isPlain(name);
+}
 
 using PortalAccount::WorldMod;
 
@@ -71,7 +78,7 @@ QHash<QString, WorldMatch> readModrinthFiles(const QByteArray& body, const QHash
             const QString url = file.value(QLatin1String("url")).toString();
             if (sums.value(QLatin1String("sha1")).toString() != mod->sha1 || (!mod->sha512.isEmpty() && sums.value(QLatin1String("sha512")).toString() != mod->sha512))
                 continue;
-            if (!PortalAccount::isJarName(name) || !fromTheSite(url, QStringLiteral("modrinth.com")))
+            if (!aJar(name) || !fromTheSite(url, QStringLiteral("modrinth.com")))
                 continue;
             WorldMatch match;
             match.where = WorldMatch::Where::Modrinth;
@@ -103,7 +110,7 @@ QHash<QString, WorldMatch> readCurseforgeFiles(const QByteArray& body, const QHa
         const int status = file.value(QLatin1String("fileStatus")).toInt();
         const QString name = file.value(QLatin1String("fileName")).toString();
         // 4 is approved and 10 released, in CurseForge's own numbers.
-        if (project <= 0 || id <= 0 || (status != 4 && status != 10) || !file.value(QLatin1String("isAvailable")).toBool() || !PortalAccount::isJarName(name))
+        if (project <= 0 || id <= 0 || (status != 4 && status != 10) || !file.value(QLatin1String("isAvailable")).toBool() || !aJar(name))
             continue;
         QString sha1;
         for (const QJsonValue& sum : file.value(QLatin1String("hashes")).toArray()) {

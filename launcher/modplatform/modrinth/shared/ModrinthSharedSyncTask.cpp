@@ -23,6 +23,7 @@
 #include "icons/IconList.h"
 #include "FileSystem.h"
 #include "MMCZip.h"
+#include "SafeNames.h"
 #include "ModrinthSharedApi.h"
 #include "ModrinthSharedTurn.h"
 #include "minecraft/FolderSwap.h"
@@ -67,7 +68,8 @@ const QHash<QString, QString>& loaderUids()
 
 bool isSafeFileName(const QString& name)
 {
-    return !name.isEmpty() && !name.contains('/') && !name.contains('\\') && !name.startsWith('.') && !name.contains("..");
+    // A hidden file is never one of a pack's, and the launcher keeps its own under such names.
+    return SafeNames::isPlain(name) && !name.startsWith('.');
 }
 
 }  // namespace

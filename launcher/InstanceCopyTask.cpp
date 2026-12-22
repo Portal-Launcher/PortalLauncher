@@ -159,6 +159,9 @@ void InstanceCopyTask::copyFinished()
     // original's share: it would show as shared, push or pull the original's
     // files on launch, and "Stop sharing" on it would delete the real share.
     ModrinthShared::Attachment::remove(m_stagingPath);
+    // Files that were being fetched for the original stay with it.
+    if (const QString game = QDir(m_origInstance->instanceRoot()).relativeFilePath(m_origGameRoot); !game.startsWith(QLatin1String("..")))
+        QDir(FS::PathCombine(m_stagingPath, game, ".portal-swap")).removeRecursively();
     // Nor does it go on with the original's half-done search for a broken mod.
     QFile::remove(ModHold::journalOf(m_stagingPath));
 

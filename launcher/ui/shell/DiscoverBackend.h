@@ -190,9 +190,11 @@ class Discover : public QObject, public Discovery::Prompts {
 
     Q_INVOKABLE QVariantMap status(const QString& projectId, const QString& instanceId);
     Q_INVOKABLE QVariantList installedIn(const QString& projectId);
-    Q_INVOKABLE QVariantList targets(const QString& projectId);
+    Q_INVOKABLE QVariantList targets(const QString& projectId, const QString& versionId = QString());
     Q_INVOKABLE QVariant plan(const QString& projectId, const QString& instanceId, const QString& versionId);
     Q_INVOKABLE QVariant updatePlan(const QString& projectId, const QString& versionId);
+    // Comparisons that got no answer are made again the next time updatePlan is asked.
+    Q_INVOKABLE void askPlansAgain();
     Q_INVOKABLE QVariantMap canRollback(const QString& projectId) const;
     Q_INVOKABLE QObject* updatePack(const QString& projectId, const QString& versionId);
     Q_INVOKABLE QObject* rollback(const QString& projectId);
@@ -370,6 +372,10 @@ class Discover : public QObject, public Discovery::Prompts {
     struct PackPlan {
         bool asked = false;
         bool ready = false;
+        // The two could be compared.
+        bool known = false;
+        // The site gave no answer. Kept only until the dialog is opened again.
+        bool failed = false;
         QVariantList added;
         QVariantList removed;
         QVariantList updated;
@@ -460,8 +466,10 @@ class Discover : public QObject, public Discovery::Prompts {
                     const Discovery::Target& target,
                     std::function<void(const Resolved&)> done);
     void resolveAsked(const std::shared_ptr<Run>& run);
-    void resolveNeed(const std::shared_ptr<Run>& run, const QString& key, const QString& neededBy, std::function<void(const Resolved&)> done);
+    void resolveNeed(const std::shared_ptr<Run>& run, const QString& key, const QString& versionId, const QString& neededBy, std::function<void(const Resolved&)> done);
     void resolveNeeds(const std::shared_ptr<Run>& run, const Resolved& from);
+    // Looks up the projects of builds that were named without one, then goes on with resolveNeeds.
+    void nameNeeds(const std::shared_ptr<Run>& run, const Resolved& from, const QStringList& versionIds);
     void resolveSettled(const std::shared_ptr<Run>& run);
     void startFiles(const std::shared_ptr<Run>& run);
     void placeFound(const std::shared_ptr<Run>& run);

@@ -10,6 +10,8 @@
 #include <QSaveFile>
 #include <QThread>
 
+#include "SafeNames.h"
+
 namespace {
 
 QString swapFolder(const QString& root)
@@ -160,7 +162,7 @@ QString ContentSwap::clean(const QString& rel)
     if (path.isEmpty() || path == QLatin1String(".") || path == QLatin1String("..") || path.startsWith(QLatin1String("../")) ||
         path.startsWith(QLatin1Char('/')) || path.startsWith(QLatin1String(".portal-swap"), Qt::CaseInsensitive))
         return {};
-    return path;
+    return SafeNames::isPlainPath(path) ? path : QString();
 }
 
 ContentSwap::ContentSwap(const QString& gameRoot) : m_root(QDir::cleanPath(gameRoot))

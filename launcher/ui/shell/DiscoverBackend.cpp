@@ -107,6 +107,8 @@ Discover::Discover(Library* library, App* app, QObject* parent) : QObject(parent
     connect(libraryTimer, &QTimer::timeout, this, [this] { bump(); });
     connect(m_library, &Library::changed, libraryTimer, qOverload<>(&QTimer::start));
     connect(m_library, &Library::changed, this, [this] { m_packIndexFresh = false; });
+    // A pack that waited for an import to end.
+    connect(m_library, &Library::creatingChanged, this, &Discover::pump, Qt::QueuedConnection);
     // An install that goes on would make the folder of a deleted instance again, and the bin could not give it back.
     connect(m_library, &Library::leaving, this, [this](const QString& instanceId) {
         const QList<DiscoverJob*> queue = m_queue;

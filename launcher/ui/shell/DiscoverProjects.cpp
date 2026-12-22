@@ -36,13 +36,7 @@ QString hashMemoFile()
     return FS::PathCombine(APPLICATION->dataRoot(), QStringLiteral("cache"), QStringLiteral("discover"), QStringLiteral("hashes.json"));
 }
 
-QString idList(const QStringList& ids)
-{
-    QJsonArray array;
-    for (const QString& id : ids)
-        array.append(id);
-    return QString::fromLatin1(QUrl::toPercentEncoding(QString::fromUtf8(QJsonDocument(array).toJson(QJsonDocument::Compact))));
-}
+using Discovery::idList;
 
 QUrl apiUrl(const QString& text)
 {
@@ -126,9 +120,9 @@ void Discover::nameProjects(const QStringList& keys, std::function<void(bool ok)
         if (--*pending == 0)
             (*finished)(*answered);
     };
-    if (!modrinth.isEmpty()) {
+    for (qsizetype from = 0; from < modrinth.size(); from += 100) {
         ++*pending;
-        Discovery::fetch(this, apiUrl(Discovery::modrinthBase() + QStringLiteral("/projects?ids=") + idList(modrinth.mid(0, 80))), [this, settle, answered](const Discovery::Reply& reply) {
+        Discovery::fetch(this, apiUrl(Discovery::modrinthBase() + QStringLiteral("/projects?ids=") + idList(modrinth.mid(from, 100))), [this, settle, answered](const Discovery::Reply& reply) {
             if (!reply.ok)
                 *answered = false;
             for (const QJsonValue& value : QJsonDocument::fromJson(reply.body).array()) {
@@ -228,7 +222,7 @@ QStringList Discover::namesNeeded(const ProjectData& data) const
             const QVariantMap dependency = entry.toMap();
             const QString kind = dependency.value(QStringLiteral("kind")).toString();
             const QString id = dependency.value(QStringLiteral("projectId")).toString();
-            if ((kind == QLatin1String("required") || kind == QLatin1String("optional")) && !needed.contains(id) && needed.size() < 60)
+            if (!id.isEmpty() && (kind == QLatin1String("required") || kind == QLatin1String("optional")) && !needed.contains(id) && needed.size() < 60)
                 needed.append(id);
         }
     }
@@ -1364,8 +1358,16 @@ QVariantList Discover::installedIn(const QString& projectId)
     return out;
 }
 
-QVariantList Discover::targets(const QString& projectId)
+QVariantList Discover::targets(const QString& projectId, const QString& versionId)
 {
+    // One build picked from the list: what counts is whether that one fits and whether it is the one that is there.
+    QVariantMap picked;
+    if (const auto data = m_projects.constFind(projectId); !versionId.isEmpty() && data != m_projects.constEnd()) {
+        for (const Discovery::ParsedVersion& version : data.value().versions) {
+            if (version.row.value(QStringLiteral("id")).toString() == versionId)
+                picked = version.row;
+        }
+    }
     ensureAllContent();
     // The open page may hold only the builds for its own instance. The picker speaks of every
     // instance, so the whole list is fetched behind it (Modrinth's; CurseForge's is a page).
@@ -1381,10 +1383,16 @@ QVariantList Discover::targets(const QString& projectId)
     };
     QList<Row> rows;
     for (InstanceItem* item : m_library->instances()) {
-        const Discovery::Fit fit = fitFor(projectId, item);
+        Discovery::Fit fit = fitFor(projectId, item);
+        if (fit.ok && !picked.isEmpty() &&
+            !Discovery::versionFits(typeOf(projectId), picked.value(QStringLiteral("gameVersions")).toStringList(), picked.value(QStringLiteral("loaders")).toStringList(), targetOf(item))) {
+            fit.ok = false;
+            fit.reason = tr("Not this version");
+            fit.detail = tr("%1 is made for another Minecraft version or loader.").arg(picked.value(QStringLiteral("number")).toString());
+        }
         const auto content = m_content.constFind(item->instanceId());
         const Discovery::Installed* have = content == m_content.constEnd() ? nullptr : installedOf(content.value(), projectId);
-        const QPair<QString, QString> latest = fit.ok ? latestFor(projectId, item->instanceId(), item) : QPair<QString, QString>();
+        const QPair<QString, QString> latest = fit.ok && !picked.isEmpty() ? QPair<QString, QString>(versionId, picked.value(QStringLiteral("number")).toString()) : fit.ok ? latestFor(projectId, item->instanceId(), item) : QPair<QString, QString>();
         // The picker treats "installed equals latest" as nothing to do, so an unknown latest reads as up to date.
         const QString installed = have ? (have->versionNumber.isEmpty() ? tr("installed") : have->versionNumber) : QString();
         const bool newer = have && !latest.first.isEmpty() && latest.first != have->versionId;
@@ -1721,7 +1729,9 @@ QVariant Discover::updatePlan(const QString& projectId, const QString& versionId
         { "added", changes.added },
         { "removed", changes.removed },
         { "updated", changes.updated },
-        { "changesKnown", comparable && changes.ready },
+        // False: the pack does not list its mods, or (changesFailed) the site gave no answer.
+        { "changesKnown", comparable && changes.known },
+        { "changesFailed", comparable && changes.failed },
         { "loading", comparable && !changes.ready },
         // What the pack's own settings files would change is only known once it is unpacked.
         { "configChanged", -1 },
@@ -1729,6 +1739,11 @@ QVariant Discover::updatePlan(const QString& projectId, const QString& versionId
         { "keeps", QVariantList{ QVariantMap{ { "label", tr("Your worlds and their backups") }, { "detail", tr("Nothing in saves is touched") } },
                                  QVariantMap{ { "label", tr("Mods you added yourself") }, { "detail", tr("Only files the pack installed are replaced") } } } },
     };
+}
+
+void Discover::askPlansAgain()
+{
+    m_packPlans.removeIf([](const std::pair<const QString&, PackPlan&>& one) { return one.second.failed; });
 }
 
 void Discover::askPackPlan(const QString& planKey, const QString& fromId, const QString& toId)
@@ -1747,10 +1762,12 @@ void Discover::askPackPlan(const QString& planKey, const QString& fromId, const 
             }
         }
         if (!reply.ok || before.isEmpty() || after.isEmpty()) {
-            // Nothing to compare (an older pack that does not list its mods): the dialog shows the two versions only.
-            m_packPlans.remove(planKey);
-            m_packPlans[planKey].asked = true;
-            m_packPlans[planKey].ready = true;
+            // Nothing to compare: an older pack that does not list its mods, or no answer, which is worth asking again.
+            PackPlan plan;
+            plan.asked = true;
+            plan.ready = true;
+            plan.failed = !reply.ok;
+            m_packPlans.insert(planKey, plan);
             bump();
             return;
         }
@@ -1776,6 +1793,7 @@ void Discover::askPackPlan(const QString& planKey, const QString& fromId, const 
             PackPlan plan;
             plan.asked = true;
             plan.ready = true;
+            plan.known = true;
             auto title = [this](const QString& project) { return titleOf(project).isEmpty() ? project : titleOf(project); };
             for (auto it = after.constBegin(); it != after.constEnd(); ++it) {
                 if (!before.contains(it.key()))
@@ -1801,13 +1819,24 @@ void Discover::askPackPlan(const QString& planKey, const QString& fromId, const 
             return;
         }
         nameProjects(projects, [this, versions, numbers, finish](bool) {
-            Discovery::fetch(this, apiUrl(Discovery::modrinthBase() + QStringLiteral("/versions?ids=") + idList(versions.mid(0, 300))), [numbers, finish](const Discovery::Reply& named) {
-                for (const QJsonValue& value : QJsonDocument::fromJson(named.body).array()) {
-                    const QJsonObject version = value.toObject();
-                    numbers->insert(version.value(QStringLiteral("id")).toString(), version.value(QStringLiteral("version_number")).toString());
-                }
+            // A pack can change more of them than fit in one question.
+            const qsizetype parts = (versions.size() + 199) / 200;
+            if (parts == 0) {
                 finish();
-            });
+                return;
+            }
+            auto left = std::make_shared<qsizetype>(parts);
+            for (qsizetype part = 0; part < parts; part++) {
+                const QUrl url = apiUrl(Discovery::modrinthBase() + QStringLiteral("/versions?ids=") + idList(versions.mid(part * 200, 200)));
+                Discovery::fetch(this, url, [numbers, left, finish](const Discovery::Reply& named) {
+                    for (const QJsonValue& value : QJsonDocument::fromJson(named.body).array()) {
+                        const QJsonObject version = value.toObject();
+                        numbers->insert(version.value(QStringLiteral("id")).toString(), version.value(QStringLiteral("version_number")).toString());
+                    }
+                    if (--*left == 0)
+                        finish();
+                });
+            }
         });
     });
 }

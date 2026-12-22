@@ -109,6 +109,8 @@ class Worlds : public QObject {
         QString address;
         // The instance was running already, so the person types the address in themselves.
         bool byHand = false;
+        // In, and then out again to the title screen: the game is up and the way back still open.
+        bool left = false;
         Line line;
         QString problem;
     };
