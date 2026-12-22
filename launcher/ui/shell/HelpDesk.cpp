@@ -76,6 +76,12 @@ QString textOf(const QString& path, qint64 most)
     return file.open(QIODevice::ReadOnly) ? QString::fromUtf8(file.read(most)) : QString();
 }
 
+// A friend's number, held to what this PC can give.
+int memoryFor(const HelpFix& fix, int most)
+{
+    return std::clamp(fix.to.toInt(), 1024, most);
+}
+
 QString gigabytes(int mb)
 {
     const double gb = mb / 1024.0;
@@ -436,6 +442,12 @@ QVariantMap HelpDesk::letter(const QString& id) const
             causes.append(QVariantMap{ { str("title"), cause.title }, { str("why"), cause.why }, { str("likely"), cause.sure == HelpCause::Sure::Likely }, { str("fixes"), fixes } });
         }
     }
+    // What the press would do on this PC, not what the friend wrote down.
+    const auto fitting = [](HelpFix fix) {
+        if (fix.what == QLatin1String("memory"))
+            fix.to = memoryFor(fix, InstanceSettings().memoryCeilingMb());
+        return fix;
+    };
     QVariantList fixes;
     const QString here = one->mine ? instanceFor(*one) : QString();
     for (int at = 0; at < one->fixes.size(); ++at) {
@@ -443,7 +455,7 @@ QVariantMap HelpDesk::letter(const QString& id) const
         const Done done = m_done.value(key);
         // What was done stays done after the launcher was closed.
         const bool back = !here.isEmpty() && notes(here).find(key);
-        fixes.append(QVariantMap{ { str("key"), key }, { str("index"), at }, { str("text"), words(one->fixes.at(at)) }, { str("state"), back && done.state != QLatin1String("working") ? str("done") : done.state }, { str("problem"), done.problem }, { str("back"), back } });
+        fixes.append(QVariantMap{ { str("key"), key }, { str("index"), at }, { str("text"), words(fitting(one->fixes.at(at))) }, { str("state"), back && done.state != QLatin1String("working") ? str("done") : done.state }, { str("problem"), done.problem }, { str("back"), back } });
     }
     return { { str("id"), one->id },
              { str("mine"), one->mine },
@@ -752,7 +764,9 @@ void HelpDesk::unnote(const QString& instanceId, const QString& key)
 QVariantList HelpDesk::changesIn(const QString& instanceId) const
 {
     QVariantList out;
-    for (const HelpChange& one : notes(instanceId).all()) {
+    for (HelpChange one : notes(instanceId).all()) {
+        if (one.fix.what == QLatin1String("memory"))
+            one.fix.to = one.was.value(str("to")).toInt();
         const Done done = m_done.value(one.key);
         out.prepend(QVariantMap{ { str("key"), one.key }, { str("by"), one.by }, { str("at"), one.at }, { str("text"), words(one.fix) }, { str("state"), done.state.isEmpty() || done.state == QLatin1String("failed") ? str("done") : done.state }, { str("problem"), done.problem }, { str("back"), true } });
     }
@@ -829,10 +843,9 @@ void HelpDesk::apply(const QString& id, int index)
     settings.setInstance(item);
     if (fix.what == QLatin1String("memory")) {
         const int was = settings.memoryMb();
-        // A friend's number, held to what this PC can give.
-        const int to = std::clamp(fix.to.toInt(), 1024, settings.memoryCeilingMb());
+        const int to = memoryFor(fix, settings.memoryCeilingMb());
         if (to == was)
-            return mark(key, str("done"));
+            return mark(key, str("failed"), tr("The game may take that much already."));
         if (!note(instanceId, change, { { str("mb"), was }, { str("own"), item->instance()->settings()->get(str("OverrideMemory")).toBool() }, { str("to"), to } }))
             return mark(key, str("failed"), unwritten);
         settings.setMemoryMb(to);

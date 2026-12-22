@@ -155,10 +155,13 @@ PackCrew::PackCrew(Window* window, Library* library, App* app) : QObject(window)
         connect(packs, &Sharing::pushEnded, this, [this](const QString& share, bool went) {
             if (m_work.phase != QLatin1String("sending") || m_work.share != share)
                 return;
-            if (went)
+            if (went) {
                 finished();
-            else
-                stop(tr("The changes are in your instance, but the new version did not go out. Push it when you are ready."));
+            } else {
+                // Its card says what has not gone out, once the push let go of it.
+                QMetaObject::invokeMethod(sharing(), &Sharing::refresh, Qt::QueuedConnection);
+                stop(tr("The changes are in your own instance, but the new version did not go out. Your friends still have the one before."), true);
+            }
         });
     }
     if (!Service::available())
@@ -546,6 +549,8 @@ QVariantMap PackCrew::setMap(const Set& set, PackNow* running) const
         live += change.is == PackChange::Is::Live ? 1 : 0;
         ending = ending || (change.is == PackChange::Is::Live && change.until > 0);
         item.insert(str("version"), change.inVersion);
+        // Everybody had it before the owner said anything.
+        item.insert(str("counted"), change.madeFor > 0);
         waiting += change.is == PackChange::Is::Open ? 1 : 0;
         if (change.is == PackChange::Is::Open || (change.is == PackChange::Is::Live && running)) {
             const Stands stands = running ? howItStands(change, *running) : Stands::Fits;
@@ -1715,7 +1720,7 @@ QVariantMap PackCrew::work() const
     const InstanceItem* item = m_library->itemFor(m_work.instanceId);
     return { { str("share"), m_work.share },   { str("instanceId"), m_work.instanceId }, { str("name"), item ? item->name() : QString() }, { str("phase"), m_work.phase },
              { str("stage"), m_work.stage },   { str("progress"), m_work.progress },     { str("problem"), m_work.problem },               { str("troubles"), m_work.troubles },
-             { str("unchecked"), m_work.unchecked },   { str("test"), m_work.note.has_value() }, { str("count"), static_cast<int>(m_work.changes.size()) } };
+             { str("unchecked"), m_work.unchecked },   { str("again"), m_work.again }, { str("test"), m_work.note.has_value() }, { str("count"), static_cast<int>(m_work.changes.size()) } };
 }
 
 void PackCrew::phase(const QString& phase, const QString& stage, double progress)
@@ -1726,13 +1731,14 @@ void PackCrew::phase(const QString& phase, const QString& stage, double progress
     emit workChanged();
 }
 
-void PackCrew::stop(const QString& problem)
+void PackCrew::stop(const QString& problem, bool again)
 {
     ++m_turn;
     if (m_job)
         m_job->disconnect(this);
     m_job = nullptr;
     m_work.problem = problem;
+    m_work.again = again;
     phase(str("failed"));
     if (m_work.onlyHere)
         emit told(m_work.share, str("right"), problem);
@@ -1957,6 +1963,15 @@ void PackCrew::sendAnyway()
     sendLive(next);
 }
 
+void PackCrew::sendAgain()
+{
+    if (m_work.phase != QLatin1String("failed") || !m_work.again)
+        return;
+    m_work.again = false;
+    m_work.problem.clear();
+    goOut();
+}
+
 void PackCrew::goOut()
 {
     Sharing* packs = sharing();
@@ -1973,7 +1988,7 @@ void PackCrew::goOut()
                 return stop(tr("There is a newer version of this pack than the one here, so nothing went out to your friends. Get that one first, then go back."));
             // Without this their changes would lie over the earlier version.
             if (!reply.ok && reply.status != 404)
-                return stop(tr("Portal did not answer, so nothing went out to your friends. Your own copy is back at the earlier version already. Go back once more in a moment to send it."));
+                return stop(tr("Portal did not answer, so nothing went out to your friends. Your own copy is back at the earlier version already. Send it again in a moment."), true);
             m_work.stopLive = 0;
             goOut();
         });
@@ -1987,7 +2002,7 @@ void PackCrew::goOut()
     });
     packs->push(shared);
     if (shared->busy().isEmpty() && m_work.phase == QLatin1String("sending"))
-        stop(tr("The changes are in your instance. Sign in to Modrinth to send them to your friends."));
+        stop(tr("The changes are in your instance. Sign in to Modrinth to send them to your friends."), true);
 }
 
 void PackCrew::finished()

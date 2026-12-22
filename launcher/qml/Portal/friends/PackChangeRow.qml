@@ -10,8 +10,6 @@ Item {
     property var change: ({})
     property bool pickable: false
     property bool picked: true
-    // On the way back to an earlier version.
-    property bool back: false
     // One word at the end: what became of it.
     property string outcome: ""
     property color outcomeInk: Theme.textDim
@@ -53,7 +51,7 @@ Item {
 
         Icon {
             anchors.centerIn: parent
-            name: row.added ? "plus" : row.removed ? "minus" : row.back ? "arrow-down" : "arrow-up"
+            name: row.added ? "plus" : row.removed ? "minus" : "refresh-cw"
             size: 12
             color: row.tone
         }
@@ -91,7 +89,7 @@ Item {
         x: nameLabel.x
         y: 28
         width: parent.width - x
-        text: row.change.state === "live" ? qsTr("You changed this too. Making it a version uses this one.") : row.removed ? qsTr("The pack has another version of it by now") : qsTr("The pack changed this too in the meantime. Taking it in uses this one.")
+        text: row.change.state === "live" ? qsTr("You changed this too. Making it a version uses this one.") : row.removed ? qsTr("The pack has another version of it by now") : qsTr("This was changed in the meantime too. Taking it in uses this one.")
         role: "small"
         color: Theme.warning
     }

@@ -108,15 +108,17 @@ Dialog {
             return qsTr("What changed in it was not written down")
         const parts = set.items.filter(i => i.state === "in" || i.state === "live").map(said)
         const who = set.me ? qsTr("You") : set.by.length > 0 ? set.by : qsTr("Somebody")
+        if (parts.length === 0 && set.items.some(i => i.counted))
+            return set.me ? qsTr("Your change was taken out") : qsTr("%1's change was taken out").arg(who)
         if (parts.length === 0)
-            return set.items.some(i => i.state === "no") ? qsTr("%1's suggestion was left out").arg(who) : qsTr("%1 took a suggestion back").arg(who)
+            return set.items.some(i => i.state === "no") ? (set.me ? qsTr("Your suggestion was left out") : qsTr("%1's suggestion was left out").arg(who)) : qsTr("%1 took a suggestion back").arg(who)
         const shown = parts.length > 3 ? parts.slice(0, 3).concat([qsTr("%1 more").arg(parts.length - 3)]) : parts
         return who + " " + (shown.length === 1 ? shown[0] : qsTr("%1 and %2").arg(shown.slice(0, -1).join(", ")).arg(shown[shown.length - 1]))
     }
 
     objectName: "packCrewDialog"
     width: Math.min(640, roomWide - 48)
-    title: pack.name ? qsTr("Looking after %1").arg(pack.name) : ""
+    title: !pack.name ? "" : owner || inside ? qsTr("Looking after %1").arg(pack.name) : pack.name
     subtitle: owner ? (pack.people.length === 0 ? qsTr("Friends you choose can suggest changes to this pack. Nothing goes in until you say yes.") : pack.people.some(p => p.change) ? qsTr("Everything your friends do to this pack is here, and you can undo it.") : qsTr("Your friends suggest, you say yes, and everybody gets a new version."))
             : direct ? qsTr("Change the pack in your own instance, then send it. Everybody gets it the next time they play, with your name on it.")
             : inside ? qsTr("Change the pack in your own instance, then suggest what you changed. %1 says yes, and everybody gets it.").arg(pack.owner.name || qsTr("Its owner"))
@@ -222,6 +224,13 @@ Dialog {
                     color: Theme.textMuted
                     wrapMode: Text.WordWrap
                     elide: Text.ElideNone
+                }
+                Button {
+                    objectName: "crewSendAgain"
+                    visible: dialog.job.phase === "failed" && dialog.job.again === true
+                    size: "sm"
+                    text: qsTr("Send it again")
+                    onClicked: Crew.sendAgain()
                 }
                 Row {
                     visible: dialog.job.phase === "trouble"
@@ -362,7 +371,6 @@ Dialog {
                                 required property var modelData
                                 width: parent.width
                                 change: modelData
-                                back: true
                             }
                         }
                     }
