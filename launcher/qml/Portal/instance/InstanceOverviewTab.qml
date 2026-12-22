@@ -978,7 +978,18 @@ Item {
                     y: -12
                     width: parent.width
 
+                    // One line down the whole list: as far right as the longest label needs, and never past two fifths.
+                    readonly property real labels: {
+                        let widest = 112
+                        for (const row of children) {
+                            if (row.visible && row.labelNeeds !== undefined)
+                                widest = Math.max(widest, row.labelNeeds)
+                        }
+                        return Math.min(widest, Math.max(112, Math.floor(width * 0.42)))
+                    }
+
                     InstanceFactRow {
+                        labelWidth: factRows.labels
                         objectName: "factContent"
                         width: parent.width
                         first: true
@@ -989,6 +1000,7 @@ Item {
                     }
 
                     InstanceFactRow {
+                        labelWidth: factRows.labels
                         objectName: "factSharing"
                         width: parent.width
                         label: qsTr("Sharing")
@@ -1051,6 +1063,7 @@ Item {
                     }
 
                     InstanceFactRow {
+                        labelWidth: factRows.labels
                         objectName: "factMemory"
                         visible: tab.detail.has("performance")
                         width: parent.width
@@ -1061,6 +1074,7 @@ Item {
                     }
 
                     InstanceFactRow {
+                        labelWidth: factRows.labels
                         visible: tab.detail.has("boost")
                         width: parent.width
                         label: qsTr("Runtime boost")
@@ -1080,6 +1094,7 @@ Item {
                     }
 
                     InstanceFactRow {
+                        labelWidth: factRows.labels
                         objectName: "startupStat"
                         // A launch the runtime timed, against the ones before it. Nothing to show until there is one.
                         visible: tab.detail.has("performance") && facts.perf.startupSeconds > 0
@@ -1091,6 +1106,7 @@ Item {
                     }
 
                     InstanceFactRow {
+                        labelWidth: factRows.labels
                         visible: tab.inst !== null && tab.inst.size > 0
                         width: parent.width
                         label: qsTr("On disk")
