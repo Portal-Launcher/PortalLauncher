@@ -36,6 +36,21 @@ constexpr Usual kUsual[]{
     { "enchanted", 0.5 }, { "slept", 0.7 },       { "jumped", 520 },    { "raids", 0.015 },   { "advancements", 0.6 },
 };
 
+// Not traits: how long the counts took, in seconds, those of building in every mode and all the others in survival.
+constexpr const char* kCountedTime = "counted";
+constexpr const char* kBuiltTime = "built";
+
+// The counts as they are sent, and beside the hours how long they took.
+QJsonObject statsOf(const QHash<QString, double>& counts, QJsonObject& hours)
+{
+    QJsonObject out;
+    for (auto it = counts.cbegin(); it != counts.cend(); ++it) {
+        if (it.value() >= 1)
+            (it.key() == QLatin1String(kCountedTime) || it.key() == QLatin1String(kBuiltTime) ? hours : out).insert(it.key(), static_cast<qint64>(it.value()));
+    }
+    return out;
+}
+
 struct First {
     const char* advancement;
     const char* key;
@@ -59,6 +74,11 @@ QHash<QString, double> traitsOf(const GameStats::Place& place)
     };
     // Creative builds are building, and nothing else: flight and blocks broken there are not feats.
     const bool creative = place.mode == QLatin1String("creative") || place.mode == QLatin1String("spectator");
+    // The time these counts are from, for what an hour brings: hours on a server, or in a world that is gone, bring none.
+    const double clock = std::clamp(GameStats::playedSeconds(place.custom), 0.0, 4e8);
+    put(kBuiltTime, clock);
+    if (!creative)
+        put(kCountedTime, clock);
     put("placed", place.totals.value(QStringLiteral("placed")));
     if (creative)
         return out;
@@ -131,7 +151,9 @@ QJsonObject cardOf(const Life& life)
             if (it.value() >= 60)
                 years.insert(QString::number(it.key()), it.value());
         }
-        out.insert(QStringLiteral("hours"), QJsonObject{ { QStringLiteral("total"), life.total }, { QStringLiteral("since"), life.since }, { QStringLiteral("years"), years } });
+        QJsonObject hours{ { QStringLiteral("total"), life.total }, { QStringLiteral("since"), life.since }, { QStringLiteral("years"), years } };
+        statsOf(life.counts, hours);
+        out.insert(QStringLiteral("hours"), hours);
     }
     QJsonArray best;
     for (const QString& key : standOut(life.counts, static_cast<double>(life.total) / 3600, 4))
@@ -145,7 +167,7 @@ QJsonObject cardOf(const Life& life)
     std::sort(dates.begin(), dates.end());
     QJsonArray firstsOut;
     for (const auto& [at, key] : std::as_const(dates)) {
-        if (firstsOut.size() < 8)
+        if (firstsOut.size() < 9)
             firstsOut.append(QJsonObject{ { QStringLiteral("key"), key }, { QStringLiteral("at"), at } });
     }
     if (!firstsOut.isEmpty())
@@ -163,21 +185,15 @@ QJsonObject cardOf(const Life& life)
         if (packs.size() == 12)
             break;
         QJsonObject pack{ { QStringLiteral("key"), key }, { QStringLiteral("seconds"), -seconds } };
-        const QHash<QString, double> own = life.packCounts.value(key);
-        QJsonObject stats;
-        for (const QString& trait : standOut(own, static_cast<double>(-seconds) / 3600, 6))
-            stats.insert(trait, n(own.value(trait)));
+        const QJsonObject stats = statsOf(life.packCounts.value(key), pack);
         if (!stats.isEmpty())
             pack.insert(QStringLiteral("stats"), stats);
         packs.append(pack);
     }
     if (!packs.isEmpty())
         out.insert(QStringLiteral("packs"), packs);
-    QJsonObject stats;
-    for (auto it = life.counts.cbegin(); it != life.counts.cend(); ++it) {
-        if (it.value() >= 1)
-            stats.insert(it.key(), n(it.value()));
-    }
+    QJsonObject unsaid;
+    const QJsonObject stats = statsOf(life.counts, unsaid);
     if (!stats.isEmpty())
         out.insert(QStringLiteral("stats"), stats);
     return out;

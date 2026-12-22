@@ -90,7 +90,7 @@ Item {
         // With their wings open they stand a step to the right, so the far one stays in the window.
         insetLeft: -spill
         insetRight: lit.width - lit.stand - spillRight
-        property real spill: lit.free ? 0 : lit.wings ? 52 : 110
+        property real spill: lit.free ? 0 : lit.wings ? 14 : 110
         property real spillRight: lit.free ? 0 : lit.wings ? 160 : 110
         Behavior on spill { enabled: !Theme.reduceMotion; NumberAnimation { duration: 360; easing.type: Easing.OutCubic } }
         Behavior on spillRight { enabled: !Theme.reduceMotion; NumberAnimation { duration: 360; easing.type: Easing.OutCubic } }

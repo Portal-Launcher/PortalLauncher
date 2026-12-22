@@ -2345,132 +2345,380 @@ Minecraftのバージョンによっては起動しない可能性がありま�
 <context>
     <name>Compare</name>
     <message>
-        <source>The miner</source>
-        <translation>採掘者</translation>
+        <source>On the way</source>
+        <translation>移動</translation>
     </message>
     <message>
-        <source>%1 blocks mined in an hour</source>
-        <translation>1時間にブロックを%1個採掘</translation>
+        <source>Building</source>
+        <translation>建築</translation>
     </message>
     <message>
-        <source>The builder</source>
-        <translation>建築家</translation>
+        <source>Out in the world</source>
+        <translation>冒険と暮らし</translation>
     </message>
     <message>
-        <source>%1 blocks placed in an hour</source>
-        <translation>1時間にブロックを%1個設置</translation>
+        <source>On wings</source>
+        <translation>エリトラ</translation>
     </message>
     <message>
-        <source>The maker</source>
-        <translation>職人</translation>
+        <source>You flew %1.</source>
+        <translation>自分の飛行距離は%1です。</translation>
     </message>
     <message>
-        <source>%1 things crafted in an hour</source>
-        <translation>1時間にアイテムを%1個クラフト</translation>
+        <source>%1 flew %2.</source>
+        <translation>%1の飛行距離は%2です。</translation>
     </message>
     <message>
-        <source>The walker</source>
-        <translation>旅人</translation>
+        <source>On foot</source>
+        <translation>徒歩</translation>
     </message>
     <message>
-        <source>%1 km on foot in an hour</source>
-        <translation>1時間に徒歩で%1 km移動</translation>
+        <source>You walked %1.</source>
+        <translation>自分の歩いた距離は%1です。</translation>
     </message>
     <message>
-        <source>The flyer</source>
-        <translation>飛行家</translation>
+        <source>%1 walked %2.</source>
+        <translation>%1の歩いた距離は%2です。</translation>
     </message>
     <message>
-        <source>%1 km on wings in an hour</source>
-        <translation>1時間に空を%1 km飛行</translation>
+        <source>By boat</source>
+        <translation>ボート</translation>
     </message>
     <message>
-        <source>The sailor</source>
-        <translation>船乗り</translation>
+        <source>You sailed %1.</source>
+        <translation>自分のボートでの移動距離は%1です。</translation>
     </message>
     <message>
-        <source>%1 km by boat in an hour</source>
-        <translation>1時間にボートで%1 km移動</translation>
+        <source>%1 sailed %2.</source>
+        <translation>%1のボートでの移動距離は%2です。</translation>
     </message>
     <message>
-        <source>The rider</source>
-        <translation>乗り手</translation>
+        <source>On rails and hooves</source>
+        <translation>トロッコと騎乗</translation>
     </message>
     <message>
-        <source>%1 km on rails and hooves in an hour</source>
-        <translation>1時間にトロッコや騎乗で%1 km移動</translation>
+        <source>You rode %1.</source>
+        <translation>自分のトロッコや騎乗での移動距離は%1です。</translation>
     </message>
     <message>
-        <source>The diver</source>
-        <translation>ダイバー</translation>
+        <source>%1 rode %2.</source>
+        <translation>%1のトロッコや騎乗での移動距離は%2です。</translation>
     </message>
     <message>
-        <source>%1 km under water in an hour</source>
-        <translation>1時間に水中を%1 km移動</translation>
+        <source>Under water</source>
+        <translation>水中</translation>
     </message>
     <message>
-        <source>The fighter</source>
-        <translation>戦士</translation>
+        <source>You swam %1.</source>
+        <translation>自分の泳いだ距離は%1です。</translation>
     </message>
     <message>
-        <source>%1 monsters beaten in an hour</source>
-        <translation>1時間にモンスターを%1体討伐</translation>
+        <source>%1 swam %2.</source>
+        <translation>%1の泳いだ距離は%2です。</translation>
     </message>
     <message>
-        <source>The angler</source>
-        <translation>釣り人</translation>
+        <source>Jumps</source>
+        <translation>ジャンプ</translation>
     </message>
     <message>
-        <source>%1 fish landed in an hour</source>
-        <translation>1時間に魚を%1匹釣り上げ</translation>
+        <source>You jumped %1.</source>
+        <translation>自分のジャンプ回数は%1です。</translation>
     </message>
     <message>
-        <source>The farmer</source>
-        <translation>牧場主</translation>
+        <source>%1 jumped %2.</source>
+        <translation>%1のジャンプ回数は%2です。</translation>
     </message>
     <message>
-        <source>%1 animals raised in an hour</source>
-        <translation>1時間に動物を%1匹繁殖</translation>
+        <source>Blocks mined</source>
+        <translation>掘ったブロック</translation>
     </message>
     <message>
-        <source>The trader</source>
-        <translation>商人</translation>
+        <source>You mined %1.</source>
+        <translation>自分の掘ったブロック数は%1です。</translation>
     </message>
     <message>
-        <source>%1 deals with villagers in an hour</source>
-        <translation>1時間に村人と%1回取引</translation>
+        <source>%1 mined %2.</source>
+        <translation>%1の掘ったブロック数は%2です。</translation>
     </message>
     <message>
-        <source>The enchanter</source>
-        <translation>エンチャンター</translation>
+        <source>Blocks placed</source>
+        <translation>置いたブロック</translation>
     </message>
     <message>
-        <source>%1 things enchanted in an hour</source>
-        <translation>1時間にアイテムを%1個エンチャント</translation>
+        <source>You placed %1.</source>
+        <translation>自分の置いたブロック数は%1です。</translation>
     </message>
     <message>
-        <source>The good sleeper</source>
-        <translation>よく眠る人</translation>
+        <source>%1 placed %2.</source>
+        <translation>%1の置いたブロック数は%2です。</translation>
     </message>
     <message>
-        <source>%1 nights slept in an hour</source>
-        <translation>1時間に%1晩睡眠</translation>
+        <source>Things made</source>
+        <translation>作ったアイテム</translation>
     </message>
     <message>
-        <source>The jumper</source>
-        <translation>ジャンパー</translation>
+        <source>You made %1.</source>
+        <translation>自分の作ったアイテム数は%1です。</translation>
     </message>
     <message>
-        <source>%1 jumps in an hour</source>
-        <translation>1時間に%1回ジャンプ</translation>
+        <source>%1 made %2.</source>
+        <translation>%1の作ったアイテム数は%2です。</translation>
     </message>
     <message>
-        <source>hours between you in this pack</source>
-        <translation>時間（このパックでの2人の合計）</translation>
+        <source>Things enchanted</source>
+        <translation>エンチャントしたもの</translation>
     </message>
     <message>
-        <source>hours of Minecraft between you</source>
-        <translation>時間（Minecraftでの2人の合計）</translation>
+        <source>You enchanted %1.</source>
+        <translation>自分のエンチャントした数は%1です。</translation>
+    </message>
+    <message>
+        <source>%1 enchanted %2.</source>
+        <translation>%1のエンチャントした数は%2です。</translation>
+    </message>
+    <message>
+        <source>Monsters beaten</source>
+        <translation>倒したモンスター</translation>
+    </message>
+    <message>
+        <source>You beat %1.</source>
+        <translation>自分の倒したモンスター数は%1です。</translation>
+    </message>
+    <message>
+        <source>%1 beat %2.</source>
+        <translation>%1の倒したモンスター数は%2です。</translation>
+    </message>
+    <message>
+        <source>Villages defended</source>
+        <translation>守った村</translation>
+    </message>
+    <message>
+        <source>You defended %1.</source>
+        <translation>自分の守った村の数は%1です。</translation>
+    </message>
+    <message>
+        <source>%1 defended %2.</source>
+        <translation>%1の守った村の数は%2です。</translation>
+    </message>
+    <message>
+        <source>Fish landed</source>
+        <translation>釣った魚</translation>
+    </message>
+    <message>
+        <source>You landed %1.</source>
+        <translation>自分の釣った魚の数は%1です。</translation>
+    </message>
+    <message>
+        <source>%1 landed %2.</source>
+        <translation>%1の釣った魚の数は%2です。</translation>
+    </message>
+    <message>
+        <source>Animals raised</source>
+        <translation>育てた動物</translation>
+    </message>
+    <message>
+        <source>You raised %1.</source>
+        <translation>自分の育てた動物の数は%1です。</translation>
+    </message>
+    <message>
+        <source>%1 raised %2.</source>
+        <translation>%1の育てた動物の数は%2です。</translation>
+    </message>
+    <message>
+        <source>Villager deals</source>
+        <translation>村人との取引</translation>
+    </message>
+    <message>
+        <source>You struck %1.</source>
+        <translation>自分の村人との取引数は%1です。</translation>
+    </message>
+    <message>
+        <source>%1 struck %2.</source>
+        <translation>%1の村人との取引数は%2です。</translation>
+    </message>
+    <message>
+        <source>Nights slept</source>
+        <translation>眠った夜</translation>
+    </message>
+    <message>
+        <source>You slept through %1.</source>
+        <translation>自分の眠った夜の数は%1です。</translation>
+    </message>
+    <message>
+        <source>%1 slept through %2.</source>
+        <translation>%1の眠った夜の数は%2です。</translation>
+    </message>
+    <message>
+        <source>Advancements</source>
+        <translation>進捗</translation>
+    </message>
+    <message>
+        <source>You earned %1.</source>
+        <translation>自分の達成した進捗の数は%1です。</translation>
+    </message>
+    <message>
+        <source>%1 earned %2.</source>
+        <translation>%1の達成した進捗の数は%2です。</translation>
+    </message>
+    <message>
+        <source>Deaths</source>
+        <translation>死亡回数</translation>
+    </message>
+    <message>
+        <source>You got back up %1.</source>
+        <translation>自分の立ち上がった回数は%1です。</translation>
+    </message>
+    <message>
+        <source>%1 got back up %2.</source>
+        <translation>%1の立ち上がった回数は%2です。</translation>
+    </message>
+    <message>
+        <source>You have played %1.</source>
+        <translation>自分のプレイ時間は%1です。</translation>
+    </message>
+    <message>
+        <source>%1 has played %2.</source>
+        <translation>%1のプレイ時間は%2です。</translation>
+    </message>
+    <message>
+        <source>%1 m</source>
+        <translation>%1 m</translation>
+    </message>
+    <message>
+        <source>%1 km</source>
+        <translation>%1 km</translation>
+    </message>
+    <message>
+        <source>Hours in this pack</source>
+        <translation>このパックでのプレイ時間</translation>
+    </message>
+    <message>
+        <source>Hours of Minecraft</source>
+        <translation>Minecraftのプレイ時間</translation>
+    </message>
+    <message>
+        <source>Who was there first</source>
+        <translation>先に到達したのは</translation>
+    </message>
+    <message>
+        <source>Hours, year by year</source>
+        <translation>年ごとのプレイ時間</translation>
+    </message>
+    <message>
+        <source>%1% farther</source>
+        <translation>%1%長い</translation>
+    </message>
+    <message>
+        <source>%1% longer</source>
+        <translation>%1%長い</translation>
+    </message>
+    <message>
+        <source>%1% more often</source>
+        <translation>%1%多い</translation>
+    </message>
+    <message>
+        <source>%1% more</source>
+        <translation>%1%多い</translation>
+    </message>
+    <message>
+        <source>twice as far</source>
+        <translation>相手の2倍</translation>
+    </message>
+    <message>
+        <source>twice as long</source>
+        <translation>相手の2倍</translation>
+    </message>
+    <message>
+        <source>twice as often</source>
+        <translation>相手の2倍</translation>
+    </message>
+    <message>
+        <source>twice as many</source>
+        <translation>相手の2倍</translation>
+    </message>
+    <message>
+        <source>%1 times as far</source>
+        <translation>相手の%1倍</translation>
+    </message>
+    <message>
+        <source>%1 times as long</source>
+        <translation>相手の%1倍</translation>
+    </message>
+    <message>
+        <source>%1 times as often</source>
+        <translation>相手の%1倍</translation>
+    </message>
+    <message>
+        <source>%1 times as many</source>
+        <translation>相手の%1倍</translation>
+    </message>
+    <message>
+        <source>a day</source>
+        <translation>1日</translation>
+    </message>
+    <message>
+        <source>%1 days</source>
+        <translation>%1日</translation>
+    </message>
+    <message>
+        <source>%1 months</source>
+        <translation>%1か月</translation>
+    </message>
+    <message>
+        <source>%1 years</source>
+        <translation>%1年</translation>
+    </message>
+    <message>
+        <source>On the very same day.</source>
+        <translation>まったく同じ日です。</translation>
+    </message>
+    <message>
+        <source>You were there %1 before %2.</source>
+        <translation>%2より%1早く到達しました。</translation>
+    </message>
+    <message>
+        <source>%1 was there %2 before you.</source>
+        <translation>%1が自分より%2早く到達しました。</translation>
+    </message>
+    <message>
+        <source>Exactly the same.</source>
+        <translation>まったく同じです。</translation>
+    </message>
+    <message>
+        <source>Only you that year.</source>
+        <translation>その年は自分だけです。</translation>
+    </message>
+    <message>
+        <source>Only %1 that year.</source>
+        <translation>その年は%1だけです。</translation>
+    </message>
+    <message>
+        <source>Only you so far.</source>
+        <translation>今のところ自分だけです。</translation>
+    </message>
+    <message>
+        <source>Only %1 so far.</source>
+        <translation>今のところ%1だけです。</translation>
+    </message>
+    <message>
+        <source>Neck and neck.</source>
+        <translation>ほぼ互角です。</translation>
+    </message>
+    <message>
+        <source>You played %1 that year.</source>
+        <translation>その年の自分のプレイ時間は%1です。</translation>
+    </message>
+    <message>
+        <source>%1 played %2 that year.</source>
+        <translation>その年の%1のプレイ時間は%2です。</translation>
+    </message>
+    <message>
+        <source>By the hours in your own worlds.</source>
+        <translation>自分のワールドで過ごした時間あたりです。</translation>
+    </message>
+    <message>
+        <source>Between you: %1</source>
+        <translation>その差：%1</translation>
     </message>
 </context>
 <context>
@@ -2481,76 +2729,105 @@ Minecraftのバージョンによっては起動しない可能性がありま�
     </message>
 </context>
 <context>
-    <name>CompareSheet</name>
+    <name>CompareRow</name>
     <message>
-        <source>hours so far, all of them %1&apos;s.
-Yours go here too.</source>
-        <translation>時間（今のところすべて%1のもの）
-自分の時間もここに加わります。</translation>
+        <source>%1. You: %2. %3: %4.</source>
+        <translation>%1。自分：%2。%3：%4。</translation>
     </message>
     <message>
-        <source>hours so far, all of them %1&apos;s</source>
-        <translation>時間（今のところすべて%1のもの）</translation>
+        <source>not shown</source>
+        <translation>非公開</translation>
+    </message>
+</context>
+<context>
+    <name>CompareView</name>
+    <message>
+        <source>Everything you played</source>
+        <translation>プレイしたすべて</translation>
     </message>
     <message>
-        <source>You and %1</source>
-        <translation>自分と%1</translation>
-    </message>
-    <message>
-        <source>Everything</source>
-        <translation>すべて</translation>
-    </message>
-    <message>
-        <source>Getting both sides</source>
-        <translation>2人分のデータを取得中</translation>
-    </message>
-    <message>
-        <source>Portal can&apos;t be reached right now.</source>
-        <translation>今はPortalに接続できません。</translation>
-    </message>
-    <message>
-        <source>You</source>
-        <translation>自分</translation>
+        <source>Your play statistics are not kept with your account, so there is nothing to put against theirs.</source>
+        <translation>自分のプレイ統計はアカウントに保存されていないため、比べるものがありません。</translation>
     </message>
     <message>
         <source>Your side is empty because you have not said yet who may see your profile.</source>
         <translation>プロフィールを見られる人をまだ選んでいないため、自分の側は空です。</translation>
     </message>
     <message>
-        <source>You play a bit of everything.</source>
-        <translation>いろいろなことをまんべんなく楽しむタイプです。</translation>
-    </message>
-    <message>
-        <source>Plays a bit of everything.</source>
-        <translation>いろいろなことをまんべんなく楽しむタイプです。</translation>
-    </message>
-    <message>
-        <source>No statistics to see here yet.</source>
-        <translation>ここで見られる統計はまだありません。</translation>
-    </message>
-    <message>
-        <source>Your play statistics are not kept with your account, so there is nothing to put beside theirs.</source>
-        <translation>プレイ統計をアカウントに保存していないため、相手と並べて表示できるものがありません。</translation>
-    </message>
-    <message>
-        <source>You keep your statistics to yourself.</source>
-        <translation>自分の統計を公開していません。</translation>
+        <source>You keep your statistics to yourself, so only %1&apos;s are here.</source>
+        <translation>自分の統計を公開していないため、ここには%1の統計だけがあります。</translation>
     </message>
     <message>
         <source>Your numbers are on their way to your account. They will be here the next time you look.</source>
         <translation>記録をアカウントに送っています。次に開いたときには表示されます。</translation>
     </message>
     <message>
-        <source>Choose who sees this</source>
-        <translation>見られる人を選ぶ</translation>
+        <source>%1 shows no statistics yet.</source>
+        <translation>%1はまだ統計を公開していません。</translation>
+    </message>
+    <message>
+        <source>%1. You: %2. %3: %4. %5</source>
+        <translation>%1。自分：%2。%3：%4。%5</translation>
+    </message>
+    <message>
+        <source>You and %1, compared</source>
+        <translation>自分と%1の比較</translation>
+    </message>
+    <message>
+        <source>You</source>
+        <translation>自分</translation>
+    </message>
+    <message>
+        <source>Ahead in %1</source>
+        <translation>%1項目でリード</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>戻る</translation>
+    </message>
+    <message>
+        <source>What to compare</source>
+        <translation>比べる内容</translation>
+    </message>
+    <message>
+        <source>In total</source>
+        <translation>合計</translation>
+    </message>
+    <message>
+        <source>For every hour</source>
+        <translation>1時間あたり</translation>
     </message>
     <message>
         <source>Stop comparing</source>
         <translation>比較をやめる</translation>
     </message>
     <message>
-        <source>Close</source>
-        <translation>閉じる</translation>
+        <source>%1, for every hour</source>
+        <translation>%1（1時間あたり）</translation>
+    </message>
+    <message>
+        <source>Choose who sees this</source>
+        <translation>見られる人を選ぶ</translation>
+    </message>
+    <message>
+        <source>Getting both sides</source>
+        <translation>2人分のデータを取得中</translation>
+    </message>
+    <message>
+        <source>You two no longer compare.</source>
+        <translation>2人の比較は終了しました。</translation>
+    </message>
+    <message>
+        <source>Portal can&apos;t be reached right now.</source>
+        <translation>今はPortalに接続できません。</translation>
+    </message>
+    <message>
+        <source>There is nothing to compare here yet.</source>
+        <translation>ここにはまだ比べるものがありません。</translation>
+    </message>
+    <message>
+        <source>Every number of you two</source>
+        <translation>2人のすべての記録</translation>
     </message>
 </context>
 <context>
@@ -37253,8 +37530,8 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>%1に比較を依頼しますか？</translation>
     </message>
     <message>
-        <source>You both see what each of you is best at and what you did together, also in packs you both play. What you hide from friends stays hidden here too. Either of you can stop it any time, and it is gone for both.</source>
-        <translation>それぞれの得意なことや、一緒にしたことをお互いに見られます。2人ともプレイしているパックでも比べられます。フレンドに非公開のものは、ここでも表示されません。どちらからでもいつでもやめられ、やめるとお互いの画面から消えます。</translation>
+        <source>You both see your numbers side by side: your hours, what you did and your first times, also in packs you both play. What you hide from friends stays hidden here too. Either of you can stop it any time, and it is gone for both.</source>
+        <translation>2人の記録が並んで表示されます。プレイ時間、したこと、初めての記録のほか、2人ともプレイしているパックの記録も含みます。フレンドに隠しているものは、ここでも隠れたままです。どちらからでもいつでもやめられ、やめると両方から消えます。</translation>
     </message>
     <message>
         <source>No</source>
