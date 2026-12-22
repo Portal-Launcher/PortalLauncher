@@ -16,6 +16,7 @@
 #include <tag_string.h>
 
 #include "GZip.h"
+#include "minecraft/ServersDat.h"
 #include "minecraft/World.h"
 
 namespace Portal::Home {
@@ -85,37 +86,14 @@ QString modeName(const World& world, bool hardcore)
 QList<ServerEntry> readServers(const QString& serversDatPath)
 {
     QList<ServerEntry> out;
-    QFile file(serversDatPath);
-    if (!file.open(QIODevice::ReadOnly))
-        return out;
-    const auto root = parseFile(file.readAll());
-    if (!root)
-        return out;
-    try {
-        if (!root->has_key("servers", nbt::tag_type::List))
-            return out;
-        auto& list = root->at("servers").as<nbt::tag_list>();
-        for (auto& value : list) {
-            if (value.get_type() != nbt::tag_type::Compound)
-                continue;
-            auto& server = value.as<nbt::tag_compound>();
-            ServerEntry entry;
-            if (server.has_key("ip", nbt::tag_type::String))
-                entry.address = QString::fromUtf8(server.at("ip").as<nbt::tag_string>().get().c_str()).trimmed();
-            if (entry.address.isEmpty())
-                continue;
-            if (server.has_key("name", nbt::tag_type::String))
-                entry.name = QString::fromUtf8(server.at("name").as<nbt::tag_string>().get().c_str()).trimmed();
-            if (entry.name.isEmpty())
-                entry.name = entry.address;
-            if (server.has_key("icon", nbt::tag_type::String))
-                entry.favicon = QByteArray::fromBase64(QByteArray::fromStdString(server.at("icon").as<nbt::tag_string>().get()));
-            out.append(entry);
-            if (out.size() >= serversRead)
-                break;
-        }
-    } catch (...) {
-        return {};
+    for (const ServersDat::Entry& server : ServersDat::read(serversDatPath)) {
+        ServerEntry entry;
+        entry.address = server.address.trimmed();
+        entry.name = server.name.trimmed().isEmpty() ? entry.address : server.name.trimmed();
+        entry.favicon = QByteArray::fromBase64(QByteArray::fromStdString(server.icon));
+        out.append(entry);
+        if (out.size() >= serversRead)
+            break;
     }
     return out;
 }

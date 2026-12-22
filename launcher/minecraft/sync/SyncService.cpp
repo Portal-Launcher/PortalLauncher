@@ -9,7 +9,6 @@
 #include <QJsonObject>
 #include <QMutexLocker>
 #include <QRandomGenerator>
-#include <QSaveFile>
 #include <QTemporaryDir>
 #include <QUrl>
 #include <QDebug>
@@ -131,21 +130,6 @@ void copyTree(const QString& from, const QString& to)
         else
             QFile::copy(info.absoluteFilePath(), target);
     }
-}
-
-bool writeJson(const QString& path, const QJsonDocument& doc)
-{
-    QDir().mkpath(QFileInfo(path).absolutePath());
-    QSaveFile file(path);
-    return file.open(QIODevice::WriteOnly) && file.write(doc.toJson(QJsonDocument::Compact)) >= 0 && file.commit();
-}
-
-QJsonDocument readJson(const QString& path)
-{
-    QFile file(path);
-    if (!file.open(QIODevice::ReadOnly))
-        return {};
-    return QJsonDocument::fromJson(file.readAll());
 }
 
 QString describeProblem(const Participant& instance, const QString& error)
@@ -350,11 +334,17 @@ HookReport Service::beforeLaunch(const Facts& instance)
     try {
         LaunchStepResult step;
         bool holds = false;
+        bool unknown = false;
         {
             QMutexLocker held(&m_holdLock);
+            // Without the list a value somebody turned down would be put in after all.
+            unknown = !m_holdFile.tryAgain([this](const QByteArray& data) { return takeInHolds(data); });
             holds = m_holds.contains(instance.id);
         }
-        if (!holds) {
+        if (unknown) {
+            step.apply.outcome = Outcome::Failed;
+            step.apply.error = QObject::tr("the list of settings you kept out of it cannot be read right now");
+        } else if (!holds) {
             step = m_sync->beforeLaunch(participant);
         } else {
             // the same two steps the engine takes, with the changes the person declined taken out of the plan
@@ -785,9 +775,20 @@ void Service::refreshBatches()
 
 void Service::loadBatches()
 {
-    const QJsonDocument doc = readJson(QDir(m_dir).filePath(QStringLiteral("batches.json")));
     QMutexLocker lock(&m_batchLock);
     m_batches.clear();
+    m_batchFile = KeptFile(QDir(m_dir).filePath(QStringLiteral("batches.json")));
+    if (const auto data = m_batchFile.read(); data && !takeInBatches(*data))
+        m_batchFile.damaged();
+}
+
+// The caller holds m_batchLock.
+bool Service::takeInBatches(const QByteArray& data)
+{
+    const QJsonDocument doc = QJsonDocument::fromJson(data);
+    if (!doc.isArray())
+        return false;
+    QList<Batch> found;
     for (const QJsonValue& value : doc.array()) {
         const QJsonObject object = value.toObject();
         Batch batch;
@@ -801,15 +802,24 @@ void Service::loadBatches()
         for (const QJsonValue& id : object.value(QStringLiteral("entries")).toArray())
             batch.entryIds.append(id.toString());
         if (!batch.syncId.isEmpty() && batch.at.isValid())
-            m_batches.append(batch);
+            found.append(batch);
     }
+    // Newest first, and what is in memory is newer than the file.
+    m_batches.append(found);
+    while (m_batches.size() > kBatchLimit)
+        m_batches.removeLast();
+    return true;
 }
 
-void Service::saveBatches() const
+void Service::saveBatches()
 {
+    QMutexLocker lock(&m_batchLock);
+    if (!m_batchFile.ready([this](const QByteArray& data) { return takeInBatches(data); })) {
+        qWarning() << "The list of earlier syncs cannot be read yet, so it is not written either.";
+        return;
+    }
     QJsonArray array;
     {
-        QMutexLocker lock(&m_batchLock);
         for (const Batch& batch : m_batches) {
             QJsonObject object;
             object.insert(QStringLiteral("id"), batch.syncId);
@@ -823,14 +833,27 @@ void Service::saveBatches() const
             array.append(object);
         }
     }
-    writeJson(QDir(m_dir).filePath(QStringLiteral("batches.json")), QJsonDocument(array));
+    if (const QString why = m_batchFile.write(QJsonDocument(array).toJson(QJsonDocument::Compact)); !why.isEmpty())
+        qWarning() << "Could not save the list of earlier syncs:" << why;
 }
 
 void Service::loadHolds()
 {
-    const QJsonObject root = readJson(QDir(m_dir).filePath(QStringLiteral("holds.json"))).object();
     QMutexLocker lock(&m_holdLock);
     m_holds.clear();
+    m_holdFile = KeptFile(QDir(m_dir).filePath(QStringLiteral("holds.json")),
+                          tr("It could not be read, so settings you kept out of the sync are not kept out anymore."));
+    if (const auto data = m_holdFile.read(); data && !takeInHolds(*data))
+        m_holdFile.damaged();
+}
+
+// The caller holds m_holdLock. Goes under what is here already.
+bool Service::takeInHolds(const QByteArray& data)
+{
+    const QJsonDocument doc = QJsonDocument::fromJson(data);
+    if (!doc.isObject())
+        return false;
+    const QJsonObject root = doc.object();
     for (auto it = root.constBegin(); it != root.constEnd(); ++it) {
         QList<Hold> holds;
         for (const QJsonValue& value : it.value().toArray()) {
@@ -838,14 +861,19 @@ void Service::loadHolds()
             holds.append(Hold{ object.value(QStringLiteral("file")).toString(), object.value(QStringLiteral("key")).toString(),
                                object.value(QStringLiteral("value")).toString() });
         }
-        if (!holds.isEmpty())
+        if (!holds.isEmpty() && !m_holds.contains(it.key()))
             m_holds.insert(it.key(), holds);
     }
+    return true;
 }
 
 // The caller holds m_holdLock.
-void Service::saveHolds() const
+void Service::saveHolds()
 {
+    if (!m_holdFile.ready([this](const QByteArray& data) { return takeInHolds(data); })) {
+        qWarning() << "The settings kept out of the sync cannot be read yet, so they are not written either.";
+        return;
+    }
     QJsonObject root;
     for (auto it = m_holds.constBegin(); it != m_holds.constEnd(); ++it) {
         QJsonArray array;
@@ -858,7 +886,8 @@ void Service::saveHolds() const
         }
         root.insert(it.key(), array);
     }
-    writeJson(QDir(m_dir).filePath(QStringLiteral("holds.json")), QJsonDocument(root));
+    if (const QString why = m_holdFile.write(QJsonDocument(root).toJson(QJsonDocument::Compact)); !why.isEmpty())
+        qWarning() << "Could not save the settings kept out of the sync:" << why;
 }
 
 }  // namespace Sync

@@ -60,8 +60,8 @@ bool writeArchive(const QString& instanceRoot, const QString& zipPath, const std
 bool saveInfo(const ArchiveInfo& info, QString* error);
 QList<ArchiveInfo> listArchives(const QString& folder);
 
-// Unpacks the archive into the instances folder it came from and removes it.
-// Fails, touching nothing, when something already sits where the instance was.
+// Unpacks the archive into the instances folder it came from, and says yes only when all of it is there. The archive
+// itself is left for the caller to let go of. Fails, touching nothing, when something already sits where the instance was.
 bool restoreArchive(const ArchiveInfo& info, QString* error);
 
 // The files of an archive, to delete or recycle together.

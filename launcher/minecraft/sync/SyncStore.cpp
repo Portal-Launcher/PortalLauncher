@@ -8,9 +8,10 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
-#include <QSaveFile>
 #include <QUrl>
 
+#include "KeptFile.h"
+#include "SetAside.h"
 #include "minecraft/sync/SyncRules.h"
 
 namespace Sync {
@@ -19,7 +20,7 @@ namespace {
 
 constexpr int FormatVersion = 1;
 
-enum class JsonRead { Missing, Ok, Damaged };
+enum class JsonRead { Missing, Ok, Damaged, Unreadable };
 
 QString timeText(const QDateTime& when)
 {
@@ -33,13 +34,12 @@ QDateTime timeFrom(const QJsonValue& value)
 
 JsonRead readObject(const QString& path, QJsonObject& object)
 {
-    QFile file(path);
-    if (!file.exists())
-        return JsonRead::Missing;
-    if (!file.open(QIODevice::ReadOnly))
-        return JsonRead::Damaged;
+    KeptFile::State state = KeptFile::State::NotRead;
+    const auto bytes = KeptFile::bytesOf(path, &state);
+    if (!bytes)
+        return state == KeptFile::State::Missing ? JsonRead::Missing : JsonRead::Unreadable;
     QJsonParseError parse;
-    const QJsonDocument doc = QJsonDocument::fromJson(file.readAll(), &parse);
+    const QJsonDocument doc = QJsonDocument::fromJson(*bytes, &parse);
     if (parse.error != QJsonParseError::NoError || !doc.isObject())
         return JsonRead::Damaged;
     object = doc.object();
@@ -50,28 +50,12 @@ JsonRead readObject(const QString& path, QJsonObject& object)
 
 bool writeObject(const QString& path, const QJsonObject& object, QString* error)
 {
-    QString problem;
-    if (!QDir().mkpath(QFileInfo(path).absolutePath())) {
-        problem = QStringLiteral("could not create the folder");
-    } else {
-        QSaveFile file(path);
-        const QByteArray bytes = QJsonDocument(object).toJson(QJsonDocument::Indented);
-        if (!file.open(QIODevice::WriteOnly) || file.write(bytes) != bytes.size() || !file.commit())
-            problem = file.errorString();
-    }
+    const QString problem = KeptFile::save(path, QJsonDocument(object).toJson(QJsonDocument::Indented));
     if (problem.isEmpty())
         return true;
     if (error)
         *error = QStringLiteral("%1: %2").arg(QDir::toNativeSeparators(path), problem);
     return false;
-}
-
-// keep the evidence, but out of the way of the next save
-void setAside(const QString& path)
-{
-    const QString bad = path + QLatin1String(".bad");
-    QFile::remove(bad);
-    QFile::copy(path, bad);
 }
 
 QJsonObject toJson(const Participant& instance)
@@ -202,8 +186,12 @@ SyncStore::LoadState SyncStore::load()
             m_state = LoadState::Empty;
             return m_state;
         case JsonRead::Damaged:
-            setAside(filePath());
+            SetAside::keep(filePath(), {});
             m_state = LoadState::Recovered;
+            return m_state;
+        case JsonRead::Unreadable:
+            // Nothing is saved over it: see save().
+            m_state = LoadState::Unreadable;
             return m_state;
         case JsonRead::Ok:
             break;
@@ -236,6 +224,12 @@ SyncStore::LoadState SyncStore::load()
 
 bool SyncStore::save(QString* error) const
 {
+    if (m_state == LoadState::Unreadable) {
+        // What is in memory was put together without what the file says.
+        if (error)
+            *error = QObject::tr("%1 could not be read. Another program may have it open.").arg(QDir::toNativeSeparators(filePath()));
+        return false;
+    }
     QJsonObject files;
     for (auto file = m_values.constBegin(); file != m_values.constEnd(); ++file) {
         QJsonObject keys;
@@ -295,7 +289,9 @@ Snapshot SyncStore::loadSnapshot(const QString& instanceId) const
         case JsonRead::Damaged:
             // Without a baseline nothing this instance has counts as a change,
             // so the worst a lost snapshot can do is drop one session's edits.
-            setAside(path);
+            SetAside::keep(path, {});
+            return snapshot;
+        case JsonRead::Unreadable:
             return snapshot;
         case JsonRead::Ok:
             break;

@@ -25,6 +25,7 @@ class SyncStore {
         Empty,  // no store file yet
         Loaded,
         Recovered,  // the file was damaged: it was copied to .bad and we started over
+        Unreadable,  // it is there, but something else has it: nothing is saved over it, and the next load() tries again
     };
 
     explicit SyncStore(const QString& dir);

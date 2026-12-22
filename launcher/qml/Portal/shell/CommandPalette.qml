@@ -75,6 +75,7 @@ T.Popup {
         { page: "discover", title: qsTr("Discover"), icon: "compass", keys: "Ctrl 3" },
         { page: "wardrobe", title: qsTr("Wardrobe"), icon: "shirt", keys: "Ctrl 4" },
         { page: "friends", title: qsTr("Friends"), icon: "users", keys: "Ctrl 5" },
+        { page: "stats", title: qsTr("Statistics"), icon: "chart-column", keys: "Ctrl 6" },
         { page: "settings", title: qsTr("Settings"), icon: "settings", keys: "Ctrl ," }
     ]
     // Until the settings page has been built, a short list of its sections and main rows stands in.

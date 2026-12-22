@@ -45,6 +45,7 @@
 #include "minecraft/ModLoaderType.h"
 #include "modplatform/flame/FileResolvingTask.h"
 
+#include "net/ContentCache.h"
 #include "net/NetJob.h"
 
 #include "ui/dialogs/BlockedModsDialog.h"
@@ -83,6 +84,7 @@ class FlameCreationTask final : public InstanceTask {
 
    private:
     void setManagedPack(BaseInstance* instance);
+    void runDownloadJob(const NetJob::Ptr& job, const QList<ContentCache::Wanted>& fresh);
 
     [[nodiscard]] bool promptForUntrustedMods();
 
@@ -99,10 +101,8 @@ class FlameCreationTask final : public InstanceTask {
     // Handle to allow aborting
     Task::Ptr m_processUpdateFileInfoJob = nullptr;
     NetJob::Ptr m_filesJob = nullptr;
-    struct PooledFile {
-        QString path, hashType, hash;
-    };
-    QList<PooledFile> m_pooledAfterDownload;
+    // Files on their way out of the shared store or into it.
+    Task::Ptr m_store = nullptr;
 
     ModLoaderType m_loaderType;
     QString m_loaderUid, m_loaderVersion, m_mcVersion;
@@ -115,7 +115,6 @@ class FlameCreationTask final : public InstanceTask {
 
     QList<std::pair<QString, QString>> m_otherResources;
 
-    std::optional<BaseInstance*> m_oldInstance;
     std::unique_ptr<MinecraftInstance> m_newInstance;
 
     QStringList m_selectedOptionalMods;

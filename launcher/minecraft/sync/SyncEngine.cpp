@@ -6,11 +6,11 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QObject>
-#include <QSaveFile>
 
 #include <algorithm>
 #include <map>
 
+#include "KeptFile.h"
 #include "minecraft/sync/OptionsDocument.h"
 #include "minecraft/sync/SyncRules.h"
 #include "minecraft/sync/SyncValues.h"
@@ -39,14 +39,7 @@ QString hashText(const QByteArray& hash)
 // any point leaves the old file exactly as it was.
 bool writeAtomic(const QString& path, const QByteArray& bytes, QString* error)
 {
-    QString problem;
-    if (!QDir().mkpath(QFileInfo(path).absolutePath())) {
-        problem = QObject::tr("could not create the folder");
-    } else {
-        QSaveFile file(path);
-        if (!file.open(QIODevice::WriteOnly) || file.write(bytes) != bytes.size() || !file.commit())
-            problem = file.errorString();
-    }
+    const QString problem = KeptFile::save(path, bytes);
     if (problem.isEmpty())
         return true;
     if (error)

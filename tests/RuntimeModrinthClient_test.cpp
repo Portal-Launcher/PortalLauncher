@@ -9,6 +9,7 @@
 #include <QTimer>
 
 #include <algorithm>
+#include <atomic>
 #include <utility>
 
 #include "minecraft/runtime/ModrinthClient.h"
@@ -367,6 +368,58 @@ class ModrinthClientTest : public QObject {
         QCOMPARE(result.status, Lookup<ModrinthProject>::Status::Failed);
         QVERIFY(result.error.contains(QLatin1String("connection refused")));
         QCOMPARE(network.seen.size(), qsizetype(3));
+    }
+
+    // Twenty mods without a network used to wait for it twenty times over before the game started.
+    void aHostThatDoesNotAnswerIsAskedAboutOneMod()
+    {
+        QTemporaryDir dir;
+        FakeNetwork network;
+        network.script = { { 200, fixture(QStringLiteral("project/sodium.json")), {}, false }, { 0, {}, {}, true } };
+        ModrinthClient::Config config = quick();
+        config.cacheDir = dir.path();
+        config.cacheSeconds = 0;
+        ModrinthClient client(config, &network);
+        QVERIFY(client.project(QStringLiteral("sodium")).ok());
+        for (const QFileInfo& info : QDir(dir.path()).entryInfoList(QDir::Files)) {
+            QFile file(info.filePath());
+            QVERIFY(file.open(QIODevice::ReadWrite));
+            QVERIFY(file.setFileTime(QDateTime::currentDateTime().addDays(-30), QFileDevice::FileModificationTime));
+        }
+        QVERIFY(!client.project(QStringLiteral("lithium")).ok());
+        const qsizetype asked = network.seen.size();
+        QCOMPARE(asked, qsizetype(4));
+        QVERIFY(!client.project(QStringLiteral("iris")).ok());
+        // and what it said a month ago is better than nothing
+        QVERIFY(client.project(QStringLiteral("sodium")).ok());
+        QCOMPARE(network.seen.size(), asked);
+    }
+
+    void offlineNobodyIsAsked()
+    {
+        FakeNetwork network;
+        ModrinthClient::Config config = quick();
+        config.online = false;
+        ModrinthClient client(config, &network);
+        QCOMPARE(client.project(QStringLiteral("sodium")).status, Lookup<ModrinthProject>::Status::Failed);
+        QCOMPARE(network.seen.size(), qsizetype(0));
+    }
+
+    void stoppingEndsTheWait()
+    {
+        FakeNetwork network;
+        network.script = { { 0, {}, {}, true } };
+        ModrinthClient::Config config = quick();
+        config.retryBackoffMs = 60000;
+        std::atomic_bool stop = false;
+        config.stop = [&stop] { return stop.load(); };
+        ModrinthClient client(config, &network);
+        QTimer::singleShot(50, this, [&stop] { stop = true; });
+        QElapsedTimer waited;
+        waited.start();
+        QVERIFY(!client.project(QStringLiteral("sodium")).ok());
+        QVERIFY(waited.elapsed() < 5000);
+        QCOMPARE(network.seen.size(), qsizetype(1));
     }
 
     void answersThatAreNotWhatTheyShouldBeAreFailures()

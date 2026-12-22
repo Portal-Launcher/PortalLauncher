@@ -100,7 +100,8 @@ class GpuPreference {
         bool hadPrevious = false;
         QString wrote;
     };
-    QMap<QString, Entry> loadStore() const;
+    // `readable` is false when the file is there but cannot be read; nothing may be saved over it then.
+    QMap<QString, Entry> loadStore(bool* readable = nullptr) const;
     bool saveStore(const QMap<QString, Entry>& entries, QString* error) const;
     static QString storeKey(const QString& exePath);
     static GpuPrefValue valueFrom(const QString& pref);

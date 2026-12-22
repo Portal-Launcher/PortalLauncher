@@ -73,6 +73,8 @@ set(CORE_SOURCES
     FileSystem.cpp
 
     # Damaged settings files are copied aside before anything writes over them
+    KeptFile.h
+    KeptFile.cpp
     SetAside.h
     SetAside.cpp
 
@@ -300,6 +302,10 @@ set(MINECRAFT_SOURCES
     minecraft/Component.cpp
     minecraft/Component.h
     minecraft/PackProfile.cpp
+    minecraft/FolderSwap.cpp
+    minecraft/FolderSwap.h
+    minecraft/InstanceReady.cpp
+    minecraft/InstanceReady.h
     minecraft/PackProfile.h
     minecraft/ComponentUpdateTask.cpp
     minecraft/ComponentUpdateTask.h
@@ -326,6 +332,8 @@ set(MINECRAFT_SOURCES
     minecraft/VersionFile.h
     minecraft/VersionFilterData.h
     minecraft/VersionFilterData.cpp
+    minecraft/NbtText.h
+    minecraft/NbtText.cpp
     minecraft/ServersDat.h
     minecraft/ServersDat.cpp
     minecraft/World.h
@@ -465,6 +473,10 @@ set(TASKS_SOURCES
     tasks/Task.cpp
     tasks/ConcurrentTask.h
     tasks/ConcurrentTask.cpp
+    tasks/WorkerTask.h
+    tasks/WorkerTask.cpp
+    Leaving.h
+    Leaving.cpp
     tasks/SequentialTask.h
     tasks/SequentialTask.cpp
     tasks/MultipleOptionsTask.h
@@ -1157,6 +1169,8 @@ SET(LAUNCHER_SOURCES
     ui/pages/instance/McResolver.h
     ui/pages/instance/ServerPingTask.cpp
     ui/pages/instance/ServerPingTask.h
+    ui/pages/instance/ServerPinger.cpp
+    ui/pages/instance/ServerPinger.h
 
     # GUI - global settings pages
     ui/pages/global/AccountListPage.cpp
@@ -1836,6 +1850,8 @@ set(LAUNCHER_SOURCES
     crashfix/CrashLadder.h
     crashfix/LogScrub.cpp
     crashfix/LogScrub.h
+    crashfix/ModHold.cpp
+    crashfix/ModHold.h
     crashfix/RunStage.cpp
     crashfix/RunStage.h
     # Portal's own crashes: the handler that writes a report as Portal goes down, reading it in plain

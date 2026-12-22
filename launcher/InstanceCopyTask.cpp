@@ -1,13 +1,15 @@
 #include "InstanceCopyTask.h"
 #include <QDebug>
-#include <QtConcurrentRun>
 #include <memory>
 #include "FileSystem.h"
 #include "Filter.h"
 #include "NullInstance.h"
+#include "crashfix/ModHold.h"
+#include "minecraft/InstanceReady.h"
 #include "modplatform/modrinth/shared/ModrinthSharedAttachment.h"
 #include "settings/INISettingsObject.h"
 #include "tasks/Task.h"
+#include "tasks/WorkerTask.h"
 
 InstanceCopyTask::InstanceCopyTask(BaseInstance* origInstance, const InstanceCopyPrefs& prefs)
     : m_origInstance(origInstance)
@@ -35,117 +37,147 @@ InstanceCopyTask::InstanceCopyTask(BaseInstance* origInstance, const InstanceCop
     }
 }
 
-void InstanceCopyTask::executeTask()
+namespace {
+// Everything a copy needs, by value: the original can be removed and Portal closed while it is under way.
+struct Copying {
+    QString from;
+    QString game;
+    QString to;
+    Filter matcher;
+    bool useClone = false;
+    bool useLinks = false;
+    bool useHardLinks = false;
+    bool copySaves = false;
+    bool linkRecursively = false;
+};
+
+bool copyInstance(const Copying& what, WorkerTask::Job& job)
 {
-    setStatus(tr("Copying instance %1").arg(m_origInstance->name()));
+    const auto stop = [&job] { return job.stopped(); };
+    qint64 done = 0;
+    qint64 total = 0;
+    const auto oneMore = [&job, &done, &total] { job.progress(++done, total); };
 
-    m_copyFuture = QtConcurrent::run(QThreadPool::globalInstance(), [this] {
-        if (m_useClone) {
-            FS::clone folderClone(m_origInstance->instanceRoot(), m_stagingPath);
-            folderClone.matcher(m_matcher);
+    if (what.useClone) {
+        FS::clone folderClone(what.from, what.to);
+        folderClone.matcher(what.matcher).stopWhen(stop);
+        folderClone(true);
+        total = folderClone.totalCloned();
+        QObject::connect(&folderClone, &FS::clone::fileCloned, &folderClone, oneMore);
+        return folderClone();
+    }
+    if (what.useLinks || what.useHardLinks) {
+        std::unique_ptr<FS::copy> savesCopy;
+        if (what.copySaves) {
+            const QFileInfo mcDir(FS::PathCombine(what.to, "minecraft"));
+            const QFileInfo dotMCDir(FS::PathCombine(what.to, ".minecraft"));
+            const QString stagingGame = dotMCDir.exists() && !mcDir.exists() ? dotMCDir.filePath() : mcDir.filePath();
 
-            folderClone(true);
-            setProgress(0, folderClone.totalCloned());
-            connect(&folderClone, &FS::clone::fileCloned, this,
-                    [this](QString src, QString dst) { setProgress(m_progress + 1, m_progressTotal); });
-            return folderClone();
+            savesCopy = std::make_unique<FS::copy>(FS::PathCombine(what.game, "saves"), FS::PathCombine(stagingGame, "saves"));
+            savesCopy->stopWhen(stop);
+            (*savesCopy)(true);
+            total = savesCopy->totalCopied();
         }
-        if (m_useLinks || m_useHardLinks) {
-            std::unique_ptr<FS::copy> savesCopy;
-            if (m_copySaves) {
-                QFileInfo mcDir(FS::PathCombine(m_stagingPath, "minecraft"));
-                QFileInfo dotMCDir(FS::PathCombine(m_stagingPath, ".minecraft"));
+        FS::create_link folderLink(what.from, what.to);
+        const int depth = what.linkRecursively ? -1 : 0;  // we need to at least link the top level instead of the instance folder
+        folderLink.linkRecursively(true).setMaxDepth(depth).useHardLinks(what.useHardLinks).matcher(what.matcher).stopWhen(stop);
+        folderLink(true);
+        total += folderLink.totalToLink();
+        if (savesCopy) {
+            QObject::connect(savesCopy.get(), &FS::copy::fileCopied, savesCopy.get(), oneMore);
+        }
+        QObject::connect(&folderLink, &FS::create_link::fileLinked, &folderLink, oneMore);
 
-                QString staging_mc_dir;
-                if (dotMCDir.exists() && !mcDir.exists())
-                    staging_mc_dir = dotMCDir.filePath();
-                else
-                    staging_mc_dir = mcDir.filePath();
-
-                savesCopy = std::make_unique<FS::copy>(FS::PathCombine(m_origInstance->gameRoot(), "saves"),
-                                                       FS::PathCombine(staging_mc_dir, "saves"));
-                (*savesCopy)(true);
-                setProgress(0, savesCopy->totalCopied());
-                connect(savesCopy.get(), &FS::copy::fileCopied, this,
-                        [this](QString src) { setProgress(m_progress + 1, m_progressTotal); });
-            }
-            FS::create_link folderLink(m_origInstance->instanceRoot(), m_stagingPath);
-            int depth = m_linkRecursively ? -1 : 0;  // we need to at least link the top level instead of the instance folder
-            folderLink.linkRecursively(true).setMaxDepth(depth).useHardLinks(m_useHardLinks).matcher(m_matcher);
-
-            folderLink(true);
-            setProgress(0, m_progressTotal + folderLink.totalToLink());
-            connect(&folderLink, &FS::create_link::fileLinked, this,
-                    [this](QString src, QString dst) { setProgress(m_progress + 1, m_progressTotal); });
-            bool there_were_errors = false;
-
-            if (!folderLink()) {
-#if defined Q_OS_WIN32
-                if (!m_useHardLinks) {
-                    setProgress(0, m_progressTotal);
-                    qDebug() << "EXPECTED: Link failure, Windows requires permissions for symlinks";
-
-                    qDebug() << "attempting to run with privelage";
-
-                    bool linked = folderLink.runPrivilegedAndWait();
-
-                    if (savesCopy) {
-                        linked &= (*savesCopy)();
-                    }
-
-                    return linked;
-                }
-#else
-                qDebug() << "Link Failed!" << folderLink.getOSError().value() << folderLink.getOSError().message().c_str();
-#endif
+        if (!folderLink()) {
+            if (job.stopped()) {
                 return false;
             }
-
-            if (savesCopy) {
-                there_were_errors |= !(*savesCopy)();
+#if defined Q_OS_WIN32
+            if (what.useHardLinks) {
+                return false;
             }
-
-            return !there_were_errors;
+            qDebug() << "EXPECTED: Link failure, Windows requires permissions for symlinks";
+            qDebug() << "attempting to run with privileges";
+            if (!folderLink.runPrivilegedAndWait()) {
+                return false;
+            }
+#else
+            qDebug() << "Link Failed!" << folderLink.getOSError().value() << folderLink.getOSError().message().c_str();
+            return false;
+#endif
         }
-        FS::copy folderCopy(m_origInstance->instanceRoot(), m_stagingPath);
-        folderCopy.matcher(m_matcher);
+        return !savesCopy || (*savesCopy)();
+    }
+    FS::copy folderCopy(what.from, what.to);
+    folderCopy.matcher(what.matcher).stopWhen(stop);
+    folderCopy(true);
+    total = folderCopy.totalCopied();
+    QObject::connect(&folderCopy, &FS::copy::fileCopied, &folderCopy, oneMore);
+    return folderCopy();
+}
+}  // namespace
 
-        folderCopy(true);
-        setProgress(0, folderCopy.totalCopied());
-        connect(&folderCopy, &FS::copy::fileCopied, this, [this]() { setProgress(m_progress + 1, m_progressTotal); });
-        return folderCopy();
-    });
-    connect(&m_copyFutureWatcher, &QFutureWatcher<bool>::finished, this, &InstanceCopyTask::copyFinished);
-    connect(&m_copyFutureWatcher, &QFutureWatcher<bool>::canceled, this, &InstanceCopyTask::copyAborted);
-    m_copyFutureWatcher.setFuture(m_copyFuture);
+void InstanceCopyTask::executeTask()
+{
+    if (const QString held = InstanceReady::unsettled(m_origInstance); !held.isEmpty()) {
+        emitFailed(held);
+        return;
+    }
+    setStatus(tr("Copying instance %1").arg(m_origInstance->name()));
+
+    m_origId = m_origInstance->id();
+    m_origGameRoot = m_origInstance->gameRoot();
+    const Copying what{ .from = m_origInstance->instanceRoot(),
+                        .game = m_origGameRoot,
+                        .to = m_stagingPath,
+                        .matcher = m_matcher,
+                        .useClone = m_useClone,
+                        .useLinks = m_useLinks,
+                        .useHardLinks = m_useHardLinks,
+                        .copySaves = m_copySaves,
+                        .linkRecursively = m_linkRecursively };
+    m_copy.reset(new WorkerTask([what, failed = tr("Instance folder copy failed.")](WorkerTask::Job& job) -> Result<> {
+        if (!copyInstance(what, job)) {
+            return std::unexpected(failed);
+        }
+        return {};
+    }));
+    connect(m_copy.get(), &Task::succeeded, this, &InstanceCopyTask::copyFinished);
+    connect(m_copy.get(), &Task::failed, this, &InstanceCopyTask::emitFailed);
+    connect(m_copy.get(), &Task::aborted, this, &InstanceCopyTask::emitAborted);
+    connect(m_copy.get(), &Task::progress, this, &InstanceCopyTask::setProgress);
+    setAbortable(true);
+    m_copy->start();
 }
 
 void InstanceCopyTask::copyFinished()
 {
-    auto successful = m_copyFuture.result();
-    if (!successful) {
-        emitFailed(tr("Instance folder copy failed."));
-        return;
-    }
-
     // A copy is a brand new instance, not a second face of the original's
     // shared pack. Leaving the attachment behind would make the copy claim the
     // original's share: it would show as shared, push or pull the original's
     // files on launch, and "Stop sharing" on it would delete the real share.
     ModrinthShared::Attachment::remove(m_stagingPath);
+    // Nor does it go on with the original's half-done search for a broken mod.
+    QFile::remove(ModHold::journalOf(m_stagingPath));
 
-    // FIXME: shouldn't this be able to report errors?
     auto instanceSettings = std::make_unique<INISettingsObject>(FS::PathCombine(m_stagingPath, "instance.cfg"));
+    if (!instanceSettings->isRead()) {
+        // Its name and its own identity would go nowhere, and the copy would be a second face of the original.
+        emitFailed(tr("The settings of the copy could not be read. Another program may have them open; try again in a moment."));
+        return;
+    }
 
     BaseInstance* inst(new NullInstance(m_globalSettings, std::move(instanceSettings), m_stagingPath));
     inst->setName(name());
     inst->setIconKey(m_instIcon);
     inst->regenerateUuid();
+    // They start the original, and would be deleted together with this one.
+    inst->setShortcuts({});
     if (!m_keepPlaytime) {
         inst->resetTimePlayed();
     }
     if (m_useLinks) {
-        inst->addLinkedInstanceId(m_origInstance->id());
+        inst->addLinkedInstanceId(m_origId);
         auto allowedSymlinksFile = QFileInfo(FS::PathCombine(inst->gameRoot(), "allowed_symlinks.txt"));
 
         QByteArray allowedSymlinks;
@@ -160,7 +192,7 @@ void InstanceCopyTask::copyFinished()
                 }
             }
         }
-        allowedSymlinks.append(m_origInstance->gameRoot().toUtf8());
+        allowedSymlinks.append(m_origGameRoot.toUtf8());
         allowedSymlinks.append("\n");
         if (allowedSymlinksFile.isSymLink()) {
             FS::deletePath(
@@ -177,18 +209,8 @@ void InstanceCopyTask::copyFinished()
     emitSucceeded();
 }
 
-void InstanceCopyTask::copyAborted()
-{
-    emitFailed(tr("Instance folder copy has been aborted."));
-}
-
 bool InstanceCopyTask::abort()
 {
-    if (m_copyFutureWatcher.isRunning()) {
-        m_copyFutureWatcher.cancel();
-        // NOTE: Here we don't do `emitAborted()` because it will be done when `m_copyFutureWatcher` actually cancels, which may not occur
-        // immediately.
-        return true;
-    }
-    return false;
+    // Ends once the file it is at has been written: the folder is deleted right after.
+    return m_copy && m_copy->abort();
 }

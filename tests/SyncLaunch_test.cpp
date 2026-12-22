@@ -99,6 +99,7 @@ class BareLaunch : public LaunchTask {
    protected:
     void emitSucceeded() override { Task::emitSucceeded(); }
     void emitFailed(QString reason) override { Task::emitFailed(reason); }
+    void emitAborted() override { Task::emitAborted(); }
 };
 
 // Stands in for the step that starts the game: it does to the game folder what a session would,

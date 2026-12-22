@@ -282,6 +282,12 @@ bool InstanceTransfer::leftOutOfZip(const QString& relative, const QString& game
     // to a shared pack: shipping it would hand whoever opens the zip a copy that claims the same share.
     if (relative == QLatin1String("shared-instance.json"))
         return true;
+    // A half-done search for a broken mod is about the files here.
+    if (relative == QLatin1String(".portal-hunt.json"))
+        return true;
+    // Nor an update that is not finished.
+    if (relative == QLatin1String(".portal-swap") || relative.startsWith(QLatin1String(".portal-swap/")))
+        return true;
     // The launcher's backups sit next to the game folder. The old mod files and options it keeps for undo
     // are no use on another PC; the world backups go along with the worlds.
     for (const char* undo : { "backups/good-sets", "backups/mod-updates", "backups/options" }) {

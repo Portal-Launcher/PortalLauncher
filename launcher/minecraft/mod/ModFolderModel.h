@@ -107,7 +107,10 @@ class ModFolderModel : public ResourceFolderModel {
         bool lessThan(const QModelIndex& source_left, const QModelIndex& source_right) const override;
     };
 
-    [[nodiscard]] Resource* createResource(const QFileInfo& file) override { return new Mod(file); }
+    [[nodiscard]] ResourceMaker resourceMaker() const override
+    {
+        return [](const QFileInfo& file) -> Resource* { return new Mod(file); };
+    }
     [[nodiscard]] Task* createParseTask(Resource& /*unused*/) override;
 
     bool isValid();

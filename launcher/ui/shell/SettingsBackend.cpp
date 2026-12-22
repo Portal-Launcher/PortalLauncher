@@ -33,6 +33,7 @@
 #include <windows.h>
 #endif
 
+#include "ActivityLedger.h"
 #include "Application.h"
 #include "BaseInstance.h"
 #include "BuildConfig.h"
@@ -43,6 +44,7 @@
 #include "InstanceList.h"
 #include "Json.h"
 #include "SettingsDiscord.h"
+#include "cli/CliCommand.h"
 #include "SettingsMore.h"
 #include "ShellApp.h"
 #include "ShellLibrary.h"
@@ -1224,10 +1226,15 @@ QVariantList Settings::instanceFolders() const
 // Changing the folders makes the launcher read every instance again, which it cannot do under a running game.
 bool Settings::foldersLocked()
 {
-    if (m_library->running().isEmpty())
-        return false;
-    m_app->toast(QStringLiteral("info"), tr("Close the game first"), tr("The instance folders cannot change while a game is running."));
-    return true;
+    if (!m_library->running().isEmpty()) {
+        m_app->toast(QStringLiteral("info"), tr("Close the game first"), tr("The instance folders cannot change while a game is running."));
+        return true;
+    }
+    if (const Activity* activity = Activity::current(); activity && activity->busy() > 0) {
+        m_app->toast(QStringLiteral("info"), tr("Portal is still busy"), tr("Let the downloads finish, then change the folders."));
+        return true;
+    }
+    return false;
 }
 
 bool Settings::addInstanceFolderPath(const QString& path)
@@ -1372,9 +1379,15 @@ void Settings::restart()
         m_app->toast(QStringLiteral("info"), tr("Close the game first"), tr("Portal cannot restart while a game is running."));
         return;
     }
+    // Closing the window asks about these; a restart would drop them without a word.
+    if (const Activity* activity = Activity::current(); activity && activity->busy() > 0) {
+        m_app->toast(QStringLiteral("info"), tr("Portal is still busy"), tr("Let the downloads finish, then restart."));
+        return;
+    }
     const QString exe = QDir::toNativeSeparators(QCoreApplication::applicationFilePath());
     QStringList quoted;
-    for (const QString& arg : QCoreApplication::arguments().mid(1))
+    const QStringList args = Cli::argumentsForRestart(QCoreApplication::arguments().mid(1));
+    for (const QString& arg : args)
         quoted.append(QLatin1Char('"') + arg + QLatin1Char('"'));
 #ifdef Q_OS_WIN
     QProcess helper;
@@ -1385,11 +1398,11 @@ void Settings::restart()
     if (!helper.startDetached())
         return;
 #else
-    if (!QProcess::startDetached(QStringLiteral("sh"), QStringList{ QStringLiteral("-c"), QStringLiteral("sleep 2; exec \"$0\" \"$@\""), exe } +
-                                                           QCoreApplication::arguments().mid(1)))
+    if (!QProcess::startDetached(QStringLiteral("sh"), QStringList{ QStringLiteral("-c"), QStringLiteral("sleep 2; exec \"$0\" \"$@\""), exe } + args))
         return;
 #endif
-    QCoreApplication::quit();
+    // A turn later: leaving takes the window down, and this was called from inside it.
+    QTimer::singleShot(0, qApp, [] { QCoreApplication::quit(); });
 }
 
 // ---- About

@@ -3,6 +3,7 @@
 #include <QDir>
 
 #include "Application.h"
+#include "InstanceList.h"
 #include "discover/DiscoverPrompts.h"
 #include "minecraft/MinecraftInstance.h"
 #include "minecraft/MinecraftLoadAndCheck.h"
@@ -106,6 +107,32 @@ void InstanceTask::setOverride(bool override, const QString& instanceIdToOverrid
     }
 }
 
+void InstanceTask::takeOverrideFrom(const InstanceTask& other)
+{
+    setOverride(other.m_overrideExisting, other.m_originalInstanceId);
+    m_filesToRemove = other.m_filesToRemove;
+    m_afterUpdate = other.m_afterUpdate;
+    m_shouldDeleteSaves = other.m_shouldDeleteSaves;
+}
+
+BaseInstance* InstanceTask::instanceToOverride() const
+{
+    return APPLICATION->instances()->getInstanceById(m_originalInstanceId);
+}
+
+void InstanceTask::setAfterUpdate(const BaseInstance* instance, const BaseInstance* newVersion, const QString& newName)
+{
+    m_afterUpdate = { { "packType", newVersion->getManagedPackType() },
+                      { "packId", newVersion->getManagedPackID() },
+                      { "packName", newVersion->getManagedPackName() },
+                      { "versionId", newVersion->getManagedPackVersionID() },
+                      { "versionName", newVersion->getManagedPackVersionName() } };
+    if (!newName.isEmpty() && newName != instance->name()) {
+        m_afterUpdate.insert("nameWas", instance->name());
+        m_afterUpdate.insert("name", newName);
+    }
+}
+
 ShouldDeleteSaves askIfShouldDeleteSaves(QWidget* parent)
 {
     // An update started from Discover never takes worlds away.
@@ -147,6 +174,7 @@ void InstanceTask::scheduleToDelete(QWidget* parent, const QDir& dir, const QStr
 void InstanceTask::downloadFiles(MinecraftInstance* inst)
 {
     if (!m_fetchGameFiles || !APPLICATION->settings()->get("DownloadGameFilesDuringInstanceCreation").toBool()) {
+        inst->saveNow();
         emitSucceeded();
         return;
     }
@@ -156,6 +184,7 @@ void InstanceTask::downloadFiles(MinecraftInstance* inst)
 
     auto updateTasks = inst->createUpdateTask();
     if (updateTasks.isEmpty()) {
+        inst->saveNow();
         emitSucceeded();
         return;
     }
@@ -164,10 +193,12 @@ void InstanceTask::downloadFiles(MinecraftInstance* inst)
     for (const auto& t : updateTasks) {
         task->addTask(t);
     }
-    connect(task.get(), &Task::finished, this, [this, task] {
+    connect(task.get(), &Task::finished, this, [this, task, inst] {
         if (!isRunning()) {
             return;
         }
+        // The component list saves itself a few seconds after a change, and by then its folder has another name.
+        inst->saveNow();
         if (!task->wasSuccessful()) {
             // The new window has no place for a box of the old one; the game's files are fetched again when it starts.
             if (APPLICATION->usingShell())

@@ -779,6 +779,24 @@ class PlayFlowTest : public QObject {
         QCOMPARE(ended.count(), 1);
     }
 
+    // The check is the account's own, and another start may be waiting for the same one.
+    void cancelWhileSigningInLeavesTheCheckAlone()
+    {
+        Rig rig;
+        HandTask check;
+        rig.signIn = &check;
+        PlayRun run(rig.hooks());
+        QSignalSpy ended(&run, &PlayRun::ended);
+        run.begin();
+        run.cancel();
+        QCOMPARE(ended.count(), 1);
+        QCOMPARE(ended.at(0).at(0).toString(), QStringLiteral("cancelled"));
+        QVERIFY(check.isRunning());
+        check.succeed();
+        QCOMPARE(rig.starts, 0);
+        QCOMPARE(ended.count(), 1);
+    }
+
     void cancelWhileTheGameStarts()
     {
         Rig rig;

@@ -1,0 +1,474 @@
+// SPDX-License-Identifier: GPL-3.0-only
+/*
+ *  Portal's own small files. A file somebody else has open is not an empty file: nothing is written
+ *  over it, what the player changes meanwhile is kept, and both are there in the end.
+ */
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QSignalSpy>
+#include <QTemporaryDir>
+#include <QTest>
+#include <memory>
+
+#include "FileSystem.h"
+#include "Json.h"
+#include "KeptFile.h"
+#include "SetAside.h"
+#include "minecraft/auth/AccountList.h"
+#include "minecraft/auth/MinecraftAccount.h"
+#include "minecraft/mod/ModGroups.h"
+#include "minecraft/mod/ModLoadouts.h"
+#include "minecraft/sync/SyncStore.h"
+#include "settings/INISettingsObject.h"
+#include "settings/Setting.h"
+#include "ui/shell/InstancePins.h"
+#include "ui/shell/ShellStore.h"
+#include "wardrobe/OutfitStore.h"
+#include "wardrobe/SkinNotes.h"
+
+#ifdef Q_OS_WIN
+#include <windows.h>
+#else
+#include <unistd.h>
+#endif
+
+namespace {
+
+void put(const QString& path, const QByteArray& data)
+{
+    QFile file(path);
+    QVERIFY(file.open(QIODevice::WriteOnly));
+    QCOMPARE(file.write(data), data.size());
+}
+
+QByteArray bytesOf(const QString& path)
+{
+    QFile file(path);
+    return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray("(not there)");
+}
+
+// Another program that has the file and lets nobody else near it.
+class Held {
+   public:
+    explicit Held(const QString& path) : m_path(path)
+    {
+#ifdef Q_OS_WIN
+        m_handle = CreateFileW(reinterpret_cast<const wchar_t*>(QDir::toNativeSeparators(path).utf16()), GENERIC_READ, 0, nullptr, OPEN_EXISTING, 0, nullptr);
+#else
+        QFile::setPermissions(path, {});
+#endif
+    }
+    ~Held() { release(); }
+    bool works() const
+    {
+#ifdef Q_OS_WIN
+        return m_handle != INVALID_HANDLE_VALUE;
+#else
+        return geteuid() != 0;
+#endif
+    }
+    void release()
+    {
+#ifdef Q_OS_WIN
+        if (m_handle != INVALID_HANDLE_VALUE)
+            CloseHandle(m_handle);
+        m_handle = INVALID_HANDLE_VALUE;
+#else
+        QFile::setPermissions(m_path, QFile::ReadOwner | QFile::WriteOwner);
+#endif
+    }
+
+   private:
+    QString m_path;
+#ifdef Q_OS_WIN
+    HANDLE m_handle = INVALID_HANDLE_VALUE;
+#endif
+};
+
+#define HOLD(name, path)  \
+    Held name(path);      \
+    if (!name.works())    \
+    QSKIP("Files cannot be locked here")
+
+int filesNextTo(const QString& path, const QString& pattern)
+{
+    return QFileInfo(path).dir().entryList({ pattern }, QDir::Files).size();
+}
+
+}  // namespace
+
+class KeptFileTest : public QObject {
+    Q_OBJECT
+
+   private slots:
+    void missingReadAndUnreadableAreThreeThings()
+    {
+        QTemporaryDir dir;
+        const QString path = dir.filePath("a.json");
+        KeptFile file(path);
+        QVERIFY(!file.read());
+        QCOMPARE(file.state(), KeptFile::State::Missing);
+        QVERIFY(file.write("{}").isEmpty());
+        QCOMPARE(file.read().value_or("?"), QByteArray("{}"));
+        QCOMPARE(file.state(), KeptFile::State::Read);
+        HOLD(held, path);
+        QVERIFY(!file.read());
+        QCOMPARE(file.state(), KeptFile::State::Unreadable);
+    }
+
+    void aStoreThatDidNotReadCannotWriteOrRemove()
+    {
+        QTemporaryDir dir;
+        const QString path = dir.filePath("a.json");
+        put(path, "precious");
+        KeptFile never(path);
+        QVERIFY(!never.write("{}").isEmpty());
+        QVERIFY(!never.remove().isEmpty());
+        QCOMPARE(bytesOf(path), QByteArray("precious"));
+
+        HOLD(held, path);
+        KeptFile file(path);
+        (void)file.read();
+        QByteArray seen;
+        const auto merge = [&seen](const QByteArray& data) {
+            seen = data;
+            return true;
+        };
+        QVERIFY(!file.ready(merge));
+        QVERIFY(!file.write("{}").isEmpty());
+        held.release();
+        QCOMPARE(bytesOf(path), QByteArray("precious"));
+        // Now it can be read, and the store sees it before it writes.
+        QVERIFY(file.ready(merge));
+        QCOMPARE(seen, QByteArray("precious"));
+        QVERIFY(file.write("{}").isEmpty());
+        QCOMPARE(bytesOf(path), QByteArray("{}"));
+    }
+
+    // A drive that was not plugged in when the store looked.
+    void aFileThatTurnsUpLaterIsReadFirst()
+    {
+        QTemporaryDir dir;
+        const QString path = dir.filePath("a.json");
+        KeptFile file(path);
+        (void)file.read();
+        put(path, "came later");
+        QByteArray seen;
+        QVERIFY(file.ready([&seen](const QByteArray& data) {
+            seen = data;
+            return true;
+        }));
+        QCOMPARE(seen, QByteArray("came later"));
+    }
+
+    void everyDamagedFileKeepsItsOwnCopy()
+    {
+        QTemporaryDir dir;
+        const QString path = dir.filePath("a.json");
+        for (const char* damage : { "first", "second one", "the third one" }) {
+            put(path, damage);
+            KeptFile file(path);
+            QCOMPARE(file.read().value_or("?"), QByteArray(damage));
+            file.damaged();
+            QCOMPARE(bytesOf(file.keptAs()), QByteArray(damage));
+            QVERIFY(file.write("{}").isEmpty());
+        }
+        QCOMPARE(filesNextTo(path, "a.json*.bad"), 3);
+    }
+
+    // ---- settings
+
+    void settingsThatCannotBeReadAreNotReplacedByWhatIsLeft()
+    {
+        QTemporaryDir dir;
+        const QString path = dir.filePath("instance.cfg");
+        put(path, "[General]\nConfigVersion=1.3\nname=Skyblock\nuuid=0123\nnotes=mine\ntotalTimePlayed=7200\nsomethingElse=5\n");
+        HOLD(held, path);
+        INISettingsObject settings(path);
+        settings.registerSetting("name", "Unnamed Instance");
+        settings.registerSetting("uuid", "");
+        settings.registerSetting("notes", "");
+        settings.registerSetting("totalTimePlayed", 0);
+        QVERIFY(!settings.isRead());
+        QCOMPARE(settings.get("name").toString(), QStringLiteral("Unnamed Instance"));
+
+        QSignalSpy changed(&settings, &SettingsObject::SettingChanged);
+        QSignalSpy readAgain(&settings, &SettingsObject::readAgain);
+        settings.set("notes", "changed while it was locked");
+        settings.update("totalTimePlayed", [](const QVariant& was) { return was.toLongLong() + 60; });
+        settings.update("totalTimePlayed", [](const QVariant& was) { return was.toLongLong() + 40; });
+        held.release();
+        QVERIFY(bytesOf(path).contains("name=Skyblock"));
+        QVERIFY(bytesOf(path).contains("notes=mine"));
+
+        // By itself, a moment later.
+        QTRY_COMPARE_WITH_TIMEOUT(readAgain.size(), 1, 15000);
+        QVERIFY(settings.isRead());
+        QCOMPARE(settings.get("name").toString(), QStringLiteral("Skyblock"));
+        QCOMPARE(settings.get("uuid").toString(), QStringLiteral("0123"));
+        QCOMPARE(settings.get("notes").toString(), QStringLiteral("changed while it was locked"));
+        QCOMPARE(settings.get("totalTimePlayed").toLongLong(), 7300);
+        QVERIFY(changed.size() >= 3);
+        QTRY_VERIFY(bytesOf(path).contains("totalTimePlayed=7300"));
+        INISettingsObject again(path);
+        again.registerSetting("name", "");
+        again.registerSetting("somethingElse", 0);
+        QCOMPARE(again.get("name").toString(), QStringLiteral("Skyblock"));
+        QCOMPARE(again.get("somethingElse").toInt(), 5);
+    }
+
+    // An instance that was deleted while something was still at work on it. Saving makes the folder, so it used to come
+    // back with nothing in it.
+    void whatIsGoneWritesNothing()
+    {
+        QTemporaryDir dir;
+        const QString path = dir.filePath("gone/instance.cfg");
+        QVERIFY(QDir(dir.path()).mkdir("gone"));
+        put(path, "[General]\nConfigVersion=1.3\nname=Skyblock\n");
+        INISettingsObject settings(path);
+        settings.registerSetting("name", "");
+        QVERIFY(QDir(dir.filePath("gone")).removeRecursively());
+        settings.stopSaving();
+        settings.set("name", "Something else");
+        QCOMPARE(settings.get("name").toString(), QStringLiteral("Something else"));
+        QVERIFY(!QFileInfo::exists(dir.filePath("gone")));
+    }
+
+    void aSaveThatDidNotWorkIsNotForgotten()
+    {
+        QTemporaryDir dir;
+        const QString path = dir.filePath("instance.cfg");
+        put(path, "[General]\nConfigVersion=1.3\nMaxMemAlloc=2048\n");
+        INISettingsObject settings(path);
+        settings.registerSetting("MaxMemAlloc", 1024);
+        settings.registerSetting("never set", "default");
+#ifdef Q_OS_WIN
+        // Reading along is enough to keep a save out.
+        QFile reader(path);
+        QVERIFY(reader.open(QIODevice::ReadOnly));
+        settings.set("MaxMemAlloc", 6000);
+        QVERIFY(bytesOf(path).contains("2048"));
+        // Play reads the file again: that must not bring the old value back.
+        QVERIFY(settings.reload());
+        QCOMPARE(settings.get("MaxMemAlloc").toInt(), 6000);
+        reader.close();
+#else
+        settings.set("MaxMemAlloc", 6000);
+#endif
+        QTRY_VERIFY_WITH_TIMEOUT(bytesOf(path).contains("MaxMemAlloc=6000"), 15000);
+    }
+
+    // Reading again used to write every default into the file, so a better default never reached anybody.
+    void readingAgainSaysWhatChangedAndStoresNothing()
+    {
+        QTemporaryDir dir;
+        const QString path = dir.filePath("instance.cfg");
+        put(path, "[General]\nConfigVersion=1.3\nname=Before\nnotes=gone soon\n");
+        INISettingsObject settings(path);
+        settings.registerSetting("name", "");
+        settings.registerSetting("notes", "none");
+        settings.registerSetting("untouched", 7);
+        QSignalSpy changed(&settings, &SettingsObject::SettingChanged);
+        put(path, "[General]\nConfigVersion=1.3\nname=After, by another program\n");
+        QVERIFY(settings.reload());
+        QCOMPARE(changed.size(), 2);
+        QCOMPARE(settings.get("name").toString(), QStringLiteral("After, by another program"));
+        QCOMPARE(settings.get("notes").toString(), QStringLiteral("none"));
+        settings.set("name", "Mine");
+        QVERIFY(!bytesOf(path).contains("untouched"));
+        QVERIFY(!bytesOf(path).contains("notes"));
+    }
+
+    void aDeletedInstanceDoesNotComeBackAsAFolder()
+    {
+        QTemporaryDir dir;
+        QVERIFY(QDir(dir.path()).mkpath("inst"));
+        const QString path = dir.filePath("inst/instance.cfg");
+        put(path, "[General]\nConfigVersion=1.3\nname=A\n");
+        {
+            HOLD(held, path);
+            INISettingsObject settings(path);
+            settings.registerSetting("name", "");
+            settings.set("name", "B");
+            held.release();
+            QVERIFY(QDir(dir.filePath("inst")).removeRecursively());
+        }
+        QVERIFY(!QFileInfo::exists(dir.filePath("inst")));
+    }
+
+    void theLastChangeGoesOutWhenItIsClosed()
+    {
+        QTemporaryDir dir;
+        const QString path = dir.filePath("a.cfg");
+        put(path, "[General]\nConfigVersion=1.3\nname=Old\nkept=1\n");
+        {
+            HOLD(held, path);
+            INISettingsObject settings(path);
+            settings.registerSetting("name", "");
+            settings.set("name", "New");
+            held.release();
+        }
+        QVERIFY(bytesOf(path).contains("name=New"));
+        QVERIFY(bytesOf(path).contains("kept=1"));
+    }
+
+    // ---- the stores
+
+    void pinsGroupsAndSetsOfAnInstance()
+    {
+        QTemporaryDir dir;
+        const QString pins = Portal::Pins::fileIn(dir.path());
+        const QString groups = ModGroups::filePath(dir.path());
+        const QString sets = ModLoadouts::filePath(dir.path());
+        put(pins, R"({"formatVersion":1,"pins":{"modrinth:a":"1.0"}})");
+        put(groups, R"({"formatVersion":1,"groups":{"Performance":["file:a.jar"]}})");
+        put(sets, R"({"format":1,"loadouts":{"Building":{"enabled":["file:a.jar"],"known":["file:a.jar"]}}})");
+        HOLD(heldPins, pins);
+        HOLD(heldGroups, groups);
+        HOLD(heldSets, sets);
+
+        Portal::Pins p(dir.path());
+        p.load();
+        // Taking away the only one used to delete the file.
+        p.unpin("modrinth:b");
+        QVERIFY(!p.save());
+        ModGroups g(dir.path());
+        g.load();
+        QVERIFY(!g.save());
+        ModLoadouts l;
+        l.setInstanceRoot(dir.path());
+        l.load();
+        l.capture("Playing", { { "file:b.jar" } }, { { "file:b.jar" } });
+        QVERIFY(!l.save());
+
+        heldPins.release();
+        heldGroups.release();
+        heldSets.release();
+        p.pin("modrinth:b", "2.0");
+        QVERIFY(p.save());
+        QCOMPARE(p.keys().size(), 2);
+        QVERIFY(g.save());
+        QCOMPARE(g.groupNames(), QStringList{ "Performance" });
+        QVERIFY(l.save());
+        QCOMPARE(l.loadoutNames(), QStringList({ "Building", "Playing" }));
+        Portal::Pins again(dir.path());
+        again.load();
+        QCOMPARE(again.versionOf("modrinth:a"), QStringLiteral("1.0"));
+    }
+
+    void theLibraryStore()
+    {
+        QTemporaryDir dir;
+        const QString path = dir.filePath("portal-library.json");
+        {
+            Portal::Store store(path);
+            store.setPinned("one", true);
+            store.setCover("one", "covers/one.png");
+            store.setValue("groupOrder", QJsonArray{ "A", "B" });
+            QVERIFY(store.flush());
+        }
+        const QByteArray before = bytesOf(path);
+        HOLD(held, path);
+        Portal::Store store(path);
+        QVERIFY(!store.isRead());
+        QSignalSpy readAgain(&store, &Portal::Store::readAgain);
+        store.setPinned("two", true);
+        store.setCover("one", "covers/new.png");
+        QVERIFY(!store.flush());
+        held.release();
+        QCOMPARE(bytesOf(path), before);
+        QTRY_COMPARE_WITH_TIMEOUT(readAgain.size(), 1, 15000);
+        QVERIFY(store.isPinned("one"));
+        QVERIFY(store.isPinned("two"));
+        QCOMPARE(store.cover("one"), QStringLiteral("covers/new.png"));
+        QCOMPARE(store.value("groupOrder").toArray().size(), 2);
+        QVERIFY(store.flush());
+        QCOMPARE(filesNextTo(path, "*.bad"), 0);
+        Portal::Store again(path);
+        QVERIFY(again.isPinned("one") && again.isPinned("two"));
+    }
+
+    void theWardrobe()
+    {
+        QTemporaryDir dir;
+        const QString outfits = dir.filePath("outfits.json");
+        const QString notes = dir.filePath("notes.json");
+        put(outfits, R"({"version":1,"outfits":[{"id":"outfit-1","name":"Knight","skin":"knight.png"}],"origins":{}})");
+        put(notes, R"({"version":1,"skins":{"knight.png":{"favourite":true}}})");
+        HOLD(heldOutfits, outfits);
+        HOLD(heldNotes, notes);
+        Wardrobe::OutfitStore o(outfits);
+        Wardrobe::SkinNotes n(notes);
+        QSignalSpy outfitsBack(&o, &Wardrobe::OutfitStore::changed);
+        n.markWorn("other.png", 5);
+        QVERIFY(!n.flush());
+        heldOutfits.release();
+        heldNotes.release();
+        QTRY_VERIFY_WITH_TIMEOUT(o.find("outfit-1") != nullptr, 15000);
+        QVERIFY(!outfitsBack.isEmpty());
+        QVERIFY(n.flush());
+        QVERIFY(bytesOf(notes).contains("favourite"));
+        QVERIFY(bytesOf(notes).contains("other.png"));
+    }
+
+    void theSharedSettings()
+    {
+        QTemporaryDir dir;
+        Sync::SyncStore store(dir.path());
+        Sync::StoredValue value;
+        value.value = "0.5";
+        value.updatedAt = QDateTime::currentDateTimeUtc();
+        store.load();
+        store.put("options.txt", "fov", value);
+        QVERIFY(store.save());
+        const QByteArray before = bytesOf(store.filePath());
+        HOLD(held, store.filePath());
+        Sync::SyncStore other(dir.path());
+        QCOMPARE(other.load(), Sync::SyncStore::LoadState::Unreadable);
+        QString error;
+        QVERIFY(!other.save(&error));
+        QVERIFY(!error.isEmpty());
+        held.release();
+        QCOMPARE(bytesOf(store.filePath()), before);
+        QCOMPARE(other.load(), Sync::SyncStore::LoadState::Loaded);
+        QVERIFY(other.save());
+    }
+
+    // Signed out by a virus scanner, and with the next sign-in every other account gone for good.
+    void theAccounts()
+    {
+        QTemporaryDir dir;
+        const QString path = dir.filePath("accounts.json");
+        {
+            AccountList list;
+            list.setListFilePath(path, true);
+            QVERIFY(!list.loadList());
+            list.addAccount(MinecraftAccount::createOffline("TestOne"));
+            list.addAccount(MinecraftAccount::createOffline("TestTwo"));
+            list.setDefaultAccount(list.at(1));
+        }
+        HOLD(held, path);
+        AccountList list;
+        list.setListFilePath(path, true);
+        QVERIFY(!list.loadList());
+        QCOMPARE(list.count(), 0);
+        list.addAccount(MinecraftAccount::createOffline("TestThree"));
+        held.release();
+        QTRY_COMPARE_WITH_TIMEOUT(list.count(), 3, 15000);
+        QVERIFY(list.getAccountByProfileName("TestOne"));
+        AccountList again;
+        again.setListFilePath(path, true);
+        QTRY_VERIFY(bytesOf(path).contains("TestThree"));
+        QVERIFY(again.loadList());
+        QCOMPARE(again.count(), 3);
+        QCOMPARE(again.defaultAccount()->profileName(), QStringLiteral("TestTwo"));
+    }
+};
+
+QTEST_GUILESS_MAIN(KeptFileTest)
+
+#include "KeptFile_test.moc"

@@ -43,8 +43,11 @@
 #include <QSet>
 #include <QStack>
 #include <QStringList>
+#include <QTimer>
 #include <cstdint>
+#include <functional>
 
+#include "KeptFile.h"
 #include "minecraft/MinecraftInstance.h"
 
 class QFileSystemWatcher;
@@ -173,12 +176,23 @@ class InstanceList : public QAbstractListModel {
     QString getStagedInstancePath(const QString& targetDir);
 
     /**
+     * Puts the new version of an instance that is ready in \p staged in the place of the old one, on a worker thread, all of
+     * it or none of it (FolderSwap). \p done gets an empty text, or why the instance stays as it was.
+     */
+    void placeUpdate(const QString& staged,
+                     const InstanceTask& instanceTask,
+                     const std::function<void(int done, int total)>& progress,
+                     const std::function<void(const QString& why)>& done);
+    static void countPack(const InstanceTask& instanceTask, const QString& what);
+
+    /**
      * Commit the staging area given by @keyPath to the provider - used when creation succeeds.
      * Used by instance manipulation tasks.
      * should_override is used when another similar instance already exists, and we want to override it
      * - for instance, when updating it.
      */
-    bool commitStagedInstance(const QString& keyPath, const InstanceTask& instanceTask, QString groupName);
+    // On the last try the files are copied when they cannot be moved.
+    bool commitStagedInstance(const QString& keyPath, const InstanceTask& instanceTask, QString groupName, bool lastTry = false);
 
     int64_t getTotalPlayTime();
 
@@ -221,6 +235,8 @@ class InstanceList : public QAbstractListModel {
     void providerUpdated();
     void add(std::vector<std::unique_ptr<MinecraftInstance>>& list);
     void loadGroupList();
+    bool takeInGroups(const QByteArray& jsonData);
+    void retryGroups();
     void saveGroupList();
     QList<InstanceId> discoverInstances();
     std::unique_ptr<MinecraftInstance> loadInstance(const InstanceId& id);
@@ -240,6 +256,10 @@ class InstanceList : public QAbstractListModel {
     int m_watchLevel = 0;
     bool m_dirty = false;
     std::vector<std::unique_ptr<MinecraftInstance>> m_instances;
+    // Taken off the list. A download, a check or a page that was at work on one finds it still there: it is kept until
+    // Portal closes, marked as gone, and writes nothing any more.
+    std::vector<std::unique_ptr<MinecraftInstance>> m_gone;
+    void letGo(int first, int last);
     // id -> refs
     QMap<QString, GroupData> m_groupDataCache;
 
@@ -256,6 +276,11 @@ class InstanceList : public QAbstractListModel {
     QHash<InstanceId, int> m_customOrderRank;
     QSet<InstanceId> m_instanceSet;
     bool m_groupsLoaded = false;
+    KeptFile m_groupFile;
+    QTimer m_groupRetry;
+    bool m_groupsUnsaved = false;
+    // Deleted in this run. An instance that merely stopped showing up is not in here, and keeps its place in the order.
+    QSet<InstanceId> m_deleted;
     bool m_instancesProbed = false;
 
     // loadListLater(): the ids still to load, and whether the interface has said go.
