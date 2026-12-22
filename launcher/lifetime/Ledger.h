@@ -147,8 +147,11 @@ QString ownerTag(const QString& player);
 
 // What one PC knows of one player, as it lies in the account. Every PC writes only its own.
 struct Share {
-    // Goes up when something was taken back; a higher one replaces a lower one, the same one only grows.
+    // Goes up when something that was guessed is taken back: then the guesses of the higher one count. What was played
+    // only grows, whichever is higher.
     int rev = 0;
+    // Everything from before this moment was to be forgotten, ms since 1970: a state from before that says nothing.
+    qint64 from = 0;
     // Seconds during which something was played, by month (year * 12 + month - 1).
     QMap<int, qint64> months;
     struct Part {
@@ -177,7 +180,7 @@ struct Share {
 
     QJsonObject toJson() const;
     static Share fromJson(const QJsonObject& object);
-    // Two readings of the same PC's share.
+    // Two states of the same PC's share.
     static Share merged(const Share& a, const Share& b);
 };
 
@@ -210,8 +213,7 @@ class Ledger {
     // The name this PC writes under. A ledger that finds itself on another machine takes a new one, and what was played
     // before stays under the old: a copied data folder is not a second life.
     QString pc() const { return m_pc; }
-    // `name`: the one to take, the same each time for this place on this machine, so that a record that was lost goes on
-    // under it and is not a second PC to the account.
+    // `name`: the one this PC had, when its record was lost: it goes on under it and is not a second PC to the account.
     void onMachine(const QString& machine, const QString& name = {});
 
     // Everybody who plays on this PC. With one player, time nobody noted is theirs, unless somebody else ever played here.
@@ -242,9 +244,9 @@ class Ledger {
     // What this player played before `at` is no longer told to anybody. This PC still has it, for them.
     void forget(const QString& player, qint64 at);
     qint64 forgotten(const QString& player) const { return m_forgotten.value(player); }
-    // The account has a later state of this PC's share than this ledger, which was put back from a backup: from here on
-    // the two only grow together.
-    void catchUp(const QString& player, int rev);
+    // The account has a later state of this PC's share than this ledger, which was put back from a backup. What was taken
+    // back since is taken back here too. False when the account is not ahead.
+    bool catchUp(const QString& player, const Share& there);
     // Seconds the history has of an origin, by everybody.
     qint64 datedIn(const QString& origin) const;
 

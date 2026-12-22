@@ -468,12 +468,94 @@ class LifetimeTest : public QObject {
         ledger.onMachine("other", "elsewhere");
         ledger.onMachine("pc", "place");
         QVERIFY(ledger.pc() != QLatin1String("place"));
-        // The account is ahead of a record that was put back.
-        const int rev = ledger.shares(kMe, utc(), true).value(ledger.pc()).rev;
-        ledger.catchUp(kMe, rev + 3);
-        QCOMPARE(ledger.shares(kMe, utc(), true).value(ledger.pc()).rev, rev + 3);
-        ledger.catchUp(kMe, rev);
-        QCOMPARE(ledger.shares(kMe, utc(), true).value(ledger.pc()).rev, rev + 3);
+    }
+
+    void anOldRecordAndTheAccountAreOneLife()
+    {
+        const auto ownIn = [](const Ledger& ledger) { return ledger.shares(kMe, utc(), true).value(ledger.pc()); };
+        // The record as a backup has it, and what the account heard since: two months more, and 200 of the 500 hours from
+        // before taken back.
+        Ledger old = fresh();
+        Seen a = instance("a", 500 * kHour);
+        told(a, old.look({ a }, kThen));
+        old.add(played("a", 1, 10 * kHour));
+        Share account = ownIn(old);
+        account.rev += 1;
+        account.origins.begin()->undated = 300 * kHour;
+        account.origins.begin()->counter = 340 * kHour;
+        account.origins.begin()->dated = 40 * kHour;
+        account.origins.begin()->mine = 40 * kHour;
+        account.months[2024 * 12 + 6] = 30 * kHour;
+        QCOMPARE(lifeOf({ account }).total, 340 * kHour);
+        // Played on after the backup was put back.
+        old.add(played("a", 90, 5 * kHour));
+        const Share both = Share::merged(ownIn(old), account);
+        QCOMPARE(Share::merged(account, ownIn(old)), both);
+        QCOMPARE(lifeOf({ both }).total, 345 * kHour);
+        // From then on the record has the account's word for it, and grows with it.
+        QVERIFY(old.catchUp(kMe, account));
+        QVERIFY(!old.catchUp(kMe, account));
+        QCOMPARE(ownIn(old).rev, account.rev);
+        QCOMPARE(lifeOf({ Share::merged(ownIn(old), account) }).total, 345 * kHour);
+        QCOMPARE(lifeIn(old).total, 315 * kHour);
+        // As the account does it: neither the later nor the larger wins, they are put together.
+        const auto join = [](const QJsonValue& here, const QJsonValue& there) -> QJsonValue {
+            return Share::merged(Share::fromJson(here.toObject()), Share::fromJson(there.toObject())).toJson();
+        };
+        PortalAccount::Kept here, there;
+        here.values = { { "pc", ownIn(old).toJson() } };
+        here.at = { { "pc", 9e11 } };
+        there.values = { { "pc", account.toJson() } };
+        there.at = { { "pc", 5e11 } };
+        const PortalAccount::Merged merged = PortalAccount::mergeKept(here, there, join);
+        QCOMPARE(lifeOf({ Share::fromJson(merged.result.values.value("pc").toObject()) }).total, 345 * kHour);
+        QVERIFY(merged.sendThere);
+        QCOMPARE(merged.takeHere, QStringList{ "pc" });
+        // Heard and said, it is still.
+        const PortalAccount::Merged again = PortalAccount::mergeKept(merged.result, merged.result, join);
+        QVERIFY(!again.sendThere);
+        QVERIFY(again.takeHere.isEmpty());
+        // What was to be forgotten since the backup is forgotten by it too.
+        Share emptied;
+        emptied.from = kThen + 80 * kDay;
+        QVERIFY(old.catchUp(kMe, emptied));
+        QCOMPARE(lifeOf({ ownIn(old) }).total, 5 * kHour);
+    }
+
+    void worldsFromTwoInstancesTakeEachWhatOnlyItCanHave()
+    {
+        // "a" until the end of March, "c" after it. One world was in both, one only in "c"; both lie in "b" now.
+        const WorldSeen wide{ "w1", kMe, 100 * kHour, kThen, kThen + 190 * kDay, {}, {} };
+        const WorldSeen late{ "w2", kMe, 100 * kHour, kThen + 95 * kDay, kThen + 190 * kDay, {}, {} };
+        for (const bool swapped : { false, true }) {
+            Ledger ledger = fresh();
+            const QString first = swapped ? QStringLiteral("c") : QStringLiteral("a"), second = swapped ? QStringLiteral("a") : QStringLiteral("c");
+            for (int i = 0; i < 50; ++i) {
+                ledger.add(played(first, i, 2 * kHour));
+                ledger.add(played(second, 100 + i, 2 * kHour));
+            }
+            ledger.look({ instance("a", 100 * kHour), instance("c", 100 * kHour), instance("b", 0) }, kThen + 200 * kDay);
+            read(ledger, ledger.originOf("b"), { wide, late }, kThen + 200 * kDay);
+            QCOMPARE(lifeIn(ledger).total, 200 * kHour);
+            QCOMPARE(ledger.perhaps(kMe), 200 * kHour);
+        }
+    }
+
+    void aCopyAndItsOriginalAreOneAfterTheRecordIsLost()
+    {
+        Ledger before = fresh();
+        Seen a = instance("a", 100 * kHour);
+        told(a, before.look({ a }, kThen));
+        Seen copy = a;
+        copy.instance = QStringLiteral("copy");
+        copy.uuid = QStringLiteral("other");
+        before.look({ a, copy }, kThen);
+        QCOMPARE(lifeIn(before).total, 100 * kHour);
+        // Both say what they are; the record does not know either.
+        Ledger lost = fresh();
+        lost.look({ a, copy }, kThen + kDay);
+        QCOMPARE(lifeIn(lost).total, 100 * kHour);
+        QVERIFY(lost.doubts().isEmpty());
     }
 
     void anOldWorldIsOneUnderAnyNameAndVersion()

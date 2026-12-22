@@ -87,10 +87,10 @@ QString ownFolderPath()
 #endif
 }
 
-// What this data folder on this PC is called in the account: the same each time, whatever happens to the record in it.
-QString placeName(const QString& root)
+// Two states of one PC's share, as the account keeps them.
+QJsonValue joined(const QJsonValue& a, const QJsonValue& b)
 {
-    return ownerTag(QString::fromLatin1(QSysInfo::machineUniqueId()) + QLatin1Char('|') + QDir::cleanPath(root)).left(12);
+    return Share::merged(Share::fromJson(a.toObject()), Share::fromJson(b.toObject())).toJson();
 }
 
 QString machine()
@@ -154,7 +154,19 @@ void LifeKeeper::load()
         }
     }
     m_firstRead = m_ledger.origins().isEmpty();
-    m_ledger.onMachine(machine(), QSysInfo::machineUniqueId().isEmpty() ? QString() : placeName(APPLICATION->dataRoot()));
+    // What this PC is called, beside the record: when that is lost, its hours are still this PC's to the account.
+    const QString namePath = m_path + QStringLiteral(".pc");
+    QFile name(namePath);
+    const QStringList named = name.open(QIODevice::ReadOnly) ? QString::fromLatin1(name.read(200)).split(QLatin1Char(' ')) : QStringList();
+    name.close();
+    m_ledger.onMachine(machine(), named.size() == 2 && named.first() == machine() ? named.last() : QString());
+    if (const QStringList current{ machine(), m_ledger.pc() }; m_readable && named != current) {
+        QSaveFile file(namePath);
+        if (file.open(QIODevice::WriteOnly)) {
+            file.write(current.join(QLatin1Char(' ')).toLatin1());
+            file.commit();
+        }
+    }
     QFile seen(m_path + QStringLiteral(".seen"));
     if (!m_firstRead && seen.open(QIODevice::ReadOnly)) {
         const QJsonObject kept = QJsonDocument::fromJson(seen.readAll()).object();
@@ -663,7 +675,7 @@ const Life& LifeKeeper::life() const
                 const Share there = Share::fromJson(it.value().toObject());
                 const auto here = shares.constFind(it.key());
                 // This PC's own, as the account remembers it: more than is here when the data folder was put back.
-                shares.insert(it.key(), here == shares.cend() || here->rev > there.rev ? (here == shares.cend() ? there : *here) : Share::merged(*here, there));
+                shares.insert(it.key(), here == shares.cend() ? there : Share::merged(*here, there));
             }
         }
     }
@@ -685,29 +697,35 @@ QJsonObject LifeKeeper::toldShares()
     const QJsonObject last = account->box().note(id, QStringLiteral("life:told")).toObject();
     const qint64 at = static_cast<qint64>(last.value(QStringLiteral("at")).toDouble());
     const QJsonObject was = last.value(QStringLiteral("pcs")).toObject();
-    // Nothing is told before the first look is over: a first number that is half is one everybody saw.
-    if (m_firstRead || (!was.isEmpty() && now() - at < kTellEvery && now() >= at))
-        return was;
-    QHash<QString, Share> shares = m_ledger.shares(plain(id), QTimeZone::systemTimeZone(), true);
-    // What the account has of this PC and this PC does not: the data folder was put back from a backup, or the record was
-    // lost. The hours were played all the same.
     const QJsonObject kept = account->box().note(id, QStringLiteral("life:pcs")).toObject();
-    if (const auto own = shares.find(m_ledger.pc()); own != shares.end() && kept.contains(m_ledger.pc())) {
-        const Share there = Share::fromJson(kept.value(m_ledger.pc()).toObject());
-        if (there.rev > own->rev) {
-            m_ledger.catchUp(plain(id), there.rev);
-            own->rev = there.rev;
-            m_life.reset();
-            if (!m_save.isActive())
-                m_save.start();
+    // Neither what was told last nor what the account has is ever less than this: the record here may have been lost, or
+    // put back from a backup, and the hours were played all the same.
+    const auto grown = [&kept, &was](const QString& pc, QJsonObject share) {
+        for (const QJsonObject* known : { &was, &kept }) {
+            if (known->contains(pc) && known->value(pc) != share)
+                share = joined(share, known->value(pc)).toObject();
         }
-        *own = Share::merged(*own, there);
+        return share;
+    };
+    // Nothing is told before the first look is over: a first number that is half is one everybody saw.
+    if (m_firstRead || (!was.isEmpty() && now() - at < kTellEvery && now() >= at)) {
+        QJsonObject out;
+        for (auto it = was.constBegin(); it != was.constEnd(); ++it)
+            out.insert(it.key(), grown(it.key(), it.value().toObject()));
+        return out;
     }
+    if (m_ledger.catchUp(plain(id), Share::fromJson(grown(m_ledger.pc(), {})))) {
+        m_life.reset();
+        if (!m_save.isActive())
+            m_save.start();
+    }
+    const QHash<QString, Share> shares = m_ledger.shares(plain(id), QTimeZone::systemTimeZone(), true);
     QJsonObject pcs;
     for (auto it = shares.cbegin(); it != shares.cend(); ++it) {
         // A PC on which nothing was played has nothing to say.
-        if (*it != Share{} && (!it->months.isEmpty() || !it->origins.isEmpty() || !it->worlds.isEmpty()))
-            pcs.insert(it.key(), it->toJson());
+        const QJsonObject share = grown(it.key(), it->toJson());
+        if (const Share all = Share::fromJson(share); !all.months.isEmpty() || !all.origins.isEmpty() || !all.worlds.isEmpty())
+            pcs.insert(it.key(), share);
     }
     if (pcs != was)
         account->box().setNote(id, QStringLiteral("life:told"), QJsonObject{ { QStringLiteral("at"), now() }, { QStringLiteral("pcs"), pcs } });
@@ -736,6 +754,7 @@ void LifeKeeper::joinAccount()
         m_life.reset();
         emit this->changed();
     };
+    life.join = joined;
     life.heard = [this] {
         m_heard.start();
         // A card may have waited for it.
