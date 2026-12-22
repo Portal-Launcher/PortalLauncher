@@ -140,6 +140,9 @@ class Request : public Task {
     void setSink(std::unique_ptr<Sink> sink) { m_sink = std::move(sink); }
     void setLogCat(LogCatFunc logCat) { m_logCat = logCat; }
 
+    /// How long the answer may stay silent, instead of the time from Settings: for something that can do without it.
+    void setPatience(int milliseconds) { m_patienceMs = milliseconds; }
+
     // automatically handle HTTP 429 Too Many Requests errors and retry
     void enableAutoRetry(bool enable);
 
@@ -202,7 +205,19 @@ class Request : public Task {
 
     /// How long the answer may go quiet before it is given up, and whether that is what stopped it.
     int m_transferTimeoutMs = 0;
+    int m_patienceMs = 0;
     bool m_timedOut = false;
+
+    /// A file fetched while a speed limit is chosen: read in turns, with a clock of its own, since the network's
+    /// would take the pauses for silence.
+    bool m_paced = false;
+    bool m_sent = false;
+    QTimer m_quiet;
+    void hearOut();
+    void wentQuiet();
+    qint64 takeTurn(qint64 most);
+    /// Passes on what has arrived, `most` bytes of it at most.
+    qint64 readSome(qint64 most);
 
     HttpMethod m_httpMethod = HttpMethod::Get;
     PostData m_postData;
