@@ -12,6 +12,8 @@
 #include <QTcpSocket>
 #include <QThread>
 
+#include "Leaving.h"
+
 #include <algorithm>
 #include <utility>
 
@@ -305,16 +307,10 @@ Live& live()
 }
 
 // The thread the links live on. It goes with the application object, whether the program ends
-// through its event loop or, as a test does, without one: a thread still running when its
-// object is destroyed ends the whole program on the spot.
+// through its event loop or, as a test does, without one.
 class LinkThread : public QObject {
    public:
-    explicit LinkThread(QObject* parent) : QObject(parent)
-    {
-        thread.setObjectName(QStringLiteral("portal-link"));
-        thread.start(QThread::HighPriority);
-        hand.moveToThread(&thread);
-    }
+    explicit LinkThread(QObject* parent) : QObject(parent), hand(new QObject) { hand->moveToThread(thread.get()); }
     ~LinkThread() override { stop(); }
 
     // In this order, whoever asks first: the links go on their thread, the thread stops, the library ends.
@@ -322,13 +318,13 @@ class LinkThread : public QObject {
     {
         if (std::exchange(stopped, true))
             return;
-        if (thread.isRunning()) {
+        if (thread.get()) {
             // A link that is still up hangs up and is destroyed where it lives, so the other side hears it
             // now and the library has nothing left to wait for. Not for ever: a thread that is stuck must
             // not keep the program from ending.
             const auto done = std::make_shared<QSemaphore>();
             QMetaObject::invokeMethod(
-                &hand,
+                hand,
                 [done] {
                     QList<PeerLink*> left;
                     {
@@ -342,16 +338,18 @@ class LinkThread : public QObject {
                 Qt::QueuedConnection);
             if (!done->tryAcquire(1, 3000))
                 qCWarning(linkLog) << "the links did not end in time";
-            thread.quit();
-            thread.wait(3000);
+            // A thread that is stuck keeps what lives on it.
+            if (thread.stop())
+                delete hand;
+            hand = nullptr;
         }
         // The library's own threads end here too, before the program's statics are taken down.
         rtc::Cleanup().wait_for(std::chrono::seconds(2));
     }
 
-    QThread thread;
+    Leaving::Thread thread{ QStringLiteral("portal-link"), QThread::HighPriority };
     // Lives on the thread; what has to run there is sent to it.
-    QObject hand;
+    QObject* hand;
     bool stopped = false;
 };
 
@@ -370,7 +368,7 @@ QThread* linkThread()
         // Worlds says goodbye first and then calls endAll() itself. This is for a program that ends without it.
         QObject::connect(qApp, &QCoreApplication::aboutToQuit, made.data(), [] { PeerLink::endAll(); });
     }
-    return &made->thread;
+    return made->thread.get();
 }
 
 }  // namespace

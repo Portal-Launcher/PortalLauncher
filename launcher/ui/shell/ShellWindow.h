@@ -2,6 +2,7 @@
 #pragma once
 
 #include <QObject>
+#include <QPointer>
 #include <QString>
 
 #include <atomic>
@@ -110,6 +111,8 @@ class Window : public QObject {
     WindowFrame* m_frame = nullptr;
     UiDriver* m_driver = nullptr;  // only with Launcher_UI_DRIVER
     std::atomic<bool> m_framed{ false };
+    // The engine owns it.
+    QPointer<DiscoverImageProvider> m_discoverImages;
     bool m_failed = false;
 
 };

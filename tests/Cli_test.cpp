@@ -150,6 +150,16 @@ class CliTest : public QObject {
     Q_OBJECT
 
    private slots:
+    // Restart in Settings used to start the game of the shortcut Portal was opened with once more.
+    void aRestartDoesNotRepeatWhatTheStartWasFor()
+    {
+        QCOMPARE(argumentsForRestart({ "--launch", "pack", "--server", "play.example.com", "--profile", "Steve" }), QStringList());
+        QCOMPARE(argumentsForRestart({ "--dir", "D:/portal", "--launch", "pack", "--classic", "--show-window" }), QStringList({ "--dir", "D:/portal", "--classic" }));
+        QCOMPARE(argumentsForRestart({ "-d", ".", "-l", "pack" }), QStringList({ "-d", "." }));
+        QCOMPARE(argumentsForRestart({ "--dir=D:/a b", "pack.mrpack", "--safe-mode" }), QStringList({ "--dir=D:/a b", "--safe-mode" }));
+        QCOMPARE(argumentsForRestart({ "--after-crash", "--import", "https://example.com/x.zip" }), QStringList());
+    }
+
     void commandsAreRead()
     {
         QCOMPARE(parse({}).kind, Command::Kind::None);

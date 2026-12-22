@@ -43,6 +43,7 @@
 #include "InstanceList.h"
 #include "Json.h"
 #include "SettingsDiscord.h"
+#include "cli/CliCommand.h"
 #include "SettingsMore.h"
 #include "ShellApp.h"
 #include "ShellLibrary.h"
@@ -1374,7 +1375,8 @@ void Settings::restart()
     }
     const QString exe = QDir::toNativeSeparators(QCoreApplication::applicationFilePath());
     QStringList quoted;
-    for (const QString& arg : QCoreApplication::arguments().mid(1))
+    const QStringList args = Cli::argumentsForRestart(QCoreApplication::arguments().mid(1));
+    for (const QString& arg : args)
         quoted.append(QLatin1Char('"') + arg + QLatin1Char('"'));
 #ifdef Q_OS_WIN
     QProcess helper;
@@ -1385,11 +1387,11 @@ void Settings::restart()
     if (!helper.startDetached())
         return;
 #else
-    if (!QProcess::startDetached(QStringLiteral("sh"), QStringList{ QStringLiteral("-c"), QStringLiteral("sleep 2; exec \"$0\" \"$@\""), exe } +
-                                                           QCoreApplication::arguments().mid(1)))
+    if (!QProcess::startDetached(QStringLiteral("sh"), QStringList{ QStringLiteral("-c"), QStringLiteral("sleep 2; exec \"$0\" \"$@\""), exe } + args))
         return;
 #endif
-    QCoreApplication::quit();
+    // A turn later: leaving takes the window down, and this was called from inside it.
+    QTimer::singleShot(0, qApp, [] { QCoreApplication::quit(); });
 }
 
 // ---- About

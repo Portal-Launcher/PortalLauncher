@@ -167,6 +167,8 @@ Window::Window(QObject* parent) : QObject(parent) {}
 
 Window::~Window()
 {
+    if (m_discoverImages)
+        m_discoverImages->leave();
     // The engine's objects reference the backend, so it goes first.
     delete m_engine;
     m_engine = nullptr;
@@ -247,7 +249,8 @@ bool Window::load()
     m_engine->addImageProvider(QStringLiteral("face"), new FaceImageProvider);
     m_engine->addImageProvider(QStringLiteral("content"), new ContentImageProvider);
     SkinKit::registerProviders(m_engine);
-    m_engine->addImageProvider(QStringLiteral("discover"), new DiscoverImageProvider);
+    m_discoverImages = new DiscoverImageProvider;
+    m_engine->addImageProvider(QStringLiteral("discover"), m_discoverImages);
 #ifdef LAUNCHER_UI_DRIVER
     // A scripted run: nothing may open outside the window, so the older
     // dialogs and the browser are left alone.

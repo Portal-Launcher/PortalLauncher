@@ -32,6 +32,7 @@
 #include "InstanceItem.h"
 #include "InstanceList.h"
 #include "LaunchMode.h"
+#include "Leaving.h"
 #include "LibraryView.h"
 #include "ShellCatalog.h"
 #include "discover/DiscoverPrompts.h"
@@ -923,6 +924,8 @@ void Library::wantSizes()
             qint64 total = 0;
             QDirIterator it(root, QDir::Files | QDir::Hidden | QDir::System | QDir::NoSymLinks, QDirIterator::Subdirectories);
             while (it.hasNext()) {
+                if (Leaving::begun())
+                    return;
                 it.next();
                 total += it.fileInfo().size();
             }

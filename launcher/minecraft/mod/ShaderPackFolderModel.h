@@ -14,7 +14,10 @@ class ShaderPackFolderModel : public ResourceFolderModel {
 
     virtual QString id() const override { return "shaderpacks"; }
 
-    [[nodiscard]] Resource* createResource(const QFileInfo& info) override { return new ShaderPack(info); }
+    [[nodiscard]] ResourceMaker resourceMaker() const override
+    {
+        return [](const QFileInfo& file) -> Resource* { return new ShaderPack(file); };
+    }
 
     [[nodiscard]] Task* createParseTask(Resource& resource) override
     {
