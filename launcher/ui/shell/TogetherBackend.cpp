@@ -518,6 +518,19 @@ void Together::startKeeping()
     }
 }
 
+void Together::keep(const PortalAccount::AccountSync::Source& source)
+{
+    startKeeping();
+    if (keeping().sync)
+        keeping().sync->add(source);
+}
+
+void Together::kept(const QString& key)
+{
+    if (keeping().sync)
+        keeping().sync->touched(key);
+}
+
 void Together::keepWithAccount()
 {
     if (!m_window || !m_window->settings())
