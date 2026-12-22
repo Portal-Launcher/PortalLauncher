@@ -2,6 +2,7 @@ import QtQuick
 import Portal
 import Portal.Backend
 import "../Format.js" as Format
+import "../world"
 import "InstanceWords.js" as InstanceWords
 
 // The worlds of this instance, with backups one click away.
@@ -24,7 +25,11 @@ Item {
     readonly property bool anyCounted: Object.values(counted).some(p => p.state === "ok")
     readonly property int cardHeight: 132
     onInstChanged: if (inst) Qt.callLater(() => { if (tab.inst) Stats.want(tab.inst.instanceId) })
-    Component.onCompleted: if (inst) Stats.want(inst.instanceId)
+    Component.onCompleted: {
+        if (inst)
+            Stats.want(inst.instanceId)
+        findTrial()
+    }
     readonly property real scrollY: list.visible ? list.contentY - list.originY + list.topMargin : 0
 
     readonly property int barHeight: 62
@@ -74,8 +79,34 @@ Item {
         space.item.show(tab.inst, world)
     }
 
+    // Whether a world survives another version, tried on a copy.
+    function showTrial(world) {
+        if (!world)
+            return
+        trial.active = true
+        trial.item.show(tab.inst, world)
+    }
+    // The bell leads here when a trial is over. The list of worlds may still be on its way.
+    readonly property string trialWanted: host.trialWanted
+    onTrialWantedChanged: findTrial()
+    function findTrial() {
+        const world = trialWanted.length > 0 ? worlds.all.find(w => w.folder === trialWanted) : undefined
+        if (!world)
+            return
+        host.trialWanted = ""
+        showTrial(world)
+    }
+    Connections {
+        target: tab.worlds
+        function onAllChanged() { tab.findTrial() }
+    }
+
     function lab(c) {
-        if (c.what === "restore" && worlds.all.length > 0) {
+        if (c.what === "trial") {
+            showTrial(worlds.all.find(w => w.folder === c.world) || worlds.all[0])
+            if (trial.item)
+                console.info("trial " + trial.item.lab(c))
+        } else if (c.what === "restore" && worlds.all.length > 0) {
             restore.world = worlds.all[0]
             restore.open()
         } else if (c.what === "delete" && worlds.all.length > 0) {
@@ -316,6 +347,12 @@ Item {
             onTriggered: tab.showSpace(worldMenu.target)
         }
         MenuItem {
+            objectName: "worldTrialEntry"
+            text: qsTr("Try on another version")
+            iconName: "flask-conical"
+            onTriggered: tab.showTrial(worldMenu.target)
+        }
+        MenuItem {
             text: qsTr("Open folder")
             iconName: "folder-open"
             onTriggered: tab.worlds.openFolder(worldMenu.target)
@@ -334,6 +371,15 @@ Item {
         id: space
         active: false
         sourceComponent: WorldSpaceSheet {}
+    }
+    Loader {
+        id: trial
+        active: false
+        sourceComponent: WorldTrialSheet {
+            game: tab.host.detail.game
+            worlds: tab.worlds
+            onPackWanted: tab.host.openPackVersions()
+        }
     }
 
     Dialog {

@@ -926,6 +926,9 @@ Item {
                             // A caller can ask for a tab, as Home does when it opens the logs after a crash.
                             if (args.tab !== undefined && it.tab !== undefined)
                                 it.tab = args.tab
+                            // The bell's row about a world that was tried on another version.
+                            if (args.trial !== undefined && it.takeTrial !== undefined)
+                                it.takeTrial(args.trial, args)
                             // Home's crash row: the way out it offered is taken here, as the Overview would.
                             if (args.crashAction !== undefined && it.takeCrashAction !== undefined)
                                 it.takeCrashAction(args.crashAction, args)

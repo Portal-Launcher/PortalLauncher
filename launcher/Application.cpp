@@ -2327,6 +2327,10 @@ LaunchController* Application::startController(MinecraftInstance* instance,
     }
     connect(controller, &LaunchController::finished, this, &Application::controllerFinished);
     addRunningInstance();
+    if (instance->isTrial()) {
+        QMetaObject::invokeMethod(controller, &Task::start, Qt::QueuedConnection);
+        return controller;
+    }
     // Let Modrinth friends see what we are playing.
     if (ModrinthShared::isSignedIn()) {
         ModrinthFriends::get()->ensureConnected();

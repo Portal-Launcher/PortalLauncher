@@ -196,7 +196,9 @@ void RuntimePrepare::executeTask()
         prepareJava();
     if (sw.highPerformanceGpu)
         prepareGpu();
-    prepareAgent();
+    // The agent tells Portal and friends who is playing; a trial is nobody's game.
+    if (!m_parent->instance()->isTrial())
+        prepareAgent();
     if (sw.managedMods) {
         prepareMods();
         return;
