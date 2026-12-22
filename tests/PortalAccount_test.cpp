@@ -2492,6 +2492,135 @@ class PortalAccountTest : public QObject {
         QCOMPARE(account.plays.size(), 1);
     }
 
+    // What a real PC does to a session: it sleeps, its clock is changed, two games run at once, and one world is opened
+    // twice. Nothing is counted twice and nothing is lost.
+    void countsThroughSleepClocksAndTwoGames()
+    {
+        QTemporaryDir dir;
+        const QString who("069a79f444e94726a5befca90e38aaf5");
+        const QString dashedWho("069a79f4-44e9-4726-a5be-fca90e38aaf5");
+        PortalAccount::Game game;
+        game.name = "Cobblestone Nights";
+        game.minecraft = "1.21.1";
+        FakeAccount account(dir.filePath("box.json"));
+        account.box().setNote(who, "stats:on", true);
+        account.box().setNote(who, "help:on", true);
+        account.offlineAs(who);
+        PortalAccount::Later later(&account);
+        later.setSpread(0, 0);
+        PortalAccount::PlayStats stats(&account, &later);
+        constexpr qint64 kMinute = 60 * 1000;
+        qint64 awake = 5000;
+        qint64 wall = QDateTime::currentMSecsSinceEpoch();
+        stats.setClock([&awake] { return awake; });
+        stats.setWall([&wall] { return wall; });
+        stats.setResolver([](const QString&, QObject*, const std::function<void(bool)>& then) { then(true); });
+        stats.setPrivateLookup([](const QString&, QObject*, const std::function<void(bool)>& then) { then(false); });
+        const auto waiting = [&] { return account.box().note(who, "stats:waiting").toArray(); };
+        const auto worlds = [&] { return account.box().note(who, "stats:worlds").toObject(); };
+        const auto mined = [](const QJsonValue& world) {
+            return world.toObject().value("stats").toObject().value("minecraft:mined").toObject().value("minecraft:stone").toInt();
+        };
+        const auto play = [&](const QString& id, const QString& root) {
+            PortalAccount::PlayStats::Launch launch;
+            launch.player = dashedWho;
+            stats.started(id, game, root);
+            stats.launched(id, launch);
+            stats.gameUp(id);
+        };
+        // The worlds have been read once the session says how many screenshots there were.
+        const auto stop = [&](const QString& id, qsizetype sessions) {
+            stats.stopped(id, false);
+            QCOMPARE(waiting().size(), sessions);
+            QTRY_VERIFY(waiting().last().toObject().contains("shots"));
+        };
+
+        // An hour played, eight asleep, half an hour played: an hour and a half, and the world is of the time it ended.
+        const QString one = dir.filePath("one");
+        const qint64 began = wall;
+        play("one", one);
+        awake += 90 * kMinute;
+        wall += 570 * kMinute;
+        writeWorld(one, "Mine", dashedWho, "{\"stats\":{\"minecraft:mined\":{\"minecraft:stone\":12}}}", {}, levelDat(0, false));
+        stop("one", 1);
+        QCOMPARE(waiting().last().toObject().value("seconds").toInt(), 90 * 60);
+        QCOMPARE(waiting().last().toObject().value("start").toDouble(), static_cast<double>(began));
+        const QString mine = PortalAccount::worldKey(who, "one", "Mine");
+        QTRY_COMPARE(worlds().value(mine).toObject().value("at").toDouble(), static_cast<double>(wall));
+
+        // The clock is put forward a day and back again while playing: as long as it was.
+        play("one", one);
+        wall += 24 * 60 * kMinute;
+        awake += 10 * kMinute;
+        stats.mark();
+        wall -= 24 * 60 * kMinute - 20 * kMinute;
+        awake += 10 * kMinute;
+        stop("one", 2);
+        QCOMPARE(waiting().last().toObject().value("seconds").toInt(), 20 * 60);
+
+        // It was two hours ahead when the game began and is put right while playing: the session ends now, not in two
+        // hours, where the service would turn it away.
+        wall += 120 * kMinute;
+        play("one", one);
+        awake += 30 * kMinute;
+        wall -= 90 * kMinute;
+        stop("one", 3);
+        QCOMPARE(waiting().last().toObject().value("seconds").toInt(), 30 * 60);
+        QCOMPARE(waiting().last().toObject().value("start").toDouble(), static_cast<double>(wall - 30 * kMinute));
+
+        // The same world opened twice in one session is one world, with the numbers it had at the end.
+        play("one", one);
+        writeWorld(one, "Mine", dashedWho, "{\"stats\":{\"minecraft:mined\":{\"minecraft:stone\":20}}}", {}, levelDat(0, false));
+        stats.gameLine("one", "[12:00:00] [Server thread/INFO]: Starting integrated minecraft server version 1.21.1");
+        stats.gameLine("one", "[12:10:00] [Server thread/INFO]: Starting integrated minecraft server version 1.21.1");
+        writeWorld(one, "Mine", dashedWho, "{\"stats\":{\"minecraft:mined\":{\"minecraft:stone\":31}}}", {}, levelDat(0, false));
+        awake += 20 * kMinute;
+        wall += 20 * kMinute;
+        stop("one", 4);
+        QTRY_COMPARE(mined(worlds().value(mine)), 31);
+        QCOMPARE(worlds().size(), 1);
+
+        // Two games at once on the same server. The one that ends last read its numbers first: the newer ones stay.
+        const QString two = dir.filePath("two");
+        const auto server = [&](const QString& root, qint64 at, int stone) {
+            QVERIFY(QDir().mkpath(root + "/.portal/stats"));
+            QFile out(root + "/.portal/stats/server-d4e5f6.json");
+            QVERIFY(out.open(QIODevice::WriteOnly));
+            out.write(QJsonDocument(QJsonObject{ { "v", 1 }, { "kind", "server" }, { "uuid", dashedWho }, { "host", "mc.hypixel.net" }, { "at", static_cast<double>(at) },
+                                                 { "stats", QJsonObject{ { "minecraft:mined", QJsonObject{ { "minecraft:stone", stone } } } } } }).toJson());
+        };
+        play("one", one);
+        play("two", two);
+        awake += 40 * kMinute;
+        wall += 40 * kMinute;
+        server(one, wall - 10 * kMinute, 500);
+        server(two, wall - 30 * kMinute, 300);
+        stop("one", 5);
+        const auto ofServer = [&] {
+            const QJsonObject all = worlds();
+            const auto found = std::find_if(all.constBegin(), all.constEnd(), [](const QJsonValue& value) { return value.toObject().value("kind").toString() == "server"; });
+            return found == all.constEnd() ? QJsonObject() : (*found).toObject();
+        };
+        QTRY_COMPARE(mined(ofServer()), 500);
+        QCOMPARE(ofServer().value("at").toDouble(), static_cast<double>(wall - 10 * kMinute));
+        awake += 5 * kMinute;
+        wall += 5 * kMinute;
+        stop("two", 6);
+        QCOMPARE(waiting().last().toObject().value("seconds").toInt(), 45 * 60);
+        QCOMPARE(mined(ofServer()), 500);
+        QCOMPARE(worlds().size(), 2);
+
+        // Each of the six is a session of its own, and all of them go with what time it is on this PC.
+        QSet<QString> ids;
+        for (const auto& session : waiting())
+            ids.insert(session.toObject().value("id").toString());
+        QCOMPARE(ids.size(), 6);
+        account.signIn(who, QJsonObject{ { "prefs", QJsonObject{ { "stats", true }, { "help", true } } } });
+        later.sendNow();
+        QTRY_VERIFY(waiting().isEmpty());
+        QVERIFY(std::all_of(account.bundles.cbegin(), account.bundles.cend(), [](const QJsonObject& bundle) { return bundle.value("clock").toDouble() > 1.7e12; }));
+    }
+
     void keepsAGameTheLauncherWentDownWith()
     {
         QTemporaryDir dir;

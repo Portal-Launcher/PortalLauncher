@@ -46,6 +46,18 @@
 #include "ui/shell/InstanceSettings.h"
 #include "ui/shell/InstanceHealth.h"
 
+#if defined(Q_OS_WIN)
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#include <windows.h>
+#elif defined(Q_OS_MACOS)
+#include <time.h>
+#endif
+
 namespace PortalAccount {
 
 namespace {
@@ -691,6 +703,11 @@ QJsonArray serversPlayed(const QString& gameRoot, const QString& dashedUuid, qin
                            { QStringLiteral("kind"), parts.captured(1) },
                            { QStringLiteral("stats"), stats },
                            { QStringLiteral("fresh"), false } };
+        // When the agent read them off the server. Of two games on one server the one that ends last may have the older
+        // numbers, and those must not look like the server had started over.
+        const double at = kept.value(QStringLiteral("at")).toDouble();
+        if (at > 1.2e12)
+            entry.insert(QStringLiteral("at"), at);
         if (!flat.isEmpty())
             readOld(entry, flat);
         if (!newest.isEmpty())
@@ -740,14 +757,25 @@ PlayStats* PlayStats::get()
 
 PlayStats::PlayStats(Account* account, Later* later) : QObject(account), m_service(account), m_later(later)
 {
+    // It stands still while the PC sleeps: a game left open overnight was not played all night. Qt's own does on Linux
+    // alone.
     m_clock = [] {
+#if defined(Q_OS_WIN)
+        ULONGLONG awake = 0;
+        if (QueryUnbiasedInterruptTime(&awake))
+            return static_cast<qint64>(awake / 10000);
+#elif defined(Q_OS_MACOS)
+        if (const quint64 awake = clock_gettime_nsec_np(CLOCK_UPTIME_RAW))
+            return static_cast<qint64>(awake / 1000000);
+#endif
         static QElapsedTimer since = [] {
             QElapsedTimer timer;
             timer.start();
             return timer;
         }();
-        return since.elapsed();
+        return static_cast<qint64>(since.elapsed());
     };
+    m_wall = [] { return QDateTime::currentMSecsSinceEpoch(); };
     m_isFriend = [](const QString&) { return false; };
     // What the service's last hello said about the agent, kept for this account (StatsAgent::hear)
     m_agentAllowed = [this](const Game& game) { return StatsAgent::allowed(*m_service, game); };
@@ -1303,7 +1331,7 @@ void PlayStats::gameUp(const QString& instanceId)
     if (found == m_running.end() || found->up)
         return;
     found->up = true;
-    found->start = QDateTime::currentMSecsSinceEpoch();
+    found->start = m_wall();
     found->upAt = m_clock();
     found->session.start = found->start;
     found->session.end = found->start;
@@ -1543,7 +1571,7 @@ void PlayStats::stopped(const QString& instanceId, bool crashed, const QString& 
     const auto found = m_running.constFind(instanceId);
     if (found == m_running.constEnd())
         return;
-    const Running run = found.value();
+    Running run = found.value();
     disconnect(run.lines);
     m_running.erase(found);
     // It ends the ordinary way: its mark is not needed any more.
@@ -1569,8 +1597,17 @@ void PlayStats::stopped(const QString& instanceId, bool crashed, const QString& 
 
     // How long it ran is counted on a clock that only goes forward: setting the PC's clock mid-game changes nothing.
     const qint64 played = std::clamp<qint64>(m_clock() - run.upAt, 0, kLongest);
+    // The files of the session are looked for from here on, whatever happened to the clock.
+    const qint64 wall = m_wall();
+    qint64 since = run.start;
+    // The PC's clock was put back to before the game began, so the start was wrong and would be in the future: the
+    // session is put where it belongs, at the end of it now.
+    if (wall < run.start)
+        since = run.start = run.session.start = wall - played;
     Session session = run.session;
     session.end = run.start + played;
+    // When the PC slept in between, the session is shorter than the time that went by.
+    const qint64 until = std::max(session.end, wall);
     // How it ended, from the process itself: the launcher stopping it is not a crash.
     if (run.exitKnown)
         session.ended = run.stoppedByLauncher ? QStringLiteral("killed")
@@ -1629,7 +1666,7 @@ void PlayStats::stopped(const QString& instanceId, bool crashed, const QString& 
     const int began = QDateTime::fromMSecsSinceEpoch(run.start).date().year();
     const QString player = year && !run.launch.player.isEmpty() && plain(run.launch.player) == plain(account) ? account : QString();
     auto* reading = new QFutureWatcher<Afterwards>(this);
-    connect(reading, &QFutureWatcher<Afterwards>::finished, this, [this, reading, run, account, began, instanceId, kept, alone, end = session.end] {
+    connect(reading, &QFutureWatcher<Afterwards>::finished, this, [this, reading, run, account, began, instanceId, kept, alone, played, until] {
         reading->deleteLater();
         const Afterwards found = reading->result();
         if (kept || alone) {
@@ -1639,7 +1676,7 @@ void PlayStats::stopped(const QString& instanceId, bool crashed, const QString& 
             amend(account, run.id, more);
         }
         if (wanted(account)) {
-            sendWorlds(found.worlds, run, account, began, instanceId, end);
+            sendWorlds(found.worlds, run, account, began, instanceId, until);
             // Played on a server with the agent in: whether the game's own numbers came back. One without a public
             // name may be kept private, and then nothing is looked at.
             const bool onServer = std::any_of(run.session.joins.cbegin(), run.session.joins.cend(), [](const Join& one) { return one.kind == QLatin1String("server"); });
@@ -1647,11 +1684,11 @@ void PlayStats::stopped(const QString& instanceId, bool crashed, const QString& 
                                                [](const Join& one) { return one.kind == QLatin1String("server") && one.host.isEmpty(); });
             const bool counted = std::any_of(found.worlds.cbegin(), found.worlds.cend(),
                                              [](const QJsonValue& one) { return one.toObject().value(QStringLiteral("kind")).toString() == QLatin1String("server"); });
-            if (run.launch.agent && onServer && (counted || (allNamed && end - run.start >= kServerCounted)) && helps(account))
+            if (run.launch.agent && onServer && (counted || (allNamed && played >= kServerCounted)) && helps(account))
                 m_ledger->amendStart(account, run.startId, QJsonObject{ { QStringLiteral("server"), counted } });
         }
     });
-    reading->setFuture(QtConcurrent::run(lookAfterwards, run.root, player, run.start, session.end, session.crashed(), run.launch.modList));
+    reading->setFuture(QtConcurrent::run(lookAfterwards, run.root, player, since, until, session.crashed(), run.launch.modList));
 }
 
 void PlayStats::sendWorlds(const QJsonArray& worlds, const Running& run, const QString& account, int year, const QString& instanceId, qint64 end)
@@ -1684,6 +1721,10 @@ void PlayStats::sendWorlds(const QJsonArray& worlds, const Running& run, const Q
         const QJsonObject world = value.toObject();
         const QString key = value.toObject().value(QStringLiteral("key")).toString();
         const QJsonObject before = sent.value(key).toObject();
+        const double at = std::min(world.value(QStringLiteral("at")).toDouble(static_cast<double>(end)), static_cast<double>(end));
+        // Newer numbers of the same server are waiting already.
+        if (world.contains(QStringLiteral("kind")) && kept.value(key).toObject().value(QStringLiteral("at")).toDouble() > at)
+            continue;
         // Only the advancements the service does not have yet.
         const double had = before.value(QStringLiteral("a")).toDouble();
         QJsonObject advancements;
@@ -1696,7 +1737,7 @@ void PlayStats::sendWorlds(const QJsonArray& worlds, const Running& run, const Q
                            { QStringLiteral("year"), year },
                            { QStringLiteral("pack"), run.game.name.left(80) },
                            { QStringLiteral("fresh"), world.value(QStringLiteral("fresh")).toBool() || kept.value(key).toObject().value(QStringLiteral("fresh")).toBool() },
-                           { QStringLiteral("at"), static_cast<double>(end) },
+                           { QStringLiteral("at"), at },
                            { QStringLiteral("stats"), world.value(QStringLiteral("stats")) } };
         for (const QString& field : { QStringLiteral("mode"), QStringLiteral("hardcore"), QStringLiteral("kind"), QStringLiteral("host"), QStringLiteral("reader"),
                                       QStringLiteral("achievements") }) {
