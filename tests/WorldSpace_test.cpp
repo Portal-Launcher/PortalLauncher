@@ -3,6 +3,7 @@
 #include <QDir>
 #include <QDirIterator>
 #include <QFile>
+#include <QProcess>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
@@ -261,6 +262,29 @@ class WorldSpaceTest : public QObject {
         QCOMPARE(all(world).value(world + "/session.lock"), QByteArray("x"));
         QCOMPARE(packWorld(world, go).files, 0);
         QCOMPARE(lockOf(world), Lock::Free);
+    }
+
+    // A dimension somebody keeps in another place is not looked into, nor written to.
+    void whatALinkLeadsToIsNotTheWorld()
+    {
+        QTemporaryDir dir;
+        const QString world = dir.filePath("World");
+        writeRegion(world + "/region/r.0.0.mca", { { 0, chunk("minecraft:grass_block", 1) } });
+        writeRegion(dir.filePath("elsewhere/region/r.0.0.mca"), { { 0, chunk("minecraft:netherrack", 1) } });
+        if (QTest::currentTestFailed())
+            return;
+#ifdef Q_OS_WIN
+        // A folder link needs no rights there.
+        QCOMPARE(QProcess::execute("cmd", { "/c", "mklink", "/J", QDir::toNativeSeparators(world + "/DIM-1"), QDir::toNativeSeparators(dir.filePath("elsewhere")) }), 0);
+#else
+        QVERIFY(QFile::link(dir.filePath("elsewhere"), world + "/DIM-1"));
+#endif
+        const Content content = contentOf(world);
+        QVERIFY(content.whole);
+        QCOMPARE(content.files, 1);
+        QCOMPARE(content.dimensions.size(), 1);
+        // The link goes before the folder it is in is cleared away.
+        QVERIFY(QDir().rmdir(world + "/DIM-1") || QFile::remove(world + "/DIM-1"));
     }
 
     // The power went while a region was packed, on a drive that takes the old name away before it writes the new one.
