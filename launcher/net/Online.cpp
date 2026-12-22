@@ -81,7 +81,7 @@ bool Online::silent()
 Online::Online(QObject* parent) : QObject(parent)
 {
     m_again.setSingleShot(true);
-    connect(&m_again, &QTimer::timeout, this, &Online::ask);
+    connect(&m_again, &QTimer::timeout, this, [this] { ask(); });
     // Nothing is asked while a game runs; once it is over the line is looked at right away.
     if (auto* running = APPLICATION_DYN)
         connect(running, &Application::updateAllowedChanged, this, [this](bool idle) {
