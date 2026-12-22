@@ -97,7 +97,7 @@ QVariantList heldWords(const QJsonObject& me, const QJsonObject& friends, const 
 
     const QString helped = joined({ used.value(QStringLiteral("pc")).toBool() ? tr("what kind of PC you have") : QString(),
                                     several(number(used, "uses"), tr("1 day of which features you used"), tr("%1 days of which features you used")),
-                                    several(number(used, "crashes"), tr("the number of 1 crash it counted"), tr("the numbers of %1 crashes it counted")) });
+                                    several(number(used, "crashes"), tr("1 crash that was counted"), tr("%1 crashes that were counted")) });
     add(tr("Help make Portal better"), !helped.isEmpty() || prefs.value(QStringLiteral("help")).toBool(false) ? helped : tr("Nothing, and it is not turned on"));
     return out;
 }

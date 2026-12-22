@@ -85,6 +85,8 @@ class Service : public Account {
     const QJsonObject& revs() const override { return m_revs; }
     // The answer never comes once `ctx` is gone, as with call().
     void setPref(QObject* ctx, const QString& key, const QJsonValue& value, const Callback& then = {});
+    // What setPref sends, for an account that says `prefs`.
+    static QJsonObject prefChange(const QString& key, const QJsonValue& value, const QJsonObject& prefs);
     // Several choices at once, sent as they are.
     void setPrefs(QObject* ctx, const QJsonObject& body, const Callback& then = {});
 

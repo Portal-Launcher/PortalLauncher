@@ -595,7 +595,7 @@ SettingsSection {
         SettingsToggleRow {
             label: qsTr("Help make Portal better")
             answers: qsTr("telemetry; analytics; usage data; crash reports; diagnostics")
-            description: qsTr("Off until you say yes. Sends how often you use Portal's features, what kind of PC you have (system, memory, processor cores, graphics brand, screens, Java, Portal's version and your country), and when a game crashes, what it ran on and which mod it came down to. Portal's admin can see it. Never files, logs or chat. It has nothing to do with your play statistics: either can be on without the other.")
+            description: qsTr("New accounts start with this off. Sends how often you use Portal's features, what kind of PC you have (system, memory and how much the game gets, processor cores, graphics brand, screens, Java, Portal's version and your country), and when a game crashes, when it was, the Minecraft version and loader, the exit code, the mod it came down to and whether Fix it worked. Portal's admin can see it. Never files, logs or chat. It has nothing to do with your play statistics: either can be on without the other. Turning it off stops the sending; Remove my statistics deletes what was sent before.")
             keywords: "telemetry analytics usage data crash reports diagnostics features pc hardware privacy opt in"
             switchName: "portalHelp"
             dim: !pane.on
@@ -603,8 +603,12 @@ SettingsSection {
             onFlipped: on => Together.answerHelp(on)
 
             notes: SettingsNote {
-                visible: pane.on && Together.helpAnswer.length === 0
-                text: qsTr("You have not answered this yet, so nothing of the kind is sent.")
+                visible: pane.on && (Together.helpWaiting || (Together.helpKnown && Together.helpAnswer.length === 0))
+                text: !Together.helpWaiting
+                    ? qsTr("You have not answered this yet, so nothing of the kind is sent.")
+                    : Together.helpAnswer === "yes"
+                    ? qsTr("Portal's service has not heard this yet. It is told when you are connected, and nothing is sent before then.")
+                    : qsTr("Portal's service has not heard this yet. It is told when you are connected. This PC has stopped sending already.")
             }
         }
     }

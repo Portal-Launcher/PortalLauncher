@@ -1684,6 +1684,7 @@ class PortalAccountTest : public QObject {
         QVERIFY(stats.helpAnswer().isNull());
         PortalAccount::PlayLedger::count("discover.open");
         crash("one");
+        const QStringList ofACrash = account.box().note(who, "stats:waiting").toArray().at(0).toObject().keys();
         later.sendNow();
         // Until the first round is answered, no second one goes out.
         QTRY_COMPARE(rounds.size(), 1);
@@ -1692,6 +1693,25 @@ class PortalAccountTest : public QObject {
         QCOMPARE(play.value("pack").toString(), QString("Cobblestone Nights"));
         for (const char* key : { "crashed", "crash", "ended", "fixed", "memoryMb", "java" })
             QVERIFY2(!play.contains(key), key);
+        // Nor does what is missing tell which one crashed: a session that ended well has the same fields.
+        stats.started("well", game, dir.path());
+        stats.launched("well", [] {
+            PortalAccount::PlayStats::Launch launch;
+            launch.memoryMb = 4096;
+            launch.java = 21;
+            return launch;
+        }());
+        stats.gameUp("well");
+        // Not even on this PC, while the game is up.
+        const QJsonObject open = account.box().note(who, "stats:open").toObject();
+        QCOMPARE(open.size(), 1);
+        QVERIFY(!open.begin().value().toObject().contains("memoryMb") && !open.begin().value().toObject().contains("java"));
+        clock += 60 * 1000;
+        stats.exited("well", 0, false, false);
+        stats.stopped("well", false);
+        const QJsonArray waiting = account.box().note(who, "stats:waiting").toArray();
+        QCOMPARE(waiting.size(), 1);
+        QCOMPARE(waiting.at(0).toObject().keys(), ofACrash);
         QVERIFY(!sent("uses") && !sent("setup") && !sent("crashes"));
         QVERIFY(account.box().note(who, "stats:uses").toObject().isEmpty());
 
@@ -1743,7 +1763,8 @@ class PortalAccountTest : public QObject {
         QTRY_COMPARE(account.count("PATCH", "/me"), 1);
         QCOMPARE(std::find_if(account.calls.cbegin(), account.calls.cend(), [](const FakeAccount::Call& one) { return one.verb == "PATCH"; })->body,
                  (QJsonObject{ { "help", true } }));
-        QTRY_VERIFY(!account.box().note("pc", "help:answer").isBool());
+        QVERIFY(!account.box().note("pc", "help:answer").isBool());
+        QTRY_VERIFY(!account.box().note(who, "help:answer").isBool());
         account.signIn(who, QJsonObject{ { "prefs", QJsonObject{ { "stats", true }, { "help", true } } } });
         QCOMPARE(stats.helpAnswer(), QJsonValue(true));
         QCOMPARE(account.count("PATCH", "/me"), 1);
@@ -1755,7 +1776,7 @@ class PortalAccountTest : public QObject {
         stats.answerHelp(false);
         stats.answerHelp(true);
         QCOMPARE(stats.helpAnswer(), QJsonValue(true));
-        QTRY_VERIFY(!account.box().note("pc", "help:answer").isBool());
+        QTRY_VERIFY(!account.box().note(who, "help:answer").isBool());
         QCOMPARE(account.count("PATCH", "/me"), 3);
         QCOMPARE(last(), (QJsonObject{ { "help", true } }));
 
@@ -1769,11 +1790,13 @@ class PortalAccountTest : public QObject {
         QTest::qWait(20);
         QCOMPARE(account.count("PATCH", "/me"), 4);
         QCOMPARE(stats.helpAnswer(), QJsonValue(false));
+        QVERIFY2(stats.helpWaiting(), "Settings says the service has not taken it");
         account.refuse = false;
         clock += 11 * 60 * 1000;
         account.signIn(who, QJsonObject{ { "prefs", QJsonObject{ { "stats", true }, { "help", true } } } });
-        QTRY_VERIFY(!account.box().note("pc", "help:answer").isBool());
+        QTRY_VERIFY(!account.box().note(who, "help:answer").isBool());
         QCOMPARE(last(), (QJsonObject{ { "help", false } }));
+        QVERIFY(!stats.helpWaiting());
 
         // A service from before the question is never asked about it.
         account.signIn(who, QJsonObject{ { "prefs", QJsonObject{ { "stats", true } } } });
@@ -1781,11 +1804,95 @@ class PortalAccountTest : public QObject {
         stats.answerHelp(true);
         QTest::qWait(20);
         QCOMPARE(account.count("PATCH", "/me"), before);
-        account.box().setNote("pc", "help:answer", QJsonValue());
 
-        // Another person's account on this PC is asked about by nobody: it has not answered.
+        // Another person's account on this PC is asked about by nobody: it has not answered, and the answer that still
+        // waits is not theirs.
         account.signIn(QString(32, 'b'), QJsonObject{ { "prefs", QJsonObject{ { "stats", true }, { "help", QJsonValue::Null } } } });
         QVERIFY(stats.helpAnswer().isNull());
+        QTest::qWait(20);
+        QCOMPARE(account.count("PATCH", "/me"), before);
+        // The first person's reaches their own account.
+        account.signIn(who, QJsonObject{ { "prefs", QJsonObject{ { "stats", true }, { "help", QJsonValue::Null } } } });
+        QTRY_COMPARE(account.count("PATCH", "/me"), before + 1);
+        QCOMPARE(last(), (QJsonObject{ { "help", true } }));
+    }
+
+    // One PC, two people. What one answers is never the other's, and a no is not lost on the way.
+    void anAnswerStaysWithWhoeverGaveIt()
+    {
+        QTemporaryDir dir;
+        const QString anna(32, 'a');
+        const QString ben(32, 'b');
+        const auto said = [](const QJsonValue& help) { return QJsonObject{ { "prefs", QJsonObject{ { "stats", true }, { "help", help } } } }; };
+        FakeAccount account(dir.filePath("box.json"));
+        PortalAccount::Later later(&account);
+        later.setSpread(0, 0);
+        PortalAccount::PlayStats stats(&account, &later);
+        const auto last = [&account] {
+            return std::find_if(account.calls.crbegin(), account.calls.crend(), [](const FakeAccount::Call& one) { return one.verb == "PATCH"; })->body;
+        };
+
+        // Anna helps, and says no with no connection.
+        account.signIn(anna, said(true));
+        account.offlineAs(anna);
+        QVERIFY(stats.helpKnown());
+        QCOMPARE(stats.helpAnswer(), QJsonValue(true));
+        stats.answerHelp(false);
+        QCOMPARE(stats.helpAnswer(), QJsonValue(false));
+        QVERIFY(stats.helpWaiting());
+
+        // Ben is chosen next: his yes is his own.
+        account.signIn(ben, said(true));
+        QCOMPARE(stats.helpAnswer(), QJsonValue(true));
+        QVERIFY(!stats.helpWaiting());
+        QTest::qWait(20);
+        QCOMPARE(account.count("PATCH", "/me"), 0);
+
+        // Anna comes back, and her no reaches her account.
+        account.signIn(anna, said(true));
+        QCOMPARE(stats.helpAnswer(), QJsonValue(false));
+        QTRY_COMPARE(account.count("PATCH", "/me"), 1);
+        QCOMPARE(last(), (QJsonObject{ { "help", false } }));
+        QTRY_VERIFY(!account.box().note(anna, "help:answer").isBool());
+
+        // Chosen away while an answer is out: the reply is about Anna, and Ben's own goes after it.
+        account.signIn(anna, said(false));
+        stats.answerHelp(true);
+        account.offlineAs(ben);
+        stats.answerHelp(false);
+        account.signIn(ben, said(true));
+        QTRY_COMPARE(account.count("PATCH", "/me"), 3);
+        QCOMPARE(last(), (QJsonObject{ { "help", false } }));
+        QTRY_VERIFY(!account.box().note(ben, "help:answer").isBool());
+        QVERIFY(!account.box().note(anna, "help:answer").isBool());
+
+        // Answered with no account: only one that has not answered takes it, and it is used once.
+        account.offlineAs({});
+        stats.answerHelp(true);
+        account.signIn(ben, said(false));
+        QCOMPARE(stats.helpAnswer(), QJsonValue(false));
+        QTest::qWait(20);
+        QCOMPARE(account.count("PATCH", "/me"), 3);
+        account.signIn(anna, said(QJsonValue::Null));
+        QVERIFY(stats.helpAnswer().isNull());
+        QTest::qWait(20);
+        QCOMPARE(account.count("PATCH", "/me"), 3);
+
+        // An account whose choices nobody has read yet is not asked as if it had none.
+        account.offlineAs(QString(32, 'c'));
+        QVERIFY(!stats.helpKnown());
+    }
+
+    // The two switches: what goes along with `stats` never says what this PC remembers of the other one.
+    void switchesOneWithoutTheOther()
+    {
+        using PortalAccount::Service;
+        for (const QJsonValue& help : { QJsonValue(true), QJsonValue(false), QJsonValue(QJsonValue::Null) })
+            QCOMPARE(Service::prefChange("stats", false, QJsonObject{ { "stats", true }, { "help", help } }),
+                     (QJsonObject{ { "stats", false }, { "help", QJsonValue::Null } }));
+        // a service from before the second switch
+        QCOMPARE(Service::prefChange("stats", false, QJsonObject{ { "stats", true } }), (QJsonObject{ { "stats", false } }));
+        QCOMPARE(Service::prefChange("presence", "nobody", QJsonObject{ { "help", true } }), (QJsonObject{ { "presence", "nobody" } }));
     }
 
     void saysWhatPortalHolds()
@@ -1797,14 +1904,14 @@ class PortalAccountTest : public QObject {
             me, QJsonObject{ { "friends", QJsonArray{ one, one } }, { "incoming", QJsonArray{ one } }, { "blocked", QJsonArray{ one } } },
             QJsonObject{ { "sessions", QJsonArray{ one } } },
             QJsonObject{ { "documents", QJsonArray{ QJsonObject{ { "key", "packs" } }, QJsonObject{ { "key", "brand-new" } } } }, { "files", QJsonObject{ { "files", 3 } } } },
-            QJsonObject{ { "years", QJsonArray{ 2026, 2025 } }, { "used", QJsonObject{ { "plays", 12 }, { "worlds", 1 }, { "pc", true }, { "uses", 2 } } } });
+            QJsonObject{ { "years", QJsonArray{ 2026, 2025 } }, { "used", QJsonObject{ { "plays", 12 }, { "worlds", 1 }, { "pc", true }, { "uses", 2 }, { "crashes", 1 } } } });
         QCOMPARE(full.size(), 8);
         QCOMPARE(what(full, 0), QString("Steve"));
         QCOMPARE(what(full, 2), QString("2 friends, 1 waiting request, 1 blocked player"));
         QCOMPARE(what(full, 3), QString("1 PC or browser"));
         QCOMPARE(what(full, 5), QString("instances, brand-new, 3 config files"));
         QCOMPARE(what(full, 6), QString("12 sessions, 1 world, from 2025"));
-        QCOMPARE(what(full, 7), QString("what kind of PC you have, 2 days of which features you used"));
+        QCOMPARE(what(full, 7), QString("what kind of PC you have, 2 days of which features you used, 1 crash that was counted"));
 
         const QVariantList empty = PortalAccount::heldWords(QJsonObject{ { "name", "Steve" }, { "prefs", QJsonObject{ { "stats", false }, { "help", QJsonValue::Null } } } }, {}, {}, {}, {});
         QCOMPARE(empty.size(), full.size());
