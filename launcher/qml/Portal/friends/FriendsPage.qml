@@ -1028,7 +1028,7 @@ Item {
     Column {
         id: waiting
         objectName: "friendsLoading"
-        visible: Friends.signedIn && Friends.loading && !page.hasFriends && !page.covered
+        visible: Friends.signedIn && Friends.loading && !Friends.unreached && !page.hasFriends && !page.covered
         x: page.gutter - 10
         anchors.top: header.bottom
         anchors.topMargin: 16
@@ -1070,10 +1070,30 @@ Item {
         }
     }
 
+    // Signed in, and nobody could be asked who the friends are.
+    EmptyState {
+        objectName: "friendsUnreached"
+        visible: Friends.signedIn && Friends.unreached && !page.hasFriends && !page.covered
+        x: page.gutter
+        anchors.top: header.bottom
+        anchors.bottom: parent.bottom
+        width: page.listWidth
+        iconName: "wifi-off"
+        title: qsTr("Portal can't be reached")
+        detail: qsTr("Your friends are still your friends. They show up here by themselves as soon as you are connected again, and your games keep working.")
+
+        Button {
+            objectName: "friendsRetry"
+            iconName: "rotate-cw"
+            text: qsTr("Try again")
+            onClicked: Together.retry()
+        }
+    }
+
     // Signed in, no friends yet.
     Item {
         id: lonely
-        visible: Friends.signedIn && !page.hasFriends && !Friends.loading && !page.covered
+        visible: Friends.signedIn && !page.hasFriends && !Friends.loading && !Friends.unreached && !page.covered
         x: page.gutter - 10
         anchors.top: header.bottom
         anchors.bottom: parent.bottom

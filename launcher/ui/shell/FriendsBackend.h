@@ -56,6 +56,8 @@ class Friends : public QObject {
     Q_PROPERTY(bool presenceKnown READ presenceKnown NOTIFY changed)
     // True until the first list has arrived after signing in.
     Q_PROPERTY(bool loading READ loading NOTIFY changed)
+    // The service could not be asked who your friends are; it is tried again by itself.
+    Q_PROPERTY(bool unreached READ unreached NOTIFY changed)
     // What the service can tell, so the page shows nothing it would have to make up:
     // { presenceSince, lastSeen, inviteSender, inviteDetails }
     Q_PROPERTY(QVariantMap capabilities READ capabilities NOTIFY sessionChanged)
@@ -98,6 +100,7 @@ class Friends : public QObject {
     bool adding() const { return m_adding; }
     bool presenceKnown() const;
     bool loading() const { return m_loading; }
+    bool unreached() const;
     QVariantMap capabilities() const;
     bool pageShown() const { return m_pageShown; }
     void setPageShown(bool shown);
@@ -236,6 +239,13 @@ class Friends : public QObject {
     void watchLinked();
     void seedPlayers();
     void sendRemoval(const QString& userId);
+    void deliverRemoval(const QString& userId, bool first);
+    // Removals the service has not confirmed yet, in the notes of the Portal account they were made with: they
+    // go out when that account is back, however Portal ended. { friend's id: when }
+    QJsonObject unconfirmed(const QString& account) const;
+    void setUnconfirmed(const QString& account, const QString& userId, bool on);
+    // Whose list this is.
+    QString person() const;
 
     Library* m_library;
     App* m_app;
@@ -258,6 +268,10 @@ class Friends : public QObject {
     QList<PortalSocial::FriendEntry> m_entries;
     // Friends taken off the list and not yet told to Modrinth, with the timer that will.
     QHash<QString, QTimer*> m_removals;
+    // On their way to the service right now.
+    QSet<QString> m_removing;
+    // Whose list is on the page: see person().
+    QString m_person;
     // Links taken off a moment ago, for the Undo on their toast.
     QHash<QString, QJsonObject> m_unlinked;
     // The Minecraft name each linked friend was shown with, to notice a new one.
