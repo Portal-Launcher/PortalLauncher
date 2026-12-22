@@ -1,4 +1,7 @@
 import QtQuick
+// Not for this file: Qt sets this part up the first time a page asks for it. When Discover warmed its pages in the
+// background and another page opened at that moment, both did, and every page that draws a shape failed until a restart.
+import QtQuick.Shapes
 import Portal
 import Portal.Backend
 import "LayoutProbe.js" as LayoutProbe
