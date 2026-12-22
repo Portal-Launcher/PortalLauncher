@@ -130,9 +130,8 @@ FocusScope {
                 }
             }
         } else if (!favorites) {
-            const front = Discover.front
-            const shelves = [{ title: qsTr("Featured"), items: front.featured || [] }]
-                .concat((front.sections || []).map(s => ({ title: s.title, items: s.items || [] })))
+            const shelves = Storefront.page(type).sections.filter(s => s.items.length > 0 && s.items[0].hit)
+                .map(s => ({ title: s.form === "lead" ? qsTr("Picked for you") : s.title, items: s.items.map(e => e.hit) }))
             for (const shelf of shelves) {
                 if (shelf.items.some(h => h.id === id)) {
                     mode = "list"
@@ -272,7 +271,8 @@ FocusScope {
     readonly property int gutter: 28
     readonly property bool wide: width >= 980
     readonly property real usable: Math.max(240, width - gutter * 2)
-    readonly property real areaX: wide ? gutter + 208 + 28 : gutter
+    // The front page has the whole width; the filters stand beside results only.
+    readonly property real areaX: wide && !showFront ? gutter + 208 + 28 : gutter
     readonly property real areaWidth: Math.max(240, width - areaX - gutter)
     readonly property int gap: 14
     readonly property int columns: Math.max(1, Math.floor((areaWidth + gap) / (264 + gap)))
@@ -300,9 +300,11 @@ FocusScope {
     })
     readonly property string sourceText: source === "all" ? qsTr("Modrinth and CurseForge") : Discover.sourceName(source)
 
-    readonly property string errorTitle: Discover.searchError === "rateLimited" ? qsTr("Searching too fast") : Discover.searchError === "server" ? qsTr("%1 is having trouble").arg(sourceText) : qsTr("Can't reach %1").arg(sourceText)
-    readonly property string errorDetail: Discover.searchError === "rateLimited" ? qsTr("%1 asked us to slow down. Trying again in %2 s. Your search and filters are kept.").arg(sourceText).arg(Discover.retryAfter)
-        : Discover.searchError === "server" ? qsTr("The service answered with an error, so this one is on their side. It usually clears up within minutes.")
+    // What went wrong with what is on screen: the front page and a search each have their own.
+    readonly property string trouble: showFront ? Storefront.problem : Discover.searchError
+    readonly property string errorTitle: page.trouble === "rateLimited" ? qsTr("Searching too fast") : page.trouble === "server" ? qsTr("%1 is having trouble").arg(sourceText) : qsTr("Can't reach %1").arg(sourceText)
+    readonly property string errorDetail: page.trouble === "rateLimited" ? showFront ? qsTr("%1 asked us to slow down. Give it a minute, then try again.").arg(sourceText) : qsTr("%1 asked us to slow down. Trying again in %2 s. Your search and filters are kept.").arg(sourceText).arg(Discover.retryAfter)
+        : page.trouble === "server" ? qsTr("The service answered with an error, so this one is on their side. It usually clears up within minutes.")
         : qsTr("Check your connection. Your search and filters are kept, and anything already in the install queue keeps its place.")
 
     // Active filters, as the chips above the results.
@@ -449,9 +451,9 @@ FocusScope {
         if (favorites)
             return
         if (showFront) {
-            if (frontType !== type || Discover.frontState === "error" || Discover.frontState === "idle") {
+            if (frontType !== type) {
                 frontType = type
-                Discover.loadFront(type)
+                Storefront.load(type)
             }
             return
         }
@@ -467,7 +469,7 @@ FocusScope {
     function retry() {
         lastKey = ""
         if (showFront)
-            Discover.loadFront(type)
+            Storefront.retry()
         else
             Discover.retrySearch()
     }
@@ -505,10 +507,10 @@ FocusScope {
             projectId: projectId, contextId: contextId, type: type, projectTab: projectView ? projectView.tab : "", packInstanceId: args.packInstanceId || "", dockHeight: dockHeight, trayVisible: trayVisible, showFront: showFront,
             searchState: Discover.searchState, searchError: Discover.searchError, failedSource: Discover.failedSource, total: Discover.total,
             shown: Discover.results.count, rows: rows,
-            frontState: Discover.frontState, frontSaved: Discover.frontSaved,
+            frontState: Storefront.state, frontSaved: Storefront.saved, frontWaiting: Storefront.waiting,
             favorites: { count: Favorites.count, shown: Favorites.model.count, refresh: Favorites.refreshState, file: Favorites.fileState, lists: Favorites.lists.map(l => l.name + " (" + l.count + ")"),
                          starred: rows.map(r => Favorites.has(r.id)) },
-            sections: (Discover.front.sections || []).map(s => s.title + " (" + s.items.length + ")"),
+            sections: Storefront.page(type).sections.map(s => s.key + ": " + s.title + " (" + s.items.length + ")"),
             projectState: Discover.projectState, projectError: Discover.projectError,
             project: project ? {
                 title: project.title, author: project.author, versions: versions.length, gallery: project.gallery.length,
@@ -909,10 +911,17 @@ FocusScope {
     }
 
     onArgsChanged: applyArgs()
-    onVisibleChanged: if (visible) forceActiveFocus()
+    onVisibleChanged: {
+        if (!visible)
+            return
+        forceActiveFocus()
+        // A page made since the last time takes its place now, while nobody is reading the old one.
+        if (showFront && frontType === type)
+            Storefront.load(type)
+    }
     Component.onCompleted: {
         headerLoader.setSource("DiscoverHeader.qml", { host: page })
-        frontLoader.setSource("DiscoverFront.qml", { host: page })
+        frontLoader.setSource("store/StorePage.qml", { host: page })
         filtersLoader.setSource("DiscoverFilters.qml", { host: page })
         toolbarLoader.setSource("DiscoverToolbar.qml", { host: page })
         resultsLoader.setSource("DiscoverResults.qml", { host: page })
@@ -1008,6 +1017,10 @@ FocusScope {
         function onInstallRequested(hit, anchor) { page.install(hit, anchor) }
         function onInstanceRequested(id) { page.openInstance(Library.byId(id)) }
         function onSeeAll(section) { page.seeAll(section) }
+        function onKindOpened(key) {
+            page.categories = [key]
+            page.browsing = true
+        }
     }
 
     // The neighbouring result from anywhere on the sheet, the browser included.
@@ -1062,7 +1075,7 @@ FocusScope {
         // Filters, as a column on wide windows
         Loader {
             id: filtersLoader
-            visible: !page.favorites
+            visible: !page.favorites && !page.showFront
             active: page.wide && frontLoader.status === Loader.Ready
             asynchronous: true
             x: page.gutter
@@ -1113,12 +1126,12 @@ FocusScope {
             y: page.showFront ? page.bodyTop : page.bodyTop + page.toolbarHeight + 12
             width: page.areaWidth
             height: Math.min(380, page.bodyHeight - y)
-            active: page.failed || (page.showFront && Discover.frontState === "error")
+            active: page.failed || (page.showFront && Storefront.state === "error")
             sourceComponent: EmptyState {
                 objectName: "discoverError"
-                iconName: Discover.searchError === "rateLimited" ? "hourglass" : Discover.searchError === "server" ? "server-crash" : "wifi-off"
+                iconName: page.trouble === "rateLimited" ? "hourglass" : page.trouble === "server" ? "server-crash" : "wifi-off"
                 // Only a lost connection gets the picture; the other two say something about the service.
-                art: Discover.searchError === "offline" || Discover.searchError === ""
+                art: page.trouble === "offline" || page.trouble === ""
                 title: page.errorTitle
                 detail: page.errorDetail
 
@@ -1129,7 +1142,7 @@ FocusScope {
                     onClicked: page.retry()
                 }
                 Button {
-                    visible: page.source === "all" && Discover.searchError !== "offline"
+                    visible: page.source === "all" && page.trouble !== "offline"
                     text: qsTr("Search Modrinth only")
                     onClicked: page.source = "modrinth"
                 }
@@ -1139,7 +1152,7 @@ FocusScope {
         Row {
             id: savedLine
             objectName: "discoverSaved"
-            visible: page.showFront && Discover.frontSaved && Discover.frontState === "ready"
+            visible: page.showFront && Storefront.saved && Storefront.state === "ready"
             x: page.areaX
             y: page.bodyTop
             height: 28
@@ -1153,7 +1166,7 @@ FocusScope {
             }
             Label {
                 anchors.verticalCenter: parent.verticalCenter
-                text: qsTr("Showing saved results from %1. Modrinth and CurseForge can't be reached right now.").arg(Qt.formatDate(new Date(Discover.frontSavedAt), "d MMM"))
+                text: qsTr("Showing saved results from %1. Modrinth and CurseForge can't be reached right now.").arg(Qt.formatDate(new Date(Storefront.savedAt), "d MMM"))
                 role: "small"
                 color: Theme.textMuted
             }
@@ -1162,7 +1175,7 @@ FocusScope {
                 size: "sm"
                 variant: "ghost"
                 text: qsTr("Try again")
-                onClicked: Discover.loadFront(page.type)
+                onClicked: Storefront.retry()
             }
         }
         Loader {
@@ -1173,7 +1186,7 @@ FocusScope {
             height: page.bodyHeight - y
             active: headerLoader.status === Loader.Ready
             asynchronous: true
-            visible: page.showFront && Discover.frontState !== "error"
+            visible: page.showFront && Storefront.state !== "error"
         }
     }
 

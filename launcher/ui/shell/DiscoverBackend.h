@@ -243,6 +243,8 @@ class Discover : public QObject, public Discovery::Prompts {
     void know(const QVariantMap& hit);
     bool loadsShaders(const QString& instanceId);
     bool contentReady(const QString& instanceId);
+    // For the front page (StorefrontBackend.cpp): the Modrinth mods an instance has, by ID.
+    QStringList modsOf(const QString& instanceId) const;
     QObject* installMany(const QStringList& keys, const QString& instanceId, const QString& title, const QUrl& icon);
 
     // Answers for a modpack install that would otherwise open a window (Discovery::Prompts).
