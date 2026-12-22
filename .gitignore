@@ -1,10 +1,13 @@
 Thumbs.db
+desktop.ini
 *.kdev4
 .user
 .directory
 resources/CMakeFiles
 *~
 *.swp
+*.orig
+*.rej
 html/
 
 # Project Files
@@ -26,6 +29,7 @@ compile_commands.json
 
 # Build dirs
 build
+!/libraries/portal-agent/src/**/build/
 /build-*
 
 # Install dirs
@@ -41,6 +45,21 @@ install
 /qt-dir.txt
 /BASE_TAG.txt
 /aqtinstall.log
+*.log
+!/tests/testdata/**/*.log
+
+# What Python and Node leave behind
+__pycache__/
+*.pyc
+.venv/
+node_modules/
+
+# Made from i18n/launcher/*.ts by the build
+*.qm
+
+# Keys and settings of one machine
+.env
+.env.*
 
 # Output of tools/dev/check.ps1 and the other scripted runs
 /_gate/
@@ -49,7 +68,7 @@ install
 /launcher/qml/Portal/qmldir
 
 # Ctags File
-tags
+/tags
 
 # YouCompleteMe config stuff.
 .ycm_extra_conf.*

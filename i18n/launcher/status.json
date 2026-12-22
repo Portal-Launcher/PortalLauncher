@@ -86,9 +86,9 @@
    "translated": 1931
   },
   "de": {
-   "percent": 94.9,
+   "percent": 100.0,
    "total": 11024,
-   "translated": 10459
+   "translated": 11024
   },
   "de_CH": {
    "from": "prism",
@@ -151,9 +151,9 @@
    "translated": 701
   },
   "es": {
-   "percent": 94.9,
+   "percent": 100.0,
    "total": 11024,
-   "translated": 10459
+   "translated": 11024
   },
   "es_AR": {
    "from": "prism",
@@ -198,9 +198,9 @@
    "translated": 1093
   },
   "fr": {
-   "percent": 94.9,
+   "percent": 100.0,
    "total": 11024,
-   "translated": 10459
+   "translated": 11024
   },
   "fr_CA": {
    "from": "prism",
@@ -299,9 +299,9 @@
    "translated": 2240
   },
   "ja": {
-   "percent": 94.9,
+   "percent": 100.0,
    "total": 11024,
-   "translated": 10459
+   "translated": 11024
   },
   "jam": {
    "from": "prism",
@@ -328,9 +328,9 @@
    "translated": 328
   },
   "ko": {
-   "percent": 94.9,
+   "percent": 100.0,
    "total": 11024,
-   "translated": 10459
+   "translated": 11024
   },
   "kxm": {
    "from": "prism",
@@ -429,9 +429,9 @@
    "translated": 2309
   },
   "pt_BR": {
-   "percent": 94.9,
+   "percent": 100.0,
    "total": 11024,
-   "translated": 10459
+   "translated": 11024
   },
   "pt_PT": {
    "from": "prism",
@@ -446,9 +446,9 @@
    "translated": 2103
   },
   "ru": {
-   "percent": 94.9,
+   "percent": 100.0,
    "total": 11024,
-   "translated": 10459
+   "translated": 11024
   },
   "rue": {
    "from": "prism",
@@ -565,9 +565,9 @@
    "translated": 2241
   },
   "zh_CN": {
-   "percent": 94.9,
+   "percent": 100.0,
    "total": 11024,
-   "translated": 10459
+   "translated": 11024
   },
   "zh_Hant_HK": {
    "from": "prism",
