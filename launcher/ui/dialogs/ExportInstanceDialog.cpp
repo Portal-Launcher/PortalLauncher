@@ -46,6 +46,7 @@
 #include "archive/ExportToZipTask.h"
 #include "minecraft/FolderSwap.h"
 #include "minecraft/InstanceReady.h"
+#include "palette/ExportRules.h"
 #include "ui/dialogs/CustomMessageBox.h"
 #include "ui/dialogs/ExportSiftDialog.h"
 #include "ui/dialogs/ProgressDialog.h"
@@ -73,17 +74,7 @@ ExportInstanceDialog::ExportInstanceDialog(BaseInstance* instance, QWidget* pare
     auto root = instance->instanceRoot();
     m_proxyModel = new FileIgnoreProxy(root, this);
     m_proxyModel->setSourceModel(model);
-    // Server lists from before one kept private was taken out: they hold its address.
-    m_proxyModel->ignoreFilesWithPath().insert("backups/servers");
-    auto prefix = QDir(instance->instanceRoot()).relativeFilePath(instance->gameRoot());
-    for (auto path : { "logs", "crash-reports", ".cache", ".fabric", ".quilt" }) {
-        m_proxyModel->ignoreFilesWithPath().insert(FS::PathCombine(prefix, path));
-    }
-    m_proxyModel->ignoreFilesWithName().append({ ".DS_Store", "thumbs.db", "Thumbs.db" });
-    // The share attachment is this install's link to a shared pack. Shipping it
-    // inside an export would hand whoever imports the zip a copy that claims the
-    // same share.
-    m_proxyModel->ignoreFilesWithPath().insert(QStringLiteral("shared-instance.json"));
+    leaveOut(m_proxyModel, QDir(instance->instanceRoot()).relativeFilePath(instance->gameRoot()));
     m_proxyModel->loadBlockedPathsFromFile(ignoreFileName());
 
     m_ui->treeView->setModel(m_proxyModel);
@@ -100,6 +91,18 @@ ExportInstanceDialog::ExportInstanceDialog(BaseInstance* instance, QWidget* pare
 
     m_ui->buttonBox->button(QDialogButtonBox::Cancel)->setText(tr("Cancel"));
     m_ui->buttonBox->button(QDialogButtonBox::Ok)->setText(tr("OK"));
+}
+
+void ExportInstanceDialog::leaveOut(FileIgnoreProxy* proxy, const QString& game)
+{
+    // Server lists from before one kept private was taken out: they hold its address.
+    proxy->ignoreFilesWithPath().insert("backups/servers");
+    for (auto path : { "logs", "crash-reports", ".cache", ".fabric", ".quilt" }) {
+        proxy->ignoreFilesWithPath().insert(FS::PathCombine(game, path));
+    }
+    proxy->ignoreFilesWithName().append({ ".DS_Store", "thumbs.db", "Thumbs.db" });
+    // Portal's own notes about the instance, by the same rule as every other export.
+    proxy->setNeverTaken(Portal::Export::staysHere);
 }
 
 ExportInstanceDialog::~ExportInstanceDialog()

@@ -11,6 +11,7 @@
 #include "archive/ExportToZipTask.h"
 #include "archive/ExportTree.h"
 #include "palette/ExportRules.h"
+#include "ui/dialogs/ExportInstanceDialog.h"
 #include "ui/shell/InstanceExportFiles.h"
 
 using Portal::InstanceExportFiles;
@@ -236,6 +237,29 @@ class ExportFilesTest : public QObject {
         QVERIFY(!zipSkips("backups/worlds/a.zip"));
         QVERIFY(!zipSkips("minecraft/options.txt"));
         QVERIFY(!zipSkips("minecraft/screenshots/a.png"));
+    }
+
+    void portalsNotesStayHere()
+    {
+        QTemporaryDir dir;
+        const QDir root(dir.path());
+        FileIgnoreProxy proxy(dir.path(), nullptr);
+        ExportInstanceDialog::leaveOut(&proxy, "minecraft");
+        const auto classicSkips = proxy.filter();
+        for (const char* note : { "shared-instance.json", "portal-share.json", "portal-shots.json", ".portal-hunt.json" }) {
+            for (const char* ending : { "", ".bad", ".20261222-101500.bad", ".20261222-101500-1.bad" }) {
+                const QString path = QString::fromLatin1(note) + QLatin1String(ending);
+                QVERIFY2(zipSkips(path), qPrintable(path));
+                QVERIFY2(classicSkips(QFileInfo(root.filePath(path))), qPrintable(path));
+                QVERIFY2(proxy.filterFile(QFileInfo(root.filePath(path))), qPrintable(path));
+            }
+        }
+        for (const char* path : { "instance.cfg", "mmc-pack.json", "portal-shots.jsonx", "minecraft/config/portal-share.json", "minecraft/options.txt" }) {
+            QVERIFY2(!zipSkips(path), path);
+            QVERIFY2(!classicSkips(QFileInfo(root.filePath(path))), path);
+        }
+        QVERIFY(classicSkips(QFileInfo(root.filePath("minecraft/logs/latest.log"))));
+        QVERIFY(classicSkips(QFileInfo(root.filePath("backups/servers/servers-1.dat"))));
     }
 
     void playTimeTravels()
