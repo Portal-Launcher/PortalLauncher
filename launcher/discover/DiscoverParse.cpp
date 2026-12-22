@@ -22,7 +22,7 @@ namespace Discovery {
 
 namespace {
 
-QString tr(const char* text)
+QString say(const char* text)
 {
     return QCoreApplication::translate("Discover", text);
 }
@@ -332,9 +332,9 @@ QStringList sortedNewestFirst(const QStringList& versions)
 QString licenseText(const QString& id, const QString& name)
 {
     if (id == QLatin1String("LicenseRef-All-Rights-Reserved"))
-        return tr("All rights reserved");
+        return say(QT_TRANSLATE_NOOP("Discover", "All rights reserved"));
     if (id == QLatin1String("LicenseRef-Custom") || id == QLatin1String("LicenseRef-"))
-        return name.isEmpty() ? tr("Custom license") : name;
+        return name.isEmpty() ? say(QT_TRANSLATE_NOOP("Discover", "Custom license")) : name;
     if (id.startsWith(QLatin1String("LicenseRef-")))
         return name.isEmpty() ? id.mid(11).replace(QLatin1Char('-'), QLatin1Char(' ')) : name;
     if (!name.isEmpty() && (id.isEmpty() || name.size() <= 24))
@@ -446,16 +446,16 @@ QVariantList modrinthLinks(const QJsonObject& project, const QString& typeKey, c
             links.append(QVariantMap{ { "kind", QLatin1String(kind) }, { "label", label }, { "url", url } });
     };
     const QString slug = text(project, "slug").isEmpty() ? text(project, "id") : text(project, "slug");
-    add("site", tr("Project page on Modrinth"), siteUrl.isEmpty() ? QStringLiteral("https://modrinth.com/%1/%2").arg(siteDirectory(typeKey), slug) : siteUrl);
-    add("source", tr("Source code"), text(project, "source_url"));
-    add("issues", tr("Report an issue"), text(project, "issues_url"));
-    add("wiki", tr("Wiki"), text(project, "wiki_url"));
-    add("discord", tr("Discord"), text(project, "discord_url"));
+    add("site", say(QT_TRANSLATE_NOOP("Discover", "Project page on Modrinth")), siteUrl.isEmpty() ? QStringLiteral("https://modrinth.com/%1/%2").arg(siteDirectory(typeKey), slug) : siteUrl);
+    add("source", say(QT_TRANSLATE_NOOP("Discover", "Source code")), text(project, "source_url"));
+    add("issues", say(QT_TRANSLATE_NOOP("Discover", "Report an issue")), text(project, "issues_url"));
+    add("wiki", say(QT_TRANSLATE_NOOP("Discover", "Wiki")), text(project, "wiki_url"));
+    add("discord", say(QT_TRANSLATE_NOOP("Discover", "Discord")), text(project, "discord_url"));
     const QJsonArray donations = project.value(QStringLiteral("donation_urls")).toArray();
     if (!donations.isEmpty()) {
         const QJsonObject first = donations.first().toObject();
         const QString platform = text(first, "platform");
-        add("donate", platform.isEmpty() ? tr("Support the author") : tr("Support on %1").arg(platform), text(first, "url"));
+        add("donate", platform.isEmpty() ? say(QT_TRANSLATE_NOOP("Discover", "Support the author")) : say(QT_TRANSLATE_NOOP("Discover", "Support on %1")).arg(platform), text(first, "url"));
     }
     return links;
 }
@@ -468,10 +468,10 @@ QVariantList curseforgeLinks(const QJsonObject& mod)
         if (CleanHtml::isWeb(url))
             links.append(QVariantMap{ { "kind", QLatin1String(kind) }, { "label", label }, { "url", url } });
     };
-    add("site", tr("Project page on CurseForge"), text(source, "websiteUrl"));
-    add("source", tr("Source code"), text(source, "sourceUrl"));
-    add("issues", tr("Report an issue"), text(source, "issuesUrl"));
-    add("wiki", tr("Wiki"), text(source, "wikiUrl"));
+    add("site", say(QT_TRANSLATE_NOOP("Discover", "Project page on CurseForge")), text(source, "websiteUrl"));
+    add("source", say(QT_TRANSLATE_NOOP("Discover", "Source code")), text(source, "sourceUrl"));
+    add("issues", say(QT_TRANSLATE_NOOP("Discover", "Report an issue")), text(source, "issuesUrl"));
+    add("wiki", say(QT_TRANSLATE_NOOP("Discover", "Wiki")), text(source, "wikiUrl"));
     return links;
 }
 

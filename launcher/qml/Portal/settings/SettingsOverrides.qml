@@ -29,7 +29,7 @@ Item {
         iconName: "split"
         trailingIconName: "chevron-down"
         tone: Theme.textMuted
-        text: overrides.list.length === 1 ? qsTr("1 instance sets its own value") : qsTr("%1 instances set their own value").arg(overrides.list.length)
+        text: qsTr("%Ln instances set their own value", "", overrides.list.length)
         onClicked: listMenu.popup(opener, 0, opener.height + 4)
     }
 

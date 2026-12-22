@@ -363,7 +363,7 @@ CopyTask::CopyTask(const QString& cachedPath, const QString& destPath, const QSt
         return {};
     })
 {
-    setStatus(tr("Installing from the shared store\u2026"));
+    setStatus(tr("Installing from the shared store…"));
 }
 
 TakeTask::TakeTask(const QList<Wanted>& files, const std::shared_ptr<QSet<QString>>& taken)

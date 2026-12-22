@@ -48,7 +48,7 @@ QtObject {
         if (pack && plan && plan.versionNumber)
             return qsTr("Install %1").arg(Util.versionLabel(plan.versionNumber))
         if (!pack && requires.length > 0)
-            return requires.length === 1 ? qsTr("Install with 1 more") : qsTr("Install with %1 more").arg(requires.length)
+            return qsTr("Install with %Ln more", "", requires.length)
         return qsTr("Install")
     }
 
@@ -65,7 +65,7 @@ QtObject {
             if (justAdded && j)
                 return qsTr("Added to %1").arg(j.instanceName)
             if (ownedCount > 0)
-                return ownedCount === 1 ? qsTr("In 1 of your instances") : qsTr("In %1 of your instances").arg(ownedCount)
+                return qsTr("In %Ln of your instances", "", ownedCount)
             return requires.length > 0 ? qsTr("Needs %1").arg(Util.names(requires)) : ""
         case "update":
             if (pack)

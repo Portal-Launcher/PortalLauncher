@@ -5,6 +5,9 @@
 #include "json.h"
 #include "util.h"
 
+#include <string>
+#include <vector>
+
 namespace installer {
 
 struct SystemLook {
@@ -16,7 +19,10 @@ struct SystemLook {
     bool reducedMotion = false;
     bool highContrast = false;
     double scale = 1.0;
+    // The regional format (dates, numbers), as BCP 47.
     std::string lang = "en-US";
+    // The display languages the person chose in Windows, best first (de-DE, en-US): the words follow these.
+    std::vector<std::string> ui;
 };
 
 SystemLook readSystemLook(HWND hwnd);

@@ -79,3 +79,4 @@ flatbuild
 # Snap
 *.snap
 /logs
+__pycache__/

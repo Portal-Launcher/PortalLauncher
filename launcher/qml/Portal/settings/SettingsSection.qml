@@ -137,7 +137,7 @@ Column {
                 anchors.right: resetAll.visible ? resetAll.left : parent.right
                 anchors.rightMargin: resetAll.visible ? 10 : 0
                 anchors.baseline: heading.baseline
-                text: SettingsUi.filtering ? (section.shownCount === 1 ? qsTr("1 match") : qsTr("%1 matches").arg(section.shownCount))
+                text: SettingsUi.filtering ? (qsTr("%Ln matches", "", section.shownCount))
                     : section.changedCount === 1 ? qsTr("1 changed") : section.changedCount > 1 ? qsTr("%1 changed").arg(section.changedCount) : ""
                 role: "meta"
                 color: section.changedCount > 0 && !SettingsUi.filtering ? Theme.accentText : Theme.textDim

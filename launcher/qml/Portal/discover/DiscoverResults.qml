@@ -126,7 +126,7 @@ Item {
                 Label {
                     objectName: "discoverHiddenNote"
                     anchors.verticalCenter: parent.verticalCenter
-                    text: area.host.context ? Format.count(Discover.hiddenCount, qsTr("1 that %2 already has is hidden"), qsTr("%1 that %2 already has are hidden")).arg(area.host.context.name) : ""
+                    text: area.host.context ? qsTr("%Ln that %2 already has are hidden", "", Discover.hiddenCount).arg(area.host.context.name) : ""
                     role: "small"
                     color: Theme.textMuted
                 }
