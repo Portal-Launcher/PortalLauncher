@@ -1411,6 +1411,7 @@ Item {
                     size: "sm"
                     variant: "ghost"
                     iconName: "plus"
+                    objectName: "shareAnother"
                     text: qsTr("Share an instance")
                     onClicked: ShareFlow.share(null)
                 }
