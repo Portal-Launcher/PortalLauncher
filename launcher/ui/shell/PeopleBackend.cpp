@@ -489,7 +489,14 @@ void PeopleBackend::change(const QVariantMap& change)
             return;
         m_saving.removeIf([id](const auto& one) { return one.first == id; });
         if (reply.ok) {
-            takeMine(reply.body.toVariantMap());
+            // Overtaken on the way by the answer to a later one, which has this one in it.
+            if (id > m_answered) {
+                m_answered = id;
+                takeMine(reply.body.toVariantMap());
+            } else {
+                showMine();
+                emit mineChanged();
+            }
             return;
         }
         showMine();
