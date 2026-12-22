@@ -2601,12 +2601,20 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
         <translation>Часы в Minecraft</translation>
     </message>
     <message>
+        <source>%1 in 100 hours</source>
+        <translation>%1 за 100 часов</translation>
+    </message>
+    <message>
         <source>Who was there first</source>
         <translation>Кто был первым</translation>
     </message>
     <message>
         <source>Hours, year by year</source>
         <translation>Часы по годам</translation>
+    </message>
+    <message>
+        <source>Earlier, or without a date</source>
+        <translation>Раньше или без даты</translation>
     </message>
     <message>
         <source>%1% farther</source>
@@ -2660,13 +2668,33 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
         <source>a day</source>
         <translation>день</translation>
     </message>
-    <message>
-        <source>%1 days</source>
-        <translation>%1 дн.</translation>
+    <message numerus="yes">
+        <source>%Ln days</source>
+        <translation>
+            <numerusform>%Ln день</numerusform>
+            <numerusform>%Ln дня</numerusform>
+            <numerusform>%Ln дней</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln months</source>
+        <translation>
+            <numerusform>%Ln месяц</numerusform>
+            <numerusform>%Ln месяца</numerusform>
+            <numerusform>%Ln месяцев</numerusform>
+        </translation>
     </message>
     <message>
-        <source>%1 months</source>
-        <translation>%1 мес.</translation>
+        <source>In 100 hours, %1</source>
+        <translation>За 100 часов: %1</translation>
+    </message>
+    <message>
+        <source>In an hour, %1</source>
+        <translation>За час: %1</translation>
+    </message>
+    <message>
+        <source>Counted over the hours in your own worlds, without servers.</source>
+        <translation>По часам в собственных мирах, без серверов.</translation>
     </message>
     <message>
         <source>%1 years</source>
@@ -2717,10 +2745,6 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
         <translation>%1 в том году: %2.</translation>
     </message>
     <message>
-        <source>By the hours in your own worlds.</source>
-        <translation>По часам в собственных мирах.</translation>
-    </message>
-    <message>
         <source>Between you: %1</source>
         <translation>Разница: %1</translation>
     </message>
@@ -2746,8 +2770,8 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
 <context>
     <name>CompareView</name>
     <message>
-        <source>Everything you played</source>
-        <translation>Всё, во что вы играли</translation>
+        <source>Everything</source>
+        <translation>Всё</translation>
     </message>
     <message>
         <source>Your play statistics are not kept with your account, so there is nothing to put against theirs.</source>
@@ -2824,6 +2848,10 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     <message>
         <source>Portal can&apos;t be reached right now.</source>
         <translation>Portal сейчас недоступен.</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>Повторить</translation>
     </message>
     <message>
         <source>There is nothing to compare here yet.</source>
@@ -27424,6 +27452,10 @@ Are you sure?</source>
         <translation>От Лондона до Парижа, раз: %1</translation>
     </message>
     <message>
+        <source>Farther than from London to Paris</source>
+        <translation>Дальше, чем от Лондона до Парижа</translation>
+    </message>
+    <message>
         <source>From Paris to Berlin</source>
         <translation>От Парижа до Берлина</translation>
     </message>
@@ -27434,6 +27466,10 @@ Are you sure?</source>
     <message>
         <source>%1 times from Paris to Berlin</source>
         <translation>От Парижа до Берлина, раз: %1</translation>
+    </message>
+    <message>
+        <source>Farther than from Paris to Berlin</source>
+        <translation>Дальше, чем от Парижа до Берлина</translation>
     </message>
     <message>
         <source>From Berlin to Rome</source>
@@ -27448,6 +27484,10 @@ Are you sure?</source>
         <translation>От Берлина до Рима, раз: %1</translation>
     </message>
     <message>
+        <source>Farther than from Berlin to Rome</source>
+        <translation>Дальше, чем от Берлина до Рима</translation>
+    </message>
+    <message>
         <source>From New York to Los Angeles</source>
         <translation>От Нью-Йорка до Лос-Анджелеса</translation>
     </message>
@@ -27460,6 +27500,10 @@ Are you sure?</source>
         <translation>От Нью-Йорка до Лос-Анджелеса, раз: %1</translation>
     </message>
     <message>
+        <source>Farther than from New York to Los Angeles</source>
+        <translation>Дальше, чем от Нью-Йорка до Лос-Анджелеса</translation>
+    </message>
+    <message>
         <source>From London to Tokyo</source>
         <translation>От Лондона до Токио</translation>
     </message>
@@ -27470,6 +27514,10 @@ Are you sure?</source>
     <message>
         <source>%1 times from London to Tokyo</source>
         <translation>От Лондона до Токио, раз: %1</translation>
+    </message>
+    <message>
+        <source>Farther than from London to Tokyo</source>
+        <translation>Дальше, чем от Лондона до Токио</translation>
     </message>
     <message>
         <source>Once around the Earth</source>
@@ -27490,6 +27538,10 @@ Are you sure?</source>
     <message>
         <source>%1 times to the Moon</source>
         <translation>До Луны, раз: %1</translation>
+    </message>
+    <message>
+        <source>Farther than from here to the Moon</source>
+        <translation>Дальше, чем отсюда до Луны</translation>
     </message>
     <message>
         <source>blocks mined</source>

@@ -2599,12 +2599,20 @@ Puede resolver este problema volviendo a montar /tmp como &apos;exec&apos; o est
         <translation>Horas de Minecraft</translation>
     </message>
     <message>
+        <source>%1 in 100 hours</source>
+        <translation>%1 en 100 horas</translation>
+    </message>
+    <message>
         <source>Who was there first</source>
         <translation>Quién llegó primero</translation>
     </message>
     <message>
         <source>Hours, year by year</source>
         <translation>Horas, año a año</translation>
+    </message>
+    <message>
+        <source>Earlier, or without a date</source>
+        <translation>Antes o sin fecha</translation>
     </message>
     <message>
         <source>%1% farther</source>
@@ -2658,13 +2666,31 @@ Puede resolver este problema volviendo a montar /tmp como &apos;exec&apos; o est
         <source>a day</source>
         <translation>un día</translation>
     </message>
-    <message>
-        <source>%1 days</source>
-        <translation>%1 días</translation>
+    <message numerus="yes">
+        <source>%Ln days</source>
+        <translation>
+            <numerusform>%Ln día</numerusform>
+            <numerusform>%Ln días</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln months</source>
+        <translation>
+            <numerusform>%Ln mes</numerusform>
+            <numerusform>%Ln meses</numerusform>
+        </translation>
     </message>
     <message>
-        <source>%1 months</source>
-        <translation>%1 meses</translation>
+        <source>In 100 hours, %1</source>
+        <translation>En 100 horas: %1</translation>
+    </message>
+    <message>
+        <source>In an hour, %1</source>
+        <translation>En una hora: %1</translation>
+    </message>
+    <message>
+        <source>Counted over the hours in your own worlds, without servers.</source>
+        <translation>Según las horas en los mundos propios, sin contar servidores.</translation>
     </message>
     <message>
         <source>%1 years</source>
@@ -2715,10 +2741,6 @@ Puede resolver este problema volviendo a montar /tmp como &apos;exec&apos; o est
         <translation>Ese año %1 jugó %2.</translation>
     </message>
     <message>
-        <source>By the hours in your own worlds.</source>
-        <translation>Según las horas en los mundos propios.</translation>
-    </message>
-    <message>
         <source>Between you: %1</source>
         <translation>La diferencia: %1</translation>
     </message>
@@ -2744,8 +2766,8 @@ Puede resolver este problema volviendo a montar /tmp como &apos;exec&apos; o est
 <context>
     <name>CompareView</name>
     <message>
-        <source>Everything you played</source>
-        <translation>Todo lo jugado</translation>
+        <source>Everything</source>
+        <translation>Todo</translation>
     </message>
     <message>
         <source>Your play statistics are not kept with your account, so there is nothing to put against theirs.</source>
@@ -2822,6 +2844,10 @@ Puede resolver este problema volviendo a montar /tmp como &apos;exec&apos; o est
     <message>
         <source>Portal can&apos;t be reached right now.</source>
         <translation>No se puede conectar con Portal ahora mismo.</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>Reintentar</translation>
     </message>
     <message>
         <source>There is nothing to compare here yet.</source>
@@ -27230,6 +27256,10 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
         <translation>%1 veces de Londres a París</translation>
     </message>
     <message>
+        <source>Farther than from London to Paris</source>
+        <translation>Más que de Londres a París</translation>
+    </message>
+    <message>
         <source>From Paris to Berlin</source>
         <translation>De París a Berlín</translation>
     </message>
@@ -27240,6 +27270,10 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     <message>
         <source>%1 times from Paris to Berlin</source>
         <translation>%1 veces de París a Berlín</translation>
+    </message>
+    <message>
+        <source>Farther than from Paris to Berlin</source>
+        <translation>Más que de París a Berlín</translation>
     </message>
     <message>
         <source>From Berlin to Rome</source>
@@ -27254,6 +27288,10 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
         <translation>%1 veces de Berlín a Roma</translation>
     </message>
     <message>
+        <source>Farther than from Berlin to Rome</source>
+        <translation>Más que de Berlín a Roma</translation>
+    </message>
+    <message>
         <source>From New York to Los Angeles</source>
         <translation>De Nueva York a Los Ángeles</translation>
     </message>
@@ -27266,6 +27304,10 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
         <translation>%1 veces de Nueva York a Los Ángeles</translation>
     </message>
     <message>
+        <source>Farther than from New York to Los Angeles</source>
+        <translation>Más que de Nueva York a Los Ángeles</translation>
+    </message>
+    <message>
         <source>From London to Tokyo</source>
         <translation>De Londres a Tokio</translation>
     </message>
@@ -27276,6 +27318,10 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     <message>
         <source>%1 times from London to Tokyo</source>
         <translation>%1 veces de Londres a Tokio</translation>
+    </message>
+    <message>
+        <source>Farther than from London to Tokyo</source>
+        <translation>Más que de Londres a Tokio</translation>
     </message>
     <message>
         <source>Once around the Earth</source>
@@ -27296,6 +27342,10 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     <message>
         <source>%1 times to the Moon</source>
         <translation>%1 veces hasta la Luna</translation>
+    </message>
+    <message>
+        <source>Farther than from here to the Moon</source>
+        <translation>Más que de aquí a la Luna</translation>
     </message>
     <message>
         <source>blocks mined</source>

@@ -2597,12 +2597,20 @@ Minecraftのバージョンによっては起動しない可能性がありま�
         <translation>Minecraftのプレイ時間</translation>
     </message>
     <message>
+        <source>%1 in 100 hours</source>
+        <translation>%1（100時間あたり）</translation>
+    </message>
+    <message>
         <source>Who was there first</source>
         <translation>先に到達したのは</translation>
     </message>
     <message>
         <source>Hours, year by year</source>
         <translation>年ごとのプレイ時間</translation>
+    </message>
+    <message>
+        <source>Earlier, or without a date</source>
+        <translation>それ以前、または日付なし</translation>
     </message>
     <message>
         <source>%1% farther</source>
@@ -2656,13 +2664,29 @@ Minecraftのバージョンによっては起動しない可能性がありま�
         <source>a day</source>
         <translation>1日</translation>
     </message>
-    <message>
-        <source>%1 days</source>
-        <translation>%1日</translation>
+    <message numerus="yes">
+        <source>%Ln days</source>
+        <translation>
+            <numerusform>%Ln日</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln months</source>
+        <translation>
+            <numerusform>%Lnか月</numerusform>
+        </translation>
     </message>
     <message>
-        <source>%1 months</source>
-        <translation>%1か月</translation>
+        <source>In 100 hours, %1</source>
+        <translation>100時間あたり：%1</translation>
+    </message>
+    <message>
+        <source>In an hour, %1</source>
+        <translation>1時間あたり：%1</translation>
+    </message>
+    <message>
+        <source>Counted over the hours in your own worlds, without servers.</source>
+        <translation>自分のワールドで過ごした時間で計算しています。サーバーは含みません。</translation>
     </message>
     <message>
         <source>%1 years</source>
@@ -2713,10 +2737,6 @@ Minecraftのバージョンによっては起動しない可能性がありま�
         <translation>その年の%1のプレイ時間は%2です。</translation>
     </message>
     <message>
-        <source>By the hours in your own worlds.</source>
-        <translation>自分のワールドで過ごした時間あたりです。</translation>
-    </message>
-    <message>
         <source>Between you: %1</source>
         <translation>その差：%1</translation>
     </message>
@@ -2742,8 +2762,8 @@ Minecraftのバージョンによっては起動しない可能性がありま�
 <context>
     <name>CompareView</name>
     <message>
-        <source>Everything you played</source>
-        <translation>プレイしたすべて</translation>
+        <source>Everything</source>
+        <translation>すべて</translation>
     </message>
     <message>
         <source>Your play statistics are not kept with your account, so there is nothing to put against theirs.</source>
@@ -2820,6 +2840,10 @@ Minecraftのバージョンによっては起動しない可能性がありま�
     <message>
         <source>Portal can&apos;t be reached right now.</source>
         <translation>今はPortalに接続できません。</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>再試行</translation>
     </message>
     <message>
         <source>There is nothing to compare here yet.</source>
@@ -27036,6 +27060,10 @@ Are you sure?</source>
         <translation>ロンドンからパリまで%1回分</translation>
     </message>
     <message>
+        <source>Farther than from London to Paris</source>
+        <translation>ロンドンからパリまでより遠く</translation>
+    </message>
+    <message>
         <source>From Paris to Berlin</source>
         <translation>パリからベルリンまで</translation>
     </message>
@@ -27046,6 +27074,10 @@ Are you sure?</source>
     <message>
         <source>%1 times from Paris to Berlin</source>
         <translation>パリからベルリンまで%1回分</translation>
+    </message>
+    <message>
+        <source>Farther than from Paris to Berlin</source>
+        <translation>パリからベルリンまでより遠く</translation>
     </message>
     <message>
         <source>From Berlin to Rome</source>
@@ -27060,6 +27092,10 @@ Are you sure?</source>
         <translation>ベルリンからローマまで%1回分</translation>
     </message>
     <message>
+        <source>Farther than from Berlin to Rome</source>
+        <translation>ベルリンからローマまでより遠く</translation>
+    </message>
+    <message>
         <source>From New York to Los Angeles</source>
         <translation>ニューヨークからロサンゼルスまで</translation>
     </message>
@@ -27072,6 +27108,10 @@ Are you sure?</source>
         <translation>ニューヨークからロサンゼルスまで%1回分</translation>
     </message>
     <message>
+        <source>Farther than from New York to Los Angeles</source>
+        <translation>ニューヨークからロサンゼルスまでより遠く</translation>
+    </message>
+    <message>
         <source>From London to Tokyo</source>
         <translation>ロンドンから東京まで</translation>
     </message>
@@ -27082,6 +27122,10 @@ Are you sure?</source>
     <message>
         <source>%1 times from London to Tokyo</source>
         <translation>ロンドンから東京まで%1回分</translation>
+    </message>
+    <message>
+        <source>Farther than from London to Tokyo</source>
+        <translation>ロンドンから東京までより遠く</translation>
     </message>
     <message>
         <source>Once around the Earth</source>
@@ -27102,6 +27146,10 @@ Are you sure?</source>
     <message>
         <source>%1 times to the Moon</source>
         <translation>月まで%1回分</translation>
+    </message>
+    <message>
+        <source>Farther than from here to the Moon</source>
+        <translation>地球から月までより遠く</translation>
     </message>
     <message>
         <source>blocks mined</source>
