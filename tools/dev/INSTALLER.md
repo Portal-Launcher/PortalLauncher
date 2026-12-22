@@ -1,8 +1,7 @@
 # Portal Installer: one program that installs, updates, changes version, repairs and removes Portal
 
-This is the plan and the contract the four parts are built against. Each part has its own branch and its own
-team. When a part needs to change something in the contract, it says so to the integration lead first, and the
-change lands in this file on `portal-installer` before anybody builds on it.
+This is the plan and the contract its four parts are built against. A change to the contract lands in this file
+before anything is built on it.
 
 ## What it is
 
@@ -27,7 +26,7 @@ reputation build up on it and stop warning. That decides the design:
   - The installer ignores fields it does not know.
   - A `schema` it does not know makes it fall back to downloading the release's whole zip, which it can always
     do, never to failing.
-  - The engine team writes these rules down next to the format.
+  - These rules are written down next to the format.
 - **The launcher applies its own updates** with `PortalUpdate.exe`, a small helper that ships inside the
   launcher's own files and is updated with every release. The installer is not involved, so nothing about
   updating the launcher can ever require a new installer. The helper and the installer use the same engine.
@@ -365,15 +364,3 @@ Learned from 2.1.1, where an install succeeded but Portal never opened for one u
 - Tests never touch the user's real install or data folder. They use temporary folders and a local HTTP
   server with range support that serves fake releases.
 - Logs never hold tokens or user names.
-
-## How we work
-
-- Each team works in its own worktree and branch, and commits as the user, Tinsley Devers, with no AI
-  attribution anywhere. LF endings, MSVC /W4 with warnings as errors, and the repo's clang-format.
-- Each team posts screenshots or measurements for every review round, and fixes everything a review finds
-  before calling a round done. Three rounds at least, scored on the scale above.
-- The launcher team runs the interface from disk as `tools/dev/LAB.md` says, and never installs a lab build.
-- No keyboard-shortcut hints in any interface or picture.
-- Sound and pictures: ElevenLabs and the Codex CLI are available. Codex makes images through `codex exec`
-  (see the user's memory note). Anything made is reviewed against the art bar: the portal animation on
-  portallauncher.com (`src/js/vortex.glsl` in portal-web) is the minimum, and crude art is rejected.

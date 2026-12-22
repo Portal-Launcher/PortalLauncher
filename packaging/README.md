@@ -154,8 +154,7 @@ in the way today:
 - **AI.** "Flathub manifests must not contain AI-generated or AI-assisted content",
   "AI tools or agents must not open or automate Flathub submission pull requests",
   and other AI-generated material in the app must be disclosed. The manifest and the
-  pull request have to be written by a person. The draft manifest that used to sit
-  here was removed for that reason.
+  pull request have to be written by a person.
 - **Forks.** "Multiple submissions of a forked app with minimal changes" are turned
   down unless the fork has its own established userbase.
 - **History.** Apps that "have only existed for a very short period of time" are
