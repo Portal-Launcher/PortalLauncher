@@ -40,12 +40,23 @@ function spanParts(seconds) {
     return [String(h), qsTr("h %1 min").arg(m)]
 }
 
-// How long ago, as a lead figure shows it, in the same steps as Format.ago(): ["5", "days ago"],
-// ["3", "weeks ago"], ["6", "months ago"].
+// Days on the calendar between then and now: 0 is today, 1 yesterday, however few hours ago that was.
+function daysBack(ms) {
+    const d = new Date(ms)
+    const today = new Date()
+    today.setHours(0, 0, 0, 0)
+    return Math.round((today.getTime() - new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()) / 86400000)
+}
+
+// How long ago, as a lead figure shows it, in the same steps as Format.ago(): ["Today", ""], ["5", "days ago"],
+// ["3", "weeks ago"], ["6", "months ago"]. A game that ran for under a minute counts for no streak, so
+// the last time played can be today.
 function agoParts(ms) {
-    const d = Math.max(0, (Date.now() - ms) / 86400000)
+    const d = Math.max(0, daysBack(ms))
+    if (d < 2)
+        return [d === 0 ? qsTr("Today") : qsTr("Yesterday"), ""]
     if (d < 14)
-        return [String(Math.max(2, Math.round(d))), qsTr("days ago")]
+        return [String(d), qsTr("days ago")]
     if (d < 60)
         return [String(Math.round(d / 7)), qsTr("weeks ago")]
     if (d < 365)
@@ -181,16 +192,13 @@ function shortMonth(ms) {
 
 // Today, Yesterday, or the date.
 function dayName(ms) {
-    const d = new Date(ms)
-    const today = new Date()
-    today.setHours(0, 0, 0, 0)
-    const back = Math.round((today.getTime() - new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()) / 86400000)
+    const back = daysBack(ms)
     if (back === 0)
         return qsTr("Today")
     if (back === 1)
         return qsTr("Yesterday")
     if (back < 7 && back > 0)
-        return Qt.locale().dayName(d.getDay())
+        return Qt.locale().dayName(new Date(ms).getDay())
     return longDate(ms)
 }
 
