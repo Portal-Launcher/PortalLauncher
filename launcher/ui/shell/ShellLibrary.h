@@ -160,6 +160,8 @@ class Library : public ItemSource {
     Q_INVOKABLE void rename(QObject* instance, const QString& name);
     Q_INVOKABLE void setIcon(QObject* instance, const QUrl& icon);
     Q_INVOKABLE void setCover(QObject* instance, const QUrl& cover);
+    // What the copy task does not know about: a copy gets the cover the player chose for the instance it was made from.
+    void finishCopy(const QString& fromId, InstanceItem* made);
     Q_INVOKABLE void setCollapsed(const QString& group, bool collapsed);
     Q_INVOKABLE void setGroupStyle(const QString& group, const QString& icon, const QString& color);
     Q_INVOKABLE void renameGroup(const QString& from, const QString& to);

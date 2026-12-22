@@ -57,6 +57,9 @@ class ExportInstanceDialog : public QDialog {
 
     virtual void done(int result);
 
+    // What is in no export and not in the list either. `game` is the game folder's name in the instance.
+    static void leaveOut(FileIgnoreProxy* proxy, const QString& game);
+
    private:
     void doExport();
     QString ignoreFileName();

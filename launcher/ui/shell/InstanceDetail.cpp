@@ -14,7 +14,6 @@
 #include "InstanceServers.h"
 #include "InstanceSettings.h"
 #include "InstanceSharing.h"
-#include "InstanceTransfer.h"
 #include "InstanceWorlds.h"
 
 namespace Portal {
@@ -42,11 +41,18 @@ InstanceDetail::InstanceDetail(QObject* parent)
     , m_settings(new InstanceSettings(this))
     , m_options(new InstanceOptions(this))
     , m_game(new InstanceGame(this))
-    , m_transfer(new InstanceTransfer(this))
 {
     m_health->setContent(m_content);
     m_health->setSettings(m_settings);
     m_health->setSharing(m_sharing);
+    connect(m_worlds, &InstanceWorlds::worldRenamed, m_screenshots, &InstanceScreenshots::worldRenamed);
+    connect(m_servers, &InstanceServers::namesChanged, m_screenshots, [this] {
+        QHash<QString, QString> names;
+        const auto known = m_servers->names();
+        for (auto it = known.cbegin(); it != known.cend(); ++it)
+            names.insert(InstanceScreenshots::serverKey(it.key()), it.value());
+        m_screenshots->setServerNames(names);
+    });
     m_step.setSingleShot(true);
     connect(&m_step, &QTimer::timeout, this, &InstanceDetail::bindNext);
 }
@@ -113,7 +119,6 @@ void InstanceDetail::setInstance(QObject* instance)
     m_options->setInstance(item);
     m_sharing->setInstance(item);
     m_game->setInstance(item);
-    m_transfer->setInstance(item);
     // One small file, read off the GUI thread.
     m_performance->setInstance(item);
 
@@ -243,11 +248,6 @@ QObject* InstanceDetail::game() const
 {
     return m_game;
 }
-QObject* InstanceDetail::transfer() const
-{
-    return m_transfer;
-}
-
 bool InstanceDetail::has(const QString& name) const
 {
     // Real in this launcher. A name that is not here is not backed, and the page leaves it out.
@@ -276,7 +276,6 @@ bool InstanceDetail::has(const QString& name) const
         "lastGood",        // the mods as they were at each clean exit, and going back to them
         "gameVersion",     // change the Minecraft version, the loader and its build
         "advanced",        // Java arguments, starting memory, environment variables
-        "transfer",        // duplicate and export
         "boost",           // Portal Runtime's master switch, for this instance
         "performance",     // the boost, the memory, and how long the launches Portal Runtime timed took
         "hunt",            // finding the mod that breaks the game by switching halves off (InstanceHunt)

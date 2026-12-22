@@ -78,7 +78,7 @@ bool isKept(const QFileInfoList& backups, const QString& worldDir)
     return !backups.isEmpty() && backups.first().lastModified() > worldChangedAt(worldDir);
 }
 
-bool zipWorld(const QString& worldDir, const QString& zipPath, QString* error)
+bool zipWorld(const QString& worldDir, const QString& zipPath, QString* error, const std::function<QString()>& last = {})
 {
     const QString worldName = QFileInfo(worldDir).fileName();
     // Write under a temp name first so a half-written zip is never listed as
@@ -117,6 +117,12 @@ bool zipWorld(const QString& worldDir, const QString& zipPath, QString* error)
     }
     if (QFile finished(tempPath); !begun.isValid() || !finished.open(QIODevice::ReadWrite) || !finished.setFileTime(begun, QFileDevice::FileModificationTime))
         qWarning() << "The backup" << zipPath << "is dated by its end";
+    if (const QString why = last ? last() : QString(); !why.isEmpty()) {
+        if (error)
+            *error = why;
+        QFile::remove(tempPath);
+        return false;
+    }
     QFile::remove(zipPath);
     if (!QFile::rename(tempPath, zipPath)) {
         if (error)
@@ -154,6 +160,11 @@ QFileInfoList listBackups(const QString& instanceRoot, const QString& worldFolde
 {
     QDir dir(FS::PathCombine(backupsRoot(instanceRoot), worldFolderName));
     return dir.entryInfoList({ "*.zip" }, QDir::Files, QDir::Time);  // newest first
+}
+
+bool zipTo(const QString& worldDir, const QString& zipPath, QString* error, const std::function<QString()>& last)
+{
+    return zipWorld(worldDir, zipPath, error, last);
 }
 
 bool backupOneWorld(const QString& instanceRoot, const QString& worldDir, int keep, QString* error, const QString& reason)

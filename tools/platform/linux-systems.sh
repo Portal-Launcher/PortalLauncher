@@ -23,7 +23,7 @@ case "$SYSTEM" in
     apt-get update -q && apt-get install -y -q --no-install-recommends xvfb xauth libgl1 libegl1 libgl1-mesa-dri fonts-dejavu-core fontconfig libglib2.0-0 libudev1 ca-certificates dbus file ;;
   fedora*) dnf install -y -q xorg-x11-server-Xvfb xorg-x11-xauth mesa-libGL mesa-libEGL mesa-dri-drivers dejavu-sans-fonts fontconfig glib2 dbus-daemon findutils which file ;;
   arch*) pacman -Syu --noconfirm --needed xorg-server-xvfb xorg-xauth mesa libglvnd ttf-dejavu fontconfig glib2 dbus which file ;;
-  opensuse*) zypper -n -q install xvfb-run xauth Mesa-libGL1 Mesa-libEGL1 Mesa-dri dejavu-fonts fontconfig libgio-2_0-0 libgobject-2_0-0 libgmodule-2_0-0 dbus-1 which findutils file tar gzip ;;
+  opensuse*) zypper -n -q install xvfb-run xauth Mesa-libGL1 Mesa-libEGL1 Mesa-dri libcairo2 libX11-xcb1 dejavu-fonts fontconfig libgio-2_0-0 libgobject-2_0-0 libgmodule-2_0-0 dbus-1 which findutils file tar gzip ;;
 esac > /tmp/install.log 2>&1 || { echo "INSTALL FAILED"; tail -20 /tmp/install.log; exit 3; }
 echo "glibc: $(ldd --version 2>&1 | head -1)"
 useradd -m player
