@@ -71,7 +71,7 @@ QHash<QString, NotedFile> notedFiles(const QDir& game, const QStringList& folder
             if (!mod.isValid() || mod.provider != provider || mod.filename.isEmpty())
                 continue;
             const QString file = mod.filename.endsWith(".disabled") ? mod.filename.chopped(9) : mod.filename;
-            noted.insert(mod.projectId.toString(), NotedFile{ FS::PathCombine(folder, file), mod.packOrigin });
+            noted.insert(mod.projectId.toString(), NotedFile{ FS::PathCombine(folder, file) });
         }
     }
     return noted;

@@ -222,21 +222,20 @@ class InstanceUpdateTest : public QObject {
     void theModThePlayerUpdatedGoesWithTheOldVersion()
     {
         const QDir game(root("pack") + "/minecraft");
-        const auto note = [&game](const QString& slug, const QByteArray& file, const QByteArray& origin) {
+        const auto note = [&game](const QString& slug, const QByteArray& file) {
             put(game.filePath("mods/.index/" + slug + ".pw.toml"),
-                "name = 'A mod'\nfilename = '" + file + "'\nx-portal-pack-origin = '" + origin +
-                    "'\n[download]\nmode = 'url'\nurl = ''\nhash-format = 'sha512'\nhash = ''\n[update.modrinth]\nmod-id = '" + slug.toUtf8() +
+                "name = 'A mod'\nfilename = '" + file + "'\n[download]\nmode = 'url'\nurl = ''\nhash-format = 'sha512'\nhash = ''\n[update.modrinth]\nmod-id = '" + slug.toUtf8() +
                     "'\nversion = 'v'\n");
         };
         put(game.filePath("mods/a-2.jar.disabled"), "2");
-        note("a", "a-2.jar", "pack");
+        note("a", "a-2.jar");
         put(game.filePath("mods/b-1.jar"), "1");
-        note("b", "b-1.jar", "added");
+        note("b", "b-1.jar");
 
         const auto notes = Override::notedFiles(game, { "mods", "resourcepacks" }, ModPlatform::ResourceProvider::MODRINTH);
         QCOMPARE(notes.size(), 2);
         QCOMPARE(notes.value("a").path, QString("mods/a-2.jar"));
-        QCOMPARE(notes.value("b").origin, QString("added"));
+        QCOMPARE(notes.value("b").path, QString("mods/b-1.jar"));
         QVERIFY(Override::notedFiles(game, { "mods" }, ModPlatform::ResourceProvider::FLAME).isEmpty());
 
         const auto updated = Override::findOldFile(game, { "mods/a-1.jar" }, notes.value("a"));
@@ -246,6 +245,8 @@ class InstanceUpdateTest : public QObject {
         const auto same = Override::findOldFile(game, { "mods/b-1.jar" }, notes.value("b"));
         QCOMPARE(same.paths, QStringList{ "mods/b-1.jar" });
         QVERIFY(same.on && *same.on);
+        // The new version of the pack no longer has it: the one the player updated is theirs and is not looked for.
+        QVERIFY(Override::findOldFile(game, { "mods/a-1.jar" }, Override::NotedFile()).paths.isEmpty());
         // Deleted by the player.
         QVERIFY(Override::findOldFile(game, { "mods/c-1.jar" }, Override::NotedFile()).paths.isEmpty());
         // CurseForge says what a file is called, not where it went.
