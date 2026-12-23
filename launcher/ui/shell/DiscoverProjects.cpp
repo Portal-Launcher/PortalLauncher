@@ -45,9 +45,6 @@ QUrl apiUrl(const QString& text)
 
 using Stages = Discovery::ProjectStages;
 
-// How long an answer is taken as current. A page opened again inside this shows what is
-// there and asks for nothing; after it, what is there is shown and asked for again.
-constexpr qint64 kFreshFor = 5 * 60 * 1000;
 // Projects loaded ahead of a click, a minute, for each site. Modrinth allows 300 requests a
 // minute and a project costs two; CurseForge does not say, and a project costs three.
 constexpr int kAheadModrinth = 24;
@@ -349,7 +346,7 @@ bool Discover::loadProject(const QString& key, const Discovery::VersionScope& sc
     const qint64 now = QDateTime::currentMSecsSinceEpoch();
     ProjectData& data = m_projects[key];
     auto wants = [&data, now](Stages::Part part) {
-        return !data.stages.loading(part) && (!data.stages.has(part) || now - data.freshAt[part] > kFreshFor);
+        return !data.stages.loading(part) && (!data.stages.has(part) || now - data.freshAt[part] > ProjectData::kFreshFor);
     };
     bool started = false;
 
@@ -378,7 +375,7 @@ bool Discover::loadProject(const QString& key, const Discovery::VersionScope& sc
         }
         out = false;
     }
-    if (!out && (!data.covers(wanted) || now - data.freshAt[Stages::Versions] > kFreshFor)) {
+    if (!out && (!data.covers(wanted) || now - data.freshAt[Stages::Versions] > ProjectData::kFreshFor)) {
         started = true;
         if (!onlyAsk) {
             // What is there may be the builds for another instance. Going from a part of the list

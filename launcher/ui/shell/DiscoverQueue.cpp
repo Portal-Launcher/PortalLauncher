@@ -5,6 +5,7 @@
 #include "DiscoverBackend.h"
 
 #include <QCryptographicHash>
+#include <QDateTime>
 #include <QDir>
 #include <QEventLoop>
 #include <QFile>
@@ -787,11 +788,12 @@ void Discover::resolveOne(const std::shared_ptr<Run>& run,
     };
 
     // Seen on its project page already: no need to ask again. The page may hold only the builds
-    // for the instance it was opened for, so the list answers for this target only when it covers it.
+    // for the instance it was opened for, so the list answers for this target only when it covers it,
+    // and for the newest build only while it is current. A build asked for by id is in any list the same.
     const Discovery::VersionScope scope = Discovery::versionScope(type, target.mcVersion, target.loader);
     const auto cached = m_projects.constFind(key);
     if (cached != m_projects.constEnd() && cached.value().versionsLoaded) {
-        bool has = versionId.isEmpty() && cached.value().covers(scope.key());
+        bool has = versionId.isEmpty() && cached.value().covers(scope.key()) && cached.value().versionsCurrent(QDateTime::currentMSecsSinceEpoch());
         for (const Discovery::ParsedVersion& version : cached.value().versions)
             has = has || (!versionId.isEmpty() && version.row.value(QStringLiteral("id")).toString() == versionId);
         if (has) {

@@ -363,6 +363,12 @@ class Discover : public QObject, public Discovery::Prompts {
         // The scope the versions request that is out asked with.
         QString versionsAsked;
 
+        // How long an answer is taken as current. A page opened again inside this shows what is
+        // there and asks for nothing; after it, what is there is shown and asked for again.
+        static constexpr qint64 kFreshFor = 5 * 60 * 1000;
+        // A kept copy, or a list of this morning, may miss the build that came out since.
+        bool versionsCurrent(qint64 now) const { return versionsLoaded && now - freshAt[Discovery::ProjectStages::Versions] <= kFreshFor; }
+
         // Whether `versions` holds every build the scope could want: the list asked with that
         // scope, or the whole list when the site gave all of it.
         bool covers(const QString& scope) const { return versionsLoaded && (versionsScope == scope || (versionsScope.isEmpty() && versionsWhole)); }
