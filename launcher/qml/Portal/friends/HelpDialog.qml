@@ -34,7 +34,7 @@ Dialog {
     readonly property var comparable: opened && view === "read" && HelpDesk.revision >= 0 ? HelpDesk.comparable(letterId) : []
     readonly property var friend: letter.id !== undefined ? letter.who : (friends.find(f => f.id === who) || ({ id: "", name: "", uuid: "" }))
     readonly property var changes: opened && view === "changes" && HelpDesk.revision >= 0 ? HelpDesk.changesIn(instanceId) : []
-    readonly property string packName: letter.name && letter.name.length > 0 ? letter.name : qsTr("their game")
+    readonly property string packName: letter.name && letter.name.length > 0 ? letter.name : qsTr("the game")
     // What would be proposed: every fix of every cause that is not left out, each once.
     readonly property var chosen: {
         const out = []
@@ -103,7 +103,7 @@ Dialog {
     objectName: "helpDialog"
     width: Math.min(560, roomWide - 48)
     title: view === "changes" ? qsTr("What help changed here") : view === "send" ? (letter.compare === true ? qsTr("Show %1 how %2 runs").arg(friend.name).arg(packName) : letter.ask === true ? qsTr("Let %1 help").arg(friend.name) : qsTr("Ask a friend for help")) : view === "read" ? qsTr("Help %1 with %2").arg(friend.name).arg(packName) : qsTr("What %1 found").arg(friend.name)
-    subtitle: view === "changes" ? qsTr("Play for a while. What didn't help you can undo.")
+    subtitle: view === "changes" ? qsTr("Play for a while. You can undo what didn't help.")
             : view === "send" ? qsTr("This is all they get to see. No files, no log, and nobody else's name.")
             : view === "read" ? (letter.ask === true ? "" : qsTr("Portal compared it with how it runs for you."))
             : letter.answered > 0 && letter.fixes.length > 0 ? qsTr("Nothing changes until you press it, and each can be undone, also after you played.") : ""
@@ -603,7 +603,7 @@ Dialog {
             visible: dialog.letter.id !== undefined
             variant: "ghost"
             text: dialog.view === "send" ? qsTr("No, thanks") : dialog.view === "cure" && dialog.letter.answered > 0 ? qsTr("We are done") : dialog.view === "cure" ? qsTr("Take it back") : qsTr("Put it away")
-            tip: dialog.view === "send" ? "" : qsTr("It goes for both of you")
+            tip: dialog.view === "send" ? "" : qsTr("It disappears for both of you")
             onClicked: HelpDesk.close(dialog.letterId)
         },
         Button {

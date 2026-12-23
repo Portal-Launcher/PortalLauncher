@@ -535,7 +535,7 @@ Item {
                         iconName: "life-buoy"
                         tone: tab.host.tint
                         title: qsTr("Help changed %Ln things here", "", tab.helped.length)
-                        detail: tab.helped.length === 1 ? tab.helped[0].text : qsTr("Play for a while. What didn't help you can undo.")
+                        detail: tab.helped.length === 1 ? tab.helped[0].text : qsTr("Play for a while. You can undo what didn't help.")
                         actions: Button {
                             objectName: "helpedShow"
                             size: "sm"
