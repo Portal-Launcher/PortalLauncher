@@ -76,6 +76,12 @@ QString pageOf(const QString& notesBase, const QString& version)
     return notesBase + version;
 }
 
+QString testOf(const QString& version)
+{
+    static const QRegularExpression s_test(QStringLiteral("^\\d+(?:\\.\\d+)*-([a-z]+)\\.?\\d*$"));
+    return s_test.match(bare(version)).captured(1);
+}
+
 QString summaryOf(const QString& notes)
 {
     // Release notes are Markdown: headings, lists and the generated sha256 comment are no summary.
@@ -101,7 +107,7 @@ QString summaryOf(const QString& notes)
 }
 
 Flow::Flow(UpdateSettings* settings, Port* port, Places places, QObject* parent)
-    : QObject(parent), m_settings(settings), m_port(port), m_places(std::move(places))
+    : QObject(parent), m_settings(settings), m_port(port), m_places(std::move(places)), m_tester(m_places.tester), m_test(m_places.test)
 {
     m_timer.setSingleShot(true);
     connect(&m_timer, &QTimer::timeout, this, [this] { check(false); });
@@ -171,7 +177,46 @@ bool Flow::wanted(const QString& version) const
 {
     if (!m_settings->pinned().isEmpty())
         return goingBack() && bare(version) == bare(m_settings->pinned());
-    return newer(version, m_places.running);
+    if (newer(version, m_places.running))
+        return true;
+    // Over to another test, which may not have come as far: only from an early version, never from a finished one.
+    if (!early() || m_test.isEmpty() || testOf(version) != m_test || testOf(m_places.running).isEmpty() || testOf(m_places.running) == m_test)
+        return false;
+    return !newer(bare(m_places.running).section(QLatin1Char('-'), 0, 0), bare(version).section(QLatin1Char('-'), 0, 0));
+}
+
+bool Flow::early() const
+{
+    return m_tester && m_settings->channel() == QLatin1String("beta");
+}
+
+bool Flow::taken(const QString& version) const
+{
+    const QString test = testOf(version);
+    return test.isEmpty() || (early() && (m_test.isEmpty() || test == m_test));
+}
+
+QString Flow::track() const
+{
+    return !early() ? QStringLiteral("stable") : m_test.isEmpty() ? QStringLiteral("beta") : QStringLiteral("beta ") + m_test;
+}
+
+void Flow::setTester(bool on)
+{
+    if (m_tester == on)
+        return;
+    m_tester = on;
+    if (!on)
+        m_tests.clear();
+    settingsChanged();
+}
+
+void Flow::follow(const QString& test)
+{
+    if (m_test == test)
+        return;
+    m_test = test;
+    settingsChanged();
 }
 
 bool Flow::opened() const
@@ -329,7 +374,7 @@ void Flow::begin()
 {
     m_lastAuto = m_settings->autoUpdate();
     m_lastPinned = m_settings->pinned();
-    m_lastChannel = m_settings->channel();
+    m_lastTrack = track();
     connect(m_settings, &UpdateSettings::changed, this, &Flow::settingsChanged);
     if (way() == Way::None)
         return;
@@ -404,7 +449,8 @@ void Flow::check(bool byHand)
         m_error.clear();
     if (byHand || m_state == State::Idle)
         set(State::Checking);
-    m_port->releases(m_settings->channel() == QLatin1String("beta"),
+    // A tester who takes finished versions only is still shown which tests there are; the old updater names one version.
+    m_port->releases(early() || (m_tester && way() == Way::Helper),
                      [this](const QList<Release>& releases, const QString& error) { found(releases, error); });
 }
 
@@ -434,7 +480,7 @@ void Flow::found(const QList<Release>& releases, const QString& error)
     m_settings->setLastCheck(now);
     m_cacheCheckedAt = now;
     Release best;
-    const bool beta = m_settings->channel() == QLatin1String("beta");
+    findTests(releases);
     m_lookedFor = m_settings->pinned();
     for (const Release& r : releases) {
         if (goingBack()) {
@@ -443,9 +489,10 @@ void Flow::found(const QList<Release>& releases, const QString& error)
                 best = r;
             continue;
         }
-        if (r.prerelease && !beta)
+        // one that GitHub calls early without a test's name goes with every early version
+        if (!taken(r.version) || (r.prerelease && !early()))
             continue;
-        if (newer(r.version, m_places.running) && (!best.valid() || newer(r.version, best.version)))
+        if (wanted(r.version) && (!best.valid() || newer(r.version, best.version)))
             best = r;
     }
     // A newer release than the one staged replaces it only once that one went in.
@@ -457,6 +504,30 @@ void Flow::found(const QList<Release>& releases, const QString& error)
     writeCache();
     schedule(kInterval);
     decide();
+}
+
+// The newest of every test, newest first. A test ends with a finished version that is newer than all of it.
+void Flow::findTests(const QList<Release>& releases)
+{
+    m_tests.clear();
+    if (!m_tester)
+        return;
+    QString finished;
+    for (const Release& r : releases) {
+        if (testOf(r.version).isEmpty() && !r.prerelease && (finished.isEmpty() || newer(r.version, finished)))
+            finished = r.version;
+    }
+    for (const Release& r : releases) {
+        const QString test = testOf(r.version);
+        if (test.isEmpty() || (!finished.isEmpty() && newer(finished, r.version)))
+            continue;
+        const auto same = std::find_if(m_tests.begin(), m_tests.end(), [&test](const Release& one) { return testOf(one.version) == test; });
+        if (same == m_tests.end())
+            m_tests.append(r);
+        else if (newer(r.version, same->version))
+            *same = r;
+    }
+    std::stable_sort(m_tests.begin(), m_tests.end(), [](const Release& a, const Release& b) { return a.published > b.published; });
 }
 
 void Flow::decide()
@@ -712,21 +783,21 @@ void Flow::settingsChanged()
 {
     const bool autoOn = m_settings->autoUpdate();
     const QString pinned = m_settings->pinned();
-    const QString channel = m_settings->channel();
+    const QString track = this->track();
     const bool autoMoved = autoOn != m_lastAuto;
     const bool pinMoved = pinned != m_lastPinned;
-    const bool channelMoved = channel != m_lastChannel;
+    const bool trackMoved = track != m_lastTrack;
     m_lastAuto = autoOn;
     m_lastPinned = pinned;
-    m_lastChannel = channel;
+    m_lastTrack = track;
 
-    if (channelMoved) {
-        // What was found, and a preview that was staged, belong to the other channel.
+    if (trackMoved) {
+        // What was found, and an early version that was staged, belong to what was followed before.
         if (m_staging) {
             m_paused = false;
             m_port->stop();
         }
-        if (m_stagedReady && m_release.prerelease && channel != QLatin1String("beta"))
+        if (m_stagedReady && !goingBack() && !(taken(m_release.version) && wanted(m_release.version)))
             dropStaged();
         if (!m_stagedReady) {
             m_release = {};
@@ -740,9 +811,9 @@ void Flow::settingsChanged()
         if (m_staging)
             m_port->stop();
     }
-    // Back to updates, or another channel: what is newest is looked for again before anything is
+    // Back to updates, or another test: what is newest is looked for again before anything is
     // fetched. A pin, or the switch, moves what is known at once.
-    const bool lookAgain = channelMoved || (pinMoved && pinned.isEmpty());
+    const bool lookAgain = trackMoved || (pinMoved && pinned.isEmpty());
     if (lookAgain)
         check(true);
     if ((pinMoved || autoMoved || lookAgain) && !m_checking)
@@ -799,7 +870,7 @@ bool Flow::handOverToOldUpdater(bool atClose)
         return true;
     QStringList args{ QStringLiteral("--dir"), QDir::toNativeSeparators(m_places.dataDir), QStringLiteral("--install-version"),
                       m_release.version };
-    if (m_settings->channel() == QLatin1String("beta"))
+    if (early())
         args.append(QStringLiteral("--pre-release"));
     m_lastStart = QStringList{ m_places.prismUpdater } + args;
     if (!m_port->start(m_places.prismUpdater, args)) {
@@ -927,7 +998,7 @@ bool Flow::readStaged()
     // in some other way, the folder is old news.
     const bool fits = release.valid() && bare(from) == bare(m_places.running) && wanted(release.version) &&
                       m_port->complete(stagingFor(release.version)) &&
-                      (goingBack() || !release.prerelease || m_settings->channel() == QLatin1String("beta"));
+                      (goingBack() || (taken(release.version) && (!release.prerelease || early())));
     if (!fits) {
         dropStaged();
         return false;
@@ -985,7 +1056,7 @@ void Flow::readCache()
     QSettings cache(m_places.cacheFile, QSettings::IniFormat);
     cache.beginGroup(QStringLiteral("portal"));
     m_cacheCheckedAt = cache.value(QStringLiteral("checked_at")).toLongLong();
-    if (cache.value(QStringLiteral("channel")).toString() != m_settings->channel())
+    if (cache.value(QStringLiteral("channel")).toString() != track())
         return;
     Release release;
     release.version = cache.value(QStringLiteral("version")).toString();
@@ -998,7 +1069,7 @@ void Flow::readCache()
     release.archiveUrl = cache.value(QStringLiteral("archive_url")).toString();
     release.archiveSha256 = cache.value(QStringLiteral("archive_sha256")).toString();
     release.archiveSize = cache.value(QStringLiteral("archive_size")).toLongLong();
-    if (release.valid() && newer(release.version, m_places.running))
+    if (release.valid() && taken(release.version) && wanted(release.version))
         m_release = release;
 }
 
@@ -1009,7 +1080,7 @@ void Flow::writeCache()
     QSettings cache(m_places.cacheFile, QSettings::IniFormat);
     cache.beginGroup(QStringLiteral("portal"));
     cache.setValue(QStringLiteral("checked_at"), m_cacheCheckedAt);
-    cache.setValue(QStringLiteral("channel"), m_settings->channel());
+    cache.setValue(QStringLiteral("channel"), track());
     cache.setValue(QStringLiteral("version"), m_release.version);
     cache.setValue(QStringLiteral("published"), m_release.published);
     cache.setValue(QStringLiteral("notes"), m_release.notes);

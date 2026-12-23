@@ -156,9 +156,9 @@ GitHub releases, or who holds the token CI publishes with, still cannot get a by
   reviewer (the script's `-NoReviewer`), so a tag x.y.z pushed by anyone with write access to the repository is
   built, signed and published with no one asked. Who may push such a tag is who may sign a release.
 - **Which tags are signed.** The environment's rule also lets `1.2.3-x` and `1.2.3.4` deploy, so `release.yml`
-  checks the tag itself (`manifest-keys.py check-tag`), before its build and again before signing: `x.y.z`, or a
-  pre-release of the beta channel, `x.y.z-alpha.N`, `-beta.N` or `-rc.N`, numbers without leading zeros, and
-  nothing else. `PORTAL_MANIFEST_KEY` is a secret of `Manifest` alone, not of the repository or the organisation.
+  checks the tag itself (`manifest-keys.py check-tag`), before its build and again before signing: `x.y.z`, or an
+  early version for testers, `x.y.z-<test>.N`, where `<test>` is one lowercase word of 2 to 20 letters such as
+  `beta` or `worlds`, numbers without leading zeros, and nothing else. `PORTAL_MANIFEST_KEY` is a secret of `Manifest` alone, not of the repository or the organisation.
 - **Accepted risk: a key cannot be revoked.** The installer is one exe that never changes, and every engine out
   there trusts exactly the two keys it was built with. A leaked primary key cannot be taken back from them:
   whoever holds it can sign a manifest every one of them installs, until each has updated to an engine that no

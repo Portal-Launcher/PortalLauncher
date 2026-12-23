@@ -1205,6 +1205,7 @@ class SelfUpdateTest : public QObject {
     void theOldUpdaterOnBeta()
     {
         World w(false, true);
+        w.places.tester = true;
         w.settings.setChannel(QStringLiteral("beta"));
         Flow flow(&w.settings, &w.port, w.places);
         flow.begin();
@@ -1300,9 +1301,123 @@ class SelfUpdateTest : public QObject {
         QCOMPARE(flow.state(), Flow::State::Current);
     }
 
+    // The channel can be left on beta from before there were testers, or be set by hand.
+    void withoutTheBadgeThereAreNoEarlyVersions()
+    {
+        World w;
+        w.settings.setChannel(QStringLiteral("beta"));
+        Flow flow(&w.settings, &w.port, w.places);
+        flow.begin();
+        flow.check(true);
+        QVERIFY(!w.port.askedBeta);
+        w.port.answer({ release(QStringLiteral("2.3.0-beta.1"), true), release(QStringLiteral("2.3.0-worlds.1"), true) });
+        QCOMPARE(flow.state(), Flow::State::Current);
+        QVERIFY(flow.tests().isEmpty());
+    }
+
+    // The suffix decides, also when nobody marked the release as an early one.
+    void anUnmarkedEarlyVersionIsOneToo()
+    {
+        World w;
+        Flow flow(&w.settings, &w.port, w.places);
+        flow.begin();
+        flow.check(true);
+        w.port.answer({ release(QStringLiteral("2.3.0-worlds.1"), false) });
+        QCOMPARE(flow.state(), Flow::State::Current);
+    }
+
+    void aTesterSeesWhichTestsThereAre()
+    {
+        World w;
+        w.places.tester = true;
+        Flow flow(&w.settings, &w.port, w.places);
+        flow.begin();
+        flow.check(true);
+        QVERIFY(w.port.askedBeta);
+        w.port.answer({ release(QStringLiteral("2.4.0-worlds.1"), true), release(QStringLiteral("2.4.0-worlds.2"), true),
+                        release(QStringLiteral("2.4.0-beta.1"), true), release(QStringLiteral("2.2.0-old.4"), true), release(QStringLiteral("2.2.1")) });
+        // Nothing is chosen, so only the finished version comes; a test that ended with it is not listed.
+        QCOMPARE(flow.release().version, QStringLiteral("2.2.1"));
+        QStringList names;
+        for (const Release& one : flow.tests())
+            names.append(one.version);
+        names.sort();
+        QCOMPARE(names, (QStringList{ QStringLiteral("2.4.0-beta.1"), QStringLiteral("2.4.0-worlds.2") }));
+    }
+
+    void onlyTheChosenTestComes()
+    {
+        World w;
+        w.places.tester = true;
+        w.places.test = QStringLiteral("worlds");
+        w.settings.setChannel(QStringLiteral("beta"));
+        w.settings.setAutoUpdate(false);
+        Flow flow(&w.settings, &w.port, w.places);
+        flow.begin();
+        flow.check(true);
+        w.port.answer({ release(QStringLiteral("2.5.0-beta.3"), true), release(QStringLiteral("2.4.0-worlds.2"), true), release(QStringLiteral("2.2.1")) });
+        QCOMPARE(flow.release().version, QStringLiteral("2.4.0-worlds.2"));
+        // Every early version: the newest of all.
+        flow.follow(QString());
+        w.port.answer({ release(QStringLiteral("2.5.0-beta.3"), true), release(QStringLiteral("2.4.0-worlds.2"), true), release(QStringLiteral("2.2.1")) });
+        QCOMPARE(flow.release().version, QStringLiteral("2.5.0-beta.3"));
+    }
+
+    // From one test to another of the same version, whichever name comes first in the alphabet; and out of it with the finished one.
+    void aTesterMovesBetweenTests()
+    {
+        World w;
+        w.places.tester = true;
+        w.places.running = QStringLiteral("2.4.0-worlds.2");
+        w.places.test = QStringLiteral("beta");
+        w.settings.setChannel(QStringLiteral("beta"));
+        w.settings.setAutoUpdate(false);
+        Flow flow(&w.settings, &w.port, w.places);
+        flow.begin();
+        flow.check(true);
+        w.port.answer({ release(QStringLiteral("2.4.0-beta.1"), true), release(QStringLiteral("2.4.0-worlds.3"), true) });
+        QCOMPARE(flow.release().version, QStringLiteral("2.4.0-beta.1"));
+        flow.check(true);
+        w.port.answer({ release(QStringLiteral("2.4.0-beta.1"), true), release(QStringLiteral("2.4.0")) });
+        QCOMPARE(flow.release().version, QStringLiteral("2.4.0"));
+        // An older version is never put over a newer one.
+        flow.check(true);
+        w.port.answer({ release(QStringLiteral("2.3.0-beta.9"), true) });
+        QCOMPARE(flow.state(), Flow::State::Current);
+    }
+
+    void losingTheBadgeDropsTheEarlyVersion()
+    {
+        World w;
+        w.places.tester = true;
+        w.settings.setChannel(QStringLiteral("beta"));
+        Flow flow(&w.settings, &w.port, w.places);
+        flow.begin();
+        flow.check(false);
+        w.port.answer({ release(QStringLiteral("2.4.0-beta.1"), true) });
+        w.port.finishStage();
+        QCOMPARE(flow.state(), Flow::State::Ready);
+        flow.setTester(false);
+        QVERIFY(!w.port.askedBeta);
+        w.port.answer({ release(QStringLiteral("2.4.0-beta.1"), true) });
+        QCOMPARE(flow.state(), Flow::State::Current);
+        flow.closing();
+        QVERIFY(w.port.started.isEmpty());
+    }
+
+    void aTestIsNamedByItsSuffix()
+    {
+        QCOMPARE(testOf(QStringLiteral("2.4.0-worlds.3")), QStringLiteral("worlds"));
+        QCOMPARE(testOf(QStringLiteral("v2.4.0-beta.1")), QStringLiteral("beta"));
+        QCOMPARE(testOf(QStringLiteral("2.2.1-beta1")), QStringLiteral("beta"));
+        QVERIFY(testOf(QStringLiteral("2.4.0")).isEmpty());
+        QVERIFY(testOf(QStringLiteral("nonsense")).isEmpty());
+    }
+
     void switchingChannelLooksAgain()
     {
         World w;
+        w.places.tester = true;
         w.settings.setAutoUpdate(false);
         Flow flow(&w.settings, &w.port, w.places);
         flow.begin();

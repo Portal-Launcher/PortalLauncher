@@ -15,8 +15,8 @@ whose private halves are in the repository, and nothing built with those may eve
         half of the engine's first key (or of --expect), then checks the signature as the engine will.
     manifest-keys.py verify <portal-files.json> <portal-files.json.sig> --keys <manifest-keys.h>
     manifest-keys.py check-tag <ref>
-        Fails unless the ref is a release tag Portal signs: x.y.z, or a pre-release x.y.z-alpha.N, -beta.N or -rc.N
-        (refs/tags/ in front or not). The Manifest environment lets any tag matching [0-9]*.[0-9]*.[0-9]* deploy,
+        Fails unless the ref is a release tag Portal signs: x.y.z, or an early version x.y.z-<test>.N, where
+        <test> is one lowercase word of 2 to 20 letters such as beta or worlds (refs/tags/ in front or not). The Manifest environment lets any tag matching [0-9]*.[0-9]*.[0-9]* deploy,
         which 1.2.3-x and 1.2.3.4 match too: release.yml signs only what this takes.
 
 The signature file is one line: the hex of the ECDSA P-256 signature, r || s, 32 bytes each, of the SHA-256 of the
@@ -197,8 +197,9 @@ def verify(args: argparse.Namespace) -> int:
     return 1
 
 
-# x.y.z, numbers without leading zeros, and the pre-releases of the beta channel; nothing else is ever signed
-RELEASE_TAG = re.compile(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-(alpha|beta|rc)\.(0|[1-9][0-9]*))?")
+# x.y.z, numbers without leading zeros, and the early versions testers get: x.y.z-beta.N, or a test's own name in place
+# of "beta" (2.4.0-worlds.1). Nothing else is ever signed
+RELEASE_TAG = re.compile(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[a-z]{2,20}\.(0|[1-9][0-9]*))?")
 
 
 def check_tag(args: argparse.Namespace) -> int:
@@ -208,7 +209,7 @@ def check_tag(args: argparse.Namespace) -> int:
             fail(f"{ref} is not a tag: only a release tag is signed")
         ref = ref[len("refs/tags/"):]
     if not RELEASE_TAG.fullmatch(ref):
-        fail(f"{ref!r} is not a release tag (x.y.z, or x.y.z-alpha.N, -beta.N or -rc.N): it is not signed")
+        fail(f"{ref!r} is not a release tag (x.y.z, or x.y.z-name.N, as 2.4.0-beta.1): it is not signed")
     print(f"{ref} is a release tag")
     return 0
 
