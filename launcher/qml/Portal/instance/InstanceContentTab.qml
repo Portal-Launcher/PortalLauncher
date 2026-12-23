@@ -3,6 +3,7 @@ import Portal
 import Portal.Backend
 import "../Format.js" as Format
 import "InstanceWords.js" as InstanceWords
+import "../discover/reviews"
 
 // Mods, resource packs, shader packs and data packs in one list.
 FocusScope {
@@ -995,8 +996,9 @@ FocusScope {
         }
         readonly property real kindsWidth: kinds.tabs.reduce((sum, t) => sum + lineMetrics.advanceWidth(t.label) + lineMetrics.advanceWidth(String(t.count ?? "")) + 24 + 15 + 14 + 4, 0)
         // Loadout with its name, and the other buttons as pictures.
-        readonly property real buttonsWidth: 38 + (loadoutButton.visible ? loadoutButton.width + 8 : 0) + (favoritesButton.visible ? 38 + 8 : 0) + 38 + 8
+        readonly property real buttonsWidth: 38 + (loadoutButton.visible ? loadoutButton.width + 8 : 0) + (favoritesButton.visible ? 38 + 8 : 0) + (rateButton.visible ? 38 + 8 : 0) + 38 + 8
         readonly property real spare: width - 2 * tab.host.gutter + 12 - kindsWidth - buttonsWidth - 20
+        readonly property real rateWord: rateButton.visible ? lineMetrics.advanceWidth(qsTr("Rate mods")) + 14 : 0
         readonly property real addWord: lineMetrics.advanceWidth(qsTr("Add content")) + 14
         readonly property real favoritesWord: favoritesButton.visible ? lineMetrics.advanceWidth(qsTr("Add favorites")) + 14 : 0
         readonly property real historyWord: lineMetrics.advanceWidth(qsTr("History")) + 14
@@ -1035,7 +1037,7 @@ FocusScope {
                 objectName: "contentHistory"
                 variant: "ghost"
                 iconName: "history"
-                text: bar.spare >= bar.addWord + bar.favoritesWord + bar.historyWord ? qsTr("History") : ""
+                text: bar.spare >= bar.addWord + bar.favoritesWord + bar.rateWord + bar.historyWord ? qsTr("History") : ""
                 tip: qsTr("Changes you can undo")
                 onClicked: history.open()
 
@@ -1082,6 +1084,31 @@ FocusScope {
                         iconName: "plus"
                         onTriggered: saveLoadout.open()
                     }
+                }
+            }
+            // Every mod on one page, a thumb each. Portal's own answers, so not without the account.
+            Button {
+                id: rateButton
+                objectName: "rateMods"
+                visible: Reviews.available && tab.inst !== null && (view.kind === "mod" || view.kind === "") && (tab.content.counts.mod || 0) > 0
+                iconName: "thumbs-up"
+                text: bar.spare >= bar.addWord + bar.favoritesWord + bar.rateWord ? qsTr("Rate mods") : ""
+                tip: qsTr("Say which mods you recommend")
+                onClicked: {
+                    const pack = tab.inst.pack
+                    const key = InstanceWords.packProjectKey(pack)
+                    rateDialog.build().begin(key.length > 0 ? { id: key, type: "modpack", title: tab.inst.name, icon: String(tab.inst.icon) } : null, tab.content.items.filter(it => it.kind === "mod"))
+                }
+
+                LazyDialog {
+                    id: rateDialog
+                    dialog: RateModsDialog {}
+                }
+                // Refused after all: the thumb goes back by itself, and this says why.
+                Connections {
+                    target: Reviews
+                    enabled: tab.visible
+                    function onRefused(code, message) { App.toast("error", qsTr("That did not work"), message) }
                 }
             }
             // The usual mods in one go: Favorites aimed at this instance, with what fits already worked out.

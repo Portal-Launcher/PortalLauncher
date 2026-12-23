@@ -49,7 +49,7 @@ FocusScope {
         const pins = saved.pins || {}
         return { as: saved.as || "", pronouns: saved.pronouns || "", words: saved.words || "", place: saved.place || "",
                  likes: (saved.likes || []).slice(), links: (saved.links || []).map(l => ({ site: l.site, name: l.name })),
-                 pack: pins.pack || "", cape: pins.cape || "" }
+                 pack: pins.pack || "", scene: pins.scene || "", cape: pins.cape || "" }
     }
     function tidyLinks(links) {
         return links.map(l => ({ site: l.site, name: l.name.trim() })).filter(l => l.name.length > 0)
@@ -57,7 +57,7 @@ FocusScope {
     function called(key) {
         return key === "as" ? qsTr("the name you go by") : key === "pronouns" ? qsTr("your pronouns") : key === "words" ? qsTr("your description")
              : key === "place" ? qsTr("your location") : key === "likes" ? qsTr("what you like to do") : key === "links" ? qsTr("your links")
-             : key === "pack" ? qsTr("the picture behind you") : qsTr("your cape")
+             : key === "pack" || key === "scene" ? qsTr("the picture behind you") : qsTr("your cape")
     }
     // The account has something newer: what was typed here goes on top of it.
     function meet() {
@@ -100,8 +100,8 @@ FocusScope {
         const links = tidyLinks(draft.links)
         if (JSON.stringify(links) !== JSON.stringify(was.links))
             out.links = links
-        if (draft.pack !== was.pack || draft.cape !== was.cape)
-            out.pins = Object.assign({}, draft.pack !== was.pack ? { pack: draft.pack } : {}, draft.cape !== was.cape ? { cape: draft.cape } : {})
+        if (draft.pack !== was.pack || draft.cape !== was.cape || draft.scene !== was.scene)
+            out.pins = Object.assign({}, draft.pack !== was.pack ? { pack: draft.pack } : {}, draft.scene !== was.scene ? { scene: draft.scene } : {}, draft.cape !== was.cape ? { cape: draft.cape } : {})
         return out
     }
     function set(key, value) {
@@ -422,33 +422,37 @@ FocusScope {
         }
 
         Part {
-            here: form.page.packs.length > 0
             title: qsTr("The picture behind you")
-            note: qsTr("From the packs you play most.")
+            note: form.page.packs.length > 0 ? qsTr("A pack you play most, or one of Portal's own places.") : qsTr("One of Portal's own places. Packs you play join them.")
 
             Grid {
                 id: pictures
                 width: parent.width
-                columns: width < 520 ? 2 : form.page.packs.length === 4 ? 4 : 3
+                columns: width < 520 ? 2 : 4
                 spacing: 12
 
                 Repeater {
-                    model: form.page.packs.slice(0, 6)
+                    model: form.page.packs.slice(0, 4).concat(Scenes.names.map(name => ({ scene: name })))
 
                     Item {
                         id: choice
                         required property var modelData
                         required property int index
-                        readonly property var about: People.revision >= 0 ? People.pack(modelData.key) : ({})
-                        readonly property bool on: form.draft.pack.length > 0 ? form.draft.pack === modelData.key : index === 0
+                        readonly property string scene: modelData.scene || ""
+                        readonly property var about: scene.length === 0 && People.revision >= 0 ? People.pack(modelData.key) : ({})
+                        readonly property bool on: scene.length > 0 ? form.draft.scene === scene : form.draft.scene.length > 0 ? false : form.draft.pack.length > 0 ? form.draft.pack === modelData.key : index === 0
                         objectName: "editPicture-" + index
                         width: Math.floor((pictures.width - (pictures.columns - 1) * 12) / pictures.columns)
-                        height: Math.round(width * 0.56) + 26
+                        height: Math.round(width * 0.56) + (scene.length > 0 ? 0 : 26)
                         activeFocusOnTab: true
 
-                        function pick() { form.set("pack", modelData.key) }
+                        function pick() {
+                            form.set("scene", scene)
+                            if (scene.length === 0)
+                                form.set("pack", modelData.key)
+                        }
                         Accessible.role: Accessible.RadioButton
-                        Accessible.name: pictureName.text
+                        Accessible.name: scene.length > 0 ? qsTr("Place %1").arg(index - Math.min(4, form.page.packs.length) + 1) : pictureName.text
                         Accessible.checked: on
                         Accessible.onPressAction: pick()
                         Keys.onReturnPressed: pick()
@@ -458,10 +462,10 @@ FocusScope {
                         Cover {
                             id: small
                             width: parent.width
-                            height: parent.height - 26
+                            height: parent.height - (choice.scene.length > 0 ? 0 : 26)
                             radius: Theme.radius
                             decodeSize: Qt.size(480, 270)
-                            source: String(choice.about.picture || "").length > 0 ? choice.about.picture : Scenes.picture(Scenes.suited(choice.modelData.key, choice.about.title || ""))
+                            source: choice.scene.length > 0 ? Scenes.picture(Scenes.names.indexOf(choice.scene)) : String(choice.about.picture || "").length > 0 ? choice.about.picture : Scenes.picture(Scenes.suited(choice.modelData.key, choice.about.title || ""))
                         }
                         Rectangle {
                             anchors.fill: small
@@ -476,6 +480,7 @@ FocusScope {
                             id: pictureName
                             y: small.height + 7
                             width: parent.width
+                            visible: choice.scene.length === 0
                             text: choice.about.title || qsTr("A pack")
                             role: "small"
                             color: choice.on ? Theme.text : Theme.textMuted

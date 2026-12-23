@@ -84,7 +84,7 @@ Item {
                     objectName: "reviewFilter"
                     visible: Reviews.available && (tab.rows.length > 1 || tab.answer > 0)
                     value: tab.answer
-                    options: [{ value: 0, label: qsTr("All") }, { value: 3, label: Words.answer(3).label }, { value: 2, label: Words.answer(2).label }, { value: 1, label: Words.answer(1).label }]
+                    options: [{ value: 0, label: qsTr("All") }, { value: 3, label: Words.answer(3).label }, { value: 1, label: Words.answer(1).label }]
                     onPicked: v => {
                         Reviews.show(v)
                         value = Qt.binding(() => tab.answer)

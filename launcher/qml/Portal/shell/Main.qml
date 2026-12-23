@@ -207,6 +207,7 @@ Item {
         // Gone from a profile to something on it: the way back leads to the profile again.
         if (person !== null && trailIndex >= 0)
             trail[trailIndex].person = person
+        personAhead = null
         closePerson()
         if (!available(name)) {
             if (name === "settings")
@@ -238,7 +239,10 @@ Item {
 
     // ---- a profile over the page
 
-    property var person: null          // { id, name, byKey, compare }
+    // { id, name, byKey, compare, place, from, ahead }: `place` is which part of it was open, `from` the profile it was
+    // opened on, so Back goes from one to the other like it does between pages.
+    property var person: null
+    property var personAhead: null     // the one Back came from, for Forward
     // Where the keyboard was, to give it back.
     property var personFrom: null
 
@@ -248,7 +252,10 @@ Item {
         const there = personHost.item
         if (person === null)
             personFrom = Window.window ? Window.window.activeFocusItem : null
-        person = { id: id === "me" ? People.myId : String(id).replace(/-/g, "").toLowerCase(), name: name, byKey: Pad.active, compare: !!how && how.compare === true, edit: !!how && how.edit === true,
+        const plain = id === "me" ? People.myId : String(id).replace(/-/g, "").toLowerCase()
+        const under = person === null ? null : person.id === plain ? person.from : person
+        personAhead = null
+        person = { id: plain, name: name, byKey: Pad.active, from: under, place: "overview", look: (how && how.look) || "", book: !!how && how.book === true, compare: !!how && how.compare === true, edit: !!how && how.edit === true,
                    seenAs: (how && how.seenAs) || "" }
         // The page is open already, on them or on somebody else, and only what it is opened for is new.
         if (there)
@@ -256,15 +263,37 @@ Item {
     }
     // What it was opened for is asked for once: coming back to it later is only coming back.
     function opened(there, byKey) {
-        const { compare, edit, seenAs } = person
+        const { compare, edit, seenAs, look, book } = person
         person.compare = false
         person.edit = false
         person.seenAs = ""
-        there.arrive(byKey, compare, edit, seenAs)
+        person.look = ""
+        person.book = false
+        there.arrive(byKey, compare, edit, seenAs, look, book)
+    }
+    // One back: to the profile this one was opened on, or to the page under them.
+    function leavePerson() {
+        const left = person
+        if (left === null)
+            return
+        left.ahead = personAhead
+        if (left.from)
+            stepPerson(left.from)
+        else
+            closePerson()
+        personAhead = left
+    }
+    // To a profile that was open before, at the place it was left at.
+    function stepPerson(to) {
+        const place = to.place
+        person = to
+        if (personHost.item)
+            personHost.item.place = place
     }
     function closePerson() {
         if (person === null)
             return
+        personAhead = null
         const from = personFrom
         person = null
         personFrom = null
@@ -280,6 +309,7 @@ Item {
     Connections {
         target: People
         function onOpenRequested(id, name) { shell.showPerson(id, name, null) }
+        function onSkinsAdded(count) { App.toast("success", count === 1 ? qsTr("The skin is on your profile") : qsTr("%1 skins are on your profile").arg(count), "") }
         function onFindRequested() { findPlayer.open() }
         function onBadgesRequested() { badgePicker.open() }
         // Looked for from somewhere else and not found: said where another name can be tried.
@@ -321,7 +351,7 @@ Item {
         if (person !== null) {
             // From the comparison to the profile it was opened on, and from there to the page.
             if (!personHost.item || !personHost.item.leaveCompare())
-                closePerson()
+                leavePerson()
             return
         }
         if (trailIndex <= 0)
@@ -333,6 +363,13 @@ Item {
     }
 
     function forward() {
+        if (personAhead !== null) {
+            const next = personAhead
+            const after = next.ahead
+            stepPerson(next)
+            personAhead = after || null
+            return
+        }
         if (trailIndex >= trail.length - 1)
             return
         closePerson()
@@ -827,7 +864,7 @@ Item {
         anchors.leftMargin: sidebar.targetWidth
         anchors.right: parent.right
         canGoBack: shell.trailIndex > 0 || shell.person !== null
-        canGoForward: shell.trailIndex < shell.trail.length - 1
+        canGoForward: shell.personAhead !== null || shell.trailIndex < shell.trail.length - 1
         sidebarCompact: shell.compactSidebar
         onBack: shell.back()
         onForward: shell.forward()
@@ -1150,7 +1187,11 @@ Item {
             onLoaded: {
                 item.personId = Qt.binding(() => shell.person ? shell.person.id : "")
                 item.personName = Qt.binding(() => shell.person ? shell.person.name : "")
-                item.closeRequested.connect(shell.closePerson)
+                item.closeRequested.connect(shell.leavePerson)
+                const place = shell.person.place
+                if (place)
+                    item.place = place
+                item.placeChanged.connect(() => { if (shell.person && shell.person.id === item.personId) shell.person.place = item.place })
                 item.navigate.connect((name, args) => shell.go(name, args))
                 shell.opened(item, shell.person.byKey)
             }

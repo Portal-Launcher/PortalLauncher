@@ -3,6 +3,7 @@ import Portal
 import Portal.Backend
 import "../Format.js" as Format
 import "DiscoverUtil.js" as Util
+import "reviews/ReviewWords.js" as ReviewWords
 
 // One search result in the list: who it is, how popular, and what Install
 // would do for the place you are installing to.
@@ -191,6 +192,21 @@ Item {
     // Categories, then loaders in their own colors. One text item, so a long
     // list simply elides.
     Label {
+        id: friendsLine
+        objectName: "resultFriends"
+        visible: text.length > 0
+        anchors.left: stats.right
+        anchors.leftMargin: 18
+        y: 82
+        width: Math.min(implicitWidth, Math.max(0, body.width - 16 - stats.x - stats.width - 18))
+        height: 16
+        verticalAlignment: Text.AlignVCenter
+        role: "meta"
+        color: Theme.accentText
+        text: row.hit && Reviews.revision >= 0 ? ReviewWords.friends(Reviews.friendsSay(row.hit)) : ""
+    }
+    Label {
+        visible: !friendsLine.visible
         anchors.left: stats.right
         anchors.leftMargin: 18
         y: 82

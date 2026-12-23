@@ -33,6 +33,36 @@ Item {
         }
     }
 
+    // Up for a game: whoever said "I'm in" is invited as soon as the world is open to friends. Playing ends "up for a
+    // game" itself, so who was in is kept here until then, and no longer than that evening.
+    property var promised: []
+    function keepPromise() {
+        if (!Together.hosting || promised.length === 0)
+            return
+        const people = promised.filter(p => p.until > Date.now())
+        promised = []
+        for (const one of people)
+            Together.inviteToWorld(one.id, one.name)
+    }
+    Connections {
+        target: Friends
+        function onWantsIn(userId, name) {
+            overlay.promised = overlay.promised.filter(p => p.id !== userId).concat([{ id: userId, name: name, until: Friends.myUp.until || Date.now() + 12 * 3600 * 1000 }])
+            overlay.keepPromise()
+        }
+    }
+    Connections {
+        target: Together
+        function onWorldChanged() { overlay.keepPromise() }
+    }
+    Connections {
+        target: Library
+        function onRunningChanged() {
+            if (Library.running.length > 0 && (Friends.myUp.until || 0) > Date.now())
+                Friends.sayUp(false)
+        }
+    }
+
     // An update that was left to run in the background has something to ask.
     Connections {
         target: Sharing
@@ -304,6 +334,7 @@ Item {
         // During a game no card comes up where nobody looks; the bell sums it up afterwards.
         quiet: ShareFlow.friendsVisible || Notices.holding
         onOpenRequested: id => overlay.navigate("instance", { id: id })
+        onFriendsRequested: overlay.navigate("friends", {})
     }
 
     // Playing in each other's worlds: what wants an answer shows over any page but Friends, which has it in place.
