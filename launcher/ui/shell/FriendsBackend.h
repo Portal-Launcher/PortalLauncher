@@ -308,8 +308,10 @@ class Friends : public QObject {
     QVariantList m_outgoing;
     int m_playingCount = 0;
     bool m_presenceWasKnown = false;
-    // What each friend was doing at the last rebuild, to notice who just started a pack.
+    // What each friend was doing the last time that was known, to notice who just started a pack.
     QHash<QString, QString> m_lastPresence;
+    // It was known once since signing in. Until then nothing somebody does is news.
+    bool m_presenceSeen = false;
     bool m_listLoaded = false;
 
     QList<PackInvite*> m_invites;

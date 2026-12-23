@@ -834,6 +834,7 @@ void Friends::clearInvites()
 void Friends::startSession()
 {
     m_listLoaded = false;
+    m_presenceSeen = false;
     m_loading = true;
     m_presence->start();
     m_pollTimer.start();
@@ -869,6 +870,7 @@ void Friends::clearSession()
     m_outgoing.clear();
     m_playingCount = 0;
     m_lastPresence.clear();
+    m_presenceSeen = false;
     m_listLoaded = false;
     m_loading = false;
     m_adding = false;
@@ -1147,6 +1149,7 @@ void Friends::rebuildPeople(bool quiet)
         return match.sure && !game.loader.isEmpty() ? match.id : QString();
     };
     int playing = 0;
+    const bool news = m_listLoaded && m_presenceSeen;
     const QJsonObject links = minecraftLinks();
     m_shownNames.clear();
     for (const auto& entry : std::as_const(m_entries)) {
@@ -1213,13 +1216,13 @@ void Friends::rebuildPeople(bool quiet)
             person.insert(QString::fromLatin1(field), notes.value(QString::fromLatin1(field)));
         if (!person.value(QStringLiteral("world")).toString().isEmpty()) {
             openWorlds.insert(entry.userId);
-            if (m_listLoaded && !m_openWorlds.contains(entry.userId) && notes.value(QStringLiteral("bell")).toBool())
+            if (news && !m_openWorlds.contains(entry.userId) && notes.value(QStringLiteral("bell")).toBool())
                 opened.append(person);
         }
         if (presence == QLatin1String("playing"))
             playing++;
         presenceNow.insert(entry.userId, presence);
-        if (m_listLoaded && presence == QLatin1String("playing") && m_lastPresence.value(entry.userId) != QLatin1String("playing") && canJoin(person))
+        if (news && presence == QLatin1String("playing") && m_lastPresence.value(entry.userId) != QLatin1String("playing") && canJoin(person))
             started.append(person);
         all.append(person);
     }
@@ -1261,10 +1264,12 @@ void Friends::rebuildPeople(bool quiet)
     const bool same = quiet && presenceKnown() == m_presenceWasKnown && playing == m_playingCount && allNow == m_all && onlineNow == m_online &&
                       requestsNow == m_requests && outgoingNow == m_outgoing;
     m_presenceWasKnown = presenceKnown();
-    m_lastPresence = presenceNow;
-    // With the line down nobody's world is known to be open. Coming back is no news about the ones that were.
-    if (presenceKnown())
+    // With the line down nobody is known to play, or to have a world open. Coming back is no news about the ones that did.
+    if (presenceKnown()) {
+        m_presenceSeen = true;
+        m_lastPresence = presenceNow;
         m_openWorlds = openWorlds;
+    }
     if (same)
         return;
     m_all = allNow;
