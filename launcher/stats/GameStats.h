@@ -73,7 +73,8 @@ struct Place {
     QList<Advancement> advancements;
     // How many different things the file counted.
     int entries = 0;
-    // What it was read from: every file's size and time. The same signature reads the same.
+    // What it was read from: every file's size and time, and for a server's whose files were asked for. The same
+    // signature reads the same.
     QString signature;
 };
 

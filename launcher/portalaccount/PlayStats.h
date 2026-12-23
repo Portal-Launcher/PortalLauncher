@@ -50,6 +50,9 @@ QJsonArray serversPlayed(const QString& gameRoot, const QString& dashedUuid, qin
 // ({"minecraft:mined": {"minecraft:stone": 12}}), with the numbers up to 1.7.10 counts by named from `ids` (OldStats).
 // What has no counterpart is left out.
 QJsonObject modernStats(const QJsonObject& flat, const QHash<int, QString>& ids = {});
+// What a file of the statistics agent counted, in that same shape: up to 1.12.2 it keeps the game's own old names, in
+// `flat`, and those are read as a world's are.
+QJsonObject agentStats(const QJsonObject& file);
 // The advancements of a player's advancements file that are done, recipes left out: {id: when it was done, in ms},
 // the time of its last criterion. Empty with `ok` false when the file is not one.
 QJsonObject advancementsDone(const QJsonObject& file, bool* ok = nullptr);

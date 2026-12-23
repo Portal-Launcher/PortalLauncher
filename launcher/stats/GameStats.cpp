@@ -342,6 +342,11 @@ QList<Place> readServers(const QString& gameRoot, const QStringList& uuids, cons
         players.insert(QString(uuid).remove(QLatin1Char('-')).toLower());
     if (players.isEmpty())
         return out;
+    // The file alone does not say whether it was read for the players of now, or by a launcher that reads less of it (the
+    // lifetime record keeps signatures over an update). Counted up when more of a file is read: 2 is the old names.
+    QStringList sorted = players.values();
+    sorted.sort();
+    const QString readAs = QStringLiteral("|2|") + sorted.join(QLatin1Char(','));
     const QDir folder(QDir(gameRoot).filePath(QStringLiteral(".portal/stats")));
     static const QRegularExpression named(QStringLiteral("^(server|realms)-([A-Za-z0-9_-]{1,64})\\.json$"));
     for (const QFileInfo& file : folder.entryInfoList({ QStringLiteral("*.json") }, QDir::Files, QDir::Name)) {
@@ -349,7 +354,7 @@ QList<Place> readServers(const QString& gameRoot, const QStringList& uuids, cons
         if (!parts.hasMatch())
             continue;
         const QString key = parts.captured(1) + QLatin1Char('/') + parts.captured(2);
-        const QString signature = stamp(file);
+        const QString signature = stamp(file) + readAs;
         const auto there = cached.constFind(key);
         if (there != cached.constEnd() && there->signature == signature) {
             out.append(there.value());
@@ -386,7 +391,7 @@ QList<Place> readServers(const QString& gameRoot, const QStringList& uuids, cons
         if (at > 0)
             place.lastPlayed = static_cast<qint64>(at);
         Tally tally;
-        add(tally, kept_.value(QStringLiteral("stats")).toObject());
+        add(tally, PortalAccount::agentStats(kept_));
         settle(place, tally, kept);
         place.advancements = mergeAdvancements({ kept_.value(QStringLiteral("advancements")).toObject() });
         place.state = QStringLiteral("ok");

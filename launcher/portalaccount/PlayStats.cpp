@@ -591,6 +591,12 @@ QJsonObject modernStats(const QJsonObject& flatFile, const QHash<int, QString>& 
     return out;
 }
 
+QJsonObject agentStats(const QJsonObject& file)
+{
+    const QJsonObject flat = file.value(QStringLiteral("flat")).toObject();
+    return flat.isEmpty() ? file.value(QStringLiteral("stats")).toObject() : modernStats(flat, OldStats::idsFor(flat));
+}
+
 QJsonObject advancementsDone(const QJsonObject& file, bool* ok)
 {
     QList<QPair<qint64, QString>> done;
@@ -729,9 +735,8 @@ QJsonArray serversPlayed(const QString& gameRoot, const QString& dashedUuid, qin
         if (kept.value(QStringLiteral("v")).toInt() != 1 || kept.value(QStringLiteral("kind")).toString() != parts.captured(1) ||
             plain(kept.value(QStringLiteral("uuid")).toString()) != player || !kept.value(QStringLiteral("stats")).isObject())
             continue;
-        // Up to 1.12.2 the agent keeps the game's own old names, and they are read as those of a world are.
         const QJsonObject flat = kept.value(QStringLiteral("flat")).toObject();
-        const QJsonObject stats = flat.isEmpty() ? kept.value(QStringLiteral("stats")).toObject() : modernStats(flat, OldStats::idsFor(flat));
+        const QJsonObject stats = agentStats(kept);
         bool fine = !stats.isEmpty() && entriesIn(stats) <= kStatsEntriesAtMost;
         for (auto it = stats.constBegin(); fine && it != stats.constEnd(); ++it)
             fine = it.value().isObject();
