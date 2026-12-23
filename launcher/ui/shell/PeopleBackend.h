@@ -2,6 +2,7 @@
 #pragma once
 
 #include <QHash>
+#include <QJsonObject>
 #include <QObject>
 #include <QSet>
 #include <QString>
@@ -53,6 +54,8 @@ class PeopleBackend : public QObject {
     Q_PROPERTY(QVariantMap looking READ looking NOTIFY lookingChanged)
     // Modrinth is being asked whether you make anything there.
     Q_PROPERTY(bool checkingCreator READ checkingCreator NOTIFY checkingCreatorChanged)
+    // What friends did in the last month that they let friends see: { state, items: [{ what: "skin" | "review" | "guest", by, at, ... }] }.
+    Q_PROPERTY(QVariantMap lately READ lately NOTIFY latelyChanged)
 
    public:
     PeopleBackend(App* app, QObject* parent);
@@ -68,6 +71,7 @@ class PeopleBackend : public QObject {
     QVariantMap life() const;
     QVariantMap looking() const { return m_looking; }
     bool checkingCreator() const { return m_checkingCreator; }
+    QVariantMap lately() const { return m_lately; }
 
     // Lays a profile over the page. `name` is shown until the profile says it.
     Q_INVOKABLE void open(const QString& id, const QString& name = {});
@@ -120,6 +124,27 @@ class PeopleBackend : public QObject {
     // The picture of a cape by the name Mojang's texture host gave it; empty until it is here.
     Q_INVOKABLE QUrl cape(const QString& hash);
 
+    // The picture of a skin by that name, the same way.
+    Q_INVOKABLE QUrl skin(const QString& hash);
+
+    // Somebody's guest book: { state, open, mayWrite, lines: [{ id, by, words, at, mayRemove }] }.
+    Q_INVOKABLE QVariantMap guests(const QString& id);
+    Q_INVOKABLE void writeGuest(const QString& id, const QString& words);
+    Q_INVOKABLE void removeGuest(const QString& id, int line);
+    Q_INVOKABLE void reportGuest(const QString& id, int line, const QString& why);
+    // Your own guest book is on the screen: nothing in it is new any more.
+    Q_INVOKABLE void readGuests();
+
+    // Your skins as others see them on your profile. Older ones by { hash, slim }; Mojang's picture host has to know them.
+    Q_INVOKABLE void addSkins(const QVariantList& skins);
+    Q_INVOKABLE void removeSkin(const QString& hash);
+    Q_INVOKABLE void reportSkin(const QString& id, const QString& hash, const QString& why);
+    // You put on another skin. Told once Mojang says so too, which takes it a minute.
+    Q_INVOKABLE void skinChanged();
+
+    // Asks what friends did, unless it was asked in the last ten minutes.
+    Q_INVOKABLE void loadLately(bool now = false);
+
     // The light a player's page stands in, out of the colours of their own skin: { key, fill }. Empty for a skin that has
     // no colour to speak of, and for a file that cannot be read.
     Q_INVOKABLE QVariantMap light(const QUrl& skin);
@@ -147,6 +172,13 @@ class PeopleBackend : public QObject {
     void badgesRequested();
     void lookingChanged();
     void checkingCreatorChanged();
+    void latelyChanged();
+    // The line stands in their guest book; or why not.
+    void guestWritten(const QString& id);
+    void guestRefused(const QString& id, const QString& message);
+    // Somebody wrote in yours.
+    void guestCame();
+    void skinsAdded(int count);
     // `problem`: "" when the badge is yours now, "not_linked" without a Modrinth account, or why not; `message` says it.
     void creatorChecked(const QString& problem, const QString& message);
     // Your words or a choice could not be saved; `message` says why.
@@ -168,6 +200,9 @@ class PeopleBackend : public QObject {
     QVariantMap show(const Answer& answer, const QString& part) const;
     void ask(Answers& into, const QString& key, const QString& path);
     void say(const QString& kind, const QString& title, const QString& detail = {});
+    void takeGuests(const QString& id, const QVariantMap& body);
+    void texture(const QString& hash, bool cape, QHash<QString, QUrl>& into, QSet<QString>& asked);
+    void changeSkins(const QJsonObject& body, const QString& problem, std::function<void()> then);
     void sayProblem(const QString& title, const PortalAccount::Reply& reply);
     void takeMine(const QVariantMap& body);
     void nameCapes();
@@ -183,6 +218,11 @@ class PeopleBackend : public QObject {
     Answers m_people;
     Answers m_comparisons;
     Answers m_views;
+    Answers m_guests;
+    QVariantMap m_lately;
+    qint64 m_latelyAt = 0;
+    bool m_latelyAsking = false;
+    QTimer m_skinSoon;
     QVariantMap m_mine;
     QVariantMap m_mineKept;
     QList<QPair<int, QVariantMap>> m_saving;  // choices on their way, in order
@@ -202,6 +242,8 @@ class PeopleBackend : public QObject {
     QHash<QString, QUrl> m_capes;
     QSet<QString> m_capesAsked;
     QSet<QString> m_capesTold;
+    QHash<QString, QUrl> m_skins;
+    QSet<QString> m_skinsAsked;
     QHash<QString, QVariantMap> m_lights;
     mutable QVariantMap m_life;
 #ifdef LAUNCHER_UI_DRIVER

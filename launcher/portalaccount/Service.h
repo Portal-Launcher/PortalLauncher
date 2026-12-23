@@ -111,6 +111,9 @@ class Service : public Account {
     // A message on the live line that wants an answer. Fails at once when the line is down.
     void ask(QObject* ctx, QJsonObject message, const Callback& then = {});
 
+    // The account's profile as Mojang signs it now; empty when Mojang does not answer.
+    void signedProfile(QObject* ctx, std::function<void(const QJsonObject& profile)> then);
+
     // Accounts on or off, as the person chose. Off signs this launcher out.
     void setEnabled(bool enabled);
     // Tries now instead of at the next turn.

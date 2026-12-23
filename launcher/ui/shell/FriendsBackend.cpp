@@ -119,6 +119,18 @@ Friends::Friends(Library* library, App* app, QObject* parent) : QObject(parent),
     m_presence = m_portal ? PortalAccount::peoplePresence(this) : PortalSocial::livePresence(this);
     connect(m_presence, &PresenceFeed::changed, this, &Friends::presenceMoved);
 
+    connect(PortalAccount::Service::get(), &PortalAccount::Service::heard, this, [this](const QJsonObject& message) {
+        if (message.value(QStringLiteral("t")).toString() != QLatin1String("up.in"))
+            return;
+        const QString id = message.value(QStringLiteral("id")).toString();
+        const QString name = message.value(QStringLiteral("name")).toString();
+        QVariantList wanted = m_myUp.value(QStringLiteral("wanted")).toList();
+        wanted.removeIf([&id](const QVariant& one) { return one.toMap().value(QStringLiteral("id")).toString() == id; });
+        wanted.append(QVariantMap{ { QStringLiteral("id"), id }, { QStringLiteral("name"), name } });
+        m_myUp.insert(QStringLiteral("wanted"), wanted);
+        emit myUpChanged();
+        emit wantsIn(id, name);
+    });
     // Presence arrives in bursts, one message per friend; one pass over the list is enough.
     m_rebuildTimer.setSingleShot(true);
     m_rebuildTimer.setInterval(kRebuildSoon);
@@ -1106,6 +1118,43 @@ void Friends::presenceMoved()
     m_rebuildTimer.start(looking ? kRebuildSoon : kRebuildAway);
 }
 
+void Friends::sayUp(bool on, const QString& instanceId)
+{
+    QJsonObject message{ { QStringLiteral("t"), QStringLiteral("up.set") }, { QStringLiteral("on"), on } };
+    QString name;
+    if (const InstanceItem* item = on && m_library ? m_library->itemFor(instanceId) : nullptr) {
+        PortalAccount::Game game;
+        game.name = name = item->name();
+        game.minecraft = item->mcVersion();
+        game.loader = item->loader().toLower();
+        if (game.loader == QLatin1String("vanilla"))
+            game.loader.clear();
+        if (!item->packProject().isEmpty())
+            game.pack = item->packType() + QLatin1Char(':') + item->packProject();
+        message.insert(QStringLiteral("game"), game.json());
+    }
+    PortalAccount::Service::get()->ask(this, message, [this, name](const PortalAccount::Reply& reply) {
+        if (!reply.ok) {
+            toast(QStringLiteral("error"), tr("Your friends were not told"), reply.message);
+            return;
+        }
+        const double until = reply.body.value(QStringLiteral("until")).toDouble();
+        m_myUp = until > 0 ? QVariantMap{ { QStringLiteral("until"), until }, { QStringLiteral("name"), name }, { QStringLiteral("wanted"), QVariantList() } } : QVariantMap();
+        emit myUpChanged();
+    });
+}
+
+void Friends::sayIn(const QString& userId)
+{
+    const QString name = byId(userId).toMap().value(QStringLiteral("name")).toString();
+    PortalAccount::Service::get()->ask(this, { { QStringLiteral("t"), QStringLiteral("up.in") }, { QStringLiteral("to"), userId } }, [this, name](const PortalAccount::Reply& reply) {
+        if (reply.ok)
+            toast(QStringLiteral("success"), tr("%1 knows you are in").arg(name), tr("Their invite shows up here."));
+        else
+            toast(QStringLiteral("error"), tr("%1 was not told").arg(name), reply.message);
+    });
+}
+
 void Friends::rebuildPeople(bool quiet)
 {
     // Whatever was waiting to ask for this is answered by it.
@@ -1194,6 +1243,8 @@ void Friends::rebuildPeople(bool quiet)
             person.insert(QStringLiteral("idle"), more.value(QStringLiteral("idle")));
             person.insert(QStringLiteral("world"), more.value(QStringLiteral("world")));
             person.insert(QStringLiteral("game"), more.value(QStringLiteral("game")));
+            person.insert(QStringLiteral("upUntil"), more.value(QStringLiteral("upUntil")));
+            person.insert(QStringLiteral("upGame"), more.value(QStringLiteral("upGame")));
         }
         const auto minecraft = links.value(entry.userId).toObject();
         const QString uuid = m_portal ? PortalSocial::dashedUuid(entry.userId) : minecraft.value("uuid").toString();

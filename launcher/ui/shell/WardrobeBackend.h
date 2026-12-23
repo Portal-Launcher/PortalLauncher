@@ -141,6 +141,13 @@ class WardrobeBackend : public QObject {
     // Adding skins. Each ends in skinAdded, or addFailed with a reason to show.
     Q_INVOKABLE void chooseFile(const QString& purpose);
     Q_INVOKABLE QVariant addFromFile(const QUrl& file, const QString& name = QString());
+    // Somebody's skin from a picture Portal has: kept in the wardrobe under `name`, once, however often this is asked. `wear`
+    // puts it on as well, with the cape that is on now.
+    Q_INVOKABLE QVariant keepLook(const QUrl& file, const QString& name, bool slim, bool wear = false);
+    // The skin in the wardrobe with that picture, or nothing.
+    Q_INVOKABLE QString keptLook(const QUrl& file) const;
+    // Asks where to, and writes the picture there.
+    Q_INVOKABLE void saveLook(const QUrl& file, const QString& name);
     Q_INVOKABLE void lookupPlayer(const QString& name);
     Q_INVOKABLE void clearLookup();
     Q_INVOKABLE QVariant addFromLookup();

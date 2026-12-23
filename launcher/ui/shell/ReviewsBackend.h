@@ -26,7 +26,7 @@ class Window;
 // both sites is one: its reviews are read together, and a player has one answer for the two of them.
 //
 // A review is what the service sends: { id, project, kind, by, answer, tags, words, minutes, version, game, at, changed,
-// helpful, marked, audience, hidden, reply }. `answer` is 3 for loved it, 2 for liked it, 1 for not for me.
+// helpful, marked, audience, hidden, reply }. `answer` is 3 for "I recommend it" and 1 for "I don't"; a 2 is an older yes.
 class ReviewsBackend : public QObject {
     Q_OBJECT
     // Portal's service keeps reviews. Until it has said so nothing of them is shown, and it is asked nothing about them.
@@ -69,12 +69,17 @@ class ReviewsBackend : public QObject {
     Q_INVOKABLE void open(const QVariantMap& hit);
     Q_INVOKABLE void close();
     Q_INVOKABLE void retry();
-    // Only one of the three answers; 0 is all of them.
+    // Only the yes (3) or the no (1); 0 is all of them.
     Q_INVOKABLE void show(int answer);
     Q_INVOKABLE void more();
 
     // { answer, tags, words, audience }. Time played, version and game are added here.
     Q_INVOKABLE void write(const QVariantMap& hit, const QVariantMap& review);
+    // Only the answer, 3 or 1, or 0 to take it back: words, tags and who may read it stay. Shown at once and sent a moment
+    // later with whatever else was pressed, so a whole list of mods is one question to the service.
+    Q_INVOKABLE void say(const QVariantMap& hit, int answer);
+    // Which friends recommend it and which do not: { yes: [{ id, name }], no: [...] }. Asked for together, once in ten minutes.
+    Q_INVOKABLE QVariantMap friendsSay(const QVariantMap& hit);
     Q_INVOKABLE void remove(const QVariantMap& review);
     Q_INVOKABLE void helpful(const QVariantMap& review, bool on);
     // `why` is rude, person, spam, untrue or other; `what` is words or reply.
@@ -117,6 +122,8 @@ class ReviewsBackend : public QObject {
     void fetch(bool more);
     void loadMine(bool force = false);
     void takeMine(const QVariantList& reviews);
+    void sendSaid();
+    void askFriends();
     void setMine(const QVariantMap& review);
     void sayAnswers();
     void loadCircle(const QString& type);
@@ -142,6 +149,19 @@ class ReviewsBackend : public QObject {
     bool m_mineKnown = false;
     bool m_mineAsking = false;
     QHash<QString, QVariantMap> m_drafts;
+    // Answers pressed and not sent yet, by project, and what each was before.
+    QHash<QString, QJsonObject> m_said;
+    QHash<QString, QVariantMap> m_saidBefore;
+    QTimer m_saidSoon;
+    bool m_sayingNow = false;
+    // What friends say, by project; asked for in lots.
+    struct Friendly {
+        QVariantMap said;
+        qint64 at = 0;
+    };
+    QHash<QString, Friendly> m_friendly;
+    QSet<QString> m_friendlyWanted;
+    QTimer m_friendlySoon;
     QHash<QString, Person> m_people;
     // Who is a friend and who is blocked, as far as the answers kept here go.
     QStringList m_circle;
