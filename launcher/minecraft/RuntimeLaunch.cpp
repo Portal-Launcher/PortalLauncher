@@ -13,6 +13,7 @@
 #include <QTcpServer>
 #include <QTcpSocket>
 #include <QThread>
+#include <QTimer>
 #include <QUuid>
 
 #include "AgentWorld.h"
@@ -286,46 +287,56 @@ bool RuntimeLaunch::startGate(QString* error)
 
 void RuntimeLaunch::onGateConnection()
 {
+    // The game says hello as soon as it is connected, and its lines are short.
+    constexpr int helloMs = 5000;
+    constexpr qsizetype lineBytes = 256;
+    constexpr qsizetype mostOpen = 64;
     while (QTcpSocket* socket = m_gateServer->nextPendingConnection()) {
-        if (m_gateSocket) {
-            // one game, one connection
-            socket->close();
-            socket->deleteLater();
+        connect(socket, &QTcpSocket::disconnected, socket, &QObject::deleteLater);
+        // one game, one connection
+        if (m_gateSocket || m_gateServer->findChildren<QTcpSocket*>(Qt::FindDirectChildrenOnly).size() > mostOpen) {
+            socket->abort();
             continue;
         }
-        m_gateSocket = socket;
-        socket->setParent(this);
-        connect(socket, &QTcpSocket::readyRead, this, [this, socket] {
-            m_gateBuffer += socket->readAll();
-            int end;
-            while ((end = m_gateBuffer.indexOf('\n')) >= 0) {
-                const QString line = QString::fromLatin1(m_gateBuffer.left(end)).trimmed();
-                m_gateBuffer.remove(0, end + 1);
-                onGateLine(line);
+        // Only a hello with the token takes the game's place. Whoever just connects is gone after a moment.
+        QTimer::singleShot(helloMs, socket, [this, socket] {
+            if (socket != m_gateSocket)
+                socket->abort();
+        });
+        auto buffer = std::make_shared<QByteArray>();
+        connect(socket, &QTcpSocket::readyRead, this, [this, socket, buffer] {
+            *buffer += socket->readAll();
+            if (buffer->size() > lineBytes) {
+                socket->abort();
+                return;
+            }
+            qsizetype end = 0;
+            while ((end = buffer->indexOf('\n')) >= 0) {
+                const QString line = QString::fromLatin1(buffer->left(end)).trimmed();
+                buffer->remove(0, end + 1);
+                if (socket == m_gateSocket) {
+                    onGateLine(line);
+                } else if (!m_gateSocket && line == QLatin1String("hello ") + m_gateToken) {
+                    m_gateSocket = socket;
+                    if (m_releaseRequested && !m_released)
+                        sendToGate("go\n");
+                } else {
+                    // not our game: closing the connection makes it leave
+                    socket->abort();
+                    return;
+                }
             }
         });
         connect(socket, &QTcpSocket::disconnected, this, [this, socket] {
-            if (m_gateSocket == socket) {
+            if (m_gateSocket == socket)
                 m_gateSocket = nullptr;
-                m_gateHello = false;
-            }
         });
     }
 }
 
 void RuntimeLaunch::onGateLine(const QString& line)
 {
-    if (line.startsWith(QLatin1String("hello "))) {
-        if (line.mid(6) != m_gateToken) {
-            // not our game: closing the connection makes it leave
-            if (m_gateSocket)
-                m_gateSocket->close();
-            return;
-        }
-        m_gateHello = true;
-        if (m_releaseRequested && !m_released)
-            sendToGate("go\n");
-    } else if (line.startsWith(QLatin1String("waiting "))) {
+    if (line.startsWith(QLatin1String("waiting "))) {
         m_gateWaiting = true;
         qInfo() << "Portal Runtime: the game is loaded and waiting at its window.";
         emit log(QStringLiteral("Portal Runtime: the game is loaded and waiting at its window."), MessageLevel::Launcher);
@@ -364,15 +375,16 @@ bool RuntimeLaunch::release(QString* message)
     }
     m_releaseRequested = true;
     qInfo() << "[portal] release-requested" << QDateTime::currentMSecsSinceEpoch();
-    if (m_gateHello)
+    const bool reached = m_gateSocket != nullptr;
+    if (reached)
         sendToGate("go\n");
-    say(m_gateHello ? QStringLiteral("released") : QStringLiteral("the game has not reached its window yet, it will open when it does"));
+    say(reached ? QStringLiteral("released") : QStringLiteral("the game has not reached its window yet, it will open when it does"));
     return true;
 }
 
 void RuntimeLaunch::abortGate()
 {
-    if (m_gateSocket && m_gateHello && !m_released)
+    if (m_gateSocket && !m_released)
         sendToGate("abort\n");
 }
 

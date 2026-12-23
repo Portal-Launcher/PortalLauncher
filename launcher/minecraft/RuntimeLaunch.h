@@ -150,10 +150,9 @@ class RuntimeLaunch : public QObject {
 
     AgentWorld* m_world = nullptr;
     QTcpServer* m_gateServer = nullptr;
+    // The game's connection, once it said hello with the token.
     QTcpSocket* m_gateSocket = nullptr;
-    QByteArray m_gateBuffer;
     QString m_gateToken;
-    bool m_gateHello = false;
     bool m_gateWaiting = false;
     bool m_releaseRequested = false;
     bool m_released = false;

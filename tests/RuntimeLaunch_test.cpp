@@ -153,6 +153,48 @@ class RuntimeLaunchTest : public QObject {
         QCOMPARE(released.count(), 1);
         QVERIFY(!launch.gateHeld());
     }
+
+    void onlyTheGameTakesTheGate()
+    {
+        RuntimeSwitches switches;
+        switches.boost = true;
+        RuntimeLaunch launch(nullptr, switches, true);
+        QString error;
+        QVERIFY2(launch.startGate(&error), qPrintable(error));
+        launch.setAgent(QStringLiteral("agent.jar"), QString());
+        const QRegularExpressionMatch match = QRegularExpression(QStringLiteral("gatePort=(\\d+)")).match(launch.agentSpec());
+        QVERIFY(match.hasMatch());
+        const quint16 port = match.captured(1).toUShort();
+        const QHostAddress here(QHostAddress::LocalHost);
+
+        // One that says nothing keeps nobody out.
+        QTcpSocket silent;
+        silent.connectToHost(here, port);
+        QVERIFY(silent.waitForConnected(5000));
+
+        // Another word, another line first, and more than a hello can be are all turned away.
+        for (const QByteArray& said : { QByteArray("hello somebody\nwaiting 5\n"), QByteArray("waiting 5\n"), QByteArray(300, 'a') }) {
+            QTcpSocket other;
+            other.connectToHost(here, port);
+            QVERIFY(other.waitForConnected(5000));
+            other.write(said);
+            QTRY_COMPARE(other.state(), QAbstractSocket::UnconnectedState);
+            QVERIFY(!launch.gateHeld());
+        }
+
+        QTcpSocket game;
+        game.connectToHost(here, port);
+        QVERIFY(game.waitForConnected(5000));
+        game.write("hello " + launch.gateToken().toLatin1() + "\nwaiting 5\n");
+        QTRY_VERIFY(launch.gateHeld());
+
+        // The silent one is let go after its moment, the game stays.
+        QTRY_COMPARE_WITH_TIMEOUT(silent.state(), QAbstractSocket::UnconnectedState, 15000);
+        QCOMPARE(game.state(), QAbstractSocket::ConnectedState);
+        QVERIFY(launch.release(nullptr));
+        QTRY_VERIFY(game.bytesAvailable() > 0);
+        QCOMPARE(game.readAll(), QByteArray("go\n"));
+    }
 };
 
 QTEST_GUILESS_MAIN(RuntimeLaunchTest)
