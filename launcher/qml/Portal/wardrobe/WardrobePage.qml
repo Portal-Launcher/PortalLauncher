@@ -85,9 +85,11 @@ Item {
     }
 
     readonly property var skin: Wardrobe.skinById(selectedId)
-    readonly property var lookCape: skin ? Wardrobe.capeById(lookCapeId) : Wardrobe.capeById(Wardrobe.current.capeId)
+    // A cape this account does not have cannot be put on, so the one worn now stays.
+    readonly property string wearCapeId: lookCapeId === "" || Wardrobe.capes.some(c => c.capeId === lookCapeId) ? lookCapeId : Wardrobe.current.capeId
+    readonly property var lookCape: skin ? Wardrobe.capeById(wearCapeId) : Wardrobe.capeById(Wardrobe.current.capeId)
     readonly property bool sameSkinWorn: skin !== null && Wardrobe.current.skinId === skin.skinId && String(Wardrobe.current.file) === String(skin.file)
-    readonly property bool worn: sameSkinWorn && Wardrobe.current.slim === lookSlim && Wardrobe.current.capeId === lookCapeId
+    readonly property bool worn: sameSkinWorn && Wardrobe.current.slim === lookSlim && Wardrobe.current.capeId === wearCapeId
     readonly property string wearState: {
         if (!skin) {
             if (Wardrobe.loading)
@@ -250,7 +252,7 @@ Item {
         failedId = ""
         applyingOutfitId = ""
         wearAsked = skin.skinId
-        Wardrobe.wear(skin.skinId, lookSlim, lookCapeId)
+        Wardrobe.wear(skin.skinId, lookSlim, wearCapeId)
     }
 
     function wearOutfit(outfit) {
@@ -785,7 +787,7 @@ Item {
                 stage: stage
                 skin: page.skin
                 slim: page.skin ? page.lookSlim : Wardrobe.current.slim
-                capeId: page.lookCapeId
+                capeId: page.wearCapeId
                 wearState: page.wearState
                 // The skin is already on the account and only its arms or cape were changed here.
                 wearLabel: page.sameSkinWorn ? qsTr("Apply this change") : qsTr("Wear this skin")
@@ -1473,7 +1475,7 @@ Item {
                 Wardrobe.renameOutfit(subject.outfitId, name)
             } else if (purpose === "outfit") {
                 const own = subject.skinId === page.selectedId
-                Wardrobe.saveOutfit(name, subject.skinId, own ? page.lookSlim : subject.slim, own ? page.lookCapeId : subject.capeId)
+                Wardrobe.saveOutfit(name, subject.skinId, own ? page.lookSlim : subject.slim, own ? (Wardrobe.signedIn ? page.wearCapeId : page.lookCapeId) : subject.capeId)
                 page.tab = "outfits"
             } else if (purpose === "saveAs") {
                 const made = Wardrobe.saveAsNew(editor.document, name)

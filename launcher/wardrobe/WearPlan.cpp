@@ -31,11 +31,11 @@ WearPlan planWear(const OnAccount& now, const Wanted& wanted)
 {
     WearPlan plan;
     plan.variant = variantName(wanted.slim);
-    plan.capeId = wanted.capeId;
+    plan.capeId = wanted.capeOwned ? wanted.capeId : now.capeId;
     // The picture on the account is only known when it was downloaded; without it the skin is sent again.
     const bool skinIsThere = !now.skin.isNull() && sameLook(now.skin, wanted.skin);
     plan.uploadSkin = !skinIsThere || now.slim != wanted.slim;
-    plan.changeCape = now.capeId != wanted.capeId;
+    plan.changeCape = now.capeId != plan.capeId;
     return plan;
 }
 

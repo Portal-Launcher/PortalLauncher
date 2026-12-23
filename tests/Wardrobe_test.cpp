@@ -495,6 +495,22 @@ class WardrobeTest : public QObject {
         QVERIFY(plan.changeCape);
     }
 
+    void aCapeTheAccountDoesNotHaveLeavesTheOneThatIsOn()
+    {
+        const QImage skin = skinPicture(64, 64, qRgba(5, 6, 7, 255));
+        const QImage other = skinPicture(64, 64, qRgba(200, 6, 7, 255));
+        const Wardrobe::OnAccount now{ skin, false, "vortex" };
+        Wardrobe::Wanted wanted{ other, false, "ember" };
+        wanted.capeOwned = false;
+        const Wardrobe::WearPlan plan = Wardrobe::planWear(now, wanted);
+        QVERIFY(plan.uploadSkin);
+        QVERIFY(!plan.changeCape);
+        QCOMPARE(plan.capeId, QString("vortex"));
+        // And with nothing else to change, nothing is sent.
+        wanted.skin = skin;
+        QVERIFY(Wardrobe::planWear(now, wanted).isEmpty());
+    }
+
     void aNewPictureOrArmStyleIsUploaded()
     {
         const QImage skin = skinPicture(64, 64, qRgba(5, 6, 7, 255));

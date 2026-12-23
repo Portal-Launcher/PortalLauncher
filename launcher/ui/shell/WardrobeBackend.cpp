@@ -1651,7 +1651,7 @@ bool WardrobeBackend::wearForLaunch(const QString& instanceId, const QString& ac
 
     switch (Wardrobe::decideLaunchWear(facts)) {
         case Wardrobe::LaunchWear::Wear:
-            startWear(outfit->skin, outfit->slim, capeOwned(outfit->capeId) ? outfit->capeId : QString(), outfit->id, instanceId);
+            startWear(outfit->skin, outfit->slim, outfit->capeId, outfit->id, instanceId);
             return true;
         case Wardrobe::LaunchWear::Wait:
             m_waitingInstance = instanceId;
@@ -1697,12 +1697,11 @@ void WardrobeBackend::wearOutfit(const QString& outfitId)
         return;
     const QString skin = outfit->skin;
     const bool slim = outfit->slim;
-    QString cape = outfit->capeId;
+    const QString cape = outfit->capeId;
     const QString name = outfit->name;
-    // A cape the account does not own cannot be equipped; the skin goes on without it.
+    // A cape the account does not own cannot be equipped; the skin goes on with the one that is on now.
     if (signedIn() && !capeOwned(cape)) {
-        note(QStringLiteral("info"), tr("That cape is not on this account"), tr("%1 goes on without it.").arg(name));
-        cape.clear();
+        note(QStringLiteral("info"), tr("That cape is not on this account"), (m_current.value("capeId").toString().isEmpty() ? tr("%1 goes on without it.") : tr("%1 goes on with the cape you wear now.")).arg(name));
     }
     startWear(skin, slim, cape, outfitId);
 }
@@ -1762,6 +1761,7 @@ void WardrobeBackend::startWear(const QString& skinId, bool slim, const QString&
     wanted.skin = SkinKit::decode(png);
     wanted.slim = slim;
     wanted.capeId = capeId;
+    wanted.capeOwned = capeOwned(capeId);
     if (wanted.skin.isNull()) {
         refuse(tr("That skin file could not be read."));
         return;
@@ -1784,16 +1784,16 @@ void WardrobeBackend::startWear(const QString& skinId, bool slim, const QString&
     WearJob job;
     job.skinId = skinId;
     job.slim = slim;
-    job.capeId = capeId;
     job.outfitId = outfitId;
     job.forInstance = forInstance;
     job.png = png;
     job.account = m_account;
     job.plan = Wardrobe::planWear(now, wanted);
+    job.capeId = job.plan.capeId;
     if (m_unsure) {
         // What the account says it has may be out of date, so it does not count as a reason to leave something out.
         job.plan.uploadSkin = true;
-        job.plan.changeCape = true;
+        job.plan.changeCape = wanted.capeOwned;
     }
     if (job.plan.isEmpty()) {
         // Already how they asked for it.
@@ -2055,9 +2055,7 @@ void WardrobeBackend::wearFromHistory(const QString& key)
     if (isNone(skin))
         return;
     // The cape it was worn with goes back on if the account still owns it; otherwise the one on now stays.
-    const QString was = entry.value("capeId").toString();
-    const QString cape = capeOwned(was) ? was : m_current.value("capeId").toString();
-    startWear(skin.toMap().value("skinId").toString(), entry.value("slim").toBool(), cape, QString());
+    startWear(skin.toMap().value("skinId").toString(), entry.value("slim").toBool(), entry.value("capeId").toString(), QString());
 }
 
 void WardrobeBackend::scanForHistory()
