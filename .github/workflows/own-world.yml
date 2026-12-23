@@ -1,0 +1,72 @@
+name: Own worlds
+
+# A new single player world in real games, with each of Portal's helpers in them (tools/platform/own_world.py): vanilla
+# keeps its own short names, which the loaders replace, so a loader's world says nothing about vanilla's.
+on:
+  workflow_dispatch:
+    inputs:
+      from:
+        description: A release (2.3.0), or the id of a finished Build run, whose helpers go in
+        type: string
+        required: true
+  push:
+    branches: [own-world-start]
+
+permissions: {}
+
+jobs:
+  world:
+    name: ${{ matrix.game }}, ${{ matrix.with }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
+    strategy:
+      fail-fast: false
+      matrix:
+        game: [vanilla 1.12.2, vanilla 1.21.11, forge 1.12.2]
+        with: [none, friends, all, stats, both]
+        exclude:
+          - { game: forge 1.12.2, with: none }
+          - { game: forge 1.12.2, with: friends }
+          - { game: forge 1.12.2, with: all }
+          - { game: forge 1.12.2, with: stats }
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: |
+            8
+            21
+      - name: A screen, and hands
+        run: >-
+          sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends xvfb xauth openbox xdotool x11-xserver-utils
+          imagemagick libgl1-mesa-dri libglx-mesa0 libegl1 libegl-mesa0 libgles2 libxxf86vm1 libxcursor1 libxrandr2 libopenal1 > /tmp/apt.log
+      - name: Portal's helpers, as people have them
+        run: |
+          bash tools/platform/fetch-package.sh "${{ inputs.from || '2.3.0' }}" "$RUNNER_TEMP/package"
+          jar=$(find "$RUNNER_TEMP/package/unpacked" -name portal-agent.jar | head -1)
+          test -n "$jar"
+          echo "JARS=$(dirname "$jar")" >> "$GITHUB_ENV"
+      - name: Play
+        env:
+          GAME: ${{ matrix.game }}
+          WITH: ${{ matrix.with }}
+        run: |
+          xvfb-run -a -s "-screen 0 1280x720x24 +extension RANDR" bash -c 'openbox & sleep 1; exec "$@"' play \
+            python3 tools/platform/own_world.py --loader "${GAME% *}" --version "${GAME#* }" --with "$WITH" --jars "$JARS" \
+            --javas "8=$JAVA_HOME_8_X64/bin/java,21=$JAVA_HOME_21_X64/bin/java" --work "$RUNNER_TEMP/w"
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: ${{ matrix.game }} ${{ matrix.with }}
+          path: |
+            ${{ runner.temp }}/w/*.png
+            ${{ runner.temp }}/w/*.log
+            ${{ runner.temp }}/w/threads.txt
+            ${{ runner.temp }}/w/game/crash-reports/
+            ${{ runner.temp }}/w/game/logs/
