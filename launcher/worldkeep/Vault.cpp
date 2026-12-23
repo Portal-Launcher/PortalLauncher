@@ -3,6 +3,7 @@
 
 #include <QCryptographicHash>
 #include <QDataStream>
+#include <QIODevice>
 #include <QJsonArray>
 #include <QRandomGenerator>
 #include <QRegularExpression>
