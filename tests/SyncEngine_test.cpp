@@ -575,6 +575,49 @@ class SyncEngineTest : public QObject {
         QCOMPARE(plain->to, QStringLiteral("key.keyboard.j"));
     }
 
+    void aValueTheGameWouldResetIsNeitherCopiedNorTakenBackAsAChoice()
+    {
+        Harness h;
+        const QString gamma = QStringLiteral("gamma");
+        const QString distance = QStringLiteral("renderDistance");
+        const Participant bright = h.inst("bright", "1.18.2", "options-1.12.2.txt");
+        const Participant modern = h.inst("modern", "1.21.1", "options-1.21.1.txt");
+        h.baseline(bright);
+        QVERIFY(Rig::write(bright, kOptions, Testing::setLine(Rig::read(bright, kOptions), "gamma", "10.0")));
+        h.clock.advance(60);
+        QCOMPARE(h.engine->harvest(bright).stored.size(), qsizetype(1));
+        h.share(kOptions, distance, "48");
+
+        const Plan plan = h.plan(modern);
+        QVERIFY(plan.changes.isEmpty());
+        const Skip* skip = findSkip(plan.skipped, gamma, SkipReason::OutOfRange);
+        QVERIFY(skip);
+        QCOMPARE(skip->storeValue, QStringLiteral("10.0"));
+        QVERIFY(findSkip(plan.skipped, distance, SkipReason::OutOfRange));
+
+        // an instance that goes further itself has a mod that lets it
+        const Participant modded = h.inst("modded", "1.21.1", "options-1.21.1.txt");
+        QVERIFY(Rig::write(modded, kOptions, Testing::setLine(Rig::read(modded, kOptions), "renderDistance", "64")));
+        QCOMPARE(keysOf(h.plan(modded).changes), QStringList{ distance });
+
+        // One that was given such a value before, and whose game has put its default there since.
+        const Participant given = h.inst("given", "1.21.1", "options-1.21.1.txt");
+        QVERIFY(Rig::write(given, kOptions, Testing::setLine(Rig::read(given, kOptions), "gamma", "10.0")));
+        QCOMPARE(h.engine->harvest(given).outcome, Outcome::Ok);
+        QVERIFY(Rig::write(given, kOptions, Testing::setLine(Rig::read(given, kOptions), "gamma", "0.5")));
+        h.clock.advance(60);
+        const HarvestResult reset = h.engine->harvest(given);
+        QVERIFY(reset.stored.isEmpty());
+        QVERIFY(findSkip(reset.notStored, gamma, SkipReason::OutOfRange));
+        QCOMPARE(h.store->find(kOptions, gamma)->value, QStringLiteral("10.0"));
+
+        // what the player chooses there afterwards is a choice
+        QVERIFY(Rig::write(given, kOptions, Testing::setLine(Rig::read(given, kOptions), "gamma", "0.75")));
+        h.clock.advance(60);
+        QCOMPARE(h.engine->harvest(given).stored.size(), qsizetype(1));
+        QCOMPARE(h.store->find(kOptions, gamma)->value, QStringLiteral("0.75"));
+    }
+
     // ---- resource packs and shader packs -----------------------------------
 
     void resourcePacksKeepStoreOrderForPacksTheTargetHasAndItsOwnExtrasComeLast()

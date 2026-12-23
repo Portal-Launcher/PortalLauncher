@@ -11,6 +11,7 @@
 #include <map>
 
 #include "KeptFile.h"
+#include "minecraft/GameOptions.h"
 #include "minecraft/sync/OptionsDocument.h"
 #include "minecraft/sync/SyncRules.h"
 #include "minecraft/sync/SyncValues.h"
@@ -233,6 +234,12 @@ bool isShaderPackKey(const QString& file, const QString& key)
     return (file == Files::Iris || file == Files::OptiFineShaders) && key == QLatin1String("shaderPack");
 }
 
+// Whether this version of the game puts its default in the place of such a value.
+bool resets(const Participant& instance, const QString& file, const QString& key, const QString& value)
+{
+    return file == Files::Options && !GameOptions::withinReach(key, value) && resetsOutOfRange(instance.minecraftVersion);
+}
+
 class Planner {
    public:
     Planner(const SyncStore& store,
@@ -354,6 +361,12 @@ class Planner {
             m_plan.skipped.append(makeSkip(file, key, category, SkipReason::ShapeMismatch, shared.value, current,
                                            QObject::tr("This instance writes it as %1, the shared value is %2.")
                                                .arg(shapeText(currentShape), shapeText(sharedShape))));
+            return;
+        }
+
+        // An instance that holds such a value itself has a mod that lets it.
+        if (resets(m_instance, file, key, shared.value) && !resets(m_instance, file, key, current)) {
+            m_plan.skipped.append(makeSkip(file, key, category, SkipReason::OutOfRange, shared.value, current, QString()));
             return;
         }
 
@@ -653,6 +666,12 @@ HarvestResult SyncEngine::harvest(const Participant& instance, const QDateTime& 
         } else {
             QString baseline;
             changed = baselineOf(file, key, &baseline) && baseline != current;
+            // The game did not take the value it was given and wrote its default. Nobody has chosen that.
+            if (changed && resets(instance, file, key, baseline) && !resets(instance, file, key, current)) {
+                result.notStored.append(
+                    makeSkip(file, key, category, SkipReason::OutOfRange, shared ? shared->value : QString(), current, QString()));
+                return true;
+            }
         }
         if (!changed || (shared && shared->value == current))
             return true;

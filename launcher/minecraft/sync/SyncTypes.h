@@ -96,6 +96,7 @@ enum class SkipReason {
     PackNotInstalled,  // resource pack missing from this instance
     ShaderPackNotInstalled,
     FileUnparseable,
+    OutOfRange,   // the instance's game would throw the value away, or has done so
     NoMergeHook,  // server list, and the launcher gave us no merger
     StoreNewer,   // harvest only: the shared value was set after this instance was played
     NoBaseline,   // harvest only: first time we see this instance, so its values are not "changes"
@@ -143,7 +144,7 @@ struct HarvestResult {
     Outcome outcome = Outcome::Ok;
     QString error;
     QList<Change> stored;   // from = the previous shared value, empty when the key was new
-    QList<Skip> notStored;  // StoreNewer and NoBaseline
+    QList<Skip> notStored;  // StoreNewer, OutOfRange and NoBaseline
 };
 
 struct ApplyResult {
