@@ -55336,6 +55336,10 @@ Are you sure?</source>
         <translation>相性のよいものを集めた小さなセットです。どれも手作業で選んでいます。</translation>
     </message>
     <message>
+        <source>From the last eight weeks</source>
+        <translation>この8週間のもの</translation>
+    </message>
+    <message>
         <source>New releases show up on Discover&apos;s front page and in your notifications. Only you can see who is here.</source>
         <translation>新作や新しいバージョンが、「探す」のフロントページと通知に表示されます。ここにいる人は自分にだけ見えます。</translation>
     </message>
@@ -55404,6 +55408,14 @@ Are you sure?</source>
         <translation>フロントページ</translation>
     </message>
     <message>
+        <source>This week</source>
+        <translation type="unfinished">今週</translation>
+    </message>
+    <message>
+        <source>Earlier weeks</source>
+        <translation>以前の週</translation>
+    </message>
+    <message>
         <source>Best known</source>
         <translation>代表作</translation>
     </message>
@@ -55438,6 +55450,10 @@ Are you sure?</source>
     <message>
         <source>You follow nobody yet</source>
         <translation>まだ誰もフォローしていません</translation>
+    </message>
+    <message>
+        <source>Nothing from earlier weeks yet</source>
+        <translation>以前の週のものはまだありません</translation>
     </message>
     <message>
         <source>Nothing published yet</source>

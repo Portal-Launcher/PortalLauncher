@@ -41,11 +41,12 @@ Item {
         return kinds.length === 2 && one.count === one.items.length ? kinds.map(k => amountOf(k, of[k])).join(", ") : amountOf("", one.count)
     }
 
-    // How many of them are in an instance already. Known only where all of them are here.
+    // How many of them are in an instance already. Of one in a list only the first are here, and the rest by key.
     readonly property int have: {
-        if (!entry || Discover.revision < 0 || entry.count !== entry.items.length)
+        const rest = entry && entry.rest ? entry.rest : []
+        if (!entry || Discover.revision < 0 || entry.count !== entry.items.length + rest.length)
             return 0
-        return entry.items.filter(i => Util.isHere(Discover.status(i.hit.id, ""))).length
+        return entry.items.filter(i => Util.isHere(Discover.status(i.hit.id, ""))).length + (rest.length > 0 ? Discover.held(rest) : 0)
     }
     readonly property string inside: have > 0 ? qsTr("%1, you have %2").arg(countOf(entry)).arg(have) : countOf(entry)
 
@@ -125,7 +126,7 @@ Item {
             width: parent.width
             spacing: 6
             // As many icons as leave room for the count.
-            readonly property int most: Math.min(6, Math.max(1, Math.floor((width - count.implicitWidth) / 32)))
+            readonly property int most: Math.min(6, Math.max(0, Math.floor((width - count.implicitWidth) / 32)))
 
             Repeater {
                 model: panel.entry ? panel.entry.items.slice(0, icons.most).map(i => i.hit) : []
@@ -140,7 +141,8 @@ Item {
             }
             Label {
                 id: count
-                leftPadding: 6
+                width: Math.min(implicitWidth, icons.width - icons.most * 32)
+                leftPadding: icons.most > 0 ? 6 : 0
                 height: 26
                 verticalAlignment: Text.AlignVCenter
                 text: panel.inside

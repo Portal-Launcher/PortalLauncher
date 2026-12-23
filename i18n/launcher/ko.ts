@@ -55336,6 +55336,10 @@ Are you sure?</source>
         <translation>함께 어울리는 작은 모음이에요. 하나하나 직접 골랐어요.</translation>
     </message>
     <message>
+        <source>From the last eight weeks</source>
+        <translation>최근 8주 동안의 모음</translation>
+    </message>
+    <message>
         <source>New releases show up on Discover&apos;s front page and in your notifications. Only you can see who is here.</source>
         <translation>새 출시 소식이 탐색의 첫 페이지와 알림에 나타나요. 여기에 누가 있는지는 나만 볼 수 있어요.</translation>
     </message>
@@ -55404,6 +55408,14 @@ Are you sure?</source>
         <translation>첫 페이지</translation>
     </message>
     <message>
+        <source>This week</source>
+        <translation type="unfinished">이번 주</translation>
+    </message>
+    <message>
+        <source>Earlier weeks</source>
+        <translation>지난 주들</translation>
+    </message>
+    <message>
         <source>Best known</source>
         <translation>유명한 순</translation>
     </message>
@@ -55438,6 +55450,10 @@ Are you sure?</source>
     <message>
         <source>You follow nobody yet</source>
         <translation>아직 아무도 팔로우하지 않아요</translation>
+    </message>
+    <message>
+        <source>Nothing from earlier weeks yet</source>
+        <translation>아직 지난 주의 모음이 없어요</translation>
     </message>
     <message>
         <source>Nothing published yet</source>

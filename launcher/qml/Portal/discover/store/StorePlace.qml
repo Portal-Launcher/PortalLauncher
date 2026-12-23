@@ -11,7 +11,7 @@ import "StoreCovers.js" as Covers
 // creators somebody follows. All are a heading and a grid; what differs is who says what is in it.
 //
 // `place` is { kind: "creator", creator: { key, name, face } }, { kind: "collection", id }, { kind: "section", key } or
-// { kind: "collections" } or { kind: "creators" }. It only holds names, so the back button can bring it up again.
+// { kind: "collections", earlier } or { kind: "creators" }. It only holds names and words, so the back button can bring it up again.
 FocusScope {
     id: view
 
@@ -30,6 +30,9 @@ FocusScope {
     }
     // One that has its week is on the front page already. Any other is asked for by its ID.
     readonly property var inWeek: kind === "collection" ? collections.find(one => one.id === place.id) || null : null
+    // Those of the weeks before, one after the other.
+    readonly property bool earlier: kind === "collections" && place.earlier === true
+    readonly property var before: earlier && Storefront.collected >= 0 ? Storefront.earlierCollections(type) : null
     readonly property var asked: kind === "collection" && inWeek === null && Storefront.collected >= 0 ? Storefront.collection(place.id || "") : null
     readonly property var collection: inWeek ? inWeek : asked && asked.items.length > 0 ? asked.items[0] : null
     readonly property bool ofCollection: collection !== null
@@ -68,15 +71,17 @@ FocusScope {
     }
     readonly property var hits: items.map(e => e.hit)
     // Each of these is a page of its own, not of projects.
-    readonly property var panels: kind === "collections" ? collections : []
-    readonly property string title: kind === "collections" ? (week ? week.title : qsTr("Collections")) : ofCreator ? maker.name || "" : kind === "collection" ? (collection ? collection.title : "") : kind === "section" ? whole.title || "" : qsTr("Creators you follow")
-    readonly property string about: kind === "collections" ? (week ? week.reason : qsTr("Small sets that belong together, each put together by hand.")) : ofCreator ? maker.about || "" : kind === "collection" ? (collection ? collection.text : "") : kind === "section" ? whole.text || ""
+    readonly property var panels: earlier ? before.items : kind === "collections" ? collections : []
+    readonly property string title: kind === "collections" ? (week && !earlier ? week.title : qsTr("Collections")) : ofCreator ? maker.name || "" : kind === "collection" ? (collection ? collection.title : comes ? place.title || "" : "") : kind === "section" ? whole.title || "" : qsTr("Creators you follow")
+    readonly property string about: earlier ? qsTr("From the last eight weeks") : kind === "collections" ? (week ? week.reason : qsTr("Small sets that belong together, each put together by hand.")) : ofCreator ? maker.about || "" : kind === "collection" ? (collection ? collection.text : comes ? place.text || "" : "") : kind === "section" ? whole.text || ""
         : qsTr("New releases show up on Discover's front page and in your notifications. Only you can see who is here.")
     readonly property string state_: {
         if (ofCreator)
             return maker.state || "loading"
         if (kind === "creators")
             return followed.length > 0 ? "ready" : "none"
+        if (earlier)
+            return before.state === "gone" ? "ready" : before.state
         // The page it stood on is still being put together, or no longer has it.
         return all.length > 0 || panels.length > 0 ? "ready" : Storefront.state === "loading" ? "loading" : asked ? asked.state : "gone"
     }
@@ -188,7 +193,7 @@ FocusScope {
                     width: parent.width
                     // Its room is kept while it is asked for, so nothing jumps when it is here.
                     readonly property bool pictured: view.ofCollection || view.comes
-                    height: pictured ? Math.max(340, crown.height + 64) : crown.height
+                    height: pictured ? Math.max(340, crown.height + 64 + (view.comes ? Theme.controlHeight + 60 : 0)) : crown.height
 
                     // A picture shown whole stands on the right, and the words end before it.
                     readonly property real wordsEnd: coverArt.item && coverArt.item.framed ? Math.max(280, width * 0.56 - 32 - 24) : width
@@ -216,7 +221,7 @@ FocusScope {
                     Row {
                         id: crown
                         x: parent.pictured ? 32 : 0
-                        y: parent.pictured ? parent.height - height - 32 : 0
+                        y: view.comes ? 32 : parent.pictured ? parent.height - height - 32 : 0
                         width: parent.width - x * 2
                         spacing: 18
 
@@ -241,7 +246,7 @@ FocusScope {
                                 font.pixelSize: 40
                                 color: view.ofCollection ? Theme.onArt : Theme.text
                                 wrapMode: Text.WordWrap
-                                maximumLineCount: view.ofCollection ? 4 : 2
+                                maximumLineCount: view.kind === "collection" ? 4 : 2
                                 lineHeightMode: Text.FixedHeight
                                 lineHeight: 46
                                 Accessible.role: Accessible.Heading
@@ -272,14 +277,14 @@ FocusScope {
                             }
                             Label {
                                 visible: text !== ""
-                                width: Math.min(parent.width, view.ofCollection ? Math.min(520, crown.parent.wordsEnd - crown.x) : 720)
+                                width: Math.min(parent.width, view.kind === "collection" ? Math.min(520, crown.parent.wordsEnd - crown.x) : 720)
                                 text: view.about
-                                role: view.ofCollection ? "title" : "body"
+                                role: view.kind === "collection" ? "title" : "body"
                                 font.weight: Font.Normal
                                 color: view.ofCollection ? Theme.onArtMuted : Theme.textMuted
                                 wrapMode: Text.WordWrap
                                 // What a curator wrote is said whole.
-                                maximumLineCount: view.ofCollection ? 1000 : 4
+                                maximumLineCount: view.kind === "collection" ? 1000 : 4
                                 lineHeight: 1.3
                             }
                             StoreMaker {
@@ -377,6 +382,13 @@ FocusScope {
                     }
                 }
 
+                Segmented {
+                    objectName: "collectionWeeks"
+                    visible: view.kind === "collections" && (view.earlier || view.week !== null && People.available)
+                    value: view.earlier ? "earlier" : "now"
+                    options: [{ value: "now", label: qsTr("This week") }, { value: "earlier", label: qsTr("Earlier weeks") }]
+                    onPicked: v => view.host.openPlace(v === "earlier" ? { kind: "collections", earlier: true } : { kind: "collections" })
+                }
                 Row {
                     visible: view.ofCreator && view.state_ === "ready" && view.all.length > 1
                     spacing: 12
@@ -442,7 +454,7 @@ FocusScope {
                 StoreCollection {
                     entry: cell.panel
                     focus: true
-                    onOpened: view.host.openPlace({ kind: "collection", id: entry.id })
+                    onOpened: view.host.openPlace({ kind: "collection", id: entry.id, title: entry.title, text: entry.text })
                 }
             }
             Component {
@@ -505,12 +517,13 @@ FocusScope {
     }
 
     EmptyState {
-        visible: view.state_ !== "ready" && view.state_ !== "loading" || view.state_ === "ready" && view.items.length === 0 && view.kind !== "creators" && view.kind !== "collections"
+        visible: view.state_ !== "ready" && view.state_ !== "loading" || view.state_ === "ready" && view.items.length === 0 && view.kind !== "creators" && (view.kind !== "collections" || view.earlier && view.panels.length === 0)
         anchors.horizontalCenter: parent.horizontalCenter
         y: Math.max(150, (parent.height - height) / 2)
         iconName: view.state_ === "none" ? "users" : view.state_ === "gone" || view.state_ === "ready" ? "search-x" : "wifi-off"
         quiet: view.state_ === "ready"
         title: view.state_ === "none" ? qsTr("You follow nobody yet")
+            : view.earlier && view.state_ === "ready" ? qsTr("Nothing from earlier weeks yet")
             : view.state_ === "ready" ? qsTr("Nothing published yet")
             : view.state_ === "gone" ? (view.ofCreator ? qsTr("This creator is no longer there") : view.kind === "collection" ? qsTr("This collection is no longer there") : qsTr("This is not on the page any more"))
             : view.state_ === "offline" ? qsTr("No connection") : qsTr("Can't load this page")
@@ -524,7 +537,7 @@ FocusScope {
             variant: "primary"
             iconName: "refresh-cw"
             text: qsTr("Try again")
-            onClicked: view.kind === "collection" ? Storefront.retryCollection(view.place.id || "") : Creators.retry()
+            onClicked: view.earlier ? Storefront.retryEarlier(view.type) : view.kind === "collection" ? Storefront.retryCollection(view.place.id || "") : Creators.retry()
         }
         Button {
             id: leave

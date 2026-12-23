@@ -850,7 +850,7 @@ FocusScope {
                     visible: here
                     personId: People.available ? page.personId : ""
                     name: page.name
-                    onOpened: collection => page.navigate("discover", { type: collection.kind || "modpack", place: { kind: "collection", id: collection.id } })
+                    onOpened: collection => page.navigate("discover", { type: collection.kind || "modpack", place: { kind: "collection", id: collection.id, title: collection.title, text: collection.text } })
                 }
 
                 // ---- A life in Minecraft
