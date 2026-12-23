@@ -28,7 +28,7 @@ body:
     label: Version details
     description: In Portal, open Settings > About and press **Copy details**, then paste here. It gives the Portal version and the details needed to look into it.
     placeholder: |
-      Portal Launcher 2.2.0
+      Portal Launcher 2.3.0
       Qt 6.11.2, Windows 11
     render: text
   validations:
