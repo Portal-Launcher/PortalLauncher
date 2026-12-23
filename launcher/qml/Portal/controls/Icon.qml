@@ -11,7 +11,7 @@ Text {
 
     width: size
     height: size
-    text: IconMap.glyph(name)
+    text: solid ? "" : IconMap.glyph(name)
     textFormat: Text.PlainText
     color: Theme.textMuted
     font.family: Theme.fontIcons
@@ -19,4 +19,13 @@ Text {
     horizontalAlignment: Text.AlignHCenter
     verticalAlignment: Text.AlignVCenter
     renderType: Text.CurveRendering
+
+    // Play, pause and stop are filled in wherever they are asked for.
+    readonly property bool solid: name === "play" || name === "pause" || name === "stop"
+
+    Loader {
+        active: icon.solid
+        source: active ? "SolidMark.qml" : ""
+        onLoaded: item.icon = icon
+    }
 }

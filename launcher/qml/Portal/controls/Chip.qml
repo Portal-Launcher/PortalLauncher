@@ -13,7 +13,7 @@ T.AbstractButton {
     // and a border instead of the accent.
     property bool quiet: false
 
-    readonly property color onInk: quiet ? Theme.text : Theme.accentInk
+    readonly property color onInk: quiet ? Theme.text : Theme.buttonInk
 
     checkable: true
     implicitHeight: Theme.controlHeightSm
@@ -68,7 +68,7 @@ T.AbstractButton {
 
     background: Rectangle {
         radius: height / 2
-        color: chip.checked ? (chip.quiet ? Theme.pressed : Theme.accent) : chip.down ? Theme.pressed : chip.hovered ? Theme.hover : Theme.raised
+        color: chip.checked ? (chip.quiet ? Theme.pressed : Theme.button) : chip.down ? Theme.pressed : chip.hovered ? Theme.hover : Theme.raised
         border.width: chip.checked && !chip.quiet ? 0 : 1
         border.color: chip.checked ? Theme.lineStrong : Theme.line
 
