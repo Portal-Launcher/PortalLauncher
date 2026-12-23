@@ -50,6 +50,11 @@ struct SwapStep {
     bool finished() const { return state == QLatin1String("done"); }
     // Only switched on, since a new version of another mod needs it: the file stays the one it was.
     bool woken() const { return install.value(QStringLiteral("wake")).toBool(); }
+    // Only there for another mod's new version, which needs it: brought in or switched on, never without that.
+    bool along() const { return woken() || install.value(QStringLiteral("along")).toBool(); }
+    // An update of a library that is switched off, and that a new version of another mod needs switched on. It goes in as
+    // it is, and is switched on when that mod goes in.
+    bool switchesOn() const { return install.value(QStringLiteral("switchOn")).toBool(); }
     // The steps of the same run that have to be in before this one, by key.
     QStringList needs() const;
 };
@@ -111,8 +116,14 @@ QStringList entriesNaming(const QString& indexDir, const QString& fileName);
 // index are as they were before the call, and the step says why.
 FileProblem swapOne(Journal& journal, int step, const FileOps& ops);
 
+// Switches on what a step needs and what is in, but switched off, where the run found that it has to be on. The places it
+// switched are added to `on`; switchBack undoes them when the step did not go in after all.
+FileProblem switchOnFor(Journal& journal, int step, const FileOps& ops, QList<int>* on);
+void switchBack(Journal& journal, const QList<int>& on, const FileOps& ops);
+
 // Which of the steps `staged` can go in now, in the order to put them in: each after what it needs. One that needs a
-// step which is neither in nor among them waits. `letGo` are steps nobody waits for: the old file of them is there.
+// step which is neither in nor among them waits, and what comes along waits for a mod that needs it. `letGo` are steps
+// nobody waits for: the old file of them is there.
 QList<int> placeable(const Journal& journal, const QList<int>& staged, const QStringList& letGo = {});
 
 // The same mod as a library that is about to be added, there under another name or from another site.

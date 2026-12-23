@@ -1354,6 +1354,61 @@ class UpdatesTest : public QObject {
     }
 
     // A library that is there and switched off is switched on, which Undo takes back.
+    // Its site did not answer for the mod, or the mod was let go: what came along for it stays out.
+    void whatComesAlongOnlyGoesInWithAModThatNeedsIt()
+    {
+        Bench bench;
+        Journal& journal = bench.journal;
+        journal.steps[0].install.insert(QStringLiteral("needs"), QJsonArray{ QStringLiteral("library") });
+        SwapStep library;
+        library.key = QStringLiteral("library");
+        library.newName = QStringLiteral("library-1.0.jar");
+        library.install.insert(QStringLiteral("along"), true);
+        library.install.insert(QStringLiteral("needs"), QJsonArray{ QStringLiteral("base") });
+        SwapStep base;
+        base.key = QStringLiteral("base");
+        base.newName = QStringLiteral("base-1.0.jar");
+        base.install.insert(QStringLiteral("wake"), true);
+        base.install.insert(QStringLiteral("needs"), QJsonArray{ QStringLiteral("library") });
+        journal.steps.append(library);
+        journal.steps.append(base);
+        QCOMPARE(placeable(journal, { 0, 1, 2, 3 }).size(), 4);
+        QCOMPARE(placeable(journal, { 1, 2, 3 }), QList<int>{ 1 });
+        QCOMPARE(placeable(journal, { 2, 3 }), QList<int>());
+        journal.steps[0].state = QStringLiteral("done");
+        QCOMPARE(placeable(journal, { 2, 3 }).size(), 2);
+    }
+
+    // Lithium is updated while it is off, and the new Sodium needs it on.
+    void aLibraryUpdatedWhileOffIsSwitchedOnForTheModThatNeedsIt()
+    {
+        Bench bench;
+        const auto before = snapshot(bench.mods);
+        Journal& journal = bench.journal;
+        journal.steps[0].install.insert(QStringLiteral("needs"), QJsonArray{ QStringLiteral("lithium") });
+        journal.steps[1].install.insert(QStringLiteral("switchOn"), true);
+        const FileOps ops = FileOps::real(Bench::index);
+        const QDir mods(bench.mods);
+        QCOMPARE(swapOne(journal, 1, ops), FileProblem::None);
+        QVERIFY(mods.exists("lithium-0.14.jar.disabled"));
+        QList<int> on;
+        QCOMPARE(switchOnFor(journal, 0, ops, &on), FileProblem::None);
+        QCOMPARE(on, QList<int>{ 1 });
+        QVERIFY(mods.exists("lithium-0.14.jar"));
+        // Sodium did not go in: Lithium is off again.
+        switchBack(journal, on, ops);
+        QVERIFY(mods.exists("lithium-0.14.jar.disabled"));
+        QVERIFY(!mods.exists("lithium-0.14.jar"));
+        on.clear();
+        QCOMPARE(switchOnFor(journal, 0, ops, &on), FileProblem::None);
+        QCOMPARE(swapOne(journal, 0, ops), FileProblem::None);
+        QVERIFY(mods.exists("lithium-0.14.jar"));
+        std::optional<Journal> loaded = Journal::load(journal.dir, bench.home());
+        QVERIFY(loaded.has_value());
+        QVERIFY(undo(*loaded, ops));
+        QCOMPARE(snapshot(bench.mods), before);
+    }
+
     void aSleepingLibraryIsWokenAndPutBackToSleep()
     {
         Bench bench;

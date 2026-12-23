@@ -1772,6 +1772,12 @@ void UpdatesBackend::lookForNeeds(UpdateRun* run, const std::shared_ptr<Search>&
         inRun.insert(step.key, UpdateRun::hasFile(step));
     QStringList wanted;
     QHash<QString, QString> versions;  // key -> the build asked for by id
+    QSet<QString> switched;
+    for (const ::Updates::SwapStep& step : steps) {
+        if (step.switchesOn())
+            switched.insert(step.key);
+    }
+    bool more = false;  // something is switched on that was off when this round began, and what it needs is not known yet
     // Which of the projects that do for a need this run goes by: one that is on, one it has itself, one that is off,
     // and after those the first whose site was not asked yet.
     const auto pick = [&haves, &inRun, &search](const QStringList& either) {
@@ -1795,7 +1801,7 @@ void UpdatesBackend::lookForNeeds(UpdateRun* run, const std::shared_ptr<Search>&
     };
     for (const ::Updates::SwapStep& step : steps) {
         // A mod that is switched off itself does not need anything switched on.
-        const bool off = step.newName.endsWith(QLatin1String(".disabled"));
+        const bool off = step.newName.endsWith(QLatin1String(".disabled")) && !step.switchesOn();
         QStringList needs;
         for (const ::Updates::Build::Need& need : UpdateRun::buildOf(step).needs) {
             const QStringList either = ::Updates::needsOn(need.key, target.loader);
@@ -1806,8 +1812,11 @@ void UpdatesBackend::lookForNeeds(UpdateRun* run, const std::shared_ptr<Search>&
             const bool there = have != haves.constEnd() && (off || !have->disabled || have->type != QLatin1String("mod"));
             if (inRun.contains(key)) {
                 needs.append(key);
-                if (have != haves.constEnd() && !there && bringsNeeds())
+                if (have != haves.constEnd() && !there && bringsNeeds() && !switched.contains(key)) {
                     run->switchOn(key);
+                    switched.insert(key);
+                    more = true;
+                }
                 if (!inRun.value(key) && !search->asked.contains(key) && !wanted.contains(key))
                     wanted.append(key);
                 continue;
@@ -1843,6 +1852,10 @@ void UpdatesBackend::lookForNeeds(UpdateRun* run, const std::shared_ptr<Search>&
         run->setNeeds(step.key, needs);
     }
 
+    if (more) {
+        lookForNeeds(run, search);
+        return;
+    }
     const QPointer<UpdateRun> guard(run);
     if (wanted.isEmpty()) {
         QHash<QString, QString> titles;
@@ -1903,7 +1916,8 @@ void UpdatesBackend::askForNeed(UpdateRun* run, const QString& key, const QStrin
                      { "slug", m_slugs.value(key, Discovery::rawIdOfKey(key)) },
                      { "name", step.title },
                      { "addonId", Discovery::rawIdOfKey(key) },
-                     { "origin", QStringLiteral("added") } };
+                     { "origin", QStringLiteral("added") },
+                     { "along", true } };
     const bool flame = Discovery::sourceOfKey(key) == QLatin1String("curseforge");
     const Discovery::VersionScope scope{ target.mcVersion, loaders };
     const QUrl url = flame ? Discovery::curseforgeFilesUrl(Discovery::curseforgeBase(), Discovery::rawIdOfKey(key), scope)

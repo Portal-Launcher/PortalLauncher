@@ -582,6 +582,46 @@ QStringList SwapStep::needs() const
     return out;
 }
 
+FileProblem switchOnFor(Journal& journal, int at, const FileOps& ops, QList<int>* on)
+{
+    if (journal.steps.at(at).newName.endsWith(QLatin1String(".disabled")))
+        return FileProblem::None;
+    const QStringList needs = journal.steps.at(at).needs();
+    for (int place = 0; place < journal.steps.size(); place++) {
+        SwapStep& step = journal.steps[place];
+        if (place == at || !step.finished() || !step.switchesOn() || !needs.contains(step.key))
+            continue;
+        const QDir folder(step.folder);
+        const QString plain = plainName(step.newName);
+        // On already, or not there any more.
+        if (!QFileInfo::exists(folder.filePath(otherWay(plain))))
+            continue;
+        FileProblem problem = ops.move(folder.filePath(otherWay(plain)), folder.filePath(plain));
+        if (problem != FileProblem::None)
+            return problem;
+        step.newName = plain;
+        journal.save();
+        on->append(place);
+        // On its own it does not start either.
+        problem = switchOnFor(journal, place, ops, on);
+        if (problem != FileProblem::None)
+            return problem;
+    }
+    return FileProblem::None;
+}
+
+void switchBack(Journal& journal, const QList<int>& on, const FileOps& ops)
+{
+    for (const int place : on) {
+        SwapStep& step = journal.steps[place];
+        const QDir folder(step.folder);
+        if (ops.move(folder.filePath(step.newName), folder.filePath(otherWay(step.newName))) == FileProblem::None)
+            step.newName = otherWay(step.newName);
+    }
+    if (!on.isEmpty())
+        journal.save();
+}
+
 QList<int> placeable(const Journal& journal, const QList<int>& staged, const QStringList& letGo)
 {
     QHash<QString, int> places;
@@ -608,6 +648,24 @@ QList<int> placeable(const Journal& journal, const QList<int>& staged, const QSt
         }
         fewer = left.size() < before.size();
     }
+    // What comes along goes in for a mod that is in or goes in now, or for what comes along with that, and not for itself.
+    QStringList wanted;
+    for (int at = 0; at < journal.steps.size(); at++) {
+        if (journal.steps.at(at).finished() || (left.contains(at) && !journal.steps.at(at).along()))
+            wanted.append(journal.steps.at(at).needs());
+    }
+    for (qsizetype i = 0; i < wanted.size(); i++) {
+        const int place = places.value(wanted.at(i), -1);
+        if (place < 0 || !left.contains(place))
+            continue;
+        for (const QString& key : journal.steps.at(place).needs()) {
+            if (!wanted.contains(key))
+                wanted.append(key);
+        }
+    }
+    left.erase(std::remove_if(left.begin(), left.end(),
+                              [&journal, &wanted](int at) { return journal.steps.at(at).along() && !wanted.contains(journal.steps.at(at).key); }),
+               left.end());
     // What is added comes after what is replaced, where nothing else decides: it may be the twin of one of those.
     std::stable_partition(left.begin(), left.end(), [&journal](int at) { return !journal.steps.at(at).oldName.isEmpty(); });
     QList<int> out;

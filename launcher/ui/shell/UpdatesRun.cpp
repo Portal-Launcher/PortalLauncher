@@ -271,8 +271,8 @@ void UpdateRun::setNeeds(const QString& key, const QStringList& needs)
 void UpdateRun::switchOn(const QString& key)
 {
     const int at = indexOf(key);
-    if (at >= 0 && !m_journal.steps.at(at).finished() && m_journal.steps.at(at).newName.endsWith(QLatin1String(".disabled")))
-        m_journal.steps[at].newName.chop(9);
+    if (at >= 0)
+        m_journal.steps[at].install.insert(QStringLiteral("switchOn"), true);
 }
 
 QList<int> UpdateRun::placeable() const
@@ -693,11 +693,17 @@ void UpdateRun::settleIfIdle()
         publish();
         return;
     }
-    for (Item& item : m_items) {
-        if (item.state == QLatin1String("staged")) {
-            item.state = QStringLiteral("failed");
-            item.problem = QStringLiteral("needs");
+    for (int at = 0; at < m_items.size(); at++) {
+        Item& item = m_items[at];
+        if (item.state != QLatin1String("staged"))
+            continue;
+        // What only comes along goes with the mod it came for. Trying that again brings it back.
+        if (m_journal.steps.at(at).along()) {
+            item.state = QStringLiteral("cancelled");
+            continue;
         }
+        item.state = QStringLiteral("failed");
+        item.problem = QStringLiteral("needs");
     }
     // Every file was let go one by one: that is the whole run cancelled.
     m_cancelled = !m_items.isEmpty() && std::all_of(m_items.cbegin(), m_items.cend(), [](const Item& item) { return item.state == QLatin1String("cancelled"); });
@@ -829,8 +835,12 @@ void UpdateRun::swap()
                 out.there.append(key);
                 continue;
             }
-            const Updates::FileProblem problem = Updates::swapOne(out.journal, at, fileOps);
+            QList<int> on;
+            Updates::FileProblem problem = Updates::switchOnFor(out.journal, at, fileOps, &on);
+            if (problem == Updates::FileProblem::None)
+                problem = Updates::swapOne(out.journal, at, fileOps);
             if (problem != Updates::FileProblem::None) {
+                Updates::switchBack(out.journal, on, fileOps);
                 out.problems.insert(key, problem);
                 without.append(key);
             }
