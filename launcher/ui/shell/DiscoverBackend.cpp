@@ -67,6 +67,11 @@ Discover::Discover(Library* library, App* app, QObject* parent) : QObject(parent
         connect(setting.get(), &Setting::SettingChanged, this, &Discover::downloadsFolderChanged);
         connect(setting.get(), &Setting::settingReset, this, &Discover::downloadsFolderChanged);
     }
+    // Whether an install brings along what a mod needs, which the cards say.
+    if (const auto setting = APPLICATION->settings()->getSetting(QStringLiteral("ModDependenciesDisabled"))) {
+        connect(setting.get(), &Setting::SettingChanged, this, &Discover::bump);
+        connect(setting.get(), &Setting::settingReset, this, &Discover::bump);
+    }
 
     m_retryTick.setInterval(1000);
     connect(&m_retryTick, &QTimer::timeout, this, [this] {

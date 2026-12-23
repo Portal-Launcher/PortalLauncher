@@ -141,6 +141,8 @@ struct Discover::Run {
     QList<Discovery::FilesTask::Wake> wake;
     // Something needed is a mod, and nothing here loads mods.
     bool noLoader = false;
+    // Settings say that Portal does not install what a mod needs: it is named, and left to the player.
+    bool needsLeft = false;
 };
 
 // ---- the list ----
@@ -580,13 +582,15 @@ void Discover::finishJob(DiscoverJob* job, const QString& stage)
     const QString missing = job->missing().join(QStringLiteral(", "));
     const QString woken = run && run->files ? run->files->woken().join(QStringLiteral(", ")) : QString();
     const bool noLoader = run && run->noLoader;
+    const bool needsLeft = run && run->needsLeft;
     if (job->kind() == QLatin1String("install") && (!missing.isEmpty() || !woken.isEmpty())) {
         QStringList lines{ detail + QLatin1Char('.') };
         if (!woken.isEmpty())
             lines.append(tr("Switched on %1, which it needs.").arg(woken));
         if (!missing.isEmpty())
-            lines.append(noLoader ? tr("It also needs %1, and nothing in this instance loads mods. Add a mod loader on the instance's page first.").arg(missing)
-                                  : tr("It also needs %1, which has nothing that fits this instance.").arg(missing));
+            lines.append(needsLeft  ? tr("It also needs %1. Your settings leave that to you.").arg(missing)
+                         : noLoader ? tr("It also needs %1, and nothing in this instance loads mods. Add a mod loader on the instance's page first.").arg(missing)
+                                    : tr("It also needs %1, which has nothing that fits this instance.").arg(missing));
         detail = lines.join(QLatin1Char(' '));
     }
     if (run && !run->many.isEmpty()) {
@@ -608,7 +612,8 @@ void Discover::finishJob(DiscoverJob* job, const QString& stage)
             lines.append(run->betas.size() == 1 ? tr("%1 is a beta, the only build there is.").arg(run->betas.constFirst())
                                                 : tr("%1 are betas, the only builds there are.").arg(run->betas.join(QStringLiteral(", "))));
         if (!missing.isEmpty())
-            lines.append(tr("Some of them also need %1, which has nothing that fits this instance.").arg(missing));
+            lines.append(needsLeft ? tr("Some of them also need %1. Your settings leave that to you.").arg(missing)
+                                   : tr("Some of them also need %1, which has nothing that fits this instance.").arg(missing));
         detail = lines.join(QLatin1Char(' '));
     }
     const QString tone = missing.isEmpty() ? QStringLiteral("success") : QStringLiteral("warning");
@@ -657,6 +662,7 @@ void Discover::startResource(const std::shared_ptr<Run>& run)
     run->betas.clear();
     run->wake.clear();
     run->noLoader = false;
+    run->needsLeft = APPLICATION->settings()->get("ModDependenciesDisabled").toBool();
     job->setMissing({});
     job->setStage(tr("Resolving"));
     job->setProgress(0.05);
@@ -935,7 +941,7 @@ void Discover::resolveNeed(const std::shared_ptr<Run>& run, const QString& key, 
 }
 
 // Queues up what a build says it cannot run without, unless the instance has it
-// or the install already includes it.
+// or the install already includes it. Where Settings leave that to the player it is only named.
 void Discover::resolveNeeds(const std::shared_ptr<Run>& run, const Resolved& from)
 {
     const Content content = m_content.value(run->instanceId);
@@ -943,6 +949,8 @@ void Discover::resolveNeeds(const std::shared_ptr<Run>& run, const Resolved& fro
     const ModPlatform::ResourceProvider provider = flame ? ModPlatform::ResourceProvider::FLAME : ModPlatform::ResourceProvider::MODRINTH;
     const bool quilt = run->target.loader == QLatin1String("quilt");
     QStringList unnamed;
+    QStringList left;
+    QHash<QString, QString> pageNames;
     for (const QVariant& entry : from.version.row.value(QStringLiteral("dependencies")).toList()) {
         const QVariantMap dependency = entry.toMap();
         if (dependency.value(QStringLiteral("kind")).toString() != QLatin1String("required"))
@@ -963,6 +971,15 @@ void Discover::resolveNeeds(const std::shared_ptr<Run>& run, const Resolved& fro
         }
         if (key.isEmpty() || run->named.contains(key))
             continue;
+        if (run->needsLeft) {
+            const Discovery::Installed* have = installedOf(content, key);
+            if (have && !have->off)
+                continue;
+            run->named.insert(key);
+            left.append(key);
+            pageNames.insert(key, dependency.value(QStringLiteral("title")).toString());
+            continue;
+        }
         if (const Discovery::Installed* have = installedOf(content, key)) {
             // There, but switched off: the game would stop at that just as if it were not.
             if (have->off) {
@@ -998,6 +1015,19 @@ void Discover::resolveNeeds(const std::shared_ptr<Run>& run, const Resolved& fro
                 resolveSettled(run);
         });
     }
+    if (!left.isEmpty()) {
+        run->pending++;
+        nameProjects(left, [this, run, left, pageNames](bool) {
+            if (run->cancelled)
+                return;
+            QStringList names = run->job->missing();
+            for (const QString& key : left)
+                names.append(!titleOf(key).isEmpty() ? titleOf(key) : !pageNames.value(key).isEmpty() ? pageNames.value(key) : tr("something its page does not name"));
+            run->job->setMissing(names);
+            if (--run->pending == 0)
+                resolveSettled(run);
+        });
+    }
     if (!unnamed.isEmpty())
         nameNeeds(run, from, unnamed);
 }
@@ -1008,7 +1038,10 @@ void Discover::nameNeeds(const std::shared_ptr<Run>& run, const Resolved& from, 
     Discovery::fetch(this, apiUrl(Discovery::modrinthBase() + QStringLiteral("/versions?ids=") + idList(versionIds.mid(0, 100))), [this, run, from](const Discovery::Reply& reply) {
         if (run->cancelled)
             return;
-        if (!reply.ok && run->failure.isEmpty()) {
+        if (!reply.ok && run->needsLeft) {
+            // Only the name of something that was not going in anyway.
+            run->job->setMissing(run->job->missing() + QStringList{ tr("something its page does not name") });
+        } else if (!reply.ok && run->failure.isEmpty()) {
             run->failure = problemText(reply.problem, sourceName(QStringLiteral("modrinth")));
         } else {
             // The same once more, with only what was found. What is gone from the site has no name to tell the player.

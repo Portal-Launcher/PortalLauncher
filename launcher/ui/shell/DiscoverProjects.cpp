@@ -25,6 +25,7 @@
 #include "discover/DiscoverFetch.h"
 #include "minecraft/MinecraftInstance.h"
 #include "modplatform/PackUpdateChecker.h"
+#include "settings/SettingsObject.h"
 
 namespace Portal {
 
@@ -1462,7 +1463,7 @@ QVariant Discover::plan(const QString& projectId, const QString& instanceId, con
     }
 
     QVariantList needs;
-    if (!pack) {
+    if (!pack && !APPLICATION->settings()->get("ModDependenciesDisabled").toBool()) {
         const Content content = m_content.value(instanceId);
         for (const QVariant& entry : version.value(QStringLiteral("dependencies")).toList()) {
             const QVariantMap dependency = entry.toMap();
