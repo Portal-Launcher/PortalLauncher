@@ -37,10 +37,19 @@ Column {
     // While one is dragged: which, and the place it would have now.
     property int held: -1
     property int over: -1
+    // An account that came or went meanwhile makes the rows anew, and the one in hand is gone.
+    onRowsChanged: held = -1
+    // Room for the handles, which are there once two have an order.
+    property real indent: on > 1 ? 34 : 0
+    Behavior on indent {
+        enabled: accounts.moved.length > 0 && !Theme.reduceMotion
+        NumberAnimation { duration: Theme.normal; easing.type: Easing.OutCubic }
+    }
 
     // The rows are made anew in the new order. Each slides there from where it was, so the eye can follow it.
     property var was: ({})
     property string moved: ""          // the one it was done to, which goes over the others
+    property string flipped: ""        // the one whose switch was pressed
     function reorder(sites, site) {
         const from = {}
         for (let i = 0; i < lines.count; ++i)
@@ -54,7 +63,9 @@ Column {
 
     function toggle(site) {
         const list = shown.filter(s => connected.some(c => c.site === s))
+        flipped = site
         reorder(list.indexOf(site) >= 0 ? list.filter(s => s !== site) : list.concat([site]), site)
+        flipped = ""
         // The rows are made anew in the new order; the keyboard stays on the switch it pressed.
         Qt.callLater(() => { const there = lines.itemAt(rows.findIndex(r => r.site === site)); if (there) there.takeSwitch() })
     }
@@ -110,7 +121,10 @@ Column {
                 required property var modelData
                 required property int index
                 readonly property string site: modelData.site
-                readonly property bool isOn: index < accounts.on
+                // Asked by name: the count may still be the old one while the rows are made.
+                readonly property bool isOn: accounts.shown.indexOf(site) >= 0
+                // Its switch was just pressed: it starts as it was and goes over, like any other.
+                property bool turning: accounts.flipped === site
                 // The others make room for the one that is dragged.
                 readonly property int place: accounts.held < 0 || accounts.held === index ? index
                                            : accounts.held < index && index <= accounts.over ? index - 1
@@ -131,7 +145,10 @@ Column {
                     away = top - home
                     slide.restart()
                 }
-                Component.onCompleted: comeFrom(accounts.was[site])
+                Component.onCompleted: {
+                    comeFrom(accounts.was[site])
+                    turning = false
+                }
                 NumberAnimation { id: slide; target: line; property: "away"; to: 0; duration: Theme.normal; easing.type: Easing.OutCubic }
                 Behavior on y {
                     enabled: !drag.active && accounts.held >= 0 && !Theme.reduceMotion
@@ -164,7 +181,7 @@ Column {
                     anchors.verticalCenter: parent.verticalCenter
                     // Only what is on the profile has a place there.
                     enabled: line.isOn && accounts.on > 1
-                    opacity: enabled ? 1 : 0
+                    opacity: enabled ? accounts.indent / 34 : 0
                     activeFocusOnTab: enabled
 
                     Accessible.role: Accessible.Button
@@ -220,7 +237,7 @@ Column {
 
                 SiteMark {
                     id: brand
-                    x: accounts.on > 1 ? 34 : 0
+                    x: accounts.indent
                     anchors.verticalCenter: parent.verticalCenter
                     site: line.site
                     size: 22
@@ -265,7 +282,7 @@ Column {
                         id: shows
                         objectName: "accountOn-" + line.site
                         anchors.verticalCenter: parent.verticalCenter
-                        checked: line.isOn
+                        checked: line.isOn !== line.turning
                         Accessible.name: qsTr("Show %1 on your profile").arg(PeopleLinks.siteName(line.site))
                         onToggled: accounts.toggle(line.site)
                     }
@@ -315,7 +332,7 @@ Column {
                 SiteMark {
                     id: from
                     // Under the marks of the accounts above.
-                    x: accounts.on > 1 ? 34 : 0
+                    x: accounts.indent
                     anchors.verticalCenter: parent.verticalCenter
                     site: way.modelData.at
                     size: 22

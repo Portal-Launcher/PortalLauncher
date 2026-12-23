@@ -1197,7 +1197,10 @@ void Together::widenNow(bool early)
         return;
     // "Here too": what this PC tests already stays.
     const QString now = keeping().settings->property("updateChannel").toString();
-    const QStringList more = missingTests(now, wanted.value(str("updateChannel")).toString());
+    const QString there = wanted.value(str("updateChannel")).toString();
+    if (!moreTests(now, there))
+        wanted.remove(str("updateChannel"));  // chosen in Settings while the question was up
+    const QStringList more = missingTests(now, there);
     if (!more.isEmpty() && now.startsWith(QLatin1String("tests:")))
         wanted.insert(str("updateChannel"), now + QLatin1Char(',') + more.join(QLatin1Char(',')));
     for (auto it = wanted.begin(); it != wanted.end(); ++it)
