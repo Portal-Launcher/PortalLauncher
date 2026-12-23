@@ -1085,7 +1085,8 @@ void UpdatesBackend::nameUnknown(const QString& instanceId)
     const QString loader = item ? targetOf(item).loader : QString();
     QStringList missing;
     for (const ::Updates::Offer& offer : watch.saved.found.offers) {
-        for (const QString& key : offer.to.requiredKeys(loader)) {
+        for (const QString& one : offer.to.requiredKeys(loader)) {
+            const QString key = ::Updates::needOn(one, loader, have);
             if (!have.contains(key) && !missing.contains(key))
                 missing.append(key);
         }
@@ -1771,12 +1772,34 @@ void UpdatesBackend::lookForNeeds(UpdateRun* run, const std::shared_ptr<Search>&
         inRun.insert(step.key, UpdateRun::hasFile(step));
     QStringList wanted;
     QHash<QString, QString> versions;  // key -> the build asked for by id
+    // Which of the projects that do for a need this run goes by: one that is on, one it has itself, one that is off,
+    // and after those the first whose site was not asked yet.
+    const auto pick = [&haves, &inRun, &search](const QStringList& either) {
+        for (const QString& key : either) {
+            if (const auto have = haves.constFind(key); have != haves.constEnd() && !have->disabled)
+                return key;
+        }
+        for (const QString& key : either) {
+            if (inRun.contains(key))
+                return key;
+        }
+        for (const QString& key : either) {
+            if (haves.contains(key))
+                return key;
+        }
+        for (const QString& key : either) {
+            if (!search->asked.contains(key))
+                return key;
+        }
+        return either.constFirst();
+    };
     for (const ::Updates::SwapStep& step : steps) {
         // A mod that is switched off itself does not need anything switched on.
         const bool off = step.newName.endsWith(QLatin1String(".disabled"));
         QStringList needs;
         for (const ::Updates::Build::Need& need : UpdateRun::buildOf(step).needs) {
-            const QString key = ::Updates::needOn(need.key, target.loader);
+            const QStringList either = ::Updates::needsOn(need.key, target.loader);
+            const QString key = pick(either);
             if (need.kind != QLatin1String("required") || key.isEmpty() || key == step.key || needs.contains(key))
                 continue;
             const auto have = haves.constFind(key);
@@ -1792,7 +1815,8 @@ void UpdatesBackend::lookForNeeds(UpdateRun* run, const std::shared_ptr<Search>&
             if (there || search->asked.contains(key))
                 continue;
             if (!bringsNeeds()) {
-                search->asked.insert(key);
+                for (const QString& one : either)
+                    search->asked.insert(one);
                 search->missing.append(key);
                 continue;
             }
@@ -1885,7 +1909,8 @@ void UpdatesBackend::askForNeed(UpdateRun* run, const QString& key, const QStrin
     const QUrl url = flame ? Discovery::curseforgeFilesUrl(Discovery::curseforgeBase(), Discovery::rawIdOfKey(key), scope)
                            : Discovery::modrinthVersionsUrl(Discovery::modrinthBase(), Discovery::rawIdOfKey(key), scope);
     const QPointer<UpdateRun> guard(run);
-    Discovery::fetch(this, url, [this, guard, step, flame, versionId, loaders, search, then](const Discovery::Reply& reply) {
+    const QStringList either = ::Updates::needsOn(key, target.loader);
+    Discovery::fetch(this, url, [this, guard, step, flame, versionId, loaders, either, search, then](const Discovery::Reply& reply) {
         if (!guard || guard->ended())
             return;
         if (!reply.ok && reply.problem != QLatin1String("notFound")) {
@@ -1902,8 +1927,10 @@ void UpdatesBackend::askForNeed(UpdateRun* run, const QString& key, const QStrin
         const QStringList channels = ::Updates::channelsFrom(APPLICATION->settings()->get("ModUpdateReleaseTypes").toString());
         const ::Updates::Build best = ::Updates::buildForNeed(reply.ok ? builds : QList<::Updates::Build>(), versionId, loaders, channels);
         if (!best.valid()) {
-            // There is no build of it to be had. Makers get their needs wrong, so the update goes in, and it is said what is missing.
-            search->missing.append(step.key);
+            // There is no build of it to be had. Makers get their needs wrong, so the update goes in, and it is said what is
+            // missing. One that has a twin is not missing yet: the next round asks for that.
+            if (std::all_of(either.cbegin(), either.cend(), [&search](const QString& one) { return search->asked.contains(one); }))
+                search->missing.append(step.key);
             guard->dropStep(step.key);
             then();
             return;

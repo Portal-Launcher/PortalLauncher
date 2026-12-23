@@ -81,9 +81,12 @@ QString flameVersionNumber(const QString& displayName, const QStringList& gameVe
 // for Minecraft 1.20.1, which was still Forge under another name then. Empty for an instance with none.
 QStringList loadersThatRun(const QString& loader, const QString& mcVersion);
 
-// What a build that needs the project `key` needs on this loader: on Quilt a few Fabric libraries have a twin that takes
-// their place, and the same the other way round on Fabric.
-QString needOn(const QString& key, const QString& loader);
+// The projects that do for a build which needs the project `key` on this loader, the one it would rather have first. On
+// Quilt a few Fabric libraries have a twin that takes their place, and either of the two is enough; not every version of
+// the game has the twin. Fabric runs its own only.
+QStringList needsOn(const QString& key, const QString& loader);
+// The one of them that counts: one there is in `there`, else the first.
+QString needOn(const QString& key, const QString& loader, const QSet<QString>& there = {});
 
 // The build of a needed library to take out of what its site has for the instance's game: the one asked for by id, else
 // the newest release, else the newest of the channels a person accepts, else the newest there is, since the mod does not

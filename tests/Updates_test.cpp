@@ -1263,6 +1263,25 @@ class UpdatesTest : public QObject {
         QCOMPARE(needOn(quiltedApi, QStringLiteral("fabric")), fabricApi);
         QCOMPARE(needOn(fabricApi, QStringLiteral("neoforge")), fabricApi);
         QCOMPARE(needOn(QStringLiteral("cf:306612"), QStringLiteral("quilt")), QStringLiteral("cf:634179"));
+        // Quilt runs Fabric's own as well, so the one that is there counts. Fabric does not run Quilt's.
+        QCOMPARE(needOn(fabricApi, QStringLiteral("quilt"), { fabricApi }), fabricApi);
+        QCOMPARE(needOn(quiltedApi, QStringLiteral("quilt"), { fabricApi }), fabricApi);
+        QCOMPARE(needOn(fabricApi, QStringLiteral("quilt"), { fabricApi, quiltedApi }), quiltedApi);
+        QCOMPARE(needOn(fabricApi, QStringLiteral("fabric"), { quiltedApi }), fabricApi);
+        QCOMPARE(needsOn(fabricApi, QStringLiteral("quilt")).join(' '), quiltedApi + ' ' + fabricApi);
+
+        PlanInput input;
+        input.target = fabric();
+        input.target.loader = QStringLiteral("quilt");
+        input.haves = { have("zoomify", "z1", "2.13", "z"), have(fabricApi, "f1", "0.100", "f") };
+        Offer zoom;
+        zoom.have = input.haves.at(0);
+        zoom.to = modrinthBuild(modrinthVersion("zoomify", "z2", "2.14", "zz", "release", "2026-11-20T10:00:00Z", { need(fabricApi) }));
+        input.offers = { { "zoomify", zoom } };
+        input.chosen = { "zoomify" };
+        QVERIFY(plan(input).adds.isEmpty());
+        input.haves.removeLast();
+        QCOMPARE(plan(input).adds, QStringList{ quiltedApi });
 
         const QStringList released{ QStringLiteral("release") };
         Build old = modrinthBuild(modrinthVersion("library", "l1", "1.0", "a", "release", "2026-01-01T00:00:00Z"));
