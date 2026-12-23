@@ -19,6 +19,7 @@
 
 #include <QObject>
 #include <QQueue>
+#include <QSet>
 #include <optional>
 
 #include "modplatform/ModIndex.h"
@@ -27,6 +28,12 @@
 #include "tasks/Task.h"
 
 class BaseInstance;
+
+/// What an instance runs. Empty where that is not known.
+struct PackRuns {
+    QString mcVersion;
+    QSet<ModLoaderType> loaders;
+};
 
 /** Checks managed modpack instances (Modrinth / CurseForge) for newer pack
  *  versions and marks the ones that can update, so the instance grid can show
@@ -42,12 +49,17 @@ class PackUpdateChecker : public QObject {
 
     /// Which of the listed versions the installed one can update to, or -1 when it is
     /// unlisted (custom builds) or already newest. A release is only followed by releases,
-    /// a beta by betas and releases, and nothing by a version for an older Minecraft. One
-    /// for the same Minecraft goes before one for a newer Minecraft.
+    /// a beta by betas and releases, and nothing by a version for an older Minecraft or for
+    /// another loader. One for the same Minecraft goes before one for a newer Minecraft.
+    /// `runs` stands in for what the installed version does not say of itself.
     static int newerVersion(const QVector<ModPlatform::IndexedVersion>& versions,
                             const QString& type,
                             const QString& versionId,
-                            const QString& versionName);
+                            const QString& versionName,
+                            const PackRuns& runs);
+
+    /// Reads the instance's components first when nothing else has.
+    static PackRuns runsOf(BaseInstance* inst);
 
     /// The same for an instance. Shared by the background checker and the pre-launch
     /// update prompt; Discover goes by the one above.

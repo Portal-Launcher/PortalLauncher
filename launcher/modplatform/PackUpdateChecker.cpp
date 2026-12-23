@@ -27,6 +27,8 @@
 #include "BaseInstance.h"
 #include "InstanceList.h"
 #include "Version.h"
+#include "minecraft/MinecraftInstance.h"
+#include "minecraft/PackProfile.h"
 
 PackUpdateChecker* PackUpdateChecker::get()
 {
@@ -198,31 +200,40 @@ bool olderThanAll(const QVector<ModPlatform::IndexedVersion>& versions, const QS
 int PackUpdateChecker::newerVersion(const QVector<ModPlatform::IndexedVersion>& versions,
                                     const QString& type,
                                     const QString& versionId,
-                                    const QString& versionName)
+                                    const QString& versionName,
+                                    const PackRuns& runs)
 {
     const int count = static_cast<int>(versions.size());
     const int installed = installedIn(versions, type, versionId, versionName);
-    if (installed < 0) {
-        // A custom or unlisted version, don't guess.
-        if (type != "flame" || !olderThanAll(versions, versionId))
-            return -1;
-        int newest = -1;
-        for (int i = 0; i < count; i++) {
-            if (channelOf(versions[i]) == 1 && (newest < 0 || cameLater(versions, i, newest)))
-                newest = i;
-        }
-        return newest;
+    int channel = 1;
+    QStringList games;
+    QSet<ModLoaderType> loaders;
+    if (installed >= 0) {
+        channel = channelOf(versions[installed]);
+        games = versions[installed].mcVersion;
+        loaders = versions[installed].loaders;
+    } else if (type != "flame" || !olderThanAll(versions, versionId) || runs.mcVersion.isEmpty() || runs.loaders.isEmpty()) {
+        // A custom or unlisted version, or an old file of an instance nothing is known of: don't guess.
+        return -1;
     }
-    const ModPlatform::IndexedVersion& have = versions[installed];
-    const int channel = channelOf(have);
-    const Version game = newestGame(have.mcVersion);
+    if (games.isEmpty() && !runs.mcVersion.isEmpty())
+        games.append(runs.mcVersion);
+    // A version for several loaders was put on one of them.
+    if (loaders.isEmpty() || loaders.intersects(runs.loaders))
+        loaders = runs.loaders;
+    const Version game = newestGame(games);
 
     int best = -1;
     bool bestSame = false;
     for (int i = 0; i < count; i++) {
-        if (i == installed || channelOf(versions[i]) > channel || !cameLater(versions, i, installed))
+        if (i == installed || channelOf(versions[i]) > channel || (installed >= 0 && !cameLater(versions, i, installed)))
             continue;
-        const bool same = sameGame(have.mcVersion, versions[i].mcVersion);
+        if (!loaders.isEmpty() && !versions[i].loaders.isEmpty() && !loaders.intersects(versions[i].loaders))
+            continue;
+        // With the installed file out of the list, one that does not say its Minecraft is a guess too.
+        if (installed < 0 && versions[i].mcVersion.isEmpty())
+            continue;
+        const bool same = sameGame(games, versions[i].mcVersion);
         if (!same && newestGame(versions[i].mcVersion) < game)
             continue;
         if (best < 0 || (same != bestSame ? same : cameLater(versions, i, best))) {
@@ -233,13 +244,24 @@ int PackUpdateChecker::newerVersion(const QVector<ModPlatform::IndexedVersion>& 
     return best;
 }
 
+PackRuns PackUpdateChecker::runsOf(BaseInstance* inst)
+{
+    PackRuns runs;
+    auto* minecraft = dynamic_cast<MinecraftInstance*>(inst);
+    if (const PackProfile* profile = minecraft ? minecraft->loadedPackProfile() : nullptr) {
+        runs.mcVersion = profile->getComponentVersion("net.minecraft");
+        runs.loaders = profile->getModLoaders();
+    }
+    return runs;
+}
+
 std::optional<ModPlatform::IndexedVersion> PackUpdateChecker::findNewerVersion(BaseInstance* inst,
                                                                               const QString& type,
                                                                               const QVector<ModPlatform::IndexedVersion>& versions)
 {
     if (!inst)
         return std::nullopt;
-    const int newer = newerVersion(versions, type, inst->getManagedPackVersionID(), inst->getManagedPackVersionName());
+    const int newer = newerVersion(versions, type, inst->getManagedPackVersionID(), inst->getManagedPackVersionName(), runsOf(inst));
     if (newer < 0)
         return std::nullopt;
     return versions[newer];

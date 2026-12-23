@@ -1259,7 +1259,7 @@ InstanceItem* Discover::packInstance(const QString& key) const
     return first;
 }
 
-int Discover::packUpdateIn(const QList<Discovery::ParsedVersion>& versions, const BaseInstance* instance)
+int Discover::packUpdateIn(const QList<Discovery::ParsedVersion>& versions, BaseInstance* instance)
 {
     if (!instance)
         return -1;
@@ -1267,7 +1267,8 @@ int Discover::packUpdateIn(const QList<Discovery::ParsedVersion>& versions, cons
     all.reserve(versions.size());
     for (const Discovery::ParsedVersion& version : versions)
         all.append(version.indexed);
-    return PackUpdateChecker::newerVersion(all, instance->getManagedPackType(), instance->getManagedPackVersionID(), instance->getManagedPackVersionName());
+    return PackUpdateChecker::newerVersion(all, instance->getManagedPackType(), instance->getManagedPackVersionID(), instance->getManagedPackVersionName(),
+                                           PackUpdateChecker::runsOf(instance));
 }
 
 Discovery::Fit Discover::fitFor(const QString& key, const InstanceItem* item) const
@@ -1328,7 +1329,7 @@ QVariantMap Discover::status(const QString& projectId, const QString& instanceId
         const InstanceItem* item = packInstance(projectId);
         if (!item)
             return out;
-        const BaseInstance* instance = item->instance();
+        BaseInstance* instance = item->instance();
         const QString have = instance->getManagedPackVersionName();
         QVariantMap newer;
         const auto data = m_projects.constFind(projectId);
@@ -1717,7 +1718,7 @@ QVariant Discover::updatePlan(const QString& projectId, const QString& versionId
     const auto data = m_projects.constFind(projectId);
     if (!item || typeOf(projectId) != QLatin1String("modpack"))
         return jsNull();
-    const BaseInstance* instance = item->instance();
+    BaseInstance* instance = item->instance();
     QVariantMap to;
     bool newest = false;
     if (data != m_projects.constEnd()) {
