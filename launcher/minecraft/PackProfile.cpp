@@ -140,8 +140,14 @@ Result<ComponentPtr> componentFromJsonV1(PackProfile* parent, const QJsonObject&
 {
     // critical
     TRY_INTO(const auto& uid, Json::requireString(obj.value("uid")))
+    if (!Meta::isPlainName(uid)) {
+        return std::unexpected("'" + uid + "' is not the name of a component");
+    }
     auto component = makeShared<Component>(parent, uid);
     component->m_version = obj.value("version").toString();
+    if (!Meta::isPlainName(component->m_version)) {
+        return std::unexpected("'" + component->m_version + "' is not a version of " + uid);
+    }
     component->m_dependencyOnly = obj.value("dependencyOnly").toBool();
     component->m_important = obj.value("important").toBool();
 
@@ -430,6 +436,7 @@ void PackProfile::insertComponent(size_t index, ComponentPtr component)
         qCWarning(instanceProfileC) << d->m_instance->name() << "|" << "Attempt to add a component with empty ID!";
         return;
     }
+
     if (d->componentIndex.contains(id)) {
         qCWarning(instanceProfileC) << d->m_instance->name() << "|" << "Attempt to add a component that is already present!";
         return;
@@ -733,6 +740,11 @@ bool PackProfile::installComponents(QStringList selectedFiles)
         const QFileInfo sourceInfo(source);
 
         auto versionFile = ProfileUtils::parseJsonFile(sourceInfo, false);
+        if (versionFile->uid.isEmpty() || !Meta::isPlainName(versionFile->uid)) {
+            qCWarning(instanceProfileC) << d->m_instance->name() << "|" << "Component" << source << "has no usable uid:" << versionFile->uid;
+            result = false;
+            continue;
+        }
         const QString target = FS::PathCombine(patchDir, versionFile->uid + ".json");
 
         if (!QFile::copy(source, target)) {
@@ -759,6 +771,10 @@ void PackProfile::installAgents(QStringList selectedFiles)
 
 bool PackProfile::installEmpty(const QString& uid, const QString& name)
 {
+    if (!Meta::isPlainName(uid)) {
+        qCWarning(instanceProfileC) << d->m_instance->name() << "|" << "No file can be named after the component" << uid;
+        return false;
+    }
     QString patchDir = FS::PathCombine(d->m_instance->instanceRoot(), "patches");
     if (!FS::ensureFolderPathExists(patchDir)) {
         return false;
@@ -1010,6 +1026,11 @@ std::shared_ptr<LaunchProfile> PackProfile::getProfile() const
 
 bool PackProfile::setComponentVersion(const QString& uid, const QString& version, bool important)
 {
+    // The list would not be read again with such a name in it.
+    if (!Meta::isPlainName(uid) || !Meta::isPlainName(version)) {
+        qCWarning(instanceProfileC) << d->m_instance->name() << "|" << "No file can be named after" << uid << version;
+        return false;
+    }
     auto iter = d->componentIndex.find(uid);
     if (iter != d->componentIndex.end()) {
         ComponentPtr component = *iter;

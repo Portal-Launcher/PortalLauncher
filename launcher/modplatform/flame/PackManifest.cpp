@@ -1,5 +1,6 @@
 #include "PackManifest.h"
 #include "Json.h"
+#include "meta/JsonFormat.h"
 
 namespace {
 Result<> loadFileV1(Flame::File& f, const QJsonObject& file)
@@ -20,6 +21,9 @@ Result<> loadModloaderV1(Flame::Modloader& m, const QJsonObject& modLoader)
 Result<> loadMinecraftV1(Flame::Minecraft& m, const QJsonObject& minecraft)
 {
     TRY_INTO(m.version, Json::requireString(minecraft, "version"))
+    if (!Meta::isPlainName(m.version)) {
+        return std::unexpected("'" + m.version + "' is not a version of Minecraft");
+    }
     // extra libraries... apparently only used for a custom Minecraft launcher in the 1.2.5 FTB retro pack
     // intended use is likely hardcoded in the 'Flame' client, the manifest says nothing
     m.libraries = minecraft["libraries"].toString();
@@ -27,6 +31,9 @@ Result<> loadMinecraftV1(Flame::Minecraft& m, const QJsonObject& minecraft)
     for (const auto& item : arr) {
         Flame::Modloader loader;
         TRY(Json::requireObject(item).and_then([&loader](const auto& v) { return loadModloaderV1(loader, v); }))
+        if (!Meta::isPlainName(loader.id)) {
+            return std::unexpected("'" + loader.id + "' is not a mod loader");
+        }
         m.modLoaders.append(loader);
     }
     m.recommendedRAM = minecraft["recommendedRam"].toInt();

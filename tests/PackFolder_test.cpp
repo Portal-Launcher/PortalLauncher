@@ -2,11 +2,15 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QTemporaryDir>
 #include <QTest>
 
 #include <memory>
 
+#include <modplatform/flame/PackManifest.h>
 #include <modplatform/helpers/PackFolder.h>
 
 class PackFolderTest : public QObject {
@@ -86,6 +90,31 @@ class PackFolderTest : public QObject {
         QVERIFY(PackFolder::keepOnly(m_dir->path(), PackFolder::technicParts()));
         QVERIFY(there("minecraft/bin/modpack.jar"));
         QVERIFY(!there("libraries"));
+    }
+
+    void aCurseForgeManifestNamesVersions_data()
+    {
+        QTest::addColumn<QString>("minecraft");
+        QTest::addColumn<QString>("loader");
+        QTest::addColumn<bool>("taken");
+        QTest::newRow("forge") << "1.20.1" << "forge-47.2.0" << true;
+        QTest::newRow("dots at the end") << "1.7.10." << "forge-10.13.4.1614-1.7.10" << true;
+        QTest::newRow("a path for the game") << "../../1" << "forge-47.2.0" << false;
+        QTest::newRow("a path for the loader") << "1.20.1" << "forge-/../../1" << false;
+    }
+    void aCurseForgeManifestNamesVersions()
+    {
+        QFETCH(QString, minecraft);
+        QFETCH(QString, loader);
+        QFETCH(bool, taken);
+        const QJsonObject game{ { "version", minecraft }, { "modLoaders", QJsonArray{ QJsonObject{ { "id", loader }, { "primary", true } } } } };
+        const QJsonObject manifest{ { "manifestType", "minecraftModpack" }, { "manifestVersion", 1 }, { "minecraft", game } };
+        QFile file(m_dir->filePath("manifest.json"));
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        file.write(QJsonDocument(manifest).toJson());
+        file.close();
+        Flame::Manifest pack;
+        QCOMPARE(Flame::loadManifest(pack, file.fileName()).has_value(), taken);
     }
 
     void everyFileThatWouldRunIsNamed()

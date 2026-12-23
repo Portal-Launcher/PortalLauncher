@@ -17,6 +17,7 @@
 
 #include <FileSystem.h>
 #include <Json.h>
+#include <meta/JsonFormat.h>
 #include <minecraft/MinecraftInstance.h>
 #include <minecraft/PackProfile.h>
 #include <settings/INISettingsObject.h>
@@ -143,6 +144,10 @@ void Technic::TechnicPackProcessor::run(SettingsObject* globalSettings,
             return;
         }
         packMinecraftVersion = fmlMinecraftVersion;
+    }
+    if (!Meta::isPlainName(packMinecraftVersion)) {
+        emit failed(tr("Could not understand \"version.json\":\n") + packMinecraftVersion);
+        return;
     }
     components->setComponentVersion("net.minecraft", packMinecraftVersion, true);
     for (auto library : root["libraries"].toArray()) {

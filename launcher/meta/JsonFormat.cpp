@@ -19,6 +19,7 @@
 
 // FIXME: remove this from here... somehow
 #include "Json.h"
+#include "SafeNames.h"
 #include "minecraft/OneSixVersionFormat.h"
 
 #include "Index.h"
@@ -109,6 +110,13 @@ Result<Meta::VersionList::Ptr> parseVersionListInternal(const QJsonObject& obj)
 
 namespace Meta {
 
+bool isPlainName(const QString& name)
+{
+    const QString bare = name.trimmed();
+    return bare != QLatin1String(".") && bare != QLatin1String("..") && !name.contains(QLatin1Char(':')) &&
+           SafeNames::isPlain(name + QLatin1String(".json"));
+}
+
 Result<int> parseFormatVersion(const QJsonObject& obj, bool required)
 {
     if (!obj.contains("formatVersion")) {
@@ -172,6 +180,11 @@ Result<> parseRequires(const QJsonObject& obj, RequireSet* ptr, const char* keyN
             TRY_INTO(const auto& uid, requireString(reqObject, "uid"))
             auto equals = reqObject["equals"].toString();
             auto suggests = reqObject["suggests"].toString();
+            for (const QString& name : { uid, equals, suggests }) {
+                if (!isPlainName(name)) {
+                    return std::unexpected("'" + name + "' is not the name of a component or a version");
+                }
+            }
             ptr->insert({ .uid = uid, .equalsVersion = equals, .suggests = suggests });
         }
     }

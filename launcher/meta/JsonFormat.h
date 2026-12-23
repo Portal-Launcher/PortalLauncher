@@ -36,6 +36,10 @@ struct Require {
 
 using RequireSet = std::set<Require>;
 
+// Whether a part's id or version can be what it becomes: the name of a file. Spaces, "+", "-", "_" and dots are fine
+// ("1.14 Pre-Release 1"), and so is a version nobody has given yet.
+bool isPlainName(const QString& name);
+
 Result<> parseIndex(const QJsonObject& obj, Index* ptr);
 Result<> parseVersion(const QJsonObject& obj, Version* ptr);
 Result<> parseVersionList(const QJsonObject& obj, VersionList* ptr);

@@ -6,6 +6,7 @@
 #include "Json.h"
 
 #include "QObjectPtr.h"
+#include "meta/JsonFormat.h"
 #include "minecraft/MinecraftInstance.h"
 #include "minecraft/PackProfile.h"
 #include "minecraft/PlayersFiles.h"
@@ -497,6 +498,9 @@ bool ModrinthCreationTask::parseManifest(const QString& indexPath, std::vector<F
 
                 if (name == "minecraft") {
                     TRY_INTO(m_minecraftVersion, Json::requireString(*it, "Minecraft version"))
+                    if (!Meta::isPlainName(m_minecraftVersion)) {
+                        return std::unexpected(tr("Dependency '%1' is not recognized").arg(name + " " + m_minecraftVersion));
+                    }
                     continue;
                 }
 
@@ -512,6 +516,9 @@ bool ModrinthCreationTask::parseManifest(const QString& indexPath, std::vector<F
                 }
 
                 TRY_INTO(const auto& loaderVersion, Json::requireString(*it, modLoader.displayName() + " version"));
+                if (!Meta::isPlainName(loaderVersion)) {
+                    return std::unexpected(tr("Dependency '%1' is not recognized").arg(it.key() + " " + loaderVersion));
+                }
                 m_loaderVersions.append({ modLoader, loaderVersion });
             }
         }

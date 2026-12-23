@@ -256,6 +256,9 @@ Result<VersionFilePtr> OneSixVersionFormat::versionFileFromJson(const QJsonDocum
         TRY(Meta::parseRequires(root, &out->m_requires))
     }
     QString dependsOnMinecraftVersion = root.value("mcVersion").toString();
+    if (!Meta::isPlainName(dependsOnMinecraftVersion)) {
+        return std::unexpected("'" + dependsOnMinecraftVersion + "' in " + filename + " is not a version of Minecraft");
+    }
     if (!dependsOnMinecraftVersion.isEmpty()) {
         Meta::Require mcReq;
         mcReq.uid = "net.minecraft";

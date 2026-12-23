@@ -20,6 +20,7 @@
 #include "FileSystem.h"
 #include "Json.h"
 #include "Result.h"
+#include "SafeNames.h"
 #include "modplatform/helpers/HashUtils.h"
 #include "net/ApiRequest.h"
 #include "net/ChecksumValidator.h"
@@ -97,6 +98,13 @@ BaseEntityLoadTask::BaseEntityLoadTask(BaseEntity* parent, Net::Mode mode, bool 
 
 void BaseEntityLoadTask::executeTask()
 {
+    // Made of an id and a version, which a pack can have named.
+    if (const QString name = m_entity->localFilename(); name.contains(QLatin1Char(':')) || !SafeNames::isPlainPath(name)) {
+        // Not at once: whoever starts a task listens to it a moment later.
+        QMetaObject::invokeMethod(
+            this, [this, name] { emitFailed(QObject::tr("Couldn't parse %1 : bad file format").arg(name)); }, Qt::QueuedConnection);
+        return;
+    }
     const QString fname = QDir("meta").absoluteFilePath(m_entity->localFilename());
     auto hashMatches = false;
     // The file is not the one the index asks for. It is kept until the right one has arrived, for a start without a connection.
