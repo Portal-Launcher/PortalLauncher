@@ -845,6 +845,28 @@ class KeeperTest : public QObject {
         QCOMPARE(service.worlds[id].holder, kMia);
     }
 
+    void theTurnForAnEveningWithoutInternetGetsLost()
+    {
+        FakeService service;
+        Pc ann(&service, kAnn);
+        const QString id = shared(service, ann, {});
+        ann.host->setOnline(false);
+        ann.keeper->playUnseen(id);
+        QTRY_COMPARE_WITH_TIMEOUT(ann.started->size(), 1, kWait);
+        ann.enter();
+        QTRY_COMPARE_WITH_TIMEOUT(ann.is(id), Is::Open, kWait);
+        ann.build("a bridge\n");
+        // The service hears that it is Ann's, and she doesn't hear that it did.
+        service.lost = { "keep.take" };
+        ann.host->setOnline(true);
+        QTRY_COMPARE_WITH_TIMEOUT(service.worlds[id].holder, kAnn, kWait);
+        QTRY_VERIFY_WITH_TIMEOUT(ann.keeper->openIn("pack").known, kWait);
+        ann.leave();
+        QTRY_COMPARE_WITH_TIMEOUT(service.worlds[id].saves.size(), 2, kWait);
+        QVERIFY(!ann.told("own"));
+        QCOMPARE(worldsWith(ann, "a bridge"), 0);
+    }
+
     void playIsPressedWhileTheLineIsNew()
     {
         FakeService service;

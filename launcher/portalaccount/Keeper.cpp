@@ -1178,11 +1178,17 @@ void Keeper::takeAfterAll(const RoomPtr& room)
             ownEvening(room, tr("Somebody else played it while Portal couldn't be reached."));
         touched();
     };
-    if (!room->seen || !room->seen->save || room->seen->out || room->seen->save->mark != taken.from)
+    // Out to this very PC, the service heard it the last time and only its answer got lost.
+    const std::optional<SharedWorld::Out> out = room->seen ? room->seen->out : std::nullopt;
+    const bool here = out && out->id == m_account && out->device == m_host->device();
+    if (!room->seen || !room->seen->save || (out && !here) || room->seen->save->mark != taken.from)
         return late();
-    const QByteArray random = freshRandom();
-    room->asking = random;
-    write(room);
+    // It gives the turn once more only to who asks with the same number.
+    if (room->asking.isEmpty()) {
+        room->asking = freshRandom();
+        write(room);
+    }
+    const QByteArray random = room->asking;
     room->busy = true;
     say({ { QStringLiteral("t"), QStringLiteral("keep.take") },
           { QStringLiteral("world"), room->id },
