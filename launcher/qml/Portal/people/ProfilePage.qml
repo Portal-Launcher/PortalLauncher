@@ -60,8 +60,10 @@ FocusScope {
     readonly property bool loading: state_ === "loading" && !shown
     // The player turned it off. That is not a fault, and trying again would not help.
     readonly property bool off: state_ === "offline" && !Together.enabled
-    // Yours, while Portal is still signing in: nothing is wrong yet, and there is nothing to press.
+    // While Portal is still signing in: nothing is wrong yet.
     readonly property bool arriving: own && !off && !People.available && Together.state === "connecting"
+    // The service no longer works with a Portal this old: only an update helps.
+    readonly property bool tooOld: !off && !People.available && Together.outdated
     readonly property bool unanswered: loading || state_ === "offline" || state_ === "failed"
     readonly property var friend: own ? null : Friends.all.length >= 0 ? Friends.byId(personId) : null
     readonly property bool isFriend: friend !== null
@@ -689,14 +691,18 @@ FocusScope {
 
                 ProfileNotice {
                     visible: page.state_ === "offline"
-                    iconName: page.arriving ? "user-round" : "wifi-off"
-                    title: page.off ? qsTr("Your Portal account is off") : page.arriving ? qsTranslate("FriendsPage", "Signing in to Portal") : qsTr("Portal can't be reached right now")
+                    iconName: page.tooOld ? "download" : page.arriving ? "user-round" : "wifi-off"
+                    title: page.off ? qsTr("Your Portal account is off") : page.tooOld ? qsTranslate("FriendsPage", "Update Portal") : page.arriving ? qsTranslate("FriendsPage", "Signing in to Portal") : qsTr("Portal can't be reached right now")
                     detail: page.off ? (page.own ? qsTr("What is here comes from this PC, and nobody else can see it.") : qsTr("Other people's profiles come with it."))
+                          : page.tooOld ? Together.problem
                           : page.shown && page.answer.at > 0 ? qsTr("This is what it showed %1.").arg(Social.ago(page.answer.at)) : qsTr("The rest of the profile shows once it answers.")
-                    actionText: page.off ? qsTr("Open Settings") : page.arriving ? "" : qsTr("Try again")
+                    actionText: page.off ? qsTr("Open Settings") : page.tooOld ? qsTranslate("FriendsPage", "Check for updates") : qsTr("Try again")
+                    busy: page.arriving && !page.tooOld
                     onActed: {
                         if (page.off)
                             page.navigate("settings", { section: "portal" })
+                        else if (page.tooOld)
+                            Settings.checkForUpdates()
                         else if (!People.available)
                             Together.retry()    // nobody can be asked before Portal has signed in; the page fills in by itself then
                         else if (page.own)
