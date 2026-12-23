@@ -1161,9 +1161,10 @@ void Together::askToWiden()
         return;
     service->box().setNote(service->id(), str("sync:asked"), asked);
     Together* one = keeping().windows.first();
-    if (one->m_app && early)
-        one->m_app->toastAction(str("info"), tr("You turned on early versions of Portal on another PC"), tr("This PC keeps its own choice unless you say otherwise."),
-                                tr("Do the same here"), str("together.early"));
+    if (one->m_app && early) {
+        // Asked once, and gone after a few seconds: short enough to be read whole beside the button in a small window.
+        one->m_app->toastAction(str("info"), tr("Get early versions here too?"), tr("Your other PC gets them already."), tr("Turn on"), str("together.early"));
+    }
     if (one->m_app && !what.isEmpty())
         one->m_app->toastAction(str("info"), tr("This PC shares less than your account does"),
                                 tr("On your account, %1. This PC keeps its own choice unless you say otherwise.").arg(QLocale().createSeparatedList(what)), tr("Do the same here"),

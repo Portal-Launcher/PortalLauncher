@@ -35604,6 +35604,18 @@ Are you sure?</source>
         <translation>друзья, которых вы впустили в свой мир, узнают, какие в нём моды</translation>
     </message>
     <message>
+        <source>Get early versions here too?</source>
+        <translation>Ранние версии и здесь?</translation>
+    </message>
+    <message>
+        <source>Your other PC gets them already.</source>
+        <translation>Другой ваш ПК их уже получает.</translation>
+    </message>
+    <message>
+        <source>Turn on</source>
+        <translation>Включить</translation>
+    </message>
+    <message>
         <source>This PC shares less than your account does</source>
         <translation>На этом ПК открыто меньше, чем в учётной записи</translation>
     </message>
@@ -35614,14 +35626,6 @@ Are you sure?</source>
     <message>
         <source>Do the same here</source>
         <translation>Сделать так же здесь</translation>
-    </message>
-    <message>
-        <source>You turned on early versions of Portal on another PC</source>
-        <translation>Вы включили ранние версии Portal на другом ПК</translation>
-    </message>
-    <message>
-        <source>This PC keeps its own choice unless you say otherwise.</source>
-        <translation>Этот ПК оставит свой выбор, если вы не решите иначе.</translation>
     </message>
     <message>
         <source>The website could not be opened</source>

@@ -35347,6 +35347,18 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
         <translation>los amigos a los que dejas entrar en tu mundo saben qué mods usa</translation>
     </message>
     <message>
+        <source>Get early versions here too?</source>
+        <translation>¿Versiones anticipadas también aquí?</translation>
+    </message>
+    <message>
+        <source>Your other PC gets them already.</source>
+        <translation>Tu otro PC ya las recibe.</translation>
+    </message>
+    <message>
+        <source>Turn on</source>
+        <translation>Activar</translation>
+    </message>
+    <message>
         <source>This PC shares less than your account does</source>
         <translation>Este PC comparte menos que tu cuenta</translation>
     </message>
@@ -35357,14 +35369,6 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     <message>
         <source>Do the same here</source>
         <translation>Haz lo mismo aquí</translation>
-    </message>
-    <message>
-        <source>You turned on early versions of Portal on another PC</source>
-        <translation>Activaste versiones anticipadas de Portal en otro PC</translation>
-    </message>
-    <message>
-        <source>This PC keeps its own choice unless you say otherwise.</source>
-        <translation>Este PC mantiene su propia elección mientras no digas lo contrario.</translation>
     </message>
     <message>
         <source>The website could not be opened</source>
