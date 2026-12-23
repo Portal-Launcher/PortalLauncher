@@ -2136,17 +2136,27 @@ QVariantList UpdatesBackend::runs(const QString& instanceId) const
         if (journal.doneCount() == 0)
             continue;
         QStringList names;
+        QStringList woken;
         for (const ::Updates::SwapStep& step : journal.steps) {
-            if (step.finished() && !step.woken())
-                names.append(step.title);
+            if (step.finished())
+                (step.woken() ? woken : names).append(step.title);
         }
         const int count = static_cast<int>(names.size());
         int added = 0;
         for (const ::Updates::SwapStep& step : journal.steps)
             added += step.finished() && step.oldName.isEmpty() ? 1 : 0;
-        QString title = count == 1 ? tr("Updated %1").arg(names.constFirst())
-                        : added > 0 ? tr("Updated %1 mods, added %2").arg(count - added).arg(added)
-                                    : tr("Updated %1 mods").arg(count);
+        QString title;
+        // The mod itself can have failed after what it needs went in or was switched on.
+        if (count == 0)
+            title = tr("Switched on %1").arg(woken.join(QStringLiteral(", ")));
+        else if (count == 1)
+            title = (added == 1 ? tr("%1 added") : tr("Updated %1")).arg(names.constFirst());
+        else if (added == count)
+            title = tr("Added %Ln mods", "", added);
+        else if (added > 0)
+            title = tr("%1, %Ln added", "", added).arg(tr("Updated %Ln mods", "", count - added));
+        else
+            title = tr("Updated %Ln mods", "", count);
         if (count == 1) {
             for (const ::Updates::SwapStep& step : journal.steps) {
                 if (step.finished() && !step.fromVersion.isEmpty())

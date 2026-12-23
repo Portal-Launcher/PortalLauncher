@@ -1736,9 +1736,9 @@ void InstanceContent::applyLoadout(const QString& loadoutId)
     const QStringList on = moved(turnOn);
     const QStringList off = moved(turnOff);
     if (!stuck.isEmpty())
-        say(QStringLiteral("warning"), tr("%1 files could not be switched").arg(stuck.size()), namesOf(stuck).mid(0, 3).join(QLatin1String(", ")));
+        say(QStringLiteral("warning"), tr("%Ln files could not be switched", "", static_cast<int>(stuck.size())), namesOf(stuck).mid(0, 3).join(QLatin1String(", ")));
     if (!on.isEmpty() || !off.isEmpty())
-        record(tr("Switched to %1").arg(loadoutId), tr("%1 mods changed").arg(on.size() + off.size()),
+        record(tr("Switched to %1").arg(loadoutId), tr("%Ln mods changed", "", static_cast<int>(on.size() + off.size())),
                [this, on, off] { return namesOf(switchFiles(on, false) + switchFiles(off, true)); });
     if (!stuck.isEmpty()) {
         refreshLoadouts();
@@ -2568,7 +2568,7 @@ int InstanceContent::restoreSnapshot(const QString& snapshotId)
     failed += static_cast<int>(stuck.size());
     const int done = static_cast<int>(swaps.size() + on.size() + off.size());
     if (failed > 0)
-        say(QStringLiteral("warning"), tr("%1 files could not be put back").arg(failed), (OnWindows ? tr("They are in use, or the recycle bin is not available.") : tr("They are in use, or the trash is not available.")));
+        say(QStringLiteral("warning"), tr("%Ln files could not be put back", "", failed), (OnWindows ? tr("They are in use, or the recycle bin is not available.") : tr("They are in use, or the trash is not available.")));
     if (done == 0)
         return 0;
     if (!swaps.isEmpty())
@@ -2577,7 +2577,7 @@ int InstanceContent::restoreSnapshot(const QString& snapshotId)
     refreshLoadouts();
 
     record(tr("Went back to a working set"),
-           tr("%1, %2 changes").arg(QLocale().toString(QDateTime::fromMSecsSinceEpoch(static_cast<qint64>(when)), QStringLiteral("ddd d MMM, HH:mm"))).arg(done),
+           tr("%1, %Ln changes", "", done).arg(QLocale().toString(QDateTime::fromMSecsSinceEpoch(static_cast<qint64>(when)), QStringLiteral("ddd d MMM, HH:mm"))),
            [this, left = std::make_shared<QList<Swap>>(swaps), on, off] {
                QStringList failed;
                for (qsizetype i = left->size() - 1; i >= 0; i--) {
