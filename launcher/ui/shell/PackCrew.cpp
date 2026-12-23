@@ -1157,11 +1157,21 @@ void PackCrew::nameThem(const QStringList& projects)
     learn(asked);
 }
 
+// Pressed before compared() came, or once more before it came again. Whoever pressed waits for an answer.
+void PackCrew::notYet(const QString& instanceId, const QString& what)
+{
+    const QString root = rootOf(instanceId);
+    const auto note = readNote(root);
+    const auto shared = Attachment::load(root);
+    const QString share = note ? note->share : shared ? shared->id : QString();
+    emit told(share, what, tr("Portal is still looking at your files. Try again in a moment."));
+}
+
 void PackCrew::suggest(const QString& instanceId, const QList<int>& which, const QString& why)
 {
     const auto it = m_compared.constFind(instanceId);
     if (it == m_compared.cend())
-        return;
+        return notYet(instanceId, str("suggest"));
     const Compared apart = *it;
     const Pack* one = packOf(apart.share);
     QList<PackChange> chosen;
@@ -1208,7 +1218,7 @@ void PackCrew::change(const QString& instanceId, const QList<int>& which, const 
 {
     const auto it = m_compared.constFind(instanceId);
     if (it == m_compared.cend() || !it->test.isEmpty())
-        return;
+        return notYet(instanceId, str("change"));
     Sending next;
     next.share = it->share;
     next.instanceId = instanceId;

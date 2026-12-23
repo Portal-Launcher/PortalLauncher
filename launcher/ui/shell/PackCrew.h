@@ -281,6 +281,7 @@ class PackCrew : public QObject {
     };
     PackCrew(Window* window, Library* library, App* app);
 
+    void notYet(const QString& instanceId, const QString& what);
     bool mine() const;
     void readList(const QJsonObject& body);
     void lookAt(const QString& list);

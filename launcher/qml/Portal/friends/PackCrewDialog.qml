@@ -99,8 +99,15 @@ Dialog {
         if (!opened)
             open()
         if (!owner && inside)
-            Crew.compare(instanceId)
+            lookAtMine()
     }
+    // What was found before goes, and the buttons that send it: it is not what is different now.
+    function lookAtMine() {
+        mineNow = null
+        Crew.compare(instanceId)
+    }
+    // Its owner let this player in while the window was open.
+    onInsideChanged: if (opened && inside && pack.mine !== true) lookAtMine()
     // Two sets of the same words: in many languages the verb after "You" is not the one after a name.
     function said(change, me) {
         const words = me ? { added: qsTr("added %1", "after You: You added Sodium"), removed: qsTr("took out %1", "after You: You took out Sodium"), changed: qsTr("changed %1", "after You: You changed Sodium") }
@@ -167,7 +174,7 @@ Dialog {
                 dialog.clash = []
                 dialog.backVersion = 0
                 if (dialog.inside && !dialog.owner)
-                    Crew.compare(dialog.instanceId)
+                    dialog.lookAtMine()
             } else if (what === "test") {
                 testName.text = ""
                 dialog.someOnly = false
@@ -530,7 +537,7 @@ Dialog {
                         anchors.right: parent.right
                         variant: "primary"
                         busy: dialog.working
-                        enabled: dialog.chosen.length > 0 && !(dialog.direct && dialog.mineNow.behind === true)
+                        enabled: dialog.chosen.length > 0 && !(dialog.direct && dialog.mineNow !== null && dialog.mineNow.behind === true)
                         text: dialog.direct ? qsTr("Send %Ln changes", "", dialog.chosen.length) : qsTr("Suggest %Ln changes", "", dialog.chosen.length)
                         onClicked: {
                             dialog.working = true
