@@ -58,7 +58,10 @@ def click(x, y):
         e2e.xdo("windowactivate", windows[-1])
         e2e.xdo("mousemove", "--window", windows[-1], x, y)
         time.sleep(0.7)
-        e2e.xdo("click", 1)
+        # held for a moment: SDL's window (26.3 on) misses a press and a release that come together
+        e2e.xdo("mousedown", 1)
+        time.sleep(0.15)
+        e2e.xdo("mouseup", 1)
         time.sleep(2.5)
 
 
@@ -127,7 +130,7 @@ def main():
         time.sleep(3)
         shot("1-title")
         # Singleplayer; with no world yet the newer versions go straight to making one
-        click(427, 234)
+        click(427, 204 if args.loader == "neoforge" else 234)  # NeoForge has one button more there
         shot("2-worlds")
         if listed:
             click(586, 396)

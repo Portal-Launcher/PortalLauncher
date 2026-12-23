@@ -127,9 +127,21 @@ Only two classes are ever rewritten, and only when they are defined: `org.lwjgl.
 | `Display` | `update(boolean)` only (timeline and frame meter) | frame hook |
 | `GLFW` | `glfwPollEvents` (worlds on only) | poll hook, drives the world |
 | `Display` | `update(boolean)` (worlds on only), after the frame hook | poll hook |
-| the game's listener | the `(InetAddress, int)` method: start and every return (worlds on only) | address to 127.0.0.1, then the door |
+| `SDLVideo` (26.3 on) | `SDL_CreateWindow`, `SDL_GL_SwapWindow` | window hook, frame hook |
+| `SDLEvents` (26.3 on) | `SDL_PollEvent` (worlds on only) | poll hook |
+| the game's listener | the `(InetAddress, int)` method, which moves to `portal$listen0`; ours takes its place (worlds on only) | address to 127.0.0.1, then the door |
 | the game's `LanServerPinger` | `run()` start (worlds on only) | the agent stops Portal's own announcer |
-| the world (`MinecraftServer` subclass) | end of every constructor (worlds on only) | the world is known |
+| the world (`MinecraftServer` subclass) | every constructor, right after it called `MinecraftServer`'s (worlds on only) | the world is known |
+
+#### Mojang's shrunken files
+
+Nothing we add may read a variable of the game's methods later than where the game itself still needs it. Up to
+1.21.11 the game went through ProGuard, whose stack map frames leave out every variable a method is done with,
+`this` among them. A hook before the `return` that loads `this` is then refused by the JVM (`VerifyError`), and with
+it the whole class: up to Portal 2.3.0 no singleplayer world of an unmodded game opened, 1.12.2 went back to the
+menu and 1.21.11 stayed at "Loading terrain". What javac writes has no such frames, so a stand-in class never shows
+it. `tools/every_game.py` gives what the agent changes in every release from 1.7.10 on to the verifier, and
+`tools/platform/own_world.py` plays the real games (workflow "Own worlds").
 
 `Display.update()` calls `update(true)`, so only the overload that does the work is hooked. Hooking both would count
 every LWJGL 2 frame twice in the frame meter.
@@ -395,7 +407,7 @@ The door lets one in only when its far end is 127.0.0.1 at a port the launcher a
 forgets the port when it is used. Anything else is closed at once (`Channel.Unsafe.closeForcibly()`, as netty's
 own acceptor does) and the game never sees it. At most 64 ports can be announced and not used yet.
 
-The door goes up in the hook at the end of the listening method (`portal$bound`), on the game's thread, before
+The door goes up in the hook after the game's listening method returned (`portal$bound`), on the game's thread, before
 the call has returned and before anybody has been told the port; the look below puts it up if that did not
 happen. Right after it stands, the agent closes every connection from the network the game already holds
 (nobody may have one yet). Where the door cannot be put up, or the game's lists cannot be read, the listener is
@@ -484,8 +496,8 @@ listens only after the call returned, one that listens on every address whatever
 (`failed exposed`, tried only on a PC that can reach itself at a network address), Open to LAN by the player
 (`failed lan-open`, the game not asked), an announcer that asks the agent (silent) and one that does not
 (stopped, `failed announced`), the key file (read, deleted, a bad one not used and deleted too), and the poll
-hook on GLFW and Display. They were written without a JDK at hand and have not been run yet; the counts under
-"What was verified" are from before them. The stand-in that listens on every address may make Windows ask about
+hook on GLFW and Display. They run on
+Java 8, 17, 21 and 25 with `tools/check.sh`, and in the launcher's build (the test `PortalAgent`). The stand-in that listens on every address may make Windows ask about
 the firewall once; either answer is fine, the test only connects from this PC.
 
 Not yet run in a real game with a second player; until that has been done on at least one old and one new

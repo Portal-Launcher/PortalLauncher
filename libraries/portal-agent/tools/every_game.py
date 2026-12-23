@@ -4,8 +4,8 @@
 
     every_game.py --classes DIR --java JAVA --work DIR [--from 1.7.10]
 
-DIR is what tools/check.sh made. The classes are the world, the one that listens and the LAN announcer: three in every
-release. A new release that has another number of them, or one the JVM refuses, fails.
+DIR is what tools/check.sh made. The classes are the world, the one that listens and the LAN announcer, and from 1.13 on
+the dedicated server too. A new release that has another number of them, or one the JVM refuses, fails.
 """
 import argparse
 import concurrent.futures

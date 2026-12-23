@@ -25,6 +25,9 @@ public final class Transformer implements ClassFileTransformer {
     static final String BRIDGE = "io/github/portal_launcher/agent/bridge/Bridge";
     static final String GLFW = "org/lwjgl/glfw/GLFW";
     static final String DISPLAY = "org/lwjgl/opengl/Display";
+    // the window is SDL's from 26.3 on
+    static final String SDL_VIDEO = "org/lwjgl/sdl/SDLVideo";
+    static final String SDL_EVENTS = "org/lwjgl/sdl/SDLEvents";
 
     private static final String HOOK_PREFIX = "portal$";
     private static final String HOOK_CREATE = "portal$windowCreate";
@@ -52,7 +55,7 @@ public final class Transformer implements ClassFileTransformer {
     private static final int[] ANNOUNCER_SKIP = skips(ANNOUNCER_BYTES);
     private static final String THREAD = "java/lang/Thread";
 
-    // what a method of GLFW or Display gets, one bit each
+    // what a method of GLFW, Display or SDL gets, one bit each
     private static final int CREATE = 1;
     private static final int FRAME = 2;
     private static final int POLL = 4;
@@ -201,6 +204,9 @@ public final class Transformer implements ClassFileTransformer {
         if (name.equals(DISPLAY)) {
             return 2;
         }
+        if (name.equals(SDL_VIDEO) || name.equals(SDL_EVENTS)) {
+            return 3;
+        }
         return 0;
     }
 
@@ -294,6 +300,17 @@ public final class Transformer implements ClassFileTransformer {
             }
             // Mojang's Vulkan backend (26.2 on) swaps no GL buffers, but every backend reads the window's events
             if (worldHooks && methodName.equals("glfwPollEvents")) {
+                return POLL;
+            }
+        } else if (target == 3) {
+            if (methodName.equals("SDL_CreateWindow")) {
+                return CREATE;
+            }
+            if (frameHooks && methodName.equals("SDL_GL_SwapWindow")) {
+                return FRAME;
+            }
+            // asked until there is nothing left, so at least once a frame; the hook is a look at the clock most times
+            if (worldHooks && methodName.equals("SDL_PollEvent")) {
                 return POLL;
             }
         } else {
