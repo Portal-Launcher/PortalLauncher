@@ -6,6 +6,7 @@
 #include <QString>
 #include <QStringList>
 
+#include <functional>
 #include <memory>
 
 #include "SelfUpdate.h"
@@ -46,6 +47,8 @@ class Service : public QObject {
     // not, or a game is running (`why` says which).
     bool chooseVersion(QString* why = nullptr);
     bool repair(QString* why = nullptr);
+    // Whether closing Portal has to ask first, as the window knows it.
+    void setCloseWaits(std::function<bool()> waits);
     // What was last asked to start, written down in a scripted run.
     QStringList lastStart() const;
 

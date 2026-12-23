@@ -83,7 +83,7 @@ public final class Bridge {
     }
 
     /**
-     * Entry of glfwPollEvents or Display.update(boolean). Unlike the buffer swap, both of Minecraft's backends
+     * Entry of glfwPollEvents, SDL_PollEvent or Display.update(boolean). Unlike the buffer swap, both of Minecraft's backends
      * read the window's events, OpenGL and Vulkan alike, every frame and on the thread that draws.
      */
     public static void poll() {
@@ -93,7 +93,7 @@ public final class Bridge {
         }
     }
 
-    /** Entry of glfwCreateWindow or Display.create. May block while the launcher gate is closed. */
+    /** Entry of glfwCreateWindow, SDL_CreateWindow or Display.create. May block while the launcher gate is closed. */
     public static void windowCreate() {
         if (windowCreateDone) {
             return;
@@ -105,7 +105,7 @@ public final class Bridge {
         windowCreateDone = true;
     }
 
-    /** Entry of glfwSwapBuffers or Display.update. */
+    /** Entry of glfwSwapBuffers, SDL_GL_SwapWindow or Display.update. */
     public static void frame() {
         Runnable meter = meterHook;
         if (meter != null) {
