@@ -127,7 +127,7 @@ void People::reset(const QJsonObject& all)
 void People::setComparing(const Comparing& one)
 {
     dropById(m_comparing, one.id);
-    if (!one.id.isEmpty() && (one.state == QLatin1String("on") || one.state == QLatin1String("asked") || one.state == QLatin1String("asks")))
+    if (!one.id.isEmpty() && one.state == QLatin1String("on"))
         m_comparing.append(one);
 }
 

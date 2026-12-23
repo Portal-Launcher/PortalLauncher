@@ -104,8 +104,6 @@ class Service : public Account {
     // Asks for the whole list again. The line keeps it current; this is for after a change made here.
     void refreshPeople();
     void inviteAnswered(const QString& inviteId);
-    // What a call about comparing answered; the line tells only the other person.
-    void comparingAnswered(const QString& id, const QString& name, const QString& state) { m_people.setComparing({ id, name, state }); }
 
     // A call to the service. `path` starts with a slash. The answer never comes once `ctx` is gone.
     void call(QObject* ctx, const QByteArray& verb, const QString& path, const QJsonObject& body, const Callback& then) override;

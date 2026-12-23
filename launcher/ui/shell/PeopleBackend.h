@@ -41,7 +41,7 @@ class PeopleBackend : public QObject {
     Q_PROPERTY(QVariantMap mine READ mine NOTIFY mineChanged)
     // Whom you follow and who follows you: { state, following: [...], followers: [...], fresh }.
     Q_PROPERTY(QVariantMap follows READ follows NOTIFY followsChanged)
-    // Friends you compare with, asked, or who ask: [{ id, name, state: "on" | "asked" | "asks" }].
+    // Friends you can compare with: [{ id, name, state: "on" }].
     Q_PROPERTY(QVariantList compares READ compares NOTIFY comparesChanged)
     // Everything ever played on every PC, counted once, from this PC's own record (lifetime/LifeKeeper), signed in or
     // not: { player, total, dated, undated, worlds, since, years, months, packs, on, off, pcs, unnamed, perhaps, reading, card,
@@ -91,9 +91,7 @@ class PeopleBackend : public QObject {
     // `seen`: the list is on screen, so the new ones are no longer new the next time.
     Q_INVOKABLE void loadFollows(bool seen);
 
-    // Asks a friend to compare, or says yes to their asking; off says no, takes it back or ends it.
-    Q_INVOKABLE void compare(const QString& id, const QString& name, bool on);
-    // "", "asked", "asks" or "on".
+    // "on" or "".
     Q_INVOKABLE QString comparing(const QString& id) const;
     // { state, me, them } for somebody you compare with.
     Q_INVOKABLE QVariantMap comparison(const QString& id);
@@ -177,7 +175,6 @@ class PeopleBackend : public QObject {
     void setLooking(const QString& name, const QString& state);
     void tellMinecraft();
     void setCheckingCreator(bool on);
-    void noticeAsking();
 
     App* m_app;
     QString m_account;

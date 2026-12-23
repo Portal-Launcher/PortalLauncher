@@ -2975,10 +2975,6 @@ Você pode resolver esse problema remontando /tmp como &apos;exec&apos; ou defin
         <translation>Por hora</translation>
     </message>
     <message>
-        <source>Stop comparing</source>
-        <translation>Parar de comparar</translation>
-    </message>
-    <message>
         <source>You are ahead in %1, %2 in %3.</source>
         <translation>Você está na frente em %1, %2 em %3.</translation>
     </message>
@@ -33226,42 +33222,6 @@ Tem certeza?</translation>
         <translation>Não foi possível remover essa pessoa dos seus seguidores</translation>
     </message>
     <message>
-        <source>%1 could not be asked</source>
-        <translation>Não foi possível enviar o pedido a %1</translation>
-    </message>
-    <message>
-        <source>That did not go through</source>
-        <translation>Isso não deu certo</translation>
-    </message>
-    <message>
-        <source>Asked %1</source>
-        <translation>Pedido enviado a %1</translation>
-    </message>
-    <message>
-        <source>You both see it once they say yes.</source>
-        <translation>Vocês dois veem a comparação quando a pessoa disser que sim.</translation>
-    </message>
-    <message>
-        <source>You and %1 no longer compare</source>
-        <translation>Você e %1 não se comparam mais</translation>
-    </message>
-    <message>
-        <source>It is gone for both of you.</source>
-        <translation>Sumiu para vocês dois.</translation>
-    </message>
-    <message>
-        <source>%1 wants to compare with you</source>
-        <translation>%1 quer se comparar com você</translation>
-    </message>
-    <message>
-        <source>Only if you say yes, and either of you can stop it.</source>
-        <translation>Só se você disser que sim, e qualquer um dos dois pode parar.</translation>
-    </message>
-    <message>
-        <source>Look</source>
-        <translation>Ver</translation>
-    </message>
-    <message>
         <source>Portal could not be reached.</source>
         <translation>Não foi possível acessar o Portal.</translation>
     </message>
@@ -38888,18 +38848,6 @@ Para substituir esse bloqueio e prosseguir com esta atualização de qualquer ma
         <translation>Comparar</translation>
     </message>
     <message>
-        <source>Asked to compare</source>
-        <translation>Pedido de comparação enviado</translation>
-    </message>
-    <message>
-        <source>They want to compare</source>
-        <translation>Quer se comparar com você</translation>
-    </message>
-    <message>
-        <source>Waiting for their yes. Press to take it back.</source>
-        <translation>Esperando a pessoa aceitar. Pressione para cancelar o pedido.</translation>
-    </message>
-    <message>
         <source>More</source>
         <translation>Mais</translation>
     </message>
@@ -39056,10 +39004,6 @@ Para substituir esse bloqueio e prosseguir com esta atualização de qualquer ma
         <translation>Denunciar o que a pessoa escreveu...</translation>
     </message>
     <message>
-        <source>Stop comparing</source>
-        <translation>Parar de comparar</translation>
-    </message>
-    <message>
         <source>Block...</source>
         <translation>Bloquear...</translation>
     </message>
@@ -39078,22 +39022,6 @@ Para substituir esse bloqueio e prosseguir com esta atualização de qualquer ma
     <message>
         <source>It is called %1 there, so it stays clear whose design it is.</source>
         <translation>Lá ela se chama %1, para ficar claro de quem é o design.</translation>
-    </message>
-    <message>
-        <source>Compare with %1?</source>
-        <translation>Comparar com %1?</translation>
-    </message>
-    <message>
-        <source>Ask %1 to compare?</source>
-        <translation>Pedir a %1 para se comparar com você?</translation>
-    </message>
-    <message>
-        <source>You both see your numbers side by side: your hours, what you did and your first times, also in packs you both play. What you hide from friends stays hidden here too. Either of you can stop it any time, and it is gone for both.</source>
-        <translation>Vocês dois veem seus números lado a lado: as horas, o que fizeram e as primeiras vezes, também nos packs que os dois jogam. O que você esconde dos amigos continua escondido aqui também. Qualquer um dos dois pode parar quando quiser, e isso some para ambos.</translation>
-    </message>
-    <message>
-        <source>No</source>
-        <translation>Não</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -39194,22 +39122,6 @@ Para substituir esse bloqueio e prosseguir com esta atualização de qualquer ma
     <message>
         <source>Followers and following</source>
         <translation>Seguidores e quem você segue</translation>
-    </message>
-    <message>
-        <source>Yes, compare</source>
-        <translation>Sim, comparar</translation>
-    </message>
-    <message>
-        <source>Ask</source>
-        <translation>Pedir</translation>
-    </message>
-    <message>
-        <source>Stop comparing with %1?</source>
-        <translation>Parar de se comparar com %1?</translation>
-    </message>
-    <message>
-        <source>It ends for both of you. To compare again, one of you asks and the other says yes.</source>
-        <translation>Termina para vocês dois. Para comparar de novo, um pede e o outro diz que sim.</translation>
     </message>
     <message>
         <source>Report what %1 wrote</source>
@@ -47478,6 +47390,10 @@ Tem certeza?</numerusform>
     <message>
         <source>Open my profile</source>
         <translation>Liberar meu perfil</translation>
+    </message>
+    <message>
+        <source>Who sees which part of your profile</source>
+        <translation>Quem vê cada parte do seu perfil</translation>
     </message>
     <message>
         <source>Only you: your play statistics are not kept with your account.</source>

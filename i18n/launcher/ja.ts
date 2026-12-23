@@ -2970,10 +2970,6 @@ Minecraftのバージョンによっては起動しない可能性がありま�
         <translation>1時間あたり</translation>
     </message>
     <message>
-        <source>Stop comparing</source>
-        <translation>比較をやめる</translation>
-    </message>
-    <message>
         <source>You are ahead in %1, %2 in %3.</source>
         <translation>自分は%1項目、%2は%3項目でリードしています。</translation>
     </message>
@@ -32981,42 +32977,6 @@ Are you sure?</source>
         <translation>フォロワーから削除できませんでした</translation>
     </message>
     <message>
-        <source>%1 could not be asked</source>
-        <translation>%1に依頼できませんでした</translation>
-    </message>
-    <message>
-        <source>That did not go through</source>
-        <translation>送信できませんでした</translation>
-    </message>
-    <message>
-        <source>Asked %1</source>
-        <translation>%1に依頼しました</translation>
-    </message>
-    <message>
-        <source>You both see it once they say yes.</source>
-        <translation>相手が承認すると、お互いに見られるようになります。</translation>
-    </message>
-    <message>
-        <source>You and %1 no longer compare</source>
-        <translation>%1との比較を終了しました</translation>
-    </message>
-    <message>
-        <source>It is gone for both of you.</source>
-        <translation>お互いの画面から消えます。</translation>
-    </message>
-    <message>
-        <source>%1 wants to compare with you</source>
-        <translation>%1から比較の依頼が届いています</translation>
-    </message>
-    <message>
-        <source>Only if you say yes, and either of you can stop it.</source>
-        <translation>承認した場合だけ始まり、どちらからでもやめられます。</translation>
-    </message>
-    <message>
-        <source>Look</source>
-        <translation>見る</translation>
-    </message>
-    <message>
         <source>Portal could not be reached.</source>
         <translation>Portalに接続できませんでした。</translation>
     </message>
@@ -38609,18 +38569,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>比較</translation>
     </message>
     <message>
-        <source>Asked to compare</source>
-        <translation>比較を依頼済み</translation>
-    </message>
-    <message>
-        <source>They want to compare</source>
-        <translation>比較の依頼が届いています</translation>
-    </message>
-    <message>
-        <source>Waiting for their yes. Press to take it back.</source>
-        <translation>相手の承認を待っています。押すと取り消します。</translation>
-    </message>
-    <message>
         <source>More</source>
         <translation>その他</translation>
     </message>
@@ -38777,10 +38725,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>書いた内容を報告...</translation>
     </message>
     <message>
-        <source>Stop comparing</source>
-        <translation>比較をやめる</translation>
-    </message>
-    <message>
         <source>Block...</source>
         <translation>ブロック...</translation>
     </message>
@@ -38799,22 +38743,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>It is called %1 there, so it stays clear whose design it is.</source>
         <translation>クローゼットでは「%1」という名前なので、誰のデザインか分かります。</translation>
-    </message>
-    <message>
-        <source>Compare with %1?</source>
-        <translation>%1と比較しますか？</translation>
-    </message>
-    <message>
-        <source>Ask %1 to compare?</source>
-        <translation>%1に比較を依頼しますか？</translation>
-    </message>
-    <message>
-        <source>You both see your numbers side by side: your hours, what you did and your first times, also in packs you both play. What you hide from friends stays hidden here too. Either of you can stop it any time, and it is gone for both.</source>
-        <translation>2人の記録が並んで表示されます。プレイ時間、したこと、初めての記録のほか、2人ともプレイしているパックの記録も含みます。フレンドに隠しているものは、ここでも隠れたままです。どちらからでもいつでもやめられ、やめると両方から消えます。</translation>
-    </message>
-    <message>
-        <source>No</source>
-        <translation>いいえ</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -38915,22 +38843,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>Followers and following</source>
         <translation>フォロワーとフォロー中</translation>
-    </message>
-    <message>
-        <source>Yes, compare</source>
-        <translation>比較する</translation>
-    </message>
-    <message>
-        <source>Ask</source>
-        <translation>依頼する</translation>
-    </message>
-    <message>
-        <source>Stop comparing with %1?</source>
-        <translation>%1との比較をやめますか？</translation>
-    </message>
-    <message>
-        <source>It ends for both of you. To compare again, one of you asks and the other says yes.</source>
-        <translation>お互いに終了します。もう一度比較するには、どちらかが依頼し、相手が承認する必要があります。</translation>
     </message>
     <message>
         <source>Report what %1 wrote</source>
@@ -47165,6 +47077,10 @@ Are you sure?</source>
     <message>
         <source>Open my profile</source>
         <translation>自分のプロフィールを開く</translation>
+    </message>
+    <message>
+        <source>Who sees which part of your profile</source>
+        <translation>プロフィールの各項目を見られる人</translation>
     </message>
     <message>
         <source>Only you: your play statistics are not kept with your account.</source>
