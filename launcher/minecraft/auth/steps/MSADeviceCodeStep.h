@@ -60,10 +60,13 @@ class MSADeviceCodeStep : public AuthStep {
    private slots:
     void deviceAuthorizationFinished(QByteArray* response);
     void startPoolTimer();
+    void expirationReached();
     void authenticateUser();
     void authenticationFinished(QByteArray* response);
 
    private:
+    void codeRanOut();
+
     QString m_clientId;
     QString m_device_code;
     bool m_is_aborted = false;
