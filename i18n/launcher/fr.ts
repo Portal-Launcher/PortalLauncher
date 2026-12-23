@@ -38583,10 +38583,6 @@ Pour passer outre ce verrou et poursuivre quand même cette mise à jour, choisi
         <translation>Afficher votre @nom</translation>
     </message>
     <message>
-        <source>Sign in to YouTube, and your profile shows your @name with a check mark. Others can use the same title.</source>
-        <translation>Connectez-vous à YouTube, et votre profil affichera votre @nom avec une coche. D’autres peuvent utiliser le même titre.</translation>
-    </message>
-    <message>
         <source>Finds %1, if you connected them on %2.</source>
         <translation>Trouve %1, si vous les avez connectés sur %2.</translation>
     </message>
@@ -38613,6 +38609,10 @@ Pour passer outre ce verrou et poursuivre quand même cette mise à jour, choisi
     <message>
         <source>Disconnect</source>
         <translation>Déconnecter</translation>
+    </message>
+    <message>
+        <source>Sign in to YouTube, and your profile shows your @name. Others can use the same title.</source>
+        <translation>Connectez-vous à YouTube, et votre profil affichera votre @nom. D’autres peuvent utiliser le même titre.</translation>
     </message>
     <message>
         <source>Also brings %1, if you connected them there.</source>
@@ -39102,8 +39102,8 @@ Pour passer outre ce verrou et poursuivre quand même cette mise à jour, choisi
         <translation>%1 sur %2</translation>
     </message>
     <message>
-        <source>%1, checked: its owner signed in there.</source>
-        <translation>%1, vérifié : son propriétaire s’y est connecté.</translation>
+        <source>Verified on %1</source>
+        <translation>Vérifié sur %1</translation>
     </message>
     <message>
         <source>Copy the name</source>
@@ -48507,6 +48507,18 @@ Cette opération est irréversible&#xa0;: les serveurs disparaîtront définitiv
         <translation>Enregistrer à nouveau %1</translation>
     </message>
     <message>
+        <source>Play statistics</source>
+        <translation>Statistiques de jeu</translation>
+    </message>
+    <message>
+        <source>track playtime; statistics; how long did i play</source>
+        <translation>suivre le temps de jeu; statistiques; combien de temps ai-je joué</translation>
+    </message>
+    <message>
+        <source>On for a Portal account until you turn it off. Keeps each session with your account: when and how long, the pack and its mods, how long it took to start, the public servers you joined and the friends you played with, and Minecraft&apos;s own counts such as blocks mined and advancements earned. Never world names, seeds, coordinates or chat. Your profile&apos;s hours and numbers come from it, and Portal&apos;s admin can see it. Turning it off stops the recording, and Remove deletes what was kept.</source>
+        <translation>Activé pour un compte Portal jusqu’à ce que vous le désactiviez. Garde chaque session avec votre compte : quand et combien de temps, le pack et ses mods, le temps de démarrage, les serveurs publics rejoints et les amis avec qui vous avez joué, et les compteurs de Minecraft comme les blocs minés et les progrès obtenus. Jamais les noms de mondes, les graines, les coordonnées ni les messages. Les heures et les chiffres de votre profil en viennent, et l’administrateur de Portal peut le voir. Le désactiver arrête l’enregistrement, et « Supprimer » efface ce qui a été gardé.</translation>
+    </message>
+    <message>
         <source>Removes your profile, statistics and everything else Portal keeps for you. Friends lose you from their lists. Reports still being looked at stay until they are decided. Your Minecraft account and everything on this PC stay as they are.</source>
         <translation>Supprime votre profil, vos statistiques et tout ce que Portal garde d’autre pour vous. Vous disparaissez des listes de vos amis. Les signalements en cours d’examen restent jusqu’à leur décision. Votre compte Minecraft et tout ce qui est sur ce PC restent tels quels.</translation>
     </message>
@@ -48639,20 +48651,8 @@ Cette opération est irréversible&#xa0;: les serveurs disparaîtront définitiv
         <translation>Un ami qui vous rejoint se connecte directement à ce PC, vous pouvez donc voir chacun l’adresse internet de l’autre. Minecraft vérifie toujours que cet ami possède le jeu. Un monde où se trouve un ami ne se met plus en pause quand vous ouvrez le menu.</translation>
     </message>
     <message>
-        <source>Your year in Minecraft</source>
-        <translation>Votre année dans Minecraft</translation>
-    </message>
-    <message>
         <source>Keep my play statistics</source>
         <translation>Garder mes statistiques de jeu</translation>
-    </message>
-    <message>
-        <source>wrapped; year in review; track playtime; statistics; how long did i play</source>
-        <translation>rétrospective; bilan de l’année; suivre le temps de jeu; statistiques; combien de temps ai-je joué</translation>
-    </message>
-    <message>
-        <source>On for a Portal account until you turn it off. Keeps each session with your account: when and how long, the pack and its mods, how long it took to start, the public servers you joined and the friends you played with, and Minecraft&apos;s own counts such as blocks mined and advancements earned. Never world names, seeds, coordinates or chat. You can see it on the website, and so can Portal&apos;s admin. Turning it off stops the recording, and Remove deletes what was kept.</source>
-        <translation>Activé pour un compte Portal jusqu’à ce que vous le désactiviez. Garde chaque session avec votre compte&#xa0;: quand et combien de temps, le pack et ses mods, le temps de démarrage, les serveurs publics rejoints et les amis avec qui vous avez joué, et les compteurs de Minecraft comme les blocs minés et les progrès obtenus. Jamais les noms de mondes, les graines, les coordonnées ni les messages. Vous pouvez le voir sur le site web, et l’administrateur de Portal aussi. Le désactiver arrête l’enregistrement, et «&#xa0;Supprimer&#xa0;» efface ce qui a été gardé.</translation>
     </message>
     <message>
         <source>Deletes every session, every world and server count, and what helping make Portal better sent. The switches decide whether anything new is kept.</source>
@@ -48741,10 +48741,6 @@ Cette opération est irréversible&#xa0;: les serveurs disparaîtront définitiv
     <message>
         <source>Friends can ask, and you answer in Portal. A yes counts until you leave that world. Until you let someone in, it is not open at all.</source>
         <translation>Vos amis peuvent demander, et vous répondez dans Portal. Un oui vaut jusqu’à ce que vous quittiez ce monde. Tant que vous n’avez laissé entrer personne, il n’est pas ouvert du tout.</translation>
-    </message>
-    <message>
-        <source>See my year</source>
-        <translation>Voir mon année</translation>
     </message>
     <message>
         <source>Remove my statistics</source>
@@ -54784,30 +54780,6 @@ Are you sure?</source>
     <message>
         <source>Friend</source>
         <translation>Ami</translation>
-    </message>
-    <message>
-        <source>Your year in Minecraft</source>
-        <translation>Votre année dans Minecraft</translation>
-    </message>
-    <message>
-        <source>Your Portal account puts the whole year together on the website.</source>
-        <translation>Votre compte Portal rassemble toute l’année sur le site web.</translation>
-    </message>
-    <message>
-        <source>On the website once you are back online. Everything above is on this PC.</source>
-        <translation>Sur le site web une fois de retour en ligne. Tout ce qui est au-dessus est sur ce PC.</translation>
-    </message>
-    <message>
-        <source>See my year</source>
-        <translation>Voir mon année</translation>
-    </message>
-    <message>
-        <source>Needs a connection</source>
-        <translation>Nécessite une connexion</translation>
-    </message>
-    <message>
-        <source>Needs a connection. Everything above is on this PC.</source>
-        <translation>Nécessite une connexion. Tout ce qui est au-dessus est sur ce PC.</translation>
     </message>
     <message>
         <source>Statistics</source>

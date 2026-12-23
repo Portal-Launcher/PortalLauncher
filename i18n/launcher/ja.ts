@@ -38304,10 +38304,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>@名を表示</translation>
     </message>
     <message>
-        <source>Sign in to YouTube, and your profile shows your @name with a check mark. Others can use the same title.</source>
-        <translation>YouTubeにサインインすると、プロフィールに@名がチェックマーク付きで表示されます。同じタイトルは他の人も使えます。</translation>
-    </message>
-    <message>
         <source>Finds %1, if you connected them on %2.</source>
         <translation>%2で連携していれば、%1が見つかります。</translation>
     </message>
@@ -38334,6 +38330,10 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>Disconnect</source>
         <translation>連携解除</translation>
+    </message>
+    <message>
+        <source>Sign in to YouTube, and your profile shows your @name. Others can use the same title.</source>
+        <translation>YouTubeにサインインすると、プロフィールに@名が表示されます。同じタイトルは他の人も使えます。</translation>
     </message>
     <message>
         <source>Also brings %1, if you connected them there.</source>
@@ -38823,8 +38823,8 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>%2の%1</translation>
     </message>
     <message>
-        <source>%1, checked: its owner signed in there.</source>
-        <translation>%1、確認済み：持ち主がサインインしました。</translation>
+        <source>Verified on %1</source>
+        <translation>%1で認証済み</translation>
     </message>
     <message>
         <source>Copy the name</source>
@@ -48188,6 +48188,18 @@ Are you sure?</source>
         <translation>%1をもう一度保存</translation>
     </message>
     <message>
+        <source>Play statistics</source>
+        <translation>プレイ統計</translation>
+    </message>
+    <message>
+        <source>track playtime; statistics; how long did i play</source>
+        <translation>プレイ時間を記録; 統計; どれくらいプレイした</translation>
+    </message>
+    <message>
+        <source>On for a Portal account until you turn it off. Keeps each session with your account: when and how long, the pack and its mods, how long it took to start, the public servers you joined and the friends you played with, and Minecraft&apos;s own counts such as blocks mined and advancements earned. Never world names, seeds, coordinates or chat. Your profile&apos;s hours and numbers come from it, and Portal&apos;s admin can see it. Turning it off stops the recording, and Remove deletes what was kept.</source>
+        <translation>Portalアカウントでは、オフにするまでオンです。各セッションをアカウントに保存します。日時と長さ、パックとそのMod、起動にかかった時間、参加した公開サーバー、一緒に遊んだフレンド、採掘したブロックや達成した進捗などのMinecraft自体の記録が含まれます。ワールド名、シード値、座標、チャットは決して保存しません。プロフィールのプレイ時間や数字はここから来ていて、Portalの管理者も見ることができます。オフにすると記録が止まり、「削除」で保存済みの記録を削除できます。</translation>
+    </message>
+    <message>
         <source>Removes your profile, statistics and everything else Portal keeps for you. Friends lose you from their lists. Reports still being looked at stay until they are decided. Your Minecraft account and everything on this PC stay as they are.</source>
         <translation>プロフィール、統計など、Portalに保存されている自分のデータをすべて削除します。フレンドの一覧からも外れます。確認中の報告は、結論が出るまで残ります。MinecraftアカウントとこのPCにあるものは、そのまま残ります。</translation>
     </message>
@@ -48320,20 +48332,8 @@ Are you sure?</source>
         <translation>参加したフレンドはこのPCに直接接続するため、お互いのインターネットアドレスがわかります。ゲームの所有はMinecraftが引き続き確認します。フレンドがいるワールドは、メニューを開いても一時停止しなくなります。</translation>
     </message>
     <message>
-        <source>Your year in Minecraft</source>
-        <translation>今年のMinecraft</translation>
-    </message>
-    <message>
         <source>Keep my play statistics</source>
         <translation>プレイ統計を保存</translation>
-    </message>
-    <message>
-        <source>wrapped; year in review; track playtime; statistics; how long did i play</source>
-        <translation>まとめ; 年間の振り返り; プレイ時間を記録; 統計; どれくらいプレイした</translation>
-    </message>
-    <message>
-        <source>On for a Portal account until you turn it off. Keeps each session with your account: when and how long, the pack and its mods, how long it took to start, the public servers you joined and the friends you played with, and Minecraft&apos;s own counts such as blocks mined and advancements earned. Never world names, seeds, coordinates or chat. You can see it on the website, and so can Portal&apos;s admin. Turning it off stops the recording, and Remove deletes what was kept.</source>
-        <translation>Portalアカウントでは、オフにするまでオンです。各セッションをアカウントに保存します。日時と長さ、パックとそのMod、起動にかかった時間、参加した公開サーバー、一緒に遊んだフレンド、採掘したブロックや達成した進捗などのMinecraft自体の記録が含まれます。ワールド名、シード値、座標、チャットは決して保存しません。Webサイトで本人が見られ、Portalの管理者も見ることができます。オフにすると記録が止まり、「削除」で保存済みの記録を削除できます。</translation>
     </message>
     <message>
         <source>Deletes every session, every world and server count, and what helping make Portal better sent. The switches decide whether anything new is kept.</source>
@@ -48422,10 +48422,6 @@ Are you sure?</source>
     <message>
         <source>Friends can ask, and you answer in Portal. A yes counts until you leave that world. Until you let someone in, it is not open at all.</source>
         <translation>フレンドから参加のリクエストが届き、Portalで答えます。許可は、そのワールドを出るまで有効です。だれかを許可するまで、ワールドはまったく公開されません。</translation>
-    </message>
-    <message>
-        <source>See my year</source>
-        <translation>今年を振り返る</translation>
     </message>
     <message>
         <source>Remove my statistics</source>
@@ -54391,30 +54387,6 @@ Are you sure?</source>
     <message>
         <source>Friend</source>
         <translation>フレンド</translation>
-    </message>
-    <message>
-        <source>Your year in Minecraft</source>
-        <translation>今年のMinecraft</translation>
-    </message>
-    <message>
-        <source>Your Portal account puts the whole year together on the website.</source>
-        <translation>Portalアカウントがあれば、Webサイトで1年分をまとめて見られます。</translation>
-    </message>
-    <message>
-        <source>On the website once you are back online. Everything above is on this PC.</source>
-        <translation>オンラインに戻るとWebサイトで見られます。上の内容はすべてこのPCにあります。</translation>
-    </message>
-    <message>
-        <source>See my year</source>
-        <translation>今年を振り返る</translation>
-    </message>
-    <message>
-        <source>Needs a connection</source>
-        <translation>接続が必要です</translation>
-    </message>
-    <message>
-        <source>Needs a connection. Everything above is on this PC.</source>
-        <translation>接続が必要です。上の内容はすべてこのPCにあります。</translation>
     </message>
     <message>
         <source>Statistics</source>

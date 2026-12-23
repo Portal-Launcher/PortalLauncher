@@ -38862,10 +38862,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>Показать ваше @имя</translation>
     </message>
     <message>
-        <source>Sign in to YouTube, and your profile shows your @name with a check mark. Others can use the same title.</source>
-        <translation>Войдите в YouTube, и в вашем профиле появится ваше @имя с галочкой. Такое же название канала может быть и у других.</translation>
-    </message>
-    <message>
         <source>Finds %1, if you connected them on %2.</source>
         <translation>Найдёт %1, если вы подключили их в %2.</translation>
     </message>
@@ -38892,6 +38888,10 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>Disconnect</source>
         <translation>Отключить</translation>
+    </message>
+    <message>
+        <source>Sign in to YouTube, and your profile shows your @name. Others can use the same title.</source>
+        <translation>Войдите в YouTube, и в вашем профиле появится ваше @имя. Такое же название канала может быть и у других.</translation>
     </message>
     <message>
         <source>Also brings %1, if you connected them there.</source>
@@ -39381,8 +39381,8 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>%1 на %2</translation>
     </message>
     <message>
-        <source>%1, checked: its owner signed in there.</source>
-        <translation>%1, проверено: владелец вошёл в неё.</translation>
+        <source>Verified on %1</source>
+        <translation>Подтверждено на %1</translation>
     </message>
     <message>
         <source>Copy the name</source>
@@ -48826,6 +48826,18 @@ Are you sure?</source>
         <translation>Сохранить «%1» снова</translation>
     </message>
     <message>
+        <source>Play statistics</source>
+        <translation>Игровая статистика</translation>
+    </message>
+    <message>
+        <source>track playtime; statistics; how long did i play</source>
+        <translation>учёт времени в игре; статистика; сколько я играл</translation>
+    </message>
+    <message>
+        <source>On for a Portal account until you turn it off. Keeps each session with your account: when and how long, the pack and its mods, how long it took to start, the public servers you joined and the friends you played with, and Minecraft&apos;s own counts such as blocks mined and advancements earned. Never world names, seeds, coordinates or chat. Your profile&apos;s hours and numbers come from it, and Portal&apos;s admin can see it. Turning it off stops the recording, and Remove deletes what was kept.</source>
+        <translation>Включено для учётной записи Portal, пока вы не выключите. Сохраняет в учётной записи каждый сеанс: когда и как долго, сборку и её моды, время запуска, публичные серверы, на которые вы заходили, друзей, с которыми играли, и счётчики самого Minecraft, например добытые блоки и полученные достижения. Никаких названий миров, сидов, координат и чата. Отсюда берутся часы и числа в вашем профиле, и администратор Portal это видит. Если выключить, запись прекратится, а «Удалить» стирает сохранённое.</translation>
+    </message>
+    <message>
         <source>Removes your profile, statistics and everything else Portal keeps for you. Friends lose you from their lists. Reports still being looked at stay until they are decided. Your Minecraft account and everything on this PC stay as they are.</source>
         <translation>Удаляет ваш профиль, статистику и всё остальное, что Portal хранит о вас. Вы исчезнете из списков друзей. Жалобы, которые ещё рассматриваются, останутся до решения. Ваша учётная запись Minecraft и всё на этом ПК останутся как есть.</translation>
     </message>
@@ -48958,20 +48970,8 @@ Are you sure?</source>
         <translation>Друг, который присоединяется, подключается напрямую к этому ПК, поэтому вы видите IP-адреса друг друга. Minecraft по-прежнему проверяет, что у него есть игра. Мир, в котором есть друг, больше не ставится на паузу, когда вы открываете меню.</translation>
     </message>
     <message>
-        <source>Your year in Minecraft</source>
-        <translation>Ваш год в Minecraft</translation>
-    </message>
-    <message>
         <source>Keep my play statistics</source>
         <translation>Сохранять мою игровую статистику</translation>
-    </message>
-    <message>
-        <source>wrapped; year in review; track playtime; statistics; how long did i play</source>
-        <translation>итоги года; wrapped; учёт времени в игре; статистика; сколько я играл</translation>
-    </message>
-    <message>
-        <source>On for a Portal account until you turn it off. Keeps each session with your account: when and how long, the pack and its mods, how long it took to start, the public servers you joined and the friends you played with, and Minecraft&apos;s own counts such as blocks mined and advancements earned. Never world names, seeds, coordinates or chat. You can see it on the website, and so can Portal&apos;s admin. Turning it off stops the recording, and Remove deletes what was kept.</source>
-        <translation>Включено для учётной записи Portal, пока вы не выключите. Сохраняет в учётной записи каждый сеанс: когда и как долго, сборку и её моды, время запуска, публичные серверы, на которые вы заходили, друзей, с которыми играли, и счётчики самого Minecraft, например добытые блоки и полученные достижения. Никаких названий миров, сидов, координат и чата. Вы видите это на сайте, и администратор Portal тоже. Если выключить, запись прекратится, а «Удалить» стирает сохранённое.</translation>
     </message>
     <message>
         <source>Deletes every session, every world and server count, and what helping make Portal better sent. The switches decide whether anything new is kept.</source>
@@ -49060,10 +49060,6 @@ Are you sure?</source>
     <message>
         <source>Friends can ask, and you answer in Portal. A yes counts until you leave that world. Until you let someone in, it is not open at all.</source>
         <translation>Друзья могут попроситься, а вы отвечаете в Portal. Согласие действует, пока вы не выйдете из этого мира. Пока вы никого не впустили, мир закрыт для всех.</translation>
-    </message>
-    <message>
-        <source>See my year</source>
-        <translation>Посмотреть мой год</translation>
     </message>
     <message>
         <source>Remove my statistics</source>
@@ -55177,30 +55173,6 @@ Are you sure?</source>
     <message>
         <source>Friend</source>
         <translation>Друг</translation>
-    </message>
-    <message>
-        <source>Your year in Minecraft</source>
-        <translation>Ваш год в Minecraft</translation>
-    </message>
-    <message>
-        <source>Your Portal account puts the whole year together on the website.</source>
-        <translation>Учётная запись Portal собирает весь год воедино на сайте.</translation>
-    </message>
-    <message>
-        <source>On the website once you are back online. Everything above is on this PC.</source>
-        <translation>Появится на сайте, когда вы снова будете в сети. Всё, что выше, хранится на этом ПК.</translation>
-    </message>
-    <message>
-        <source>See my year</source>
-        <translation>Посмотреть мой год</translation>
-    </message>
-    <message>
-        <source>Needs a connection</source>
-        <translation>Нужно подключение</translation>
-    </message>
-    <message>
-        <source>Needs a connection. Everything above is on this PC.</source>
-        <translation>Нужно подключение. Всё, что выше, хранится на этом ПК.</translation>
     </message>
     <message>
         <source>Statistics</source>

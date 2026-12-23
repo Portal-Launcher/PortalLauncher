@@ -30,7 +30,7 @@ OutFile "../@Launcher_CommonName@-Setup.exe"
 !define MUI_COMPONENTSPAGE_NODESC
 ; What a Portal account keeps, said before anything is installed, with the part that turns it off below
 ; (tools/dev/INSTALLER.md, "Play statistics").
-!define MUI_COMPONENTSPAGE_TEXT_TOP "With a Portal account, Portal keeps play statistics to show you your year, never chat, seeds or world names. Clear Play statistics to keep them off. What is sent: portallauncher.com/privacy"
+!define MUI_COMPONENTSPAGE_TEXT_TOP "With a Portal account, Portal keeps play statistics for your profile, never chat, seeds or world names. Clear Play statistics to keep them off. What is sent: portallauncher.com/privacy"
 !insertmacro MUI_PAGE_COMPONENTS
 !insertmacro MUI_PAGE_DIRECTORY
 !insertmacro MUI_PAGE_INSTFILES

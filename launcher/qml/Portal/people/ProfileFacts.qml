@@ -157,6 +157,7 @@ Column {
                 site: modelData.label
                 mark: modelData.site
                 title: modelData.title
+                verified: modelData.verified
                 name: modelData.name
                 address: modelData.address
                 onClicked: {

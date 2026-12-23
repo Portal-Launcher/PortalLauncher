@@ -29,8 +29,8 @@ function letters(text) {
     return Array.from(text)
 }
 
-// [{ site, label, name, address, title }]; the address is empty where there is no page to open, and `title` is true for a
-// YouTube channel that is known by its title alone. One without a number was typed, and is nobody's until they sign in.
+// [{ site, label, name, address, title, verified }]; the address is empty where there is no page to open, and `title` is true for a
+// YouTube channel that is known by its title alone, `verified` where the site itself says who that is. One without a number was typed, and is nobody's until they sign in.
 function shown(links) {
     const out = []
     for (const link of links || []) {
@@ -40,7 +40,7 @@ function shown(links) {
         const page = String(site.by === "ref" ? link.ref : link.name)
         // what `is` lets through needs no escaping
         out.push({ site: link.site, label: site.name, name: link.name, address: site.is.test(page) ? site.at.replace("%1", page) : "",
-                   title: link.site === "youtube" && link.name[0] !== "@" })
+                   title: link.site === "youtube" && link.name[0] !== "@", verified: link.verified === true })
     }
     return out
 }

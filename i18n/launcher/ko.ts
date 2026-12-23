@@ -38304,10 +38304,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>내 @이름 표시</translation>
     </message>
     <message>
-        <source>Sign in to YouTube, and your profile shows your @name with a check mark. Others can use the same title.</source>
-        <translation>YouTube에 로그인하면 프로필에 @이름이 체크 표시와 함께 보여요. 같은 제목은 다른 사람도 쓸 수 있어요.</translation>
-    </message>
-    <message>
         <source>Finds %1, if you connected them on %2.</source>
         <translation>%2에 연결해 두었다면 %1도 찾아요.</translation>
     </message>
@@ -38334,6 +38330,10 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>Disconnect</source>
         <translation>연결 끊기</translation>
+    </message>
+    <message>
+        <source>Sign in to YouTube, and your profile shows your @name. Others can use the same title.</source>
+        <translation>YouTube에 로그인하면 프로필에 @이름이 보여요. 같은 제목은 다른 사람도 쓸 수 있어요.</translation>
     </message>
     <message>
         <source>Also brings %1, if you connected them there.</source>
@@ -38823,8 +38823,8 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>%2의 %1</translation>
     </message>
     <message>
-        <source>%1, checked: its owner signed in there.</source>
-        <translation>%1, 확인됨: 주인이 직접 로그인했어요.</translation>
+        <source>Verified on %1</source>
+        <translation>%1에서 인증됨</translation>
     </message>
     <message>
         <source>Copy the name</source>
@@ -48188,6 +48188,18 @@ Are you sure?</source>
         <translation>%1 다시 저장</translation>
     </message>
     <message>
+        <source>Play statistics</source>
+        <translation>플레이 통계</translation>
+    </message>
+    <message>
+        <source>track playtime; statistics; how long did i play</source>
+        <translation>플레이 시간 기록; 통계; 얼마나 플레이했나</translation>
+    </message>
+    <message>
+        <source>On for a Portal account until you turn it off. Keeps each session with your account: when and how long, the pack and its mods, how long it took to start, the public servers you joined and the friends you played with, and Minecraft&apos;s own counts such as blocks mined and advancements earned. Never world names, seeds, coordinates or chat. Your profile&apos;s hours and numbers come from it, and Portal&apos;s admin can see it. Turning it off stops the recording, and Remove deletes what was kept.</source>
+        <translation>Portal 계정에서는 끄기 전까지 켜져 있어요. 각 세션을 계정에 보관해요. 언제 얼마나 플레이했는지, 팩과 그 모드, 시작하는 데 걸린 시간, 접속한 공개 서버, 함께 플레이한 친구, 그리고 캔 블록이나 달성한 발전 과제 같은 Minecraft 자체 집계가 들어가요. 세계 이름, 시드, 좌표, 채팅은 절대 보관하지 않아요. 내 프로필의 시간과 숫자가 여기에서 나오고, Portal 관리자도 볼 수 있어요. 끄면 기록을 멈추고, '제거'를 누르면 보관된 기록을 삭제해요.</translation>
+    </message>
+    <message>
         <source>Removes your profile, statistics and everything else Portal keeps for you. Friends lose you from their lists. Reports still being looked at stay until they are decided. Your Minecraft account and everything on this PC stay as they are.</source>
         <translation>프로필, 통계 등 Portal이 보관하는 내 정보를 모두 제거해요. 친구 목록에서도 내가 사라져요. 아직 검토 중인 신고는 결정될 때까지 남아요. Minecraft 계정과 이 PC에 있는 것은 모두 그대로예요.</translation>
     </message>
@@ -48320,20 +48332,8 @@ Are you sure?</source>
         <translation>참가한 친구는 이 PC에 직접 연결되므로, 서로의 인터넷 주소를 볼 수 있어요. Minecraft는 여전히 친구가 게임을 소유했는지 확인해요. 친구가 들어와 있는 세계는 메뉴를 열어도 더 이상 일시 정지되지 않아요.</translation>
     </message>
     <message>
-        <source>Your year in Minecraft</source>
-        <translation>Minecraft에서 보낸 나의 한 해</translation>
-    </message>
-    <message>
         <source>Keep my play statistics</source>
         <translation>플레이 통계 보관</translation>
-    </message>
-    <message>
-        <source>wrapped; year in review; track playtime; statistics; how long did i play</source>
-        <translation>연말 결산; 한 해 돌아보기; 플레이 시간 기록; 통계; 얼마나 플레이했나</translation>
-    </message>
-    <message>
-        <source>On for a Portal account until you turn it off. Keeps each session with your account: when and how long, the pack and its mods, how long it took to start, the public servers you joined and the friends you played with, and Minecraft&apos;s own counts such as blocks mined and advancements earned. Never world names, seeds, coordinates or chat. You can see it on the website, and so can Portal&apos;s admin. Turning it off stops the recording, and Remove deletes what was kept.</source>
-        <translation>Portal 계정에서는 끄기 전까지 켜져 있어요. 각 세션을 계정에 보관해요. 언제 얼마나 플레이했는지, 팩과 그 모드, 시작하는 데 걸린 시간, 접속한 공개 서버, 함께 플레이한 친구, 그리고 캔 블록이나 달성한 발전 과제 같은 Minecraft 자체 집계가 들어가요. 세계 이름, 시드, 좌표, 채팅은 절대 보관하지 않아요. 웹사이트에서 직접 볼 수 있고 Portal 관리자도 볼 수 있어요. 끄면 기록을 멈추고, &apos;제거&apos;를 누르면 보관된 기록을 삭제해요.</translation>
     </message>
     <message>
         <source>Deletes every session, every world and server count, and what helping make Portal better sent. The switches decide whether anything new is kept.</source>
@@ -48422,10 +48422,6 @@ Are you sure?</source>
     <message>
         <source>Friends can ask, and you answer in Portal. A yes counts until you leave that world. Until you let someone in, it is not open at all.</source>
         <translation>친구가 참가를 요청하면 Portal에서 답할 수 있어요. 한 번 수락하면 그 세계에서 나갈 때까지 유효해요. 누군가를 들여보내기 전에는 세계가 전혀 열리지 않아요.</translation>
-    </message>
-    <message>
-        <source>See my year</source>
-        <translation>내 한 해 보기</translation>
     </message>
     <message>
         <source>Remove my statistics</source>
@@ -54391,30 +54387,6 @@ Are you sure?</source>
     <message>
         <source>Friend</source>
         <translation>친구</translation>
-    </message>
-    <message>
-        <source>Your year in Minecraft</source>
-        <translation>Minecraft에서 보낸 나의 한 해</translation>
-    </message>
-    <message>
-        <source>Your Portal account puts the whole year together on the website.</source>
-        <translation>Portal 계정이 있으면 웹사이트에서 한 해를 모아 보여 줘요.</translation>
-    </message>
-    <message>
-        <source>On the website once you are back online. Everything above is on this PC.</source>
-        <translation>다시 온라인이 되면 웹사이트에서 볼 수 있어요. 위 내용은 모두 이 PC에 있어요.</translation>
-    </message>
-    <message>
-        <source>See my year</source>
-        <translation>내 한 해 보기</translation>
-    </message>
-    <message>
-        <source>Needs a connection</source>
-        <translation>인터넷 연결 필요</translation>
-    </message>
-    <message>
-        <source>Needs a connection. Everything above is on this PC.</source>
-        <translation>인터넷 연결이 필요해요. 위 내용은 모두 이 PC에 있어요.</translation>
     </message>
     <message>
         <source>Statistics</source>

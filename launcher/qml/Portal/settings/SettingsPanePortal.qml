@@ -1202,14 +1202,14 @@ SettingsSection {
     }
 
     SettingsGroup {
-        title: qsTr("Your year in Minecraft")
+        title: qsTr("Play statistics")
 
         SettingsToggleRow {
             present: Together.available
             label: qsTr("Keep my play statistics")
-            answers: qsTr("wrapped; year in review; track playtime; statistics; how long did i play")
-            description: qsTr("On for a Portal account until you turn it off. Keeps each session with your account: when and how long, the pack and its mods, how long it took to start, the public servers you joined and the friends you played with, and Minecraft's own counts such as blocks mined and advancements earned. Never world names, seeds, coordinates or chat. You can see it on the website, and so can Portal's admin. Turning it off stops the recording, and Remove deletes what was kept.")
-            keywords: "statistics stats wrapped year review playtime tracking hours sessions admin privacy opt out"
+            answers: qsTr("track playtime; statistics; how long did i play")
+            description: qsTr("On for a Portal account until you turn it off. Keeps each session with your account: when and how long, the pack and its mods, how long it took to start, the public servers you joined and the friends you played with, and Minecraft's own counts such as blocks mined and advancements earned. Never world names, seeds, coordinates or chat. Your profile's hours and numbers come from it, and Portal's admin can see it. Turning it off stops the recording, and Remove deletes what was kept.")
+            keywords: "statistics stats playtime tracking hours sessions admin privacy opt out"
             switchName: "portalStats"
             dim: !pane.on
             checked: pane.on && Together.prefs.stats !== false
@@ -1218,9 +1218,6 @@ SettingsSection {
             notes: SettingsNote {
                 visible: pane.on && Together.prefs.stats !== false
                 text: qsTr("Sessions played without a connection wait on this PC and are sent with the next one.")
-                actionText: qsTr("See my year")
-                actionIcon: "external-link"
-                onTriggered: Together.openWebsite()
             }
         }
 
