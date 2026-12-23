@@ -51,6 +51,8 @@
 #include "icons/IconUtils.h"
 
 #include "modplatform/flame/FlameInstanceCreationTask.h"
+#include "modplatform/flame/PackManifest.h"
+#include "modplatform/helpers/PackFolder.h"
 #include "modplatform/modrinth/ModrinthInstanceCreationTask.h"
 #include "modplatform/modrinth/shared/ModrinthSharedAttachment.h"
 #include "modplatform/technic/TechnicPackProcessor.h"
@@ -271,9 +273,29 @@ void InstanceImportTask::fixPermissions()
     fix->start();
 }
 
+QStringList InstanceImportTask::partsOfFormat() const
+{
+    if (m_modpackType == ModpackType::Technic) {
+        return PackFolder::technicParts();
+    }
+    if (m_modpackType == ModpackType::Modrinth) {
+        return PackFolder::modrinthParts();
+    }
+    Flame::Manifest manifest;
+    // One that cannot be read ends the import with the reason a little later.
+    if (!Flame::loadManifest(manifest, FS::PathCombine(m_stagingPath, "manifest.json"))) {
+        return PackFolder::flameParts({});
+    }
+    return PackFolder::flameParts(manifest.overrides);
+}
+
 void InstanceImportTask::extractFinished()
 {
     setAbortable(false);
+
+    // An exported instance can carry the exporter's share attachment, and any zip can hold one. Joining a shared pack is
+    // its own flow, so an imported pack always starts unshared.
+    ModrinthShared::Attachment::remove(m_stagingPath);
 
     // The launcher's own notes of something half done in an instance name files to move and to delete. They mean nothing
     // in a new one, and nobody's zip gets to say it.
@@ -301,6 +323,19 @@ void InstanceImportTask::extractFinished()
             return;
         }
         logWarning(tr("This pack carried launcher settings of its own (instance.cfg). They were left out."));
+    }
+
+    // Only somebody's exported instance has more to say about the instance than what its format is made of.
+    if (m_modpackType != ModpackType::MultiMC) {
+        QStringList leftOut;
+        const bool cleared = PackFolder::keepOnly(m_stagingPath, partsOfFormat(), &leftOut);
+        if (!leftOut.isEmpty()) {
+            qWarning() << "Left out of the pack, because its format has no such files:" << leftOut;
+        }
+        if (!cleared) {
+            emitFailed(tr("This pack carries notes of another launcher that could not be taken out, so nothing was imported."));
+            return;
+        }
     }
 
     switch (m_modpackType) {
@@ -427,10 +462,6 @@ void InstanceImportTask::processTechnic()
 
 void InstanceImportTask::processMultiMC()
 {
-    // An exported instance can carry the exporter's share attachment. Joining a
-    // shared pack is its own flow, so an imported zip always starts unshared.
-    ModrinthShared::Attachment::remove(m_stagingPath);
-
     QString configPath = FS::PathCombine(m_stagingPath, "instance.cfg");
     auto instanceSettings = std::make_unique<INISettingsObject>(configPath);
 

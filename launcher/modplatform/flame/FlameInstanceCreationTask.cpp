@@ -52,6 +52,7 @@
 #include "minecraft/PlayersFiles.h"
 
 #include "modplatform/helpers/OverrideUtils.h"
+#include "modplatform/helpers/PackFolder.h"
 
 #include "settings/INISettingsObject.h"
 
@@ -338,17 +339,7 @@ bool FlameCreationTask::promptForUntrustedMods()
         return true;
     }
 
-    QStringList untrustedMods;
-
-    const QDir mcDir{ FS::PathCombine(m_stagingPath, m_rootPath) };
-    const QString modsPath{ FS::PathCombine(m_stagingPath, m_rootPath, "mods") };
-    if (QDir(modsPath).exists()) {
-        for (const auto& entry :
-             QDirListing(modsPath, QDirListing::IteratorFlag::FilesOnly | QDirListing::IteratorFlag::ResolveSymlinks |
-                                       QDirListing::IteratorFlag::FollowDirSymlinks | QDirListing::IteratorFlag::Recursive)) {
-            untrustedMods.append(mcDir.relativeFilePath(entry.absoluteFilePath()));
-        }
-    }
+    const QStringList untrustedMods = PackFolder::filesThatRun(FS::PathCombine(m_stagingPath, m_rootPath));
 
     if (untrustedMods.empty()) {
         return true;

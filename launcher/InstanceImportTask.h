@@ -59,6 +59,8 @@ class InstanceImportTask : public InstanceTask {
     void downloadFromUrl();
     void extract(const QString& root);
     void extractFinished();
+    //! What the format of this pack has at the top of its zip.
+    QStringList partsOfFormat() const;
 
    private slots:
     void processZipPack();

@@ -1237,8 +1237,8 @@ void Library::create(const QVariantMap& spec)
         // Without a name of its own it is called what the file is called.
         if (name.isEmpty())
             name = QFileInfo(file).completeBaseName();
-        // A share code comes from CurseForge itself, as the classic import treats it.
-        task = new InstanceImportTask(source, read.kind == PlayFlow::Pasted::Kind::ShareCode, nullptr);
+        // Anybody can make a share code, so the files in its pack are asked about like those of any other.
+        task = new InstanceImportTask(source, false, nullptr);
         m_createFromFile = true;
     } else {
         Meta::Index* index = APPLICATION->metadataIndex();
