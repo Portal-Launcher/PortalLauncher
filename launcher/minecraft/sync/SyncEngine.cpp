@@ -875,6 +875,8 @@ ApplyResult SyncEngine::apply(const Plan& plan)
         return fail(Outcome::Failed, baselineError());
 
     InstanceView view(instance.gameDir);
+    // Kinds that are held back were left out of the plan, so their values are still to be put back after an update.
+    const bool allPutBack = (m_config.categoriesFor(instance.id) & m_config.heldBack).toInt() == 0;
 
     if (plan.changes.isEmpty()) {
         // Nothing to write, but a first contact still has to leave a baseline, or
@@ -884,7 +886,7 @@ ApplyResult SyncEngine::apply(const Plan& plan)
             const Snapshot baseline = snapshotOf(view);
             if (!view.failed() && !m_store.saveSnapshot(instance.id, baseline, &error))
                 return fail(Outcome::Failed, error);
-        } else if (snapshot.remove(ReplacedMark) && !m_store.saveSnapshot(instance.id, snapshot, &error)) {
+        } else if (allPutBack && snapshot.remove(ReplacedMark) && !m_store.saveSnapshot(instance.id, snapshot, &error)) {
             return fail(Outcome::Failed, error);
         }
         return result;
@@ -1022,7 +1024,8 @@ ApplyResult SyncEngine::apply(const Plan& plan)
         return writeFailed(error);
     }
 
-    snapshot.remove(ReplacedMark);
+    if (allPutBack)
+        snapshot.remove(ReplacedMark);
     if (snapshot.isEmpty()) {
         snapshot = snapshotOf(after);
     } else {

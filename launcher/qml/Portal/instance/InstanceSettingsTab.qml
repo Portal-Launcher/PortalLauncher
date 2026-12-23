@@ -449,15 +449,17 @@ Item {
                         onTextChanged: if (!activeFocus) cursorPosition = 0
                         onActiveFocusChanged: if (!activeFocus) cursorPosition = 0
                         invalid: text.trim().length === 0
-                        // Kept once the field is left, or another instance takes the page. Left empty, the old name comes back.
+                        // Kept once the field is left, its page is, or Portal closes, and when another instance takes the
+                        // page. Left empty, the old name comes back.
                         property var typedFor: null
                         property string typed: ""
-                        function keep() {
-                            if (typedFor === null)
-                                return
-                            if (typed.trim().length > 0)
+                        function store() {
+                            if (typedFor && typed.trim().length > 0)
                                 typedFor.name = typed
                             typedFor = null
+                        }
+                        function keep() {
+                            store()
                             text = Qt.binding(() => tab.inst ? tab.inst.name : "")
                         }
                         onTextEdited: {
@@ -465,7 +467,14 @@ Item {
                             typed = text
                         }
                         onEditingFinished: keep()
+                        onVisibleChanged: if (!visible && typedFor !== null) keep()
+                        Component.onDestruction: store()
                         Accessible.name: qsTr("Name")
+
+                        Connections {
+                            target: nameField.Window.window
+                            function onClosing() { nameField.store() }
+                        }
                     }
                 }
                 InstanceSettingRow {

@@ -104,7 +104,7 @@ struct Review {
     bool first = false;
     bool sourceFailed = false;  // the instance to copy from cannot be used, so there is nothing to copy
     bool stopped = false;       // a game is starting, which goes first: this is not the whole answer
-    Categories seen;            // of Options::unseen: the kinds this look has taken in
+    Categories seen;            // of Options::unseen: the kinds this look has taken in; none when an instance was left out
 };
 
 struct SyncOutcome {
@@ -114,7 +114,7 @@ struct SyncOutcome {
     QString source;
     QStringList problems;
     bool firstDone = false;  // the first copy is over, one way or the other
-    Categories seen;         // of Options::unseen: the kinds that were part of this copy
+    Categories seen;         // of Options::unseen: the kinds that were part of this copy; none when an instance was left out
 };
 
 struct UndoOutcome {

@@ -2073,6 +2073,37 @@ class SyncEngineTest : public QObject {
         QCOMPARE(h.plan(main).outcome, Outcome::FixedSourceOnly);
     }
 
+    // What was held back was not put back, and what the pack wrote must not become the shared value meanwhile.
+    void aKindThatIsHeldBackIsPutBackLaterAfterAnUpdateOfThePack()
+    {
+        Harness h;
+        h.config.policy = ConflictPolicy::FixedSource;
+        h.config.fixedSourceId = QStringLiteral("main");
+        const Participant main = h.inst("main", "1.21.1", "options-1.21.1.txt");
+        QVERIFY(!h.engine->harvest(main).stored.isEmpty());
+        const QString chat = Testing::valueOf(Rig::read(main, kOptions), QStringLiteral("chatOpacity"));
+
+        QByteArray packs = Testing::setLine(Rig::read(main, kOptions), "fov", "0.1");
+        packs = Testing::setLine(packs, "chatOpacity", "0.3");
+        QVERIFY(Rig::write(main, kOptions, packs));
+        QVERIFY(h.engine->filesReplaced(main, false));
+        h.config.heldBack = Category::Video;
+        for (const QStringList& expected : { QStringList{ "chatOpacity" }, QStringList() }) {
+            h.clock.advance(60);
+            QVERIFY(h.engine->harvest(main).stored.isEmpty());
+            QCOMPARE(keysOf(h.sync(main).applied), expected);
+        }
+        QCOMPARE(Testing::valueOf(Rig::read(main, kOptions), QStringLiteral("chatOpacity")), chat);
+
+        h.config.heldBack = Categories();
+        h.clock.advance(60);
+        QVERIFY(h.engine->harvest(main).stored.isEmpty());
+        QCOMPARE(h.store->find(kOptions, QStringLiteral("fov"))->value, QStringLiteral("0.5"));
+        QCOMPARE(keysOf(h.sync(main).applied), QStringList{ "fov" });
+        QCOMPARE(Testing::valueOf(Rig::read(main, kOptions), QStringLiteral("fov")), QStringLiteral("0.5"));
+        QCOMPARE(h.plan(main).outcome, Outcome::FixedSourceOnly);
+    }
+
     // The update leaves options.txt to the player. A change nobody could collect before it must not be lost to an older shared value.
     void aChangeNobodyCollectedBeforeAnUpdateIsStillAChangeAfterIt()
     {

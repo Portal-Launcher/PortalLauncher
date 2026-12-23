@@ -756,9 +756,19 @@ Review Service::check(const QList<Facts>& instances)
         return review;
     }
 
+    // A kind switched on lately has been looked at only when it was in every instance that takes part: the next
+    // launch of one that was left out would change settings nobody has seen in the list.
+    const auto leftOut = [&](const QString& id) {
+        if (!fixed || id != options.fixedSource)
+            review.seen = Categories();
+    };
     QList<Facts> members;
     for (const Facts& facts : instances) {
-        if (options.takesPart(facts.id) && !facts.busy)
+        if (!options.takesPart(facts.id))
+            continue;
+        if (facts.busy)
+            leftOut(facts.id);
+        else
             members.append(facts);
     }
     // whether a game is starting, asked before every instance: it does not wait for all of them
@@ -770,17 +780,28 @@ Review Service::check(const QList<Facts>& instances)
     for (const Facts& facts : std::as_const(members)) {
         if (stop())
             return review;
-        if ((fixed && facts.id != options.fixedSource) || inUse(facts.id))
+        if (fixed && facts.id != options.fixedSource)
             continue;
+        if (inUse(facts.id)) {
+            leftOut(facts.id);
+            continue;
+        }
         const HarvestResult result = m_sync->harvest(facts.participant(), playedAtOf(facts));
-        if (result.outcome == Outcome::Failed)
+        if (result.outcome == Outcome::Failed) {
             review.problems.append(describeProblem(facts.participant(), result.error));
+            leftOut(facts.id);
+        }
     }
     for (const Facts& facts : std::as_const(members)) {
         if (stop())
             return review;
-        if (!inUse(facts.id))
-            collect(review, m_sync->plan(facts.participant()), *this);
+        if (inUse(facts.id)) {
+            leftOut(facts.id);
+            continue;
+        }
+        collect(review, m_sync->plan(facts.participant()), *this);
+        if (review.unseen.contains(facts.id))
+            leftOut(facts.id);
     }
     return review;
 }
@@ -848,10 +869,16 @@ SyncOutcome Service::syncNow(const QList<Facts>& instances, const QSet<QString>&
 
     QList<Facts> members;
     QString sourceName;
+    // one that takes part and is left out: the kinds switched on lately have to wait for it, as in check()
+    bool leftOut = false;
     for (const Facts& facts : instances) {
         if (facts.id == sourceId)
             sourceName = facts.name;
-        if (options.takesPart(facts.id) && !facts.busy && !(hasSource && facts.id == sourceId))
+        if (!options.takesPart(facts.id) || (hasSource && facts.id == sourceId))
+            continue;
+        if (facts.busy)
+            leftOut = true;
+        else
             members.append(facts);
     }
 
@@ -877,11 +904,15 @@ SyncOutcome Service::syncNow(const QList<Facts>& instances, const QSet<QString>&
             members.append(*source);
     } else {
         for (const Facts& facts : std::as_const(members)) {
-            if (inUse(facts.id))
+            if (inUse(facts.id)) {
+                leftOut = true;
                 continue;
+            }
             const HarvestResult result = m_sync->harvest(facts.participant(), playedAtOf(facts));
-            if (result.outcome == Outcome::Failed)
+            if (result.outcome == Outcome::Failed) {
                 outcome.problems.append(describeProblem(facts.participant(), result.error));
+                leftOut = true;
+            }
         }
     }
 
@@ -889,6 +920,7 @@ SyncOutcome Service::syncNow(const QList<Facts>& instances, const QSet<QString>&
     QList<Change> applied;
     int done = 0;
     for (const Facts& facts : std::as_const(members)) {
+        const bool isSource = hasSource && facts.id == sourceId;
         Plan plan;
         // asked again for each: the game may have been started since this began
         if (inUse(facts.id)) {
@@ -900,12 +932,14 @@ SyncOutcome Service::syncNow(const QList<Facts>& instances, const QSet<QString>&
         }
         if (plan.outcome == Outcome::Failed) {
             outcome.problems.append(describeProblem(plan.instance, plan.error));
+            leftOut = leftOut || !isSource;
         } else if (plan.outcome == Outcome::Ok) {
             settle(facts.id, plan.changes, skipped, false);
             // An empty plan is still applied: for an instance seen the first time that leaves its baseline.
             const ApplyResult result = m_sync->apply(plan);
             if (result.outcome != Outcome::Ok) {
                 outcome.problems.append(describeProblem(plan.instance, result.error));
+                leftOut = leftOut || !isSource;
             } else if (!result.historyId.isEmpty()) {
                 entries.append(result.historyId);
                 applied.append(result.applied);
@@ -919,7 +953,7 @@ SyncOutcome Service::syncNow(const QList<Facts>& instances, const QSet<QString>&
     }
 
     outcome.firstDone = first;
-    outcome.seen = startedOver(options);
+    outcome.seen = leftOut ? Categories() : startedOver(options);
     outcome.source = first ? sourceName : sourceNameOf(applied);
     if (!entries.isEmpty()) {
         Batch batch;
