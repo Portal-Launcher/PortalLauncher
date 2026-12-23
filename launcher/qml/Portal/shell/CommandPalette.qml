@@ -305,10 +305,13 @@ T.Popup {
 
         add(0, typed ? qsTr("Instances") : qsTr("Recent"), typed ? 6 : 4, topInstances(words, typed ? 6 : 4).map(b => {
             const inst = b.e.inst
+            // One that is up already is not started again: Enter goes to it, and stopping it has a row of its own.
+            const up = inst.running || inst.launching
             return {
-                s: b.s, title: inst.name, hint: inst.mcVersion + "  " + inst.loader + "  " + Format.ago(inst.lastPlayed), icon: "", image: inst.icon,
-                keys: "", verb: verbPlay, altVerb: qsTr("Open its page"),
-                run: () => Library.launch(inst),
+                s: b.s, title: inst.name,
+                hint: inst.running ? qsTr("Playing now") : inst.launching ? qsTr("Starting") : inst.mcVersion + "  " + inst.loader + "  " + Format.ago(inst.lastPlayed), icon: "", image: inst.icon,
+                keys: "", verb: up ? verbOpen : verbPlay, altVerb: qsTr("Open its page"),
+                run: () => inst.running || inst.launching ? commander.openInstance(inst) : Library.launch(inst),
                 alt: () => commander.openInstance(inst), key: inst.instanceId
             }
         }))
