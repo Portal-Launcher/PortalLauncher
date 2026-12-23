@@ -1059,6 +1059,8 @@ void Service::lineMessage(const QString& text)
         m_waiting.take(message.value(QStringLiteral("ref")).toString()).answer(answer);
         return;
     }
+    if (kind == QLatin1String("hello"))
+        m_people.setAhead(People::aheadOf(static_cast<qint64>(message.value(QStringLiteral("now")).toDouble()), QDateTime::currentMSecsSinceEpoch()));
     const People::Change change = m_people.apply(message);
     // the admin's switch for the stats agent, sent to every open line the moment it is flipped
     if (kind == QLatin1String("statsAgent"))
@@ -1154,8 +1156,11 @@ void Service::moreRequests(const QJsonValue& before, int page)
     });
 }
 
-void Service::inviteAnswered(const QString& inviteId)
+void Service::inviteAnswered(const QString& inviteId, const Reply& reply)
 {
+    // Nothing was decided: the invite still stands at the service. After any other answer it is used up or gone.
+    if (reply.error == QLatin1String("offline") || reply.error == QLatin1String("timeout") || reply.error == QLatin1String("slow_down"))
+        return;
     if (m_people.apply({ { QStringLiteral("t"), QStringLiteral("invite.done") }, { QStringLiteral("id"), inviteId } }) != People::Change::None)
         emit peopleChanged(true);
 }
@@ -1195,6 +1200,9 @@ void Service::tellState(bool always)
 {
     if (!m_lineReady)
         return;
+    // Heard after what is said below: the service opens a world only for somebody it knows is playing.
+    if (std::exchange(m_sharingMoved, false))
+        QTimer::singleShot(0, this, &Service::sharingSaid);
     // The switch that already decides what friends see of the game.
     const bool share = APPLICATION->settings()->get("ShowWhatIPlay").toBool();
     QJsonObject message{ { QStringLiteral("t"), QStringLiteral("state") } };

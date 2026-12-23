@@ -800,6 +800,7 @@ void PackCrew::announce(const Pack& one)
         Notices::Notice notice;
         notice.key = key + str("waiting");
         notice.stamp = QString::number(newest);
+        notice.counts = true;
         notice.act = Notices::Act::Answer;
         notice.weight = Notices::Weight::Soon;
         notice.title = from.size() == 1 ? tr("%1 suggests %2 for %3").arg(from.constFirst(), changes(open), one.name) : tr("Waiting for you: %1 for %2").arg(changes(open), one.name);
@@ -828,6 +829,7 @@ void PackCrew::announce(const Pack& one)
         Notices::Notice notice;
         notice.key = key + str("live");
         notice.stamp = QString::number(last);
+        notice.counts = true;
         notice.act = Notices::Act::See;
         notice.weight = Notices::Weight::Soon;
         notice.title = by.size() == 1 ? tr("%1 made %2 to %3").arg(by.constFirst(), changes(live), one.name) : tr("Your friends made %1 to %2").arg(changes(live), one.name);
@@ -1155,11 +1157,21 @@ void PackCrew::nameThem(const QStringList& projects)
     learn(asked);
 }
 
+// Pressed before compared() came, or once more before it came again. Whoever pressed waits for an answer.
+void PackCrew::notYet(const QString& instanceId, const QString& what)
+{
+    const QString root = rootOf(instanceId);
+    const auto note = readNote(root);
+    const auto shared = Attachment::load(root);
+    const QString share = note ? note->share : shared ? shared->id : QString();
+    emit told(share, what, tr("Portal is still looking at your files. Try again in a moment."));
+}
+
 void PackCrew::suggest(const QString& instanceId, const QList<int>& which, const QString& why)
 {
     const auto it = m_compared.constFind(instanceId);
     if (it == m_compared.cend())
-        return;
+        return notYet(instanceId, str("suggest"));
     const Compared apart = *it;
     const Pack* one = packOf(apart.share);
     QList<PackChange> chosen;
@@ -1206,7 +1218,7 @@ void PackCrew::change(const QString& instanceId, const QList<int>& which, const 
 {
     const auto it = m_compared.constFind(instanceId);
     if (it == m_compared.cend() || !it->test.isEmpty())
-        return;
+        return notYet(instanceId, str("change"));
     Sending next;
     next.share = it->share;
     next.instanceId = instanceId;
@@ -1708,7 +1720,9 @@ void PackCrew::choose(const QString& share, int number, int index)
     if (!there)
         return;
     take(share, { QVariantMap{ { str("n"), number }, { str("items"), QVariantList{ index } } } });
-    decline(share, others);
+    // Not before the chosen one is in: a no cannot be taken back.
+    if (busy() && m_work.share == share)
+        m_work.others = others;
 }
 
 void PackCrew::keepLive(const QString& share)
@@ -2081,6 +2095,8 @@ void PackCrew::finished()
         if (game.isEmpty() || !turn(m_work.on, str(".disabled"), {}) || !turn(m_work.off, {}, str(".disabled")))
             return stop(tr("Not every file could be switched. Another program may have one open; try again in a moment."));
     }
+    if (const QVariantList others = std::exchange(m_work.others, {}); !others.isEmpty())
+        decline(m_work.share, others);
     ++m_revision;
     phase(str("done"));
     emit changed();

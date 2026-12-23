@@ -5,9 +5,11 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QList>
+#include <QMap>
 #include <QSet>
 #include <QString>
 #include <QStringList>
+#include <QVariantList>
 
 #include <optional>
 
@@ -130,6 +132,12 @@ class PresenceTable {
    private:
     QHash<QString, QString> m_status;
 };
+
+// Friends who were invited to a pack through Portal: [{ userId, name, sentAt, inviteId, accepted }]. Portal's id says nothing
+// about who somebody is on Modrinth, so whoever is new in the pack (id to name) takes the place of the friend of that name,
+// or else of the one who said yes and was asked first. What is returned is the new member's id to the friend's. An invite stands for a
+// week, and its row goes with it.
+QHash<QString, QString> settleInvites(QVariantList& waiting, const QMap<QString, QString>& joined, double now);
 
 // Milliseconds since the epoch for an ISO 8601 time as the services write it, 0 when it is not one.
 double isoToMs(const QString& text);

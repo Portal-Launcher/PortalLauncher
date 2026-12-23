@@ -194,7 +194,10 @@ Together::Together(Library* library, App* app, Window* window) : QObject(window)
             setHeld({});
     });
     connect(service, &Service::accountGone, this, [this] {
-        if (mine())
+        // asked for here, and only the answer was lost
+        if (std::exchange(m_deleting, false))
+            saidGoodbye();
+        else if (mine())
             toast(str("info"), tr("Your Portal account was deleted"),
                   tr("From another PC or the website. It is switched off here; switching it on again in Settings makes a new one."));
     });
@@ -1047,16 +1050,35 @@ void Together::deleteAccount(const QString& typed)
 {
     if (!signedIn())
         return;
-    Service::get()->call(this, "DELETE", str("/me"), { { str("name"), typed.trimmed() } }, [this](const Reply& reply) {
+    m_deleting = true;
+    Service::get()->call(this, "DELETE", str("/me"), { { str("name"), typed.trimmed() } }, [this, id = Service::get()->id()](const Reply& reply) {
+        // No answer, or a fault on the way: it may have been done all the same, and nothing brings an account back.
+        if (reply.status == 0 || reply.status == 500) {
+            if (m_deleting)
+                toast(str("warning"), tr("It is not certain that your account was deleted"),
+                      tr("Portal did not confirm it. If your account is gone, you are signed out here in a moment. If you are still signed in then, try again."));
+            return;
+        }
+        // it was heard already that the account is gone
+        if (!std::exchange(m_deleting, false))
+            return;
         if (!reply.ok) {
             toast(str("error"), tr("Your Portal account was not deleted"), reply.message);
             return;
         }
+        // The account is new to this PC when Portal is switched on again: nothing is expected to be there still.
+        Service::get()->box().setNote(id, str("known"), QJsonValue());
+        Service::get()->box().setNote(id, str("door"), QJsonValue());
         // Off, or the launcher would make a new one right away.
         Service::get()->setEnabled(false);
-        toast(str("success"), tr("Your Portal account is gone"), tr("Nothing was removed from this PC, and your Minecraft account is untouched."));
-        emit accountDeleted();
+        saidGoodbye();
     });
+}
+
+void Together::saidGoodbye()
+{
+    toast(str("success"), tr("Your Portal account is gone"), tr("Nothing was removed from this PC, and your Minecraft account is untouched."));
+    emit accountDeleted();
 }
 
 void Together::forgetStats()
@@ -1457,8 +1479,10 @@ void Together::inviteToWorld(const QString& userId, const QString& name)
     // They come straight in when they accept: what a direct line means is said before the invite goes out.
     if (!hosting() || !toldDirect([this, userId, name] { inviteToWorld(userId, name); }))
         return;
-    Worlds::get()->invite(userId);
-    toast(str("success"), tr("Invited %1").arg(name), tr("They come straight in when they accept."));
+    Worlds::get()->invite(userId, [self = QPointer<Together>(this), name] {
+        if (self)
+            self->toast(str("success"), tr("Invited %1").arg(name), tr("They come straight in when they accept."));
+    });
 }
 
 // ---------------------------------------------------------------------------
@@ -1624,7 +1648,7 @@ void Together::acceptInvite(const QString& inviteId, const QString& instanceId)
         return;
     }
     Service::get()->ask(this, { { str("t"), str("invite.accept") }, { str("id"), invite.id } }, [this, invite](const Reply& reply) {
-        Service::get()->inviteAnswered(invite.id);
+        Service::get()->inviteAnswered(invite.id, reply);
         const QString pack = reply.body.value(str("game")).toObject().value(str("pack")).toString();
         if (reply.ok && pack.startsWith(QLatin1String("share:")))
             emit packInviteAccepted(pack.mid(6));
@@ -1637,8 +1661,13 @@ void Together::declineInvite(const QString& inviteId)
 {
     if (!signedIn())
         return;
-    Service::get()->ask(this, { { str("t"), str("invite.decline") }, { str("id"), inviteId } });
-    Service::get()->inviteAnswered(inviteId);
+    Service::get()->ask(this, { { str("t"), str("invite.decline") }, { str("id"), inviteId } }, [this, inviteId](const Reply& reply) {
+        Service::get()->inviteAnswered(inviteId, reply);
+        // Still on the list: they hear why. Gone from it, there is nothing left to say.
+        const QList<PortalAccount::Invite> left = Service::get()->people().invites(QDateTime::currentMSecsSinceEpoch());
+        if (!reply.ok && std::any_of(left.begin(), left.end(), [&](const PortalAccount::Invite& one) { return one.id == inviteId; }))
+            toast(str("error"), tr("Could not decline the invite"), reply.message);
+    });
 }
 
 // The way into the friend's world is open and this is what it runs.

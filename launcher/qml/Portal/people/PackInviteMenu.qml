@@ -8,7 +8,9 @@ Menu {
     id: menu
 
     property string personId
-    property string name
+    // Whoever shows this menu asks about a private server first, and then invites.
+    signal picked(var pack)
+
     readonly property var owned: Sharing.packs.filter(p => p.role === "owner")
 
     MenuItem {
@@ -23,15 +25,12 @@ Menu {
 
         delegate: MenuItem {
             required property var modelData
-            readonly property bool joined: modelData.members.some(m => m.userId === menu.personId)
+            readonly property bool joined: modelData.members.some(m => m.userId === menu.personId || m.friendId === menu.personId)
             readonly property bool asked: modelData.pending.some(m => m.userId === menu.personId)
             text: joined ? qsTr("%1, joined").arg(Social.clip(modelData.name, 34)) : asked ? qsTr("%1, invited").arg(Social.clip(modelData.name, 34)) : Social.clip(modelData.name, 34)
             iconName: joined ? "check" : "send"
             enabled: !joined && !asked
-            onTriggered: {
-                Sharing.invite(modelData, [menu.personId])
-                App.toast("success", qsTr("Invited %1 to %2").arg(menu.name).arg(modelData.name), qsTr("It shows in their Portal, and waits there if they are away."))
-            }
+            onTriggered: menu.picked(modelData)
         }
         onObjectAdded: (index, object) => menu.insertItem(index + 1, object)
         onObjectRemoved: (index, object) => menu.removeItem(object)

@@ -97,7 +97,8 @@ class Worlds : public QObject {
     const QList<Knock>& knocks() const { return m_knocks; }
     void answerKnock(const QString& knockId, bool yes);
     void sendAway(const QString& friendId);
-    void invite(const QString& friendId);
+    // `sent`: called once the invite is really out. When it is not, the person hears it as trouble().
+    void invite(const QString& friendId, const std::function<void()>& sent);
     // The person at this PC added or accepted a friend, or took one off the list. Taken off counts at once, before the
     // service is told, and ends their visit. True when they came in without asking until then, for an Undo.
     void met(const QString& id);
@@ -178,6 +179,8 @@ class Worlds : public QObject {
     void enter(const QString& pass);
     void visitFailed(const QString& problem);
     void visitEnded();
+    // Gives back a pass nobody here waits for any more, so that the host does not wait for a friend who never comes.
+    void giveBack(const QString& pass);
     void setStep(Visit::Step step);
     void match(PeerLink* link);
     void begin();
@@ -231,6 +234,8 @@ class Worlds : public QObject {
     QStringList m_toldSharing;
 
     Visit m_visit;
+    // Counts the visits, so that an answer to one that was called off is not taken for the next one's.
+    int m_visitTurn = 0;
     QPointer<PeerLink> m_link;
     QPointer<GuestTalk> m_talk;
     Stuck m_stuck = Stuck::No;

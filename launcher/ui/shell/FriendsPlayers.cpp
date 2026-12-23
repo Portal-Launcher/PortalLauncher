@@ -387,7 +387,8 @@ void PlayerWatch::want(const QStringList& uuids, qint64 maxAgeMs, bool soon)
             continue;
         }
         const PlayerRecord* known = m_log.find(plain);
-        // An answer that changed nothing is not written down, so this run's own questions count too.
+        // An answer that changed nothing is not written down, so this run's own answers count too. A question nobody
+        // answered does not.
         const qint64 last = std::max(known ? known->checked : 0, m_askedAt.value(plain));
         if (last > 0 && at - last < maxAgeMs && at >= last)
             continue;
@@ -460,7 +461,6 @@ void PlayerWatch::pump()
 void PlayerWatch::ask(const QString& plain)
 {
     m_asking = plain;
-    m_askedAt.insert(plain, now());
     setStatus(plain, QStringLiteral("asking"));
     m_source->get(this, QUrl(QStringLiteral("https://sessionserver.mojang.com/session/minecraft/profile/") + plain), ProfileBytes,
                   [this, plain](const MojangSource::Reply& reply) { answered(plain, reply); });
@@ -651,13 +651,14 @@ void PlayerWatch::finish(const QString& plain, const PortalSocial::MojangProfile
             back.frames = cape.frames;
         }
         m_log.sawProfile(plain, profile.name, look, back, at);
+        m_askedAt.insert(plain, at);
         m_status.insert(plain, QStringLiteral("idle"));
     } else {
-        // The name is in; a picture that did not come is asked for again later.
+        // The name is in; a picture that did not come is asked for again later. So this does not count as an answer:
+        // the rest after a failure is minutes, the one after an answer is hours or days.
         m_log.sawName(plain, profile.name, at, QStringLiteral("mojang"));
         if (skin.ok)
             m_log.sawSkin(plain, look, at, QStringLiteral("mojang"));
-        m_log.sawChecked(plain, at);
         m_failedAt.insert(plain, at);
         m_status.insert(plain, QStringLiteral("failed"));
     }

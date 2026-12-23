@@ -855,6 +855,82 @@ class PortalAccountTest : public QObject {
         QVERIFY(people.invites(0).isEmpty());
     }
 
+    // Declined or taken back on another PC of the same account: it goes here too, whichever of the two asked.
+    void requestsThatAreOverGo()
+    {
+        People people;
+        people.reset({ { "incoming", QJsonArray{ QJsonObject{ { "id", kBob }, { "name", "Bob" } } } },
+                       { "outgoing", QJsonArray{ QJsonObject{ { "id", kAlice }, { "name", "Alice" } } } } });
+        QCOMPARE(people.apply({ { "t", "request.gone" }, { "id", kAlice } }), People::Change::List);
+        QVERIFY(people.outgoing().isEmpty());
+        QCOMPARE(people.incoming().size(), 1);
+        QCOMPARE(people.apply({ { "t", "request.gone" }, { "id", kBob } }), People::Change::List);
+        QVERIFY(people.incoming().isEmpty());
+        QCOMPARE(people.apply({ { "t", "request.gone" }, { "id", kBob } }), People::Change::None);
+    }
+
+    // The service's times are its own: on a PC whose clock is two hours wrong an invite still stands as long as it says.
+    void timesOfTheServiceCountOnAWrongClock()
+    {
+        constexpr qint64 hour = 60 * 60 * 1000;
+        const qint64 here = 100 * hour;
+        QCOMPARE(People::aheadOf(here + 2 * hour + 900, here), 2 * hour);
+        QCOMPARE(People::aheadOf(here - 2 * hour - 900, here), -2 * hour);
+        QCOMPARE(People::aheadOf(here + 2500, here), qint64(0));
+        QCOMPARE(People::aheadOf(0, here), qint64(0));
+
+        for (const qint64 ahead : { 2 * hour, -2 * hour }) {
+            const double theirs = static_cast<double>(here + ahead);
+            const QJsonObject invite{ { "id", "w1" }, { "from", kBob }, { "name", "Bob" }, { "kind", "world" }, { "expires", theirs + hour / 2 } };
+            People people;
+            people.setAhead(People::aheadOf(here + ahead, here));
+            people.reset({ { "friends", QJsonArray{ QJsonObject{ { "id", kBob }, { "name", "Bob" }, { "state", "playing" }, { "since", theirs } } } },
+                           { "invites", QJsonArray{ invite } } });
+            QCOMPARE(people.find(kBob)->since, here);
+            QCOMPARE(people.invites(here).size(), 1);
+            QCOMPARE(people.invites(here).first().expires, here + hour / 2);
+            QCOMPARE(people.invites(here + hour).size(), 0);
+            people.apply({ { "t", "presence" }, { "id", kBob }, { "state", "playing" }, { "since", theirs + 1000 } });
+            QCOMPARE(people.find(kBob)->since, here + 1000);
+        }
+    }
+
+    // An invite to a pack and one to a world are two things; the same one again is not. With a service that keeps only
+    // the last invite of a friend the others are gone there, so they are gone here.
+    void invitesToTwoThingsStandBesideEachOther()
+    {
+        const auto invite = [](const char* id, const char* kind, const char* name) {
+            return QJsonObject{ { "t", "invite" }, { "id", id }, { "from", kBob }, { "name", "Bob" }, { "kind", kind }, { "expires", 5000 },
+                                { "game", QJsonObject{ { "name", name }, { "minecraft", "1.21.1" } } } };
+        };
+        const auto standing = [](const People& people) {
+            QStringList out;
+            for (const auto& one : people.invites(0))
+                out.append(one.id);
+            out.sort();
+            return out;
+        };
+        People people;
+        people.apply({ { "t", "hello" }, { "eachInvite", true }, { "friends", QJsonArray{ QJsonObject{ { "id", kBob }, { "name", "Bob" } } } } });
+        people.apply(invite("p1", "pack", "Sky"));
+        people.apply(invite("w1", "world", "Sky"));
+        people.apply(invite("p2", "pack", "Sea"));
+        QCOMPARE(standing(people), (QStringList{ "p1", "p2", "w1" }));
+        people.apply(invite("p3", "pack", "Sky"));
+        people.apply(invite("w2", "world", "Other"));
+        QCOMPARE(standing(people), (QStringList{ "p2", "p3", "w2" }));
+        // and after the list was asked for again
+        people.reset({});
+        people.apply(invite("p1", "pack", "Sky"));
+        people.apply(invite("w1", "world", "Sky"));
+        QCOMPARE(standing(people), (QStringList{ "p1", "w1" }));
+
+        people.apply({ { "t", "hello" } });
+        people.apply(invite("p1", "pack", "Sky"));
+        people.apply(invite("w1", "world", "Sky"));
+        QCOMPARE(standing(people), QStringList{ "w1" });
+    }
+
     void theFriendsPageReadsThem()
     {
         const auto entries = PortalSocial::parseFriendList(friendListJson(everybody(), kAlice), kAlice);

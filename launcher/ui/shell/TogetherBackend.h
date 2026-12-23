@@ -289,9 +289,12 @@ class Together : public QObject {
     static void widenNow();
     Q_INVOKABLE void settingTouched();
     void setBringing(const QString& what);
+    void saidGoodbye();
 
     QPointer<Window> m_window;
     Library* m_library;
+    // Deleting the account was asked for here, and no answer said yet that it was done or refused.
+    bool m_deleting = false;
     // Connect Modrinth was asked for before there was a Modrinth session on this PC.
     bool m_connectAfterSignIn = false;
     // Portal accounts this window already tried to link by itself, so a failure is not repeated each time /me answers.

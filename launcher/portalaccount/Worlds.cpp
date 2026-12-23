@@ -434,8 +434,11 @@ void Worlds::show()
     if (m_door)
         m_door->setAudience(who);
     const Keeper::Open open = m_here.isEmpty() ? Keeper::Open{} : Keeper::get()->openIn(m_here);
-    const bool should =
+    const bool could =
         service->online() && world && world->playing() && open.known && who != QLatin1String("off") && service->playingInstance() == m_here;
+    // The service takes a world only from somebody it shows as playing, and closes it when they are not. With "Show friends
+    // what I play" off the launcher says they are not, so no world is open then.
+    const bool should = could && APPLICATION->settings()->get("ShowWhatIPlay").toBool();
     if (who == QLatin1String("off")) {
         // Nobody may come in: whoever is in goes, and what was opened for them closes, also when the last of them left a
         // while ago. A world that is not open has nothing to close.
@@ -468,13 +471,10 @@ void Worlds::show()
             m_told.clear();
             if (std::exchange(m_shown, false))
                 emit hostingChanged();
-            // The service takes a world only from somebody it shows as playing, and with "Show friends what I
-            // play" off the launcher says it is not. The person hears why nobody can come, once for a game.
-            const bool sharing = APPLICATION->settings()->get("ShowWhatIPlay").toBool();
             // Too many questions at once, no answer in time, or a service that has not heard yet that this game
             // is being played: asked again after a pause that grows each time.
-            const bool later = reply.error == QLatin1String("slow_down") || reply.error == QLatin1String("timeout")
-                               || (reply.error == QLatin1String("not_playing") && sharing);
+            const bool later =
+                reply.error == QLatin1String("slow_down") || reply.error == QLatin1String("timeout") || reply.error == QLatin1String("not_playing");
             if (later) {
                 m_retryPause = m_retryPause == 0 ? 2000 : std::min(m_retryPause * 2, 60 * 1000);
                 m_retry.start(std::max(m_retryPause, reply.retryAfter * 1000));
@@ -491,16 +491,7 @@ void Worlds::show()
                 }
                 return;
             }
-            if (reply.error != QLatin1String("not_playing") || sharing) {
-                qCDebug(worldsLog) << "open:" << reply.error;
-                return;
-            }
-            if (m_toldSharing.contains(game))
-                return;
-            m_toldSharing.append(game);
-            emit trouble(tr("Friends cannot join this world"),
-                         tr("\"What I am playing\" is switched off, so nobody hears that you are playing. Switch it on under Settings, Sharing and privacy, "
-                            "and friends can come in."));
+            qCDebug(worldsLog) << "open:" << reply.error;
         });
     } else if (closing) {
         m_told.clear();
@@ -508,6 +499,13 @@ void Worlds::show()
     }
     if (changed)
         emit hostingChanged();
+    // The person hears why nobody can come, once for a game.
+    if (could && !should && !m_toldSharing.contains(m_here)) {
+        m_toldSharing.append(m_here);
+        emit trouble(tr("Friends cannot join this world"),
+                     tr("\"What I am playing\" is switched off, so nobody hears that you are playing. Switch it on under Settings, Sharing and privacy, "
+                        "and friends can come in."));
+    }
 }
 
 Worlds::Guest* Worlds::guest(const QString& pass)
@@ -870,7 +868,7 @@ void Worlds::sendAway(const QString& friendId)
     show();
 }
 
-void Worlds::invite(const QString& friendId)
+void Worlds::invite(const QString& friendId, const std::function<void()>& sent)
 {
     if (!m_shown)
         return;
@@ -883,8 +881,10 @@ void Worlds::invite(const QString& friendId)
     door().meet(friendId);
     keepDoor();
     Service::get()->ask(this, message("invite.send", { { QStringLiteral("to"), friendId }, { QStringLiteral("kind"), QStringLiteral("world") } }),
-                        [this](const Reply& reply) {
-                            if (!reply.ok)
+                        [this, sent](const Reply& reply) {
+                            if (reply.ok)
+                                sent();
+                            else
                                 emit trouble(tr("The invite was not sent"), reply.message);
                         });
     show();
@@ -929,11 +929,17 @@ void Worlds::heard(const QJsonObject& said)
             if (m_knocks.removeIf([&](const Knock& one) { return one.id == id; }) > 0)
                 emit hostingChanged();
         });
+    } else if (kind == QLatin1String("knock.gone")) {
+        // They do not want to come any more.
+        if (m_knocks.removeIf([&](const Knock& one) { return one.id == text("id"); }) > 0)
+            emit hostingChanged();
     } else if (kind == QLatin1String("joining")) {
         letIn(text("pass"), text("who"));
     } else if (kind == QLatin1String("join.yes")) {
         if (m_visit.step == Visit::Step::Waiting && text("host") == m_visit.host)
             enter(text("pass"));
+        else if (text("pass") != m_visit.pass)
+            giveBack(text("pass"));
     } else if (kind == QLatin1String("join.no")) {
         if (m_visit.step == Visit::Step::Waiting && text("host") == m_visit.host)
             visitFailed(tr("%1 would rather play alone right now.").arg(m_visit.name));
@@ -1036,6 +1042,7 @@ void Worlds::setStep(Visit::Step step)
 void Worlds::startVisit(const QString& hostId, const QString& instanceId, bool sure)
 {
     leave();
+    ++m_visitTurn;
     const Person* host = Service::get()->people().find(hostId);
     m_visit.host = hostId;
     m_visit.name = host ? host->name : QString();
@@ -1055,9 +1062,11 @@ void Worlds::join(const QString& hostId, const QString& instanceId, bool sure)
         return;
     }
     setStep(Visit::Step::Asking);
-    Service::get()->ask(this, message("join", { { QStringLiteral("host"), hostId } }), [this, hostId](const Reply& reply) {
-        if (m_visit.step != Visit::Step::Asking || m_visit.host != hostId)
+    Service::get()->ask(this, message("join", { { QStringLiteral("host"), hostId } }), [this, turn = m_visitTurn](const Reply& reply) {
+        if (m_visit.step != Visit::Step::Asking || turn != m_visitTurn) {
+            giveBack(reply.body.value(QStringLiteral("pass")).toString());
             return;
+        }
         if (!reply.ok) {
             visitFailed(reply.message);
         } else if (reply.body.value(QStringLiteral("answer")).toString() == QLatin1String("yes")) {
@@ -1083,10 +1092,12 @@ void Worlds::acceptInvite(const Invite& invite, const QString& instanceId, bool 
         return;
     }
     setStep(Visit::Step::Asking);
-    Service::get()->ask(this, message("invite.accept", { { QStringLiteral("id"), invite.id } }), [this, invite](const Reply& reply) {
-        Service::get()->inviteAnswered(invite.id);
-        if (m_visit.step != Visit::Step::Asking || m_visit.host != invite.from)
+    Service::get()->ask(this, message("invite.accept", { { QStringLiteral("id"), invite.id } }), [this, invite, turn = m_visitTurn](const Reply& reply) {
+        Service::get()->inviteAnswered(invite.id, reply);
+        if (m_visit.step != Visit::Step::Asking || turn != m_visitTurn) {
+            giveBack(reply.body.value(QStringLiteral("pass")).toString());
             return;
+        }
         if (!reply.ok)
             visitFailed(reply.message);
         else
@@ -1243,6 +1254,12 @@ void Worlds::visitFailed(const QString& problem)
     setStep(Visit::Step::Failed);
 }
 
+void Worlds::giveBack(const QString& pass)
+{
+    if (!pass.isEmpty())
+        Service::get()->ask(this, message("pass.end", { { QStringLiteral("pass"), pass } }));
+}
+
 void Worlds::visitEnded()
 {
     m_waiting.stop();
@@ -1260,8 +1277,10 @@ void Worlds::visitEnded()
         m_link->deleteLater();
         m_link = nullptr;
     }
-    if (!m_visit.pass.isEmpty())
-        Service::get()->ask(this, message("pass.end", { { QStringLiteral("pass"), m_visit.pass } }));
+    giveBack(m_visit.pass);
+    // The question goes from the host's screen. A service that does not know this message leaves it there until it runs out.
+    if (m_visit.step == Visit::Step::Asking || m_visit.step == Visit::Step::Waiting)
+        Service::get()->ask(this, message("knock.cancel", { { QStringLiteral("host"), m_visit.host } }));
     if (m_visit.step == Visit::Step::There)
         Keeper::get()->visiting(m_visit.host);
     m_visit = {};
