@@ -100,7 +100,8 @@ void LaunchController::decideAccount()
 
     // Select the account to use. If the instance has a specific account set, that will be used. Otherwise, the default account will be used
     auto* accounts = APPLICATION->accounts();
-    const auto instanceAccountId = m_instance->settings()->get("InstanceAccountId").toString();
+    const bool ownAccount = m_instance->settings()->get("UseAccountForInstance").toBool();
+    const QString instanceAccountId = ownAccount ? m_instance->settings()->get("InstanceAccountId").toString() : QString();
     const auto instanceAccountIndex = accounts->findAccountByProfileId(instanceAccountId);
     if (instanceAccountIndex == -1 || instanceAccountId.isEmpty()) {
         m_accountToUse = accounts->defaultAccount();

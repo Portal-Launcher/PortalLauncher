@@ -92,7 +92,9 @@ MinecraftAccountPtr accountFor(BaseInstance* instance, const QString& asked)
     if (!asked.isEmpty())
         return accountById(asked);
     AccountList* accounts = APPLICATION->accounts();
-    const QString own = instance ? instance->settings()->get("InstanceAccountId").toString() : QString();
+    // The account stays noted when the instance goes back to the usual one.
+    const bool ownAccount = instance && instance->settings()->get("UseAccountForInstance").toBool();
+    const QString own = ownAccount ? instance->settings()->get("InstanceAccountId").toString() : QString();
     if (!own.isEmpty()) {
         const int at = accounts->findAccountByProfileId(own);
         if (at >= 0)
