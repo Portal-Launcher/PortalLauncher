@@ -1457,8 +1457,10 @@ void Together::inviteToWorld(const QString& userId, const QString& name)
     // They come straight in when they accept: what a direct line means is said before the invite goes out.
     if (!hosting() || !toldDirect([this, userId, name] { inviteToWorld(userId, name); }))
         return;
-    Worlds::get()->invite(userId);
-    toast(str("success"), tr("Invited %1").arg(name), tr("They come straight in when they accept."));
+    Worlds::get()->invite(userId, [self = QPointer<Together>(this), name] {
+        if (self)
+            self->toast(str("success"), tr("Invited %1").arg(name), tr("They come straight in when they accept."));
+    });
 }
 
 // ---------------------------------------------------------------------------

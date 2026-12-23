@@ -868,7 +868,7 @@ void Worlds::sendAway(const QString& friendId)
     show();
 }
 
-void Worlds::invite(const QString& friendId)
+void Worlds::invite(const QString& friendId, const std::function<void()>& sent)
 {
     if (!m_shown)
         return;
@@ -881,8 +881,10 @@ void Worlds::invite(const QString& friendId)
     door().meet(friendId);
     keepDoor();
     Service::get()->ask(this, message("invite.send", { { QStringLiteral("to"), friendId }, { QStringLiteral("kind"), QStringLiteral("world") } }),
-                        [this](const Reply& reply) {
-                            if (!reply.ok)
+                        [this, sent](const Reply& reply) {
+                            if (reply.ok)
+                                sent();
+                            else
                                 emit trouble(tr("The invite was not sent"), reply.message);
                         });
     show();

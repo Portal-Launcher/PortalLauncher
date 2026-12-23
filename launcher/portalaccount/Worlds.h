@@ -97,7 +97,8 @@ class Worlds : public QObject {
     const QList<Knock>& knocks() const { return m_knocks; }
     void answerKnock(const QString& knockId, bool yes);
     void sendAway(const QString& friendId);
-    void invite(const QString& friendId);
+    // `sent`: called once the invite is really out. When it is not, the person hears it as trouble().
+    void invite(const QString& friendId, const std::function<void()>& sent);
     // The person at this PC added or accepted a friend, or took one off the list. Taken off counts at once, before the
     // service is told, and ends their visit. True when they came in without asking until then, for an Undo.
     void met(const QString& id);
