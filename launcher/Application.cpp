@@ -2119,7 +2119,8 @@ void Application::performMainStartupAction()
             const bool started = notStarted.isEmpty() && launch(inst, m_launchOffline ? LaunchMode::Offline : LaunchMode::Normal, targetToJoin, accountToUse,
                                                                 m_offlineName, m_warmLaunch, &notStarted);
 
-            if (started && !m_showMainWindow) {
+            // A link that came meanwhile needs the window it opens in.
+            if (started && !m_showMainWindow && m_urlsToImport.isEmpty()) {
                 reachedOpen();  // a game started from a shortcut: no window is wanted
                 return;
             }
@@ -2131,7 +2132,8 @@ void Application::performMainStartupAction()
             qDebug() << "<> Showing window of instance " << m_instanceIdToShowWindowOf;
             showInstanceWindow(inst);
             reachedOpen();
-            return;
+            if (m_urlsToImport.isEmpty())
+                return;
         }
     }
     if (!m_mainWindow && !m_shell) {
@@ -2300,9 +2302,16 @@ void Application::messageReceived(const QByteArray& message)
 
     if (status() != Initialized) {
         bool isLoginAtempt = false;
-        if (command == "import") {
-            QString url = received.args["url"];
-            isLoginAtempt = !url.isEmpty() && normalizeImportUrl(url).scheme() == BuildConfig.LAUNCHER_APP_BINARY_NAME;
+        if (command == "import" && !received.args["url"].isEmpty()) {
+            const QUrl url = normalizeImportUrl(received.args["url"]);
+            // The browser's answer to a sign-in in the setup, which waits for it. The links of Portal share its scheme.
+            isLoginAtempt = m_settings && m_accounts && url.scheme() == BuildConfig.LAUNCHER_APP_BINARY_NAME && url.host() == QLatin1String("oauth");
+            if (!isLoginAtempt) {
+                // Opened with those from the command line, once there is a window for them (performMainStartupAction).
+                qDebug() << "Received a link while still initializing. It is opened once Portal is.";
+                m_urlsToImport.append(url);
+                return;
+            }
         }
         if (!isLoginAtempt) {
             qDebug() << "Received message" << message << "while still initializing. It will be ignored.";
