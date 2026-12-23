@@ -565,11 +565,9 @@ FocusScope {
                 privateSwitch.checked = tab.servers.isKeptPrivate(address)
                 return
             }
-            if (server)
-                tab.servers.edit(server, nameField.text.trim(), addressField.text.trim())
-            else
-                tab.servers.add(nameField.text.trim(), addressField.text.trim())
-            close()
+            // What was typed stays when it could not be saved.
+            if (server ? tab.servers.edit(server, nameField.text.trim(), address) : tab.servers.add(nameField.text.trim(), address))
+                close()
         }
 
         Column {
