@@ -1404,7 +1404,7 @@ Item {
         } else if (kind === "cards" && target !== null) {
             Library.setGroupMany(what, target)
             const group = Library.groups.find(g => g.name === target)
-            App.toast("success", what.length === 1 ? qsTr("%1 moved to %2").arg(what[0].name).arg(group ? group.title : target)
+            App.toast("success", what.length === 1 ? Format.fill(qsTr("%1 moved to %2"), what[0].name, group ? group.title : target)
                                                    : qsTr("%Ln instances moved to %1", "", what.length).arg(group ? group.title : target), "")
         } else if (kind === "group" && target !== null) {
             const names = Library.groups.map(g => g.name).filter(n => n.length > 0 && n !== what)

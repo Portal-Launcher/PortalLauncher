@@ -52,3 +52,9 @@ function hours(seconds) {
 function count(n, one, many) {
     return n === 1 ? one : many.arg(Number(n).toLocaleString(Qt.locale(), "f", 0))
 }
+
+// Puts values into a sentence all at once: fill(qsTr("%1 moved to %2"), a, b). With .arg() after .arg() a name that has
+// "%1" in it would take the value that comes next.
+function fill(text, ...values) {
+    return text.replace(/%([1-9])/g, (mark, n) => n <= values.length ? String(values[n - 1]) : mark)
+}

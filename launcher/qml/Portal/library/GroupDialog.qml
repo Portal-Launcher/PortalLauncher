@@ -1,6 +1,7 @@
 import QtQuick
 import Portal
 import Portal.Backend
+import "../Format.js" as Format
 
 // Name, marker icon and color for a group. Also where a group gets deleted.
 Dialog {
@@ -55,8 +56,8 @@ Dialog {
         if (joining.length === 1)
             return qsTr("%1 goes in it.").arg(names[0])
         if (joining.length === 2)
-            return qsTr("%1 and %2 go in it.").arg(names[0]).arg(names[1])
-        return qsTr("%1, %2 and %3 more go in it.").arg(names[0]).arg(names[1]).arg(joining.length - 2)
+            return Format.fill(qsTr("%1 and %2 go in it."), names[0], names[1])
+        return Format.fill(qsTr("%1, %2 and %3 more go in it."), names[0], names[1], joining.length - 2)
     }
     width: Math.min(440, roomWide - 48)
 
