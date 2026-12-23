@@ -609,9 +609,16 @@ Stop-Fakes $dir
 
 Section 'Portal opened again while its update waits'
 # The Portal that is open again has the update as ready, and hands it over when it closes: this run steps back.
+$starts = Get-LauncherStarts
 $again = Start-Process -FilePath (Join-Path $dir 'portallauncher.exe') -PassThru
 Same (Run $box '--apply', $staging, '--pid', "$($fake.Id)" -program $helper -timeout 40) 3 'it steps back (3) instead of waiting for Portal to close'
 Check (-not $again.HasExited) 'Portal stays open'
+Same (Get-LauncherStarts) ($starts + 1) 'and is not started once more'
+# After Restart now it is: the one that runs may have no window, and an open Portal only comes forward.
+Same (Run $box '--apply', $staging, '--pid', "$($fake.Id)", '--relaunch' -program $helper -timeout 40) 3 'asked to open Portal, it steps back too'
+$deadline = (Get-Date).AddSeconds(10)
+while ((Get-LauncherStarts) -lt ($starts + 2) -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 200 }
+Same (Get-LauncherStarts) ($starts + 2) 'and starts Portal, so that it comes forward'
 Same (Get-FileHash -LiteralPath (Join-Path $dir 'portallauncher.exe')).Hash (Expected $v3)['portallauncher.exe'] 'nothing was changed'
 Check (Test-Path -LiteralPath (Join-Path $staging 'stage.json')) 'and the update is still staged'
 Stop-Fakes $dir

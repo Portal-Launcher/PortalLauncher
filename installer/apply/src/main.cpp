@@ -13,8 +13,9 @@
 // than a second (update_window.h). The exit codes are the installer's (args.h); each run also leaves
 // %LOCALAPPDATA%\PortalLauncher\result-<launcher pid>.json for the launcher (writeResult).
 //
-// Portal opened again meanwhile ends the wait: the update stays staged, and goes in when that Portal closes. One run at
-// a time for each install (Turn): a newer one takes over from one that still waits, and waits for one that swaps.
+// Portal opened again meanwhile ends the wait: the update stays staged, and goes in when that Portal closes. With
+// --relaunch that Portal is brought forward. One run at a time for each install (Turn): a newer one takes over from one
+// that still waits, and waits for one that swaps.
 //
 // It takes the installer's lock only for the swap itself, so the installer is never shut out while a game runs. While
 // files move, Windows is asked to wait before shutting down, and a RunOnce entry finishes the swap at the next sign-in
@@ -423,6 +424,7 @@ int apply(const Options& o, const fs::path& dir, const Turn& turn, HMONITOR moni
         std::expected<void, up::Error> r;
         if (!halted() && !waitForProcess(o.pid, 0))
             r = std::unexpected(makeError(up::codes::running, "Portal Launcher did not close.", true));
+        bool openAgain = false;  // the wait ended because Portal is open again
         const bool in = r && !halted() && alreadyIn(dir, o.staging);
         if (in)
             logLine(L"the update is in already");
@@ -442,6 +444,7 @@ int apply(const Options& o, const fs::path& dir, const Turn& turn, HMONITOR moni
                     if (!openSince)
                         openSince = now;
                     if (now - openSince >= kOpenAgain) {
+                        openAgain = true;
                         r = std::unexpected(makeError(up::codes::cancelled, "Portal Launcher is open again. Nothing was changed."));
                         break;
                     }
@@ -541,6 +544,10 @@ int apply(const Options& o, const fs::path& dir, const Turn& turn, HMONITOR moni
                 after.opened = opened ? *opened : Opened{ "crashed", {}, {} };
             }
         } else if (code == exitcode::ok || code == exitcode::cancelled) {
+            // What runs from this install may have no window (an export from a terminal, a Portal that hangs as it
+            // closes) or use another data folder. An open Portal only comes forward.
+            if (openAgain && o.relaunch && !halted())
+                launchPortal(dir);
             ui([&win] { win.close(); });
         } else if (code == exitcode::rollbackFailed) {
             after.then = After::Then::Repair;
