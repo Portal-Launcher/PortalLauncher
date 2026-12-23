@@ -6,6 +6,9 @@
 #include <QDataStream>
 #include <QDir>
 #include <QFile>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
 #include <QRandomGenerator>
@@ -402,6 +405,47 @@ class ShelfTest : public QObject {
         QTest::qWait(2000);
         QCOMPARE(google.asked.size(), asked);
         disconnect(ann.shelf.get(), nullptr, this, nullptr);
+    }
+
+    void whatJustArrivedIsNotThrownAway()
+    {
+        FakeGoogle google;
+        Pc ann(&google, "ann", "ann1");
+        QTRY_VERIFY_WITH_TIMEOUT(ann.shelf->ready(), kWait);
+        ann.shelf->setKey(kWorld, freshKey());
+        const Kept save = ann.evening({ { "region/r.0.0.mca", noise(14, 600'000) } });
+        // It is there, and then something goes wrong.
+        google.linksDown = true;
+        ann.shelf->put({ kWorld, "Skyhold", save, kBoth });
+        QTRY_COMPARE_WITH_TIMEOUT(ann.shelf->status(kWorld).is, Shelf::Is::Waiting, kWait);
+        QCOMPARE(google.of("ann", "pack").size(), 1);
+        const QString id = google.of("ann", "pack").first().id;
+        google.linksDown = false;
+        ann.shelf->again();
+        QVERIFY(ann.puts(save, kBoth));
+        QCOMPARE(google.of("ann", "pack").size(), 1);
+        QCOMPARE(google.of("ann", "pack").first().id, id);
+        QTest::qWait(300);
+        ann.cut();
+
+        const QDir notes(ann.dir.path() + "/notes");
+        const QStringList names = notes.entryList({ "*.shelf" });
+        QCOMPARE(names.size(), 1);
+        const QString note = notes.filePath(names.first());
+        const auto read = [&note] {
+            QFile file(note);
+            return file.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(file.readAll()).object() : QJsonObject();
+        };
+        QJsonObject json = read();
+        QCOMPARE(json["packs"].toArray().size(), 1);
+        QCOMPARE(json["trash"].toArray().size(), 0);
+        // What Portal wrote down wrongly before puts itself right.
+        json["trash"] = QJsonArray{ QJsonObject{ { "id", id }, { "after", 1 } } };
+        put(note, QJsonDocument(json).toJson());
+        ann.start();
+        QTRY_VERIFY_WITH_TIMEOUT(!read().isEmpty() && read()["trash"].toArray().isEmpty(), kWait);
+        QVERIFY(google.files.contains(id));
+        QVERIFY(ann.shelf->holds(kWorld, save.mark, kBoth));
     }
 
     void somebodyIsTakenOff()

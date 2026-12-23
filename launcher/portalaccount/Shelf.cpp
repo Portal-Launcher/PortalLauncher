@@ -139,6 +139,12 @@ Shelf::Book Shelf::Book::read(const QJsonObject& json)
     return out;
 }
 
+bool Shelf::Book::uses(const QString& id) const
+{
+    return keyFile == id || std::any_of(packs.cbegin(), packs.cend(), [&id](const Pack& one) { return one.id == id; })
+           || std::any_of(covers.cbegin(), covers.cend(), [&id](const Covered& one) { return one.id == id; });
+}
+
 Shelf::Shelf(GoogleDrive* drive, QObject* parent) : QObject(parent), m_drive(drive), m_stop(std::make_shared<std::atomic_bool>(false))
 {
     m_pool.setMaxThreadCount(1);
@@ -802,6 +808,8 @@ void Shelf::nextPack()
             done.id = id;
             done.resource = answer.json.value(QStringLiteral("resourceKey")).toString();
             book.packs.prepend(done);
+            // Portal was interrupted when it had just arrived, and took it for a file nobody knows.
+            book.trash.removeIf([&id](const Trash& one) { return one.id == id; });
             write(world);
             nextPack();
         });
@@ -1018,6 +1026,9 @@ void Shelf::sent(const Answer& answer)
 
 void Shelf::sweep(const QString& world)
 {
+    // Whatever was written down once: what is needed stays.
+    if (Book& book = this->book(world); book.trash.removeIf([&book](const Trash& one) { return book.uses(one.id); }) > 0)
+        write(world);
     const Book now = book(world);
     const auto it = std::find_if(now.trash.cbegin(), now.trash.cend(), [](const Trash& one) { return one.after <= nowMs(); });
     if (it == now.trash.cend()) {

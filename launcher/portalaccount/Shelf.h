@@ -154,6 +154,8 @@ class Shelf : public QObject {
         QString keyFile;
         QJsonObject json() const;
         static Book read(const QJsonObject& json);
+        // Something here still needs that file.
+        bool uses(const QString& id) const;
         bool empty() const { return packs.isEmpty() && going.isEmpty() && covers.isEmpty() && trash.isEmpty() && keyFile.isEmpty(); }
     };
     struct World {
