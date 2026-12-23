@@ -28455,8 +28455,8 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
         <translation>Crea desde %1</translation>
     </message>
     <message>
-        <source>Have a mod or a pack on Modrinth that everybody can see, connect that account, and press Check.</source>
-        <translation>Ten un mod o un pack en Modrinth que todos puedan ver, conecta esa cuenta y pulsa Comprobar.</translation>
+        <source>Have a mod or a pack on Modrinth with more than 10,000 downloads, connect that account, and press Check.</source>
+        <translation>Ten un mod o un pack en Modrinth con más de 10 000 descargas, conecta esa cuenta y pulsa Comprobar.</translation>
     </message>
     <message>
         <source>Contributor</source>

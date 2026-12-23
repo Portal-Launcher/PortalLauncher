@@ -28240,8 +28240,8 @@ Are you sure?</source>
         <translation>自 %1 起成为创作者</translation>
     </message>
     <message>
-        <source>Have a mod or a pack on Modrinth that everybody can see, connect that account, and press Check.</source>
-        <translation>在 Modrinth 上有一个所有人都能看到的 Mod 或整合包，连接该账户，然后点击“检查”。</translation>
+        <source>Have a mod or a pack on Modrinth with more than 10,000 downloads, connect that account, and press Check.</source>
+        <translation>在 Modrinth 上有一个下载量超过 10,000 次的 Mod 或整合包，连接该账户，然后点击“检查”。</translation>
     </message>
     <message>
         <source>Contributor</source>

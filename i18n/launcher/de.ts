@@ -28455,8 +28455,8 @@ Bist du sicher?</translation>
         <translation>Ersteller seit %1</translation>
     </message>
     <message>
-        <source>Have a mod or a pack on Modrinth that everybody can see, connect that account, and press Check.</source>
-        <translation>Stell einen Mod oder ein Paket für alle sichtbar auf Modrinth, verbinde das Konto und klicke auf „Prüfen“.</translation>
+        <source>Have a mod or a pack on Modrinth with more than 10,000 downloads, connect that account, and press Check.</source>
+        <translation>Hab auf Modrinth einen Mod oder ein Paket mit mehr als 10.000 Downloads, verbinde das Konto und klicke auf „Prüfen“.</translation>
     </message>
     <message>
         <source>Contributor</source>
