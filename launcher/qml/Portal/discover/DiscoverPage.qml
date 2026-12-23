@@ -1100,7 +1100,7 @@ FocusScope {
             else
                 page.openPlace({ kind: "section", key: section.key })
         }
-        function onCollectionOpened(collection) { page.openPlace({ kind: "collection", id: collection.id, title: collection.title, text: collection.text }) }
+        function onCollectionOpened(collection) { page.openPlace({ kind: "collection", id: collection.id }) }
         function onCreatorOpened(creator) { page.openCreator(creator) }
         function onCreatorsOpened() { page.openPlace({ kind: "creators" }) }
         function onKindOpened(key) {
