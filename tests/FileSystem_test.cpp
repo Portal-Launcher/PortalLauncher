@@ -280,6 +280,59 @@ class FileSystemTest : public QObject {
         QVERIFY(QFile::exists(to.filePath("c.txt")));
     }
 
+    // Portal saves the settings of an instance while it is being copied: for a moment they lie there under another name.
+    void test_a_file_that_was_being_saved_is_not_missed_data()
+    {
+        QTest::addColumn<QString>("way");
+        QTest::newRow("copied") << "copy";
+        QTest::newRow("hard links") << "link";
+        QTest::newRow("cloned") << "clone";
+    }
+    void test_a_file_that_was_being_saved_is_not_missed()
+    {
+        QFETCH(QString, way);
+        QTemporaryDir from, to;
+        for (const char* name : { "instance.cfg", "instance.cfg.EckTef", "notes.backup" }) {
+            QFile file(from.filePath(name));
+            QVERIFY(file.open(QIODevice::WriteOnly));
+            file.write(name);
+        }
+        // Listed, and gone before its turn comes.
+        const Filter gone = [&from](const QString& name) {
+            if (name == "instance.cfg.EckTef" || name == "notes.backup")
+                QFile::remove(from.filePath(name));
+            return false;
+        };
+        const auto run = [&](const Filter& filter) {
+            if (way == "link") {
+                FS::create_link link(from.path(), to.path());
+                link.linkRecursively(true).useHardLinks(true).matcher(filter);
+                return link();
+            }
+            if (way == "clone") {
+                FS::clone clone(from.path(), to.path());
+                clone.matcher(filter);
+                return clone();
+            }
+            FS::copy copy(from.path(), to.path());
+            copy.matcher(filter);
+            return copy();
+        };
+        if (way == "clone" && !FS::canClone(from.path(), to.path()))
+            QSKIP("Files cannot be cloned on this drive");
+        // A file of the player's that disappears is still said, whatever its ending.
+        QVERIFY(!run(gone));
+        QVERIFY(!QFile::exists(to.filePath("instance.cfg.EckTef")));
+
+        QVERIFY(QDir(to.path()).removeRecursively());
+        QVERIFY(QDir().mkpath(to.path()));
+        QFile passing(from.filePath("instance.cfg.EckTef"));
+        QVERIFY(passing.open(QIODevice::WriteOnly));
+        passing.close();
+        QVERIFY(run(gone));
+        QCOMPARE(QDir(to.path()).entryList(QDir::Files | QDir::Hidden), QStringList{ "instance.cfg" });
+    }
+
     void test_copy_whole_or_nothing()
     {
         QTemporaryDir dir;
