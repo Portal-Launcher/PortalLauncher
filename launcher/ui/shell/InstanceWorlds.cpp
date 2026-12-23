@@ -777,6 +777,8 @@ void InstanceWorlds::remove(QObject* world)
                 return;
             if (!inBin->isEmpty())
                 self->m_inBin.insert(folder, *inBin);
+            else  // An older world of that name may still lie there, and is not the one to bring back.
+                self->m_inBin.remove(folder);
             self->m_deleted.insert(folder, name);
         });
 }
