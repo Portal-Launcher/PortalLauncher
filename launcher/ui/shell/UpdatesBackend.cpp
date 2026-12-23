@@ -838,6 +838,8 @@ void UpdatesBackend::scanned(const QString& instanceId, const ::Updates::Scanned
         watch.cached = true;
         watch.problem.clear();
         publish(instanceId);
+        // The answer was kept from before; what the libraries in it are called is not in it.
+        nameUnknown(instanceId);
         checkPack(instanceId);
         QTimer::singleShot(0, this, &UpdatesBackend::nextInSweep);
         return;
@@ -1072,46 +1074,62 @@ void UpdatesBackend::nameUnknown(const QString& instanceId)
     QSet<QString> have;
     for (const ::Updates::Have& h : watch.haves)
         have.insert(h.key);
-    QStringList modrinth;
-    QJsonArray flame;
+    QStringList missing;
     for (const ::Updates::Offer& offer : watch.saved.found.offers) {
         for (const QString& key : offer.to.requiredKeys()) {
-            if (have.contains(key) || m_titles.contains(key))
-                continue;
-            if (Discovery::sourceOfKey(key) == QLatin1String("curseforge"))
-                flame.append(Discovery::rawIdOfKey(key).toLongLong());
-            else if (!modrinth.contains(key))
-                modrinth.append(key);
+            if (!have.contains(key) && !missing.contains(key))
+                missing.append(key);
         }
     }
+    nameKeys(missing, [] {});
+}
+
+void UpdatesBackend::nameKeys(const QStringList& keys, const std::function<void()>& then)
+{
+    QStringList modrinth;
+    QJsonArray flame;
+    for (const QString& key : keys) {
+        if (m_titles.contains(key))
+            continue;
+        if (Discovery::sourceOfKey(key) == QLatin1String("curseforge"))
+            flame.append(Discovery::rawIdOfKey(key).toLongLong());
+        else
+            modrinth.append(key);
+    }
+    if ((modrinth.isEmpty() && flame.isEmpty()) || keptFromSites()) {
+        then();
+        return;
+    }
+    const auto open = std::make_shared<int>((modrinth.isEmpty() ? 0 : 1) + (flame.isEmpty() ? 0 : 1));
     if (!modrinth.isEmpty()) {
-        QJsonArray ids;
-        for (const QString& id : modrinth)
-            ids.append(id);
-        const QString list = QString::fromLatin1(QUrl::toPercentEncoding(QString::fromUtf8(QJsonDocument(ids).toJson(QJsonDocument::Compact))));
-        Discovery::fetch(this, apiUrl(Discovery::modrinthBase() + QStringLiteral("/projects?ids=") + list), [this](const Discovery::Reply& reply) {
-            if (!reply.ok)
-                return;
-            for (const QJsonValue& value : QJsonDocument::fromJson(reply.body).array()) {
-                const QJsonObject project = value.toObject();
-                m_titles.insert(project.value(QStringLiteral("id")).toString(), project.value(QStringLiteral("title")).toString());
-                m_slugs.insert(project.value(QStringLiteral("id")).toString(), project.value(QStringLiteral("slug")).toString());
+        const QString list = QString::fromLatin1(QUrl::toPercentEncoding(QString::fromUtf8(QJsonDocument(QJsonArray::fromStringList(modrinth)).toJson(QJsonDocument::Compact))));
+        Discovery::fetch(this, apiUrl(Discovery::modrinthBase() + QStringLiteral("/projects?ids=") + list), [this, open, then](const Discovery::Reply& reply) {
+            if (reply.ok) {
+                for (const QJsonValue& value : QJsonDocument::fromJson(reply.body).array()) {
+                    const QJsonObject project = value.toObject();
+                    m_titles.insert(project.value(QStringLiteral("id")).toString(), project.value(QStringLiteral("title")).toString());
+                    m_slugs.insert(project.value(QStringLiteral("id")).toString(), project.value(QStringLiteral("slug")).toString());
+                }
+                bump();
             }
-            bump();
+            if (--*open == 0)
+                then();
         });
     }
     if (!flame.isEmpty()) {
         const QByteArray body = QJsonDocument(QJsonObject{ { QStringLiteral("modIds"), flame } }).toJson(QJsonDocument::Compact);
-        Discovery::fetchPost(this, apiUrl(Discovery::curseforgeBase() + QStringLiteral("/mods")), body, [this](const Discovery::Reply& reply) {
-            if (!reply.ok)
-                return;
-            for (const QJsonValue& value : QJsonDocument::fromJson(reply.body).object().value(QStringLiteral("data")).toArray()) {
-                const QJsonObject mod = value.toObject();
-                const QString key = Discovery::projectKey(QStringLiteral("curseforge"), QString::number(mod.value(QStringLiteral("id")).toInteger()));
-                m_titles.insert(key, mod.value(QStringLiteral("name")).toString());
-                m_slugs.insert(key, mod.value(QStringLiteral("slug")).toString());
+        Discovery::fetchPost(this, apiUrl(Discovery::curseforgeBase() + QStringLiteral("/mods")), body, [this, open, then](const Discovery::Reply& reply) {
+            if (reply.ok) {
+                for (const QJsonValue& value : QJsonDocument::fromJson(reply.body).object().value(QStringLiteral("data")).toArray()) {
+                    const QJsonObject mod = value.toObject();
+                    const QString key = Discovery::projectKey(QStringLiteral("curseforge"), QString::number(mod.value(QStringLiteral("id")).toInteger()));
+                    m_titles.insert(key, mod.value(QStringLiteral("name")).toString());
+                    m_slugs.insert(key, mod.value(QStringLiteral("slug")).toString());
+                }
+                bump();
             }
-            bump();
+            if (--*open == 0)
+                then();
         });
     }
 }
@@ -1747,7 +1765,8 @@ void UpdatesBackend::prepare(UpdateRun* run, std::function<void()> then)
                     step.toVersion = best.number;
                     step.install = { { "site", best.site },
                                      { "raw", best.raw },
-                                     { "slug", m_slugs.value(key, key) },
+                                     // Never the key itself: the file of a "cf:123" cannot be written on Windows.
+                                     { "slug", m_slugs.value(key, Discovery::rawIdOfKey(key)) },
                                      { "name", m_titles.value(key, best.fileName) },
                                      { "addonId", Discovery::rawIdOfKey(key) },
                                      { "origin", QStringLiteral("added") } };

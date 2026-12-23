@@ -214,6 +214,8 @@ class UpdatesBackend : public QObject {
     void bump();
     void loadRuns(const QString& instanceId);
     void nameUnknown(const QString& instanceId);
+    // Asks the sites what these projects are called, those not known yet; `then` runs either way.
+    void nameKeys(const QStringList& keys, const std::function<void()>& then);
     QObject* enqueue(const QString& instanceId, const ::Updates::Journal& journal, bool resolveNeeds);
     void setPin(const QString& instanceId, const QString& key, bool on, const QString& version);
     void prepare(UpdateRun* run, std::function<void()> then);
