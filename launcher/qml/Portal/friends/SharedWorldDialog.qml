@@ -67,6 +67,7 @@ Dialog {
         sharingId = ""
         evenings = []
         filter = ""
+        search.text = ""
         open()
     }
     function mayOf(person) {
