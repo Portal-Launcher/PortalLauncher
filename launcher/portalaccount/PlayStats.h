@@ -27,12 +27,15 @@ class PlayLedger;
 // One play session, as the account's statistics take it.
 QJsonObject playRecord(const QString& id, qint64 startMs, qint64 endMs, int minutesEastOfUtc, const Game& game, bool crashed);
 
-// A name for a world that says nothing about it: the same world gives the same name on this
-// PC every time, and nobody can read the folder or the instance out of it.
-QString worldKey(const QString& accountId, const QString& instanceId, const QString& folder);
+// A name for a world that says nothing about it: the same world gives the same name every time, and nobody can read
+// the folder, the instance or the seed out of it. The seed tells two worlds in folders of the same name apart: on two
+// PCs with an instance of the same name, and one made after another was deleted. Without one it is the name launchers
+// up to 2.3.0 gave a world.
+QString worldKey(const QString& accountId, const QString& instanceId, const QString& folder, const QString& seed = {});
 
 // The statistics files Minecraft wrote for this player in the worlds played since `sinceMs`:
-// [{ folder, stats, fresh, advancements, mode, hardcore }], where fresh says the world was made in that time,
+// [{ folder, stats, fresh, advancements, mode, hardcore, seed }], where fresh says the world was made in that time (a
+// backup put back in it is not), seed is for its key alone and goes nowhere,
 // stats is in the shape Minecraft has written since 1.13 (older files are turned into it), advancements is
 // {id: doneAt} for the ones completed, and mode and hardcore come from level.dat. A world with any file that cannot
 // be read whole is left out this time: nothing is ever sent half. Reads files: never on the window's thread.

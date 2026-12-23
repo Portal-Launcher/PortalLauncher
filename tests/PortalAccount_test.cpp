@@ -397,8 +397,8 @@ struct FakePc {
     }
 };
 
-// A level.dat as Minecraft writes it, gzipped NBT: { Data: { GameType, hardcore, LevelName } }.
-QByteArray levelDat(int gameType, bool hardcore)
+// A level.dat as Minecraft writes it, gzipped NBT: { Data: { GameType, hardcore, LevelName } }, and RandomSeed with one.
+QByteArray levelDat(int gameType, bool hardcore, qint64 seed = 0)
 {
     QByteArray nbt;
     const auto name = [&nbt](const QByteArray& text) {
@@ -421,6 +421,12 @@ QByteArray levelDat(int gameType, bool hardcore)
     name("LastPlayed");
     for (int shift = 56; shift >= 0; shift -= 8)
         nbt.append(static_cast<char>((1709312651000LL >> shift) & 0xff));
+    if (seed != 0) {
+        nbt.append(char(4));
+        name("RandomSeed");
+        for (int shift = 56; shift >= 0; shift -= 8)
+            nbt.append(static_cast<char>((seed >> shift) & 0xff));
+    }
     nbt.append(char(8));
     name("LevelName");
     name("Secret Base");
@@ -1322,6 +1328,10 @@ class PortalAccountTest : public QObject {
         QVERIFY(key != PortalAccount::worldKey("account", "instance", "New World (2)"));
         QVERIFY(key != PortalAccount::worldKey("other", "instance", "New World"));
         QVERIFY(!key.contains("New"));
+        // The seed tells two worlds of one name apart; without one the name is the one it always was.
+        QCOMPARE(key, QString("226d74317b3b2834221b4a87aecf574983cf30ee"));
+        QVERIFY(key != PortalAccount::worldKey("account", "instance", "New World", "42"));
+        QVERIFY(PortalAccount::worldKey("account", "instance", "New World", "-42") != PortalAccount::worldKey("account", "instance", "New World", "42"));
 
         QTemporaryDir dir;
         const QString uuid = "069a79f4-44e9-4726-a5be-fca90e38aaf5";
@@ -1695,6 +1705,127 @@ class PortalAccountTest : public QObject {
         writeWorld(root, "Mine", other, "{\"stats\":{\"minecraft:mined\":{\"minecraft:stone\":1000}}}", {}, levelDat(0, false));
         play(other);
         QVERIFY(worlds().isEmpty());
+    }
+
+    // Worlds had one key for each folder name, also when it was another world on another PC or the one made after it was
+    // deleted. One the service has under that key moves to its own, once the service can follow, and a new one never does.
+    void tellsWorldsOfOneNameApart()
+    {
+        QTemporaryDir dir;
+        const QString who("069a79f444e94726a5befca90e38aaf5");
+        const QString dashedWho("069a79f4-44e9-4726-a5be-fca90e38aaf5");
+        const auto reads = [](int most) { return QJsonObject{ { "prefs", QJsonObject{ { "stats", true }, { "help", true } } }, { "reads", most } }; };
+        PortalAccount::Game game;
+        game.name = "Cobblestone Nights";
+        game.minecraft = "1.21.1";
+        FakeAccount account(dir.filePath("box.json"));
+        account.box().setNote(who, "stats:on", true);
+        account.box().setNote(who, "help:on", true);
+        account.offlineAs(who);
+        PortalAccount::Later later(&account);
+        later.setSpread(0, 0);
+        PortalAccount::PlayStats stats(&account, &later);
+        qint64 clock = 5000;
+        stats.setClock([&clock] { return clock; });
+        const QString root = dir.filePath("game");
+        const auto mineIt = [&](int stone, int ticks, qint64 seed) {
+            const QJsonObject counts{ { "minecraft:mined", QJsonObject{ { "minecraft:stone", stone } } }, { "minecraft:custom", QJsonObject{ { "minecraft:play_time", ticks } } } };
+            writeWorld(root, "New World", dashedWho, QJsonDocument(QJsonObject{ { "stats", counts } }).toJson(), {}, levelDat(0, false, seed));
+        };
+        int shots = 0;
+        const auto play = [&](const std::function<void()>& meanwhile) {
+            PortalAccount::PlayStats::Launch launch;
+            launch.player = dashedWho;
+            stats.started("one", game, root);
+            stats.launched("one", launch);
+            stats.gameUp("one");
+            meanwhile();
+            QDir(root + "/screenshots").removeRecursively();
+            QVERIFY(QDir().mkpath(root + "/screenshots"));
+            QFile shot(root + QString("/screenshots/%1.png").arg(++shots));
+            QVERIFY(shot.open(QIODevice::WriteOnly));
+            shot.write("png");
+            shot.close();
+            clock += 60 * 1000;
+            stats.stopped("one", false);
+            QTRY_COMPARE(account.box().note(who, "stats:waiting").toArray().last().toObject().value("shots").toInt(), 1);
+        };
+        const auto waiting = [&] { return account.box().note(who, "stats:worlds").toObject(); };
+        const auto taken = [&] { return account.box().note(who, "stats:worldsSent").toObject(); };
+        // What the service gets of the worlds in one round.
+        const auto send = [&](int most) {
+            account.bundles.clear();
+            account.signIn(who, reads(most));
+            later.sendNow();
+            [&] { QTRY_VERIFY(waiting().isEmpty()); }();
+            account.offlineAs(who);
+            QJsonArray out;
+            for (const QJsonObject& round : std::as_const(account.bundles)) {
+                for (const auto& world : round.value("worlds").toArray())
+                    out.append(world);
+            }
+            return out;
+        };
+        const QString old = PortalAccount::worldKey(who, "one", "New World");
+        const QString mine = PortalAccount::worldKey(who, "one", "New World", "7");
+
+        // The service has it from a launcher before this one, and cannot move it yet: it goes on as it was.
+        account.box().setNote(who, "stats:worldsSent", QJsonObject{ { old, QJsonObject{ { "h", "before" }, { "a", 0 }, { "n", 0 } } } });
+        mineIt(100, 10 * 72000, 7);
+        play([] {});
+        QCOMPARE(waiting().keys(), QStringList{ mine });
+        QCOMPARE(waiting().value(mine).toObject().value("from").toString(), old);
+        QVERIFY(!QJsonDocument(waiting()).toJson().contains("seed"));
+        QJsonArray went = send(2);
+        QCOMPARE(went.size(), 1);
+        QCOMPARE(went.at(0).toObject().value("key").toString(), old);
+        QVERIFY(!went.at(0).toObject().contains("from"));
+        QCOMPARE(taken().keys(), QStringList{ old });
+        // Nothing new in it: it does not go for the sake of its key.
+        play([] {});
+        QVERIFY(waiting().isEmpty());
+
+        // The service can: it moves, once.
+        mineIt(120, 11 * 72000, 7);
+        play([] {});
+        went = send(3);
+        QCOMPARE(went.size(), 1);
+        QCOMPARE(went.at(0).toObject().value("key").toString(), mine);
+        QCOMPARE(went.at(0).toObject().value("from").toString(), old);
+        QCOMPARE(taken().keys(), QStringList{ mine });
+        mineIt(130, 12 * 72000, 7);
+        play([] {});
+        went = send(3);
+        QCOMPARE(went.size(), 1);
+        QCOMPARE(went.at(0).toObject().value("key").toString(), mine);
+        QVERIFY(!went.at(0).toObject().contains("from"));
+
+        // Deleted, and another one made under its name while playing: that one is new, and nothing of the old one.
+        account.box().setNote(who, "stats:worldsSent", QJsonObject{ { old, QJsonObject{ { "h", "before" }, { "a", 0 }, { "n", 0 } } } });
+        const QString next = PortalAccount::worldKey(who, "one", "New World", "8");
+        play([&] {
+            QDir(root + "/saves/New World").removeRecursively();
+            QTest::qWait(20);
+            mineIt(5, 600, 8);
+        });
+        QCOMPARE(waiting().keys(), QStringList{ next });
+        if (QFileInfo(root + "/saves/New World").birthTime().isValid()) {
+            QVERIFY(waiting().value(next).toObject().value("fresh").toBool());
+            QVERIFY(!waiting().value(next).toObject().contains("from"));
+            // Played again before a round: it is still that new one.
+            mineIt(9, 1200, 8);
+            play([] {});
+            QVERIFY(waiting().value(next).toObject().value("fresh").toBool());
+            QVERIFY(!waiting().value(next).toObject().contains("from"));
+        }
+        // A backup put back while playing is in a new folder too, and has hours on its clock.
+        play([&] {
+            QDir(root + "/saves/New World").removeRecursively();
+            QTest::qWait(20);
+            mineIt(125, 11 * 72000, 7);
+        });
+        QVERIFY(waiting().contains(mine));
+        QVERIFY(!waiting().value(mine).toObject().value("fresh").toBool());
     }
 
     // Feature use counted by day, the instances played sent only when they change, and the PC once a day.
