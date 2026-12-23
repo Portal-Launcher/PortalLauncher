@@ -57,6 +57,8 @@ class WardrobeHistory : public QAbstractListModel {
         SourcesRole,
         GroupRole,
         ShelfRole,
+        // The name Mojang's texture host gave it, where Portal ever saw one.
+        TextureRole,
     };
 
     // What the scan of this PC gets from the Wardrobe: a skin it keeps, and whether an account brought it in.
