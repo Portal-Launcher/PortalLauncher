@@ -530,8 +530,8 @@ SettingsSection {
         title: qsTr("Game log")
 
         SettingsChoiceRow {
-            label: qsTr("Show the game log window")
-            description: qsTr("A window with everything the game prints while it runs. Handy when something breaks, noise the rest of the time.")
+            label: qsTr("Show the game log")
+            description: qsTr("Opens the Logs tab of the instance, with everything the game prints while it runs. Handy when something breaks, noise the rest of the time.")
             keywords: "console output log crash window"
             store: Settings
             settingKey: "consoleMode"
@@ -543,17 +543,9 @@ SettingsSection {
             ]
         }
     
-        SettingsToggleRow {
-            label: qsTr("Close the log window when the game ends")
-            description: qsTr("Only after a clean exit. After a crash the window stays, so you can read what went wrong.")
-            keywords: "console log window close automatically exit"
-            store: pane.more
-            settingKey: "consoleAutoClose"
-        }
-
         SettingsSelectRow {
             label: qsTr("Log font")
-            description: qsTr("The typeface of the game log window. Fonts with letters of one width keep its columns straight.")
+            description: qsTr("The typeface of the game log. Fonts with letters of one width keep its columns straight.")
             keywords: "console font typeface monospace log"
             store: pane.more
             settingKey: "consoleFont"
@@ -576,7 +568,7 @@ SettingsSection {
 
         SettingsNumberRow {
             label: qsTr("Lines the log keeps")
-            description: qsTr("A long session can print millions of lines. Past this many, the rule below decides what happens.")
+            description: qsTr("A long session can print millions of lines. Past this many, the rule below decides what happens. The Logs tab shows the newest 20,000 of them.")
             keywords: "console log limit lines maximum history buffer"
             store: pane.more
             settingKey: "consoleMaxLines"

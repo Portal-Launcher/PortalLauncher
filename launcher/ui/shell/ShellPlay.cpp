@@ -106,6 +106,19 @@ MinecraftAccountPtr accountFor(BaseInstance* instance, const QString& asked)
     return usable.size() == 1 ? usable.first() : nullptr;
 }
 
+// "Show the game log" in the settings: the Logs tab of the instance comes up. In its own turn, because a page is built for it.
+void showLog(const QString& instanceId)
+{
+    if (!App::current())
+        return;
+    QMetaObject::invokeMethod(
+        App::current(),
+        [instanceId] {
+            emit App::current()->navigateRequested(QStringLiteral("instance"), QVariantMap{ { "id", instanceId }, { "tab", QStringLiteral("logs") } });
+        },
+        Qt::QueuedConnection);
+}
+
 // The account as Play would meet it (see PlayFlow::Facts::account).
 QString accountWord(const MinecraftAccountPtr& account)
 {
@@ -450,17 +463,25 @@ void Library::launch(QObject* object, const QVariantMap& target)
     });
     // Once the launch task runs, a failure is not asked about in a dialog; its fix comes with the message.
     auto started = std::make_shared<bool>(false);
-    connect(run, &PlayRun::gameStarting, this, [started, guard] {
+    connect(run, &PlayRun::gameStarting, this, [started, guard, test] {
         *started = true;
         if (guard)
             CrashJava::instance()->warnOnce(guard);
+        // The search for a broken mod has its own page, and it stays on that.
+        if (guard && guard->instance() && !test && guard->instance()->settings()->get("ShowConsole").toBool())
+            showLog(guard->instanceId());
     });
-    connect(run, &PlayRun::ended, this, [this, guard, instanceId, run, dry, started](const QString& how, const QString& detail, const QString& fix, const QString& fixLabel) {
+    connect(run, &PlayRun::ended, this, [this, guard, instanceId, run, dry, started, test](const QString& how, const QString& detail, const QString& fix, const QString& fixLabel) {
         m_runs.remove(instanceId);
         run->deleteLater();
         if (!guard)
             return;
         guard->setDriven(false);
+        // "crash" is the game itself; what stopped a start before that is told where Play was pressed.
+        const auto* controller = qobject_cast<LaunchController*>(run->game());
+        if (controller && controller->stoppedAt() == QLatin1String("crash") && !test && guard->instance() &&
+            guard->instance()->settings()->get("ShowConsoleOnError").toBool())
+            showLog(instanceId);
         if (*dry || how == QLatin1String("handedOff") || how == QLatin1String("closed")) {
             guard->markLaunchOver();
             return;
