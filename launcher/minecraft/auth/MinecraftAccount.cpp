@@ -211,6 +211,7 @@ bool MinecraftAccount::shouldRefresh() const
      * Always refresh accounts that have not been refreshed yet during this session.
      * Don't refresh broken accounts.
      * Refresh accounts that would expire in the next 12 hours (fresh token validity is 24 hours).
+     * Refresh accounts that seem not to own the game while Minecraft has not said so: Play is blocked for them.
      */
     if (isInUse()) {
         return false;
@@ -225,6 +226,10 @@ bool MinecraftAccount::shouldRefresh() const
         case Validity::Assumed: {
             return true;
         }
+    }
+    if (accountType() == AccountType::MSA && !data.minecraftEntitlement.ownsMinecraft &&
+        data.minecraftEntitlement.validity != Validity::Certain) {
+        return true;
     }
     auto now = QDateTime::currentDateTimeUtc();
     auto issuedTimestamp = data.yggdrasilToken.issueInstant;
