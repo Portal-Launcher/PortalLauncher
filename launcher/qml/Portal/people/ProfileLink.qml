@@ -2,14 +2,17 @@ import QtQuick
 import QtQuick.Templates as T
 import Portal
 
-// Somebody's name on another site: the site quietly, the name as what counts. Pressing it opens the page there, or
-// copies the name where there is no page to open.
+// Somebody's name on another site: the site by its mark, the name as what counts. Pressing it opens the page there, or
+// copies the name where there is no page to open. The check says that its owner signed in there.
 T.AbstractButton {
     id: link
 
     property string site
+    property string mark
     property string name
     property string address
+    // A channel's title, which is not its alone.
+    property bool title: false
 
     implicitHeight: 34
     implicitWidth: words.implicitWidth + 26
@@ -29,8 +32,10 @@ T.AbstractButton {
             id: words
             anchors.centerIn: parent
             spacing: 8
-            Label { text: link.site; color: Theme.textMuted }
+            SiteMark { anchors.verticalCenter: parent.verticalCenter; site: link.mark; size: 16 }
             Label { text: link.name; textFormat: Text.PlainText; role: "strong" }
+            // A title others can use too is no proof of who this is, so it gets no mark that says so.
+            Icon { visible: !link.title; anchors.verticalCenter: parent.verticalCenter; name: "badge-check"; size: 16; color: Theme.accent }
         }
     }
     background: Rectangle {
@@ -43,7 +48,8 @@ T.AbstractButton {
     }
     Tip {
         id: tip
-        text: link.address.length > 0 ? link.address : qsTr("Copy the name")
+        text: (link.title ? qsTr("This is the channel's title. Others can use the same one.") : qsTr("%1, checked: its owner signed in there.").arg(link.site)) + "\n"
+              + (link.address.length > 0 ? link.address : qsTr("Copy the name"))
         shown: link.hovered
     }
     HoverHandler { cursorShape: Qt.PointingHandCursor }

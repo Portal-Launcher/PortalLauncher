@@ -230,6 +230,11 @@ class Config {
     QString printableVersionString() const;
 
     /**
+     * \brief The version updates are measured against: "2.4.0", and "2.4.0-beta.1" for a build of that early version.
+     */
+    QString releaseVersionString() const;
+
+    /**
      * \brief Compiler ID String
      * \return a string of the form "Name - Version"  of just "Name" if the version is empty
      */

@@ -26,19 +26,37 @@ Dialog {
     signal navigate(string to, var args)
 
     function owned(id) { return have.find(b => b.id === id) || null }
-    function put(ids) { People.change({ pins: { badges: ids } }) }
+    // The badges are made anew in the new order. Each slides there from where it was, so the eye can follow it.
+    property var was: ({})
+    property string moved: ""          // the one it was done to, which goes over the others
+    function put(ids, id) {
+        const from = {}
+        for (let i = 0; i < chosen.count; ++i)
+            from[chosen.itemAt(i).modelData] = chosen.itemAt(i).x
+        moved = id
+        was = from
+        People.change({ pins: { badges: ids } })
+        was = {}
+    }
     function toggle(id) {
         if (on.indexOf(id) >= 0)
-            put(on.filter(b => b !== id))
+            put(on.filter(b => b !== id), id)
         else if (on.length < PeopleWords.badgesShown)
-            put(on.concat([id]))
+            put(on.concat([id]), id)
     }
     function move(from, to) {
         if (to < 0 || to >= on.length || from === to)
             return
         const next = on.slice()
         next.splice(to, 0, next.splice(from, 1)[0])
-        put(next)
+        put(next, next[to])
+    }
+    // With the keyboard, which stays on the badge it moved. The picker does it: the one that was pressed is gone by then.
+    function step(from, to) {
+        if (to < 0 || to >= on.length)
+            return
+        move(from, to)
+        Qt.callLater(() => { const there = chosen.itemAt(to); if (there) there.forceActiveFocus(Qt.TabFocusReason) })
     }
     // Told once: they are not new the next time.
     function seen() {
@@ -83,7 +101,7 @@ Dialog {
             id: shelf
             visible: picker.ready
             width: parent.width
-            height: visible ? 108 : 0
+            height: visible ? 112 : 0
             readonly property int places: PeopleWords.badgesShown
             readonly property real slot: Math.min(116, width / (places + (picker.staff ? 1 : 0)))
 
@@ -95,7 +113,7 @@ Dialog {
                     required property int index
                     visible: index >= picker.on.length
                     x: (index + (picker.staff ? 1 : 0)) * shelf.slot + 12
-                    y: 84
+                    y: 88
                     width: shelf.slot - 24
                     height: 2
                     radius: 1
@@ -105,7 +123,7 @@ Dialog {
             BadgeTurn {
                 visible: picker.staff
                 x: (shelf.slot - width) / 2
-                y: 4
+                y: 8
                 width: 84
                 height: 84
                 badge: "staff"
@@ -125,15 +143,23 @@ Dialog {
                     readonly property real home: (index + (picker.staff ? 1 : 0)) * shelf.slot
                     objectName: "badgeShown-" + modelData
 
-                    x: home
+                    // How far it still is from its place, while it slides there.
+                    property real away: 0
+                    x: home + away
+                    // Room above for the ring around it.
+                    y: 4
                     width: shelf.slot
                     height: 96
-                    z: drag.active ? 2 : 1
+                    z: drag.active || (slide.running && picker.moved === modelData) ? 2 : 1
                     activeFocusOnTab: true
-                    Behavior on x {
-                        enabled: !drag.active && !Theme.reduceMotion
-                        NumberAnimation { duration: Theme.fast; easing.type: Easing.OutCubic }
+                    function comeFrom(left) {
+                        if (left === undefined || left === home || Theme.reduceMotion)
+                            return
+                        away = left - home
+                        slide.restart()
                     }
+                    Component.onCompleted: comeFrom(picker.was[modelData])
+                    NumberAnimation { id: slide; target: held; property: "away"; to: 0; duration: Theme.normal; easing.type: Easing.OutCubic }
 
                     Accessible.role: Accessible.Button
                     Accessible.name: qsTr("%1, place %2 of %3").arg(about.name).arg(index + 1).arg(picker.on.length)
@@ -143,16 +169,8 @@ Dialog {
                     Keys.onEnterPressed: picker.toggle(modelData)
                     Keys.onSpacePressed: picker.toggle(modelData)
                     Keys.onDeletePressed: picker.toggle(modelData)
-                    Keys.onLeftPressed: shift(-1)
-                    Keys.onRightPressed: shift(1)
-                    function shift(by) {
-                        const to = index + by
-                        if (to < 0 || to >= picker.on.length)
-                            return
-                        picker.move(index, to)
-                        // The row is made anew in the new order; the keyboard stays on the badge it moved.
-                        Qt.callLater(() => { const there = chosen.itemAt(to); if (there) there.forceActiveFocus(Qt.TabFocusReason) })
-                    }
+                    Keys.onLeftPressed: picker.step(index, index - 1)
+                    Keys.onRightPressed: picker.step(index, index + 1)
 
                     BadgeTurn {
                         x: (parent.width - width) / 2
@@ -172,13 +190,20 @@ Dialog {
                         xAxis.enabled: true
                         yAxis.enabled: false
                         onActiveChanged: {
-                            if (active)
+                            if (active) {
+                                slide.stop()
+                                held.away = 0
                                 return
+                            }
+                            const left = held.x
                             const to = Math.max(0, Math.min(picker.on.length - 1, Math.round(held.x / shelf.slot) - (picker.staff ? 1 : 0)))
-                            if (to !== held.index)
+                            if (to !== held.index) {
                                 picker.move(held.index, to)
-                            else
-                                held.x = Qt.binding(() => held.home)
+                                return
+                            }
+                            picker.moved = held.modelData
+                            held.x = Qt.binding(() => held.home + held.away)
+                            held.comeFrom(left)
                         }
                     }
                 }

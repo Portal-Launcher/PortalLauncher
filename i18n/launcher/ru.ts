@@ -1509,6 +1509,10 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
 <context>
     <name>BadgeObject</name>
     <message>
+        <source>You&apos;re testing %1 right now.</source>
+        <translation>Сейчас вы тестируете %1.</translation>
+    </message>
+    <message>
         <source>See every badge</source>
         <translation>Посмотреть все значки</translation>
     </message>
@@ -28867,6 +28871,14 @@ Are you sure?</source>
         <translation>Здесь с %1</translation>
     </message>
     <message>
+        <source>Tries new versions of Portal before everybody else.</source>
+        <translation>Пробует новые версии Portal раньше всех.</translation>
+    </message>
+    <message>
+        <source>Help test Portal. With this badge you can choose early versions in Settings.</source>
+        <translation>Помогайте тестировать Portal. С этим значком в настройках можно выбирать ранние версии.</translation>
+    </message>
+    <message>
         <source>A badge</source>
         <translation>Значок</translation>
     </message>
@@ -28979,14 +28991,6 @@ Are you sure?</source>
         <translation>Тестировщик</translation>
     </message>
     <message>
-        <source>Tried new versions first and said what broke.</source>
-        <translation>Пробует новые версии раньше всех и рассказывает, что сломалось.</translation>
-    </message>
-    <message>
-        <source>Starts with the first public test round.</source>
-        <translation>Появится с первым открытым тестированием.</translation>
-    </message>
-    <message>
         <source>Locksmith</source>
         <translation>Замочных дел мастер</translation>
     </message>
@@ -29025,10 +29029,6 @@ Are you sure?</source>
     <message>
         <source>For now</source>
         <translation>Пока можно получить</translation>
-    </message>
-    <message>
-        <source>Not given yet</source>
-        <translation>Ещё не выдаётся</translation>
     </message>
     <message>
         <source>Given by the Portal team</source>
@@ -33752,6 +33752,14 @@ Are you sure?</source>
         <translation>Не удалось связаться с Portal.</translation>
     </message>
     <message>
+        <source>That did not work. Try again in a moment.</source>
+        <translation>Не получилось. Попробуйте ещё раз чуть позже.</translation>
+    </message>
+    <message>
+        <source>The account is still connected</source>
+        <translation>Учётная запись всё ещё подключена</translation>
+    </message>
+    <message>
         <source>Portal did not answer. What you chose is being read again.</source>
         <translation>Portal не ответил. Ваш выбор сейчас перечитывается.</translation>
     </message>
@@ -35596,8 +35604,24 @@ Are you sure?</source>
         <translation>друзья, которых вы впустили в свой мир, узнают, какие в нём моды</translation>
     </message>
     <message>
-        <source>beta versions of Portal are installed</source>
-        <translation>устанавливаются бета-версии Portal</translation>
+        <source>Test %1 here too?</source>
+        <translation>Тестировать %1 и здесь?</translation>
+    </message>
+    <message>
+        <source>Test the same versions here?</source>
+        <translation>Тестировать здесь те же версии?</translation>
+    </message>
+    <message>
+        <source>Get early versions here too?</source>
+        <translation>Ранние версии и здесь?</translation>
+    </message>
+    <message>
+        <source>Turn on</source>
+        <translation>Включить</translation>
+    </message>
+    <message>
+        <source>Your other PC does already.</source>
+        <translation>На другом вашем ПК это уже включено.</translation>
     </message>
     <message>
         <source>This PC shares less than your account does</source>
@@ -38793,6 +38817,81 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     </message>
 </context>
 <context>
+    <name>ProfileAccounts</name>
+    <message>
+        <source>%1 and %2</source>
+        <translation>%1 и %2</translation>
+    </message>
+    <message>
+        <source>%1, place %2 of %3</source>
+        <translation>%1, место %2 из %3</translation>
+    </message>
+    <message>
+        <source>The up and down arrow keys move it.</source>
+        <translation>Стрелки вверх и вниз передвигают его.</translation>
+    </message>
+    <message>
+        <source>Check for new accounts</source>
+        <translation>Поискать новые</translation>
+    </message>
+    <message>
+        <source>Show your @name</source>
+        <translation>Показать ваше @имя</translation>
+    </message>
+    <message>
+        <source>Sign in to YouTube, and your profile shows your @name with a check mark. Others can use the same title.</source>
+        <translation>Войдите в YouTube, и в вашем профиле появится ваше @имя с галочкой. Такое же название канала может быть и у других.</translation>
+    </message>
+    <message>
+        <source>Finds %1, if you connected them on %2.</source>
+        <translation>Найдёт %1, если вы подключили их в %2.</translation>
+    </message>
+    <message>
+        <source>Show %1 on your profile</source>
+        <translation>Показывать %1 в профиле</translation>
+    </message>
+    <message>
+        <source>Disconnect %1</source>
+        <translation>Отключить %1</translation>
+    </message>
+    <message>
+        <source>Disconnect %1?</source>
+        <translation>Отключить %1?</translation>
+    </message>
+    <message>
+        <source>This removes %1 from your profile.</source>
+        <translation>%1 исчезнет из вашего профиля.</translation>
+    </message>
+    <message>
+        <source>Finish in your browser.</source>
+        <translation>Завершите в браузере.</translation>
+    </message>
+    <message>
+        <source>Disconnect</source>
+        <translation>Отключить</translation>
+    </message>
+    <message>
+        <source>Also brings %1, if you connected them there.</source>
+        <translation>Заодно добавит %1, если вы подключили их там.</translation>
+    </message>
+    <message>
+        <source>Connect</source>
+        <translation>Подключить</translation>
+    </message>
+    <message>
+        <source>Connect %1</source>
+        <translation>Подключить %1</translation>
+    </message>
+    <message>
+        <source>Opens in your browser</source>
+        <translation>Откроется в браузере</translation>
+    </message>
+    <message>
+        <source>There is nothing to connect at the moment.</source>
+        <translation>Сейчас подключать нечего.</translation>
+    </message>
+</context>
+<context>
     <name>ProfileBanner</name>
     <message>
         <source>In %1, %2</source>
@@ -38847,18 +38946,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>A description has up to 300 letters. This one has %1.</source>
         <translation>В описании может быть до 300 символов. Сейчас их %1.</translation>
-    </message>
-    <message>
-        <source>That isn&apos;t the address of somebody&apos;s page. Paste your own, or type your name there.</source>
-        <translation>Это не адрес чьей-то страницы. Вставьте адрес своей или введите своё имя на этом сайте.</translation>
-    </message>
-    <message>
-        <source>%1 is not a name on %2.</source>
-        <translation>«%1» не подходит как имя на %2.</translation>
-    </message>
-    <message>
-        <source>%1 is there twice. There is room for one link to each site.</source>
-        <translation>Ссылка на %1 указана дважды. На каждый сайт может быть только одна.</translation>
     </message>
     <message>
         <source>the name you go by</source>
@@ -38945,24 +39032,8 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>Ссылки</translation>
     </message>
     <message>
-        <source>Where else people find you. You can paste the address of your page.</source>
-        <translation>Где ещё вас можно найти. Можно вставить адрес своей страницы.</translation>
-    </message>
-    <message>
-        <source>Site</source>
-        <translation>Сайт</translation>
-    </message>
-    <message>
-        <source>Your name there</source>
-        <translation>Ваше имя на сайте</translation>
-    </message>
-    <message>
-        <source>Take it off</source>
-        <translation>Убрать</translation>
-    </message>
-    <message>
-        <source>Add a link</source>
-        <translation>Добавить ссылку</translation>
+        <source>Accounts you signed in to, so everybody knows they are really yours.</source>
+        <translation>Учётные записи, в которые вы вошли. Так все знают, что они действительно ваши.</translation>
     </message>
     <message>
         <source>The picture behind you</source>
@@ -39287,8 +39358,16 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>%1 на %2</translation>
     </message>
     <message>
+        <source>%1, checked: its owner signed in there.</source>
+        <translation>%1, проверено: владелец вошёл в неё.</translation>
+    </message>
+    <message>
         <source>Copy the name</source>
         <translation>Скопировать имя</translation>
+    </message>
+    <message>
+        <source>This is the channel&apos;s title. Others can use the same one.</source>
+        <translation>Это название канала. Такое же может быть и у других.</translation>
     </message>
 </context>
 <context>
@@ -46133,16 +46212,12 @@ Are you sure?</source>
         <translation>Более новая версия Portal.</translation>
     </message>
     <message>
-        <source>The version of Portal on this PC, on the %1 channel.</source>
-        <translation>Версия Portal на этом ПК, канал «%1».</translation>
+        <source>An early version of Portal, for testers.</source>
+        <translation>Ранняя версия Portal для тестировщиков.</translation>
     </message>
     <message>
-        <source>beta</source>
-        <translation>бета</translation>
-    </message>
-    <message>
-        <source>stable</source>
-        <translation>стабильный</translation>
+        <source>The version of Portal on this PC.</source>
+        <translation>Версия Portal на этом компьютере.</translation>
     </message>
     <message>
         <source>What&apos;s new</source>
@@ -46361,24 +46436,28 @@ Are you sure?</source>
         <translation>Пересборка закрывает Portal и занимает примерно 5–20 минут. Portal откроется сам, когда новая версия будет готова. Ваши экземпляры не затрагиваются.</translation>
     </message>
     <message>
-        <source>Update channel</source>
-        <translation>Канал обновлений</translation>
+        <source>Next version</source>
+        <translation>Следующая версия</translation>
     </message>
     <message>
-        <source>beta updates; get new versions early; preview builds</source>
-        <translation>бета-обновления; получать новые версии раньше; предварительные сборки</translation>
+        <source>Early versions</source>
+        <translation>Ранние версии</translation>
     </message>
     <message>
-        <source>Stable gets finished releases. Beta gets new features a few weeks early and can have rough edges.</source>
-        <translation>Стабильный канал получает готовые релизы. Бета получает новые функции на несколько недель раньше, но может быть недоработана.</translation>
+        <source>update channel; beta updates; get new versions early; preview builds; test portal</source>
+        <translation>бета-обновления; получать новые версии раньше; предварительные сборки; тестировать portal; канал обновлений</translation>
     </message>
     <message>
-        <source>Stable</source>
-        <translation>Стабильный</translation>
+        <source>You test Portal, so you can choose what comes early. Early versions can break: back up worlds you care about.</source>
+        <translation>Вы тестируете Portal, поэтому можете выбрать, что получать раньше. В ранних версиях бывают ошибки: сделайте копии важных миров.</translation>
     </message>
     <message>
-        <source>Beta</source>
-        <translation>Бета</translation>
+        <source>Every early version</source>
+        <translation>Все ранние версии</translation>
+    </message>
+    <message>
+        <source>Nothing new of this test is out. When the finished version comes, you get it.</source>
+        <translation>Нового в этом тесте пока нет. Когда выйдет готовая версия, вы её получите.</translation>
     </message>
     <message>
         <source>Choose another version</source>
@@ -46415,6 +46494,30 @@ Are you sure?</source>
     <message>
         <source>Close Minecraft first: a repair closes Portal.</source>
         <translation>Сначала закройте Minecraft: восстановление закрывает Portal.</translation>
+    </message>
+    <message>
+        <source>Whatever came out last, from any test.</source>
+        <translation>То, что вышло последним, из любого теста.</translation>
+    </message>
+    <message>
+        <source>No test is running right now.</source>
+        <translation>Сейчас тестов нет.</translation>
+    </message>
+    <message>
+        <source>Portal runs one version at a time: of the tests you pick, the one that came out last.</source>
+        <translation>Portal работает только в одной версии: из выбранных тестов это та, что вышла последней.</translation>
+    </message>
+    <message>
+        <source>You&apos;re on %1, an early version, and stay on it until a newer finished one is out. To leave it now, choose another version above.</source>
+        <translation>У вас %1, ранняя версия, и она останется, пока не выйдет более новая готовая. Чтобы уйти с неё сейчас, выберите другую версию выше.</translation>
+    </message>
+    <message>
+        <source>Tests of Portal</source>
+        <translation>Тесты Portal</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1, %2</translation>
     </message>
     <message>
         <source>Opening and playing</source>

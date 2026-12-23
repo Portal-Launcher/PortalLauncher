@@ -138,9 +138,16 @@ QString Config::versionString() const
     return QString("%1.%2.%3").arg(VERSION_MAJOR).arg(VERSION_MINOR).arg(VERSION_PATCH);
 }
 
+QString Config::releaseVersionString() const
+{
+    // The numbers come from CMakeLists.txt; which early version of them this is only the tag knows
+    const QString vstr = versionString();
+    return GIT_TAG.startsWith(vstr + "-") ? GIT_TAG : vstr;
+}
+
 QString Config::printableVersionString() const
 {
-    QString vstr = versionString();
+    QString vstr = releaseVersionString();
 
     // If the build is not a main release, append the channel
     if (VERSION_CHANNEL != "stable" && GIT_TAG != vstr) {

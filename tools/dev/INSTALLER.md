@@ -270,13 +270,40 @@ fresh install leaves the first-start copy from an older Portal or Prism to the l
 | value | type | meaning |
 |---|---|---|
 | `Auto` | DWORD | 1: updates download in the background and go in when Portal closes, or at once with Restart now. 0: Portal tells you and waits. Default 1. |
-| `Channel` | string | `stable` or `beta`. Default `stable`. |
+| `Channel` | string | `stable` or `beta`. Default `stable`. The launcher only follows `beta` for a tester, see below. |
 | `Pinned` | string | A version you chose on purpose. While it is set, Portal does not update itself, and says so. It is cleared when you choose the newest again. |
 | `LastCheck` | QWORD | Unix seconds, so the launcher and the installer don't both check. |
 
 The launcher's **Update automatically** switch in Settings > General, and the same switch in its update
 notice, read and write `Auto`. So does the installer's own option. There is one truth, and changing it in one
 place changes it everywhere at once: the launcher watches the key with `RegNotifyChangeKeyValue`.
+
+## Early versions, for testers
+
+A version that isn't finished goes out as a GitHub pre-release with a tag that names its test: `2.4.0-beta.1`,
+`2.4.0-worlds.3`. `beta` is the next version as a whole; any other lowercase word is one thing being tried, and can run
+beside it. Tag it, let `release.yml` build it, and leave **Set as a pre-release** ticked. The first paragraph of its
+notes is what testers read about it in Settings.
+
+The launcher offers them only to somebody whose Portal account has the **Tester** badge, which is given on the
+website's admin page (`tester` in the service's `GET /me`). Under Settings > General > **Early versions**
+they have a switch for every early version and one for each test that is running, all off to start with. The rules are
+in `launcher/updater/SelfUpdate.cpp` (`taken`, `wanted`, `findTests`):
+
+- a newer finished version always comes, also to somebody in a test, and ends that test;
+- Portal runs one version at a time. Of several tests of the same version, the one that came out last comes: their
+  names say nothing about which is newer, the release's date does;
+- turning a test off and another on moves over at once, also to one that came out earlier; a finished version is never
+  replaced by an older one;
+- without the badge, or once it is removed, only finished versions come, whatever `Channel` says. An early version
+  that was fetched and not put in yet is dropped.
+
+GitHub shows pre-releases to anybody, and the installer can be told to show them. So this decides who is offered a test,
+and is not a lock: nothing secret belongs in one.
+
+Who tests is remembered for the next start (`PortalTester`), which has no answer from the account at first. For a
+scripted run, `PORTAL_UPDATE_TESTER=1` stands in for the badge; to see that memory work, run without it, with a made-up
+player who has the badge.
 
 ## Play statistics, shared by the installer and the launcher
 
