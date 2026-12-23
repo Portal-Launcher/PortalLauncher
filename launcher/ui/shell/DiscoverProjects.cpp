@@ -1737,6 +1737,22 @@ QVariant Discover::updatePlan(const QString& projectId, const QString& versionId
     }
     const QString fromId = instance->getManagedPackVersionID();
     const QString toId = to.value(QStringLiteral("id")).toString();
+    // A link can ask for any version, also one from before the installed one.
+    bool older = false;
+    if (!versionId.isEmpty() && !toId.isEmpty() && toId != fromId && data != m_projects.constEnd()) {
+        const QString fromName = instance->getManagedPackVersionName();
+        const qint64 fromNumber = fromId.toLongLong();
+        // A CurseForge file that is not listed any more still has its number, and those only go up.
+        older = Discovery::sourceOfKey(projectId) == QLatin1String("curseforge") && fromNumber > toId.toLongLong();
+        for (const Discovery::ParsedVersion& version : data.value().versions) {
+            const bool same = version.row.value(QStringLiteral("id")).toString() == fromId ||
+                              (!fromName.isEmpty() && (version.indexed.version == fromName || version.indexed.versionNumber == fromName));
+            if (!same)
+                continue;
+            older = to.value(QStringLiteral("published")).toDouble() < version.row.value(QStringLiteral("published")).toDouble();
+            break;
+        }
+    }
     const QString planKey = projectId + QLatin1Char('|') + fromId + QLatin1Char('|') + toId;
     // Modrinth lists what is inside each pack version, so the two lists can be compared. CurseForge does not.
     const bool comparable = Discovery::sourceOfKey(projectId) == QLatin1String("modrinth") && !fromId.isEmpty() && !toId.isEmpty();
@@ -1754,6 +1770,7 @@ QVariant Discover::updatePlan(const QString& projectId, const QString& versionId
         // Empty when nothing newer is listed; `newest` when that is sure, and not a list that may be old.
         { "versionId", toId },
         { "newest", newest },
+        { "older", older },
         { "size", to.value(QStringLiteral("size"), 0) },
         { "added", changes.added },
         { "removed", changes.removed },
