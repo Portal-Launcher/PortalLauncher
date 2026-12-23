@@ -22,7 +22,7 @@ Item {
     signal pointed()
     signal pressed()
 
-    implicitHeight: first ? 88 : 54
+    implicitHeight: first ? 46 : 54
 
     Accessible.role: Accessible.StaticText
     Accessible.name: qsTr("%1. You: %2. %3: %4.").arg(about.name).arg(about.mineFull || qsTr("not shown")).arg(them).arg(about.theirsFull || qsTr("not shown"))
@@ -97,22 +97,10 @@ Item {
 
     Column {
         anchors.horizontalCenter: parent.horizontalCenter
-        y: row.first ? 8 : 11
+        y: row.first ? Math.round((parent.height - height) / 2) : 11
         width: row.middle - 12
         spacing: 4
 
-        Image {
-            anchors.horizontalCenter: parent.horizontalCenter
-            visible: row.first
-            width: 48
-            height: 48
-            source: row.first ? "../images/firsts/" + row.about.first + ".webp" : ""
-            sourceSize: Qt.size(160, 160)
-            mipmap: true
-            asynchronous: true
-            scale: row.picked && !Theme.reduceMotion ? 1.12 : 1
-            Behavior on scale { NumberAnimation { duration: Theme.fast; easing.type: Easing.OutCubic } }
-        }
         Label {
             width: parent.width
             horizontalAlignment: Text.AlignHCenter

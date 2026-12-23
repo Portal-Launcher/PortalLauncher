@@ -125,16 +125,61 @@ function first(key) {
     return known ? { label: qsTr(known.label) } : null
 }
 
-// Badges by the name the service gives them. One this Portal does not know yet still shows, by a plain mark.
+// Every badge there is, in the order they are shown, by the name the service gives it. `by` is who gives it: "team" the
+// Portal team, "date" a day in the calendar, "self" the player, by asking for it; `soon` ones are not given yet.
 const badges = {
-    staff: { name: QT_TR_NOOP("Portal staff"), says: QT_TR_NOOP("Works on Portal. Only Portal itself can give this, and it can't be hidden."), since: QT_TR_NOOP("On the team since %1") },
-    early: { name: QT_TR_NOOP("Early supporter"), says: QT_TR_NOOP("Was here before almost anybody else. No longer given out once that time is over."), since: QT_TR_NOOP("Here since %1") }
+    staff: { by: "staff", name: QT_TR_NOOP("Portal staff"), says: QT_TR_NOOP("Works on Portal."), since: QT_TR_NOOP("On the team since %1"),
+             how: QT_TR_NOOP("Only for the people who make Portal. It always shows, so nobody can pretend to be one.") },
+    early: { by: "date", name: QT_TR_NOOP("Early supporter"), says: QT_TR_NOOP("Was here before almost anybody else."), since: QT_TR_NOOP("Here since %1"),
+             how: QT_TR_NOOP("For the first players to join Portal. Once that time is over, nobody new can get it.") },
+    years: { by: "date", name: QT_TR_NOOP("Years on Portal"), says: QT_TR_NOOP("A candle for being here this long."), since: QT_TR_NOOP("Here since %1"),
+             how: QT_TR_NOOP("Comes by itself when you have been on Portal for a year, and counts on every year after.") },
+    creator: { by: "self", name: QT_TR_NOOP("Creator"), says: QT_TR_NOOP("Makes mods or packs that other people play."), since: QT_TR_NOOP("Creator since %1"),
+               how: QT_TR_NOOP("Have a mod or a pack on Modrinth that everybody can see, connect that account, and press Check.") },
+    maker: { by: "team", name: QT_TR_NOOP("Contributor"), says: QT_TR_NOOP("Made a part of Portal: code, art or words."), since: QT_TR_NOOP("Since %1"),
+             how: QT_TR_NOOP("Make something that becomes a part of Portal.") },
+    guide: { by: "team", name: QT_TR_NOOP("Guide"), says: QT_TR_NOOP("Helps other players when they are stuck."), since: QT_TR_NOOP("Since %1"),
+             how: QT_TR_NOOP("Help other players with Portal, again and again.") },
+    bugs: { by: "team", name: QT_TR_NOOP("Bug hunter"), says: QT_TR_NOOP("Found a bug and helped get it fixed."), since: QT_TR_NOOP("Since %1"),
+            how: QT_TR_NOOP("Report a bug well enough that it gets fixed because of you.") },
+    words: { by: "team", name: QT_TR_NOOP("Translator"), says: QT_TR_NOOP("Helped Portal speak another language."), since: QT_TR_NOOP("Since %1"),
+             how: QT_TR_NOOP("Translate Portal, or make a translation better.") },
+    tester: { by: "team", soon: true, name: QT_TR_NOOP("Tester"), says: QT_TR_NOOP("Tried new versions first and said what broke."), since: QT_TR_NOOP("Since %1"),
+              how: QT_TR_NOOP("Starts with the first public test round.") },
+    lock: { by: "team", name: QT_TR_NOOP("Locksmith"), says: QT_TR_NOOP("Found a weak spot and told us privately, so it could be fixed."), since: QT_TR_NOOP("Since %1"),
+            how: QT_TR_NOOP("Find a way around Portal's security, and tell the Portal team and nobody else.") }
+}
+const badgeIds = Object.keys(badges)
+const badgesShown = 5
+
+// { name, says, how, since, by, soon, known }. One this Portal does not know yet still shows, by a plain mark. `n`: of
+// the years, how many.
+function badge(id, n) {
+    const known = badges[id]
+    if (!known)
+        return { name: qsTr("A badge"), says: qsTr("Update Portal to see what this one is."), how: "", since: qsTr("Since %1"), by: "", soon: false, known: false }
+    const years = id === "years" && n > 0
+    return { name: years ? (n === 1 ? qsTr("1 year on Portal") : qsTr("%Ln years on Portal", "", n)) : qsTr(known.name),
+             says: years ? qsTr("One candle for every year.") : qsTr(known.says),
+             how: qsTr(known.how), since: qsTr(known.since), by: known.by, soon: known.soon === true, known: true }
 }
 
-function badge(id) {
+// Whether a badge can be had, in two or three words. `until`: accounts made before then have the one for being early.
+function badgeGiven(id, until) {
     const known = badges[id]
-    return known ? { name: qsTr(known.name), says: qsTr(known.says), since: qsTr(known.since), known: true }
-                 : { name: qsTr("A badge"), says: qsTr("Update Portal to see what this one is."), since: qsTr("Since %1"), known: false }
+    if (!known)
+        return ""
+    if (id === "staff")
+        return qsTr("Portal team only")
+    if (id === "early")
+        return until > 0 && until <= Date.now() ? qsTr("No longer given") : qsTr("For now")
+    return known.soon ? qsTr("Not given yet") : known.by === "team" ? qsTr("Given by the Portal team") : known.by === "self" ? qsTr("Ask for it here") : qsTr("Comes by itself")
+}
+
+// When somebody joined Minecraft and Portal: { minecraft, portal }, each a sentence or "".
+function joined(minecraft, portal) {
+    return { minecraft: minecraft > 0 ? qsTr("Playing since %1").arg(month(minecraft)) : "",
+             portal: portal > 0 ? qsTr("On Portal since %1").arg(month(portal)) : "" }
 }
 
 // A day, for what is only known by the day: "today", "yesterday", "3 days ago", then the date.

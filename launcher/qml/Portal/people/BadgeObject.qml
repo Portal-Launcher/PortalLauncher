@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Templates as T
 import Portal
+import Portal.Backend
 import "PeopleWords.js" as PeopleWords
 
 // A badge as a thing. It hangs beside a name and turns a little under the pointer; pressing it brings it close, where it
@@ -10,9 +11,10 @@ T.AbstractButton {
 
     property string badge
     property real at: 0
+    property int years: 0              // of the badge for years: how many
     property real size: 60
     property color tone: Theme.accent
-    readonly property var about: PeopleWords.badge(badge)
+    readonly property var about: PeopleWords.badge(badge, years)
 
     width: size
     height: size
@@ -55,7 +57,7 @@ T.AbstractButton {
             x: Math.round((parent.width - width) / 2)
             y: Math.round((parent.height - height) / 2)
             width: 380
-            height: 470
+            height: Math.min(parent.height - 32, 316 + texts.implicitHeight + 26)
             modal: true
             focus: true
             padding: 0
@@ -159,6 +161,7 @@ T.AbstractButton {
                     HoverHandler { cursorShape: drag.active ? Qt.ClosedHandCursor : Qt.OpenHandCursor }
                 }
                 Column {
+                    id: texts
                     x: 32
                     width: parent.width - 64
                     y: 316
@@ -185,6 +188,17 @@ T.AbstractButton {
                         wrapMode: Text.WordWrap
                         elide: Text.ElideNone
                         lineHeight: 1.25
+                    }
+                    Item { width: 1; height: 8 }
+                    Button {
+                        objectName: "badgeAll"
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        variant: "ghost"
+                        text: qsTr("See every badge")
+                        onClicked: {
+                            close.close()
+                            People.showBadges()
+                        }
                     }
                 }
             }

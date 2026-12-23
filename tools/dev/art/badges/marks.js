@@ -2,6 +2,11 @@
 // Each is drawn twice, for the dark look and for the light one: `onLight` is for those that would vanish on white.
 const poly = (g, n, r, x = 8, y = 8) => { g.beginPath(); for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2; g.lineTo(x + Math.sin(a) * r, y - Math.cos(a) * r); } g.closePath(); };
 const ramp = (g, stops, ...at) => { const k = at.length === 4 ? g.createLinearGradient(...at) : g.createRadialGradient(...at); stops.forEach(([s, c]) => k.addColorStop(s, c)); return k; };
+const inks = (g, onLight) => ({
+  pale: ramp(g, onLight ? [[0, '#6b52b0'], [1, '#33225e']] : [[0, '#ffffff'], [1, '#b9add9']], 12, 1, 4, 15),
+  deep: ramp(g, onLight ? [[0, '#a78be8'], [1, '#7a5cc8']] : [[0, '#8a63e6'], [1, '#5a34b4']], 12, 1, 4, 15),
+  glow: onLight ? '#c22be0' : '#f08cff',
+});
 export const marks = {
   // The portal, and its last block just outside.
   early(g, onLight) {
@@ -21,5 +26,63 @@ export const marks = {
     // one outline, so that nothing shows between the parts
     g.beginPath(); shape(8, 6, 11, 9, 9.5, 9.5, 11, 11, 9, 13, 7, 11, 6, 12, 8, 14, 6, 16, 2, 12); g.fill();
     g.save(); g.translate(11, 5); g.rotate(Math.PI / 4); poly(g, 6, 4.7, 0, 0); g.fill(); poly(g, 6, 2.6, 0, 0); g.fillStyle = onLight ? '#e6b5ff' : '#8f2bff'; g.fill(); g.restore();
+  },
+  // The rest share three inks: pale stone, violet, and the light of the portal.
+  maker(g, onLight) {
+    const { pale, deep, glow } = inks(g, onLight);
+    g.save(); g.translate(7.4, 7.6); g.rotate(-Math.PI / 4);
+    g.fillStyle = deep; g.fillRect(-1.2, 0, 2.4, 9.4);
+    g.fillStyle = pale; g.fillRect(-5.6, -5, 11.2, 5.6); g.fillStyle = deep; g.fillRect(-3.9, -5, 1.1, 5.6); g.fillRect(2.8, -5, 1.1, 5.6);
+    g.fillStyle = glow; g.fillRect(3.9, -5, 1.9, 5.6); g.restore();
+  },
+  bugs(g, onLight) {
+    const { pale, deep, glow } = inks(g, onLight);
+    g.strokeStyle = pale; g.lineWidth = 1.2; g.beginPath();
+    for (const s of [-1, 1]) { g.moveTo(8 + s * 1.4, 4); g.lineTo(8 + s * 3, 1); for (const [y, d] of [[7, -1.6], [10, 0], [12.6, 1.8]]) { g.moveTo(8 + s * 3, y); g.lineTo(8 + s * 7, y + d); } } g.stroke();
+    g.fillStyle = pale; g.beginPath(); g.ellipse(8, 4.4, 2.7, 2.1, 0, 0, 7); g.fill();
+    g.fillStyle = glow; g.beginPath(); g.ellipse(8, 10.4, 3, 4.8, 0, 0, 7); g.fill();
+    g.fillStyle = deep; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(8 + s * .5, 5.6); g.quadraticCurveTo(8 + s * 5.6, 6.6, 8 + s * 4.4, 14); g.quadraticCurveTo(8 + s * 2, 12, 8 + s * .5, 5.6); g.fill(); }
+  },
+  words(g, onLight) {
+    const { pale, deep, glow } = inks(g, onLight);
+    g.fillStyle = deep; g.fillRect(.5, 3, 15, 11.2);
+    g.fillStyle = pale; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(8 + s * .45, 3.6); g.lineTo(8 + s * 6.4, 2); g.lineTo(8 + s * 6.4, 11.6); g.lineTo(8 + s * .45, 13.2); g.closePath(); g.fill(); }
+    g.strokeStyle = onLight ? '#e6b5ff' : '#8f2bff'; g.lineWidth = 1.3; g.beginPath(); g.moveTo(3, 10.4); g.lineTo(4.6, 5); g.lineTo(6.2, 10.6); g.moveTo(3.5, 8.7); g.lineTo(5.7, 8.7); g.moveTo(9.8, 6); g.lineTo(13, 5.4); g.moveTo(11.4, 4.6); g.lineTo(11.4, 6); g.moveTo(12.4, 6.2); g.lineTo(9.9, 10.6); g.moveTo(10.4, 7.2); g.lineTo(13, 10); g.stroke();
+  },
+  tester(g, onLight) {
+    const { pale, deep, glow } = inks(g, onLight);
+    g.fillStyle = pale; g.fillRect(4.9, .6, 6.2, 1.9); g.fillRect(6, 2, 4, 4);
+    g.beginPath(); for (const p of [[6, 5], [10, 5], [14, 9.2], [14, 12], [11.4, 15.4], [4.6, 15.4], [2, 12], [2, 9.2]]) g.lineTo(...p); g.closePath(); g.fill();
+    g.fillStyle = deep; g.beginPath(); for (const p of [[6.5, 6.4], [9.5, 6.4], [12.6, 9.6], [12.6, 11.6], [10.8, 14], [5.2, 14], [3.4, 11.6], [3.4, 9.6]]) g.lineTo(...p); g.closePath(); g.fill();
+    g.fillStyle = glow; g.beginPath(); for (const p of [[3.4, 9.6], [12.6, 9.6], [12.6, 11.6], [10.8, 14], [5.2, 14], [3.4, 11.6]]) g.lineTo(...p); g.closePath(); g.fill();
+  },
+  creator(g, onLight) {
+    const { pale, deep, glow } = inks(g, onLight);
+    // the new block, seen from its corner
+    const side = (c, ...p) => { g.fillStyle = c; g.beginPath(); for (let i = 0; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); g.closePath(); g.fill(); };
+    side(onLight ? '#e09af2' : '#ffd0ff', 8, 0, 11.6, 1.9, 8, 3.8, 4.4, 1.9); side(glow, 4.4, 1.9, 8, 3.8, 8, 7.8, 4.4, 5.9); side(onLight ? '#8a35c4' : '#a94fe6', 11.6, 1.9, 8, 3.8, 8, 7.8, 11.6, 5.9);
+    g.fillStyle = pale; g.fillRect(.6, 8.2, 14.8, 2.6); g.fillRect(1.6, 10, 2.6, 6); g.fillRect(11.8, 10, 2.6, 6);
+    g.fillStyle = deep; g.fillRect(4.2, 10.8, 7.6, 3.4);
+  },
+  years(g, onLight) {
+    const { pale, deep, glow } = inks(g, onLight);
+    g.fillStyle = glow; g.beginPath(); g.moveTo(8, 0); g.lineTo(10.2, 3); g.lineTo(9.6, 5); g.lineTo(6.4, 5); g.lineTo(5.8, 3); g.closePath(); g.fill();
+    g.fillStyle = pale; g.fillRect(7, 5.4, 2, 3); g.fillStyle = deep; g.fillRect(1.6, 10, 12.8, 4.4); g.fillStyle = pale; g.fillRect(1, 8, 14, 3);
+    g.fillRect(2.6, 10, 2, 2.4); g.fillRect(7, 10, 2, 1.6); g.fillRect(11, 10, 2, 2.8); g.fillRect(.4, 14.2, 15.2, 1.4);
+  },
+  // A lantern: a ring to hold it by, a small roof, and one window alight.
+  guide(g, onLight) {
+    const { pale, glow } = inks(g, onLight);
+    g.strokeStyle = pale; g.lineWidth = 1.4; g.beginPath(); g.arc(8, 3, 2.3, 0, 7); g.stroke();
+    g.fillStyle = pale; g.beginPath(); for (const p of [[5.6, 4.6], [10.4, 4.6], [13, 7.4], [3, 7.4]]) g.lineTo(...p); g.closePath(); g.fill();
+    g.fillRect(3.6, 7, 8.8, 7.4); g.fillRect(2.6, 13.8, 10.8, 1.9);
+    g.fillStyle = glow; g.fillRect(5.2, 8.2, 5.6, 5); g.fillStyle = onLight ? '#ffd6ff' : '#ffffff'; g.fillRect(6.8, 9.4, 2.4, 2.8);
+  },
+  // Sprung open: a closed one beside a name says that something is private.
+  lock(g, onLight) {
+    const { pale, deep, glow } = inks(g, onLight);
+    g.strokeStyle = pale; g.lineWidth = 1.9; g.beginPath(); g.moveTo(3.4, 8); g.lineTo(3.4, 3.4); g.lineTo(5.2, 1.2); g.lineTo(8.4, 1.2); g.lineTo(10.2, 3.4); g.lineTo(10.2, 5); g.stroke();
+    g.fillStyle = deep; g.beginPath(); g.roundRect(1.6, 7.4, 12.8, 8.2, 1.2); g.fill();
+    g.fillStyle = onLight ? '#ffd6ff' : glow; g.fillRect(6.5, 8.9, 3, 2.7); g.fillRect(7.25, 11.2, 1.5, 3);
   },
 };

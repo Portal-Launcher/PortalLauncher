@@ -1,13 +1,17 @@
 // The things themselves. map(p) gives the distance to the nearest surface and what it is made of, and leaves in `at`
 // where on that thing it is. Front faces +z, up is +y, everything within a ball of radius 1.25.
 //
-// Both badges are made from Portal's own portal, not from a new one: the hexagon, the seams, the blotches, the five
+// All of them are made from Portal's own portal, not from a new one: the hexagon, the seams, the blotches, the five
 // cracks and the vortex are those of shaders/vortex.frag, with its numbers, given a third dimension.
 
-const int OBSIDIAN = 1, PORTAL = 2, QUARTZ = 3, SPARK = 4, PIXEL = 5;
+const int OBSIDIAN = 1, PORTAL = 2, QUARTZ = 3, SPARK = 4, TINT = 5, CRACKED = 6;
 const float A_OUT = 30., A_IN = 22.5, TAU = 6.2831853;
 
 vec4 at;            // along the side, out from the middle, depth, which side: in art pixels
+vec3 ink;           // what a part of the later badges is coloured, and how rough it is
+float gloss = .3;
+int run_ = 0;       // a crack in a part of the later badges: which way it runs, and how far the light in it has come
+float reach_ = 99., power = 1.;    // power: how bright the portal in a part is
 float grain_ = 1.;  // art pixels to one of the picture's: 1 on the large portal, 2 on the small one in the key
 
 float hash12(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
@@ -99,22 +103,204 @@ vec2 map_staff(vec3 p) {
     m.x *= S * .8; return m;
 }
 
-// ---- A first: a small picture whose pixels stand out by as much as each says (firsts.js).
-uniform sampler2D drawing;
-// One solid thing, not tiles: a pixel is only rounded off where the next one stands lower or is not there. The pixel
-// straight ahead is asked first, so that where two lie level each keeps its own colour.
-vec2 map_pixels(vec3 p) {
-    const float S = .125; vec3 q = vec3(p.x, -p.y, p.z) / S + vec3(8., 8., 0.);
-    vec2 cell = floor(q.xy); float d = 1.; at = vec4(0.);
-    for (int i = 0; i < 9; i++) {
-        int k = (i + 4) % 9; vec2 c = cell + vec2(k % 3 - 1, k / 3 - 1); if (c.x < 0. || c.y < 0. || c.x > 15. || c.y > 15.) continue;
-        ivec4 is = ivec4(texelFetch(drawing, ivec2(c) + ivec2(16, 0), 0) * 255. + .5); if (is.a == 0) continue; float high = float(is.r) / 32.;
-        vec2 lo = c, hi = c + 1.;
-        lo -= .15 * vec2(is.b & 1, is.b >> 2 & 1); hi += .15 * vec2(is.b >> 1 & 1, is.b >> 3 & 1);
-        float b = box(q - vec3((lo + hi) * .5, 0.), vec3((hi - lo) * .5, high), .14);
-        if (b < d - 1e-4) { d = b; at = vec4(c, 0., 0.); }
+// ---- The others: put together from parts. Each part says what it is made of and its colour; the nearest one wins.
+// The portal is never stuck on as a sign: its light is inside the thing, and does something there as the thing turns.
+vec2 M;
+void put(float d, int what, vec4 w, vec3 c, float g) { if (d < M.x) { M = vec2(d, float(what)); at = w; ink = c; gloss = g; } }
+// One crack from end to end of a part, along x (0), y (1) or z (2), alight up to `upto`.
+void split(float d, vec4 w, vec3 c, float g, int along, float upto) { if (d < M.x) { put(d, CRACKED, w, c, g); run_ = along; reach_ = upto; } }
+const vec3 PALE = vec3(.50, .46, .60), DARK = vec3(.016, .010, .040), PLUM = vec3(.042, .014, .115), VIOLET = vec3(.105, .030, .300), ROSE = vec3(1., .10, .66), WARM = vec3(1., .52, .80);
+vec3 turnY(vec3 q, float a) { q.xz = rot(a) * q.xz; return q; }
+vec3 turnX(vec3 q, float a) { q.yz = rot(a) * q.yz; return q; }
+vec3 turnZ(vec3 q, float a) { q.xy = rot(a) * q.xy; return q; }
+// Leant towards the eye, from whichever side it is seen: for what is flat and lies.
+vec3 leant(vec3 q, float a) { float t = turn * TAU; mat3 m = mat3(cos(t), 0., -sin(t), 0., 1., 0., sin(t), 0., cos(t)); return transpose(m) * turnX(m * q, a); }
+// Where on a box a point lies, as seen from the side it is on: so light behind glass goes in from every side.
+vec4 facing(vec3 b, vec3 size_, float k) { vec3 a = abs(b) / size_; return a.x > a.z ? vec4(b.zy * k, b.x, 0.) : vec4(b.xy * k, b.z, 0.); }
+
+// Contributor: a hammer. The face that strikes is alight, and the crack carries that light on through its whole head.
+void map_maker(vec3 q) {
+    // turned a little, so that the face that strikes is seen from the front as well
+    vec3 k = turnZ(turnY(q, .5), .62) + vec3(0., 3., 0.); float far = 1. - apart();
+    put(cut_(k - vec3(0, -7, 0), vec3(3.2, 18., 3.2), 1.2), TINT, vec4(k, 1.), VIOLET, .4);
+    for (int i = 0; i < 3; i++) put(cut_(k - vec3(0, -23. + 4.4 * float(i), 0), vec3(4.2, 1.5, 4.2), .8), TINT, vec4(k, 2.), PALE, .3);
+    vec3 h = k - vec3(0, 16., 0); float upto = mix(1., 24., far);
+    split(cut_(h, vec3(12.5, 7.8, 7.4), 1.6), vec4(-h.x, h.yz, 3.), PALE, .26, 0, upto);
+    vec3 e = vec3(abs(h.x) - 13.4, h.yz);
+    split(cut_(e, vec3(3.8, 9.6, 9.2), 2.), vec4(-h.x, h.yz, 3.), DARK, .18, 0, upto);
+    if (h.x > 0.) {
+        put(max(cut_(e - vec3(4.4, 0, 0), vec3(1.8, 7.8, 7.4), 1.4), -box(e - vec3(6., 0, 0), vec3(3., 5.4, 5.), .1)), TINT, vec4(h, 5.), PALE, .22);
+        power = 1. + .6 * far; put(cut_(e - vec3(3.8, 0, 0), vec3(.9, 5.6, 5.2), .2), PORTAL, vec4(h.zy * 3.1, h.x, 0.), PALE, 0.);
+    } else put(cut_(e - vec3(4.4, 0, 0), vec3(1.6, 7.6, 7.2), 1.4), TINT, vec4(h, 5.), PALE, .22);
+}
+// Bug hunter: a beetle. Its wing cases stand open towards you and close behind.
+void map_bugs(vec3 q) {
+    vec3 k = turnZ(q + vec3(0., 5.6, 0.), -.35) * 1.05; float o = apart();
+    vec3 b = k - vec3(0, -4., 0);
+    power = .8 + .7 * o; put(cut_(b, vec3(7.6, 14., 4.2), 3.4), PORTAL, vec4(b * vec3(1.5, 1.35, 1.), 0.), PALE, 0.);
+    vec3 s = vec3(abs(k.x), k.yz) - vec3(1., 9.4, 2.6); s = turnZ(s, .10 + .42 * o); s = turnY(s, -.20 * o);
+    split(cut_(s - vec3(6., -13.6, 1.2), vec3(5.9, 13.6, 3.4), 3.2), vec4(s - vec3(6.6, -13.6, 1.2), 11.), DARK, .10, 1, 99.);
+    vec3 t = k - vec3(0, 12.4, .6);
+    put(cut_(t, vec3(8.6, 3.6, 4.6), 2.2), TINT, vec4(t, 12.), PLUM, .16);
+    vec3 h = k - vec3(0, 18., .6);
+    put(cut_(h, vec3(5.2, 3.4, 3.8), 1.8), TINT, vec4(h, 13.), DARK, .14);
+    vec3 m = vec3(abs(h.x), h.yz);
+    put(cut_(m - vec3(3.9, 1.6, 2.6), vec3(1.2, 1.2, 1.4), .3), SPARK, vec4(m, 0.), WARM, 0.);
+    vec3 a = turnZ(m - vec3(3., 2.6, 0), -.55);
+    put(cut_(a - vec3(0, 3.6, 0), vec3(1.2, 4.6, 1.2), .3), TINT, vec4(a, 14.), PALE, .3);
+    a = turnZ(a - vec3(0, 7.4, 0), .75);
+    put(cut_(a - vec3(0, 2., 0), vec3(1.2, 3.2, 1.2), .3), TINT, vec4(a, 14.), PALE, .3);
+    for (int i = 0; i < 3; i++) {
+        vec3 l = vec3(abs(k.x), k.yz) - vec3(6.4, 8.6 - 8.4 * float(i), -2.2); l = turnZ(l, -.50 + .50 * float(i));
+        put(cut_(l - vec3(5.6, 0, 0), vec3(7., 1.8, 1.8), .5), TINT, vec4(l, 15.), VIOLET, .2);
+        l = turnZ(l - vec3(11.8, 0, 0), .85);
+        put(cut_(l - vec3(2.6, 0, 0), vec3(4., 1.5, 1.6), .5), TINT, vec4(l, 15.), PALE, .3);
     }
-    return vec2(max(d, length(max(abs(q - vec3(8., 8., 0.)) - vec3(9., 9., 6.), 0.))) * S * .9, PIXEL);
+}
+// Translator: an open book. The A and the sign for "writing" are cut through the page, and the light comes up through them.
+float glyph(vec2 c, int one) {
+    ivec2 i = ivec2(floor(c)); if (i.x < 0 || i.x > 4 || i.y < 0 || i.y > 6) return 0.;
+    int row = one == 0 ? int[7](4, 10, 17, 17, 31, 17, 17)[i.y] : int[7](4, 31, 10, 10, 4, 10, 17)[i.y];
+    return float(row >> (4 - i.x) & 1);
+}
+void map_words(vec3 q) {
+    float o = apart(); vec3 k = turnZ(q, .06) / .9; float right = step(0., k.x);
+    vec3 s = vec3(abs(k.x), k.yz + vec2(0., 1.)); s = turnY(s, mix(.86, .38, o));
+    vec3 c0 = s - vec3(12.4, 0, -2.6);
+    split(cut_(c0, vec3(12.8, 17.6, 1.4), .8), vec4(vec3(c0.x, c0.y, c0.z), 21. + right), VIOLET, .30, 1, 99.);
+    vec3 c = vec3(abs(s.x - 12.4), abs(s.y), s.z) - vec3(10.8, 15.6, -2.6);
+    put(cut_(c, vec3(2.8, 2.8, 2.1), .8), TINT, vec4(c, 22.), PALE, .22);
+    float leaf = floor(s.z) * .5;
+    vec2 g = (vec2(right > .5 ? s.x : 22.8 - s.x, 9.6 - s.y) - vec2(4.4, 0.)) / 2.8;
+    float on_ = s.z > 1. ? glyph(g, int(right)) : 0.;
+    // a letter lies one unit deep in the page
+    vec2 in_ = (.5 - abs(fract(g) - .5)) * 2.8;
+    float page = cut_(s - vec3(11.4, 0, .6), vec3(11.2, 15.8, 2.2), .7);
+    if (on_ > .5 && s.z < 3.) page = min(max(page, s.z - 1.8), min(in_.x, in_.y) + .12);
+    put(page, on_ > .5 ? SPARK : TINT, vec4(s.xy, s.z, 23.), on_ > .5 ? mix(vec3(.13, .010, .70), vec3(.28, .024, .72), clamp(g.y / 7., 0., 1.)) * (.6 + .4 * o) : PALE * (abs(s.y) > 15.2 || s.x > 22. ? (fract(leaf) < .4 ? .62 : 1.) : 1.) * .95, .55);
+    put(cut_(vec3(k.x, k.y, k.z + 4.4), vec3(2.6, 17.8, 1.6), .8), TINT, vec4(k, 24.), DARK, .2);
+    M.x *= .9;
+}
+// Tester: a flask of the vortex, still bubbling.
+void map_tester(vec3 q) {
+    vec3 k = turnZ(q, -.22) + vec3(0., 4.6, 0.); float o = apart();
+    vec3 b = k - vec3(0, -6., 0);
+    // the panes at its sides light up as they come round
+    if (abs(b.x) / 13. > abs(b.z) / 10.4) power = .35 + .65 * (1. - abs(cos(turn * TAU)));
+    put(cut_(b, vec3(15., 13., 10.4), 6.), PORTAL, facing(b, vec3(13., 13., 10.4), 1.45), PALE, 0.);
+    put(cut_(b - vec3(0, -12.6, 0), vec3(10.6, 2.6, 8.4), 1.2), TINT, vec4(b, 31.), DARK, .14);
+    put(cut_(k - vec3(0, 8.4, 0), vec3(8.4, 2.4, 7.4), 1.6), TINT, vec4(k, 32.), DARK, .14);
+    put(cut_(k - vec3(0, 13., 0), vec3(5.4, 4., 5.), 1.4), TINT, vec4(k, 33.), PALE, .22);
+    put(cut_(k - vec3(0, 17.6, 0), vec3(7.4, 1.9, 6.6), 1.2), TINT, vec4(k, 34.), PALE, .22);
+    for (int i = 0; i < 3; i++) {
+        float f = float(i); vec3 c = k - vec3(vec3(-2.4, 2.8, -1.2)[i], 21.8 + f * 3.9 * o, vec3(1., -1., .4)[i]);
+        put(box(c, vec3(vec3(2., 1.6, 1.1)[i] * (.25 + .75 * o)), .2), SPARK, vec4(c, 0.), i == 1 ? WARM : ROSE, 0.);
+    }
+}
+// Creator: a workbench. The nine fields on it light up, and a new block rises out of them.
+void map_creator(vec3 q) {
+    vec3 k = turnY(leant(q, .36), .62) + vec3(0., 6., 0.); float o = apart();
+    vec3 b = k - vec3(0, -4.6, 0);
+    put(cut_(b, vec3(13.4, 8.6, 13.4), .8), TINT, vec4(b, 41.), PLUM, .30);
+    vec3 e = vec3(abs(b.x) - 13., b.y, abs(b.z) - 13.);
+    put(cut_(e, vec3(2.6, 9.4, 2.6), .8), TINT, vec4(b, 42.), PALE, .24);
+    // a drawer with a handle on each side
+    vec3 f = abs(b.x) > abs(b.z) ? vec3(b.z, b.y, abs(b.x)) : vec3(b.x, b.y, abs(b.z));
+    put(cut_(f - vec3(0, 1.4, 13.4), vec3(8.6, 4., 1.), .6), TINT, vec4(f, 43.), VIOLET, .3);
+    put(cut_(f - vec3(0, 1.4, 14.6), vec3(3., 1., 1.), .4), TINT, vec4(f, 44.), PALE, .2);
+    // the top: light between dark and pale, seen through a grid of three by three
+    vec3 t = k - vec3(0, 6.4, 0);
+    put(cut_(t, vec3(16.2, 2.8, 16.2), 1.), TINT, vec4(t, 45.), DARK, .16);
+    power = .6 + 1.2 * o; put(cut_(t - vec3(0, 2.5, 0), vec3(12.4, .8, 12.4), .2), PORTAL, vec4(t.xz * .9, t.y, 0.), PALE, 0.);
+    vec2 c = abs(t.xz); float bar = min(abs(c.x - 4.2), abs(c.y - 4.2)) - .9;
+    put(max(max(bar, max(c.x, c.y) - 12.6), abs(t.y - 3.) - 1.1), TINT, vec4(t, 46.), PALE, .24);
+    put(max(cut_(t - vec3(0, 2.6, 0), vec3(16.4, 1.6, 16.4), .8), 12.2 - max(c.x, c.y)), TINT, vec4(t, 47.), PALE, .24);
+    vec3 n = turnY(k - vec3(0, 9.6 + 11.6 * o, 0), .5 * o); float grow = mix(.55, 1., o);
+    split(cut_(n, vec3(6.4 * grow), .9), vec4(n, 48.), VIOLET * 1.5, .14, 1, 99.);
+}
+// Years here: a cake with one candle lit.
+void map_years(vec3 q) {
+    vec3 k = turnY(q, .55) + vec3(0., 9.4, 0.); float t = turn * TAU;
+    put(cut_(k - vec3(0, -9.4, 0), vec3(19., 1.4, 19.), .8), TINT, vec4(k, 51.), DARK, .12);
+    put(cut_(k - vec3(0, -2.6, 0), vec3(15.4, 6., 15.4), 1.), TINT, vec4(k, 52.), VIOLET, .55);
+    // its filling is the light itself
+    power = 1.25; put(cut_(k - vec3(0, -3., 0), vec3(15.7, 1.5, 15.7), .2), PORTAL, facing(vec3(k.x, (k.y + 3.) * 2., k.z), vec3(1.), 1.), PALE, 0.);
+    // the icing, running down by whole pixels
+    float side = abs(k.x) > abs(k.z) ? k.z : k.x, drip = floor(hash12(vec2(floor((side + 40.) / 3.9), 3.)) * 4.) * 1.5;
+    put(max(cut_(k - vec3(0, 1.2, 0), vec3(16.4, 5., 16.4), 1.2), 2.4 - drip - k.y) * .7, TINT, vec4(k, 53.), PALE * 1.2, .34);
+    vec3 r = vec3(abs(k.x) - 10.4, k.y - 7.2, abs(k.z) - 10.4);
+    put(cut_(r, vec3(2.4, 1.9, 2.4), .7), TINT, vec4(r, 54.), ROSE * .6, .2);
+    vec3 c = k - vec3(0, 11., 0);
+    put(cut_(c, vec3(2.5, 6., 2.5), .5), TINT, vec4(c, 55.), fract((c.y + c.x) / 6.) < .5 ? VIOLET * 1.6 : PALE * 1.2, .3);
+    put(box(k - vec3(0, 17.6, 0), vec3(.6, 1.2, .6), .1), TINT, vec4(k, 56.), DARK, .5);
+    // the flame, a drop built up in steps, leaning a little as it goes round
+    vec3 f = k - vec3(0, 18.6, 0); float l = floor(f.y / 1.6), up = 1.6 * l + .8;
+    f.x -= .9 * sin(t * 3.) * smoothstep(2., 12., up); f.z -= .6 * cos(t * 3.) * smoothstep(2., 12., up);
+    float flame = 1e3, core = 1e3;
+    for (int i = 0; i < 8; i++) {
+        float w = float[8](1.7, 2.9, 3.5, 3.4, 2.7, 1.9, 1.2, .6)[i];
+        flame = min(flame, box(f - vec3(0, 1.6 * float(i) + .8, 0), vec3(w, .82, w), .1));
+    }
+    put(flame * .8, SPARK, vec4(f, 0.), f.y < 1.6 ? vec3(.42, .06, .95) : f.y < 6.4 ? vec3(.88, .27, .58) : ROSE * .8, 0.);
+}
+// Guide: a lantern held out for somebody who is stuck. It is brightest when it looks at you.
+void map_guide(vec3 q) {
+    vec3 k = turnY(q, .50) + vec3(0., 4., 0.); float o = apart();
+    vec3 b = k - vec3(0, -3., 0);
+    power = .42 + 1.25 * o; put(cut_(b, vec3(8.8, 11., 8.8), 1.), PORTAL, facing(b, vec3(1.), 1.75), PALE, 0.);
+    vec3 e = vec3(abs(b.x) - 9.4, b.y, abs(b.z) - 9.4);
+    put(cut_(e, vec3(1.8, 11.4, 1.8), .5), TINT, vec4(b, 61.), DARK, .15);
+    // a cross in every window
+    put(cut_(b, vec3(10.2, 1., 10.2), .3), TINT, vec4(b, 61.), DARK, .15);
+    put(min(cut_(b, vec3(1., 11.4, 10.2), .3), cut_(b, vec3(10.2, 11.4, 1.), .3)), TINT, vec4(b, 61.), DARK, .15);
+    put(cut_(b - vec3(0, -13.2, 0), vec3(12.8, 2.4, 12.8), 1.2), TINT, vec4(b, 62.), PALE, .24);
+    put(cut_(b - vec3(0, -16.6, 0), vec3(9.6, 1.8, 9.6), 1.), TINT, vec4(b, 63.), DARK, .15);
+    put(cut_(b - vec3(0, 13., 0), vec3(14.4, 2.2, 14.4), 1.2), TINT, vec4(b, 64.), PALE, .24);
+    put(cut_(b - vec3(0, 17., 0), vec3(9.8, 2.4, 9.8), 1.6), TINT, vec4(b, 65.), DARK, .15);
+    put(cut_(b - vec3(0, 20.4, 0), vec3(5., 1.8, 5.), 1.), TINT, vec4(b, 66.), DARK, .15);
+    vec3 r = turnY(k, -.50) - vec3(0, 23.4, 0);
+    put(max(cut_(r, vec3(6.6, 5.6, 1.5), 1.8), -cut_(r, vec3(3.9, 2.9, 9.), 1.2)), TINT, vec4(r, 67.), VIOLET, .2);
+}
+// Locksmith: a padlock of obsidian. Light in the keyhole; turned round, it has sprung open.
+void map_lock(vec3 q) {
+    vec3 k = q + vec3(0., 6.6, 0.); float open_ = 1. - apart();
+    vec3 b = k - vec3(0, -4., 0); vec2 h = vec2(abs(b.x), b.y - 1.6);
+    // the keyhole: a round of whole pixels and a foot that widens
+    float foot = h.y < -8. ? 3. : h.y < -6. ? 2.2 : 1.4;
+    float hole = min(min(box(vec3(h, 0.), vec3(2.6, 4.4, 1.), .1), box(vec3(h, 0.), vec3(4.4, 2.6, 1.), .1)), box(vec3(h.x, h.y + 6.2, 0.), vec3(foot, 4.4, 1.), .1));
+    float body = max(cut_(b, vec3(16.4, 13., 7.4), 2.4), -max(hole - .2, 4.6 - abs(b.z)));
+    // the crack climbs from the keyhole and reaches the shackle as that springs open
+    if (b.y > 6. && abs(b.z) > 6.8) split(body, vec4(b, 91.), DARK * 1.3, .13, 1, mix(9., 18., open_)); else put(body, TINT, vec4(b, 91.), DARK * 1.3, .13);
+    power = .9 + .7 * open_; put(cut_(b, vec3(6., 10., 4.9), .3), PORTAL, vec4((b.xy - vec2(0., -.6)) * 2.1, b.z, 0.), PALE, 0.);
+    // a thin pale rim round the hole, and pale feet at the corners
+    put(max(max(hole - .7, -(hole - .2)), abs(b.z) - 8.), TINT, vec4(b, 92.), PALE, .22);
+    vec3 e = vec3(abs(b.x) - 14.4, abs(b.y) - 11., b.z);
+    put(cut_(e, vec3(2.9, 2.9, 8.2), 1.), TINT, vec4(e, 93.), PALE, .24);
+    vec3 s = k - vec3(-9.2, 9. + 7. * open_, 0.); s = turnY(s, .75 * open_); s.x -= 9.2;
+    float bow = max(max(cut_(vec3(s.x, s.y - 3.4, 0.), vec3(12., 13., 9.), 5.), abs(s.z) - 3.2), -cut_(s - vec3(0, 1., 0), vec3(6.4, 9.8, 9.), 3.));
+    bow = max(bow, s.x > 0. ? -6.8 + 4. * open_ - s.y : -99.);
+    put(bow * .9, TINT, vec4(s, 94.), VIOLET * 1.3, .2);
+}
+vec2 map_parts(vec3 p) {
+    float S = .0355; vec3 q = p / S; M = vec2(1e3, 0.);
+#if WHICH == 2
+    map_maker(q);
+#elif WHICH == 3
+    map_bugs(q);
+#elif WHICH == 4
+    map_words(q);
+#elif WHICH == 5
+    map_tester(q);
+#elif WHICH == 6
+    map_creator(q);
+#elif WHICH == 7
+    map_years(q);
+#elif WHICH == 8
+    map_guide(q);
+#elif WHICH == 9
+    map_lock(q);
+#endif
+    return vec2(M.x * S * .8, M.y);
 }
 
 // ---- What they are made of, from shaders/vortex.frag
@@ -164,7 +350,7 @@ void obsidian(vec4 w, vec3 face, out vec3 base, out float rough, out vec2 lean, 
     light = vec3(0.);
     if (abs(face.x) > .6) {
         // the two faces the last block will meet, lit by what is coming
-        bool meets = which == 0 && ((w.w == 5. && w.x < 0. && w.x > -2.) || (w.w == 0. && w.x < 0. && w.y * .57735 + w.x < 2.2));
+        bool meets = WHICH == 0 && ((w.w == 5. && w.x < 0. && w.x > -2.) || (w.w == 0. && w.x < 0. && w.y * .57735 + w.x < 2.2));
         if (meets) light = vec3(1., .105, .72) * (.10 + .75 * step(.55, hash12(ip + 3.))) * apart();
         return;
     }
@@ -179,5 +365,5 @@ void obsidian(vec4 w, vec3 face, out vec3 base, out float rough, out vec2 lean, 
         float d = abs(da * r - (mix(j0, j1, fract(seg)) - .5) * 5.);
         if (d < nearest) { nearest = d; one = fk; }
     }
-    light = crack(nearest, depth * .09 + one * .31, which == 0 ? 1. : .72, which == 0 ? 1. - apart() : .2) * (which == 0 ? 1.5 - .95 * apart() : 1.);
+    light = crack(nearest, depth * .09 + one * .31, WHICH == 0 ? 1. : .72, WHICH == 0 ? 1. - apart() : .2) * (WHICH == 0 ? 1.5 - .95 * apart() : 1.);
 }

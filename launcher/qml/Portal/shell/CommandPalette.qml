@@ -50,6 +50,8 @@ T.Popup {
         { title: qsTr("Import from another launcher"), hint: qsTr("Prism, MultiMC, CurseForge, Modrinth and more"), icon: "arrow-right-left", keys: "", more: "import migrate copy", run: () => available("onboarding") ? Setup.begin("import") : App.openLegacy("launchers") },
         { title: qsTr("Manage accounts"), hint: qsTr("Sign in, switch or remove"), icon: "user-round", keys: "", more: "microsoft login profile", run: () => commander.accountsRequested() },
         { title: qsTr("Your profile"), hint: qsTr("What friends and others see of you"), icon: "user-round", keys: "", more: "me badge hours lifetime capes names followers", shown: People.available, run: () => People.open(People.myId, People.myName) },
+        { title: qsTr("Find a player"), hint: qsTr("Any Minecraft name: their skin, cape and profile"), icon: "search", keys: "", more: "look up lookup somebody username profile skin friend follow", run: () => People.findPlayer() },
+        { title: qsTr("Badges"), hint: qsTr("Every badge, and which of yours you show"), icon: "award", keys: "", more: "profile staff early supporter earn", run: () => People.showBadges() },
         { title: qsTr("Add a friend"), hint: Friends.source === "portal" ? qsTr("By their Minecraft name") : qsTr("By their Modrinth name"), icon: "user-round-plus", keys: "", more: "invite request", shown: available("friends"), run: () => commander.navigate("friends", { add: true }) },
         { title: qsTr("Join a friend's shared pack"), hint: qsTr("Paste the invite link they sent"), icon: "users", keys: "", more: "code invite link", shown: available("friends"), run: () => commander.navigate("friends", { invite: true }) },
         { title: qsTr("Change skin"), hint: qsTr("Open the wardrobe"), icon: "shirt", keys: available("wardrobe") ? "Ctrl 4" : "", more: "cape outfit", run: () => available("wardrobe") ? commander.navigate("wardrobe", {}) : App.openLegacy("skins") },
@@ -461,6 +463,10 @@ T.Popup {
             for (const r of g.rows)
                 out.push(r)
         }
+
+        // One word that could be a player's name: found when it is chosen, never while it is typed.
+        if (typed && offers.length === 0 && /^[A-Za-z0-9_]{3,16}$/.test(text.trim()) && !Friends.all.some(f => f.name.toLowerCase() === text.trim().toLowerCase()))
+            out.push({ s: 0, section: qsTr("Players"), title: qsTr("Find the player %1").arg(text.trim()), hint: qsTr("In all of Minecraft"), icon: "user-round", image: "", keys: "", verb: verbSearch, altVerb: "", run: () => People.lookUp(text.trim()), alt: null })
 
         // Always last, whatever else matched: the same words, looked for among what can be installed.
         if (typed && available("discover") && offers.length === 0) {

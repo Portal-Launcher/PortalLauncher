@@ -7,6 +7,10 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QNetworkAccessManager>
+#include <QNetworkReply>
+#include <QNetworkRequest>
+#include <QRegularExpression>
 #include <QUrl>
 
 #include <algorithm>
@@ -91,6 +95,11 @@ PeopleBackend::PeopleBackend(App* app, QObject* parent) : QObject(parent), m_app
         m_life.clear();
         emit lifeChanged();
     });
+    // The service gave a badge while Portal was not running. Your own profile says which, and the bell says it from there.
+    connect(at, &Service::meChanged, this, [this, at] {
+        if (at->me().value(str("badgeNews")).toBool() && m_mine.isEmpty())
+            loadMine();
+    });
     // Somebody came, went or was blocked: what they show this player is another thing now.
     connect(at, &Service::heard, this, [this](const QJsonObject& message) {
         const QString kind = message.value(str("t")).toString();
@@ -100,6 +109,8 @@ PeopleBackend::PeopleBackend(App* app, QObject* parent) : QObject(parent), m_app
             m_comparisons.remove(id);
             bump();
         }
+        if (kind == QLatin1String("badge"))
+            loadMine();
         if (kind == QLatin1String("compare") || kind == QLatin1String("hello") || kind == QLatin1String("friend.gone")) {
             emit comparesChanged();
             noticeAsking();
@@ -137,6 +148,8 @@ void PeopleBackend::startOver()
     m_follows.clear();
     m_followsAsking = false;
     m_capesTold.clear();
+    m_minecraftAsked = false;
+    setCheckingCreator(false);
     emit mineChanged();
     emit followsChanged();
     emit comparesChanged();
@@ -178,6 +191,46 @@ void PeopleBackend::open(const QString& id, const QString& name)
     const QString plain = PortalSocial::plainUuid(id);
     if (!plain.isEmpty())
         emit openRequested(plain, name);
+}
+
+void PeopleBackend::setLooking(const QString& name, const QString& state)
+{
+    const QVariantMap next = state.isEmpty() ? QVariantMap() : QVariantMap{ { str("name"), name }, { str("state"), state } };
+    if (next == m_looking)
+        return;
+    m_looking = next;
+    emit lookingChanged();
+}
+
+void PeopleBackend::stopLooking()
+{
+    m_look++;
+    setLooking({}, {});
+}
+
+void PeopleBackend::lookUp(const QString& typed)
+{
+    static const QRegularExpression Name(str("^[A-Za-z0-9_]{1,16}$"));
+    const QString name = typed.trimmed();
+    // Asked already: a second press of Enter is no second question.
+    if (m_looking.value(str("state")).toString() == QLatin1String("asking") && m_looking.value(str("name")).toString().compare(name, Qt::CaseInsensitive) == 0)
+        return;
+    const int look = ++m_look;
+    if (!Name.match(name).hasMatch()) {
+        setLooking(name, str("nobody"));
+        return;
+    }
+    setLooking(name, str("asking"));
+    PlayerWatch::instance()->lookupName(name, this, [this, look, name](const QString& uuid, const QString& proper, int status) {
+        if (look != m_look)
+            return;
+        if (!uuid.isEmpty()) {
+            setLooking({}, {});
+            open(uuid, proper);
+            return;
+        }
+        setLooking(name, status == 404 || status == 204 || status == 400 ? str("nobody") : status == 429 ? str("limited") : str("offline"));
+    });
 }
 
 QVariantMap PeopleBackend::show(const Answer& answer, const QString& part) const
@@ -472,6 +525,63 @@ void PeopleBackend::takeMine(const QVariantMap& body)
     m_views.clear();
     emit mineChanged();
     bump();
+    tellMinecraft();
+}
+
+void PeopleBackend::setCheckingCreator(bool on)
+{
+    if (m_checkingCreator == on)
+        return;
+    m_checkingCreator = on;
+    emit checkingCreatorChanged();
+}
+
+void PeopleBackend::checkCreator()
+{
+    if (!available() || m_checkingCreator)
+        return;
+    setCheckingCreator(true);
+    service()->call(this, "POST", str("/people/me/creator"), {}, [this, account = m_account](const Reply& reply) {
+        if (account != m_account)
+            return;
+        setCheckingCreator(false);
+        if (reply.ok)
+            takeMine(reply.body.toVariantMap());
+        emit creatorChecked(reply.ok ? QString() : reply.error.isEmpty() ? str("no_answer") : reply.error, reply.status == 0 ? tr("Portal could not be reached.") : reply.message);
+    });
+}
+
+// When this player's Minecraft profile was made. Mojang tells that to its owner alone, so it is asked with their own
+// sign-in, once, and only after they said that their page may be seen. Who sees it is a part of the page like any other.
+void PeopleBackend::tellMinecraft()
+{
+    if (m_minecraftAsked || !available() || Lifetime::LifeKeeper::get()->tellDue())
+        return;
+    if (!m_mineKept.contains(str("minecraft")) || m_mineKept.value(str("minecraft")).toDouble() > 0)
+        return;
+    AccountList* accounts = APPLICATION->accounts();
+    const int row = accounts->findAccountByProfileId(m_account);
+    if (row < 0 || !APPLICATION->network())
+        return;
+    const MinecraftAccountPtr player = accounts->at(row);
+    if (player->accountState() != AccountState::Online || player->accessToken().isEmpty())
+        return;
+    m_minecraftAsked = true;
+    QNetworkRequest request(QUrl(str("https://api.minecraftservices.com/minecraft/profile/namechange")));
+    request.setRawHeader("Authorization", "Bearer " + player->accessToken().toUtf8());
+    request.setTransferTimeout(15000);
+    // The sign-in goes to Mojang and nowhere else.
+    request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::ManualRedirectPolicy);
+    QNetworkReply* reply = APPLICATION->network()->get(request);
+    connect(reply, &QNetworkReply::finished, reply, &QObject::deleteLater);
+    connect(reply, &QNetworkReply::finished, this, [this, reply, account = m_account] {
+        if (account != m_account || !available() || reply->error() != QNetworkReply::NoError)
+            return;
+        const QString said = QJsonDocument::fromJson(reply->read(16 * 1024)).object().value(str("createdAt")).toString();
+        const QDateTime made = QDateTime::fromString(said, Qt::ISODate);
+        if (made.isValid())
+            change({ { str("minecraft"), static_cast<double>(made.toMSecsSinceEpoch()) } });
+    });
 }
 
 // What a cape is called is only known to those who own it: their account says. Shown on your own page at once, and told
