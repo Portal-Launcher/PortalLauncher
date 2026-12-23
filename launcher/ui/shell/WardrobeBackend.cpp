@@ -11,6 +11,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QLocale>
+#include <QMetaMethod>
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
 #include <QNetworkRequest>
@@ -193,6 +194,9 @@ void WardrobeBackend::note(const QString& kind, const QString& title, const QStr
 
 void WardrobeBackend::fail(const QString& what, const QString& reason)
 {
+    // Until the Wardrobe has been opened once there is no page to say it.
+    if (!isSignalConnected(QMetaMethod::fromSignal(&WardrobeBackend::addFailed)))
+        note(QStringLiteral("error"), tr("%1 was not added").arg(what), reason);
     emit addFailed(what, reason);
 }
 

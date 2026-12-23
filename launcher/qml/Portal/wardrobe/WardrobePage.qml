@@ -616,6 +616,11 @@ Item {
         function onAddFailed(what, reason) {
             if (linkDialog.opened)
                 return
+            // The bar is only seen above the shelf.
+            if (!page.visible || !page.enabled || page.mode !== "browse" || page.wide || page.tab !== "skins") {
+                App.toast("error", qsTr("%1 was not added").arg(what), reason)
+                return
+            }
             page.problems = page.problems.concat([{ name: what, reason: reason }]).slice(-4)
             problemTimer.restart()
         }
