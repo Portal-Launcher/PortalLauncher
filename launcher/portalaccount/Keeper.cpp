@@ -837,14 +837,15 @@ void Keeper::beginShared(const RoomPtr& room, const QByteArray& mark)
         [this, room](const QString& problem) {
             if (!problem.isEmpty())
                 return later(room, problem);
-            room->sharing.clear();
             room->problem.clear();
             room->failures = 0;
             room->looking = true;
+            // Called off too late to stop it: the world itself goes back to where it was.
+            if (room->calledOff)
+                return;
+            room->sharing.clear();
             write(room);
-            // Called off too late to stop it: it is shared, and ends like any other.
-            if (!room->calledOff)
-                tellShared(room, {});
+            tellShared(room, {});
         });
 }
 
@@ -868,13 +869,13 @@ void Keeper::callOff(const RoomPtr& room)
         return;
     }
     room->over = true;
+    // What is cleared away now isn't called off as well.
+    room->halt = std::make_shared<std::atomic_bool>(false);
     if (room->sharing.isEmpty()) {
         room->calledOff = false;
         write(room);
         return keepAsOwn(room->id);
     }
-    // What is cleared away now isn't called off as well.
-    room->halt = std::make_shared<std::atomic_bool>(false);
     const QString name = room->told.value(QStringLiteral("name")).toString();
     work(
         room, WorldHere::Doing::Saving,

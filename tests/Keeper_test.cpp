@@ -1287,6 +1287,36 @@ class KeeperTest : public QObject {
         QVERIFY(!QFileInfo::exists(ann.dir.path() + "/pack/shared-worlds"));
     }
 
+    void calledOffWhileItIsPutAway()
+    {
+        FakeService service;
+        Pc ann(&service, kAnn);
+        const QString world = ann.worlds() + "/Skyhold";
+        makeWorld(world);
+        const QByteArray before = get(world + "/level.dat");
+        QTRY_VERIFY_WITH_TIMEOUT(ann.keeper->available(), kWait);
+        QString said = "nothing";
+        QString id;
+        bool off = false;
+        // The service has it, and at this moment its folder is on the way to its copy.
+        const auto watch = connect(ann.keeper.get(), &Keeper::changed, this, [&] {
+            const Keeper::Shown now = ann.card(id);
+            if (off || !now.sharing || !now.world.save)
+                return;
+            off = true;
+            ann.keeper->unshare(id);
+        });
+        id = ann.keeper->share("pack", "Skyhold", "Our hill", [&said](const QString& problem) { said = problem; });
+        QTRY_VERIFY_WITH_TIMEOUT(off, kWait);
+        disconnect(watch);
+        QTRY_VERIFY_WITH_TIMEOUT(!ann.keeper->world(id), kWait);
+        QVERIFY(service.worlds.empty());
+        QCOMPARE(said, QString("nothing"));
+        QCOMPARE(get(world + "/level.dat"), before);
+        QCOMPARE(worldsWith(ann, "a hut"), 1);
+        QVERIFY(!QFileInfo::exists(ann.dir.path() + "/pack/shared-worlds"));
+    }
+
     void anotherWorldGetsTheNameMeanwhile()
     {
         FakeService service;

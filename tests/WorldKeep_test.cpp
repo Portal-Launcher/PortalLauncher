@@ -577,9 +577,10 @@ class WorldKeepTest : public QObject {
         QCOMPARE(after.begin(world, one->save.mark).problem, QString());
         QVERIFY(QFileInfo::exists(world + "/level.dat"));
         QVERIFY(QFileInfo::exists(pc.home + "/played/level.dat"));
-        // Called off at that point, the world itself goes back.
-        QCOMPARE(after.callOff("Skyhold", "Skyhold").problem, QString());
-        QVERIFY(QFileInfo::exists(pc.worlds + "/Skyhold (2)/level.dat"));
+        // Called off at that point, the world itself goes back as it was, whatever it was going to be called.
+        const QByteArray before = get(pc.home + "/played/level.dat");
+        QCOMPARE(after.callOff("Skyhold", "Our hill").problem, QString());
+        QCOMPARE(get(pc.worlds + "/Skyhold (2)/level.dat"), before);
         QVERIFY(!QFileInfo::exists(pc.home + "/played"));
     }
 

@@ -252,8 +252,12 @@ KeptWorld::CalledOff KeptWorld::callOff(const QString& folder, const QString& na
         return { tr("The folder of this world isn't where Portal left it.") };
     if (from == Source::There || (from == Source::Begun && m_taken && QFileInfo::exists(playing() + QStringLiteral("/level.dat"))))
         return {};
-    if (const QString played = home(QStringLiteral("played")); QFileInfo::exists(played + QStringLiteral("/level.dat")))
-        return { letOut(played, name) };
+    // The world itself, which was only moved: it goes back as it is, under the name its folder had.
+    if (const QString played = home(QStringLiteral("played")); QFileInfo::exists(played + QStringLiteral("/level.dat"))) {
+        if (!QDir().mkpath(m_worlds) || !moveFolder(played, m_worlds + QLatin1Char('/') + freeName(folder)))
+            return { tr("The world can't be put away. Something has its folder open.") };
+        return {};
+    }
     removeUnfinished(saves());
     const auto kept = all();
     if (kept.isEmpty()) {
