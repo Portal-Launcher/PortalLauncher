@@ -1286,9 +1286,25 @@ void Sharing::cancelInvite(QObject* object, const QString& userId)
         SharedPack* pack = cast(object);
         if (!pack || !pack->m_attachment.isOwner())
             return;
-        pack->m_pending.removeIf([&](const QVariant& one) { return one.toMap().value(QStringLiteral("userId")).toString() == userId; });
-        emit pack->changed();
-        PortalAccount::Service::get()->ask(this, { { QStringLiteral("t"), QStringLiteral("invite.cancel") }, { QStringLiteral("to"), userId } });
+        const auto at = std::find_if(pack->m_pending.cbegin(), pack->m_pending.cend(), [&](const QVariant& one) { return one.toMap().value(QStringLiteral("userId")).toString() == userId; });
+        if (at == pack->m_pending.cend())
+            return;
+        const QVariantMap row = at->toMap();
+        // `id`: this invite, and not one to another pack or to the world. A service from before that goes by `to`.
+        const QJsonObject message{ { QStringLiteral("t"), QStringLiteral("invite.cancel") },
+                                   { QStringLiteral("to"), userId },
+                                   { QStringLiteral("id"), row.value(QStringLiteral("inviteId")).toString() } };
+        PortalAccount::Service::get()->ask(this, message, [this, guard = QPointer<SharedPack>(pack), row](const PortalAccount::Reply& reply) {
+            if (!guard || !m_packs.contains(guard))
+                return;
+            if (!reply.ok) {
+                toast(QStringLiteral("error"), tr("The invite to %1 still stands").arg(row.value(QStringLiteral("name")).toString()), reply.message);
+                return;
+            }
+            const QVariant id = row.value(QStringLiteral("inviteId"));
+            guard->m_pending.removeIf([&](const QVariant& one) { return one.toMap().value(QStringLiteral("inviteId")) == id; });
+            emit guard->changed();
+        });
         return;
     }
     removeMember(object, userId);
