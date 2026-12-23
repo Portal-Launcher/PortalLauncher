@@ -97,6 +97,8 @@ FocusScope {
         function onAllChanged() {
             tab.carriedId = ""
             tab.gap = -1
+            // After the last row is gone, the one above it is the last.
+            tab.cursor = Math.min(tab.cursor, tab.servers.all.length - 1)
         }
     }
     property real carryY: 0
