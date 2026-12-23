@@ -11,6 +11,7 @@ SetupStep {
     lead: panel.lead
     primaryLabel: panel.primaryLabel
     primaryIcon: panel.primaryIcon
+    primaryEnabled: panel.primaryEnabled
     secondaryLabel: panel.secondaryLabel
     // Sized for the launchers collapsed, so opening one grows the list into the
     // room below instead of moving the heading.
