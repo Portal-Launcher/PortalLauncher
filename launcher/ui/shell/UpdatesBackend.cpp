@@ -1987,9 +1987,34 @@ bool UpdatesBackend::undoRun(const QString& instanceId, const QString& runId)
         const InstanceItem* item = m_library->itemFor(instanceId);
         if (result.first)
             m_app->toast(QStringLiteral("success"), tr("Put back as it was"), item ? tr("%1 has its old versions again.").arg(item->name()) : QString());
-        else
-            m_app->toast(QStringLiteral("error"), tr("Some could not be put back"),
-                         tr("%1. Close anything that has the mods folder open and try again.").arg(result.second.join(QStringLiteral(", "))));
+        else {
+            QStringList held;
+            QStringList newer;
+            const Watch& watch = watchFor(instanceId);
+            for (const QString& problem : result.second) {
+                const qsizetype at = problem.lastIndexOf(QLatin1Char(':'));
+                const QString title = problem.left(at);
+                if (problem.mid(at + 1) != QLatin1String("newer")) {
+                    held.append(title);
+                    continue;
+                }
+                // Said with the version it is on, so it is clear which change is the later one.
+                QString version;
+                for (const ::Updates::SwapStep& step : copy.steps) {
+                    const auto have = step.title == title ? std::find_if(watch.haves.cbegin(), watch.haves.cend(), [&step](const ::Updates::Have& one) { return one.key == step.key; })
+                                                          : watch.haves.cend();
+                    if (have != watch.haves.cend())
+                        version = ::Updates::shownVersion(have->versionNumber, title);
+                }
+                newer.append(version.isEmpty() ? title : title + QLatin1Char(' ') + version);
+            }
+            QStringList words;
+            if (!newer.isEmpty())
+                words.append(tr("Changed again since, so left as it is: %1. Undo the later change first.").arg(newer.join(QStringLiteral(", "))));
+            if (!held.isEmpty())
+                words.append(tr("%1. Close anything that has the mods folder open and try again.").arg(held.join(QStringLiteral(", "))));
+            m_app->toast(held.isEmpty() ? QStringLiteral("info") : QStringLiteral("error"), tr("Some could not be put back"), words.join(QLatin1Char(' ')));
+        }
         loadRuns(instanceId);
         refreshLocal(instanceId);
         emit runEnded(instanceId);

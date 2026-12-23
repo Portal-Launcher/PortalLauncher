@@ -111,7 +111,8 @@ int repair(Journal& journal, const FileOps& ops);
 Journal carryUnfinished(Journal& journal);
 
 // Takes every finished step of a run back, last first. Steps that cannot be taken back
-// are named in `problems`; the rest are.
+// are named in `problems`, as "title:why"; the rest are. A mod that another build has replaced since stays as it is
+// ("newer"): its old file beside that one would be the same mod twice.
 bool undo(Journal& journal, const FileOps& ops, QStringList* problems = nullptr);
 
 }  // namespace Updates

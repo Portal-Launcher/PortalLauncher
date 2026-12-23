@@ -247,6 +247,36 @@ void restoreIndex(const Journal& journal, int at, const SwapStep& step, const Fi
     }
 }
 
+// The same file, switched the other way.
+QString otherWay(const QString& name)
+{
+    return name.endsWith(QLatin1String(".disabled")) ? name.chopped(9) : name + QStringLiteral(".disabled");
+}
+
+// Whether the mod of a step is there as another file by now, going by the notes beside the mods.
+bool replacedSince(const SwapStep& step)
+{
+    static const QRegularExpression file(QStringLiteral("^filename\\s*=\\s*['\"](.*)['\"]\\s*$"), QRegularExpression::MultilineOption);
+    static const QRegularExpression project(QStringLiteral("^\\s*(mod-id|project-id)\\s*=\\s*['\"]?([^'\"\\s]+)['\"]?\\s*$"), QRegularExpression::MultilineOption);
+    const QDir folder(step.folder);
+    const QDir notes(step.indexDir);
+    for (const QString& name : notes.entryList({ QStringLiteral("*.pw.toml") }, QDir::Files)) {
+        QFile note(notes.filePath(name));
+        if (!note.open(QIODevice::ReadOnly))
+            continue;
+        const QString text = QString::fromUtf8(note.readAll());
+        const QRegularExpressionMatch from = project.match(text);
+        const QString key = from.captured(1) == QLatin1String("project-id") ? QStringLiteral("cf:") + from.captured(2) : from.captured(2);
+        if (!step.indexAfter.contains(name) && (key.isEmpty() || key != step.key))
+            continue;
+        const QString now = file.match(text).captured(1);
+        if (SafeNames::isPlain(now) && plainName(now) != plainName(step.newName) && plainName(now) != plainName(step.oldName) &&
+            (QFileInfo::exists(folder.filePath(now)) || QFileInfo::exists(folder.filePath(otherWay(now)))))
+            return true;
+    }
+    return false;
+}
+
 }  // namespace
 
 QString problemWord(FileProblem problem)
@@ -525,13 +555,16 @@ bool undo(Journal& journal, const FileOps& ops, QStringList* problems)
         const QString kept = QDir(keptFor(journal, at)).filePath(step.oldName);
         // The new file may have been switched on or off since; it goes whichever way it is now.
         QString current = step.newName;
-        if (!QFileInfo::exists(folder.filePath(current))) {
-            const QString other = current.endsWith(QLatin1String(".disabled")) ? current.chopped(9) : current + QStringLiteral(".disabled");
-            if (QFileInfo::exists(folder.filePath(other)))
-                current = other;
-        }
+        if (!QFileInfo::exists(folder.filePath(current)) && QFileInfo::exists(folder.filePath(otherWay(current))))
+            current = otherWay(current);
         const QString setAside = QDir(keptFor(journal, at)).filePath(QStringLiteral("undone-") + current);
         const bool newThere = QFileInfo::exists(folder.filePath(current));
+        if (!newThere && replacedSince(step)) {
+            all = false;
+            if (problems)
+                problems->append(step.title + QStringLiteral(":newer"));
+            continue;
+        }
         if (newThere) {
             const FileProblem away = ops.move(folder.filePath(current), setAside);
             if (away != FileProblem::None) {
