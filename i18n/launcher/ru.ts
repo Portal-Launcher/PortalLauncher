@@ -11108,108 +11108,160 @@ Modrinth не проверяет общие экземпляры — прини�
 <context>
     <name>HelpDialog</name>
     <message>
-        <source>their game</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Ask a friend for help</source>
         <translation>Попросить друга о помощи</translation>
     </message>
     <message>
         <source>Help %1 with %2</source>
-        <translation type="unfinished"></translation>
+        <translation>Помощь для %1: %2</translation>
     </message>
     <message>
         <source>What %1 found</source>
-        <translation type="unfinished"></translation>
+        <translation>Ответ от %1</translation>
+    </message>
+    <message>
+        <source>What help changed here</source>
+        <translation>Что изменилось по совету друзей</translation>
+    </message>
+    <message>
+        <source>Show %1 how %2 runs</source>
+        <translation>Показать другу %1, как работает %2</translation>
+    </message>
+    <message>
+        <source>Let %1 help</source>
+        <translation>Принять помощь от %1</translation>
+    </message>
+    <message>
+        <source>Play for a while. You can undo what didn&apos;t help.</source>
+        <translation>Поиграйте немного. То, что не помогло, можно отменить.</translation>
     </message>
     <message>
         <source>This is all they get to see. No files, no log, and nobody else&apos;s name.</source>
-        <translation type="unfinished"></translation>
+        <translation>Друг увидит только это. Ни файлов, ни журнала, ни чужих имён.</translation>
     </message>
     <message>
         <source>Portal compared it with how it runs for you.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Nothing changes until you press it, and each can be undone.</source>
-        <translation type="unfinished"></translation>
+        <translation>Portal сравнил это с тем, как игра работает у вас.</translation>
     </message>
     <message>
         <source>%1 has it now</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 уже может это посмотреть</translation>
     </message>
     <message>
         <source>You hear about it here when they answer.</source>
-        <translation type="unfinished"></translation>
+        <translation>Ответ появится здесь.</translation>
     </message>
     <message>
         <source>Sent to %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Отправлено: %1</translation>
     </message>
     <message>
         <source>They decide what to change.</source>
-        <translation type="unfinished"></translation>
+        <translation>Что менять, решает друг.</translation>
+    </message>
+    <message>
+        <source>%1 sees how it ran here, from %2</source>
+        <translation>%1 видит, как игра работала здесь: отправлено %2</translation>
     </message>
     <message>
         <source>This pack is not on this PC, so there is nothing to show.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Add a friend on the Friends page first.</source>
-        <translation type="unfinished"></translation>
+        <translation>Этой сборки нет на этом ПК, поэтому показывать нечего.</translation>
     </message>
     <message>
         <source>%1, made the pack</source>
-        <translation type="unfinished"></translation>
+        <translation>%1, автор сборки</translation>
     </message>
     <message>
         <source>Looking at how it runs here</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>They see that something was left out, not what it was.</source>
-        <translation type="unfinished"></translation>
+        <translation>Смотрим, как игра работает здесь</translation>
     </message>
     <message>
         <source>%1 hasn&apos;t answered yet.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 пока не отвечает.</translation>
     </message>
     <message>
         <source>Likely</source>
-        <translation type="unfinished"></translation>
+        <translation>Вероятно</translation>
     </message>
     <message>
         <source>Maybe</source>
-        <translation type="unfinished"></translation>
+        <translation>Возможно</translation>
     </message>
     <message>
         <source>Portal sees nothing that explains it. What they sent is below, for the two of you to talk about.</source>
-        <translation type="unfinished"></translation>
+        <translation>Portal не видит, чем это объяснить. Ниже — всё, что пришло от друга: обсудите это вместе.</translation>
+    </message>
+    <message>
+        <source>How it runs for others</source>
+        <translation>Как игра работает у других</translation>
+    </message>
+    <message>
+        <source>asked, no answer yet</source>
+        <translation>ответа пока нет</translation>
+    </message>
+    <message>
+        <source>runs well</source>
+        <translation>работает хорошо</translation>
+    </message>
+    <message>
+        <source>has trouble too</source>
+        <translation>тоже есть проблемы</translation>
+    </message>
+    <message>
+        <source>Hide</source>
+        <translation>Скрыть</translation>
+    </message>
+    <message>
+        <source>Show</source>
+        <translation>Показать</translation>
+    </message>
+    <message>
+        <source>Ask friends who play the same pack. The more it runs well for, the clearer the difference.</source>
+        <translation>Спросите друзей, которые играют в ту же сборку. Чем у большего числа людей она работает хорошо, тем заметнее разница.</translation>
+    </message>
+    <message>
+        <source>Ask others</source>
+        <translation>Спросить других</translation>
+    </message>
+    <message numerus="yes">
+        <source>Ask %Ln friends</source>
+        <translation>
+            <numerusform>Спросить %Ln друга</numerusform>
+            <numerusform>Спросить %Ln друзей</numerusform>
+            <numerusform>Спросить %Ln друзей</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Choose who to ask</source>
+        <translation>Выберите, кого спросить</translation>
     </message>
     <message>
         <source>How it runs for %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Как игра работает у %1</translation>
     </message>
     <message>
         <source>%1 left some of it out.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 показывает не всё.</translation>
     </message>
     <message>
         <source>%1 has not answered yet. You hear about it here when they do.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 пока не отвечает. Ответ появится здесь.</translation>
     </message>
     <message>
         <source>%1 found nothing Portal could change for you. Ask them what they think.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 не находит ничего, что Portal мог бы изменить за вас. Спросите у друга, что тут можно сделать.</translation>
     </message>
     <message>
         <source>Done. Play to see whether that was it.</source>
-        <translation type="unfinished"></translation>
+        <translation>Готово. Поиграйте и проверьте, помогло ли это.</translation>
+    </message>
+    <message>
+        <source>%1&apos;s idea, %2</source>
+        <translation>Идея от %1, %2</translation>
     </message>
     <message>
         <source>Undo</source>
-        <translation type="unfinished">Отменить</translation>
+        <translation>Отменить</translation>
     </message>
     <message>
         <source>Try again</source>
@@ -11217,27 +11269,63 @@ Modrinth не проверяет общие экземпляры — прини�
     </message>
     <message>
         <source>Do it</source>
-        <translation type="unfinished"></translation>
+        <translation>Сделать</translation>
     </message>
     <message>
         <source>No, thanks</source>
-        <translation type="unfinished">Нет, спасибо</translation>
+        <translation>Нет, спасибо</translation>
     </message>
     <message>
         <source>We are done</source>
-        <translation type="unfinished"></translation>
+        <translation>Готово</translation>
+    </message>
+    <message>
+        <source>It disappears for both of you</source>
+        <translation>Исчезнет у вас обоих</translation>
+    </message>
+    <message>
+        <source>Keep it</source>
+        <translation>Оставить</translation>
+    </message>
+    <message>
+        <source>Keep them all</source>
+        <translation>Оставить всё</translation>
+    </message>
+    <message>
+        <source>They stay, and can&apos;t be undone here any more</source>
+        <translation>Изменения останутся, и отменить их здесь уже не получится</translation>
+    </message>
+    <message numerus="yes">
+        <source>Propose %Ln changes</source>
+        <translation>
+            <numerusform>Предложить %Ln изменение</numerusform>
+            <numerusform>Предложить %Ln изменения</numerusform>
+            <numerusform>Предложить %Ln изменений</numerusform>
+        </translation>
     </message>
     <message>
         <source>Take it back</source>
-        <translation type="unfinished">Отменить ответ</translation>
+        <translation>Отозвать</translation>
+    </message>
+    <message>
+        <source>the game</source>
+        <translation>Minecraft</translation>
+    </message>
+    <message>
+        <source>Nothing changes until you press it, and each can be undone, also after you played.</source>
+        <translation>Ничего не изменится, пока вы не нажмёте кнопку. Каждое изменение можно отменить, даже после игры.</translation>
+    </message>
+    <message>
+        <source>Help goes to a friend with a Portal account, and you have none yet. Add one on the Friends page.</source>
+        <translation>Помочь может друг с учётной записью Portal, а у вас таких пока нет. Добавьте друга на странице «Друзья».</translation>
+    </message>
+    <message>
+        <source>They see which parts you left out, not what was in them.</source>
+        <translation>Друг увидит, какие части вы не включили, но не их содержимое.</translation>
     </message>
     <message>
         <source>Put it away</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>It goes for both of you</source>
-        <translation type="unfinished"></translation>
+        <translation>Убрать</translation>
     </message>
     <message>
         <source>Close</source>
@@ -11245,23 +11333,30 @@ Modrinth не проверяет общие экземпляры — прини�
     </message>
     <message>
         <source>Send to %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Отправить другу %1</translation>
     </message>
     <message>
         <source>Choose a friend</source>
-        <translation type="unfinished">Выберите друга</translation>
-    </message>
-    <message>
-        <source>Propose it</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Propose these %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Выберите друга</translation>
     </message>
     <message>
         <source>Say you found nothing</source>
-        <translation type="unfinished"></translation>
+        <translation>Ответить, что ничего не нашлось</translation>
+    </message>
+</context>
+<context>
+    <name>HelpNotes</name>
+    <message>
+        <source>%1 could not be read.</source>
+        <translation>Не удалось прочитать %1.</translation>
+    </message>
+    <message>
+        <source>It was changed again since, so it stays as it is.</source>
+        <translation>С тех пор это снова изменилось, поэтому остаётся как есть.</translation>
+    </message>
+    <message>
+        <source>%1 could not be written.</source>
+        <translation>Не удалось записать %1.</translation>
     </message>
 </context>
 <context>
@@ -11276,251 +11371,403 @@ Modrinth не проверяет общие экземпляры — прини�
     </message>
     <message>
         <source>The last game closed normally</source>
-        <translation type="unfinished"></translation>
+        <translation>В последний раз игра закрылась нормально</translation>
     </message>
     <message>
         <source>The last game ran out of memory</source>
-        <translation type="unfinished"></translation>
+        <translation>В последний раз игре не хватило памяти</translation>
     </message>
     <message>
         <source>The last game crashed in the graphics driver</source>
-        <translation type="unfinished"></translation>
+        <translation>В последний раз игра вылетела из-за графического драйвера</translation>
     </message>
     <message>
         <source>The last game crashed over a mod</source>
-        <translation type="unfinished"></translation>
+        <translation>В последний раз игра вылетела из-за мода</translation>
     </message>
     <message>
         <source>The last game crashed over its Java</source>
-        <translation type="unfinished"></translation>
+        <translation>В последний раз игра вылетела из-за Java</translation>
     </message>
     <message>
         <source>The last game stopped because the PC had no memory left</source>
-        <translation type="unfinished"></translation>
+        <translation>В последний раз игра остановилась, потому что на ПК кончилась память</translation>
     </message>
     <message>
         <source>The last game crashed</source>
-        <translation type="unfinished"></translation>
+        <translation>В последний раз игра вылетела</translation>
     </message>
     <message>
         <source>The report points at %1</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>It points at a mod no site lists</source>
-        <translation type="unfinished"></translation>
+        <translation>Отчёт указывает на %1</translation>
     </message>
     <message>
         <source>Version %1 of the pack, the newest is %2</source>
-        <translation type="unfinished"></translation>
+        <translation>Версия сборки: %1, а самая новая — %2</translation>
     </message>
     <message>
         <source>Version %1 of the pack, the newest</source>
-        <translation type="unfinished"></translation>
+        <translation>Версия сборки: %1, самая новая</translation>
     </message>
     <message>
         <source>Missing: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Не хватает: %1</translation>
     </message>
     <message>
         <source>Switched off: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Отключено: %1</translation>
     </message>
     <message>
         <source>On another version: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Другая версия: %1</translation>
     </message>
     <message>
         <source>Added: %1</source>
-        <translation type="unfinished">Добавлено: %1</translation>
-    </message>
-    <message>
-        <source>1 more file that no site lists</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>%1 more files that no site lists</source>
-        <translation type="unfinished"></translation>
+        <translation>Добавлено: %1</translation>
     </message>
     <message>
         <source>The game may take %1 of %2</source>
-        <translation type="unfinished"></translation>
+        <translation>Игре доступно %1 памяти из %2</translation>
     </message>
     <message>
         <source>The game may take %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Игре доступно %1 памяти</translation>
     </message>
     <message>
         <source>%1 of memory</source>
-        <translation type="unfinished"></translation>
+        <translation>Памяти: %1</translation>
     </message>
     <message>
         <source>Graphics: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Видеокарта: %1</translation>
     </message>
     <message>
         <source>The game ran on %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Игра работала на %1</translation>
     </message>
     <message>
         <source>Sees %1 chunks far</source>
-        <translation type="unfinished"></translation>
+        <translation>Дальность прорисовки в чанках: %1</translation>
     </message>
     <message>
         <source>%1 chunks are alive</source>
-        <translation type="unfinished"></translation>
+        <translation>Дальность симуляции в чанках: %1</translation>
     </message>
     <message>
         <source>A shader is on</source>
-        <translation type="unfinished"></translation>
+        <translation>Шейдеры включены</translation>
     </message>
     <message>
         <source>No shader</source>
-        <translation type="unfinished"></translation>
+        <translation>Без шейдеров</translation>
     </message>
     <message>
         <source>VSync is on</source>
-        <translation type="unfinished"></translation>
+        <translation>VSync включена</translation>
     </message>
     <message>
-        <source>Held at %1 frames a second</source>
-        <translation type="unfinished"></translation>
+        <source>%1 seconds</source>
+        <translation>%1 с</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln minutes</source>
+        <translation>
+            <numerusform>%Ln минуту</numerusform>
+            <numerusform>%Ln минуты</numerusform>
+            <numerusform>%Ln минут</numerusform>
+        </translation>
     </message>
     <message>
-        <source>It takes %1 seconds to the title screen</source>
-        <translation type="unfinished"></translation>
+        <source>It stood still once in %1, for %2</source>
+        <translation>Игра замерла один раз за %1, на %2</translation>
+    </message>
+    <message numerus="yes">
+        <source>It stood still %Ln times in %1, and the longest took %2</source>
+        <translation>
+            <numerusform>Игра замирала %Ln раз за %1, самая долгая пауза — %2</numerusform>
+            <numerusform>Игра замирала %Ln раза за %1, самая долгая пауза — %2</numerusform>
+            <numerusform>Игра замирала %Ln раз за %1, самая долгая пауза — %2</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>It points at %Ln mods no site lists</source>
+        <translation>
+            <numerusform>Отчёт указывает на %Ln мод, которого нет ни на одном сайте</numerusform>
+            <numerusform>Отчёт указывает на %Ln мода, которых нет ни на одном сайте</numerusform>
+            <numerusform>Отчёт указывает на %Ln модов, которых нет ни на одном сайте</numerusform>
+        </translation>
     </message>
     <message>
-        <source>It takes %1 minutes to the title screen</source>
-        <translation type="unfinished"></translation>
+        <source>Version %1 of the pack</source>
+        <translation>Версия сборки: %1</translation>
+    </message>
+    <message>
+        <source>What is different from it could not be found out</source>
+        <translation>Не удалось узнать, что здесь отличается от сборки</translation>
+    </message>
+    <message>
+        <source>Nothing is added, missing or on another version</source>
+        <translation>Всё как в сборке: ничего лишнего, всё на месте, версии те же</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln more files that no site lists</source>
+        <translation>
+            <numerusform>Ещё %Ln файл, которого нет ни на одном сайте</numerusform>
+            <numerusform>Ещё %Ln файла, которых нет ни на одном сайте</numerusform>
+            <numerusform>Ещё %Ln файлов, которых нет ни на одном сайте</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln mods in all</source>
+        <translation>
+            <numerusform>Всего %Ln мод</numerusform>
+            <numerusform>Всего %Ln мода</numerusform>
+            <numerusform>Всего %Ln модов</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>no mod loader</source>
+        <translation>без загрузчика модов</translation>
+    </message>
+    <message>
+        <source>Processor: %1</source>
+        <translation>Процессор: %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>It does %Ln things at a time</source>
+        <translation>
+            <numerusform>%Ln поток</numerusform>
+            <numerusform>%Ln потока</numerusform>
+            <numerusform>%Ln потоков</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>VSync is off</source>
+        <translation>VSync выключена</translation>
+    </message>
+    <message>
+        <source>Held at %1 frames a second at most</source>
+        <translation>Ограничение: не больше %1 кадр/с</translation>
+    </message>
+    <message>
+        <source>No limit on frames</source>
+        <translation>Частота кадров не ограничена</translation>
+    </message>
+    <message numerus="yes">
+        <source>It takes %Ln seconds to the title screen</source>
+        <translation>
+            <numerusform>До главного меню — %Ln секунда</numerusform>
+            <numerusform>До главного меню — %Ln секунды</numerusform>
+            <numerusform>До главного меню — %Ln секунд</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>In the last games it ran at %1 frames a second, and at %2 in the slow moments</source>
+        <translation>В последних играх — %1 кадр/с, в тяжёлые моменты — %2</translation>
+    </message>
+    <message>
+        <source>It never stood still</source>
+        <translation>Игра ни разу не замирала</translation>
+    </message>
+    <message>
+        <source>None of that was Java tidying its memory</source>
+        <translation>Очистка памяти Java тут ни при чём</translation>
+    </message>
+    <message>
+        <source>That was Java tidying its memory</source>
+        <translation>В это время Java очищала память</translation>
+    </message>
+    <message>
+        <source>%1 of those times it was Java tidying its memory</source>
+        <translation>Из них на очистку памяти Java: %1</translation>
     </message>
     <message>
         <source>They play an older version of the pack</source>
-        <translation type="unfinished"></translation>
+        <translation>У друга более старая версия сборки</translation>
     </message>
     <message>
         <source>They have version %1 and the newest is %2.</source>
-        <translation type="unfinished"></translation>
+        <translation>У друга версия %1, а самая новая — %2.</translation>
     </message>
     <message>
         <source>Their pack is not like yours</source>
-        <translation type="unfinished"></translation>
+        <translation>Сборка у друга не такая, как у вас</translation>
     </message>
     <message>
         <source>On another version: %1.</source>
-        <translation type="unfinished"></translation>
+        <translation>Другая версия: %1.</translation>
     </message>
     <message>
         <source>Missing or switched off: %1.</source>
-        <translation type="unfinished"></translation>
+        <translation>Нет или отключено: %1.</translation>
     </message>
     <message>
         <source>%1 is not in the pack, and the crash points at it</source>
-        <translation type="unfinished"></translation>
+        <translation>Вылет указывает на %1, а в сборке этого мода нет</translation>
     </message>
     <message>
         <source>They added it themselves.</source>
-        <translation type="unfinished"></translation>
+        <translation>Этот мод добавлен отдельно от сборки.</translation>
     </message>
     <message>
         <source>The game has too little memory</source>
-        <translation type="unfinished"></translation>
+        <translation>Игре выделено слишком мало памяти</translation>
     </message>
     <message>
         <source>It may take %1 and ran out. Their PC has %2.</source>
-        <translation type="unfinished"></translation>
+        <translation>Игре доступно %1, и этого не хватило. Всего на ПК друга %2.</translation>
     </message>
     <message>
         <source>The game ran out of memory, and their PC has no more to give</source>
-        <translation type="unfinished"></translation>
+        <translation>Игре не хватило памяти, а больше на ПК друга нет</translation>
     </message>
     <message>
         <source>A shorter view and no shader make it need less.</source>
-        <translation type="unfinished"></translation>
+        <translation>С меньшей дальностью прорисовки и без шейдеров памяти нужно меньше.</translation>
     </message>
     <message>
         <source>Their PC had no memory left</source>
-        <translation type="unfinished"></translation>
+        <translation>На ПК друга кончилась память</translation>
     </message>
     <message>
         <source>The game may take %1 of %2, and other programs need some too.</source>
-        <translation type="unfinished"></translation>
+        <translation>Игре доступно %1 из %2, но память нужна и другим программам.</translation>
     </message>
     <message>
         <source>Closing other programs first leaves the game more.</source>
-        <translation type="unfinished"></translation>
+        <translation>Если сначала закрыть другие программы, игре достанется больше.</translation>
     </message>
     <message>
         <source>The game runs on the wrong Java</source>
-        <translation type="unfinished"></translation>
+        <translation>Игра работает на неподходящей Java</translation>
     </message>
     <message>
         <source>It ran on Java %1.</source>
-        <translation type="unfinished"></translation>
+        <translation>Игра работала на Java %1.</translation>
     </message>
     <message>
         <source>Portal can get the one it needs.</source>
-        <translation type="unfinished"></translation>
+        <translation>Portal может скачать подходящую.</translation>
     </message>
     <message>
         <source>The graphics driver crashed</source>
-        <translation type="unfinished"></translation>
+        <translation>Сбой графического драйвера</translation>
     </message>
     <message>
         <source>A newer driver from the maker of their graphics chip often cures that.</source>
-        <translation type="unfinished"></translation>
+        <translation>Часто помогает более новый драйвер с сайта производителя видеокарты.</translation>
     </message>
     <message>
         <source>They have mods the pack doesn&apos;t have</source>
-        <translation type="unfinished"></translation>
+        <translation>У друга есть моды, которых нет в сборке</translation>
     </message>
     <message>
         <source>Added: %1.</source>
-        <translation type="unfinished"></translation>
+        <translation>Добавлено: %1.</translation>
+    </message>
+    <message numerus="yes">
+        <source>It runs well for %Ln friends who have only the pack.</source>
+        <translation>
+            <numerusform>У %Ln друга, у которого только сама сборка, всё работает хорошо.</numerusform>
+            <numerusform>У %Ln друзей, у которых только сама сборка, всё работает хорошо.</numerusform>
+            <numerusform>У %Ln друзей, у которых только сама сборка, всё работает хорошо.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1. Times it was for memory: %2.</source>
+        <translation>%1. Из них на очистку памяти: %2.</translation>
+    </message>
+    <message>
+        <source>The game may take %1.</source>
+        <translation>Игре доступно %1 памяти.</translation>
+    </message>
+    <message>
+        <source>Where it runs well it may take %1.</source>
+        <translation>Там, где всё работает хорошо, ей доступно %1.</translation>
+    </message>
+    <message>
+        <source>The game stands still while Java tidies its memory</source>
+        <translation>Игра замирает, пока Java очищает память</translation>
+    </message>
+    <message>
+        <source>%1. Java had little to do with it.</source>
+        <translation>%1. Java тут почти ни при чём.</translation>
+    </message>
+    <message>
+        <source>They see %1 chunks far, and where it runs well it is %2.</source>
+        <translation>Дальность прорисовки — %1 чанк., а там, где всё работает хорошо, — %2.</translation>
+    </message>
+    <message>
+        <source>%1 is not in the pack.</source>
+        <translation>%1 — не из сборки.</translation>
+    </message>
+    <message>
+        <source>Not in the pack: %1.</source>
+        <translation>Не из сборки: %1.</translation>
+    </message>
+    <message>
+        <source>The game stands still now and then</source>
+        <translation>Игра время от времени замирает</translation>
+    </message>
+    <message>
+        <source>The game runs on another Java</source>
+        <translation>Игра работает на другой Java</translation>
+    </message>
+    <message>
+        <source>It ran on Java %1, and on Java %2 where it runs well.</source>
+        <translation>Здесь Java %1, а там, где всё работает хорошо, — Java %2.</translation>
     </message>
     <message>
         <source>The game runs on the slower of two graphics chips</source>
-        <translation type="unfinished"></translation>
+        <translation>Игра работает на более слабой из двух видеокарт</translation>
     </message>
     <message>
         <source>It ran on %1.</source>
-        <translation type="unfinished"></translation>
+        <translation>Игра работала на %1.</translation>
     </message>
     <message>
         <source>A shader is on, and their graphics chip is a small one</source>
-        <translation type="unfinished"></translation>
+        <translation>Шейдеры включены, а видеокарта у друга слабая</translation>
     </message>
     <message>
         <source>Without it the game runs several times faster on such a chip.</source>
-        <translation type="unfinished"></translation>
+        <translation>На такой видеокарте без шейдеров игра работает в несколько раз быстрее.</translation>
     </message>
     <message>
         <source>They see very far</source>
-        <translation type="unfinished"></translation>
+        <translation>Очень большая дальность прорисовки</translation>
     </message>
     <message>
         <source>%1 chunks, and you see %2.</source>
-        <translation type="unfinished"></translation>
+        <translation>Дальность — %1 чанк., а у вас — %2.</translation>
     </message>
     <message>
         <source>%1 chunks.</source>
-        <translation type="unfinished"></translation>
+        <translation>Дальность — %1 чанк.</translation>
     </message>
     <message>
         <source>The game has less memory than yours</source>
-        <translation type="unfinished"></translation>
+        <translation>У игры меньше памяти, чем у вашей</translation>
     </message>
     <message>
         <source>%1, and yours has %2.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1, а у вас %2.</translation>
     </message>
     <message>
         <source>The game may take almost all of their memory</source>
-        <translation type="unfinished"></translation>
+        <translation>Игре отдана почти вся память ПК</translation>
     </message>
     <message>
         <source>%1 of %2. Windows then moves memory to the drive, which makes everything stutter.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 из %2. Тогда Windows переносит часть памяти на диск, и всё начинает подтормаживать.</translation>
+    </message>
+    <message>
+        <source>The game is slow on their PC</source>
+        <translation>На ПК друга игра работает медленно</translation>
+    </message>
+    <message>
+        <source>It ran at %1 frames a second, and at %2 where it runs well.</source>
+        <translation>Здесь %1 кадр/с, а там, где всё работает хорошо, — %2.</translation>
     </message>
 </context>
 <context>
@@ -14450,6 +14697,10 @@ What would you like to do with %2?</source>
         <translation>Не удалось скопировать папку экземпляра.</translation>
     </message>
     <message>
+        <source>Portal could not write to the new instance. Check that the drive has room, then try again.</source>
+        <translation>Portal не смог записать файлы в новый экземпляр. Проверьте, есть ли место на диске, и попробуйте снова.</translation>
+    </message>
+    <message>
         <source>The settings of the copy could not be read. Another program may have them open; try again in a moment.</source>
         <translation>Не удалось прочитать настройки копии. Возможно, они открыты в другой программе; повторите чуть позже.</translation>
     </message>
@@ -15866,14 +16117,6 @@ Pack update available: %1</source>
         <translation>Тест «%1» окончен</translation>
     </message>
     <message>
-        <source>1 new change in the test %1</source>
-        <translation>1 новое изменение в тесте «%1»</translation>
-    </message>
-    <message>
-        <source>%1 new changes in the test %2</source>
-        <translation>Новых изменений в тесте «%2»: %1</translation>
-    </message>
-    <message>
         <source>This is the test %1</source>
         <translation>Это тест «%1»</translation>
     </message>
@@ -15886,12 +16129,24 @@ Pack update available: %1</source>
         <translation>Он лежит рядом с «%1». Что бы вы здесь ни делали, сборка и её миры не изменятся.</translation>
     </message>
     <message>
-        <source>Get them</source>
-        <translation>Получить их</translation>
-    </message>
-    <message>
         <source>Add to the test</source>
         <translation>Добавить в тест</translation>
+    </message>
+    <message numerus="yes">
+        <source>Help changed %Ln things here</source>
+        <translation>
+            <numerusform>По совету друзей здесь %Ln изменение</numerusform>
+            <numerusform>По совету друзей здесь %Ln изменения</numerusform>
+            <numerusform>По совету друзей здесь %Ln изменений</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Play for a while. You can undo what didn&apos;t help.</source>
+        <translation>Поиграйте немного. То, что не помогло, можно отменить.</translation>
+    </message>
+    <message>
+        <source>Keep or undo</source>
+        <translation>Оставить или отменить</translation>
     </message>
     <message>
         <source>Pushing to your friends</source>
@@ -16168,6 +16423,18 @@ Pack update available: %1</source>
             <numerusform>%Ln обновления модов</numerusform>
             <numerusform>%Ln обновлений модов</numerusform>
         </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln new changes in the test %1</source>
+        <translation>
+            <numerusform>Новое в тесте «%1»: %Ln изменение</numerusform>
+            <numerusform>Новое в тесте «%1»: %Ln изменения</numerusform>
+            <numerusform>Новое в тесте «%1»: %Ln изменений</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>See what&apos;s new</source>
+        <translation>Что нового</translation>
     </message>
     <message numerus="yes">
         <source>Update all leaves the %Ln mods held at their versions.</source>
@@ -25046,6 +25313,14 @@ Takes effect with your next push.</source>
         <translation>Вы вышли из Modrinth, а общие сборки приходят через него.</translation>
     </message>
     <message>
+        <source>There is a newer version of this pack. Friends changed mods in the one you have, and only somebody signed in to Portal finds out whether those stay. Sign in, or update by hand.</source>
+        <translation>Есть новая версия этой сборки. В вашей версии друзья изменили моды, а узнать, останутся ли они, можно только после входа в Portal. Войдите или обновите сборку вручную.</translation>
+    </message>
+    <message>
+        <source>There is a newer version of this pack, but Portal did not say in time whether the mods friends changed stay in it. It is tried again the next time you play.</source>
+        <translation>Есть новая версия этой сборки, но Portal не успел ответить, останутся ли в ней моды, которые изменили друзья. Повторим при следующем запуске.</translation>
+    </message>
+    <message>
         <source>This pack is not shared with you any more, or its owner took it down. It gets no more updates. You keep the instance and your worlds.</source>
         <translation>Этой сборкой с вами больше не делятся, или владелец её убрал. Обновлений больше не будет. Экземпляр и ваши миры останутся у вас.</translation>
     </message>
@@ -25064,6 +25339,10 @@ Takes effect with your next push.</source>
     <message>
         <source>The owner sent version %1 while you were looking at version %2. Have a look at the new one first.</source>
         <translation>Пока вы смотрели версию %2, владелец отправил версию %1. Сначала взгляните на новую.</translation>
+    </message>
+    <message>
+        <source>The pack changed again while you were looking. Have a look at what is new first.</source>
+        <translation>Пока вы смотрели, сборка снова изменилась. Сначала посмотрите, что нового.</translation>
     </message>
     <message>
         <source>Version %1 was left out, as you chose.</source>
@@ -26520,8 +26799,12 @@ Are you sure?</source>
         <translation>В сборке уже другая версия</translation>
     </message>
     <message>
-        <source>The pack changed this too in the meantime. Taking it in uses this one.</source>
-        <translation>Тем временем в сборке это тоже изменили. Если принять, останется этот вариант.</translation>
+        <source>You changed this too. Making it a version uses this one.</source>
+        <translation>Вы тоже это изменили. При выпуске версии останется этот вариант.</translation>
+    </message>
+    <message>
+        <source>This was changed in the meantime too. Taking it in uses this one.</source>
+        <translation>Тем временем это уже изменилось. Если принять, останется этот вариант.</translation>
     </message>
 </context>
 <context>
@@ -26566,36 +26849,52 @@ Are you sure?</source>
         <source>Take back</source>
         <translation>Отозвать</translation>
     </message>
+    <message>
+        <source>Take it out</source>
+        <translation>Убрать</translation>
+    </message>
+    <message>
+        <source>Everybody goes back to what the pack had before</source>
+        <translation>У всех вернётся то, что было в сборке раньше</translation>
+    </message>
 </context>
 <context>
     <name>PackCrewDialog</name>
-    <message>
-        <source>added %1</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>took out %1</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>changed %1</source>
-        <translation type="unfinished"></translation>
-    </message>
     <message>
         <source>You</source>
         <translation>Вы</translation>
     </message>
     <message>
         <source>Somebody</source>
-        <translation type="unfinished"></translation>
+        <translation>Кто-то</translation>
+    </message>
+    <message>
+        <source>You went back to version %1</source>
+        <translation>Вы вернулись к версии %1</translation>
+    </message>
+    <message>
+        <source>%1 went back to version %2</source>
+        <translation>%1 возвращает версию %2</translation>
+    </message>
+    <message>
+        <source>Your change was taken out</source>
+        <translation>Ваше изменение убрано</translation>
+    </message>
+    <message>
+        <source>%1&apos;s change was taken out</source>
+        <translation>%1: изменение убрано</translation>
     </message>
     <message>
         <source>%1&apos;s suggestion was left out</source>
-        <translation type="unfinished"></translation>
+        <translation>%1: предложение не принято</translation>
     </message>
     <message>
         <source>%1 took a suggestion back</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 отзывает своё предложение</translation>
+    </message>
+    <message>
+        <source>Your suggestion was left out</source>
+        <translation>Ваше предложение не принято</translation>
     </message>
     <message>
         <source>%1 more</source>
@@ -26606,68 +26905,173 @@ Are you sure?</source>
         <translation>%1 и %2</translation>
     </message>
     <message>
+        <source>%1 %2</source>
+        <comment>who, and what they did: Mia added Sodium</comment>
+        <translation>%1: %2</translation>
+    </message>
+    <message>
         <source>Looking after %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Вести «%1» вместе</translation>
     </message>
     <message>
         <source>Friends you choose can suggest changes to this pack. Nothing goes in until you say yes.</source>
-        <translation type="unfinished"></translation>
+        <translation>Выбранные вами друзья могут предлагать изменения для этой сборки. Без вашего согласия в неё ничего не попадёт.</translation>
     </message>
     <message>
         <source>Your friends suggest, you say yes, and everybody gets a new version.</source>
-        <translation type="unfinished"></translation>
+        <translation>Друзья предлагают, вы соглашаетесь, и все получают новую версию.</translation>
+    </message>
+    <message>
+        <source>Everything your friends do to this pack is here, and you can undo it.</source>
+        <translation>Здесь всё, что друзья делают с этой сборкой, и любое изменение можно отменить.</translation>
+    </message>
+    <message>
+        <source>Change the pack in your own instance, then send it. Everybody gets it the next time they play, with your name on it.</source>
+        <translation>Измените сборку в своём экземпляре и отправьте изменения. Все получат их при следующей игре, с вашим именем.</translation>
     </message>
     <message>
         <source>Change the pack in your own instance, then suggest what you changed. %1 says yes, and everybody gets it.</source>
-        <translation type="unfinished"></translation>
+        <translation>Измените сборку в своём экземпляре и предложите свои изменения. %1 даст согласие, и их получат все.</translation>
     </message>
     <message>
         <source>Its owner</source>
-        <translation type="unfinished"></translation>
+        <translation>Владелец</translation>
     </message>
     <message>
         <source>What changed in this pack, and tests of it that you can try.</source>
-        <translation type="unfinished"></translation>
+        <translation>Что изменилось в этой сборке и какие её тесты можно проверить.</translation>
     </message>
     <message>
         <source>Changes</source>
-        <translation type="unfinished"></translation>
+        <translation>Изменения</translation>
     </message>
     <message>
         <source>Tests</source>
-        <translation type="unfinished"></translation>
+        <translation>Тесты</translation>
     </message>
     <message>
         <source>People</source>
-        <translation type="unfinished">Люди</translation>
+        <translation>Люди</translation>
     </message>
     <message>
         <source>Everybody gets it the next time they play</source>
-        <translation type="unfinished"></translation>
+        <translation>Все получат это при следующей игре</translation>
     </message>
     <message>
         <source>That didn&apos;t work</source>
         <translation>Не получилось</translation>
     </message>
     <message>
+        <source>Whether the pack still starts with this could not be checked, so your friends don&apos;t have it yet</source>
+        <translation>Не удалось проверить, запускается ли сборка с этими изменениями, поэтому друзья их пока не получили</translation>
+    </message>
+    <message>
         <source>The pack would not start like this, so your friends don&apos;t have it yet</source>
-        <translation type="unfinished"></translation>
+        <translation>В таком виде сборка не запустится, поэтому друзья её пока не получили</translation>
     </message>
     <message>
         <source>Putting it in</source>
-        <translation type="unfinished">Устанавливаем</translation>
+        <translation>Вносим изменения</translation>
+    </message>
+    <message>
+        <source>Send it again</source>
+        <translation>Отправить снова</translation>
     </message>
     <message>
         <source>Put it right</source>
-        <translation type="unfinished"></translation>
+        <translation>Исправить</translation>
     </message>
     <message>
         <source>Send it anyway</source>
-        <translation type="unfinished">Всё равно отправить</translation>
+        <translation>Всё равно отправить</translation>
+    </message>
+    <message>
+        <source>Somebody changed the same thing meanwhile. Whose should count?</source>
+        <translation>Тем временем кто-то изменил то же самое. Чей вариант оставить?</translation>
+    </message>
+    <message>
+        <source>Mine</source>
+        <translation>Моё</translation>
+    </message>
+    <message>
+        <source>Not now</source>
+        <translation>Не сейчас</translation>
+    </message>
+    <message>
+        <source>Do it like this</source>
+        <translation>Сделать так</translation>
+    </message>
+    <message>
+        <source>Back to version %1</source>
+        <translation>Возврат к версии %1</translation>
+    </message>
+    <message>
+        <source>Looking at that version</source>
+        <translation>Просматриваем эту версию</translation>
+    </message>
+    <message>
+        <source>Your own copy is like that already, but it has not gone out to your friends.</source>
+        <translation>Ваша копия уже такая, но друзья её ещё не получили.</translation>
+    </message>
+    <message>
+        <source>The pack is like that already.</source>
+        <translation>Сборка уже такая.</translation>
+    </message>
+    <message>
+        <source>These changes go out as a new version, so this can be undone the same way. Worlds and settings stay as they are.</source>
+        <translation>Эти изменения выйдут новой версией, так что их можно будет отменить таким же образом. Миры и настройки останутся как есть.</translation>
+    </message>
+    <message>
+        <source>Everybody gets these changes the next time they play. Worlds and settings stay as they are.</source>
+        <translation>Все получат эти изменения при следующей игре. Миры и настройки останутся как есть.</translation>
+    </message>
+    <message>
+        <source>This goes to %1 as a suggestion.</source>
+        <translation>Это предложение получит %1.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln changes your friends made since are taken out too.</source>
+        <translation>
+            <numerusform>%Ln изменение, внесённое с тех пор друзьями, тоже будет убрано.</numerusform>
+            <numerusform>%Ln изменения, внесённые с тех пор друзьями, тоже будут убраны.</numerusform>
+            <numerusform>%Ln изменений, внесённых с тех пор друзьями, тоже будут убраны.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>You changed something here that has not gone out yet. Mods go back too. Settings, and files that are not on Modrinth, go out with this version.</source>
+        <translation>У вас здесь есть изменения, которые ещё не вышли. Моды тоже вернутся к прежним. Настройки и файлы, которых нет на Modrinth, выйдут с этой версией.</translation>
+    </message>
+    <message>
+        <source>That version also had files that are not on Modrinth. Portal can&apos;t bring them back: %1</source>
+        <translation>В той версии были и файлы, которых нет на Modrinth. Вернуть их Portal не может: %1</translation>
+    </message>
+    <message>
+        <source>Files that are not on Modrinth are not part of this.</source>
+        <translation>Файлов, которых нет на Modrinth, это не касается.</translation>
+    </message>
+    <message>
+        <source>OK</source>
+        <translation>ОК</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Отмена</translation>
+    </message>
+    <message>
+        <source>Send it to everybody</source>
+        <translation>Отправить всем</translation>
+    </message>
+    <message>
+        <source>Go back</source>
+        <translation>Вернуться</translation>
+    </message>
+    <message>
+        <source>Suggest it</source>
+        <translation>Предложить</translation>
     </message>
     <message>
         <source>Different in your instance</source>
-        <translation type="unfinished"></translation>
+        <translation>Отличия в вашем экземпляре</translation>
     </message>
     <message>
         <source>Looking at your files</source>
@@ -26675,119 +27079,281 @@ Are you sure?</source>
     </message>
     <message>
         <source>What you changed is on its way to %1.</source>
-        <translation type="unfinished"></translation>
+        <translation>Ваши изменения отправлены. Решение примет %1.</translation>
     </message>
     <message>
         <source>Nothing yet. Add, update or switch off a mod in this instance, then come back.</source>
-        <translation type="unfinished"></translation>
+        <translation>Пока ничего. Добавьте, обновите или отключите мод в этом экземпляре и возвращайтесь.</translation>
     </message>
     <message>
-        <source>A newer version of the pack is waiting for you. Get that first, so you suggest changes to what everybody has.</source>
-        <translation type="unfinished"></translation>
+        <source>Nothing has changed since you started looking after it together. From now on every version says who changed what.</source>
+        <translation>С тех пор как вы ведёте сборку вместе, ничего не изменилось. Теперь у каждой версии будет видно, кто что изменил.</translation>
+    </message>
+    <message>
+        <source>Only plays</source>
+        <translation>Только играет</translation>
+    </message>
+    <message>
+        <source>Can suggest</source>
+        <translation>Может предлагать</translation>
+    </message>
+    <message>
+        <source>Can change it</source>
+        <translation>Может менять</translation>
+    </message>
+    <message>
+        <source>What %1 can do</source>
+        <translation>Что может %1</translation>
+    </message>
+    <message>
+        <source>Owner</source>
+        <translation>Владелец</translation>
+    </message>
+    <message>
+        <source>%1 can then put mods from Modrinth on the PC of everybody who plays this pack, also while you are away. You hear about each change, and can undo it or take this back at any time.</source>
+        <translation>Тогда %1 сможет ставить моды с Modrinth на ПК всех, кто играет в эту сборку, даже когда вас нет. Вы узнаете о каждом изменении и в любой момент сможете отменить его или забрать это право.</translation>
+    </message>
+    <message>
+        <source>Let %1 change it</source>
+        <translation>Пусть %1 меняет сборку</translation>
     </message>
     <message>
         <source>Not on Modrinth, so only the owner can add it: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Нет на Modrinth, поэтому добавить может только владелец: %1</translation>
     </message>
     <message>
         <source>Why? Your friend reads this first</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Suggest 1 change</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Suggest %1 changes</source>
-        <translation type="unfinished"></translation>
+        <translation>Зачем? Друг прочтёт это первым делом</translation>
     </message>
     <message>
         <source>Waiting for your yes</source>
-        <translation type="unfinished"></translation>
+        <translation>Ждут вашего решения</translation>
     </message>
     <message>
         <source>Waiting for %1</source>
-        <translation type="unfinished">Ждём %1</translation>
+        <translation>Ждём ответа: %1</translation>
     </message>
     <message>
         <source>the owner</source>
-        <translation type="unfinished"></translation>
+        <translation>владелец</translation>
+    </message>
+    <message>
+        <source>added %1</source>
+        <comment>after You: You added Sodium</comment>
+        <translation>добавление %1</translation>
+    </message>
+    <message>
+        <source>took out %1</source>
+        <comment>after You: You took out Sodium</comment>
+        <translation>удаление %1</translation>
+    </message>
+    <message>
+        <source>changed %1</source>
+        <comment>after You: You changed Sodium</comment>
+        <translation>изменение %1</translation>
+    </message>
+    <message>
+        <source>added %1</source>
+        <comment>after a name: Mia added Sodium</comment>
+        <translation>добавление %1</translation>
+    </message>
+    <message>
+        <source>took out %1</source>
+        <comment>after a name: Mia took out Sodium</comment>
+        <translation>удаление %1</translation>
+    </message>
+    <message>
+        <source>changed %1</source>
+        <comment>after a name: Mia changed Sodium</comment>
+        <translation>изменение %1</translation>
+    </message>
+    <message>
+        <source>What changed in it was not written down</source>
+        <translation>Что в ней изменилось, не записано</translation>
+    </message>
+    <message>
+        <source>Everybody has what you changed.</source>
+        <translation>Ваши изменения уже есть у всех.</translation>
+    </message>
+    <message>
+        <source>A newer version of the pack is waiting for you. Get that first, so your changes are to what everybody has.</source>
+        <translation>Вас ждёт новая версия сборки. Сначала установите её, чтобы ваши изменения относились к тому, что есть у всех.</translation>
+    </message>
+    <message>
+        <source>Why? Everybody can read this</source>
+        <translation>Зачем? Это увидят все</translation>
+    </message>
+    <message numerus="yes">
+        <source>Send %Ln changes</source>
+        <translation>
+            <numerusform>Отправить %Ln изменение</numerusform>
+            <numerusform>Отправить %Ln изменения</numerusform>
+            <numerusform>Отправить %Ln изменений</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Suggest %Ln changes</source>
+        <translation>
+            <numerusform>Предложить %Ln изменение</numerusform>
+            <numerusform>Предложить %Ln изменения</numerusform>
+            <numerusform>Предложить %Ln изменений</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Ask %1 first</source>
+        <translation>Пусть сначала решит %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>You changed %Ln things here yourself. They go out in the same version as what you take in.</source>
+        <translation>
+            <numerusform>Здесь есть и %Ln ваше изменение. Оно выйдет в одной версии с тем, что вы примете.</numerusform>
+            <numerusform>Здесь есть и %Ln ваших изменения. Они выйдут в одной версии с тем, что вы примете.</numerusform>
+            <numerusform>Здесь есть и %Ln ваших изменений. Они выйдут в одной версии с тем, что вы примете.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Everybody has these</source>
+        <translation>Это уже есть у всех</translation>
+    </message>
+    <message>
+        <source>Make it a version</source>
+        <translation>Выпустить версию</translation>
+    </message>
+    <message>
+        <source>Your own copy doesn&apos;t have them yet. Making it a version puts them there too.</source>
+        <translation>В вашей копии их ещё нет. Если выпустить версию, они появятся и там.</translation>
+    </message>
+    <message>
+        <source>You started going back to an earlier version, and that has not gone out yet. Once your next version is out, nobody has these any more.</source>
+        <translation>Вы начали возврат к более ранней версии, но она ещё не вышла. Когда выйдет ваша следующая версия, этих изменений больше ни у кого не будет.</translation>
+    </message>
+    <message>
+        <source>Keep them</source>
+        <translation>Оставить</translation>
+    </message>
+    <message>
+        <source>Your friends want different things for %1</source>
+        <translation>Друзья предлагают разное для %1</translation>
+    </message>
+    <message>
+        <source>Somebody who has left</source>
+        <translation>Кто-то из бывших участников</translation>
+    </message>
+    <message>
+        <source>Take this one</source>
+        <translation>Выбрать это</translation>
+    </message>
+    <message>
+        <source>The others are left out</source>
+        <translation>Остальные варианты не войдут</translation>
     </message>
     <message>
         <source>Take in all %1</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>You changed something here yourself. It goes out in the same version.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>You changed %1 things here yourself. They go out in the same version.</source>
-        <translation type="unfinished"></translation>
+        <translation>Принять все (%1)</translation>
     </message>
     <message>
         <source>What changed</source>
-        <translation type="unfinished">Что изменилось</translation>
+        <translation>Что изменилось</translation>
     </message>
     <message>
         <source>Version %1</source>
-        <translation type="unfinished">Версия %1</translation>
+        <translation>Версия %1</translation>
+    </message>
+    <message>
+        <source>Go back to version %1</source>
+        <translation>Вернуться к версии %1</translation>
     </message>
     <message>
         <source>Choose a friend under People, and what they suggest shows up here.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Nothing has changed since you look after it together. From now on every version says who changed what.</source>
-        <translation type="unfinished"></translation>
+        <translation>Выберите друга на вкладке «Люди», и его предложения появятся здесь.</translation>
     </message>
     <message>
         <source>A test is an instance of its own beside the pack, with your settings and without your worlds. Only those who press Try it get it.</source>
-        <translation type="unfinished"></translation>
+        <translation>Тест — это отдельный экземпляр рядом со сборкой, с вашими настройками, но без ваших миров. Он появится только у тех, кто нажмёт «Проверить».</translation>
     </message>
     <message>
         <source>What do you want to try?</source>
-        <translation type="unfinished"></translation>
+        <translation>Что хотите проверить?</translation>
     </message>
     <message>
         <source>Start a test</source>
-        <translation type="unfinished"></translation>
+        <translation>Начать тест</translation>
+    </message>
+    <message>
+        <source>Everybody can try it</source>
+        <translation>Проверить могут все</translation>
+    </message>
+    <message>
+        <source>Only friends I choose</source>
+        <translation>Только выбранные друзья</translation>
     </message>
     <message>
         <source>Those who only play the pack see its tests from its next version on.</source>
-        <translation type="unfinished"></translation>
+        <translation>Те, кто просто играет в сборку, увидят её тесты, начиная со следующей версии.</translation>
     </message>
     <message>
         <source>Started by you, %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Начат вами, %1</translation>
     </message>
     <message>
         <source>Started by %1, %2</source>
-        <translation type="unfinished"></translation>
+        <translation>Автор: %1, начат %2</translation>
     </message>
     <message>
         <source>Started %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Начат %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>For %Ln friends only</source>
+        <translation>
+            <numerusform>Только для %Ln друга</numerusform>
+            <numerusform>Только для %Ln друзей</numerusform>
+            <numerusform>Только для %Ln друзей</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>With changes from %1</source>
+        <translation>Ещё изменения вносят: %1</translation>
+    </message>
+    <message>
+        <source>Began with version %1. The pack is at version %2 now, and a new test instance starts from that.</source>
+        <translation>Начат с версии %1. Сейчас версия сборки — %2, и новый тестовый экземпляр начнётся с неё.</translation>
     </message>
     <message>
         <source>The same as version %1 so far.</source>
-        <translation type="unfinished"></translation>
+        <translation>Пока ничем не отличается от версии %1.</translation>
+    </message>
+    <message>
+        <source>Your test instance goes to the bin with the worlds you made in it. The pack and its worlds stay as they are.</source>
+        <translation>Ваш тестовый экземпляр отправится в корзину вместе с мирами, которые вы в нём создали. Сборка и её миры останутся как есть.</translation>
+    </message>
+    <message>
+        <source>Stay in it</source>
+        <translation>Остаться</translation>
+    </message>
+    <message>
+        <source>Leave the test</source>
+        <translation>Покинуть тест</translation>
+    </message>
+    <message>
+        <source>Leave</source>
+        <translation>Покинуть</translation>
     </message>
     <message>
         <source>Drop it</source>
-        <translation type="unfinished">Прекратить поиск</translation>
+        <translation>Завершить</translation>
     </message>
     <message>
         <source>The test ends. Instances made for it stay until they are deleted.</source>
-        <translation type="unfinished"></translation>
+        <translation>Тест закончится. Созданные для него экземпляры останутся, пока их не удалят.</translation>
     </message>
     <message>
         <source>Put it in the pack</source>
-        <translation type="unfinished"></translation>
+        <translation>Внести в сборку</translation>
     </message>
     <message>
         <source>Suggest it for the pack</source>
-        <translation type="unfinished"></translation>
+        <translation>Предложить для сборки</translation>
     </message>
     <message>
         <source>Open</source>
@@ -26807,11 +27373,15 @@ Are you sure?</source>
     </message>
     <message>
         <source>Add friends on the Friends page first. Only they can look after a pack with you.</source>
-        <translation type="unfinished"></translation>
+        <translation>Сначала добавьте друзей на странице «Друзья». Вести сборку вместе с вами могут только они.</translation>
     </message>
     <message>
         <source>Nobody else yet.</source>
-        <translation type="unfinished"></translation>
+        <translation>Больше пока никого.</translation>
+    </message>
+    <message>
+        <source>Those you chose find this in Portal once they have your next version of the pack.</source>
+        <translation>Выбранные вами друзья увидят это в Portal, когда получат следующую версию сборки.</translation>
     </message>
     <message>
         <source>%1 (you)</source>
@@ -26819,19 +27389,19 @@ Are you sure?</source>
     </message>
     <message>
         <source>Offer help</source>
-        <translation type="unfinished"></translation>
+        <translation>Предложить помощь</translation>
     </message>
     <message>
         <source>Asks %1 to show you how the pack runs there</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>%1 may suggest changes</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 получит просьбу показать вам, как там работает сборка</translation>
     </message>
     <message>
         <source>Stop looking after it</source>
-        <translation type="unfinished"></translation>
+        <translation>Больше не вести сборку</translation>
+    </message>
+    <message>
+        <source>See the update</source>
+        <translation>Посмотреть обновление</translation>
     </message>
     <message>
         <source>Close</source>
@@ -26901,31 +27471,31 @@ Are you sure?</source>
     <name>PackInviteMenu</name>
     <message>
         <source>You are not sharing a pack yet</source>
-        <translation type="unfinished">Вы пока не делитесь сборками</translation>
+        <translation>Вы пока не делитесь сборками</translation>
     </message>
     <message>
         <source>%1, joined</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 — уже в сборке</translation>
     </message>
     <message>
         <source>%1, invited</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 — приглашение отправлено</translation>
     </message>
     <message>
         <source>Invited %1 to %2</source>
-        <translation type="unfinished">Приглашение в «%2» отправлено: %1</translation>
+        <translation>Приглашение в «%2» отправлено: %1</translation>
     </message>
     <message>
         <source>It shows in their Portal, and waits there if they are away.</source>
-        <translation type="unfinished">Приглашение появится в его Portal и подождёт там, если его нет на месте.</translation>
+        <translation>Приглашение появится у друга в Portal и подождёт там, если друг не в сети.</translation>
     </message>
     <message>
         <source>Share an instance</source>
-        <translation type="unfinished">Поделиться экземпляром</translation>
+        <translation>Поделиться экземпляром</translation>
     </message>
     <message>
         <source>Share another instance</source>
-        <translation type="unfinished">Поделиться другим экземпляром</translation>
+        <translation>Поделиться другим экземпляром</translation>
     </message>
 </context>
 <context>
@@ -26966,6 +27536,10 @@ Are you sure?</source>
         <translation>Обновление для %1</translation>
     </message>
     <message>
+        <source>You have everything %1 changed.</source>
+        <translation>У вас уже есть все изменения от %1.</translation>
+    </message>
+    <message>
         <source>You are on version %1, the newest one.</source>
         <translation>Ваша версия — %1, самая новая.</translation>
     </message>
@@ -26982,12 +27556,28 @@ Are you sure?</source>
         <translation>Сборка есть в вашей библиотеке, но её файлы не докачались. Новейшая версия — %1.</translation>
     </message>
     <message>
+        <source>You said no to these changes, so Play leaves the pack alone. You can still bring them in here.</source>
+        <translation>Вы отказались от этих изменений, поэтому по кнопке «Играть» сборка не изменится. Здесь их всё ещё можно установить.</translation>
+    </message>
+    <message>
+        <source>%1 changed the pack. %2 allows that. It comes in the next time you play, or update now and look it over first.</source>
+        <translation>В сборке новые изменения от %1. %2 это разрешает. Они придут при следующем запуске, или обновитесь сейчас и сначала посмотрите их.</translation>
+    </message>
+    <message>
+        <source>A friend</source>
+        <translation>друга</translation>
+    </message>
+    <message>
         <source>You said no to version %1, so Play leaves it alone. You can still bring it in here.</source>
         <translation>Вы отказались от версии %1, поэтому по кнопке «Играть» она не установится. Здесь её всё ещё можно установить.</translation>
     </message>
     <message>
         <source>%1 pushed version %2 %3. It comes in the next time you play, or update now and look it over first.</source>
         <translation>%1: версия %2 опубликована %3. Она придёт при следующем запуске, или обновитесь сейчас и сначала посмотрите изменения.</translation>
+    </message>
+    <message>
+        <source>%1 changed something since, which is in it too.</source>
+        <translation>С ней придут и более поздние изменения от %1.</translation>
     </message>
     <message>
         <source>%1 pushed version %2. It comes in the next time you play, or update now and look it over first.</source>
@@ -29760,127 +30350,175 @@ Are you sure?</source>
     </message>
     <message>
         <source>a mod</source>
-        <translation type="unfinished"></translation>
+        <translation>мод</translation>
     </message>
     <message>
         <source>a pack</source>
-        <translation type="unfinished">сборку</translation>
+        <translation>сборка</translation>
     </message>
     <message>
         <source>Take a look</source>
         <translation>Посмотреть</translation>
     </message>
     <message>
+        <source>%1 would like to know how %2 runs for you</source>
+        <translation>%1 хочет узнать, как у вас работает %2</translation>
+    </message>
+    <message>
+        <source>It helps them find out why it runs badly for somebody else. You choose what they see.</source>
+        <translation>Это поможет понять, почему у кого-то другого она работает плохо. Что показать, решаете вы.</translation>
+    </message>
+    <message>
+        <source>%1 showed you how %2 runs</source>
+        <translation>%1 показывает вам, как работает %2</translation>
+    </message>
+    <message>
+        <source>Portal compares it with the PC it runs badly on.</source>
+        <translation>Portal сравнит это с ПК, на котором она работает плохо.</translation>
+    </message>
+    <message>
         <source>%1 would like to help with %2</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 предлагает вам помощь: %2</translation>
     </message>
     <message>
         <source>You choose what they see about how it runs on your PC.</source>
-        <translation type="unfinished"></translation>
+        <translation>Вы сами решаете, что показать о том, как она работает на вашем ПК.</translation>
     </message>
     <message>
         <source>%1 asks you for help with %2</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 просит вас о помощи: %2</translation>
     </message>
     <message>
         <source>Portal compares it with yours and names the likely cause.</source>
-        <translation type="unfinished"></translation>
+        <translation>Portal сравнит это с вашей игрой и назовёт вероятную причину.</translation>
     </message>
     <message>
         <source>%1 looked at %2</source>
-        <translation type="unfinished"></translation>
+        <translation>Ответ от %1: %2</translation>
     </message>
     <message>
         <source>%1 may have found it for %2</source>
-        <translation type="unfinished"></translation>
+        <translation>%1, похоже, знает, в чём дело: %2</translation>
     </message>
     <message>
         <source>They found nothing Portal could change for you.</source>
-        <translation type="unfinished"></translation>
+        <translation>Не нашлось ничего, что Portal мог бы изменить за вас.</translation>
     </message>
     <message>
         <source>Nothing changes until you say so.</source>
-        <translation type="unfinished"></translation>
+        <translation>Ничего не изменится, пока вы не согласитесь.</translation>
     </message>
     <message>
         <source>Bring the pack back to how everybody has it</source>
-        <translation type="unfinished"></translation>
+        <translation>Вернуть сборку к тому виду, который у всех</translation>
     </message>
     <message>
         <source>Run the game on the faster graphics chip</source>
-        <translation type="unfinished"></translation>
+        <translation>Запускать игру на более мощной видеокарте</translation>
     </message>
     <message>
         <source>Let Portal choose the Java that fits</source>
-        <translation type="unfinished"></translation>
+        <translation>Доверить Portal выбор подходящей Java</translation>
     </message>
     <message>
         <source>Let the game take %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Выделить игре %1 памяти</translation>
     </message>
     <message>
         <source>See %1 chunks far</source>
-        <translation type="unfinished"></translation>
+        <translation>Поставить дальность прорисовки %1 чанк.</translation>
     </message>
     <message>
         <source>Keep %1 chunks alive</source>
-        <translation type="unfinished"></translation>
+        <translation>Поставить дальность симуляции %1 чанк.</translation>
     </message>
     <message>
         <source>Switch %1 off</source>
-        <translation type="unfinished"></translation>
+        <translation>Отключить %1</translation>
     </message>
     <message>
         <source>Switch the shader off</source>
-        <translation type="unfinished"></translation>
+        <translation>Отключить шейдеры</translation>
     </message>
     <message>
         <source>The instance is no longer in your library.</source>
-        <translation type="unfinished">Этого экземпляра больше нет в вашей библиотеке.</translation>
+        <translation>Этого экземпляра больше нет в вашей библиотеке.</translation>
+    </message>
+    <message>
+        <source>Portal could not read what this instance runs on.</source>
+        <translation>Portal не смог прочитать, на чём работает этот экземпляр.</translation>
+    </message>
+    <message>
+        <source>It is about the pack %1.</source>
+        <translation>Речь о сборке «%1».</translation>
     </message>
     <message>
         <source>Sign in to Portal first.</source>
-        <translation type="unfinished"></translation>
+        <translation>Сначала войдите в Portal.</translation>
     </message>
     <message>
         <source>Portal could not be reached. Try again in a moment.</source>
-        <translation type="unfinished"></translation>
+        <translation>Не удалось связаться с Portal. Повторите чуть позже.</translation>
     </message>
     <message>
         <source>Close the game first.</source>
         <translation>Сначала закройте игру.</translation>
     </message>
     <message>
+        <source>Nothing was changed, because Portal could not write down how to undo it.</source>
+        <translation>Ничего не изменилось: Portal не смог записать, как это отменить.</translation>
+    </message>
+    <message>
         <source>This is not a shared pack any more.</source>
-        <translation type="unfinished"></translation>
+        <translation>Это больше не общая сборка.</translation>
+    </message>
+    <message>
+        <source>The game may take that much already.</source>
+        <translation>Игре уже доступно столько памяти.</translation>
     </message>
     <message>
         <source>Portal asks for the faster chip already. The settings of Windows or of the graphics driver decide otherwise.</source>
-        <translation type="unfinished"></translation>
+        <translation>Portal уже просит использовать более мощную видеокарту. Но настройки Windows или графического драйвера решают иначе.</translation>
     </message>
     <message>
-        <source>Portal chooses the Java already. The page of the instance says what the crash needs.</source>
-        <translation type="unfinished"></translation>
+        <source>Portal chooses the Java already. The page of the instance shows what to do about the crash.</source>
+        <translation>Portal уже выбирает Java сам. Что нужно сделать после вылета, написано на странице экземпляра.</translation>
+    </message>
+    <message>
+        <source>It was changed again since, so it stays as it is.</source>
+        <translation>С тех пор это снова изменилось, поэтому остаётся как есть.</translation>
+    </message>
+    <message>
+        <source>The file could not be switched on. Another program may have it open.</source>
+        <translation>Не удалось включить файл. Возможно, он открыт в другой программе.</translation>
+    </message>
+    <message>
+        <source>%1 could not be read. The game writes it when it is first played.</source>
+        <translation>Не удалось прочитать %1. Игра создаёт этот файл при первом запуске.</translation>
+    </message>
+    <message>
+        <source>This Minecraft has no such setting.</source>
+        <translation>В этой версии Minecraft нет такой настройки.</translation>
+    </message>
+    <message>
+        <source>It is like that already.</source>
+        <translation>Это уже так.</translation>
     </message>
     <message>
         <source>There is no shader to switch off here.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>The shader&apos;s settings could not be written.</source>
-        <translation type="unfinished"></translation>
+        <translation>Здесь нет шейдеров, которые можно отключить.</translation>
     </message>
     <message>
         <source>It is not here any more.</source>
-        <translation type="unfinished"></translation>
+        <translation>Этого здесь больше нет.</translation>
     </message>
     <message>
         <source>Modrinth could not be reached, so nothing was changed.</source>
-        <translation type="unfinished"></translation>
+        <translation>Не удалось связаться с Modrinth, поэтому ничего не изменилось.</translation>
     </message>
     <message>
         <source>The file could not be switched off.</source>
-        <translation type="unfinished"></translation>
+        <translation>Не удалось отключить файл.</translation>
     </message>
 </context>
 <context>
@@ -31896,24 +32534,20 @@ Are you sure?</source>
 <context>
     <name>Portal::PackCrew</name>
     <message>
-        <source>The changes are in your instance, but the new version did not go out. Push it when you are ready.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Portal could not be reached. Try again in a moment.</source>
-        <translation type="unfinished"></translation>
+        <translation>Не удалось связаться с Portal. Повторите чуть позже.</translation>
     </message>
     <message>
         <source>Sign in to Portal first.</source>
-        <translation type="unfinished"></translation>
+        <translation>Сначала войдите в Portal.</translation>
     </message>
     <message>
         <source>Only the pack&apos;s owner can start this.</source>
-        <translation type="unfinished"></translation>
+        <translation>Начать это может только владелец сборки.</translation>
     </message>
     <message>
         <source>Portal could not write to the pack&apos;s folder. Check that the drive has room, then try again.</source>
-        <translation type="unfinished"></translation>
+        <translation>Portal не смог записать файлы в папку сборки. Проверьте, есть ли место на диске, и попробуйте снова.</translation>
     </message>
     <message>
         <source>A mod</source>
@@ -31921,31 +32555,19 @@ Are you sure?</source>
     </message>
     <message>
         <source>A shader pack</source>
-        <translation type="unfinished"></translation>
+        <translation>Набор шейдеров</translation>
     </message>
     <message>
         <source>A resource pack</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>1 change</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>%1 changes</source>
-        <translation type="unfinished"></translation>
+        <translation>Набор ресурсов</translation>
     </message>
     <message>
         <source>%1 suggests %2 for %3</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>%1 for %2 wait for you</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 предлагает %2 для «%3»</translation>
     </message>
     <message>
         <source>Friends get them once you say yes.</source>
-        <translation type="unfinished"></translation>
+        <translation>Друзья получат их, как только вы согласитесь.</translation>
     </message>
     <message>
         <source>Take a look</source>
@@ -31953,51 +32575,43 @@ Are you sure?</source>
     </message>
     <message>
         <source>You look after %1 with %2 now</source>
-        <translation type="unfinished"></translation>
+        <translation>Вы и %2 теперь вместе ведёте «%1»</translation>
     </message>
     <message>
         <source>Change it in your own instance, then suggest what you changed.</source>
-        <translation type="unfinished"></translation>
+        <translation>Измените её в своём экземпляре и предложите свои изменения.</translation>
     </message>
     <message>
         <source>%1 left %2 as it was</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 оставляет «%2» без изменений</translation>
     </message>
     <message>
         <source>What you suggested is in %1 now</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>%1 of your %2 are in %3 now</source>
-        <translation type="unfinished"></translation>
+        <translation>Ваши предложения уже в «%1»</translation>
     </message>
     <message>
         <source>It went out as version %1.</source>
-        <translation type="unfinished"></translation>
+        <translation>Это вышло в версии %1.</translation>
     </message>
     <message>
         <source>%1 more in the test %2</source>
-        <translation type="unfinished"></translation>
+        <translation>В тесте «%2» ещё %1</translation>
     </message>
     <message>
         <source>Only this instance changes. The pack stays as it is.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Get them</source>
-        <translation>Получить их</translation>
+        <translation>Изменится только этот экземпляр. Сама сборка останется как есть.</translation>
     </message>
     <message>
         <source>This is not a shared pack.</source>
-        <translation type="unfinished"></translation>
+        <translation>Это не общая сборка.</translation>
     </message>
     <message>
         <source>Modrinth could not be reached, so Portal can&apos;t tell what is different here.</source>
-        <translation type="unfinished"></translation>
+        <translation>Не удалось связаться с Modrinth, поэтому Portal не знает, что здесь отличается.</translation>
     </message>
     <message>
         <source>Modrinth did not say what all of the pack&apos;s mods are. Try again in a moment.</source>
-        <translation type="unfinished"></translation>
+        <translation>Modrinth сообщил не обо всех модах сборки. Повторите чуть позже.</translation>
     </message>
     <message>
         <source>Close the game first.</source>
@@ -32005,47 +32619,191 @@ Are you sure?</source>
     </message>
     <message>
         <source>Choose what to send first.</source>
-        <translation type="unfinished"></translation>
+        <translation>Сначала выберите, что отправить.</translation>
     </message>
     <message>
         <source>You don&apos;t look after this pack any more.</source>
-        <translation type="unfinished"></translation>
+        <translation>Вы больше не ведёте эту сборку.</translation>
     </message>
     <message>
         <source>Portal is still putting changes into another pack. Try again when it is done.</source>
-        <translation type="unfinished"></translation>
+        <translation>Portal ещё вносит изменения в другую сборку. Попробуйте снова, когда он закончит.</translation>
     </message>
     <message>
         <source>The instance is no longer in your library.</source>
-        <translation type="unfinished">Этого экземпляра больше нет в вашей библиотеке.</translation>
+        <translation>Этого экземпляра больше нет в вашей библиотеке.</translation>
     </message>
     <message>
         <source>%1 is running. Close it, then try again.</source>
-        <translation type="unfinished">«%1» сейчас работает. Закройте игру и попробуйте снова.</translation>
+        <translation>«%1» сейчас работает. Закройте игру и попробуйте снова.</translation>
     </message>
     <message>
         <source>Looking at what is there</source>
-        <translation type="unfinished"></translation>
+        <translation>Смотрим, что уже есть</translation>
     </message>
     <message>
         <source>Modrinth could not be reached, so nothing was changed.</source>
-        <translation type="unfinished"></translation>
+        <translation>Не удалось связаться с Modrinth, поэтому ничего не изменилось.</translation>
+    </message>
+    <message>
+        <source>The changes are in your own instance, but the new version did not go out. Your friends still have the one before.</source>
+        <translation>Изменения уже в вашем экземпляре, но новая версия не вышла. У друзей пока предыдущая.</translation>
+    </message>
+    <message>
+        <source>somebody you don&apos;t know</source>
+        <translation>кто-то незнакомый</translation>
+    </message>
+    <message>
+        <source>you</source>
+        <translation>вы</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln changes</source>
+        <translation>
+            <numerusform>%Ln изменение</numerusform>
+            <numerusform>%Ln изменения</numerusform>
+            <numerusform>%Ln изменений</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Waiting for you: %1 for %2</source>
+        <translation>Нужно ваше решение: %1 для «%2»</translation>
+    </message>
+    <message>
+        <source>%1 made %2 to %3</source>
+        <translation>%2 в «%3» от %1</translation>
+    </message>
+    <message>
+        <source>Your friends made %1 to %2</source>
+        <translation>%1 в «%2» от ваших друзей</translation>
+    </message>
+    <message>
+        <source>Everybody gets them. Your own copy waits for you.</source>
+        <translation>Их получат все. Ваша копия ждёт вас.</translation>
+    </message>
+    <message>
+        <source>%2 lets you change %1</source>
+        <translation>%2 разрешает вам менять «%1»</translation>
+    </message>
+    <message>
+        <source>What you send goes to everybody at once, with your name on it.</source>
+        <translation>Всё, что вы отправите, сразу получат все, с вашим именем.</translation>
+    </message>
+    <message>
+        <source>In %3 now: %1 of your %2</source>
+        <translation>Принято в «%3»: %1 (вы предлагали %2)</translation>
+    </message>
+    <message>
+        <source>See what&apos;s new</source>
+        <translation>Что нового</translation>
+    </message>
+    <message>
+        <source>This pack has not gone out yet.</source>
+        <translation>Эта сборка ещё не опубликована.</translation>
+    </message>
+    <message>
+        <source>Nothing was changed, because Portal could not write down how to undo it.</source>
+        <translation>Ничего не изменилось: Portal не смог записать, как это отменить.</translation>
+    </message>
+    <message>
+        <source>It was changed again since, so it stays as it is.</source>
+        <translation>С тех пор это снова изменилось, поэтому остаётся как есть.</translation>
+    </message>
+    <message>
+        <source>More than 100 changes at once are too many. Send them in parts.</source>
+        <translation>Больше 100 изменений за раз — это слишком много. Отправьте их по частям.</translation>
+    </message>
+    <message>
+        <source>Get the newest version of the pack first, then send this.</source>
+        <translation>Сначала установите новейшую версию сборки, а потом отправьте это.</translation>
+    </message>
+    <message>
+        <source>The pack&apos;s owner says yes to changes. You can suggest this one.</source>
+        <translation>Изменения в этой сборке одобряет владелец. Вы можете предложить своё.</translation>
+    </message>
+    <message>
+        <source>Somebody</source>
+        <translation>Кто-то</translation>
+    </message>
+    <message>
+        <source>Portal did not answer, so this may or may not have gone out. Send it again: it can&apos;t go out twice.</source>
+        <translation>Portal не ответил, поэтому неизвестно, дошли ли изменения. Отправьте их снова: дважды они не выйдут.</translation>
+    </message>
+    <message>
+        <source>Portal could not be reached. Nothing was sent.</source>
+        <translation>Не удалось связаться с Portal. Ничего не отправлено.</translation>
+    </message>
+    <message>
+        <source>Not all of the pack&apos;s files are here, or Modrinth did not answer just now.</source>
+        <translation>Здесь не все файлы сборки, или Modrinth сейчас не ответил.</translation>
+    </message>
+    <message>
+        <source>Modrinth could not be reached. Try again in a moment.</source>
+        <translation>Не удалось связаться с Modrinth. Повторите чуть позже.</translation>
+    </message>
+    <message>
+        <source>Modrinth does not have version %1 any more.</source>
+        <translation>На Modrinth больше нет версии %1.</translation>
+    </message>
+    <message>
+        <source>Version %1 never went out completely, so nobody had it. Pick another one.</source>
+        <translation>Версия %1 так и не вышла полностью, поэтому её ни у кого не было. Выберите другую.</translation>
+    </message>
+    <message>
+        <source>Modrinth&apos;s answer about version %1 made no sense.</source>
+        <translation>Modrinth прислал непонятный ответ о версии %1.</translation>
+    </message>
+    <message>
+        <source>Modrinth does not have every mod of version %1 any more, or did not name them all just now.</source>
+        <translation>На Modrinth больше нет некоторых модов версии %1, или сейчас он назвал не все.</translation>
+    </message>
+    <message>
+        <source>Get the newest version of the pack first.</source>
+        <translation>Сначала установите новейшую версию сборки.</translation>
+    </message>
+    <message>
+        <source>Modrinth could not be reached, so Portal can&apos;t tell what is in the pack.</source>
+        <translation>Не удалось связаться с Modrinth, поэтому Portal не знает, что есть в сборке.</translation>
+    </message>
+    <message>
+        <source>Portal could not read what this pack runs on, so nothing was changed.</source>
+        <translation>Portal не смог прочитать, на чём работает эта сборка, поэтому ничего не изменилось.</translation>
+    </message>
+    <message>
+        <source>Version %1 was for Minecraft %2. Portal can&apos;t take a pack back to another Minecraft.</source>
+        <translation>Версия %1 была для Minecraft %2. Вернуть сборку на другую версию Minecraft Portal не может.</translation>
+    </message>
+    <message>
+        <source>Version %1 ran on another mod loader. Portal can&apos;t take a pack back to that.</source>
+        <translation>Версия %1 работала на другом загрузчике модов. Вернуть сборку на него Portal не может.</translation>
+    </message>
+    <message>
+        <source>Back to version %1</source>
+        <translation>Возврат к версии %1</translation>
+    </message>
+    <message>
+        <source>The pack is like that already.</source>
+        <translation>Сборка уже такая.</translation>
+    </message>
+    <message>
+        <source>More than 100 things are different. That is too much for one suggestion.</source>
+        <translation>Отличий больше 100. Для одного предложения это слишком много.</translation>
     </message>
     <message>
         <source>This pack does not run on %1 any more, so nothing was changed.</source>
-        <translation type="unfinished"></translation>
+        <translation>Эта сборка больше не работает на %1, поэтому ничего не изменилось.</translation>
     </message>
     <message>
         <source>Finding the files</source>
-        <translation type="unfinished"></translation>
+        <translation>Ищем файлы</translation>
     </message>
     <message>
         <source>Modrinth does not offer this any more, so nothing was changed: %1.</source>
-        <translation type="unfinished"></translation>
+        <translation>На Modrinth этого больше нет, поэтому ничего не изменилось: %1.</translation>
     </message>
     <message>
         <source>Changes to %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Изменения для «%1»</translation>
     </message>
     <message>
         <source>It could not be added to the install queue.</source>
@@ -32053,67 +32811,67 @@ Are you sure?</source>
     </message>
     <message>
         <source>The download was stopped, so nothing was changed.</source>
-        <translation type="unfinished"></translation>
+        <translation>Загрузка остановлена, поэтому ничего не изменилось.</translation>
     </message>
     <message>
         <source>The download did not finish, so nothing was changed.</source>
-        <translation type="unfinished"></translation>
+        <translation>Загрузка не завершилась, поэтому ничего не изменилось.</translation>
     </message>
     <message>
         <source>Changing %1 to %2</source>
-        <translation type="unfinished"></translation>
+        <translation>Меняем версию %1 на %2</translation>
     </message>
     <message>
         <source>%1 %2 is not in Portal&apos;s version list, or the list could not be loaded. The mods are in already; nothing has gone out to friends.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 %2 нет в списке версий Portal, или список не удалось загрузить. Моды уже установлены, но друзья ещё ничего не получили.</translation>
     </message>
     <message>
         <source>%1 could not be changed to %2. The mods are in already; nothing has gone out to friends.</source>
-        <translation type="unfinished"></translation>
+        <translation>Не удалось сменить версию %1 на %2. Моды уже установлены, но друзья ещё ничего не получили.</translation>
     </message>
     <message>
         <source>Checking that it still starts</source>
-        <translation type="unfinished"></translation>
+        <translation>Проверяем, что сборка запустится</translation>
     </message>
     <message>
         <source>This pack is not shared any more.</source>
-        <translation type="unfinished"></translation>
+        <translation>Этой сборкой больше не делятся.</translation>
     </message>
     <message>
         <source>Making the new version</source>
-        <translation type="unfinished"></translation>
+        <translation>Создаём новую версию</translation>
+    </message>
+    <message>
+        <source>There is a newer version of this pack than the one here, so nothing went out to your friends. Get that one first, then go back.</source>
+        <translation>Есть более новая версия этой сборки, чем здесь, поэтому друзья ничего не получили. Сначала установите её, а потом возвращайтесь к прежней.</translation>
+    </message>
+    <message>
+        <source>Portal did not answer, so nothing went out to your friends. Your own copy is back at the earlier version already. Send it again in a moment.</source>
+        <translation>Portal не ответил, поэтому друзья ничего не получили. Ваша копия уже вернулась к более ранней версии. Отправьте её снова чуть позже.</translation>
     </message>
     <message>
         <source>The changes are in your instance. Sign in to Modrinth to send them to your friends.</source>
-        <translation type="unfinished"></translation>
+        <translation>Изменения уже в вашем экземпляре. Войдите в Modrinth, чтобы отправить их друзьям.</translation>
     </message>
     <message>
         <source>The changes are in, but Portal could not write that down. Check that the drive has room, then get them again.</source>
-        <translation type="unfinished"></translation>
+        <translation>Изменения внесены, но Portal не смог это записать. Проверьте, есть ли место на диске, и получите их ещё раз.</translation>
+    </message>
+    <message>
+        <source>Not every file could be switched. Another program may have one open; try again in a moment.</source>
+        <translation>Не все файлы удалось переключить. Возможно, какой-то из них открыт в другой программе. Повторите чуть позже.</translation>
     </message>
     <message>
         <source>Another instance is being made. Try again when it is done.</source>
-        <translation type="unfinished"></translation>
+        <translation>Сейчас создаётся другой экземпляр. Попробуйте снова, когда он будет готов.</translation>
     </message>
     <message>
         <source>%1 (%2)</source>
         <translation>%1 (%2)</translation>
     </message>
     <message>
-        <source>Portal could not write to the new instance. Check that the drive has room, then try again.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Modrinth could not be reached. The test gets its changes when you open it again.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Nothing is different in this test yet.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>More than 100 things are different in this test. That is too much for one suggestion.</source>
-        <translation type="unfinished"></translation>
+        <translation>В этом тесте пока нет отличий.</translation>
     </message>
 </context>
 <context>
@@ -36435,6 +37193,13 @@ Are you sure?</source>
     <message>
         <source>Shared pack</source>
         <translation>Общая сборка</translation>
+    </message>
+</context>
+<context>
+    <name>PortalSocial::PackLive</name>
+    <message>
+        <source>Modrinth&apos;s answer about the mods of this pack made no sense.</source>
+        <translation>Modrinth прислал непонятный ответ о модах этой сборки.</translation>
     </message>
 </context>
 <context>
@@ -50021,12 +50786,24 @@ Are you sure?</source>
         <translation>Ещё не скачано</translation>
     </message>
     <message>
+        <source>%1 changed it</source>
+        <translation>Изменения от %1</translation>
+    </message>
+    <message>
         <source>%1 pushed %2</source>
         <translation>Обновление от %1 — %2</translation>
     </message>
     <message>
         <source>%1 pushed an update</source>
         <translation>Новое обновление от %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln suggestions</source>
+        <translation>
+            <numerusform>%Ln предложение</numerusform>
+            <numerusform>%Ln предложения</numerusform>
+            <numerusform>%Ln предложений</numerusform>
+        </translation>
     </message>
     <message>
         <source>An update is waiting</source>
@@ -50061,14 +50838,6 @@ Are you sure?</source>
         <translation>Выполняется</translation>
     </message>
     <message>
-        <source>1 suggestion</source>
-        <translation>1 предложение</translation>
-    </message>
-    <message>
-        <source>%1 suggestions</source>
-        <translation>Предложений: %1</translation>
-    </message>
-    <message>
         <source>All pushed</source>
         <translation>Всё опубликовано</translation>
     </message>
@@ -50083,6 +50852,10 @@ Are you sure?</source>
     <message>
         <source>Version %1, not checked</source>
         <translation>Версия %1, не проверена</translation>
+    </message>
+    <message>
+        <source>Changes waiting</source>
+        <translation>Есть изменения</translation>
     </message>
     <message>
         <source>Push update</source>
@@ -54867,13 +55640,44 @@ inheritsFrom отсутствует</translation>
         <source>Close</source>
         <translation>Закрыть</translation>
     </message>
+    <message numerus="yes">
+        <source>Add %Ln changes</source>
+        <translation>
+            <numerusform>Добавить %Ln изменение</numerusform>
+            <numerusform>Добавить %Ln изменения</numerusform>
+            <numerusform>Добавить %Ln изменений</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>TestNewsDialog</name>
     <message>
-        <source>Add 1 change</source>
-        <translation>Добавить 1 изменение</translation>
+        <source>New in the test %1</source>
+        <translation>Новое в тесте «%1»</translation>
     </message>
     <message>
-        <source>Add %1 changes</source>
-        <translation>Добавить изменения: %1</translation>
+        <source>Only this instance changes. The pack stays as it is.</source>
+        <translation>Изменится только этот экземпляр. Сама сборка останется как есть.</translation>
+    </message>
+    <message>
+        <source>From you</source>
+        <translation>От вас</translation>
+    </message>
+    <message>
+        <source>From %1</source>
+        <translation>От %1</translation>
+    </message>
+    <message>
+        <source>From somebody you don&apos;t know</source>
+        <translation>От кого-то незнакомого</translation>
+    </message>
+    <message>
+        <source>Not now</source>
+        <translation>Не сейчас</translation>
+    </message>
+    <message>
+        <source>Get them</source>
+        <translation>Получить</translation>
     </message>
 </context>
 <context>

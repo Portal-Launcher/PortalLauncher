@@ -10996,108 +10996,158 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
 <context>
     <name>HelpDialog</name>
     <message>
-        <source>their game</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Ask a friend for help</source>
         <translation>친구에게 도움 요청</translation>
     </message>
     <message>
         <source>Help %1 with %2</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 님 돕기: %2</translation>
     </message>
     <message>
         <source>What %1 found</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 님이 찾은 것</translation>
+    </message>
+    <message>
+        <source>What help changed here</source>
+        <translation>도움을 받아 바뀐 것</translation>
+    </message>
+    <message>
+        <source>Show %1 how %2 runs</source>
+        <translation>%1 님에게 %2 실행 상태 보여 주기</translation>
+    </message>
+    <message>
+        <source>Let %1 help</source>
+        <translation>%1 님에게 도움받기</translation>
+    </message>
+    <message>
+        <source>Play for a while. You can undo what didn&apos;t help.</source>
+        <translation>한동안 플레이해 보세요. 도움이 안 된 것은 실행 취소할 수 있어요.</translation>
     </message>
     <message>
         <source>This is all they get to see. No files, no log, and nobody else&apos;s name.</source>
-        <translation type="unfinished"></translation>
+        <translation>친구에게는 이것만 보여요. 파일, 로그, 다른 사람의 이름은 보이지 않아요.</translation>
     </message>
     <message>
         <source>Portal compared it with how it runs for you.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Nothing changes until you press it, and each can be undone.</source>
-        <translation type="unfinished"></translation>
+        <translation>Portal이 내 PC의 실행 상태와 비교했어요.</translation>
     </message>
     <message>
         <source>%1 has it now</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 님에게 보냈어요</translation>
     </message>
     <message>
         <source>You hear about it here when they answer.</source>
-        <translation type="unfinished"></translation>
+        <translation>답이 오면 여기서 알려 줄게요.</translation>
     </message>
     <message>
         <source>Sent to %1</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 님에게 보냈어요</translation>
     </message>
     <message>
         <source>They decide what to change.</source>
-        <translation type="unfinished"></translation>
+        <translation>무엇을 바꿀지는 친구가 정해요.</translation>
+    </message>
+    <message>
+        <source>%1 sees how it ran here, from %2</source>
+        <translation>%1 님이 이 PC의 실행 상태를 볼 수 있어요. 보낸 때: %2</translation>
     </message>
     <message>
         <source>This pack is not on this PC, so there is nothing to show.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Add a friend on the Friends page first.</source>
-        <translation type="unfinished"></translation>
+        <translation>이 팩이 이 PC에 없어서 보여 줄 것이 없어요.</translation>
     </message>
     <message>
         <source>%1, made the pack</source>
-        <translation type="unfinished"></translation>
+        <translation>%1, 팩 소유자</translation>
     </message>
     <message>
         <source>Looking at how it runs here</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>They see that something was left out, not what it was.</source>
-        <translation type="unfinished"></translation>
+        <translation>이 PC의 실행 상태를 살펴보는 중</translation>
     </message>
     <message>
         <source>%1 hasn&apos;t answered yet.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 님이 아직 답하지 않았어요.</translation>
     </message>
     <message>
         <source>Likely</source>
-        <translation type="unfinished"></translation>
+        <translation>가능성 높음</translation>
     </message>
     <message>
         <source>Maybe</source>
-        <translation type="unfinished"></translation>
+        <translation>가능성 있음</translation>
     </message>
     <message>
         <source>Portal sees nothing that explains it. What they sent is below, for the two of you to talk about.</source>
-        <translation type="unfinished"></translation>
+        <translation>Portal이 원인으로 보이는 것을 찾지 못했어요. 친구가 보낸 내용이 아래에 있으니 함께 이야기해 보세요.</translation>
+    </message>
+    <message>
+        <source>How it runs for others</source>
+        <translation>다른 친구의 실행 상태</translation>
+    </message>
+    <message>
+        <source>asked, no answer yet</source>
+        <translation>답을 기다리는 중</translation>
+    </message>
+    <message>
+        <source>runs well</source>
+        <translation>잘 실행돼요</translation>
+    </message>
+    <message>
+        <source>has trouble too</source>
+        <translation>마찬가지로 문제가 있어요</translation>
+    </message>
+    <message>
+        <source>Hide</source>
+        <translation>숨기기</translation>
+    </message>
+    <message>
+        <source>Show</source>
+        <translation>보기</translation>
+    </message>
+    <message>
+        <source>Ask friends who play the same pack. The more it runs well for, the clearer the difference.</source>
+        <translation>같은 팩을 플레이하는 친구에게 물어보세요. 잘 실행되는 친구가 많을수록 차이가 뚜렷해져요.</translation>
+    </message>
+    <message>
+        <source>Ask others</source>
+        <translation>다른 친구에게 물어보기</translation>
+    </message>
+    <message numerus="yes">
+        <source>Ask %Ln friends</source>
+        <translation>
+            <numerusform>친구 %Ln명에게 물어보기</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Choose who to ask</source>
+        <translation>물어볼 친구 선택</translation>
     </message>
     <message>
         <source>How it runs for %1</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 님의 실행 상태</translation>
     </message>
     <message>
         <source>%1 left some of it out.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 님이 일부를 빼고 보냈어요.</translation>
     </message>
     <message>
         <source>%1 has not answered yet. You hear about it here when they do.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 님이 아직 답하지 않았어요. 답이 오면 여기서 알려 줄게요.</translation>
     </message>
     <message>
         <source>%1 found nothing Portal could change for you. Ask them what they think.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 님은 Portal이 바꿀 수 있는 것을 찾지 못했어요. 어떻게 생각하는지 직접 물어보세요.</translation>
     </message>
     <message>
         <source>Done. Play to see whether that was it.</source>
-        <translation type="unfinished"></translation>
+        <translation>적용했어요. 플레이해서 나아졌는지 확인해 보세요.</translation>
+    </message>
+    <message>
+        <source>%1&apos;s idea, %2</source>
+        <translation>%1 님의 제안, %2</translation>
     </message>
     <message>
         <source>Undo</source>
-        <translation type="unfinished">실행 취소</translation>
+        <translation>실행 취소</translation>
     </message>
     <message>
         <source>Try again</source>
@@ -11105,27 +11155,61 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     </message>
     <message>
         <source>Do it</source>
-        <translation type="unfinished"></translation>
+        <translation>적용</translation>
     </message>
     <message>
         <source>No, thanks</source>
-        <translation type="unfinished">참여 안 함</translation>
+        <translation>괜찮아요</translation>
     </message>
     <message>
         <source>We are done</source>
-        <translation type="unfinished"></translation>
+        <translation>끝내기</translation>
+    </message>
+    <message>
+        <source>It disappears for both of you</source>
+        <translation>두 사람 모두에게서 사라져요</translation>
+    </message>
+    <message>
+        <source>Keep it</source>
+        <translation>유지</translation>
+    </message>
+    <message>
+        <source>Keep them all</source>
+        <translation>모두 유지</translation>
+    </message>
+    <message>
+        <source>They stay, and can&apos;t be undone here any more</source>
+        <translation>그대로 남고, 여기서는 더 이상 실행 취소할 수 없어요</translation>
+    </message>
+    <message numerus="yes">
+        <source>Propose %Ln changes</source>
+        <translation>
+            <numerusform>변경 사항 %Ln개 제안</numerusform>
+        </translation>
     </message>
     <message>
         <source>Take it back</source>
-        <translation type="unfinished">되돌리기</translation>
+        <translation>철회</translation>
+    </message>
+    <message>
+        <source>the game</source>
+        <translation>게임</translation>
+    </message>
+    <message>
+        <source>Nothing changes until you press it, and each can be undone, also after you played.</source>
+        <translation>누르기 전에는 아무것도 바뀌지 않아요. 플레이한 뒤에도 하나씩 실행 취소할 수 있어요.</translation>
+    </message>
+    <message>
+        <source>Help goes to a friend with a Portal account, and you have none yet. Add one on the Friends page.</source>
+        <translation>도움은 Portal 계정이 있는 친구에게 요청할 수 있는데, 아직 그런 친구가 없어요. 친구 페이지에서 추가하세요.</translation>
+    </message>
+    <message>
+        <source>They see which parts you left out, not what was in them.</source>
+        <translation>어떤 항목을 뺐는지는 보이지만 그 내용은 보이지 않아요.</translation>
     </message>
     <message>
         <source>Put it away</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>It goes for both of you</source>
-        <translation type="unfinished"></translation>
+        <translation>치우기</translation>
     </message>
     <message>
         <source>Close</source>
@@ -11133,23 +11217,30 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     </message>
     <message>
         <source>Send to %1</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 님에게 보내기</translation>
     </message>
     <message>
         <source>Choose a friend</source>
-        <translation type="unfinished">친구 선택</translation>
-    </message>
-    <message>
-        <source>Propose it</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Propose these %1</source>
-        <translation type="unfinished"></translation>
+        <translation>친구 선택</translation>
     </message>
     <message>
         <source>Say you found nothing</source>
-        <translation type="unfinished"></translation>
+        <translation>찾은 것이 없다고 알리기</translation>
+    </message>
+</context>
+<context>
+    <name>HelpNotes</name>
+    <message>
+        <source>%1 could not be read.</source>
+        <translation>%1 파일을 읽을 수 없어요.</translation>
+    </message>
+    <message>
+        <source>It was changed again since, so it stays as it is.</source>
+        <translation>그 뒤에 다시 바뀌어서 그대로 두었어요.</translation>
+    </message>
+    <message>
+        <source>%1 could not be written.</source>
+        <translation>%1 파일에 쓸 수 없어요.</translation>
     </message>
 </context>
 <context>
@@ -11164,251 +11255,387 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     </message>
     <message>
         <source>The last game closed normally</source>
-        <translation type="unfinished"></translation>
+        <translation>마지막 플레이에서는 게임이 정상적으로 종료됐어요</translation>
     </message>
     <message>
         <source>The last game ran out of memory</source>
-        <translation type="unfinished"></translation>
+        <translation>마지막 플레이에서 게임의 메모리가 부족했어요</translation>
     </message>
     <message>
         <source>The last game crashed in the graphics driver</source>
-        <translation type="unfinished"></translation>
+        <translation>마지막 플레이에서 그래픽 드라이버 때문에 게임이 튕겼어요</translation>
     </message>
     <message>
         <source>The last game crashed over a mod</source>
-        <translation type="unfinished"></translation>
+        <translation>마지막 플레이에서 모드 때문에 게임이 튕겼어요</translation>
     </message>
     <message>
         <source>The last game crashed over its Java</source>
-        <translation type="unfinished"></translation>
+        <translation>마지막 플레이에서 Java 때문에 게임이 튕겼어요</translation>
     </message>
     <message>
         <source>The last game stopped because the PC had no memory left</source>
-        <translation type="unfinished"></translation>
+        <translation>마지막 플레이에서 PC에 남은 메모리가 없어서 게임이 꺼졌어요</translation>
     </message>
     <message>
         <source>The last game crashed</source>
-        <translation type="unfinished"></translation>
+        <translation>마지막 플레이에서 게임이 튕겼어요</translation>
     </message>
     <message>
         <source>The report points at %1</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>It points at a mod no site lists</source>
-        <translation type="unfinished"></translation>
+        <translation>리포트가 가리키는 모드: %1</translation>
     </message>
     <message>
         <source>Version %1 of the pack, the newest is %2</source>
-        <translation type="unfinished"></translation>
+        <translation>팩 버전 %1, 최신 버전은 %2</translation>
     </message>
     <message>
         <source>Version %1 of the pack, the newest</source>
-        <translation type="unfinished"></translation>
+        <translation>팩 버전 %1, 최신</translation>
     </message>
     <message>
         <source>Missing: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>없음: %1</translation>
     </message>
     <message>
         <source>Switched off: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>꺼짐: %1</translation>
     </message>
     <message>
         <source>On another version: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>버전이 다름: %1</translation>
     </message>
     <message>
         <source>Added: %1</source>
-        <translation type="unfinished">추가됨: %1</translation>
-    </message>
-    <message>
-        <source>1 more file that no site lists</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>%1 more files that no site lists</source>
-        <translation type="unfinished"></translation>
+        <translation>추가됨: %1</translation>
     </message>
     <message>
         <source>The game may take %1 of %2</source>
-        <translation type="unfinished"></translation>
+        <translation>게임이 쓸 수 있는 메모리: %2 중 %1</translation>
     </message>
     <message>
         <source>The game may take %1</source>
-        <translation type="unfinished"></translation>
+        <translation>게임이 쓸 수 있는 메모리: %1</translation>
     </message>
     <message>
         <source>%1 of memory</source>
-        <translation type="unfinished"></translation>
+        <translation>메모리 %1</translation>
     </message>
     <message>
         <source>Graphics: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>그래픽: %1</translation>
     </message>
     <message>
         <source>The game ran on %1</source>
-        <translation type="unfinished"></translation>
+        <translation>게임이 쓴 그래픽 칩: %1</translation>
     </message>
     <message>
         <source>Sees %1 chunks far</source>
-        <translation type="unfinished"></translation>
+        <translation>렌더 거리 %1청크</translation>
     </message>
     <message>
         <source>%1 chunks are alive</source>
-        <translation type="unfinished"></translation>
+        <translation>시뮬레이션 거리 %1청크</translation>
     </message>
     <message>
         <source>A shader is on</source>
-        <translation type="unfinished"></translation>
+        <translation>셰이더 켜짐</translation>
     </message>
     <message>
         <source>No shader</source>
-        <translation type="unfinished"></translation>
+        <translation>셰이더 없음</translation>
     </message>
     <message>
         <source>VSync is on</source>
-        <translation type="unfinished"></translation>
+        <translation>VSync 켜짐</translation>
     </message>
     <message>
-        <source>Held at %1 frames a second</source>
-        <translation type="unfinished"></translation>
+        <source>%1 seconds</source>
+        <translation>%1초</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln minutes</source>
+        <translation>
+            <numerusform>%Ln분</numerusform>
+        </translation>
     </message>
     <message>
-        <source>It takes %1 seconds to the title screen</source>
-        <translation type="unfinished"></translation>
+        <source>It stood still once in %1, for %2</source>
+        <translation>%1 동안 한 번, %2 멈췄어요</translation>
+    </message>
+    <message numerus="yes">
+        <source>It stood still %Ln times in %1, and the longest took %2</source>
+        <translation>
+            <numerusform>%1 동안 %Ln번 멈췄고, 가장 길게는 %2 멈췄어요</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>It points at %Ln mods no site lists</source>
+        <translation>
+            <numerusform>리포트가 어느 사이트에도 없는 모드 %Ln개를 가리켜요</numerusform>
+        </translation>
     </message>
     <message>
-        <source>It takes %1 minutes to the title screen</source>
-        <translation type="unfinished"></translation>
+        <source>Version %1 of the pack</source>
+        <translation>팩 버전 %1</translation>
+    </message>
+    <message>
+        <source>What is different from it could not be found out</source>
+        <translation>팩과 무엇이 다른지는 알아내지 못했어요</translation>
+    </message>
+    <message>
+        <source>Nothing is added, missing or on another version</source>
+        <translation>추가되거나 빠지거나 버전이 다른 것이 없어요</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln more files that no site lists</source>
+        <translation>
+            <numerusform>어느 사이트에도 없는 파일 %Ln개 더 있음</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln mods in all</source>
+        <translation>
+            <numerusform>모드 총 %Ln개</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>no mod loader</source>
+        <translation>모드 로더 없음</translation>
+    </message>
+    <message>
+        <source>Processor: %1</source>
+        <translation>프로세서: %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>It does %Ln things at a time</source>
+        <translation>
+            <numerusform>동시에 %Ln개 작업 처리</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>VSync is off</source>
+        <translation>VSync 꺼짐</translation>
+    </message>
+    <message>
+        <source>Held at %1 frames a second at most</source>
+        <translation>최대 초당 %1프레임으로 제한</translation>
+    </message>
+    <message>
+        <source>No limit on frames</source>
+        <translation>프레임 제한 없음</translation>
+    </message>
+    <message numerus="yes">
+        <source>It takes %Ln seconds to the title screen</source>
+        <translation>
+            <numerusform>타이틀 화면까지 %Ln초</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>In the last games it ran at %1 frames a second, and at %2 in the slow moments</source>
+        <translation>최근 플레이에서 초당 %1프레임, 느린 순간에는 %2프레임으로 실행됐어요</translation>
+    </message>
+    <message>
+        <source>It never stood still</source>
+        <translation>한 번도 멈추지 않았어요</translation>
+    </message>
+    <message>
+        <source>None of that was Java tidying its memory</source>
+        <translation>Java의 메모리 정리 때문에 멈춘 적은 없어요</translation>
+    </message>
+    <message>
+        <source>That was Java tidying its memory</source>
+        <translation>Java가 메모리를 정리하느라 멈췄어요</translation>
+    </message>
+    <message>
+        <source>%1 of those times it was Java tidying its memory</source>
+        <translation>그중 %1번은 Java가 메모리를 정리하느라 멈췄어요</translation>
     </message>
     <message>
         <source>They play an older version of the pack</source>
-        <translation type="unfinished"></translation>
+        <translation>친구가 팩의 이전 버전을 플레이해요</translation>
     </message>
     <message>
         <source>They have version %1 and the newest is %2.</source>
-        <translation type="unfinished"></translation>
+        <translation>친구의 버전: %1, 최신 버전: %2.</translation>
     </message>
     <message>
         <source>Their pack is not like yours</source>
-        <translation type="unfinished"></translation>
+        <translation>친구의 팩이 내 팩과 달라요</translation>
     </message>
     <message>
         <source>On another version: %1.</source>
-        <translation type="unfinished"></translation>
+        <translation>버전이 다름: %1.</translation>
     </message>
     <message>
         <source>Missing or switched off: %1.</source>
-        <translation type="unfinished"></translation>
+        <translation>없거나 꺼진 모드: %1.</translation>
     </message>
     <message>
         <source>%1 is not in the pack, and the crash points at it</source>
-        <translation type="unfinished"></translation>
+        <translation>크래시가 팩에 없는 모드를 가리켜요: %1</translation>
     </message>
     <message>
         <source>They added it themselves.</source>
-        <translation type="unfinished"></translation>
+        <translation>친구가 직접 추가한 모드예요.</translation>
     </message>
     <message>
         <source>The game has too little memory</source>
-        <translation type="unfinished"></translation>
+        <translation>게임에 할당된 메모리가 너무 적어요</translation>
     </message>
     <message>
         <source>It may take %1 and ran out. Their PC has %2.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1까지 쓸 수 있는데 모자랐어요. 친구 PC의 메모리는 %2예요.</translation>
     </message>
     <message>
         <source>The game ran out of memory, and their PC has no more to give</source>
-        <translation type="unfinished"></translation>
+        <translation>게임의 메모리가 부족했는데 친구의 PC에 더 줄 메모리가 없어요</translation>
     </message>
     <message>
         <source>A shorter view and no shader make it need less.</source>
-        <translation type="unfinished"></translation>
+        <translation>렌더 거리를 줄이고 셰이더를 끄면 메모리를 덜 써요.</translation>
     </message>
     <message>
         <source>Their PC had no memory left</source>
-        <translation type="unfinished"></translation>
+        <translation>친구의 PC에 남은 메모리가 없었어요</translation>
     </message>
     <message>
         <source>The game may take %1 of %2, and other programs need some too.</source>
-        <translation type="unfinished"></translation>
+        <translation>게임이 메모리 %2 중 %1까지 쓸 수 있는데, 다른 프로그램도 메모리가 필요해요.</translation>
     </message>
     <message>
         <source>Closing other programs first leaves the game more.</source>
-        <translation type="unfinished"></translation>
+        <translation>먼저 다른 프로그램을 닫으면 게임이 쓸 메모리가 늘어나요.</translation>
     </message>
     <message>
         <source>The game runs on the wrong Java</source>
-        <translation type="unfinished"></translation>
+        <translation>게임이 맞지 않는 Java로 실행돼요</translation>
     </message>
     <message>
         <source>It ran on Java %1.</source>
-        <translation type="unfinished"></translation>
+        <translation>Java %1에서 실행됐어요.</translation>
     </message>
     <message>
         <source>Portal can get the one it needs.</source>
-        <translation type="unfinished"></translation>
+        <translation>Portal이 필요한 Java를 받아 올 수 있어요.</translation>
     </message>
     <message>
         <source>The graphics driver crashed</source>
-        <translation type="unfinished"></translation>
+        <translation>그래픽 드라이버에 크래시가 났어요</translation>
     </message>
     <message>
         <source>A newer driver from the maker of their graphics chip often cures that.</source>
-        <translation type="unfinished"></translation>
+        <translation>그래픽 칩 제조사의 최신 드라이버를 설치하면 해결될 때가 많아요.</translation>
     </message>
     <message>
         <source>They have mods the pack doesn&apos;t have</source>
-        <translation type="unfinished"></translation>
+        <translation>친구에게 팩에 없는 모드가 있어요</translation>
     </message>
     <message>
         <source>Added: %1.</source>
-        <translation type="unfinished"></translation>
+        <translation>추가됨: %1.</translation>
+    </message>
+    <message numerus="yes">
+        <source>It runs well for %Ln friends who have only the pack.</source>
+        <translation>
+            <numerusform>팩의 모드만 쓰는 친구 %Ln명에게서는 잘 실행돼요.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1. Times it was for memory: %2.</source>
+        <translation>%1. 그중 %2번은 메모리 때문이었어요.</translation>
+    </message>
+    <message>
+        <source>The game may take %1.</source>
+        <translation>게임이 메모리를 %1까지 쓸 수 있어요.</translation>
+    </message>
+    <message>
+        <source>Where it runs well it may take %1.</source>
+        <translation>잘 실행되는 PC에서는 %1까지 쓸 수 있어요.</translation>
+    </message>
+    <message>
+        <source>The game stands still while Java tidies its memory</source>
+        <translation>Java가 메모리를 정리하는 동안 게임이 멈춰요</translation>
+    </message>
+    <message>
+        <source>%1. Java had little to do with it.</source>
+        <translation>%1. Java와는 거의 관계가 없었어요.</translation>
+    </message>
+    <message>
+        <source>They see %1 chunks far, and where it runs well it is %2.</source>
+        <translation>렌더 거리가 %1청크예요. 잘 실행되는 PC에서는 %2청크예요.</translation>
+    </message>
+    <message>
+        <source>%1 is not in the pack.</source>
+        <translation>팩에 없는 모드가 있어요: %1.</translation>
+    </message>
+    <message>
+        <source>Not in the pack: %1.</source>
+        <translation>팩에 없는 모드: %1.</translation>
+    </message>
+    <message>
+        <source>The game stands still now and then</source>
+        <translation>게임이 가끔 멈춰요</translation>
+    </message>
+    <message>
+        <source>The game runs on another Java</source>
+        <translation>게임이 다른 버전의 Java로 실행돼요</translation>
+    </message>
+    <message>
+        <source>It ran on Java %1, and on Java %2 where it runs well.</source>
+        <translation>Java %1에서 실행됐어요. 잘 실행되는 PC에서는 Java %2에서 실행돼요.</translation>
     </message>
     <message>
         <source>The game runs on the slower of two graphics chips</source>
-        <translation type="unfinished"></translation>
+        <translation>게임이 두 그래픽 칩 중 느린 쪽에서 실행돼요</translation>
     </message>
     <message>
         <source>It ran on %1.</source>
-        <translation type="unfinished"></translation>
+        <translation>게임이 쓴 그래픽 칩: %1.</translation>
     </message>
     <message>
         <source>A shader is on, and their graphics chip is a small one</source>
-        <translation type="unfinished"></translation>
+        <translation>셰이더가 켜져 있는데 친구의 그래픽 칩은 성능이 낮아요</translation>
     </message>
     <message>
         <source>Without it the game runs several times faster on such a chip.</source>
-        <translation type="unfinished"></translation>
+        <translation>이런 칩에서는 셰이더를 끄면 게임이 몇 배 빨라져요.</translation>
     </message>
     <message>
         <source>They see very far</source>
-        <translation type="unfinished"></translation>
+        <translation>친구의 렌더 거리가 아주 높아요</translation>
     </message>
     <message>
         <source>%1 chunks, and you see %2.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1청크예요. 내 렌더 거리는 %2청크예요.</translation>
     </message>
     <message>
         <source>%1 chunks.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1청크예요.</translation>
     </message>
     <message>
         <source>The game has less memory than yours</source>
-        <translation type="unfinished"></translation>
+        <translation>게임에 할당된 메모리가 내 게임보다 적어요</translation>
     </message>
     <message>
         <source>%1, and yours has %2.</source>
-        <translation type="unfinished"></translation>
+        <translation>친구의 게임은 %1, 내 게임은 %2예요.</translation>
     </message>
     <message>
         <source>The game may take almost all of their memory</source>
-        <translation type="unfinished"></translation>
+        <translation>게임이 친구 PC의 메모리를 거의 다 쓸 수 있어요</translation>
     </message>
     <message>
         <source>%1 of %2. Windows then moves memory to the drive, which makes everything stutter.</source>
-        <translation type="unfinished"></translation>
+        <translation>%2 중 %1까지 쓸 수 있어요. 이러면 Windows가 메모리를 드라이브로 옮겨서 모든 것이 끊겨요.</translation>
+    </message>
+    <message>
+        <source>The game is slow on their PC</source>
+        <translation>친구의 PC에서 게임이 느려요</translation>
+    </message>
+    <message>
+        <source>It ran at %1 frames a second, and at %2 where it runs well.</source>
+        <translation>초당 %1프레임으로 실행됐어요. 잘 실행되는 PC에서는 %2프레임이에요.</translation>
     </message>
 </context>
 <context>
@@ -14254,6 +14481,10 @@ What would you like to do with %2?</source>
         <translation>인스턴스 폴더를 복사하지 못했어요.</translation>
     </message>
     <message>
+        <source>Portal could not write to the new instance. Check that the drive has room, then try again.</source>
+        <translation>새 인스턴스에 쓸 수 없어요. 드라이브에 공간이 있는지 확인한 다음 다시 시도하세요.</translation>
+    </message>
+    <message>
         <source>The settings of the copy could not be read. Another program may have them open; try again in a moment.</source>
         <translation>사본의 설정을 읽을 수 없어요. 다른 프로그램이 열고 있을 수 있으니 잠시 후 다시 시도하세요.</translation>
     </message>
@@ -15648,14 +15879,6 @@ Pack update available: %1</source>
         <translation>테스트 %1이(가) 끝났어요</translation>
     </message>
     <message>
-        <source>1 new change in the test %1</source>
-        <translation>테스트 %1에 새 변경 사항 1개</translation>
-    </message>
-    <message>
-        <source>%1 new changes in the test %2</source>
-        <translation>테스트 %2에 새 변경 사항 %1개</translation>
-    </message>
-    <message>
         <source>This is the test %1</source>
         <translation>이것은 테스트 %1이에요</translation>
     </message>
@@ -15668,12 +15891,22 @@ Pack update available: %1</source>
         <translation>%1 옆에 따로 있어요. 여기서 하는 일은 팩이나 팩의 세계에 영향을 주지 않아요.</translation>
     </message>
     <message>
-        <source>Get them</source>
-        <translation>받기</translation>
-    </message>
-    <message>
         <source>Add to the test</source>
         <translation>테스트에 추가</translation>
+    </message>
+    <message numerus="yes">
+        <source>Help changed %Ln things here</source>
+        <translation>
+            <numerusform>도움을 받아 %Ln가지가 바뀌었어요</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Play for a while. You can undo what didn&apos;t help.</source>
+        <translation>한동안 플레이해 보세요. 도움이 안 된 것은 실행 취소할 수 있어요.</translation>
+    </message>
+    <message>
+        <source>Keep or undo</source>
+        <translation>유지 또는 실행 취소</translation>
     </message>
     <message>
         <source>Pushing to your friends</source>
@@ -15948,6 +16181,16 @@ Pack update available: %1</source>
         <translation>
             <numerusform>모드 업데이트 %Ln개</numerusform>
         </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln new changes in the test %1</source>
+        <translation>
+            <numerusform>테스트 %1에 새 변경 사항 %Ln개</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>See what&apos;s new</source>
+        <translation>새로운 점 보기</translation>
     </message>
     <message numerus="yes">
         <source>Update all leaves the %Ln mods held at their versions.</source>
@@ -24706,6 +24949,14 @@ Takes effect with your next push.</source>
         <translation>Modrinth에서 로그아웃돼 있어요. 공유 팩은 Modrinth를 통해 받아요.</translation>
     </message>
     <message>
+        <source>There is a newer version of this pack. Friends changed mods in the one you have, and only somebody signed in to Portal finds out whether those stay. Sign in, or update by hand.</source>
+        <translation>이 팩의 새 버전이 있어요. 지금 버전에는 친구들이 바꾼 모드가 있는데, 그 모드가 남는지는 Portal에 로그인해야 알 수 있어요. 로그인하거나 직접 업데이트하세요.</translation>
+    </message>
+    <message>
+        <source>There is a newer version of this pack, but Portal did not say in time whether the mods friends changed stay in it. It is tried again the next time you play.</source>
+        <translation>이 팩의 새 버전이 있지만, 친구들이 바꾼 모드가 그대로 남는지 Portal이 제때 답하지 않았어요. 다음에 플레이할 때 다시 시도해요.</translation>
+    </message>
+    <message>
         <source>This pack is not shared with you any more, or its owner took it down. It gets no more updates. You keep the instance and your worlds.</source>
         <translation>이 팩은 더 이상 나에게 공유되지 않거나 소유자가 내렸어요. 이제 업데이트를 받지 않아요. 인스턴스와 세계는 그대로 남아요.</translation>
     </message>
@@ -24724,6 +24975,10 @@ Takes effect with your next push.</source>
     <message>
         <source>The owner sent version %1 while you were looking at version %2. Have a look at the new one first.</source>
         <translation>버전 %2을(를) 보는 동안 소유자가 버전 %1을(를) 배포했어요. 먼저 새 버전을 살펴보세요.</translation>
+    </message>
+    <message>
+        <source>The pack changed again while you were looking. Have a look at what is new first.</source>
+        <translation>보는 동안 팩이 다시 바뀌었어요. 먼저 새로운 점을 살펴보세요.</translation>
     </message>
     <message>
         <source>Version %1 was left out, as you chose.</source>
@@ -26136,8 +26391,12 @@ Are you sure?</source>
         <translation>이제 팩에는 이것의 다른 버전이 들어 있어요</translation>
     </message>
     <message>
-        <source>The pack changed this too in the meantime. Taking it in uses this one.</source>
-        <translation>그사이 팩에서도 이 항목이 바뀌었어요. 반영하면 이쪽을 써요.</translation>
+        <source>You changed this too. Making it a version uses this one.</source>
+        <translation>나도 이것을 바꿨어요. 버전으로 만들면 이쪽 버전을 써요.</translation>
+    </message>
+    <message>
+        <source>This was changed in the meantime too. Taking it in uses this one.</source>
+        <translation>그사이 이것도 바뀌었어요. 반영하면 이쪽 버전을 써요.</translation>
     </message>
 </context>
 <context>
@@ -26182,36 +26441,52 @@ Are you sure?</source>
         <source>Take back</source>
         <translation>철회</translation>
     </message>
+    <message>
+        <source>Take it out</source>
+        <translation>빼기</translation>
+    </message>
+    <message>
+        <source>Everybody goes back to what the pack had before</source>
+        <translation>모두 팩의 이전 상태로 돌아가요</translation>
+    </message>
 </context>
 <context>
     <name>PackCrewDialog</name>
-    <message>
-        <source>added %1</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>took out %1</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>changed %1</source>
-        <translation type="unfinished"></translation>
-    </message>
     <message>
         <source>You</source>
         <translation>나</translation>
     </message>
     <message>
         <source>Somebody</source>
-        <translation type="unfinished"></translation>
+        <translation>누군가</translation>
+    </message>
+    <message>
+        <source>You went back to version %1</source>
+        <translation>버전 %1 상태로 되돌렸어요</translation>
+    </message>
+    <message>
+        <source>%1 went back to version %2</source>
+        <translation>버전 %2 상태로 되돌렸어요 (%1)</translation>
+    </message>
+    <message>
+        <source>Your change was taken out</source>
+        <translation>내 변경 사항을 뺐어요</translation>
+    </message>
+    <message>
+        <source>%1&apos;s change was taken out</source>
+        <translation>%1의 변경 사항을 뺐어요</translation>
     </message>
     <message>
         <source>%1&apos;s suggestion was left out</source>
-        <translation type="unfinished"></translation>
+        <translation>%1의 제안은 반영하지 않았어요</translation>
     </message>
     <message>
         <source>%1 took a suggestion back</source>
-        <translation type="unfinished"></translation>
+        <translation>%1의 제안이 철회됐어요</translation>
+    </message>
+    <message>
+        <source>Your suggestion was left out</source>
+        <translation>내 제안은 반영되지 않았어요</translation>
     </message>
     <message>
         <source>%1 more</source>
@@ -26222,68 +26497,171 @@ Are you sure?</source>
         <translation>%1, %2</translation>
     </message>
     <message>
+        <source>%1 %2</source>
+        <comment>who, and what they did: Mia added Sodium</comment>
+        <translation>%1: %2</translation>
+    </message>
+    <message>
         <source>Looking after %1</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 관리</translation>
     </message>
     <message>
         <source>Friends you choose can suggest changes to this pack. Nothing goes in until you say yes.</source>
-        <translation type="unfinished"></translation>
+        <translation>내가 고른 친구가 이 팩의 변경 사항을 제안할 수 있어요. 승인하기 전에는 아무것도 반영되지 않아요.</translation>
     </message>
     <message>
         <source>Your friends suggest, you say yes, and everybody gets a new version.</source>
-        <translation type="unfinished"></translation>
+        <translation>친구가 제안하고 내가 승인하면 모두가 새 버전을 받아요.</translation>
+    </message>
+    <message>
+        <source>Everything your friends do to this pack is here, and you can undo it.</source>
+        <translation>친구들이 이 팩에서 바꾼 것이 모두 여기 있고, 실행 취소할 수 있어요.</translation>
+    </message>
+    <message>
+        <source>Change the pack in your own instance, then send it. Everybody gets it the next time they play, with your name on it.</source>
+        <translation>내 인스턴스에서 팩을 바꾼 다음 보내세요. 다음에 플레이할 때 모두에게 적용되고, 내 이름이 함께 표시돼요.</translation>
     </message>
     <message>
         <source>Change the pack in your own instance, then suggest what you changed. %1 says yes, and everybody gets it.</source>
-        <translation type="unfinished"></translation>
+        <translation>내 인스턴스에서 팩을 바꾼 다음 바꾼 것을 제안하세요. %1 님이 승인하면 모두가 받아요.</translation>
     </message>
     <message>
         <source>Its owner</source>
-        <translation type="unfinished"></translation>
+        <translation>소유자</translation>
     </message>
     <message>
         <source>What changed in this pack, and tests of it that you can try.</source>
-        <translation type="unfinished"></translation>
+        <translation>이 팩에서 바뀐 점과 시험해 볼 수 있는 테스트예요.</translation>
     </message>
     <message>
         <source>Changes</source>
-        <translation type="unfinished"></translation>
+        <translation>변경 사항</translation>
     </message>
     <message>
         <source>Tests</source>
-        <translation type="unfinished"></translation>
+        <translation>테스트</translation>
     </message>
     <message>
         <source>People</source>
-        <translation type="unfinished">사람</translation>
+        <translation>사람</translation>
     </message>
     <message>
         <source>Everybody gets it the next time they play</source>
-        <translation type="unfinished"></translation>
+        <translation>다음에 플레이할 때 모두에게 적용돼요</translation>
     </message>
     <message>
         <source>That didn&apos;t work</source>
         <translation>잘되지 않았어요</translation>
     </message>
     <message>
+        <source>Whether the pack still starts with this could not be checked, so your friends don&apos;t have it yet</source>
+        <translation>이대로 팩이 시작되는지 확인하지 못해서 아직 친구들에게 보내지 않았어요</translation>
+    </message>
+    <message>
         <source>The pack would not start like this, so your friends don&apos;t have it yet</source>
-        <translation type="unfinished"></translation>
+        <translation>이대로는 팩이 시작되지 않아서 아직 친구들에게 보내지 않았어요</translation>
     </message>
     <message>
         <source>Putting it in</source>
-        <translation type="unfinished">적용 중</translation>
+        <translation>적용 중</translation>
+    </message>
+    <message>
+        <source>Send it again</source>
+        <translation>다시 보내기</translation>
     </message>
     <message>
         <source>Put it right</source>
-        <translation type="unfinished"></translation>
+        <translation>바로잡기</translation>
     </message>
     <message>
         <source>Send it anyway</source>
-        <translation type="unfinished">그래도 보내기</translation>
+        <translation>그래도 보내기</translation>
+    </message>
+    <message>
+        <source>Somebody changed the same thing meanwhile. Whose should count?</source>
+        <translation>그사이 다른 사람이 같은 것을 바꿨어요. 누구의 것을 쓸까요?</translation>
+    </message>
+    <message>
+        <source>Mine</source>
+        <translation>내 것</translation>
+    </message>
+    <message>
+        <source>Not now</source>
+        <translation>나중에</translation>
+    </message>
+    <message>
+        <source>Do it like this</source>
+        <translation>이대로 하기</translation>
+    </message>
+    <message>
+        <source>Back to version %1</source>
+        <translation>버전 %1 상태로 되돌리기</translation>
+    </message>
+    <message>
+        <source>Looking at that version</source>
+        <translation>그 버전을 살펴보는 중</translation>
+    </message>
+    <message>
+        <source>Your own copy is like that already, but it has not gone out to your friends.</source>
+        <translation>내 인스턴스는 이미 그 상태지만, 아직 친구들에게 배포되지 않았어요.</translation>
+    </message>
+    <message>
+        <source>The pack is like that already.</source>
+        <translation>팩이 이미 그 상태예요.</translation>
+    </message>
+    <message>
+        <source>These changes go out as a new version, so this can be undone the same way. Worlds and settings stay as they are.</source>
+        <translation>이 변경 사항은 새 버전으로 배포돼서, 같은 방법으로 다시 되돌릴 수 있어요. 세계와 설정은 그대로예요.</translation>
+    </message>
+    <message>
+        <source>Everybody gets these changes the next time they play. Worlds and settings stay as they are.</source>
+        <translation>다음에 플레이할 때 이 변경 사항이 모두에게 적용돼요. 세계와 설정은 그대로예요.</translation>
+    </message>
+    <message>
+        <source>This goes to %1 as a suggestion.</source>
+        <translation>%1 님에게 제안으로 보내요.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln changes your friends made since are taken out too.</source>
+        <translation>
+            <numerusform>그 뒤에 친구들이 바꾼 %Ln개도 함께 빠져요.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>You changed something here that has not gone out yet. Mods go back too. Settings, and files that are not on Modrinth, go out with this version.</source>
+        <translation>여기서 바꾼 것 중 아직 배포하지 않은 것이 있어요. 모드도 함께 되돌아가요. 설정과 Modrinth에 없는 파일은 이 버전과 함께 배포돼요.</translation>
+    </message>
+    <message>
+        <source>That version also had files that are not on Modrinth. Portal can&apos;t bring them back: %1</source>
+        <translation>그 버전에는 Modrinth에 없는 파일도 있었어요. Portal이 되살릴 수 없는 파일: %1</translation>
+    </message>
+    <message>
+        <source>Files that are not on Modrinth are not part of this.</source>
+        <translation>Modrinth에 없는 파일은 포함되지 않아요.</translation>
+    </message>
+    <message>
+        <source>OK</source>
+        <translation>확인</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>취소</translation>
+    </message>
+    <message>
+        <source>Send it to everybody</source>
+        <translation>모두에게 보내기</translation>
+    </message>
+    <message>
+        <source>Go back</source>
+        <translation>되돌리기</translation>
+    </message>
+    <message>
+        <source>Suggest it</source>
+        <translation>제안하기</translation>
     </message>
     <message>
         <source>Different in your instance</source>
-        <translation type="unfinished"></translation>
+        <translation>내 인스턴스에서 달라진 것</translation>
     </message>
     <message>
         <source>Looking at your files</source>
@@ -26291,119 +26669,273 @@ Are you sure?</source>
     </message>
     <message>
         <source>What you changed is on its way to %1.</source>
-        <translation type="unfinished"></translation>
+        <translation>바꾼 것을 %1 님에게 보냈어요.</translation>
     </message>
     <message>
         <source>Nothing yet. Add, update or switch off a mod in this instance, then come back.</source>
-        <translation type="unfinished"></translation>
+        <translation>아직 없어요. 이 인스턴스에서 모드를 추가하거나 업데이트하거나 끈 다음 돌아오세요.</translation>
     </message>
     <message>
-        <source>A newer version of the pack is waiting for you. Get that first, so you suggest changes to what everybody has.</source>
-        <translation type="unfinished"></translation>
+        <source>Nothing has changed since you started looking after it together. From now on every version says who changed what.</source>
+        <translation>함께 관리한 뒤로 아직 바뀐 것이 없어요. 이제부터 버전마다 누가 무엇을 바꿨는지 표시돼요.</translation>
+    </message>
+    <message>
+        <source>Only plays</source>
+        <translation>플레이만</translation>
+    </message>
+    <message>
+        <source>Can suggest</source>
+        <translation>제안 가능</translation>
+    </message>
+    <message>
+        <source>Can change it</source>
+        <translation>변경 가능</translation>
+    </message>
+    <message>
+        <source>What %1 can do</source>
+        <translation>%1 님의 권한</translation>
+    </message>
+    <message>
+        <source>Owner</source>
+        <translation>소유자</translation>
+    </message>
+    <message>
+        <source>%1 can then put mods from Modrinth on the PC of everybody who plays this pack, also while you are away. You hear about each change, and can undo it or take this back at any time.</source>
+        <translation>허용하면 %1 님이 내가 없을 때도 이 팩을 플레이하는 모두의 PC에 Modrinth의 모드를 넣을 수 있어요. 변경될 때마다 알려 주고, 언제든 변경을 실행 취소하거나 이 권한을 거둘 수 있어요.</translation>
+    </message>
+    <message>
+        <source>Let %1 change it</source>
+        <translation>%1 님에게 변경 허용</translation>
     </message>
     <message>
         <source>Not on Modrinth, so only the owner can add it: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Modrinth에 없어서 소유자만 추가할 수 있어요: %1</translation>
     </message>
     <message>
         <source>Why? Your friend reads this first</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Suggest 1 change</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Suggest %1 changes</source>
-        <translation type="unfinished"></translation>
+        <translation>이유는? 친구가 이것부터 읽어요</translation>
     </message>
     <message>
         <source>Waiting for your yes</source>
-        <translation type="unfinished"></translation>
+        <translation>내 승인을 기다리는 중</translation>
     </message>
     <message>
         <source>Waiting for %1</source>
-        <translation type="unfinished">%1 기다리는 중</translation>
+        <translation>%1 님의 승인을 기다리는 중</translation>
     </message>
     <message>
         <source>the owner</source>
-        <translation type="unfinished"></translation>
+        <translation>소유자</translation>
+    </message>
+    <message>
+        <source>added %1</source>
+        <comment>after You: You added Sodium</comment>
+        <translation>%1 추가</translation>
+    </message>
+    <message>
+        <source>took out %1</source>
+        <comment>after You: You took out Sodium</comment>
+        <translation>%1 제거</translation>
+    </message>
+    <message>
+        <source>changed %1</source>
+        <comment>after You: You changed Sodium</comment>
+        <translation>%1 변경</translation>
+    </message>
+    <message>
+        <source>added %1</source>
+        <comment>after a name: Mia added Sodium</comment>
+        <translation>%1 추가</translation>
+    </message>
+    <message>
+        <source>took out %1</source>
+        <comment>after a name: Mia took out Sodium</comment>
+        <translation>%1 제거</translation>
+    </message>
+    <message>
+        <source>changed %1</source>
+        <comment>after a name: Mia changed Sodium</comment>
+        <translation>%1 변경</translation>
+    </message>
+    <message>
+        <source>What changed in it was not written down</source>
+        <translation>바뀐 내용이 기록되지 않았어요</translation>
+    </message>
+    <message>
+        <source>Everybody has what you changed.</source>
+        <translation>바꾼 것이 모두에게 적용됐어요.</translation>
+    </message>
+    <message>
+        <source>A newer version of the pack is waiting for you. Get that first, so your changes are to what everybody has.</source>
+        <translation>팩의 새 버전이 기다리고 있어요. 모두가 쓰는 버전을 바탕으로 바꿀 수 있게 먼저 받으세요.</translation>
+    </message>
+    <message>
+        <source>Why? Everybody can read this</source>
+        <translation>이유는? 모두가 읽을 수 있어요</translation>
+    </message>
+    <message numerus="yes">
+        <source>Send %Ln changes</source>
+        <translation>
+            <numerusform>변경 사항 %Ln개 보내기</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Suggest %Ln changes</source>
+        <translation>
+            <numerusform>변경 사항 %Ln개 제안</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Ask %1 first</source>
+        <translation>%1 님에게 먼저 물어보기</translation>
+    </message>
+    <message numerus="yes">
+        <source>You changed %Ln things here yourself. They go out in the same version as what you take in.</source>
+        <translation>
+            <numerusform>여기서 직접 바꾼 것이 %Ln개 있어요. 반영하는 제안과 같은 버전으로 배포돼요.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Everybody has these</source>
+        <translation>모두에게 적용된 것</translation>
+    </message>
+    <message>
+        <source>Make it a version</source>
+        <translation>버전으로 만들기</translation>
+    </message>
+    <message>
+        <source>Your own copy doesn&apos;t have them yet. Making it a version puts them there too.</source>
+        <translation>내 인스턴스에는 아직 없어요. 버전으로 만들면 여기에도 적용돼요.</translation>
+    </message>
+    <message>
+        <source>You started going back to an earlier version, and that has not gone out yet. Once your next version is out, nobody has these any more.</source>
+        <translation>이전 버전으로 되돌리기 시작했는데 아직 배포되지 않았어요. 다음 버전이 나오면 이 변경 사항은 모두에게서 사라져요.</translation>
+    </message>
+    <message>
+        <source>Keep them</source>
+        <translation>유지</translation>
+    </message>
+    <message>
+        <source>Your friends want different things for %1</source>
+        <translation>친구마다 원하는 것이 달라요: %1</translation>
+    </message>
+    <message>
+        <source>Somebody who has left</source>
+        <translation>나간 사람</translation>
+    </message>
+    <message>
+        <source>Take this one</source>
+        <translation>이것으로 선택</translation>
+    </message>
+    <message>
+        <source>The others are left out</source>
+        <translation>나머지는 제외돼요</translation>
     </message>
     <message>
         <source>Take in all %1</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>You changed something here yourself. It goes out in the same version.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>You changed %1 things here yourself. They go out in the same version.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1개 모두 반영</translation>
     </message>
     <message>
         <source>What changed</source>
-        <translation type="unfinished">바뀐 점</translation>
+        <translation>바뀐 점</translation>
     </message>
     <message>
         <source>Version %1</source>
-        <translation type="unfinished">버전 %1</translation>
+        <translation>버전 %1</translation>
+    </message>
+    <message>
+        <source>Go back to version %1</source>
+        <translation>버전 %1 상태로 되돌리기</translation>
     </message>
     <message>
         <source>Choose a friend under People, and what they suggest shows up here.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Nothing has changed since you look after it together. From now on every version says who changed what.</source>
-        <translation type="unfinished"></translation>
+        <translation>&apos;사람&apos;에서 친구를 고르면 그 친구의 제안이 여기에 표시돼요.</translation>
     </message>
     <message>
         <source>A test is an instance of its own beside the pack, with your settings and without your worlds. Only those who press Try it get it.</source>
-        <translation type="unfinished"></translation>
+        <translation>테스트는 팩과 별개인 인스턴스예요. 내 설정은 가져오고 세계는 가져오지 않아요. &apos;시험해 보기&apos;를 누른 사람만 받아요.</translation>
     </message>
     <message>
         <source>What do you want to try?</source>
-        <translation type="unfinished"></translation>
+        <translation>무엇을 시험해 볼까요?</translation>
     </message>
     <message>
         <source>Start a test</source>
-        <translation type="unfinished"></translation>
+        <translation>테스트 시작</translation>
+    </message>
+    <message>
+        <source>Everybody can try it</source>
+        <translation>모두 시험 가능</translation>
+    </message>
+    <message>
+        <source>Only friends I choose</source>
+        <translation>고른 친구만</translation>
     </message>
     <message>
         <source>Those who only play the pack see its tests from its next version on.</source>
-        <translation type="unfinished"></translation>
+        <translation>팩을 플레이만 하는 친구에게는 다음 버전부터 테스트가 보여요.</translation>
     </message>
     <message>
         <source>Started by you, %1</source>
-        <translation type="unfinished"></translation>
+        <translation>내가 시작함, %1</translation>
     </message>
     <message>
         <source>Started by %1, %2</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 님이 시작함, %2</translation>
     </message>
     <message>
         <source>Started %1</source>
-        <translation type="unfinished"></translation>
+        <translation>시작: %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>For %Ln friends only</source>
+        <translation>
+            <numerusform>친구 %Ln명만</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>With changes from %1</source>
+        <translation>함께 바꾼 사람: %1</translation>
+    </message>
+    <message>
+        <source>Began with version %1. The pack is at version %2 now, and a new test instance starts from that.</source>
+        <translation>버전 %1에서 시작했어요. 지금 팩의 버전: %2. 새 테스트 인스턴스는 지금 버전에서 시작해요.</translation>
     </message>
     <message>
         <source>The same as version %1 so far.</source>
-        <translation type="unfinished"></translation>
+        <translation>아직은 버전 %1에서 바뀐 것이 없어요.</translation>
+    </message>
+    <message>
+        <source>Your test instance goes to the bin with the worlds you made in it. The pack and its worlds stay as they are.</source>
+        <translation>테스트 인스턴스와 거기서 만든 세계가 휴지통으로 이동해요. 팩과 팩의 세계는 그대로예요.</translation>
+    </message>
+    <message>
+        <source>Stay in it</source>
+        <translation>계속 참여</translation>
+    </message>
+    <message>
+        <source>Leave the test</source>
+        <translation>테스트 나가기</translation>
+    </message>
+    <message>
+        <source>Leave</source>
+        <translation>나가기</translation>
     </message>
     <message>
         <source>Drop it</source>
-        <translation type="unfinished">그만두기</translation>
+        <translation>끝내기</translation>
     </message>
     <message>
         <source>The test ends. Instances made for it stay until they are deleted.</source>
-        <translation type="unfinished"></translation>
+        <translation>테스트가 끝나요. 테스트용으로 만든 인스턴스는 삭제할 때까지 남아요.</translation>
     </message>
     <message>
         <source>Put it in the pack</source>
-        <translation type="unfinished"></translation>
+        <translation>팩에 넣기</translation>
     </message>
     <message>
         <source>Suggest it for the pack</source>
-        <translation type="unfinished"></translation>
+        <translation>팩에 제안하기</translation>
     </message>
     <message>
         <source>Open</source>
@@ -26423,11 +26955,15 @@ Are you sure?</source>
     </message>
     <message>
         <source>Add friends on the Friends page first. Only they can look after a pack with you.</source>
-        <translation type="unfinished"></translation>
+        <translation>먼저 친구 페이지에서 친구를 추가하세요. 친구만 팩을 함께 관리할 수 있어요.</translation>
     </message>
     <message>
         <source>Nobody else yet.</source>
-        <translation type="unfinished"></translation>
+        <translation>아직 다른 사람이 없어요.</translation>
+    </message>
+    <message>
+        <source>Those you chose find this in Portal once they have your next version of the pack.</source>
+        <translation>내가 고른 친구는 팩의 다음 버전을 받은 뒤부터 Portal에서 이 창을 볼 수 있어요.</translation>
     </message>
     <message>
         <source>%1 (you)</source>
@@ -26435,19 +26971,19 @@ Are you sure?</source>
     </message>
     <message>
         <source>Offer help</source>
-        <translation type="unfinished"></translation>
+        <translation>도와주기</translation>
     </message>
     <message>
         <source>Asks %1 to show you how the pack runs there</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>%1 may suggest changes</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 님에게 팩의 실행 상태를 보여 달라고 요청해요</translation>
     </message>
     <message>
         <source>Stop looking after it</source>
-        <translation type="unfinished"></translation>
+        <translation>관리 그만두기</translation>
+    </message>
+    <message>
+        <source>See the update</source>
+        <translation>업데이트 보기</translation>
     </message>
     <message>
         <source>Close</source>
@@ -26515,31 +27051,31 @@ Are you sure?</source>
     <name>PackInviteMenu</name>
     <message>
         <source>You are not sharing a pack yet</source>
-        <translation type="unfinished">아직 공유 중인 팩이 없어요</translation>
+        <translation>아직 공유 중인 팩이 없어요</translation>
     </message>
     <message>
         <source>%1, joined</source>
-        <translation type="unfinished"></translation>
+        <translation>%1, 참가함</translation>
     </message>
     <message>
         <source>%1, invited</source>
-        <translation type="unfinished"></translation>
+        <translation>%1, 초대함</translation>
     </message>
     <message>
         <source>Invited %1 to %2</source>
-        <translation type="unfinished">%1 님을 %2에 초대했어요</translation>
+        <translation>%1 님을 %2에 초대했어요</translation>
     </message>
     <message>
         <source>It shows in their Portal, and waits there if they are away.</source>
-        <translation type="unfinished">친구의 Portal에 표시되고, 자리에 없으면 그곳에서 기다려요.</translation>
+        <translation>친구의 Portal에 표시되고, 자리에 없으면 그곳에서 기다려요.</translation>
     </message>
     <message>
         <source>Share an instance</source>
-        <translation type="unfinished">인스턴스 공유</translation>
+        <translation>인스턴스 공유</translation>
     </message>
     <message>
         <source>Share another instance</source>
-        <translation type="unfinished">다른 인스턴스 공유</translation>
+        <translation>다른 인스턴스 공유</translation>
     </message>
 </context>
 <context>
@@ -26580,6 +27116,10 @@ Are you sure?</source>
         <translation>%1 업데이트</translation>
     </message>
     <message>
+        <source>You have everything %1 changed.</source>
+        <translation>%1 님이 바꾼 것을 모두 받았어요.</translation>
+    </message>
+    <message>
         <source>You are on version %1, the newest one.</source>
         <translation>최신 버전인 %1을(를) 쓰고 있어요.</translation>
     </message>
@@ -26596,12 +27136,28 @@ Are you sure?</source>
         <translation>팩은 라이브러리에 있지만 파일 다운로드가 끝나지 않았어요. 최신 버전은 %1이에요.</translation>
     </message>
     <message>
+        <source>You said no to these changes, so Play leaves the pack alone. You can still bring them in here.</source>
+        <translation>이 변경 사항을 거절해서 플레이를 눌러도 적용하지 않아요. 원하면 여기서 적용할 수 있어요.</translation>
+    </message>
+    <message>
+        <source>%1 changed the pack. %2 allows that. It comes in the next time you play, or update now and look it over first.</source>
+        <translation>%2 님의 허용을 받은 %1 님이 팩을 바꿨어요. 다음에 플레이할 때 적용되며, 지금 업데이트해서 먼저 살펴볼 수도 있어요.</translation>
+    </message>
+    <message>
+        <source>A friend</source>
+        <translation>친구</translation>
+    </message>
+    <message>
         <source>You said no to version %1, so Play leaves it alone. You can still bring it in here.</source>
         <translation>버전 %1을(를) 거절해서 플레이를 눌러도 적용하지 않아요. 원하면 여기서 적용할 수 있어요.</translation>
     </message>
     <message>
         <source>%1 pushed version %2 %3. It comes in the next time you play, or update now and look it over first.</source>
         <translation>%1이(가) %3 버전 %2을(를) 배포했어요. 다음에 플레이할 때 적용되며, 지금 업데이트해서 먼저 살펴볼 수도 있어요.</translation>
+    </message>
+    <message>
+        <source>%1 changed something since, which is in it too.</source>
+        <translation>그 뒤에 %1 님이 바꾼 것도 들어 있어요.</translation>
     </message>
     <message>
         <source>%1 pushed version %2. It comes in the next time you play, or update now and look it over first.</source>
@@ -29348,127 +29904,175 @@ Are you sure?</source>
     </message>
     <message>
         <source>a mod</source>
-        <translation type="unfinished"></translation>
+        <translation>모드 하나</translation>
     </message>
     <message>
         <source>a pack</source>
-        <translation type="unfinished">팩</translation>
+        <translation>팩</translation>
     </message>
     <message>
         <source>Take a look</source>
         <translation>살펴보기</translation>
     </message>
     <message>
+        <source>%1 would like to know how %2 runs for you</source>
+        <translation>%1 님이 내 PC의 %2 실행 상태를 알고 싶어 해요</translation>
+    </message>
+    <message>
+        <source>It helps them find out why it runs badly for somebody else. You choose what they see.</source>
+        <translation>다른 친구의 게임에 왜 문제가 있는지 알아내는 데 도움이 돼요. 무엇을 보여 줄지는 직접 골라요.</translation>
+    </message>
+    <message>
+        <source>%1 showed you how %2 runs</source>
+        <translation>%1 님이 %2 실행 상태를 보여 줬어요</translation>
+    </message>
+    <message>
+        <source>Portal compares it with the PC it runs badly on.</source>
+        <translation>Portal이 문제가 있는 PC와 비교해요.</translation>
+    </message>
+    <message>
         <source>%1 would like to help with %2</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 님이 %2 문제를 돕고 싶어 해요</translation>
     </message>
     <message>
         <source>You choose what they see about how it runs on your PC.</source>
-        <translation type="unfinished"></translation>
+        <translation>내 PC의 실행 상태 중 무엇을 보여 줄지 직접 골라요.</translation>
     </message>
     <message>
         <source>%1 asks you for help with %2</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 님이 도움을 요청했어요: %2</translation>
     </message>
     <message>
         <source>Portal compares it with yours and names the likely cause.</source>
-        <translation type="unfinished"></translation>
+        <translation>Portal이 내 PC와 비교해서 가능성 높은 원인을 알려 줘요.</translation>
     </message>
     <message>
         <source>%1 looked at %2</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 님이 %2 실행 상태를 살펴봤어요</translation>
     </message>
     <message>
         <source>%1 may have found it for %2</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 님이 %2 문제의 원인을 찾은 것 같아요</translation>
     </message>
     <message>
         <source>They found nothing Portal could change for you.</source>
-        <translation type="unfinished"></translation>
+        <translation>Portal이 바꿀 수 있는 것을 찾지 못했다고 해요.</translation>
     </message>
     <message>
         <source>Nothing changes until you say so.</source>
-        <translation type="unfinished"></translation>
+        <translation>승인하기 전에는 아무것도 바뀌지 않아요.</translation>
     </message>
     <message>
         <source>Bring the pack back to how everybody has it</source>
-        <translation type="unfinished"></translation>
+        <translation>팩을 모두와 같은 상태로 되돌리기</translation>
     </message>
     <message>
         <source>Run the game on the faster graphics chip</source>
-        <translation type="unfinished"></translation>
+        <translation>빠른 그래픽 칩으로 게임 실행</translation>
     </message>
     <message>
         <source>Let Portal choose the Java that fits</source>
-        <translation type="unfinished"></translation>
+        <translation>Portal이 맞는 Java를 고르게 하기</translation>
     </message>
     <message>
         <source>Let the game take %1</source>
-        <translation type="unfinished"></translation>
+        <translation>게임이 메모리를 %1까지 쓰게 하기</translation>
     </message>
     <message>
         <source>See %1 chunks far</source>
-        <translation type="unfinished"></translation>
+        <translation>렌더 거리를 %1청크로 설정</translation>
     </message>
     <message>
         <source>Keep %1 chunks alive</source>
-        <translation type="unfinished"></translation>
+        <translation>시뮬레이션 거리를 %1청크로 설정</translation>
     </message>
     <message>
         <source>Switch %1 off</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 끄기</translation>
     </message>
     <message>
         <source>Switch the shader off</source>
-        <translation type="unfinished"></translation>
+        <translation>셰이더 끄기</translation>
     </message>
     <message>
         <source>The instance is no longer in your library.</source>
-        <translation type="unfinished">인스턴스가 이제 라이브러리에 없어요.</translation>
+        <translation>인스턴스가 이제 라이브러리에 없어요.</translation>
+    </message>
+    <message>
+        <source>Portal could not read what this instance runs on.</source>
+        <translation>이 인스턴스의 게임 버전과 로더를 읽을 수 없어요.</translation>
+    </message>
+    <message>
+        <source>It is about the pack %1.</source>
+        <translation>대상 팩: %1.</translation>
     </message>
     <message>
         <source>Sign in to Portal first.</source>
-        <translation type="unfinished"></translation>
+        <translation>먼저 Portal에 로그인하세요.</translation>
     </message>
     <message>
         <source>Portal could not be reached. Try again in a moment.</source>
-        <translation type="unfinished"></translation>
+        <translation>Portal에 연결할 수 없어요. 잠시 후 다시 시도하세요.</translation>
     </message>
     <message>
         <source>Close the game first.</source>
         <translation>먼저 게임을 종료하세요.</translation>
     </message>
     <message>
+        <source>Nothing was changed, because Portal could not write down how to undo it.</source>
+        <translation>실행 취소 방법을 기록하지 못해서 아무것도 바꾸지 않았어요.</translation>
+    </message>
+    <message>
         <source>This is not a shared pack any more.</source>
-        <translation type="unfinished"></translation>
+        <translation>이제 공유 팩이 아니에요.</translation>
+    </message>
+    <message>
+        <source>The game may take that much already.</source>
+        <translation>게임이 이미 그만큼 쓸 수 있어요.</translation>
     </message>
     <message>
         <source>Portal asks for the faster chip already. The settings of Windows or of the graphics driver decide otherwise.</source>
-        <translation type="unfinished"></translation>
+        <translation>Portal은 이미 빠른 칩을 요청하고 있어요. Windows나 그래픽 드라이버 설정이 다르게 정하고 있어요.</translation>
     </message>
     <message>
-        <source>Portal chooses the Java already. The page of the instance says what the crash needs.</source>
-        <translation type="unfinished"></translation>
+        <source>Portal chooses the Java already. The page of the instance shows what to do about the crash.</source>
+        <translation>이미 Portal이 Java를 고르고 있어요. 크래시 해결에 필요한 것은 인스턴스 페이지에 나와 있어요.</translation>
+    </message>
+    <message>
+        <source>It was changed again since, so it stays as it is.</source>
+        <translation>그 뒤에 다시 바뀌어서 그대로 두었어요.</translation>
+    </message>
+    <message>
+        <source>The file could not be switched on. Another program may have it open.</source>
+        <translation>파일을 켜지 못했어요. 다른 프로그램이 열고 있을 수 있어요.</translation>
+    </message>
+    <message>
+        <source>%1 could not be read. The game writes it when it is first played.</source>
+        <translation>%1 파일을 읽을 수 없어요. 게임을 처음 플레이할 때 만들어지는 파일이에요.</translation>
+    </message>
+    <message>
+        <source>This Minecraft has no such setting.</source>
+        <translation>이 Minecraft 버전에는 그런 설정이 없어요.</translation>
+    </message>
+    <message>
+        <source>It is like that already.</source>
+        <translation>이미 그 상태예요.</translation>
     </message>
     <message>
         <source>There is no shader to switch off here.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>The shader&apos;s settings could not be written.</source>
-        <translation type="unfinished"></translation>
+        <translation>여기에는 끌 셰이더가 없어요.</translation>
     </message>
     <message>
         <source>It is not here any more.</source>
-        <translation type="unfinished"></translation>
+        <translation>이제 여기에 없어요.</translation>
     </message>
     <message>
         <source>Modrinth could not be reached, so nothing was changed.</source>
-        <translation type="unfinished"></translation>
+        <translation>Modrinth에 연결할 수 없어서 아무것도 바꾸지 않았어요.</translation>
     </message>
     <message>
         <source>The file could not be switched off.</source>
-        <translation type="unfinished"></translation>
+        <translation>파일을 끄지 못했어요.</translation>
     </message>
 </context>
 <context>
@@ -31446,24 +32050,20 @@ Are you sure?</source>
 <context>
     <name>Portal::PackCrew</name>
     <message>
-        <source>The changes are in your instance, but the new version did not go out. Push it when you are ready.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Portal could not be reached. Try again in a moment.</source>
-        <translation type="unfinished"></translation>
+        <translation>Portal에 연결할 수 없어요. 잠시 후 다시 시도하세요.</translation>
     </message>
     <message>
         <source>Sign in to Portal first.</source>
-        <translation type="unfinished"></translation>
+        <translation>먼저 Portal에 로그인하세요.</translation>
     </message>
     <message>
         <source>Only the pack&apos;s owner can start this.</source>
-        <translation type="unfinished"></translation>
+        <translation>팩의 소유자만 시작할 수 있어요.</translation>
     </message>
     <message>
         <source>Portal could not write to the pack&apos;s folder. Check that the drive has room, then try again.</source>
-        <translation type="unfinished"></translation>
+        <translation>팩 폴더에 쓸 수 없어요. 드라이브에 공간이 있는지 확인한 다음 다시 시도하세요.</translation>
     </message>
     <message>
         <source>A mod</source>
@@ -31471,31 +32071,19 @@ Are you sure?</source>
     </message>
     <message>
         <source>A shader pack</source>
-        <translation type="unfinished"></translation>
+        <translation>셰이더 팩 하나</translation>
     </message>
     <message>
         <source>A resource pack</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>1 change</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>%1 changes</source>
-        <translation type="unfinished"></translation>
+        <translation>리소스 팩 하나</translation>
     </message>
     <message>
         <source>%1 suggests %2 for %3</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>%1 for %2 wait for you</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 님이 %3에 %2를 제안했어요</translation>
     </message>
     <message>
         <source>Friends get them once you say yes.</source>
-        <translation type="unfinished"></translation>
+        <translation>승인하면 친구들이 받아요.</translation>
     </message>
     <message>
         <source>Take a look</source>
@@ -31503,51 +32091,43 @@ Are you sure?</source>
     </message>
     <message>
         <source>You look after %1 with %2 now</source>
-        <translation type="unfinished"></translation>
+        <translation>이제 %2 님과 함께 %1 팩을 관리해요</translation>
     </message>
     <message>
         <source>Change it in your own instance, then suggest what you changed.</source>
-        <translation type="unfinished"></translation>
+        <translation>내 인스턴스에서 바꾼 다음 바꾼 것을 제안하세요.</translation>
     </message>
     <message>
         <source>%1 left %2 as it was</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 님이 제안을 %2에 반영하지 않았어요</translation>
     </message>
     <message>
         <source>What you suggested is in %1 now</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>%1 of your %2 are in %3 now</source>
-        <translation type="unfinished"></translation>
+        <translation>내 제안이 %1에 반영됐어요</translation>
     </message>
     <message>
         <source>It went out as version %1.</source>
-        <translation type="unfinished"></translation>
+        <translation>버전 %1에 담겨 배포됐어요.</translation>
     </message>
     <message>
         <source>%1 more in the test %2</source>
-        <translation type="unfinished"></translation>
+        <translation>테스트 %2에 새 %1</translation>
     </message>
     <message>
         <source>Only this instance changes. The pack stays as it is.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Get them</source>
-        <translation>받기</translation>
+        <translation>이 인스턴스만 바뀌어요. 팩은 그대로예요.</translation>
     </message>
     <message>
         <source>This is not a shared pack.</source>
-        <translation type="unfinished"></translation>
+        <translation>공유 팩이 아니에요.</translation>
     </message>
     <message>
         <source>Modrinth could not be reached, so Portal can&apos;t tell what is different here.</source>
-        <translation type="unfinished"></translation>
+        <translation>Modrinth에 연결할 수 없어서 여기서 무엇이 다른지 알 수 없어요.</translation>
     </message>
     <message>
         <source>Modrinth did not say what all of the pack&apos;s mods are. Try again in a moment.</source>
-        <translation type="unfinished"></translation>
+        <translation>팩의 일부 모드가 무엇인지 Modrinth가 알려 주지 않았어요. 잠시 후 다시 시도하세요.</translation>
     </message>
     <message>
         <source>Close the game first.</source>
@@ -31555,47 +32135,189 @@ Are you sure?</source>
     </message>
     <message>
         <source>Choose what to send first.</source>
-        <translation type="unfinished"></translation>
+        <translation>먼저 보낼 것을 고르세요.</translation>
     </message>
     <message>
         <source>You don&apos;t look after this pack any more.</source>
-        <translation type="unfinished"></translation>
+        <translation>이제 이 팩을 관리하지 않아요.</translation>
     </message>
     <message>
         <source>Portal is still putting changes into another pack. Try again when it is done.</source>
-        <translation type="unfinished"></translation>
+        <translation>Portal이 아직 다른 팩에 변경 사항을 적용하고 있어요. 끝나면 다시 시도하세요.</translation>
     </message>
     <message>
         <source>The instance is no longer in your library.</source>
-        <translation type="unfinished">인스턴스가 이제 라이브러리에 없어요.</translation>
+        <translation>인스턴스가 이제 라이브러리에 없어요.</translation>
     </message>
     <message>
         <source>%1 is running. Close it, then try again.</source>
-        <translation type="unfinished">%1이(가) 실행 중이에요. 닫은 다음 다시 시도하세요.</translation>
+        <translation>%1 인스턴스가 실행 중이에요. 닫은 다음 다시 시도하세요.</translation>
     </message>
     <message>
         <source>Looking at what is there</source>
-        <translation type="unfinished"></translation>
+        <translation>지금 있는 것을 살펴보는 중</translation>
     </message>
     <message>
         <source>Modrinth could not be reached, so nothing was changed.</source>
-        <translation type="unfinished"></translation>
+        <translation>Modrinth에 연결할 수 없어서 아무것도 바꾸지 않았어요.</translation>
+    </message>
+    <message>
+        <source>The changes are in your own instance, but the new version did not go out. Your friends still have the one before.</source>
+        <translation>변경 사항은 내 인스턴스에 적용됐지만 새 버전은 배포되지 않았어요. 친구들은 아직 이전 버전을 쓰고 있어요.</translation>
+    </message>
+    <message>
+        <source>somebody you don&apos;t know</source>
+        <translation>모르는 사람</translation>
+    </message>
+    <message>
+        <source>you</source>
+        <translation>나</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln changes</source>
+        <translation>
+            <numerusform>변경 사항 %Ln개</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Waiting for you: %1 for %2</source>
+        <translation>%2의 %1가 승인을 기다려요</translation>
+    </message>
+    <message>
+        <source>%1 made %2 to %3</source>
+        <translation>%1 님이 %3에 %2를 적용했어요</translation>
+    </message>
+    <message>
+        <source>Your friends made %1 to %2</source>
+        <translation>친구들이 %2에 %1를 적용했어요</translation>
+    </message>
+    <message>
+        <source>Everybody gets them. Your own copy waits for you.</source>
+        <translation>모두가 받게 돼요. 내 인스턴스에는 아직 적용되지 않았어요.</translation>
+    </message>
+    <message>
+        <source>%2 lets you change %1</source>
+        <translation>%2 님이 %1 변경을 허용했어요</translation>
+    </message>
+    <message>
+        <source>What you send goes to everybody at once, with your name on it.</source>
+        <translation>보낸 것은 내 이름과 함께 모두에게 바로 전달돼요.</translation>
+    </message>
+    <message>
+        <source>In %3 now: %1 of your %2</source>
+        <translation>내가 제안한 %2 중 %1개가 %3에 반영됐어요</translation>
+    </message>
+    <message>
+        <source>See what&apos;s new</source>
+        <translation>새로운 점 보기</translation>
+    </message>
+    <message>
+        <source>This pack has not gone out yet.</source>
+        <translation>이 팩은 아직 배포되지 않았어요.</translation>
+    </message>
+    <message>
+        <source>Nothing was changed, because Portal could not write down how to undo it.</source>
+        <translation>실행 취소 방법을 기록하지 못해서 아무것도 바꾸지 않았어요.</translation>
+    </message>
+    <message>
+        <source>It was changed again since, so it stays as it is.</source>
+        <translation>그 뒤에 다시 바뀌어서 그대로 두었어요.</translation>
+    </message>
+    <message>
+        <source>More than 100 changes at once are too many. Send them in parts.</source>
+        <translation>한 번에 100개 넘게 바꿀 수는 없어요. 나눠서 보내세요.</translation>
+    </message>
+    <message>
+        <source>Get the newest version of the pack first, then send this.</source>
+        <translation>먼저 팩의 최신 버전을 받은 다음 보내세요.</translation>
+    </message>
+    <message>
+        <source>The pack&apos;s owner says yes to changes. You can suggest this one.</source>
+        <translation>변경 사항은 팩의 소유자가 승인해요. 이 변경은 제안할 수 있어요.</translation>
+    </message>
+    <message>
+        <source>Somebody</source>
+        <translation>누군가</translation>
+    </message>
+    <message>
+        <source>Portal did not answer, so this may or may not have gone out. Send it again: it can&apos;t go out twice.</source>
+        <translation>Portal이 응답하지 않아서 배포됐는지 알 수 없어요. 다시 보내세요. 두 번 배포되지는 않아요.</translation>
+    </message>
+    <message>
+        <source>Portal could not be reached. Nothing was sent.</source>
+        <translation>Portal에 연결할 수 없어요. 아무것도 보내지 않았어요.</translation>
+    </message>
+    <message>
+        <source>Not all of the pack&apos;s files are here, or Modrinth did not answer just now.</source>
+        <translation>팩의 파일이 여기에 다 있지 않거나, Modrinth가 지금 응답하지 않았어요.</translation>
+    </message>
+    <message>
+        <source>Modrinth could not be reached. Try again in a moment.</source>
+        <translation>Modrinth에 연결할 수 없어요. 잠시 후 다시 시도하세요.</translation>
+    </message>
+    <message>
+        <source>Modrinth does not have version %1 any more.</source>
+        <translation>이제 Modrinth에 버전 %1 파일이 없어요.</translation>
+    </message>
+    <message>
+        <source>Version %1 never went out completely, so nobody had it. Pick another one.</source>
+        <translation>버전 %1 배포가 끝까지 완료되지 않아서 아무도 받지 못했어요. 다른 버전을 고르세요.</translation>
+    </message>
+    <message>
+        <source>Modrinth&apos;s answer about version %1 made no sense.</source>
+        <translation>버전 %1에 대한 Modrinth의 응답을 이해할 수 없었어요.</translation>
+    </message>
+    <message>
+        <source>Modrinth does not have every mod of version %1 any more, or did not name them all just now.</source>
+        <translation>버전 %1의 모드 일부가 이제 Modrinth에 없거나, Modrinth가 지금 모두 알려 주지 않았어요.</translation>
+    </message>
+    <message>
+        <source>Get the newest version of the pack first.</source>
+        <translation>먼저 팩의 최신 버전을 받으세요.</translation>
+    </message>
+    <message>
+        <source>Modrinth could not be reached, so Portal can&apos;t tell what is in the pack.</source>
+        <translation>Modrinth에 연결할 수 없어서 팩에 무엇이 들어 있는지 알 수 없어요.</translation>
+    </message>
+    <message>
+        <source>Portal could not read what this pack runs on, so nothing was changed.</source>
+        <translation>이 팩의 게임 버전과 로더를 읽을 수 없어서 아무것도 바꾸지 않았어요.</translation>
+    </message>
+    <message>
+        <source>Version %1 was for Minecraft %2. Portal can&apos;t take a pack back to another Minecraft.</source>
+        <translation>버전 %1에서는 Minecraft %2 버전을 썼어요. Portal은 팩을 다른 Minecraft 버전으로 되돌릴 수 없어요.</translation>
+    </message>
+    <message>
+        <source>Version %1 ran on another mod loader. Portal can&apos;t take a pack back to that.</source>
+        <translation>버전 %1에서는 다른 모드 로더를 썼어요. Portal은 팩을 그 로더로 되돌릴 수 없어요.</translation>
+    </message>
+    <message>
+        <source>Back to version %1</source>
+        <translation>버전 %1 상태로 되돌리기</translation>
+    </message>
+    <message>
+        <source>The pack is like that already.</source>
+        <translation>팩이 이미 그 상태예요.</translation>
+    </message>
+    <message>
+        <source>More than 100 things are different. That is too much for one suggestion.</source>
+        <translation>다른 것이 100개가 넘어요. 제안 하나로는 너무 많아요.</translation>
     </message>
     <message>
         <source>This pack does not run on %1 any more, so nothing was changed.</source>
-        <translation type="unfinished"></translation>
+        <translation>이 팩은 이제 %1에서 실행되지 않아서 아무것도 바꾸지 않았어요.</translation>
     </message>
     <message>
         <source>Finding the files</source>
-        <translation type="unfinished"></translation>
+        <translation>파일을 찾는 중</translation>
     </message>
     <message>
         <source>Modrinth does not offer this any more, so nothing was changed: %1.</source>
-        <translation type="unfinished"></translation>
+        <translation>이제 Modrinth에서 제공하지 않아서 아무것도 바꾸지 않았어요: %1.</translation>
     </message>
     <message>
         <source>Changes to %1</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 변경 사항</translation>
     </message>
     <message>
         <source>It could not be added to the install queue.</source>
@@ -31603,67 +32325,67 @@ Are you sure?</source>
     </message>
     <message>
         <source>The download was stopped, so nothing was changed.</source>
-        <translation type="unfinished"></translation>
+        <translation>다운로드가 중단돼서 아무것도 바꾸지 않았어요.</translation>
     </message>
     <message>
         <source>The download did not finish, so nothing was changed.</source>
-        <translation type="unfinished"></translation>
+        <translation>다운로드가 끝나지 않아서 아무것도 바꾸지 않았어요.</translation>
     </message>
     <message>
         <source>Changing %1 to %2</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 로더를 %2 버전으로 바꾸는 중</translation>
     </message>
     <message>
         <source>%1 %2 is not in Portal&apos;s version list, or the list could not be loaded. The mods are in already; nothing has gone out to friends.</source>
-        <translation type="unfinished"></translation>
+        <translation>Portal의 버전 목록에 %1 %2 버전이 없거나 목록을 불러오지 못했어요. 모드는 이미 적용됐고, 친구들에게는 아무것도 배포되지 않았어요.</translation>
     </message>
     <message>
         <source>%1 could not be changed to %2. The mods are in already; nothing has gone out to friends.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 로더를 %2 버전으로 바꾸지 못했어요. 모드는 이미 적용됐고, 친구들에게는 아무것도 배포되지 않았어요.</translation>
     </message>
     <message>
         <source>Checking that it still starts</source>
-        <translation type="unfinished"></translation>
+        <translation>여전히 시작되는지 확인하는 중</translation>
     </message>
     <message>
         <source>This pack is not shared any more.</source>
-        <translation type="unfinished"></translation>
+        <translation>이 팩은 이제 공유되지 않아요.</translation>
     </message>
     <message>
         <source>Making the new version</source>
-        <translation type="unfinished"></translation>
+        <translation>새 버전을 만드는 중</translation>
+    </message>
+    <message>
+        <source>There is a newer version of this pack than the one here, so nothing went out to your friends. Get that one first, then go back.</source>
+        <translation>여기 있는 것보다 새로운 버전의 팩이 있어서 친구들에게 아무것도 배포되지 않았어요. 먼저 새 버전을 받은 다음 되돌리세요.</translation>
+    </message>
+    <message>
+        <source>Portal did not answer, so nothing went out to your friends. Your own copy is back at the earlier version already. Send it again in a moment.</source>
+        <translation>Portal이 응답하지 않아서 친구들에게 아무것도 배포되지 않았어요. 내 인스턴스는 이미 이전 버전으로 돌아갔어요. 잠시 후 다시 보내세요.</translation>
     </message>
     <message>
         <source>The changes are in your instance. Sign in to Modrinth to send them to your friends.</source>
-        <translation type="unfinished"></translation>
+        <translation>변경 사항이 내 인스턴스에 적용됐어요. 친구들에게 보내려면 Modrinth에 로그인하세요.</translation>
     </message>
     <message>
         <source>The changes are in, but Portal could not write that down. Check that the drive has room, then get them again.</source>
-        <translation type="unfinished"></translation>
+        <translation>변경 사항은 적용됐지만 Portal이 기록하지 못했어요. 드라이브에 공간이 있는지 확인한 다음 다시 받으세요.</translation>
+    </message>
+    <message>
+        <source>Not every file could be switched. Another program may have one open; try again in a moment.</source>
+        <translation>일부 파일을 켜거나 끄지 못했어요. 다른 프로그램이 열고 있을 수 있으니 잠시 후 다시 시도하세요.</translation>
     </message>
     <message>
         <source>Another instance is being made. Try again when it is done.</source>
-        <translation type="unfinished"></translation>
+        <translation>다른 인스턴스를 만드는 중이에요. 끝나면 다시 시도하세요.</translation>
     </message>
     <message>
         <source>%1 (%2)</source>
         <translation>%1 (%2)</translation>
     </message>
     <message>
-        <source>Portal could not write to the new instance. Check that the drive has room, then try again.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Modrinth could not be reached. The test gets its changes when you open it again.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Nothing is different in this test yet.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>More than 100 things are different in this test. That is too much for one suggestion.</source>
-        <translation type="unfinished"></translation>
+        <translation>이 테스트에는 아직 다른 점이 없어요.</translation>
     </message>
 </context>
 <context>
@@ -35917,6 +36639,13 @@ Are you sure?</source>
     <message>
         <source>Shared pack</source>
         <translation>공유 팩</translation>
+    </message>
+</context>
+<context>
+    <name>PortalSocial::PackLive</name>
+    <message>
+        <source>Modrinth&apos;s answer about the mods of this pack made no sense.</source>
+        <translation>이 팩의 모드에 대한 Modrinth의 응답을 이해할 수 없었어요.</translation>
     </message>
 </context>
 <context>
@@ -49339,12 +50068,22 @@ Are you sure?</source>
         <translation>아직 다운로드 안 됨</translation>
     </message>
     <message>
+        <source>%1 changed it</source>
+        <translation>%1 님이 변경함</translation>
+    </message>
+    <message>
         <source>%1 pushed %2</source>
         <translation>%1 님이 %2 배포</translation>
     </message>
     <message>
         <source>%1 pushed an update</source>
         <translation>%1 님이 업데이트를 배포했어요</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln suggestions</source>
+        <translation>
+            <numerusform>제안 %Ln개</numerusform>
+        </translation>
     </message>
     <message>
         <source>An update is waiting</source>
@@ -49379,14 +50118,6 @@ Are you sure?</source>
         <translation>작업 중</translation>
     </message>
     <message>
-        <source>1 suggestion</source>
-        <translation>제안 1개</translation>
-    </message>
-    <message>
-        <source>%1 suggestions</source>
-        <translation>제안 %1개</translation>
-    </message>
-    <message>
         <source>All pushed</source>
         <translation>모두 배포됨</translation>
     </message>
@@ -49401,6 +50132,10 @@ Are you sure?</source>
     <message>
         <source>Version %1, not checked</source>
         <translation>버전 %1, 확인 안 됨</translation>
+    </message>
+    <message>
+        <source>Changes waiting</source>
+        <translation>변경 사항 대기 중</translation>
     </message>
     <message>
         <source>Push update</source>
@@ -54107,13 +54842,42 @@ inheritsFrom 누락됨</translation>
         <source>Close</source>
         <translation>닫기</translation>
     </message>
+    <message numerus="yes">
+        <source>Add %Ln changes</source>
+        <translation>
+            <numerusform>변경 사항 %Ln개 추가</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>TestNewsDialog</name>
     <message>
-        <source>Add 1 change</source>
-        <translation>변경 사항 1개 추가</translation>
+        <source>New in the test %1</source>
+        <translation>테스트 %1의 새로운 점</translation>
     </message>
     <message>
-        <source>Add %1 changes</source>
-        <translation>변경 사항 %1개 추가</translation>
+        <source>Only this instance changes. The pack stays as it is.</source>
+        <translation>이 인스턴스만 바뀌어요. 팩은 그대로예요.</translation>
+    </message>
+    <message>
+        <source>From you</source>
+        <translation>내 변경</translation>
+    </message>
+    <message>
+        <source>From %1</source>
+        <translation>%1 님의 변경</translation>
+    </message>
+    <message>
+        <source>From somebody you don&apos;t know</source>
+        <translation>모르는 사람의 변경</translation>
+    </message>
+    <message>
+        <source>Not now</source>
+        <translation>나중에</translation>
+    </message>
+    <message>
+        <source>Get them</source>
+        <translation>받기</translation>
     </message>
 </context>
 <context>

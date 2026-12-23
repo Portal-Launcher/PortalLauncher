@@ -11052,108 +11052,159 @@ Les instances partagées ne sont pas vérifiées par Modrinth - n’acceptez que
 <context>
     <name>HelpDialog</name>
     <message>
-        <source>their game</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Ask a friend for help</source>
         <translation>Demander de l’aide à un ami</translation>
     </message>
     <message>
         <source>Help %1 with %2</source>
-        <translation type="unfinished"></translation>
+        <translation>Aider %1 avec %2</translation>
     </message>
     <message>
         <source>What %1 found</source>
-        <translation type="unfinished"></translation>
+        <translation>Ce que %1 a trouvé</translation>
+    </message>
+    <message>
+        <source>What help changed here</source>
+        <translation>Ce que l’aide a changé ici</translation>
+    </message>
+    <message>
+        <source>Show %1 how %2 runs</source>
+        <translation>Montrer à %1 comment tourne %2</translation>
+    </message>
+    <message>
+        <source>Let %1 help</source>
+        <translation>Laisser %1 vous aider</translation>
+    </message>
+    <message>
+        <source>Play for a while. You can undo what didn&apos;t help.</source>
+        <translation>Jouez un moment. Vous pourrez annuler ce qui n’a pas aidé.</translation>
     </message>
     <message>
         <source>This is all they get to see. No files, no log, and nobody else&apos;s name.</source>
-        <translation type="unfinished"></translation>
+        <translation>Cette personne ne verra que ceci. Ni fichiers, ni journal, ni le nom de quelqu’un d’autre.</translation>
     </message>
     <message>
         <source>Portal compared it with how it runs for you.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Nothing changes until you press it, and each can be undone.</source>
-        <translation type="unfinished"></translation>
+        <translation>Portal a comparé avec ce qui se passe chez vous.</translation>
     </message>
     <message>
         <source>%1 has it now</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 l’a reçu</translation>
     </message>
     <message>
         <source>You hear about it here when they answer.</source>
-        <translation type="unfinished"></translation>
+        <translation>Sa réponse apparaîtra ici.</translation>
     </message>
     <message>
         <source>Sent to %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Envoyé à %1</translation>
     </message>
     <message>
         <source>They decide what to change.</source>
-        <translation type="unfinished"></translation>
+        <translation>Cette personne décide de ce qu’elle change.</translation>
+    </message>
+    <message>
+        <source>%1 sees how it ran here, from %2</source>
+        <translation>%1 voit comment ça tournait ici (%2)</translation>
     </message>
     <message>
         <source>This pack is not on this PC, so there is nothing to show.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Add a friend on the Friends page first.</source>
-        <translation type="unfinished"></translation>
+        <translation>Ce pack n’est pas sur ce PC, il n’y a donc rien à montrer.</translation>
     </message>
     <message>
         <source>%1, made the pack</source>
-        <translation type="unfinished"></translation>
+        <translation>%1, propriétaire du pack</translation>
     </message>
     <message>
         <source>Looking at how it runs here</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>They see that something was left out, not what it was.</source>
-        <translation type="unfinished"></translation>
+        <translation>Portal regarde comment ça tourne ici</translation>
     </message>
     <message>
         <source>%1 hasn&apos;t answered yet.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 n’a pas encore répondu.</translation>
     </message>
     <message>
         <source>Likely</source>
-        <translation type="unfinished"></translation>
+        <translation>Probable</translation>
     </message>
     <message>
         <source>Maybe</source>
-        <translation type="unfinished"></translation>
+        <translation>Possible</translation>
     </message>
     <message>
         <source>Portal sees nothing that explains it. What they sent is below, for the two of you to talk about.</source>
-        <translation type="unfinished"></translation>
+        <translation>Portal ne voit rien qui l’explique. Ce que vous avez reçu est ci-dessous, pour en parler ensemble.</translation>
+    </message>
+    <message>
+        <source>How it runs for others</source>
+        <translation>Comment ça tourne chez les autres</translation>
+    </message>
+    <message>
+        <source>asked, no answer yet</source>
+        <translation>pas encore de réponse</translation>
+    </message>
+    <message>
+        <source>runs well</source>
+        <translation>tourne bien</translation>
+    </message>
+    <message>
+        <source>has trouble too</source>
+        <translation>a aussi des soucis</translation>
+    </message>
+    <message>
+        <source>Hide</source>
+        <translation>Masquer</translation>
+    </message>
+    <message>
+        <source>Show</source>
+        <translation>Afficher</translation>
+    </message>
+    <message>
+        <source>Ask friends who play the same pack. The more it runs well for, the clearer the difference.</source>
+        <translation>Demandez à des amis qui jouent au même pack. Plus il y en a chez qui il tourne bien, plus la différence est nette.</translation>
+    </message>
+    <message>
+        <source>Ask others</source>
+        <translation>Demander à d’autres</translation>
+    </message>
+    <message numerus="yes">
+        <source>Ask %Ln friends</source>
+        <translation>
+            <numerusform>Demander à %Ln ami</numerusform>
+            <numerusform>Demander à %Ln amis</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Choose who to ask</source>
+        <translation>Choisir à qui demander</translation>
     </message>
     <message>
         <source>How it runs for %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Comment ça tourne chez %1</translation>
     </message>
     <message>
         <source>%1 left some of it out.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 n’a pas tout partagé.</translation>
     </message>
     <message>
         <source>%1 has not answered yet. You hear about it here when they do.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 n’a pas encore répondu. Sa réponse apparaîtra ici.</translation>
     </message>
     <message>
         <source>%1 found nothing Portal could change for you. Ask them what they think.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 n’a rien trouvé que Portal pourrait changer pour vous. Demandez-lui son avis.</translation>
     </message>
     <message>
         <source>Done. Play to see whether that was it.</source>
-        <translation type="unfinished"></translation>
+        <translation>C’est fait. Jouez pour voir si c’était ça.</translation>
+    </message>
+    <message>
+        <source>%1&apos;s idea, %2</source>
+        <translation>Idée de %1, %2</translation>
     </message>
     <message>
         <source>Undo</source>
-        <translation type="unfinished">Annuler</translation>
+        <translation>Annuler</translation>
     </message>
     <message>
         <source>Try again</source>
@@ -11161,27 +11212,62 @@ Les instances partagées ne sont pas vérifiées par Modrinth - n’acceptez que
     </message>
     <message>
         <source>Do it</source>
-        <translation type="unfinished"></translation>
+        <translation>Appliquer</translation>
     </message>
     <message>
         <source>No, thanks</source>
-        <translation type="unfinished">Non merci</translation>
+        <translation>Non merci</translation>
     </message>
     <message>
         <source>We are done</source>
-        <translation type="unfinished"></translation>
+        <translation>C’est terminé</translation>
+    </message>
+    <message>
+        <source>It disappears for both of you</source>
+        <translation>Cela disparaît chez vous deux</translation>
+    </message>
+    <message>
+        <source>Keep it</source>
+        <translation>La garder</translation>
+    </message>
+    <message>
+        <source>Keep them all</source>
+        <translation>Tout garder</translation>
+    </message>
+    <message>
+        <source>They stay, and can&apos;t be undone here any more</source>
+        <translation>Tout reste en place et ne pourra plus être annulé ici</translation>
+    </message>
+    <message numerus="yes">
+        <source>Propose %Ln changes</source>
+        <translation>
+            <numerusform>Proposer %Ln modification</numerusform>
+            <numerusform>Proposer %Ln modifications</numerusform>
+        </translation>
     </message>
     <message>
         <source>Take it back</source>
-        <translation type="unfinished">Revenir dessus</translation>
+        <translation>Retirer</translation>
+    </message>
+    <message>
+        <source>the game</source>
+        <translation>le jeu</translation>
+    </message>
+    <message>
+        <source>Nothing changes until you press it, and each can be undone, also after you played.</source>
+        <translation>Rien ne change tant que vous n’appuyez pas, et chaque modification peut être annulée, même après avoir joué.</translation>
+    </message>
+    <message>
+        <source>Help goes to a friend with a Portal account, and you have none yet. Add one on the Friends page.</source>
+        <translation>Seul un ami avec un compte Portal peut vous aider, et vous n’en avez pas encore. Ajoutez-en un depuis la page Amis.</translation>
+    </message>
+    <message>
+        <source>They see which parts you left out, not what was in them.</source>
+        <translation>Cette personne voit quelles parties vous n’avez pas partagées, pas ce qu’elles contiennent.</translation>
     </message>
     <message>
         <source>Put it away</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>It goes for both of you</source>
-        <translation type="unfinished"></translation>
+        <translation>Ranger</translation>
     </message>
     <message>
         <source>Close</source>
@@ -11189,23 +11275,30 @@ Les instances partagées ne sont pas vérifiées par Modrinth - n’acceptez que
     </message>
     <message>
         <source>Send to %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Envoyer à %1</translation>
     </message>
     <message>
         <source>Choose a friend</source>
-        <translation type="unfinished">Choisir un ami</translation>
-    </message>
-    <message>
-        <source>Propose it</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Propose these %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Choisir un ami</translation>
     </message>
     <message>
         <source>Say you found nothing</source>
-        <translation type="unfinished"></translation>
+        <translation>Dire que vous n’avez rien trouvé</translation>
+    </message>
+</context>
+<context>
+    <name>HelpNotes</name>
+    <message>
+        <source>%1 could not be read.</source>
+        <translation>Impossible de lire %1.</translation>
+    </message>
+    <message>
+        <source>It was changed again since, so it stays as it is.</source>
+        <translation>Cela a encore changé depuis, et reste donc tel quel.</translation>
+    </message>
+    <message>
+        <source>%1 could not be written.</source>
+        <translation>Impossible d’écrire %1.</translation>
     </message>
 </context>
 <context>
@@ -11220,251 +11313,395 @@ Les instances partagées ne sont pas vérifiées par Modrinth - n’acceptez que
     </message>
     <message>
         <source>The last game closed normally</source>
-        <translation type="unfinished"></translation>
+        <translation>La dernière partie s’est terminée normalement</translation>
     </message>
     <message>
         <source>The last game ran out of memory</source>
-        <translation type="unfinished"></translation>
+        <translation>La dernière partie a manqué de mémoire</translation>
     </message>
     <message>
         <source>The last game crashed in the graphics driver</source>
-        <translation type="unfinished"></translation>
+        <translation>La dernière partie a planté dans le pilote graphique</translation>
     </message>
     <message>
         <source>The last game crashed over a mod</source>
-        <translation type="unfinished"></translation>
+        <translation>La dernière partie a planté à cause d’un mod</translation>
     </message>
     <message>
         <source>The last game crashed over its Java</source>
-        <translation type="unfinished"></translation>
+        <translation>La dernière partie a planté à cause de Java</translation>
     </message>
     <message>
         <source>The last game stopped because the PC had no memory left</source>
-        <translation type="unfinished"></translation>
+        <translation>La dernière partie s’est arrêtée car le PC n’avait plus de mémoire</translation>
     </message>
     <message>
         <source>The last game crashed</source>
-        <translation type="unfinished"></translation>
+        <translation>La dernière partie a planté</translation>
     </message>
     <message>
         <source>The report points at %1</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>It points at a mod no site lists</source>
-        <translation type="unfinished"></translation>
+        <translation>Le rapport désigne %1</translation>
     </message>
     <message>
         <source>Version %1 of the pack, the newest is %2</source>
-        <translation type="unfinished"></translation>
+        <translation>Version %1 du pack, la plus récente est la %2</translation>
     </message>
     <message>
         <source>Version %1 of the pack, the newest</source>
-        <translation type="unfinished"></translation>
+        <translation>Version %1 du pack, la plus récente</translation>
     </message>
     <message>
         <source>Missing: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Absent&#xa0;: %1</translation>
     </message>
     <message>
         <source>Switched off: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Désactivé&#xa0;: %1</translation>
     </message>
     <message>
         <source>On another version: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Dans une autre version&#xa0;: %1</translation>
     </message>
     <message>
         <source>Added: %1</source>
-        <translation type="unfinished">Ajouté&#xa0;: %1</translation>
-    </message>
-    <message>
-        <source>1 more file that no site lists</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>%1 more files that no site lists</source>
-        <translation type="unfinished"></translation>
+        <translation>Ajouté&#xa0;: %1</translation>
     </message>
     <message>
         <source>The game may take %1 of %2</source>
-        <translation type="unfinished"></translation>
+        <translation>Le jeu peut utiliser %1 de mémoire sur %2</translation>
     </message>
     <message>
         <source>The game may take %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Le jeu peut utiliser %1 de mémoire</translation>
     </message>
     <message>
         <source>%1 of memory</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 de mémoire</translation>
     </message>
     <message>
         <source>Graphics: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Carte graphique&#xa0;: %1</translation>
     </message>
     <message>
         <source>The game ran on %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Le jeu utilisait %1</translation>
     </message>
     <message>
         <source>Sees %1 chunks far</source>
-        <translation type="unfinished"></translation>
+        <translation>Distance d’affichage&#xa0;: %1 tronçons</translation>
     </message>
     <message>
         <source>%1 chunks are alive</source>
-        <translation type="unfinished"></translation>
+        <translation>Distance de simulation&#xa0;: %1 tronçons</translation>
     </message>
     <message>
         <source>A shader is on</source>
-        <translation type="unfinished"></translation>
+        <translation>Un shader est activé</translation>
     </message>
     <message>
         <source>No shader</source>
-        <translation type="unfinished"></translation>
+        <translation>Aucun shader</translation>
     </message>
     <message>
         <source>VSync is on</source>
-        <translation type="unfinished"></translation>
+        <translation>VSync activée</translation>
     </message>
     <message>
-        <source>Held at %1 frames a second</source>
-        <translation type="unfinished"></translation>
+        <source>%1 seconds</source>
+        <translation>%1 s</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln minutes</source>
+        <translation>
+            <numerusform>%Ln minute</numerusform>
+            <numerusform>%Ln minutes</numerusform>
+        </translation>
     </message>
     <message>
-        <source>It takes %1 seconds to the title screen</source>
-        <translation type="unfinished"></translation>
+        <source>It stood still once in %1, for %2</source>
+        <translation>Il s’est figé une fois en %1, pendant %2</translation>
+    </message>
+    <message numerus="yes">
+        <source>It stood still %Ln times in %1, and the longest took %2</source>
+        <translation>
+            <numerusform>Il s’est figé %Ln fois en %1, au plus long pendant %2</numerusform>
+            <numerusform>Il s’est figé %Ln fois en %1, au plus long pendant %2</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>It points at %Ln mods no site lists</source>
+        <translation>
+            <numerusform>%Ln mod désigné n’est sur aucun site</numerusform>
+            <numerusform>%Ln mods désignés ne sont sur aucun site</numerusform>
+        </translation>
     </message>
     <message>
-        <source>It takes %1 minutes to the title screen</source>
-        <translation type="unfinished"></translation>
+        <source>Version %1 of the pack</source>
+        <translation>Version %1 du pack</translation>
+    </message>
+    <message>
+        <source>What is different from it could not be found out</source>
+        <translation>Impossible de savoir ce qui diffère du pack</translation>
+    </message>
+    <message>
+        <source>Nothing is added, missing or on another version</source>
+        <translation>Rien d’ajouté, rien d’absent, rien dans une autre version</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln more files that no site lists</source>
+        <translation>
+            <numerusform>%Ln autre fichier qui n’est sur aucun site</numerusform>
+            <numerusform>%Ln autres fichiers qui ne sont sur aucun site</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln mods in all</source>
+        <translation>
+            <numerusform>%Ln mod en tout</numerusform>
+            <numerusform>%Ln mods en tout</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>no mod loader</source>
+        <translation>sans chargeur de mods</translation>
+    </message>
+    <message>
+        <source>Processor: %1</source>
+        <translation>Processeur&#xa0;: %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>It does %Ln things at a time</source>
+        <translation>
+            <numerusform>Il fait %Ln chose à la fois</numerusform>
+            <numerusform>Il fait %Ln choses à la fois</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>VSync is off</source>
+        <translation>VSync désactivée</translation>
+    </message>
+    <message>
+        <source>Held at %1 frames a second at most</source>
+        <translation>Limité à %1 images par seconde</translation>
+    </message>
+    <message>
+        <source>No limit on frames</source>
+        <translation>Images par seconde sans limite</translation>
+    </message>
+    <message numerus="yes">
+        <source>It takes %Ln seconds to the title screen</source>
+        <translation>
+            <numerusform>Il faut %Ln seconde pour arriver à l’écran titre</numerusform>
+            <numerusform>Il faut %Ln secondes pour arriver à l’écran titre</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>In the last games it ran at %1 frames a second, and at %2 in the slow moments</source>
+        <translation>Lors des dernières parties, le jeu tournait à %1 images par seconde, et à %2 dans les moments lents</translation>
+    </message>
+    <message>
+        <source>It never stood still</source>
+        <translation>Il ne s’est jamais figé</translation>
+    </message>
+    <message>
+        <source>None of that was Java tidying its memory</source>
+        <translation>Java ne rangeait sa mémoire à aucun de ces moments</translation>
+    </message>
+    <message>
+        <source>That was Java tidying its memory</source>
+        <translation>Java rangeait alors sa mémoire</translation>
+    </message>
+    <message>
+        <source>%1 of those times it was Java tidying its memory</source>
+        <translation>Fois où Java rangeait sa mémoire&#xa0;: %1</translation>
     </message>
     <message>
         <source>They play an older version of the pack</source>
-        <translation type="unfinished"></translation>
+        <translation>Cette personne joue à une ancienne version du pack</translation>
     </message>
     <message>
         <source>They have version %1 and the newest is %2.</source>
-        <translation type="unfinished"></translation>
+        <translation>Cette personne a la version %1, et la plus récente est la %2.</translation>
     </message>
     <message>
         <source>Their pack is not like yours</source>
-        <translation type="unfinished"></translation>
+        <translation>Son pack n’est pas comme le vôtre</translation>
     </message>
     <message>
         <source>On another version: %1.</source>
-        <translation type="unfinished"></translation>
+        <translation>Dans une autre version&#xa0;: %1.</translation>
     </message>
     <message>
         <source>Missing or switched off: %1.</source>
-        <translation type="unfinished"></translation>
+        <translation>Absent ou désactivé&#xa0;: %1.</translation>
     </message>
     <message>
         <source>%1 is not in the pack, and the crash points at it</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 n’est pas dans le pack, et le plantage le désigne</translation>
     </message>
     <message>
         <source>They added it themselves.</source>
-        <translation type="unfinished"></translation>
+        <translation>Cette personne l’a ajouté elle-même.</translation>
     </message>
     <message>
         <source>The game has too little memory</source>
-        <translation type="unfinished"></translation>
+        <translation>Le jeu a trop peu de mémoire</translation>
     </message>
     <message>
         <source>It may take %1 and ran out. Their PC has %2.</source>
-        <translation type="unfinished"></translation>
+        <translation>Il peut utiliser %1, et cela n’a pas suffi. Son PC a %2.</translation>
     </message>
     <message>
         <source>The game ran out of memory, and their PC has no more to give</source>
-        <translation type="unfinished"></translation>
+        <translation>Le jeu a manqué de mémoire, et son PC n’en a plus à donner</translation>
     </message>
     <message>
         <source>A shorter view and no shader make it need less.</source>
-        <translation type="unfinished"></translation>
+        <translation>Avec une distance d’affichage plus courte et sans shader, il en demande moins.</translation>
     </message>
     <message>
         <source>Their PC had no memory left</source>
-        <translation type="unfinished"></translation>
+        <translation>Son PC n’avait plus de mémoire</translation>
     </message>
     <message>
         <source>The game may take %1 of %2, and other programs need some too.</source>
-        <translation type="unfinished"></translation>
+        <translation>Le jeu peut utiliser %1 sur %2, et les autres programmes en ont besoin aussi.</translation>
     </message>
     <message>
         <source>Closing other programs first leaves the game more.</source>
-        <translation type="unfinished"></translation>
+        <translation>Fermer d’abord les autres programmes en laisse plus au jeu.</translation>
     </message>
     <message>
         <source>The game runs on the wrong Java</source>
-        <translation type="unfinished"></translation>
+        <translation>Le jeu tourne sur le mauvais Java</translation>
     </message>
     <message>
         <source>It ran on Java %1.</source>
-        <translation type="unfinished"></translation>
+        <translation>Il tournait sur Java %1.</translation>
     </message>
     <message>
         <source>Portal can get the one it needs.</source>
-        <translation type="unfinished"></translation>
+        <translation>Portal peut récupérer celui qu’il lui faut.</translation>
     </message>
     <message>
         <source>The graphics driver crashed</source>
-        <translation type="unfinished"></translation>
+        <translation>Le pilote graphique a planté</translation>
     </message>
     <message>
         <source>A newer driver from the maker of their graphics chip often cures that.</source>
-        <translation type="unfinished"></translation>
+        <translation>Un pilote plus récent, pris chez le fabricant de sa puce graphique, règle souvent le problème.</translation>
     </message>
     <message>
         <source>They have mods the pack doesn&apos;t have</source>
-        <translation type="unfinished"></translation>
+        <translation>Cette personne a des mods que le pack n’a pas</translation>
     </message>
     <message>
         <source>Added: %1.</source>
-        <translation type="unfinished"></translation>
+        <translation>Ajouté&#xa0;: %1.</translation>
+    </message>
+    <message numerus="yes">
+        <source>It runs well for %Ln friends who have only the pack.</source>
+        <translation>
+            <numerusform>Ça tourne bien chez %Ln ami qui n’a que le pack.</numerusform>
+            <numerusform>Ça tourne bien chez %Ln amis qui n’ont que le pack.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1. Times it was for memory: %2.</source>
+        <translation>%1. Fois où c’était à cause de la mémoire&#xa0;: %2.</translation>
+    </message>
+    <message>
+        <source>The game may take %1.</source>
+        <translation>Le jeu peut utiliser %1.</translation>
+    </message>
+    <message>
+        <source>Where it runs well it may take %1.</source>
+        <translation>Là où ça tourne bien, il peut utiliser %1.</translation>
+    </message>
+    <message>
+        <source>The game stands still while Java tidies its memory</source>
+        <translation>Le jeu se fige pendant que Java range sa mémoire</translation>
+    </message>
+    <message>
+        <source>%1. Java had little to do with it.</source>
+        <translation>%1. Java n’y est pas pour grand-chose.</translation>
+    </message>
+    <message>
+        <source>They see %1 chunks far, and where it runs well it is %2.</source>
+        <translation>Sa distance d’affichage est de %1 tronçons, contre %2 là où ça tourne bien.</translation>
+    </message>
+    <message>
+        <source>%1 is not in the pack.</source>
+        <translation>%1 n’est pas dans le pack.</translation>
+    </message>
+    <message>
+        <source>Not in the pack: %1.</source>
+        <translation>Pas dans le pack&#xa0;: %1.</translation>
+    </message>
+    <message>
+        <source>The game stands still now and then</source>
+        <translation>Le jeu se fige de temps en temps</translation>
+    </message>
+    <message>
+        <source>The game runs on another Java</source>
+        <translation>Le jeu tourne sur un autre Java</translation>
+    </message>
+    <message>
+        <source>It ran on Java %1, and on Java %2 where it runs well.</source>
+        <translation>Il tournait sur Java %1, contre Java %2 là où ça tourne bien.</translation>
     </message>
     <message>
         <source>The game runs on the slower of two graphics chips</source>
-        <translation type="unfinished"></translation>
+        <translation>Le jeu utilise la plus lente des deux puces graphiques</translation>
     </message>
     <message>
         <source>It ran on %1.</source>
-        <translation type="unfinished"></translation>
+        <translation>Il utilisait %1.</translation>
     </message>
     <message>
         <source>A shader is on, and their graphics chip is a small one</source>
-        <translation type="unfinished"></translation>
+        <translation>Un shader est activé, et sa puce graphique est modeste</translation>
     </message>
     <message>
         <source>Without it the game runs several times faster on such a chip.</source>
-        <translation type="unfinished"></translation>
+        <translation>Sans lui, le jeu tourne plusieurs fois plus vite sur une telle puce.</translation>
     </message>
     <message>
         <source>They see very far</source>
-        <translation type="unfinished"></translation>
+        <translation>Sa distance d’affichage est très grande</translation>
     </message>
     <message>
         <source>%1 chunks, and you see %2.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 tronçons, contre %2 chez vous.</translation>
     </message>
     <message>
         <source>%1 chunks.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 tronçons.</translation>
     </message>
     <message>
         <source>The game has less memory than yours</source>
-        <translation type="unfinished"></translation>
+        <translation>Le jeu a moins de mémoire que le vôtre</translation>
     </message>
     <message>
         <source>%1, and yours has %2.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1, contre %2 pour le vôtre.</translation>
     </message>
     <message>
         <source>The game may take almost all of their memory</source>
-        <translation type="unfinished"></translation>
+        <translation>Le jeu peut utiliser presque toute la mémoire de son PC</translation>
     </message>
     <message>
         <source>%1 of %2. Windows then moves memory to the drive, which makes everything stutter.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 sur %2. Windows déplace alors de la mémoire sur le disque, et tout se met à saccader.</translation>
+    </message>
+    <message>
+        <source>The game is slow on their PC</source>
+        <translation>Le jeu est lent sur son PC</translation>
+    </message>
+    <message>
+        <source>It ran at %1 frames a second, and at %2 where it runs well.</source>
+        <translation>Il tournait à %1 images par seconde, contre %2 là où ça tourne bien.</translation>
     </message>
 </context>
 <context>
@@ -14352,6 +14589,10 @@ Que souhaitez-vous faire avec %2&#x202f;?</translation>
         <translation>La copie du dossier de l’instance a échoué.</translation>
     </message>
     <message>
+        <source>Portal could not write to the new instance. Check that the drive has room, then try again.</source>
+        <translation>Portal n’a pas pu écrire dans la nouvelle instance. Vérifiez que le disque a de la place, puis réessayez.</translation>
+    </message>
+    <message>
         <source>The settings of the copy could not be read. Another program may have them open; try again in a moment.</source>
         <translation>Impossible de lire les paramètres de la copie. Un autre programme les a peut-être ouverts&#xa0;; réessayez dans un instant.</translation>
     </message>
@@ -15757,14 +15998,6 @@ Mise à jour du pack disponible&#xa0;: %1</translation>
         <translation>Le test %1 est terminé</translation>
     </message>
     <message>
-        <source>1 new change in the test %1</source>
-        <translation>1 nouvelle modification dans le test %1</translation>
-    </message>
-    <message>
-        <source>%1 new changes in the test %2</source>
-        <translation>%1 nouvelles modifications dans le test %2</translation>
-    </message>
-    <message>
         <source>This is the test %1</source>
         <translation>Voici le test %1</translation>
     </message>
@@ -15777,12 +16010,23 @@ Mise à jour du pack disponible&#xa0;: %1</translation>
         <translation>Il est à côté de %1. Rien de ce que vous faites ici ne touche le pack ni ses mondes.</translation>
     </message>
     <message>
-        <source>Get them</source>
-        <translation>Les récupérer</translation>
-    </message>
-    <message>
         <source>Add to the test</source>
         <translation>Ajouter au test</translation>
+    </message>
+    <message numerus="yes">
+        <source>Help changed %Ln things here</source>
+        <translation>
+            <numerusform>L’aide a changé %Ln chose ici</numerusform>
+            <numerusform>L’aide a changé %Ln choses ici</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Play for a while. You can undo what didn&apos;t help.</source>
+        <translation>Jouez un moment. Vous pourrez annuler ce qui n’a pas aidé.</translation>
+    </message>
+    <message>
+        <source>Keep or undo</source>
+        <translation>Garder ou annuler</translation>
     </message>
     <message>
         <source>Pushing to your friends</source>
@@ -16058,6 +16302,17 @@ Mise à jour du pack disponible&#xa0;: %1</translation>
             <numerusform>%Ln mise à jour de mod</numerusform>
             <numerusform>%Ln mises à jour de mods</numerusform>
         </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln new changes in the test %1</source>
+        <translation>
+            <numerusform>%Ln nouvelle modification dans le test %1</numerusform>
+            <numerusform>%Ln nouvelles modifications dans le test %1</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>See what&apos;s new</source>
+        <translation>Voir les nouveautés</translation>
     </message>
     <message numerus="yes">
         <source>Update all leaves the %Ln mods held at their versions.</source>
@@ -24876,6 +25131,14 @@ Prend effet à votre prochaine publication.</translation>
         <translation>Vous êtes déconnecté de Modrinth, par où passent les packs partagés.</translation>
     </message>
     <message>
+        <source>There is a newer version of this pack. Friends changed mods in the one you have, and only somebody signed in to Portal finds out whether those stay. Sign in, or update by hand.</source>
+        <translation>Il existe une version plus récente de ce pack. Des amis ont modifié des mods dans la vôtre, et il faut être connecté à Portal pour savoir s’ils restent. Connectez-vous, ou mettez à jour à la main.</translation>
+    </message>
+    <message>
+        <source>There is a newer version of this pack, but Portal did not say in time whether the mods friends changed stay in it. It is tried again the next time you play.</source>
+        <translation>Il existe une version plus récente de ce pack, mais Portal n’a pas dit à temps si les mods modifiés par vos amis y restent. Nouvel essai la prochaine fois que vous jouez.</translation>
+    </message>
+    <message>
         <source>This pack is not shared with you any more, or its owner took it down. It gets no more updates. You keep the instance and your worlds.</source>
         <translation>Ce pack n’est plus partagé avec vous, ou son propriétaire l’a retiré. Il ne reçoit plus de mises à jour. Vous gardez l’instance et vos mondes.</translation>
     </message>
@@ -24894,6 +25157,10 @@ Prend effet à votre prochaine publication.</translation>
     <message>
         <source>The owner sent version %1 while you were looking at version %2. Have a look at the new one first.</source>
         <translation>Le propriétaire a envoyé la version %1 pendant que vous regardiez la version %2. Jetez d’abord un œil à la nouvelle.</translation>
+    </message>
+    <message>
+        <source>The pack changed again while you were looking. Have a look at what is new first.</source>
+        <translation>Le pack a encore changé pendant que vous regardiez. Jetez d’abord un œil aux nouveautés.</translation>
     </message>
     <message>
         <source>Version %1 was left out, as you chose.</source>
@@ -26328,8 +26595,12 @@ Ce journal sera envoyé vers votre %2 si possible&#x202f;; dans le cas contraire
         <translation>Le pack en a une autre version maintenant</translation>
     </message>
     <message>
-        <source>The pack changed this too in the meantime. Taking it in uses this one.</source>
-        <translation>Le pack a aussi changé cela entre-temps. Si vous l’intégrez, c’est cette version qui sera utilisée.</translation>
+        <source>You changed this too. Making it a version uses this one.</source>
+        <translation>Vous avez aussi modifié ceci. Si vous en faites une version, c’est cette modification-ci qui compte.</translation>
+    </message>
+    <message>
+        <source>This was changed in the meantime too. Taking it in uses this one.</source>
+        <translation>Cela a aussi changé entre-temps. Si vous l’intégrez, c’est cette modification-ci qui compte.</translation>
     </message>
 </context>
 <context>
@@ -26374,36 +26645,52 @@ Ce journal sera envoyé vers votre %2 si possible&#x202f;; dans le cas contraire
         <source>Take back</source>
         <translation>Retirer</translation>
     </message>
+    <message>
+        <source>Take it out</source>
+        <translation>Retirer du pack</translation>
+    </message>
+    <message>
+        <source>Everybody goes back to what the pack had before</source>
+        <translation>Tout le monde revient à ce que le pack avait avant</translation>
+    </message>
 </context>
 <context>
     <name>PackCrewDialog</name>
-    <message>
-        <source>added %1</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>took out %1</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>changed %1</source>
-        <translation type="unfinished"></translation>
-    </message>
     <message>
         <source>You</source>
         <translation>Vous</translation>
     </message>
     <message>
         <source>Somebody</source>
-        <translation type="unfinished"></translation>
+        <translation>Quelqu’un</translation>
+    </message>
+    <message>
+        <source>You went back to version %1</source>
+        <translation>Vous avez rétabli la version %1</translation>
+    </message>
+    <message>
+        <source>%1 went back to version %2</source>
+        <translation>%1 a rétabli la version %2</translation>
+    </message>
+    <message>
+        <source>Your change was taken out</source>
+        <translation>Votre modification a été retirée</translation>
+    </message>
+    <message>
+        <source>%1&apos;s change was taken out</source>
+        <translation>%1&#xa0;: modification retirée</translation>
     </message>
     <message>
         <source>%1&apos;s suggestion was left out</source>
-        <translation type="unfinished"></translation>
+        <translation>%1&#xa0;: suggestion laissée de côté</translation>
     </message>
     <message>
         <source>%1 took a suggestion back</source>
-        <translation type="unfinished"></translation>
+        <translation>%1&#xa0;: suggestion retirée</translation>
+    </message>
+    <message>
+        <source>Your suggestion was left out</source>
+        <translation>Votre suggestion a été laissée de côté</translation>
     </message>
     <message>
         <source>%1 more</source>
@@ -26414,68 +26701,172 @@ Ce journal sera envoyé vers votre %2 si possible&#x202f;; dans le cas contraire
         <translation>%1 et %2</translation>
     </message>
     <message>
+        <source>%1 %2</source>
+        <comment>who, and what they did: Mia added Sodium</comment>
+        <translation>%1 %2</translation>
+    </message>
+    <message>
         <source>Looking after %1</source>
-        <translation type="unfinished"></translation>
+        <translation>S’occuper de %1</translation>
     </message>
     <message>
         <source>Friends you choose can suggest changes to this pack. Nothing goes in until you say yes.</source>
-        <translation type="unfinished"></translation>
+        <translation>Les amis que vous choisissez peuvent suggérer des modifications pour ce pack. Rien n’est intégré tant que vous n’avez pas dit oui.</translation>
     </message>
     <message>
         <source>Your friends suggest, you say yes, and everybody gets a new version.</source>
-        <translation type="unfinished"></translation>
+        <translation>Vos amis suggèrent, vous dites oui, et tout le monde reçoit une nouvelle version.</translation>
+    </message>
+    <message>
+        <source>Everything your friends do to this pack is here, and you can undo it.</source>
+        <translation>Tout ce que vos amis font à ce pack est ici, et vous pouvez l’annuler.</translation>
+    </message>
+    <message>
+        <source>Change the pack in your own instance, then send it. Everybody gets it the next time they play, with your name on it.</source>
+        <translation>Modifiez le pack dans votre propre instance, puis envoyez-le. Tout le monde le reçoit à sa prochaine partie, avec votre nom dessus.</translation>
     </message>
     <message>
         <source>Change the pack in your own instance, then suggest what you changed. %1 says yes, and everybody gets it.</source>
-        <translation type="unfinished"></translation>
+        <translation>Modifiez le pack dans votre propre instance, puis suggérez vos modifications. %1 dit oui, et tout le monde les reçoit.</translation>
     </message>
     <message>
         <source>Its owner</source>
-        <translation type="unfinished"></translation>
+        <translation>Son propriétaire</translation>
     </message>
     <message>
         <source>What changed in this pack, and tests of it that you can try.</source>
-        <translation type="unfinished"></translation>
+        <translation>Ce qui a changé dans ce pack, et les tests que vous pouvez essayer.</translation>
     </message>
     <message>
         <source>Changes</source>
-        <translation type="unfinished"></translation>
+        <translation>Modifications</translation>
     </message>
     <message>
         <source>Tests</source>
-        <translation type="unfinished"></translation>
+        <translation>Tests</translation>
     </message>
     <message>
         <source>People</source>
-        <translation type="unfinished">Personnes</translation>
+        <translation>Personnes</translation>
     </message>
     <message>
         <source>Everybody gets it the next time they play</source>
-        <translation type="unfinished"></translation>
+        <translation>Tout le monde le reçoit à sa prochaine partie</translation>
     </message>
     <message>
         <source>That didn&apos;t work</source>
         <translation>Ça n’a pas marché</translation>
     </message>
     <message>
+        <source>Whether the pack still starts with this could not be checked, so your friends don&apos;t have it yet</source>
+        <translation>Impossible de vérifier si le pack démarre encore ainsi, vos amis ne l’ont donc pas encore reçu</translation>
+    </message>
+    <message>
         <source>The pack would not start like this, so your friends don&apos;t have it yet</source>
-        <translation type="unfinished"></translation>
+        <translation>Le pack ne démarrerait pas ainsi, vos amis ne l’ont donc pas encore reçu</translation>
     </message>
     <message>
         <source>Putting it in</source>
-        <translation type="unfinished">Mise en place</translation>
+        <translation>Mise en place</translation>
+    </message>
+    <message>
+        <source>Send it again</source>
+        <translation>Renvoyer</translation>
     </message>
     <message>
         <source>Put it right</source>
-        <translation type="unfinished"></translation>
+        <translation>Corriger</translation>
     </message>
     <message>
         <source>Send it anyway</source>
-        <translation type="unfinished">L’envoyer quand même</translation>
+        <translation>L’envoyer quand même</translation>
+    </message>
+    <message>
+        <source>Somebody changed the same thing meanwhile. Whose should count?</source>
+        <translation>Quelqu’un a modifié la même chose entre-temps. Qui a le dernier mot&#xa0;?</translation>
+    </message>
+    <message>
+        <source>Mine</source>
+        <translation>Moi</translation>
+    </message>
+    <message>
+        <source>Not now</source>
+        <translation>Pas maintenant</translation>
+    </message>
+    <message>
+        <source>Do it like this</source>
+        <translation>Faire comme ça</translation>
+    </message>
+    <message>
+        <source>Back to version %1</source>
+        <translation>Retour à la version %1</translation>
+    </message>
+    <message>
+        <source>Looking at that version</source>
+        <translation>Examen de cette version</translation>
+    </message>
+    <message>
+        <source>Your own copy is like that already, but it has not gone out to your friends.</source>
+        <translation>Votre propre copie est déjà comme ça, mais vos amis ne l’ont pas encore reçue.</translation>
+    </message>
+    <message>
+        <source>The pack is like that already.</source>
+        <translation>Le pack est déjà comme ça.</translation>
+    </message>
+    <message>
+        <source>These changes go out as a new version, so this can be undone the same way. Worlds and settings stay as they are.</source>
+        <translation>Ces modifications partent dans une nouvelle version, tout peut donc être annulé de la même façon. Les mondes et les paramètres restent tels quels.</translation>
+    </message>
+    <message>
+        <source>Everybody gets these changes the next time they play. Worlds and settings stay as they are.</source>
+        <translation>Tout le monde reçoit ces modifications à sa prochaine partie. Les mondes et les paramètres restent tels quels.</translation>
+    </message>
+    <message>
+        <source>This goes to %1 as a suggestion.</source>
+        <translation>Ceci part chez %1 comme suggestion.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln changes your friends made since are taken out too.</source>
+        <translation>
+            <numerusform>%Ln modification faite depuis par vos amis est retirée aussi.</numerusform>
+            <numerusform>%Ln modifications faites depuis par vos amis sont retirées aussi.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>You changed something here that has not gone out yet. Mods go back too. Settings, and files that are not on Modrinth, go out with this version.</source>
+        <translation>Vous avez changé ici quelque chose qui n’est pas encore parti. Les mods reviennent eux aussi en arrière. Les paramètres, et les fichiers absents de Modrinth, partent avec cette version.</translation>
+    </message>
+    <message>
+        <source>That version also had files that are not on Modrinth. Portal can&apos;t bring them back: %1</source>
+        <translation>Cette version avait aussi des fichiers qui ne sont pas sur Modrinth. Portal ne peut pas les ramener&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>Files that are not on Modrinth are not part of this.</source>
+        <translation>Les fichiers qui ne sont pas sur Modrinth ne sont pas concernés.</translation>
+    </message>
+    <message>
+        <source>OK</source>
+        <translation>OK</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Annuler</translation>
+    </message>
+    <message>
+        <source>Send it to everybody</source>
+        <translation>L’envoyer à tout le monde</translation>
+    </message>
+    <message>
+        <source>Go back</source>
+        <translation>Revenir</translation>
+    </message>
+    <message>
+        <source>Suggest it</source>
+        <translation>Le suggérer</translation>
     </message>
     <message>
         <source>Different in your instance</source>
-        <translation type="unfinished"></translation>
+        <translation>Ce qui diffère dans votre instance</translation>
     </message>
     <message>
         <source>Looking at your files</source>
@@ -26483,119 +26874,277 @@ Ce journal sera envoyé vers votre %2 si possible&#x202f;; dans le cas contraire
     </message>
     <message>
         <source>What you changed is on its way to %1.</source>
-        <translation type="unfinished"></translation>
+        <translation>Vos modifications sont en route vers %1.</translation>
     </message>
     <message>
         <source>Nothing yet. Add, update or switch off a mod in this instance, then come back.</source>
-        <translation type="unfinished"></translation>
+        <translation>Rien pour l’instant. Ajoutez, mettez à jour ou désactivez un mod dans cette instance, puis revenez.</translation>
     </message>
     <message>
-        <source>A newer version of the pack is waiting for you. Get that first, so you suggest changes to what everybody has.</source>
-        <translation type="unfinished"></translation>
+        <source>Nothing has changed since you started looking after it together. From now on every version says who changed what.</source>
+        <translation>Rien n’a changé depuis que vous vous en occupez ensemble. Désormais, chaque version indique qui a modifié quoi.</translation>
+    </message>
+    <message>
+        <source>Only plays</source>
+        <translation>Joue seulement</translation>
+    </message>
+    <message>
+        <source>Can suggest</source>
+        <translation>Peut suggérer</translation>
+    </message>
+    <message>
+        <source>Can change it</source>
+        <translation>Peut modifier</translation>
+    </message>
+    <message>
+        <source>What %1 can do</source>
+        <translation>Ce que %1 peut faire</translation>
+    </message>
+    <message>
+        <source>Owner</source>
+        <translation>Propriétaire</translation>
+    </message>
+    <message>
+        <source>%1 can then put mods from Modrinth on the PC of everybody who plays this pack, also while you are away. You hear about each change, and can undo it or take this back at any time.</source>
+        <translation>%1 pourra alors installer des mods de Modrinth sur le PC de tous ceux qui jouent à ce pack, même en votre absence. Vous serez prévenu de chaque modification, et pourrez l’annuler ou retirer ce droit à tout moment.</translation>
+    </message>
+    <message>
+        <source>Let %1 change it</source>
+        <translation>Laisser %1 modifier</translation>
     </message>
     <message>
         <source>Not on Modrinth, so only the owner can add it: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Absents de Modrinth, seul le propriétaire peut donc les ajouter&#xa0;: %1</translation>
     </message>
     <message>
         <source>Why? Your friend reads this first</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Suggest 1 change</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Suggest %1 changes</source>
-        <translation type="unfinished"></translation>
+        <translation>Pourquoi&#xa0;? Votre ami lit ceci d’abord</translation>
     </message>
     <message>
         <source>Waiting for your yes</source>
-        <translation type="unfinished"></translation>
+        <translation>En attente de votre accord</translation>
     </message>
     <message>
         <source>Waiting for %1</source>
-        <translation type="unfinished">En attente de %1</translation>
+        <translation>On attend %1</translation>
     </message>
     <message>
         <source>the owner</source>
-        <translation type="unfinished"></translation>
+        <translation>le propriétaire</translation>
+    </message>
+    <message>
+        <source>added %1</source>
+        <comment>after You: You added Sodium</comment>
+        <translation>avez ajouté %1</translation>
+    </message>
+    <message>
+        <source>took out %1</source>
+        <comment>after You: You took out Sodium</comment>
+        <translation>avez retiré %1</translation>
+    </message>
+    <message>
+        <source>changed %1</source>
+        <comment>after You: You changed Sodium</comment>
+        <translation>avez modifié %1</translation>
+    </message>
+    <message>
+        <source>added %1</source>
+        <comment>after a name: Mia added Sodium</comment>
+        <translation>a ajouté %1</translation>
+    </message>
+    <message>
+        <source>took out %1</source>
+        <comment>after a name: Mia took out Sodium</comment>
+        <translation>a retiré %1</translation>
+    </message>
+    <message>
+        <source>changed %1</source>
+        <comment>after a name: Mia changed Sodium</comment>
+        <translation>a modifié %1</translation>
+    </message>
+    <message>
+        <source>What changed in it was not written down</source>
+        <translation>Ce qui y a changé n’a pas été noté</translation>
+    </message>
+    <message>
+        <source>Everybody has what you changed.</source>
+        <translation>Tout le monde a vos modifications.</translation>
+    </message>
+    <message>
+        <source>A newer version of the pack is waiting for you. Get that first, so your changes are to what everybody has.</source>
+        <translation>Une version plus récente du pack vous attend. Récupérez-la d’abord, pour que vos modifications partent de ce que tout le monde a.</translation>
+    </message>
+    <message>
+        <source>Why? Everybody can read this</source>
+        <translation>Pourquoi&#xa0;? Tout le monde peut lire ceci</translation>
+    </message>
+    <message numerus="yes">
+        <source>Send %Ln changes</source>
+        <translation>
+            <numerusform>Envoyer %Ln modification</numerusform>
+            <numerusform>Envoyer %Ln modifications</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Suggest %Ln changes</source>
+        <translation>
+            <numerusform>Suggérer %Ln modification</numerusform>
+            <numerusform>Suggérer %Ln modifications</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Ask %1 first</source>
+        <translation>Consulter %1 d’abord</translation>
+    </message>
+    <message numerus="yes">
+        <source>You changed %Ln things here yourself. They go out in the same version as what you take in.</source>
+        <translation>
+            <numerusform>Vous avez vous-même changé %Ln chose ici. Elle partira dans la même version que ce que vous intégrez.</numerusform>
+            <numerusform>Vous avez vous-même changé %Ln choses ici. Elles partiront dans la même version que ce que vous intégrez.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Everybody has these</source>
+        <translation>Tout le monde les a</translation>
+    </message>
+    <message>
+        <source>Make it a version</source>
+        <translation>En faire une version</translation>
+    </message>
+    <message>
+        <source>Your own copy doesn&apos;t have them yet. Making it a version puts them there too.</source>
+        <translation>Votre propre copie ne les a pas encore. En faire une version les y met aussi.</translation>
+    </message>
+    <message>
+        <source>You started going back to an earlier version, and that has not gone out yet. Once your next version is out, nobody has these any more.</source>
+        <translation>Vous avez commencé à revenir à une version précédente, et cela n’est pas encore parti. Dès que votre prochaine version sera sortie, plus personne n’aura ces modifications.</translation>
+    </message>
+    <message>
+        <source>Keep them</source>
+        <translation>Les garder</translation>
+    </message>
+    <message>
+        <source>Your friends want different things for %1</source>
+        <translation>Vos amis ne veulent pas la même chose pour %1</translation>
+    </message>
+    <message>
+        <source>Somebody who has left</source>
+        <translation>Quelqu’un qui est parti</translation>
+    </message>
+    <message>
+        <source>Take this one</source>
+        <translation>Prendre celle-ci</translation>
+    </message>
+    <message>
+        <source>The others are left out</source>
+        <translation>Les autres sont laissées de côté</translation>
     </message>
     <message>
         <source>Take in all %1</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>You changed something here yourself. It goes out in the same version.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>You changed %1 things here yourself. They go out in the same version.</source>
-        <translation type="unfinished"></translation>
+        <translation>Tout intégrer (%1)</translation>
     </message>
     <message>
         <source>What changed</source>
-        <translation type="unfinished">Ce qui a changé</translation>
+        <translation>Ce qui a changé</translation>
     </message>
     <message>
         <source>Version %1</source>
-        <translation type="unfinished">Version %1</translation>
+        <translation>Version %1</translation>
+    </message>
+    <message>
+        <source>Go back to version %1</source>
+        <translation>Revenir à la version %1</translation>
     </message>
     <message>
         <source>Choose a friend under People, and what they suggest shows up here.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Nothing has changed since you look after it together. From now on every version says who changed what.</source>
-        <translation type="unfinished"></translation>
+        <translation>Choisissez un ami dans «&#xa0;Personnes&#xa0;», et ce qu’il suggère apparaîtra ici.</translation>
     </message>
     <message>
         <source>A test is an instance of its own beside the pack, with your settings and without your worlds. Only those who press Try it get it.</source>
-        <translation type="unfinished"></translation>
+        <translation>Un test est une instance à part, à côté du pack, avec vos paramètres et sans vos mondes. Seuls ceux qui appuient sur «&#xa0;Essayer&#xa0;» la reçoivent.</translation>
     </message>
     <message>
         <source>What do you want to try?</source>
-        <translation type="unfinished"></translation>
+        <translation>Que voulez-vous essayer&#xa0;?</translation>
     </message>
     <message>
         <source>Start a test</source>
-        <translation type="unfinished"></translation>
+        <translation>Créer un test</translation>
+    </message>
+    <message>
+        <source>Everybody can try it</source>
+        <translation>Tout le monde peut l’essayer</translation>
+    </message>
+    <message>
+        <source>Only friends I choose</source>
+        <translation>Seuls les amis choisis</translation>
     </message>
     <message>
         <source>Those who only play the pack see its tests from its next version on.</source>
-        <translation type="unfinished"></translation>
+        <translation>Ceux qui ne font que jouer au pack verront ses tests à partir de sa prochaine version.</translation>
     </message>
     <message>
         <source>Started by you, %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Créé par vous, %1</translation>
     </message>
     <message>
         <source>Started by %1, %2</source>
-        <translation type="unfinished"></translation>
+        <translation>Créé par %1, %2</translation>
     </message>
     <message>
         <source>Started %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Créé %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>For %Ln friends only</source>
+        <translation>
+            <numerusform>Pour %Ln ami seulement</numerusform>
+            <numerusform>Pour %Ln amis seulement</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>With changes from %1</source>
+        <translation>Avec des modifications de %1</translation>
+    </message>
+    <message>
+        <source>Began with version %1. The pack is at version %2 now, and a new test instance starts from that.</source>
+        <translation>Parti de la version %1. Le pack en est maintenant à la version %2, et une nouvelle instance de test part de celle-ci.</translation>
     </message>
     <message>
         <source>The same as version %1 so far.</source>
-        <translation type="unfinished"></translation>
+        <translation>Identique à la version %1 pour l’instant.</translation>
+    </message>
+    <message>
+        <source>Your test instance goes to the bin with the worlds you made in it. The pack and its worlds stay as they are.</source>
+        <translation>Votre instance de test va dans la corbeille avec les mondes que vous y avez créés. Le pack et ses mondes restent tels quels.</translation>
+    </message>
+    <message>
+        <source>Stay in it</source>
+        <translation>Y rester</translation>
+    </message>
+    <message>
+        <source>Leave the test</source>
+        <translation>Quitter le test</translation>
+    </message>
+    <message>
+        <source>Leave</source>
+        <translation>Quitter</translation>
     </message>
     <message>
         <source>Drop it</source>
-        <translation type="unfinished">Abandonner</translation>
+        <translation>Abandonner</translation>
     </message>
     <message>
         <source>The test ends. Instances made for it stay until they are deleted.</source>
-        <translation type="unfinished"></translation>
+        <translation>Le test prend fin. Les instances créées pour lui restent jusqu’à ce qu’on les supprime.</translation>
     </message>
     <message>
         <source>Put it in the pack</source>
-        <translation type="unfinished"></translation>
+        <translation>L’intégrer au pack</translation>
     </message>
     <message>
         <source>Suggest it for the pack</source>
-        <translation type="unfinished"></translation>
+        <translation>Le suggérer pour le pack</translation>
     </message>
     <message>
         <source>Open</source>
@@ -26615,11 +27164,15 @@ Ce journal sera envoyé vers votre %2 si possible&#x202f;; dans le cas contraire
     </message>
     <message>
         <source>Add friends on the Friends page first. Only they can look after a pack with you.</source>
-        <translation type="unfinished"></translation>
+        <translation>Ajoutez d’abord des amis sur la page Amis. Eux seuls peuvent s’occuper d’un pack avec vous.</translation>
     </message>
     <message>
         <source>Nobody else yet.</source>
-        <translation type="unfinished"></translation>
+        <translation>Personne d’autre pour l’instant.</translation>
+    </message>
+    <message>
+        <source>Those you chose find this in Portal once they have your next version of the pack.</source>
+        <translation>Les amis choisis verront ceci dans Portal dès qu’ils auront votre prochaine version du pack.</translation>
     </message>
     <message>
         <source>%1 (you)</source>
@@ -26627,19 +27180,19 @@ Ce journal sera envoyé vers votre %2 si possible&#x202f;; dans le cas contraire
     </message>
     <message>
         <source>Offer help</source>
-        <translation type="unfinished"></translation>
+        <translation>Proposer de l’aide</translation>
     </message>
     <message>
         <source>Asks %1 to show you how the pack runs there</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>%1 may suggest changes</source>
-        <translation type="unfinished"></translation>
+        <translation>Demande à %1 de vous montrer comment le pack tourne sur son PC</translation>
     </message>
     <message>
         <source>Stop looking after it</source>
-        <translation type="unfinished"></translation>
+        <translation>Ne plus s’en occuper</translation>
+    </message>
+    <message>
+        <source>See the update</source>
+        <translation>Voir la mise à jour</translation>
     </message>
     <message>
         <source>Close</source>
@@ -26708,31 +27261,31 @@ Ce journal sera envoyé vers votre %2 si possible&#x202f;; dans le cas contraire
     <name>PackInviteMenu</name>
     <message>
         <source>You are not sharing a pack yet</source>
-        <translation type="unfinished">Vous ne partagez pas encore de pack</translation>
+        <translation>Vous ne partagez pas encore de pack</translation>
     </message>
     <message>
         <source>%1, joined</source>
-        <translation type="unfinished"></translation>
+        <translation>%1, déjà dans le pack</translation>
     </message>
     <message>
         <source>%1, invited</source>
-        <translation type="unfinished"></translation>
+        <translation>%1, invitation envoyée</translation>
     </message>
     <message>
         <source>Invited %1 to %2</source>
-        <translation type="unfinished">%1 invité dans %2</translation>
+        <translation>Invitation à %2 envoyée à %1</translation>
     </message>
     <message>
         <source>It shows in their Portal, and waits there if they are away.</source>
-        <translation type="unfinished">Elle s’affiche dans son Portal, et l’y attend si cette personne est absente.</translation>
+        <translation>Elle s’affiche dans son Portal, et l’y attend en cas d’absence.</translation>
     </message>
     <message>
         <source>Share an instance</source>
-        <translation type="unfinished">Partager une instance</translation>
+        <translation>Partager une instance</translation>
     </message>
     <message>
         <source>Share another instance</source>
-        <translation type="unfinished">Partager une autre instance</translation>
+        <translation>Partager une autre instance</translation>
     </message>
 </context>
 <context>
@@ -26773,6 +27326,10 @@ Ce journal sera envoyé vers votre %2 si possible&#x202f;; dans le cas contraire
         <translation>Mise à jour de %1</translation>
     </message>
     <message>
+        <source>You have everything %1 changed.</source>
+        <translation>Vous avez toutes les modifications de %1.</translation>
+    </message>
+    <message>
         <source>You are on version %1, the newest one.</source>
         <translation>Vous êtes en version %1, la plus récente.</translation>
     </message>
@@ -26789,12 +27346,28 @@ Ce journal sera envoyé vers votre %2 si possible&#x202f;; dans le cas contraire
         <translation>Le pack est dans votre bibliothèque, mais ses fichiers n’ont pas fini de se télécharger. La version %1 est la plus récente.</translation>
     </message>
     <message>
+        <source>You said no to these changes, so Play leaves the pack alone. You can still bring them in here.</source>
+        <translation>Vous avez refusé ces modifications, «&#xa0;Jouer&#xa0;» ne touche donc pas au pack. Vous pouvez toujours les installer ici.</translation>
+    </message>
+    <message>
+        <source>%1 changed the pack. %2 allows that. It comes in the next time you play, or update now and look it over first.</source>
+        <translation>Pack modifié par %1, comme %2 l’autorise. Cela arrive la prochaine fois que vous jouez, ou mettez à jour maintenant pour regarder d’abord.</translation>
+    </message>
+    <message>
+        <source>A friend</source>
+        <translation>un ami</translation>
+    </message>
+    <message>
         <source>You said no to version %1, so Play leaves it alone. You can still bring it in here.</source>
         <translation>Vous avez refusé la version %1, «&#xa0;Jouer&#xa0;» n’y touche donc pas. Vous pouvez toujours l’installer ici.</translation>
     </message>
     <message>
         <source>%1 pushed version %2 %3. It comes in the next time you play, or update now and look it over first.</source>
         <translation>%1 a publié la version %2 %3. Elle arrive la prochaine fois que vous jouez, ou mettez à jour maintenant pour la regarder d’abord.</translation>
+    </message>
+    <message>
+        <source>%1 changed something since, which is in it too.</source>
+        <translation>Les modifications faites depuis par %1 sont incluses aussi.</translation>
     </message>
     <message>
         <source>%1 pushed version %2. It comes in the next time you play, or update now and look it over first.</source>
@@ -29554,127 +30127,175 @@ Ce journal sera envoyé vers votre %2 si possible&#x202f;; dans le cas contraire
     </message>
     <message>
         <source>a mod</source>
-        <translation type="unfinished"></translation>
+        <translation>un mod</translation>
     </message>
     <message>
         <source>a pack</source>
-        <translation type="unfinished">un pack</translation>
+        <translation>un pack</translation>
     </message>
     <message>
         <source>Take a look</source>
         <translation>Voir</translation>
     </message>
     <message>
+        <source>%1 would like to know how %2 runs for you</source>
+        <translation>%1 aimerait savoir comment %2 tourne chez vous</translation>
+    </message>
+    <message>
+        <source>It helps them find out why it runs badly for somebody else. You choose what they see.</source>
+        <translation>Cela aide à comprendre pourquoi il tourne mal chez quelqu’un d’autre. Vous choisissez ce que vous montrez.</translation>
+    </message>
+    <message>
+        <source>%1 showed you how %2 runs</source>
+        <translation>%1 vous a montré comment tourne %2</translation>
+    </message>
+    <message>
+        <source>Portal compares it with the PC it runs badly on.</source>
+        <translation>Portal compare avec le PC où il tourne mal.</translation>
+    </message>
+    <message>
         <source>%1 would like to help with %2</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 aimerait vous aider avec %2</translation>
     </message>
     <message>
         <source>You choose what they see about how it runs on your PC.</source>
-        <translation type="unfinished"></translation>
+        <translation>Vous choisissez ce que vous montrez du fonctionnement sur votre PC.</translation>
     </message>
     <message>
         <source>%1 asks you for help with %2</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 vous demande de l’aide pour %2</translation>
     </message>
     <message>
         <source>Portal compares it with yours and names the likely cause.</source>
-        <translation type="unfinished"></translation>
+        <translation>Portal compare avec votre PC et indique la cause probable.</translation>
     </message>
     <message>
         <source>%1 looked at %2</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 a regardé %2</translation>
     </message>
     <message>
         <source>%1 may have found it for %2</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 a peut-être trouvé la solution pour %2</translation>
     </message>
     <message>
         <source>They found nothing Portal could change for you.</source>
-        <translation type="unfinished"></translation>
+        <translation>Cette personne n’a rien trouvé que Portal pourrait changer pour vous.</translation>
     </message>
     <message>
         <source>Nothing changes until you say so.</source>
-        <translation type="unfinished"></translation>
+        <translation>Rien ne change sans votre accord.</translation>
     </message>
     <message>
         <source>Bring the pack back to how everybody has it</source>
-        <translation type="unfinished"></translation>
+        <translation>Remettre le pack comme chez tout le monde</translation>
     </message>
     <message>
         <source>Run the game on the faster graphics chip</source>
-        <translation type="unfinished"></translation>
+        <translation>Faire tourner le jeu sur la puce graphique la plus rapide</translation>
     </message>
     <message>
         <source>Let Portal choose the Java that fits</source>
-        <translation type="unfinished"></translation>
+        <translation>Laisser Portal choisir le Java qui convient</translation>
     </message>
     <message>
         <source>Let the game take %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Laisser le jeu utiliser %1 de mémoire</translation>
     </message>
     <message>
         <source>See %1 chunks far</source>
-        <translation type="unfinished"></translation>
+        <translation>Régler la distance d’affichage sur %1 tronçons</translation>
     </message>
     <message>
         <source>Keep %1 chunks alive</source>
-        <translation type="unfinished"></translation>
+        <translation>Régler la distance de simulation sur %1 tronçons</translation>
     </message>
     <message>
         <source>Switch %1 off</source>
-        <translation type="unfinished"></translation>
+        <translation>Désactiver %1</translation>
     </message>
     <message>
         <source>Switch the shader off</source>
-        <translation type="unfinished"></translation>
+        <translation>Désactiver le shader</translation>
     </message>
     <message>
         <source>The instance is no longer in your library.</source>
-        <translation type="unfinished">L’instance n’est plus dans votre bibliothèque.</translation>
+        <translation>L’instance n’est plus dans votre bibliothèque.</translation>
+    </message>
+    <message>
+        <source>Portal could not read what this instance runs on.</source>
+        <translation>Portal n’a pas pu lire sur quoi tourne cette instance.</translation>
+    </message>
+    <message>
+        <source>It is about the pack %1.</source>
+        <translation>Il s’agit du pack %1.</translation>
     </message>
     <message>
         <source>Sign in to Portal first.</source>
-        <translation type="unfinished"></translation>
+        <translation>Connectez-vous d’abord à Portal.</translation>
     </message>
     <message>
         <source>Portal could not be reached. Try again in a moment.</source>
-        <translation type="unfinished"></translation>
+        <translation>Portal est injoignable. Réessayez dans un instant.</translation>
     </message>
     <message>
         <source>Close the game first.</source>
         <translation>Fermez d’abord le jeu.</translation>
     </message>
     <message>
+        <source>Nothing was changed, because Portal could not write down how to undo it.</source>
+        <translation>Rien n’a été modifié, car Portal n’a pas pu noter comment l’annuler.</translation>
+    </message>
+    <message>
         <source>This is not a shared pack any more.</source>
-        <translation type="unfinished"></translation>
+        <translation>Ce n’est plus un pack partagé.</translation>
+    </message>
+    <message>
+        <source>The game may take that much already.</source>
+        <translation>Le jeu peut déjà en utiliser autant.</translation>
     </message>
     <message>
         <source>Portal asks for the faster chip already. The settings of Windows or of the graphics driver decide otherwise.</source>
-        <translation type="unfinished"></translation>
+        <translation>Portal demande déjà la puce la plus rapide. Les réglages de Windows ou du pilote graphique en décident autrement.</translation>
     </message>
     <message>
-        <source>Portal chooses the Java already. The page of the instance says what the crash needs.</source>
-        <translation type="unfinished"></translation>
+        <source>Portal chooses the Java already. The page of the instance shows what to do about the crash.</source>
+        <translation>Portal choisit déjà le Java. La page de l’instance indique ce qu’il faut pour ce plantage.</translation>
+    </message>
+    <message>
+        <source>It was changed again since, so it stays as it is.</source>
+        <translation>Cela a encore changé depuis, et reste donc tel quel.</translation>
+    </message>
+    <message>
+        <source>The file could not be switched on. Another program may have it open.</source>
+        <translation>Impossible de réactiver le fichier. Un autre programme l’a peut-être ouvert.</translation>
+    </message>
+    <message>
+        <source>%1 could not be read. The game writes it when it is first played.</source>
+        <translation>Impossible de lire %1. Le jeu crée ce fichier lors de la première partie.</translation>
+    </message>
+    <message>
+        <source>This Minecraft has no such setting.</source>
+        <translation>Ce Minecraft n’a pas ce réglage.</translation>
+    </message>
+    <message>
+        <source>It is like that already.</source>
+        <translation>C’est déjà le cas.</translation>
     </message>
     <message>
         <source>There is no shader to switch off here.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>The shader&apos;s settings could not be written.</source>
-        <translation type="unfinished"></translation>
+        <translation>Il n’y a pas de shader à désactiver ici.</translation>
     </message>
     <message>
         <source>It is not here any more.</source>
-        <translation type="unfinished"></translation>
+        <translation>Ce n’est plus ici.</translation>
     </message>
     <message>
         <source>Modrinth could not be reached, so nothing was changed.</source>
-        <translation type="unfinished"></translation>
+        <translation>Modrinth est injoignable, rien n’a donc été modifié.</translation>
     </message>
     <message>
         <source>The file could not be switched off.</source>
-        <translation type="unfinished"></translation>
+        <translation>Impossible de désactiver le fichier.</translation>
     </message>
 </context>
 <context>
@@ -31671,24 +32292,20 @@ Ce journal sera envoyé vers votre %2 si possible&#x202f;; dans le cas contraire
 <context>
     <name>Portal::PackCrew</name>
     <message>
-        <source>The changes are in your instance, but the new version did not go out. Push it when you are ready.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Portal could not be reached. Try again in a moment.</source>
-        <translation type="unfinished"></translation>
+        <translation>Portal est injoignable. Réessayez dans un instant.</translation>
     </message>
     <message>
         <source>Sign in to Portal first.</source>
-        <translation type="unfinished"></translation>
+        <translation>Connectez-vous d’abord à Portal.</translation>
     </message>
     <message>
         <source>Only the pack&apos;s owner can start this.</source>
-        <translation type="unfinished"></translation>
+        <translation>Seul le propriétaire du pack peut lancer ceci.</translation>
     </message>
     <message>
         <source>Portal could not write to the pack&apos;s folder. Check that the drive has room, then try again.</source>
-        <translation type="unfinished"></translation>
+        <translation>Portal n’a pas pu écrire dans le dossier du pack. Vérifiez que le disque a de la place, puis réessayez.</translation>
     </message>
     <message>
         <source>A mod</source>
@@ -31696,31 +32313,19 @@ Ce journal sera envoyé vers votre %2 si possible&#x202f;; dans le cas contraire
     </message>
     <message>
         <source>A shader pack</source>
-        <translation type="unfinished"></translation>
+        <translation>Un pack de shaders</translation>
     </message>
     <message>
         <source>A resource pack</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>1 change</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>%1 changes</source>
-        <translation type="unfinished"></translation>
+        <translation>Un pack de ressources</translation>
     </message>
     <message>
         <source>%1 suggests %2 for %3</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>%1 for %2 wait for you</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 suggère %2 pour %3</translation>
     </message>
     <message>
         <source>Friends get them once you say yes.</source>
-        <translation type="unfinished"></translation>
+        <translation>Vos amis les reçoivent dès que vous dites oui.</translation>
     </message>
     <message>
         <source>Take a look</source>
@@ -31728,51 +32333,43 @@ Ce journal sera envoyé vers votre %2 si possible&#x202f;; dans le cas contraire
     </message>
     <message>
         <source>You look after %1 with %2 now</source>
-        <translation type="unfinished"></translation>
+        <translation>Vous vous occupez maintenant de %1 avec %2</translation>
     </message>
     <message>
         <source>Change it in your own instance, then suggest what you changed.</source>
-        <translation type="unfinished"></translation>
+        <translation>Modifiez-le dans votre propre instance, puis suggérez vos modifications.</translation>
     </message>
     <message>
         <source>%1 left %2 as it was</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 a laissé %2 tel quel</translation>
     </message>
     <message>
         <source>What you suggested is in %1 now</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>%1 of your %2 are in %3 now</source>
-        <translation type="unfinished"></translation>
+        <translation>Vos suggestions sont maintenant dans %1</translation>
     </message>
     <message>
         <source>It went out as version %1.</source>
-        <translation type="unfinished"></translation>
+        <translation>Sorti dans la version %1.</translation>
     </message>
     <message>
         <source>%1 more in the test %2</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 de plus dans le test %2</translation>
     </message>
     <message>
         <source>Only this instance changes. The pack stays as it is.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Get them</source>
-        <translation>Les récupérer</translation>
+        <translation>Seule cette instance change. Le pack reste tel quel.</translation>
     </message>
     <message>
         <source>This is not a shared pack.</source>
-        <translation type="unfinished"></translation>
+        <translation>Ce n’est pas un pack partagé.</translation>
     </message>
     <message>
         <source>Modrinth could not be reached, so Portal can&apos;t tell what is different here.</source>
-        <translation type="unfinished"></translation>
+        <translation>Modrinth est injoignable, Portal ne peut donc pas dire ce qui diffère ici.</translation>
     </message>
     <message>
         <source>Modrinth did not say what all of the pack&apos;s mods are. Try again in a moment.</source>
-        <translation type="unfinished"></translation>
+        <translation>Modrinth n’a pas identifié tous les mods du pack. Réessayez dans un instant.</translation>
     </message>
     <message>
         <source>Close the game first.</source>
@@ -31780,47 +32377,190 @@ Ce journal sera envoyé vers votre %2 si possible&#x202f;; dans le cas contraire
     </message>
     <message>
         <source>Choose what to send first.</source>
-        <translation type="unfinished"></translation>
+        <translation>Choisissez d’abord quoi envoyer.</translation>
     </message>
     <message>
         <source>You don&apos;t look after this pack any more.</source>
-        <translation type="unfinished"></translation>
+        <translation>Vous ne vous occupez plus de ce pack.</translation>
     </message>
     <message>
         <source>Portal is still putting changes into another pack. Try again when it is done.</source>
-        <translation type="unfinished"></translation>
+        <translation>Portal intègre encore des modifications dans un autre pack. Réessayez quand ce sera terminé.</translation>
     </message>
     <message>
         <source>The instance is no longer in your library.</source>
-        <translation type="unfinished">L’instance n’est plus dans votre bibliothèque.</translation>
+        <translation>L’instance n’est plus dans votre bibliothèque.</translation>
     </message>
     <message>
         <source>%1 is running. Close it, then try again.</source>
-        <translation type="unfinished">%1 est en cours d’exécution. Fermez le jeu, puis réessayez.</translation>
+        <translation>%1 est en cours d’exécution. Fermez le jeu, puis réessayez.</translation>
     </message>
     <message>
         <source>Looking at what is there</source>
-        <translation type="unfinished"></translation>
+        <translation>Examen de ce qui est en place</translation>
     </message>
     <message>
         <source>Modrinth could not be reached, so nothing was changed.</source>
-        <translation type="unfinished"></translation>
+        <translation>Modrinth est injoignable, rien n’a donc été modifié.</translation>
+    </message>
+    <message>
+        <source>The changes are in your own instance, but the new version did not go out. Your friends still have the one before.</source>
+        <translation>Les modifications sont dans votre propre instance, mais la nouvelle version n’est pas partie. Vos amis ont encore la précédente.</translation>
+    </message>
+    <message>
+        <source>somebody you don&apos;t know</source>
+        <translation>quelqu’un que vous ne connaissez pas</translation>
+    </message>
+    <message>
+        <source>you</source>
+        <translation>vous</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln changes</source>
+        <translation>
+            <numerusform>%Ln modification</numerusform>
+            <numerusform>%Ln modifications</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Waiting for you: %1 for %2</source>
+        <translation>En attente de votre accord pour %2&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>%1 made %2 to %3</source>
+        <translation>%1 a fait %2 dans %3</translation>
+    </message>
+    <message>
+        <source>Your friends made %1 to %2</source>
+        <translation>Vos amis ont fait %1 dans %2</translation>
+    </message>
+    <message>
+        <source>Everybody gets them. Your own copy waits for you.</source>
+        <translation>Tout le monde les reçoit. Votre propre copie vous attend.</translation>
+    </message>
+    <message>
+        <source>%2 lets you change %1</source>
+        <translation>%2 vous laisse modifier %1</translation>
+    </message>
+    <message>
+        <source>What you send goes to everybody at once, with your name on it.</source>
+        <translation>Ce que vous envoyez part aussitôt chez tout le monde, avec votre nom dessus.</translation>
+    </message>
+    <message>
+        <source>In %3 now: %1 of your %2</source>
+        <translation>%3 contient maintenant %1 de vos %2</translation>
+    </message>
+    <message>
+        <source>See what&apos;s new</source>
+        <translation>Voir les nouveautés</translation>
+    </message>
+    <message>
+        <source>This pack has not gone out yet.</source>
+        <translation>Ce pack n’est pas encore sorti.</translation>
+    </message>
+    <message>
+        <source>Nothing was changed, because Portal could not write down how to undo it.</source>
+        <translation>Rien n’a été modifié, car Portal n’a pas pu noter comment l’annuler.</translation>
+    </message>
+    <message>
+        <source>It was changed again since, so it stays as it is.</source>
+        <translation>Cela a encore changé depuis, et reste donc tel quel.</translation>
+    </message>
+    <message>
+        <source>More than 100 changes at once are too many. Send them in parts.</source>
+        <translation>Plus de 100 modifications à la fois, c’est trop. Envoyez-les en plusieurs fois.</translation>
+    </message>
+    <message>
+        <source>Get the newest version of the pack first, then send this.</source>
+        <translation>Récupérez d’abord la version la plus récente du pack, puis envoyez ceci.</translation>
+    </message>
+    <message>
+        <source>The pack&apos;s owner says yes to changes. You can suggest this one.</source>
+        <translation>C’est le propriétaire du pack qui accepte les modifications. Vous pouvez suggérer celle-ci.</translation>
+    </message>
+    <message>
+        <source>Somebody</source>
+        <translation>Quelqu’un</translation>
+    </message>
+    <message>
+        <source>Portal did not answer, so this may or may not have gone out. Send it again: it can&apos;t go out twice.</source>
+        <translation>Portal n’a pas répondu, on ne sait donc pas si c’est parti. Renvoyez&#xa0;: rien ne peut partir deux fois.</translation>
+    </message>
+    <message>
+        <source>Portal could not be reached. Nothing was sent.</source>
+        <translation>Portal est injoignable. Rien n’a été envoyé.</translation>
+    </message>
+    <message>
+        <source>Not all of the pack&apos;s files are here, or Modrinth did not answer just now.</source>
+        <translation>Tous les fichiers du pack ne sont pas ici, ou Modrinth n’a pas répondu cette fois-ci.</translation>
+    </message>
+    <message>
+        <source>Modrinth could not be reached. Try again in a moment.</source>
+        <translation>Modrinth est injoignable. Réessayez dans un instant.</translation>
+    </message>
+    <message>
+        <source>Modrinth does not have version %1 any more.</source>
+        <translation>Modrinth n’a plus la version %1.</translation>
+    </message>
+    <message>
+        <source>Version %1 never went out completely, so nobody had it. Pick another one.</source>
+        <translation>La version %1 n’est jamais sortie en entier, personne ne l’a donc eue. Choisissez-en une autre.</translation>
+    </message>
+    <message>
+        <source>Modrinth&apos;s answer about version %1 made no sense.</source>
+        <translation>La réponse de Modrinth sur la version %1 était incompréhensible.</translation>
+    </message>
+    <message>
+        <source>Modrinth does not have every mod of version %1 any more, or did not name them all just now.</source>
+        <translation>Modrinth n’a plus tous les mods de la version %1, ou ne les a pas tous indiqués cette fois-ci.</translation>
+    </message>
+    <message>
+        <source>Get the newest version of the pack first.</source>
+        <translation>Récupérez d’abord la version la plus récente du pack.</translation>
+    </message>
+    <message>
+        <source>Modrinth could not be reached, so Portal can&apos;t tell what is in the pack.</source>
+        <translation>Modrinth est injoignable, Portal ne peut donc pas dire ce que contient le pack.</translation>
+    </message>
+    <message>
+        <source>Portal could not read what this pack runs on, so nothing was changed.</source>
+        <translation>Portal n’a pas pu lire sur quoi tourne ce pack, rien n’a donc été modifié.</translation>
+    </message>
+    <message>
+        <source>Version %1 was for Minecraft %2. Portal can&apos;t take a pack back to another Minecraft.</source>
+        <translation>La version %1 était pour Minecraft %2. Portal ne peut pas ramener un pack à un autre Minecraft.</translation>
+    </message>
+    <message>
+        <source>Version %1 ran on another mod loader. Portal can&apos;t take a pack back to that.</source>
+        <translation>La version %1 utilisait un autre chargeur de mods. Portal ne peut pas y ramener un pack.</translation>
+    </message>
+    <message>
+        <source>Back to version %1</source>
+        <translation>Retour à la version %1</translation>
+    </message>
+    <message>
+        <source>The pack is like that already.</source>
+        <translation>Le pack est déjà comme ça.</translation>
+    </message>
+    <message>
+        <source>More than 100 things are different. That is too much for one suggestion.</source>
+        <translation>Il y a plus de 100 différences. C’est trop pour une seule suggestion.</translation>
     </message>
     <message>
         <source>This pack does not run on %1 any more, so nothing was changed.</source>
-        <translation type="unfinished"></translation>
+        <translation>Ce pack ne tourne plus sur %1, rien n’a donc été modifié.</translation>
     </message>
     <message>
         <source>Finding the files</source>
-        <translation type="unfinished"></translation>
+        <translation>Recherche des fichiers</translation>
     </message>
     <message>
         <source>Modrinth does not offer this any more, so nothing was changed: %1.</source>
-        <translation type="unfinished"></translation>
+        <translation>Modrinth ne propose plus ceci, rien n’a donc été modifié&#xa0;: %1.</translation>
     </message>
     <message>
         <source>Changes to %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Modifications pour %1</translation>
     </message>
     <message>
         <source>It could not be added to the install queue.</source>
@@ -31828,67 +32568,67 @@ Ce journal sera envoyé vers votre %2 si possible&#x202f;; dans le cas contraire
     </message>
     <message>
         <source>The download was stopped, so nothing was changed.</source>
-        <translation type="unfinished"></translation>
+        <translation>Le téléchargement a été arrêté, rien n’a donc été modifié.</translation>
     </message>
     <message>
         <source>The download did not finish, so nothing was changed.</source>
-        <translation type="unfinished"></translation>
+        <translation>Le téléchargement ne s’est pas terminé, rien n’a donc été modifié.</translation>
     </message>
     <message>
         <source>Changing %1 to %2</source>
-        <translation type="unfinished"></translation>
+        <translation>Passage de %1 en version %2</translation>
     </message>
     <message>
         <source>%1 %2 is not in Portal&apos;s version list, or the list could not be loaded. The mods are in already; nothing has gone out to friends.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 %2 n’est pas dans la liste des versions de Portal, ou la liste n’a pas pu être chargée. Les mods sont déjà en place&#xa0;; rien n’a été envoyé à vos amis.</translation>
     </message>
     <message>
         <source>%1 could not be changed to %2. The mods are in already; nothing has gone out to friends.</source>
-        <translation type="unfinished"></translation>
+        <translation>Impossible de passer %1 en version %2. Les mods sont déjà en place&#xa0;; rien n’a été envoyé à vos amis.</translation>
     </message>
     <message>
         <source>Checking that it still starts</source>
-        <translation type="unfinished"></translation>
+        <translation>Vérification du démarrage</translation>
     </message>
     <message>
         <source>This pack is not shared any more.</source>
-        <translation type="unfinished"></translation>
+        <translation>Ce pack n’est plus partagé.</translation>
     </message>
     <message>
         <source>Making the new version</source>
-        <translation type="unfinished"></translation>
+        <translation>Création de la nouvelle version</translation>
+    </message>
+    <message>
+        <source>There is a newer version of this pack than the one here, so nothing went out to your friends. Get that one first, then go back.</source>
+        <translation>Il existe une version de ce pack plus récente que celle d’ici, rien n’a donc été envoyé à vos amis. Récupérez-la d’abord, puis revenez en arrière.</translation>
+    </message>
+    <message>
+        <source>Portal did not answer, so nothing went out to your friends. Your own copy is back at the earlier version already. Send it again in a moment.</source>
+        <translation>Portal n’a pas répondu, rien n’a donc été envoyé à vos amis. Votre propre copie est déjà revenue à la version précédente. Renvoyez dans un instant.</translation>
     </message>
     <message>
         <source>The changes are in your instance. Sign in to Modrinth to send them to your friends.</source>
-        <translation type="unfinished"></translation>
+        <translation>Les modifications sont dans votre instance. Connectez-vous à Modrinth pour les envoyer à vos amis.</translation>
     </message>
     <message>
         <source>The changes are in, but Portal could not write that down. Check that the drive has room, then get them again.</source>
-        <translation type="unfinished"></translation>
+        <translation>Les modifications sont en place, mais Portal n’a pas pu le noter. Vérifiez que le disque a de la place, puis récupérez-les à nouveau.</translation>
+    </message>
+    <message>
+        <source>Not every file could be switched. Another program may have one open; try again in a moment.</source>
+        <translation>Tous les fichiers n’ont pas pu être activés ou désactivés. Un autre programme en a peut-être ouvert un&#xa0;; réessayez dans un instant.</translation>
     </message>
     <message>
         <source>Another instance is being made. Try again when it is done.</source>
-        <translation type="unfinished"></translation>
+        <translation>Une autre instance est en cours de création. Réessayez quand ce sera terminé.</translation>
     </message>
     <message>
         <source>%1 (%2)</source>
         <translation>%1 (%2)</translation>
     </message>
     <message>
-        <source>Portal could not write to the new instance. Check that the drive has room, then try again.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Modrinth could not be reached. The test gets its changes when you open it again.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Nothing is different in this test yet.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>More than 100 things are different in this test. That is too much for one suggestion.</source>
-        <translation type="unfinished"></translation>
+        <translation>Rien ne diffère encore dans ce test.</translation>
     </message>
 </context>
 <context>
@@ -36176,6 +36916,13 @@ Ce journal sera envoyé vers votre %2 si possible&#x202f;; dans le cas contraire
     <message>
         <source>Shared pack</source>
         <translation>Pack partagé</translation>
+    </message>
+</context>
+<context>
+    <name>PortalSocial::PackLive</name>
+    <message>
+        <source>Modrinth&apos;s answer about the mods of this pack made no sense.</source>
+        <translation>La réponse de Modrinth sur les mods de ce pack était incompréhensible.</translation>
     </message>
 </context>
 <context>
@@ -49680,12 +50427,23 @@ Are you sure?</source>
         <translation>Pas encore téléchargé</translation>
     </message>
     <message>
+        <source>%1 changed it</source>
+        <translation>%1 l’a modifié</translation>
+    </message>
+    <message>
         <source>%1 pushed %2</source>
         <translation>Publiée par %1 %2</translation>
     </message>
     <message>
         <source>%1 pushed an update</source>
         <translation>%1 a publié une mise à jour</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln suggestions</source>
+        <translation>
+            <numerusform>%Ln suggestion</numerusform>
+            <numerusform>%Ln suggestions</numerusform>
+        </translation>
     </message>
     <message>
         <source>An update is waiting</source>
@@ -49720,14 +50478,6 @@ Are you sure?</source>
         <translation>En cours</translation>
     </message>
     <message>
-        <source>1 suggestion</source>
-        <translation>1 suggestion</translation>
-    </message>
-    <message>
-        <source>%1 suggestions</source>
-        <translation>%1 suggestions</translation>
-    </message>
-    <message>
         <source>All pushed</source>
         <translation>Tout est publié</translation>
     </message>
@@ -49742,6 +50492,10 @@ Are you sure?</source>
     <message>
         <source>Version %1, not checked</source>
         <translation>Version %1, non vérifiée</translation>
+    </message>
+    <message>
+        <source>Changes waiting</source>
+        <translation>Modifications en attente</translation>
     </message>
     <message>
         <source>Push update</source>
@@ -54487,13 +55241,43 @@ inheritsFrom est manquant</translation>
         <source>Close</source>
         <translation>Fermer</translation>
     </message>
+    <message numerus="yes">
+        <source>Add %Ln changes</source>
+        <translation>
+            <numerusform>Ajouter %Ln modification</numerusform>
+            <numerusform>Ajouter %Ln modifications</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>TestNewsDialog</name>
     <message>
-        <source>Add 1 change</source>
-        <translation>Ajouter 1 modification</translation>
+        <source>New in the test %1</source>
+        <translation>Du nouveau dans le test %1</translation>
     </message>
     <message>
-        <source>Add %1 changes</source>
-        <translation>Ajouter %1 modifications</translation>
+        <source>Only this instance changes. The pack stays as it is.</source>
+        <translation>Seule cette instance change. Le pack reste tel quel.</translation>
+    </message>
+    <message>
+        <source>From you</source>
+        <translation>De vous</translation>
+    </message>
+    <message>
+        <source>From %1</source>
+        <translation>De %1</translation>
+    </message>
+    <message>
+        <source>From somebody you don&apos;t know</source>
+        <translation>De quelqu’un que vous ne connaissez pas</translation>
+    </message>
+    <message>
+        <source>Not now</source>
+        <translation>Pas maintenant</translation>
+    </message>
+    <message>
+        <source>Get them</source>
+        <translation>Les récupérer</translation>
     </message>
 </context>
 <context>

@@ -10996,108 +10996,158 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
 <context>
     <name>HelpDialog</name>
     <message>
-        <source>their game</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Ask a friend for help</source>
         <translation>向好友求助</translation>
     </message>
     <message>
         <source>Help %1 with %2</source>
-        <translation type="unfinished"></translation>
+        <translation>帮 %1 看看 %2</translation>
     </message>
     <message>
         <source>What %1 found</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 的发现</translation>
+    </message>
+    <message>
+        <source>What help changed here</source>
+        <translation>好友帮忙改了什么</translation>
+    </message>
+    <message>
+        <source>Show %1 how %2 runs</source>
+        <translation>让 %1 看看 %2 的运行情况</translation>
+    </message>
+    <message>
+        <source>Let %1 help</source>
+        <translation>让 %1 帮忙</translation>
+    </message>
+    <message>
+        <source>Play for a while. You can undo what didn&apos;t help.</source>
+        <translation>先玩一会儿。没有帮助的更改可以撤销。</translation>
     </message>
     <message>
         <source>This is all they get to see. No files, no log, and nobody else&apos;s name.</source>
-        <translation type="unfinished"></translation>
+        <translation>对方只能看到这些。没有文件，没有日志，也没有其他人的名字。</translation>
     </message>
     <message>
         <source>Portal compared it with how it runs for you.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Nothing changes until you press it, and each can be undone.</source>
-        <translation type="unfinished"></translation>
+        <translation>Portal 已将它与你这里的运行情况进行了比较。</translation>
     </message>
     <message>
         <source>%1 has it now</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 已收到</translation>
     </message>
     <message>
         <source>You hear about it here when they answer.</source>
-        <translation type="unfinished"></translation>
+        <translation>对方回复后，这里会通知你。</translation>
     </message>
     <message>
         <source>Sent to %1</source>
-        <translation type="unfinished"></translation>
+        <translation>已发送给 %1</translation>
     </message>
     <message>
         <source>They decide what to change.</source>
-        <translation type="unfinished"></translation>
+        <translation>要更改什么由对方决定。</translation>
+    </message>
+    <message>
+        <source>%1 sees how it ran here, from %2</source>
+        <translation>%1 能看到这里的运行情况（%2）</translation>
     </message>
     <message>
         <source>This pack is not on this PC, so there is nothing to show.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Add a friend on the Friends page first.</source>
-        <translation type="unfinished"></translation>
+        <translation>这个整合包不在这台电脑上，所以没有可以展示的内容。</translation>
     </message>
     <message>
         <source>%1, made the pack</source>
-        <translation type="unfinished"></translation>
+        <translation>%1，整合包所有者</translation>
     </message>
     <message>
         <source>Looking at how it runs here</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>They see that something was left out, not what it was.</source>
-        <translation type="unfinished"></translation>
+        <translation>正在查看这里的运行情况</translation>
     </message>
     <message>
         <source>%1 hasn&apos;t answered yet.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 还没有回复。</translation>
     </message>
     <message>
         <source>Likely</source>
-        <translation type="unfinished"></translation>
+        <translation>很可能</translation>
     </message>
     <message>
         <source>Maybe</source>
-        <translation type="unfinished"></translation>
+        <translation>也许</translation>
     </message>
     <message>
         <source>Portal sees nothing that explains it. What they sent is below, for the two of you to talk about.</source>
-        <translation type="unfinished"></translation>
+        <translation>Portal 没有找到能解释问题的原因。对方发来的内容在下面，你们可以一起讨论。</translation>
+    </message>
+    <message>
+        <source>How it runs for others</source>
+        <translation>在其他人那里的运行情况</translation>
+    </message>
+    <message>
+        <source>asked, no answer yet</source>
+        <translation>已询问，还没有回复</translation>
+    </message>
+    <message>
+        <source>runs well</source>
+        <translation>运行流畅</translation>
+    </message>
+    <message>
+        <source>has trouble too</source>
+        <translation>也有问题</translation>
+    </message>
+    <message>
+        <source>Hide</source>
+        <translation>隐藏</translation>
+    </message>
+    <message>
+        <source>Show</source>
+        <translation>显示</translation>
+    </message>
+    <message>
+        <source>Ask friends who play the same pack. The more it runs well for, the clearer the difference.</source>
+        <translation>问问玩同一个整合包的好友。运行流畅的人越多，差别就越明显。</translation>
+    </message>
+    <message>
+        <source>Ask others</source>
+        <translation>询问其他人</translation>
+    </message>
+    <message numerus="yes">
+        <source>Ask %Ln friends</source>
+        <translation>
+            <numerusform>询问 %Ln 位好友</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Choose who to ask</source>
+        <translation>选择要询问的人</translation>
     </message>
     <message>
         <source>How it runs for %1</source>
-        <translation type="unfinished"></translation>
+        <translation>在 %1 那里的运行情况</translation>
     </message>
     <message>
         <source>%1 left some of it out.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 去掉了其中一部分。</translation>
     </message>
     <message>
         <source>%1 has not answered yet. You hear about it here when they do.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 还没有回复。对方回复后，这里会通知你。</translation>
     </message>
     <message>
         <source>%1 found nothing Portal could change for you. Ask them what they think.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 没有发现 Portal 能帮你更改的地方。问问对方怎么看。</translation>
     </message>
     <message>
         <source>Done. Play to see whether that was it.</source>
-        <translation type="unfinished"></translation>
+        <translation>已完成。玩一下，看看问题是不是出在这里。</translation>
+    </message>
+    <message>
+        <source>%1&apos;s idea, %2</source>
+        <translation>%1 的建议，%2</translation>
     </message>
     <message>
         <source>Undo</source>
-        <translation type="unfinished">撤销</translation>
+        <translation>撤销</translation>
     </message>
     <message>
         <source>Try again</source>
@@ -11105,27 +11155,61 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     </message>
     <message>
         <source>Do it</source>
-        <translation type="unfinished"></translation>
+        <translation>应用</translation>
     </message>
     <message>
         <source>No, thanks</source>
-        <translation type="unfinished">不用了</translation>
+        <translation>不用了</translation>
     </message>
     <message>
         <source>We are done</source>
-        <translation type="unfinished"></translation>
+        <translation>问题已处理</translation>
+    </message>
+    <message>
+        <source>It disappears for both of you</source>
+        <translation>双方都不会再看到它</translation>
+    </message>
+    <message>
+        <source>Keep it</source>
+        <translation>保留</translation>
+    </message>
+    <message>
+        <source>Keep them all</source>
+        <translation>全部保留</translation>
+    </message>
+    <message>
+        <source>They stay, and can&apos;t be undone here any more</source>
+        <translation>更改会保留，之后无法再在这里撤销</translation>
+    </message>
+    <message numerus="yes">
+        <source>Propose %Ln changes</source>
+        <translation>
+            <numerusform>建议 %Ln 项更改</numerusform>
+        </translation>
     </message>
     <message>
         <source>Take it back</source>
-        <translation type="unfinished">撤回</translation>
+        <translation>撤回</translation>
+    </message>
+    <message>
+        <source>the game</source>
+        <translation>游戏</translation>
+    </message>
+    <message>
+        <source>Nothing changes until you press it, and each can be undone, also after you played.</source>
+        <translation>点击“应用”之前不会做任何更改。每一项都可以撤销，玩过之后也行。</translation>
+    </message>
+    <message>
+        <source>Help goes to a friend with a Portal account, and you have none yet. Add one on the Friends page.</source>
+        <translation>只有拥有 Portal 账户的好友才能帮忙，而你还没有这样的好友。在“好友”页面添加一位。</translation>
+    </message>
+    <message>
+        <source>They see which parts you left out, not what was in them.</source>
+        <translation>对方会看到你去掉了哪些部分，但看不到其中的内容。</translation>
     </message>
     <message>
         <source>Put it away</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>It goes for both of you</source>
-        <translation type="unfinished"></translation>
+        <translation>移除</translation>
     </message>
     <message>
         <source>Close</source>
@@ -11133,23 +11217,30 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     </message>
     <message>
         <source>Send to %1</source>
-        <translation type="unfinished"></translation>
+        <translation>发送给 %1</translation>
     </message>
     <message>
         <source>Choose a friend</source>
-        <translation type="unfinished">选择好友</translation>
-    </message>
-    <message>
-        <source>Propose it</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Propose these %1</source>
-        <translation type="unfinished"></translation>
+        <translation>选择好友</translation>
     </message>
     <message>
         <source>Say you found nothing</source>
-        <translation type="unfinished"></translation>
+        <translation>告诉对方没找到原因</translation>
+    </message>
+</context>
+<context>
+    <name>HelpNotes</name>
+    <message>
+        <source>%1 could not be read.</source>
+        <translation>无法读取 %1。</translation>
+    </message>
+    <message>
+        <source>It was changed again since, so it stays as it is.</source>
+        <translation>它之后又被改过，所以保持现状。</translation>
+    </message>
+    <message>
+        <source>%1 could not be written.</source>
+        <translation>无法写入 %1。</translation>
     </message>
 </context>
 <context>
@@ -11164,251 +11255,387 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     </message>
     <message>
         <source>The last game closed normally</source>
-        <translation type="unfinished"></translation>
+        <translation>上次游戏正常关闭</translation>
     </message>
     <message>
         <source>The last game ran out of memory</source>
-        <translation type="unfinished"></translation>
+        <translation>上次游戏内存不足</translation>
     </message>
     <message>
         <source>The last game crashed in the graphics driver</source>
-        <translation type="unfinished"></translation>
+        <translation>上次游戏因显卡驱动崩溃</translation>
     </message>
     <message>
         <source>The last game crashed over a mod</source>
-        <translation type="unfinished"></translation>
+        <translation>上次游戏因 Mod 崩溃</translation>
     </message>
     <message>
         <source>The last game crashed over its Java</source>
-        <translation type="unfinished"></translation>
+        <translation>上次游戏因 Java 崩溃</translation>
     </message>
     <message>
         <source>The last game stopped because the PC had no memory left</source>
-        <translation type="unfinished"></translation>
+        <translation>上次游戏停止，因为电脑没有剩余内存</translation>
     </message>
     <message>
         <source>The last game crashed</source>
-        <translation type="unfinished"></translation>
+        <translation>上次游戏崩溃了</translation>
     </message>
     <message>
         <source>The report points at %1</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>It points at a mod no site lists</source>
-        <translation type="unfinished"></translation>
+        <translation>报告指向 %1</translation>
     </message>
     <message>
         <source>Version %1 of the pack, the newest is %2</source>
-        <translation type="unfinished"></translation>
+        <translation>整合包版本 %1，最新版本是 %2</translation>
     </message>
     <message>
         <source>Version %1 of the pack, the newest</source>
-        <translation type="unfinished"></translation>
+        <translation>整合包版本 %1，已是最新</translation>
     </message>
     <message>
         <source>Missing: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>缺少：%1</translation>
     </message>
     <message>
         <source>Switched off: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>已关闭：%1</translation>
     </message>
     <message>
         <source>On another version: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>版本不同：%1</translation>
     </message>
     <message>
         <source>Added: %1</source>
-        <translation type="unfinished">新增：%1</translation>
-    </message>
-    <message>
-        <source>1 more file that no site lists</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>%1 more files that no site lists</source>
-        <translation type="unfinished"></translation>
+        <translation>新增：%1</translation>
     </message>
     <message>
         <source>The game may take %1 of %2</source>
-        <translation type="unfinished"></translation>
+        <translation>游戏最多可用 %2 中的 %1</translation>
     </message>
     <message>
         <source>The game may take %1</source>
-        <translation type="unfinished"></translation>
+        <translation>游戏最多可用 %1</translation>
     </message>
     <message>
         <source>%1 of memory</source>
-        <translation type="unfinished"></translation>
+        <translation>内存 %1</translation>
     </message>
     <message>
         <source>Graphics: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>显卡：%1</translation>
     </message>
     <message>
         <source>The game ran on %1</source>
-        <translation type="unfinished"></translation>
+        <translation>游戏在 %1 上运行</translation>
     </message>
     <message>
         <source>Sees %1 chunks far</source>
-        <translation type="unfinished"></translation>
+        <translation>渲染距离 %1 区块</translation>
     </message>
     <message>
         <source>%1 chunks are alive</source>
-        <translation type="unfinished"></translation>
+        <translation>模拟距离 %1 区块</translation>
     </message>
     <message>
         <source>A shader is on</source>
-        <translation type="unfinished"></translation>
+        <translation>光影已开启</translation>
     </message>
     <message>
         <source>No shader</source>
-        <translation type="unfinished"></translation>
+        <translation>没有光影</translation>
     </message>
     <message>
         <source>VSync is on</source>
-        <translation type="unfinished"></translation>
+        <translation>垂直同步已开启</translation>
     </message>
     <message>
-        <source>Held at %1 frames a second</source>
-        <translation type="unfinished"></translation>
+        <source>%1 seconds</source>
+        <translation>%1 秒</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln minutes</source>
+        <translation>
+            <numerusform>%Ln 分钟</numerusform>
+        </translation>
     </message>
     <message>
-        <source>It takes %1 seconds to the title screen</source>
-        <translation type="unfinished"></translation>
+        <source>It stood still once in %1, for %2</source>
+        <translation>%1内卡住了一次，持续 %2</translation>
+    </message>
+    <message numerus="yes">
+        <source>It stood still %Ln times in %1, and the longest took %2</source>
+        <translation>
+            <numerusform>%1内卡住了 %Ln 次，最长一次持续 %2</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>It points at %Ln mods no site lists</source>
+        <translation>
+            <numerusform>报告指向 %Ln 个任何网站都没有收录的 Mod</numerusform>
+        </translation>
     </message>
     <message>
-        <source>It takes %1 minutes to the title screen</source>
-        <translation type="unfinished"></translation>
+        <source>Version %1 of the pack</source>
+        <translation>整合包版本 %1</translation>
+    </message>
+    <message>
+        <source>What is different from it could not be found out</source>
+        <translation>无法确定与该版本有什么不同</translation>
+    </message>
+    <message>
+        <source>Nothing is added, missing or on another version</source>
+        <translation>没有新增、缺少或版本不同的内容</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln more files that no site lists</source>
+        <translation>
+            <numerusform>另有 %Ln 个任何网站都没有收录的文件</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln mods in all</source>
+        <translation>
+            <numerusform>共 %Ln 个 Mod</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>no mod loader</source>
+        <translation>无 Mod 加载器</translation>
+    </message>
+    <message>
+        <source>Processor: %1</source>
+        <translation>处理器：%1</translation>
+    </message>
+    <message numerus="yes">
+        <source>It does %Ln things at a time</source>
+        <translation>
+            <numerusform>可同时处理 %Ln 项任务</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>VSync is off</source>
+        <translation>垂直同步已关闭</translation>
+    </message>
+    <message>
+        <source>Held at %1 frames a second at most</source>
+        <translation>帧率上限为每秒 %1 帧</translation>
+    </message>
+    <message>
+        <source>No limit on frames</source>
+        <translation>帧率无上限</translation>
+    </message>
+    <message numerus="yes">
+        <source>It takes %Ln seconds to the title screen</source>
+        <translation>
+            <numerusform>进入标题画面需要 %Ln 秒</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>In the last games it ran at %1 frames a second, and at %2 in the slow moments</source>
+        <translation>最近几次游戏每秒 %1 帧，慢的时候每秒 %2 帧</translation>
+    </message>
+    <message>
+        <source>It never stood still</source>
+        <translation>从未卡住</translation>
+    </message>
+    <message>
+        <source>None of that was Java tidying its memory</source>
+        <translation>没有一次是 Java 在整理内存</translation>
+    </message>
+    <message>
+        <source>That was Java tidying its memory</source>
+        <translation>当时 Java 正在整理内存</translation>
+    </message>
+    <message>
+        <source>%1 of those times it was Java tidying its memory</source>
+        <translation>其中 %1 次是 Java 在整理内存</translation>
     </message>
     <message>
         <source>They play an older version of the pack</source>
-        <translation type="unfinished"></translation>
+        <translation>对方玩的是旧版整合包</translation>
     </message>
     <message>
         <source>They have version %1 and the newest is %2.</source>
-        <translation type="unfinished"></translation>
+        <translation>对方的版本是 %1，最新版本是 %2。</translation>
     </message>
     <message>
         <source>Their pack is not like yours</source>
-        <translation type="unfinished"></translation>
+        <translation>对方的整合包和你的不一样</translation>
     </message>
     <message>
         <source>On another version: %1.</source>
-        <translation type="unfinished"></translation>
+        <translation>版本不同：%1。</translation>
     </message>
     <message>
         <source>Missing or switched off: %1.</source>
-        <translation type="unfinished"></translation>
+        <translation>缺少或已关闭：%1。</translation>
     </message>
     <message>
         <source>%1 is not in the pack, and the crash points at it</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 不在整合包中，而崩溃指向它</translation>
     </message>
     <message>
         <source>They added it themselves.</source>
-        <translation type="unfinished"></translation>
+        <translation>这是对方自己添加的。</translation>
     </message>
     <message>
         <source>The game has too little memory</source>
-        <translation type="unfinished"></translation>
+        <translation>游戏的内存太少</translation>
     </message>
     <message>
         <source>It may take %1 and ran out. Their PC has %2.</source>
-        <translation type="unfinished"></translation>
+        <translation>游戏最多可用 %1，已经用完。对方的电脑有 %2。</translation>
     </message>
     <message>
         <source>The game ran out of memory, and their PC has no more to give</source>
-        <translation type="unfinished"></translation>
+        <translation>游戏内存不足，而对方的电脑也没有更多内存可以分配</translation>
     </message>
     <message>
         <source>A shorter view and no shader make it need less.</source>
-        <translation type="unfinished"></translation>
+        <translation>降低渲染距离并关闭光影，可以减少内存占用。</translation>
     </message>
     <message>
         <source>Their PC had no memory left</source>
-        <translation type="unfinished"></translation>
+        <translation>对方的电脑没有剩余内存</translation>
     </message>
     <message>
         <source>The game may take %1 of %2, and other programs need some too.</source>
-        <translation type="unfinished"></translation>
+        <translation>游戏最多可用 %2 中的 %1，而其他程序也需要一些。</translation>
     </message>
     <message>
         <source>Closing other programs first leaves the game more.</source>
-        <translation type="unfinished"></translation>
+        <translation>先关闭其他程序，可以给游戏留出更多内存。</translation>
     </message>
     <message>
         <source>The game runs on the wrong Java</source>
-        <translation type="unfinished"></translation>
+        <translation>游戏使用了错误的 Java</translation>
     </message>
     <message>
         <source>It ran on Java %1.</source>
-        <translation type="unfinished"></translation>
+        <translation>游戏使用的是 Java %1。</translation>
     </message>
     <message>
         <source>Portal can get the one it needs.</source>
-        <translation type="unfinished"></translation>
+        <translation>Portal 可以获取它需要的 Java。</translation>
     </message>
     <message>
         <source>The graphics driver crashed</source>
-        <translation type="unfinished"></translation>
+        <translation>显卡驱动崩溃了</translation>
     </message>
     <message>
         <source>A newer driver from the maker of their graphics chip often cures that.</source>
-        <translation type="unfinished"></translation>
+        <translation>从对方的显卡厂商那里更新驱动，通常能解决这个问题。</translation>
     </message>
     <message>
         <source>They have mods the pack doesn&apos;t have</source>
-        <translation type="unfinished"></translation>
+        <translation>对方有整合包之外的 Mod</translation>
     </message>
     <message>
         <source>Added: %1.</source>
-        <translation type="unfinished"></translation>
+        <translation>新增：%1。</translation>
+    </message>
+    <message numerus="yes">
+        <source>It runs well for %Ln friends who have only the pack.</source>
+        <translation>
+            <numerusform>有 %Ln 位好友只装了整合包本身的内容，运行流畅。</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1. Times it was for memory: %2.</source>
+        <translation>%1。其中 %2 次是因为内存。</translation>
+    </message>
+    <message>
+        <source>The game may take %1.</source>
+        <translation>游戏最多可用 %1。</translation>
+    </message>
+    <message>
+        <source>Where it runs well it may take %1.</source>
+        <translation>在运行流畅的电脑上最多可用 %1。</translation>
+    </message>
+    <message>
+        <source>The game stands still while Java tidies its memory</source>
+        <translation>Java 整理内存时游戏会卡住</translation>
+    </message>
+    <message>
+        <source>%1. Java had little to do with it.</source>
+        <translation>%1。这和 Java 关系不大。</translation>
+    </message>
+    <message>
+        <source>They see %1 chunks far, and where it runs well it is %2.</source>
+        <translation>对方的渲染距离是 %1 区块，而在运行流畅的电脑上是 %2 区块。</translation>
+    </message>
+    <message>
+        <source>%1 is not in the pack.</source>
+        <translation>%1 不在整合包中。</translation>
+    </message>
+    <message>
+        <source>Not in the pack: %1.</source>
+        <translation>不在整合包中：%1。</translation>
+    </message>
+    <message>
+        <source>The game stands still now and then</source>
+        <translation>游戏时不时会卡住</translation>
+    </message>
+    <message>
+        <source>The game runs on another Java</source>
+        <translation>游戏使用了不同的 Java</translation>
+    </message>
+    <message>
+        <source>It ran on Java %1, and on Java %2 where it runs well.</source>
+        <translation>游戏使用的是 Java %1，而在运行流畅的电脑上使用的是 Java %2。</translation>
     </message>
     <message>
         <source>The game runs on the slower of two graphics chips</source>
-        <translation type="unfinished"></translation>
+        <translation>游戏在两块显卡中较慢的那块上运行</translation>
     </message>
     <message>
         <source>It ran on %1.</source>
-        <translation type="unfinished"></translation>
+        <translation>游戏当时在 %1 上运行。</translation>
     </message>
     <message>
         <source>A shader is on, and their graphics chip is a small one</source>
-        <translation type="unfinished"></translation>
+        <translation>光影已开启，而对方的显卡性能较弱</translation>
     </message>
     <message>
         <source>Without it the game runs several times faster on such a chip.</source>
-        <translation type="unfinished"></translation>
+        <translation>在这样的显卡上，关闭光影后游戏会快好几倍。</translation>
     </message>
     <message>
         <source>They see very far</source>
-        <translation type="unfinished"></translation>
+        <translation>对方的渲染距离很高</translation>
     </message>
     <message>
         <source>%1 chunks, and you see %2.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 区块，而你是 %2 区块。</translation>
     </message>
     <message>
         <source>%1 chunks.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 区块。</translation>
     </message>
     <message>
         <source>The game has less memory than yours</source>
-        <translation type="unfinished"></translation>
+        <translation>游戏的内存比你的少</translation>
     </message>
     <message>
         <source>%1, and yours has %2.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1，而你的有 %2。</translation>
     </message>
     <message>
         <source>The game may take almost all of their memory</source>
-        <translation type="unfinished"></translation>
+        <translation>游戏几乎可以占用对方的全部内存</translation>
     </message>
     <message>
         <source>%1 of %2. Windows then moves memory to the drive, which makes everything stutter.</source>
-        <translation type="unfinished"></translation>
+        <translation>占了 %2 中的 %1。这时 Windows 会把内存中的数据移到磁盘上，一切都会变卡。</translation>
+    </message>
+    <message>
+        <source>The game is slow on their PC</source>
+        <translation>游戏在对方的电脑上运行缓慢</translation>
+    </message>
+    <message>
+        <source>It ran at %1 frames a second, and at %2 where it runs well.</source>
+        <translation>游戏每秒 %1 帧，而在运行流畅的电脑上每秒 %2 帧。</translation>
     </message>
 </context>
 <context>
@@ -14254,6 +14481,10 @@ What would you like to do with %2?</source>
         <translation>实例文件夹复制失败。</translation>
     </message>
     <message>
+        <source>Portal could not write to the new instance. Check that the drive has room, then try again.</source>
+        <translation>Portal 无法写入新实例。检查磁盘是否有足够空间，然后重试。</translation>
+    </message>
+    <message>
         <source>The settings of the copy could not be read. Another program may have them open; try again in a moment.</source>
         <translation>无法读取副本的设置。它们可能被其他程序打开着；稍后再试。</translation>
     </message>
@@ -15648,14 +15879,6 @@ Pack update available: %1</source>
         <translation>测试版 %1 已结束</translation>
     </message>
     <message>
-        <source>1 new change in the test %1</source>
-        <translation>测试版 %1 中有 1 项新更改</translation>
-    </message>
-    <message>
-        <source>%1 new changes in the test %2</source>
-        <translation>测试版 %2 中有 %1 项新更改</translation>
-    </message>
-    <message>
         <source>This is the test %1</source>
         <translation>这是测试版 %1</translation>
     </message>
@@ -15668,12 +15891,22 @@ Pack update available: %1</source>
         <translation>它与 %1 相互独立。你在这里做的任何事都不会影响整合包及其世界。</translation>
     </message>
     <message>
-        <source>Get them</source>
-        <translation>获取</translation>
-    </message>
-    <message>
         <source>Add to the test</source>
         <translation>添加到测试版</translation>
+    </message>
+    <message numerus="yes">
+        <source>Help changed %Ln things here</source>
+        <translation>
+            <numerusform>好友帮忙改了 %Ln 处</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Play for a while. You can undo what didn&apos;t help.</source>
+        <translation>先玩一会儿。没有帮助的更改可以撤销。</translation>
+    </message>
+    <message>
+        <source>Keep or undo</source>
+        <translation>保留或撤销</translation>
     </message>
     <message>
         <source>Pushing to your friends</source>
@@ -15948,6 +16181,16 @@ Pack update available: %1</source>
         <translation>
             <numerusform>%Ln 个 Mod 更新</numerusform>
         </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln new changes in the test %1</source>
+        <translation>
+            <numerusform>测试版 %1 有 %Ln 项新更改</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>See what&apos;s new</source>
+        <translation>查看新内容</translation>
     </message>
     <message numerus="yes">
         <source>Update all leaves the %Ln mods held at their versions.</source>
@@ -24706,6 +24949,14 @@ Takes effect with your next push.</source>
         <translation>你已退出 Modrinth 登录，而共享整合包要通过它获取。</translation>
     </message>
     <message>
+        <source>There is a newer version of this pack. Friends changed mods in the one you have, and only somebody signed in to Portal finds out whether those stay. Sign in, or update by hand.</source>
+        <translation>这个整合包有更新的版本。好友更改过你现有版本中的 Mod，只有登录 Portal 后才能知道这些更改是否会保留。登录，或手动更新。</translation>
+    </message>
+    <message>
+        <source>There is a newer version of this pack, but Portal did not say in time whether the mods friends changed stay in it. It is tried again the next time you play.</source>
+        <translation>这个整合包有更新的版本，但 Portal 没能及时确认好友更改的 Mod 是否会保留。下次游戏时会再试一次。</translation>
+    </message>
+    <message>
         <source>This pack is not shared with you any more, or its owner took it down. It gets no more updates. You keep the instance and your worlds.</source>
         <translation>这个整合包已不再与你共享，或者所有者已将它撤下。它不会再有更新。实例和你的世界都会保留。</translation>
     </message>
@@ -24724,6 +24975,10 @@ Takes effect with your next push.</source>
     <message>
         <source>The owner sent version %1 while you were looking at version %2. Have a look at the new one first.</source>
         <translation>你查看版本 %2 时，所有者又发布了版本 %1。先看看新的版本。</translation>
+    </message>
+    <message>
+        <source>The pack changed again while you were looking. Have a look at what is new first.</source>
+        <translation>你查看时整合包又有了更改。先看看新的内容。</translation>
     </message>
     <message>
         <source>Version %1 was left out, as you chose.</source>
@@ -26135,8 +26390,12 @@ Are you sure?</source>
         <translation>整合包中现在已是它的另一个版本</translation>
     </message>
     <message>
-        <source>The pack changed this too in the meantime. Taking it in uses this one.</source>
-        <translation>在此期间，整合包也改动了这个 Mod。采纳后会使用这一个。</translation>
+        <source>You changed this too. Making it a version uses this one.</source>
+        <translation>你也改了这一项。做成新版本时会以这里的为准。</translation>
+    </message>
+    <message>
+        <source>This was changed in the meantime too. Taking it in uses this one.</source>
+        <translation>这一项在此期间也被改过。采纳后会以这里的为准。</translation>
     </message>
 </context>
 <context>
@@ -26181,36 +26440,52 @@ Are you sure?</source>
         <source>Take back</source>
         <translation>撤回</translation>
     </message>
+    <message>
+        <source>Take it out</source>
+        <translation>移除</translation>
+    </message>
+    <message>
+        <source>Everybody goes back to what the pack had before</source>
+        <translation>大家都会恢复到整合包之前的内容</translation>
+    </message>
 </context>
 <context>
     <name>PackCrewDialog</name>
-    <message>
-        <source>added %1</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>took out %1</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>changed %1</source>
-        <translation type="unfinished"></translation>
-    </message>
     <message>
         <source>You</source>
         <translation>你</translation>
     </message>
     <message>
         <source>Somebody</source>
-        <translation type="unfinished"></translation>
+        <translation>某人</translation>
+    </message>
+    <message>
+        <source>You went back to version %1</source>
+        <translation>你退回到了版本 %1</translation>
+    </message>
+    <message>
+        <source>%1 went back to version %2</source>
+        <translation>%1 退回到了版本 %2</translation>
+    </message>
+    <message>
+        <source>Your change was taken out</source>
+        <translation>你的更改已被移除</translation>
+    </message>
+    <message>
+        <source>%1&apos;s change was taken out</source>
+        <translation>%1 的更改已被移除</translation>
     </message>
     <message>
         <source>%1&apos;s suggestion was left out</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 的建议未被采纳</translation>
     </message>
     <message>
         <source>%1 took a suggestion back</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 撤回了一条建议</translation>
+    </message>
+    <message>
+        <source>Your suggestion was left out</source>
+        <translation>你的建议未被采纳</translation>
     </message>
     <message>
         <source>%1 more</source>
@@ -26221,68 +26496,171 @@ Are you sure?</source>
         <translation>%1 和 %2</translation>
     </message>
     <message>
+        <source>%1 %2</source>
+        <comment>who, and what they did: Mia added Sodium</comment>
+        <translation>%1 %2</translation>
+    </message>
+    <message>
         <source>Looking after %1</source>
-        <translation type="unfinished"></translation>
+        <translation>维护“%1”</translation>
     </message>
     <message>
         <source>Friends you choose can suggest changes to this pack. Nothing goes in until you say yes.</source>
-        <translation type="unfinished"></translation>
+        <translation>你选择的好友可以对这个整合包提出更改建议。在你同意之前，什么都不会加入。</translation>
     </message>
     <message>
         <source>Your friends suggest, you say yes, and everybody gets a new version.</source>
-        <translation type="unfinished"></translation>
+        <translation>好友提建议，你来同意，然后大家都会收到新版本。</translation>
+    </message>
+    <message>
+        <source>Everything your friends do to this pack is here, and you can undo it.</source>
+        <translation>好友对这个整合包做的一切都在这里，你都可以撤销。</translation>
+    </message>
+    <message>
+        <source>Change the pack in your own instance, then send it. Everybody gets it the next time they play, with your name on it.</source>
+        <translation>在你自己的实例中更改整合包，然后发送。大家下次游戏时就会收到，并会看到你的名字。</translation>
     </message>
     <message>
         <source>Change the pack in your own instance, then suggest what you changed. %1 says yes, and everybody gets it.</source>
-        <translation type="unfinished"></translation>
+        <translation>在你自己的实例中更改整合包，然后提出建议。%1 同意后，大家都会收到。</translation>
     </message>
     <message>
         <source>Its owner</source>
-        <translation type="unfinished"></translation>
+        <translation>所有者</translation>
     </message>
     <message>
         <source>What changed in this pack, and tests of it that you can try.</source>
-        <translation type="unfinished"></translation>
+        <translation>这个整合包的变更内容，以及你可以试用的测试版。</translation>
     </message>
     <message>
         <source>Changes</source>
-        <translation type="unfinished"></translation>
+        <translation>更改</translation>
     </message>
     <message>
         <source>Tests</source>
-        <translation type="unfinished"></translation>
+        <translation>测试版</translation>
     </message>
     <message>
         <source>People</source>
-        <translation type="unfinished">好友和玩家</translation>
+        <translation>成员</translation>
     </message>
     <message>
         <source>Everybody gets it the next time they play</source>
-        <translation type="unfinished"></translation>
+        <translation>大家下次游戏时就会收到</translation>
     </message>
     <message>
         <source>That didn&apos;t work</source>
         <translation>出了点问题</translation>
     </message>
     <message>
+        <source>Whether the pack still starts with this could not be checked, so your friends don&apos;t have it yet</source>
+        <translation>无法检查整合包这样能否启动，所以还没有发给你的好友</translation>
+    </message>
+    <message>
         <source>The pack would not start like this, so your friends don&apos;t have it yet</source>
-        <translation type="unfinished"></translation>
+        <translation>整合包这样无法启动，所以还没有发给你的好友</translation>
     </message>
     <message>
         <source>Putting it in</source>
-        <translation type="unfinished">正在放入</translation>
+        <translation>正在放入</translation>
+    </message>
+    <message>
+        <source>Send it again</source>
+        <translation>重新发送</translation>
     </message>
     <message>
         <source>Put it right</source>
-        <translation type="unfinished"></translation>
+        <translation>去修复</translation>
     </message>
     <message>
         <source>Send it anyway</source>
-        <translation type="unfinished">仍然发送</translation>
+        <translation>仍然发送</translation>
+    </message>
+    <message>
+        <source>Somebody changed the same thing meanwhile. Whose should count?</source>
+        <translation>在此期间有人改了同样的内容。以谁的为准？</translation>
+    </message>
+    <message>
+        <source>Mine</source>
+        <translation>我的</translation>
+    </message>
+    <message>
+        <source>Not now</source>
+        <translation>以后再说</translation>
+    </message>
+    <message>
+        <source>Do it like this</source>
+        <translation>就这样处理</translation>
+    </message>
+    <message>
+        <source>Back to version %1</source>
+        <translation>退回到版本 %1</translation>
+    </message>
+    <message>
+        <source>Looking at that version</source>
+        <translation>正在查看该版本</translation>
+    </message>
+    <message>
+        <source>Your own copy is like that already, but it has not gone out to your friends.</source>
+        <translation>你自己的副本已经是这样了，但还没有发给你的好友。</translation>
+    </message>
+    <message>
+        <source>The pack is like that already.</source>
+        <translation>整合包已经是这样了。</translation>
+    </message>
+    <message>
+        <source>These changes go out as a new version, so this can be undone the same way. Worlds and settings stay as they are.</source>
+        <translation>这些更改会作为新版本发布，所以也可以用同样的方式撤销。世界和设置保持不变。</translation>
+    </message>
+    <message>
+        <source>Everybody gets these changes the next time they play. Worlds and settings stay as they are.</source>
+        <translation>大家下次游戏时就会收到这些更改。世界和设置保持不变。</translation>
+    </message>
+    <message>
+        <source>This goes to %1 as a suggestion.</source>
+        <translation>这会作为建议发给 %1。</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln changes your friends made since are taken out too.</source>
+        <translation>
+            <numerusform>你的好友在那之后做的 %Ln 项更改也会被移除。</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>You changed something here that has not gone out yet. Mods go back too. Settings, and files that are not on Modrinth, go out with this version.</source>
+        <translation>你在这里有尚未发布的更改。Mod 也会一并退回。设置和不在 Modrinth 上的文件会随这个版本发布。</translation>
+    </message>
+    <message>
+        <source>That version also had files that are not on Modrinth. Portal can&apos;t bring them back: %1</source>
+        <translation>该版本还包含不在 Modrinth 上的文件。Portal 无法恢复它们：%1</translation>
+    </message>
+    <message>
+        <source>Files that are not on Modrinth are not part of this.</source>
+        <translation>不包括不在 Modrinth 上的文件。</translation>
+    </message>
+    <message>
+        <source>OK</source>
+        <translation>确定</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>取消</translation>
+    </message>
+    <message>
+        <source>Send it to everybody</source>
+        <translation>发送给所有人</translation>
+    </message>
+    <message>
+        <source>Go back</source>
+        <translation>退回</translation>
+    </message>
+    <message>
+        <source>Suggest it</source>
+        <translation>提出建议</translation>
     </message>
     <message>
         <source>Different in your instance</source>
-        <translation type="unfinished"></translation>
+        <translation>你的实例中的不同之处</translation>
     </message>
     <message>
         <source>Looking at your files</source>
@@ -26290,119 +26668,273 @@ Are you sure?</source>
     </message>
     <message>
         <source>What you changed is on its way to %1.</source>
-        <translation type="unfinished"></translation>
+        <translation>你的更改已发给 %1。</translation>
     </message>
     <message>
         <source>Nothing yet. Add, update or switch off a mod in this instance, then come back.</source>
-        <translation type="unfinished"></translation>
+        <translation>还没有更改。在此实例中添加、更新或关闭一个 Mod，然后再回来。</translation>
     </message>
     <message>
-        <source>A newer version of the pack is waiting for you. Get that first, so you suggest changes to what everybody has.</source>
-        <translation type="unfinished"></translation>
+        <source>Nothing has changed since you started looking after it together. From now on every version says who changed what.</source>
+        <translation>从你们一起维护到现在，还没有任何更改。以后每个版本都会注明谁改了什么。</translation>
+    </message>
+    <message>
+        <source>Only plays</source>
+        <translation>只玩</translation>
+    </message>
+    <message>
+        <source>Can suggest</source>
+        <translation>可以建议</translation>
+    </message>
+    <message>
+        <source>Can change it</source>
+        <translation>可以更改</translation>
+    </message>
+    <message>
+        <source>What %1 can do</source>
+        <translation>%1 的权限</translation>
+    </message>
+    <message>
+        <source>Owner</source>
+        <translation>所有者</translation>
+    </message>
+    <message>
+        <source>%1 can then put mods from Modrinth on the PC of everybody who plays this pack, also while you are away. You hear about each change, and can undo it or take this back at any time.</source>
+        <translation>之后，%1 可以把 Modrinth 上的 Mod 装到每个玩这个整合包的人的电脑上，你不在时也可以。每次更改都会通知你，你可以随时撤销更改或收回这项权限。</translation>
+    </message>
+    <message>
+        <source>Let %1 change it</source>
+        <translation>允许 %1 更改</translation>
     </message>
     <message>
         <source>Not on Modrinth, so only the owner can add it: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>不在 Modrinth 上，所以只有所有者才能添加：%1</translation>
     </message>
     <message>
         <source>Why? Your friend reads this first</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Suggest 1 change</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Suggest %1 changes</source>
-        <translation type="unfinished"></translation>
+        <translation>为什么？好友会先看到这段话</translation>
     </message>
     <message>
         <source>Waiting for your yes</source>
-        <translation type="unfinished"></translation>
+        <translation>等待你同意</translation>
     </message>
     <message>
         <source>Waiting for %1</source>
-        <translation type="unfinished">正在等待 %1</translation>
+        <translation>等待 %1 同意</translation>
     </message>
     <message>
         <source>the owner</source>
-        <translation type="unfinished"></translation>
+        <translation>所有者</translation>
+    </message>
+    <message>
+        <source>added %1</source>
+        <comment>after You: You added Sodium</comment>
+        <translation>添加了 %1</translation>
+    </message>
+    <message>
+        <source>took out %1</source>
+        <comment>after You: You took out Sodium</comment>
+        <translation>移除了 %1</translation>
+    </message>
+    <message>
+        <source>changed %1</source>
+        <comment>after You: You changed Sodium</comment>
+        <translation>更改了 %1</translation>
+    </message>
+    <message>
+        <source>added %1</source>
+        <comment>after a name: Mia added Sodium</comment>
+        <translation>添加了 %1</translation>
+    </message>
+    <message>
+        <source>took out %1</source>
+        <comment>after a name: Mia took out Sodium</comment>
+        <translation>移除了 %1</translation>
+    </message>
+    <message>
+        <source>changed %1</source>
+        <comment>after a name: Mia changed Sodium</comment>
+        <translation>更改了 %1</translation>
+    </message>
+    <message>
+        <source>What changed in it was not written down</source>
+        <translation>没有记录其中更改了什么</translation>
+    </message>
+    <message>
+        <source>Everybody has what you changed.</source>
+        <translation>你的更改大家都有了。</translation>
+    </message>
+    <message>
+        <source>A newer version of the pack is waiting for you. Get that first, so your changes are to what everybody has.</source>
+        <translation>整合包有新版本在等你。先获取它，这样你的更改才会基于大家现有的版本。</translation>
+    </message>
+    <message>
+        <source>Why? Everybody can read this</source>
+        <translation>为什么？所有人都能看到</translation>
+    </message>
+    <message numerus="yes">
+        <source>Send %Ln changes</source>
+        <translation>
+            <numerusform>发送 %Ln 项更改</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Suggest %Ln changes</source>
+        <translation>
+            <numerusform>建议 %Ln 项更改</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Ask %1 first</source>
+        <translation>先问问 %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>You changed %Ln things here yourself. They go out in the same version as what you take in.</source>
+        <translation>
+            <numerusform>你自己在这里改了 %Ln 处。它们会和你采纳的更改一起在同一个版本中发布。</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Everybody has these</source>
+        <translation>大家已有这些更改</translation>
+    </message>
+    <message>
+        <source>Make it a version</source>
+        <translation>做成新版本</translation>
+    </message>
+    <message>
+        <source>Your own copy doesn&apos;t have them yet. Making it a version puts them there too.</source>
+        <translation>你自己的副本还没有这些更改。做成新版本后，你这里也会有。</translation>
+    </message>
+    <message>
+        <source>You started going back to an earlier version, and that has not gone out yet. Once your next version is out, nobody has these any more.</source>
+        <translation>你已开始退回到较早的版本，但还没有发布。你的下一个版本发布后，大家就不再有这些更改。</translation>
+    </message>
+    <message>
+        <source>Keep them</source>
+        <translation>保留</translation>
+    </message>
+    <message>
+        <source>Your friends want different things for %1</source>
+        <translation>你的好友对 %1 有不同的想法</translation>
+    </message>
+    <message>
+        <source>Somebody who has left</source>
+        <translation>已退出的成员</translation>
+    </message>
+    <message>
+        <source>Take this one</source>
+        <translation>采用这个</translation>
+    </message>
+    <message>
+        <source>The others are left out</source>
+        <translation>其他的不会被采纳</translation>
     </message>
     <message>
         <source>Take in all %1</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>You changed something here yourself. It goes out in the same version.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>You changed %1 things here yourself. They go out in the same version.</source>
-        <translation type="unfinished"></translation>
+        <translation>全部采纳（%1 项）</translation>
     </message>
     <message>
         <source>What changed</source>
-        <translation type="unfinished">变更内容</translation>
+        <translation>变更内容</translation>
     </message>
     <message>
         <source>Version %1</source>
-        <translation type="unfinished">版本 %1</translation>
+        <translation>版本 %1</translation>
+    </message>
+    <message>
+        <source>Go back to version %1</source>
+        <translation>退回到版本 %1</translation>
     </message>
     <message>
         <source>Choose a friend under People, and what they suggest shows up here.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Nothing has changed since you look after it together. From now on every version says who changed what.</source>
-        <translation type="unfinished"></translation>
+        <translation>在“成员”中选择一位好友，对方的建议就会显示在这里。</translation>
     </message>
     <message>
         <source>A test is an instance of its own beside the pack, with your settings and without your worlds. Only those who press Try it get it.</source>
-        <translation type="unfinished"></translation>
+        <translation>测试版是整合包之外的独立实例，带有你的设置，但不含你的世界。只有点击“试一试”的人才会获得它。</translation>
     </message>
     <message>
         <source>What do you want to try?</source>
-        <translation type="unfinished"></translation>
+        <translation>你想试试什么？</translation>
     </message>
     <message>
         <source>Start a test</source>
-        <translation type="unfinished"></translation>
+        <translation>创建测试版</translation>
+    </message>
+    <message>
+        <source>Everybody can try it</source>
+        <translation>所有人都可以试用</translation>
+    </message>
+    <message>
+        <source>Only friends I choose</source>
+        <translation>仅限我选择的好友</translation>
     </message>
     <message>
         <source>Those who only play the pack see its tests from its next version on.</source>
-        <translation type="unfinished"></translation>
+        <translation>只玩整合包的人，要从下一个版本起才能看到它的测试版。</translation>
     </message>
     <message>
         <source>Started by you, %1</source>
-        <translation type="unfinished"></translation>
+        <translation>由你创建，%1</translation>
     </message>
     <message>
         <source>Started by %1, %2</source>
-        <translation type="unfinished"></translation>
+        <translation>由 %1 创建，%2</translation>
     </message>
     <message>
         <source>Started %1</source>
-        <translation type="unfinished"></translation>
+        <translation>%1创建</translation>
+    </message>
+    <message numerus="yes">
+        <source>For %Ln friends only</source>
+        <translation>
+            <numerusform>仅限 %Ln 位好友</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>With changes from %1</source>
+        <translation>包含 %1 的更改</translation>
+    </message>
+    <message>
+        <source>Began with version %1. The pack is at version %2 now, and a new test instance starts from that.</source>
+        <translation>基于版本 %1。整合包现在是版本 %2，新的测试实例会以它为基础。</translation>
     </message>
     <message>
         <source>The same as version %1 so far.</source>
-        <translation type="unfinished"></translation>
+        <translation>目前与版本 %1 相同。</translation>
+    </message>
+    <message>
+        <source>Your test instance goes to the bin with the worlds you made in it. The pack and its worlds stay as they are.</source>
+        <translation>你的测试实例和你在其中创建的世界会一起移到回收站。整合包和它的世界保持不变。</translation>
+    </message>
+    <message>
+        <source>Stay in it</source>
+        <translation>留下</translation>
+    </message>
+    <message>
+        <source>Leave the test</source>
+        <translation>退出测试版</translation>
+    </message>
+    <message>
+        <source>Leave</source>
+        <translation>退出</translation>
     </message>
     <message>
         <source>Drop it</source>
-        <translation type="unfinished">放弃排查</translation>
+        <translation>结束测试</translation>
     </message>
     <message>
         <source>The test ends. Instances made for it stay until they are deleted.</source>
-        <translation type="unfinished"></translation>
+        <translation>测试会结束。为它创建的实例会保留，直到被删除。</translation>
     </message>
     <message>
         <source>Put it in the pack</source>
-        <translation type="unfinished"></translation>
+        <translation>加入整合包</translation>
     </message>
     <message>
         <source>Suggest it for the pack</source>
-        <translation type="unfinished"></translation>
+        <translation>建议加入整合包</translation>
     </message>
     <message>
         <source>Open</source>
@@ -26422,11 +26954,15 @@ Are you sure?</source>
     </message>
     <message>
         <source>Add friends on the Friends page first. Only they can look after a pack with you.</source>
-        <translation type="unfinished"></translation>
+        <translation>先在“好友”页面添加好友。只有好友才能和你一起维护整合包。</translation>
     </message>
     <message>
         <source>Nobody else yet.</source>
-        <translation type="unfinished"></translation>
+        <translation>还没有其他人。</translation>
+    </message>
+    <message>
+        <source>Those you chose find this in Portal once they have your next version of the pack.</source>
+        <translation>你选择的好友获得整合包的下一个版本后，就能在 Portal 中看到这里。</translation>
     </message>
     <message>
         <source>%1 (you)</source>
@@ -26434,19 +26970,19 @@ Are you sure?</source>
     </message>
     <message>
         <source>Offer help</source>
-        <translation type="unfinished"></translation>
+        <translation>主动帮忙</translation>
     </message>
     <message>
         <source>Asks %1 to show you how the pack runs there</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>%1 may suggest changes</source>
-        <translation type="unfinished"></translation>
+        <translation>请求 %1 让你看看整合包在对方那里的运行情况</translation>
     </message>
     <message>
         <source>Stop looking after it</source>
-        <translation type="unfinished"></translation>
+        <translation>不再维护</translation>
+    </message>
+    <message>
+        <source>See the update</source>
+        <translation>查看更新</translation>
     </message>
     <message>
         <source>Close</source>
@@ -26514,31 +27050,31 @@ Are you sure?</source>
     <name>PackInviteMenu</name>
     <message>
         <source>You are not sharing a pack yet</source>
-        <translation type="unfinished">你还没有分享整合包</translation>
+        <translation>你还没有分享整合包</translation>
     </message>
     <message>
         <source>%1, joined</source>
-        <translation type="unfinished"></translation>
+        <translation>%1，已加入</translation>
     </message>
     <message>
         <source>%1, invited</source>
-        <translation type="unfinished"></translation>
+        <translation>%1，已邀请</translation>
     </message>
     <message>
         <source>Invited %1 to %2</source>
-        <translation type="unfinished">已邀请 %1 加入 %2</translation>
+        <translation>已邀请 %1 加入 %2</translation>
     </message>
     <message>
         <source>It shows in their Portal, and waits there if they are away.</source>
-        <translation type="unfinished">邀请会显示在对方的 Portal 中，对方不在时也会一直保留。</translation>
+        <translation>邀请会显示在对方的 Portal 中，对方不在时也会一直保留。</translation>
     </message>
     <message>
         <source>Share an instance</source>
-        <translation type="unfinished">分享实例</translation>
+        <translation>分享实例</translation>
     </message>
     <message>
         <source>Share another instance</source>
-        <translation type="unfinished">分享另一个实例</translation>
+        <translation>分享另一个实例</translation>
     </message>
 </context>
 <context>
@@ -26579,6 +27115,10 @@ Are you sure?</source>
         <translation>“%1”的更新</translation>
     </message>
     <message>
+        <source>You have everything %1 changed.</source>
+        <translation>%1 的更改你都有了。</translation>
+    </message>
+    <message>
         <source>You are on version %1, the newest one.</source>
         <translation>你当前的版本是 %1，已是最新。</translation>
     </message>
@@ -26595,12 +27135,28 @@ Are you sure?</source>
         <translation>整合包已在你的游戏库中，但文件没有下载完。最新版本是 %1。</translation>
     </message>
     <message>
+        <source>You said no to these changes, so Play leaves the pack alone. You can still bring them in here.</source>
+        <translation>你拒绝了这些更改，所以“开始游戏”不会改动整合包。你仍然可以在这里装上它们。</translation>
+    </message>
+    <message>
+        <source>%1 changed the pack. %2 allows that. It comes in the next time you play, or update now and look it over first.</source>
+        <translation>%1 更改了整合包，%2 允许对方这样做。下次游戏时会自动装上，也可以现在更新，先看一看。</translation>
+    </message>
+    <message>
+        <source>A friend</source>
+        <translation>一位好友</translation>
+    </message>
+    <message>
         <source>You said no to version %1, so Play leaves it alone. You can still bring it in here.</source>
         <translation>你拒绝了版本 %1，所以“开始游戏”不会安装它。你仍然可以在这里安装。</translation>
     </message>
     <message>
         <source>%1 pushed version %2 %3. It comes in the next time you play, or update now and look it over first.</source>
         <translation>%1 %3推送了版本 %2。下次游戏时会自动装上，也可以现在更新，先看一看。</translation>
+    </message>
+    <message>
+        <source>%1 changed something since, which is in it too.</source>
+        <translation>之后 %1 又做了更改，也包含在内。</translation>
     </message>
     <message>
         <source>%1 pushed version %2. It comes in the next time you play, or update now and look it over first.</source>
@@ -29347,127 +29903,175 @@ Are you sure?</source>
     </message>
     <message>
         <source>a mod</source>
-        <translation type="unfinished"></translation>
+        <translation>某个 Mod</translation>
     </message>
     <message>
         <source>a pack</source>
-        <translation type="unfinished">一个整合包</translation>
+        <translation>一个整合包</translation>
     </message>
     <message>
         <source>Take a look</source>
         <translation>看看</translation>
     </message>
     <message>
+        <source>%1 would like to know how %2 runs for you</source>
+        <translation>%1 想知道 %2 在你那里运行得怎么样</translation>
+    </message>
+    <message>
+        <source>It helps them find out why it runs badly for somebody else. You choose what they see.</source>
+        <translation>这能帮对方找出它在别人那里运行不佳的原因。对方能看到什么由你决定。</translation>
+    </message>
+    <message>
+        <source>%1 showed you how %2 runs</source>
+        <translation>%1 向你展示了 %2 的运行情况</translation>
+    </message>
+    <message>
+        <source>Portal compares it with the PC it runs badly on.</source>
+        <translation>Portal 会将它与运行不佳的那台电脑进行比较。</translation>
+    </message>
+    <message>
         <source>%1 would like to help with %2</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 想帮你看看 %2</translation>
     </message>
     <message>
         <source>You choose what they see about how it runs on your PC.</source>
-        <translation type="unfinished"></translation>
+        <translation>它在你电脑上的运行情况，对方能看到多少由你决定。</translation>
     </message>
     <message>
         <source>%1 asks you for help with %2</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 想请你帮忙看看 %2</translation>
     </message>
     <message>
         <source>Portal compares it with yours and names the likely cause.</source>
-        <translation type="unfinished"></translation>
+        <translation>Portal 会将它与你的进行比较，并指出可能的原因。</translation>
     </message>
     <message>
         <source>%1 looked at %2</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 看过了 %2</translation>
     </message>
     <message>
         <source>%1 may have found it for %2</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 可能找到了 %2 的问题所在</translation>
     </message>
     <message>
         <source>They found nothing Portal could change for you.</source>
-        <translation type="unfinished"></translation>
+        <translation>对方没有发现 Portal 能帮你更改的地方。</translation>
     </message>
     <message>
         <source>Nothing changes until you say so.</source>
-        <translation type="unfinished"></translation>
+        <translation>在你同意之前不会做任何更改。</translation>
     </message>
     <message>
         <source>Bring the pack back to how everybody has it</source>
-        <translation type="unfinished"></translation>
+        <translation>把整合包恢复成和大家一样</translation>
     </message>
     <message>
         <source>Run the game on the faster graphics chip</source>
-        <translation type="unfinished"></translation>
+        <translation>在较快的显卡上运行游戏</translation>
     </message>
     <message>
         <source>Let Portal choose the Java that fits</source>
-        <translation type="unfinished"></translation>
+        <translation>让 Portal 选择合适的 Java</translation>
     </message>
     <message>
         <source>Let the game take %1</source>
-        <translation type="unfinished"></translation>
+        <translation>给游戏分配 %1 内存</translation>
     </message>
     <message>
         <source>See %1 chunks far</source>
-        <translation type="unfinished"></translation>
+        <translation>将渲染距离设为 %1 区块</translation>
     </message>
     <message>
         <source>Keep %1 chunks alive</source>
-        <translation type="unfinished"></translation>
+        <translation>将模拟距离设为 %1 区块</translation>
     </message>
     <message>
         <source>Switch %1 off</source>
-        <translation type="unfinished"></translation>
+        <translation>关闭 %1</translation>
     </message>
     <message>
         <source>Switch the shader off</source>
-        <translation type="unfinished"></translation>
+        <translation>关闭光影</translation>
     </message>
     <message>
         <source>The instance is no longer in your library.</source>
-        <translation type="unfinished">实例已不在你的游戏库中。</translation>
+        <translation>实例已不在你的游戏库中。</translation>
+    </message>
+    <message>
+        <source>Portal could not read what this instance runs on.</source>
+        <translation>Portal 无法读取此实例的 Minecraft 版本和加载器。</translation>
+    </message>
+    <message>
+        <source>It is about the pack %1.</source>
+        <translation>这是关于整合包“%1”的。</translation>
     </message>
     <message>
         <source>Sign in to Portal first.</source>
-        <translation type="unfinished"></translation>
+        <translation>先登录 Portal。</translation>
     </message>
     <message>
         <source>Portal could not be reached. Try again in a moment.</source>
-        <translation type="unfinished"></translation>
+        <translation>无法连接到 Portal。稍后再试。</translation>
     </message>
     <message>
         <source>Close the game first.</source>
         <translation>先关闭游戏。</translation>
     </message>
     <message>
+        <source>Nothing was changed, because Portal could not write down how to undo it.</source>
+        <translation>Portal 无法记录如何撤销，所以没有做任何更改。</translation>
+    </message>
+    <message>
         <source>This is not a shared pack any more.</source>
-        <translation type="unfinished"></translation>
+        <translation>这已不再是共享整合包。</translation>
+    </message>
+    <message>
+        <source>The game may take that much already.</source>
+        <translation>游戏已经可以使用这么多内存。</translation>
     </message>
     <message>
         <source>Portal asks for the faster chip already. The settings of Windows or of the graphics driver decide otherwise.</source>
-        <translation type="unfinished"></translation>
+        <translation>Portal 已经在要求使用较快的显卡，但 Windows 或显卡驱动的设置优先生效。</translation>
     </message>
     <message>
-        <source>Portal chooses the Java already. The page of the instance says what the crash needs.</source>
-        <translation type="unfinished"></translation>
+        <source>Portal chooses the Java already. The page of the instance shows what to do about the crash.</source>
+        <translation>Portal 已经在自动选择 Java。实例页面会说明这次崩溃需要怎么处理。</translation>
+    </message>
+    <message>
+        <source>It was changed again since, so it stays as it is.</source>
+        <translation>它之后又被改过，所以保持现状。</translation>
+    </message>
+    <message>
+        <source>The file could not be switched on. Another program may have it open.</source>
+        <translation>无法开启这个文件。它可能被其他程序打开着。</translation>
+    </message>
+    <message>
+        <source>%1 could not be read. The game writes it when it is first played.</source>
+        <translation>无法读取 %1。游戏会在第一次运行时写入它。</translation>
+    </message>
+    <message>
+        <source>This Minecraft has no such setting.</source>
+        <translation>这个 Minecraft 没有此设置。</translation>
+    </message>
+    <message>
+        <source>It is like that already.</source>
+        <translation>已经是这样了。</translation>
     </message>
     <message>
         <source>There is no shader to switch off here.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>The shader&apos;s settings could not be written.</source>
-        <translation type="unfinished"></translation>
+        <translation>这里没有可以关闭的光影。</translation>
     </message>
     <message>
         <source>It is not here any more.</source>
-        <translation type="unfinished"></translation>
+        <translation>它已不在这里。</translation>
     </message>
     <message>
         <source>Modrinth could not be reached, so nothing was changed.</source>
-        <translation type="unfinished"></translation>
+        <translation>无法连接到 Modrinth，所以没有做任何更改。</translation>
     </message>
     <message>
         <source>The file could not be switched off.</source>
-        <translation type="unfinished"></translation>
+        <translation>无法关闭这个文件。</translation>
     </message>
 </context>
 <context>
@@ -31445,24 +32049,20 @@ Are you sure?</source>
 <context>
     <name>Portal::PackCrew</name>
     <message>
-        <source>The changes are in your instance, but the new version did not go out. Push it when you are ready.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Portal could not be reached. Try again in a moment.</source>
-        <translation type="unfinished"></translation>
+        <translation>无法连接到 Portal。稍后再试。</translation>
     </message>
     <message>
         <source>Sign in to Portal first.</source>
-        <translation type="unfinished"></translation>
+        <translation>先登录 Portal。</translation>
     </message>
     <message>
         <source>Only the pack&apos;s owner can start this.</source>
-        <translation type="unfinished"></translation>
+        <translation>只有整合包的所有者才能开始。</translation>
     </message>
     <message>
         <source>Portal could not write to the pack&apos;s folder. Check that the drive has room, then try again.</source>
-        <translation type="unfinished"></translation>
+        <translation>Portal 无法写入整合包的文件夹。检查磁盘是否有足够空间，然后重试。</translation>
     </message>
     <message>
         <source>A mod</source>
@@ -31470,31 +32070,19 @@ Are you sure?</source>
     </message>
     <message>
         <source>A shader pack</source>
-        <translation type="unfinished"></translation>
+        <translation>某个光影包</translation>
     </message>
     <message>
         <source>A resource pack</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>1 change</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>%1 changes</source>
-        <translation type="unfinished"></translation>
+        <translation>某个资源包</translation>
     </message>
     <message>
         <source>%1 suggests %2 for %3</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>%1 for %2 wait for you</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 为“%3”建议了 %2</translation>
     </message>
     <message>
         <source>Friends get them once you say yes.</source>
-        <translation type="unfinished"></translation>
+        <translation>你同意后，好友就会收到。</translation>
     </message>
     <message>
         <source>Take a look</source>
@@ -31502,51 +32090,43 @@ Are you sure?</source>
     </message>
     <message>
         <source>You look after %1 with %2 now</source>
-        <translation type="unfinished"></translation>
+        <translation>你现在和 %2 一起维护“%1”</translation>
     </message>
     <message>
         <source>Change it in your own instance, then suggest what you changed.</source>
-        <translation type="unfinished"></translation>
+        <translation>在你自己的实例中更改，然后把更改作为建议提出。</translation>
     </message>
     <message>
         <source>%1 left %2 as it was</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 没有采纳你对“%2”的建议</translation>
     </message>
     <message>
         <source>What you suggested is in %1 now</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>%1 of your %2 are in %3 now</source>
-        <translation type="unfinished"></translation>
+        <translation>你的建议已加入“%1”</translation>
     </message>
     <message>
         <source>It went out as version %1.</source>
-        <translation type="unfinished"></translation>
+        <translation>已作为版本 %1 发布。</translation>
     </message>
     <message>
         <source>%1 more in the test %2</source>
-        <translation type="unfinished"></translation>
+        <translation>测试版 %2 又有了 %1</translation>
     </message>
     <message>
         <source>Only this instance changes. The pack stays as it is.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Get them</source>
-        <translation>获取</translation>
+        <translation>只有这个实例会更改。整合包保持不变。</translation>
     </message>
     <message>
         <source>This is not a shared pack.</source>
-        <translation type="unfinished"></translation>
+        <translation>这不是共享整合包。</translation>
     </message>
     <message>
         <source>Modrinth could not be reached, so Portal can&apos;t tell what is different here.</source>
-        <translation type="unfinished"></translation>
+        <translation>无法连接到 Modrinth，所以 Portal 无法判断这里有什么不同。</translation>
     </message>
     <message>
         <source>Modrinth did not say what all of the pack&apos;s mods are. Try again in a moment.</source>
-        <translation type="unfinished"></translation>
+        <translation>Modrinth 没有说明整合包中的所有 Mod 分别是什么。稍后再试。</translation>
     </message>
     <message>
         <source>Close the game first.</source>
@@ -31554,47 +32134,189 @@ Are you sure?</source>
     </message>
     <message>
         <source>Choose what to send first.</source>
-        <translation type="unfinished"></translation>
+        <translation>先选择要发送的内容。</translation>
     </message>
     <message>
         <source>You don&apos;t look after this pack any more.</source>
-        <translation type="unfinished"></translation>
+        <translation>你已不再维护这个整合包。</translation>
     </message>
     <message>
         <source>Portal is still putting changes into another pack. Try again when it is done.</source>
-        <translation type="unfinished"></translation>
+        <translation>Portal 还在把更改放入另一个整合包。完成后再试。</translation>
     </message>
     <message>
         <source>The instance is no longer in your library.</source>
-        <translation type="unfinished">实例已不在你的游戏库中。</translation>
+        <translation>实例已不在你的游戏库中。</translation>
     </message>
     <message>
         <source>%1 is running. Close it, then try again.</source>
-        <translation type="unfinished">“%1”正在运行。关闭它，然后重试。</translation>
+        <translation>“%1”正在运行。关闭它，然后重试。</translation>
     </message>
     <message>
         <source>Looking at what is there</source>
-        <translation type="unfinished"></translation>
+        <translation>正在查看现有内容</translation>
     </message>
     <message>
         <source>Modrinth could not be reached, so nothing was changed.</source>
-        <translation type="unfinished"></translation>
+        <translation>无法连接到 Modrinth，所以没有做任何更改。</translation>
+    </message>
+    <message>
+        <source>The changes are in your own instance, but the new version did not go out. Your friends still have the one before.</source>
+        <translation>更改已在你自己的实例中，但新版本没有发布。你的好友仍在使用之前的版本。</translation>
+    </message>
+    <message>
+        <source>somebody you don&apos;t know</source>
+        <translation>你不认识的人</translation>
+    </message>
+    <message>
+        <source>you</source>
+        <translation>你</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln changes</source>
+        <translation>
+            <numerusform>%Ln 项更改</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Waiting for you: %1 for %2</source>
+        <translation>“%2”有 %1等你确认</translation>
+    </message>
+    <message>
+        <source>%1 made %2 to %3</source>
+        <translation>%1 对“%3”做了 %2</translation>
+    </message>
+    <message>
+        <source>Your friends made %1 to %2</source>
+        <translation>你的好友对“%2”做了 %1</translation>
+    </message>
+    <message>
+        <source>Everybody gets them. Your own copy waits for you.</source>
+        <translation>大家都会收到。你自己的副本在等你处理。</translation>
+    </message>
+    <message>
+        <source>%2 lets you change %1</source>
+        <translation>%2 允许你更改“%1”</translation>
+    </message>
+    <message>
+        <source>What you send goes to everybody at once, with your name on it.</source>
+        <translation>你发送的内容会立即发给所有人，并注明你的名字。</translation>
+    </message>
+    <message>
+        <source>In %3 now: %1 of your %2</source>
+        <translation>你的 %2中有 %1 项已加入“%3”</translation>
+    </message>
+    <message>
+        <source>See what&apos;s new</source>
+        <translation>查看新内容</translation>
+    </message>
+    <message>
+        <source>This pack has not gone out yet.</source>
+        <translation>这个整合包还没有发布过。</translation>
+    </message>
+    <message>
+        <source>Nothing was changed, because Portal could not write down how to undo it.</source>
+        <translation>Portal 无法记录如何撤销，所以没有做任何更改。</translation>
+    </message>
+    <message>
+        <source>It was changed again since, so it stays as it is.</source>
+        <translation>它之后又被改过，所以保持现状。</translation>
+    </message>
+    <message>
+        <source>More than 100 changes at once are too many. Send them in parts.</source>
+        <translation>一次最多只能发送 100 项更改。分几次发送。</translation>
+    </message>
+    <message>
+        <source>Get the newest version of the pack first, then send this.</source>
+        <translation>先获取整合包的最新版本，然后再发送。</translation>
+    </message>
+    <message>
+        <source>The pack&apos;s owner says yes to changes. You can suggest this one.</source>
+        <translation>更改需要整合包的所有者同意。你可以把这一项作为建议提出。</translation>
+    </message>
+    <message>
+        <source>Somebody</source>
+        <translation>某人</translation>
+    </message>
+    <message>
+        <source>Portal did not answer, so this may or may not have gone out. Send it again: it can&apos;t go out twice.</source>
+        <translation>Portal 没有响应，所以无法确定这是否已经发布。重新发送即可：不会重复发布。</translation>
+    </message>
+    <message>
+        <source>Portal could not be reached. Nothing was sent.</source>
+        <translation>无法连接到 Portal。没有发送任何内容。</translation>
+    </message>
+    <message>
+        <source>Not all of the pack&apos;s files are here, or Modrinth did not answer just now.</source>
+        <translation>整合包的文件没有全部在这里，或者 Modrinth 刚才没有响应。</translation>
+    </message>
+    <message>
+        <source>Modrinth could not be reached. Try again in a moment.</source>
+        <translation>无法连接到 Modrinth。稍后再试。</translation>
+    </message>
+    <message>
+        <source>Modrinth does not have version %1 any more.</source>
+        <translation>Modrinth 上已不再有版本 %1。</translation>
+    </message>
+    <message>
+        <source>Version %1 never went out completely, so nobody had it. Pick another one.</source>
+        <translation>版本 %1 没有完整发布过，所以谁都没有用过它。选择其他版本。</translation>
+    </message>
+    <message>
+        <source>Modrinth&apos;s answer about version %1 made no sense.</source>
+        <translation>Modrinth 返回的版本 %1 信息无法识别。</translation>
+    </message>
+    <message>
+        <source>Modrinth does not have every mod of version %1 any more, or did not name them all just now.</source>
+        <translation>Modrinth 上已不再有版本 %1 的全部 Mod，或者刚才没有列出全部。</translation>
+    </message>
+    <message>
+        <source>Get the newest version of the pack first.</source>
+        <translation>先获取整合包的最新版本。</translation>
+    </message>
+    <message>
+        <source>Modrinth could not be reached, so Portal can&apos;t tell what is in the pack.</source>
+        <translation>无法连接到 Modrinth，所以 Portal 无法判断整合包里有什么。</translation>
+    </message>
+    <message>
+        <source>Portal could not read what this pack runs on, so nothing was changed.</source>
+        <translation>Portal 无法读取此整合包的 Minecraft 版本和加载器，所以没有做任何更改。</translation>
+    </message>
+    <message>
+        <source>Version %1 was for Minecraft %2. Portal can&apos;t take a pack back to another Minecraft.</source>
+        <translation>版本 %1 适用于 Minecraft %2。Portal 无法把整合包退回到其他 Minecraft 版本。</translation>
+    </message>
+    <message>
+        <source>Version %1 ran on another mod loader. Portal can&apos;t take a pack back to that.</source>
+        <translation>版本 %1 使用的是其他 Mod 加载器。Portal 无法把整合包退回到那个加载器。</translation>
+    </message>
+    <message>
+        <source>Back to version %1</source>
+        <translation>退回到版本 %1</translation>
+    </message>
+    <message>
+        <source>The pack is like that already.</source>
+        <translation>整合包已经是这样了。</translation>
+    </message>
+    <message>
+        <source>More than 100 things are different. That is too much for one suggestion.</source>
+        <translation>有超过 100 处不同。对一条建议来说太多了。</translation>
     </message>
     <message>
         <source>This pack does not run on %1 any more, so nothing was changed.</source>
-        <translation type="unfinished"></translation>
+        <translation>这个整合包已不再使用 %1，所以没有做任何更改。</translation>
     </message>
     <message>
         <source>Finding the files</source>
-        <translation type="unfinished"></translation>
+        <translation>正在查找文件</translation>
     </message>
     <message>
         <source>Modrinth does not offer this any more, so nothing was changed: %1.</source>
-        <translation type="unfinished"></translation>
+        <translation>Modrinth 已不再提供这些内容，所以没有做任何更改：%1。</translation>
     </message>
     <message>
         <source>Changes to %1</source>
-        <translation type="unfinished"></translation>
+        <translation>对“%1”的更改</translation>
     </message>
     <message>
         <source>It could not be added to the install queue.</source>
@@ -31602,67 +32324,67 @@ Are you sure?</source>
     </message>
     <message>
         <source>The download was stopped, so nothing was changed.</source>
-        <translation type="unfinished"></translation>
+        <translation>下载已停止，所以没有做任何更改。</translation>
     </message>
     <message>
         <source>The download did not finish, so nothing was changed.</source>
-        <translation type="unfinished"></translation>
+        <translation>下载没有完成，所以没有做任何更改。</translation>
     </message>
     <message>
         <source>Changing %1 to %2</source>
-        <translation type="unfinished"></translation>
+        <translation>正在将 %1 切换到 %2</translation>
     </message>
     <message>
         <source>%1 %2 is not in Portal&apos;s version list, or the list could not be loaded. The mods are in already; nothing has gone out to friends.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 %2 不在 Portal 的版本列表中，或者无法加载该列表。Mod 已经装好；还没有向好友发布任何内容。</translation>
     </message>
     <message>
         <source>%1 could not be changed to %2. The mods are in already; nothing has gone out to friends.</source>
-        <translation type="unfinished"></translation>
+        <translation>无法将 %1 切换到 %2。Mod 已经装好；还没有向好友发布任何内容。</translation>
     </message>
     <message>
         <source>Checking that it still starts</source>
-        <translation type="unfinished"></translation>
+        <translation>正在检查它是否仍能启动</translation>
     </message>
     <message>
         <source>This pack is not shared any more.</source>
-        <translation type="unfinished"></translation>
+        <translation>这个整合包已不再共享。</translation>
     </message>
     <message>
         <source>Making the new version</source>
-        <translation type="unfinished"></translation>
+        <translation>正在制作新版本</translation>
+    </message>
+    <message>
+        <source>There is a newer version of this pack than the one here, so nothing went out to your friends. Get that one first, then go back.</source>
+        <translation>这个整合包有比这里更新的版本，所以没有向好友发布任何内容。先获取那个版本，然后再退回。</translation>
+    </message>
+    <message>
+        <source>Portal did not answer, so nothing went out to your friends. Your own copy is back at the earlier version already. Send it again in a moment.</source>
+        <translation>Portal 没有响应，所以没有向好友发布任何内容。你自己的副本已经退回到较早的版本。稍后重新发送。</translation>
     </message>
     <message>
         <source>The changes are in your instance. Sign in to Modrinth to send them to your friends.</source>
-        <translation type="unfinished"></translation>
+        <translation>更改已在你的实例中。登录 Modrinth 即可发送给你的好友。</translation>
     </message>
     <message>
         <source>The changes are in, but Portal could not write that down. Check that the drive has room, then get them again.</source>
-        <translation type="unfinished"></translation>
+        <translation>更改已装好，但 Portal 无法记录这一点。检查磁盘是否有足够空间，然后重新获取。</translation>
+    </message>
+    <message>
+        <source>Not every file could be switched. Another program may have one open; try again in a moment.</source>
+        <translation>有些文件无法开启或关闭。可能有文件被其他程序打开着；稍后再试。</translation>
     </message>
     <message>
         <source>Another instance is being made. Try again when it is done.</source>
-        <translation type="unfinished"></translation>
+        <translation>正在创建另一个实例。完成后再试。</translation>
     </message>
     <message>
         <source>%1 (%2)</source>
         <translation>%1（%2）</translation>
     </message>
     <message>
-        <source>Portal could not write to the new instance. Check that the drive has room, then try again.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Modrinth could not be reached. The test gets its changes when you open it again.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Nothing is different in this test yet.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>More than 100 things are different in this test. That is too much for one suggestion.</source>
-        <translation type="unfinished"></translation>
+        <translation>这个测试版中还没有任何不同。</translation>
     </message>
 </context>
 <context>
@@ -35916,6 +36638,13 @@ Are you sure?</source>
     <message>
         <source>Shared pack</source>
         <translation>共享整合包</translation>
+    </message>
+</context>
+<context>
+    <name>PortalSocial::PackLive</name>
+    <message>
+        <source>Modrinth&apos;s answer about the mods of this pack made no sense.</source>
+        <translation>Modrinth 返回的整合包 Mod 信息无法识别。</translation>
     </message>
 </context>
 <context>
@@ -49338,12 +50067,22 @@ Are you sure?</source>
         <translation>尚未下载</translation>
     </message>
     <message>
+        <source>%1 changed it</source>
+        <translation>%1 更改了它</translation>
+    </message>
+    <message>
         <source>%1 pushed %2</source>
         <translation>%1 %2推送</translation>
     </message>
     <message>
         <source>%1 pushed an update</source>
         <translation>%1 推送了更新</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln suggestions</source>
+        <translation>
+            <numerusform>%Ln 条建议</numerusform>
+        </translation>
     </message>
     <message>
         <source>An update is waiting</source>
@@ -49378,14 +50117,6 @@ Are you sure?</source>
         <translation>处理中</translation>
     </message>
     <message>
-        <source>1 suggestion</source>
-        <translation>1 条建议</translation>
-    </message>
-    <message>
-        <source>%1 suggestions</source>
-        <translation>%1 条建议</translation>
-    </message>
-    <message>
         <source>All pushed</source>
         <translation>已全部推送</translation>
     </message>
@@ -49400,6 +50131,10 @@ Are you sure?</source>
     <message>
         <source>Version %1, not checked</source>
         <translation>版本 %1，未检查</translation>
+    </message>
+    <message>
+        <source>Changes waiting</source>
+        <translation>有更改等待中</translation>
     </message>
     <message>
         <source>Push update</source>
@@ -54106,13 +54841,42 @@ inheritsFrom is missing</source>
         <source>Close</source>
         <translation>关闭</translation>
     </message>
+    <message numerus="yes">
+        <source>Add %Ln changes</source>
+        <translation>
+            <numerusform>添加 %Ln 项更改</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>TestNewsDialog</name>
     <message>
-        <source>Add 1 change</source>
-        <translation>添加 1 项更改</translation>
+        <source>New in the test %1</source>
+        <translation>测试版 %1 的新内容</translation>
     </message>
     <message>
-        <source>Add %1 changes</source>
-        <translation>添加 %1 项更改</translation>
+        <source>Only this instance changes. The pack stays as it is.</source>
+        <translation>只有这个实例会更改。整合包保持不变。</translation>
+    </message>
+    <message>
+        <source>From you</source>
+        <translation>来自你</translation>
+    </message>
+    <message>
+        <source>From %1</source>
+        <translation>来自 %1</translation>
+    </message>
+    <message>
+        <source>From somebody you don&apos;t know</source>
+        <translation>来自你不认识的人</translation>
+    </message>
+    <message>
+        <source>Not now</source>
+        <translation>以后再说</translation>
+    </message>
+    <message>
+        <source>Get them</source>
+        <translation>获取</translation>
     </message>
 </context>
 <context>
