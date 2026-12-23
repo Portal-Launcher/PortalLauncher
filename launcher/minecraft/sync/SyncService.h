@@ -69,6 +69,11 @@ struct Options {
     /** The id belongs to another instance from now on. What was chosen for the one before, which is gone, is not about it. */
     void startOver(const QString& instanceId);
     bool takesPart(const QString& instanceId) const { return scope != QLatin1String("chosen") || chosen.contains(instanceId); }
+    /** Whether the others get what it changes: it takes part, or it is the one everything is copied from. That one may be left out itself. */
+    bool gives(const QString& instanceId) const
+    {
+        return takesPart(instanceId) || (rule == QLatin1String("fixed") && !fixedSource.isEmpty() && instanceId == fixedSource);
+    }
     bool operator==(const Options&) const = default;
 };
 

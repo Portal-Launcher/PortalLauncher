@@ -537,7 +537,7 @@ void Service::beforeUpdate(const Facts& instance)
 {
     setInUse(instance.id, true);
     const Options options = this->options();
-    if (!options.enabled || !options.takesPart(instance.id) || !options.firstSource.isEmpty() || !QDir(m_dir).exists())
+    if (!options.enabled || !options.gives(instance.id) || !options.firstSource.isEmpty() || !QDir(m_dir).exists())
         return;
     // What the player changed since the last launch is in the files that are about to go.
     std::lock_guard<QMutex> lock(m_engineLock);
@@ -571,8 +571,10 @@ HookReport Service::beforeLaunch(const Facts& instance)
     const Options options = this->options();
     // Sync off, an instance that sits out, copying on request only, or a first copy still waiting for its
     // review: in none of these is anything done by itself.
-    if (!options.enabled || !options.takesPart(instance.id) || !options.automatic || !options.firstSource.isEmpty())
+    if (!options.enabled || !options.gives(instance.id) || !options.automatic || !options.firstSource.isEmpty())
         return report;
+    // Everything may be copied from one that is left out itself. It gives what it has and keeps its own settings.
+    const bool receives = options.takesPart(instance.id);
     if (sourceGone(options)) {
         // Its old values would go over whatever is changed anywhere, launch after launch.
         report.lines.append({ QObject::tr("Settings sync did nothing: the instance it copies from is no longer there. Choose another one in Settings."), true });
@@ -606,7 +608,7 @@ HookReport Service::beforeLaunch(const Facts& instance)
         if (unknown) {
             step.apply.outcome = Outcome::Failed;
             step.apply.error = QObject::tr("the list of settings you kept out of it cannot be read right now");
-        } else if (!holds) {
+        } else if (receives && !holds) {
             step = m_sync->beforeLaunch(participant);
         } else {
             // the same two steps the engine takes, with the changes the person declined taken out of the plan
@@ -614,7 +616,7 @@ HookReport Service::beforeLaunch(const Facts& instance)
             if (step.harvest.outcome == Outcome::Failed) {
                 step.apply.outcome = Outcome::Failed;
                 step.apply.error = step.harvest.error;
-            } else {
+            } else if (receives) {
                 Plan plan = m_sync->plan(participant);
                 if (plan.outcome == Outcome::Ok)
                     settle(instance.id, plan.changes, {}, true);
@@ -656,16 +658,16 @@ HookReport Service::afterExit(const Facts& instance)
 {
     HookReport report;
     const Options options = this->options();
-    const bool takesPart = options.enabled && options.takesPart(instance.id);
-    if (takesPart && (!options.automatic || !options.firstSource.isEmpty() || sourceGone(options)))
+    const bool gives = options.enabled && options.gives(instance.id);
+    if (gives && (!options.automatic || !options.firstSource.isEmpty() || sourceGone(options)))
         return report;
     // With sync off, or with this instance left out, the engine forgets what it knew of the instance, so that
     // what the person changes meanwhile is not taken for a change when it joins again. It writes no game file.
-    if (!takesPart && !QDir(m_dir).exists())
+    if (!gives && !QDir(m_dir).exists())
         return report;
 
     if (!enterForLaunch()) {
-        if (takesPart) {
+        if (gives) {
             report.lines.append({ QObject::tr("Settings sync is busy copying from the settings page, so it did not collect this session's changes."), true });
             logWarnings(report);
         }
@@ -674,7 +676,7 @@ HookReport Service::afterExit(const Facts& instance)
     std::unique_lock<QMutex> lock(m_engineLock, std::adopt_lock);
 
     Config config = configFor(options);
-    if (!takesPart)
+    if (!gives)
         config.optedOut.insert(instance.id);
     m_sync->setConfig(config);
     report.ran = true;
@@ -682,7 +684,7 @@ HookReport Service::afterExit(const Facts& instance)
         const HarvestResult result = m_sync->afterExit(instance.participant());
         if (result.outcome == Outcome::Failed) {
             report.lines.append({ QObject::tr("Settings sync could not collect this session's changes: %1").arg(result.error), true });
-        } else if (takesPart && !result.stored.isEmpty()) {
+        } else if (gives && !result.stored.isEmpty()) {
             report.changed = int(result.stored.size());
             report.lines.append({ QObject::tr("Settings sync: %1 changed in this session, shared with your other instances.")
                                       .arg(countOf(report.changed, QObject::tr("1 setting"), QObject::tr("%1 settings"))),
@@ -784,7 +786,7 @@ Review Service::check(const QList<Facts>& instances)
     };
     QList<Facts> members;
     for (const Facts& facts : instances) {
-        if (!options.takesPart(facts.id))
+        if (!options.gives(facts.id))
             continue;
         if (facts.busy)
             leftOut(facts.id);
@@ -815,6 +817,9 @@ Review Service::check(const QList<Facts>& instances)
     for (const Facts& facts : std::as_const(members)) {
         if (stop())
             return review;
+        // one that only gives is not written to
+        if (!options.takesPart(facts.id))
+            continue;
         if (inUse(facts.id)) {
             leftOut(facts.id);
             continue;

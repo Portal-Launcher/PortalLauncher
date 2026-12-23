@@ -636,6 +636,53 @@ class SyncLaunchTest : public QObject {
         QCOMPARE(options.chosen, QStringList{ QStringLiteral("c") });
     }
 
+    void theInstanceToCopyFromGivesAlsoWhenItIsLeftOutItself()
+    {
+        Fixture f;
+        const QString file = QStringLiteral("options.txt");
+        const Participant a = f.instance(QStringLiteral("a"));
+        const Participant b = f.instance(QStringLiteral("b"));
+        const Participant c = f.instance(QStringLiteral("c"));
+        f.turnOn([&](Options& o) {
+            o.scope = QStringLiteral("chosen");
+            o.chosen = { b.id };
+            o.rule = QStringLiteral("fixed");
+            o.fixedSource = a.id;
+        });
+        const QList<Facts> all = { toFacts(a), toFacts(b), toFacts(c) };
+        const auto fov = [&](const Participant& p) { return Testing::valueOf(Rig::read(p, file), QStringLiteral("fov")); };
+        f.service->beforeLaunch(toFacts(a));
+        f.service->beforeLaunch(toFacts(b));
+
+        // changed in a session
+        Rig::write(a, file, setLine(Rig::read(a, file), "fov", "0.25"));
+        QCOMPARE(f.service->afterExit(toFacts(a)).changed, 1);
+        QCOMPARE(f.service->beforeLaunch(toFacts(b)).changed, 1);
+        QCOMPARE(fov(b), QStringLiteral("0.25"));
+
+        // in one nobody collected, found at its next launch
+        Rig::write(a, file, setLine(Rig::read(a, file), "fov", "0.75"));
+        QCOMPARE(f.service->beforeLaunch(toFacts(a)).changed, 0);
+        QCOMPARE(f.service->beforeLaunch(toFacts(b)).changed, 1);
+        QCOMPARE(fov(b), QStringLiteral("0.75"));
+
+        // the page finds what a copy would bring
+        Rig::write(a, file, setLine(Rig::read(a, file), "fov", "0.1"));
+        const Review review = f.service->check(all);
+        QCOMPARE(review.groups.size(), 1);
+        QCOMPARE(review.groups.first().instance.id, b.id);
+        QCOMPARE(f.service->syncNow(all, {}).changes, 1);
+        QCOMPARE(fov(b), QStringLiteral("0.1"));
+
+        // after an update has replaced its files it keeps what it has, as it is left out
+        Rig::write(a, file, setLine(Rig::read(a, file), "fov", "0.5"));
+        f.service->filesReplaced(toFacts(a));
+        QVERIFY(f.service->check(all).groups.isEmpty());
+        QCOMPARE(f.service->beforeLaunch(toFacts(a)).changed, 0);
+        QCOMPARE(fov(a), QStringLiteral("0.5"));
+        QCOMPARE(fov(c), QStringLiteral("0.5"));
+    }
+
     void aKindOfSettingCanBeLeftOutPerInstance()
     {
         Fixture f;
