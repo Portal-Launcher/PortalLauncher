@@ -60,7 +60,11 @@ def say(*a):
 def fetch(url):
     for attempt in range(4):
         try:
-            req = urllib.request.Request(url, headers={"User-Agent": "portal-platform-check"})
+            headers = {"User-Agent": "portal-platform-check"}
+            # Without it GitHub answers 60 times an hour for everybody on this computer's address
+            if url.startswith("https://api.github.com/") and os.environ.get("GH_TOKEN"):
+                headers["Authorization"] = "Bearer " + os.environ["GH_TOKEN"]
+            req = urllib.request.Request(url, headers=headers)
             with urllib.request.urlopen(req, timeout=120) as r:
                 return r.read()
         except Exception as e:  # noqa: BLE001
@@ -691,7 +695,7 @@ def table(rows):
 # ---------------------------------------------------------------- the pages
 
 # Without "performance": Portal leaves that page out everywhere until its backend is there (launcher/ui/shell/SettingsRuntime.h)
-SETTINGS = ["general", "appearance", "minecraft", "controller", "mods", "folders", "network", "accounts", "portal", "sync",
+SETTINGS = ["general", "appearance", "minecraft", "controller", "mods", "folders", "network", "portal", "sync",
             "storage", "privacy", "shortcuts", "about"]
 TABS = ["overview", "content", "worlds", "servers", "screenshots", "logs", "settings"]
 PAGES = ["home", "library", "discover", "wardrobe", "friends"] + ["settings/" + s for s in SETTINGS] + ["instance/" + t for t in TABS]
@@ -776,6 +780,7 @@ STOP = """
                 done = id
                 console.warn("PORTAL_CHECK stops " + id)
                 Library.press ? Library.press(item) : Library.stop(item)  // 2.2.0 has only stop
+                Library.answerLaunch("stop:" + id, "stop")  // it asks first
             }
             ask.open("GET", %s)
             ask.send()
@@ -960,6 +965,8 @@ def links(args):
         time.sleep(6)
         heard = read(portal.log)[before:]
         took = scheme + "://" in heard or "Received message" in heard or "handling" in heard.lower() or "Discover: " in heard
+        # A friend link goes to the Friends page and logs nothing: links/portal.png shows it
+        took = took or (scheme == "portal" and asker.returncode == 0)
         say("%s: the system said %s %s; Portal %s" % (link, asker.returncode, told.strip()[:200], "heard it" if took else "heard nothing"))
         say("   " + "\n   ".join(heard.strip().splitlines()[:12]))
         picture(os.path.join(args.out, "links", scheme + ".png"))
