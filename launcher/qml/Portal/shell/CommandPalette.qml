@@ -129,6 +129,13 @@ T.Popup {
             readSettingsIndex()
         }
     }
+    // Read in the language before; the next search reads them in the new one.
+    Connections {
+        target: Settings
+        function onRetranslated() {
+            commander.settingsIndex = []
+        }
+    }
     readonly property var settingsList: settingsIndex.length > 0 ? settingsIndex : settingsRows.length > 0 ? settingsRows : settingsFallback
     // The same for what is searched on every key: made when the commands change, not per key.
     readonly property var commandHay: commands.map(c => c.title.toLowerCase())

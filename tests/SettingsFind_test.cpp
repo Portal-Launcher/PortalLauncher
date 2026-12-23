@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include <QDir>
 #include <QFile>
+#include <QHash>
 #include <QSet>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QXmlStreamReader>
 
 #include "portalsettings/SettingsCatalog.h"
 #include "portalsettings/SettingsChecks.h"
@@ -34,6 +36,29 @@ QList<Found> everyRow(const QString& system = QStringLiteral("windows"), const Q
             continue;
         for (const SearchRow& row : paneRows(QString::fromUtf8(file.readAll()), system))
             out.append({ pane, row });
+    }
+    return out;
+}
+
+// The texts of one pane in one of the languages Portal comes in, by what the pane says.
+QHash<QString, QString> translationsOf(const QString& language, const QString& context)
+{
+    QHash<QString, QString> out;
+    QFile file(QDir(QStringLiteral(SETTINGS_QML_DIR)).filePath("../../../../i18n/launcher/" + language + ".ts"));
+    if (!file.open(QIODevice::ReadOnly))
+        return out;
+    QXmlStreamReader xml(&file);
+    QString name;
+    QString source;
+    while (!xml.atEnd()) {
+        if (xml.readNext() != QXmlStreamReader::StartElement)
+            continue;
+        if (xml.name() == QLatin1String("name"))
+            name = xml.readElementText();
+        else if (name == context && xml.name() == QLatin1String("source"))
+            source = xml.readElementText();
+        else if (name == context && xml.name() == QLatin1String("translation"))
+            out.insert(source, xml.readElementText(QXmlStreamReader::IncludeChildElements));
     }
     return out;
 }
@@ -86,6 +111,68 @@ class SettingsFindTest : public QObject {
         QVERIFY(matchesAll("memory for the game", { "memory", "game" }));
         QVERIFY(!matchesAll("memory for the game", { "memory", "java" }));
         QVERIFY(matchesAll("anything", {}));
+    }
+
+    // ---- In another language
+
+    void aTranslatedRowIsCutAfterItIsTranslated()
+    {
+        const QString source = QStringLiteral(
+            "SettingsGroup {\n"
+            "    title: qsTr(\"Java\")\n"
+            "    SettingRow {\n"
+            "        label: qsTr(\"Memory\")\n"
+            "        description: qsTr(\"%1 is free. More is not always better.\").arg(n)\n"
+            "        keywords: \"ram\"\n"
+            "    }\n"
+            "}\n");
+        const QHash<QString, QString> german = { { "Memory", "Arbeitsspeicher" },
+                                                 { "%1 is free. More is not always better.", "%1 ist frei. Mehr ist nicht immer besser." } };
+        const QList<SearchRow> rows = paneRows(source, "windows", [&german](const QString& text) { return german.value(text, text); });
+        QCOMPARE(rows.size(), 1);
+        QCOMPARE(rows.at(0).label, QStringLiteral("Arbeitsspeicher"));
+        QCOMPARE(rows.at(0).written, QStringLiteral("Memory"));
+        QCOMPARE(rows.at(0).description, QStringLiteral("Mehr ist nicht immer besser."));
+        QCOMPARE(rows.at(0).group, QStringLiteral("Java"));
+        QCOMPARE(rows.at(0).keywords, QStringLiteral("ram"));
+        QVERIFY(paneRows(source).at(0).written.isEmpty());
+    }
+
+    void rowsAreFoundByTheirNameInEveryLanguage_data()
+    {
+        QTest::addColumn<QString>("language");
+        for (const char* language : { "de", "es", "fr", "ja", "ko", "pt_BR", "ru", "zh_CN" })
+            QTest::newRow(language) << QString(language);
+    }
+
+    void rowsAreFoundByTheirNameInEveryLanguage()
+    {
+        QFETCH(QString, language);
+        int translated = 0;
+        for (const QString& pane : kPanes) {
+            QFile file(QDir(QStringLiteral(SETTINGS_QML_DIR)).filePath(pane));
+            QVERIFY2(file.open(QIODevice::ReadOnly), qPrintable(pane));
+            const QString source = QString::fromUtf8(file.readAll());
+            const QHash<QString, QString> texts = translationsOf(language, pane.chopped(4));
+            QVERIFY2(!texts.isEmpty(), qPrintable(pane));
+            const auto translate = [&texts](const QString& text) {
+                const QString there = texts.value(text);
+                return there.isEmpty() ? text : there;
+            };
+            const QList<SearchRow> english = paneRows(source, "windows");
+            const QList<SearchRow> rows = paneRows(source, "windows", translate);
+            QCOMPARE(rows.size(), english.size());
+            for (int i = 0; i < rows.size(); i++) {
+                // One without a name of its own goes by the first thing it answers.
+                if (!texts.contains(english.at(i).label) || english.at(i).answers.startsWith("; " + english.at(i).label))
+                    continue;
+                const QString name = translate(english.at(i).label).simplified();
+                QCOMPARE(rows.at(i).label, name);
+                QVERIFY2(matchesAll(rows.at(i).hay(), { name.toLower() }), qPrintable(name));
+                translated += rows.at(i).written.isEmpty() ? 0 : 1;
+            }
+        }
+        QVERIFY2(translated > 40, qPrintable(QString::number(translated)));
     }
 
     // ---- What a pane file says about its rows
