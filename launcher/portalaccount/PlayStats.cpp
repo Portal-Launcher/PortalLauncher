@@ -189,7 +189,8 @@ QString worldPrint(const QJsonObject& world)
     return shortHash(what);
 }
 
-// Whether a waiting world is on its way to a key of its own (see sendWorlds). A server's `from` is older than that.
+// Whether a waiting world has a key of its own beside the one it had up to 2.3.0 (see sendWorlds). A server's `from` is
+// older than that.
 bool changesKey(const QJsonObject& world)
 {
     return world.contains(QStringLiteral("from")) && !world.contains(QStringLiteral("kind"));
@@ -1887,8 +1888,9 @@ void PlayStats::sendWorlds(const QJsonArray& worlds, const Running& run, const Q
     // a key each, what one of them added would count again when the next one reads it. A launcher from before that gave
     // each instance its own: the first reading of the shared one names it (`from`), and the service, which knows whether
     // another PC moved it already, counts what came between the two once.
-    // A world was known by the names of its instance and folder alone up to 2.3.0. Its seed is in the key now, and the
-    // first reading under it names the old one the same way, unless the world is new: then the old one was another's.
+    // A world was known by the names of its instance and folder alone up to 2.3.0. Its seed is in the key now, and every
+    // reading names the old one the same way: what this PC knows does not tell whether the service has the world under
+    // it, from another PC or from a launcher that went back to 2.3.0. The service sees by the numbers which world is there.
     QJsonArray keyed;
     for (const auto& value : worlds) {
         QJsonObject world = value.toObject();
@@ -1898,13 +1900,14 @@ void PlayStats::sendWorlds(const QJsonArray& worlds, const Running& run, const Q
         const QString key = shared ? worldKey(account, QString(), folder) : worldKey(account, instanceId, folder, world.value(QStringLiteral("seed")).toString());
         if (shared && !sent.contains(key) && (sent.contains(own) || kept.contains(own)))
             world.insert(QStringLiteral("from"), own);
-        if (!shared && key != own && !world.value(QStringLiteral("fresh")).toBool() && !sent.contains(key) && !kept.contains(key)) {
-            if (sent.contains(own))
-                world.insert(QStringLiteral("from"), own);
-            // A reading from before the update still waits: this one is newer, and takes over that the world is new.
-            if (kept.contains(own)) {
+        if (!shared && key != own) {
+            world.insert(QStringLiteral("from"), own);
+            // A reading from before the update still waits: this one is newer, and takes over that the world is new. One of
+            // last year goes first, so it names the old key too.
+            if (!world.value(QStringLiteral("fresh")).toBool() && kept.contains(own) && !kept.contains(key)) {
                 QJsonObject waits = kept.take(own).toObject();
                 waits.insert(QStringLiteral("key"), key);
+                waits.insert(QStringLiteral("from"), own);
                 kept.insert(key, waits);
             }
         }
@@ -1956,7 +1959,7 @@ void PlayStats::sendWorlds(const QJsonArray& worlds, const Running& run, const Q
             continue;
         // The same for one the service has under its old key: it moves once there is something new in it.
         const QJsonObject old = sent.value(world.value(QStringLiteral("from")).toString()).toObject();
-        if (changesKey(world) && old.value(QStringLiteral("h")).toString() == worldPrint(entry) && old.value(QStringLiteral("n")).toInt(-1) == all.size() &&
+        if (changesKey(world) && before.isEmpty() && old.value(QStringLiteral("h")).toString() == worldPrint(entry) && old.value(QStringLiteral("n")).toInt(-1) == all.size() &&
             newestAdvancement(all) <= old.value(QStringLiteral("a")).toDouble())
             continue;
         // What waits is of last year: that year ends with it, and this one begins from there.
@@ -2050,7 +2053,7 @@ void PlayStats::addSections()
                 continue;
             }
             // A service from before 3 would take a move for a world that started over, when another PC's was under the
-            // old key too. Until then the world goes on under that one.
+            // old key too, and count a world twice that goes on under it. Until then every world stays under that one.
             if (changesKey(world) && reads < 3)
                 world = underOldKey(world);
             const qsizetype size = QJsonDocument(world).toJson(QJsonDocument::Compact).size();
@@ -2093,9 +2096,6 @@ void PlayStats::addSections()
                 const double newest = std::max(taken.value(key).toObject().value(QStringLiteral("a")).toDouble(),
                                                newestAdvancement(one.value(QStringLiteral("advancements")).toObject()));
                 taken.insert(key, QJsonObject{ { QStringLiteral("h"), worldPrint(one) }, { QStringLiteral("a"), newest }, { QStringLiteral("n"), one.value(QStringLiteral("earned")).toInt() } });
-                // It has moved: what is under the old key from here on is not this world.
-                if (changesKey(one))
-                    taken.remove(one.value(QStringLiteral("from")).toString());
             }
         }
         while (taken.size() > kWorldsRemembered)
