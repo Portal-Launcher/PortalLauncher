@@ -607,7 +607,9 @@ FocusScope {
         running: at >= 0
         onTriggered: {
             const slot = page.panes[at]
-            if (++tries < 60 && !(slot && slot.built && page.buildIdle))
+            // On a slow PC the section itself can take many seconds; what is near it is not waited for that long.
+            const there = slot && slot.built
+            if (!(there && page.buildIdle) && ++tries < (there ? 60 : 500))
                 return
             const row = slot && slot.built && slot.item.rowOf ? slot.item.rowOf(page.host.row) : null
             at = -1

@@ -147,10 +147,10 @@ function badge(id) {
 // A day, for what is only known by the day: "today", "yesterday", "3 days ago", then the date.
 function dayAgo(at) {
     const day = d => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
-    const days = Math.round((day(new Date()) - day(new Date(at))) / 86400000)
+    const days = Math.round((day(new Date()) - day(dated(at))) / 86400000)
     if (days <= 0)
         return qsTr("today")
     if (days === 1)
         return qsTr("yesterday")
-    return days < 14 ? qsTr("%1 days ago").arg(days) : qsTr("on %1").arg(new Date(at).toLocaleDateString(Qt.locale(), Qt.locale().dateFormat(1)))
+    return days < 14 ? qsTr("%1 days ago").arg(days) : qsTr("on %1").arg(dated(at).toLocaleDateString(Qt.locale(), Qt.locale().dateFormat(1)))
 }
