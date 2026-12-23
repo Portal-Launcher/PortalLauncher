@@ -10,11 +10,8 @@ T.AbstractButton {
     property string hash
     property string name
     property bool on: false
-    property bool pinned: false
-    property bool pinning: false
 
     signal picked()
-    signal pinToggled()
 
     readonly property url file: People.revision >= 0 ? People.cape(hash) : ""
 
@@ -68,20 +65,6 @@ T.AbstractButton {
             maximumLineCount: 2
             role: "caption"
             color: Theme.textMuted
-        }
-    }
-    Loader {
-        active: tile.pinning
-        anchors.right: parent.right
-        anchors.top: parent.top
-        anchors.margins: 2
-        sourceComponent: IconButton {
-            extent: 24
-            iconSize: 12
-            iconName: "pin"
-            active: tile.pinned
-            tip: tile.pinned ? qsTr("Wear what is on the account") : qsTr("Always wear this one here")
-            onClicked: tile.pinToggled()
         }
     }
 }
