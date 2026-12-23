@@ -107,12 +107,22 @@ class InstanceList : public QAbstractListModel {
         QStringList dirs;
         QList<InstanceId> ids;
         QHash<InstanceId, QString> roots;
+        /// Folders of the same name in another instances folder, by that folder. Only one of them can be shown.
+        QList<QPair<InstanceId, QString>> twins;
     };
     static Discovery scanInstanceDirs(const QStringList& dirs, bool log);
 
     MinecraftInstance* at(int i) const { return m_instances.at(i).get(); }
 
     int count() const { return static_cast<int>(m_instances.size()); }
+
+    /// Two instance folders of the same name: the one the list shows, and the one it does not.
+    struct Twin {
+        QString shown;
+        QString hidden;
+    };
+    /// Those nobody has been told about yet. Each name comes once.
+    QList<Twin> takeTwins();
 
     InstListError loadList();
     /// The first load for an interface that wants to be on screen before it. The folders are
@@ -226,6 +236,8 @@ class InstanceList : public QAbstractListModel {
     void loaded();
     /// An instance folder is not there any more, or is there again, or others were chosen.
     void foldersChanged();
+    /// takeTwins() has something new.
+    void twinsFound();
     /// What lookForFolders() started is over, whatever it found.
     void foldersLookedFor();
 
@@ -286,6 +298,8 @@ class InstanceList : public QAbstractListModel {
     // Folders of m_instDirs that have gone away since.
     QStringList m_lostDirs;
     bool m_looking = false;
+    QList<QPair<InstanceId, QString>> m_twins;
+    QSet<InstanceId> m_twinsTold;
     QHash<InstanceId, QString> m_instanceRootDirMap;
     QString rootDirOf(const InstanceId& id) const;
     QFileSystemWatcher* m_watcher;

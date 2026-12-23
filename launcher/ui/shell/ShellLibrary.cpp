@@ -205,6 +205,9 @@ Library::Library(Store* store, QObject* parent) : ItemSource(parent), m_store(st
         if (const QString folder = missingFolder(); !folder.isEmpty())
             say(QStringLiteral("warning"), tr("This folder is not there right now"), folder);
     });
+    // A moment later, as the window says everything it finds at the start: it has to be there to be seen.
+    connect(list, &InstanceList::twinsFound, this, [this] { QTimer::singleShot(900, this, &Library::tellTwins); });
+    QTimer::singleShot(900, this, &Library::tellTwins);
     // The list announces a freshly committed instance by id, which is how a
     // creation finds out which of the rows is the new one.
     connect(list, &InstanceList::instanceSelectRequest, this, [this](const QString& id) {
@@ -353,6 +356,14 @@ void Library::rowsArrived()
 QString Library::missingFolder() const
 {
     return QDir::toNativeSeparators(APPLICATION->instances()->missingMainDir());
+}
+
+void Library::tellTwins()
+{
+    for (const InstanceList::Twin& twin : APPLICATION->instances()->takeTwins())
+        say(QStringLiteral("warning"), tr("Two instances have the folder name %1").arg(QFileInfo(twin.hidden).fileName()),
+            tr("Portal shows the one in %1. To see both, rename the folder %2.")
+                .arg(QDir::toNativeSeparators(QFileInfo(twin.shown).absolutePath()), QDir::toNativeSeparators(twin.hidden)));
 }
 
 void Library::lookForFolder()

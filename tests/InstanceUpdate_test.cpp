@@ -469,6 +469,26 @@ class InstanceUpdateTest : public QObject {
         QVERIFY(!list.getStagedInstancePath({}).isEmpty());
     }
 
+    // Two folders of instances with the same name in them: one cannot be shown, and the player hears it once.
+    void twoInstancesOfOneFolderNameAreToldOnce()
+    {
+        const QString other = QDir(m_dir->path()).canonicalPath() + "/more";
+        put(other + "/pack/instance.cfg", "[General]\nConfigVersion=1.3\nInstanceType=OneSix\nname=The other pack\n");
+        InstanceList list(m_globals.get(), QStringList{ m_home, other });
+        QSignalSpy found(&list, &InstanceList::twinsFound);
+        QCOMPARE(list.loadList(), InstanceList::NoError);
+        QCOMPARE(list.count(), 1);
+        QCOMPARE(found.size(), 1);
+        const auto twins = list.takeTwins();
+        QCOMPARE(twins.size(), 1);
+        QCOMPARE(twins.first().shown, m_home + "/pack");
+        QCOMPARE(twins.first().hidden, other + "/pack");
+
+        QCOMPARE(list.loadList(), InstanceList::NoError);
+        QCOMPARE(found.size(), 1);
+        QVERIFY(list.takeTwins().isEmpty());
+    }
+
 #ifndef Q_OS_WIN
     // A link that leads into another instances folder is that instance, but "instances-old" is not one of the folders.
     void aLinkedInstanceShowsUnlessItLeadsIntoAnInstancesFolder()

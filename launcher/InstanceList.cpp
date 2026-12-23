@@ -726,6 +726,7 @@ InstanceList::Discovery InstanceList::scanInstanceDirs(const QStringList& dirs, 
             if (found.roots.contains(id)) {
                 qWarning() << "Duplicate instance ID" << id << "found in" << rootDir << "- already claimed by" << found.roots.value(id)
                            << ". Skipping.";
+                found.twins.append({ id, rootDir });
                 continue;
             }
             found.roots[id] = rootDir;
@@ -742,7 +743,28 @@ QList<InstanceId> InstanceList::adoptDiscovery(const Discovery& found)
     m_instanceRootDirMap = found.roots;
     m_instanceSet = QSet<QString>(found.ids.begin(), found.ids.end());
     m_instancesProbed = true;
+    m_twins = found.twins;
+    if (std::ranges::any_of(m_twins, [this](const auto& twin) { return !m_twinsTold.contains(twin.first); }))
+        emit twinsFound();
     return found.ids;
+}
+
+QList<InstanceList::Twin> InstanceList::takeTwins()
+{
+    QList<Twin> news;
+    for (const auto& twin : std::as_const(m_twins)) {
+        const InstanceId id = twin.first;
+        if (m_twinsTold.contains(id))
+            continue;
+        m_twinsTold.insert(id);
+        QString shown = rootDirOf(id);
+        QString hidden = twin.second;
+        // One that was in the list already stays there when a folder before its own comes back.
+        if (const auto* inst = getInstanceById(id); inst && QFileInfo(inst->instanceRoot()).absolutePath() == hidden)
+            std::swap(shown, hidden);
+        news.append({ FS::PathCombine(shown, id), FS::PathCombine(hidden, id) });
+    }
+    return news;
 }
 
 QList<InstanceId> InstanceList::discoverInstances()
