@@ -28439,6 +28439,14 @@ Are you sure?</source>
         <translation>%1から利用</translation>
     </message>
     <message>
+        <source>Tries new versions of Portal before everybody else.</source>
+        <translation>Portalの新しいバージョンを、だれよりも早く試します。</translation>
+    </message>
+    <message>
+        <source>Help test Portal. With this badge you can choose early versions in Settings.</source>
+        <translation>Portalのテストに参加すると、もらえます。このバッジがあると、設定で先行バージョンを選べます。</translation>
+    </message>
+    <message>
         <source>A badge</source>
         <translation>バッジ</translation>
     </message>
@@ -28551,14 +28559,6 @@ Are you sure?</source>
         <translation>テスター</translation>
     </message>
     <message>
-        <source>Tried new versions first and said what broke.</source>
-        <translation>新しいバージョンをいち早く試して、不具合を知らせました。</translation>
-    </message>
-    <message>
-        <source>Starts with the first public test round.</source>
-        <translation>最初の公開テストから始まります。</translation>
-    </message>
-    <message>
         <source>Locksmith</source>
         <translation>鍵職人</translation>
     </message>
@@ -28595,10 +28595,6 @@ Are you sure?</source>
     <message>
         <source>For now</source>
         <translation>今だけ</translation>
-    </message>
-    <message>
-        <source>Not given yet</source>
-        <translation>配布前</translation>
     </message>
     <message>
         <source>Given by the Portal team</source>
@@ -33260,6 +33256,14 @@ Are you sure?</source>
     <message>
         <source>Portal could not be reached.</source>
         <translation>Portalに接続できませんでした。</translation>
+    </message>
+    <message>
+        <source>That did not work. Try again in a moment.</source>
+        <translation>うまくいきませんでした。少し待ってからもう一度お試しください。</translation>
+    </message>
+    <message>
+        <source>The account is still connected</source>
+        <translation>アカウントはまだ連携されています</translation>
     </message>
     <message>
         <source>Portal did not answer. What you chose is being read again.</source>
@@ -38235,6 +38239,61 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     </message>
 </context>
 <context>
+    <name>ProfileAccounts</name>
+    <message>
+        <source>%1 and %2</source>
+        <translation>%1と%2</translation>
+    </message>
+    <message>
+        <source>%1, place %2 of %3</source>
+        <translation>%1、%3件中%2番目</translation>
+    </message>
+    <message>
+        <source>The up and down arrow keys move it.</source>
+        <translation>上下の矢印キーで動かせます。</translation>
+    </message>
+    <message>
+        <source>Show %1 on your profile</source>
+        <translation>プロフィールに%1を表示</translation>
+    </message>
+    <message>
+        <source>Disconnect %1</source>
+        <translation>%1の連携を解除</translation>
+    </message>
+    <message>
+        <source>Disconnect %1?</source>
+        <translation>%1の連携を解除しますか？</translation>
+    </message>
+    <message>
+        <source>%1 goes from your profile at once. To show it again, you sign in there again.</source>
+        <translation>%1はプロフィールからすぐに消えます。また表示するには、もう一度サインインが必要です。</translation>
+    </message>
+    <message>
+        <source>Disconnect</source>
+        <translation>連携解除</translation>
+    </message>
+    <message>
+        <source>Connect %1</source>
+        <translation>%1を連携</translation>
+    </message>
+    <message>
+        <source>Opens in your browser</source>
+        <translation>ブラウザーで開きます</translation>
+    </message>
+    <message>
+        <source>Also brings the %1 accounts you connected to %2.</source>
+        <translation>%2に連携している%1のアカウントも追加されます。</translation>
+    </message>
+    <message>
+        <source>Go on in your browser. When you are done there, the account shows up here by itself.</source>
+        <translation>ブラウザーで続けてください。終わると、アカウントがここに自動で表示されます。</translation>
+    </message>
+    <message>
+        <source>There is nothing to connect at the moment.</source>
+        <translation>今は連携できるものがありません。</translation>
+    </message>
+</context>
+<context>
     <name>ProfileBanner</name>
     <message>
         <source>In %1, %2</source>
@@ -38289,18 +38348,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>A description has up to 300 letters. This one has %1.</source>
         <translation>自己紹介は300文字までです。今は%1文字あります。</translation>
-    </message>
-    <message>
-        <source>That isn&apos;t the address of somebody&apos;s page. Paste your own, or type your name there.</source>
-        <translation>個人のページのアドレスではありません。自分のページのアドレスを貼り付けるか、そのサイトでの名前を入力してください。</translation>
-    </message>
-    <message>
-        <source>%1 is not a name on %2.</source>
-        <translation>「%1」は%2の名前として使えません。</translation>
-    </message>
-    <message>
-        <source>%1 is there twice. There is room for one link to each site.</source>
-        <translation>%1が2つあります。リンクはサイトごとに1つまでです。</translation>
     </message>
     <message>
         <source>the name you go by</source>
@@ -38387,24 +38434,8 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>リンク</translation>
     </message>
     <message>
-        <source>Where else people find you. You can paste the address of your page.</source>
-        <translation>ほかのサイトで使っている名前です。自分のページのアドレスを貼り付けることもできます。</translation>
-    </message>
-    <message>
-        <source>Site</source>
-        <translation>サイト</translation>
-    </message>
-    <message>
-        <source>Your name there</source>
-        <translation>そのサイトでの名前</translation>
-    </message>
-    <message>
-        <source>Take it off</source>
-        <translation>外す</translation>
-    </message>
-    <message>
-        <source>Add a link</source>
-        <translation>リンクを追加</translation>
+        <source>Accounts you signed in to, so everybody knows they are really yours.</source>
+        <translation>サインインして確認したアカウントです。本人のものだとみんなにわかります。</translation>
     </message>
     <message>
         <source>The picture behind you</source>
@@ -45509,16 +45540,12 @@ Are you sure?</source>
         <translation>Portalの新しいバージョンです。</translation>
     </message>
     <message>
-        <source>The version of Portal on this PC, on the %1 channel.</source>
-        <translation>このPCにあるPortalのバージョンです。%1チャンネルを使用しています。</translation>
+        <source>An early version of Portal, for testers.</source>
+        <translation>テスター向けの、Portalの先行バージョンです。</translation>
     </message>
     <message>
-        <source>beta</source>
-        <translation>ベータ版</translation>
-    </message>
-    <message>
-        <source>stable</source>
-        <translation>安定版</translation>
+        <source>The version of Portal on this PC.</source>
+        <translation>このPCにあるPortalのバージョンです。</translation>
     </message>
     <message>
         <source>What&apos;s new</source>
@@ -45737,24 +45764,36 @@ Are you sure?</source>
         <translation>リビルドするとPortalが終了し、5～20分ほどかかります。新しいビルドの準備ができると、Portalは自動で再び開きます。起動構成には影響しません。</translation>
     </message>
     <message>
-        <source>Update channel</source>
-        <translation>アップデートチャンネル</translation>
+        <source>Next version</source>
+        <translation>次のバージョン</translation>
     </message>
     <message>
-        <source>beta updates; get new versions early; preview builds</source>
-        <translation>ベータ版のアップデート; 新しいバージョンを早く入手; プレビュービルド</translation>
+        <source>Early versions</source>
+        <translation>先行バージョン</translation>
     </message>
     <message>
-        <source>Stable gets finished releases. Beta gets new features a few weeks early and can have rough edges.</source>
-        <translation>安定版では完成したリリースを受け取ります。ベータ版では新機能を数週間早く試せますが、粗い部分があることもあります。</translation>
+        <source>beta updates; get new versions early; preview builds; test portal</source>
+        <translation>ベータ版アップデート; 新しいバージョンを早く入手; プレビュー版; portalをテスト; 更新チャンネル</translation>
     </message>
     <message>
-        <source>Stable</source>
-        <translation>安定版</translation>
+        <source>You test Portal, so you can choose what comes early. Early versions can break: back up worlds you care about.</source>
+        <translation>Portalのテスターなので、早く受け取るものを選べます。先行バージョンには不具合がありえます。大切なワールドはバックアップしておきましょう。</translation>
     </message>
     <message>
-        <source>Beta</source>
-        <translation>ベータ版</translation>
+        <source>Finished versions only</source>
+        <translation>完成したバージョンのみ</translation>
+    </message>
+    <message>
+        <source>Every early version</source>
+        <translation>すべての先行バージョン</translation>
+    </message>
+    <message>
+        <source>Nothing new of this test is out. When the finished version comes, you get it.</source>
+        <translation>このテストの新しいものはまだありません。完成したバージョンが出ると届きます。</translation>
+    </message>
+    <message>
+        <source>You&apos;re on %1, an early version, and stay on it until a newer finished one is out. To leave it now, choose another version below.</source>
+        <translation>今は先行バージョンの%1です。より新しい完成版が出るまで、このまま使います。すぐにやめるには、下で別のバージョンを選びます。</translation>
     </message>
     <message>
         <source>Choose another version</source>

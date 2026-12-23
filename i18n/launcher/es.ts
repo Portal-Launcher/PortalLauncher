@@ -28653,6 +28653,14 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
         <translation>Aquí desde %1</translation>
     </message>
     <message>
+        <source>Tries new versions of Portal before everybody else.</source>
+        <translation>Prueba las versiones nuevas de Portal antes que nadie.</translation>
+    </message>
+    <message>
+        <source>Help test Portal. With this badge you can choose early versions in Settings.</source>
+        <translation>Ayuda a probar Portal. Con esta insignia puedes elegir versiones anticipadas en Ajustes.</translation>
+    </message>
+    <message>
         <source>A badge</source>
         <translation>Una insignia</translation>
     </message>
@@ -28765,14 +28773,6 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
         <translation>Tester</translation>
     </message>
     <message>
-        <source>Tried new versions first and said what broke.</source>
-        <translation>Probó las versiones nuevas antes que nadie y contó qué fallaba.</translation>
-    </message>
-    <message>
-        <source>Starts with the first public test round.</source>
-        <translation>Empieza con la primera ronda de pruebas pública.</translation>
-    </message>
-    <message>
         <source>Locksmith</source>
         <translation>Cerrajería</translation>
     </message>
@@ -28810,10 +28810,6 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     <message>
         <source>For now</source>
         <translation>Por tiempo limitado</translation>
-    </message>
-    <message>
-        <source>Not given yet</source>
-        <translation>Aún no se entrega</translation>
     </message>
     <message>
         <source>Given by the Portal team</source>
@@ -33505,6 +33501,14 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     <message>
         <source>Portal could not be reached.</source>
         <translation>No se pudo conectar con Portal.</translation>
+    </message>
+    <message>
+        <source>That did not work. Try again in a moment.</source>
+        <translation>No ha funcionado. Inténtalo de nuevo en un momento.</translation>
+    </message>
+    <message>
+        <source>The account is still connected</source>
+        <translation>La cuenta sigue conectada</translation>
     </message>
     <message>
         <source>Portal did not answer. What you chose is being read again.</source>
@@ -38514,6 +38518,61 @@ Para sobrescribir este bloqueo y continuar con la actualización de todos modos,
     </message>
 </context>
 <context>
+    <name>ProfileAccounts</name>
+    <message>
+        <source>%1 and %2</source>
+        <translation>%1 y %2</translation>
+    </message>
+    <message>
+        <source>%1, place %2 of %3</source>
+        <translation>%1, puesto %2 de %3</translation>
+    </message>
+    <message>
+        <source>The up and down arrow keys move it.</source>
+        <translation>Las flechas arriba y abajo la mueven.</translation>
+    </message>
+    <message>
+        <source>Show %1 on your profile</source>
+        <translation>Mostrar %1 en tu perfil</translation>
+    </message>
+    <message>
+        <source>Disconnect %1</source>
+        <translation>Desconectar %1</translation>
+    </message>
+    <message>
+        <source>Disconnect %1?</source>
+        <translation>¿Desconectar %1?</translation>
+    </message>
+    <message>
+        <source>%1 goes from your profile at once. To show it again, you sign in there again.</source>
+        <translation>%1 desaparece de tu perfil al momento. Para volver a mostrarla, inicias sesión allí otra vez.</translation>
+    </message>
+    <message>
+        <source>Disconnect</source>
+        <translation>Desconectar</translation>
+    </message>
+    <message>
+        <source>Connect %1</source>
+        <translation>Conectar %1</translation>
+    </message>
+    <message>
+        <source>Opens in your browser</source>
+        <translation>Se abre en tu navegador</translation>
+    </message>
+    <message>
+        <source>Also brings the %1 accounts you connected to %2.</source>
+        <translation>También trae las cuentas de %1 que conectaste a %2.</translation>
+    </message>
+    <message>
+        <source>Go on in your browser. When you are done there, the account shows up here by itself.</source>
+        <translation>Sigue en tu navegador. Cuando termines allí, la cuenta aparecerá aquí sola.</translation>
+    </message>
+    <message>
+        <source>There is nothing to connect at the moment.</source>
+        <translation>Ahora mismo no hay nada que conectar.</translation>
+    </message>
+</context>
+<context>
     <name>ProfileBanner</name>
     <message>
         <source>In %1, %2</source>
@@ -38568,18 +38627,6 @@ Para sobrescribir este bloqueo y continuar con la actualización de todos modos,
     <message>
         <source>A description has up to 300 letters. This one has %1.</source>
         <translation>La descripción puede tener hasta 300 caracteres. Esta tiene %1.</translation>
-    </message>
-    <message>
-        <source>That isn&apos;t the address of somebody&apos;s page. Paste your own, or type your name there.</source>
-        <translation>Esa no es la dirección de la página de alguien. Pega la tuya o escribe el nombre que usas allí.</translation>
-    </message>
-    <message>
-        <source>%1 is not a name on %2.</source>
-        <translation>%1 no es un nombre válido en %2.</translation>
-    </message>
-    <message>
-        <source>%1 is there twice. There is room for one link to each site.</source>
-        <translation>%1 aparece dos veces. Solo cabe un enlace por sitio.</translation>
     </message>
     <message>
         <source>the name you go by</source>
@@ -38666,24 +38713,8 @@ Para sobrescribir este bloqueo y continuar con la actualización de todos modos,
         <translation>Enlaces</translation>
     </message>
     <message>
-        <source>Where else people find you. You can paste the address of your page.</source>
-        <translation>Dónde más pueden encontrarte. Puedes pegar la dirección de tu página.</translation>
-    </message>
-    <message>
-        <source>Site</source>
-        <translation>Sitio</translation>
-    </message>
-    <message>
-        <source>Your name there</source>
-        <translation>Tu nombre allí</translation>
-    </message>
-    <message>
-        <source>Take it off</source>
-        <translation>Quitarlo</translation>
-    </message>
-    <message>
-        <source>Add a link</source>
-        <translation>Añadir un enlace</translation>
+        <source>Accounts you signed in to, so everybody knows they are really yours.</source>
+        <translation>Cuentas en las que has iniciado sesión, para que todos sepan que son tuyas de verdad.</translation>
     </message>
     <message>
         <source>The picture behind you</source>
@@ -45821,16 +45852,12 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
         <translation>Una versión más reciente de Portal.</translation>
     </message>
     <message>
-        <source>The version of Portal on this PC, on the %1 channel.</source>
-        <translation>La versión de Portal en este PC, en el canal %1.</translation>
+        <source>An early version of Portal, for testers.</source>
+        <translation>Una versión anticipada de Portal, para testers.</translation>
     </message>
     <message>
-        <source>beta</source>
-        <translation>beta</translation>
-    </message>
-    <message>
-        <source>stable</source>
-        <translation>estable</translation>
+        <source>The version of Portal on this PC.</source>
+        <translation>La versión de Portal en este PC.</translation>
     </message>
     <message>
         <source>What&apos;s new</source>
@@ -46049,24 +46076,36 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
         <translation>Recompilar cierra Portal y tarda entre 5 y 20 minutos aproximadamente. Portal se vuelve a abrir solo cuando la nueva compilación está lista. Tus instancias no se tocan.</translation>
     </message>
     <message>
-        <source>Update channel</source>
-        <translation>Canal de actualizaciones</translation>
+        <source>Next version</source>
+        <translation>Próxima versión</translation>
     </message>
     <message>
-        <source>beta updates; get new versions early; preview builds</source>
-        <translation>actualizaciones beta; recibir versiones nuevas antes; versiones de prueba</translation>
+        <source>Early versions</source>
+        <translation>Versiones anticipadas</translation>
     </message>
     <message>
-        <source>Stable gets finished releases. Beta gets new features a few weeks early and can have rough edges.</source>
-        <translation>Estable recibe versiones terminadas. Beta recibe funciones nuevas unas semanas antes y puede tener algún fallo.</translation>
+        <source>beta updates; get new versions early; preview builds; test portal</source>
+        <translation>actualizaciones beta; recibir versiones nuevas antes; versiones preliminares; probar portal; canal de actualización</translation>
     </message>
     <message>
-        <source>Stable</source>
-        <translation>Estable</translation>
+        <source>You test Portal, so you can choose what comes early. Early versions can break: back up worlds you care about.</source>
+        <translation>Pruebas Portal, así que puedes elegir qué recibes antes. Las versiones anticipadas pueden fallar: haz copia de los mundos que te importan.</translation>
     </message>
     <message>
-        <source>Beta</source>
-        <translation>Beta</translation>
+        <source>Finished versions only</source>
+        <translation>Solo versiones terminadas</translation>
+    </message>
+    <message>
+        <source>Every early version</source>
+        <translation>Todas las versiones anticipadas</translation>
+    </message>
+    <message>
+        <source>Nothing new of this test is out. When the finished version comes, you get it.</source>
+        <translation>No hay nada nuevo de esta prueba. Cuando salga la versión terminada, la recibirás.</translation>
+    </message>
+    <message>
+        <source>You&apos;re on %1, an early version, and stay on it until a newer finished one is out. To leave it now, choose another version below.</source>
+        <translation>Tienes %1, una versión anticipada, y seguirás con ella hasta que salga una terminada más nueva. Para dejarla ahora, elige otra versión abajo.</translation>
     </message>
     <message>
         <source>Choose another version</source>

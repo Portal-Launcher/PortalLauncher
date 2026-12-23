@@ -28439,6 +28439,14 @@ Are you sure?</source>
         <translation>%1부터 함께함</translation>
     </message>
     <message>
+        <source>Tries new versions of Portal before everybody else.</source>
+        <translation>Portal의 새 버전을 누구보다 먼저 써 봅니다.</translation>
+    </message>
+    <message>
+        <source>Help test Portal. With this badge you can choose early versions in Settings.</source>
+        <translation>Portal 테스트를 도와주세요. 이 배지가 있으면 설정에서 미리 보기 버전을 고를 수 있어요.</translation>
+    </message>
+    <message>
         <source>A badge</source>
         <translation>배지</translation>
     </message>
@@ -28551,14 +28559,6 @@ Are you sure?</source>
         <translation>테스터</translation>
     </message>
     <message>
-        <source>Tried new versions first and said what broke.</source>
-        <translation>새 버전을 먼저 써 보고 문제를 알려 줬어요.</translation>
-    </message>
-    <message>
-        <source>Starts with the first public test round.</source>
-        <translation>첫 공개 테스트가 시작되면 받을 수 있어요.</translation>
-    </message>
-    <message>
         <source>Locksmith</source>
         <translation>자물쇠 장인</translation>
     </message>
@@ -28595,10 +28595,6 @@ Are you sure?</source>
     <message>
         <source>For now</source>
         <translation>지금만 받을 수 있음</translation>
-    </message>
-    <message>
-        <source>Not given yet</source>
-        <translation>아직 받을 수 없음</translation>
     </message>
     <message>
         <source>Given by the Portal team</source>
@@ -33260,6 +33256,14 @@ Are you sure?</source>
     <message>
         <source>Portal could not be reached.</source>
         <translation>Portal에 연결하지 못했어요.</translation>
+    </message>
+    <message>
+        <source>That did not work. Try again in a moment.</source>
+        <translation>잘되지 않았어요. 잠시 후 다시 시도하세요.</translation>
+    </message>
+    <message>
+        <source>The account is still connected</source>
+        <translation>계정이 아직 연결되어 있어요</translation>
     </message>
     <message>
         <source>Portal did not answer. What you chose is being read again.</source>
@@ -38235,6 +38239,61 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     </message>
 </context>
 <context>
+    <name>ProfileAccounts</name>
+    <message>
+        <source>%1 and %2</source>
+        <translation>%1 및 %2</translation>
+    </message>
+    <message>
+        <source>%1, place %2 of %3</source>
+        <translation>%1, %3개 중 %2번째</translation>
+    </message>
+    <message>
+        <source>The up and down arrow keys move it.</source>
+        <translation>위아래 화살표 키로 옮길 수 있어요.</translation>
+    </message>
+    <message>
+        <source>Show %1 on your profile</source>
+        <translation>프로필에 %1 표시</translation>
+    </message>
+    <message>
+        <source>Disconnect %1</source>
+        <translation>%1 연결 끊기</translation>
+    </message>
+    <message>
+        <source>Disconnect %1?</source>
+        <translation>%1 연결을 끊을까요?</translation>
+    </message>
+    <message>
+        <source>%1 goes from your profile at once. To show it again, you sign in there again.</source>
+        <translation>%1 항목이 프로필에서 바로 사라져요. 다시 표시하려면 그곳에서 다시 로그인해야 해요.</translation>
+    </message>
+    <message>
+        <source>Disconnect</source>
+        <translation>연결 끊기</translation>
+    </message>
+    <message>
+        <source>Connect %1</source>
+        <translation>%1 연결</translation>
+    </message>
+    <message>
+        <source>Opens in your browser</source>
+        <translation>브라우저에서 열려요</translation>
+    </message>
+    <message>
+        <source>Also brings the %1 accounts you connected to %2.</source>
+        <translation>%2에 연결해 둔 %1 계정도 함께 가져와요.</translation>
+    </message>
+    <message>
+        <source>Go on in your browser. When you are done there, the account shows up here by itself.</source>
+        <translation>브라우저에서 계속하세요. 끝나면 계정이 여기에 저절로 나타나요.</translation>
+    </message>
+    <message>
+        <source>There is nothing to connect at the moment.</source>
+        <translation>지금은 연결할 것이 없어요.</translation>
+    </message>
+</context>
+<context>
     <name>ProfileBanner</name>
     <message>
         <source>In %1, %2</source>
@@ -38289,18 +38348,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>A description has up to 300 letters. This one has %1.</source>
         <translation>소개는 300자까지 쓸 수 있어요. 지금은 %1자예요.</translation>
-    </message>
-    <message>
-        <source>That isn&apos;t the address of somebody&apos;s page. Paste your own, or type your name there.</source>
-        <translation>개인 페이지 주소가 아니에요. 내 페이지 주소를 붙여 넣거나 그 사이트에서 쓰는 이름을 입력하세요.</translation>
-    </message>
-    <message>
-        <source>%1 is not a name on %2.</source>
-        <translation>%1은(는) %2에서 쓸 수 있는 이름이 아니에요.</translation>
-    </message>
-    <message>
-        <source>%1 is there twice. There is room for one link to each site.</source>
-        <translation>%1 링크가 두 개 있어요. 사이트마다 링크를 하나만 넣을 수 있어요.</translation>
     </message>
     <message>
         <source>the name you go by</source>
@@ -38387,24 +38434,8 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>링크</translation>
     </message>
     <message>
-        <source>Where else people find you. You can paste the address of your page.</source>
-        <translation>나를 찾을 수 있는 다른 곳이에요. 내 페이지 주소를 붙여 넣어도 돼요.</translation>
-    </message>
-    <message>
-        <source>Site</source>
-        <translation>사이트</translation>
-    </message>
-    <message>
-        <source>Your name there</source>
-        <translation>그 사이트에서 쓰는 이름</translation>
-    </message>
-    <message>
-        <source>Take it off</source>
-        <translation>빼기</translation>
-    </message>
-    <message>
-        <source>Add a link</source>
-        <translation>링크 추가</translation>
+        <source>Accounts you signed in to, so everybody knows they are really yours.</source>
+        <translation>직접 로그인해서 확인한 계정이라, 정말 내 계정이라는 걸 모두가 알 수 있어요.</translation>
     </message>
     <message>
         <source>The picture behind you</source>
@@ -45509,16 +45540,12 @@ Are you sure?</source>
         <translation>Portal의 새 버전이에요.</translation>
     </message>
     <message>
-        <source>The version of Portal on this PC, on the %1 channel.</source>
-        <translation>이 PC의 Portal 버전(%1 채널).</translation>
+        <source>An early version of Portal, for testers.</source>
+        <translation>테스터를 위한 Portal 미리 보기 버전이에요.</translation>
     </message>
     <message>
-        <source>beta</source>
-        <translation>베타</translation>
-    </message>
-    <message>
-        <source>stable</source>
-        <translation>안정</translation>
+        <source>The version of Portal on this PC.</source>
+        <translation>이 PC에 있는 Portal 버전이에요.</translation>
     </message>
     <message>
         <source>What&apos;s new</source>
@@ -45737,24 +45764,36 @@ Are you sure?</source>
         <translation>다시 빌드하는 동안 Portal이 닫히고, 대략 5~20분 걸려요. 새 빌드가 준비되면 Portal이 저절로 다시 열려요. 인스턴스는 건드리지 않아요.</translation>
     </message>
     <message>
-        <source>Update channel</source>
-        <translation>업데이트 채널</translation>
+        <source>Next version</source>
+        <translation>다음 버전</translation>
     </message>
     <message>
-        <source>beta updates; get new versions early; preview builds</source>
-        <translation>베타 업데이트; 새 버전 먼저 받기; 미리 보기 빌드</translation>
+        <source>Early versions</source>
+        <translation>미리 보기 버전</translation>
     </message>
     <message>
-        <source>Stable gets finished releases. Beta gets new features a few weeks early and can have rough edges.</source>
-        <translation>안정 채널은 완성된 릴리스를 받아요. 베타 채널은 새 기능을 몇 주 먼저 받지만 덜 다듬어진 부분이 있을 수 있어요.</translation>
+        <source>beta updates; get new versions early; preview builds; test portal</source>
+        <translation>베타 업데이트; 새 버전 먼저 받기; 프리뷰 빌드; portal 테스트; 업데이트 채널</translation>
     </message>
     <message>
-        <source>Stable</source>
-        <translation>안정</translation>
+        <source>You test Portal, so you can choose what comes early. Early versions can break: back up worlds you care about.</source>
+        <translation>Portal 테스터라서 무엇을 먼저 받을지 고를 수 있어요. 미리 보기 버전에는 문제가 있을 수 있으니 소중한 월드는 백업해 두세요.</translation>
     </message>
     <message>
-        <source>Beta</source>
-        <translation>베타</translation>
+        <source>Finished versions only</source>
+        <translation>완성된 버전만</translation>
+    </message>
+    <message>
+        <source>Every early version</source>
+        <translation>모든 미리 보기 버전</translation>
+    </message>
+    <message>
+        <source>Nothing new of this test is out. When the finished version comes, you get it.</source>
+        <translation>이 테스트의 새 버전은 아직 없어요. 완성된 버전이 나오면 받게 돼요.</translation>
+    </message>
+    <message>
+        <source>You&apos;re on %1, an early version, and stay on it until a newer finished one is out. To leave it now, choose another version below.</source>
+        <translation>지금 미리 보기 버전인 %1을(를) 쓰고 있고, 더 새로운 완성 버전이 나올 때까지 그대로 써요. 지금 그만두려면 아래에서 다른 버전을 고르세요.</translation>
     </message>
     <message>
         <source>Choose another version</source>
