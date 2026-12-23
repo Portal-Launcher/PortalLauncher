@@ -81,7 +81,7 @@ namespace {
 
 // The questions a pack can stop to ask while it becomes an instance, answered without a
 // window: a new instance is made, optional files stay off, and a pack that needs files
-// fetched by hand is stopped with a reason.
+// fetched by hand is stopped with a reason. Optional ones among those are left out and named.
 class FilePrompts : public Discovery::Prompts {
    public:
     bool updateExisting(const QString&) override { return false; }
@@ -94,14 +94,22 @@ class FilePrompts : public Discovery::Prompts {
     }
     bool blockedFiles(QList<BlockedMod>& files, const QString&) override
     {
-        blocked = static_cast<int>(files.size());
-        return false;
+        blocked = 0;
+        leftOut.clear();
+        for (const BlockedMod& file : files) {
+            if (file.disabled)
+                leftOut.append(file.name);
+            else
+                blocked++;
+        }
+        return blocked == 0;
     }
     bool carryOn(const QString&, const QString&) override { return true; }
     // A file from anywhere is exactly where these come from, so the person is asked.
     bool trustFiles(const QStringList& files) override { return library && library->askToTrustFiles(packName, files); }
 
     int blocked = 0;
+    QStringList leftOut;
     Library* library = nullptr;
     QString packName;
 };
@@ -1291,6 +1299,7 @@ void Library::create(const QVariantMap& spec)
     Task* staged = APPLICATION->instances()->wrapInstanceTask(task);
     if (m_createFromFile) {
         filePrompts().blocked = 0;
+        filePrompts().leftOut.clear();
         filePrompts().library = this;
         filePrompts().packName = name;
         Discovery::Prompts::setActive(&filePrompts());
@@ -1298,6 +1307,7 @@ void Library::create(const QVariantMap& spec)
     const QString copyOf = from == QLatin1String("instance") ? spec.value("sourceId").toString() : QString();
     connect(staged, &Task::succeeded, this, [this, fetchAfter, copyOf] {
         InstanceItem* item = m_byId.value(m_createdId);
+        const QStringList leftOut = m_createFromFile ? filePrompts().leftOut : QStringList();
         finishCreating();
         if (item) {
             applyAfterCreate(item);
@@ -1307,6 +1317,13 @@ void Library::create(const QVariantMap& spec)
             if (fetchAfter)
                 fetchGameFiles(item, false, true);
             emit created(item);
+            if (!leftOut.isEmpty()) {
+                QStringList names = leftOut.mid(0, 5);
+                if (leftOut.size() > names.size())
+                    names.append(QStringLiteral("\u2026"));
+                say(QStringLiteral("info"), tr("%Ln optional files of the pack are not in it", "", static_cast<int>(leftOut.size())),
+                    tr("CurseForge only gives these out on its own site: %1").arg(names.join(QStringLiteral(", "))));
+            }
         } else {
             emit createFailed(tr("The instance was created but could not be found in the library."));
         }
