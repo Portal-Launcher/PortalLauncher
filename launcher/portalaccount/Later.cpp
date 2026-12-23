@@ -157,7 +157,10 @@ qint64 Later::nextAt(const QString& account) const
     if (m_pace == Pace::Hold && now < m_until)
         return m_until;
     qint64 at = now;
-    const bool soon = std::any_of(m_sections.cbegin(), m_sections.cend(), [&](const Section& section) { return section.soon && section.soon(account); });
+    // Only with something to send: a section in a hurry that has nothing would hurry all the others along, every time.
+    const bool soon = std::any_of(m_sections.cbegin(), m_sections.cend(), [&](const Section& section) {
+        return section.soon && section.soon(account) && !nothing(section.take(account));
+    });
     // Busy: once a day, a new day's check-in included. Otherwise a new day's check-in goes now and the rest every few hours.
     const bool busy = m_pace == Pace::Slow;
     if ((busy || !soon) && !m_rest) {
