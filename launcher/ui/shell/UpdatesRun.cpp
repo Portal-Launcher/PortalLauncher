@@ -64,6 +64,12 @@ bool writeIndex(const Updates::SwapStep& step)
     return !Updates::entriesNaming(step.indexDir, plain).isEmpty();
 }
 
+// Whether a mod that needs this one can do with what is there when the step is let go. Not with one that is switched off.
+bool oldOneDoes(const Updates::SwapStep& step)
+{
+    return !step.oldName.isEmpty() && !step.along() && !step.switchesOn();
+}
+
 // What went wrong in a few words that can follow a mod's name: "Krypton: it arrived damaged".
 QString clauseFor(const QString& problem)
 {
@@ -283,7 +289,7 @@ QList<int> UpdateRun::placeable() const
         if (m_items.at(at).state == QLatin1String("staged"))
             staged.append(at);
         // Somebody chose to stay on the old one, and it is there.
-        else if (m_items.at(at).state == QLatin1String("cancelled") && !m_journal.steps.at(at).oldName.isEmpty() && !m_journal.steps.at(at).woken())
+        else if (m_items.at(at).state == QLatin1String("cancelled") && oldOneDoes(m_journal.steps.at(at)))
             letGo.append(m_items.at(at).key);
     }
     return Updates::placeable(m_journal, staged, letGo);
@@ -308,7 +314,7 @@ void UpdateRun::reviveNeeds(int at)
         Item& item = m_items[place];
         const Updates::SwapStep& step = m_journal.steps.at(place);
         // An update that was let go is not waited for, the old one is there.
-        const bool letGo = item.state == QLatin1String("cancelled") && (step.oldName.isEmpty() || step.woken());
+        const bool letGo = item.state == QLatin1String("cancelled") && !oldOneDoes(step);
         if (item.state != QLatin1String("failed") && !letGo)
             continue;
         item.retryIn = 0;
