@@ -29,7 +29,7 @@ bool put(const QString& path, const QByteArray& bytes = "x")
 // A run of the game, as far as a link has to know it.
 class BareRun : public LaunchTask {
    public:
-    BareRun() : LaunchTask(nullptr) {}
+    BareRun() : LaunchTask(nullptr) { m_logModel.reset(new LogModel()); }
 };
 
 #ifdef Q_OS_WIN
@@ -235,6 +235,19 @@ class LogConsoleTest : public QObject {
         const QStringList lines = ThreadDump::linesOf("345:\r\n2026-01-01\r\nFull thread dump OpenJDK\r\n\r\n\"main\" #1\r\n\r\n");
         QCOMPARE(lines, (QStringList{ "Full thread dump OpenJDK", "", "\"main\" #1" }));
         QVERIFY(ThreadDump::linesOf("com.sun.tools.attach.AttachNotSupportedException").isEmpty());
+    }
+
+    // Lines that were held back as the start of an event are let go of together, each with the level it has itself.
+    void linesLetGoOfKeepTheirLevels()
+    {
+        BareRun run;
+        run.onLogLines({ "<log4j:Event logger=\"x\">", "[12:00:00] [main/ERROR]: bad", "[12:00:01] [main/INFO]: fine", "salt & pepper" }, MessageLevel::StdOut);
+        const auto model = run.getLogModel();
+        QCOMPARE(model->rowCount(), 4);
+        const auto level = [&model](int row) { return model->data(model->index(row), LogModel::LevelRole).toInt(); };
+        QCOMPARE(level(1), static_cast<int>(MessageLevel::Error));
+        QCOMPARE(level(2), static_cast<int>(MessageLevel::Info));
+        QCOMPARE(line(*model, 3), QStringLiteral("salt & pepper"));
     }
 
     // The link of an upload is for one log of one run: the next run, and another log, have none.
