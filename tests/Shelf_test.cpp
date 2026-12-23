@@ -360,6 +360,31 @@ class ShelfTest : public QObject {
         QVERIFY(google.uploaded - whole < 100'000);
     }
 
+    void playedBeforeTheFirstWasUp()
+    {
+        FakeGoogle google;
+        Pc ann(&google, "ann", "ann1");
+        Pc mia(&google, {}, "mia1");
+        QTRY_VERIFY_WITH_TIMEOUT(ann.shelf->ready() && mia.shelf->ready(), kWait);
+        const QByteArray key = freshKey();
+        ann.shelf->setKey(kWorld, key);
+        mia.shelf->setKey(kWorld, key);
+        ann.shelf->setGently(true);  // parts of one MB
+        QByteArray region = noise(12, 5'000'000);
+        const Kept first = ann.evening({ { "region/r.0.0.mca", region } });
+        google.partsLeft = 2;
+        ann.shelf->put({ kWorld, "Skyhold", first, kBoth });
+        QTRY_COMPARE_WITH_TIMEOUT(google.partsLeft, 0, kWait);
+        QTest::qWait(300);
+        // Most of what was begun is in the next evening too, but not all of it.
+        region.replace(4'600'000, 5, "tower");
+        const Kept second = ann.evening({ { "region/r.0.0.mca", region } });
+        google.partsLeft = -1;
+        ann.shelf->setGently(false);
+        QVERIFY(ann.puts(second, kBoth));
+        QCOMPARE(mia.gets(second, ann.placesOf(second)), QString());
+    }
+
     void somebodyIsTakenOff()
     {
         FakeGoogle google;
