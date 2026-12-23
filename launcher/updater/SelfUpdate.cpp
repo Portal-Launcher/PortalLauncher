@@ -204,6 +204,11 @@ void Flow::wasOpened()
         m_sayNotIn = false;
         emit announce(QStringLiteral("notin"));
     }
+    if (m_sayReady) {
+        m_sayReady = false;
+        if (m_state == State::Ready)
+            tell(QStringLiteral("ready"));
+    }
     if (m_restartArmed && m_game == Game::None)
         armedGo();
 }
@@ -341,7 +346,10 @@ void Flow::begin()
         watchOpen();
     readCache();
     if (readStaged()) {
+        // It waits since an earlier start: said again, unless this start already says why it didn't go in.
         set(State::Ready);
+        m_sayReady = !m_sayNotIn;
+        watchOpen();
         return;
     }
     // Chosen on purpose: said at once. The check still runs, to say whether something newer is out.
@@ -349,7 +357,8 @@ void Flow::begin()
         set(State::Pinned);
     const qint64 now = m_port->now();
     const qint64 last = m_settings->lastCheck();
-    if (now - last >= kInterval || last > now) {
+    // Every start looks, so a version that came out since the last look is not missed until hours later.
+    if (now - last >= kJustChecked || last > now) {
         schedule(m_places.startDelayMs / 1000);
         return;
     }
@@ -741,11 +750,27 @@ void Flow::settingsChanged()
     emit changed();
 }
 
-bool Flow::handOver(bool relaunch)
+void Flow::stay()
+{
+    m_restartAtClose = false;
+}
+
+bool Flow::leftForClose(bool atClose)
+{
+    if (atClose || !m_port->closeWaits())
+        return false;
+    m_restartAtClose = true;
+    m_port->quit();
+    return true;
+}
+
+bool Flow::handOver(bool relaunch, bool atClose)
 {
     // Never while Portal is still starting: a hand-over then could leave nothing open.
     if (m_handedOver || way() != Way::Helper || !m_stagedReady || !opened())
         return false;
+    if (relaunch && leftForClose(atClose))
+        return true;
     QStringList args{ QStringLiteral("--apply"), QDir::toNativeSeparators(stagingFor(m_release.version)), QStringLiteral("--pid"),
                       QString::number(m_places.pid) };
     if (relaunch)
@@ -761,15 +786,17 @@ bool Flow::handOver(bool relaunch)
     const bool back = goingBack();
     writeApplied(back ? QString() : m_places.running, m_release.version, 0, back);
     emit changed();
-    if (relaunch)
+    if (relaunch && !atClose)
         m_port->quit();
     return true;
 }
 
-bool Flow::handOverToOldUpdater()
+bool Flow::handOverToOldUpdater(bool atClose)
 {
     if (m_handedOver || !m_release.valid() || !opened())
         return false;
+    if (leftForClose(atClose))
+        return true;
     QStringList args{ QStringLiteral("--dir"), QDir::toNativeSeparators(m_places.dataDir), QStringLiteral("--install-version"),
                       m_release.version };
     if (m_settings->channel() == QLatin1String("beta"))
@@ -783,13 +810,26 @@ bool Flow::handOverToOldUpdater()
     m_handedOver = true;
     writeApplied(m_places.running, m_release.version, 0);
     emit changed();
-    m_port->quit();
+    if (!atClose)
+        m_port->quit();
     return true;
 }
 
 void Flow::closing()
 {
-    if (m_handedOver || m_state != State::Ready || m_game != Game::None)
+    const bool restart = m_restartAtClose;
+    m_restartAtClose = false;
+    if (m_handedOver || m_game != Game::None)
+        return;
+    // Restart now was pressed, and Portal asked about a download before it closed.
+    if (restart && !m_port->sessionEnding()) {
+        if (m_state == State::Ready)
+            handOver(true, true);
+        else if (way() == Way::OldUpdater)
+            handOverToOldUpdater(true);
+        return;
+    }
+    if (m_state != State::Ready)
         return;
     // With Auto off it waits to be asked, unless Update was pressed for it.
     if (!m_settings->autoUpdate() && !m_requested)
@@ -985,13 +1025,9 @@ void Flow::writeCache()
 void Flow::tell(const QString& what)
 {
     const QString key = what + QLatin1Char(':') + m_release.version;
-    if (!m_places.cacheFile.isEmpty()) {
-        QSettings cache(m_places.cacheFile, QSettings::IniFormat);
-        cache.beginGroup(QStringLiteral("portal"));
-        if (cache.value(QStringLiteral("told")).toString() == key)
-            return;
-        cache.setValue(QStringLiteral("told"), key);
-    }
+    if (m_told == key)
+        return;
+    m_told = key;
     emit announce(what);
 }
 

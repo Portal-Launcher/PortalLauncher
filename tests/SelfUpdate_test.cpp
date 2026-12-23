@@ -68,6 +68,7 @@ class FakePort : public Port {
         QDir(path).removeRecursively();
     }
     void quit() override { quits++; }
+    bool closeWaits() const override { return busy; }
     qint64 now() const override { return clock; }
     QString startup() const override { return startState; }
     QString language() const override { return lang; }
@@ -115,6 +116,8 @@ class FakePort : public Port {
     int exitCode = -1;
     mutable QString exitAsked;
     bool ending = false;
+    // A download runs: closing Portal asks first.
+    bool busy = false;
     std::function<void(const QList<Release>&, const QString&)> pendingCheck;
     std::function<void(const Progress&)> pendingProgress;
     std::function<void(const QString&, bool)> pendingStage;
@@ -274,14 +277,20 @@ class SelfUpdateTest : public QObject {
         QCOMPARE(said.count(), 1);
         QCOMPARE(said.at(0).at(0).toString(), QStringLiteral("out"));
 
-        // Said once per version, also on the next start.
+        // Said once in a start, however often it looks.
+        flow.check(true);
+        w.port.answer({ release(QStringLiteral("2.2.1")) });
+        QCOMPARE(said.count(), 1);
+
+        // The next start says it again: it is still not in.
         Flow again(&w.settings, &w.port, w.places);
         QSignalSpy saidAgain(&again, &Flow::announce);
         again.begin();
         again.check(true);
         w.port.answer({ release(QStringLiteral("2.2.1")) });
         QCOMPARE(again.state(), Flow::State::Out);
-        QCOMPARE(saidAgain.count(), 0);
+        QCOMPARE(saidAgain.count(), 1);
+        QCOMPARE(saidAgain.at(0).at(0).toString(), QStringLiteral("out"));
 
         flow.fetch();
         QCOMPARE(w.port.stages, 1);
@@ -350,6 +359,136 @@ class SelfUpdateTest : public QObject {
         flow.restartNow();
         flow.closing();
         QCOMPARE(w.port.started.size(), 1);
+    }
+
+    // A download keeps Portal open until its question is answered, and PortalUpdate.exe waits a minute at most.
+    // So nothing starts before Portal really closes, however long that takes, and then Portal opens again.
+    void restartNowWaitsForTheCloseThatAsks()
+    {
+        World w;
+        Flow flow(&w.settings, &w.port, w.places);
+        flow.begin();
+        flow.check(false);
+        w.port.answer({ release(QStringLiteral("2.2.1")) });
+        w.port.finishStage();
+        w.port.busy = true;
+        flow.restartNow();
+        QCOMPARE(w.port.quits, 1);
+        QVERIFY(w.port.started.isEmpty());
+        QVERIFY(!flow.handedOver());
+        QCOMPARE(flow.state(), Flow::State::Ready);
+        w.port.busy = false;
+        flow.closing();
+        QCOMPARE(w.port.started.size(), 1);
+        QCOMPARE(w.port.started.at(0).constFirst(), w.places.helper);
+        QCOMPARE(w.port.started.at(0).constLast(), QStringLiteral("--relaunch"));
+        QCOMPARE(w.port.quits, 1);
+        flow.closing();
+        QCOMPARE(w.port.started.size(), 1);
+    }
+
+    // Staying open leaves everything as it was: the button works again, and a later close puts the update in
+    // without opening Portal again.
+    void stayingOpenKeepsRestartNow()
+    {
+        World w;
+        Flow flow(&w.settings, &w.port, w.places);
+        flow.begin();
+        flow.check(false);
+        w.port.answer({ release(QStringLiteral("2.2.1")) });
+        w.port.finishStage();
+        w.port.busy = true;
+        flow.restartNow();
+        flow.stay();
+        QVERIFY(!flow.handedOver());
+        QCOMPARE(flow.state(), Flow::State::Ready);
+        flow.restartNow();
+        QCOMPARE(w.port.quits, 2);
+        QVERIFY(w.port.started.isEmpty());
+        flow.stay();
+        w.port.busy = false;
+        flow.closing();
+        QCOMPARE(w.port.started.size(), 1);
+        QVERIFY(!w.port.started.at(0).contains(QStringLiteral("--relaunch")));
+    }
+
+    void stayingOpenThenRestartingGoesAtOnce()
+    {
+        World w;
+        Flow flow(&w.settings, &w.port, w.places);
+        flow.begin();
+        flow.check(false);
+        w.port.answer({ release(QStringLiteral("2.2.1")) });
+        w.port.finishStage();
+        w.port.busy = true;
+        flow.restartNow();
+        flow.stay();
+        w.port.busy = false;
+        flow.restartNow();
+        QCOMPARE(w.port.started.size(), 1);
+        QCOMPARE(w.port.started.at(0).constLast(), QStringLiteral("--relaunch"));
+        QVERIFY(flow.handedOver());
+        QCOMPARE(w.port.quits, 2);
+    }
+
+    // With Update automatically off, staying open means the update waits to be asked for again.
+    void stayingOpenWithAutoOffPutsNothingIn()
+    {
+        World w;
+        Flow flow(&w.settings, &w.port, w.places);
+        flow.begin();
+        flow.check(false);
+        w.port.answer({ release(QStringLiteral("2.2.1")) });
+        w.port.finishStage();
+        w.settings.setAutoUpdate(false);
+        w.port.busy = true;
+        flow.restartNow();
+        flow.stay();
+        w.port.busy = false;
+        flow.closing();
+        QVERIFY(w.port.started.isEmpty());
+    }
+
+    // The old updater closes Portal the same way, and is started by the same rule.
+    void theOldUpdaterWaitsForTheCloseThatAsks()
+    {
+        World w(false);
+        Flow flow(&w.settings, &w.port, w.places);
+        flow.begin();
+        flow.check(false);
+        w.port.answer({ release(QStringLiteral("2.2.1")) });
+        w.port.busy = true;
+        flow.fetch();
+        QCOMPARE(w.port.quits, 1);
+        QVERIFY(w.port.started.isEmpty());
+        QVERIFY(!flow.handedOver());
+        flow.stay();
+        flow.closing();
+        QVERIFY(w.port.started.isEmpty());
+        flow.fetch();
+        QCOMPARE(w.port.quits, 2);
+        w.port.busy = false;
+        flow.closing();
+        QCOMPARE(w.port.started.size(), 1);
+        QCOMPARE(w.port.started.at(0).constFirst(), w.places.prismUpdater);
+        QCOMPARE(w.port.quits, 2);
+    }
+
+    // Windows shutting down in the meantime: it stays staged.
+    void aRestartLeftForTheCloseIsNotStartedAsWindowsEnds()
+    {
+        World w;
+        Flow flow(&w.settings, &w.port, w.places);
+        flow.begin();
+        flow.check(false);
+        w.port.answer({ release(QStringLiteral("2.2.1")) });
+        w.port.finishStage();
+        w.port.busy = true;
+        flow.restartNow();
+        w.port.ending = true;
+        flow.closing();
+        QVERIFY(w.port.started.isEmpty());
+        QCOMPARE(flow.state(), Flow::State::Ready);
     }
 
     // Nothing is handed over while Portal is still starting: Restart now waits until it is open, and
@@ -1087,11 +1226,11 @@ class SelfUpdateTest : public QObject {
         QCOMPARE(flow.state(), Flow::State::Idle);
     }
 
-    // LastCheck is shared: just after the installer looked, Portal does not look again.
+    // LastCheck is shared: right after the installer looked, Portal does not look again.
     void aRecentCheckByTheInstallerIsTrusted()
     {
         World w;
-        w.settings.setLastCheck(w.port.clock - 3600);
+        w.settings.setLastCheck(w.port.clock - 300);
         Flow flow(&w.settings, &w.port, w.places);
         flow.begin();
         QCOMPARE(flow.state(), Flow::State::Current);
@@ -1099,10 +1238,11 @@ class SelfUpdateTest : public QObject {
         QCOMPARE(w.port.asked, 0);
     }
 
-    void anOldCheckLooksAgainAtStart()
+    // 2.3.0 came out half an hour after a look, and Portal opened again without noticing it.
+    void everyStartLooksAgain()
     {
         World w;
-        w.settings.setLastCheck(w.port.clock - 7 * 3600);
+        w.settings.setLastCheck(w.port.clock - 1800);
         Flow flow(&w.settings, &w.port, w.places);
         flow.begin();
         QTRY_COMPARE_WITH_TIMEOUT(w.port.asked, 1, 3000);
@@ -1119,12 +1259,34 @@ class SelfUpdateTest : public QObject {
             w.port.answer({ release(QStringLiteral("2.2.1")) });
             QCOMPARE(first.state(), Flow::State::Out);
         }
-        w.port.clock += 600;
+        w.port.clock += 300;
         Flow second(&w.settings, &w.port, w.places);
         second.begin();
         QCOMPARE(second.state(), Flow::State::Out);
         QCOMPARE(second.release().version, QStringLiteral("2.2.1"));
         QCOMPARE(w.port.asked, 1);
+    }
+
+    // Fetched in an earlier start that ended without putting it in, as when Windows shut down.
+    void whatWaitsIsSaidAtStart()
+    {
+        World w;
+        {
+            Flow first(&w.settings, &w.port, w.places);
+            first.begin();
+            first.check(false);
+            w.port.answer({ release(QStringLiteral("2.2.1")) });
+            w.port.finishStage();
+        }
+        Flow next(&w.settings, &w.port, w.places);
+        QSignalSpy said(&next, &Flow::announce);
+        w.port.startState = QStringLiteral("starting");
+        next.begin();
+        QCOMPARE(next.state(), Flow::State::Ready);
+        QCOMPARE(said.count(), 0);
+        w.port.startState = QStringLiteral("open");
+        QTRY_COMPARE_WITH_TIMEOUT(said.count(), 1, 3000);
+        QCOMPARE(said.at(0).at(0).toString(), QStringLiteral("ready"));
     }
 
     void stableNeverTakesAPreview()

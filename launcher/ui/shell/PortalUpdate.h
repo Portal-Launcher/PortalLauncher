@@ -103,6 +103,8 @@ class PortalUpdate : public QObject {
     // "Update": fetch it now (or, without the installer, hand over to the old updater).
     Q_INVOKABLE void update();
     Q_INVOKABLE void restartNow();
+    // Portal asked before closing, and stays open: a restart asked for is off.
+    Q_INVOKABLE void stay();
     Q_INVOKABLE void cancelRestart();
     // Stop a fetch asked for with Update.
     Q_INVOKABLE void stopFetch();
