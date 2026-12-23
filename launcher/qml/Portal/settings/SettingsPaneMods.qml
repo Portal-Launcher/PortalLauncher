@@ -22,14 +22,6 @@ SettingsSection {
         }
 
         SettingsToggleRow {
-            label: qsTr("Offer to update a pack I already have")
-            description: qsTr("When you install a modpack that is already in your library, Portal offers to update that instance instead of making a second one.")
-            keywords: "modpack pack update existing instance duplicate prompt ask"
-            store: pane.more
-            settingKey: "askPackUpdates"
-        }
-
-        SettingsToggleRow {
             label: qsTr("Download game files when an instance is made")
             description: qsTr("Off, a new instance appears at once and Minecraft's own files are fetched the first time you press Play.")
             keywords: "download game files create instance assets libraries first launch"

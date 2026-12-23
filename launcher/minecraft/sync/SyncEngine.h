@@ -56,6 +56,15 @@ class SyncEngine {
      */
     HarvestResult harvest(const Participant& instance, const QDateTime& playedAt = QDateTime());
 
+    /** Drops the shared values of these kinds. The instances and their baselines stay as they are. */
+    bool dropShared(Categories kinds, QString* error = nullptr);
+
+    /**
+     * Shares what the instance has now of these kinds, except where something is shared already. The baselines stay as
+     * they are, so nothing the player has changed meanwhile is passed over. `playedAt` as for harvest.
+     */
+    HarvestResult share(const Participant& instance, Categories kinds, const QDateTime& playedAt = QDateTime());
+
     /**
      * Takes the changes of one apply back. A file nobody touched since gets its old bytes. In one the game has saved
      * since, only the values this apply wrote and nobody changed again are put back, unless `force` is set. Refuses

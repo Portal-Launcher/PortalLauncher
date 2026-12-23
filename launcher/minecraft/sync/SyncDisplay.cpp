@@ -526,6 +526,8 @@ QString skipReasonCode(SkipReason reason)
             return QStringLiteral("shader-pack-not-installed");
         case SkipReason::FileUnparseable:
             return QStringLiteral("file-unparseable");
+        case SkipReason::OutOfRange:
+            return QStringLiteral("out-of-range");
         case SkipReason::NoMergeHook:
             return QStringLiteral("no-merge-hook");
         case SkipReason::StoreNewer:
@@ -551,6 +553,8 @@ QString skipReasonText(SkipReason reason)
             return QObject::tr("The shader pack is not installed in the instance.");
         case SkipReason::FileUnparseable:
             return QObject::tr("The file could not be read.");
+        case SkipReason::OutOfRange:
+            return QObject::tr("This version of Minecraft does not take the shared value, so the instance keeps its own.");
         case SkipReason::NoMergeHook:
             return QObject::tr("The launcher cannot merge server lists.");
         case SkipReason::StoreNewer:

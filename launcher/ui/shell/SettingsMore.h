@@ -93,6 +93,7 @@ class SettingsMore : public QQmlPropertyMap {
     void store(const QString& key, const QVariant& stored);
     void applied(const QString& key);
     void setJavaTest(const QString& state, const QString& text);
+    void dropOldJavaTest();
     void listFixedFonts();
     void checkPaths();
     void pathsChecked(const QVariantMap& problems);
@@ -105,6 +106,9 @@ class SettingsMore : public QQmlPropertyMap {
     QString m_javaTestState = QStringLiteral("idle");
     QString m_javaTestText;
     Task::Ptr m_javaTest;
+    // What Java was last tested with, and the program to test once a test that no longer counts is through.
+    QStringList m_javaTestedWith;
+    QString m_javaTestNext;
     Task::Ptr m_javaSearch;
     QStringList m_fixedFonts;
 };

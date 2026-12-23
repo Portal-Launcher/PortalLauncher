@@ -5,6 +5,8 @@
 #include <QString>
 #include <QStringList>
 
+#include <functional>
+
 // How the settings search reads what a person types, and what every row of a
 // pane answers to. The page, the command palette and the tests all go through
 // here, so "where are my instances" finds the same rows everywhere.
@@ -24,6 +26,8 @@ struct SearchRow {
     // Questions the row is written to answer ("answers" in its file).
     QString answers;
     QString label;
+    // The label as the file has it, when the one above is a translation of it.
+    QString written;
     QString description;
     QString keywords;
     // The name of the group the row sits in, if it has one.
@@ -47,6 +51,7 @@ QString thisSystem();
 // question it answers, and left out when it answers none.
 // `system` is what Qt.platform.os says here ("windows", "osx", "linux"): of a sentence written for each system only
 // that one's is read, and a row another system alone has is left out.
-QList<SearchRow> paneRows(const QString& source, const QString& system = thisSystem());
+// `translate` gives a text of the file in the language the page is in; without it the rows are as written.
+QList<SearchRow> paneRows(const QString& source, const QString& system = thisSystem(), const std::function<QString(const QString&)>& translate = {});
 
 }  // namespace PortalSettings

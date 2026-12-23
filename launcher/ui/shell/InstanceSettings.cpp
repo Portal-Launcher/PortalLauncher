@@ -250,6 +250,9 @@ void InstanceSettings::set(const QString& key, const QVariant& value)
         setMemoryMb(next.toInt());
         return;
     }
+    // An id left behind would go on choosing the account by itself.
+    if (key == QLatin1String("ownAccount") && !next.toBool())
+        base()->settings()->reset(QStringLiteral("InstanceAccountId"));
     if (next == stored(id))
         return;
     // The Java check sits behind the same gate as the choice of Java. Switching the check

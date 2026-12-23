@@ -33,17 +33,10 @@ SettingsSection {
             searchable: true
             searchPlaceholder: qsTr("Search languages")
             options: Settings.languages.map(l => ({ value: l.code, label: l.name }))
-            onPicked: code => {
-                const before = languageRow.previous
-                languageRow.previous = code
+            onPicked: (code, before) => {
                 if (before !== code)
-                    SettingsUi.offerUndo(qsTr("Language set to %1").arg(pane.languageName(code)), () => {
-                        Settings.language = before
-                        languageRow.previous = before
-                    })
+                    SettingsUi.offerUndo(qsTr("Language set to %1").arg(pane.languageName(code)), () => Settings.language = before)
             }
-
-            property string previous: Settings.language
         }
 
         SettingsToggleRow {

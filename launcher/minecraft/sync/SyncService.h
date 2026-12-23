@@ -52,9 +52,14 @@ struct Options {
     // Set from turning sync on until the first copy has been looked through and done.
     // Until then nothing is copied by itself.
     QString firstSource;
+    // Kinds switched on after that. They are collected like the others, but not copied by themselves until what a
+    // copy would change has been looked through.
+    Categories unseen;
     bool automatic = true;               // copy at launch and at exit, without being asked
     QHash<QString, Categories> optOuts;  // per instance: categories it sits out
 
+    /** One instance goes its own way. When all took part until now, the others in `everybody` go on. */
+    void leaveOut(const QString& instanceId, const QStringList& everybody);
     bool takesPart(const QString& instanceId) const { return scope != QLatin1String("chosen") || chosen.contains(instanceId); }
     bool operator==(const Options&) const = default;
 };
@@ -99,6 +104,7 @@ struct Review {
     bool first = false;
     bool sourceFailed = false;  // the instance to copy from cannot be used, so there is nothing to copy
     bool stopped = false;       // a game is starting, which goes first: this is not the whole answer
+    Categories seen;            // of Options::unseen: the kinds this look has taken in
 };
 
 struct SyncOutcome {
@@ -108,6 +114,7 @@ struct SyncOutcome {
     QString source;
     QStringList problems;
     bool firstDone = false;  // the first copy is over, one way or the other
+    Categories seen;         // of Options::unseen: the kinds that were part of this copy
 };
 
 struct UndoOutcome {
@@ -154,6 +161,11 @@ class Service : public QObject {
     Options options() const;
     /** Writes into the launcher's settings, and tells everyone. GUI thread only. */
     void setOptions(const Options& options);
+    /**
+     * Switches kinds on. While sync is on, they start the way sync itself does: from what `source` has now, and with
+     * the first copy looked through before anything is copied by itself. `source` may be empty. GUI thread only.
+     */
+    void switchOn(Categories kinds, const Facts& source);
 
     // ---- the two launch hooks, on the GUI thread ---------------------------
     HookReport beforeLaunch(const Facts& instance);
@@ -165,6 +177,8 @@ class Service : public QObject {
     // ---- what happens to an instance, on the GUI thread; none of these waits --
     /** It was deleted or archived. What the person chose about it stays, for when that is undone. */
     void forget(const QString& instanceId);
+    /** A new one was made. What was chosen for another of that name, which is gone, is not about it. */
+    void made(const QString& instanceId);
     /** Its folder has a new name, and with it a new id. */
     void renamed(const QString& oldId, const QString& newId, const QString& oldRoot, const QString& newRoot);
     /** An update of its pack was finished after an interruption. */
@@ -203,6 +217,7 @@ class Service : public QObject {
 
    private:
     Config configFor(const Options& options) const;
+    Categories startedOver(const Options& options);
     Config firstConfig(const Options& options) const;
     Review checkFirst(const Options& options, const QList<Facts>& instances);
     bool enterForLaunch();

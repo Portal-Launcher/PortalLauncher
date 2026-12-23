@@ -224,7 +224,9 @@ Item {
         const place = JSON.stringify(placeOf(args))
         const ordered = place !== JSON.stringify(args || {})
         const here = trailIndex >= 0 && name === page && place === JSON.stringify(placeOf(pageArgs))
-        if (here && ordered) {
+        // A place on the Settings page: it may have been scrolled or searched since.
+        const leads = name === "settings" && !!args && (args.section !== undefined || args.query !== undefined)
+        if (here && (ordered || leads)) {
             // Something to do where the window already is: no new step in the history either.
             show(name, args)
             return
@@ -354,6 +356,9 @@ Item {
         show(name, args)
     }
 
+    // Set while Back or Forward shows a page that was left before.
+    property bool returning: false
+
     function back() {
         if (person !== null) {
             // From the comparison to the profile it was opened on, and from there to the page.
@@ -366,7 +371,9 @@ Item {
         // No profile is open here now: coming forward again shows the page alone.
         trail[trailIndex].person = null
         trailIndex--
+        returning = true
         show(trail[trailIndex].page, trail[trailIndex].args)
+        returning = false
         if (trail[trailIndex].person)
             person = trail[trailIndex].person
     }
@@ -384,7 +391,9 @@ Item {
         trail[trailIndex].person = person
         closePerson()
         trailIndex++
+        returning = true
         show(trail[trailIndex].page, trail[trailIndex].args)
+        returning = false
     }
 
     function openInstance(instance) {
@@ -1094,12 +1103,13 @@ Item {
                         } else if (it.args !== undefined) {
                             it.args = args
                         } else if (name === "settings") {
-                            if (args.section !== undefined || args.query !== undefined) {
-                                it.section = ""
-                                it.query = args.query || ""
-                                it.row = args.row || ""
-                                it.section = args.section || ""
-                            }
+                            const section = args.section || ""
+                            const query = args.query || ""
+                            const row = args.row || ""
+                            // Back finds the page as it was left, unless another link has led somewhere else on it since.
+                            const asLeft = shell.returning && it.section === section && it.query === query && it.row === row
+                            if ((args.section !== undefined || args.query !== undefined) && !asLeft)
+                                it.arrive(section, query, row)
                         }
                     }
 

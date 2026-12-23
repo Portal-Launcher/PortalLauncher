@@ -399,7 +399,7 @@ void Settings::registerKeys()
         return found ? found->defValue() : QVariant();
     };
     m_defaults =
-        QVariantMap{ { "language", QStringLiteral("en_US") },
+        QVariantMap{ { "language", QString() },
                      { "updateChannel", QStringLiteral("stable") },
                      { "autoUpdate", true },
                      { "doubleClickAction", def("EditInstanceOnDoubleClick").toBool() ? QStringLiteral("open") : QStringLiteral("play") },
@@ -482,6 +482,9 @@ void Settings::setLanguage(const QString& code)
 
 void Settings::retranslate()
 {
+    // What the search knows of the rows is in the language before.
+    m_searchUrls.clear();
+    m_searchIndex.clear();
     if (m_engine)
         m_engine->retranslate();
     emit retranslated();
@@ -1569,7 +1572,8 @@ const QList<Settings::IndexRow>& Settings::searchIndex(const QVariantList& secti
     QStringList urls;
     for (const QVariant& value : sections)
         urls.append(value.toMap().value("url").toString());
-    // The pane files do not change while the launcher runs; they are read again only for another set of them.
+    // The pane files do not change while the launcher runs; they are read again only for another set of them,
+    // or in another language.
     if (urls == m_searchUrls)
         return m_searchIndex;
     m_searchUrls = urls;
@@ -1588,7 +1592,12 @@ const QList<Settings::IndexRow>& Settings::searchIndex(const QVariantList& secti
         QFile file(path);
         if (!file.open(QIODevice::ReadOnly))
             continue;
-        for (PortalSettings::SearchRow row : PortalSettings::paneRows(QString::fromUtf8(file.readAll()))) {
+        // Translations go by the name of the file.
+        const QByteArray context = QFileInfo(path).completeBaseName().toUtf8();
+        const auto translate = [&context](const QString& text) {
+            return text.isEmpty() ? text : QCoreApplication::translate(context.constData(), text.toUtf8().constData());
+        };
+        for (PortalSettings::SearchRow row : PortalSettings::paneRows(QString::fromUtf8(file.readAll()), PortalSettings::thisSystem(), translate)) {
             row.advanced = row.advanced || std::any_of(row.keys.begin(), row.keys.end(), [&](const QString& key) { return advancedKeys.contains(key); });
             m_searchIndex.append({ section.value("key").toString(), section.value("title").toString(), row });
         }
@@ -1611,7 +1620,8 @@ QVariantList Settings::searchRows(const QVariantList& sections) const
         out.append(QVariantMap{ { "answers", one.row.answers },
                                 { "label", one.row.label },
                                 { "description", one.row.description },
-                                { "keywords", one.row.keywords },
+                                // A guide in English calls it by its English name.
+                                { "keywords", QString(one.row.keywords + QLatin1Char(' ') + one.row.written).trimmed() },
                                 { "group", one.row.group },
                                 { "section", one.section },
                                 { "sectionKey", one.sectionKey },

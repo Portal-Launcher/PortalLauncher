@@ -96,6 +96,7 @@ SettingsSyncBackend::SettingsSyncBackend(Library* library, App* app, Sync::Servi
     connect(&m_checkTimer, &QTimer::timeout, this, &SettingsSyncBackend::check);
     connect(m_service, &Sync::Service::optionsChanged, this, [this] {
         emit optionsChanged();
+        emit memberCountChanged();
         emit switchesChanged();
         emit sourceChanged();
         scheduleCheck();
@@ -122,6 +123,7 @@ SettingsSyncBackend::SettingsSyncBackend(Library* library, App* app, Sync::Servi
             if (now == m_idsSeen)
                 return;
             m_idsSeen = now;
+            emit memberCountChanged();
             scheduleCheck();
         });
     }
@@ -179,9 +181,33 @@ bool SettingsSyncBackend::switchOn(int index) const
 
 void SettingsSyncBackend::setSwitch(int index, bool on)
 {
-    if (index < 0 || index >= kKindCount)
-        return;
-    changeOptions([&](Sync::Options& o) { o.categories.setFlag(kKinds[index].category, on); });
+    if (index >= 0 && index < kKindCount)
+        switchKind(kKinds[index].category, on);
+}
+
+void SettingsSyncBackend::switchKind(Sync::Category category, bool on)
+{
+    if (on)
+        m_service->switchOn(category, factsFor(giverOf(category)));
+    else
+        changeOptions([&](Sync::Options& o) { o.categories.setFlag(category, false); });
+}
+
+// The instance a kind of setting starts from when it is switched on: the one everything comes from, or the one played last.
+InstanceItem* SettingsSyncBackend::giverOf(Sync::Category category) const
+{
+    if (!m_library)
+        return nullptr;
+    const Sync::Options options = m_service->options();
+    if (options.rule == QLatin1String("fixed") && !options.fixedSource.isEmpty())
+        return m_library->itemFor(options.fixedSource);
+    InstanceItem* best = nullptr;
+    for (InstanceItem* item : m_library->instances()) {
+        if (options.takesPart(item->instanceId()) && !options.optOuts.value(item->instanceId()).testFlag(category) && item->lastPlayed() > 0 &&
+            (!best || item->lastPlayed() > best->lastPlayed()))
+            best = item;
+    }
+    return best;
 }
 
 QVariantMap SettingsSyncBackend::category(const QString& key) const
@@ -204,7 +230,7 @@ void SettingsSyncBackend::setOn(const QString& key, bool on)
 {
     const Sync::Category category = categoryOfKey(key);
     if (category != Sync::Category::None)
-        changeOptions([&](Sync::Options& o) { o.categories.setFlag(category, on); });
+        switchKind(category, on);
 }
 
 QString SettingsSyncBackend::scope() const
@@ -224,8 +250,16 @@ void SettingsSyncBackend::setChosen(const QStringList& ids)
 
 int SettingsSyncBackend::memberCount() const
 {
+    if (!m_library)
+        return 0;
+    // One that was deleted stays in the list for when that is undone, and is not counted.
     const Sync::Options options = m_service->options();
-    return options.scope == QLatin1String("chosen") ? int(options.chosen.size()) : (m_library ? m_library->count() : 0);
+    int count = 0;
+    for (InstanceItem* item : m_library->instances()) {
+        if (options.takesPart(item->instanceId()))
+            ++count;
+    }
+    return count;
 }
 
 bool SettingsSyncBackend::isMember(const QString& instanceId) const
@@ -252,6 +286,16 @@ void SettingsSyncBackend::setScope(const QString& scope)
         }
         o.scope = scope;
     });
+}
+
+void SettingsSyncBackend::leaveOut(const QString& instanceId)
+{
+    QStringList everybody;
+    if (m_library) {
+        for (InstanceItem* item : m_library->instances())
+            everybody.append(item->instanceId());
+    }
+    changeOptions([&](Sync::Options& o) { o.leaveOut(instanceId, everybody); });
 }
 
 bool SettingsSyncBackend::automatic() const
@@ -551,6 +595,18 @@ void SettingsSyncBackend::finishCheck()
     }
     if (m_state != QLatin1String("idle"))
         return;
+    if (!review.first && !review.sourceFailed && !m_checkTimer.isActive()) {
+        // A kind just switched on that differs nowhere, or only where somebody has said no before, needs no look.
+        Sync::Categories done = review.seen;
+        for (const Sync::ReviewGroup& group : review.groups) {
+            for (const Sync::Change& change : group.changes) {
+                if (!review.held.contains(Sync::Service::changeId(group.instance.id, change)))
+                    done.setFlag(change.category, false);
+            }
+        }
+        if (done.toInt() != 0)
+            changeOptions([done](Sync::Options& o) { o.unseen = o.unseen & ~done; });
+    }
     if (!review.first || !review.groups.isEmpty())
         return;
     if (!review.sourceFailed) {
@@ -650,8 +706,11 @@ void SettingsSyncBackend::finishSync()
 {
     const Sync::SyncOutcome outcome = m_syncWatcher.result();
     setProgress(1);
-    if (outcome.firstDone)
-        changeOptions([](Sync::Options& o) { o.firstSource.clear(); });
+    changeOptions([&outcome](Sync::Options& o) {
+        if (outcome.firstDone)
+            o.firstSource.clear();
+        o.unseen = o.unseen & ~outcome.seen;
+    });
     m_skipped.clear();
     m_ticked.clear();
     emit skippedChanged();

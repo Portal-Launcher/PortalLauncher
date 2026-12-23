@@ -39,8 +39,13 @@ Item {
         value: tab.visible
     }
 
-    // The settings this instance keeps for itself, in the words of the head.
-    readonly property int ownCount: Object.keys(prefs.own).filter(k => prefs.own[k] === true).length
+    // The rows this instance keeps for itself, in the words of the head. One row can stand for several settings.
+    readonly property int ownCount: {
+        let n = 0
+        for (const child of groups.children)
+            n += (child.isSettingsGroup === true ? child : child.item)?.ownCount ?? 0
+        return n
+    }
 
     // A row the Settings page sent us to: scroll it into view and wash it in the accent.
     function landOn(key) {
@@ -76,7 +81,7 @@ Item {
     }
 
     function findRow(root, key) {
-        if (root.isInstanceSettingRow === true && root.shown !== false && (root.keys.indexOf(key) >= 0 || root.landsFor.indexOf(key) >= 0))
+        if (root.isInstanceSettingRow === true && root.present && (root.keys.indexOf(key) >= 0 || root.landsFor.indexOf(key) >= 0))
             return root
         const kids = root.children || []
         for (let i = 0; i < kids.length; i++) {
@@ -98,7 +103,10 @@ Item {
 
     Component.onCompleted: Qt.callLater(takeLanding)
     onVisibleChanged: Qt.callLater(takeLanding)
-    onInstChanged: Qt.callLater(takeLanding)
+    onInstChanged: {
+        nameField.keep()
+        Qt.callLater(takeLanding)
+    }
 
     Connections {
         target: SettingsUi
@@ -192,6 +200,7 @@ Item {
         return {
             advanced: SettingsUi.advanced,
             own: Object.keys(prefs.own).filter(k => prefs.own[k] === true),
+            ownCount: ownCount,
             memoryMb: prefs.memoryMb,
             memoryDefaultMb: prefs.memoryDefaultMb,
             consoleMode: prefs.consoleMode,
@@ -217,12 +226,10 @@ Item {
     readonly property bool syncMember: host.detail.has("sync") && SettingsSync.enabled && inst !== null && SettingsSync.isMember(inst.instanceId)
 
     function setSyncMember(on) {
-        if (SettingsSync.scope === "all") {
-            if (on)
-                return
-            SettingsSync.setScope("chosen")
-        }
-        SettingsSync.setMember(inst.instanceId, on)
+        if (!on)
+            SettingsSync.leaveOut(inst.instanceId)
+        else if (SettingsSync.scope !== "all")
+            SettingsSync.setMember(inst.instanceId, true)
     }
 
     function gigabytes(mb) {
@@ -244,6 +251,14 @@ Item {
             let n = 0
             for (const child of inner.children) {
                 if (child.isInstanceSettingRow && child.shown)
+                    n++
+            }
+            return n
+        }
+        readonly property int ownCount: {
+            let n = 0
+            for (const child of inner.children) {
+                if (child.isInstanceSettingRow && child.present && child.own)
                     n++
             }
             return n
@@ -434,10 +449,22 @@ Item {
                         onTextChanged: if (!activeFocus) cursorPosition = 0
                         onActiveFocusChanged: if (!activeFocus) cursorPosition = 0
                         invalid: text.trim().length === 0
-                        onTextEdited: {
-                            if (text.trim().length > 0)
-                                tab.inst.name = text
+                        // Kept once the field is left, or another instance takes the page. Left empty, the old name comes back.
+                        property var typedFor: null
+                        property string typed: ""
+                        function keep() {
+                            if (typedFor === null)
+                                return
+                            if (typed.trim().length > 0)
+                                typedFor.name = typed
+                            typedFor = null
+                            text = Qt.binding(() => tab.inst ? tab.inst.name : "")
                         }
+                        onTextEdited: {
+                            typedFor = tab.inst
+                            typed = text
+                        }
+                        onEditingFinished: keep()
                         Accessible.name: qsTr("Name")
                     }
                 }
@@ -1049,8 +1076,9 @@ Item {
                         model: javaRow.waitingWord.length > 0 ? [javaRow.waitingWord] : javaRow.listed.map(j => j.label)
                         currentIndex: {
                             const m = model
-                            return javaRow.waitingWord.length > 0 ? 0 : Math.max(0, javaRow.listed.findIndex(j => j.path === tab.prefs.javaPath))
+                            return javaRow.waitingWord.length > 0 ? 0 : javaRow.listed.findIndex(j => j.path === tab.prefs.javaPath)
                         }
+                        displayText: currentIndex < 0 ? qsTr("Pick a Java") : currentText
                         onActivated: index => tab.prefs.javaPath = javaRow.listed[index].path
                         Accessible.name: qsTr("Java installation")
                     }
@@ -1118,6 +1146,11 @@ Item {
                                 tab.prefs.windowWidth = Number.fromLocaleString(Qt.locale(validator.locale), text)
                             text = Qt.binding(() => tab.prefs.windowWidth)
                         }
+                        // Text that is no such number never counts as finished: the old one comes back.
+                        onActiveFocusChanged: {
+                            if (!activeFocus && !acceptableInput)
+                                text = Qt.binding(() => tab.prefs.windowWidth)
+                        }
                         Accessible.name: qsTr("Window width")
                     }
                     Label {
@@ -1135,6 +1168,10 @@ Item {
                             if (acceptableInput)
                                 tab.prefs.windowHeight = Number.fromLocaleString(Qt.locale(validator.locale), text)
                             text = Qt.binding(() => tab.prefs.windowHeight)
+                        }
+                        onActiveFocusChanged: {
+                            if (!activeFocus && !acceptableInput)
+                                text = Qt.binding(() => tab.prefs.windowHeight)
                         }
                         Accessible.name: qsTr("Window height")
                     }
