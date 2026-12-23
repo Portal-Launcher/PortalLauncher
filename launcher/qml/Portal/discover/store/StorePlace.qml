@@ -291,6 +291,7 @@ FocusScope {
                                     objectName: "collectionMore"
                                     visible: view.ofCollection && (view.collection.byId || "") !== "" && view.collection.byId !== People.myId && People.available
                                     extent: Theme.controlHeight
+                                    onImage: true
                                     iconName: "ellipsis"
                                     tip: qsTr("More")
                                     onClicked: menu.popup(more, 0, more.height + 4)
