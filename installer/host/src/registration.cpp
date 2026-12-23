@@ -214,8 +214,8 @@ void writeFileTypes(const fs::path& dir, bool update)
         bool take = current != app;
         if (take && update && !current.empty()) {
             // Another program's by now. Only one that is gone gives it back.
-            const std::wstring command = RegKey::open(classes(current + L"\\shell\\open\\command")).string(L"").value_or(L"");
-            take = !command.empty() && programGone(command);
+            const std::wstring theirs = RegKey::open(classes(current + L"\\shell\\open\\command")).string(L"").value_or(L"");
+            take = !theirs.empty() && programGone(theirs);
         }
         if (take) {
             ext.setString(app + L"_backup", current);
