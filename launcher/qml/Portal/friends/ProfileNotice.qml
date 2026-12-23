@@ -13,6 +13,7 @@ Rectangle {
     property string detail
     property string actionText: ""
     property string actionName: ""
+    property bool busy: false        // at it: the button stays, and with it the keyboard's place
 
     signal acted()
 
@@ -72,6 +73,7 @@ Rectangle {
         anchors.verticalCenter: parent.verticalCenter
         size: "sm"
         text: notice.actionText
+        busy: notice.busy
         onClicked: notice.acted()
     }
 }

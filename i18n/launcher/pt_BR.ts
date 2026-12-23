@@ -44668,8 +44668,8 @@ Tem certeza?</numerusform>
         <translation>Seis letras ou dígitos, como 5ccbf5.</translation>
     </message>
     <message>
-        <source>This is dark for an accent. Text on buttons may be hard to read; a lighter shade works better.</source>
-        <translation>Esta cor é escura para destaque. O texto nos botões pode ficar difícil de ler; um tom mais claro funciona melhor.</translation>
+        <source>This is dark for an accent. A lighter shade is easier to see.</source>
+        <translation>Esta cor é escura para destaque. Um tom mais claro aparece melhor.</translation>
     </message>
     <message>
         <source>Type a hex color. It applies as soon as it is complete.</source>
@@ -45429,8 +45429,8 @@ Tem certeza?</numerusform>
         <translation>Cor de destaque</translation>
     </message>
     <message>
-        <source>The color of the main button, selection and focus.</source>
-        <translation>A cor do botão principal, da seleção e do foco.</translation>
+        <source>The color of buttons, selection and focus. Buttons can be a little darker.</source>
+        <translation>A cor dos botões, da seleção e do foco. Os botões podem ficar um pouco mais escuros.</translation>
     </message>
     <message>
         <source>Portal violet</source>

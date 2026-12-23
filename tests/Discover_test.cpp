@@ -161,6 +161,28 @@ class DiscoverTest : public QObject {
         QCOMPARE(pickVersion(versions, "mod", target), -1);
     }
 
+    void anOlderReleaseIsNoUpdateForABeta()
+    {
+        const Target target{ "1.21.1", "fabric" };
+        const QVariantList versions = { version("beta2", "beta", { "1.21.1" }, { "fabric" }), version("beta1", "beta", { "1.21.1" }, { "fabric" }),
+                                        version("good", "release", { "1.21.1" }, { "fabric" }), version("older", "release", { "1.21.1" }, { "fabric" }) };
+        const int picked = pickVersion(versions, "mod", target);
+        QCOMPARE(picked, 2);
+        QCOMPARE(notOlder(versions, "beta1", picked, "mod", target), 1);
+        QCOMPARE(notOlder(versions, "good", picked, "mod", target), 2);
+        QCOMPARE(notOlder(versions, "older", picked, "mod", target), 2);
+        // one the list does not hold, or nothing installed: as picked
+        QCOMPARE(notOlder(versions, "gone", picked, "mod", target), 2);
+        QCOMPARE(notOlder(versions, QString(), picked, "mod", target), 2);
+        QCOMPARE(notOlder(versions, "beta1", -1, "mod", target), -1);
+        // uploaded later, but for the Minecraft version the instance had before: what fits now is an update
+        const QVariantList moved = { version("before", "release", { "1.20.1" }, { "fabric" }), version("now", "release", { "1.21.1" }, { "fabric" }) };
+        QCOMPARE(notOlder(moved, "before", pickVersion(moved, "mod", target), "mod", target), 1);
+        // a pack fits anywhere
+        const QVariantList packs = { version("alpha", "alpha", { "1.21.1" }, { "fabric" }), version("last", "release", { "1.20.1" }, { "fabric" }) };
+        QCOMPARE(notOlder(packs, "alpha", 1, "modpack", Target()), 0);
+    }
+
     void statusFollowsWhatIsInstalled()
     {
         Installed have;

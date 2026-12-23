@@ -44668,8 +44668,8 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
         <translation>Seis letras o dígitos, como 5ccbf5.</translation>
     </message>
     <message>
-        <source>This is dark for an accent. Text on buttons may be hard to read; a lighter shade works better.</source>
-        <translation>Es oscuro para un color de énfasis. El texto de los botones puede costar de leer; un tono más claro funciona mejor.</translation>
+        <source>This is dark for an accent. A lighter shade is easier to see.</source>
+        <translation>Es oscuro para un color de énfasis. Un tono más claro se ve mejor.</translation>
     </message>
     <message>
         <source>Type a hex color. It applies as soon as it is complete.</source>
@@ -45429,8 +45429,8 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
         <translation>Color de énfasis</translation>
     </message>
     <message>
-        <source>The color of the main button, selection and focus.</source>
-        <translation>El color del botón principal, la selección y el foco.</translation>
+        <source>The color of buttons, selection and focus. Buttons can be a little darker.</source>
+        <translation>El color de los botones, la selección y el foco. Los botones pueden ser un poco más oscuros.</translation>
     </message>
     <message>
         <source>Portal violet</source>

@@ -50,8 +50,8 @@ QtObject {
     readonly property color artTag: Qt.rgba(0.03, 0.02, 0.06, 0.8)
     // Behind a picture shown on its own (the screenshot viewer).
     readonly property color viewer: Qt.rgba(0.01, 0.008, 0.02, 0.94)
-    // Text on the danger colour.
-    readonly property color dangerInk: "#1a0509"
+    // Words on a red button (dangerButton).
+    readonly property color dangerInk: "#ffffff"
     readonly property color scrim: dark ? Qt.rgba(0.02, 0.015, 0.04, 0.72) : Qt.rgba(0.12, 0.08, 0.2, 0.36)
     // Shadows under what floats, by how far above the page it is: a card or a bar, a
     // menu or a popover, a dialog or the palette.
@@ -75,6 +75,16 @@ QtObject {
     readonly property color accentHover: Qt.lighter(accent, 1.1)
     readonly property color accentPressed: Qt.darker(accent, 1.14)
     readonly property color accentInk: "#150a24"
+    // A button in the accent has white words on it, and the accent is taken down as far as they
+    // need (deepened). One that would no longer be itself by then (gold, turquoise) is left as it
+    // is, with the dark words.
+    readonly property color button: deepened(accent)
+    readonly property bool buttonTakesWhite: takesWhite(button)
+    readonly property color buttonHover: buttonTakesWhite ? Qt.darker(button, 1.09) : accentHover
+    readonly property color buttonPressed: buttonTakesWhite ? Qt.darker(button, 1.22) : accentPressed
+    readonly property color buttonInk: buttonTakesWhite ? "#ffffff" : accentInk
+    // The same for the red ones: Delete, and Stop.
+    readonly property color dangerButton: dark ? "#d63657" : "#c9234a"
     readonly property color accentText: dark ? Qt.lighter(accent, 1.12) : Qt.darker(accent, 1.5)
     readonly property color accentWash: Qt.rgba(accent.r, accent.g, accent.b, dark ? 0.14 : 0.12)
     readonly property color accentLine: Qt.rgba(accent.r, accent.g, accent.b, 0.45)
@@ -204,6 +214,26 @@ QtObject {
     readonly property var emphasized: [0.2, 0.0, 0.0, 1.0, 1.0, 1.0]
     readonly property var standard: [0.3, 0.0, 0.3, 1.0, 1.0, 1.0]
     readonly property var exit: [0.4, 0.0, 1.0, 1.0, 1.0, 1.0]
+
+    function takesWhite(c) {
+        return 1.05 / (luminance(c) + 0.05) >= 4.5
+    }
+    // The colour of a button for this accent.
+    function deepened(c) {
+        const hue = Math.max(0, c.hslHue), full = Math.min(c.hslSaturation, 0.8)
+        for (let l = Math.min(c.hslLightness, 0.595); l > c.hslLightness - 0.2; l -= 0.01) {
+            const deep = Qt.hsla(hue, full, l, 1)
+            if (takesWhite(deep))
+                return deep
+        }
+        return c
+    }
+
+    // How bright a colour is, 0 to 1, as contrast is reckoned.
+    function luminance(c) {
+        const f = v => v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)
+        return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b)
+    }
 
     function alpha(c, a) {
         return Qt.rgba(c.r, c.g, c.b, a)

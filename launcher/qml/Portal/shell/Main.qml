@@ -204,11 +204,9 @@ Item {
             showPerson(args.id, args.name || "", args)
             return
         }
-        // Gone from a profile to something on it: the way back leads to the profile again.
-        if (person !== null && trailIndex >= 0)
-            trail[trailIndex].person = person
+        keepPerson()
         personAhead = null
-        closePerson()
+        closePerson(true)
         if (!available(name)) {
             if (name === "settings")
                 App.openLegacy("settings")
@@ -237,6 +235,13 @@ Item {
         show(name, args)
     }
 
+    // Gone from a profile to something on it: the way back leads to the profile again. One that was closed before
+    // the page was left does not come back.
+    function keepPerson() {
+        if (trailIndex >= 0)
+            trail[trailIndex].person = person
+    }
+
     // ---- a profile over the page
 
     // { id, name, byKey, compare, place, from, ahead }: `place` is which part of it was open, `from` the profile it was
@@ -245,13 +250,26 @@ Item {
     property var personAhead: null     // the one Back came from, for Forward
     // Where the keyboard was, to give it back.
     property var personFrom: null
+    // It got there by a click, with no outline to show: it goes back without one too.
+    property bool personFromClick: false
 
+    function inside(item, box) {
+        for (let i = item; i; i = i.parent) {
+            if (i === box)
+                return true
+        }
+        return false
+    }
+    function seeFocus() {
+        personFrom = Window.window ? Window.window.activeFocusItem : null
+        personFromClick = personFrom !== null && personFrom.visualFocus === false
+    }
     function showPerson(id, name, how) {
         if (!id)
             return
         const there = personHost.item
         if (person === null)
-            personFrom = Window.window ? Window.window.activeFocusItem : null
+            seeFocus()
         const plain = id === "me" ? People.myId : String(id).replace(/-/g, "").toLowerCase()
         const under = person === null ? null : person.id === plain ? person.from : person
         personAhead = null
@@ -290,18 +308,22 @@ Item {
         if (personHost.item)
             personHost.item.place = place
     }
-    function closePerson() {
+    // `left` when it closes because of a press somewhere else, in the menu for one: the keyboard stays there.
+    function closePerson(left) {
         if (person === null)
             return
         personAhead = null
         const from = personFrom
+        const at = Window.window ? Window.window.activeFocusItem : null
+        const stays = left === true && at !== null && inside(at, sidebar)
+        const reason = personFromClick && !Pad.active ? Qt.OtherFocusReason : Qt.BacktabFocusReason
         person = null
         personFrom = null
         Qt.callLater(() => {
-            if (shell.person !== null)
+            if (shell.person !== null || stays)
                 return
             if (from && from.visible && from.enabled)
-                from.forceActiveFocus(Qt.BacktabFocusReason)
+                from.forceActiveFocus(reason)
             else
                 pages.focusPage(shell.page)
         })
@@ -356,6 +378,9 @@ Item {
         }
         if (trailIndex <= 0)
             return
+        keepPerson()
+        // Forward has the page that was left now, not a profile that was closed on it.
+        personAhead = null
         trailIndex--
         show(trail[trailIndex].page, trail[trailIndex].args)
         if (trail[trailIndex].person)
@@ -372,6 +397,7 @@ Item {
         }
         if (trailIndex >= trail.length - 1)
             return
+        keepPerson()
         closePerson()
         trailIndex++
         show(trail[trailIndex].page, trail[trailIndex].args)
@@ -649,12 +675,19 @@ Item {
 
     // LB and RB on a page with no tabs: the page before or after it in the sidebar.
     function stepPage(step) {
-        const list = ["home", "library", "discover", "wardrobe", "friends", "stats", "settings"].filter(available)
-        const here = list.indexOf(page === "instance" ? "library" : page)
-        const to = list[Math.max(0, Math.min(list.length - 1, here + step))]
-        if (!to || to === page)
+        const list = ["home", "library", "discover", "wardrobe", "profile", "friends", "stats", "settings"]
+            .filter(p => p === "profile" || available(p))
+        const mine = person !== null && person.id === People.myId
+        const here = list.indexOf(mine ? "profile" : page === "instance" ? "library" : page)
+        const at = Math.max(0, Math.min(list.length - 1, here + step))
+        if (at === here)
             return false
-        go(to)
+        if (list[at] === "profile") {
+            // As its entry in the menu does. It lies over the page, and takes the focus by itself.
+            sidebar.openProfile()
+            return false
+        }
+        go(list[at])
         return true
     }
 
@@ -847,7 +880,7 @@ Item {
         id: sidebar
         z: 5
         height: parent.height
-        current: shell.page === "instance" ? "library" : shell.page
+        current: shell.person !== null && shell.person.id === People.myId ? "profile" : shell.page === "instance" ? "library" : shell.page
         compact: shell.compactSidebar
         onNavigate: name => shell.go(name)
         onOpenInstance: instance => shell.openInstance(instance)

@@ -197,6 +197,19 @@ int pickVersion(const QVariantList& versions, const QString& type, const Target&
     return firstFit;
 }
 
+int notOlder(const QVariantList& versions, const QString& installedId, int picked, const QString& type, const Target& target)
+{
+    if (installedId.isEmpty())
+        return picked;
+    for (int i = 0; i < picked; i++) {
+        const QVariantMap version = versions.at(i).toMap();
+        if (version.value(QStringLiteral("id")).toString() != installedId)
+            continue;
+        return versionFits(type, version.value(QStringLiteral("gameVersions")).toStringList(), version.value(QStringLiteral("loaders")).toStringList(), target) ? i : picked;
+    }
+    return picked;
+}
+
 Status statusFor(const Installed* have, const QString& latestId, const QString& latestNumber, const Fit& fit)
 {
     Status status;
