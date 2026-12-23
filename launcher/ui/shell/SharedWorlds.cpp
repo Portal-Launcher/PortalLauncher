@@ -216,6 +216,11 @@ QStringList SharedWorlds::onlyIn(const QString& instanceId)
         if (one.here.waiting || one.here.question || one.here.taken || (one.here.over && one.here.number > 0) || (newestHere && !one.shelved && !elsewhere(one.world)))
             out.append(one.world.name);
     }
+    // Of these it can't be told, and their name can't be read either: the folder has most likely the same.
+    for (const QStringList& folders : Keeper::get()->unreadIn(instanceId)) {
+        if (!folders.isEmpty())
+            out.append(folders.constLast());
+    }
     return out;
 }
 
@@ -331,7 +336,7 @@ void SharedWorlds::tidyNotices()
     for (const QVariant& row : rows) {
         const QString key = row.toMap().value(str("key")).toString();
         const QStringList parts = key.split(QLatin1Char('.'));
-        if (parts.size() != 3 || parts.at(0) != QLatin1String("keep") || Keeper::get()->world(parts.at(1)))
+        if (parts.size() != 3 || parts.at(0) != QLatin1String("keep") || Keeper::get()->world(parts.at(1)) || Keeper::get()->unread(parts.at(1)))
             continue;
         // That one is no longer shared can be put away, and is said about worlds that aren't here, too.
         if (parts.at(2) == QLatin1String("offer") || parts.at(2) == QLatin1String("question") || parts.at(2) == QLatin1String("handOn"))
@@ -520,6 +525,8 @@ QStringList SharedWorlds::formerFolders(const QString& instanceId)
     if (Service::available()) {
         for (const Keeper::Shown& one : Keeper::get()->in(instanceId))
             out.append(one.folders);
+        for (const QStringList& folders : Keeper::get()->unreadIn(instanceId))
+            out.append(folders);
     }
     return out;
 }

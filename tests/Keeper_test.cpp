@@ -1188,11 +1188,16 @@ class KeeperTest : public QObject {
         QTRY_VERIFY_WITH_TIMEOUT(ann.keeper->available(), kWait);
         QTest::qWait(500);
         QVERIFY(!ann.keeper->world(id));
+        // Whoever asks can tell it from one that is gone.
+        QVERIFY(ann.keeper->unread(id));
+        QCOMPARE(ann.keeper->unreadIn("pack").value(0), QStringList{ "Skyhold" });
+        QVERIFY(ann.keeper->unreadIn("other").isEmpty());
         held.release();
         QCOMPARE(get(note), written);
         // It is looked at again, and the world is where it was.
         QTRY_COMPARE_WITH_TIMEOUT(ann.is(id), Is::Free, kWait);
         QCOMPARE(ann.card(id).instanceId, QString("pack"));
+        QVERIFY(!ann.keeper->unread(id) && ann.keeper->unreadIn("pack").isEmpty());
 
         // One that makes no sense any more is kept beside the new one.
         ann.cut();

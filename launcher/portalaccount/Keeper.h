@@ -140,6 +140,11 @@ class Keeper : public QObject {
     bool available() const { return m_available; }
     // Shared worlds that live in this instance, for whoever wants to delete or change it.
     QList<Shown> in(const QString& instanceId) const;
+    // A world that is here, and what Portal wrote down about it can't be read right now. The others leave it out, and it isn't
+    // gone for that.
+    bool unread(const QString& id) const { return m_unread.contains(id); }
+    // Of those in this instance, every name the folder of each had among Minecraft's worlds, the last one last.
+    QList<QStringList> unreadIn(const QString& instanceId) const;
     // Something is on its way to a friend, or an evening is being kept: Portal should not close yet.
     bool working() const;
     // Every evening that was played here is kept, and told to the others as far as that can be done now.
@@ -431,8 +436,8 @@ class Keeper : public QObject {
     // Every line has a number, so an answer from the one before is known as that.
     int m_line = 0;
     QHash<QString, RoomPtr> m_rooms;
-    // Worlds that are here, and what Portal wrote down about them can't be read right now.
-    QSet<QString> m_unread;
+    // Worlds that are here, and what Portal wrote down about them can't be read right now. With the names their folders had.
+    QHash<QString, QStringList> m_unread;
     QList<MeetingPoint> m_points;
     // Instances with a world open that hasn't been told apart yet.
     QSet<QString> m_unknownOpen;

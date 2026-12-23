@@ -81,7 +81,7 @@ QByteArray unword(const QJsonValue& value)
 // What Portal wrote down about the shared worlds on this PC, by world.
 struct Notes {
     QHash<QString, QJsonObject> read;
-    QSet<QString> unreadable;  // there, but not to be read right now
+    QHash<QString, QStringList> unreadable;  // there, but not to be read right now; what their folders were called is in another
 };
 // `only`: just these. Empty: all of them.
 Notes notesIn(const QString& folder, const QSet<QString>& only)
@@ -101,7 +101,7 @@ Notes notesIn(const QString& folder, const QSet<QString>& only)
             out.read.insert(id, json);
         // One that makes no sense is kept beside the new one. Until that worked nothing is written over it.
         else if (!bytes || !SetAside::moveAside(file.filePath(), {}))
-            out.unreadable.insert(id);
+            out.unreadable.insert(id, KeptWorld(folder + QLatin1Char('/') + id + QStringLiteral(".json"), QString(), QString()).folders());
     }
     return out;
 }
@@ -506,7 +506,8 @@ void Keeper::readAgain()
             tellApart(one, 0);
         emit openChanged({});
     });
-    watcher->setFuture(QtConcurrent::run(&m_pool, [folder = m_host->notes(), only = m_unread] { return notesIn(folder, only); }));
+    const QStringList ids = m_unread.keys();
+    watcher->setFuture(QtConcurrent::run(&m_pool, [folder = m_host->notes(), only = QSet<QString>(ids.begin(), ids.end())] { return notesIn(folder, only); }));
 }
 
 void Keeper::lineChanged()
@@ -3012,6 +3013,23 @@ QList<Keeper::Shown> Keeper::in(const QString& instanceId) const
     for (const RoomPtr& one : std::as_const(m_rooms)) {
         if (one->instanceId == instanceId)
             out.append(shown(*one));
+    }
+    return out;
+}
+
+QList<QStringList> Keeper::unreadIn(const QString& instanceId) const
+{
+    QList<QStringList> out;
+    if (m_unread.isEmpty())
+        return out;
+    const auto all = m_host->instances();
+    const auto at = std::find_if(all.cbegin(), all.cend(), [&](const KeeperHost::Instance& one) { return one.id == instanceId; });
+    if (at == all.cend())
+        return out;
+    // Which instance it is in stands in the note as well, so its folder is looked for.
+    for (auto it = m_unread.cbegin(); it != m_unread.cend(); ++it) {
+        if (QFileInfo::exists(homeIn(at->root, it.key())))
+            out.append(it.value());
     }
     return out;
 }
