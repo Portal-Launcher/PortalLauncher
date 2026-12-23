@@ -19,323 +19,327 @@ Popover {
     readonly property bool lineDown: Connection.offline || Connection.troubled
     readonly property bool lineNote: hasJobs && (lineDown ? Activity.failed + Activity.busy > 0 : Connection.limit.length > 0 && Activity.busy > 0)
 
-    Item {
-        id: line
-        objectName: "activityLine"
-        visible: pop.lineNote
+    // One under the other: jobs and games are often there at the same time.
+    Column {
         width: parent.width
-        height: visible ? 40 : 0
 
-        Icon {
-            x: 16
-            anchors.verticalCenter: parent.verticalCenter
-            name: pop.lineDown ? "wifi-off" : "gauge"
-            size: 14
-            color: pop.lineDown ? Theme.warning : Theme.textDim
-        }
-        Label {
-            x: 38
-            anchors.verticalCenter: parent.verticalCenter
-            width: parent.width - x - lineAct.width - 26
-            text: Connection.offline ? qsTr("No internet connection") : pop.lineDown ? qsTr("The servers do not answer") : qsTr("Held to %1").arg(Connection.limit)
-            role: "small"
-            color: pop.lineDown ? Theme.text : Theme.textMuted
-            elide: Text.ElideRight
-        }
-        Button {
-            id: lineAct
-            objectName: "activityLineAction"
-            anchors.right: parent.right
-            anchors.rightMargin: 14
-            anchors.verticalCenter: parent.verticalCenter
-            size: "sm"
-            variant: pop.lineDown ? "secondary" : "ghost"
-            text: pop.lineDown ? qsTr("Find out why") : qsTr("Change")
-            onClicked: {
-                pop.close()
-                if (pop.lineDown)
-                    Connection.check()
-                pop.navigate("settings", { section: "network" })
+        Item {
+            id: line
+            objectName: "activityLine"
+            visible: pop.lineNote
+            width: parent.width
+            height: visible ? 40 : 0
+
+            Icon {
+                x: 16
+                anchors.verticalCenter: parent.verticalCenter
+                name: pop.lineDown ? "wifi-off" : "gauge"
+                size: 14
+                color: pop.lineDown ? Theme.warning : Theme.textDim
+            }
+            Label {
+                x: 38
+                anchors.verticalCenter: parent.verticalCenter
+                width: parent.width - x - lineAct.width - 26
+                text: Connection.offline ? qsTr("No internet connection") : pop.lineDown ? qsTr("The servers do not answer") : qsTr("Held to %1").arg(Connection.limit)
+                role: "small"
+                color: pop.lineDown ? Theme.text : Theme.textMuted
+                elide: Text.ElideRight
+            }
+            Button {
+                id: lineAct
+                objectName: "activityLineAction"
+                anchors.right: parent.right
+                anchors.rightMargin: 14
+                anchors.verticalCenter: parent.verticalCenter
+                size: "sm"
+                variant: pop.lineDown ? "secondary" : "ghost"
+                text: pop.lineDown ? qsTr("Find out why") : qsTr("Change")
+                onClicked: {
+                    pop.close()
+                    if (pop.lineDown)
+                        Connection.check()
+                    pop.navigate("settings", { section: "network" })
+                }
+            }
+            Rectangle {
+                anchors.bottom: parent.bottom
+                width: parent.width
+                height: 1
+                color: Theme.line
             }
         }
-        Rectangle {
-            anchors.bottom: parent.bottom
+
+        ListView {
+            id: jobs
+            objectName: "activityJobs"
+            visible: pop.hasJobs
             width: parent.width
+            height: Math.min(contentHeight + topMargin + bottomMargin, 300)
+            topMargin: 4
+            bottomMargin: 4
+            clip: true
+            interactive: contentHeight + topMargin + bottomMargin > height
+            // Only read while the popover is open.
+            model: pop.visible ? Activity : null
+
+            ScrollBar.vertical: ScrollBar {}
+
+            delegate: Item {
+                id: job
+
+                required property string jobId
+                required property string title
+                required property string detail
+                required property real progress
+                required property string jobState
+                required property bool canCancel
+                required property bool canRetry
+                required property bool canOpen
+                required property string instanceId
+
+                readonly property bool failed: jobState === "failed"
+                readonly property bool working: jobState === "running" || jobState === "queued"
+                readonly property string said: jobState === "queued" ? qsTr("Waiting its turn")
+                                              : jobState === "done" ? (detail.length > 0 ? detail : qsTr("Done"))
+                                              : detail.length > 0 ? detail
+                                              : qsTr("Working")
+
+                width: jobs.width
+                height: 64
+
+                activeFocusOnTab: true
+                Accessible.role: Accessible.ListItem
+                Accessible.name: qsTr("%1, %2").arg(title).arg(said)
+
+                FocusRing {
+                    visible: job.activeFocus
+                    ringRadius: Theme.radius
+                }
+
+                Column {
+                    x: 16
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: parent.width - x - actions.width - 20
+                    spacing: 4
+
+                    Label {
+                        width: parent.width
+                        text: job.title
+                        role: "strong"
+                        elide: Text.ElideRight
+                    }
+                    Row {
+                        width: parent.width
+                        spacing: 6
+                        Label {
+                            width: parent.width
+                            text: job.said
+                            role: "small"
+                            color: job.failed ? Theme.danger : Theme.textMuted
+                            elide: Text.ElideRight
+                        }
+                    }
+                    ProgressBar {
+                        visible: job.working
+                        width: parent.width
+                        implicitHeight: 3
+                        height: 3
+                        indeterminate: job.jobState === "queued" || job.progress < 0
+                        value: Math.max(0, job.progress)
+                    }
+                }
+                Row {
+                    id: actions
+                    anchors.right: parent.right
+                    anchors.rightMargin: 12
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 2
+
+                    IconButton {
+                        visible: job.canRetry
+                        objectName: "activityRetry"
+                        extent: 30
+                        iconName: "rotate-ccw"
+                        iconSize: 14
+                        tip: qsTr("Try again")
+                        onClicked: Activity.retry(job.jobId)
+                    }
+                    IconButton {
+                        visible: job.canOpen
+                        extent: 30
+                        iconName: "external-link"
+                        iconSize: 14
+                        tip: qsTr("Open")
+                        onClicked: {
+                            const instance = Library.byId(job.instanceId)
+                            if (instance !== null) {
+                                pop.close()
+                                pop.openInstance(instance)
+                            }
+                        }
+                    }
+                    IconButton {
+                        visible: job.canCancel
+                        objectName: "activityStop"
+                        extent: 30
+                        iconName: "square"
+                        iconSize: 14
+                        tip: qsTr("Stop")
+                        onClicked: Activity.cancel(job.jobId)
+                    }
+                    IconButton {
+                        visible: !job.working
+                        extent: 30
+                        iconName: "x"
+                        iconSize: 14
+                        tip: qsTr("Dismiss")
+                        onClicked: Activity.dismiss(job.jobId)
+                    }
+                }
+            }
+        }
+
+        Rectangle {
+            visible: pop.hasJobs && pop.hasGames
+            x: 16
+            width: parent.width - 32
             height: 1
             color: Theme.line
         }
-    }
 
-    ListView {
-        id: jobs
-        objectName: "activityJobs"
-        visible: pop.hasJobs
-        y: line.height
-        width: parent.width
-        height: Math.min(contentHeight + topMargin + bottomMargin, 300)
-        topMargin: 4
-        bottomMargin: 4
-        clip: true
-        interactive: contentHeight + topMargin + bottomMargin > height
-        // Only read while the popover is open.
-        model: pop.visible ? Activity : null
+        ListView {
+            id: games
+            visible: pop.hasGames
+            width: parent.width
+            height: Math.min(contentHeight + topMargin + bottomMargin, 220)
+            topMargin: 4
+            bottomMargin: 4
+            clip: true
+            interactive: contentHeight + topMargin + bottomMargin > height
+            model: pop.visible ? Library.running : []
 
-        ScrollBar.vertical: ScrollBar {}
+            ScrollBar.vertical: ScrollBar {}
 
-        delegate: Item {
-            id: job
+            delegate: Item {
+                id: row
 
-            required property string jobId
-            required property string title
-            required property string detail
-            required property real progress
-            required property string jobState
-            required property bool canCancel
-            required property bool canRetry
-            required property bool canOpen
-            required property string instanceId
+                required property var modelData
 
-            readonly property bool failed: jobState === "failed"
-            readonly property bool working: jobState === "running" || jobState === "queued"
-            readonly property string said: jobState === "queued" ? qsTr("Waiting its turn")
-                                          : jobState === "done" ? (detail.length > 0 ? detail : qsTr("Done"))
-                                          : detail.length > 0 ? detail
-                                          : qsTr("Working")
+                readonly property bool starting: modelData.launching && !modelData.running
 
-            width: jobs.width
-            height: 64
+                width: games.width
+                height: 60
 
-            activeFocusOnTab: true
-            Accessible.role: Accessible.ListItem
-            Accessible.name: qsTr("%1, %2").arg(title).arg(said)
+                activeFocusOnTab: true
 
-            FocusRing {
-                visible: job.activeFocus
-                ringRadius: Theme.radius
-            }
+                Accessible.role: Accessible.ListItem
+                Accessible.name: qsTr("%1, %2").arg(modelData.name).arg(starting ? modelData.stage : qsTr("Playing"))
+                Accessible.onPressAction: row.open()
 
-            Column {
-                x: 16
-                anchors.verticalCenter: parent.verticalCenter
-                width: parent.width - x - actions.width - 20
-                spacing: 4
-
-                Label {
-                    width: parent.width
-                    text: job.title
-                    role: "strong"
-                    elide: Text.ElideRight
+                function open() {
+                    pop.close()
+                    pop.openInstance(row.modelData)
                 }
-                Row {
-                    width: parent.width
-                    spacing: 6
+                Keys.onReturnPressed: row.open()
+                Keys.onEnterPressed: row.open()
+                Keys.onSpacePressed: row.open()
+
+                HoverHandler {
+                    id: hover
+                    cursorShape: Qt.PointingHandCursor
+                }
+                TapHandler {
+                    onTapped: row.open()
+                }
+                FocusRing {
+                    visible: row.activeFocus
+                    ringRadius: Theme.radius
+                }
+
+                Rectangle {
+                    x: 6
+                    width: parent.width - 12
+                    height: parent.height
+                    radius: Theme.radius
+                    color: hover.hovered ? Theme.hover : "transparent"
+                }
+                Rectangle {
+                    x: 16
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 32
+                    height: 32
+                    radius: 8
+                    color: Theme.sunken
+
+                    Image {
+                        anchors.fill: parent
+                        anchors.margins: 4
+                        source: row.modelData.icon
+                        sourceSize: Qt.size(64, 64)
+                        fillMode: Image.PreserveAspectFit
+                        asynchronous: true
+                    }
+                }
+                Column {
+                    x: 60
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: parent.width - x - 60
+                    spacing: 3
+
                     Label {
                         width: parent.width
-                        text: job.said
-                        role: "small"
-                        color: job.failed ? Theme.danger : Theme.textMuted
-                        elide: Text.ElideRight
+                        text: row.modelData.name
+                        role: "strong"
                     }
-                }
-                ProgressBar {
-                    visible: job.working
-                    width: parent.width
-                    implicitHeight: 3
-                    height: 3
-                    indeterminate: job.jobState === "queued" || job.progress < 0
-                    value: Math.max(0, job.progress)
-                }
-            }
-            Row {
-                id: actions
-                anchors.right: parent.right
-                anchors.rightMargin: 12
-                anchors.verticalCenter: parent.verticalCenter
-                spacing: 2
-
-                IconButton {
-                    visible: job.canRetry
-                    objectName: "activityRetry"
-                    extent: 30
-                    iconName: "rotate-ccw"
-                    iconSize: 14
-                    tip: qsTr("Try again")
-                    onClicked: Activity.retry(job.jobId)
-                }
-                IconButton {
-                    visible: job.canOpen
-                    extent: 30
-                    iconName: "external-link"
-                    iconSize: 14
-                    tip: qsTr("Open")
-                    onClicked: {
-                        const instance = Library.byId(job.instanceId)
-                        if (instance !== null) {
-                            pop.close()
-                            pop.openInstance(instance)
+                    Row {
+                        spacing: 6
+                        Label {
+                            text: row.starting ? row.modelData.stage : qsTr("Playing")
+                            role: "small"
+                            color: Theme.textMuted
                         }
                     }
+                    ProgressBar {
+                        visible: row.starting
+                        width: parent.width
+                        implicitHeight: 3
+                        height: 3
+                        value: row.modelData.progress
+                    }
                 }
                 IconButton {
-                    visible: job.canCancel
-                    objectName: "activityStop"
+                    anchors.right: parent.right
+                    anchors.rightMargin: 14
+                    anchors.verticalCenter: parent.verticalCenter
                     extent: 30
                     iconName: "square"
                     iconSize: 14
                     tip: qsTr("Stop")
-                    onClicked: Activity.cancel(job.jobId)
-                }
-                IconButton {
-                    visible: !job.working
-                    extent: 30
-                    iconName: "x"
-                    iconSize: 14
-                    tip: qsTr("Dismiss")
-                    onClicked: Activity.dismiss(job.jobId)
+                    onClicked: Library.stop(row.modelData)
                 }
             }
         }
-    }
 
-    Rectangle {
-        visible: pop.hasJobs && pop.hasGames
-        x: 16
-        width: parent.width - 32
-        height: 1
-        color: Theme.line
-    }
+        // Only when there is truly nothing: no job queued, running or failed, and no game.
+        Item {
+            visible: !pop.hasJobs && !pop.hasGames
+            width: parent.width
+            height: 92
 
-    ListView {
-        id: games
-        visible: pop.hasGames
-        width: parent.width
-        height: Math.min(contentHeight + topMargin + bottomMargin, 220)
-        topMargin: 4
-        bottomMargin: 4
-        clip: true
-        interactive: contentHeight + topMargin + bottomMargin > height
-        model: pop.visible ? Library.running : []
-
-        ScrollBar.vertical: ScrollBar {}
-
-        delegate: Item {
-            id: row
-
-            required property var modelData
-
-            readonly property bool starting: modelData.launching && !modelData.running
-
-            width: games.width
-            height: 60
-
-            activeFocusOnTab: true
-
-            Accessible.role: Accessible.ListItem
-            Accessible.name: qsTr("%1, %2").arg(modelData.name).arg(starting ? modelData.stage : qsTr("Playing"))
-            Accessible.onPressAction: row.open()
-
-            function open() {
-                pop.close()
-                pop.openInstance(row.modelData)
+            Label {
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: 28
+                text: qsTr("Nothing running")
+                role: "strong"
             }
-            Keys.onReturnPressed: row.open()
-            Keys.onEnterPressed: row.open()
-            Keys.onSpacePressed: row.open()
-
-            HoverHandler {
-                id: hover
-                cursorShape: Qt.PointingHandCursor
+            Label {
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: 50
+                text: qsTr("Installs, copies, exports and games show up here.")
+                role: "small"
+                color: Theme.textDim
             }
-            TapHandler {
-                onTapped: row.open()
-            }
-            FocusRing {
-                visible: row.activeFocus
-                ringRadius: Theme.radius
-            }
-
-            Rectangle {
-                x: 6
-                width: parent.width - 12
-                height: parent.height
-                radius: Theme.radius
-                color: hover.hovered ? Theme.hover : "transparent"
-            }
-            Rectangle {
-                x: 16
-                anchors.verticalCenter: parent.verticalCenter
-                width: 32
-                height: 32
-                radius: 8
-                color: Theme.sunken
-
-                Image {
-                    anchors.fill: parent
-                    anchors.margins: 4
-                    source: row.modelData.icon
-                    sourceSize: Qt.size(64, 64)
-                    fillMode: Image.PreserveAspectFit
-                    asynchronous: true
-                }
-            }
-            Column {
-                x: 60
-                anchors.verticalCenter: parent.verticalCenter
-                width: parent.width - x - 60
-                spacing: 3
-
-                Label {
-                    width: parent.width
-                    text: row.modelData.name
-                    role: "strong"
-                }
-                Row {
-                    spacing: 6
-                    Label {
-                        text: row.starting ? row.modelData.stage : qsTr("Playing")
-                        role: "small"
-                        color: Theme.textMuted
-                    }
-                }
-                ProgressBar {
-                    visible: row.starting
-                    width: parent.width
-                    implicitHeight: 3
-                    height: 3
-                    value: row.modelData.progress
-                }
-            }
-            IconButton {
-                anchors.right: parent.right
-                anchors.rightMargin: 14
-                anchors.verticalCenter: parent.verticalCenter
-                extent: 30
-                iconName: "square"
-                iconSize: 14
-                tip: qsTr("Stop")
-                onClicked: Library.stop(row.modelData)
-            }
-        }
-    }
-
-    // Only when there is truly nothing: no job queued, running or failed, and no game.
-    Item {
-        visible: !pop.hasJobs && !pop.hasGames
-        width: parent.width
-        height: 92
-
-        Label {
-            anchors.horizontalCenter: parent.horizontalCenter
-            y: 28
-            text: qsTr("Nothing running")
-            role: "strong"
-        }
-        Label {
-            anchors.horizontalCenter: parent.horizontalCenter
-            y: 50
-            text: qsTr("Installs, copies, exports and games show up here.")
-            role: "small"
-            color: Theme.textDim
         }
     }
 }
