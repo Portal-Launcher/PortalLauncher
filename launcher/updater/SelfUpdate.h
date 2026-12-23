@@ -101,12 +101,12 @@ struct Places {
     QString cacheFile;     // what the last check found, between starts
     QString notesBase;     // a release's page is notesBase + version
     qint64 pid = 0;
-    int startDelayMs = 20000;
+    int startDelayMs = 5000;
 };
 
 // The launcher's own updates (tools/dev/INSTALLER.md, "In the launcher").
 //
-// It checks at start and every few hours, sharing LastCheck with the installer, and never while a
+// It checks at every start and every few hours after that, sharing LastCheck with the installer, and never while a
 // game is launching. With Auto on it fetches the changed files in the background, paused while a
 // game runs, into a folder beside the install, and the update goes in when Portal closes, or at
 // once with Restart now: then PortalUpdate.exe takes over with --apply. Pinned stops all of it. An
@@ -129,6 +129,8 @@ class Flow : public QObject {
     enum class Game { None, Launching, Running };
 
     static constexpr qint64 kInterval = 6 * 3600;
+    // Looked this recently, here or by the installer: opening Portal again so soon does not look again.
+    static constexpr qint64 kJustChecked = 10 * 60;
 
     Flow(UpdateSettings* settings, Port* port, Places places, QObject* parent = nullptr);
     ~Flow() override;
@@ -267,6 +269,9 @@ class Flow : public QObject {
     QString m_backTo;
     bool m_sayUpdated = false;
     bool m_sayNotIn = false;
+    bool m_sayReady = false;
+    // What announce() said since this start: once for each version, and again at the next start while it is not in.
+    QString m_told;
     bool m_unopened = false;
     QString m_lookedFor;
     // The version goBack() pinned, kept between starts until Portal is on it.
