@@ -1508,6 +1508,10 @@ Du kannst das beheben, indem du /tmp mit &apos;exec&apos; neu einhängst oder da
 <context>
     <name>BadgeObject</name>
     <message>
+        <source>You&apos;re testing %1 right now.</source>
+        <translation>Du testest gerade %1.</translation>
+    </message>
+    <message>
         <source>See every badge</source>
         <translation>Alle Abzeichen ansehen</translation>
     </message>
@@ -35343,10 +35347,6 @@ Bist du sicher?</translation>
         <translation>Freunde, die du in deine Welt lässt, erfahren, welche Mods dort laufen</translation>
     </message>
     <message>
-        <source>beta versions of Portal are installed</source>
-        <translation>Beta-Versionen von Portal werden installiert</translation>
-    </message>
-    <message>
         <source>This PC shares less than your account does</source>
         <translation>Dieser PC teilt weniger als dein Konto</translation>
     </message>
@@ -35357,6 +35357,14 @@ Bist du sicher?</translation>
     <message>
         <source>Do the same here</source>
         <translation>Hier genauso machen</translation>
+    </message>
+    <message>
+        <source>You turned on early versions of Portal on another PC</source>
+        <translation>Du hast auf einem anderen PC frühe Versionen von Portal eingeschaltet</translation>
+    </message>
+    <message>
+        <source>This PC keeps its own choice unless you say otherwise.</source>
+        <translation>Dieser PC behält seine eigene Wahl, solange du nichts anderes sagst.</translation>
     </message>
     <message>
         <source>The website could not be opened</source>
@@ -38532,6 +38540,14 @@ Um diese Sperre zu überschreiben und trotzdem mit diesem Update fortzufahren, k
         <translation>Die Pfeiltasten nach oben und unten verschieben es.</translation>
     </message>
     <message>
+        <source>Check for new accounts</source>
+        <translation>Nach neuen Konten suchen</translation>
+    </message>
+    <message>
+        <source>Finds %1, if you connected them on %2.</source>
+        <translation>Findet %1, wenn du sie auf %2 verbunden hast.</translation>
+    </message>
+    <message>
         <source>Show %1 on your profile</source>
         <translation>%1 in deinem Profil zeigen</translation>
     </message>
@@ -38556,16 +38572,8 @@ Um diese Sperre zu überschreiben und trotzdem mit diesem Update fortzufahren, k
         <translation>Trennen</translation>
     </message>
     <message>
-        <source>Look for new accounts on %1</source>
-        <translation>Auf %1 nach neuen Konten suchen</translation>
-    </message>
-    <message>
         <source>Also brings %1, if you connected them there.</source>
         <translation>Bringt auch %1 mit, wenn du sie dort verbunden hast.</translation>
-    </message>
-    <message>
-        <source>Look</source>
-        <translation>Suchen</translation>
     </message>
     <message>
         <source>Connect</source>
@@ -46174,6 +46182,10 @@ Bist du sicher?</numerusform>
     <message>
         <source>Tests of Portal</source>
         <translation>Tests von Portal</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1, %2</translation>
     </message>
     <message>
         <source>Opening and playing</source>

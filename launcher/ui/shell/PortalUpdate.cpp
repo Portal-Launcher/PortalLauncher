@@ -101,7 +101,8 @@ QVariantList PortalUpdate::tests() const
 {
     QVariantList out;
     for (const SelfUpdate::Release& one : service()->flow()->tests())
-        out.append(QVariantMap{ { "name", SelfUpdate::testOf(one.version) }, { "version", one.version }, { "about", SelfUpdate::summaryOf(one.notes) } });
+        out.append(QVariantMap{ { "name", SelfUpdate::testOf(one.version) }, { "version", one.version }, { "about", SelfUpdate::summaryOf(one.notes) },
+                                { "at", QDateTime::fromString(one.published, Qt::ISODate).toMSecsSinceEpoch() } });
     return out;
 }
 

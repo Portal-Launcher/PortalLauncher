@@ -1508,6 +1508,10 @@ Você pode resolver esse problema remontando /tmp como &apos;exec&apos; ou defin
 <context>
     <name>BadgeObject</name>
     <message>
+        <source>You&apos;re testing %1 right now.</source>
+        <translation>Você está testando a %1 agora.</translation>
+    </message>
+    <message>
         <source>See every badge</source>
         <translation>Ver todas as insígnias</translation>
     </message>
@@ -35343,10 +35347,6 @@ Tem certeza?</translation>
         <translation>os amigos que você deixa entrar no seu mundo ficam sabendo quais mods ele usa</translation>
     </message>
     <message>
-        <source>beta versions of Portal are installed</source>
-        <translation>versões beta do Portal são instaladas</translation>
-    </message>
-    <message>
         <source>This PC shares less than your account does</source>
         <translation>Este PC compartilha menos do que sua conta</translation>
     </message>
@@ -35357,6 +35357,14 @@ Tem certeza?</translation>
     <message>
         <source>Do the same here</source>
         <translation>Fazer o mesmo aqui</translation>
+    </message>
+    <message>
+        <source>You turned on early versions of Portal on another PC</source>
+        <translation>Você ligou versões antecipadas do Portal em outro PC</translation>
+    </message>
+    <message>
+        <source>This PC keeps its own choice unless you say otherwise.</source>
+        <translation>Este PC mantém a própria escolha, a menos que você diga o contrário.</translation>
     </message>
     <message>
         <source>The website could not be opened</source>
@@ -38532,6 +38540,14 @@ Para substituir esse bloqueio e prosseguir com esta atualização de qualquer ma
         <translation>As setas para cima e para baixo movem.</translation>
     </message>
     <message>
+        <source>Check for new accounts</source>
+        <translation>Procurar contas novas</translation>
+    </message>
+    <message>
+        <source>Finds %1, if you connected them on %2.</source>
+        <translation>Encontra %1, se você as conectou no %2.</translation>
+    </message>
+    <message>
         <source>Show %1 on your profile</source>
         <translation>Mostrar %1 no seu perfil</translation>
     </message>
@@ -38556,16 +38572,8 @@ Para substituir esse bloqueio e prosseguir com esta atualização de qualquer ma
         <translation>Desconectar</translation>
     </message>
     <message>
-        <source>Look for new accounts on %1</source>
-        <translation>Procurar contas novas no %1</translation>
-    </message>
-    <message>
         <source>Also brings %1, if you connected them there.</source>
         <translation>Também traz %1, se você as conectou lá.</translation>
-    </message>
-    <message>
-        <source>Look</source>
-        <translation>Procurar</translation>
     </message>
     <message>
         <source>Connect</source>
@@ -46174,6 +46182,10 @@ Tem certeza?</numerusform>
     <message>
         <source>Tests of Portal</source>
         <translation>Testes do Portal</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1, %2</translation>
     </message>
     <message>
         <source>Opening and playing</source>

@@ -34,7 +34,8 @@ T.AbstractButton {
             spacing: 8
             SiteMark { anchors.verticalCenter: parent.verticalCenter; site: link.mark; size: 16 }
             Label { text: link.name; textFormat: Text.PlainText; role: "strong" }
-            Icon { anchors.verticalCenter: parent.verticalCenter; name: "badge-check"; size: 16; color: Theme.accent }
+            // A title others can use too is no proof of who this is, so it gets no mark that says so.
+            Icon { visible: !link.title; anchors.verticalCenter: parent.verticalCenter; name: "badge-check"; size: 16; color: Theme.accent }
         }
     }
     background: Rectangle {
@@ -47,8 +48,8 @@ T.AbstractButton {
     }
     Tip {
         id: tip
-        text: qsTr("%1, checked: its owner signed in there.").arg(link.site) + "\n"
-              + (link.title ? qsTr("This is the channel's title. Others can use the same one.") + "\n" : "") + (link.address.length > 0 ? link.address : qsTr("Copy the name"))
+        text: (link.title ? qsTr("This is the channel's title. Others can use the same one.") : qsTr("%1, checked: its owner signed in there.").arg(link.site)) + "\n"
+              + (link.address.length > 0 ? link.address : qsTr("Copy the name"))
         shown: link.hovered
     }
     HoverHandler { cursorShape: Qt.PointingHandCursor }

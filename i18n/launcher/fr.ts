@@ -1508,6 +1508,10 @@ Vous pouvez résoudre ce problème en remontant /tmp en tant que «&#xa0;exec&#x
 <context>
     <name>BadgeObject</name>
     <message>
+        <source>You&apos;re testing %1 right now.</source>
+        <translation>Vous testez %1 en ce moment.</translation>
+    </message>
+    <message>
         <source>See every badge</source>
         <translation>Voir tous les badges</translation>
     </message>
@@ -35343,10 +35347,6 @@ Ce journal sera envoyé vers votre %2 si possible&#x202f;; dans le cas contraire
         <translation>les amis que vous laissez entrer dans votre monde savent quels mods il utilise</translation>
     </message>
     <message>
-        <source>beta versions of Portal are installed</source>
-        <translation>les versions bêta de Portal sont installées</translation>
-    </message>
-    <message>
         <source>This PC shares less than your account does</source>
         <translation>Ce PC partage moins que votre compte</translation>
     </message>
@@ -35357,6 +35357,14 @@ Ce journal sera envoyé vers votre %2 si possible&#x202f;; dans le cas contraire
     <message>
         <source>Do the same here</source>
         <translation>Faire de même ici</translation>
+    </message>
+    <message>
+        <source>You turned on early versions of Portal on another PC</source>
+        <translation>Vous avez activé des versions en avance de Portal sur un autre PC</translation>
+    </message>
+    <message>
+        <source>This PC keeps its own choice unless you say otherwise.</source>
+        <translation>Ce PC garde son propre choix, sauf avis contraire de votre part.</translation>
     </message>
     <message>
         <source>The website could not be opened</source>
@@ -38532,6 +38540,14 @@ Pour passer outre ce verrou et poursuivre quand même cette mise à jour, choisi
         <translation>Les flèches haut et bas le déplacent.</translation>
     </message>
     <message>
+        <source>Check for new accounts</source>
+        <translation>Chercher de nouveaux comptes</translation>
+    </message>
+    <message>
+        <source>Finds %1, if you connected them on %2.</source>
+        <translation>Trouve %1, si vous les avez connectés sur %2.</translation>
+    </message>
+    <message>
         <source>Show %1 on your profile</source>
         <translation>Afficher %1 sur votre profil</translation>
     </message>
@@ -38556,16 +38572,8 @@ Pour passer outre ce verrou et poursuivre quand même cette mise à jour, choisi
         <translation>Déconnecter</translation>
     </message>
     <message>
-        <source>Look for new accounts on %1</source>
-        <translation>Chercher de nouveaux comptes sur %1</translation>
-    </message>
-    <message>
         <source>Also brings %1, if you connected them there.</source>
         <translation>Apporte aussi %1, si vous les y avez connectés.</translation>
-    </message>
-    <message>
-        <source>Look</source>
-        <translation>Chercher</translation>
     </message>
     <message>
         <source>Connect</source>
@@ -46174,6 +46182,10 @@ Cette opération est irréversible&#xa0;: les serveurs disparaîtront définitiv
     <message>
         <source>Tests of Portal</source>
         <translation>Tests de Portal</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1, %2</translation>
     </message>
     <message>
         <source>Opening and playing</source>
