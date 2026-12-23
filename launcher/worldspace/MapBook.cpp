@@ -322,7 +322,7 @@ void MapBook::only(int dimension, const QList<RegionPlace>& there)
             m_files.remove(key);
             m_small.remove(key);
             m_loaded.remove(key);
-            if (m_brief.remove(key) > 0)
+            if (m_brief.remove(key))
                 m_changed = true;
         }
     }
