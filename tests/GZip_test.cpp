@@ -45,6 +45,30 @@ class GZipTest : public QObject {
             fib(prev, cur);
         } while (cur < size);
     }
+
+    void unpacksUpToTheLimit()
+    {
+        const QByteArray plain(100'000, 'a');
+        QByteArray packed;
+        QVERIFY(GZip::zip(plain, packed));
+        QVERIFY(packed.size() < 1000);
+
+        QByteArray out;
+        QVERIFY(GZip::unzip(packed, out, plain.size()));
+        QCOMPARE(out, plain);
+        QVERIFY(!GZip::unzip(packed, out, plain.size() - 1));
+        QVERIFY(out.isEmpty());
+        QVERIFY(!GZip::unzip(packed, out, 10));
+    }
+
+    void aFileCutShortIsRefused()
+    {
+        QByteArray packed;
+        QVERIFY(GZip::zip(QByteArray(100'000, 'a'), packed));
+        QByteArray out;
+        QVERIFY(!GZip::unzip(packed.chopped(10), out));
+        QVERIFY(!GZip::unzip("not packed at all", out));
+    }
 };
 
 QTEST_GUILESS_MAIN(GZipTest)

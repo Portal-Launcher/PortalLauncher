@@ -38,55 +38,56 @@
 #include <QByteArray>
 #include <QDebug>
 #include <QFile>
+#include <algorithm>
+#include <limits>
 
-bool GZip::unzip(const QByteArray& compressedBytes, QByteArray& uncompressedBytes)
+bool GZip::unzip(const QByteArray& compressedBytes, QByteArray& uncompressedBytes, qsizetype limit)
 {
     if (compressedBytes.size() == 0) {
         uncompressedBytes = compressedBytes;
         return true;
     }
-
-    unsigned uncompLength = compressedBytes.size();
     uncompressedBytes.clear();
-    uncompressedBytes.resize(uncompLength);
+    if (compressedBytes.size() > std::numeric_limits<uInt>::max()) {
+        return false;
+    }
 
     z_stream strm;
     memset(&strm, 0, sizeof(strm));
     strm.next_in = (Bytef*)compressedBytes.data();
-    strm.avail_in = compressedBytes.size();
-
-    bool done = false;
+    strm.avail_in = static_cast<uInt>(compressedBytes.size());
 
     if (inflateInit2(&strm, (16 + MAX_WBITS)) != Z_OK) {
         return false;
     }
 
+    // One more than allowed, to tell a file that ends at the limit from one that goes on.
+    const qsizetype most = limit + 1;
+    QByteArray out(std::min(compressedBytes.size(), most), Qt::Uninitialized);
+    qsizetype have = 0;
     int err = Z_OK;
 
-    while (!done) {
+    while (err == Z_OK && have < most) {
         // If our output buffer is too small
-        if (strm.total_out >= uncompLength) {
-            uncompressedBytes.resize(uncompLength * 2);
-            uncompLength *= 2;
+        if (have == out.size()) {
+            out.resizeForOverwrite(std::min(out.size() * 2, most));
         }
 
-        strm.next_out = reinterpret_cast<Bytef*>((uncompressedBytes.data() + strm.total_out));
-        strm.avail_out = uncompLength - strm.total_out;
+        const auto room = static_cast<uInt>(std::min<qsizetype>(out.size() - have, std::numeric_limits<uInt>::max()));
+        strm.next_out = reinterpret_cast<Bytef*>(out.data() + have);
+        strm.avail_out = room;
 
         // Inflate another chunk.
         err = inflate(&strm, Z_SYNC_FLUSH);
-        if (err == Z_STREAM_END)
-            done = true;
-        else if (err != Z_OK) {
-            break;
-        }
+        have += room - strm.avail_out;
     }
 
-    if (inflateEnd(&strm) != Z_OK || !done) {
+    if (inflateEnd(&strm) != Z_OK || err != Z_STREAM_END || have > limit) {
         return false;
     }
 
-    uncompressedBytes.resize(strm.total_out);
+    out.truncate(have);
+    uncompressedBytes = out;
     return true;
 }
 

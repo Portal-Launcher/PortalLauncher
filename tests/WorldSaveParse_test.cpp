@@ -20,11 +20,15 @@
  *  along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+#include <QFile>
+#include <QTemporaryDir>
 #include <QTest>
 #include <QTimer>
 
 #include <FileSystem.h>
+#include <GZip.h>
 
+#include <minecraft/World.h>
 #include <minecraft/mod/WorldSave.h>
 #include <minecraft/mod/tasks/LocalWorldSaveParseTask.h>
 
@@ -86,6 +90,40 @@ class WorldSaveParseTest : public QObject {
         QVERIFY(save.saveFormat() == WorldSaveFormat::MULTI);
         QVERIFY(save.saveDirName() == "world_4");
         QVERIFY(valid == true);
+    }
+
+    void aLevelIsReadOrLeftOut_data()
+    {
+        QTest::addColumn<QByteArray>("fields");
+        QTest::addColumn<bool>("valid");
+
+        // A tag is its type, the length of its name, its name and what it holds.
+        const QByteArray name = QByteArray("\x08\x00\x09LevelName\x00\x04Home", 18);
+        QTest::newRow("a world") << name + '\0' + '\0' << true;
+        QTest::newRow("a list of more than it holds") << name + QByteArray("\x09\x00\x01l\x04\x7f\xff\xff\xff", 9) << false;
+        QTest::newRow("cut short") << name << false;
+    }
+    void aLevelIsReadOrLeftOut()
+    {
+        QFETCH(QByteArray, fields);
+        QFETCH(bool, valid);
+        QTemporaryDir dir;
+        QByteArray packed;
+        QVERIFY(GZip::zip(QByteArray("\x0a\x00\x00\x0a\x00\x04"
+                                     "Data",
+                                     10) +
+                              fields,
+                          packed));
+        QFile file(dir.filePath("level.dat"));
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        file.write(packed);
+        file.close();
+
+        World world{ QFileInfo(dir.path()) };
+        world.loadMetadata();
+        QCOMPARE(world.isValid(), valid);
+        if (valid)
+            QCOMPARE(world.name(), QString("Home"));
     }
 };
 

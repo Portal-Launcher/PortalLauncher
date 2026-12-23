@@ -134,8 +134,8 @@ std::unique_ptr<nbt::tag_compound> parseLevelDat(QByteArray data)
     if (!GZip::unzip(data, output)) {
         return nullptr;
     }
-    std::istringstream foo(std::string(output.constData(), output.size()));
     try {
+        std::istringstream foo(std::string(output.constData(), output.size()));
         auto pair = nbt::io::read_compound(foo);
 
         if (pair.first != "")
@@ -145,7 +145,8 @@ std::unique_ptr<nbt::tag_compound> parseLevelDat(QByteArray data)
             return nullptr;
 
         return std::move(pair.second);
-    } catch (const nbt::io::input_error& e) {
+    } catch (const std::exception& e) {
+        // Not only what the reader says itself: a list can claim more entries than there is memory for.
         qWarning() << "Unable to parse level.dat:" << e.what();
         return nullptr;
     }
