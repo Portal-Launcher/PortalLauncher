@@ -793,6 +793,11 @@ class WardrobeTest : public QObject {
         QVERIFY(Wardrobe::LiveWear::explain(503, fallback).contains("not working"));
         QCOMPARE(Wardrobe::LiveWear::explain(0, fallback), fallback);
         QCOMPARE(Wardrobe::LiveWear::explain(418, fallback), fallback);
+        // When only the cape was sent, nothing is said about the skin.
+        for (const int status : { 400, 500, 503 }) {
+            QVERIFY(Wardrobe::LiveWear::explain(status, fallback, true).contains("Your cape was not changed"));
+            QVERIFY(Wardrobe::LiveWear::explain(status, fallback).contains("Your skin was not changed"));
+        }
     }
 
     // A cape file is the size of an old skin, so the size alone let one in as a floating hood.

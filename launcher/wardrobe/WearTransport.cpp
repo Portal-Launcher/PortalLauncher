@@ -34,11 +34,11 @@ QString settle(MinecraftProfile& profile, const WearRequest& request, const Wear
 
 LiveWear::LiveWear(MinecraftAccountPtr account, QObject* parent) : WearTransport(parent), m_account(std::move(account)) {}
 
-QString LiveWear::explain(int httpStatus, const QString& fallback)
+QString LiveWear::explain(int httpStatus, const QString& fallback, bool capeOnly)
 {
     switch (httpStatus) {
         case 400:
-            return tr("Minecraft did not accept that skin file. Your skin was not changed.");
+            return capeOnly ? tr("Minecraft did not accept that cape. Your cape was not changed.") : tr("Minecraft did not accept that skin file. Your skin was not changed.");
         case 401:
         case 403:
             return tr("Minecraft did not accept your sign-in. Open Settings, Account, sign in again and try once more.");
@@ -48,7 +48,7 @@ QString LiveWear::explain(int httpStatus, const QString& fallback)
         case 502:
         case 503:
         case 504:
-            return tr("Minecraft's skin service is not working right now. Your skin was not changed.");
+            return capeOnly ? tr("Minecraft's skin service is not working right now. Your cape was not changed.") : tr("Minecraft's skin service is not working right now. Your skin was not changed.");
         default:
             break;
     }
@@ -125,7 +125,11 @@ void LiveWear::send()
                 break;
         }
         qWarning() << "The skin request failed:" << status << reason;
-        answered(explain(status, tr("Minecraft's skin service could not be reached. Check your connection. Your skin was not changed.")));
+        const bool capeOnly = !m_request.plan.uploadSkin;
+        answered(explain(status,
+                         capeOnly ? tr("Minecraft's skin service could not be reached. Check your connection. Your cape was not changed.")
+                                  : tr("Minecraft's skin service could not be reached. Check your connection. Your skin was not changed."),
+                         capeOnly));
     });
     connect(m_job.get(), &Task::aborted, this, [this] { finish(false, tr("The skin change was cancelled.")); });
     m_job->start();

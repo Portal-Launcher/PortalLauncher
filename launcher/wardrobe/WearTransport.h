@@ -65,8 +65,8 @@ class LiveWear : public WearTransport {
 
     void start(const WearRequest& request) override;
 
-    // What a failed request means for the person.
-    static QString explain(int httpStatus, const QString& fallback);
+    // What a failed request means for the person. `capeOnly` when no skin was sent.
+    static QString explain(int httpStatus, const QString& fallback, bool capeOnly = false);
 
    private:
     void send();
