@@ -81,7 +81,7 @@ Item {
     }
 
     function findRow(root, key) {
-        if (root.isInstanceSettingRow === true && root.shown !== false && (root.keys.indexOf(key) >= 0 || root.landsFor.indexOf(key) >= 0))
+        if (root.isInstanceSettingRow === true && root.present && (root.keys.indexOf(key) >= 0 || root.landsFor.indexOf(key) >= 0))
             return root
         const kids = root.children || []
         for (let i = 0; i < kids.length; i++) {
