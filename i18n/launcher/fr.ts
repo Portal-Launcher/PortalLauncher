@@ -28658,7 +28658,7 @@ Ce journal sera envoyé vers votre %2 si possible&#x202f;; dans le cas contraire
     </message>
     <message>
         <source>Help test Portal. With this badge you can choose early versions in Settings.</source>
-        <translation>Aide à tester Portal. Avec ce badge, tu peux choisir des versions en avance dans les Paramètres.</translation>
+        <translation>Aidez à tester Portal. Avec ce badge, vous pouvez choisir des versions en avance dans les Paramètres.</translation>
     </message>
     <message>
         <source>A badge</source>
@@ -33504,7 +33504,7 @@ Ce journal sera envoyé vers votre %2 si possible&#x202f;; dans le cas contraire
     </message>
     <message>
         <source>That did not work. Try again in a moment.</source>
-        <translation>Ça n&apos;a pas marché. Réessaie dans un instant.</translation>
+        <translation>Ça n’a pas marché. Réessayez dans un instant.</translation>
     </message>
     <message>
         <source>The account is still connected</source>
@@ -38533,7 +38533,7 @@ Pour passer outre ce verrou et poursuivre quand même cette mise à jour, choisi
     </message>
     <message>
         <source>Show %1 on your profile</source>
-        <translation>Afficher %1 sur ton profil</translation>
+        <translation>Afficher %1 sur votre profil</translation>
     </message>
     <message>
         <source>Disconnect %1</source>
@@ -38545,7 +38545,7 @@ Pour passer outre ce verrou et poursuivre quand même cette mise à jour, choisi
     </message>
     <message>
         <source>%1 goes from your profile at once. To show it again, you sign in there again.</source>
-        <translation>%1 disparaît tout de suite de ton profil. Pour l&apos;afficher à nouveau, tu te reconnecteras là-bas.</translation>
+        <translation>%1 disparaît tout de suite de votre profil. Pour l’afficher à nouveau, vous devrez vous y reconnecter.</translation>
     </message>
     <message>
         <source>Disconnect</source>
@@ -38556,20 +38556,24 @@ Pour passer outre ce verrou et poursuivre quand même cette mise à jour, choisi
         <translation>Connecter %1</translation>
     </message>
     <message>
+        <source>Check %1 again</source>
+        <translation>Vérifier %1 de nouveau</translation>
+    </message>
+    <message>
         <source>Opens in your browser</source>
-        <translation>S&apos;ouvre dans ton navigateur</translation>
+        <translation>S’ouvre dans votre navigateur</translation>
     </message>
     <message>
         <source>Also brings the %1 accounts you connected to %2.</source>
-        <translation>Apporte aussi les comptes %1 que tu as reliés à %2.</translation>
+        <translation>Apporte aussi les comptes %1 que vous avez reliés à %2.</translation>
     </message>
     <message>
         <source>Go on in your browser. When you are done there, the account shows up here by itself.</source>
-        <translation>Continue dans ton navigateur. Quand tu auras fini, le compte apparaîtra ici tout seul.</translation>
+        <translation>Continuez dans votre navigateur. Quand vous aurez fini, le compte apparaîtra ici tout seul.</translation>
     </message>
     <message>
         <source>There is nothing to connect at the moment.</source>
-        <translation>Il n&apos;y a rien à connecter pour le moment.</translation>
+        <translation>Il n’y a rien à connecter pour le moment.</translation>
     </message>
 </context>
 <context>
@@ -38714,7 +38718,7 @@ Pour passer outre ce verrou et poursuivre quand même cette mise à jour, choisi
     </message>
     <message>
         <source>Accounts you signed in to, so everybody knows they are really yours.</source>
-        <translation>Des comptes où tu t&apos;es connecté, pour que tout le monde sache qu&apos;ils sont vraiment à toi.</translation>
+        <translation>Des comptes où vous vous êtes connecté, pour que tout le monde sache qu’ils sont vraiment à vous.</translation>
     </message>
     <message>
         <source>The picture behind you</source>
@@ -39041,6 +39045,10 @@ Pour passer outre ce verrou et poursuivre quand même cette mise à jour, choisi
     <message>
         <source>Copy the name</source>
         <translation>Copier le nom</translation>
+    </message>
+    <message>
+        <source>Checked: its owner signed in there.</source>
+        <translation>Vérifié : son propriétaire s’y est connecté.</translation>
     </message>
 </context>
 <context>
@@ -46089,7 +46097,7 @@ Cette opération est irréversible&#xa0;: les serveurs disparaîtront définitiv
     </message>
     <message>
         <source>You test Portal, so you can choose what comes early. Early versions can break: back up worlds you care about.</source>
-        <translation>Tu testes Portal, alors tu peux choisir ce qui arrive en avance. Ces versions peuvent avoir des défauts : sauvegarde les mondes auxquels tu tiens.</translation>
+        <translation>Vous testez Portal, vous pouvez donc choisir ce qui arrive en avance. Ces versions peuvent avoir des défauts : sauvegardez les mondes auxquels vous tenez.</translation>
     </message>
     <message>
         <source>Finished versions only</source>
@@ -46101,11 +46109,11 @@ Cette opération est irréversible&#xa0;: les serveurs disparaîtront définitiv
     </message>
     <message>
         <source>Nothing new of this test is out. When the finished version comes, you get it.</source>
-        <translation>Rien de nouveau pour ce test. Quand la version terminée sortira, tu l&apos;auras.</translation>
+        <translation>Rien de nouveau pour ce test. Quand la version terminée sortira, vous l’aurez.</translation>
     </message>
     <message>
         <source>You&apos;re on %1, an early version, and stay on it until a newer finished one is out. To leave it now, choose another version below.</source>
-        <translation>Tu as %1, une version en avance, et tu la gardes jusqu&apos;à la sortie d&apos;une version terminée plus récente. Pour la quitter maintenant, choisis une autre version plus bas.</translation>
+        <translation>Vous avez %1, une version en avance, et vous la gardez jusqu’à la sortie d’une version terminée plus récente. Pour la quitter maintenant, choisissez une autre version plus bas.</translation>
     </message>
     <message>
         <source>Choose another version</source>

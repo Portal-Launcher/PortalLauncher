@@ -38277,6 +38277,10 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>%1 연결</translation>
     </message>
     <message>
+        <source>Check %1 again</source>
+        <translation>%1 다시 확인</translation>
+    </message>
+    <message>
         <source>Opens in your browser</source>
         <translation>브라우저에서 열려요</translation>
     </message>
@@ -38762,6 +38766,10 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>Copy the name</source>
         <translation>이름 복사</translation>
+    </message>
+    <message>
+        <source>Checked: its owner signed in there.</source>
+        <translation>확인됨: 주인이 직접 로그인했어요.</translation>
     </message>
 </context>
 <context>
@@ -45777,7 +45785,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>You test Portal, so you can choose what comes early. Early versions can break: back up worlds you care about.</source>
-        <translation>Portal 테스터라서 무엇을 먼저 받을지 고를 수 있어요. 미리 보기 버전에는 문제가 있을 수 있으니 소중한 월드는 백업해 두세요.</translation>
+        <translation>Portal 테스터라서 무엇을 먼저 받을지 고를 수 있어요. 미리 보기 버전에는 문제가 있을 수 있으니 아끼는 세계는 백업해 두세요.</translation>
     </message>
     <message>
         <source>Finished versions only</source>

@@ -38277,6 +38277,10 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>%1を連携</translation>
     </message>
     <message>
+        <source>Check %1 again</source>
+        <translation>%1をもう一度確認</translation>
+    </message>
+    <message>
         <source>Opens in your browser</source>
         <translation>ブラウザーで開きます</translation>
     </message>
@@ -38762,6 +38766,10 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>Copy the name</source>
         <translation>名前をコピー</translation>
+    </message>
+    <message>
+        <source>Checked: its owner signed in there.</source>
+        <translation>確認済み：持ち主がサインインしました。</translation>
     </message>
 </context>
 <context>

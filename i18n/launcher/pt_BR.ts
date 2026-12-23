@@ -38556,6 +38556,10 @@ Para substituir esse bloqueio e prosseguir com esta atualização de qualquer ma
         <translation>Conectar %1</translation>
     </message>
     <message>
+        <source>Check %1 again</source>
+        <translation>Verificar %1 de novo</translation>
+    </message>
+    <message>
         <source>Opens in your browser</source>
         <translation>Abre no seu navegador</translation>
     </message>
@@ -39041,6 +39045,10 @@ Para substituir esse bloqueio e prosseguir com esta atualização de qualquer ma
     <message>
         <source>Copy the name</source>
         <translation>Copiar o nome</translation>
+    </message>
+    <message>
+        <source>Checked: its owner signed in there.</source>
+        <translation>Verificada: o dono entrou nela.</translation>
     </message>
 </context>
 <context>

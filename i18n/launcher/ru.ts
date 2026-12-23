@@ -33753,7 +33753,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>The account is still connected</source>
-        <translation>Аккаунт всё ещё подключён</translation>
+        <translation>Учётная запись всё ещё подключена</translation>
     </message>
     <message>
         <source>Portal did not answer. What you chose is being read again.</source>
@@ -38835,16 +38835,20 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>Подключить %1</translation>
     </message>
     <message>
+        <source>Check %1 again</source>
+        <translation>Проверить %1 ещё раз</translation>
+    </message>
+    <message>
         <source>Opens in your browser</source>
         <translation>Откроется в браузере</translation>
     </message>
     <message>
         <source>Also brings the %1 accounts you connected to %2.</source>
-        <translation>Вместе с ним появятся аккаунты %1, которые вы привязали к %2.</translation>
+        <translation>Вместе с ним появятся учётные записи %1, которые вы привязали к %2.</translation>
     </message>
     <message>
         <source>Go on in your browser. When you are done there, the account shows up here by itself.</source>
-        <translation>Продолжите в браузере. Когда закончите, аккаунт сам появится здесь.</translation>
+        <translation>Продолжите в браузере. Когда закончите, учётная запись сама появится здесь.</translation>
     </message>
     <message>
         <source>There is nothing to connect at the moment.</source>
@@ -38993,7 +38997,7 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     </message>
     <message>
         <source>Accounts you signed in to, so everybody knows they are really yours.</source>
-        <translation>Аккаунты, в которые вы вошли, чтобы все знали, что они действительно ваши.</translation>
+        <translation>Учётные записи, в которые вы вошли. Так все знают, что они действительно ваши.</translation>
     </message>
     <message>
         <source>The picture behind you</source>
@@ -39320,6 +39324,10 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>Copy the name</source>
         <translation>Скопировать имя</translation>
+    </message>
+    <message>
+        <source>Checked: its owner signed in there.</source>
+        <translation>Проверено: владелец вошёл в неё.</translation>
     </message>
 </context>
 <context>

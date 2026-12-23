@@ -38556,6 +38556,10 @@ Para sobrescribir este bloqueo y continuar con la actualización de todos modos,
         <translation>Conectar %1</translation>
     </message>
     <message>
+        <source>Check %1 again</source>
+        <translation>Volver a comprobar %1</translation>
+    </message>
+    <message>
         <source>Opens in your browser</source>
         <translation>Se abre en tu navegador</translation>
     </message>
@@ -39041,6 +39045,10 @@ Para sobrescribir este bloqueo y continuar con la actualización de todos modos,
     <message>
         <source>Copy the name</source>
         <translation>Copiar el nombre</translation>
+    </message>
+    <message>
+        <source>Checked: its owner signed in there.</source>
+        <translation>Comprobada: su dueño inició sesión allí.</translation>
     </message>
 </context>
 <context>
