@@ -100,7 +100,7 @@ class Discover : public QObject, public Discovery::Prompts {
     Q_PROPERTY(QString downloadsFolder READ downloadsFolder NOTIFY downloadsFolderChanged)
 
    public:
-    Q_INVOKABLE void selectPackInstance(const QString& id) { m_packInstanceId = id; }
+    Q_INVOKABLE void selectPackInstance(const QString& id);
     Discover(Library* library, App* app, QObject* parent = nullptr);
     ~Discover() override;
 

@@ -202,6 +202,12 @@ QObject* Discover::jobFor(const QString& projectId, const QString& instanceId) c
 {
     for (qsizetype i = m_queue.size() - 1; i >= 0; i--) {
         DiscoverJob* job = m_queue.at(i);
+        if (job->projectId() == projectId && instanceId.isEmpty() && (job->kind() == QLatin1String("update") || job->kind() == QLatin1String("rollback"))) {
+            // A pack can be there more than once: the update of one copy says nothing about the one that is shown.
+            const InstanceItem* shown = packInstance(projectId);
+            if (shown && shown->instanceId() != job->instanceId())
+                continue;
+        }
         if (job->projectId() == projectId && (instanceId.isEmpty() || job->instanceId() == instanceId))
             return job;
         // A favorite going in with others: the batch speaks for it until it is in.
@@ -224,7 +230,9 @@ DiscoverJob* Discover::makeJob(const QString& projectId, const QString& kind, co
     // Older jobs for the same thing give way to the new one.
     for (qsizetype i = m_queue.size() - 1; i >= 0; i--) {
         DiscoverJob* old = m_queue.at(i);
-        const bool same = old->projectId() == projectId && (old->instanceId() == instanceId || type == QLatin1String("modpack"));
+        // A pack's new copy has no instance yet, so one replaces the other; the update of another copy is its own.
+        const bool copies = type == QLatin1String("modpack") && kind == QLatin1String("install") && old->kind() == kind;
+        const bool same = old->projectId() == projectId && (old->instanceId() == instanceId || copies);
         if (same && (old->phase() == QLatin1String("done") || old->phase() == QLatin1String("failed"))) {
             m_queue.removeAt(i);
             m_runs.remove(old);
@@ -344,7 +352,7 @@ QObject* Discover::updatePack(const QString& projectId, const QString& versionId
     if (!toId.isEmpty() && toId == item->instance()->getManagedPackVersionID())
         return nullptr;
     for (DiscoverJob* job : std::as_const(m_queue)) {
-        if (job->projectId() == projectId && job->phase() != QLatin1String("done") && job->phase() != QLatin1String("failed"))
+        if (job->projectId() == projectId && job->instanceId() == item->instanceId() && job->phase() != QLatin1String("done") && job->phase() != QLatin1String("failed"))
             return job;
     }
     DiscoverJob* job = makeJob(projectId, QStringLiteral("update"), item->instanceId(), m_hits.value(projectId).value(QStringLiteral("title")).toString(), QStringLiteral("modpack"));
@@ -374,7 +382,7 @@ QObject* Discover::rollback(const QString& projectId)
     if (back.isEmpty() || !item)
         return nullptr;
     for (DiscoverJob* job : std::as_const(m_queue)) {
-        if (job->projectId() == projectId && job->phase() != QLatin1String("done") && job->phase() != QLatin1String("failed"))
+        if (job->projectId() == projectId && job->instanceId() == item->instanceId() && job->phase() != QLatin1String("done") && job->phase() != QLatin1String("failed"))
             return job;
     }
     DiscoverJob* job = makeJob(projectId, QStringLiteral("rollback"), item->instanceId(), m_hits.value(projectId).value(QStringLiteral("title")).toString(), QStringLiteral("modpack"));

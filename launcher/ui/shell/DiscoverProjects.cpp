@@ -1221,6 +1221,14 @@ const Discovery::Installed* Discover::installedOf(const Content& content, const 
     return also.isEmpty() ? nullptr : content.set.find(also);
 }
 
+void Discover::selectPackInstance(const QString& id)
+{
+    if (m_packInstanceId == id)
+        return;
+    m_packInstanceId = id;
+    bump();
+}
+
 InstanceItem* Discover::packInstance(const QString& key) const
 {
     InstanceItem* first = nullptr;

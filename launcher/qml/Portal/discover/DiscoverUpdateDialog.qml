@@ -78,7 +78,7 @@ Dialog {
         askBack = intent === "rollback" && Discover.canRollback(target.id).available
         Discover.askPlansAgain()
         plan = Discover.updatePlan(target.id, version)
-        const active = Discover.jobFor(target.id, "")
+        const active = Discover.jobFor(target.id, plan ? plan.instanceId : "")
         job = active && (active.kind === "update" || active.kind === "rollback") && active.phase !== "done" ? active : null
         group = plan && plan.updated.length > 0 ? "updated" : plan && plan.added.length > 0 ? "added" : plan && plan.configChanged >= 0 ? "config" : "updated"
         open()
