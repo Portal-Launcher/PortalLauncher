@@ -8,6 +8,7 @@
 #include "home/HomeRecorder.h"
 #include "launch/LaunchStep.h"
 #include "launch/LaunchTask.h"
+#include "launch/steps/LaunchCommand.h"
 #include "launch/steps/LookupServerAddress.h"
 #include "launch/steps/QuitAfterGameStop.h"
 #include "minecraft/MinecraftInstance.h"
@@ -240,6 +241,30 @@ class LaunchEndingTest : public QObject {
         QVERIFY(!rig.instance->isRunning());
         QVERIFY(!rig.instance->hasCrashed());
         QCoreApplication::processEvents();
+    }
+
+    void aCommandIsToldTheJavaThatWasChosenMeanwhile()
+    {
+        Rig rig;
+        rig.settings->set("JavaPath", rig.root.filePath("java-one"));
+        auto task = LaunchTask::create(rig.instance.get());
+        auto choosing = makeShared<HandStep>(task.get());
+        task->appendStep(choosing);
+#ifdef Q_OS_WIN
+        const QString command = QStringLiteral("cmd.exe /c set INST_JAVA");
+#else
+        const QString command = QStringLiteral("printenv INST_JAVA");
+#endif
+        task->appendStep(makeShared<LaunchCommand>(task.get(), command, QStringLiteral("Pre-Launch")));
+        QSignalSpy finished(task.get(), &Task::finished);
+        task->start();
+        rig.settings->set("JavaPath", rig.root.filePath("java-two"));
+        choosing->succeed();
+        QTRY_COMPARE_WITH_TIMEOUT(finished.count(), 1, 20000);
+        QVERIFY(task->wasSuccessful());
+        const QString said = task->getLogModel()->toPlainText();
+        QVERIFY2(said.contains(QStringLiteral("java-two")), qPrintable(said));
+        QVERIFY(!said.contains(QStringLiteral("java-one")));
     }
 
     void stoppingTheServerLookupEndsTheStart()
