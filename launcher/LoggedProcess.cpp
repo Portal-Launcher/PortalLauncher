@@ -66,7 +66,7 @@ LoggedProcess::~LoggedProcess()
         setProcessState(QProcess::NotRunning);
     }
 #ifdef Q_OS_WIN
-    // The job has no limits: what still runs in it goes on without it.
+    // The job does not end what is in it: what still runs in it goes on without it.
     if (m_job)
         CloseHandle(m_job);
 #endif
@@ -166,6 +166,11 @@ void LoggedProcess::letRunInJob()
         CloseHandle(m_job);
     m_job = CreateJobObjectW(nullptr, nullptr);
     if (m_job) {
+        // A program that asks for it may still start another outside of the job. Without this Windows refuses to start that one.
+        JOBOBJECT_EXTENDED_LIMIT_INFORMATION limits{};
+        limits.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_BREAKAWAY_OK;
+        if (!SetInformationJobObject(m_job, JobObjectExtendedLimitInformation, &limits, sizeof(limits)))
+            qWarning() << "What process" << pid << "starts may not leave its job, error" << GetLastError();
         // What a program in a job starts is in that job too.
         const HANDLE process = OpenProcess(PROCESS_SET_QUOTA | PROCESS_TERMINATE, FALSE, pid);
         if (!process || !AssignProcessToJobObject(m_job, process)) {
