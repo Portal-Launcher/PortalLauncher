@@ -101,6 +101,12 @@ void Server::status(const std::string& path, int code, bool rateLimited)
         m_statuses[path] = { code, rateLimited };
 }
 
+std::string Server::proxySignIn()
+{
+    std::lock_guard guard(m_mutex);
+    return m_proxySignIn;
+}
+
 std::string Server::url(const std::string& path) const
 {
     return "http://127.0.0.1:" + std::to_string(m_port) + path;
@@ -192,6 +198,10 @@ void Server::serve(uintptr_t socketValue)
                 range = line.substr(6);
                 range.erase(0, range.find_first_not_of(' '));
             }
+            if (line.size() > 21 && _strnicmp(line.c_str(), "Proxy-Authorization: ", 21) == 0) {
+                std::lock_guard guard(m_mutex);
+                m_proxySignIn = line.substr(21);
+            }
             at = next;
         }
         if (const int latency = faults.latencyMs.load(); latency > 0)
@@ -249,7 +259,11 @@ void Server::serve(uintptr_t socketValue)
             const std::string signedTo = location + "?se=" + std::to_string(++signedSoFar);
             ok = answer(302, "Found", "Location: " + (location.starts_with("http") ? signedTo : url(signedTo)) + "\r\n", nullptr, 0);
         } else if (forced.first) {
-            ok = answer(forced.first, "Forced", forced.second ? "X-RateLimit-Remaining: 0\r\n" : "", nullptr, 0);
+            ok = answer(forced.first, "Forced",
+                        forced.second         ? "X-RateLimit-Remaining: 0\r\n"
+                        : forced.first == 407 ? "Proxy-Authenticate: Basic realm=\"tests\"\r\n"
+                                              : "",
+                        nullptr, 0);
         } else if (!body) {
             ok = answer(404, "Not Found", "", nullptr, 0);
         } else if (blob && signature >= 0 && signature <= faults.expireSigned.load()) {

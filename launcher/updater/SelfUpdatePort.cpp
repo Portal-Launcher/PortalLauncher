@@ -10,6 +10,7 @@
 #include <QFileInfo>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QNetworkProxy>
 #include <QProcess>
 #include <QProcessEnvironment>
 #include <QRegularExpression>
@@ -20,6 +21,8 @@
 #include <thread>
 
 #include "Application.h"
+#include "net/NetworkAccess.h"
+#include "settings/SettingsObject.h"
 // libraries/portal-update, on Windows with MSVC: its header is there only where the engine is linked. (Not a
 // definition from CMake, which the launcher's shared precompiled header would not agree with.)
 #if __has_include("portal/update.h")
@@ -108,11 +111,33 @@ portal::update::Release toEngine(const Release& r)
     return out;
 }
 
-// The engine as the launcher uses it: written down as the launcher's work, and in the background
-// at the lowest priority there is when nobody waits on it.
-portal::update::Engine engineFor(const QString& installDir, bool background, bool beta)
+// The options with the HTTP proxy set up in Settings, read on the launcher's own thread. Anything else is left to the
+// engine, which uses what Windows has: "None" is where everybody starts, and on a network that only lets a proxy out
+// updates come through Windows's; and the engine speaks no SOCKS5 (the settings page says so).
+portal::update::Options proxied()
 {
     portal::update::Options options;
+    Application* app = APPLICATION_DYN;
+    if (!app || !app->settings())
+        return options;
+    SettingsObject* s = app->settings();
+    const QNetworkProxy proxy = Net::proxyFor(s->get("ProxyType").toString(), s->get("ProxyAddr").toString(), s->get("ProxyPort").toInt(),
+                                              s->get("ProxyUser").toString(), s->get("ProxyPass").toString());
+    if (proxy.type() != QNetworkProxy::HttpProxy)
+        return options;
+    QString host = proxy.hostName();
+    if (host.contains(QLatin1Char(':')) && !host.startsWith(QLatin1Char('[')))
+        host = QStringLiteral("[%1]").arg(host);  // an IPv6 address
+    options.proxy = QStringLiteral("%1:%2").arg(host).arg(proxy.port()).toStdString();
+    options.proxyUser = proxy.user().toStdString();
+    options.proxyPassword = proxy.password().toStdString();
+    return options;
+}
+
+// The engine as the launcher uses it: written down as the launcher's work, and in the background
+// at the lowest priority there is when nobody waits on it.
+portal::update::Engine engineFor(const QString& installDir, portal::update::Options options, bool background, bool beta)
+{
     options.background = background;
     options.by = "launcher";
     options.channel = beta ? "beta" : "stable";
@@ -197,8 +222,8 @@ void EnginePort::engineReleases(bool beta, std::function<void(const QList<Releas
     auto mail = m_mail;
     const QString installDir = m_installDir;
     const std::stop_token stop = m_checkStop.get_token();
-    std::thread([mail, installDir, beta, stop, done = std::move(done)]() mutable {
-        portal::update::Engine engine = engineFor(installDir, false, beta);
+    std::thread([mail, installDir, options = proxied(), beta, stop, done = std::move(done)]() mutable {
+        portal::update::Engine engine = engineFor(installDir, std::move(options), false, beta);
         auto answer = engine.releases(beta, stop);
         QList<Release> list;
         QString error;
@@ -264,9 +289,9 @@ void EnginePort::stage(const Release& release,
     const std::stop_token stop = m_stop.get_token();
     const QString installDir = m_installDir;
     const portal::update::Release to = toEngine(release);
-    std::thread([this, mail, run, stop, installDir, staging, background, to] {
+    std::thread([this, mail, run, stop, installDir, options = proxied(), staging, background, to] {
         lowerPriority(background);
-        portal::update::Engine engine = engineFor(installDir, background, to.prerelease);
+        portal::update::Engine engine = engineFor(installDir, options, background, to.prerelease);
         QString error;
         // A stop (Auto turned off, a game, the channel) is heard while the plan is made too.
         if (auto plan = engine.plan(to, false, {}, stop); !plan) {

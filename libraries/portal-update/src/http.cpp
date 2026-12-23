@@ -167,8 +167,13 @@ bool revoked(HINTERNET request, RevocationState& state)
 /// revoked is refused.
 class Call {
    public:
-    Call(HINTERNET session, const Url& url, bool followRedirects, std::stop_token stop, RevocationState& revocation)
-        : m_stop(stop), m_url(url), m_followRedirects(followRedirects), m_revocation(revocation)
+    Call(HINTERNET session,
+         const Url& url,
+         bool followRedirects,
+         std::stop_token stop,
+         const ProxySignIn& proxySignIn,
+         RevocationState& revocation)
+        : m_stop(stop), m_url(url), m_followRedirects(followRedirects), m_proxySignIn(proxySignIn), m_revocation(revocation)
     {
         m_connect = WinHttpConnect(session, url.host.c_str(), url.port, 0);
         if (!m_connect)
@@ -206,14 +211,16 @@ class Call {
     }
 
     /// Sends the request and reads the status line and headers. A proxy that asks who is there (407) is answered
-    /// once with the signed-in user's own Windows sign-in (Negotiate or NTLM), as a browser does; one that wants a
-    /// name and password typed in is left as the 407 it is.
+    /// once for each address on the way (a redirect to another server asks again) with the name and password set for
+    /// it, else with the signed-in user's own Windows sign-in (Negotiate or NTLM), as a browser does. One that wants a
+    /// name and password nobody gave Portal is left as the 407 it is.
     std::expected<int, Error> send()
     {
         HINTERNET h = handle();
         if (!h)
             return lineFailure(GetLastError(), stopped());
         bool again = false;
+        std::string signedInFor;
         for (int attempt = 0;; ++attempt) {
             m_revoked = false;
             m_waited = false;
@@ -227,6 +234,7 @@ class Call {
                 // the revocation check waited, and the server gave up on the connection meanwhile (GitHub's API does
                 // after about 5 s): once more, on a new connection, where the answer is known and nothing waits
                 again = true;
+                signedInFor.clear();  // a new request knows of no sign-in
                 open();
                 h = handle();
                 if (!h)
@@ -240,14 +248,28 @@ class Call {
             if (!WinHttpQueryHeaders(h, WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER, WINHTTP_HEADER_NAME_BY_INDEX, &status, &size,
                                      WINHTTP_NO_HEADER_INDEX))
                 return lineFailure(GetLastError(), stopped());
-            if (status != 407 || attempt > 0)
+            if (status != 407 || attempt > 4)
                 return static_cast<int>(status);
+            // the same address asks again: the sign-in was refused
+            std::string at = finalUrl();
+            if (attempt > 0 && at == signedInFor)
+                return static_cast<int>(status);
+            signedInFor = std::move(at);
             DWORD schemes = 0, first = 0, target = 0;
             if (!WinHttpQueryAuthSchemes(h, &schemes, &first, &target) || target != WINHTTP_AUTH_TARGET_PROXY)
                 return static_cast<int>(status);
-            const DWORD scheme = (schemes & WINHTTP_AUTH_SCHEME_NEGOTIATE) ? WINHTTP_AUTH_SCHEME_NEGOTIATE
-                                 : (schemes & WINHTTP_AUTH_SCHEME_NTLM)    ? WINHTTP_AUTH_SCHEME_NTLM
-                                                                           : 0;
+            const bool byName = !m_proxySignIn.user.empty();
+            const DWORD scheme = (schemes & WINHTTP_AUTH_SCHEME_NEGOTIATE)          ? WINHTTP_AUTH_SCHEME_NEGOTIATE
+                                 : (schemes & WINHTTP_AUTH_SCHEME_NTLM)             ? WINHTTP_AUTH_SCHEME_NTLM
+                                 : byName && (schemes & WINHTTP_AUTH_SCHEME_DIGEST) ? WINHTTP_AUTH_SCHEME_DIGEST
+                                 : byName && (schemes & WINHTTP_AUTH_SCHEME_BASIC)  ? WINHTTP_AUTH_SCHEME_BASIC
+                                                                                    : 0;
+            if (byName) {
+                if (!scheme || !WinHttpSetCredentials(h, WINHTTP_AUTH_TARGET_PROXY, scheme, m_proxySignIn.user.c_str(),
+                                                      m_proxySignIn.password.c_str(), nullptr))
+                    return static_cast<int>(status);
+                continue;
+            }
             DWORD policy = WINHTTP_AUTOLOGON_SECURITY_LEVEL_LOW;  // the proxy is not the internet: it may know who this is
             if (!scheme || !WinHttpSetOption(h, WINHTTP_OPTION_AUTOLOGON_POLICY, &policy, sizeof policy) ||
                 !WinHttpSetCredentials(h, WINHTTP_AUTH_TARGET_PROXY, scheme, nullptr, nullptr, nullptr))
@@ -378,6 +400,7 @@ class Call {
     Url m_url;
     bool m_followRedirects = true;
     bool m_decompress = false;
+    const ProxySignIn& m_proxySignIn;
     RevocationState& m_revocation;
     bool m_revoked = false;
     bool m_waited = false;
@@ -405,11 +428,15 @@ bool parseContentRange(const std::string& value, uint64_t& first, uint64_t& last
 
 }  // namespace
 
-Http::Http(const Options& options) : m_allowLoopbackHttp(options.allowLoopbackHttp)
+Http::Http(const Options& options)
+    : m_allowLoopbackHttp(options.allowLoopbackHttp), m_proxySignIn{ win::widen(options.proxyUser), win::widen(options.proxyPassword) }
 {
     const std::wstring agent = L"PortalLauncher-Update/" + win::widen(engineVersion());
-    HINTERNET session = WinHttpOpen(agent.c_str(), WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);
-    if (!session)
+    const std::wstring proxy = win::widen(options.proxy);
+    HINTERNET session =
+        proxy.empty() ? WinHttpOpen(agent.c_str(), WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0)
+                      : WinHttpOpen(agent.c_str(), WINHTTP_ACCESS_TYPE_NAMED_PROXY, proxy.c_str(), WINHTTP_NO_PROXY_BYPASS, 0);
+    if (!session && proxy.empty())
         session = WinHttpOpen(agent.c_str(), WINHTTP_ACCESS_TYPE_DEFAULT_PROXY, WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);
     if (!session)
         return;
@@ -434,7 +461,7 @@ std::expected<Http::Reply, Error> Http::get(const std::string& address, size_t l
         return badAddress();
     if (!m_session)
         return lineFailure(ERROR_WINHTTP_INTERNAL_ERROR, false);
-    Call call(static_cast<HINTERNET>(m_session), *url, true, stop, m_revocation);
+    Call call(static_cast<HINTERNET>(m_session), *url, true, stop, m_proxySignIn, m_revocation);
     call.decompress();
     if (json) {
         // no X-GitHub-Api-Version: a dated version is retired one day, and the installer is never rebuilt for it.
@@ -473,7 +500,7 @@ std::expected<Http::Outcome, Error> Http::range(const std::string& address,
         return badAddress();
     if (!m_session)
         return lineFailure(ERROR_WINHTTP_INTERNAL_ERROR, false);
-    Call call(static_cast<HINTERNET>(m_session), *url, true, stop, m_revocation);
+    Call call(static_cast<HINTERNET>(m_session), *url, true, stop, m_proxySignIn, m_revocation);
     call.header(L"Range: bytes=" + std::to_wstring(start) + L"-" + std::to_wstring(end - 1));
     const auto status = call.send();
     if (!status)
@@ -523,7 +550,7 @@ std::expected<Http::Probe, Error> Http::probe(const std::string& address, std::s
         return badAddress();
     if (!m_session)
         return lineFailure(ERROR_WINHTTP_INTERNAL_ERROR, false);
-    Call call(static_cast<HINTERNET>(m_session), *url, true, stop, m_revocation);
+    Call call(static_cast<HINTERNET>(m_session), *url, true, stop, m_proxySignIn, m_revocation);
     call.header(L"Range: bytes=0-0");
     const auto status = call.send();
     if (!status)
@@ -558,7 +585,7 @@ std::expected<uint64_t, Error> Http::whole(const std::string& address, const Sin
         return badAddress();
     if (!m_session)
         return lineFailure(ERROR_WINHTTP_INTERNAL_ERROR, false);
-    Call call(static_cast<HINTERNET>(m_session), *url, true, stop, m_revocation);
+    Call call(static_cast<HINTERNET>(m_session), *url, true, stop, m_proxySignIn, m_revocation);
     const auto status = call.send();
     if (!status)
         return std::unexpected(status.error());
