@@ -4,7 +4,7 @@ Each of these works by itself. "Take it out" says what to remove when it is not 
 
 ## Profiles
 
-**What you get.** Everybody on Portal has a page: their skin as a lit figure, their name, badges, hours, a line of their years with the firsts on it, what they are good at, packs, capes, names, and friends in common. You choose who sees each part, and "See it as" shows your page the way a friend or a stranger gets it. Nobody sees any of it until you say so once, on whichever PC; from then on everything starts at friends only.
+**What you get.** Everybody on Portal has a page like on a social site: they stand in their own skin in front of the pack they play most, with their name and badges, what they wrote about themselves, where else to find them, their hours by year with the firsts beside them, their packs, what they are known for, capes, names, and friends in common. You choose who sees all of it or each part in Settings, and "See it as" shows your page the way a friend or a stranger gets it. Nobody sees any of it until you say so once, on whichever PC; from then on everything starts at friends only.
 
 **Where.** Your face at the bottom of the sidebar, any person's face or name, and the search bar.
 
@@ -22,7 +22,7 @@ Each of these works by itself. "Take it out" says what to remove when it is not 
 
 **Files.** `people/Badge*.qml`, `images/badges/`, `tools/dev/art/badges/`. Service: `BADGES` in `src/people.ts`. Website: `src/help/39-badges.md`, `src/js/_badges.js`, `src/js/_turn.js`, `src/js/_admin-badges.js`.
 
-**Take it out.** Remove the QML files, `badgePicker` in `Main.qml`, the badges row in `ProfilePage.qml` and `PersonCard.qml`, and the notice in `NoticeSources.qml`. Needs Profiles.
+**Take it out.** Remove the QML files, `badgePicker` in `Main.qml`, the badges row in `ProfileBanner.qml` and `PersonCard.qml`, and the notice in `NoticeSources.qml`. Needs Profiles.
 
 ## Find a player
 
@@ -38,11 +38,11 @@ Each of these works by itself. "Take it out" says what to remove when it is not 
 
 **What you get.** "Playing since March 2014" and "On Portal since December 2026" on a profile. Mojang says the first only about the player who is signed in, so the launcher asks once and nobody can look it up about somebody else. Both have one choice of who sees them.
 
-**Where.** On a profile, and "When you joined" in its audience list.
+**Where.** On a profile, and "When you joined Minecraft and Portal" under Settings > Account > Your profile.
 
 **Files.** `tellMinecraft` in `launcher/ui/shell/PeopleBackend.cpp`, `joined` in `people/PeopleWords.js`. Service: the part `joined` in `src/people.ts`.
 
-**Take it out.** Remove `tellMinecraft`, the line in `ProfilePage.qml` and the row in `ProfileAudience.qml`. Needs Profiles.
+**Take it out.** Remove `tellMinecraft`, the two facts in `ProfileFacts.qml` and the `joined` row in `SettingsPanePortal.qml`. Needs Profiles.
 
 ## Lifetime hours
 
@@ -68,7 +68,7 @@ Each of these works by itself. "Take it out" says what to remove when it is not 
 
 **What you get.** Follow anybody without being friends. You see only what they made public, and hear about their reviews. They see who follows them and can remove anybody.
 
-**Where.** Follow on a stranger's profile; the lists under Followers on your own profile and in the Friends page's menu.
+**Where.** Follow on anybody's profile; the lists behind the counts on your own profile and in the Friends page's menu.
 
 **Files.** `people/FollowsDialog.qml`. Service: `follows` in `src/circle.ts`.
 
@@ -80,9 +80,9 @@ Each of these works by itself. "Take it out" says what to remove when it is not 
 
 **Where.** Compare on a friend's profile.
 
-**Files.** `people/CompareView.qml`, `people/CompareRow.qml`, `people/CompareFigure.qml`, `people/Compare.js`. Service: `compares` in `src/circle.ts`.
+**Files.** `people/CompareView.qml`, `people/CompareTile.qml`, `people/CompareYears.qml`, `people/CompareFigure.qml`, `people/Compare.js`. Service: `compares` in `src/circle.ts`.
 
-**Take it out.** Remove those four files, `versus` in `ProfilePage.qml` and the Compare button. Needs Profiles and Lifetime hours.
+**Take it out.** Remove those files, `versus` in `ProfilePage.qml` and the Compare button. Needs Profiles and Lifetime hours.
 
 ## Capes and names
 
@@ -102,7 +102,7 @@ Each of these works by itself. "Take it out" says what to remove when it is not 
 
 **Files.** Website: `src/js/_profiles.js`, the Profiles tab in `src/pages/admin.html`. Service: `/people/:id/report`, `/admin/reports`.
 
-**Take it out.** Only together with the text on profiles (`ProfileWords.qml`). Public words need this.
+**Take it out.** Only together with the text on profiles (the fields in `ProfileEdit.qml` and what `ProfileBanner.qml` and `ProfileFacts.qml` show of them). Public words need this.
 
 ## One account page
 
