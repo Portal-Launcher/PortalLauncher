@@ -27,6 +27,9 @@ Release releaseIn(const QString& home);
 
 // The folder of the Java a program belongs to: what is above "bin".
 QString homeOf(const QString& program);
+// Whether this program is known to be a version that is not among `majors`. No for one nobody can tell the version of
+// without starting it, and while the game does not say what it needs.
+bool isWrongFor(const QString& program, const QList<int>& majors);
 // The program a finished folder starts the game with, "" when it has none.
 QString programIn(const QString& home);
 // The folder right under `root` that holds this program, "" when it lies elsewhere and is not the launcher's own.

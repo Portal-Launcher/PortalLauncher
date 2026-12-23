@@ -86,6 +86,20 @@ class JavaCareTest : public QObject {
         QVERIFY(!JavaCare::releaseIn(QString()).valid());
     }
 
+    void aJavaOfAnotherVersionIsWrong()
+    {
+        QTemporaryDir dir;
+        makeJava(dir.filePath("21"), "21.0.9");
+        const QString java = dir.filePath("21/") + program();
+        QVERIFY(JavaCare::isWrongFor(java, { 8 }));
+        QVERIFY(!JavaCare::isWrongFor(java, { 17, 21 }));
+        // Nobody knows what the game needs, or what this Java is: nothing says that it is wrong.
+        QVERIFY(!JavaCare::isWrongFor(java, {}));
+        QVERIFY(QFile::remove(dir.filePath("21/release")));
+        QVERIFY(!JavaCare::isWrongFor(java, { 8 }));
+        QVERIFY(!JavaCare::isWrongFor(dir.filePath("none/bin/java"), { 8 }));
+    }
+
     void heapBug_data()
     {
         QTest::addColumn<QString>("version");
