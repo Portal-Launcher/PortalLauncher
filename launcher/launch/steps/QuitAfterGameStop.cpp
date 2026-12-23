@@ -20,6 +20,7 @@
 #include <launch/LaunchTask.h>
 #include "Application.h"
 
+#include <QCoreApplication>
 #include <QElapsedTimer>
 #include <QTimer>
 
@@ -36,7 +37,7 @@ void QuitAfterGameStop::executeTask()
         emitSucceeded();
         // Then Portal is asked to go, which it may refuse while it is busy. Whoever has another game open wants it to stay.
         QMetaObject::invokeMethod(
-            qApp,
+            QCoreApplication::instance(),
             [] {
                 if (APPLICATION_DYN && APPLICATION->updatesAreAllowed())
                     APPLICATION->quit();
