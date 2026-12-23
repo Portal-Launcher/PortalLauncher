@@ -179,8 +179,9 @@ qint64 Later::nextAt(const QString& account) const
 void Later::plan(qint64 at)
 {
     const qint64 now = m_now();
-    // Due already, and about to go: what else happens in between does not put it off again.
-    const bool leaving = m_plannedAt >= 0 && m_plannedAt <= now && m_timer.isActive() && m_timer.remainingTime() <= m_spreadTo;
+    // Due already, and about to go: what else happens in between does not put it off again. A game that just ended does,
+    // so there is time to read what it left behind.
+    const bool leaving = m_reading == 0 && m_plannedAt >= 0 && m_plannedAt <= now && m_timer.isActive() && m_timer.remainingTime() <= m_spreadTo;
     m_plannedAt = at;
     if (at < 0) {
         m_timer.stop();
