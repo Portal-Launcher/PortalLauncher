@@ -40,12 +40,12 @@ Column {
 
     // The rows are made anew in the new order. Each slides there from where it was, so the eye can follow it.
     property var was: ({})
-    property string dropped: ""        // the one that was let go of, which lands on top of the others
-    function reorder(sites, let_go) {
+    property string moved: ""          // the one it was done to, which goes over the others
+    function reorder(sites, site) {
         const from = {}
         for (let i = 0; i < lines.count; ++i)
             from[lines.itemAt(i).site] = lines.itemAt(i).y
-        dropped = let_go || ""
+        moved = site
         held = -1
         was = from
         chosen(sites)
@@ -54,24 +54,30 @@ Column {
 
     function toggle(site) {
         const list = shown.filter(s => connected.some(c => c.site === s))
-        reorder(list.indexOf(site) >= 0 ? list.filter(s => s !== site) : list.concat([site]))
+        reorder(list.indexOf(site) >= 0 ? list.filter(s => s !== site) : list.concat([site]), site)
         // The rows are made anew in the new order; the keyboard stays on the switch it pressed.
         Qt.callLater(() => { const there = lines.itemAt(rows.findIndex(r => r.site === site)); if (there) there.takeSwitch() })
     }
-    function move(from, to, let_go) {
+    function move(from, to) {
         if (to < 0 || to >= on || from === to)
             return
         const list = rows.slice(0, on).map(r => r.site)
         list.splice(to, 0, list.splice(from, 1)[0])
-        reorder(list, let_go)
+        reorder(list, list[to])
+    }
+    // With the keyboard, which stays on the one it moved. The list does it: the row that was pressed is gone by then.
+    function step(from, to) {
+        if (to < 0 || to >= on)
+            return
+        move(from, to)
+        Qt.callLater(() => { const there = lines.itemAt(to); if (there) there.take() })
     }
     function names(sites) {
         const said = sites.map(PeopleLinks.siteName)
         return said.length < 2 ? said.join("") : qsTr("%1 and %2").arg(said.slice(0, -1).join(", ")).arg(said[said.length - 1])
     }
     // For scripted runs.
-    function probe() { return { rows: rows.map(r => r.site), on: on, ways: ways.map(w => w.at), waiting: waiting, problem: problem,
-                                tops: rows.map((r, i) => Math.round(lines.itemAt(i).y)) } }
+    function probe() { return { rows: rows.map(r => r.site), on: on, ways: ways.map(w => w.at), waiting: waiting, problem: problem } }
 
     spacing: 16
 
@@ -116,7 +122,7 @@ Column {
                 height: list.step
                 // How far it still is from its place, while it slides there.
                 property real away: 0
-                readonly property bool lifted: drag.active || (slide.running && accounts.dropped === site)
+                readonly property bool lifted: drag.active || (slide.running && accounts.moved === site)
                 y: home + away
                 z: lifted ? 2 : 1
                 function comeFrom(top) {
@@ -164,16 +170,8 @@ Column {
                     Accessible.role: Accessible.Button
                     Accessible.name: qsTr("%1, place %2 of %3").arg(PeopleLinks.siteName(line.site)).arg(line.index + 1).arg(accounts.on)
                     Accessible.description: qsTr("The up and down arrow keys move it.")
-                    Keys.onUpPressed: shift(-1)
-                    Keys.onDownPressed: shift(1)
-                    function shift(by) {
-                        const to = line.index + by
-                        if (to < 0 || to >= accounts.on)
-                            return
-                        accounts.move(line.index, to)
-                        // The rows are made anew in the new order; the keyboard stays on the one it moved.
-                        Qt.callLater(() => { const there = lines.itemAt(to); if (there) there.take() })
-                    }
+                    Keys.onUpPressed: accounts.step(line.index, line.index - 1)
+                    Keys.onDownPressed: accounts.step(line.index, line.index + 1)
 
                     Icon {
                         anchors.centerIn: parent
@@ -200,11 +198,11 @@ Column {
                             }
                             const [from, to, top] = [line.index, accounts.over, line.y]
                             if (from !== to) {
-                                accounts.move(from, to, line.site)
+                                accounts.move(from, to)
                                 return
                             }
                             accounts.held = -1
-                            accounts.dropped = line.site
+                            accounts.moved = line.site
                             line.y = Qt.binding(() => line.home + line.away)
                             line.comeFrom(top)
                         }
