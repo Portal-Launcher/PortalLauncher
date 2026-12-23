@@ -12,6 +12,8 @@
 #include <QJsonObject>
 #include <QThread>
 
+#include <algorithm>
+
 #include "KeptFile.h"
 #include "SafeNames.h"
 #include "store/StoreFiles.h"
@@ -171,6 +173,15 @@ std::optional<Kept> KeptWorld::save(const QByteArray& mark) const
     return std::nullopt;
 }
 
+bool KeptWorld::unread() const
+{
+    if (!all().isEmpty())
+        return false;
+    const auto names = QDir(saves()).entryList(QDir::Dirs | QDir::NoDotAndDotDot);
+    // One that was never finished holds nothing.
+    return std::any_of(names.cbegin(), names.cend(), [](const QString& one) { return !one.startsWith(QLatin1String(".new-")); });
+}
+
 QString KeptWorld::freeName(const QString& wanted) const
 {
     QString base = SafeNames::plain(wanted.trimmed().left(80));
@@ -208,12 +219,15 @@ KeptWorld::Source KeptWorld::source(const QString& folder) const
     if (!QFileInfo::exists(at + QStringLiteral("/level.dat")) && !QFileInfo::exists(at + QStringLiteral("/level.dat_old")))
         return Source::Gone;
     const auto kept = all();
-    if (kept.isEmpty() || isExactly(kept.constLast(), at))
+    if (kept.isEmpty())
+        return unread() ? Source::Unclear : Source::There;
+    if (isExactly(kept.constLast(), at))
         return Source::There;
     // It may have been played since. The land tells, and that a world only gets older.
     const WorldSpace::LevelFacts now = WorldSpace::readLevel(at);
     const WorldSpace::LevelFacts then = WorldSpace::readLevel(kept.constLast().world());
-    if (!now.valid || !then.valid)
+    // The seed can be in a file of its own. Read from only one of the two, it says nothing about the other.
+    if (!now.valid || !then.valid || (now.seed == 0) != (then.seed == 0))
         return Source::Unclear;
     return now.seed == then.seed && (now.time == 0 || now.time >= then.time) ? Source::There : Source::Other;
 }
@@ -261,8 +275,7 @@ KeptWorld::CalledOff KeptWorld::callOff(const QString& folder, const QString& na
     removeUnfinished(saves());
     const auto kept = all();
     if (kept.isEmpty()) {
-        // One that can't be read right now is no reason to remove it.
-        if (!QDir(saves()).entryList(QDir::Dirs | QDir::NoDotAndDotDot).isEmpty())
+        if (unread())
             return { tr("That state of the world isn't on this PC.") };
         return {};
     }
