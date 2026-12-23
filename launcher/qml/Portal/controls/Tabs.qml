@@ -66,7 +66,11 @@ Item {
 
         Repeater {
             id: repeater
+            // The tabs are made anew when the list changes, also when there are as many as before.
+            property int made: 0
             model: bar.tabs
+            onItemAdded: made++
+            onItemRemoved: made++
 
             T.AbstractButton {
                 id: tab
@@ -149,7 +153,7 @@ Item {
     }
 
     Rectangle {
-        readonly property Item target: repeater.count > 0 ? repeater.itemAt(bar.currentIndex) : null
+        readonly property Item target: repeater.made >= 0 && repeater.count > 0 ? repeater.itemAt(bar.currentIndex) : null
         anchors.bottom: parent.bottom
         x: target ? target.x + 12 : 0
         width: target ? target.width - 24 : 0
