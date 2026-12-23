@@ -38,6 +38,7 @@
 #include "EnumWrapper.h"
 #include "net/Request.h"
 
+#include <QByteArray>
 #include <QString>
 
 #include <array>
@@ -78,5 +79,8 @@ struct Type : EnumWrapper<Type, TypeValue> {
     using Base = EnumWrapper<Type, TypeValue>;
     using Base::Base; /* inherit ctor */
 };
+
+// The log as mclo.gs takes it, a form with one field. What comes out at the other end is the text as it was.
+QByteArray formBody(const QString& log);
 
 }  // namespace PasteUpload

@@ -49,12 +49,21 @@ class MSAStep : public AuthStep {
 
     QString describe() override;
 
+    // What a refused token request says about the sign-in that is saved, by the word Microsoft gives for it. Three of them mean
+    // that only signing in again helps, which also throws the saved sign-in away. Anything else can be over in a minute.
+    static AccountTaskState stateOfRefusal(const QString& error);
+
    signals:
     void authorizeWithBrowser(const QUrl& url);
 
    private:
+    // Qt can report one refusal twice. The first report counts.
+    void fail(AccountTaskState state, const QString& message);
+
     bool m_silent;
     bool m_answered = false;
+    // The word for the refusal, once there was one.
+    QString m_refusal;
     QString m_clientId;
     QOAuth2AuthorizationCodeFlow m_oauth2;
 };

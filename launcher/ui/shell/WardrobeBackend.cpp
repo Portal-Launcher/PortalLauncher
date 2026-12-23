@@ -11,6 +11,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QLocale>
+#include <QMetaMethod>
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
 #include <QNetworkRequest>
@@ -82,6 +83,11 @@ bool isSlim(const QString& variant)
 QString localPathOf(const QUrl& url)
 {
     return url.isLocalFile() ? url.toLocalFile() : url.toString();
+}
+
+bool isWeb(const QUrl& url)
+{
+    return url.scheme() == QLatin1String("http") || url.scheme() == QLatin1String("https");
 }
 
 QString say(const char* text)
@@ -191,6 +197,9 @@ void WardrobeBackend::note(const QString& kind, const QString& title, const QStr
 
 void WardrobeBackend::fail(const QString& what, const QString& reason)
 {
+    // Until the Wardrobe has been opened once there is no page to say it.
+    if (!isSignalConnected(QMetaMethod::fromSignal(&WardrobeBackend::addFailed)))
+        note(QStringLiteral("error"), tr("%1 was not added").arg(what), reason);
     emit addFailed(what, reason);
 }
 
@@ -348,14 +357,11 @@ void WardrobeBackend::refreshSkins()
     const QString accountUrl = accountSkinUrl();
     // An account whose skin came without an address is known by its picture alone.
     const bool byPicture = accountUrl.isEmpty() && m_hasAccount && signedIn() && Wardrobe::checkData(m_account->accountData()->minecraftProfile.skin.data).ok;
-    for (int i = 0; i < m_list->rowCount(); i++) {
-        const QString name = m_list->index(i).data(Qt::UserRole).toString();
-        const SkinModel* model = m_list->skin(name);
-        if (!model)
-            continue;
-        if (worn.isEmpty() && (accountUrl.isEmpty() ? byPicture : model->getURL() == accountUrl) && showsWorn(*model))
-            worn = name;
-        const QVariantMap map = skinMap(*model);
+    const QList<SkinModel> models = m_list->skins();
+    for (const SkinModel& model : models) {
+        if (worn.isEmpty() && (accountUrl.isEmpty() ? byPicture : model.getURL() == accountUrl) && showsWorn(model))
+            worn = model.name();
+        const QVariantMap map = skinMap(model);
         rows.append({ static_cast<qint64>(map.value("added").toDouble()), map });
     }
     // Newest first, so a skin that was just added is at the top.
@@ -638,8 +644,25 @@ QString WardrobeBackend::freeName(const QString& wanted) const
             if (it.key().compare(name, Qt::CaseInsensitive) == 0)
                 return true;
         }
-        return false;
+        return m_manyKept.contains(name, Qt::CaseInsensitive);
     });
+}
+
+void WardrobeBackend::beginMany()
+{
+    m_many = true;
+    m_list->holdIndex(true);
+}
+
+void WardrobeBackend::endMany()
+{
+    m_many = false;
+    m_list->holdIndex(false);
+    m_manyKept.clear();
+    refreshAll();
+    const QStringList said = std::exchange(m_manySaid, QStringList());
+    for (const QString& name : said)
+        emit skinAdded(skinById(name));
 }
 
 QVariant WardrobeBackend::keep(const QString& wantedName, const std::function<bool(const QString&)>& write, bool slim, const QString& capeId,
@@ -664,6 +687,12 @@ QVariant WardrobeBackend::keep(const QString& wantedName, const std::function<bo
     model.setURL(url);
     m_list->updateSkin(&model);
     m_store->setOrigin(name, origin);
+    if (m_many) {
+        m_manyKept.append(name);
+        if (!m_keepQuiet)
+            m_manySaid.append(name);
+        return skinMap(model);
+    }
     refreshSkins();
     refreshOutfits();
     refreshCurrent();
@@ -690,8 +719,13 @@ void WardrobeBackend::chooseFile(const QString& purpose)
     emit fileChosen(purpose, QUrl::fromLocalFile(path));
 }
 
-QVariant WardrobeBackend::addFromFile(const QUrl& file, const QString& name)
+QVariant WardrobeBackend::addFromFile(const QUrl& file, const QString& name, bool slim)
 {
+    // A picture dragged out of a browser comes as its address.
+    if (isWeb(file)) {
+        addFromUrl(file.toString(QUrl::FullyEncoded));
+        return none();
+    }
     const QString path = localPathOf(file);
     const QString shown = QFileInfo(path).fileName().isEmpty() ? path : QFileInfo(path).fileName();
     const Wardrobe::Check check = Wardrobe::checkFile(path);
@@ -704,20 +738,31 @@ QVariant WardrobeBackend::addFromFile(const QUrl& file, const QString& name)
         wanted = Wardrobe::prettyName(QFileInfo(path).completeBaseName());
     QString problem;
     const QVariant skin = keep(
-        wanted, [&path](const QString& target) { return QFile::copy(path, target); }, false, QString(), QString(), QStringLiteral("file"), &problem);
+        wanted, [&path](const QString& target) { return QFile::copy(path, target); }, slim, QString(), QString(), QStringLiteral("file"), &problem);
     if (isNone(skin))
         fail(shown, problem);
     return skin;
 }
 
+void WardrobeBackend::addFromFiles(const QList<QUrl>& files)
+{
+    beginMany();
+    for (const QUrl& file : files)
+        addFromFile(file);
+    endMany();
+}
+
 void WardrobeBackend::addFromUrl(const QString& link)
 {
-    if (m_fetching)
-        return;
     const QUrl url(link.trimmed(), QUrl::StrictMode);
-    const bool web = url.scheme() == QLatin1String("http") || url.scheme() == QLatin1String("https");
-    if (!url.isValid() || !web || url.host().isEmpty()) {
+    if (!url.isValid() || !isWeb(url) || url.host().isEmpty()) {
         fail(link, say(QT_TRANSLATE_NOOP("Wardrobe", "That does not look like a web address. It should start with https://")));
+        return;
+    }
+    // One after the other.
+    if (m_fetching) {
+        if (!m_links.contains(link))
+            m_links.append(link);
         return;
     }
     setFetching(true);
@@ -726,6 +771,8 @@ void WardrobeBackend::addFromUrl(const QString& link)
     connect(reply, &QNetworkReply::finished, this, [this, reply, url, link] {
         reply->deleteLater();
         setFetching(false);
+        if (!m_links.isEmpty())
+            QMetaObject::invokeMethod(this, [this, next = m_links.takeFirst()] { addFromUrl(next); }, Qt::QueuedConnection);
         const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
         if (reply->property("tooBig").toBool()) {
             fail(link, say(QT_TRANSLATE_NOOP("Wardrobe", "That is far bigger than a skin ever is. Skins are PNG files under 1 MB.")));
@@ -911,6 +958,7 @@ int WardrobeBackend::removeMany(const QStringList& skinIds)
 {
     QList<Removed> gone;
     QStringList names;
+    QStringList stuck;
     for (const QString& skinId : skinIds) {
         const SkinModel* model = m_list->skin(skinId);
         if (!model)
@@ -940,8 +988,10 @@ int WardrobeBackend::removeMany(const QStringList& skinIds)
                 kept.outfits.append(outfit);
         }
         const bool removed = scripted() ? m_list->deleteSkin(skinId, false) : (m_list->deleteSkin(skinId, true) || m_list->deleteSkin(skinId, false));
-        if (!removed)
+        if (!removed) {
+            stuck.append(skinId);
             continue;
+        }
         kept.note = m_notes->take(skinId);
         kept.draft = m_drafts->take(skinId);
         m_store->skinRemoved(skinId);
@@ -949,6 +999,10 @@ int WardrobeBackend::removeMany(const QStringList& skinIds)
         if (!kept.png.isEmpty())
             gone.append(kept);
     }
+    if (stuck.size() == 1)
+        note(QStringLiteral("error"), tr("%1 was not deleted").arg(stuck.constFirst()), tr("The file could not be removed. Another program may have it open."));
+    else if (!stuck.isEmpty())
+        note(QStringLiteral("error"), tr("%Ln skins were not deleted", "", static_cast<int>(stuck.size())), tr("Another program may have them open."));
     if (names.isEmpty())
         return 0;
     const int token = ++m_removeToken;
@@ -963,6 +1017,7 @@ int WardrobeBackend::removeMany(const QStringList& skinIds)
 void WardrobeBackend::undoRemove(int token)
 {
     const QList<Removed> back = m_removed.take(token);
+    beginMany();
     for (const Removed& kept : back) {
         QString problem;
         const QVariant skin = keep(
@@ -985,7 +1040,7 @@ void WardrobeBackend::undoRemove(int token)
                 m_store->assign(again.id, outfit.instances);
         }
     }
-    refreshAll();
+    endMany();
 }
 
 // ---- the clipboard and dropped text
@@ -1129,6 +1184,7 @@ void WardrobeBackend::foundRead(int serial, const QList<Wardrobe::FoundSkin>& sk
 int WardrobeBackend::importFound(const QStringList& keys)
 {
     int added = 0;
+    beginMany();
     for (const QString& key : keys) {
         const auto it = m_foundSkins.constFind(key);
         if (it == m_foundSkins.constEnd())
@@ -1147,6 +1203,7 @@ int WardrobeBackend::importFound(const QStringList& keys)
         else
             added++;
     }
+    endMany();
     if (added > 0) {
         for (int i = 0; i < m_found.size(); i++) {
             QVariantMap row = m_found.at(i).toMap();
@@ -1707,7 +1764,7 @@ bool WardrobeBackend::wearForLaunch(const QString& instanceId, const QString& ac
 
     switch (Wardrobe::decideLaunchWear(facts)) {
         case Wardrobe::LaunchWear::Wear:
-            startWear(outfit->skin, outfit->slim, capeOwned(outfit->capeId) ? outfit->capeId : QString(), outfit->id, instanceId);
+            startWear(outfit->skin, outfit->slim, outfit->capeId, outfit->id, instanceId);
             return true;
         case Wardrobe::LaunchWear::Wait:
             m_waitingInstance = instanceId;
@@ -1753,12 +1810,11 @@ void WardrobeBackend::wearOutfit(const QString& outfitId)
         return;
     const QString skin = outfit->skin;
     const bool slim = outfit->slim;
-    QString cape = outfit->capeId;
+    const QString cape = outfit->capeId;
     const QString name = outfit->name;
-    // A cape the account does not own cannot be equipped; the skin goes on without it.
+    // A cape the account does not own cannot be equipped; the skin goes on with the one that is on now.
     if (signedIn() && !capeOwned(cape)) {
-        note(QStringLiteral("info"), tr("That cape is not on this account"), tr("%1 goes on without it.").arg(name));
-        cape.clear();
+        note(QStringLiteral("info"), tr("That cape is not on this account"), (m_current.value("capeId").toString().isEmpty() ? tr("%1 goes on without it.") : tr("%1 goes on with the cape you wear now.")).arg(name));
     }
     startWear(skin, slim, cape, outfitId);
 }
@@ -1818,6 +1874,7 @@ void WardrobeBackend::startWear(const QString& skinId, bool slim, const QString&
     wanted.skin = SkinKit::decode(png);
     wanted.slim = slim;
     wanted.capeId = capeId;
+    wanted.capeOwned = capeOwned(capeId);
     if (wanted.skin.isNull()) {
         refuse(tr("That skin file could not be read."));
         return;
@@ -1840,17 +1897,17 @@ void WardrobeBackend::startWear(const QString& skinId, bool slim, const QString&
     WearJob job;
     job.skinId = skinId;
     job.slim = slim;
-    job.capeId = capeId;
     job.outfitId = outfitId;
     job.forInstance = forInstance;
     job.before = m_before;
     job.png = png;
     job.account = m_account;
     job.plan = Wardrobe::planWear(now, wanted);
+    job.capeId = job.plan.capeId;
     if (m_unsure) {
         // What the account says it has may be out of date, so it does not count as a reason to leave something out.
         job.plan.uploadSkin = true;
-        job.plan.changeCape = true;
+        job.plan.changeCape = wanted.capeOwned;
     }
     if (job.plan.isEmpty()) {
         // Already how they asked for it.
@@ -2125,9 +2182,7 @@ void WardrobeBackend::wearFromHistory(const QString& key)
     if (isNone(skin))
         return;
     // The cape it was worn with goes back on if the account still owns it; otherwise the one on now stays.
-    const QString was = entry.value("capeId").toString();
-    const QString cape = capeOwned(was) ? was : m_current.value("capeId").toString();
-    startWear(skin.toMap().value("skinId").toString(), entry.value("slim").toBool(), cape, QString());
+    startWear(skin.toMap().value("skinId").toString(), entry.value("slim").toBool(), entry.value("capeId").toString(), QString());
 }
 
 void WardrobeBackend::scanForHistory()

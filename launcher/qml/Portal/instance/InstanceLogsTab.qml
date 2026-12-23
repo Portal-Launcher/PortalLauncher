@@ -896,19 +896,20 @@ FocusScope {
                     tip: qsTr("Copy the whole log")
                     onClicked: tab.log.copyAll()
                 }
-                // Once uploaded, the link stays here for this log: the toast it came with goes away.
+                // Once uploaded, the link stays here for this log: the toast it came with goes away. A log that goes on
+                // after that can be uploaded again.
                 Button {
                     objectName: "logCopyLink"
                     visible: tab.log.uploadLink.length > 0
                     variant: "ghost"
                     iconName: "link"
-                    text: tab.width > 880 ? qsTr("Copy link") : ""
+                    text: tab.width > 880 && !tab.log.uploadBehind ? qsTr("Copy link") : ""
                     tip: tab.log.uploadLink
                     onClicked: tab.log.copyLink()
                 }
                 Button {
                     objectName: "logUpload"
-                    visible: tab.host.detail.has("logUpload") && tab.log.uploadLink.length === 0
+                    visible: tab.host.detail.has("logUpload") && (tab.log.uploadLink.length === 0 || tab.log.uploadBehind)
                     enabled: tab.log.lines.count > 0
                     variant: "ghost"
                     iconName: tab.log.uploadError.length > 0 ? "refresh-cw" : "upload"

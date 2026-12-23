@@ -495,6 +495,22 @@ class WardrobeTest : public QObject {
         QVERIFY(plan.changeCape);
     }
 
+    void aCapeTheAccountDoesNotHaveLeavesTheOneThatIsOn()
+    {
+        const QImage skin = skinPicture(64, 64, qRgba(5, 6, 7, 255));
+        const QImage other = skinPicture(64, 64, qRgba(200, 6, 7, 255));
+        const Wardrobe::OnAccount now{ skin, false, "vortex" };
+        Wardrobe::Wanted wanted{ other, false, "ember" };
+        wanted.capeOwned = false;
+        const Wardrobe::WearPlan plan = Wardrobe::planWear(now, wanted);
+        QVERIFY(plan.uploadSkin);
+        QVERIFY(!plan.changeCape);
+        QCOMPARE(plan.capeId, QString("vortex"));
+        // And with nothing else to change, nothing is sent.
+        wanted.skin = skin;
+        QVERIFY(Wardrobe::planWear(now, wanted).isEmpty());
+    }
+
     void aNewPictureOrArmStyleIsUploaded()
     {
         const QImage skin = skinPicture(64, 64, qRgba(5, 6, 7, 255));
@@ -725,6 +741,28 @@ class WardrobeTest : public QObject {
         QVERIFY(!readAll(dir.filePath("index.json")).contains("Gone"));
     }
 
+    void manySkinsAtOnceWriteTheIndexOnce()
+    {
+        QTemporaryDir dir;
+        SkinList list(nullptr, MinecraftAccount::createBlankMSA(), SkinList::Deferred{});
+        list.adopt(dir.path(), SkinList::readFolder(dir.path(), {}));
+        list.holdIndex(true);
+        for (const char* name : { "Fox", "Owl" }) {
+            const QString path = dir.filePath(QString::fromLatin1(name) + ".png");
+            write(path, pngOf(skinPicture(64, 64, qRgb(0, 0, 200))));
+            SkinModel model(path);
+            model.setModel(SkinModel::SLIM);
+            list.updateSkin(&model);
+        }
+        QCOMPARE(list.rowCount(), 2);
+        QVERIFY(!readAll(dir.filePath("index.json")).contains("Fox"));
+        list.holdIndex(false);
+        const QByteArray index = readAll(dir.filePath("index.json"));
+        QVERIFY(index.contains("Fox"));
+        QVERIFY(index.contains("Owl"));
+        QVERIFY(index.contains("SLIM"));
+    }
+
     void whatChangedInTheFolderIsSeenWithTheListFromBefore()
     {
         QTemporaryDir dir;
@@ -777,6 +815,11 @@ class WardrobeTest : public QObject {
         QVERIFY(Wardrobe::LiveWear::explain(503, fallback).contains("not working"));
         QCOMPARE(Wardrobe::LiveWear::explain(0, fallback), fallback);
         QCOMPARE(Wardrobe::LiveWear::explain(418, fallback), fallback);
+        // When only the cape was sent, nothing is said about the skin.
+        for (const int status : { 400, 500, 503 }) {
+            QVERIFY(Wardrobe::LiveWear::explain(status, fallback, true).contains("Your cape was not changed"));
+            QVERIFY(Wardrobe::LiveWear::explain(status, fallback).contains("Your skin was not changed"));
+        }
     }
 
     // A cape file is the size of an old skin, so the size alone let one in as a floating hood.

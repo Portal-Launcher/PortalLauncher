@@ -359,10 +359,17 @@ bool parseMinecraftEntitlements(const QByteArray& data, MinecraftEntitlement& ou
         return false;
     }
 
+    // An account without the game has an empty list. No list at all is an error message, and says nothing about the account.
+    const auto items = obj->value("items");
+    if (!items.isArray()) {
+        qWarning() << "The entitlements response has no items";
+        return false;
+    }
+
     output.canPlayMinecraft = false;
     output.ownsMinecraft = false;
 
-    auto itemsArray = obj->value("items").toArray();
+    const auto itemsArray = items.toArray();
     for (auto item : itemsArray) {
         auto itemObj = item.toObject();
         QString name;

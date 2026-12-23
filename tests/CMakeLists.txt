@@ -445,6 +445,8 @@ ecm_add_test(CrashReport_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_M
 
 ecm_add_test(ModrinthSignIn_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME ModrinthSignIn)
+ecm_add_test(SignIn_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME SignIn)
 ecm_add_test(CleanHtml_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME CleanHtml)
 # It reads the pages' sources for texts that could be taken for HTML.

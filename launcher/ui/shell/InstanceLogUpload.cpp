@@ -6,6 +6,7 @@
 #include <QtConcurrentRun>
 
 #include "Application.h"
+#include "launch/LaunchTask.h"
 #include "minecraft/auth/AccountList.h"
 #include "net/PasteUpload.h"
 #include "settings/SettingsObject.h"
@@ -15,7 +16,7 @@
 
 namespace Portal {
 
-QHash<QString, QString> LogUpload::s_links;
+QHash<QString, LogUpload::Link> LogUpload::s_links;
 
 namespace {
 
@@ -23,6 +24,11 @@ PasteUpload::Type pasteType()
 {
     const PasteUpload::Type type(APPLICATION->settings()->get("PastebinType").toInt());
     return type.isValid() ? type : PasteUpload::Type(PasteUpload::Type::Mclogs);
+}
+
+QString keyOf(const QString& instanceId, const QString& log)
+{
+    return instanceId + QLatin1Char('\n') + log;
 }
 
 }  // namespace
@@ -61,7 +67,19 @@ QString LogUpload::prepared(const QString& text)
     return LogScrub::fit(LogScrub::scrub(text, known()), pasteType() == PasteUpload::Type::Mclogs ? 25000 : 0);
 }
 
-void LogUpload::start(const QString& text, const QString& instanceId)
+LogUpload::Link LogUpload::linkOf(const QString& instanceId, const QString& log, LaunchTask* run)
+{
+    const Link link = s_links.value(keyOf(instanceId, log));
+    // The run before is gone by the time the next one is there, which leaves a null pointer behind.
+    return link.run.data() == run ? link : Link();
+}
+
+void LogUpload::keep(const QString& instanceId, const QString& log, const Link& link)
+{
+    s_links.insert(keyOf(instanceId, log), link);
+}
+
+void LogUpload::start(const QString& text, const QString& instanceId, const QString& log, LaunchTask* run, qint64 lines)
 {
     if (m_running)
         return;
@@ -76,29 +94,33 @@ void LogUpload::start(const QString& text, const QString& instanceId)
     m_running = true;
     // Taking names and tokens out of a long log takes a moment; the window is not made to wait for it.
     const int keep = pasteType() == PasteUpload::Type::Mclogs ? 25000 : 0;
+    Link link;
+    link.run = run;
+    link.lines = lines;
     auto* preparing = new QFutureWatcher<QString>(this);
-    connect(preparing, &QFutureWatcher<QString>::finished, this, [this, preparing, instanceId] {
+    connect(preparing, &QFutureWatcher<QString>::finished, this, [this, preparing, instanceId, log, link] {
         preparing->deleteLater();
-        send(preparing->result(), instanceId);
+        send(preparing->result(), instanceId, log, link);
     });
     preparing->setFuture(QtConcurrent::run([text, keep, who = known()] { return LogScrub::fit(LogScrub::scrub(text, who), keep); }));
 }
 
-void LogUpload::send(const QString& text, const QString& instanceId)
+void LogUpload::send(const QString& text, const QString& instanceId, const QString& log, const Link& link)
 {
     auto [paste, pasteLink] = pasteType().make(text, base());
     // The last job is let go here, not from inside its own signal.
     m_job = NetJob::Ptr(new NetJob(QStringLiteral("Log upload"), APPLICATION->network()));
     m_job->addNetAction(paste);
-    connect(m_job.get(), &Task::succeeded, this, [this, pasteLink, instanceId] {
-        const QString link = *pasteLink;
+    connect(m_job.get(), &Task::succeeded, this, [this, pasteLink, instanceId, log, link] {
+        Link made = link;
+        made.address = *pasteLink;
         m_running = false;
-        if (link.isEmpty()) {
+        if (made.address.isEmpty()) {
             emit finished(QString(), tr("The service answered without a link."));
             return;
         }
-        s_links.insert(instanceId, link);
-        emit finished(link, QString());
+        keep(instanceId, log, made);
+        emit finished(made.address, QString());
     });
     connect(m_job.get(), &Task::failed, this, [this](const QString& reason) {
         m_running = false;

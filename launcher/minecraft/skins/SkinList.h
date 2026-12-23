@@ -90,6 +90,8 @@ class SkinList : public QAbstractListModel {
     int getSelectedAccountSkin();
 
     void updateSkin(SkinModel* s);
+    // While many change at once the index waits, and is written once when this is let go.
+    void holdIndex(bool on);
 
    private:
     // hide copy constructor
@@ -121,5 +123,6 @@ class SkinList : public QAbstractListModel {
     // The index is there but has not been read yet, so the skins show without what it says about them.
     bool m_unread = false;
     bool m_dirty = false;
+    bool m_held = false;
     QList<QJsonObject> m_unopened;
 };
