@@ -112,6 +112,12 @@ class Task : public QObject, public QRunnable {
      */
     QString failReason() const;
 
+    /*!
+     * What puts the failure right, for the one who offers it (PlayFlow::fixForReason has the words). Empty when the task
+     * does not know. The reason itself is in the player's language and says nothing to a program.
+     */
+    QString failFix() const { return m_failFix; }
+
     virtual QStringList warnings() const;
 
     virtual bool canAbort() const { return m_can_abort; }
@@ -209,6 +215,7 @@ class Task : public QObject, public QRunnable {
     State m_state = State::Inactive;
     QStringList m_Warnings;
     QString m_failReason = "";
+    QString m_failFix;
     QString m_status;
     QString m_details;
     qint64 m_progress = 0;

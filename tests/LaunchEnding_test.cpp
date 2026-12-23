@@ -113,7 +113,11 @@ class HandStep : public LaunchStep {
     void finalize() override { finalized++; }
 
     void succeed() { emitSucceeded(); }
-    void fail(const QString& why) { emitFailed(why); }
+    void fail(const QString& why, const QString& fix = {})
+    {
+        m_failFix = fix;
+        emitFailed(why);
+    }
 
     bool started = false;
     int finalized = 0;
@@ -331,6 +335,15 @@ class LaunchEndingTest : public QObject {
         run.task->start();
         QVERIFY(!rig.instance->lastExit().known);
         run.first->fail(QString());
+    }
+
+    void whatPutsAFailureRightComesWithIt()
+    {
+        Rig rig;
+        Run run(rig.instance.get());
+        run.task->start();
+        run.first->fail(QStringLiteral("Einige Spieldateien fehlen."), QStringLiteral("files"));
+        QCOMPARE(run.task->failFix(), QStringLiteral("files"));
     }
 
     // ---- Which Java ------------------------------------------------------------

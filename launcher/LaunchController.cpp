@@ -610,6 +610,8 @@ void LaunchController::onFailed(QString reason)
         return;
     if (m_launcher && !m_launcher->stoppedAt().isEmpty())
         m_stoppedAt = m_launcher->stoppedAt();
+    if (m_launcher)
+        m_failFix = m_launcher->failFix();
     if (m_quiet) {
         // A stop that was asked for ends the steps as a failure; it is a stop.
         if (m_abortAsked)

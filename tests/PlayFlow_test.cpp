@@ -22,7 +22,11 @@ class HandTask : public Task {
    public:
     bool stoppable = true;
     void succeed() { emitSucceeded(); }
-    void fail(const QString& why) { emitFailed(why); }
+    void fail(const QString& why, const QString& fix = {})
+    {
+        m_failFix = fix;
+        emitFailed(why);
+    }
     bool abort() override
     {
         if (!stoppable || !isRunning())
@@ -436,6 +440,24 @@ class PlayFlowTest : public QObject {
         QCOMPARE(ended.at(0).at(0).toString(), QStringLiteral("failed"));
         QCOMPARE(ended.at(0).at(2).toString(), QStringLiteral("stop"));
         QCOMPARE(rig.starts, 0);
+    }
+
+    void aFailureSaysItsFixInEveryLanguage()
+    {
+        // In German, and with a file that has the name of another fix in it.
+        const QString reason = QStringLiteral("Einige Spieldateien sind besch\u00e4digt: java-objc-bridge-1.1.jar.");
+        Rig rig;
+        HandTask game;
+        rig.game = &game;
+        PlayRun run(rig.hooks());
+        QSignalSpy ended(&run, &PlayRun::ended);
+        run.begin();
+        QCOMPARE(rig.starts, 1);
+        game.fail(reason, QStringLiteral("files"));
+        QCOMPARE(ended.count(), 1);
+        QCOMPARE(ended.at(0).at(0).toString(), QStringLiteral("failed"));
+        QCOMPARE(ended.at(0).at(1).toString(), reason);
+        QCOMPARE(ended.at(0).at(2).toString(), QStringLiteral("files"));
     }
 
     void aStartThatCannotBeMadeSaysWhy()

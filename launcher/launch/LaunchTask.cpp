@@ -143,6 +143,7 @@ void LaunchTask::onStepFinished()
         finalizeSteps(Ending::Stopped);
     } else {
         m_stoppedAt = kindOf(step.get());
+        m_failFix = step->failFix();
         finalizeSteps(Ending::Failed, step->failReason());
     }
 }
