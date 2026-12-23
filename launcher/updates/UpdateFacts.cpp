@@ -196,7 +196,9 @@ QString needOn(const QString& key, const QString& loader, const QSet<QString>& t
 
 Build buildForNeed(const QList<Build>& builds, const QString& versionId, const QStringList& loaders, const QStringList& channels)
 {
-    const auto rank = [&channels](const Build& build) { return build.channel == QLatin1String("release") ? 2 : accepts(channels, build.channel) ? 1 : 0; };
+    const auto rank = [&channels](const Build& build) {
+        return (build.loaders.isEmpty() ? 0 : 3) + (build.channel == QLatin1String("release") ? 2 : accepts(channels, build.channel) ? 1 : 0);
+    };
     Build best;
     for (const Build& build : builds) {
         if (!build.valid() || !build.listed() || build.fileName.isEmpty())

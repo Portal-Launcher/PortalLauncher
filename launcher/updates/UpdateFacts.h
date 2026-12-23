@@ -92,7 +92,8 @@ QString needOn(const QString& key, const QString& loader, const QSet<QString>& t
 
 // The build of a needed library to take out of what its site has for the instance's game: the one asked for by id, else
 // the newest release, else the newest of the channels a person accepts, else the newest there is, since the mod does not
-// start without it. Not valid when none is for one of these loaders.
+// start without it. One that does not say which loader it is for only comes after all that do. Not valid when none is for
+// one of these loaders.
 Build buildForNeed(const QList<Build>& builds, const QString& versionId, const QStringList& loaders, const QStringList& channels);
 
 // Whether a build is for this version of the game. One that does not say is taken to be.

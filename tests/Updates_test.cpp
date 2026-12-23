@@ -1609,6 +1609,12 @@ class UpdatesTest : public QObject {
         // A beta when there is nothing else: the mod does not start without it.
         QCOMPARE(buildForNeed({ beta, forge }, QString(), loaders, released).id, QStringLiteral("l2"));
         QVERIFY(!buildForNeed({ forge }, QString(), loaders, released).valid());
+        // One that does not say what it is for can be for another loader.
+        Build silent = forge;
+        silent.id = QStringLiteral("l4");
+        silent.loaders.clear();
+        QCOMPARE(buildForNeed({ silent, beta }, QString(), loaders, released).id, QStringLiteral("l2"));
+        QCOMPARE(buildForNeed({ silent }, QString(), loaders, released).id, QStringLiteral("l4"));
     }
 
     // The first mod did not go in, so finishing the rest later takes it out of the list, and the others move up.
