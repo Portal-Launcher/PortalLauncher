@@ -62,10 +62,14 @@ namespace Portal {
 struct VersionChoice {
     QString fileId;
     QString currentFile;
+    // The site's id of the build that is there. Empty when it is not in the list, which then goes by the file's name.
+    QString currentId;
     QString game;
     QString key;
     QString slug;
     QList<::Updates::Build> builds;
+
+    bool isCurrent(const ::Updates::Build& build) const { return currentId.isEmpty() ? build.fileName == currentFile : build.id == currentId; }
 };
 
 namespace {
@@ -645,7 +649,11 @@ ContentItem::Data InstanceContent::read(const QString& kind, int row, ResourceFo
     // A pack that no site keeps track of has no version to speak of, and the row says nothing rather than "Unknown".
     if (kind == QLatin1String("mod") || resource.metadata())
         d.version = resource.version();
-    d.shownVersion = ::Updates::shownVersion(d.version, d.name);
+    // The game versions the file is for, and the one the instance runs, are no part of the mod's own version.
+    QStringList games{ m_item ? m_item->mcVersion() : QString() };
+    if (const auto meta = resource.metadata())
+        games += meta->mcVersions;
+    d.shownVersion = ::Updates::shownVersion(d.version, d.name, games);
     d.homepage = resource.homepage();
     d.author = m_packAuthors.value(d.filePath);
     if (!resource.metadata())
@@ -1357,7 +1365,9 @@ void InstanceContent::recount(){
     int trouble = 0;
     QVariantList updatable;
     QSet<QString> tags;
+    size_t files = 0;
     for (ContentItem* item : std::as_const(m_all)) {
+        files ^= qHash(item->fileId(), item->enabled() ? size_t(1) : size_t(2));
         const QString state = item->state();
         if (state != QLatin1String("on") && state != QLatin1String("off"))
             trouble++;
@@ -1380,6 +1390,12 @@ void InstanceContent::recount(){
     // Once the list is read, the banner, the card and the Library's list say the same number.
     if (!m_loading && m_item)
         m_item->correctModCount(counts.value(QStringLiteral("mod")).toInt());
+    // One switched, removed or put back, here or in the folder: which updates there are changes with it.
+    if (!m_loading && m_item && files != m_filesTold) {
+        m_filesTold = files;
+        if (UpdatesBackend* updates = UpdatesBackend::active())
+            updates->filesChanged(m_item->instanceId());
+    }
     if (enabled != m_enabledCount) {
         m_enabledCount = enabled;
         emit enabledCountChanged();
@@ -1720,9 +1736,9 @@ void InstanceContent::applyLoadout(const QString& loadoutId)
     const QStringList on = moved(turnOn);
     const QStringList off = moved(turnOff);
     if (!stuck.isEmpty())
-        say(QStringLiteral("warning"), tr("%1 files could not be switched").arg(stuck.size()), namesOf(stuck).mid(0, 3).join(QLatin1String(", ")));
+        say(QStringLiteral("warning"), tr("%Ln files could not be switched", "", static_cast<int>(stuck.size())), namesOf(stuck).mid(0, 3).join(QLatin1String(", ")));
     if (!on.isEmpty() || !off.isEmpty())
-        record(tr("Switched to %1").arg(loadoutId), tr("%1 mods changed").arg(on.size() + off.size()),
+        record(tr("Switched to %1").arg(loadoutId), tr("%Ln mods changed", "", static_cast<int>(on.size() + off.size())),
                [this, on, off] { return namesOf(switchFiles(on, false) + switchFiles(off, true)); });
     if (!stuck.isEmpty()) {
         refreshLoadouts();
@@ -1825,7 +1841,7 @@ QVariantList InstanceContent::history() const
     return out;
 }
 
-bool InstanceContent::undo(const QString& changeId)
+bool InstanceContent::undo(QString changeId)
 {
     // Putting files back is changing files too, so it waits for the game like the change did; the entry stays.
     // A run of updates waits for the game itself.
@@ -2152,22 +2168,20 @@ QVariantList InstanceContent::versionRows() const
     QVariantList out;
     if (!m_versions)
         return out;
-    // Hundreds of builds are no use in a list; the newest ones are.
-    const qsizetype count = std::min<qsizetype>(m_versions->builds.size(), 80);
     // "Newest" is the newest one this instance can run.
     bool newestSeen = false;
-    for (qsizetype i = 0; i < count; i++) {
-        const ::Updates::Build& v = m_versions->builds.at(i);
-        const bool fits = v.gameVersions.isEmpty() || m_versions->game.isEmpty() || v.gameVersions.contains(m_versions->game);
+    for (const ::Updates::Build& v : std::as_const(m_versions->builds)) {
+        const bool fits = ::Updates::fitsGame(v, m_versions->game);
         const bool newest = fits && !newestSeen;
         newestSeen = newestSeen || fits;
-        out.append(QVariantMap{ { "version", v.number },
+        out.append(QVariantMap{ { "id", v.id },
+                                { "version", v.number },
                                 { "gameVersion", fits && !m_versions->game.isEmpty() ? m_versions->game : v.gameVersions.value(0) },
                                 { "loader", loaderWord(v.loaders) },
                                 { "channel", v.channel.isEmpty() ? QStringLiteral("release") : v.channel },
                                 { "date", static_cast<double>(v.published) },
                                 { "compatible", fits },
-                                { "current", v.fileName == m_versions->currentFile },
+                                { "current", m_versions->isCurrent(v) },
                                 { "latest", newest } });
     }
     return out;
@@ -2235,6 +2249,7 @@ void InstanceContent::loadVersions(ContentItem* item, int lookup)
     const bool flame = resource->metadata()->provider == ModPlatform::ResourceProvider::FLAME;
     m_versions->key = Discovery::projectKey(flame ? QStringLiteral("curseforge") : QStringLiteral("modrinth"), resource->metadata()->projectId.toString());
     m_versions->slug = resource->metadata()->slug;
+    m_versions->currentId = resource->metadata()->fileId.toString();
     m_versions->game = m_item->mcVersion();
     if (!updates) {
         finish(QStringLiteral("failed"));
@@ -2242,11 +2257,14 @@ void InstanceContent::loadVersions(ContentItem* item, int lookup)
     }
     finish(QStringLiteral("loading"));
     QPointer<InstanceContent> self(this);
-    updates->versionsOf(m_item->instanceId(), m_versions->key, item->kind(), [self, serial](bool ok, const QList<::Updates::Build>& builds) {
+    updates->versionsOf(m_item->instanceId(), m_versions->key, item->kind(), m_versions->currentId, [self, serial](bool ok, const QList<::Updates::Build>& builds) {
         if (!self || serial != self->m_versionsSerial || !self->m_versions)
             return;
-        self->m_versions->builds = builds;
-        self->m_versionsState = ok && !builds.isEmpty() ? QStringLiteral("ready") : QStringLiteral("failed");
+        VersionChoice& versions = *self->m_versions;
+        versions.builds = builds;
+        if (std::none_of(builds.cbegin(), builds.cend(), [&versions](const ::Updates::Build& build) { return build.id == versions.currentId; }))
+            versions.currentId.clear();
+        self->m_versionsState = !ok ? QStringLiteral("failed") : builds.isEmpty() ? QStringLiteral("empty") : QStringLiteral("ready");
         emit self->versionsChanged();
     });
 }
@@ -2262,20 +2280,16 @@ void InstanceContent::storePins()
     scheduleSync();
 }
 
-void InstanceContent::pinTo(QObject* object, const QString& version)
+void InstanceContent::pinTo(QObject* object, const QString& buildId)
 {
     auto* item = qobject_cast<ContentItem*>(object);
     if (!item || item->pinKey().isEmpty() || !m_versions || m_versions->fileId != item->fileId())
         return;
-    const ::Updates::Build* wanted = nullptr;
-    for (const ::Updates::Build& v : std::as_const(m_versions->builds)) {
-        if (v.number == version) {
-            wanted = &v;
-            break;
-        }
-    }
-    if (!wanted)
+    // By its id: the builds for several games or loaders can all be called "0.5.1.j".
+    const auto wanted = std::find_if(m_versions->builds.cbegin(), m_versions->builds.cend(), [&buildId](const ::Updates::Build& v) { return v.id == buildId; });
+    if (wanted == m_versions->builds.cend())
         return;
+    const QString version = wanted->number;
 
     const QString key = item->pinKey();
     const QString name = item->name();
@@ -2293,7 +2307,7 @@ void InstanceContent::pinTo(QObject* object, const QString& version)
         });
     };
 
-    if (wanted->fileName == m_versions->currentFile) {
+    if (m_versions->isCurrent(*wanted)) {
         hold();
         return;
     }
@@ -2316,6 +2330,7 @@ void InstanceContent::pinTo(QObject* object, const QString& version)
     pick.build = *wanted;
     pick.title = name;
     pick.slug = m_versions->slug;
+    pick.type = item->kind();
     pick.folder = model->dir().absolutePath();
     pick.indexDir = model->indexDir().absolutePath();
     pick.fileName = item->fileName();
@@ -2553,7 +2568,7 @@ int InstanceContent::restoreSnapshot(const QString& snapshotId)
     failed += static_cast<int>(stuck.size());
     const int done = static_cast<int>(swaps.size() + on.size() + off.size());
     if (failed > 0)
-        say(QStringLiteral("warning"), tr("%1 files could not be put back").arg(failed), (OnWindows ? tr("They are in use, or the recycle bin is not available.") : tr("They are in use, or the trash is not available.")));
+        say(QStringLiteral("warning"), tr("%Ln files could not be put back", "", failed), (OnWindows ? tr("They are in use, or the recycle bin is not available.") : tr("They are in use, or the trash is not available.")));
     if (done == 0)
         return 0;
     if (!swaps.isEmpty())
@@ -2562,7 +2577,7 @@ int InstanceContent::restoreSnapshot(const QString& snapshotId)
     refreshLoadouts();
 
     record(tr("Went back to a working set"),
-           tr("%1, %2 changes").arg(QLocale().toString(QDateTime::fromMSecsSinceEpoch(static_cast<qint64>(when)), QStringLiteral("ddd d MMM, HH:mm"))).arg(done),
+           tr("%1, %Ln changes", "", done).arg(QLocale().toString(QDateTime::fromMSecsSinceEpoch(static_cast<qint64>(when)), QStringLiteral("ddd d MMM, HH:mm"))),
            [this, left = std::make_shared<QList<Swap>>(swaps), on, off] {
                QStringList failed;
                for (qsizetype i = left->size() - 1; i >= 0; i--) {

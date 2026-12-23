@@ -248,7 +248,8 @@ class InstanceContent : public QObject {
     Q_PROPERTY(QVariantList history READ history NOTIFY historyChanged)
     // The sets saved at each clean exit of the game, newest first: [{ snapshotId, when, reason, modCount, enabledCount }]
     Q_PROPERTY(QVariantList snapshots READ snapshots NOTIFY snapshotsChanged)
-    // The version list last asked for with versionsFor: "", "loading", "ready", "failed", or "untracked" for a file no site knows.
+    // The version list last asked for with versionsFor: "", "loading", "ready", "failed", "empty" when its site has none for
+    // this instance, or "untracked" for a file no site knows.
     Q_PROPERTY(QString versionsState READ versionsState NOTIFY versionsChanged)
     // True in an instance made from a pack whose file list the launcher still has: rows then say
     // whether the pack brought them or they were added later.
@@ -296,7 +297,8 @@ class InstanceContent : public QObject {
     Q_INVOKABLE void saveLoadout(const QString& name);
     Q_INVOKABLE void removeLoadout(const QString& loadoutId);
     // False when nothing was put back: no such change, or the game is open.
-    Q_INVOKABLE bool undo(const QString& changeId);
+    // By value: undoing makes the lists anew, and the id may come out of one of them.
+    Q_INVOKABLE bool undo(QString changeId);
     Q_INVOKABLE QObject* find(const QString& name) const;
     Q_INVOKABLE QObject* byId(const QString& fileId) const;
     // The mods a mod needs ("needs") or the ones that need it ("neededBy"): [{ fileId, name, enabled }].
@@ -330,13 +332,13 @@ class InstanceContent : public QObject {
     Q_INVOKABLE QObject* byUpdateKey(const QString& key) const;
     // The file in its folder, selected where the system can do that.
     Q_INVOKABLE void reveal(QObject* item);
-    // Every version the site has of a file, newest first:
-    // [{ version, gameVersion, loader, channel, date, compatible, current, latest }]
+    // The versions the site has of a file, the ones for this game first and each lot newest first:
+    // [{ id, version, gameVersion, loader, channel, date, compatible, current, latest }]
     // The site is asked the first time, so the list is empty until versionsState is "ready".
     Q_INVOKABLE QVariantList versionsFor(QObject* item);
-    // Holds a file at one of those versions, fetching it when it is not the one installed.
+    // Holds a file at one of those versions, by its id, fetching it when it is not the one installed.
     // Update all and every other update skip a pinned file until it is unpinned.
-    Q_INVOKABLE void pinTo(QObject* item, const QString& version);
+    Q_INVOKABLE void pinTo(QObject* item, const QString& buildId);
     Q_INVOKABLE void unpin(const QVariantList& list);
     Q_INVOKABLE bool rollback(QObject* item, bool quiet = false);
     // The newest set saved before a moment, or null.
@@ -466,6 +468,8 @@ class InstanceContent : public QObject {
     // Rows that changed in place since the last pass, by kind. A change in the set of files makes the next pass read everything.
     QHash<QString, QSet<int>> m_dirty;
     bool m_everything = true;
+    // The files and which are on, as one number, when the updates backend was last told about them.
+    size_t m_filesTold = 0;
     // A name was read from a file since the views last put the rows in order.
     bool m_namesMoved = false;
     // Whether the logo a file names is really inside it. Mods that name a logo they do not ship are common,

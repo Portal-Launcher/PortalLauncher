@@ -10,14 +10,27 @@ T.Popup {
     id: popup
 
     property var content: null
-    // How many mods each saved working set would change, worked out when the list opens.
+    // How many mods each saved working set would change, worked out when the list opens and again when the mods or the sets
+    // change under it.
     property var setChanges: []
     signal undoRequested(string changeId)
     signal goBackRequested(var snapshot)
 
     onAboutToShow: {
         undoList.positionViewAtBeginning()
+        countChanges()
+    }
+
+    function countChanges() {
         setChanges = content ? content.snapshots.slice(0, 3).map(s => content.snapshotDiff(s).length) : []
+    }
+
+    Connections {
+        target: popup.content
+        enabled: popup.visible
+        function onChanged() { popup.countChanges() }
+        function onEnabledCountChanged() { popup.countChanges() }
+        function onSnapshotsChanged() { popup.countChanges() }
     }
 
     width: 360

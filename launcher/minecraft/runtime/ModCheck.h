@@ -64,6 +64,9 @@ struct ModFile {
 /** Every jar of a mods folder. Reads side by side and remembers what has not changed. Takes a while the first time: on a worker. */
 QList<ModFile> readModFolder(const QString& folder);
 
+/** Whether a mod's version is in one of the ranges, Maven's or Fabric's. False only when it is clearly outside of all of them. */
+bool allows(bool maven, const QStringList& ranges, const QString& version);
+
 /** Whether two jars are one mod to this loader ("fabric", "quilt", "forge", "neoforge"), whatever their files are called and
  *  wherever they came from. Two of them together stop the game. */
 bool sameMod(const JarSays& one, const JarSays& other, const QString& loader);

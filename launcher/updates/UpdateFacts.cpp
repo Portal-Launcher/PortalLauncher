@@ -12,7 +12,9 @@
 #include <algorithm>
 
 #include "SafeNames.h"
+#include "discover/DiscoverMatch.h"
 #include "discover/DiscoverQuery.h"
+#include "modplatform/ModIndex.h"
 
 namespace Updates {
 
@@ -64,10 +66,14 @@ QJsonArray loadersFor(const QString& type, const Discovery::Target& target)
         return { QStringLiteral("iris"), QStringLiteral("optifine"), QStringLiteral("canvas"), QStringLiteral("vanilla") };
     if (type == QLatin1String("datapack"))
         return { QStringLiteral("datapack") };
-    QJsonArray out{ target.loader };
-    if (target.loader == QLatin1String("quilt"))
-        out.append(QStringLiteral("fabric"));
-    return out;
+    // An instance with no loader asks for a build with no loader, which there is none of.
+    const QStringList run = loadersThatRun(target.loader, target.mcVersion);
+    return run.isEmpty() ? QJsonArray{ target.loader } : QJsonArray::fromStringList(run);
+}
+
+bool sharesOne(const QStringList& a, const QStringList& b)
+{
+    return std::any_of(a.cbegin(), a.cend(), [&b](const QString& one) { return b.contains(one); });
 }
 
 QByteArray json(const QJsonObject& object)
@@ -76,6 +82,51 @@ QByteArray json(const QJsonObject& object)
 }
 
 }  // namespace
+
+QStringList loadersThatRun(const QString& loader, const QString& mcVersion)
+{
+    return loader.isEmpty() ? QStringList() : Discovery::usableLoaders(loader, mcVersion);
+}
+
+bool fitsGame(const Build& build, const QString& mcVersion)
+{
+    return build.gameVersions.isEmpty() || mcVersion.isEmpty() || build.gameVersions.contains(mcVersion)
+           || build.gameVersions.contains(Discovery::modrinthGameVersion(mcVersion));
+}
+
+QList<Build> versionsToShow(QList<Build> builds, const QString& mcVersion, const QString& installedId, qsizetype most)
+{
+    std::stable_sort(builds.begin(), builds.end(), [&mcVersion](const Build& a, const Build& b) {
+        const bool fits = fitsGame(a, mcVersion);
+        return fits == fitsGame(b, mcVersion) ? a.published > b.published : fits;
+    });
+    QList<Build> out = builds.mid(0, most);
+    const auto isInstalled = [&installedId](const Build& build) { return build.id == installedId; };
+    const auto installed = std::find_if(builds.cbegin(), builds.cend(), isInstalled);
+    if (installed != builds.cend() && std::none_of(out.cbegin(), out.cend(), isInstalled)) {
+        out.removeLast();
+        out.append(*installed);
+    }
+    return out;
+}
+
+QString filePage(const Build& build, const QString& type, const QString& folder, const QString& slug)
+{
+    const QString kind = type.isEmpty() ? folder.section(QLatin1Char('/'), -1, -1, QString::SectionSkipEmpty) : type;
+    const bool resources = kind.startsWith(QLatin1String("resourcepack"));
+    const bool shaders = kind.startsWith(QLatin1String("shader"));
+    const bool data = kind.startsWith(QLatin1String("datapack"));
+    const QString id = Discovery::rawIdOfKey(build.key);
+    const bool named = !slug.isEmpty() && slug != build.key;
+    if (build.site == QLatin1String("curseforge")) {
+        if (!named)
+            return QStringLiteral("https://www.curseforge.com/projects/%1").arg(id);
+        const QString section = resources ? QStringLiteral("texture-packs") : shaders ? QStringLiteral("shaders") : data ? QStringLiteral("data-packs") : QStringLiteral("mc-mods");
+        return QStringLiteral("https://www.curseforge.com/minecraft/%1/%2/files/%3").arg(section, slug, build.id);
+    }
+    const QString section = resources ? QStringLiteral("resourcepack") : shaders ? QStringLiteral("shader") : data ? QStringLiteral("datapack") : QStringLiteral("mod");
+    return QStringLiteral("https://modrinth.com/%1/%2/version/%3").arg(section, named ? slug : id, build.id);
+}
 
 QString flameVersionNumber(const QString& displayName, const QStringList& gameVersions)
 {
@@ -102,14 +153,47 @@ QString flameVersionNumber(const QString& displayName, const QStringList& gameVe
     return displayName;
 }
 
-QStringList Build::requiredKeys() const
+QStringList Build::requiredKeys(const QString& loader) const
 {
     QStringList out;
     for (const Need& need : needs) {
-        if (need.kind == QLatin1String("required") && !need.key.isEmpty() && !out.contains(need.key))
-            out.append(need.key);
+        const QString key = needOn(need.key, loader);
+        if (need.kind == QLatin1String("required") && !key.isEmpty() && !out.contains(key))
+            out.append(key);
     }
     return out;
+}
+
+QString needOn(const QString& key, const QString& loader)
+{
+    const bool quilt = loader == QLatin1String("quilt");
+    if (key.isEmpty() || (!quilt && loader != QLatin1String("fabric")))
+        return key;
+    const QString site = Discovery::sourceOfKey(key);
+    const auto provider = site == QLatin1String("curseforge") ? ModPlatform::ResourceProvider::FLAME : ModPlatform::ResourceProvider::MODRINTH;
+    const QString raw = Discovery::rawIdOfKey(key);
+    for (const ModPlatform::OverrideDep& over : ModPlatform::getOverrideDeps()) {
+        if (over.provider == provider && raw == (quilt ? over.fabric : over.quilt))
+            return Discovery::projectKey(site, quilt ? over.quilt : over.fabric);
+    }
+    return key;
+}
+
+Build buildForNeed(const QList<Build>& builds, const QString& versionId, const QStringList& loaders, const QStringList& channels)
+{
+    const auto rank = [&channels](const Build& build) { return build.channel == QLatin1String("release") ? 2 : accepts(channels, build.channel) ? 1 : 0; };
+    Build best;
+    for (const Build& build : builds) {
+        if (!build.valid() || !build.listed() || build.fileName.isEmpty())
+            continue;
+        if (!build.loaders.isEmpty() && std::none_of(loaders.cbegin(), loaders.cend(), [&build](const QString& loader) { return build.loaders.contains(loader); }))
+            continue;
+        if (!versionId.isEmpty() && build.id == versionId)
+            return build;
+        if (!best.valid() || rank(build) > rank(best) || (rank(build) == rank(best) && build.published > best.published))
+            best = build;
+    }
+    return best;
 }
 
 Build modrinthBuild(const QJsonObject& version)
@@ -330,8 +414,8 @@ QHash<QString, QString> flameNewest(const QByteArray& body, const Discovery::Tar
 {
     QHash<QString, QString> out;
     QList<int> loaders;
-    for (const QString& loader : { target.loader, target.loader == QLatin1String("quilt") ? QStringLiteral("fabric") : QString() }) {
-        const int id = loader.isEmpty() ? 0 : Discovery::curseforgeLoaderId(loader);
+    for (const QString& loader : loadersThatRun(target.loader, target.mcVersion)) {
+        const int id = Discovery::curseforgeLoaderId(loader);
         if (id > 0)
             loaders.append(id);
     }
@@ -376,7 +460,6 @@ Found settle(const QList<Have>& haves,
              const QStringList& channels,
              const Discovery::Target& target)
 {
-    Q_UNUSED(target)
     Found found;
     for (const Have& have : haves) {
         const auto current = currentByKey.constFind(have.key);
@@ -400,6 +483,10 @@ Found settle(const QList<Have>& haves,
             continue;
         // A newer build of an older line is no update: someone on a beta is not offered the release before it.
         if (current != currentByKey.constEnd() && current->published > 0 && to.published > 0 && to.published < current->published)
+            continue;
+        // Nor is the same version for the other loader this one runs, sent up a minute after the one that is here.
+        if (current != currentByKey.constEnd() && current->loaders.contains(target.loader) && !to.loaders.isEmpty() && !to.loaders.contains(target.loader) &&
+            shownVersion(shownName(current.value()), have.title).compare(shownVersion(shownName(to), have.title), Qt::CaseInsensitive) == 0)
             continue;
         Offer offer;
         offer.have = have;
@@ -553,6 +640,13 @@ bool readSaved(const QByteArray& bytes, Saved* out)
     return true;
 }
 
+bool stillFresh(qint64 checkedAt, qint64 now, int hours, qint64 startedAt)
+{
+    if (checkedAt <= 0)
+        return false;
+    return hours > 0 ? now - checkedAt < qint64(hours) * 3600 * 1000 : checkedAt >= startedAt;
+}
+
 Choices Choices::parse(const QByteArray& bytes)
 {
     Choices out;
@@ -634,13 +728,14 @@ QSet<QString> lettersOf(const QString& text)
 }
 
 // Says nothing about which build it is: a loader, a game version, or the mod's own name.
-bool saysNothing(const QString& word, const QSet<QString>& titleWords)
+bool saysNothing(const QString& word, const QSet<QString>& titleWords, const QStringList& games)
 {
     static const QStringList loaders{ QStringLiteral("neoforge"), QStringLiteral("forge"), QStringLiteral("fabric"), QStringLiteral("quilt"),
                                       QStringLiteral("neo"), QStringLiteral("mc"), QStringLiteral("minecraft") };
-    static const QRegularExpression game(QStringLiteral("^(mc)?1\\.([7-9]|\\d{2})(\\.\\d{1,2})?(\\.x)?$"), QRegularExpression::CaseInsensitiveOption);
+    // The yearly ones (26.1, 26.1.2) only with the "mc": plenty of mods are at a 31.0.2 of their own.
+    static const QRegularExpression game(QStringLiteral("^((mc)?1\\.([7-9]|\\d{2})|mc(2[6-9]|[3-9]\\d)\\.\\d{1,2})(\\.\\d{1,2})?(\\.x)?$"), QRegularExpression::CaseInsensitiveOption);
     const QString lower = word.toLower();
-    if (loaders.contains(lower) || game.match(lower).hasMatch())
+    if (loaders.contains(lower) || game.match(lower).hasMatch() || games.contains(lower))
         return true;
     static const QRegularExpression letter(QStringLiteral("\\p{L}"));
     const QSet<QString> parts = lettersOf(word);
@@ -669,15 +764,15 @@ QString joined(const QList<Word>& words)
 
 }  // namespace
 
-Told tellApart(const QString& from, const QString& to, const QString& title)
+Told tellApart(const QString& from, const QString& to, const QString& title, const QStringList& games)
 {
     const QList<Word> a = wordsOf(from);
     const QList<Word> b = wordsOf(to);
     const QSet<QString> titleWords = lettersOf(title);
-    auto keep = [&titleWords](const QList<Word>& words) {
+    auto keep = [&titleWords, &games](const QList<Word>& words) {
         QList<Word> out;
         for (const Word& word : words) {
-            if (!saysNothing(word.text, titleWords))
+            if (!saysNothing(word.text, titleWords, games))
                 out.append(word);
         }
         return out;
@@ -689,12 +784,12 @@ Told tellApart(const QString& from, const QString& to, const QString& title)
     return { shortFrom, shortTo };
 }
 
-QString shownVersion(const QString& name, const QString& title)
+QString shownVersion(const QString& name, const QString& title, const QStringList& games)
 {
     const QSet<QString> titleWords = lettersOf(title);
     QList<Word> kept;
     for (const Word& word : wordsOf(name)) {
-        if (!saysNothing(word.text, titleWords))
+        if (!saysNothing(word.text, titleWords, games))
             kept.append(word);
     }
     // A name that is nothing but what it says nothing about ("1.21.1", "fabric") is shown as it is.
@@ -714,7 +809,21 @@ QString shownName(const Build& build)
 
 Told told(const Offer& offer)
 {
-    return tellApart(offer.have.versionNumber, shownName(offer.to), offer.have.title);
+    return tellApart(offer.have.versionNumber, shownName(offer.to), offer.have.title, offer.to.gameVersions + offer.from.gameVersions);
+}
+
+QHash<QString, Offer> offersHere(const QHash<QString, Offer>& offers, const QList<Have>& haves)
+{
+    QHash<QString, Offer> out;
+    for (const Have& have : haves) {
+        const auto found = offers.constFind(have.key);
+        if (found == offers.constEnd() || found->have.versionId != have.versionId)
+            continue;
+        Offer offer = found.value();
+        offer.have = have;
+        out.insert(have.key, offer);
+    }
+    return out;
 }
 
 Tally tally(const QHash<QString, Offer>& offers, const std::function<bool(const QString& pinKey)>& pinned, const Choices& choices, bool packManaged)
@@ -768,7 +877,7 @@ Plan plan(const PlanInput& input)
             if (have.key == except || have.key == wanted)
                 continue;
             for (const Build::Need& need : needsAfter(have.key)) {
-                if (need.key == wanted && need.kind == QLatin1String("required"))
+                if (need.kind == QLatin1String("required") && needOn(need.key, input.target.loader) == wanted)
                     return true;
             }
         }
@@ -791,12 +900,19 @@ Plan plan(const PlanInput& input)
         row.changelogHtml = offer.to.changelogHtml;
         row.browserOnly = offer.to.browserOnly();
 
-        const QStringList newNeeds = offer.to.requiredKeys();
+        const QStringList newNeeds = offer.to.requiredKeys(input.target.loader);
         for (const QString& need : newNeeds) {
-            if (!haves.contains(need) && !row.adds.contains(need))
+            if (haves.contains(need))
+                continue;
+            if (input.bringsNeeds) {
                 row.adds.append(need);
+                continue;
+            }
+            const QString name = input.titleOf ? input.titleOf(need) : QString();
+            row.risks.append({ QStringLiteral("needsMissing"),
+                               name.isEmpty() ? tr("It needs a library that is not in this instance.") : tr("It needs %1, which is not in this instance.").arg(name), QString() });
         }
-        for (const QString& old : input.current.value(key).requiredKeys()) {
+        for (const QString& old : input.current.value(key).requiredKeys(input.target.loader)) {
             if (newNeeds.contains(old) || !haves.contains(old) || chosen.contains(old))
                 continue;
             if (!neededByOthers(old, key))
@@ -824,8 +940,7 @@ Plan plan(const PlanInput& input)
         if (!offer.to.gameVersions.isEmpty() && !input.target.mcVersion.isEmpty() && !offer.to.gameVersions.contains(input.target.mcVersion)) {
             row.risks.append({ QStringLiteral("game"), tr("Made for Minecraft %1, and this instance runs %2.").arg(offer.to.gameVersions.constFirst(), input.target.mcVersion), QString() });
         } else if (offer.have.type == QLatin1String("mod") && !offer.to.loaders.isEmpty() && !input.target.loader.isEmpty()
-                   && !Discovery::versionFits(QStringLiteral("mod"), offer.to.gameVersions.isEmpty() ? QStringList{ input.target.mcVersion } : offer.to.gameVersions,
-                                              offer.to.loaders, input.target)) {
+                   && !sharesOne(loadersThatRun(input.target.loader, input.target.mcVersion), offer.to.loaders)) {
             row.risks.append({ QStringLiteral("loader"), tr("Made for %1, and this instance runs %2.").arg(offer.to.loaders.join(QStringLiteral(", ")), input.target.loader), QString() });
         }
         if (!offer.to.listed())

@@ -28,6 +28,7 @@
 #include "BaseInstance.h"
 #include "FileSystem.h"
 #include "SafeNames.h"
+#include "minecraft/mod/MetadataHandler.h"
 #include "minecraft/mod/Mod.h"
 #include "minecraft/mod/ModFolderModel.h"
 #include "store/StoreFiles.h"
@@ -278,8 +279,19 @@ bool ModUpdateBackup::revert(ModFolderModel* model, QStringList& summary) const
     auto modsDir = model->dir();
     auto indexDir = model->indexDir();
 
+    auto isThere = [&modsDir](const QString& name) { return !name.isEmpty() && (modsDir.exists(name) || modsDir.exists(name + ".disabled")); };
+
     for (const auto& entry : m_entries) {
         auto displayName = entry.name.isEmpty() ? entry.newFile : entry.name;
+
+        // Another build took the place of the updated file since: the old file beside that one would be the same mod twice
+        if (!entry.newFile.isEmpty() && entry.newFile != entry.oldFile && !entry.oldIndexFile.isEmpty() && !isThere(entry.newFile)) {
+            const auto now = Metadata::get(indexDir, entry.oldIndexFile);
+            if (now.isValid() && now.filename != entry.newFile && now.filename != entry.oldFile && isThere(now.filename)) {
+                warn(tr("%1: it was changed again to '%2' since, so it is left as it is").arg(displayName, now.filename));
+                continue;
+            }
+        }
 
         // Remove the file the update installed (unless it kept the same file name,
         // in which case restoring the old file below overwrites it anyway)

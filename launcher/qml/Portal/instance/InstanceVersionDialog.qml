@@ -3,7 +3,7 @@ import Portal
 import Portal.Backend
 import "InstanceWords.js" as InstanceWords
 
-// Every version of one mod, newest first. Picking one holds the mod there
+// The versions of one mod, the ones for this game first. Picking one holds the mod there
 // until it is unpinned. The list comes from the site the mod was installed
 // from, so it takes a moment the first time.
 Dialog {
@@ -13,7 +13,8 @@ Dialog {
     property var item: null
     property var versions: []
 
-    signal picked(string version)
+    // The build's id: its number can be that of others too.
+    signal picked(string id)
     signal unpinRequested()
 
     readonly property string listState: content ? content.versionsState : ""
@@ -62,7 +63,7 @@ Dialog {
             }
         }
         Column {
-            visible: dialog.listState === "failed" || dialog.listState === "untracked"
+            visible: dialog.listState === "failed" || dialog.listState === "untracked" || dialog.listState === "empty"
             anchors.centerIn: parent
             width: parent.width - 40
             spacing: 10
@@ -72,7 +73,8 @@ Dialog {
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter
                 text: dialog.listState === "untracked" ? qsTr("This file was not installed from Modrinth or CurseForge, so the launcher has no other versions of it to offer.")
-                                                   : qsTr("The versions could not be fetched. Check the connection and try again.")
+                    : dialog.listState === "empty" ? qsTr("Its page has no version that runs in this instance.")
+                    : qsTr("The versions could not be fetched. Check the connection and try again.")
                 color: Theme.textMuted
                 wrapMode: Text.WordWrap
                 elide: Text.ElideNone
@@ -205,7 +207,7 @@ Dialog {
                     text: !entry.modelData.compatible ? qsTr("Wrong game version") : entry.modelData.current ? (dialog.item && dialog.item.pinned ? qsTr("Pinned") : qsTr("Pin this one")) : qsTr("Use and pin")
                     enabled: entry.modelData.compatible && !(entry.modelData.current && dialog.item !== null && dialog.item.pinned)
                     onClicked: {
-                        dialog.picked(entry.modelData.version)
+                        dialog.picked(entry.modelData.id)
                         dialog.close()
                     }
                 }

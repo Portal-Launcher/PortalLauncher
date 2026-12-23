@@ -316,6 +316,35 @@ class UpdatesTest : public QObject {
         QCOMPARE(PackUpdateChecker::newerVersion(versions, "modrinth", "new game", QString()), -1);
     }
 
+    // NeoForge for 1.20.1 was still Forge under another name, and most mods for it are only marked for Forge.
+    void neoForgeOnTheFirstVersionTakesForgesBuilds()
+    {
+        QCOMPARE(loadersThatRun("neoforge", "1.20.1").join(' '), QStringLiteral("neoforge forge"));
+        QCOMPARE(loadersThatRun("neoforge", "1.21.1").join(' '), QStringLiteral("neoforge"));
+        QCOMPARE(loadersThatRun("quilt", "1.20.1").join(' '), QStringLiteral("quilt fabric"));
+        QCOMPARE(loadersThatRun("forge", "1.20.1").join(' '), QStringLiteral("forge"));
+        QVERIFY(loadersThatRun("", "1.20.1").isEmpty());
+
+        const QJsonObject mod{ { "id", 238222 },
+                               { "latestFilesIndexes", QJsonArray{ QJsonObject{ { "gameVersion", "1.20.1" }, { "fileId", 500 }, { "releaseType", 1 }, { "modLoader", 1 } },
+                                                                   QJsonObject{ { "gameVersion", "1.21.1" }, { "fileId", 900 }, { "releaseType", 1 }, { "modLoader", 1 } } } } };
+        const QByteArray body = QJsonDocument(QJsonObject{ { "data", QJsonArray{ mod } } }).toJson();
+        QCOMPARE(flameNewest(body, { QStringLiteral("1.20.1"), QStringLiteral("neoforge") }, channelsFrom("[]")).value("cf:238222"), QStringLiteral("500"));
+        QVERIFY(flameNewest(body, { QStringLiteral("1.21.1"), QStringLiteral("neoforge") }, channelsFrom("[]")).isEmpty());
+
+        // The same version for Forge, sent up after the one for NeoForge that is here, is no update. The next version is.
+        const QList<Have> haves{ have("jei", "v1", "15.3-neoforge", "h1") };
+        auto build = [](const QString& id, const QString& number, const QString& loader, const QString& date) {
+            QJsonObject version = modrinthVersion("jei", id, number, id, "release", date);
+            version.insert("loaders", QJsonArray{ loader });
+            return modrinthBuild(version);
+        };
+        const QHash<QString, Build> current{ { "jei", build("v1", "15.3-neoforge", "neoforge", "2026-10-01T10:00:00Z") } };
+        const Discovery::Target target{ QStringLiteral("1.20.1"), QStringLiteral("neoforge") };
+        QVERIFY(settle(haves, current, { { "jei", build("v2", "15.3-forge", "forge", "2026-10-01T10:05:00Z") } }, channelsFrom("[]"), target).offers.isEmpty());
+        QVERIFY(settle(haves, current, { { "jei", build("v3", "15.4-forge", "forge", "2026-10-02T10:00:00Z") } }, channelsFrom("[]"), target).offers.contains("jei"));
+    }
+
     void curseforgeVersionsAreReadOutOfFileNames()
     {
         QCOMPARE(flameVersionNumber("create-forge-1.20.1-0.5.1.j", { "1.20.1" }), QStringLiteral("0.5.1.j"));
@@ -331,6 +360,24 @@ class UpdatesTest : public QObject {
         const Build blocked = flameBuild(QJsonObject{ { "id", 9 }, { "modId", 4 }, { "fileStatus", 4 }, { "displayName", "s.jar" }, { "fileName", "s.jar" }, { "downloadUrl", QJsonValue() } });
         QVERIFY(blocked.browserOnly());
         QVERIFY(blocked.listed());
+    }
+
+    void aBrowserOnlyFilesPageIsTheOneItsKindHas()
+    {
+        const Build flame = flameBuild(QJsonObject{ { "id", 9 }, { "modId", 4 }, { "displayName", "s.zip" }, { "fileName", "s.zip" }, { "downloadUrl", QJsonValue() } });
+        const QString site = QStringLiteral("https://www.curseforge.com/minecraft/");
+        QCOMPARE(filePage(flame, "mod", {}, "jei"), site + "mc-mods/jei/files/9");
+        QCOMPARE(filePage(flame, "resourcepack", {}, "faithful-32x"), site + "texture-packs/faithful-32x/files/9");
+        // The updates call a shader one thing and the instance's page another.
+        QCOMPARE(filePage(flame, "shader", {}, "bsl"), site + "shaders/bsl/files/9");
+        QCOMPARE(filePage(flame, "shaderpack", {}, "bsl"), site + "shaders/bsl/files/9");
+        QCOMPARE(filePage(flame, "datapack", {}, "terralith"), site + "data-packs/terralith/files/9");
+        // A run from before the kind was written down has the folder to tell it by.
+        QCOMPARE(filePage(flame, {}, "C:/x/minecraft/shaderpacks", "bsl"), site + "shaders/bsl/files/9");
+        QCOMPARE(filePage(flame, {}, "C:/x/minecraft/mods", "jei"), site + "mc-mods/jei/files/9");
+        // A library nobody has named yet: its number leads there too.
+        QCOMPARE(filePage(flame, "mod", {}, "cf:4"), QStringLiteral("https://www.curseforge.com/projects/4"));
+        QCOMPARE(filePage(modrinthBuild(modrinthVersion("AANobbMI", "v1", "1", "h")), "mod", {}, {}), QStringLiteral("https://modrinth.com/mod/AANobbMI/version/v1"));
     }
 
     void theCacheRoundTripsAndKnowsWhenFilesChanged()
@@ -356,6 +403,20 @@ class UpdatesTest : public QObject {
         QCOMPARE(fingerprint(more, fabric(), channelsFrom("[]")), fingerprint(reversed, fabric(), channelsFrom("[]")));
         QVERIFY(fingerprint(more, fabric(), channelsFrom("[]")) != fingerprint(haves, fabric(), channelsFrom("[]")));
         QVERIFY(fingerprint(haves, fabric(), channelsFrom("[\"release\"]")) != saved.fingerprint);
+    }
+
+    void anAnswerStandsForAsLongAsThePersonWants()
+    {
+        const qint64 hour = 3600 * 1000;
+        const qint64 now = 1000 * hour;
+        QVERIFY(stillFresh(now - 5 * hour, now, 6, now - hour));
+        QVERIFY(!stillFresh(now - 7 * hour, now, 6, now - hour));
+        QVERIFY(!stillFresh(0, now, 6, 0));
+        // Only when Portal starts: an answer from before this start is asked for again, one from after it stands.
+        QVERIFY(!stillFresh(now - 2 * hour, now, 0, now - hour));
+        QVERIFY(stillFresh(now - hour / 2, now, 0, now - hour));
+        // Not even then: it stands until the person asks.
+        QVERIFY(stillFresh(now - 900 * hour, now, 0, 0));
     }
 
     void offlineAndThrottlingBackOff()
@@ -409,6 +470,14 @@ class UpdatesTest : public QObject {
         QCOMPARE(made.adds, QStringList{ "yacl" });
         QCOMPARE(made.drops, QStringList{ "flk" });
         QCOMPARE(made.risky, 0);
+
+        // With "Install what a mod needs" off nothing is promised, and what will be missing is said beforehand.
+        PlanInput alone = input;
+        alone.bringsNeeds = false;
+        const Plan left = plan(alone);
+        QVERIFY(left.adds.isEmpty());
+        QCOMPARE(left.rows.first().risks.size(), 1);
+        QVERIFY(left.rows.first().risks.first().text.contains("YetAnotherConfigLib"));
 
         // Something else still needing the old library keeps it from being "no longer needed".
         input.current.insert("other", modrinthBuild(modrinthVersion("other", "o1", "1", "o", "release", "2026-01-01T00:00:00Z", { need("flk") })));
@@ -524,6 +593,28 @@ class UpdatesTest : public QObject {
 
     // ---- putting files in place ----
 
+    void aRemovedModsUpdateIsNotCountedUntilItIsBack()
+    {
+        QList<Have> haves{ have("sodium", "v1", "0.6.0", "h1"), have("lithium", "v2", "0.13", "h2") };
+        QHash<QString, Offer> offers;
+        for (const Have& one : std::as_const(haves)) {
+            Offer offer;
+            offer.have = one;
+            offer.to = modrinthBuild(modrinthVersion(one.key, "newer", "9.9", "hash"));
+            offers.insert(one.key, offer);
+        }
+        QCOMPARE(offersHere(offers, haves).size(), 2);
+        // Switched off since: still an update, for the file as it is now.
+        haves[1].disabled = true;
+        QVERIFY(offersHere(offers, haves).value("lithium").have.disabled);
+        // Removed, and another version put in by hand: neither has this update.
+        const Have gone = haves.takeFirst();
+        haves[0].versionId = QStringLiteral("v3");
+        QVERIFY(offersHere(offers, haves).isEmpty());
+        haves.append(gone);
+        QCOMPARE(QStringList(offersHere(offers, haves).keys()).join(' '), QStringLiteral("sodium"));
+    }
+
     void aRunPutsEveryModInPlace()
     {
         Bench bench;
@@ -602,6 +693,41 @@ class UpdatesTest : public QObject {
         QCOMPARE(Journal::load(bench.journal.dir, bench.home())->state, QStringLiteral("undone"));
     }
 
+    // Two updates of one mod, and the first is taken back: the old file must not land beside the newest one.
+    void undoLeavesAModThatWasUpdatedAgain()
+    {
+        Bench bench;
+        const FileOps ops = FileOps::real(Bench::index);
+        QCOMPARE(swapOne(bench.journal, 0, ops), FileProblem::None);
+        QCOMPARE(swapOne(bench.journal, 1, ops), FileProblem::None);
+        Journal again;
+        again.id = QStringLiteral("run-2");
+        again.dir = bench.dir.filePath(QStringLiteral("runs/run-2"));
+        SwapStep step = bench.journal.steps.at(0);
+        step.oldName = QStringLiteral("sodium-0.6.5.jar");
+        step.newName = QStringLiteral("sodium-0.7.0.jar");
+        step.staged = QDir(again.newDir()).filePath(step.newName);
+        write(step.staged, "newest sodium");
+        step.state = QStringLiteral("staged");
+        step.slot = -1;
+        again.steps.append(step);
+        QCOMPARE(swapOne(again, 0, ops), FileProblem::None);
+
+        const QStringList sodium{ QStringLiteral("sodium*") };
+        QStringList problems;
+        QVERIFY(!undo(bench.journal, ops, &problems));
+        QCOMPARE(problems.join(' '), QStringLiteral("sodium:newer"));
+        QCOMPARE(QDir(bench.mods).entryList(sodium, QDir::Files).join(' '), QStringLiteral("sodium-0.7.0.jar"));
+        QVERIFY(read(bench.mods + "/.index/sodium.pw.toml").contains("sodium-0.7.0.jar"));
+        // The other mod of that run is back as it was, and once the later update is undone the first one can be as well.
+        QVERIFY(QDir(bench.mods).exists("lithium-0.13.jar.disabled"));
+        problems.clear();
+        QVERIFY(undo(again, ops, &problems));
+        QVERIFY(undo(bench.journal, ops, &problems));
+        QVERIFY(problems.isEmpty());
+        QCOMPARE(QDir(bench.mods).entryList(sodium, QDir::Files).join(' '), QStringLiteral("sodium-0.6.0.jar"));
+    }
+
     void undoTakesAModSwitchedOffSinceAlongToo()
     {
         Bench bench;
@@ -609,6 +735,23 @@ class UpdatesTest : public QObject {
         const FileOps ops = FileOps::real(Bench::index);
         QCOMPARE(swapOne(bench.journal, 0, ops), FileProblem::None);
         QVERIFY(QFile::rename(bench.mods + "/sodium-0.6.5.jar", bench.mods + "/sodium-0.6.5.jar.disabled"));
+        QVERIFY(undo(bench.journal, ops));
+        QCOMPARE(snapshot(bench.mods), before);
+    }
+
+    // Switched off or on in the list after the update was found: it is updated the way it is now, and stays that way.
+    void aModSwitchedSinceTheLookIsUpdatedAsItIs()
+    {
+        Bench bench;
+        const FileOps ops = FileOps::real(Bench::index);
+        QVERIFY(QFile::rename(bench.mods + "/sodium-0.6.0.jar", bench.mods + "/sodium-0.6.0.jar.disabled"));
+        QVERIFY(QFile::rename(bench.mods + "/lithium-0.13.jar.disabled", bench.mods + "/lithium-0.13.jar"));
+        const auto before = snapshot(bench.mods);
+        QCOMPARE(swapOne(bench.journal, 0, ops), FileProblem::None);
+        QCOMPARE(swapOne(bench.journal, 1, ops), FileProblem::None);
+        QVERIFY(QDir(bench.mods).exists("sodium-0.6.5.jar.disabled"));
+        QVERIFY(!QDir(bench.mods).exists("sodium-0.6.5.jar"));
+        QVERIFY(QDir(bench.mods).exists("lithium-0.14.jar"));
         QVERIFY(undo(bench.journal, ops));
         QCOMPARE(snapshot(bench.mods), before);
     }
@@ -972,6 +1115,171 @@ class UpdatesTest : public QObject {
         QCOMPARE(old->doneCount(), 1);
     }
 
+    void aRunThatWasFinishedLaterIsStillUndone_data()
+    {
+        QTest::addColumn<bool>("noted");
+        QTest::newRow("as it is written now") << true;
+        QTest::newRow("as 2.3.0 wrote it, with only the place in the list to go by") << false;
+    }
+
+    // A new version is only put in after the library it needs, and not at all without it.
+    void anUpdateWaitsForWhatItNeeds()
+    {
+        Bench bench;
+        Journal& journal = bench.journal;
+        journal.steps[0].install.insert(QStringLiteral("needs"), QJsonArray{ QStringLiteral("library") });
+        SwapStep library;
+        library.key = QStringLiteral("library");
+        library.newName = QStringLiteral("library-1.0.jar");
+        journal.steps.append(library);
+        QCOMPARE(placeable(journal, { 0, 1, 2 }), (QList<int>{ 1, 2, 0 }));
+        // The library is not here (its site gave no answer, it waits for the browser): the mod stays as it was.
+        QCOMPARE(placeable(journal, { 0, 1 }), QList<int>{ 1 });
+        QCOMPARE(placeable(journal, { 0 }), QList<int>());
+        QCOMPARE(placeable(journal, { 0, 1 }, { QStringLiteral("library") }), (QList<int>{ 0, 1 }));
+        journal.steps[2].state = QStringLiteral("done");
+        QCOMPARE(placeable(journal, { 0, 1 }), (QList<int>{ 0, 1 }));
+        // It is no part of the run any more, since the folder had it.
+        journal.steps.removeLast();
+        QCOMPARE(placeable(journal, { 0, 1 }), (QList<int>{ 0, 1 }));
+        // Two that need each other go in together, and what needs one that is not here takes the others along.
+        journal.steps[1].install.insert(QStringLiteral("needs"), QJsonArray{ QStringLiteral("sodium") });
+        journal.steps[0].install.insert(QStringLiteral("needs"), QJsonArray{ QStringLiteral("lithium") });
+        QCOMPARE(placeable(journal, { 0, 1 }).size(), 2);
+        QCOMPARE(placeable(journal, { 1 }), QList<int>());
+    }
+
+    // A library that is there and switched off is switched on, which Undo takes back.
+    void aSleepingLibraryIsWokenAndPutBackToSleep()
+    {
+        Bench bench;
+        SwapStep& step = bench.journal.steps[1];
+        step.newName = QStringLiteral("lithium-0.13.jar");
+        step.install.insert(QStringLiteral("wake"), true);
+        write(step.staged, "old lithium");
+        const FileOps ops = FileOps::real([](const SwapStep&) { return true; });
+        QCOMPARE(swapOne(bench.journal, 1, ops), FileProblem::None);
+        QVERIFY(QFileInfo::exists(bench.mods + QStringLiteral("/lithium-0.13.jar")));
+        QVERIFY(!QFileInfo::exists(bench.mods + QStringLiteral("/lithium-0.13.jar.disabled")));
+        QVERIFY(undo(bench.journal, ops));
+        QVERIFY(QFileInfo::exists(bench.mods + QStringLiteral("/lithium-0.13.jar.disabled")));
+        QVERIFY(!QFileInfo::exists(bench.mods + QStringLiteral("/lithium-0.13.jar")));
+        QVERIFY(QFileInfo::exists(bench.mods + QStringLiteral("/.index/lithium.pw.toml")));
+    }
+
+    void aLibraryThatIsThereUnderAnotherNameIsNotPutInTwice()
+    {
+        const auto jar = [](const QString& id, const QString& version, const QString& needs = {}) {
+            Runtime::ModSays mod;
+            mod.id = id;
+            mod.version = version;
+            if (!needs.isEmpty())
+                mod.needs.append(Runtime::LoaderNeeds::Need{ QStringLiteral("library"), QStringList{ needs } });
+            Runtime::JarSays out;
+            out.mods.insert(QStringLiteral("fabric.mod.json"), QList<Runtime::ModSays>{ mod });
+            return out;
+        };
+        const QString fabricLoader = QStringLiteral("fabric");
+        const QString added = QStringLiteral("library-2.0.jar");
+        const Runtime::JarSays library = jar(QStringLiteral("library"), QStringLiteral("2.0.0"));
+        const QList<Runtime::JarSays> askers{ jar(QStringLiteral("mod"), QStringLiteral("5.0.0"), QStringLiteral(">=1.5.0")) };
+        QList<Runtime::ModFile> there;
+        there.append(Runtime::ModFile{ QStringLiteral("other.jar"), true, jar(QStringLiteral("other"), QStringLiteral("1.0.0")) });
+        QVERIFY(!twinOf(there, added, library, askers, fabricLoader));
+
+        there.append(Runtime::ModFile{ QStringLiteral("lib-from-elsewhere.jar"), true, jar(QStringLiteral("library"), QStringLiteral("1.6.0")) });
+        auto twin = twinOf(there, added, library, askers, fabricLoader);
+        QVERIFY(twin.has_value());
+        QVERIFY(twin->enough);
+
+        // Older than the new version asks for: it is replaced.
+        there[1].says = jar(QStringLiteral("library"), QStringLiteral("1.4.0"));
+        twin = twinOf(there, added, library, askers, fabricLoader);
+        QVERIFY(twin.has_value());
+        QVERIFY(!twin->enough);
+        QCOMPARE(twin->fileName, QStringLiteral("lib-from-elsewhere.jar"));
+        QCOMPARE(twin->version, QStringLiteral("1.4.0"));
+
+        // Switched off, it does nothing for anyone.
+        there[1].says = jar(QStringLiteral("library"), QStringLiteral("1.6.0"));
+        there[1].on = false;
+        twin = twinOf(there, added, library, askers, fabricLoader);
+        QVERIFY(twin.has_value());
+        QVERIFY(!twin->enough);
+        QCOMPARE(twin->fileName, QStringLiteral("lib-from-elsewhere.jar.disabled"));
+    }
+
+    // A mod with a hundred newer builds for other games: the ones for this game are what the list is for.
+    void versionsThatFitComeBeforeNewerOnes()
+    {
+        QList<Build> builds;
+        for (int i = 0; i < 100; i++) {
+            Build build;
+            build.key = QStringLiteral("jei");
+            build.id = QString::number(i);
+            build.published = i;
+            build.gameVersions = QStringList{ i < 10 ? QStringLiteral("1.18.2") : QStringLiteral("1.21.1") };
+            builds.append(build);
+        }
+        const QList<Build> shown = versionsToShow(builds, QStringLiteral("1.18.2"), QStringLiteral("12"), 20);
+        QCOMPARE(shown.size(), 20);
+        QCOMPARE(shown.at(0).id, QStringLiteral("9"));
+        QCOMPARE(shown.at(9).id, QStringLiteral("0"));
+        QCOMPARE(shown.at(10).id, QStringLiteral("99"));
+        // The installed one is for another game and old, and it is there all the same.
+        QCOMPARE(shown.last().id, QStringLiteral("12"));
+        QCOMPARE(versionsToShow(builds, QStringLiteral("1.18.2"), QStringLiteral("5"), 20).last().id, QStringLiteral("90"));
+        QVERIFY(versionsToShow({}, QStringLiteral("1.18.2"), QStringLiteral("5")).isEmpty());
+    }
+
+    void aNeededLibraryIsTheOneForThisLoader()
+    {
+        const QString fabricApi = QStringLiteral("P7dR8mSH");
+        const QString quiltedApi = QStringLiteral("qvIfYCYJ");
+        QCOMPARE(needOn(fabricApi, QStringLiteral("quilt")), quiltedApi);
+        QCOMPARE(needOn(fabricApi, QStringLiteral("fabric")), fabricApi);
+        QCOMPARE(needOn(quiltedApi, QStringLiteral("fabric")), fabricApi);
+        QCOMPARE(needOn(fabricApi, QStringLiteral("neoforge")), fabricApi);
+        QCOMPARE(needOn(QStringLiteral("cf:306612"), QStringLiteral("quilt")), QStringLiteral("cf:634179"));
+
+        const QStringList released{ QStringLiteral("release") };
+        Build old = modrinthBuild(modrinthVersion("library", "l1", "1.0", "a", "release", "2026-01-01T00:00:00Z"));
+        Build beta = modrinthBuild(modrinthVersion("library", "l2", "2.0-beta", "b", "beta", "2026-05-01T00:00:00Z"));
+        Build forge = modrinthBuild(modrinthVersion("library", "l3", "3.0", "c", "release", "2026-06-01T00:00:00Z"));
+        old.loaders = beta.loaders = QStringList{ QStringLiteral("fabric") };
+        forge.loaders = QStringList{ QStringLiteral("forge") };
+        const QStringList loaders{ QStringLiteral("quilt"), QStringLiteral("fabric") };
+        QCOMPARE(buildForNeed({ old, beta, forge }, QString(), loaders, released).id, QStringLiteral("l1"));
+        QCOMPARE(buildForNeed({ old, beta, forge }, QStringLiteral("l2"), loaders, released).id, QStringLiteral("l2"));
+        // A beta when there is nothing else: the mod does not start without it.
+        QCOMPARE(buildForNeed({ beta, forge }, QString(), loaders, released).id, QStringLiteral("l2"));
+        QVERIFY(!buildForNeed({ forge }, QString(), loaders, released).valid());
+    }
+
+    // The first mod did not go in, so finishing the rest later takes it out of the list, and the others move up.
+    void aRunThatWasFinishedLaterIsStillUndone()
+    {
+        QFETCH(bool, noted);
+        Bench bench;
+        const auto before = snapshot(bench.mods);
+        const FileOps ops = FileOps::real(Bench::index);
+        QCOMPARE(swapOne(bench.journal, 1, ops), FileProblem::None);
+        QCOMPARE(bench.journal.steps.at(1).slot, 1);
+        if (!noted)
+            bench.journal.steps[1].slot = -1;
+        Journal next = carryUnfinished(bench.journal);
+        QCOMPARE(swapOne(next, 0, ops), FileProblem::None);
+
+        std::optional<Journal> later = Journal::load(next.dir, bench.home());
+        std::optional<Journal> first = Journal::load(bench.journal.dir, bench.home());
+        QVERIFY(later.has_value() && first.has_value());
+        QStringList problems;
+        QVERIFY(undo(*later, ops, &problems));
+        QVERIFY(undo(*first, ops, &problems));
+        QVERIFY(problems.isEmpty());
+        QCOMPARE(snapshot(bench.mods), before);
+    }
+
     void somethingNewIsAddedAndUndoneAsWell()
     {
         Bench bench;
@@ -1079,6 +1387,14 @@ class UpdatesTest : public QObject {
         QCOMPARE(Updates::shownVersion("5.2.4", "Bobby"), QStringLiteral("5.2.4"));
         QCOMPARE(Updates::shownVersion("1.21.1", "Tiny"), QStringLiteral("1.21.1"));
         QCOMPARE(Updates::shownVersion("", "Nothing"), QString());
+        // Minecraft counts by the year now. With "mc" in front it is always the game; without, only when the file is for it,
+        // since a mod can be at a 31.0.2 of its own.
+        QCOMPARE(Updates::shownVersion("mc26.1-0.8.0-fabric", "Sodium"), QStringLiteral("0.8.0"));
+        QCOMPARE(Updates::shownVersion("mc26.1.2-0.8.0", "Sodium"), QStringLiteral("0.8.0"));
+        QCOMPARE(Updates::shownVersion("31.0.2+beta-mc26.1", "JourneyMap"), QStringLiteral("31.0.2+beta"));
+        QCOMPARE(Updates::shownVersion("26.1-7.2.1", "Botania"), QStringLiteral("26.1-7.2.1"));
+        QCOMPARE(Updates::shownVersion("26.1-7.2.1", "Botania", { "26.1", "26.1.1" }), QStringLiteral("7.2.1"));
+        QCOMPARE(Updates::shownVersion("26.1", "Botania", { "26.1" }), QStringLiteral("26.1"));
         // The same words as the review gives the older side of a change.
         QCOMPARE(Updates::shownVersion("Farm&Charm - 1.1.29 - NEOFORGE - 1.21.1", "[Let's Do] Farm & Charm"),
                  Updates::tellApart("Farm&Charm - 1.1.29 - NEOFORGE - 1.21.1", "Farm&Charm - 1.1.30 - NEOFORGE - 1.21.1", "[Let's Do] Farm & Charm").from);

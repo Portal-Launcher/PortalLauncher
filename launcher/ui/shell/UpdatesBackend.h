@@ -122,9 +122,11 @@ class UpdatesBackend : public QObject {
     // The newest run of the instance still in the queue, finished or not: a failed one stays to be looked at.
     Q_INVOKABLE QObject* lastRun(const QString& instanceId) const;
 
-    // The builds of one project a file could be moved to, newest first, from the same sites (or the
-    // stand-in) an update is looked for on. Only builds for the instance's loader when it is a mod.
-    void versionsOf(const QString& instanceId, const QString& key, const QString& type, std::function<void(bool ok, const QList<::Updates::Build>& builds)> done);
+    // The builds of one project a file could be moved to, as Updates::versionsToShow puts them, from the same sites (or
+    // the stand-in) an update is looked for on. Only builds for the instance's loader when it is a mod, and the one that
+    // is installed.
+    void versionsOf(const QString& instanceId, const QString& key, const QString& type, const QString& installedId,
+                    const std::function<void(bool ok, const QList<::Updates::Build>& builds)>& done);
 
     // A file moved by hand to a version picked from that list. It goes through the same queue, swap,
     // run record and History as an update, so it can be paused, cancelled and undone the same way.
@@ -133,6 +135,7 @@ class UpdatesBackend : public QObject {
         ::Updates::Build build;
         QString title;
         QString slug;
+        QString type;
         QString folder;
         QString indexDir;
         QString fileName;  // the one there now, without .disabled
@@ -159,6 +162,8 @@ class UpdatesBackend : public QObject {
 
     // Files of an instance changed here (an install, a run, an undo): offers follow without asking the sites.
     void refreshLocal(const QString& instanceId);
+    // Files switched, removed or put back by hand: what is counted and offered follows the folder at once.
+    void filesChanged(const QString& instanceId);
     // Pins changed somewhere else (the instance's own version dialog).
     void reloadChoices(const QString& instanceId);
     // For the instance's rows, cheaply: project key -> the newer version, for every offer that is not
@@ -192,6 +197,8 @@ class UpdatesBackend : public QObject {
     void loadChoices(Watch& watch, const QString& instanceId);
     void loadSaved(Watch& watch, const QString& instanceId);
     void saveChoices(const QString& instanceId);
+    void saveLater(const QString& instanceId);
+    static QHash<QString, ::Updates::Offer> offersOf(const Watch& watch);
     ::Updates::Tally tallyFor(const QString& instanceId) const;
     QStringList countedKeys(const QString& instanceId) const;
 
@@ -209,9 +216,20 @@ class UpdatesBackend : public QObject {
     void bump();
     void loadRuns(const QString& instanceId);
     void nameUnknown(const QString& instanceId);
+    // Asks the sites what these projects are called, those not known yet; `then` runs either way.
+    void nameKeys(const QStringList& keys, const std::function<void()>& then);
     QObject* enqueue(const QString& instanceId, const ::Updates::Journal& journal, bool resolveNeeds);
     void setPin(const QString& instanceId, const QString& key, bool on, const QString& version);
-    void prepare(UpdateRun* run, std::function<void()> then);
+    // What is known so far while the needs of a run are looked up.
+    struct Search {
+        QSet<QString> asked;
+        // Needed and not to be had, or not to be fetched.
+        QStringList missing;
+        std::function<void()> then;
+    };
+    void prepare(UpdateRun* run, const std::function<void()>& then);
+    void lookForNeeds(UpdateRun* run, const std::shared_ptr<Search>& search);
+    void askForNeed(UpdateRun* run, const QString& key, const QString& versionId, const std::shared_ptr<Search>& search, const std::function<void()>& then);
     void runFinished(UpdateRun* run);
     UpdateRun* runOf(QObject* job) const;
 
@@ -236,6 +254,8 @@ class UpdatesBackend : public QObject {
     bool m_labHold = false;
     qint64 m_labAge = 0;
     bool m_started = false;
+    // When Portal started.
+    qint64 m_since = 0;
     // Names and slugs of projects the instance does not have, for what an update brings in.
     QHash<QString, QString> m_titles;
     QHash<QString, QString> m_slugs;

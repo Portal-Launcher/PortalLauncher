@@ -9,6 +9,8 @@
 #include <functional>
 #include <optional>
 
+#include "minecraft/runtime/ModCheck.h"
+
 // Putting updated files in place, one mod at a time, so that whatever goes wrong
 // (a file the game holds open, a full disk, a folder that cannot be written, the
 // launcher closing halfway) leaves each mod either as it was or as it should be,
@@ -41,8 +43,15 @@ struct SwapStep {
     QStringList indexAfter;
     // What the index entry for the new file is written from.
     QJsonObject install;
+    // The number of the folder its old file is kept in, which stays its own when steps before it are let go.
+    // -1 until something is kept, and in a run written before this was noted.
+    int slot = -1;
 
     bool finished() const { return state == QLatin1String("done"); }
+    // Only switched on, since a new version of another mod needs it: the file stays the one it was.
+    bool woken() const { return install.value(QStringLiteral("wake")).toBool(); }
+    // The steps of the same run that have to be in before this one, by key.
+    QStringList needs() const;
 };
 
 // The instance a journal is read for. A journal says which files to move, and it lies inside the instance, so it may
@@ -93,9 +102,30 @@ struct FileOps {
 // The index entries in `indexDir` that name `fileName`.
 QStringList entriesNaming(const QString& indexDir, const QString& fileName);
 
-// Puts one staged file in place of the old one. On any failure the folder and its
+// Puts one staged file in place of the old one. An old file switched on or off since the step was written is taken as it
+// is now, and the new one goes in the same way. On any failure the folder and its
 // index are as they were before the call, and the step says why.
 FileProblem swapOne(Journal& journal, int step, const FileOps& ops);
+
+// Which of the steps `staged` can go in now, in the order to put them in: each after what it needs. One that needs a
+// step which is neither in nor among them waits. `letGo` are steps nobody waits for: the old file of them is there.
+QList<int> placeable(const Journal& journal, const QList<int>& staged, const QStringList& letGo = {});
+
+// The same mod as a library that is about to be added, there under another name or from another site.
+struct Twin {
+    QString fileName;  // as it lies there, ".disabled" and all
+    QString version;
+    // It is on, and new enough for everyone in the run who needs it.
+    bool enough = false;
+};
+std::optional<Twin> twinOf(const QList<Runtime::ModFile>& there,
+                           const QString& addedName,
+                           const Runtime::JarSays& added,
+                           const QList<Runtime::JarSays>& askers,
+                           const QString& loader);
+// Looks for the twin of a staged library on the disk. True when it is good enough, so the library is not to be put in
+// beside it. One that is switched off or too old becomes the old file of the step, and is replaced.
+bool alreadyThere(Journal& journal, int step, const QString& loader);
 
 // After a run that stopped in the middle: a step caught between "out" and "done"
 // gets its old file back. Returns how many steps it put right.
@@ -108,7 +138,8 @@ int repair(Journal& journal, const FileOps& ops);
 Journal carryUnfinished(Journal& journal);
 
 // Takes every finished step of a run back, last first. Steps that cannot be taken back
-// are named in `problems`; the rest are.
+// are named in `problems`, as "title:why"; the rest are. A mod that another build has replaced since stays as it is
+// ("newer"): its old file beside that one would be the same mod twice.
 bool undo(Journal& journal, const FileOps& ops, QStringList* problems = nullptr);
 
 }  // namespace Updates

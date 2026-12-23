@@ -80,6 +80,12 @@ bool keptFromSites()
 #endif
 }
 
+// "Install what a mod needs" of the settings.
+bool bringsNeeds()
+{
+    return !APPLICATION->settings()->get("ModDependenciesDisabled").toBool();
+}
+
 QString problemText(const QString& problem, const QString& site)
 {
     if (problem == QLatin1String("scripted"))
@@ -107,9 +113,11 @@ struct UpdatesBackend::Watch {
     QList<::Updates::Have> haves;
     int untracked = 0;
     bool scanned = false;
-    ::Updates::Choices choices;
+    // Kept for as long as the instance is known: a change that could not be written yet is in them.
+    UpdateChoices choices;
     Pins pins;
-    bool choicesLoaded = false;
+    QString choicesRoot;
+    bool savingLater = false;
     QHash<QString, QVariantMap> changelogs;
     QList<::Updates::Journal> runs;
     QString unfinished;
@@ -136,6 +144,7 @@ struct UpdatesBackend::Sweep {
 UpdatesBackend::UpdatesBackend(Library* library, App* app, QObject* parent) : QObject(parent), m_library(library), m_app(app)
 {
     s_active = this;
+    m_since = now();
     auto settings = APPLICATION->settings();
     if (!settings->contains(QLatin1String(kOnStart)))
         settings->registerSetting(QLatin1String(kOnStart), true);
@@ -244,7 +253,7 @@ UpdatesBackend::Watch& UpdatesBackend::watchFor(const QString& instanceId)
     if (found == m_watches.end())
         found = m_watches.insert(instanceId, std::make_shared<Watch>());
     Watch& watch = *found.value();
-    if (!watch.choicesLoaded)
+    if (watch.choicesRoot.isEmpty())
         loadChoices(watch, instanceId);
     return watch;
 }
@@ -318,12 +327,14 @@ bool UpdatesBackend::packManaged(const QString& instanceId) const
 void UpdatesBackend::loadChoices(Watch& watch, const QString& instanceId)
 {
     const QString root = rootOf(instanceId);
-    watch.choicesLoaded = !root.isEmpty();
     if (root.isEmpty())
         return;
-    QFile file(QDir(root).filePath(QStringLiteral("portal-update-choices.json")));
-    watch.choices = file.open(QIODevice::ReadOnly) ? ::Updates::Choices::parse(file.readAll()) : ::Updates::Choices();
-    watch.pins = Pins(root);
+    if (watch.choicesRoot != root) {
+        watch.choicesRoot = root;
+        watch.choices = UpdateChoices(root);
+        watch.pins = Pins(root);
+    }
+    watch.choices.load();
     watch.pins.load();
 }
 
@@ -342,15 +353,28 @@ void UpdatesBackend::loadSaved(Watch& watch, const QString& instanceId)
 
 void UpdatesBackend::saveChoices(const QString& instanceId)
 {
-    const QString root = rootOf(instanceId);
-    if (root.isEmpty())
+    watchFor(instanceId).choices.save();
+    saveLater(instanceId);
+}
+
+// What somebody else has open right now is written once they let go of it.
+void UpdatesBackend::saveLater(const QString& instanceId)
+{
+    Watch& watch = watchFor(instanceId);
+    if (watch.savingLater || (!watch.pins.unsaved() && !watch.choices.unsaved()) || rootOf(instanceId).isEmpty())
         return;
-    const Watch& watch = watchFor(instanceId);
-    QSaveFile file(QDir(root).filePath(QStringLiteral("portal-update-choices.json")));
-    if (file.open(QIODevice::WriteOnly)) {
-        file.write(watch.choices.write());
-        file.commit();
-    }
+    watch.savingLater = true;
+    QTimer::singleShot(5000, this, [this, instanceId] {
+        Watch& watch = watchFor(instanceId);
+        watch.savingLater = false;
+        if (rootOf(instanceId).isEmpty())
+            return;
+        if (watch.pins.unsaved())
+            watch.pins.save();
+        if (watch.choices.unsaved())
+            watch.choices.save();
+        saveLater(instanceId);
+    });
 }
 
 void UpdatesBackend::reloadChoices(const QString& instanceId)
@@ -360,13 +384,19 @@ void UpdatesBackend::reloadChoices(const QString& instanceId)
     publish(instanceId);
 }
 
+// The offers for what is in the folders now. Before they were read once, what was saved is all there is to go by.
+QHash<QString, ::Updates::Offer> UpdatesBackend::offersOf(const Watch& watch)
+{
+    return watch.scanned ? ::Updates::offersHere(watch.saved.found.offers, watch.haves) : watch.saved.found.offers;
+}
+
 ::Updates::Tally UpdatesBackend::tallyFor(const QString& instanceId) const
 {
     const Watch* watch = watchOf(instanceId);
     if (!watch)
         return {};
     const Pins& pins = watch->pins;
-    return ::Updates::tally(watch->saved.found.offers, [&pins](const QString& pin) { return pins.isPinned(pin); }, watch->choices, packManaged(instanceId));
+    return ::Updates::tally(offersOf(*watch), [&pins](const QString& pin) { return pins.isPinned(pin); }, watch->choices, packManaged(instanceId));
 }
 
 QStringList UpdatesBackend::countedKeys(const QString& instanceId) const
@@ -448,8 +478,9 @@ QVariantList UpdatesBackend::offers(const QString& instanceId) const
     const Watch* watch = watchOf(instanceId);
     if (!watch)
         return out;
+    const QHash<QString, ::Updates::Offer> here = offersOf(*watch);
     QList<const ::Updates::Offer*> sorted;
-    for (const ::Updates::Offer& one : watch->saved.found.offers)
+    for (const ::Updates::Offer& one : here)
         sorted.append(&one);
     std::sort(sorted.begin(), sorted.end(), [](const ::Updates::Offer* a, const ::Updates::Offer* b) { return a->have.title.compare(b->have.title, Qt::CaseInsensitive) < 0; });
     for (const ::Updates::Offer* one : std::as_const(sorted))
@@ -466,6 +497,8 @@ QVariantMap UpdatesBackend::offer(const QString& instanceId, const QString& key)
     if (found == watch->saved.found.offers.constEnd())
         return {};
     const ::Updates::Offer& o = found.value();
+    if (watch->scanned && std::none_of(watch->haves.cbegin(), watch->haves.cend(), [&o](const ::Updates::Have& have) { return have.key == o.have.key && have.versionId == o.have.versionId; }))
+        return {};
     const QString pin = ::Updates::pinKey(key);
     const bool held = watch->pins.isPinned(pin);
     const bool skipped = !held && watch->choices.skips.value(pin) == o.to.id;
@@ -494,7 +527,7 @@ QVariantMap UpdatesBackend::offer(const QString& instanceId, const QString& key)
              { "site", o.to.site },
              { "counted", !held && !skipped && !pack },
              { "held", held },
-             { "heldVersion", heldAt.isEmpty() ? QString() : ::Updates::tellApart(heldAt, ::Updates::shownName(o.to), o.have.title).from },
+             { "heldVersion", heldAt.isEmpty() ? QString() : ::Updates::tellApart(heldAt, ::Updates::shownName(o.to), o.have.title, o.to.gameVersions).from },
              { "heldVersionFull", heldAt },
              { "heldReason", reason != watch->choices.reasons.constEnd() ? reason->text : QString() },
              { "heldSince", reason != watch->choices.reasons.constEnd() ? static_cast<double>(reason->when) : 0.0 },
@@ -556,6 +589,7 @@ QVariantMap UpdatesBackend::plan(const QString& instanceId, const QStringList& k
     input.chosen = keys.isEmpty() ? countedKeys(instanceId) : keys;
     input.packManaged = packManaged(instanceId);
     input.target = targetOf(item);
+    input.bringsNeeds = bringsNeeds();
     QHash<QString, QString> titles;
     for (const ::Updates::Have& have : watch->haves)
         titles.insert(have.key, have.title);
@@ -806,13 +840,13 @@ void UpdatesBackend::scanned(const QString& instanceId, const ::Updates::Scanned
     sweep->fingerprint = ::Updates::fingerprint(scan.haves, sweep->target, sweep->channels);
 
     // The same files on the same game: the last answer still stands while it is fresh.
-    const int hours = everyHours();
-    const qint64 fresh = hours > 0 ? qint64(hours) * 3600 * 1000 : std::numeric_limits<qint64>::max() / 2;
-    if (!forced && watch.saved.fingerprint == sweep->fingerprint && watch.saved.checkedAt > 0 && now() - watch.saved.checkedAt < fresh) {
+    if (!forced && watch.saved.fingerprint == sweep->fingerprint && ::Updates::stillFresh(watch.saved.checkedAt, now(), everyHours(), lookOnStart() ? m_since : 0)) {
         watch.state = QStringLiteral("ready");
         watch.cached = true;
         watch.problem.clear();
         publish(instanceId);
+        // The answer was kept from before; what the libraries in it are called is not in it.
+        nameUnknown(instanceId);
         checkPack(instanceId);
         QTimer::singleShot(0, this, &UpdatesBackend::nextInSweep);
         return;
@@ -1047,46 +1081,64 @@ void UpdatesBackend::nameUnknown(const QString& instanceId)
     QSet<QString> have;
     for (const ::Updates::Have& h : watch.haves)
         have.insert(h.key);
-    QStringList modrinth;
-    QJsonArray flame;
+    const InstanceItem* item = m_library->itemFor(instanceId);
+    const QString loader = item ? targetOf(item).loader : QString();
+    QStringList missing;
     for (const ::Updates::Offer& offer : watch.saved.found.offers) {
-        for (const QString& key : offer.to.requiredKeys()) {
-            if (have.contains(key) || m_titles.contains(key))
-                continue;
-            if (Discovery::sourceOfKey(key) == QLatin1String("curseforge"))
-                flame.append(Discovery::rawIdOfKey(key).toLongLong());
-            else if (!modrinth.contains(key))
-                modrinth.append(key);
+        for (const QString& key : offer.to.requiredKeys(loader)) {
+            if (!have.contains(key) && !missing.contains(key))
+                missing.append(key);
         }
     }
+    nameKeys(missing, [] {});
+}
+
+void UpdatesBackend::nameKeys(const QStringList& keys, const std::function<void()>& then)
+{
+    QStringList modrinth;
+    QJsonArray flame;
+    for (const QString& key : keys) {
+        if (m_titles.contains(key))
+            continue;
+        if (Discovery::sourceOfKey(key) == QLatin1String("curseforge"))
+            flame.append(Discovery::rawIdOfKey(key).toLongLong());
+        else
+            modrinth.append(key);
+    }
+    if ((modrinth.isEmpty() && flame.isEmpty()) || keptFromSites()) {
+        then();
+        return;
+    }
+    const auto open = std::make_shared<int>((modrinth.isEmpty() ? 0 : 1) + (flame.isEmpty() ? 0 : 1));
     if (!modrinth.isEmpty()) {
-        QJsonArray ids;
-        for (const QString& id : modrinth)
-            ids.append(id);
-        const QString list = QString::fromLatin1(QUrl::toPercentEncoding(QString::fromUtf8(QJsonDocument(ids).toJson(QJsonDocument::Compact))));
-        Discovery::fetch(this, apiUrl(Discovery::modrinthBase() + QStringLiteral("/projects?ids=") + list), [this](const Discovery::Reply& reply) {
-            if (!reply.ok)
-                return;
-            for (const QJsonValue& value : QJsonDocument::fromJson(reply.body).array()) {
-                const QJsonObject project = value.toObject();
-                m_titles.insert(project.value(QStringLiteral("id")).toString(), project.value(QStringLiteral("title")).toString());
-                m_slugs.insert(project.value(QStringLiteral("id")).toString(), project.value(QStringLiteral("slug")).toString());
+        const QString list = QString::fromLatin1(QUrl::toPercentEncoding(QString::fromUtf8(QJsonDocument(QJsonArray::fromStringList(modrinth)).toJson(QJsonDocument::Compact))));
+        Discovery::fetch(this, apiUrl(Discovery::modrinthBase() + QStringLiteral("/projects?ids=") + list), [this, open, then](const Discovery::Reply& reply) {
+            if (reply.ok) {
+                for (const QJsonValue& value : QJsonDocument::fromJson(reply.body).array()) {
+                    const QJsonObject project = value.toObject();
+                    m_titles.insert(project.value(QStringLiteral("id")).toString(), project.value(QStringLiteral("title")).toString());
+                    m_slugs.insert(project.value(QStringLiteral("id")).toString(), project.value(QStringLiteral("slug")).toString());
+                }
+                bump();
             }
-            bump();
+            if (--*open == 0)
+                then();
         });
     }
     if (!flame.isEmpty()) {
         const QByteArray body = QJsonDocument(QJsonObject{ { QStringLiteral("modIds"), flame } }).toJson(QJsonDocument::Compact);
-        Discovery::fetchPost(this, apiUrl(Discovery::curseforgeBase() + QStringLiteral("/mods")), body, [this](const Discovery::Reply& reply) {
-            if (!reply.ok)
-                return;
-            for (const QJsonValue& value : QJsonDocument::fromJson(reply.body).object().value(QStringLiteral("data")).toArray()) {
-                const QJsonObject mod = value.toObject();
-                const QString key = Discovery::projectKey(QStringLiteral("curseforge"), QString::number(mod.value(QStringLiteral("id")).toInteger()));
-                m_titles.insert(key, mod.value(QStringLiteral("name")).toString());
-                m_slugs.insert(key, mod.value(QStringLiteral("slug")).toString());
+        Discovery::fetchPost(this, apiUrl(Discovery::curseforgeBase() + QStringLiteral("/mods")), body, [this, open, then](const Discovery::Reply& reply) {
+            if (reply.ok) {
+                for (const QJsonValue& value : QJsonDocument::fromJson(reply.body).object().value(QStringLiteral("data")).toArray()) {
+                    const QJsonObject mod = value.toObject();
+                    const QString key = Discovery::projectKey(QStringLiteral("curseforge"), QString::number(mod.value(QStringLiteral("id")).toInteger()));
+                    m_titles.insert(key, mod.value(QStringLiteral("name")).toString());
+                    m_slugs.insert(key, mod.value(QStringLiteral("slug")).toString());
+                }
+                bump();
             }
-            bump();
+            if (--*open == 0)
+                then();
         });
     }
 }
@@ -1165,17 +1217,19 @@ void UpdatesBackend::refreshLocal(const QString& instanceId)
         loadSaved(watch, instanceId);
         watch.haves = scan.haves;
         watch.untracked = scan.untracked;
+        watch.scanned = true;
         QHash<QString, const ::Updates::Have*> now;
         for (const ::Updates::Have& have : watch.haves)
             now.insert(have.key, &have);
         for (auto it = watch.saved.found.offers.begin(); it != watch.saved.found.offers.end();) {
             const ::Updates::Have* have = now.value(it.key());
-            // Gone, or no longer the version the offer was made against: that offer is over.
-            if (!have || have->versionId != it->have.versionId) {
+            // No longer the version the offer was made against: that offer is over. One that is gone may be put back.
+            if (have && have->versionId != it->have.versionId) {
                 it = watch.saved.found.offers.erase(it);
                 continue;
             }
-            it->have = *have;
+            if (have)
+                it->have = *have;
             ++it;
         }
         const InstanceItem* item = m_library->itemFor(instanceId);
@@ -1189,6 +1243,28 @@ void UpdatesBackend::refreshLocal(const QString& instanceId)
                 out.commit();
             }
         }
+        publish(instanceId);
+    });
+    watcher->setFuture(QtConcurrent::run([places] { return ::Updates::scanPlaces(places); }));
+}
+
+// The answer of the last look stays as it is, fingerprint and all: a mod that is put back finds its offer again, and
+// one that is new in the folder is asked about by the next look.
+void UpdatesBackend::filesChanged(const QString& instanceId)
+{
+    const InstanceItem* item = m_library->itemFor(instanceId);
+    const Watch* watch = watchOf(instanceId);
+    // Never read yet, or a run is swapping files: the look, or the end of the run, reads them.
+    if (!item || !watch || !watch->scanned || runFor(instanceId))
+        return;
+    const QList<::Updates::Place> places = placesOf(item);
+    auto* watcher = new QFutureWatcher<::Updates::Scanned>(this);
+    connect(watcher, &QFutureWatcherBase::finished, this, [this, watcher, instanceId] {
+        const ::Updates::Scanned scan = watcher->result();
+        watcher->deleteLater();
+        Watch& now = watchFor(instanceId);
+        now.haves = scan.haves;
+        now.untracked = scan.untracked;
         publish(instanceId);
     });
     watcher->setFuture(QtConcurrent::run([places] { return ::Updates::scanPlaces(places); }));
@@ -1297,10 +1373,11 @@ QObject* UpdatesBackend::start(const QString& instanceId, const QStringList& key
     }
     Watch& watch = watchFor(instanceId);
     const QStringList chosen = keys.isEmpty() ? countedKeys(instanceId) : keys;
+    const QHash<QString, ::Updates::Offer> here = offersOf(watch);
     QList<const ::Updates::Offer*> offers;
     for (const QString& key : chosen) {
-        const auto found = watch.saved.found.offers.constFind(key);
-        if (found != watch.saved.found.offers.constEnd())
+        const auto found = here.constFind(key);
+        if (found != here.constEnd())
             offers.append(&found.value());
     }
     if (offers.isEmpty())
@@ -1327,6 +1404,7 @@ QObject* UpdatesBackend::start(const QString& instanceId, const QStringList& key
         step.toVersion = said.to;
         step.install = { { "site", offer->to.site },
                          { "raw", offer->to.raw },
+                         { "type", offer->have.type },
                          { "slug", offer->have.slug },
                          { "name", offer->have.title },
                          { "addonId", Discovery::rawIdOfKey(offer->have.key) },
@@ -1341,8 +1419,8 @@ bool UpdatesBackend::scriptedWithoutStandIn()
     return keptFromSites();
 }
 
-void UpdatesBackend::versionsOf(const QString& instanceId, const QString& key, const QString& type,
-                                std::function<void(bool ok, const QList<::Updates::Build>& builds)> done)
+void UpdatesBackend::versionsOf(const QString& instanceId, const QString& key, const QString& type, const QString& installedId,
+                                const std::function<void(bool ok, const QList<::Updates::Build>& builds)>& done)
 {
     const InstanceItem* item = m_library->itemFor(instanceId);
     if (!item || key.isEmpty() || keptFromSites()) {
@@ -1350,39 +1428,63 @@ void UpdatesBackend::versionsOf(const QString& instanceId, const QString& key, c
         return;
     }
     const bool flame = Discovery::sourceOfKey(key) == QLatin1String("curseforge");
+    const QString raw = Discovery::rawIdOfKey(key);
     const Discovery::Target target = targetOf(item);
-    const bool mod = type == QLatin1String("mod");
-    QString url;
+    const QStringList loaders = type == QLatin1String("mod") ? ::Updates::loadersThatRun(target.loader, target.mcVersion) : QStringList();
+    QList<QUrl> urls;
     if (flame) {
-        url = Discovery::curseforgeBase() + QStringLiteral("/mods/%1/files?pageSize=50").arg(Discovery::rawIdOfKey(key));
-        if (const int loader = Discovery::curseforgeLoaderId(target.loader); mod && loader > 0)
-            url += QStringLiteral("&modLoaderType=%1").arg(loader);
+        // It gives out its newest fifty and no more. Those can all be for other games, so the ones for this game are
+        // asked for on their own.
+        urls.append(Discovery::curseforgeFilesUrl(Discovery::curseforgeBase(), raw, { QString(), loaders }));
+        if (!target.mcVersion.isEmpty())
+            urls.append(Discovery::curseforgeFilesUrl(Discovery::curseforgeBase(), raw, { target.mcVersion, loaders }));
     } else {
-        url = Discovery::modrinthBase() + QStringLiteral("/project/%1/version").arg(Discovery::rawIdOfKey(key));
-        if (mod && !target.loader.isEmpty()) {
-            QStringList loaders{ target.loader };
-            if (target.loader == QLatin1String("quilt"))
-                loaders.append(QStringLiteral("fabric"));
+        QString url = Discovery::modrinthBase() + QStringLiteral("/project/%1/version").arg(raw);
+        if (!loaders.isEmpty())
             url += QStringLiteral("?loaders=") +
                    QString::fromLatin1(QUrl::toPercentEncoding(QStringLiteral("[\"%1\"]").arg(loaders.join(QStringLiteral("\",\"")))));
-        }
+        urls.append(apiUrl(url));
     }
-    Discovery::fetch(this, apiUrl(url), [flame, done](const Discovery::Reply& reply) {
-        if (!reply.ok) {
-            done(false, {});
+
+    struct Answers {
+        qsizetype open = 0;
+        bool ok = true;
+        QHash<QString, ::Updates::Build> builds;
+    };
+    const auto answers = std::make_shared<Answers>();
+    answers->open = urls.size();
+    const auto finish = [answers, target, installedId, done] { done(answers->ok, ::Updates::versionsToShow(answers->builds.values(), target.mcVersion, installedId)); };
+    const auto buildFrom = [flame](const QJsonObject& one) { return flame ? ::Updates::flameBuild(one) : ::Updates::modrinthBuild(one); };
+    const auto taken = [this, answers, flame, raw, loaders, installedId, buildFrom, finish](const Discovery::Reply& reply) {
+        answers->ok = answers->ok && reply.ok;
+        const QJsonDocument document = QJsonDocument::fromJson(reply.ok ? reply.body : QByteArray());
+        const QJsonArray list = flame ? document.object().value(QStringLiteral("data")).toArray() : document.array();
+        for (const QJsonValue& value : list) {
+            const ::Updates::Build build = buildFrom(value.toObject());
+            const bool runs = loaders.isEmpty() || build.loaders.isEmpty() ||
+                              std::any_of(loaders.cbegin(), loaders.cend(), [&build](const QString& loader) { return build.loaders.contains(loader); });
+            if (build.valid() && !build.fileName.isEmpty() && (build.id == installedId || (runs && build.listed())))
+                answers->builds.insert(build.id, build);
+        }
+        if (--answers->open > 0)
+            return;
+        if (!answers->ok || installedId.isEmpty() || answers->builds.contains(installedId)) {
+            finish();
             return;
         }
-        const QJsonDocument document = QJsonDocument::fromJson(reply.body);
-        const QJsonArray list = flame ? document.object().value(QStringLiteral("data")).toArray() : document.array();
-        QList<::Updates::Build> builds;
-        for (const QJsonValue& value : list) {
-            const ::Updates::Build build = flame ? ::Updates::flameBuild(value.toObject()) : ::Updates::modrinthBuild(value.toObject());
-            if (build.valid() && build.listed() && !build.fileName.isEmpty())
-                builds.append(build);
-        }
-        std::stable_sort(builds.begin(), builds.end(), [](const ::Updates::Build& a, const ::Updates::Build& b) { return a.published > b.published; });
-        done(true, builds);
-    });
+        // The one that is there is older than all of these, or for another loader.
+        const QString id = QString::fromLatin1(QUrl::toPercentEncoding(installedId));
+        const QString url = flame ? Discovery::curseforgeBase() + QStringLiteral("/mods/") + raw + QStringLiteral("/files/") + id : Discovery::modrinthBase() + QStringLiteral("/version/") + id;
+        Discovery::fetch(this, apiUrl(url), [answers, flame, buildFrom, finish](const Discovery::Reply& there) {
+            const QJsonObject body = QJsonDocument::fromJson(there.ok ? there.body : QByteArray()).object();
+            const ::Updates::Build build = buildFrom(flame ? body.value(QStringLiteral("data")).toObject() : body);
+            if (build.valid() && !build.fileName.isEmpty())
+                answers->builds.insert(build.id, build);
+            finish();
+        });
+    };
+    for (const QUrl& url : std::as_const(urls))
+        Discovery::fetch(this, url, taken);
 }
 
 void UpdatesBackend::changeTo(const QString& instanceId, const HandPick& pick, std::function<void(bool ok, const QString& why)> done)
@@ -1412,11 +1514,12 @@ void UpdatesBackend::changeTo(const QString& instanceId, const HandPick& pick, s
     step.indexDir = pick.indexDir;
     step.oldName = pick.fileName + (pick.disabled ? QStringLiteral(".disabled") : QString());
     step.newName = pick.build.fileName + (pick.disabled ? QStringLiteral(".disabled") : QString());
-    const ::Updates::Told said = ::Updates::tellApart(pick.fromVersion, ::Updates::shownName(pick.build), pick.title);
+    const ::Updates::Told said = ::Updates::tellApart(pick.fromVersion, ::Updates::shownName(pick.build), pick.title, pick.build.gameVersions + QStringList{ targetOf(item).mcVersion });
     step.fromVersion = said.from;
     step.toVersion = said.to;
     step.install = { { "site", pick.build.site },
                      { "raw", pick.build.raw },
+                     { "type", pick.type },
                      { "slug", pick.slug },
                      { "name", pick.title },
                      { "addonId", Discovery::rawIdOfKey(pick.key) },
@@ -1480,11 +1583,12 @@ void UpdatesBackend::bringAlong(const QString& instanceId, const QJsonArray& tak
         step.indexDir = mods.filePath(QStringLiteral(".index"));
         step.oldName = old;
         step.newName = file;
-        const ::Updates::Told said = ::Updates::tellApart(one.value(QStringLiteral("from")).toString(), one.value(QStringLiteral("to")).toString(), step.title);
+        const ::Updates::Told said = ::Updates::tellApart(one.value(QStringLiteral("from")).toString(), one.value(QStringLiteral("to")).toString(), step.title, { targetOf(item).mcVersion });
         step.fromVersion = said.from;
         step.toVersion = said.to;
         step.install = { { "site", one.value(QStringLiteral("site")) },
                          { "raw", one.value(QStringLiteral("raw")) },
+                         { "type", QStringLiteral("mod") },
                          { "slug", one.value(QStringLiteral("slug")) },
                          { "name", step.title },
                          { "addonId", Discovery::rawIdOfKey(step.key) },
@@ -1538,6 +1642,7 @@ void UpdatesBackend::setPin(const QString& instanceId, const QString& key, bool 
     else
         watch.pins.unpin(pin);
     watch.pins.save();
+    saveLater(instanceId);
     publish(instanceId);
     emit choicesChanged(instanceId);
 }
@@ -1577,10 +1682,7 @@ QObject* UpdatesBackend::enqueue(const QString& instanceId, const ::Updates::Jou
                 if (!guard)
                     return;
                 if (resolveNeeds)
-                    prepare(guard, [guard] {
-                        if (guard)
-                            guard->begin();
-                    });
+                    prepare(guard, [guard] { guard->begin(); });
                 else
                     guard->begin();
             },
@@ -1622,89 +1724,190 @@ QObject* UpdatesBackend::enqueue(const QString& instanceId, const ::Updates::Jou
     return job;
 }
 
-// Finds a build of each library the new versions need that the instance does not have,
-// and adds it to the run as a file of its own.
-void UpdatesBackend::prepare(UpdateRun* run, std::function<void()> then)
+// Sees to it that the instance has what the new versions need: a library that is not there comes along as a file of its
+// own, one that is switched off is switched on, and what those need themselves is looked at the same way.
+void UpdatesBackend::prepare(UpdateRun* run, const std::function<void()>& then)
 {
-    const QString instanceId = run->instanceId();
-    const Watch& watch = watchFor(instanceId);
-    QSet<QString> have;
-    for (const ::Updates::Have& h : watch.haves)
-        have.insert(h.key);
-    QStringList missing;
-    for (const ::Updates::SwapStep& step : run->journal().steps) {
-        const auto offer = watch.saved.found.offers.constFind(step.key);
-        if (offer == watch.saved.found.offers.constEnd())
-            continue;
-        for (const QString& key : offer->to.requiredKeys()) {
-            if (!have.contains(key) && !missing.contains(key))
-                missing.append(key);
-        }
-    }
-    const InstanceItem* item = m_library->itemFor(instanceId);
-    auto* instance = item ? dynamic_cast<MinecraftInstance*>(item->instance()) : nullptr;
-    if (missing.isEmpty() || !instance || keptFromSites()) {
+    if (run->job())
+        run->job()->setMissing({});
+    if (keptFromSites()) {
         then();
+        return;
+    }
+    const auto search = std::make_shared<Search>();
+    search->then = then;
+    lookForNeeds(run, search);
+}
+
+// One round: what the steps of the run need, as far as they are known. What it finds can need more, so there is another
+// round until nothing new comes up. Each project is asked about once.
+void UpdatesBackend::lookForNeeds(UpdateRun* run, const std::shared_ptr<Search>& search)
+{
+    const InstanceItem* item = m_library->itemFor(run->instanceId());
+    const auto* instance = item ? dynamic_cast<const MinecraftInstance*>(item->instance()) : nullptr;
+    if (!instance) {
+        search->then();
+        return;
+    }
+    const Discovery::Target target = targetOf(item);
+    const QDir mods(instance->modsRoot());
+    QHash<QString, ::Updates::Have> haves;
+    for (const ::Updates::Have& have : watchFor(run->instanceId()).haves)
+        haves.insert(have.key, have);
+    const QList<::Updates::SwapStep> steps = run->journal().steps;
+    QHash<QString, bool> inRun;  // key -> whether there is a file for it
+    for (const ::Updates::SwapStep& step : steps)
+        inRun.insert(step.key, UpdateRun::hasFile(step));
+    QStringList wanted;
+    QHash<QString, QString> versions;  // key -> the build asked for by id
+    for (const ::Updates::SwapStep& step : steps) {
+        // A mod that is switched off itself does not need anything switched on.
+        const bool off = step.newName.endsWith(QLatin1String(".disabled"));
+        QStringList needs;
+        for (const ::Updates::Build::Need& need : UpdateRun::buildOf(step).needs) {
+            const QString key = ::Updates::needOn(need.key, target.loader);
+            if (need.kind != QLatin1String("required") || key.isEmpty() || key == step.key || needs.contains(key))
+                continue;
+            const auto have = haves.constFind(key);
+            const bool there = have != haves.constEnd() && (off || !have->disabled || have->type != QLatin1String("mod"));
+            if (inRun.contains(key)) {
+                needs.append(key);
+                if (have != haves.constEnd() && !there && bringsNeeds())
+                    run->switchOn(key);
+                if (!inRun.value(key) && !search->asked.contains(key) && !wanted.contains(key))
+                    wanted.append(key);
+                continue;
+            }
+            if (there || search->asked.contains(key))
+                continue;
+            if (!bringsNeeds()) {
+                search->asked.insert(key);
+                search->missing.append(key);
+                continue;
+            }
+            if (have != haves.constEnd()) {
+                ::Updates::SwapStep wake;
+                wake.key = key;
+                wake.title = have->title.isEmpty() ? have->fileName : have->title;
+                wake.folder = mods.path();
+                wake.indexDir = mods.filePath(QStringLiteral(".index"));
+                wake.oldName = have->fileName + QStringLiteral(".disabled");
+                wake.newName = have->fileName;
+                wake.toVersion = have->versionNumber;
+                wake.install = { { "wake", true }, { "type", "mod" } };
+                run->addStep(wake);
+                inRun.insert(key, true);
+                needs.append(key);
+                continue;
+            }
+            if (!wanted.contains(key))
+                wanted.append(key);
+            if (key == need.key && !need.versionId.isEmpty())
+                versions.insert(key, need.versionId);
+        }
+        run->setNeeds(step.key, needs);
+    }
+
+    const QPointer<UpdateRun> guard(run);
+    if (wanted.isEmpty()) {
+        QHash<QString, QString> titles;
+        for (const ::Updates::Have& have : std::as_const(haves))
+            titles.insert(have.key, have.title.isEmpty() ? have.fileName : have.title);
+        const auto finish = [this, guard, search, titles] {
+            if (!guard || guard->ended())
+                return;
+            QStringList names;
+            for (const QString& key : std::as_const(search->missing))
+                names.append(titles.contains(key) ? titles.value(key) : m_titles.value(key, tr("A library it needs")));
+            if (guard->job() && !names.isEmpty())
+                guard->job()->setMissing(names);
+            search->then();
+        };
+        nameKeys(search->missing, finish);
         return;
     }
     if (run->job())
         run->job()->setStage(tr("Finding what the new versions need"));
-    const Discovery::Target target = targetOf(item);
-    const QStringList channels = ::Updates::channelsFrom(APPLICATION->settings()->get("ModUpdateReleaseTypes").toString());
-    auto pending = std::make_shared<int>(static_cast<int>(missing.size()));
-    QPointer<UpdateRun> guard(run);
-    const QString mods = instance->modsRoot();
-    for (const QString& key : std::as_const(missing)) {
-        const bool flame = Discovery::sourceOfKey(key) == QLatin1String("curseforge");
-        QString url;
-        if (flame) {
-            url = Discovery::curseforgeBase() + QStringLiteral("/mods/%1/files?pageSize=50&gameVersion=%2").arg(Discovery::rawIdOfKey(key), target.mcVersion);
-            if (const int loader = Discovery::curseforgeLoaderId(target.loader); loader > 0)
-                url += QStringLiteral("&modLoaderType=%1").arg(loader);
-        } else {
-            QStringList loaders{ target.loader };
-            if (target.loader == QLatin1String("quilt"))
-                loaders.append(QStringLiteral("fabric"));
-            url = Discovery::modrinthBase() + QStringLiteral("/project/%1/version?game_versions=%2&loaders=%3")
-                                                  .arg(key, QString::fromLatin1(QUrl::toPercentEncoding(QStringLiteral("[\"%1\"]").arg(target.mcVersion))),
-                                                       QString::fromLatin1(QUrl::toPercentEncoding(QStringLiteral("[\"%1\"]").arg(loaders.join(QStringLiteral("\",\""))))));
+    // By name first: one that cannot be had is said by its name.
+    nameKeys(wanted, [this, guard, search, wanted, versions] {
+        if (!guard || guard->ended())
+            return;
+        const auto pending = std::make_shared<qsizetype>(wanted.size());
+        for (const QString& key : wanted) {
+            search->asked.insert(key);
+            askForNeed(guard, key, versions.value(key), search, [this, guard, search, pending] {
+                if (--*pending == 0 && guard && !guard->ended())
+                    lookForNeeds(guard, search);
+            });
         }
-        Discovery::fetch(this, apiUrl(url), [this, guard, key, flame, channels, pending, then, mods](const Discovery::Reply& reply) {
-            if (guard && reply.ok) {
-                const QJsonDocument document = QJsonDocument::fromJson(reply.body);
-                const QJsonArray list = flame ? document.object().value(QStringLiteral("data")).toArray() : document.array();
-                ::Updates::Build best;
-                for (const QJsonValue& value : list) {
-                    const ::Updates::Build build = flame ? ::Updates::flameBuild(value.toObject()) : ::Updates::modrinthBuild(value.toObject());
-                    if (!build.valid() || !build.listed() || !::Updates::accepts(channels, build.channel))
-                        continue;
-                    // Releases before betas, then the newest.
-                    const bool better = !best.valid() || (build.channel == QLatin1String("release") && best.channel != QLatin1String("release"))
-                                        || (build.channel == best.channel && build.published > best.published);
-                    if (better)
-                        best = build;
-                }
-                if (best.valid()) {
-                    ::Updates::SwapStep step;
-                    step.key = key;
-                    step.title = m_titles.value(key, best.fileName);
-                    step.folder = mods;
-                    step.indexDir = QDir(mods).filePath(QStringLiteral(".index"));
-                    step.newName = best.fileName;
-                    step.toVersion = best.number;
-                    step.install = { { "site", best.site },
-                                     { "raw", best.raw },
-                                     { "slug", m_slugs.value(key, key) },
-                                     { "name", m_titles.value(key, best.fileName) },
-                                     { "addonId", Discovery::rawIdOfKey(key) },
-                                     { "origin", QStringLiteral("added") } };
-                    guard->addStep(step);
-                }
-            }
-            if (--*pending == 0)
-                then();
-        });
+    });
+}
+
+void UpdatesBackend::askForNeed(UpdateRun* run, const QString& key, const QString& versionId, const std::shared_ptr<Search>& search, const std::function<void()>& then)
+{
+    const InstanceItem* item = m_library->itemFor(run->instanceId());
+    const auto* instance = item ? dynamic_cast<const MinecraftInstance*>(item->instance()) : nullptr;
+    const Discovery::Target target = targetOf(item);
+    const QStringList loaders = ::Updates::loadersThatRun(target.loader, target.mcVersion);
+    if (!instance || loaders.isEmpty()) {
+        // Nothing here loads a mod.
+        search->missing.append(key);
+        run->dropStep(key);
+        then();
+        return;
     }
+    ::Updates::SwapStep step;
+    step.key = key;
+    step.title = m_titles.value(key, tr("A library it needs"));
+    step.folder = instance->modsRoot();
+    step.indexDir = QDir(step.folder).filePath(QStringLiteral(".index"));
+    step.install = { { "site", Discovery::sourceOfKey(key) },
+                     { "type", QStringLiteral("mod") },
+                     // Never the key itself: the file of a "cf:123" cannot be written on Windows.
+                     { "slug", m_slugs.value(key, Discovery::rawIdOfKey(key)) },
+                     { "name", step.title },
+                     { "addonId", Discovery::rawIdOfKey(key) },
+                     { "origin", QStringLiteral("added") } };
+    const bool flame = Discovery::sourceOfKey(key) == QLatin1String("curseforge");
+    const Discovery::VersionScope scope{ target.mcVersion, loaders };
+    const QUrl url = flame ? Discovery::curseforgeFilesUrl(Discovery::curseforgeBase(), Discovery::rawIdOfKey(key), scope)
+                           : Discovery::modrinthVersionsUrl(Discovery::modrinthBase(), Discovery::rawIdOfKey(key), scope);
+    const QPointer<UpdateRun> guard(run);
+    Discovery::fetch(this, url, [this, guard, step, flame, versionId, loaders, search, then](const Discovery::Reply& reply) {
+        if (!guard || guard->ended())
+            return;
+        if (!reply.ok && reply.problem != QLatin1String("notFound")) {
+            // It may well be there. What needs it waits for it, and the next try asks again.
+            guard->addStep(step, reply.problem == QLatin1String("offline") || reply.problem == QLatin1String("rateLimited") ? reply.problem : QStringLiteral("server"));
+            then();
+            return;
+        }
+        const QJsonDocument document = QJsonDocument::fromJson(reply.body);
+        const QJsonArray list = flame ? document.object().value(QStringLiteral("data")).toArray() : document.array();
+        QList<::Updates::Build> builds;
+        for (const QJsonValue& value : list)
+            builds.append(flame ? ::Updates::flameBuild(value.toObject()) : ::Updates::modrinthBuild(value.toObject()));
+        const QStringList channels = ::Updates::channelsFrom(APPLICATION->settings()->get("ModUpdateReleaseTypes").toString());
+        const ::Updates::Build best = ::Updates::buildForNeed(reply.ok ? builds : QList<::Updates::Build>(), versionId, loaders, channels);
+        if (!best.valid()) {
+            // There is no build of it to be had. Makers get their needs wrong, so the update goes in, and it is said what is missing.
+            search->missing.append(step.key);
+            guard->dropStep(step.key);
+            then();
+            return;
+        }
+        ::Updates::SwapStep found = step;
+        if (!m_titles.contains(found.key)) {
+            found.title = best.fileName;
+            found.install.insert(QStringLiteral("name"), best.fileName);
+        }
+        found.newName = best.fileName;
+        found.toVersion = best.number;
+        found.install.insert(QStringLiteral("site"), best.site);
+        found.install.insert(QStringLiteral("raw"), best.raw);
+        guard->addStep(found);
+        then();
+    });
 }
 
 void UpdatesBackend::runFinished(UpdateRun* run)
@@ -1716,9 +1919,14 @@ void UpdatesBackend::runFinished(UpdateRun* run)
     int added = 0;
     bool picked = false;
     QString single;
+    QStringList woken;
     for (const ::Updates::SwapStep& step : journal.steps) {
         if (!step.finished())
             continue;
+        if (step.woken()) {
+            woken.append(step.title);
+            continue;
+        }
         (step.oldName.isEmpty() ? added : updated)++;
         picked = step.install.value(QStringLiteral("picked")).toBool();
         single = step.oldName.isEmpty() ? tr("%1 added").arg(step.title)
@@ -1738,18 +1946,29 @@ void UpdatesBackend::runFinished(UpdateRun* run)
     }
     const InstanceItem* item = m_library->itemFor(instanceId);
     const QString where = item ? item->name() : QString();
-    if (Discover* discover = Discover::active(); discover && job)
-        discover->externalFinished(job, failed == 0, failed == 0 ? tr("Updated") : job->error());
-    if (done > 0) {
-        QString heading = single;
+    if (Discover* discover = Discover::active(); discover && job) {
+        // Every file of it was cancelled: it leaves the queue the way a cancelled run does.
+        if (done == 0 && failed == 0 && journal.state == QLatin1String("cancelled"))
+            discover->cancel(job);
+        else
+            discover->externalFinished(job, failed == 0, failed == 0 ? tr("Updated") : job->error());
+    }
+    if (done > 0 || !woken.isEmpty()) {
+        QString heading = done > 0 ? single : tr("Nothing was updated in %1").arg(where);
         if (done > 1)
             heading = added == 0 ? tr("%1 mods updated in %2").arg(updated).arg(where)
                                  : tr("%1 updated and %2 added in %3").arg(updated).arg(added).arg(where);
-        const QString detail = failed > 0 ? (tr("%Ln did not; the queue says why. Undo puts the rest back.", "", failed))
+        QString detail = failed > 0 ? (tr("%Ln did not; the queue says why. Undo puts the rest back.", "", failed))
                                           : done == 1 && picked ? tr("It stays on this version until you unpin it. Undo puts the old file back.")
                                           : done == 1 ? tr("In %1. Undo puts it back.").arg(where)
                                                       : tr("Undo puts every one of them back.");
-        m_app->toastAction(failed > 0 ? QStringLiteral("warning") : QStringLiteral("success"), heading, detail, tr("Undo"),
+        const QStringList missing = job ? job->missing() : QStringList();
+        const QString comma = QStringLiteral(", ");
+        if (!missing.isEmpty())
+            detail = tr("Still needs %1.").arg(missing.join(comma)) + QLatin1Char(' ') + detail;
+        if (!woken.isEmpty())
+            detail = (done == 1 ? tr("Switched on %1, which it needs.") : tr("Switched on %1, which they need.")).arg(woken.join(comma)) + QLatin1Char(' ') + detail;
+        m_app->toastAction(failed > 0 || !missing.isEmpty() ? QStringLiteral("warning") : QStringLiteral("success"), heading, detail, tr("Undo"),
                            QStringLiteral("updates.undo:") + instanceId + QLatin1Char('|') + journal.id);
     } else if (journal.state == QLatin1String("cancelled")) {
         // Stopped on purpose before anything went in: nothing to retry, nothing to undo.
@@ -1917,17 +2136,27 @@ QVariantList UpdatesBackend::runs(const QString& instanceId) const
         if (journal.doneCount() == 0)
             continue;
         QStringList names;
+        QStringList woken;
         for (const ::Updates::SwapStep& step : journal.steps) {
             if (step.finished())
-                names.append(step.title);
+                (step.woken() ? woken : names).append(step.title);
         }
         const int count = static_cast<int>(names.size());
         int added = 0;
         for (const ::Updates::SwapStep& step : journal.steps)
             added += step.finished() && step.oldName.isEmpty() ? 1 : 0;
-        QString title = count == 1 ? tr("Updated %1").arg(names.constFirst())
-                        : added > 0 ? tr("Updated %1 mods, added %2").arg(count - added).arg(added)
-                                    : tr("Updated %1 mods").arg(count);
+        QString title;
+        // The mod itself can have failed after what it needs went in or was switched on.
+        if (count == 0)
+            title = tr("Switched on %1").arg(woken.join(QStringLiteral(", ")));
+        else if (count == 1)
+            title = (added == 1 ? tr("%1 added") : tr("Updated %1")).arg(names.constFirst());
+        else if (added == count)
+            title = tr("Added %Ln mods", "", added);
+        else if (added > 0)
+            title = tr("%1, %Ln added", "", added).arg(tr("Updated %Ln mods", "", count - added));
+        else
+            title = tr("Updated %Ln mods", "", count);
         if (count == 1) {
             for (const ::Updates::SwapStep& step : journal.steps) {
                 if (step.finished() && !step.fromVersion.isEmpty())
@@ -1987,9 +2216,34 @@ bool UpdatesBackend::undoRun(const QString& instanceId, const QString& runId)
         const InstanceItem* item = m_library->itemFor(instanceId);
         if (result.first)
             m_app->toast(QStringLiteral("success"), tr("Put back as it was"), item ? tr("%1 has its old versions again.").arg(item->name()) : QString());
-        else
-            m_app->toast(QStringLiteral("error"), tr("Some could not be put back"),
-                         tr("%1. Close anything that has the mods folder open and try again.").arg(result.second.join(QStringLiteral(", "))));
+        else {
+            QStringList held;
+            QStringList newer;
+            const Watch& watch = watchFor(instanceId);
+            for (const QString& problem : result.second) {
+                const qsizetype at = problem.lastIndexOf(QLatin1Char(':'));
+                const QString title = problem.left(at);
+                if (problem.mid(at + 1) != QLatin1String("newer")) {
+                    held.append(title);
+                    continue;
+                }
+                // Said with the version it is on, so it is clear which change is the later one.
+                QString version;
+                for (const ::Updates::SwapStep& step : copy.steps) {
+                    const auto have = step.title == title ? std::find_if(watch.haves.cbegin(), watch.haves.cend(), [&step](const ::Updates::Have& one) { return one.key == step.key; })
+                                                          : watch.haves.cend();
+                    if (have != watch.haves.cend())
+                        version = ::Updates::shownVersion(have->versionNumber, title, { targetOf(m_library->itemFor(instanceId)).mcVersion });
+                }
+                newer.append(version.isEmpty() ? title : title + QLatin1Char(' ') + version);
+            }
+            QStringList words;
+            if (!newer.isEmpty())
+                words.append(tr("Changed again since, so left as it is: %1. Undo the later change first.").arg(newer.join(QStringLiteral(", "))));
+            if (!held.isEmpty())
+                words.append(tr("%1. Close anything that has the mods folder open and try again.").arg(held.join(QStringLiteral(", "))));
+            m_app->toast(held.isEmpty() ? QStringLiteral("info") : QStringLiteral("error"), tr("Some could not be put back"), words.join(QLatin1Char(' ')));
+        }
         loadRuns(instanceId);
         refreshLocal(instanceId);
         emit runEnded(instanceId);

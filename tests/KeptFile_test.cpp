@@ -451,6 +451,36 @@ class KeptFileTest : public QObject {
         QCOMPARE(again.versionOf("modrinth:a"), QStringLiteral("1.0"));
     }
 
+    // One update was skipped, and another is while something else has the file: both are in it in the end.
+    void skippedUpdatesOutliveALockedFile()
+    {
+        QTemporaryDir dir;
+        const QString path = Portal::UpdateChoices::fileIn(dir.path());
+        put(path, R"({"formatVersion":1,"reasons":{"modrinth:c":{"text":"Crashes","when":5}},"skips":{"modrinth:a":"v1"}})");
+        HOLD(held, path);
+        Portal::UpdateChoices choices(dir.path());
+        choices.load();
+        choices.skips.insert("modrinth:b", "v2");
+        QVERIFY(!choices.save());
+        QVERIFY(choices.unsaved());
+        // Looked at again meanwhile, as every look for updates does: the change is not forgotten.
+        choices.load();
+        QCOMPARE(choices.skips.value("modrinth:b"), QStringLiteral("v2"));
+        held.release();
+        QVERIFY(choices.save());
+        QVERIFY(!choices.unsaved());
+
+        Portal::UpdateChoices again(dir.path());
+        again.load();
+        QCOMPARE(again.skips.value("modrinth:a"), QStringLiteral("v1"));
+        QCOMPARE(again.skips.value("modrinth:b"), QStringLiteral("v2"));
+        QCOMPARE(again.reasons.value("modrinth:c").text, QStringLiteral("Crashes"));
+        // What is known already stays when the file is held at the moment it is read again.
+        HOLD(heldAgain, path);
+        again.load();
+        QCOMPARE(again.skips.size(), 2);
+    }
+
     void theLibraryStore()
     {
         QTemporaryDir dir;

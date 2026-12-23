@@ -304,6 +304,8 @@ Item {
                     if (j.waitingFor === "internet" && !entry.done)
                         return qsTr("Waits for the internet, then goes on by itself")
                     if (j.kind === "modUpdate") {
+                        if (entry.done && j.missing.length > 0)
+                            return qsTr("Updated in %1. Still needs %2").arg(j.instanceName).arg(Util.names(j.missing))
                         if (entry.done)
                             return qsTr("In %1. Undo is in its History.").arg(j.instanceName)
                         if (j.waitingFor === "game")

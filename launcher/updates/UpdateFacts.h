@@ -68,13 +68,38 @@ struct Build {
     bool valid() const { return !key.isEmpty() && !id.isEmpty(); }
     bool listed() const { return status == QLatin1String("listed"); }
     bool browserOnly() const { return url.isEmpty(); }
-    QStringList requiredKeys() const;
+    // As `loader` needs them, see needOn; as the build says without one.
+    QStringList requiredKeys(const QString& loader = {}) const;
 };
 
 Build modrinthBuild(const QJsonObject& version);
 Build flameBuild(const QJsonObject& file);
 // The version a CurseForge file is of, from a display name that is often its whole file name.
 QString flameVersionNumber(const QString& displayName, const QStringList& gameVersions);
+
+// The loaders whose builds an instance on `loader` runs, its own first: Fabric's too on Quilt, and Forge's too on NeoForge
+// for Minecraft 1.20.1, which was still Forge under another name then. Empty for an instance with none.
+QStringList loadersThatRun(const QString& loader, const QString& mcVersion);
+
+// What a build that needs the project `key` needs on this loader: on Quilt a few Fabric libraries have a twin that takes
+// their place, and the same the other way round on Fabric.
+QString needOn(const QString& key, const QString& loader);
+
+// The build of a needed library to take out of what its site has for the instance's game: the one asked for by id, else
+// the newest release, else the newest of the channels a person accepts, else the newest there is, since the mod does not
+// start without it. Not valid when none is for one of these loaders.
+Build buildForNeed(const QList<Build>& builds, const QString& versionId, const QStringList& loaders, const QStringList& channels);
+
+// Whether a build is for this version of the game. One that does not say is taken to be.
+bool fitsGame(const Build& build, const QString& mcVersion);
+
+// The builds of a project worth a place in a list to pick from: the ones that fit the game, newest first, then the
+// newest of the others, `most` in all. The installed one is always among them.
+QList<Build> versionsToShow(QList<Build> builds, const QString& mcVersion, const QString& installedId, qsizetype most = 80);
+
+// Where a person gets a build's file by hand. `type` is what kind of content it is, or empty with `folder` the folder it
+// lies in, for a run written down before the kind was. Without a `slug` it is the project's own page.
+QString filePage(const Build& build, const QString& type, const QString& folder, const QString& slug);
 
 // The release channels a person accepts, from the launcher's ModUpdateReleaseTypes
 // setting (a JSON list; empty means every kind).
@@ -158,6 +183,10 @@ class Backoff {
 // for as long as `fresh` allows.
 QString fingerprint(const QList<Have>& haves, const Discovery::Target& target, const QStringList& channels);
 
+// Whether an answer from `checkedAt` stands. `hours` is how often a person wants to be told of updates; with 0 it is only
+// when Portal starts (`startedAt`, or 0 when that is switched off too and they only ask themselves).
+bool stillFresh(qint64 checkedAt, qint64 now, int hours, qint64 startedAt);
+
 struct Saved {
     QString fingerprint;
     qint64 checkedAt = 0;
@@ -184,15 +213,16 @@ QString pinKey(const QString& key);
 // Two version names the way a row says them. What both carry and says nothing (the mod's own name,
 // a loader, a game version) is left out, so "Bakery - 2.1.11 - NEOFORGE - 1.21.1" against
 // "Bakery - 2.1.12 - NEOFORGE - 1.21.1" reads 2.1.11 and 2.1.12. Both come back whole when
-// leaving those out would leave nothing, or nothing different.
+// leaving those out would leave nothing, or nothing different. `games` are the game versions the builds are for: a
+// yearly one ("26.1") reads like any mod's own version, so without an "mc" in front only these are left out.
 struct Told {
     QString from;
     QString to;
 };
-Told tellApart(const QString& from, const QString& to, const QString& title);
+Told tellApart(const QString& from, const QString& to, const QString& title, const QStringList& games = {});
 // One version name said the same way, for a list where it stands alone: "create-1.21.1-6.0.6" of Create reads
 // 6.0.6, "v2.1.11+mc1.21.1-neoforge" reads v2.1.11. Whole when nothing would be left.
-QString shownVersion(const QString& name, const QString& title);
+QString shownVersion(const QString& name, const QString& title, const QStringList& games = {});
 // The name a site gives the newer build: CurseForge's display name, Modrinth's version number.
 QString shownName(const Build& build);
 // An offer's two versions, told apart.
@@ -210,11 +240,14 @@ struct Tally {
     // they are held from), skipped and pack-set ones left out.
     QHash<QString, QString> rowVersions;
 };
+// The offers whose mod is in the instance as the build they were made against, each with the file as it is now. A mod that
+// was removed keeps its offer, for when it is put back, and is not counted, shown or taken until then.
+QHash<QString, Offer> offersHere(const QHash<QString, Offer>& offers, const QList<Have>& haves);
 Tally tally(const QHash<QString, Offer>& offers, const std::function<bool(const QString& pinKey)>& pinned, const Choices& choices, bool packManaged);
 
 // What taking some of the offered updates would do.
 struct Risk {
-    QString kind;  // pack, needsOld, browser, channel, game, loader, withdrawn
+    QString kind;  // pack, needsOld, needsMissing, browser, channel, game, loader, withdrawn
     QString text;
     QString by;    // the project the risk comes from, when it is another one
 };
@@ -252,6 +285,8 @@ struct PlanInput {
     // An instance made from a modpack: its files' versions are the pack's.
     bool packManaged = false;
     Discovery::Target target;
+    // False when somebody wants to install what a mod needs themselves.
+    bool bringsNeeds = true;
     std::function<QString(const QString& key)> titleOf;
 };
 
