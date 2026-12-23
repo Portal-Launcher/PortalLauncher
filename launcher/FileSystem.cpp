@@ -47,6 +47,7 @@
 #include <QEventLoop>
 #include <QFile>
 #include <QFileInfo>
+#include <QRegularExpression>
 #include <QStandardPaths>
 #include <QStorageInfo>
 #include <QTextStream>
@@ -474,6 +475,14 @@ static bool remakeLink(const QString& link, const QString& dest)
     return !err;
 }
 
+// Portal writes "instance.cfg" as "instance.cfg.EckTef" first (QSaveFile), and gives it its name once it is whole. A folder
+// that is listed in between has a file in it that is gone a moment later, and nothing is missing without it.
+static bool wasBeingSaved(const QString& path)
+{
+    static const QRegularExpression s_passing(QStringLiteral("\\.[A-Za-z]{6}$"));
+    return s_passing.match(path).hasMatch() && !QFileInfo::exists(path) && QFileInfo::exists(path.chopped(7));
+}
+
 /**
  * @brief Copies a directory and it's contents from src to dest
  * @param offset subdirectory form src to copy to dest
@@ -584,6 +593,10 @@ bool copy::operator()(const QString& offset, bool dryRun)
             } else if (!skip) {
                 fs::copy(srcStdPath, StringUtils::toStdString(dstPath), opt, err);
             }
+        }
+        if (!dryRun && wasBeingSaved(srcPath)) {
+            QFile::remove(dstPath);
+            return;
         }
         if (err) {
             qWarning() << "Failed to copy files:" << QString::fromStdString(err.message());
@@ -788,6 +801,11 @@ bool create_link::makeLinks()
             fs::create_symlink(srcPathStd, dstPathStd, m_osErr);
         }
 
+        if (wasBeingSaved(srcPath)) {
+            m_osErr.clear();
+            QFile::remove(dstPath);
+            continue;
+        }
         if (m_osErr) {
             qWarning() << "Failed to link files:" << QString::fromStdString(m_osErr.message());
             qDebug() << "Source file:" << srcPath;
@@ -1642,6 +1660,11 @@ bool clone::operator()(const QString& offset, bool dryRun)
         if (!dryRun) {
             ensureFilePathExists(dstPath);
             clone_file(srcPath, dstPath, err);
+            if (wasBeingSaved(srcPath)) {
+                err.clear();
+                QFile::remove(dstPath);
+                return;
+            }
         }
         if (err) {
             qDebug() << "Failed to clone files: error" << err.value() << "message" << QString::fromStdString(err.message());
