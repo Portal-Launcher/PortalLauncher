@@ -98,6 +98,9 @@ WardrobeBackend::WardrobeBackend(App* app, QObject* parent) : QObject(parent), m
     connect(m_notes, &Wardrobe::SkinNotes::changed, this, [this] { scheduleRefresh(); });
     m_drafts = new Wardrobe::SkinDrafts(FS::PathCombine(APPLICATION->dataRoot(), "portal-wardrobe-edits.json"), this);
     m_history = new WardrobeHistory(FS::PathCombine(APPLICATION->dataRoot(), "portal-skin-history"), this);
+    connect(this, &WardrobeBackend::currentChanged, this, &WardrobeBackend::wayBackChanged);
+    connect(m_history, &WardrobeHistory::countChanged, this, &WardrobeBackend::wayBackChanged);
+    connect(m_history, &WardrobeHistory::stateChanged, this, &WardrobeBackend::wayBackChanged);
     m_skinsDir = QDir(APPLICATION->dataRoot()).absoluteFilePath(APPLICATION->settings()->get("SkinsDir").toString());
     m_blank = MinecraftAccount::createBlankMSA();
     m_current = QVariantMap{ { "skinId", QString() }, { "file", QUrl() }, { "slim", false }, { "capeId", QString() } };
@@ -1234,8 +1237,11 @@ QVariant WardrobeBackend::keepLook(const QUrl& file, const QString& name, bool s
             return none();
         }
     }
-    if (wear)
+    if (wear) {
+        m_before = m_history->wearingKey();
         startWear(skin.toMap().value("skinId").toString(), slim, m_current.value("capeId").toString(), QString());
+        m_before.clear();
+    }
     return skin;
 }
 
@@ -1835,6 +1841,7 @@ void WardrobeBackend::startWear(const QString& skinId, bool slim, const QString&
     job.capeId = capeId;
     job.outfitId = outfitId;
     job.forInstance = forInstance;
+    job.before = m_before;
     job.png = png;
     job.account = m_account;
     job.plan = Wardrobe::planWear(now, wanted);
@@ -1945,6 +1952,11 @@ void WardrobeBackend::wearEnded(const WearJob& job, bool ok, const QString& reas
             PortalAccount::PlayLedger::count(QStringLiteral("wardrobe.skin"));
         if (job.plan.changeCape)
             PortalAccount::PlayLedger::count(QStringLiteral("wardrobe.cape"));
+    }
+    // Another skin is on: the way back is from that one, or there is none any more.
+    if (same && job.forInstance.isEmpty() && !job.plan.isEmpty()) {
+        m_store->setWayBack(job.before.isEmpty() ? QString() : job.skinId, job.before);
+        emit wayBackChanged();
     }
     // What was sent is what the account wears now, whether or not its profile has been asked again yet.
     if (same) {
@@ -2090,6 +2102,14 @@ QVariant WardrobeBackend::keepFromHistory(const QString& key)
     else if (m_historyShown)
         refreshShelfDigests();
     return skin;
+}
+
+QString WardrobeBackend::wayBack() const
+{
+    const Wardrobe::OutfitStore::WayBack& way = m_store->wayBack();
+    if (way.before.isEmpty() || way.skin != m_current.value("skinId").toString() || m_history->entry(way.before).toMap().isEmpty())
+        return {};
+    return way.before;
 }
 
 void WardrobeBackend::wearFromHistory(const QString& key)

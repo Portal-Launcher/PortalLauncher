@@ -244,6 +244,7 @@ class PeopleBackend : public QObject {
     QSet<QString> m_capesTold;
     QHash<QString, QUrl> m_skins;
     QSet<QString> m_skinsAsked;
+    QHash<QString, int> m_textureTries;
     QHash<QString, QVariantMap> m_lights;
     mutable QVariantMap m_life;
 #ifdef LAUNCHER_UI_DRIVER

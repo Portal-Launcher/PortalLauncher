@@ -1078,6 +1078,10 @@ void Service::lineMessage(const QString& text)
         StatsAgent::hear(*this, message);
         m_keepsWorlds = message.value(QStringLiteral("keeps")).toBool();
         m_looksAfterPacks = message.value(QStringLiteral("packs")).toBool();
+        if (const bool social = message.value(QStringLiteral("social")).toBool(); social != this->social()) {
+            m_box.setNote(m_id, QStringLiteral("social"), social ? QJsonValue(true) : QJsonValue());
+            emit socialChanged();
+        }
         m_lineReady = true;
         m_lineFailures = 0;
         m_lineSince.start();
@@ -1099,6 +1103,11 @@ void Service::lineMessage(const QString& text)
     if (change != People::Change::None)
         emit peopleChanged(change == People::Change::List);
     emit heard(message);
+}
+
+bool Service::social() const
+{
+    return m_box.note(m_id, QStringLiteral("social")).toBool();
 }
 
 void Service::ask(QObject* ctx, QJsonObject message, const Callback& then)

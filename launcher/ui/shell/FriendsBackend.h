@@ -71,6 +71,10 @@ class Friends : public QObject {
     // What you told your friends: { until, name, wanted: [{ id, name }] }. `until` is 0 while you said nothing; `wanted` said they
     // are in, and wait for an invite.
     Q_PROPERTY(QVariantMap myUp READ myUp NOTIFY myUpChanged)
+    // Whom you told that you are in: their ID, and until when they are up for it.
+    Q_PROPERTY(QVariantMap told READ told NOTIFY toldChanged)
+    // Portal's service knows "up for a game" and what friends did lately. One from before does not, and neither is offered.
+    Q_PROPERTY(bool social READ social NOTIFY sessionChanged)
 
    public:
     Friends(Library* library, App* app, QObject* parent = nullptr);
@@ -155,6 +159,10 @@ class Friends : public QObject {
     // instances, or for anything when that is empty.
     QVariantMap myUp() const { return m_myUp; }
     Q_INVOKABLE void sayUp(bool on, const QString& instanceId = QString());
+    // You changed your mind: nobody who said they are in is invited any more. Playing ends it as well, but keeps them.
+    Q_INVOKABLE void takeUpBack();
+    QVariantMap told() const { return m_told; }
+    bool social() const;
     // You are in: they are told, and invite you.
     Q_INVOKABLE void sayIn(const QString& userId);
 
@@ -206,6 +214,8 @@ class Friends : public QObject {
     void addingChanged();
     void pageShownChanged();
     void myUpChanged();
+    void toldChanged();
+    void upTakenBack();
     // A friend is in for the game you asked for.
     void wantsIn(const QString& userId, const QString& name);
     // `detail` is the service's own sentence when it said why, for an outcome of "said" or "limited".
@@ -317,6 +327,7 @@ class Friends : public QObject {
     QHash<QString, QString> m_shownNames;
     bool m_pageShown = false;
     QVariantMap m_myUp;
+    QVariantMap m_told;
     QVariantList m_all;
     QVariantList m_online;
     QVariantList m_requests;

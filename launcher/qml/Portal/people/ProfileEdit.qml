@@ -452,7 +452,7 @@ FocusScope {
                                 form.set("pack", modelData.key)
                         }
                         Accessible.role: Accessible.RadioButton
-                        Accessible.name: scene.length > 0 ? qsTr("Place %1").arg(index - Math.min(4, form.page.packs.length) + 1) : pictureName.text
+                        Accessible.name: scene.length > 0 ? Scenes.title(scene) : pictureName.text
                         Accessible.checked: on
                         Accessible.onPressAction: pick()
                         Keys.onReturnPressed: pick()

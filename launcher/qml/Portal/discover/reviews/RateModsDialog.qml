@@ -15,6 +15,9 @@ Dialog {
     // In the order it was opened with: a row must not jump away under the pointer once it is rated.
     property var rows: []
     property string typed: ""
+    // What is only there because other mods need it stays folded: few have an opinion on a library.
+    property bool helpersToo: false
+    readonly property int helpers: rows.filter(r => r.helper).length
 
     function begin(packHit, files) {
         const seen = {}
@@ -26,19 +29,26 @@ Dialog {
             const hit = { id: it.favoriteKey, type: it.kind === "shaderpack" ? "shader" : it.kind }
             mods.push({ hit: hit, name: it.name, icon: String(it.icon), author: it.author, rated: Reviews.mine(hit).answer > 0, helper: it.neededByCount > 0 })
         }
-        // What is only there because other mods need it comes after what they chose themselves.
-        mods.sort((a, b) => a.rated !== b.rated ? (a.rated ? 1 : -1) : a.helper !== b.helper ? (a.helper ? 1 : -1) : a.name.localeCompare(b.name))
+        // A helper they rated is no longer one to leave out, and an instance of nothing but helpers shows them.
+        for (const one of mods)
+            one.helper = one.helper && !one.rated
+        if (mods.every(m => m.helper))
+            for (const one of mods)
+                one.helper = false
+        mods.sort((a, b) => a.helper !== b.helper ? (a.helper ? 1 : -1) : a.rated !== b.rated ? (a.rated ? 1 : -1) : a.name.localeCompare(b.name))
         pack = packHit
         typed = ""
+        helpersToo = false
         field.clear()
         rows = mods
         open()
     }
     readonly property var shown: {
         const want = typed.trim().toLowerCase()
-        return want.length === 0 ? rows : rows.filter(r => r.name.toLowerCase().includes(want))
+        return want.length === 0 ? (helpersToo ? rows : rows.filter(r => !r.helper)) : rows.filter(r => r.name.toLowerCase().includes(want))
     }
-    readonly property int done: Reviews.revision >= 0 ? rows.filter(r => Reviews.mine(r.hit).answer > 0).length : 0
+    readonly property int counted: rows.length - (helpersToo ? 0 : helpers)
+    readonly property int done: Reviews.revision >= 0 ? rows.filter(r => (helpersToo || !r.helper) && Reviews.mine(r.hit).answer > 0).length : 0
 
     width: Math.min(720, roomWide - 48)
     title: qsTr("What would you recommend?")
@@ -91,7 +101,7 @@ Dialog {
         }
         Label {
             visible: dialog.done > 0
-            text: dialog.done === 1 ? qsTr("1 of %1 rated").arg(dialog.rows.length) : qsTr("%1 of %2 rated").arg(dialog.done).arg(dialog.rows.length)
+            text: dialog.done === 1 ? qsTr("1 of %1 rated").arg(dialog.counted) : qsTr("%1 of %2 rated").arg(dialog.done).arg(dialog.counted)
             role: "small"
             color: Theme.textMuted
         }
@@ -106,6 +116,19 @@ Dialog {
             reuseItems: true
             ScrollBar.vertical: ScrollBar {}
             SmoothWheel { flickable: list }
+            footer: Item {
+                width: list.width
+                height: visible ? 52 : 0
+                visible: dialog.helpers > 0 && !dialog.helpersToo && dialog.typed.trim().length === 0
+                Button {
+                    objectName: "rateHelpers"
+                    anchors.verticalCenter: parent.verticalCenter
+                    variant: "ghost"
+                    iconName: "chevron-down"
+                    text: dialog.helpers === 1 ? qsTr("Show the one that is only there for other mods") : qsTr("Show %1 that are only there for other mods").arg(dialog.helpers)
+                    onClicked: dialog.helpersToo = true
+                }
+            }
 
             delegate: Item {
                 id: line

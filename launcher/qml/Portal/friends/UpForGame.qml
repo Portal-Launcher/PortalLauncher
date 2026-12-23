@@ -10,8 +10,6 @@ Column {
     readonly property bool mine: (Friends.myUp.until || 0) > clock.now
     readonly property var others: Friends.all.filter(f => (f.upUntil || 0) > clock.now && f.presence !== "offline" && f.presence !== "playing")
     readonly property var wanted: Friends.myUp.wanted || []
-    // Whom you told that you are in, so the button does not ask twice.
-    property var told: ({})
 
     function clockTime(ms) { return Qt.formatTime(new Date(ms), Qt.locale().timeFormat(Locale.ShortFormat)) }
     function names(people) {
@@ -50,7 +48,7 @@ Column {
             objectName: "upTakeBack"
             size: "sm"
             text: qsTr("Take it back")
-            onClicked: Friends.sayUp(false)
+            onClicked: Friends.takeUpBack()
         }
     }
     Repeater {
@@ -59,7 +57,7 @@ Column {
         TogetherCard {
             id: theirs
             required property var modelData
-            readonly property bool said: up.told[modelData.userId] === modelData.upUntil
+            readonly property bool said: Friends.told[modelData.userId] === modelData.upUntil
             objectName: "up-" + modelData.userId
             width: up.width
             who: modelData.name
@@ -73,12 +71,7 @@ Column {
                 variant: "primary"
                 iconName: "hand"
                 text: qsTr("I'm in")
-                onClicked: {
-                    const next = Object.assign({}, up.told)
-                    next[theirs.modelData.userId] = theirs.modelData.upUntil
-                    up.told = next
-                    Friends.sayIn(theirs.modelData.userId)
-                }
+                onClicked: Friends.sayIn(theirs.modelData.userId)
             }
         }
     }

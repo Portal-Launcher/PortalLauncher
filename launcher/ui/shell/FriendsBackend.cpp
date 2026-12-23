@@ -120,7 +120,22 @@ Friends::Friends(Library* library, App* app, QObject* parent) : QObject(parent),
     connect(m_presence, &PresenceFeed::changed, this, &Friends::presenceMoved);
 
     connect(PortalAccount::Service::get(), &PortalAccount::Service::heard, this, [this](const QJsonObject& message) {
-        if (message.value(QStringLiteral("t")).toString() != QLatin1String("up.in"))
+        const QString kind = message.value(QStringLiteral("t")).toString();
+        // What you said before Portal was closed, or on another PC, and who is in.
+        if (kind == QLatin1String("hello") && message.contains(QStringLiteral("up"))) {
+            const QJsonObject up = message.value(QStringLiteral("up")).toObject();
+            QVariantMap mine;
+            if (!up.isEmpty())
+                mine = { { QStringLiteral("until"), up.value(QStringLiteral("until")).toDouble() },
+                         { QStringLiteral("name"), up.value(QStringLiteral("game")).toObject().value(QStringLiteral("name")).toString() },
+                         { QStringLiteral("wanted"), up.value(QStringLiteral("wanted")).toArray().toVariantList() } };
+            const bool same = mine.isEmpty() && m_myUp.isEmpty();
+            m_myUp = mine;
+            if (!same)
+                emit myUpChanged();
+            return;
+        }
+        if (kind != QLatin1String("up.in"))
             return;
         const QString id = message.value(QStringLiteral("id")).toString();
         const QString name = message.value(QStringLiteral("name")).toString();
@@ -344,6 +359,7 @@ void Friends::connectLive()
             if (m_live && m_portal && list)
                 refresh();
         });
+        connect(service, &PortalAccount::Service::socialChanged, this, &Friends::sessionChanged);
         connect(service, &PortalAccount::Service::lineFailed, this, [this] {
             if (unreached())
                 emit changed();
@@ -861,6 +877,11 @@ void Friends::clearSession()
     if (!packsSignedIn())
         m_pollTimer.stop();
     m_rebuildTimer.stop();
+    m_myUp.clear();
+    m_told.clear();
+    emit myUpChanged();
+    emit toldChanged();
+    emit upTakenBack();
     m_entries.clear();
     m_users.clear();
     m_gone.clear();
@@ -1133,8 +1154,12 @@ void Friends::sayUp(bool on, const QString& instanceId)
             game.pack = item->packType() + QLatin1Char(':') + item->packProject();
         message.insert(QStringLiteral("game"), game.json());
     }
-    PortalAccount::Service::get()->ask(this, message, [this, name](const PortalAccount::Reply& reply) {
+    PortalAccount::Service::get()->ask(this, message, [this, name, on](const PortalAccount::Reply& reply) {
         if (!reply.ok) {
+            // A game that starts ends it by itself. Without a line friends do not see it either, and it is ended again
+            // when there is one: nothing the player has to hear about.
+            if (!on && m_library && !m_library->running().isEmpty())
+                return;
             toast(QStringLiteral("error"), tr("Your friends were not told"), reply.message);
             return;
         }
@@ -1144,13 +1169,27 @@ void Friends::sayUp(bool on, const QString& instanceId)
     });
 }
 
+void Friends::takeUpBack()
+{
+    emit upTakenBack();
+    sayUp(false);
+}
+
+bool Friends::social() const
+{
+    return m_portal && PortalAccount::Service::available() && PortalAccount::Service::get()->social();
+}
+
 void Friends::sayIn(const QString& userId)
 {
+    const QVariant until = byId(userId).toMap().value(QStringLiteral("upUntil"));
     const QString name = byId(userId).toMap().value(QStringLiteral("name")).toString();
-    PortalAccount::Service::get()->ask(this, { { QStringLiteral("t"), QStringLiteral("up.in") }, { QStringLiteral("to"), userId } }, [this, name](const PortalAccount::Reply& reply) {
-        if (reply.ok)
+    PortalAccount::Service::get()->ask(this, { { QStringLiteral("t"), QStringLiteral("up.in") }, { QStringLiteral("to"), userId } }, [this, name, userId, until](const PortalAccount::Reply& reply) {
+        if (reply.ok) {
+            m_told.insert(userId, until);
+            emit toldChanged();
             toast(QStringLiteral("success"), tr("%1 knows you are in").arg(name), tr("Their invite shows up here."));
-        else
+        } else
             toast(QStringLiteral("error"), tr("%1 was not told").arg(name), reply.message);
     });
 }

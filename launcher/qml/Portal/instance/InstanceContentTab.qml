@@ -1090,7 +1090,7 @@ FocusScope {
             Button {
                 id: rateButton
                 objectName: "rateMods"
-                visible: Reviews.available && tab.inst !== null && (view.kind === "mod" || view.kind === "") && (tab.content.counts.mod || 0) > 0
+                visible: Reviews.thumbs && tab.inst !== null && (view.kind === "mod" || view.kind === "") && (tab.content.counts.mod || 0) > 0
                 iconName: "thumbs-up"
                 text: bar.spare >= bar.addWord + bar.favoritesWord + bar.rateWord ? qsTr("Rate mods") : ""
                 tip: qsTr("Say which mods you recommend")
