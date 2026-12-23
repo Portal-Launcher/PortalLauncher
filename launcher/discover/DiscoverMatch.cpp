@@ -197,6 +197,17 @@ int pickVersion(const QVariantList& versions, const QString& type, const Target&
     return firstFit;
 }
 
+int notOlder(const QVariantList& versions, const QString& installedId, int picked)
+{
+    if (installedId.isEmpty())
+        return picked;
+    for (int i = 0; i < picked; i++) {
+        if (versions.at(i).toMap().value(QStringLiteral("id")).toString() == installedId)
+            return i;
+    }
+    return picked;
+}
+
 Status statusFor(const Installed* have, const QString& latestId, const QString& latestNumber, const Fit& fit)
 {
     Status status;

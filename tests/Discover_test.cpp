@@ -161,6 +161,22 @@ class DiscoverTest : public QObject {
         QCOMPARE(pickVersion(versions, "mod", target), -1);
     }
 
+    void anOlderReleaseIsNoUpdateForABeta()
+    {
+        const Target target{ "1.21.1", "fabric" };
+        const QVariantList versions = { version("beta2", "beta", { "1.21.1" }, { "fabric" }), version("beta1", "beta", { "1.21.1" }, { "fabric" }),
+                                        version("good", "release", { "1.21.1" }, { "fabric" }), version("older", "release", { "1.21.1" }, { "fabric" }) };
+        const int picked = pickVersion(versions, "mod", target);
+        QCOMPARE(picked, 2);
+        QCOMPARE(notOlder(versions, "beta1", picked), 1);
+        QCOMPARE(notOlder(versions, "good", picked), 2);
+        QCOMPARE(notOlder(versions, "older", picked), 2);
+        // one the list does not hold, or nothing installed: as picked
+        QCOMPARE(notOlder(versions, "gone", picked), 2);
+        QCOMPARE(notOlder(versions, QString(), picked), 2);
+        QCOMPARE(notOlder(versions, "beta1", -1), -1);
+    }
+
     void statusFollowsWhatIsInstalled()
     {
         Installed have;
