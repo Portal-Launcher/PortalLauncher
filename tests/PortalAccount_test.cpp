@@ -825,6 +825,32 @@ class PortalAccountTest : public QObject {
         QVERIFY(people.invites(0).isEmpty());
     }
 
+    // The service's times are its own: on a PC whose clock is two hours wrong an invite still stands as long as it says.
+    void timesOfTheServiceCountOnAWrongClock()
+    {
+        constexpr qint64 hour = 60 * 60 * 1000;
+        const qint64 here = 100 * hour;
+        QCOMPARE(People::aheadOf(here + 2 * hour + 900, here), 2 * hour);
+        QCOMPARE(People::aheadOf(here - 2 * hour - 900, here), -2 * hour);
+        QCOMPARE(People::aheadOf(here + 2500, here), qint64(0));
+        QCOMPARE(People::aheadOf(0, here), qint64(0));
+
+        for (const qint64 ahead : { 2 * hour, -2 * hour }) {
+            const double theirs = static_cast<double>(here + ahead);
+            const QJsonObject invite{ { "id", "w1" }, { "from", kBob }, { "name", "Bob" }, { "kind", "world" }, { "expires", theirs + hour / 2 } };
+            People people;
+            people.setAhead(People::aheadOf(here + ahead, here));
+            people.reset({ { "friends", QJsonArray{ QJsonObject{ { "id", kBob }, { "name", "Bob" }, { "state", "playing" }, { "since", theirs } } } },
+                           { "invites", QJsonArray{ invite } } });
+            QCOMPARE(people.find(kBob)->since, here);
+            QCOMPARE(people.invites(here).size(), 1);
+            QCOMPARE(people.invites(here).first().expires, here + hour / 2);
+            QCOMPARE(people.invites(here + hour).size(), 0);
+            people.apply({ { "t", "presence" }, { "id", kBob }, { "state", "playing" }, { "since", theirs + 1000 } });
+            QCOMPARE(people.find(kBob)->since, here + 1000);
+        }
+    }
+
     // An invite to a pack and one to a world are two things; the same one again is not. With a service that keeps only
     // the last invite of a friend the others are gone there, so they are gone here.
     void invitesToTwoThingsStandBesideEachOther()

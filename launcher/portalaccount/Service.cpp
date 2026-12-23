@@ -1049,6 +1049,8 @@ void Service::lineMessage(const QString& text)
         m_waiting.take(message.value(QStringLiteral("ref")).toString()).answer(answer);
         return;
     }
+    if (kind == QLatin1String("hello"))
+        m_people.setAhead(People::aheadOf(static_cast<qint64>(message.value(QStringLiteral("now")).toDouble()), QDateTime::currentMSecsSinceEpoch()));
     const People::Change change = m_people.apply(message);
     // the admin's switch for the stats agent, sent to every open line the moment it is flipped
     if (kind == QLatin1String("statsAgent"))

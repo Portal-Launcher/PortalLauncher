@@ -81,6 +81,11 @@ class People {
    public:
     enum class Change { None, List, Presence };
 
+    // How far the service's clock is ahead of this PC's, from the time it says when the line opens. What it says began or
+    // ends is in its time, and is kept here in this PC's, which can be hours off. To the minute, so that it is the same
+    // each time; nothing for a PC whose clock is right, or when the service does not say the time.
+    static qint64 aheadOf(qint64 theirs, qint64 here);
+    void setAhead(qint64 ahead) { m_ahead = ahead; }
     // Everything at once: the first message of the line, or the answer to GET /friends.
     void reset(const QJsonObject& all);
     void clear();
@@ -107,7 +112,11 @@ class People {
     QString nameOf(const QString& id) const;
 
    private:
+    Person readPerson(const QJsonObject& from) const;
+    Invite readInvite(const QJsonObject& from) const;
+
     bool m_loaded = false;
+    qint64 m_ahead = 0;
     // The service keeps an invite to a pack beside one to a world, and lets each be answered. One from before that drops
     // the older of two invites from the same friend, so it is dropped here as well.
     bool m_eachInvite = false;
