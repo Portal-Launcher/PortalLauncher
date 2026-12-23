@@ -425,17 +425,22 @@ const char* const kKept[] = { "language",    "updateChannel",   "doubleClickActi
                               "accent",      "reduceMotion",    "libraryView",         "libraryCovers",     "cardSize",            "consoleMode",
                               "discordPresence", "discordDetail", "showPlaying",       "optimizeResourcePacks", "tellWorldMods" };
 
-// Whether following `wanted` brings tests of Portal that following `now` does not.
-bool moreTests(const QString& now, const QString& wanted)
+// The tests of Portal that following `wanted` brings and following `now` does not.
+QStringList missingTests(const QString& now, const QString& wanted)
 {
     static const QString named = QStringLiteral("tests:");
-    if (wanted == now || now == QLatin1String("beta") || (wanted != QLatin1String("beta") && !wanted.startsWith(named)))
-        return false;
-    if (wanted == QLatin1String("beta"))
-        return true;
-    const QStringList here = now.startsWith(named) ? now.mid(named.size()).split(QLatin1Char(',')) : QStringList();
-    const QStringList there = wanted.mid(named.size()).split(QLatin1Char(','), Qt::SkipEmptyParts);
-    return std::any_of(there.cbegin(), there.cend(), [&here](const QString& test) { return !here.contains(test); });
+    if (now == QLatin1String("beta") || !wanted.startsWith(named))
+        return {};
+    QStringList there = wanted.mid(named.size()).split(QLatin1Char(','), Qt::SkipEmptyParts);
+    if (now.startsWith(named)) {
+        for (const QString& test : now.mid(named.size()).split(QLatin1Char(',')))
+            there.removeAll(test);
+    }
+    return there;
+}
+bool moreTests(const QString& now, const QString& wanted)
+{
+    return (wanted == QLatin1String("beta") && now != wanted) || !missingTests(now, wanted).isEmpty();
 }
 
 // What other people see of you, and which builds this PC takes. Another PC of the account may make these
@@ -1127,7 +1132,8 @@ void Together::approveWebCode(const QString& typed)
 void Together::askToWiden()
 {
     Service* service = Service::get();
-    if (keeping().widen.isEmpty() || keeping().windows.isEmpty() || !service->signedIn())
+    // What waits is of the account it came with: somebody else who signs in here is not asked about it.
+    if (keeping().widen.isEmpty() || keeping().windows.isEmpty() || !service->signedIn() || keeping().widenFor != service->id())
         return;
     QJsonObject asked = service->box().note(service->id(), str("sync:asked")).toObject();
     QStringList what;
@@ -1163,7 +1169,13 @@ void Together::askToWiden()
     Together* one = keeping().windows.first();
     if (one->m_app && early) {
         // Asked once, and gone after a few seconds: short enough to be read whole beside the button in a small window.
-        one->m_app->toastAction(str("info"), tr("Get early versions here too?"), tr("Your other PC gets them already."), tr("Turn on"), str("together.early"));
+        const QString now = keeping().settings ? keeping().settings->property("updateChannel").toString() : QString();
+        const QStringList tests = missingTests(now, keeping().widen.value(str("updateChannel")).toString());
+        const QString test = tests.size() == 1 && tests.first() != QLatin1String("beta") ? tests.first() : QString();
+        const QString ask = !test.isEmpty()                      ? tr("Test %1 here too?").arg(test.at(0).toUpper() + test.mid(1))
+                            : now.startsWith(QLatin1String("tests:")) ? tr("Test the same versions here?")
+                                                                 : tr("Get early versions here too?");
+        one->m_app->toastAction(str("info"), ask, tr("Your other PC does already."), tr("Turn on"), str("together.early"));
     }
     if (one->m_app && !what.isEmpty())
         one->m_app->toastAction(str("info"), tr("This PC shares less than your account does"),
@@ -1183,6 +1195,11 @@ void Together::widenNow(bool early)
     }
     if (!Service::get()->signedIn() || Service::get()->id() != keeping().widenFor)
         return;
+    // "Here too": what this PC tests already stays.
+    const QString now = keeping().settings->property("updateChannel").toString();
+    const QStringList more = missingTests(now, wanted.value(str("updateChannel")).toString());
+    if (!more.isEmpty() && now.startsWith(QLatin1String("tests:")))
+        wanted.insert(str("updateChannel"), now + QLatin1Char(',') + more.join(QLatin1Char(',')));
     for (auto it = wanted.begin(); it != wanted.end(); ++it)
         keeping().settings->setProperty(it.key().toLatin1().constData(), it.value().toVariant());
 }
