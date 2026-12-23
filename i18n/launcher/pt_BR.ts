@@ -45351,8 +45351,8 @@ Tem certeza?</numerusform>
         <translation>Cor de destaque</translation>
     </message>
     <message>
-        <source>The color of the main button, selection and focus.</source>
-        <translation>A cor do botão principal, da seleção e do foco.</translation>
+        <source>The color of buttons, selection and focus. Buttons can be a little deeper.</source>
+        <translation>A cor dos botões, da seleção e do foco. Os botões podem ficar um pouco mais escuros.</translation>
     </message>
     <message>
         <source>Portal violet</source>
