@@ -50,6 +50,8 @@ FocusScope {
     // What of it can go into an instance. A modpack makes its own.
     readonly property var addable: ofCollection ? hits.filter(h => h.type !== "modpack") : []
     readonly property bool addsSome: addable.length > 0 && addable.length < hits.length
+    // Whether a modpack is among those that are not here yet is not known.
+    readonly property bool addsUnsure: comes && ofCollection && (rest.length > 0 || addsSome)
     readonly property bool coverLost: ofCollection && collection.cover ? Storefront.looks >= 0 && Storefront.look(collection.cover).w < 0 : false
     readonly property var whole: kind === "section" && Storefront.revision >= 0 ? Storefront.whole(type, place.key) : ({})
     readonly property var followed: kind === "creators" ? Creators.list : []
@@ -318,9 +320,9 @@ FocusScope {
                                     // Not with only the first of them.
                                     enabled: !view.comes
                                     visible: view.addable.length > 0
-                                    variant: view.addsSome ? "secondary" : "primary"
+                                    variant: view.addsSome || view.addsUnsure ? "secondary" : "primary"
                                     iconName: "plus"
-                                    text: view.addsSome ? qsTr("Add %1 of %2 to an instance").arg(view.addable.length).arg(view.hits.length) : qsTr("Add to an instance")
+                                    text: view.addsSome && !view.addsUnsure ? qsTr("Add %1 of %2 to an instance").arg(view.addable.length).arg(view.hits.length) : qsTr("Add to an instance")
                                     tip: view.addsSome ? qsTr("A modpack makes an instance of its own") : ""
                                     onClicked: view.host.withPopup("favoritesAdd", "FavoritesAddDialog.qml", d => d.openWith(view.addable, view.title, view.host.contextId))
                                     Keys.onDownPressed: view.focusFirst()

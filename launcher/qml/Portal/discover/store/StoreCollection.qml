@@ -126,7 +126,7 @@ Item {
             width: parent.width
             spacing: 6
             // As many icons as leave room for the count.
-            readonly property int most: Math.min(6, Math.max(0, Math.floor((width - count.implicitWidth - 6) / 32)))
+            readonly property int most: Math.min(6, Math.max(0, Math.floor((width - count.implicitWidth) / 32)))
 
             Repeater {
                 model: panel.entry ? panel.entry.items.slice(0, icons.most).map(i => i.hit) : []
@@ -141,10 +141,10 @@ Item {
                     opacity: panel.have === 0 || Discover.revision >= 0 && Util.isHere(Discover.status(modelData.id, "")) ? 1 : 0.38
                 }
             }
-            Item { visible: icons.most > 0; width: 0; height: 1 }
             Label {
                 id: count
-                width: Math.min(implicitWidth, icons.width - (icons.most > 0 ? icons.most * 32 + 6 : 0))
+                width: Math.min(implicitWidth, icons.width - icons.most * 32)
+                leftPadding: 6
                 height: 26
                 verticalAlignment: Text.AlignVCenter
                 text: panel.inside
