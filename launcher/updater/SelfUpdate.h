@@ -234,6 +234,8 @@ class Flow : public QObject {
     void writeApplied(const QString& from, const QString& to, int starts, bool back = false);
     // Whether a staged or found `version` is the one Portal wants: newer, or the pinned one it goes back to.
     bool wanted(const QString& version) const;
+    // A staged update may go in, whatever a check by hand is saying meanwhile.
+    bool goesIn() const { return m_stagedReady && !m_unopened && wanted(m_release.version); }
 
     UpdateSettings* m_settings;
     Port* m_port;

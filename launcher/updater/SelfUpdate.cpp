@@ -416,7 +416,10 @@ void Flow::found(const QList<Release>& releases, const QString& error)
     if (!error.isEmpty()) {
         m_error = error;
         schedule(kRetry);
-        if (m_checkByHand) {
+        if (m_stagedReady) {
+            // The update that waits is still whole: it stays ready, with what went wrong beside it.
+            decide();
+        } else if (m_checkByHand) {
             set(State::Failed);
         } else if (m_state == State::Checking) {
             // Nobody asked: what was known before stands.
@@ -702,7 +705,7 @@ void Flow::setGame(Game game)
 void Flow::armedGo()
 {
     m_restartArmed = false;
-    if (m_state == State::Ready)
+    if (goesIn())
         handOver(true);
     else if (way() == Way::OldUpdater && m_release.valid())
         handOverToOldUpdater();
@@ -825,13 +828,13 @@ void Flow::closing()
         return;
     // Restart now was pressed, and Portal asked about a download before it closed.
     if (restart && !m_port->sessionEnding()) {
-        if (m_state == State::Ready)
+        if (goesIn())
             handOver(true, true);
         else if (way() == Way::OldUpdater)
             handOverToOldUpdater(true);
         return;
     }
-    if (m_state != State::Ready)
+    if (!goesIn())
         return;
     // With Auto off it waits to be asked, unless Update was pressed for it.
     if (!m_settings->autoUpdate() && !m_requested)

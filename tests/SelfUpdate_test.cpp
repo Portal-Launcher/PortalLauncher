@@ -1347,6 +1347,35 @@ class SelfUpdateTest : public QObject {
         QCOMPARE(other.state(), Flow::State::Idle);
     }
 
+    // An update that waits still goes in when a check by hand has no answer yet, or fails.
+    void aCheckByHandKeepsTheStagedUpdate()
+    {
+        {
+            World w;
+            Flow flow(&w.settings, &w.port, w.places);
+            flow.begin();
+            flow.check(false);
+            w.port.answer({ release(QStringLiteral("2.2.1")) });
+            w.port.finishStage();
+            flow.check(true);
+            QCOMPARE(flow.state(), Flow::State::Checking);
+            flow.closing();
+            QCOMPARE(w.port.started.size(), 1);
+        }
+        World w;
+        Flow flow(&w.settings, &w.port, w.places);
+        flow.begin();
+        flow.check(false);
+        w.port.answer({ release(QStringLiteral("2.2.1")) });
+        w.port.finishStage();
+        flow.check(true);
+        w.port.answer({}, QStringLiteral("GitHub could not be reached."));
+        QCOMPARE(flow.state(), Flow::State::Ready);
+        QCOMPARE(flow.error(), QStringLiteral("GitHub could not be reached."));
+        flow.closing();
+        QCOMPARE(w.port.started.size(), 1);
+    }
+
     void aFailedBackgroundFetchOffersUpdate()
     {
         World w;
