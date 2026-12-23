@@ -35347,16 +35347,24 @@ Bist du sicher?</translation>
         <translation>Freunde, die du in deine Welt lässt, erfahren, welche Mods dort laufen</translation>
     </message>
     <message>
+        <source>Test %1 here too?</source>
+        <translation>%1 auch hier testen?</translation>
+    </message>
+    <message>
+        <source>Test the same versions here?</source>
+        <translation>Hier dieselben Versionen testen?</translation>
+    </message>
+    <message>
         <source>Get early versions here too?</source>
         <translation>Frühe Versionen auch hier?</translation>
     </message>
     <message>
-        <source>Your other PC gets them already.</source>
-        <translation>Dein anderer PC bekommt sie schon.</translation>
-    </message>
-    <message>
         <source>Turn on</source>
         <translation>Einschalten</translation>
+    </message>
+    <message>
+        <source>Your other PC does already.</source>
+        <translation>Dein anderer PC macht das schon.</translation>
     </message>
     <message>
         <source>This PC shares less than your account does</source>
@@ -38546,6 +38554,14 @@ Um diese Sperre zu überschreiben und trotzdem mit diesem Update fortzufahren, k
     <message>
         <source>Check for new accounts</source>
         <translation>Nach neuen Konten suchen</translation>
+    </message>
+    <message>
+        <source>Show your @name</source>
+        <translation>Deinen @Namen zeigen</translation>
+    </message>
+    <message>
+        <source>Sign in to YouTube, and your profile shows your @name with a check mark. Others can use the same title.</source>
+        <translation>Melde dich bei YouTube an, dann zeigt dein Profil deinen @Namen mit Häkchen. Den Titel können auch andere benutzen.</translation>
     </message>
     <message>
         <source>Finds %1, if you connected them on %2.</source>

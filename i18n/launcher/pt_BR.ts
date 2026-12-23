@@ -35347,16 +35347,24 @@ Tem certeza?</translation>
         <translation>os amigos que você deixa entrar no seu mundo ficam sabendo quais mods ele usa</translation>
     </message>
     <message>
+        <source>Test %1 here too?</source>
+        <translation>Testar %1 aqui também?</translation>
+    </message>
+    <message>
+        <source>Test the same versions here?</source>
+        <translation>Testar as mesmas versões aqui?</translation>
+    </message>
+    <message>
         <source>Get early versions here too?</source>
         <translation>Versões antecipadas aqui também?</translation>
     </message>
     <message>
-        <source>Your other PC gets them already.</source>
-        <translation>Seu outro PC já recebe.</translation>
-    </message>
-    <message>
         <source>Turn on</source>
         <translation>Ligar</translation>
+    </message>
+    <message>
+        <source>Your other PC does already.</source>
+        <translation>Seu outro PC já faz isso.</translation>
     </message>
     <message>
         <source>This PC shares less than your account does</source>
@@ -38546,6 +38554,14 @@ Para substituir esse bloqueio e prosseguir com esta atualização de qualquer ma
     <message>
         <source>Check for new accounts</source>
         <translation>Procurar contas novas</translation>
+    </message>
+    <message>
+        <source>Show your @name</source>
+        <translation>Mostrar seu @nome</translation>
+    </message>
+    <message>
+        <source>Sign in to YouTube, and your profile shows your @name with a check mark. Others can use the same title.</source>
+        <translation>Entre no YouTube e seu perfil mostrará seu @nome com uma marca de verificação. Outras pessoas podem usar o mesmo título.</translation>
     </message>
     <message>
         <source>Finds %1, if you connected them on %2.</source>

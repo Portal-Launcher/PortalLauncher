@@ -35604,16 +35604,24 @@ Are you sure?</source>
         <translation>друзья, которых вы впустили в свой мир, узнают, какие в нём моды</translation>
     </message>
     <message>
+        <source>Test %1 here too?</source>
+        <translation>Тестировать %1 и здесь?</translation>
+    </message>
+    <message>
+        <source>Test the same versions here?</source>
+        <translation>Тестировать здесь те же версии?</translation>
+    </message>
+    <message>
         <source>Get early versions here too?</source>
         <translation>Ранние версии и здесь?</translation>
     </message>
     <message>
-        <source>Your other PC gets them already.</source>
-        <translation>Другой ваш ПК их уже получает.</translation>
-    </message>
-    <message>
         <source>Turn on</source>
         <translation>Включить</translation>
+    </message>
+    <message>
+        <source>Your other PC does already.</source>
+        <translation>На другом вашем ПК это уже включено.</translation>
     </message>
     <message>
         <source>This PC shares less than your account does</source>
@@ -38825,6 +38833,14 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>Check for new accounts</source>
         <translation>Поискать новые</translation>
+    </message>
+    <message>
+        <source>Show your @name</source>
+        <translation>Показать ваше @имя</translation>
+    </message>
+    <message>
+        <source>Sign in to YouTube, and your profile shows your @name with a check mark. Others can use the same title.</source>
+        <translation>Войдите в YouTube, и в вашем профиле появится ваше @имя с галочкой. Такое же название канала может быть и у других.</translation>
     </message>
     <message>
         <source>Finds %1, if you connected them on %2.</source>

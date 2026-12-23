@@ -35347,16 +35347,24 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
         <translation>los amigos a los que dejas entrar en tu mundo saben qué mods usa</translation>
     </message>
     <message>
+        <source>Test %1 here too?</source>
+        <translation>¿Probar %1 también aquí?</translation>
+    </message>
+    <message>
+        <source>Test the same versions here?</source>
+        <translation>¿Probar aquí las mismas versiones?</translation>
+    </message>
+    <message>
         <source>Get early versions here too?</source>
         <translation>¿Versiones anticipadas también aquí?</translation>
     </message>
     <message>
-        <source>Your other PC gets them already.</source>
-        <translation>Tu otro PC ya las recibe.</translation>
-    </message>
-    <message>
         <source>Turn on</source>
         <translation>Activar</translation>
+    </message>
+    <message>
+        <source>Your other PC does already.</source>
+        <translation>Tu otro PC ya lo hace.</translation>
     </message>
     <message>
         <source>This PC shares less than your account does</source>
@@ -38546,6 +38554,14 @@ Para sobrescribir este bloqueo y continuar con la actualización de todos modos,
     <message>
         <source>Check for new accounts</source>
         <translation>Buscar cuentas nuevas</translation>
+    </message>
+    <message>
+        <source>Show your @name</source>
+        <translation>Mostrar tu @nombre</translation>
+    </message>
+    <message>
+        <source>Sign in to YouTube, and your profile shows your @name with a check mark. Others can use the same title.</source>
+        <translation>Inicia sesión en YouTube y tu perfil mostrará tu @nombre con una marca de verificación. Otros pueden usar el mismo título.</translation>
     </message>
     <message>
         <source>Finds %1, if you connected them on %2.</source>

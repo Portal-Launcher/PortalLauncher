@@ -38,25 +38,40 @@ Column {
     property int held: -1
     property int over: -1
 
+    // The rows are made anew in the new order. Each slides there from where it was, so the eye can follow it.
+    property var was: ({})
+    property string dropped: ""        // the one that was let go of, which lands on top of the others
+    function reorder(sites, let_go) {
+        const from = {}
+        for (let i = 0; i < lines.count; ++i)
+            from[lines.itemAt(i).site] = lines.itemAt(i).y
+        dropped = let_go || ""
+        held = -1
+        was = from
+        chosen(sites)
+        was = {}
+    }
+
     function toggle(site) {
         const list = shown.filter(s => connected.some(c => c.site === s))
-        chosen(list.indexOf(site) >= 0 ? list.filter(s => s !== site) : list.concat([site]))
+        reorder(list.indexOf(site) >= 0 ? list.filter(s => s !== site) : list.concat([site]))
         // The rows are made anew in the new order; the keyboard stays on the switch it pressed.
         Qt.callLater(() => { const there = lines.itemAt(rows.findIndex(r => r.site === site)); if (there) there.takeSwitch() })
     }
-    function move(from, to) {
+    function move(from, to, let_go) {
         if (to < 0 || to >= on || from === to)
             return
         const list = rows.slice(0, on).map(r => r.site)
         list.splice(to, 0, list.splice(from, 1)[0])
-        chosen(list)
+        reorder(list, let_go)
     }
     function names(sites) {
         const said = sites.map(PeopleLinks.siteName)
         return said.length < 2 ? said.join("") : qsTr("%1 and %2").arg(said.slice(0, -1).join(", ")).arg(said[said.length - 1])
     }
     // For scripted runs.
-    function probe() { return { rows: rows.map(r => r.site), on: on, ways: ways.map(w => w.at), waiting: waiting, problem: problem } }
+    function probe() { return { rows: rows.map(r => r.site), on: on, ways: ways.map(w => w.at), waiting: waiting, problem: problem,
+                                tops: rows.map((r, i) => Math.round(lines.itemAt(i).y)) } }
 
     spacing: 16
 
@@ -99,8 +114,19 @@ Column {
 
                 width: list.width
                 height: list.step
-                y: home
-                z: drag.active ? 2 : 1
+                // How far it still is from its place, while it slides there.
+                property real away: 0
+                readonly property bool lifted: drag.active || (slide.running && accounts.dropped === site)
+                y: home + away
+                z: lifted ? 2 : 1
+                function comeFrom(top) {
+                    if (top === undefined || top === home || Theme.reduceMotion)
+                        return
+                    away = top - home
+                    slide.restart()
+                }
+                Component.onCompleted: comeFrom(accounts.was[site])
+                NumberAnimation { id: slide; target: line; property: "away"; to: 0; duration: Theme.normal; easing.type: Easing.OutCubic }
                 Behavior on y {
                     enabled: !drag.active && accounts.held >= 0 && !Theme.reduceMotion
                     NumberAnimation { duration: Theme.fast; easing.type: Easing.OutCubic }
@@ -110,14 +136,14 @@ Column {
                     anchors.fill: parent
                     anchors.leftMargin: -8
                     anchors.rightMargin: -8
-                    visible: drag.active
+                    visible: line.lifted
                     radius: Theme.radius
                     color: Theme.raised
                     border.width: 1
                     border.color: Theme.lineStrong
                 }
                 Rectangle {
-                    visible: line.place > 0 && !drag.active
+                    visible: line.place > 0 && !line.lifted
                     width: parent.width
                     height: 1
                     color: Theme.line
@@ -166,14 +192,21 @@ Column {
                         yAxis.maximum: (accounts.on - 1) * list.step
                         onActiveChanged: {
                             if (active) {
+                                slide.stop()
+                                line.away = 0
                                 accounts.over = line.index
                                 accounts.held = line.index
                                 return
                             }
-                            const [from, to] = [line.index, accounts.over]
+                            const [from, to, top] = [line.index, accounts.over, line.y]
+                            if (from !== to) {
+                                accounts.move(from, to, line.site)
+                                return
+                            }
                             accounts.held = -1
-                            line.y = Qt.binding(() => line.home)
-                            accounts.move(from, to)
+                            accounts.dropped = line.site
+                            line.y = Qt.binding(() => line.home + line.away)
+                            line.comeFrom(top)
                         }
                     }
                     Binding {
@@ -211,19 +244,22 @@ Column {
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 10
 
-                    // What was added there since comes along when you sign in again.
+                    // What was added there since comes along when you sign in again. A channel that came by its title alone,
+                    // which others can use too, gets its @name that way, and with it the check mark.
                     Button {
                         objectName: "accountAgain-" + line.site
-                        readonly property var way: accounts.open.find(w => w.at === line.site) || null
+                        readonly property bool title: line.site === "youtube" && line.modelData.name[0] !== "@"
+                        readonly property var way: (title ? People.mine.connect || [] : accounts.open).find(w => w.at === line.site) || null
                         visible: way !== null
                         anchors.verticalCenter: parent.verticalCenter
                         variant: "ghost"
                         size: "sm"
-                        text: qsTr("Check for new accounts")
+                        text: title ? qsTr("Show your @name") : qsTr("Check for new accounts")
                         trailingIconName: "arrow-up-right"
                         busy: People.connecting === line.site
                         enabled: People.connecting.length === 0
-                        tip: way ? qsTr("Finds %1, if you connected them on %2.").arg(accounts.names(accounts.missing(way))).arg(PeopleLinks.siteName(line.site)) : ""
+                        tip: title ? qsTr("Sign in to YouTube, and your profile shows your @name with a check mark. Others can use the same title.")
+                           : way ? qsTr("Finds %1, if you connected them on %2.").arg(accounts.names(accounts.missing(way))).arg(PeopleLinks.siteName(line.site)) : ""
                         Accessible.description: tip + " " + qsTr("Opens in your browser")
                         onClicked: accounts.connectTo(line.site)
                     }

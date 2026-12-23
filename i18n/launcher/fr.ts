@@ -35347,16 +35347,24 @@ Ce journal sera envoyé vers votre %2 si possible&#x202f;; dans le cas contraire
         <translation>les amis que vous laissez entrer dans votre monde savent quels mods il utilise</translation>
     </message>
     <message>
+        <source>Test %1 here too?</source>
+        <translation>Tester %1 ici aussi ?</translation>
+    </message>
+    <message>
+        <source>Test the same versions here?</source>
+        <translation>Tester les mêmes versions ici ?</translation>
+    </message>
+    <message>
         <source>Get early versions here too?</source>
         <translation>Des versions en avance ici aussi ?</translation>
     </message>
     <message>
-        <source>Your other PC gets them already.</source>
-        <translation>Votre autre PC les reçoit déjà.</translation>
-    </message>
-    <message>
         <source>Turn on</source>
         <translation>Activer</translation>
+    </message>
+    <message>
+        <source>Your other PC does already.</source>
+        <translation>Votre autre PC le fait déjà.</translation>
     </message>
     <message>
         <source>This PC shares less than your account does</source>
@@ -38546,6 +38554,14 @@ Pour passer outre ce verrou et poursuivre quand même cette mise à jour, choisi
     <message>
         <source>Check for new accounts</source>
         <translation>Chercher de nouveaux comptes</translation>
+    </message>
+    <message>
+        <source>Show your @name</source>
+        <translation>Afficher votre @nom</translation>
+    </message>
+    <message>
+        <source>Sign in to YouTube, and your profile shows your @name with a check mark. Others can use the same title.</source>
+        <translation>Connectez-vous à YouTube, et votre profil affichera votre @nom avec une coche. D’autres peuvent utiliser le même titre.</translation>
     </message>
     <message>
         <source>Finds %1, if you connected them on %2.</source>

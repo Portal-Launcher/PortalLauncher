@@ -35089,16 +35089,24 @@ Are you sure?</source>
         <translation>你允许进入世界的好友会得知其中使用了哪些 Mod</translation>
     </message>
     <message>
+        <source>Test %1 here too?</source>
+        <translation>这里也测试 %1？</translation>
+    </message>
+    <message>
+        <source>Test the same versions here?</source>
+        <translation>这里也测试相同的版本？</translation>
+    </message>
+    <message>
         <source>Get early versions here too?</source>
         <translation>这里也用抢先版本？</translation>
     </message>
     <message>
-        <source>Your other PC gets them already.</source>
-        <translation>你的另一台电脑已经在用了。</translation>
-    </message>
-    <message>
         <source>Turn on</source>
         <translation>打开</translation>
+    </message>
+    <message>
+        <source>Your other PC does already.</source>
+        <translation>你的另一台电脑已经打开了。</translation>
     </message>
     <message>
         <source>This PC shares less than your account does</source>
@@ -38266,6 +38274,14 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>Check for new accounts</source>
         <translation>查找新账户</translation>
+    </message>
+    <message>
+        <source>Show your @name</source>
+        <translation>显示你的 @名称</translation>
+    </message>
+    <message>
+        <source>Sign in to YouTube, and your profile shows your @name with a check mark. Others can use the same title.</source>
+        <translation>登录 YouTube 后，你的个人资料会显示你的 @名称和对勾。别人也可以使用相同的标题。</translation>
     </message>
     <message>
         <source>Finds %1, if you connected them on %2.</source>
