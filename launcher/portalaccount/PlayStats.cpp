@@ -94,7 +94,8 @@ QString worldsSentNote()
     return QStringLiteral("stats:worldsSent");
 }
 
-// Games that are up, by session, as last written down: the session's record so far, its game and the last moment seen.
+// Games that are up, by session, as last written down: the session's record so far, its game and the last moment seen,
+// and where its worlds are looked for if it goes down with the launcher (`files`: { root, instance }).
 QString openNote()
 {
     return QStringLiteral("stats:open");
@@ -341,6 +342,22 @@ Afterwards lookAfterwards(const QString& root, const QString& player, qint64 sta
         }
         out.cause = causeOf(Portal::InstanceHealth::lastCrashOf(root, static_cast<double>(start), ids), mods);
     }
+    return out;
+}
+
+// The worlds and servers of a game that went down with the launcher, each as of when it was last written: that may be
+// well after the last mark.
+QJsonArray leftBehind(const QString& root, const QString& player, qint64 start)
+{
+    QJsonArray out;
+    for (const auto& value : worldsPlayed(root, dashed(player), start)) {
+        QJsonObject world = value.toObject();
+        const QString folder = QDir(root).filePath(QStringLiteral("saves/") + world.value(QStringLiteral("folder")).toString());
+        world.insert(QStringLiteral("at"), static_cast<double>(QFileInfo(WorldFiles::stats(folder, dashed(player))).lastModified().toMSecsSinceEpoch()));
+        out.append(world);
+    }
+    for (const auto& server : serversPlayed(root, dashed(player), start))
+        out.append(server);
     return out;
 }
 
@@ -1543,7 +1560,11 @@ void PlayStats::mark()
         Session now = run.session;
         now.end = run.start + std::clamp<qint64>(m_clock() - run.upAt, 0, kLongest);
         // What it ran with is not even written down on this PC without a yes.
-        open.insert(run.id, helps(run.account) ? now.mark() : withoutHelp(now.mark()));
+        QJsonObject one = helps(run.account) ? now.mark() : withoutHelp(now.mark());
+        // Only the account's own player has worlds to look for (see stopped).
+        if (!run.launch.player.isEmpty() && plain(run.launch.player) == plain(run.account))
+            one.insert(QStringLiteral("files"), QJsonObject{ { QStringLiteral("root"), run.root }, { QStringLiteral("instance"), run.instanceId } });
+        open.insert(run.id, one);
     }
     for (auto it = byAccount.cbegin(); it != byAccount.cend(); ++it)
         m_service->box().setNote(it.key(), openNote(), it.value());
@@ -1597,6 +1618,7 @@ void PlayStats::recover(const QString& account)
         if (session.start > 0 && session.end - session.start >= 5000 && wanted(account)) {
             waiting.append(helps(account) ? session.record() : withoutHelp(session.record()));
             kept = true;
+            lookForWorlds(account, session, left.value(QStringLiteral("files")).toObject());
         }
     }
     while (waiting.size() > kWaitingAtMost)
@@ -1607,6 +1629,26 @@ void PlayStats::recover(const QString& account)
     // Ended while Portal was closed, or with it. However many did, they are one reason for a round.
     if (kept)
         m_later->gameEnded(account, false);
+}
+
+void PlayStats::lookForWorlds(const QString& account, const Session& session, const QJsonObject& files)
+{
+    const QString root = files.value(QStringLiteral("root")).toString();
+    if (root.isEmpty())
+        return;
+    Running run;
+    run.game = session.game;
+    const int year = QDateTime::fromMSecsSinceEpoch(session.start).date().year();
+    const QString instanceId = files.value(QStringLiteral("instance")).toString();
+    m_later->reading(true);
+    auto* reading = new QFutureWatcher<QJsonArray>(this);
+    connect(reading, &QFutureWatcher<QJsonArray>::finished, this, [this, reading, run, account, year, instanceId] {
+        reading->deleteLater();
+        if (wanted(account))
+            sendWorlds(reading->result(), run, account, year, instanceId, m_wall());
+        m_later->reading(false);
+    });
+    reading->setFuture(QtConcurrent::run(leftBehind, root, account, session.start));
 }
 
 void PlayStats::forget()

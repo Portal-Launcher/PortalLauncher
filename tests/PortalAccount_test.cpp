@@ -3509,6 +3509,59 @@ class PortalAccountTest : public QObject {
         QCOMPARE(account.box().note(who, "stats:waiting").toArray().size(), 4);
     }
 
+    // And what was done in its worlds: nobody may ever open them again.
+    void keepsTheWorldsOfAGameTheLauncherWentDownWith()
+    {
+        QTemporaryDir dir;
+        const QString who("069a79f444e94726a5befca90e38aaf5");
+        const QString dashedWho("069a79f4-44e9-4726-a5be-fca90e38aaf5");
+        const QString other("11111111-2222-3333-4444-555555555555");
+        PortalAccount::Game game;
+        game.name = "Cobblestone Nights";
+        game.minecraft = "1.21.1";
+        const QString one = dir.filePath("one");
+        const QString two = dir.filePath("two");
+        {
+            FakeAccount account(dir.filePath("box.json"));
+            account.box().setNote(who, "stats:on", true);
+            account.offlineAs(who);
+            PortalAccount::Later later(&account);
+            PortalAccount::PlayStats stats(&account, &later);
+            qint64 clock = 5000;
+            stats.setClock([&clock] { return clock; });
+            const auto play = [&](const QString& id, const QString& root, const QString& player) {
+                PortalAccount::PlayStats::Launch launch;
+                launch.player = player;
+                stats.started(id, game, root);
+                stats.launched(id, launch);
+                stats.gameUp(id);
+            };
+            play("one", one, dashedWho);
+            play("two", two, other);
+            clock += 20 * 60 * 1000;
+            stats.mark();
+            account.box().flush();
+        }
+        // The game wrote them once more after the last mark.
+        const QByteArray stone("{\"stats\":{\"minecraft:mined\":{\"minecraft:stone\":12}}}");
+        writeWorld(one, "Mine", dashedWho, stone, {}, levelDat(0, false));
+        writeWorld(two, "Theirs", dashedWho, stone, {}, levelDat(0, false));
+
+        FakeAccount account(dir.filePath("box.json"));
+        account.offlineAs(who);
+        PortalAccount::Later later(&account);
+        PortalAccount::PlayStats stats(&account, &later);
+        QCOMPARE(account.box().note(who, "stats:waiting").toArray().size(), 2);
+        const auto worlds = [&] { return account.box().note(who, "stats:worlds").toObject(); };
+        QTRY_COMPARE(worlds().keys(), QStringList{ PortalAccount::worldKey(who, "one", "Mine") });
+        const QJsonObject mine = worlds().constBegin().value().toObject();
+        QCOMPARE(mine.value("stats").toObject().value("minecraft:mined").toObject().value("minecraft:stone").toInt(), 12);
+        QCOMPARE(mine.value("pack").toString(), QString("Cobblestone Nights"));
+        const double written = static_cast<double>(QFileInfo(one + "/saves/Mine/stats/" + dashedWho + ".json").lastModified().toMSecsSinceEpoch());
+        QCOMPARE(mine.value("at").toDouble(), written);
+        QVERIFY(!QJsonDocument(account.box().note(who, "stats:waiting").toArray()).toJson().contains("files"));
+    }
+
     // ---- what can wait goes together, and not often
 
     void sendsWhatCanWaitTogether()

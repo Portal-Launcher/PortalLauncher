@@ -194,6 +194,8 @@ class PlayStats : public QObject {
     void turnOffForInstall();
     void addSections();
     void recover(const QString& account);
+    // What was done in the worlds of a session that is recovered, once it is read: `files` is where its mark says.
+    void lookForWorlds(const QString& account, const Session& session, const QJsonObject& files);
     // The starts the last run of the launcher left open, each counted once.
     void recoverStarts(const QString& account);
     // What waits of the player's year, and of helping make Portal better.
