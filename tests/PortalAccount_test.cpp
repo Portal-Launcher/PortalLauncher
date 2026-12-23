@@ -3660,6 +3660,33 @@ class PortalAccountTest : public QObject {
         QCOMPARE(at.account.bundles.at(0).value("plays").toArray().size(), 2);
     }
 
+    // A clock that was a month ahead and is put right: neither a failed round nor a hold from then keeps anything back.
+    void waitsForNoTimeThatIsGone()
+    {
+        QTemporaryDir dir;
+        constexpr qint64 kMonth = 30LL * 24 * Rounds::kHour;
+        Rounds failed(dir.filePath("failed.json"));
+        failed.account.unreachable = true;
+        failed.now += kMonth;
+        failed.ends("a", true);
+        QTRY_COMPARE(failed.later.plannedAt(), failed.now + PortalAccount::Later::kAfterFailure);
+        failed.account.unreachable = false;
+        failed.wait(-kMonth);
+        QCOMPARE(failed.later.plannedAt(), failed.now + PortalAccount::Later::kAfterGame);
+        failed.later.sendNow();
+        QTRY_VERIFY(failed.plays.isEmpty());
+
+        Rounds held(dir.filePath("held.json"));
+        held.now += kMonth;
+        held.later.hearPace(QJsonObject{ { "level", "hold" }, { "until", static_cast<double>(held.now + Rounds::kHour) } });
+        held.ends("a", true);
+        QCOMPARE(held.later.plannedAt(), held.now + Rounds::kHour);
+        held.wait(-kMonth);
+        QCOMPARE(held.later.plannedAt(), held.now + PortalAccount::Later::kAfterGame);
+        held.later.sendNow();
+        QTRY_VERIFY(held.plays.isEmpty());
+    }
+
     // A network that opens what goes through it answers with a page of its own: nothing that waits is gone for it.
     void losesNothingToSomebodyElsesPage()
     {
