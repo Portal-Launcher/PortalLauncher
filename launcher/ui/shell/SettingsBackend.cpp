@@ -399,7 +399,7 @@ void Settings::registerKeys()
         return found ? found->defValue() : QVariant();
     };
     m_defaults =
-        QVariantMap{ { "language", QStringLiteral("en_US") },
+        QVariantMap{ { "language", QString() },
                      { "updateChannel", QStringLiteral("stable") },
                      { "autoUpdate", true },
                      { "doubleClickAction", def("EditInstanceOnDoubleClick").toBool() ? QStringLiteral("open") : QStringLiteral("play") },
