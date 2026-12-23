@@ -927,6 +927,7 @@ int WardrobeBackend::removeMany(const QStringList& skinIds)
 {
     QList<Removed> gone;
     QStringList names;
+    QStringList stuck;
     for (const QString& skinId : skinIds) {
         const SkinModel* model = m_list->skin(skinId);
         if (!model)
@@ -956,8 +957,10 @@ int WardrobeBackend::removeMany(const QStringList& skinIds)
                 kept.outfits.append(outfit);
         }
         const bool removed = scripted() ? m_list->deleteSkin(skinId, false) : (m_list->deleteSkin(skinId, true) || m_list->deleteSkin(skinId, false));
-        if (!removed)
+        if (!removed) {
+            stuck.append(skinId);
             continue;
+        }
         kept.note = m_notes->take(skinId);
         kept.draft = m_drafts->take(skinId);
         m_store->skinRemoved(skinId);
@@ -965,6 +968,10 @@ int WardrobeBackend::removeMany(const QStringList& skinIds)
         if (!kept.png.isEmpty())
             gone.append(kept);
     }
+    if (stuck.size() == 1)
+        note(QStringLiteral("error"), tr("%1 was not deleted").arg(stuck.constFirst()), tr("The file could not be removed. Another program may have it open."));
+    else if (!stuck.isEmpty())
+        note(QStringLiteral("error"), tr("%Ln skins were not deleted", "", static_cast<int>(stuck.size())), tr("Another program may have them open."));
     if (names.isEmpty())
         return 0;
     const int token = ++m_removeToken;
