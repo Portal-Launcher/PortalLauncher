@@ -17,6 +17,7 @@
 
 #include "InstanceTask.h"
 #include "SafeNames.h"
+#include "archive/ArchiveWriter.h"
 #include "discover/DiscoverHide.h"
 #include "modplatform/PackUpdateChecker.h"
 #include "modplatform/modrinth/shared/ModrinthSharedAttachment.h"
@@ -524,6 +525,35 @@ class UpdatesTest : public QObject {
         QVERIFY(plan(input).drops.isEmpty());
     }
 
+    // Switching on what somebody switched off is said beforehand, and only done for what the version there now does not need.
+    void aNeededLibraryThatIsSwitchedOffIsNamed()
+    {
+        PlanInput input;
+        input.target = fabric();
+        input.haves = { have("zoomify", "z1", "2.13", "z"), have("yacl", "y1", "3.6", "y", "YetAnotherConfigLib") };
+        input.haves[1].disabled = true;
+        Offer zoom;
+        zoom.have = input.haves.at(0);
+        zoom.to = modrinthBuild(modrinthVersion("zoomify", "z2", "2.14", "zz", "release", "2026-11-20T10:00:00Z", { need("yacl") }));
+        input.offers = { { "zoomify", zoom } };
+        input.chosen = { "zoomify" };
+        const Plan made = plan(input);
+        QVERIFY(made.adds.isEmpty());
+        QCOMPARE(made.risky, 1);
+        QCOMPARE(made.rows.first().risks.first().kind, QStringLiteral("needsOff"));
+        QVERIFY(made.rows.first().risks.first().text.contains("YetAnotherConfigLib"));
+
+        input.current.insert("zoomify", modrinthBuild(modrinthVersion("zoomify", "z1", "2.13", "z", "release", "2026-01-01T00:00:00Z", { need("yacl") })));
+        QCOMPARE(plan(input).risky, 0);
+        QVERIFY(needsOneOf(input.current.value("zoomify"), { "yacl" }));
+        QVERIFY(!needsOneOf(input.current.value("zoomify"), { "flk" }));
+
+        // A mod that is off itself starts nothing.
+        input.current.clear();
+        input.offers["zoomify"].have.disabled = true;
+        QCOMPARE(plan(input).risky, 0);
+    }
+
     void anotherModNeedingTheOldVersionIsARisk()
     {
         PlanInput input;
@@ -824,6 +854,188 @@ class UpdatesTest : public QObject {
         // Finishing it then works as any run does.
         QCOMPARE(swapOne(*found, 1, FileOps::real(Bench::index)), FileProblem::None);
         QVERIFY(QDir(bench.mods).exists("lithium-0.14.jar.disabled"));
+    }
+
+    // Every place the launcher can stop at while it swaps one file, with what the run had written down by then: a move
+    // is noted after it is made, so the note can be one behind.
+    void aStopBetweenAnyTwoMovesIsPutRight_data()
+    {
+        QTest::addColumn<QString>("kind");
+        QTest::addColumn<QString>("noted");
+        QTest::addColumn<bool>("oldOut");
+        QTest::addColumn<bool>("newIn");
+        QTest::addColumn<bool>("indexed");
+        for (const char* kind : { "replaced", "same name", "switched on", "added" }) {
+            const QString name = QString::fromLatin1(kind);
+            const bool added = name == QLatin1String("added");
+            auto row = [&name](const char* where, const char* noted, bool oldOut, bool newIn, bool indexed) {
+                QTest::newRow(qPrintable(name + QStringLiteral(": ") + QString::fromLatin1(where))) << name << QString::fromLatin1(noted) << oldOut << newIn << indexed;
+            };
+            row("nothing moved yet", "staged", false, false, false);
+            if (!added) {
+                row("old one out, not noted", "staged", true, false, false);
+                row("old one out", "out", true, false, false);
+            } else {
+                row("about to go in", "out", false, false, false);
+            }
+            row("new one in, not noted", "out", !added, true, false);
+            row("new one in", "in", !added, true, false);
+            if (name != QLatin1String("switched on")) {
+                row("index entry written", "in", !added, true, true);
+                row("on the way back, new one out again", "in", !added, false, true);
+                row("on the way back, old one home", "in", false, false, true);
+            }
+        }
+        // A disk so full that not even the notes were written.
+        QTest::newRow("replaced: new one in, nothing noted") << "replaced" << "staged" << true << true << false;
+    }
+
+    void aStopBetweenAnyTwoMovesIsPutRight()
+    {
+        QFETCH(QString, kind);
+        QFETCH(QString, noted);
+        QFETCH(bool, oldOut);
+        QFETCH(bool, newIn);
+        QFETCH(bool, indexed);
+        Bench bench;
+        SwapStep& step = bench.journal.steps[0];
+        if (kind == QLatin1String("same name")) {
+            step.newName = step.oldName;
+        } else if (kind == QLatin1String("switched on")) {
+            QVERIFY(QFile::rename(bench.mods + "/sodium-0.6.0.jar", bench.mods + "/sodium-0.6.0.jar.disabled"));
+            step.oldName = QStringLiteral("sodium-0.6.0.jar.disabled");
+            step.newName = QStringLiteral("sodium-0.6.0.jar");
+            step.install.insert(QStringLiteral("wake"), true);
+        } else if (kind == QLatin1String("added")) {
+            step.key = QStringLiteral("yacl");
+            step.oldName.clear();
+            step.newName = QStringLiteral("yacl-3.6.jar");
+        }
+        const auto before = snapshot(bench.mods);
+
+        // What a swap does up to there, by hand.
+        const QString kept = QDir(bench.journal.keptDir()).filePath(QStringLiteral("0/") + step.oldName);
+        step.slot = 0;
+        if (!step.oldName.isEmpty()) {
+            step.indexBefore = QStringList{ QStringLiteral("sodium.pw.toml") };
+            write(QDir(bench.journal.indexDir()).filePath(QStringLiteral("0-sodium.pw.toml")), read(bench.mods + "/.index/sodium.pw.toml"));
+        }
+        if (oldOut) {
+            QVERIFY(QDir().mkpath(QFileInfo(kept).absolutePath()));
+            QVERIFY(QFile::rename(QDir(bench.mods).filePath(step.oldName), kept));
+        }
+        if (newIn)
+            QVERIFY(QFile::rename(step.staged, QDir(bench.mods).filePath(step.newName)));
+        if (indexed)
+            QVERIFY(Bench::index(step));
+        step.state = noted;
+        QVERIFY(bench.journal.save());
+
+        std::optional<Journal> found = Journal::load(bench.journal.dir, bench.home());
+        QVERIFY(found.has_value());
+        const FileOps ops = FileOps::real([](const SwapStep& one) { return one.woken() || Bench::index(one); });
+        QCOMPARE(repair(*found, ops), noted == QLatin1String("staged") && !oldOut ? 0 : 1);
+        QCOMPARE(snapshot(bench.mods), before);
+        QVERIFY(!keepsOldFile(*found));
+        QCOMPARE(found->steps.at(0).state, QStringLiteral("staged"));
+        QCOMPARE(read(found->steps.at(0).staged), QByteArray("new sodium"));
+        // A second start finds nothing more to do, and finishing it and taking it back work as ever.
+        found = Journal::load(bench.journal.dir, bench.home());
+        QVERIFY(found.has_value());
+        QCOMPARE(repair(*found, ops), 0);
+        QCOMPARE(swapOne(*found, 0, ops), FileProblem::None);
+        QCOMPARE(read(QDir(bench.mods).filePath(found->steps.at(0).newName)), QByteArray("new sodium"));
+        QVERIFY(undo(*found, ops));
+        QCOMPARE(snapshot(bench.mods), before);
+    }
+
+    // The old file is out and another program holds it, so it cannot be put back: nothing throws it away meanwhile.
+    void anOldFileThatCannotGoBackYetIsNeverLetGo()
+    {
+        Bench bench;
+        const auto before = snapshot(bench.mods);
+        const QString kept = QDir(bench.journal.keptDir()).filePath(QStringLiteral("0/sodium-0.6.0.jar"));
+        QVERIFY(QDir().mkpath(QFileInfo(kept).absolutePath()));
+        QVERIFY(QFile::rename(bench.mods + "/sodium-0.6.0.jar", kept));
+        bench.journal.steps[0].slot = 0;
+        bench.journal.save();
+        const FileOps real = FileOps::real(Bench::index);
+        FileOps held = real;
+        held.move = [real](const QString& from, const QString& to) { return from.contains("/kept/") ? FileProblem::InUse : real.move(from, to); };
+        QCOMPARE(repair(bench.journal, held), 0);
+        QVERIFY(keepsOldFile(bench.journal));
+        QCOMPARE(int(swapOne(bench.journal, 0, held)), int(FileProblem::InUse));
+
+        // The rest is finished as a run of its own...
+        Journal next = carryUnfinished(bench.journal);
+        QCOMPARE(next.steps.size(), 1);
+        QCOMPARE(next.steps.at(0).key, QStringLiteral("lithium"));
+        // ...or let go, and it is still there for the next start.
+        dropUnfinished(bench.journal);
+        QCOMPARE(read(kept), QByteArray("old sodium"));
+        std::optional<Journal> later = Journal::load(bench.journal.dir, bench.home());
+        QVERIFY(later.has_value());
+        QCOMPARE(later->state, QStringLiteral("running"));
+        QCOMPARE(repair(*later, real), 1);
+        QCOMPARE(snapshot(bench.mods), before);
+        dropUnfinished(*later);
+        QVERIFY(!QFileInfo::exists(bench.journal.dir));
+    }
+
+    // The run is long over, and the mod was put in again by hand since: the old one does not come back beside it.
+    void anOldFileStaysOutBesideWhatTookItsPlace()
+    {
+        Bench bench;
+        const QString kept = QDir(bench.journal.keptDir()).filePath(QStringLiteral("0/sodium-0.6.0.jar"));
+        QVERIFY(QDir().mkpath(QFileInfo(kept).absolutePath()));
+        QVERIFY(QFile::rename(bench.mods + "/sodium-0.6.0.jar", kept));
+        write(bench.mods + "/sodium-0.7.0.jar", "newest sodium");
+        write(bench.mods + "/.index/sodium.pw.toml", toml(QStringLiteral("sodium-0.7.0.jar"), QStringLiteral("0.7.0")).toUtf8() + "\n[update.modrinth]\nmod-id = 'sodium'\n");
+        bench.journal.steps[0].slot = 0;
+        bench.journal.steps[0].state = QStringLiteral("out");
+        bench.journal.ended = 1;
+        const auto before = snapshot(bench.mods);
+        repair(bench.journal, FileOps::real(Bench::index));
+        QCOMPARE(snapshot(bench.mods), before);
+        QVERIFY(!keepsOldFile(bench.journal));
+    }
+
+    void anUndoThatWasCutOffIsDoneToTheEnd_data()
+    {
+        QTest::addColumn<bool>("sameName");
+        QTest::addColumn<bool>("oldHome");
+        QTest::newRow("new one aside") << false << false;
+        QTest::newRow("old one home") << false << true;
+        QTest::newRow("same name: new one aside") << true << false;
+        QTest::newRow("same name: old one home") << true << true;
+    }
+
+    void anUndoThatWasCutOffIsDoneToTheEnd()
+    {
+        QFETCH(bool, sameName);
+        QFETCH(bool, oldHome);
+        Bench bench;
+        SwapStep& step = bench.journal.steps[0];
+        if (sameName)
+            step.newName = step.oldName;
+        const auto before = snapshot(bench.mods);
+        const FileOps ops = FileOps::real(Bench::index);
+        QCOMPARE(swapOne(bench.journal, 0, ops), FileProblem::None);
+        QCOMPARE(swapOne(bench.journal, 1, ops), FileProblem::None);
+        const QDir kept(QDir(bench.journal.keptDir()).filePath(QStringLiteral("0")));
+        QVERIFY(QFile::rename(QDir(bench.mods).filePath(step.newName), kept.filePath(QStringLiteral("undone-") + step.newName)));
+        if (oldHome)
+            QVERIFY(QFile::rename(kept.filePath(step.oldName), QDir(bench.mods).filePath(step.oldName)));
+        bench.journal.state = QStringLiteral("undoing");
+        QVERIFY(bench.journal.save());
+
+        std::optional<Journal> found = Journal::load(bench.journal.dir, bench.home());
+        QVERIFY(found.has_value());
+        QStringList problems;
+        QVERIFY(undo(*found, ops, &problems));
+        QVERIFY(problems.isEmpty());
+        QCOMPARE(found->state, QStringLiteral("undone"));
+        QCOMPARE(snapshot(bench.mods), before);
     }
 
    private:
@@ -1162,6 +1374,28 @@ class UpdatesTest : public QObject {
         QTest::newRow("as 2.3.0 wrote it, with only the place in the list to go by") << false;
     }
 
+    // The site of a library gave no answer, so there is no file for it yet: the rest of the run is undone all the same.
+    void aRunWithSomethingNobodyAnsweredForIsStillUndone()
+    {
+        Bench bench;
+        const auto before = snapshot(bench.mods);
+        SwapStep library;
+        library.key = QStringLiteral("cf:306612");
+        library.folder = bench.mods;
+        library.indexDir = bench.mods + QStringLiteral("/.index");
+        library.newName = nameUntilKnown(library.key);
+        QVERIFY(SafeNames::isPlain(library.newName));
+        bench.journal.steps.append(library);
+        const FileOps ops = FileOps::real(Bench::index);
+        QCOMPARE(swapOne(bench.journal, 1, ops), FileProblem::None);
+        std::optional<Journal> loaded = Journal::load(bench.journal.dir, bench.home());
+        QVERIFY(loaded.has_value());
+        QCOMPARE(loaded->doneCount(), 1);
+        QCOMPARE(loaded->unfinishedCount(), 2);
+        QVERIFY(undo(*loaded, ops));
+        QCOMPARE(snapshot(bench.mods), before);
+    }
+
     // A new version is only put in after the library it needs, and not at all without it.
     void anUpdateWaitsForWhatItNeeds()
     {
@@ -1190,6 +1424,116 @@ class UpdatesTest : public QObject {
     }
 
     // A library that is there and switched off is switched on, which Undo takes back.
+    // Its site did not answer for the mod, or the mod was let go: what came along for it stays out.
+    void whatComesAlongOnlyGoesInWithAModThatNeedsIt()
+    {
+        Bench bench;
+        Journal& journal = bench.journal;
+        journal.steps[0].install.insert(QStringLiteral("needs"), QJsonArray{ QStringLiteral("library") });
+        SwapStep library;
+        library.key = QStringLiteral("library");
+        library.newName = QStringLiteral("library-1.0.jar");
+        library.install.insert(QStringLiteral("along"), true);
+        library.install.insert(QStringLiteral("needs"), QJsonArray{ QStringLiteral("base") });
+        SwapStep base;
+        base.key = QStringLiteral("base");
+        base.newName = QStringLiteral("base-1.0.jar");
+        base.install.insert(QStringLiteral("wake"), true);
+        base.install.insert(QStringLiteral("needs"), QJsonArray{ QStringLiteral("library") });
+        journal.steps.append(library);
+        journal.steps.append(base);
+        QCOMPARE(placeable(journal, { 0, 1, 2, 3 }).size(), 4);
+        QCOMPARE(placeable(journal, { 1, 2, 3 }), QList<int>{ 1 });
+        QCOMPARE(placeable(journal, { 2, 3 }), QList<int>());
+        journal.steps[0].state = QStringLiteral("done");
+        QCOMPARE(placeable(journal, { 2, 3 }).size(), 2);
+    }
+
+    // Lithium is updated while it is off, and the new Sodium needs it on.
+    void aLibraryUpdatedWhileOffIsSwitchedOnForTheModThatNeedsIt()
+    {
+        Bench bench;
+        const auto before = snapshot(bench.mods);
+        Journal& journal = bench.journal;
+        journal.steps[0].install.insert(QStringLiteral("needs"), QJsonArray{ QStringLiteral("lithium") });
+        journal.steps[1].install.insert(QStringLiteral("switchOn"), true);
+        const FileOps ops = FileOps::real(Bench::index);
+        const QDir mods(bench.mods);
+        QCOMPARE(swapOne(journal, 1, ops), FileProblem::None);
+        QVERIFY(mods.exists("lithium-0.14.jar.disabled"));
+        QList<int> on;
+        QCOMPARE(switchOnFor(journal, 0, ops, &on), FileProblem::None);
+        QCOMPARE(on, QList<int>{ 1 });
+        QVERIFY(mods.exists("lithium-0.14.jar"));
+        // Sodium did not go in: Lithium is off again.
+        switchBack(journal, on, ops);
+        QVERIFY(mods.exists("lithium-0.14.jar.disabled"));
+        QVERIFY(!mods.exists("lithium-0.14.jar"));
+        on.clear();
+        QCOMPARE(switchOnFor(journal, 0, ops, &on), FileProblem::None);
+        QCOMPARE(swapOne(journal, 0, ops), FileProblem::None);
+        QVERIFY(mods.exists("lithium-0.14.jar"));
+        std::optional<Journal> loaded = Journal::load(journal.dir, bench.home());
+        QVERIFY(loaded.has_value());
+        QVERIFY(undo(*loaded, ops));
+        QCOMPARE(snapshot(bench.mods), before);
+    }
+
+    // A library that comes along is in the folder already, under another name and out of any list.
+    void aTwinInTheFolderIsUsedAsItIsThere()
+    {
+        const auto jar = [](const QString& path, const QString& id, const QString& version, const QByteArray& needs = {}) {
+            QDir().mkpath(QFileInfo(path).absolutePath());
+            QFile::remove(path);
+            MMCZip::ArchiveWriter zip(path);
+            QVERIFY(zip.open().has_value());
+            QVERIFY(zip.addFile(QStringLiteral("fabric.mod.json"), QByteArray("{\"schemaVersion\":1,\"id\":\"") + id.toUtf8() + "\",\"version\":\"" + version.toUtf8()
+                                                                      + "\",\"depends\":{" + needs + "}}")
+                        .has_value());
+            QVERIFY(zip.close().has_value());
+        };
+        Bench bench;
+        Journal& journal = bench.journal;
+        journal.steps[0].install.insert(QStringLiteral("needs"), QJsonArray{ QStringLiteral("library") });
+        jar(journal.steps.at(0).staged, QStringLiteral("sodium"), QStringLiteral("0.6.5"), "\"library\":\">=1.5.0\"");
+        SwapStep library;
+        library.key = QStringLiteral("library");
+        library.folder = bench.mods;
+        library.indexDir = bench.mods + QStringLiteral("/.index");
+        library.newName = QStringLiteral("library-2.0.jar");
+        library.staged = QDir(journal.newDir()).filePath(library.newName);
+        library.state = QStringLiteral("staged");
+        library.install.insert(QStringLiteral("along"), true);
+        jar(library.staged, QStringLiteral("library"), QStringLiteral("2.0.0"));
+        journal.steps.append(library);
+        const QString loader = QStringLiteral("fabric");
+        const QStringList held{ QStringLiteral("lib-by-hand.jar") };
+
+        // Too old and pinned: nothing is touched, and it is said.
+        const QString off = bench.mods + QStringLiteral("/lib-by-hand.jar.disabled");
+        jar(off, QStringLiteral("library"), QStringLiteral("1.4.0"));
+        bool isHeld = false;
+        QVERIFY(!alreadyThere(journal, 2, loader, held, &isHeld));
+        QVERIFY(isHeld);
+        QVERIFY(journal.steps.at(2).oldName.isEmpty());
+
+        // New enough: it is switched on, pinned or not, and undo switches it off again.
+        QVERIFY(QFile::remove(off));
+        jar(off, QStringLiteral("library"), QStringLiteral("1.60.0"));
+        const auto before = snapshot(bench.mods);
+        isHeld = false;
+        QVERIFY(!alreadyThere(journal, 2, loader, held, &isHeld));
+        QVERIFY(!isHeld);
+        QVERIFY(journal.steps.at(2).woken());
+        const FileOps ops = FileOps::real([](const SwapStep&) { return true; });
+        QCOMPARE(swapOne(journal, 2, ops), FileProblem::None);
+        QCOMPARE(read(bench.mods + QStringLiteral("/lib-by-hand.jar")), before.value(QStringLiteral("lib-by-hand.jar.disabled")));
+        QVERIFY(!QFileInfo::exists(off));
+        QVERIFY(!QFileInfo::exists(bench.mods + QStringLiteral("/library-2.0.jar")));
+        QVERIFY(undo(journal, ops));
+        QCOMPARE(snapshot(bench.mods), before);
+    }
+
     void aSleepingLibraryIsWokenAndPutBackToSleep()
     {
         Bench bench;
@@ -1240,13 +1584,21 @@ class UpdatesTest : public QObject {
         QCOMPARE(twin->fileName, QStringLiteral("lib-from-elsewhere.jar"));
         QCOMPARE(twin->version, QStringLiteral("1.4.0"));
 
-        // Switched off, it does nothing for anyone.
+        // Switched off it only has to be switched on, where it is new enough: what would come in can even be older.
         there[1].says = jar(QStringLiteral("library"), QStringLiteral("1.6.0"));
         there[1].on = false;
         twin = twinOf(there, added, library, askers, fabricLoader);
         QVERIFY(twin.has_value());
-        QVERIFY(!twin->enough);
+        QVERIFY(twin->enough);
+        QVERIFY(!twin->on);
         QCOMPARE(twin->fileName, QStringLiteral("lib-from-elsewhere.jar.disabled"));
+        // Of two that are off the one that will do is taken, and one that is on comes before both.
+        there.insert(1, Runtime::ModFile{ QStringLiteral("lib-old.jar"), false, jar(QStringLiteral("library"), QStringLiteral("1.4.0")) });
+        QCOMPARE(twinOf(there, added, library, askers, fabricLoader)->fileName, QStringLiteral("lib-from-elsewhere.jar.disabled"));
+        there.append(Runtime::ModFile{ QStringLiteral("lib-on.jar"), true, jar(QStringLiteral("library"), QStringLiteral("1.4.0")) });
+        twin = twinOf(there, added, library, askers, fabricLoader);
+        QCOMPARE(twin->fileName, QStringLiteral("lib-on.jar"));
+        QVERIFY(!twin->enough);
     }
 
     // A mod with a hundred newer builds for other games: the ones for this game are what the list is for.
@@ -1281,6 +1633,25 @@ class UpdatesTest : public QObject {
         QCOMPARE(needOn(quiltedApi, QStringLiteral("fabric")), fabricApi);
         QCOMPARE(needOn(fabricApi, QStringLiteral("neoforge")), fabricApi);
         QCOMPARE(needOn(QStringLiteral("cf:306612"), QStringLiteral("quilt")), QStringLiteral("cf:634179"));
+        // Quilt runs Fabric's own as well, so the one that is there counts. Fabric does not run Quilt's.
+        QCOMPARE(needOn(fabricApi, QStringLiteral("quilt"), { fabricApi }), fabricApi);
+        QCOMPARE(needOn(quiltedApi, QStringLiteral("quilt"), { fabricApi }), fabricApi);
+        QCOMPARE(needOn(fabricApi, QStringLiteral("quilt"), { fabricApi, quiltedApi }), quiltedApi);
+        QCOMPARE(needOn(fabricApi, QStringLiteral("fabric"), { quiltedApi }), fabricApi);
+        QCOMPARE(needsOn(fabricApi, QStringLiteral("quilt")).join(' '), quiltedApi + ' ' + fabricApi);
+
+        PlanInput input;
+        input.target = fabric();
+        input.target.loader = QStringLiteral("quilt");
+        input.haves = { have("zoomify", "z1", "2.13", "z"), have(fabricApi, "f1", "0.100", "f") };
+        Offer zoom;
+        zoom.have = input.haves.at(0);
+        zoom.to = modrinthBuild(modrinthVersion("zoomify", "z2", "2.14", "zz", "release", "2026-11-20T10:00:00Z", { need(fabricApi) }));
+        input.offers = { { "zoomify", zoom } };
+        input.chosen = { "zoomify" };
+        QVERIFY(plan(input).adds.isEmpty());
+        input.haves.removeLast();
+        QCOMPARE(plan(input).adds, QStringList{ quiltedApi });
 
         const QStringList released{ QStringLiteral("release") };
         Build old = modrinthBuild(modrinthVersion("library", "l1", "1.0", "a", "release", "2026-01-01T00:00:00Z"));
@@ -1294,6 +1665,12 @@ class UpdatesTest : public QObject {
         // A beta when there is nothing else: the mod does not start without it.
         QCOMPARE(buildForNeed({ beta, forge }, QString(), loaders, released).id, QStringLiteral("l2"));
         QVERIFY(!buildForNeed({ forge }, QString(), loaders, released).valid());
+        // One that does not say what it is for can be for another loader.
+        Build silent = forge;
+        silent.id = QStringLiteral("l4");
+        silent.loaders.clear();
+        QCOMPARE(buildForNeed({ silent, beta }, QString(), loaders, released).id, QStringLiteral("l2"));
+        QCOMPARE(buildForNeed({ silent }, QString(), loaders, released).id, QStringLiteral("l4"));
     }
 
     // The first mod did not go in, so finishing the rest later takes it out of the list, and the others move up.
@@ -1305,9 +1682,11 @@ class UpdatesTest : public QObject {
         const FileOps ops = FileOps::real(Bench::index);
         QCOMPARE(swapOne(bench.journal, 1, ops), FileProblem::None);
         QCOMPARE(bench.journal.steps.at(1).slot, 1);
-        if (!noted)
-            bench.journal.steps[1].slot = -1;
         Journal next = carryUnfinished(bench.journal);
+        if (!noted) {
+            bench.journal.steps[0].slot = -1;
+            bench.journal.save();
+        }
         QCOMPARE(swapOne(next, 0, ops), FileProblem::None);
 
         std::optional<Journal> later = Journal::load(next.dir, bench.home());

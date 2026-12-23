@@ -164,24 +164,41 @@ QStringList Build::requiredKeys(const QString& loader) const
     return out;
 }
 
-QString needOn(const QString& key, const QString& loader)
+QStringList needsOn(const QString& key, const QString& loader)
 {
     const bool quilt = loader == QLatin1String("quilt");
     if (key.isEmpty() || (!quilt && loader != QLatin1String("fabric")))
-        return key;
+        return { key };
     const QString site = Discovery::sourceOfKey(key);
     const auto provider = site == QLatin1String("curseforge") ? ModPlatform::ResourceProvider::FLAME : ModPlatform::ResourceProvider::MODRINTH;
     const QString raw = Discovery::rawIdOfKey(key);
     for (const ModPlatform::OverrideDep& over : ModPlatform::getOverrideDeps()) {
-        if (over.provider == provider && raw == (quilt ? over.fabric : over.quilt))
-            return Discovery::projectKey(site, quilt ? over.quilt : over.fabric);
+        if (over.provider != provider || (raw != over.fabric && raw != over.quilt))
+            continue;
+        const QString fabric = Discovery::projectKey(site, over.fabric);
+        return quilt ? QStringList{ Discovery::projectKey(site, over.quilt), fabric } : QStringList{ fabric };
     }
-    return key;
+    return { key };
+}
+
+bool needsOneOf(const Build& build, const QStringList& either)
+{
+    return std::any_of(build.needs.cbegin(), build.needs.cend(),
+                       [&either](const Build::Need& need) { return need.kind == QLatin1String("required") && either.contains(need.key); });
+}
+
+QString needOn(const QString& key, const QString& loader, const QSet<QString>& there)
+{
+    const QStringList either = needsOn(key, loader);
+    const auto one = std::find_if(either.cbegin(), either.cend(), [&there](const QString& name) { return there.contains(name); });
+    return one != either.cend() ? *one : either.constFirst();
 }
 
 Build buildForNeed(const QList<Build>& builds, const QString& versionId, const QStringList& loaders, const QStringList& channels)
 {
-    const auto rank = [&channels](const Build& build) { return build.channel == QLatin1String("release") ? 2 : accepts(channels, build.channel) ? 1 : 0; };
+    const auto rank = [&channels](const Build& build) {
+        return (build.loaders.isEmpty() ? 0 : 3) + (build.channel == QLatin1String("release") ? 2 : accepts(channels, build.channel) ? 1 : 0);
+    };
     Build best;
     for (const Build& build : builds) {
         if (!build.valid() || !build.listed() || build.fileName.isEmpty())
@@ -859,8 +876,26 @@ Plan plan(const PlanInput& input)
         return known.isEmpty() ? key : known;
     };
     QHash<QString, const Have*> haves;
-    for (const Have& have : input.haves)
+    QSet<QString> on;
+    QSet<QString> off;
+    for (const Have& have : input.haves) {
         haves.insert(have.key, &have);
+        (have.disabled ? off : on).insert(have.key);
+    }
+    // What does for a need in this instance: one that is on before one that is off.
+    auto needHere = [&](const QString& key) {
+        const QString one = needOn(key, input.target.loader, on);
+        return on.contains(one) ? one : needOn(key, input.target.loader, off);
+    };
+    auto requiredOf = [&](const Build& build) {
+        QStringList keys;
+        for (const QString& key : build.requiredKeys(input.target.loader)) {
+            const QString one = needHere(key);
+            if (!keys.contains(one))
+                keys.append(one);
+        }
+        return keys;
+    };
     QSet<QString> chosen;
     for (const QString& key : input.chosen) {
         if (input.offers.contains(key))
@@ -877,7 +912,7 @@ Plan plan(const PlanInput& input)
             if (have.key == except || have.key == wanted)
                 continue;
             for (const Build::Need& need : needsAfter(have.key)) {
-                if (need.kind == QLatin1String("required") && needOn(need.key, input.target.loader) == wanted)
+                if (need.kind == QLatin1String("required") && needHere(need.key) == wanted)
                     return true;
             }
         }
@@ -900,10 +935,22 @@ Plan plan(const PlanInput& input)
         row.changelogHtml = offer.to.changelogHtml;
         row.browserOnly = offer.to.browserOnly();
 
-        const QStringList newNeeds = offer.to.requiredKeys(input.target.loader);
+        const QStringList newNeeds = requiredOf(offer.to);
+        const QStringList oldNeeds = requiredOf(input.current.value(key));
         for (const QString& need : newNeeds) {
-            if (haves.contains(need))
+            if (haves.contains(need)) {
+                // Somebody switched it off, which is no trouble until now. What the version there now does without, the new
+                // one can do without too.
+                const Have* there = haves.value(need);
+                if (there->disabled && there->type == QLatin1String("mod") && !offer.have.disabled && !oldNeeds.contains(need)) {
+                    const QString name = there->title.isEmpty() ? there->fileName : there->title;
+                    row.risks.append({ QStringLiteral("needsOff"),
+                                       input.bringsNeeds ? tr("It needs %1, which is switched off. The update switches it on.").arg(name)
+                                                         : tr("It needs %1, which is switched off.").arg(name),
+                                       need });
+                }
                 continue;
+            }
             if (input.bringsNeeds) {
                 row.adds.append(need);
                 continue;
@@ -912,7 +959,7 @@ Plan plan(const PlanInput& input)
             row.risks.append({ QStringLiteral("needsMissing"),
                                name.isEmpty() ? tr("It needs a library that is not in this instance.") : tr("It needs %1, which is not in this instance.").arg(name), QString() });
         }
-        for (const QString& old : input.current.value(key).requiredKeys(input.target.loader)) {
+        for (const QString& old : oldNeeds) {
             if (newNeeds.contains(old) || !haves.contains(old) || chosen.contains(old))
                 continue;
             if (!neededByOthers(old, key))

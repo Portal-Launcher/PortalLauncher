@@ -50,6 +50,11 @@ struct SwapStep {
     bool finished() const { return state == QLatin1String("done"); }
     // Only switched on, since a new version of another mod needs it: the file stays the one it was.
     bool woken() const { return install.value(QStringLiteral("wake")).toBool(); }
+    // Only there for another mod's new version, which needs it: brought in or switched on, never without that.
+    bool along() const { return woken() || install.value(QStringLiteral("along")).toBool(); }
+    // An update of a library that is switched off, and that a new version of another mod needs switched on. It goes in as
+    // it is, and is switched on when that mod goes in.
+    bool switchesOn() const { return install.value(QStringLiteral("switchOn")).toBool(); }
     // The steps of the same run that have to be in before this one, by key.
     QStringList needs() const;
 };
@@ -72,7 +77,7 @@ struct Journal {
     QString instanceId;
     qint64 started = 0;
     qint64 ended = 0;
-    // running, done, undone
+    // running, done, undoing, undone
     QString state = QStringLiteral("running");
     QList<SwapStep> steps;
 
@@ -99,6 +104,10 @@ struct FileOps {
     static FileOps real(std::function<bool(const SwapStep&)> index);
 };
 
+// What the file of a step is called until its site has said what there is of the project `key`. A run is only read back
+// when every name in it is one, so a step never goes without.
+QString nameUntilKnown(const QString& key);
+
 // The index entries in `indexDir` that name `fileName`.
 QStringList entriesNaming(const QString& indexDir, const QString& fileName);
 
@@ -107,16 +116,23 @@ QStringList entriesNaming(const QString& indexDir, const QString& fileName);
 // index are as they were before the call, and the step says why.
 FileProblem swapOne(Journal& journal, int step, const FileOps& ops);
 
+// Switches on what a step needs and what is in, but switched off, where the run found that it has to be on. The places it
+// switched are added to `on`; switchBack undoes them when the step did not go in after all.
+FileProblem switchOnFor(Journal& journal, int step, const FileOps& ops, QList<int>* on);
+void switchBack(Journal& journal, const QList<int>& on, const FileOps& ops);
+
 // Which of the steps `staged` can go in now, in the order to put them in: each after what it needs. One that needs a
-// step which is neither in nor among them waits. `letGo` are steps nobody waits for: the old file of them is there.
+// step which is neither in nor among them waits, and what comes along waits for a mod that needs it. `letGo` are steps
+// nobody waits for: the old file of them is there.
 QList<int> placeable(const Journal& journal, const QList<int>& staged, const QStringList& letGo = {});
 
 // The same mod as a library that is about to be added, there under another name or from another site.
 struct Twin {
     QString fileName;  // as it lies there, ".disabled" and all
     QString version;
-    // It is on, and new enough for everyone in the run who needs it.
+    // New enough for everyone in the run who needs it.
     bool enough = false;
+    bool on = true;
 };
 std::optional<Twin> twinOf(const QList<Runtime::ModFile>& there,
                            const QString& addedName,
@@ -124,12 +140,21 @@ std::optional<Twin> twinOf(const QList<Runtime::ModFile>& there,
                            const QList<Runtime::JarSays>& askers,
                            const QString& loader);
 // Looks for the twin of a staged library on the disk. True when it is good enough, so the library is not to be put in
-// beside it. One that is switched off or too old becomes the old file of the step, and is replaced.
-bool alreadyThere(Journal& journal, int step, const QString& loader);
+// beside it. One that is good enough but switched off is switched on by the step in its place. One that is too old
+// becomes the old file of the step, and is replaced; `held` are the files somebody holds at their version, and with one
+// of those `isHeld` says so and nothing is changed.
+bool alreadyThere(Journal& journal, int step, const QString& loader, const QStringList& held = {}, bool* isHeld = nullptr);
 
-// After a run that stopped in the middle: a step caught between "out" and "done"
-// gets its old file back. Returns how many steps it put right.
+// After a run that stopped in the middle: a step caught between "out" and "done", or right before either was noted,
+// gets its old file back. One whose files cannot be moved right now stays as it is. Returns how many steps it put right.
 int repair(Journal& journal, const FileOps& ops);
+
+// Whether a step still waits for its old file to be put back: its run's folder then has the only copy and stays.
+bool keepsOldFile(const Journal& journal);
+
+// Takes the steps a run did not finish out of it, and lets its folder go when nothing is left in it. A step that still
+// waits for its old file stays, and the run stays one the next start puts right.
+void dropUnfinished(Journal& journal);
 
 // The steps of a cut-off run it did not finish, as a run of their own beside it, with the
 // files it had already fetched moved over. The old run then keeps only what it finished,

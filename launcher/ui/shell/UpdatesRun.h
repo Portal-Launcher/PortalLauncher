@@ -52,7 +52,7 @@ class UpdateRun : public QObject {
     void dropStep(const QString& key);
     // What else in this run has to be in before this step.
     void setNeeds(const QString& key, const QStringList& needs);
-    // A library that is updated in this run while switched off, and is needed now: it goes in switched on.
+    // A library that is updated in this run while switched off, and is needed now: it is on once the mod that needs it is in.
     void switchOn(const QString& key);
     // The queue's turn came.
     void begin();
@@ -106,6 +106,8 @@ class UpdateRun : public QObject {
         QHash<QString, Updates::FileProblem> problems;
         // Libraries the folder turned out to have already.
         QStringList there;
+        // Libraries that are there in a version that is too old, and that somebody holds at it.
+        QStringList held;
     };
 
     int indexOf(const QString& key) const;
@@ -113,6 +115,7 @@ class UpdateRun : public QObject {
     // The files that are here and can go in now, each after what it needs.
     QList<int> placeable() const;
     void waitOut(Item& item);
+    QString again(int at) const;
     void reviveNeeds(int at);
     void takeOut(int at);
     void pump();

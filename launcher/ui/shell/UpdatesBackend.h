@@ -161,7 +161,7 @@ class UpdatesBackend : public QObject {
     Q_INVOKABLE void lab(const QVariantMap& command);
 
     // Files of an instance changed here (an install, a run, an undo): offers follow without asking the sites.
-    void refreshLocal(const QString& instanceId);
+    void refreshLocal(const QString& instanceId, const std::function<void()>& then = {});
     // Files switched, removed or put back by hand: what is counted and offered follows the folder at once.
     void filesChanged(const QString& instanceId);
     // Pins changed somewhere else (the instance's own version dialog).
@@ -215,6 +215,10 @@ class UpdatesBackend : public QObject {
     void publish(const QString& instanceId);
     void bump();
     void loadRuns(const QString& instanceId);
+    // The mods somebody pinned, by file name without ".disabled".
+    QStringList pinnedFiles(const QString& instanceId);
+    // A version picked by hand was held there; once its run is undone the hold goes back to what it was.
+    void releasePicks(const QString& instanceId, const ::Updates::Journal& journal);
     void nameUnknown(const QString& instanceId);
     // Asks the sites what these projects are called, those not known yet; `then` runs either way.
     void nameKeys(const QStringList& keys, const std::function<void()>& then);

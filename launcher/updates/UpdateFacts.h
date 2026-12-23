@@ -81,13 +81,19 @@ QString flameVersionNumber(const QString& displayName, const QStringList& gameVe
 // for Minecraft 1.20.1, which was still Forge under another name then. Empty for an instance with none.
 QStringList loadersThatRun(const QString& loader, const QString& mcVersion);
 
-// What a build that needs the project `key` needs on this loader: on Quilt a few Fabric libraries have a twin that takes
-// their place, and the same the other way round on Fabric.
-QString needOn(const QString& key, const QString& loader);
+// The projects that do for a build which needs the project `key` on this loader, the one it would rather have first. On
+// Quilt a few Fabric libraries have a twin that takes their place, and either of the two is enough; not every version of
+// the game has the twin. Fabric runs its own only.
+QStringList needsOn(const QString& key, const QString& loader);
+// Whether the build needs any of `either`, as needsOn gives them.
+bool needsOneOf(const Build& build, const QStringList& either);
+// The one of them that counts: one there is in `there`, else the first.
+QString needOn(const QString& key, const QString& loader, const QSet<QString>& there = {});
 
 // The build of a needed library to take out of what its site has for the instance's game: the one asked for by id, else
 // the newest release, else the newest of the channels a person accepts, else the newest there is, since the mod does not
-// start without it. Not valid when none is for one of these loaders.
+// start without it. One that does not say which loader it is for only comes after all that do. Not valid when none is for
+// one of these loaders.
 Build buildForNeed(const QList<Build>& builds, const QString& versionId, const QStringList& loaders, const QStringList& channels);
 
 // Whether a build is for this version of the game. One that does not say is taken to be.
@@ -247,7 +253,7 @@ Tally tally(const QHash<QString, Offer>& offers, const std::function<bool(const 
 
 // What taking some of the offered updates would do.
 struct Risk {
-    QString kind;  // pack, needsOld, needsMissing, browser, channel, game, loader, withdrawn
+    QString kind;  // pack, needsOld, needsMissing, needsOff, browser, channel, game, loader, withdrawn
     QString text;
     QString by;    // the project the risk comes from, when it is another one
 };
