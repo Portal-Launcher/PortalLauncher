@@ -10,7 +10,7 @@ import "Units.js" as Units
 // The panel knows nothing about where it is shown. Setup puts it between its
 // own heading and footer and drives it through primary() and secondary(); a
 // dialog turns showActions on and listens for finished() and cancelled().
-// `backend` is the launcher's importer (Setup.importer): launchers, notFound,
+// `backend` is the launcher's importer (Setup.importer): launchers, notFound, emptyFolder,
 // scanning, candidateCount, selectedCount, selectedBytes, copyBytes, freeBytes,
 // linkAvailable, linkShared, importState, importProgress, importCurrent,
 // importResult, setLauncherSelected(), importSelected(), cancelImport() and
@@ -45,6 +45,8 @@ Item {
     // The drive the library is on has room for what is chosen.
     readonly property bool fits: backend.freeBytes <= 0 || backend.copyBytes <= backend.freeBytes
     readonly property var outcome: backend.importResult
+    // What a look in a folder somebody picked came to, when that is nothing.
+    readonly property string vain: backend.emptyFolder.length > 0 ? qsTr("Nothing to import was found in %1.").arg(backend.emptyFolder) : ""
     readonly property int chosen: backend.selectedCount
     readonly property bool stacked: compact || width < 640
     readonly property var rows: {
@@ -119,7 +121,9 @@ Item {
             // A on a controller ticks the box it is on; it does not start the import.
             if (Pad.active && Pad.focusItem && Pad.focusItem.checkable === true)
                 return
-            primary()
+            // Held down is one press: the end of an import does not close itself.
+            if (!event.isAutoRepeat)
+                primary()
             event.accepted = true
         }
     }
@@ -150,7 +154,7 @@ Item {
         Label {
             visible: !panel.looking
             width: Math.min(parent.width, 660)
-            text: qsTr("Looked for %1.").arg(panel.backend.notFound.join(", "))
+            text: (panel.vain.length > 0 ? panel.vain + " " : "") + qsTr("Looked for %1.").arg(panel.backend.notFound.join(", "))
             color: Theme.textMuted
             wrapMode: Text.WordWrap
             elide: Text.ElideNone
@@ -224,6 +228,8 @@ Item {
 
                         readonly property bool open: panel.expanded[row.launcher.launcherId] === true
                         readonly property int total: row.launcher.instances.length
+                        // Without what an earlier import brought in: that is ticked off already.
+                        readonly property int offered: row.launcher.offeredCount
                         // taller than 56 when the folder path needs a second line
                         readonly property real need: Math.max(56, headText.height + 22)
 
@@ -258,10 +264,10 @@ Item {
                             x: 12
                             anchors.verticalCenter: parent.verticalCenter
                             tristate: true
-                            enabled: panel.phase === "idle"
+                            enabled: panel.phase === "idle" && head.offered > 0
                             Accessible.name: qsTr("Import everything from %1").arg(row.launcher.name)
                             nextCheckState: function() {
-                                const want = row.launcher.selectedCount < head.total
+                                const want = row.launcher.selectedCount < head.offered
                                 panel.backend.setLauncherSelected(row.launcher, want)
                                 return want ? Qt.Checked : Qt.Unchecked
                             }
@@ -269,7 +275,7 @@ Item {
                             Binding {
                                 target: all
                                 property: "checkState"
-                                value: row.launcher.selectedCount === 0 ? Qt.Unchecked : row.launcher.selectedCount === head.total ? Qt.Checked : Qt.PartiallyChecked
+                                value: row.launcher.selectedCount === head.offered ? Qt.Checked : row.launcher.selectedCount === 0 ? Qt.Unchecked : Qt.PartiallyChecked
                             }
                         }
 
@@ -375,10 +381,11 @@ Item {
                             Label {
                                 anchors.verticalCenter: parent.verticalCenter
                                 visible: panel.phase === "idle"
-                                text: row.launcher.selectedCount === head.total ? qsTr("%Ln instances", "", head.total)
-                                    : qsTr("%1 of %2").arg(row.launcher.selectedCount).arg(head.total)
+                                text: head.offered === 0 ? qsTr("%1 of %2 done").arg(head.total).arg(head.total)
+                                    : row.launcher.selectedCount === head.offered ? qsTr("%Ln instances", "", head.offered)
+                                    : qsTr("%1 of %2").arg(row.launcher.selectedCount).arg(head.offered)
                                 role: "meta"
-                                color: Theme.textMuted
+                                color: head.offered === 0 ? Theme.positive : Theme.textMuted
                             }
                             Label {
                                 anchors.verticalCenter: parent.verticalCenter
@@ -402,8 +409,6 @@ Item {
                             Accessible.name: qsTr("%1: %2").arg(row.launcher.name).arg(tip)
                             rotation: head.open ? 0 : -90
                             onClicked: panel.toggle(row.launcher, activeFocus)
-                            Keys.onReturnPressed: clicked()
-                            Keys.onEnterPressed: clicked()
 
                             // The rows were rebuilt under the focused arrow: take focus back
                             // once the new row is in the window.
@@ -552,7 +557,8 @@ Item {
             visible: text.length > 0
             // Every launcher that was looked for, or the first few when the row has no room for all.
             readonly property var missing: panel.backend.notFound
-            text: missing.length === 0 ? ""
+            text: panel.vain.length > 0 ? panel.vain
+                : missing.length === 0 ? ""
                 : missing.length <= 3 || panel.width >= 900 ? qsTr("Not on this PC: %1.").arg(missing.join(", "))
                 : qsTr("Not on this PC: %1 and %2 more.").arg(missing.slice(0, 2).join(", ")).arg(missing.length - 2)
             width: Math.min(implicitWidth, panel.width - look.width - 6)
@@ -564,6 +570,8 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             variant: "ghost"
             size: "sm"
+            // Nothing is looked for while instances come in: the list they come from would be replaced.
+            enabled: panel.phase !== "running"
             iconName: "folder-search"
             text: qsTr("Look in another folder")
             onClicked: panel.backend.lookElsewhere()

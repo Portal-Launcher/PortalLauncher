@@ -101,8 +101,6 @@ FocusScope {
                 text: qsTr("All statistics")
                 trailingIconName: "arrow-right"
                 onClicked: week.statsRequested()
-                Keys.onReturnPressed: clicked()
-                Keys.onEnterPressed: clicked()
                 Accessible.onPressAction: clicked()
             }
         }

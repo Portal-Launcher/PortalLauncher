@@ -166,7 +166,8 @@ FocusScope {
     }
 
     function askToSkip() {
-        if (returning)
+        // On the last screen there is nothing left to skip.
+        if (returning || step === "done")
             leave(false)
         else
             skipDialog.open()
@@ -286,6 +287,11 @@ FocusScope {
             flow.hurry()
             event.accepted = true
         } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+            // Held down is one press: it must not go on through the steps and start a sign-in or an import.
+            if (event.isAutoRepeat) {
+                event.accepted = true
+                return
+            }
             flow.keyboardDriven = true
             // Enter presses the button that has focus; anywhere else it is the step's way forward.
             const w = flow.Window.window
@@ -734,8 +740,6 @@ FocusScope {
                 variant: "primary"
                 text: qsTr("Skip setup")
                 focus: true
-                Keys.onReturnPressed: clicked()
-                Keys.onEnterPressed: clicked()
                 onClicked: {
                     skipDialog.close()
                     flow.leave(true)

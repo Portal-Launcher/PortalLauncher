@@ -81,6 +81,13 @@ Item {
             pages.focusPage(page)
     }
 
+    // After setup or the import over the page is gone. What has taken the keyboard since keeps it.
+    function takeBackFocus() {
+        const w = Window.window
+        if (w && !Setup.needed && (w.activeFocusItem === null || w.activeFocusItem === w.contentItem))
+            giveFocus()
+    }
+
     // Ctrl+N, the palette and the Library's button all open the one create
     // dialog, over whatever page is showing. It is built the first time it is asked for.
     function newInstance(preset) {
@@ -204,8 +211,8 @@ Item {
             showPerson(args.id, args.name || "", args)
             return
         }
-        // Gone from a profile to something on it: the way back leads to the profile again.
-        if (person !== null && trailIndex >= 0)
+        // Gone from a profile to something on it: the way back leads to the profile again, and only then.
+        if (trailIndex >= 0)
             trail[trailIndex].person = person
         closePerson()
         if (!available(name)) {
@@ -326,6 +333,8 @@ Item {
         }
         if (trailIndex <= 0)
             return
+        // No profile is open here now: coming forward again shows the page alone.
+        trail[trailIndex].person = null
         trailIndex--
         show(trail[trailIndex].page, trail[trailIndex].args)
         if (trail[trailIndex].person)
@@ -335,6 +344,7 @@ Item {
     function forward() {
         if (trailIndex >= trail.length - 1)
             return
+        trail[trailIndex].person = person
         closePerson()
         trailIndex++
         show(trail[trailIndex].page, trail[trailIndex].args)
@@ -642,13 +652,21 @@ Item {
         return best
     }
 
-    // F11, and the window fills the screen; again, and it does not.
+    // F11, and the window fills the screen; again, and it is as it was.
     Shortcut {
+        id: fullScreen
+        property int before: Window.Maximized
         sequence: "F11"
         onActivated: {
             const w = shell.Window.window
-            if (w)
-                w.visibility = w.visibility === Window.FullScreen ? Window.Maximized : Window.FullScreen
+            if (!w)
+                return
+            if (w.visibility === Window.FullScreen) {
+                w.visibility = fullScreen.before
+            } else {
+                fullScreen.before = w.visibility === Window.Windowed ? Window.Windowed : Window.Maximized
+                w.visibility = Window.FullScreen
+            }
         }
     }
 
@@ -1526,6 +1544,8 @@ Item {
         active: Setup.needed
         source: active ? "../onboarding/OnboardingFlow.qml" : ""
         onLoaded: item.forceActiveFocus()
+        // The keyboard was in it, and Qt hands it to the window itself: the page gets it back.
+        onActiveChanged: if (!active) Qt.callLater(shell.takeBackFocus)
     }
 
     // Scripted runs only (see lab): never running otherwise.

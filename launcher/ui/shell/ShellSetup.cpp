@@ -193,6 +193,9 @@ void Setup::signIn()
 void Setup::cancelSignIn()
 {
     m_window->accounts()->cancelSignIn();
+    // No other account after all: the one that is signed in is the one to play with.
+    m_another = false;
+    emit signInChanged();
 }
 
 void Setup::signOut()

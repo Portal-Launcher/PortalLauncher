@@ -168,9 +168,27 @@ FocusScope {
 
     // The keyboard moved to a row: it is brought into view and said, since the focus itself stays on the list.
     function arrive(row) {
+        if (retelling)
+            return
         page.reveal(row)
         const more = String(row.Accessible.description || "")
         row.Accessible.announce(row.Accessible.name + (more.length > 0 ? ". " + more : ""))
+    }
+
+    // Rows that are told again (a server answered, a friend came online) start the list afresh, on its first row.
+    // The keyboard goes back to the thing it was on, so Enter never presses another one.
+    property bool retelling: false
+    function retell(list, rows, keyOf) {
+        const held = list.activeFocus && list.currentItem ? keyOf(list.currentItem.modelData) : ""
+        retelling = true
+        list.model = rows
+        const at = held.length > 0 ? rows.findIndex(row => keyOf(row) === held) : -1
+        if (at > 0)
+            list.currentIndex = at
+        retelling = false
+        // It is gone from the list: the keyboard is on the first row now, and that is said.
+        if (held.length > 0 && at < 0 && list.currentItem)
+            arrive(list.currentItem)
     }
 
     function nameOf(instanceId) {
@@ -631,7 +649,8 @@ FocusScope {
                                 interactive: false
                                 keyNavigationEnabled: true
                                 activeFocusOnTab: true
-                                model: page.entries
+                                readonly property var told: page.entries
+                                onToldChanged: page.retell(quickList, told, entry => [entry.kind, entry.instanceId, entry.folder || entry.address].join("/"))
                                 visible: count > 0
 
                                 Accessible.role: Accessible.List
@@ -681,7 +700,8 @@ FocusScope {
                                 interactive: false
                                 keyNavigationEnabled: true
                                 activeFocusOnTab: true
-                                model: page.attentionRows
+                                readonly property var told: page.attentionRows
+                                onToldChanged: page.retell(attentionList, told, item => item.itemId)
 
                                 Accessible.role: Accessible.List
                                 Accessible.name: qsTr("Needs attention")
@@ -754,8 +774,6 @@ FocusScope {
                                         text: qsTr("All friends")
                                         trailingIconName: "arrow-right"
                                         onClicked: page.navigate("friends", {})
-                                        Keys.onReturnPressed: clicked()
-                                        Keys.onEnterPressed: clicked()
                                         Accessible.onPressAction: clicked()
                                     }
                                 }
@@ -769,7 +787,8 @@ FocusScope {
                                     interactive: false
                                     keyNavigationEnabled: true
                                     activeFocusOnTab: true
-                                    model: page.friendRows
+                                    readonly property var told: page.friendRows
+                                    onToldChanged: page.retell(friendList, told, friend => friend.userId)
 
                                     Accessible.role: Accessible.List
                                     Accessible.name: qsTr("Friends online")

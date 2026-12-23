@@ -102,10 +102,16 @@ T.Popup {
             for (const b of topInstances(rest, rest.length > 0 ? 2 : 3)) {
                 const inst = b.e.inst
                 rows.push({ s: rest.length > 0 ? b.s + 60 : 70 + b.s, title: v.title.arg(inst.name), hint: inst.mcVersion + "  " + inst.loader, icon: v.icon, image: "",
-                            keys: "", verb: verbOpen, altVerb: "", run: () => v.run(inst), alt: null })
+                            keys: "", verb: verbOpen, altVerb: "", run: () => v.run(inst), alt: null, key: inst.instanceId + "/" + v.title })
             }
         }
         return rows
+    }
+
+    // Which row it is, however often the list is made again. Two instances can both hold a world called
+    // "New World", so what sits inside an instance carries a key of its own.
+    function rowKey(row) {
+        return row.section + "/" + (row.key !== undefined ? row.key : row.title + "/" + row.hint)
     }
 
     readonly property var pageEntries: [
@@ -299,11 +305,14 @@ T.Popup {
 
         add(0, typed ? qsTr("Instances") : qsTr("Recent"), typed ? 6 : 4, topInstances(words, typed ? 6 : 4).map(b => {
             const inst = b.e.inst
+            // One that is up already is not started again: Enter goes to it, and stopping it has a row of its own.
+            const up = inst.running || inst.launching
             return {
-                s: b.s, title: inst.name, hint: inst.mcVersion + "  " + inst.loader + "  " + Format.ago(inst.lastPlayed), icon: "", image: inst.icon,
-                keys: "", verb: verbPlay, altVerb: qsTr("Open its page"),
-                run: () => Library.launch(inst),
-                alt: () => commander.openInstance(inst)
+                s: b.s, title: inst.name,
+                hint: inst.running ? qsTr("Playing now") : inst.launching ? qsTr("Starting") : inst.mcVersion + "  " + inst.loader + "  " + Format.ago(inst.lastPlayed), icon: "", image: inst.icon,
+                keys: "", verb: up ? verbOpen : verbPlay, altVerb: qsTr("Open its page"),
+                run: () => inst.running || inst.launching ? commander.openInstance(inst) : Library.launch(inst),
+                alt: () => commander.openInstance(inst), key: inst.instanceId
             }
         }))
 
@@ -317,18 +326,19 @@ T.Popup {
                 if (!inst)
                     continue
                 const s = Math.max(0, rank(hit.name.toLowerCase(), words, hit.key.toLowerCase()))
+                const key = hit.instanceId + "/" + hit.key
                 if (hit.kind === "world") {
                     worlds.push({
                         s: s, title: hit.name, hint: qsTr("in %1").arg(hit.instanceName), icon: "earth", image: "", keys: "", verb: verbPlay, altVerb: qsTr("Show in its instance"),
                         run: () => Feed.play({ instanceId: hit.instanceId, kind: "world", name: hit.name, folder: hit.key }),
-                        alt: () => commander.navigate("instance", { id: hit.instanceId, tab: "worlds" })
+                        alt: () => commander.navigate("instance", { id: hit.instanceId, tab: "worlds" }), key: key
                     })
                 } else if (hit.kind === "server") {
                     servers.push({
                         s: s, title: hit.name, hint: hit.name === hit.key ? qsTr("in %1").arg(hit.instanceName) : qsTr("%1, in %2").arg(hit.key).arg(hit.instanceName),
                         icon: "server", image: "", keys: "", verb: qsTr("Join"), altVerb: qsTr("Show in its instance"),
                         run: () => Feed.play({ instanceId: hit.instanceId, kind: "server", name: hit.name, address: hit.key }),
-                        alt: () => commander.navigate("instance", { id: hit.instanceId, tab: "servers" })
+                        alt: () => commander.navigate("instance", { id: hit.instanceId, tab: "servers" }), key: key
                     })
                 } else {
                     // A notch under an instance, a page or an action of the same name: a word like
@@ -337,7 +347,7 @@ T.Popup {
                         s: s - 8, title: hit.name, hint: hit.off ? qsTr("switched off, in %1").arg(hit.instanceName) : qsTr("in %1").arg(hit.instanceName),
                         icon: "package", image: "", keys: "", verb: verbOpen, altVerb: "",
                         run: () => commander.navigate("instance", { id: hit.instanceId, tab: "content" }),
-                        alt: null
+                        alt: null, key: key
                     })
                 }
             }
@@ -619,12 +629,20 @@ T.Popup {
     }
 
     // What is inside the instances is read off the main thread when the palette opens.
-    // When that brings something new, an open palette with text in it looks again.
+    // When that brings something new, an open palette with text in it looks again. Nothing was
+    // typed for that, so a row somebody has already gone down to stays the one in hand.
     Connections {
         target: Palette
         function onChanged() {
-            if (commander.visible && !commander.warming && input.text.length > 0)
-                commander.refresh()
+            if (!commander.visible || commander.warming || input.text.length === 0)
+                return
+            const held = list.currentIndex > 0 ? commander.rowKey(commander.results[list.currentIndex]) : ""
+            commander.refresh()
+            const at = held.length > 0 ? commander.results.findIndex(r => commander.rowKey(r) === held) : -1
+            if (at > 0) {
+                list.currentIndex = at
+                list.positionViewAtIndex(at, ListView.Contain)
+            }
         }
     }
 

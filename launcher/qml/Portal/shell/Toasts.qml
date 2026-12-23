@@ -113,10 +113,12 @@ T.Popup {
     function runAction() {
         if (current === null || !hasAction)
             return
-        const key = current.actionKey
+        const pressed = current
         // Pressed before it leaves, so that leaving does not count as letting it go by.
-        App.toastActionTriggered(key)
-        dismiss()
+        App.toastActionTriggered(pressed.actionKey)
+        // What it did may have taken the message back already; the one shown now has not been read.
+        if (current === pressed)
+            dismiss()
     }
 
     parent: T.Overlay.overlay

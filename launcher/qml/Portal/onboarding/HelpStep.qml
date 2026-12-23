@@ -17,7 +17,11 @@ SetupStep {
 
     readonly property bool waits: !Together.online && Together.state !== "connecting"
 
-    Component.onCompleted: Together.helpTold() // not asked a second time by the note in the window
+    // Called by the flow once the step is on screen. It is built ahead of that, and a question nobody
+    // has seen yet still has the note in the window to ask it.
+    function arrived() {
+        Together.helpTold() // not asked a second time by the note
+    }
 
     function primary() {
         if (Together.helpAnswer.length > 0)
