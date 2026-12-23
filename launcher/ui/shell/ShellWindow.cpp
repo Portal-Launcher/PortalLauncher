@@ -526,9 +526,11 @@ void Window::raise()
 {
     if (!m_window)
         return;
-    if (m_window->visibility() == QWindow::Minimized)
-        m_window->showNormal();
-    else if (!m_window->isVisible())
+    if (m_window->visibility() == QWindow::Minimized) {
+        // Back to what it was, maximized or whole screen too: showNormal() and show() would forget that.
+        m_window->setWindowStates(m_window->windowStates() & ~Qt::WindowMinimized);
+        m_window->setVisible(true);
+    } else if (!m_window->isVisible())
         m_window->show();
     m_window->raise();
     m_window->requestActivate();
