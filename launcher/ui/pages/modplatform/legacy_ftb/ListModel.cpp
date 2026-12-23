@@ -35,6 +35,7 @@
 
 #include "ListModel.h"
 #include "Application.h"
+#include "ForeignPicture.h"
 #include "net/ApiRequest.h"
 #include "net/HttpMetaCache.h"
 #include "net/NetJob.h"
@@ -262,7 +263,7 @@ void ListModel::requestLogo(QString file)
     auto fullPath = entry->getFullPath();
     connect(job, &NetJob::finished, this, [this, file, fullPath, job] {
         job->deleteLater();
-        emit logoLoaded(file, QIcon(fullPath));
+        emit logoLoaded(file, ForeignPicture::icon(fullPath));
         if (waitingCallbacks.contains(file)) {
             waitingCallbacks.value(file)(fullPath);
         }

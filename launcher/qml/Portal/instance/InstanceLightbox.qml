@@ -299,7 +299,8 @@ T.Popup {
                     anchors.fill: parent
                     anchors.leftMargin: 76
                     anchors.rightMargin: 76
-                    source: box.visible && box.shot ? box.shot.file : ""
+                    // The small one's address: the size asked for is what makes it the full one.
+                    source: box.visible && box.shot ? box.shot.thumbnail : ""
                     // As it is in the file once somebody goes closer, never more than the card can hold.
                     sourceSize: box.closeUp || wasClose ? Qt.size(7680, 4320) : Qt.size(2560, 1440)
                     fillMode: Image.PreserveAspectFit

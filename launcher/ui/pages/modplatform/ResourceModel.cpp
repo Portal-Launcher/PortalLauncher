@@ -16,6 +16,7 @@
 
 #include "Application.h"
 #include "BuildConfig.h"
+#include "ForeignPicture.h"
 #include "StringUtils.h"
 #include "settings/SettingsObject.h"
 
@@ -456,7 +457,7 @@ std::optional<QIcon> ResourceModel::getIcon(const QModelIndex& index, const QUrl
 
     auto fullFilePath = cacheEntry->getFullPath();
     connect(iconFetchAction.get(), &Task::succeeded, this, [this, url, fullFilePath, index] {
-        auto icon = QIcon(fullFilePath);
+        auto icon = ForeignPicture::icon(fullFilePath);
         QPixmapCache::insert(url.toString(), icon.pixmap(icon.actualSize({ 64, 64 })));
 
         m_currentlyRunningIconActions.remove(url);

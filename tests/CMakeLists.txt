@@ -60,6 +60,9 @@ ecm_add_test(ResourceMetadata_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERS
 ecm_add_test(MediaUtils_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME MediaUtils)
 
+ecm_add_test(ForeignPicture_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME ForeignPicture)
+
 ecm_add_test(ModrinthShared_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME ModrinthShared)
 

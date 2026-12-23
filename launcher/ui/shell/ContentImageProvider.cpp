@@ -22,6 +22,7 @@
 
 #include "Application.h"
 #include "FileSystem.h"
+#include "ForeignPicture.h"
 #include "archive/ArchiveReader.h"
 
 namespace Portal {
@@ -47,6 +48,8 @@ QUrl make(const QString& what, const QList<QPair<QString, QString>>& items, cons
 QImage decode(QIODevice* device, const QSize& wanted)
 {
     QImageReader reader(device);
+    if (!ForeignPicture::accepts(reader))
+        return {};
     reader.setAutoTransform(true);
     const QSize full = reader.size();
     if (full.isValid() && wanted.isValid() && (full.width() > wanted.width() || full.height() > wanted.height()))
@@ -149,6 +152,8 @@ QSize shownSize(const QSize& full, const QSize& wanted)
 QImage readFile(const QString& path, const QSize& wanted)
 {
     QImageReader reader(path);
+    if (!ForeignPicture::accepts(reader))
+        return {};
     reader.setAutoTransform(true);
     const QSize full = reader.size();
     const QSize shown = shownSize(full, wanted);

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "InstanceScreenshots.h"
+#include "ForeignPicture.h"
 #include "SystemWords.h"
 
 #include <QClipboard>
@@ -628,10 +629,11 @@ int InstanceScreenshots::useForWorld(const QVariant& shot, const QString& folder
     const QString world = QDir(m_game).filePath(QStringLiteral("saves/") + folder);
     QImageReader reader(file);
     // Read near the size it ends up at: the whole of a 4K picture is not needed for 64 by 64.
-    if (const QSize full = reader.size(); full.isValid())
+    const bool accepted = ForeignPicture::accepts(reader);
+    if (const QSize full = accepted ? reader.size() : QSize(); full.isValid())
         reader.setScaledSize(full.scaled(QSize(512, 512), Qt::KeepAspectRatio));
     QByteArray before;
-    if (const QString why = WorldEdit::setPicture(world, reader.read(), &before); !why.isEmpty()) {
+    if (const QString why = WorldEdit::setPicture(world, accepted ? reader.read() : QImage(), &before); !why.isEmpty()) {
         say(QStringLiteral("error"), tr("The world's picture was not changed"), why);
         return 0;
     }
@@ -662,7 +664,7 @@ bool InstanceScreenshots::takePictureBack(int token)
 void InstanceScreenshots::copy(const QStringList& ids)
 {
     if (ids.size() == 1) {
-        const QImage image(pathFor(ids.first()));
+        const QImage image = ForeignPicture::read(pathFor(ids.first()));
         if (image.isNull()) {
             say(QStringLiteral("error"), tr("The screenshot could not be read"));
             return;
@@ -761,7 +763,7 @@ void InstanceScreenshots::showInFolder(const QVariant& shot)
 
 QSize InstanceScreenshots::sizeOf(const QVariant& shot)
 {
-    return QImageReader(pathOf(shot)).size();
+    return ForeignPicture::size(pathOf(shot));
 }
 
 QString InstanceScreenshots::uriList(const QStringList& ids) const

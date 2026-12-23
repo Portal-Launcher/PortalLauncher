@@ -817,6 +817,8 @@ set(PRISMUPDATER_SOURCES
     Markdown.cpp
     MediaUtils.h
     MediaUtils.cpp
+    ForeignPicture.h
+    ForeignPicture.cpp
 
     # Zip
     MMCZip.h
@@ -1057,6 +1059,8 @@ SET(LAUNCHER_SOURCES
     DesktopIntegration.cpp
     MediaUtils.h
     MediaUtils.cpp
+    ForeignPicture.h
+    ForeignPicture.cpp
     VersionProxyModel.h
     VersionProxyModel.cpp
     Markdown.h

@@ -37,6 +37,7 @@
 
 #include "ServersPage.h"
 #include "Application.h"
+#include "ForeignPicture.h"
 #include "ServerPingTask.h"
 #include "ui/dialogs/CustomMessageBox.h"
 #include "ui_ServersPage.h"
@@ -272,8 +273,7 @@ class ServersModel : public QAbstractListModel {
                 if (column == 0) {
                     auto& bytes = m_servers[row].m_icon;
                     if (bytes.size()) {
-                        QPixmap px;
-                        if (px.loadFromData(bytes))
+                        if (const QPixmap px = ForeignPicture::pixmap(bytes); !px.isNull())
                             return QIcon(px);
                     }
                     return QIcon::fromTheme("unknown_server");

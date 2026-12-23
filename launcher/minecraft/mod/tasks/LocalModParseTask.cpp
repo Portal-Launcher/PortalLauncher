@@ -10,6 +10,7 @@
 #include <QString>
 #include <algorithm>
 
+#include "ForeignPicture.h"
 #include "Json.h"
 #include "archive/ArchiveReader.h"
 #include "minecraft/mod/ModDetails.h"
@@ -721,8 +722,8 @@ QPixmap loadIconFile(ResourceType type, const QString& path, const QString& icon
             MMCZip::ArchiveReader zip(path);
             zip.takeWhatIsThere();
             if (auto dataRes = zip.readFile(iconPath); dataRes) {
-                QPixmap result;
-                if (!result.loadFromData(dataRes.value())) {
+                const QPixmap result = ForeignPicture::pixmap(dataRes.value());
+                if (result.isNull()) {
                     return pngInvalid("invalid png image");  // icon png invalid
                 }
                 return result;

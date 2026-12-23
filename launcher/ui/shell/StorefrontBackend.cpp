@@ -5,7 +5,6 @@
 #include <QDateTime>
 #include <QDir>
 #include <QFile>
-#include <QImageReader>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QLocale>
@@ -20,6 +19,7 @@
 #include "DiscoverBackend.h"
 #include "DiscoverImageProvider.h"
 #include "FileSystem.h"
+#include "ForeignPicture.h"
 #include "InstanceItem.h"
 #include "ShellApp.h"
 #include "ShellLibrary.h"
@@ -1424,7 +1424,7 @@ void StorefrontBackend::fetchLook(const QString& picture)
         m_facts.insert(picture, fact);
         m_looksLater.start();
     };
-    const auto measure = [this, path, keep] { Discovery::offThread<QSize>(this, [path] { return QImageReader(path).size(); }, keep); };
+    const auto measure = [this, path, keep] { Discovery::offThread<QSize>(this, [path] { return ForeignPicture::size(path); }, keep); };
     Discovery::offThread<bool>(this, [path] { return QFile::exists(path); }, [this, picture, remote, path, measure, keep](const bool& there) {
         if (there) {
             measure();

@@ -22,6 +22,7 @@
 #include <utility>
 
 #include "Application.h"
+#include "ForeignPicture.h"
 #include "icons/IconList.h"
 #include "FileSystem.h"
 #include "MMCZip.h"
@@ -1143,7 +1144,7 @@ void ModrinthSharedSyncTask::adoptOwnerIcon(std::function<void()> next)
         ModrinthShared::fetchBytes(this, QUrl(iconUrl), [this, next](const ModrinthShared::Response& iconRes) {
             if (bailIfAborted())
                 return;
-            if (!iconRes.ok || iconRes.body.isEmpty()) {
+            if (!iconRes.ok || !ForeignPicture::accepts(iconRes.body)) {
                 next();
                 return;
             }

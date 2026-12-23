@@ -2,6 +2,8 @@
 
 #include "MediaUtils.h"
 
+#include "ForeignPicture.h"
+
 #include <QFileInfo>
 #include <QImageReader>
 #include <QMimeDatabase>
@@ -91,7 +93,7 @@ Kind kindFromFile(const QString& path, const QUrl& sourceUrl)
 {
     const auto urlKind = kindFromUrl(sourceUrl);
     QImageReader reader(path);
-    if (reader.canRead()) {
+    if (ForeignPicture::accepts(reader)) {
         if (reader.supportsAnimation() && (reader.imageCount() > 1 || urlKind == Kind::AnimatedImage))
             return Kind::AnimatedImage;
         return Kind::Image;

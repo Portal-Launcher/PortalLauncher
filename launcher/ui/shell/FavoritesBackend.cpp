@@ -22,6 +22,7 @@
 #include "DiscoverBackend.h"
 #include "DiscoverImageProvider.h"
 #include "FileSystem.h"
+#include "ForeignPicture.h"
 #include "InstanceContent.h"
 #include "InstanceItem.h"
 #include "ShellApp.h"
@@ -1049,7 +1050,7 @@ void FavoritesBackend::saveIcons()
         for (auto it = wanted.constBegin(); it != wanted.constEnd(); ++it) {
             if (!QFileInfo::exists(it.value()))
                 continue;
-            QImage image(it.value());
+            QImage image = ForeignPicture::read(it.value());
             if (image.isNull() || image.width() < 2)
                 continue;
             if (image.width() > 96 || image.height() > 96)

@@ -38,6 +38,7 @@
 
 #include "Application.h"
 #include "FileSystem.h"
+#include "ForeignPicture.h"
 #include "InstanceCfgRules.h"
 #include "NullInstance.h"
 #include "PlayStats.h"
@@ -369,7 +370,7 @@ QString takeIcon(const QString& root, const QString& wanted)
     if (picture.isNull() || !QFile::exists(picture))
         picture = IconUtils::findBestIconIn(FS::PathCombine(root, "overrides"), "icon.png");
     const auto bytes = picture.isNull() ? Result<QByteArray>() : FS::read(picture);
-    if (!bytes || bytes->isEmpty())
+    if (!bytes || !ForeignPicture::accepts(*bytes))
         return {};
 
     auto* icons = APPLICATION->icons();

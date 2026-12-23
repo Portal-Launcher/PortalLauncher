@@ -18,6 +18,7 @@
 
 #include "Application.h"
 #include "DiscoverImageProvider.h"
+#include "ForeignPicture.h"
 #include "InstancePoster.h"
 #include "ShellStore.h"
 #include "discover/DiscoverFetch.h"
@@ -356,7 +357,7 @@ void PackArt::measure(const Picture& job, const QString& file)
         Picture done = job;
         QImageReader reader(file);
         reader.setAutoTransform(true);
-        const QSize full = reader.size();
+        const QSize full = ForeignPicture::accepts(reader) ? reader.size() : QSize();
         if (full.isValid()) {
             QSize shown = full;
             QImage small;

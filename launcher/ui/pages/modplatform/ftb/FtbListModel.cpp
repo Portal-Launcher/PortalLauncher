@@ -18,6 +18,7 @@
 
 #include "Application.h"
 #include "BuildConfig.h"
+#include "ForeignPicture.h"
 #include "Json.h"
 
 #include <QPainter>
@@ -206,7 +207,7 @@ void ListModel::logoLoaded(QString logo)
 {
     auto& logoObj = m_logoMap[logo];
     logoObj.downloadJob.reset();
-    logoObj.result = QIcon(logoObj.fullpath);
+    logoObj.result = ForeignPicture::icon(logoObj.fullpath);
     for (int i = 0; i < m_modpacks.size(); i++) {
         if (m_modpacks[i].safeName == logo) {
             emit dataChanged(createIndex(i, 0), createIndex(i, 0), { Qt::DecorationRole });

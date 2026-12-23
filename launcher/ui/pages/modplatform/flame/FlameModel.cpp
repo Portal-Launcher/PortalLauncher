@@ -1,6 +1,7 @@
 #include "FlameModel.h"
 #include <Json.h>
 #include "Application.h"
+#include "ForeignPicture.h"
 #include "modplatform/ModIndex.h"
 #include "modplatform/ResourceAPI.h"
 #include "modplatform/flame/FlameAPI.h"
@@ -117,7 +118,7 @@ void ListModel::requestLogo(QString logo, QString url)
     auto fullPath = entry->getFullPath();
     connect(job, &NetJob::succeeded, this, [this, logo, fullPath, job] {
         job->deleteLater();
-        emit logoLoaded(logo, QIcon(fullPath));
+        emit logoLoaded(logo, ForeignPicture::icon(fullPath));
         if (m_waitingCallbacks.contains(logo)) {
             m_waitingCallbacks.value(logo)(fullPath);
         }

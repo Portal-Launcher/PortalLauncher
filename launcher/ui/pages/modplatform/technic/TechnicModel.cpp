@@ -36,6 +36,7 @@
 #include "TechnicModel.h"
 #include "Application.h"
 #include "BuildConfig.h"
+#include "ForeignPicture.h"
 #include "Json.h"
 #include "settings/SettingsObject.h"
 
@@ -277,7 +278,7 @@ void Technic::ListModel::searchRequestFailed()
 void Technic::ListModel::logoLoaded(QString logo, QString out)
 {
     m_loadingLogos.removeAll(logo);
-    m_logoMap.insert(logo, QIcon(out));
+    m_logoMap.insert(logo, ForeignPicture::icon(out));
     for (int i = 0; i < modpacks.size(); i++) {
         if (modpacks[i].logoName == logo) {
             emit dataChanged(createIndex(i, 0), createIndex(i, 0), { Qt::DecorationRole });

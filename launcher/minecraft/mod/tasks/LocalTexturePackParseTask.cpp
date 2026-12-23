@@ -20,6 +20,7 @@
 #include "LocalTexturePackParseTask.h"
 
 #include "FileSystem.h"
+#include "ForeignPicture.h"
 #include "archive/ArchiveReader.h"
 
 #include <QCryptographicHash>
@@ -103,8 +104,8 @@ QPixmap processPackPNG(ResourceType type, const QString& path)
 
                 auto data = pack_png_file.readAll();
 
-                QPixmap result;
-                if (!result.loadFromData(data)) {
+                const QPixmap result = ForeignPicture::pixmap(data);
+                if (result.isNull()) {
                     return png_invalid();
                 }
 
@@ -118,8 +119,8 @@ QPixmap processPackPNG(ResourceType type, const QString& path)
             zip.takeWhatIsThere();
 
             if (auto dataRes = zip.readFile("pack.png"); dataRes) {
-                QPixmap result;
-                if (!result.loadFromData(dataRes.value())) {
+                const QPixmap result = ForeignPicture::pixmap(dataRes.value());
+                if (result.isNull()) {
                     return png_invalid();
                 }
                 return result;

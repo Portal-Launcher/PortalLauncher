@@ -34,6 +34,7 @@
 
 #include "Application.h"
 #include "DesktopServices.h"
+#include "ForeignPicture.h"
 #include "MediaUtils.h"
 #include "net/ApiRequest.h"
 #include "net/NetJob.h"
@@ -422,7 +423,7 @@ void ImageViewerDialog::decodeIfNeeded(int index)
     if (kind == MediaUtils::Kind::Video)
         return;
 
-    QImage image(m_cachedPaths.value(index));
+    const QImage image = ForeignPicture::read(m_cachedPaths.value(index));
     if (image.isNull())
         m_failed[index] = true;
     else
@@ -446,7 +447,7 @@ void ImageViewerDialog::startAnimation(int index)
         return;
     stopAnimation();
 
-    if (!m_cachedPaths.contains(index))
+    if (!m_cachedPaths.contains(index) || !ForeignPicture::accepts(m_cachedPaths.value(index)))
         return;
     auto* movie = new QMovie(m_cachedPaths.value(index), QByteArray(), this);
     if (!movie->isValid()) {

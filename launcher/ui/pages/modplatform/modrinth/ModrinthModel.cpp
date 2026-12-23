@@ -38,6 +38,7 @@
 
 #include "Application.h"
 #include "BuildConfig.h"
+#include "ForeignPicture.h"
 #include "modplatform/ModIndex.h"
 #include "modplatform/modrinth/ModrinthAPI.h"
 #include "net/NetJob.h"
@@ -289,7 +290,7 @@ void ModpackListModel::requestLogo(const QString& logo, const QString& url)
     auto fullPath = entry->getFullPath();
     connect(job, &NetJob::succeeded, this, [this, logo, fullPath, job] {
         job->deleteLater();
-        emit logoLoaded(logo, QIcon(fullPath));
+        emit logoLoaded(logo, ForeignPicture::icon(fullPath));
         if (m_waitingCallbacks.contains(logo)) {
             m_waitingCallbacks.value(logo)(fullPath);
         }

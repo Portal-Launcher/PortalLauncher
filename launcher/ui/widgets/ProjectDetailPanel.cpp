@@ -33,6 +33,7 @@
 #include <QVBoxLayout>
 #include <utility>
 
+#include "ForeignPicture.h"
 #include "settings/Setting.h"
 #include "settings/SettingsObject.h"
 
@@ -512,7 +513,7 @@ void ProjectDetailPanel::rebuildGallery()
             if (kind == MediaUtils::Kind::AnimatedImage) {
                 startGalleryAnimation(i, path, video, generation);
             } else if (kind == MediaUtils::Kind::Image) {
-                applyThumb(QImage(path));
+                applyThumb(ForeignPicture::read(path));
             } else if (kind == MediaUtils::Kind::Video) {
                 if (auto* thumbItem = m_gallery->item(i); thumbItem != nullptr)
                     thumbItem->setIcon(QIcon(videoPlaceholder(m_gallery->iconSize())));
@@ -560,6 +561,8 @@ void ProjectDetailPanel::startGalleryAnimation(int index, const QString& path, b
         previous->deleteLater();
     }
 
+    if (!ForeignPicture::accepts(path))
+        return;
     auto* movie = new QMovie(path, QByteArray(), this);
     if (!movie->isValid()) {
         delete movie;
@@ -769,7 +772,7 @@ void ProjectDetailPanel::openImageViewer(int galleryIndex)
 
 void ProjectDetailPanel::fetchImage(const QUrl& url, int generation, const std::function<void(const QImage&)>& onDone)
 {
-    fetchMediaFile(url, generation, [onDone](const QString& path) { onDone(path.isEmpty() ? QImage() : QImage(path)); });
+    fetchMediaFile(url, generation, [onDone](const QString& path) { onDone(path.isEmpty() ? QImage() : ForeignPicture::read(path)); });
 }
 
 void ProjectDetailPanel::fetchMediaFile(const QUrl& url, int generation, const std::function<void(const QString&)>& onDone)

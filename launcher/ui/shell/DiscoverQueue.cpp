@@ -23,6 +23,7 @@
 #include "DiscoverImageProvider.h"
 #include "DiscoverJob.h"
 #include "FileSystem.h"
+#include "ForeignPicture.h"
 #include "InstanceImportTask.h"
 #include "InstanceItem.h"
 #include "InstanceContentFacts.h"
@@ -1461,7 +1462,7 @@ void Discover::runPackTask(const std::shared_ptr<Run>& run, const Resolved& reso
         if (!resolved.pack.logoUrl.isEmpty() && QFileInfo::exists(cached)) {
             const QString key = QStringLiteral("discover_") + slug;
             const QString file = QDir(QDir::tempPath()).filePath(key + QStringLiteral(".png"));
-            if (QImage(cached).save(file, "PNG")) {
+            if (ForeignPicture::read(cached).save(file, "PNG")) {
                 APPLICATION->icons()->installIcon(file, key + QStringLiteral(".png"));
                 QFile::remove(file);
                 icon = key;

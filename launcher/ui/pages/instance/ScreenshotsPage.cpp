@@ -56,6 +56,7 @@
 #include <utility>
 
 #include <Application.h>
+#include "ForeignPicture.h"
 #include "settings/SettingsObject.h"
 
 #include "ui/GuiUtil.h"
@@ -125,7 +126,7 @@ class ThumbnailRunnable : public QRunnable {
         if (!m_cache->stale(m_path)) {
             return;
         }
-        const QImage image(m_path);
+        const QImage image = ForeignPicture::read(m_path);
         if (image.isNull()) {
             m_resultEmitter.emitResultsFailed(m_path);
             qDebug() << "Error loading screenshot (perhaps too large?):" + m_path;

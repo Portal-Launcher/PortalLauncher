@@ -16,6 +16,7 @@
 #include <climits>
 
 #include "Application.h"
+#include "ContentImageProvider.h"
 #include "InstanceGoodSets.h"
 #include "InstanceItem.h"
 #include "ShellLibrary.h"
@@ -532,7 +533,7 @@ QVariantMap placeMap(const Portal::GameStats::Place* place, qint64 weekAgo)
         { "kind", place->kind },
         { "folder", place->folder },
         { "name", place->name },
-        { "icon", place->icon.isEmpty() ? QString() : QUrl::fromLocalFile(place->icon).toString() },
+        { "icon", place->icon.isEmpty() ? QString() : ContentImageProvider::fileUrl(place->icon).toString(QUrl::FullyEncoded) },
         { "mode", place->mode },
         { "hardcore", place->hardcore },
         { "lastPlayed", num(place->lastPlayed) },

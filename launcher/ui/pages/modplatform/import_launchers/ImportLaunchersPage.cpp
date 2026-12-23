@@ -112,7 +112,8 @@ void ImportLaunchersPage::suggestCurrent()
     }
     m_dialog->setSuggestedPack(m_selected.name, new LauncherImportTask(m_selected));
     if (!m_selected.iconPath.isEmpty() && QFileInfo::exists(m_selected.iconPath))
-        m_dialog->setSuggestedIconFromFile(m_selected.iconPath, iconKeyFor(m_selected));
+        // The scan took only pictures it can vouch for, and what is in the other launcher's own icons folder.
+        m_dialog->setSuggestedIconFromFile(m_selected.iconPath, iconKeyFor(m_selected), true);
 }
 
 QString ImportLaunchersPage::iconKeyFor(const FoundInstance& inst)

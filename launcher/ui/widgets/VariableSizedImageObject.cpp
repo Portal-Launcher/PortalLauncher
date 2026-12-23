@@ -26,6 +26,7 @@
 #include <memory>
 
 #include "Application.h"
+#include "ForeignPicture.h"
 #include "MediaUtils.h"
 
 #include "net/ApiRequest.h"
@@ -155,7 +156,7 @@ void VariableSizedImageObject::loadAnimation(QTextDocument* doc, const QUrl& url
         return;
     }
 
-    if (MediaUtils::kindFromFile(path, url) != MediaUtils::Kind::AnimatedImage) {
+    if (!ForeignPicture::accepts(path) || MediaUtils::kindFromFile(path, url) != MediaUtils::Kind::AnimatedImage) {
         return;
     }
 
@@ -253,8 +254,7 @@ void VariableSizedImageObject::loadImage(QTextDocument* doc, std::shared_ptr<Ima
         if (!m_fetching_images.contains(source_url))
             return;
 
-        QImage image(full_entry_path);
-        loadImage(image);
+        loadImage(ForeignPicture::read(full_entry_path));
     });
     connect(job, &NetJob::failed, this, [this, full_entry_path, source_url, loadImage](QString reason) {
         qWarning() << "Failed resource at:" << full_entry_path << "because:" << reason;

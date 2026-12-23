@@ -22,6 +22,7 @@
 #include "LocalDataPackParseTask.h"
 
 #include "FileSystem.h"
+#include "ForeignPicture.h"
 #include "Json.h"
 #include "archive/ArchiveReader.h"
 #include "minecraft/mod/ResourcePack.h"
@@ -242,8 +243,8 @@ QPixmap processPackPNG(ResourceType type, const QString& path)
 
                 auto data = pack_png_file.readAll();
 
-                QPixmap result;
-                if (!result.loadFromData(data)) {
+                const QPixmap result = ForeignPicture::pixmap(data);
+                if (result.isNull()) {
                     return png_invalid();
                 }
 
@@ -260,8 +261,8 @@ QPixmap processPackPNG(ResourceType type, const QString& path)
                 return png_invalid();
             }
 
-            QPixmap result;
-            if (!result.loadFromData(dataRes.value())) {
+            const QPixmap result = ForeignPicture::pixmap(dataRes.value());
+            if (result.isNull()) {
                 return png_invalid();  // pack.png invalid
             }
 

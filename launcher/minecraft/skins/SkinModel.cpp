@@ -22,6 +22,7 @@
 #include <QPainter>
 
 #include "FileSystem.h"
+#include "ForeignPicture.h"
 #include "SafeNames.h"
 #include "ui/shell/skin/SkinImage.h"
 #include "wardrobe/WearPlan.h"
@@ -113,7 +114,7 @@ static QImage improveSkin(QImage skin)
 
 static QImage getSkin(const QString path)
 {
-    return improveSkin(QImage(path));
+    return improveSkin(ForeignPicture::read(path));
 }
 
 static QImage generatePreviews(QImage texture, bool slim)

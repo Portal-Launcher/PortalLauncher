@@ -64,7 +64,8 @@ class NewInstanceDialog : public QDialog, public BasePageProvider {
 
     void setSuggestedPack(const QString& name = QString(), InstanceTask* task = nullptr);
     void setSuggestedPack(const QString& name, QString version, InstanceTask* task = nullptr);
-    void setSuggestedIconFromFile(const QString& path, const QString& name);
+    // `own` is for a picture out of the player's own icons, where an SVG is fine too.
+    void setSuggestedIconFromFile(const QString& path, const QString& name, bool own = false);
     void setSuggestedIcon(const QString& key);
 
     InstanceTask* extractTask();

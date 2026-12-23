@@ -20,6 +20,7 @@
 #include <BuildConfig.h>
 #include <Json.h>
 
+#include "ForeignPicture.h"
 #include "net/ApiRequest.h"
 #include "ui/widgets/ProjectItem.h"
 
@@ -203,7 +204,7 @@ void ListModel::requestLogo(QString file, QString url)
     auto fullPath = entry->getFullPath();
     connect(job, &NetJob::succeeded, this, [this, file, fullPath, job] {
         job->deleteLater();
-        emit logoLoaded(file, QIcon(fullPath));
+        emit logoLoaded(file, ForeignPicture::icon(fullPath));
         if (waitingCallbacks.contains(file)) {
             waitingCallbacks.value(file)(fullPath);
         }

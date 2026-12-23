@@ -21,6 +21,7 @@
 #endif
 
 #include "FileSystem.h"
+#include "ForeignPicture.h"
 #include "icons/IconUtils.h"
 #include "settings/INIFile.h"
 
@@ -60,7 +61,7 @@ QJsonObject readJsonObject(const QString& path)
 
 QString existingIcon(const QString& path)
 {
-    return (!path.isEmpty() && QFileInfo(path).isFile()) ? path : QString();
+    return (!path.isEmpty() && QFileInfo(path).isFile() && ForeignPicture::accepts(path)) ? path : QString();
 }
 
 /** Writes an inline data: image (vanilla launcher profile icons) to a temp
@@ -73,7 +74,7 @@ QString materializeDataUri(const QString& uri)
     if (comma < 0)
         return {};
     const QByteArray bytes = QByteArray::fromBase64(uri.mid(comma + 1).toLatin1());
-    if (bytes.isEmpty())
+    if (!ForeignPicture::accepts(bytes))
         return {};
     QTemporaryFile temp(QDir::tempPath() + "/import-icon-XXXXXX.png");
     temp.setAutoRemove(false);
@@ -452,8 +453,8 @@ FoundInstance parseMultiMCInstance(const QString& dir, Source source)
     if (!iconKey.isEmpty() && iconKey != QLatin1String("default")) {
         // the launcher's icons folder sits next to its instances folder
         const QString iconsDir = FS::PathCombine(QFileInfo(dir).dir().absolutePath(), "..", "icons");
-        const QString found = IconUtils::findBestIconIn(QDir(iconsDir).absolutePath(), iconKey);
-        inst.iconPath = existingIcon(found);
+        // The player's own folder, where an SVG is as good as any.
+        inst.iconPath = IconUtils::findBestIconIn(QDir(iconsDir).absolutePath(), iconKey);
     }
     return inst;
 }

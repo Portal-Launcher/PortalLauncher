@@ -17,6 +17,8 @@
 
 #include "SkinImage.h"
 
+#include "ForeignPicture.h"
+
 #include <QBuffer>
 
 #include <algorithm>
@@ -265,17 +267,17 @@ bool hasElytraArt(const QImage& cape)
 
 QImage capeFront(const QString& path)
 {
-    return capeFace(QImage(path));
+    return capeFace(ForeignPicture::read(path));
 }
 
 QImage readCape(const QString& path)
 {
-    return normalizeCape(QImage(path));
+    return normalizeCape(ForeignPicture::read(path));
 }
 
 QImage decodeCape(const QByteArray& data)
 {
-    return normalizeCape(QImage::fromData(data));
+    return normalizeCape(ForeignPicture::read(data));
 }
 
 QImage forDisplay(const QImage& skin)

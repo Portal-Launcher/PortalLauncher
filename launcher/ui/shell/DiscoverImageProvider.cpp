@@ -19,6 +19,7 @@
 
 #include "Application.h"
 #include "FileSystem.h"
+#include "ForeignPicture.h"
 #include "discover/DiscoverParse.h"
 #include "WebAddress.h"
 
@@ -30,6 +31,8 @@ namespace {
 QImage decode(const QString& path, const QSize& wanted)
 {
     QImageReader reader(path);
+    if (!ForeignPicture::accepts(reader))
+        return {};
     reader.setAutoTransform(true);
     const QSize natural = reader.size();
     if (natural.width() > 0 && natural.height() > 0) {

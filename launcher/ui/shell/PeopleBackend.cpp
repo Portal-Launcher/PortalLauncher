@@ -20,6 +20,7 @@
 #include <utility>
 
 #include "Application.h"
+#include "ForeignPicture.h"
 #include "FriendsPlayers.h"
 #include "ShellApp.h"
 #include "ShellWindow.h"
@@ -842,7 +843,7 @@ QVariantMap PeopleBackend::light(const QUrl& skin)
     const auto known = m_lights.constFind(file);
     if (known != m_lights.cend())
         return *known;
-    const QImage image = QImage(file).convertToFormat(QImage::Format_ARGB32);
+    const QImage image = ForeignPicture::read(file).convertToFormat(QImage::Format_ARGB32);
     if (image.isNull() || image.width() > 1024 || image.height() > 1024)
         return {};
 

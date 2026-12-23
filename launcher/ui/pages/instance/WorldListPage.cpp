@@ -38,6 +38,7 @@
 #include "WorldListPage.h"
 #include "AssertHelpers.h"
 #include "Commandline.h"
+#include "ForeignPicture.h"
 #include "minecraft/WorldList.h"
 #include "settings/SettingsObject.h"
 #include "tasks/ConcurrentTask.h"
@@ -96,7 +97,7 @@ class WorldListProxyModel : public QSortFilterProxyModel {
             auto* worlds = qobject_cast<WorldList*>(sourceModel());
             auto iconFile = worlds->data(sourceIndex, WorldList::IconFileRole).toString();
             // NOTE: Minecraft uses the same placeholder for servers AND worlds
-            const auto icon = !iconFile.isNull() ? QIcon(iconFile) : QIcon::fromTheme("unknown_server");
+            const auto icon = !iconFile.isNull() ? ForeignPicture::icon(iconFile) : QIcon::fromTheme("unknown_server");
             icons.append({
                 .icon = icon,
                 .size = { 64, 64 },

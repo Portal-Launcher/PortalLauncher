@@ -15,6 +15,7 @@
 
 #include "Application.h"
 #include "BaseInstance.h"
+#include "ContentImageProvider.h"
 #include "InstanceItem.h"
 #include "InstanceList.h"
 #include "ShellApp.h"
@@ -382,7 +383,7 @@ QVariantMap Feed::entryFor(const Home::Jump& jump) const
                  { "instanceId", jump.instanceId },
                  { "name", world.name },
                  { "folder", world.folder },
-                 { "icon", world.icon.isEmpty() ? QString() : QUrl::fromLocalFile(world.icon).toString() },
+                 { "icon", world.icon.isEmpty() ? QString() : ContentImageProvider::fileUrl(world.icon).toString(QUrl::FullyEncoded) },
                  { "gameMode", world.gameMode },
                  { "lastPlayed", static_cast<double>(world.lastPlayed) } };
     }
@@ -395,7 +396,7 @@ QVariantMap Feed::entryFor(const Home::Jump& jump) const
              { "instanceId", jump.instanceId },
              { "name", server.name },
              { "address", server.address },
-             { "icon", server.favicon.isEmpty() ? QString() : QStringLiteral("data:image/png;base64,") + QString::fromLatin1(server.favicon.toBase64()) },
+             { "icon", server.favicon.isEmpty() ? QString() : ContentImageProvider::serverUrl(QStringLiteral("home:") + server.address, server.favicon).toString(QUrl::FullyEncoded) },
              { "status", ping.status },
              { "players", online ? ping.players : 0 },
              { "maxPlayers", online ? ping.max : 0 },

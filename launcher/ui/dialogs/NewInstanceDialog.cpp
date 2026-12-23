@@ -35,6 +35,7 @@
  */
 
 #include "NewInstanceDialog.h"
+#include "ForeignPicture.h"
 #include "Json.h"
 #ifdef Q_OS_WIN
 #include "StringUtils.h"
@@ -346,8 +347,12 @@ void NewInstanceDialog::setSuggestedPack(const QString& name, QString version, I
     m_buttons->button(QDialogButtonBox::Ok)->setEnabled(allowOK);
 }
 
-void NewInstanceDialog::setSuggestedIconFromFile(const QString& path, const QString& name)
+void NewInstanceDialog::setSuggestedIconFromFile(const QString& path, const QString& name, bool own)
 {
+    if (!own && !ForeignPicture::accepts(path)) {
+        setSuggestedIcon("default");
+        return;
+    }
     m_importIcon = true;
     m_importIconPath = path;
     m_importIconName = name;
