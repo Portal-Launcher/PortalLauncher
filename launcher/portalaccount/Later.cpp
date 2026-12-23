@@ -247,9 +247,11 @@ void Later::sendNow()
     m_account->call(this, "POST", QStringLiteral("/me/later"), body, [this, account, body, more](const Reply& reply) {
         m_sending = false;
         // Not reached, or the service could not take it now (too much at once included): everything stays, and goes
-        // with a later round.
-        if (!reply.ok && (reply.status == 0 || reply.status == 401 || reply.status == 404 || reply.status == 413 || reply.status == 429
-                          || reply.status >= 500)) {
+        // with a later round. A school's or a company's network may answer in its place, with a page of its own and any
+        // status it likes, so only the service's own words count: what it took, or its code for a round it cannot read.
+        const bool taken = reply.ok && !reply.body.contains(QStringLiteral("raw"));
+        const bool unreadable = !reply.ok && reply.status == 400 && !reply.error.isEmpty();
+        if (!taken && !unreadable) {
             if (reply.status == 503 && reply.error == QLatin1String("later")) {
                 QJsonObject held{ { QStringLiteral("level"), QStringLiteral("hold") } };
                 const QJsonValue until = reply.body.value(QStringLiteral("until"));
@@ -266,20 +268,19 @@ void Later::sendNow()
         }
         m_failedAt = 0;
         // The games up to this round were in it, or are in the rest of it. One that ended while it was out has its own time.
-        if (!(more && reply.ok) && static_cast<qint64>(m_account->box().note(account, kGameNote).toDouble()) == m_gameOut)
+        if (!(more && taken) && static_cast<qint64>(m_account->box().note(account, kGameNote).toDouble()) == m_gameOut)
             m_account->box().setNote(account, kGameNote, QJsonValue());
         // Taken, or refused as a whole for good (a bad request): each section hears which, so the refused do not
         // come back with every round.
-        const QJsonObject refused{ { QStringLiteral("error"), reply.error.isEmpty() ? QStringLiteral("refused") : reply.error },
-                                   { QStringLiteral("message"), reply.message } };
-        if (reply.ok)
+        const QJsonObject refused{ { QStringLiteral("error"), reply.error }, { QStringLiteral("message"), reply.message } };
+        if (taken)
             m_account->box().setNote(account, kSentNote, static_cast<double>(m_now()));
         for (const Section& section : std::as_const(m_sections)) {
             if (body.contains(section.name))
-                section.done(account, body.value(section.name), reply.ok ? reply.body.value(section.name) : QJsonValue(refused));
+                section.done(account, body.value(section.name), taken ? reply.body.value(section.name) : QJsonValue(refused));
         }
         emit sent();
-        m_rest = more && reply.ok;
+        m_rest = more && taken;
         nudge();
     });
 }

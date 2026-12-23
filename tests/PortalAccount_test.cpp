@@ -23,6 +23,8 @@
 #include <QUuid>
 
 #include <algorithm>
+#include <functional>
+#include <optional>
 
 #include "minecraft/AgentWorld.h"
 #include "portalaccount/WorldDoor.h"
@@ -309,6 +311,8 @@ class FakeAccount : public PortalAccount::Account {
     double holdUntil = 0;
     // The service cannot be reached with what can wait.
     bool unreachable = false;
+    // What answers a round of what can wait instead of the service.
+    std::optional<PortalAccount::Reply> instead;
 
    private:
     PortalAccount::Reply answer(const QByteArray& verb, const QString& path, const QJsonObject& body)
@@ -345,6 +349,8 @@ class FakeAccount : public PortalAccount::Account {
         } else if (path == "/me/later") {
             if (unreachable)
                 return reply;
+            if (instead)
+                return *instead;
             if (holdLater) {
                 reply.status = 503;
                 reply.error = "later";
@@ -3652,6 +3658,41 @@ class PortalAccountTest : public QObject {
         QTRY_COMPARE(at.sent(), 2);
         QTRY_VERIFY(at.plays.isEmpty());
         QCOMPARE(at.account.bundles.at(0).value("plays").toArray().size(), 2);
+    }
+
+    // A network that opens what goes through it answers with a page of its own: nothing that waits is gone for it.
+    void losesNothingToSomebodyElsesPage()
+    {
+        QTemporaryDir dir;
+        Rounds at(dir.filePath("box.json"));
+        const auto page = [](bool ok, int status) {
+            PortalAccount::Reply reply;
+            reply.ok = ok;
+            reply.status = status;
+            reply.body = QJsonObject{ { "raw", "PGh0bWw+" } };
+            return reply;
+        };
+        const QList<PortalAccount::Reply> pages{ page(false, 403), page(false, 302), page(false, 408), page(false, 400), page(true, 200) };
+        at.ends("a", true);
+        for (int i = 0; i < pages.size(); ++i) {
+            at.account.instead = pages.at(i);
+            at.later.nudge();
+            QTRY_COMPARE(at.sent(), i + 1);
+            QTRY_COMPARE(at.later.plannedAt(), at.now + PortalAccount::Later::kAfterFailure);
+            QCOMPARE(at.plays.size(), 1);
+            QCOMPARE(at.account.box().note(at.who, "later:sent").toDouble(), static_cast<double>(at.last));
+            at.now += PortalAccount::Later::kAfterFailure;
+        }
+
+        // A round the service itself cannot read does not come back for ever.
+        PortalAccount::Reply bad;
+        bad.status = 400;
+        bad.error = "bad_bundle";
+        bad.body = QJsonObject{ { "error", "bad_bundle" } };
+        at.account.instead = bad;
+        at.later.nudge();
+        QTRY_VERIFY(at.plays.isEmpty());
+        QCOMPARE(at.sent(), static_cast<int>(pages.size()) + 1);
     }
 
     // The first two games of an hour are told soon. From the third on, what ends waits for the ordinary round.
