@@ -13,6 +13,7 @@
 #include <QThreadPool>
 #include <QtConcurrent>
 
+#include <algorithm>
 #include <utility>
 
 #include "Application.h"
@@ -1293,9 +1294,11 @@ QPair<QString, QString> Discover::latestFor(const QString& key, const QString& i
     QVariantList rows;
     for (const Discovery::ParsedVersion& version : data.value().versions)
         rows.append(version.row);
-    const int at = Discovery::pickVersion(rows, typeOf(key), targetOf(item));
+    int at = Discovery::pickVersion(rows, typeOf(key), targetOf(item));
     if (at < 0)
         return {};
+    if (const Discovery::Installed* have = content != m_content.constEnd() ? installedOf(content.value(), key) : nullptr)
+        at = Discovery::notOlder(rows, have->versionId, at);
     const QVariantMap row = rows.at(at).toMap();
     return { row.value(QStringLiteral("id")).toString(), row.value(QStringLiteral("number")).toString() };
 }
@@ -1318,13 +1321,17 @@ QVariantMap Discover::status(const QString& projectId, const QString& instanceId
         const auto data = m_projects.constFind(projectId);
         if (data != m_projects.constEnd() && data.value().versionsLoaded) {
             // The newest release, or the newest of anything when the pack has none.
+            QVariantList rows;
+            int at = -1;
             for (const Discovery::ParsedVersion& version : data.value().versions) {
-                if (latestId.isEmpty() || version.row.value(QStringLiteral("channel")).toString() == QLatin1String("release")) {
-                    latestId = version.row.value(QStringLiteral("id")).toString();
-                    latest = version.row.value(QStringLiteral("number")).toString();
-                    if (version.row.value(QStringLiteral("channel")).toString() == QLatin1String("release"))
-                        break;
-                }
+                rows.append(version.row);
+                if (at < 0 && version.row.value(QStringLiteral("channel")).toString() == QLatin1String("release"))
+                    at = static_cast<int>(rows.size()) - 1;
+            }
+            if (!rows.isEmpty()) {
+                const QVariantMap row = rows.at(Discovery::notOlder(rows, instance->getManagedPackVersionID(), std::max(at, 0))).toMap();
+                latestId = row.value(QStringLiteral("id")).toString();
+                latest = row.value(QStringLiteral("number")).toString();
             }
         }
         const bool newer = !latestId.isEmpty() && latestId != instance->getManagedPackVersionID();
