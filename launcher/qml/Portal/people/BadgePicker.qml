@@ -40,6 +40,13 @@ Dialog {
         next.splice(to, 0, next.splice(from, 1)[0])
         put(next)
     }
+    // With the keyboard, which stays on the badge it moved. The picker does it: the one that was pressed is gone by then.
+    function step(from, to) {
+        if (to < 0 || to >= on.length)
+            return
+        move(from, to)
+        Qt.callLater(() => { const there = chosen.itemAt(to); if (there) there.forceActiveFocus(Qt.TabFocusReason) })
+    }
     // Told once: they are not new the next time.
     function seen() {
         const news = have.filter(b => b.isNew)
@@ -143,16 +150,8 @@ Dialog {
                     Keys.onEnterPressed: picker.toggle(modelData)
                     Keys.onSpacePressed: picker.toggle(modelData)
                     Keys.onDeletePressed: picker.toggle(modelData)
-                    Keys.onLeftPressed: shift(-1)
-                    Keys.onRightPressed: shift(1)
-                    function shift(by) {
-                        const to = index + by
-                        if (to < 0 || to >= picker.on.length)
-                            return
-                        picker.move(index, to)
-                        // The row is made anew in the new order; the keyboard stays on the badge it moved.
-                        Qt.callLater(() => { const there = chosen.itemAt(to); if (there) there.forceActiveFocus(Qt.TabFocusReason) })
-                    }
+                    Keys.onLeftPressed: picker.step(index, index - 1)
+                    Keys.onRightPressed: picker.step(index, index + 1)
 
                     BadgeTurn {
                         x: (parent.width - width) / 2
