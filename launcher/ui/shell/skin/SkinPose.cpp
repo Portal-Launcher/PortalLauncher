@@ -100,6 +100,19 @@ float linger(float phase)
     return s * (1.5f - 0.5f * s * s);
 }
 
+// How far forward an arm has to reach for the lowest corner of its hand to lie on a leg stretched out on the floor.
+// `hang` is how far it swings out to the side, in degrees.
+float armOnLeg(float shoulder, float hang)
+{
+    constexpr float LegTop = 12.0f + 2.0f;  // the hip, and half a leg over it
+    constexpr float Air = 0.05f;            // two surfaces in one place would fight over depth
+    const float corner = std::hypot(10.0f, 2.0f);  // from the shoulder down to the back edge of the hand
+    const float corners = std::atan2(2.0f, 10.0f);
+    const float side = qDegreesToRadians(std::abs(hang));
+    const float down = (shoulder - LegTop - Air - std::sin(side)) / (corner * std::cos(side));
+    return -qRadiansToDegrees(corners + std::acos(std::clamp(down, -1.0f, 1.0f)));
+}
+
 }  // namespace
 
 Pose poseFromName(const QString& name)
@@ -150,6 +163,7 @@ Joints Joints::mix(const Joints& a, const Joints& b, float t)
     out.stoop = lerp(a.stoop, b.stoop, t);
     out.drop = lerp(a.drop, b.drop, t);
     out.legsBack = lerp(a.legsBack, b.legsBack, t);
+    out.handsOn = lerp(a.handsOn, b.handsOn, t);
     out.speed = lerp(a.speed, b.speed, t);
     out.bob = a.bob + (b.bob - a.bob) * t;
     out.crouch = lerp(a.crouch, b.crouch, t);
@@ -254,8 +268,9 @@ Joints evaluate(Pose pose, float t)
             j.rightLeg = { -90.0f, -14.0f, 0 };
             j.leftLeg = { -90.0f, 14.0f, 0 };
             j.legsBack = 1.5f;
-            j.rightArm.setX(j.rightArm.x() - 55.0f);
-            j.leftArm.setX(j.leftArm.x() - 55.0f);
+            j.rightArm.setX(-50.0f);
+            j.leftArm.setX(-50.0f);
+            j.handsOn = 1.0f;
             j.head = { -4.0f + std::sin(t * 0.6f) * 2.5f, std::sin(t * 0.37f) * 12.0f, 0 };
             j.tall = 31.0f;
             j.wide = 24.0f;
@@ -377,11 +392,18 @@ Rig buildRig(const RigInput& in)
     QMatrix4x4 neck = upper;
     neck.translate(0, -j.drop * 0.3f, 0);
 
+    QVector3D rightArm = j.rightArm;
+    QVector3D leftArm = j.leftArm;
+    if (j.handsOn > 0) {
+        const float shoulder = joint(RightArm, in.slim).y() + j.breath - j.drop;
+        rightArm.setX(lerp(rightArm.x(), armOnLeg(shoulder, rightArm.z()), j.handsOn));
+        leftArm.setX(lerp(leftArm.x(), armOnLeg(shoulder, leftArm.z()), j.handsOn));
+    }
     const QVector3D back(0, 0, -j.legsBack);
     rig.parts[Head] = hinge(neck, joint(Head, in.slim), j.head + QVector3D(in.lookPitch, in.lookYaw, 0));
     rig.parts[Body] = hinge(torso, joint(Body, in.slim), {});
-    rig.parts[RightArm] = hinge(torso, joint(RightArm, in.slim), j.rightArm);
-    rig.parts[LeftArm] = hinge(torso, joint(LeftArm, in.slim), j.leftArm);
+    rig.parts[RightArm] = hinge(torso, joint(RightArm, in.slim), rightArm);
+    rig.parts[LeftArm] = hinge(torso, joint(LeftArm, in.slim), leftArm);
     rig.parts[RightLeg] = hinge(root, joint(RightLeg, in.slim) + back, j.rightLeg);
     rig.parts[LeftLeg] = hinge(root, joint(LeftLeg, in.slim) + back, j.leftLeg);
     rig.shoulders = rig.parts[Body];

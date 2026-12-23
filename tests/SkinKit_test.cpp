@@ -1229,6 +1229,16 @@ class SkinKitTest : public QObject {
                 QVERIFY(deepest(rig, RightLeg, legLow, legHigh, LeftLeg) <= 0.01f);
                 const QVector3D rightLow(slim ? -2.0f : -3.0f, -10, -2);
                 const QVector3D leftHigh(slim ? 2.0f : 3.0f, 2, 2);
+                // On the leg and not over it: the lowest corner of each hand is where the top of the leg is.
+                const float top = rig.parts[RightLeg].map(QVector3D(0, -6, 2)).y();
+                float right = 100;
+                float left = 100;
+                for (const float x : { -1.0f, 1.0f })
+                    for (const float z : { -2.0f, 2.0f }) {
+                        right = std::min(right, rig.parts[RightArm].map(QVector3D(x < 0 ? rightLow.x() : 1, -10, z)).y());
+                        left = std::min(left, rig.parts[LeftArm].map(QVector3D(x < 0 ? -1 : leftHigh.x(), -10, z)).y());
+                    }
+                QVERIFY(std::abs(right - top) <= 0.1f && std::abs(left - top) <= 0.1f);
                 for (const Part leg : { RightLeg, LeftLeg }) {
                     QVERIFY(deepest(rig, RightArm, rightLow, { 1, 2, 2 }, leg) <= 0.1f);
                     QVERIFY(deepest(rig, LeftArm, { -1, -10, -2 }, leftHigh, leg) <= 0.1f);
