@@ -25,8 +25,8 @@ jobs:
         uses: actions/checkout@v7.0.1
       - name: Refuse the tests' keys
         run: python3 .github/scripts/manifest-keys.py require-real libraries/portal-update/src/manifest-keys.h
-      # Manifest takes any tag matching [0-9]*.[0-9]*.[0-9]* (1.2.3-x, 1.2.3.4 too): only x.y.z and the beta
-      # channel's x.y.z-alpha.N, -beta.N and -rc.N are built, signed and published
+      # Manifest takes any tag matching [0-9]*.[0-9]*.[0-9]* (1.2.3-x, 1.2.3.4 too): only x.y.z and the early
+      # versions testers follow, x.y.z-beta.N or x.y.z-<the test's name>.N, are built, signed and published
       - name: A release tag
         env:
           REF: ${{ github.ref }}
@@ -95,7 +95,7 @@ jobs:
   create_release:
     needs: build_release
     # PORTAL_MANIFEST_KEY is a secret of this environment alone, which only a tag x.y.z may use (and of those,
-    # manifest_keys and the signing step let through x.y.z and x.y.z-alpha|beta|rc.N alone)
+    # manifest_keys and the signing step let through x.y.z and x.y.z-name.N alone)
     # (tools/dev/make-manifest-keys.ps1 set it up): no other workflow, branch or pull request can read the key that
     # every installed Portal trusts. It asks no approval, by the owner's choice: a tag pushed by anyone with write
     # access is signed and published (libraries/portal-update/README.md, "Signed manifests").

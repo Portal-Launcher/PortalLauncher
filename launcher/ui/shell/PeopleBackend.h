@@ -54,6 +54,8 @@ class PeopleBackend : public QObject {
     Q_PROPERTY(QVariantMap looking READ looking NOTIFY lookingChanged)
     // Modrinth is being asked whether you make anything there.
     Q_PROPERTY(bool checkingCreator READ checkingCreator NOTIFY checkingCreatorChanged)
+    // The site a sign-in is being asked for, to connect that account: "" when none is.
+    Q_PROPERTY(QString connecting READ connecting NOTIFY connectingChanged)
     // What friends did in the last month that they let friends see: { state, items: [{ what: "skin" | "review" | "guest", by, at, ... }] }.
     Q_PROPERTY(QVariantMap lately READ lately NOTIFY latelyChanged)
 
@@ -71,6 +73,7 @@ class PeopleBackend : public QObject {
     QVariantMap life() const;
     QVariantMap looking() const { return m_looking; }
     bool checkingCreator() const { return m_checkingCreator; }
+    QString connecting() const { return m_connecting; }
     QVariantMap lately() const { return m_lately; }
 
     // Lays a profile over the page. `name` is shown until the profile says it.
@@ -106,7 +109,12 @@ class PeopleBackend : public QObject {
     Q_INVOKABLE void loadMine();
     // Has the service ask Modrinth whether this player makes something there; the answer is creatorChecked().
     Q_INVOKABLE void checkCreator();
-    // Any of { who, words, pins, capeNames, forgetName, badgesSeen }. Shown at once, and put back when the service says no.
+    // Opens that site in the browser, to sign in there. The account comes onto the profile once the player says there that it
+    // is theirs, and `mine` has it then. connectAnswered() says whether the browser opened.
+    Q_INVOKABLE void connectSite(const QString& site);
+    // Takes a connected account off, here and on the profile.
+    Q_INVOKABLE void disconnectSite(const QString& site);
+    // Any of { who, words, links (the sites in order), pins, capeNames, forgetName, badgesSeen }. Shown at once, and put back when the service says no.
     Q_INVOKABLE void change(const QVariantMap& change);
     // Your profile as a "friend" or "everyone" gets it, asked of the service: { state, profile }.
     Q_INVOKABLE QVariantMap seenAs(const QString& who);
@@ -172,6 +180,9 @@ class PeopleBackend : public QObject {
     void badgesRequested();
     void lookingChanged();
     void checkingCreatorChanged();
+    void connectingChanged();
+    // `problem`: "" when the browser is open at `site`, or what went wrong.
+    void connectAnswered(const QString& site, const QString& problem);
     void latelyChanged();
     // The line stands in their guest book; or why not.
     void guestWritten(const QString& id);
@@ -233,6 +244,7 @@ class PeopleBackend : public QObject {
     QVariantMap m_looking;
     int m_look = 0;  // which question to Mojang is the one waited for
     bool m_checkingCreator = false;
+    QString m_connecting;
     bool m_minecraftAsked = false;
     QVariantMap m_follows;
     bool m_followsAsking = false;

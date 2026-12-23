@@ -11,6 +11,7 @@ T.AbstractButton {
 
     property string badge
     property real at: 0
+    property bool own: false           // it is yours, on your own page
     property int years: 0              // of the badge for years: how many
     property real size: 60
     property color tone: Theme.accent
@@ -188,6 +189,17 @@ T.AbstractButton {
                         wrapMode: Text.WordWrap
                         elide: Text.ElideNone
                         lineHeight: 1.25
+                    }
+                    // Yours says what it is doing for you at this moment.
+                    Label {
+                        objectName: "badgeTesting"
+                        width: parent.width
+                        horizontalAlignment: Text.AlignHCenter
+                        visible: thing.own && thing.badge === "tester" && PortalUpdate.runsEarly
+                        text: qsTr("You're testing %1 right now.").arg(PortalUpdate.running)
+                        color: Theme.accentText
+                        wrapMode: Text.WordWrap
+                        elide: Text.ElideNone
                     }
                     Item { width: 1; height: 8 }
                     Button {

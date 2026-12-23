@@ -155,6 +155,8 @@ Column {
                 required property var modelData
                 objectName: "personLink-" + modelData.site
                 site: modelData.label
+                mark: modelData.site
+                title: modelData.title
                 name: modelData.name
                 address: modelData.address
                 onClicked: {
