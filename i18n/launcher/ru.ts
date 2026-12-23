@@ -2980,10 +2980,6 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
         <translation>За каждый час</translation>
     </message>
     <message>
-        <source>Stop comparing</source>
-        <translation>Перестать сравнивать</translation>
-    </message>
-    <message>
         <source>You are ahead in %1, %2 in %3.</source>
         <translation>Счёт по пунктам: вы — %1, %2 — %3.</translation>
     </message>
@@ -28670,7 +28666,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Have a mod or a pack on Modrinth with more than 10,000 downloads, connect that account, and press Check.</source>
-        <translation>Подключите учётную запись Modrinth, где у вашего мода или сборки больше 10 000 загрузок, и нажмите «Проверить».</translation>
+        <translation>Подключите учётную запись Modrinth, где у вашего мода или сборки больше 10&#xa0;000 загрузок, и нажмите «Проверить».</translation>
     </message>
     <message>
         <source>Contributor</source>
@@ -33469,42 +33465,6 @@ Are you sure?</source>
     <message>
         <source>They could not be taken off your followers</source>
         <translation>Не удалось убрать из подписчиков</translation>
-    </message>
-    <message>
-        <source>%1 could not be asked</source>
-        <translation>Не удалось спросить: %1</translation>
-    </message>
-    <message>
-        <source>That did not go through</source>
-        <translation>Не получилось</translation>
-    </message>
-    <message>
-        <source>Asked %1</source>
-        <translation>Запрос отправлен: %1</translation>
-    </message>
-    <message>
-        <source>You both see it once they say yes.</source>
-        <translation>Вы оба увидите сравнение, когда друг согласится.</translation>
-    </message>
-    <message>
-        <source>You and %1 no longer compare</source>
-        <translation>Вы и %1 больше не сравниваетесь</translation>
-    </message>
-    <message>
-        <source>It is gone for both of you.</source>
-        <translation>Сравнения больше нет ни у вас, ни у друга.</translation>
-    </message>
-    <message>
-        <source>%1 wants to compare with you</source>
-        <translation>%1 хочет сравниться с вами</translation>
-    </message>
-    <message>
-        <source>Only if you say yes, and either of you can stop it.</source>
-        <translation>Только если вы согласитесь, и любой из вас может это прекратить.</translation>
-    </message>
-    <message>
-        <source>Look</source>
-        <translation>Посмотреть</translation>
     </message>
     <message>
         <source>Portal could not be reached.</source>
@@ -39167,18 +39127,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>Сравнить</translation>
     </message>
     <message>
-        <source>Asked to compare</source>
-        <translation>Предложение сравниться отправлено</translation>
-    </message>
-    <message>
-        <source>They want to compare</source>
-        <translation>Предлагает сравниться</translation>
-    </message>
-    <message>
-        <source>Waiting for their yes. Press to take it back.</source>
-        <translation>Ждём согласия. Нажмите, чтобы отозвать предложение.</translation>
-    </message>
-    <message>
         <source>More</source>
         <translation>Ещё</translation>
     </message>
@@ -39335,10 +39283,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>Пожаловаться на написанное...</translation>
     </message>
     <message>
-        <source>Stop comparing</source>
-        <translation>Перестать сравнивать</translation>
-    </message>
-    <message>
         <source>Block...</source>
         <translation>Заблокировать...</translation>
     </message>
@@ -39357,22 +39301,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>It is called %1 there, so it stays clear whose design it is.</source>
         <translation>Там он называется %1, чтобы было понятно, чей это дизайн.</translation>
-    </message>
-    <message>
-        <source>Compare with %1?</source>
-        <translation>Сравниться с %1?</translation>
-    </message>
-    <message>
-        <source>Ask %1 to compare?</source>
-        <translation>Предложить %1 сравниться?</translation>
-    </message>
-    <message>
-        <source>You both see your numbers side by side: your hours, what you did and your first times, also in packs you both play. What you hide from friends stays hidden here too. Either of you can stop it any time, and it is gone for both.</source>
-        <translation>Вы оба видите свои цифры рядом: часы, что вы делали и ваши вехи, в том числе в сборках, в которые играете оба. То, что вы скрываете от друзей, скрыто и здесь. Любой из вас может прекратить в любой момент, и сравнение исчезнет у обоих.</translation>
-    </message>
-    <message>
-        <source>No</source>
-        <translation>Нет</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -39473,22 +39401,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>Followers and following</source>
         <translation>Подписчики и подписки</translation>
-    </message>
-    <message>
-        <source>Yes, compare</source>
-        <translation>Да, сравнить</translation>
-    </message>
-    <message>
-        <source>Ask</source>
-        <translation>Спросить</translation>
-    </message>
-    <message>
-        <source>Stop comparing with %1?</source>
-        <translation>Перестать сравниваться с %1?</translation>
-    </message>
-    <message>
-        <source>It ends for both of you. To compare again, one of you asks and the other says yes.</source>
-        <translation>Сравнение закончится для вас обоих. Чтобы начать снова, кто-то из вас предложит, а другой согласится.</translation>
     </message>
     <message>
         <source>Report what %1 wrote</source>
@@ -47791,6 +47703,10 @@ Are you sure?</source>
     <message>
         <source>Open my profile</source>
         <translation>Открыть доступ к профилю</translation>
+    </message>
+    <message>
+        <source>Who sees which part of your profile</source>
+        <translation>Кто видит каждую часть вашего профиля</translation>
     </message>
     <message>
         <source>Only you: your play statistics are not kept with your account.</source>

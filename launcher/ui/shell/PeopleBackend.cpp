@@ -21,7 +21,6 @@
 
 #include "Application.h"
 #include "FriendsPlayers.h"
-#include "NoticesBackend.h"
 #include "ShellApp.h"
 #include "ShellWindow.h"
 #include "discover/DiscoverFetch.h"
@@ -111,12 +110,9 @@ PeopleBackend::PeopleBackend(App* app, QObject* parent) : QObject(parent), m_app
         }
         if (kind == QLatin1String("badge"))
             loadMine();
-        if (kind == QLatin1String("compare") || kind == QLatin1String("hello") || kind == QLatin1String("friend.gone")) {
+        if (kind == QLatin1String("compare") || kind == QLatin1String("hello") || kind == QLatin1String("friend.gone"))
             emit comparesChanged();
-            noticeAsking();
-        }
     });
-    noticeAsking();
 }
 
 bool PeopleBackend::available() const
@@ -153,7 +149,6 @@ void PeopleBackend::startOver()
     emit mineChanged();
     emit followsChanged();
     emit comparesChanged();
-    noticeAsking();
 }
 
 // Several answers in one turn redraw once.
@@ -421,33 +416,6 @@ QString PeopleBackend::comparing(const QString& id) const
     return {};
 }
 
-void PeopleBackend::compare(const QString& id, const QString& name, bool on)
-{
-    const QString plain = PortalSocial::plainUuid(id);
-    if (plain.isEmpty() || !available())
-        return;
-    const QString before = comparing(plain);
-    service()->call(this, on ? "PUT" : "DELETE", str("/compares/") + plain, {}, [this, plain, name, on, before, account = m_account](const Reply& reply) {
-        if (account != m_account)
-            return;
-        if (!reply.ok) {
-            sayProblem(on ? tr("%1 could not be asked").arg(name) : tr("That did not go through"), reply);
-            return;
-        }
-        const QString state = on ? reply.body.value(str("state")).toString() : QString();
-        service()->comparingAnswered(plain, name, state);
-        m_comparisons.remove(plain);
-        m_people.remove(plain);
-        emit comparesChanged();
-        noticeAsking();
-        bump();
-        if (state == QLatin1String("asked"))
-            say(str("success"), tr("Asked %1").arg(name), tr("You both see it once they say yes."));
-        else if (!on && before == QLatin1String("on"))
-            say(str("info"), tr("You and %1 no longer compare").arg(name), tr("It is gone for both of you."));
-    });
-}
-
 QVariantMap PeopleBackend::comparison(const QString& id)
 {
     const QString plain = PortalSocial::plainUuid(id);
@@ -489,28 +457,6 @@ QVariantMap PeopleBackend::comparison(const QString& id)
         out.insert(str("me"), me);
     }
     return out;
-}
-
-// A friend who asks waits for an answer, so it is on the bell until there is one.
-void PeopleBackend::noticeAsking()
-{
-    QVariantList rows;
-    for (const QVariant& value : compares()) {
-        const QVariantMap one = value.toMap();
-        if (one.value(str("state")).toString() != QLatin1String("asks"))
-            continue;
-        const QString name = one.value(str("name")).toString();
-        rows.append(QVariantMap{ { str("key"), str("compare.") + one.value(str("id")).toString() },
-                                 { str("stamp"), str("asks") },
-                                 { str("act"), str("answer") },
-                                 { str("weight"), str("soon") },
-                                 { str("title"), tr("%1 wants to compare with you").arg(name) },
-                                 { str("detail"), tr("Only if you say yes, and either of you can stop it.") },
-                                 { str("button"), tr("Look") },
-                                 { str("page"), str("person") },
-                                 { str("args"), QVariantMap{ { str("id"), one.value(str("id")) }, { str("name"), name }, { str("compare"), true } } } });
-    }
-    NoticeCentre::get()->publish(str("compare"), rows);
 }
 
 // ---------------------------------------------------------------------------

@@ -2975,10 +2975,6 @@ Du kannst das beheben, indem du /tmp mit &apos;exec&apos; neu einhängst oder da
         <translation>Pro Stunde</translation>
     </message>
     <message>
-        <source>Stop comparing</source>
-        <translation>Nicht mehr vergleichen</translation>
-    </message>
-    <message>
         <source>You are ahead in %1, %2 in %3.</source>
         <translation>Du liegst bei %1 vorn, %2 bei %3.</translation>
     </message>
@@ -33226,42 +33222,6 @@ Bist du sicher?</translation>
         <translation>Die Person konnte nicht von deinen Followern entfernt werden</translation>
     </message>
     <message>
-        <source>%1 could not be asked</source>
-        <translation>%1 konnte nicht gefragt werden</translation>
-    </message>
-    <message>
-        <source>That did not go through</source>
-        <translation>Das ist nicht angekommen</translation>
-    </message>
-    <message>
-        <source>Asked %1</source>
-        <translation>%1 angefragt</translation>
-    </message>
-    <message>
-        <source>You both see it once they say yes.</source>
-        <translation>Ihr seht es beide, sobald die Person ja sagt.</translation>
-    </message>
-    <message>
-        <source>You and %1 no longer compare</source>
-        <translation>Du und %1 vergleicht euch nicht mehr</translation>
-    </message>
-    <message>
-        <source>It is gone for both of you.</source>
-        <translation>Für euch beide ist es weg.</translation>
-    </message>
-    <message>
-        <source>%1 wants to compare with you</source>
-        <translation>%1 möchte sich mit dir vergleichen</translation>
-    </message>
-    <message>
-        <source>Only if you say yes, and either of you can stop it.</source>
-        <translation>Nur wenn du ja sagst, und ihr könnt es beide jederzeit beenden.</translation>
-    </message>
-    <message>
-        <source>Look</source>
-        <translation>Ansehen</translation>
-    </message>
-    <message>
         <source>Portal could not be reached.</source>
         <translation>Portal war nicht erreichbar.</translation>
     </message>
@@ -38888,18 +38848,6 @@ Um diese Sperre zu überschreiben und trotzdem mit diesem Update fortzufahren, k
         <translation>Vergleichen</translation>
     </message>
     <message>
-        <source>Asked to compare</source>
-        <translation>Vergleich angefragt</translation>
-    </message>
-    <message>
-        <source>They want to compare</source>
-        <translation>Möchte sich mit dir vergleichen</translation>
-    </message>
-    <message>
-        <source>Waiting for their yes. Press to take it back.</source>
-        <translation>Wartet auf ein Ja. Drück hier, um die Anfrage zurückzunehmen.</translation>
-    </message>
-    <message>
         <source>More</source>
         <translation>Mehr</translation>
     </message>
@@ -39056,10 +39004,6 @@ Um diese Sperre zu überschreiben und trotzdem mit diesem Update fortzufahren, k
         <translation>Text melden …</translation>
     </message>
     <message>
-        <source>Stop comparing</source>
-        <translation>Nicht mehr vergleichen</translation>
-    </message>
-    <message>
         <source>Block...</source>
         <translation>Blockieren …</translation>
     </message>
@@ -39078,22 +39022,6 @@ Um diese Sperre zu überschreiben und trotzdem mit diesem Update fortzufahren, k
     <message>
         <source>It is called %1 there, so it stays clear whose design it is.</source>
         <translation>Dort heißt er %1, damit klar bleibt, von wem er stammt.</translation>
-    </message>
-    <message>
-        <source>Compare with %1?</source>
-        <translation>Mit %1 vergleichen?</translation>
-    </message>
-    <message>
-        <source>Ask %1 to compare?</source>
-        <translation>%1 nach einem Vergleich fragen?</translation>
-    </message>
-    <message>
-        <source>You both see your numbers side by side: your hours, what you did and your first times, also in packs you both play. What you hide from friends stays hidden here too. Either of you can stop it any time, and it is gone for both.</source>
-        <translation>Ihr seht beide eure Zahlen nebeneinander: eure Stunden, was ihr gemacht habt und eure Premieren, auch in Packs, die ihr beide spielt. Was du vor Freunden verbirgst, bleibt auch hier verborgen. Jeder von euch kann es jederzeit beenden, dann ist es für beide weg.</translation>
-    </message>
-    <message>
-        <source>No</source>
-        <translation>Nein</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -39194,22 +39122,6 @@ Um diese Sperre zu überschreiben und trotzdem mit diesem Update fortzufahren, k
     <message>
         <source>Followers and following</source>
         <translation>Follower und wem du folgst</translation>
-    </message>
-    <message>
-        <source>Yes, compare</source>
-        <translation>Ja, vergleichen</translation>
-    </message>
-    <message>
-        <source>Ask</source>
-        <translation>Fragen</translation>
-    </message>
-    <message>
-        <source>Stop comparing with %1?</source>
-        <translation>Nicht mehr mit %1 vergleichen?</translation>
-    </message>
-    <message>
-        <source>It ends for both of you. To compare again, one of you asks and the other says yes.</source>
-        <translation>Es endet für euch beide. Um euch wieder zu vergleichen, fragt einer von euch, und der andere sagt ja.</translation>
     </message>
     <message>
         <source>Report what %1 wrote</source>
@@ -47478,6 +47390,10 @@ Bist du sicher?</numerusform>
     <message>
         <source>Open my profile</source>
         <translation>Mein Profil freigeben</translation>
+    </message>
+    <message>
+        <source>Who sees which part of your profile</source>
+        <translation>Wer welchen Teil deines Profils sieht</translation>
     </message>
     <message>
         <source>Only you: your play statistics are not kept with your account.</source>

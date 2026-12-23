@@ -2975,10 +2975,6 @@ Vous pouvez résoudre ce problème en remontant /tmp en tant que «&#xa0;exec&#x
         <translation>Par heure</translation>
     </message>
     <message>
-        <source>Stop comparing</source>
-        <translation>Arrêter de comparer</translation>
-    </message>
-    <message>
         <source>You are ahead in %1, %2 in %3.</source>
         <translation>Vous menez %1 fois, %2 %3 fois.</translation>
     </message>
@@ -28456,7 +28452,7 @@ Ce journal sera envoyé vers votre %2 si possible&#x202f;; dans le cas contraire
     </message>
     <message>
         <source>Have a mod or a pack on Modrinth with more than 10,000 downloads, connect that account, and press Check.</source>
-        <translation>Ayez sur Modrinth un mod ou un pack de plus de 10 000 téléchargements, connectez ce compte et appuyez sur Vérifier.</translation>
+        <translation>Ayez sur Modrinth un mod ou un pack de plus de 10&#xa0;000 téléchargements, connectez ce compte et appuyez sur Vérifier.</translation>
     </message>
     <message>
         <source>Contributor</source>
@@ -33224,42 +33220,6 @@ Ce journal sera envoyé vers votre %2 si possible&#x202f;; dans le cas contraire
     <message>
         <source>They could not be taken off your followers</source>
         <translation>Impossible de retirer cette personne de vos abonnés</translation>
-    </message>
-    <message>
-        <source>%1 could not be asked</source>
-        <translation>Impossible de demander à %1</translation>
-    </message>
-    <message>
-        <source>That did not go through</source>
-        <translation>Ça n’a pas abouti</translation>
-    </message>
-    <message>
-        <source>Asked %1</source>
-        <translation>Demande envoyée à %1</translation>
-    </message>
-    <message>
-        <source>You both see it once they say yes.</source>
-        <translation>Vous le verrez tous les deux dès que cette personne aura dit oui.</translation>
-    </message>
-    <message>
-        <source>You and %1 no longer compare</source>
-        <translation>Vous ne vous comparez plus à %1</translation>
-    </message>
-    <message>
-        <source>It is gone for both of you.</source>
-        <translation>C’est terminé pour vous deux.</translation>
-    </message>
-    <message>
-        <source>%1 wants to compare with you</source>
-        <translation>%1 veut se comparer à vous</translation>
-    </message>
-    <message>
-        <source>Only if you say yes, and either of you can stop it.</source>
-        <translation>Seulement si vous dites oui, et chacun de vous peut y mettre fin.</translation>
-    </message>
-    <message>
-        <source>Look</source>
-        <translation>Voir</translation>
     </message>
     <message>
         <source>Portal could not be reached.</source>
@@ -38888,18 +38848,6 @@ Pour passer outre ce verrou et poursuivre quand même cette mise à jour, choisi
         <translation>Comparer</translation>
     </message>
     <message>
-        <source>Asked to compare</source>
-        <translation>Demande de comparaison envoyée</translation>
-    </message>
-    <message>
-        <source>They want to compare</source>
-        <translation>Veut se comparer à vous</translation>
-    </message>
-    <message>
-        <source>Waiting for their yes. Press to take it back.</source>
-        <translation>En attente de sa réponse. Appuyez pour annuler la demande.</translation>
-    </message>
-    <message>
         <source>More</source>
         <translation>Plus</translation>
     </message>
@@ -39056,10 +39004,6 @@ Pour passer outre ce verrou et poursuivre quand même cette mise à jour, choisi
         <translation>Signaler ce qui est écrit...</translation>
     </message>
     <message>
-        <source>Stop comparing</source>
-        <translation>Arrêter de comparer</translation>
-    </message>
-    <message>
         <source>Block...</source>
         <translation>Bloquer...</translation>
     </message>
@@ -39078,22 +39022,6 @@ Pour passer outre ce verrou et poursuivre quand même cette mise à jour, choisi
     <message>
         <source>It is called %1 there, so it stays clear whose design it is.</source>
         <translation>Il y porte le nom %1, pour qu’on sache bien à qui est ce design.</translation>
-    </message>
-    <message>
-        <source>Compare with %1?</source>
-        <translation>Vous comparer à %1&#xa0;?</translation>
-    </message>
-    <message>
-        <source>Ask %1 to compare?</source>
-        <translation>Proposer une comparaison à %1&#xa0;?</translation>
-    </message>
-    <message>
-        <source>You both see your numbers side by side: your hours, what you did and your first times, also in packs you both play. What you hide from friends stays hidden here too. Either of you can stop it any time, and it is gone for both.</source>
-        <translation>Vous voyez tous les deux vos chiffres côte à côte&#xa0;: vos heures, ce que vous avez fait et vos premières fois, y compris dans les packs auxquels vous jouez tous les deux. Ce que vous cachez à vos amis reste caché ici aussi. Chacun peut arrêter à tout moment, et la comparaison disparaît pour les deux.</translation>
-    </message>
-    <message>
-        <source>No</source>
-        <translation>Non</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -39194,22 +39122,6 @@ Pour passer outre ce verrou et poursuivre quand même cette mise à jour, choisi
     <message>
         <source>Followers and following</source>
         <translation>Abonnés et suivi</translation>
-    </message>
-    <message>
-        <source>Yes, compare</source>
-        <translation>Oui, comparer</translation>
-    </message>
-    <message>
-        <source>Ask</source>
-        <translation>Demander</translation>
-    </message>
-    <message>
-        <source>Stop comparing with %1?</source>
-        <translation>Arrêter de vous comparer à %1&#xa0;?</translation>
-    </message>
-    <message>
-        <source>It ends for both of you. To compare again, one of you asks and the other says yes.</source>
-        <translation>C’est terminé pour vous deux. Pour vous comparer à nouveau, l’un de vous demande et l’autre dit oui.</translation>
     </message>
     <message>
         <source>Report what %1 wrote</source>
@@ -47478,6 +47390,10 @@ Cette opération est irréversible&#xa0;: les serveurs disparaîtront définitiv
     <message>
         <source>Open my profile</source>
         <translation>Rendre mon profil visible</translation>
+    </message>
+    <message>
+        <source>Who sees which part of your profile</source>
+        <translation>Qui voit chaque partie de votre profil</translation>
     </message>
     <message>
         <source>Only you: your play statistics are not kept with your account.</source>

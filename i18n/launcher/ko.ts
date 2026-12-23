@@ -2970,10 +2970,6 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
         <translation>시간당</translation>
     </message>
     <message>
-        <source>Stop comparing</source>
-        <translation>비교 그만하기</translation>
-    </message>
-    <message>
         <source>You are ahead in %1, %2 in %3.</source>
         <translation>내가 앞선 항목은 %1개, %2 님이 앞선 항목은 %3개예요.</translation>
     </message>
@@ -32981,42 +32977,6 @@ Are you sure?</source>
         <translation>팔로워에서 제거하지 못했어요</translation>
     </message>
     <message>
-        <source>%1 could not be asked</source>
-        <translation>%1 님에게 요청하지 못했어요</translation>
-    </message>
-    <message>
-        <source>That did not go through</source>
-        <translation>처리하지 못했어요</translation>
-    </message>
-    <message>
-        <source>Asked %1</source>
-        <translation>%1 님에게 요청함</translation>
-    </message>
-    <message>
-        <source>You both see it once they say yes.</source>
-        <translation>상대방이 수락하면 둘 다 볼 수 있어요.</translation>
-    </message>
-    <message>
-        <source>You and %1 no longer compare</source>
-        <translation>이제 %1 님과 비교하지 않아요</translation>
-    </message>
-    <message>
-        <source>It is gone for both of you.</source>
-        <translation>두 사람 모두에게서 사라져요.</translation>
-    </message>
-    <message>
-        <source>%1 wants to compare with you</source>
-        <translation>%1 님이 비교하고 싶어 해요</translation>
-    </message>
-    <message>
-        <source>Only if you say yes, and either of you can stop it.</source>
-        <translation>수락해야만 시작되고, 둘 중 누구든 그만둘 수 있어요.</translation>
-    </message>
-    <message>
-        <source>Look</source>
-        <translation>살펴보기</translation>
-    </message>
-    <message>
         <source>Portal could not be reached.</source>
         <translation>Portal에 연결하지 못했어요.</translation>
     </message>
@@ -38609,18 +38569,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>비교</translation>
     </message>
     <message>
-        <source>Asked to compare</source>
-        <translation>비교 요청함</translation>
-    </message>
-    <message>
-        <source>They want to compare</source>
-        <translation>비교하고 싶어 해요</translation>
-    </message>
-    <message>
-        <source>Waiting for their yes. Press to take it back.</source>
-        <translation>수락을 기다리는 중이에요. 누르면 요청을 취소해요.</translation>
-    </message>
-    <message>
         <source>More</source>
         <translation>더 보기</translation>
     </message>
@@ -38777,10 +38725,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>상대방이 쓴 글 신고...</translation>
     </message>
     <message>
-        <source>Stop comparing</source>
-        <translation>비교 그만하기</translation>
-    </message>
-    <message>
         <source>Block...</source>
         <translation>차단...</translation>
     </message>
@@ -38799,22 +38743,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>It is called %1 there, so it stays clear whose design it is.</source>
         <translation>옷장에서는 %1(이)라는 이름이라 누구의 디자인인지 알 수 있어요.</translation>
-    </message>
-    <message>
-        <source>Compare with %1?</source>
-        <translation>%1 님과 비교할까요?</translation>
-    </message>
-    <message>
-        <source>Ask %1 to compare?</source>
-        <translation>%1 님에게 비교를 요청할까요?</translation>
-    </message>
-    <message>
-        <source>You both see your numbers side by side: your hours, what you did and your first times, also in packs you both play. What you hide from friends stays hidden here too. Either of you can stop it any time, and it is gone for both.</source>
-        <translation>두 사람의 기록이 나란히 보여요. 플레이 시간, 한 일, 첫 순간은 물론 둘 다 플레이하는 팩의 기록도 나와요. 친구에게 숨긴 것은 여기서도 숨겨져요. 둘 중 누구든 언제든지 그만둘 수 있고, 그러면 양쪽 모두에서 사라져요.</translation>
-    </message>
-    <message>
-        <source>No</source>
-        <translation>아니요</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -38915,22 +38843,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>Followers and following</source>
         <translation>팔로워와 팔로잉</translation>
-    </message>
-    <message>
-        <source>Yes, compare</source>
-        <translation>비교하기</translation>
-    </message>
-    <message>
-        <source>Ask</source>
-        <translation>요청</translation>
-    </message>
-    <message>
-        <source>Stop comparing with %1?</source>
-        <translation>%1 님과 비교를 그만할까요?</translation>
-    </message>
-    <message>
-        <source>It ends for both of you. To compare again, one of you asks and the other says yes.</source>
-        <translation>두 사람 모두 끝나요. 다시 비교하려면 한 사람이 요청하고 다른 사람이 수락해야 해요.</translation>
     </message>
     <message>
         <source>Report what %1 wrote</source>
@@ -47165,6 +47077,10 @@ Are you sure?</source>
     <message>
         <source>Open my profile</source>
         <translation>내 프로필 공개</translation>
+    </message>
+    <message>
+        <source>Who sees which part of your profile</source>
+        <translation>내 프로필의 항목별 공개 대상</translation>
     </message>
     <message>
         <source>Only you: your play statistics are not kept with your account.</source>

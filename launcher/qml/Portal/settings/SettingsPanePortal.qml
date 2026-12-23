@@ -824,6 +824,8 @@ SettingsSection {
                 readonly property bool unkept: modelData.counted === true && People.life.kept === false
                 present: Together.available && seen.each
                 label: modelData.label
+                // Each row is named for its part; a search finds them all under one name.
+                searchName: qsTr("Who sees which part of your profile")
                 description: unkept ? qsTr("Only you: your play statistics are not kept with your account.") : modelData.note || ""
                 keywords: "profile privacy who sees"
                 selectName: "profileWho-" + modelData.key

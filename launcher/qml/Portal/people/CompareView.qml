@@ -163,14 +163,6 @@ FocusScope {
             onPicked: v => view.each = v === "each"
         }
     }
-    Button {
-        objectName: "compareStop"
-        x: stage.x + stage.width - width + 12
-        y: 12
-        variant: "ghost"
-        text: qsTr("Stop comparing")
-        onClicked: view.page.askStop()
-    }
 
     // ---- Every number, under the two
 

@@ -2970,10 +2970,6 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
         <translation>按每小时</translation>
     </message>
     <message>
-        <source>Stop comparing</source>
-        <translation>停止对比</translation>
-    </message>
-    <message>
         <source>You are ahead in %1, %2 in %3.</source>
         <translation>你领先 %1 项，%2 领先 %3 项。</translation>
     </message>
@@ -32980,42 +32976,6 @@ Are you sure?</source>
         <translation>无法将对方从你的关注者中移除</translation>
     </message>
     <message>
-        <source>%1 could not be asked</source>
-        <translation>无法询问 %1</translation>
-    </message>
-    <message>
-        <source>That did not go through</source>
-        <translation>没有完成</translation>
-    </message>
-    <message>
-        <source>Asked %1</source>
-        <translation>已询问 %1</translation>
-    </message>
-    <message>
-        <source>You both see it once they say yes.</source>
-        <translation>对方同意后，你们都能看到。</translation>
-    </message>
-    <message>
-        <source>You and %1 no longer compare</source>
-        <translation>你和 %1 不再对比</translation>
-    </message>
-    <message>
-        <source>It is gone for both of you.</source>
-        <translation>你们双方都不会再看到对比。</translation>
-    </message>
-    <message>
-        <source>%1 wants to compare with you</source>
-        <translation>%1 想和你对比</translation>
-    </message>
-    <message>
-        <source>Only if you say yes, and either of you can stop it.</source>
-        <translation>只有你同意才会开始，你们任何一方都可以停止。</translation>
-    </message>
-    <message>
-        <source>Look</source>
-        <translation>看看</translation>
-    </message>
-    <message>
         <source>Portal could not be reached.</source>
         <translation>无法连接到 Portal。</translation>
     </message>
@@ -38608,18 +38568,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>对比</translation>
     </message>
     <message>
-        <source>Asked to compare</source>
-        <translation>已请求对比</translation>
-    </message>
-    <message>
-        <source>They want to compare</source>
-        <translation>对方想和你对比</translation>
-    </message>
-    <message>
-        <source>Waiting for their yes. Press to take it back.</source>
-        <translation>正在等待对方同意。按下可撤回。</translation>
-    </message>
-    <message>
         <source>More</source>
         <translation>更多</translation>
     </message>
@@ -38776,10 +38724,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>举报对方写的内容…</translation>
     </message>
     <message>
-        <source>Stop comparing</source>
-        <translation>停止对比</translation>
-    </message>
-    <message>
         <source>Block...</source>
         <translation>屏蔽…</translation>
     </message>
@@ -38798,22 +38742,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>It is called %1 there, so it stays clear whose design it is.</source>
         <translation>它在那里的名称是 %1，这样就能清楚知道这是谁的设计。</translation>
-    </message>
-    <message>
-        <source>Compare with %1?</source>
-        <translation>与 %1 对比？</translation>
-    </message>
-    <message>
-        <source>Ask %1 to compare?</source>
-        <translation>请求与 %1 对比？</translation>
-    </message>
-    <message>
-        <source>You both see your numbers side by side: your hours, what you did and your first times, also in packs you both play. What you hide from friends stays hidden here too. Either of you can stop it any time, and it is gone for both.</source>
-        <translation>你们双方都能看到彼此的数据并排显示：时长、做过的事和各种第一次，也包括两人都玩的整合包。你对好友隐藏的内容在这里同样隐藏。任何一方都可以随时停止，停止后双方都看不到。</translation>
-    </message>
-    <message>
-        <source>No</source>
-        <translation>否</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -38914,22 +38842,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>Followers and following</source>
         <translation>关注者和已关注</translation>
-    </message>
-    <message>
-        <source>Yes, compare</source>
-        <translation>同意对比</translation>
-    </message>
-    <message>
-        <source>Ask</source>
-        <translation>请求</translation>
-    </message>
-    <message>
-        <source>Stop comparing with %1?</source>
-        <translation>停止与 %1 对比？</translation>
-    </message>
-    <message>
-        <source>It ends for both of you. To compare again, one of you asks and the other says yes.</source>
-        <translation>你们双方的对比都会结束。要再次对比，需要一方请求、另一方同意。</translation>
     </message>
     <message>
         <source>Report what %1 wrote</source>
@@ -47164,6 +47076,10 @@ Are you sure?</source>
     <message>
         <source>Open my profile</source>
         <translation>打开我的个人资料</translation>
+    </message>
+    <message>
+        <source>Who sees which part of your profile</source>
+        <translation>谁能看到你个人资料的各个部分</translation>
     </message>
     <message>
         <source>Only you: your play statistics are not kept with your account.</source>
