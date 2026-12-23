@@ -108,14 +108,16 @@ public final class EveryGame {
                 refused++;
                 System.out.println(args[0] + ": " + internal + " is refused: " + e);
             } catch (LinkageError e) {
-                if (e instanceof NoClassDefFoundError) {
+                // "Could not initialize" comes after the verifier: a class it extends needs the game around it
+                if (e instanceof NoClassDefFoundError && !String.valueOf(e.getMessage()).startsWith("Could not initialize")) {
                     // the verifier wanted a library that is not here: nothing was said about our change
                     refused++;
                     System.out.println(args[0] + ": " + internal + " could not be looked at: " + e);
                 }
             }
         }
-        boolean all = changed.size() == 3;
+        // the world, the one that listens and the LAN announcer, and from 1.13 on the dedicated server in the same file
+        boolean all = changed.size() == 3 || changed.size() == 4;
         System.out.println((refused == 0 && all ? "OK " : "BAD ") + args[0] + ": " + changed);
         System.exit(refused == 0 && all ? 0 : 1);
     }

@@ -51,6 +51,7 @@ public final class UnitMain {
         for (int version : new int[] {Opcodes.V1_5, Opcodes.V1_8}) {
             pollHooks(version);
         }
+        sdlHooks();
         worldClasses();
         worldForgetsItself();
         worldShapes();
@@ -1216,6 +1217,24 @@ public final class UnitMain {
         } finally {
             System.setOut(oldOut);
         }
+    }
+
+    /** The window of 26.3 and later. */
+    private static void sdlHooks() throws Exception {
+        Transformer transformer = new Transformer(new Timeline(false), false, true, true);
+        byte[] video = transformer.transform(null, "org/lwjgl/sdl/SDLVideo", null, null, classBytes("org/lwjgl/sdl/SDLVideo"));
+        byte[] events = transformer.transform(null, "org/lwjgl/sdl/SDLEvents", null, null, classBytes("org/lwjgl/sdl/SDLEvents"));
+        check("sdl: both classes are rewritten", video != null && events != null);
+        if (video == null || events == null) {
+            return;
+        }
+        Shape v = Shape.of(video);
+        Shape e = Shape.of(events);
+        check("sdl: the window, the frame and the events each start with their hook", v.firstCallOf("SDL_CreateWindow", "portal$windowCreate") == 1
+                && v.firstCallOf("SDL_GL_SwapWindow", "portal$frame") == 1 && e.firstCallOf("SDL_PollEvent", "portal$poll") == 1);
+        check("sdl: nothing else", !v.hookFlags.containsKey("portal$poll") && !e.hookFlags.containsKey("portal$frame") && !e.hookFlags.containsKey("portal$windowCreate"));
+        Class<?> loaded = new Loader().define("org.lwjgl.sdl.SDLEvents", events);
+        check("sdl: it still runs without a bridge", Boolean.TRUE.equals(loaded.getMethod("SDL_PollEvent", Object.class).invoke(null, "event")));
     }
 
     /** Class bytes of the fake game class, with the class version and frames adapted. */
