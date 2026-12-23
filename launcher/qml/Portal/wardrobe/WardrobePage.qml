@@ -217,6 +217,19 @@ Item {
         search.selectAll()
     }
 
+    function showEverySkin() {
+        search.clear()
+        favoritesOnly = false
+    }
+
+    // Puts a skin on the stage and brings its card into view, whatever the shelf was narrowed down to.
+    function revealSkin(skinId) {
+        tab = "skins"
+        showEverySkin()
+        select(skinId)
+        Qt.callLater(shelf.reveal, skinId)
+    }
+
     function select(skinId) {
         const s = Wardrobe.skinById(skinId)
         if (!s) {
@@ -608,10 +621,7 @@ Item {
                 App.toast("error", qsTr("%1 was not put on").arg(skin.name), reason)
         }
         function onSkinAdded(skin) {
-            page.tab = "skins"
-            search.clear()
-            page.select(skin.skinId)
-            Qt.callLater(shelf.reveal, skin.skinId)
+            page.revealSkin(skin.skinId)
         }
         function onAddFailed(what, reason) {
             if (linkDialog.opened)
@@ -677,9 +687,7 @@ Item {
             if (actionKey.indexOf("wardrobe.historyBack:") === 0) {
                 page.history.undo(parseInt(actionKey.substring(21)))
             } else if (actionKey.indexOf("wardrobe.showSkin:") === 0) {
-                page.tab = "skins"
-                page.select(actionKey.substring(18))
-                Qt.callLater(shelf.reveal, actionKey.substring(18))
+                page.revealSkin(actionKey.substring(18))
             } else if (actionKey.indexOf("wardrobe.undo:") === 0) {
                 Wardrobe.undoRemove(parseInt(actionKey.substring(14)))
             } else if (actionKey.indexOf("wardrobe.keptEdit:") === 0) {
@@ -1263,10 +1271,7 @@ Item {
                     Button {
                         iconName: "x"
                         text: search.text.trim().length > 0 ? qsTr("Clear the filter") : qsTr("Show every skin")
-                        onClicked: {
-                            search.clear()
-                            page.favoritesOnly = false
-                        }
+                        onClicked: page.showEverySkin()
                     }
                 }
 
