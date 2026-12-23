@@ -645,13 +645,21 @@ Item {
         return best
     }
 
-    // F11, and the window fills the screen; again, and it does not.
+    // F11, and the window fills the screen; again, and it is as it was.
     Shortcut {
+        id: fullScreen
+        property int before: Window.Maximized
         sequence: "F11"
         onActivated: {
             const w = shell.Window.window
-            if (w)
-                w.visibility = w.visibility === Window.FullScreen ? Window.Maximized : Window.FullScreen
+            if (!w)
+                return
+            if (w.visibility === Window.FullScreen) {
+                w.visibility = fullScreen.before
+            } else {
+                fullScreen.before = w.visibility === Window.Windowed ? Window.Windowed : Window.Maximized
+                w.visibility = Window.FullScreen
+            }
         }
     }
 
