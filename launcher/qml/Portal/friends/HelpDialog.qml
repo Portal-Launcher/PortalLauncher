@@ -121,17 +121,17 @@ Dialog {
                 dialog.ready = what
         }
         function onTold(what, problem) {
+            // Over with its answer, good or bad: the next one is about something else.
+            const stays = what === "close" && dialog.staying
+            if (stays)
+                dialog.staying = false
             dialog.working = false
             dialog.problem = problem
-            if (problem.length > 0)
+            if (problem.length > 0 || stays)
                 return
             if (what === "compare") {
                 dialog.asking = []
                 dialog.choosing = false
-                return
-            }
-            if (dialog.staying) {
-                dialog.staying = false
                 return
             }
             if (what === "send")
