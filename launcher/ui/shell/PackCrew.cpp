@@ -800,6 +800,7 @@ void PackCrew::announce(const Pack& one)
         Notices::Notice notice;
         notice.key = key + str("waiting");
         notice.stamp = QString::number(newest);
+        notice.counts = true;
         notice.act = Notices::Act::Answer;
         notice.weight = Notices::Weight::Soon;
         notice.title = from.size() == 1 ? tr("%1 suggests %2 for %3").arg(from.constFirst(), changes(open), one.name) : tr("Waiting for you: %1 for %2").arg(changes(open), one.name);
@@ -828,6 +829,7 @@ void PackCrew::announce(const Pack& one)
         Notices::Notice notice;
         notice.key = key + str("live");
         notice.stamp = QString::number(last);
+        notice.counts = true;
         notice.act = Notices::Act::See;
         notice.weight = Notices::Weight::Soon;
         notice.title = by.size() == 1 ? tr("%1 made %2 to %3").arg(by.constFirst(), changes(live), one.name) : tr("Your friends made %1 to %2").arg(changes(live), one.name);

@@ -52,6 +52,35 @@ class NoticeBookTest : public QObject {
         QVERIFY(later.say(T + 4).has_value());
     }
 
+    // Suggestions 3 and 5 wait; the newer one is answered first. Only a newer one than any before is news.
+    void aCountThatGoesBackIsNoNews()
+    {
+        const auto waiting = [](const char* newest) {
+            Notice n = make("crew", Act::See, Weight::Now, newest);
+            n.counts = true;
+            return n;
+        };
+        Book book;
+        QVERIFY(book.tell(waiting("5"), T));
+        QVERIFY(book.say(T).has_value());
+        QVERIFY(book.see());
+        book.tell(waiting("3"), T + 1);
+        QVERIFY(!book.say(T + 1));
+        QCOMPARE(book.unseen(), 0);
+        // Heard with the lower number before the file is read, and after it.
+        Book early;
+        QVERIFY(early.tell(waiting("3"), T + 2));
+        QVERIFY(early.fromJson(book.toJson()));
+        QVERIFY(!early.say(T + 2));
+        QCOMPARE(early.unseen(), 0);
+        Book later;
+        QVERIFY(later.fromJson(book.toJson()));
+        later.tell(waiting("4"), T + 3);
+        QVERIFY(!later.say(T + 3));
+        QVERIFY(later.tell(waiting("12"), T + 4));
+        QVERIFY(later.say(T + 4).has_value());
+    }
+
     void whatWasReadInTheListIsNotSaidAsWell()
     {
         Book book;
