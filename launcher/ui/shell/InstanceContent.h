@@ -331,12 +331,12 @@ class InstanceContent : public QObject {
     // The file in its folder, selected where the system can do that.
     Q_INVOKABLE void reveal(QObject* item);
     // Every version the site has of a file, newest first:
-    // [{ version, gameVersion, loader, channel, date, compatible, current, latest }]
+    // [{ id, version, gameVersion, loader, channel, date, compatible, current, latest }]
     // The site is asked the first time, so the list is empty until versionsState is "ready".
     Q_INVOKABLE QVariantList versionsFor(QObject* item);
-    // Holds a file at one of those versions, fetching it when it is not the one installed.
+    // Holds a file at one of those versions, by its id, fetching it when it is not the one installed.
     // Update all and every other update skip a pinned file until it is unpinned.
-    Q_INVOKABLE void pinTo(QObject* item, const QString& version);
+    Q_INVOKABLE void pinTo(QObject* item, const QString& buildId);
     Q_INVOKABLE void unpin(const QVariantList& list);
     Q_INVOKABLE bool rollback(QObject* item, bool quiet = false);
     // The newest set saved before a moment, or null.

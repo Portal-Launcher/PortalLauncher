@@ -13,7 +13,8 @@ Dialog {
     property var item: null
     property var versions: []
 
-    signal picked(string version)
+    // The build's id: its number can be that of others too.
+    signal picked(string id)
     signal unpinRequested()
 
     readonly property string listState: content ? content.versionsState : ""
@@ -205,7 +206,7 @@ Dialog {
                     text: !entry.modelData.compatible ? qsTr("Wrong game version") : entry.modelData.current ? (dialog.item && dialog.item.pinned ? qsTr("Pinned") : qsTr("Pin this one")) : qsTr("Use and pin")
                     enabled: entry.modelData.compatible && !(entry.modelData.current && dialog.item !== null && dialog.item.pinned)
                     onClicked: {
-                        dialog.picked(entry.modelData.version)
+                        dialog.picked(entry.modelData.id)
                         dialog.close()
                     }
                 }

@@ -62,10 +62,14 @@ namespace Portal {
 struct VersionChoice {
     QString fileId;
     QString currentFile;
+    // The site's id of the build that is there. Empty when it is not in the list, which then goes by the file's name.
+    QString currentId;
     QString game;
     QString key;
     QString slug;
     QList<::Updates::Build> builds;
+
+    bool isCurrent(const ::Updates::Build& build) const { return currentId.isEmpty() ? build.fileName == currentFile : build.id == currentId; }
 };
 
 namespace {
@@ -2173,13 +2177,14 @@ QVariantList InstanceContent::versionRows() const
         const bool fits = v.gameVersions.isEmpty() || m_versions->game.isEmpty() || v.gameVersions.contains(m_versions->game);
         const bool newest = fits && !newestSeen;
         newestSeen = newestSeen || fits;
-        out.append(QVariantMap{ { "version", v.number },
+        out.append(QVariantMap{ { "id", v.id },
+                                { "version", v.number },
                                 { "gameVersion", fits && !m_versions->game.isEmpty() ? m_versions->game : v.gameVersions.value(0) },
                                 { "loader", loaderWord(v.loaders) },
                                 { "channel", v.channel.isEmpty() ? QStringLiteral("release") : v.channel },
                                 { "date", static_cast<double>(v.published) },
                                 { "compatible", fits },
-                                { "current", v.fileName == m_versions->currentFile },
+                                { "current", m_versions->isCurrent(v) },
                                 { "latest", newest } });
     }
     return out;
@@ -2247,6 +2252,7 @@ void InstanceContent::loadVersions(ContentItem* item, int lookup)
     const bool flame = resource->metadata()->provider == ModPlatform::ResourceProvider::FLAME;
     m_versions->key = Discovery::projectKey(flame ? QStringLiteral("curseforge") : QStringLiteral("modrinth"), resource->metadata()->projectId.toString());
     m_versions->slug = resource->metadata()->slug;
+    m_versions->currentId = resource->metadata()->fileId.toString();
     m_versions->game = m_item->mcVersion();
     if (!updates) {
         finish(QStringLiteral("failed"));
@@ -2274,20 +2280,16 @@ void InstanceContent::storePins()
     scheduleSync();
 }
 
-void InstanceContent::pinTo(QObject* object, const QString& version)
+void InstanceContent::pinTo(QObject* object, const QString& buildId)
 {
     auto* item = qobject_cast<ContentItem*>(object);
     if (!item || item->pinKey().isEmpty() || !m_versions || m_versions->fileId != item->fileId())
         return;
-    const ::Updates::Build* wanted = nullptr;
-    for (const ::Updates::Build& v : std::as_const(m_versions->builds)) {
-        if (v.number == version) {
-            wanted = &v;
-            break;
-        }
-    }
-    if (!wanted)
+    // By its id: the builds for several games or loaders can all be called "0.5.1.j".
+    const auto wanted = std::find_if(m_versions->builds.cbegin(), m_versions->builds.cend(), [&buildId](const ::Updates::Build& v) { return v.id == buildId; });
+    if (wanted == m_versions->builds.cend())
         return;
+    const QString version = wanted->number;
 
     const QString key = item->pinKey();
     const QString name = item->name();
@@ -2305,7 +2307,7 @@ void InstanceContent::pinTo(QObject* object, const QString& version)
         });
     };
 
-    if (wanted->fileName == m_versions->currentFile) {
+    if (m_versions->isCurrent(*wanted)) {
         hold();
         return;
     }
