@@ -40,6 +40,9 @@ int archive_read_free(archive*);
 namespace MMCZip {
 class ArchiveReader {
    public:
+    // What is read whole into memory is a description, a picture or a level.dat. Who expects more asks for it.
+    static constexpr qint64 ReadAtMost = 64 * 1024 * 1024;
+
     explicit ArchiveReader(QString fileName) : m_archivePath(std::move(fileName)) {}
     virtual ~ArchiveReader() = default;
 
@@ -66,7 +69,8 @@ class ArchiveReader {
         QDateTime dateTime();
         const char* error();
 
-        Result<QByteArray> readAll();
+        // Contents of more than `most` bytes are an error.
+        Result<QByteArray> readAll(qint64 most = ReadAtMost);
         Result<> skip();
         // Into another archive. What goes to the disk goes through archive/Unpack.
         Result<> writeFile(archive* out);
@@ -91,11 +95,12 @@ class ArchiveReader {
     };
 
     Result<std::unique_ptr<File>> goToFile(const QString& filename);
-    Result<QByteArray> readFile(const QString& fileName);
+    Result<QByteArray> readFile(const QString& fileName, qint64 most = ReadAtMost);
+    // Only the kinds of archive that packs, mods, worlds and Java come in are read, and only by code in Portal.
     Result<> parse(const std::function<Result<>(File*)>&);
     Result<> parse(const std::function<Result<bool>(File*)>&);
     // Every entry to the very end, for unpacking: an archive that breaks off halfway is an error, where parse() takes it
-    // for the end. Only the kinds of archive that packs, worlds and Java come in are read, and only by code in Portal.
+    // for the end.
     Result<> readThrough(const std::function<Result<>(File*)>&);
 
    private:

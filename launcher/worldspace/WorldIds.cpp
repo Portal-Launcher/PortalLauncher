@@ -302,7 +302,7 @@ void readJar(const QString& jar, const QString& shown, KnownIds* out, Shares* sh
         const bool enough = stop && stop->load(std::memory_order_relaxed);
         const QString name = file->filename();
         if (!enough && depth < 3 && file->isFile() && name.endsWith(QLatin1String(".jar"), Qt::CaseInsensitive)) {
-            if (auto bytes = file->readAll(); bytes) {
+            if (auto bytes = file->readAll(256 * 1024 * 1024); bytes) {
                 const QString copy = temp + QLatin1Char('/') + QString::number(depth) + QLatin1Char('-') + QString::number(inside++) + QLatin1String(".jar");
                 QFile to(copy);
                 if (to.open(QIODevice::WriteOnly) && to.write(*bytes) == bytes->size())

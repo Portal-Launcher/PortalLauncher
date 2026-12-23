@@ -66,6 +66,22 @@ bool zipIsCutOff(const QString& path)
     return true;
 }
 
+void supportOurKinds(archive* a)
+{
+    // Not every kind libarchive knows: one of them is a text file naming files elsewhere on the disk, and a few packings
+    // are undone by starting another program.
+    archive_read_support_format_zip(a);
+    archive_read_support_format_tar(a);
+    archive_read_support_format_7zip(a);
+    archive_read_support_format_rar(a);
+    archive_read_support_format_rar5(a);
+    archive_read_support_filter_gzip(a);
+    archive_read_support_filter_bzip2(a);
+    archive_read_support_filter_xz(a);
+    archive_read_support_filter_lzma(a);
+    archive_read_support_filter_zstd(a);
+}
+
 }  // namespace
 
 QStringList ArchiveReader::getFiles()
@@ -98,7 +114,7 @@ QString ArchiveReader::File::filename()
     return decodeLibArchivePath(m_entry, archive_entry_pathname_utf8, archive_entry_pathname);
 }
 
-Result<QByteArray> ArchiveReader::File::readAll()
+Result<QByteArray> ArchiveReader::File::readAll(qint64 most)
 {
     QByteArray data;
     const void* buff = nullptr;
@@ -107,6 +123,9 @@ Result<QByteArray> ArchiveReader::File::readAll()
 
     int status = 0;
     while ((status = archive_read_data_block(m_archive.get(), &buff, &size, &offset)) == ARCHIVE_OK) {
+        if (static_cast<qint64>(size) > most - data.size()) {
+            return std::unexpected{ QString("%1 is bigger than anything that is read whole").arg(filename()) };
+        }
         data.append(static_cast<const char*>(buff), static_cast<qsizetype>(size));
     }
     if (status != ARCHIVE_EOF && status != ARCHIVE_OK) {
@@ -134,8 +153,7 @@ Result<> ArchiveReader::openFor(File& file)
         return std::unexpected{ QString("%1 is damaged: its end is missing").arg(m_archivePath) };
     }
     auto* a = file.m_archive.get();
-    archive_read_support_format_all(a);
-    archive_read_support_filter_all(a);
+    supportOurKinds(a);
     auto fileName = m_archivePath.toStdWString();
     if (archive_read_open_filename_w(a, fileName.data(), m_blockSize) != ARCHIVE_OK) {
         return std::unexpected{ QString("Failed to open archive file %1: %2").arg(m_archivePath, file.error()) };
@@ -164,9 +182,9 @@ auto ArchiveReader::goToFile(const QString& filename) -> Result<std::unique_ptr<
     return std::unexpected{ "File not found" };
 }
 
-Result<QByteArray> ArchiveReader::readFile(const QString& fileName)
+Result<QByteArray> ArchiveReader::readFile(const QString& fileName, qint64 most)
 {
-    return goToFile(fileName).and_then([](const auto& v) -> Result<QByteArray> { return v->readAll(); });
+    return goToFile(fileName).and_then([most](const auto& v) -> Result<QByteArray> { return v->readAll(most); });
 }
 
 static int copy_data(struct archive* ar, struct archive* aw)
@@ -292,18 +310,7 @@ Result<> ArchiveReader::readThrough(const std::function<Result<>(File*)>& doStuf
     }
     auto f = std::make_unique<File>();
     auto* a = f->m_archive.get();
-    // Not every kind libarchive knows: one of them is a text file naming files elsewhere on the disk, and a few packings
-    // are undone by starting another program.
-    archive_read_support_format_zip(a);
-    archive_read_support_format_tar(a);
-    archive_read_support_format_7zip(a);
-    archive_read_support_format_rar(a);
-    archive_read_support_format_rar5(a);
-    archive_read_support_filter_gzip(a);
-    archive_read_support_filter_bzip2(a);
-    archive_read_support_filter_xz(a);
-    archive_read_support_filter_lzma(a);
-    archive_read_support_filter_zstd(a);
+    supportOurKinds(a);
     const auto fileName = m_archivePath.toStdWString();
     if (archive_read_open_filename_w(a, fileName.data(), m_blockSize) != ARCHIVE_OK) {
         qWarning() << "Could not open" << m_archivePath << "to unpack it:" << f->error();

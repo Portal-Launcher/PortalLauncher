@@ -1011,7 +1011,7 @@ void InstanceContent::probeAuthors()
                         TRY(file->skip())
                         return true;
                     }
-                    TRY_INTO(const auto& bytes, file->readAll())
+                    TRY_INTO(const auto& bytes, file->readAll(256 * 1024 * 1024))
                     const QString hash = QString::fromLatin1(QCryptographicHash::hash(bytes, QCryptographicHash::Sha1).toHex());
                     if (hashes.contains(hash)) {
                         authors.insert(hashes.value(hash), it.value());

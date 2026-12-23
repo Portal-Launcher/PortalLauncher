@@ -158,8 +158,7 @@ bool wholeArchive(const QString& path)
     int parts = 0;
     MMCZip::ArchiveReader reader(path);
     const auto read = reader.parse([&parts](MMCZip::ArchiveReader::File* file) -> Result<bool> {
-        if (const auto bytes = file->readAll(); !bytes)
-            return std::unexpected{ bytes.error() };
+        TRY(file->read([](const char*, qint64, qint64) -> Result<> { return {}; }))
         parts++;
         return false;
     });

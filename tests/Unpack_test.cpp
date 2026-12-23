@@ -13,6 +13,7 @@
 #include <QTest>
 
 #include "MMCZip.h"
+#include "archive/ArchiveReader.h"
 #include "archive/Staging.h"
 #include "archive/Unpack.h"
 #include "minecraft/WorldBackup.h"
@@ -173,6 +174,43 @@ class UnpackTest : public QObject {
     Q_OBJECT
 
    private slots:
+    void readingWholeEndsAtTheLimit()
+    {
+        Place place;
+        const QByteArray big(300'000, 'a');
+        QVERIFY(pack(place.archive(), { { "pack.mcmeta", big }, { "after.txt", "still read" } }));
+        MMCZip::ArchiveReader reader(place.archive());
+        QCOMPARE(reader.readFile("pack.mcmeta").value_or(QByteArray()), big);
+        QCOMPARE(reader.readFile("pack.mcmeta", big.size()).value_or(QByteArray()), big);
+        QVERIFY(!reader.readFile("pack.mcmeta", big.size() - 1));
+
+        // One that is too big does not keep the others from being read.
+        QStringList readable;
+        const auto done = reader.parse([&readable](MMCZip::ArchiveReader::File* file) -> Result<bool> {
+            if (file->readAll(1000))
+                readable.append(file->filename());
+            return false;
+        });
+        QVERIFY(done);
+        QCOMPARE(readable, QStringList{ "after.txt" });
+    }
+
+    void onlyOurKindsOfArchiveAreLookedInto()
+    {
+        Place place;
+        for (const QString& name : { QString("a.zip"), QString("a.tar.gz") }) {
+            QVERIFY(pack(place.archive(name), { { "inside.txt", "here" } }));
+            MMCZip::ArchiveReader reader(place.archive(name));
+            QVERIFY(reader.collectFiles());
+            QCOMPARE(reader.getFiles(), QStringList{ "inside.txt" });
+        }
+        // A list of files that are somewhere else
+        QVERIFY(write(place.archive("list.zip"), "#mtree\ninside.txt type=file size=4\n"));
+        MMCZip::ArchiveReader reader(place.archive("list.zip"));
+        QVERIFY(!reader.collectFiles());
+        QVERIFY(reader.getFiles().isEmpty());
+    }
+
     void filesGoInAndThePlayersStay()
     {
         Place place;
