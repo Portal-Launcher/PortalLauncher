@@ -9,13 +9,16 @@ import "../DiscoverUtil.js" as Util
 StoreItem {
     id: card
 
+    // `why` is what a curator wrote about it: their own words are read, a site's summary is glanced at.
+    property bool noted: false
+    property int lines: 2
     // Said beside the name where different kinds stand side by side.
     property string kind: ""
     readonly property var kinds: ({ modpack: qsTr("Modpack"), mod: qsTr("Mod"), shader: qsTr("Shader"), resourcepack: qsTr("Resource pack"), datapack: qsTr("Data pack") })
     readonly property var people: entry && entry.people ? entry.people : []
     readonly property real artHeight: Math.round(width * 9 / 16)
     // Also asked before any card exists, so the row knows its height from the start.
-    implicitHeight: artHeight + 78
+    implicitHeight: artHeight + 78 + (lines - 2) * 18
 
     // On a scene of ours nothing says whose it is, so the icon stands beside the name.
     readonly property bool marked: picture.own && hit !== null && (hit.icon || "") !== ""
@@ -114,9 +117,9 @@ StoreItem {
         width: parent.width - x
         text: card.why !== "" ? card.why : card.hit ? card.hit.summary : ""
         role: "small"
-        color: Theme.textMuted
+        color: card.noted && card.why !== "" ? Theme.text : Theme.textMuted
         wrapMode: Text.WordWrap
-        maximumLineCount: 2
+        maximumLineCount: card.noted && card.why !== "" ? card.lines : 2
         lineHeight: 1.15
     }
     FocusRing {

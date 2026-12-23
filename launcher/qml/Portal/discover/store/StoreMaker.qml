@@ -3,7 +3,7 @@ import Portal
 import Portal.Backend
 import "../../friends"
 
-// Who made a collection. A curator's name opens their profile; Portal's own is only said.
+// Who made a collection. A curator's name and face open their profile; Portal's own is only said.
 Row {
     id: maker
 
@@ -14,20 +14,41 @@ Row {
 
     readonly property string by: collection ? collection.by || "" : ""
     readonly property bool open: collection !== null && (collection.byId || "") !== "" && People.available
+    readonly property bool lit: open && (near.hovered || nearFace.hovered)
     // What the sentence says before and after the name differs from one language to another.
     readonly property var parts: qsTr("Picked by %1").split("%1")
 
     visible: by !== ""
 
     FriendAvatar {
+        id: head
         visible: maker.face && maker.open
         anchors.verticalCenter: parent.verticalCenter
-        size: 26
+        size: 28
+        bust: true
         onArt: true
         name: maker.by
         minecraftUuid: maker.open ? maker.collection.byId : ""
+
+        // The letter needs a ground of its own on a dark picture.
+        Rectangle {
+            visible: !head.standing
+            z: -1
+            anchors.fill: parent
+            radius: Math.round(width * 0.24)
+            color: Qt.rgba(1, 1, 1, 0.18)
+        }
+        HoverHandler {
+            id: nearFace
+            enabled: maker.open
+            cursorShape: Qt.PointingHandCursor
+        }
+        TapHandler {
+            enabled: maker.open
+            onTapped: maker.go()
+        }
     }
-    Item { visible: maker.face && maker.open; width: 9; height: 1 }
+    Item { visible: head.visible; width: 9; height: 1 }
     Label {
         visible: text !== ""
         anchors.verticalCenter: parent.verticalCenter
@@ -43,9 +64,10 @@ Row {
         width: Math.min(implicitWidth, 320)
         text: maker.by
         role: maker.role
-        font.weight: Font.DemiBold
-        font.underline: near.hovered && maker.open
-        color: Theme.onArt
+        // Only a name that opens something stands out.
+        font.weight: maker.open ? Font.DemiBold : Font.Normal
+        font.underline: maker.lit
+        color: maker.open ? Theme.onArt : Theme.onArtMuted
         textFormat: Text.PlainText
 
         activeFocusOnTab: maker.open

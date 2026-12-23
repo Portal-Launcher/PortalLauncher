@@ -28450,14 +28450,6 @@ Are you sure?</source>
         <translation>为“发现”制作合集。</translation>
     </message>
     <message>
-        <source>Curator since %1</source>
-        <translation>自 %1 起成为鉴赏家</translation>
-    </message>
-    <message>
-        <source>The Portal team gives it to players who know what is good. With this badge you can make collections on Portal&apos;s website.</source>
-        <translation>由 Portal 团队颁给懂得什么是好东西的玩家。有了这枚徽章，你可以在 Portal 网站上制作合集。</translation>
-    </message>
-    <message>
         <source>Tries new versions of Portal before everybody else.</source>
         <translation>比其他人更早试用 Portal 的新版本。</translation>
     </message>
@@ -28536,6 +28528,10 @@ Are you sure?</source>
     <message>
         <source>Make something that becomes a part of Portal.</source>
         <translation>做出成为 Portal 一部分的东西。</translation>
+    </message>
+    <message>
+        <source>The Portal team gives it by hand. Whoever has it can make collections on Portal&apos;s website.</source>
+        <translation>由 Portal 团队亲自颁发。拥有它的人可以在 Portal 网站上制作合集。</translation>
     </message>
     <message>
         <source>Bug hunter</source>
@@ -28764,6 +28760,17 @@ Are you sure?</source>
     <message>
         <source>%1, %2</source>
         <translation>%1，%2</translation>
+    </message>
+</context>
+<context>
+    <name>PersonCollections</name>
+    <message>
+        <source>Collections</source>
+        <translation>合集</translation>
+    </message>
+    <message>
+        <source>Show all</source>
+        <translation>全部显示</translation>
     </message>
 </context>
 <context>
@@ -34798,6 +34805,10 @@ Are you sure?</source>
     <message>
         <source>A creator worth knowing</source>
         <translation>值得认识的创作者</translation>
+    </message>
+    <message>
+        <source>Collections: %1</source>
+        <translation>合集：%1</translation>
     </message>
     <message>
         <source>New ones every Monday</source>
@@ -43035,6 +43046,10 @@ Do you want to look up the missing dependencies and add them to this update?</so
         <translation>在举报处理期间，你的回复对其他人隐藏。</translation>
     </message>
     <message>
+        <source>Like</source>
+        <translation>赞</translation>
+    </message>
+    <message>
         <source>You like this review. Press to take it back</source>
         <translation>你赞了这条评价。点击可撤回</translation>
     </message>
@@ -43047,6 +43062,10 @@ Do you want to look up the missing dependencies and add them to this update?</so
         <translation>
             <numerusform>%Ln 个赞</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Dislike</source>
+        <translation>踩</translation>
     </message>
     <message numerus="yes">
         <source>%Ln dislikes</source>
@@ -55152,29 +55171,41 @@ Are you sure?</source>
 </context>
 <context>
     <name>StoreCollection</name>
-    <message>
-        <source>%1 modpacks</source>
-        <translation>%1 个整合包</translation>
+    <message numerus="yes">
+        <source>%Ln modpacks</source>
+        <translation>
+            <numerusform>%Ln 个整合包</numerusform>
+        </translation>
     </message>
-    <message>
-        <source>%1 mods</source>
-        <translation>%1 个 Mod</translation>
+    <message numerus="yes">
+        <source>%Ln mods</source>
+        <translation>
+            <numerusform>%Ln 个 Mod</numerusform>
+        </translation>
     </message>
-    <message>
-        <source>%1 shaders</source>
-        <translation>%1 个光影</translation>
+    <message numerus="yes">
+        <source>%Ln shaders</source>
+        <translation>
+            <numerusform>%Ln 个光影</numerusform>
+        </translation>
     </message>
-    <message>
-        <source>%1 resource packs</source>
-        <translation>%1 个资源包</translation>
+    <message numerus="yes">
+        <source>%Ln resource packs</source>
+        <translation>
+            <numerusform>%Ln 个资源包</numerusform>
+        </translation>
     </message>
-    <message>
-        <source>%1 data packs</source>
-        <translation>%1 个数据包</translation>
+    <message numerus="yes">
+        <source>%Ln data packs</source>
+        <translation>
+            <numerusform>%Ln 个数据包</numerusform>
+        </translation>
     </message>
-    <message>
-        <source>%1 projects</source>
-        <translation>%1 个项目</translation>
+    <message numerus="yes">
+        <source>%Ln projects</source>
+        <translation>
+            <numerusform>%Ln 个项目</numerusform>
+        </translation>
     </message>
     <message>
         <source>Picked by %1</source>
@@ -55328,6 +55359,14 @@ Are you sure?</source>
         <translation>添加到实例</translation>
     </message>
     <message>
+        <source>Add %1 of %2 to an instance</source>
+        <translation>将 %2 个中的 %1 个添加到实例</translation>
+    </message>
+    <message>
+        <source>A modpack makes an instance of its own</source>
+        <translation>整合包会创建自己的实例</translation>
+    </message>
+    <message>
         <source>In your favorites</source>
         <translation>已在你的收藏中</translation>
     </message>
@@ -55368,8 +55407,8 @@ Are you sure?</source>
         <translation>全部</translation>
     </message>
     <message>
-        <source>Report this collection...</source>
-        <translation>举报此合集...</translation>
+        <source>Report this collection</source>
+        <translation>举报此合集</translation>
     </message>
     <message>
         <source>Report this collection?</source>
@@ -55404,6 +55443,10 @@ Are you sure?</source>
         <translation>此内容已不在页面上</translation>
     </message>
     <message>
+        <source>This collection is no longer there</source>
+        <translation>此合集已不存在</translation>
+    </message>
+    <message>
         <source>No connection</source>
         <translation>没有网络连接</translation>
     </message>
@@ -55422,6 +55465,10 @@ Are you sure?</source>
     <message>
         <source>The front page is new every day. What was here is still in the search.</source>
         <translation>发现首页每天都会更新。之前显示的内容仍可通过搜索找到。</translation>
+    </message>
+    <message>
+        <source>Whoever made it may have taken it back.</source>
+        <translation>可能是制作者把它撤下了。</translation>
     </message>
     <message>
         <source>Check your connection and try again.</source>

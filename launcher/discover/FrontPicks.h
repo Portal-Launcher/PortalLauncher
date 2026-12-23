@@ -51,6 +51,9 @@ struct Picks {
 // does not replace (same id), those starting from another one each day. `service` is where the covers it keeps are.
 Picks picksFor(const QString& type, const QJsonObject& document, const QDate& day, const QString& service = {});
 
+// One collection as the service gives it. Without a `by` it is Portal's own, and comes in the reader's language.
+Collection collectionFrom(const QJsonObject& object, const QString& service);
+
 // The collections that are part of the launcher.
 QList<Collection> ownCollections(const QString& type);
 

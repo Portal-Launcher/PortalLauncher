@@ -182,7 +182,8 @@ Item {
                 size: "sm"
                 variant: card.review.marked ? "secondary" : "ghost"
                 iconName: "thumbs-up"
-                text: card.review.helpful > 0 ? card.review.helpful.toLocaleString(Qt.locale(), "f", 0) : ""
+                iconInk: card.review.marked ? Theme.accentText : ink
+                text: qsTr("Like") + (card.review.helpful > 0 ? "  " + card.review.helpful.toLocaleString(Qt.locale(), "f", 0) : "")
                 tip: card.review.marked ? qsTr("You like this review. Press to take it back") : qsTr("Like this review")
                 Accessible.name: qsTr("Like this review")
                 Accessible.description: qsTr("%Ln likes", "", card.review.helpful || 0)
@@ -196,7 +197,8 @@ Item {
                 size: "sm"
                 variant: card.review.disliked ? "secondary" : "ghost"
                 iconName: "thumbs-down"
-                text: card.review.nays > 0 ? card.review.nays.toLocaleString(Qt.locale(), "f", 0) : ""
+                iconInk: card.review.disliked ? Theme.accentText : ink
+                text: qsTr("Dislike") + (card.review.nays > 0 ? "  " + card.review.nays.toLocaleString(Qt.locale(), "f", 0) : "")
                 tip: card.review.disliked ? qsTr("You dislike this review. Press to take it back") : qsTr("Dislike this review")
                 Accessible.name: qsTr("Dislike this review")
                 Accessible.description: qsTr("%Ln dislikes", "", card.review.nays || 0)

@@ -28879,14 +28879,6 @@ Are you sure?</source>
         <translation>Составляет подборки для каталога.</translation>
     </message>
     <message>
-        <source>Curator since %1</source>
-        <translation>Куратор с %1</translation>
-    </message>
-    <message>
-        <source>The Portal team gives it to players who know what is good. With this badge you can make collections on Portal&apos;s website.</source>
-        <translation>Команда Portal даёт его игрокам, которые знают, что хорошо. С этим значком можно составлять подборки на сайте Portal.</translation>
-    </message>
-    <message>
         <source>Tries new versions of Portal before everybody else.</source>
         <translation>Пробует новые версии Portal раньше всех.</translation>
     </message>
@@ -28965,6 +28957,10 @@ Are you sure?</source>
     <message>
         <source>Make something that becomes a part of Portal.</source>
         <translation>Сделайте то, что станет частью Portal.</translation>
+    </message>
+    <message>
+        <source>The Portal team gives it by hand. Whoever has it can make collections on Portal&apos;s website.</source>
+        <translation>Его вручную выдаёт команда Portal. С этим значком можно составлять подборки на сайте Portal.</translation>
     </message>
     <message>
         <source>Bug hunter</source>
@@ -29195,6 +29191,17 @@ Are you sure?</source>
     <message>
         <source>%1, %2</source>
         <translation>%1, %2</translation>
+    </message>
+</context>
+<context>
+    <name>PersonCollections</name>
+    <message>
+        <source>Collections</source>
+        <translation>Подборки</translation>
+    </message>
+    <message>
+        <source>Show all</source>
+        <translation>Показать все</translation>
     </message>
 </context>
 <context>
@@ -35309,6 +35316,10 @@ Are you sure?</source>
     <message>
         <source>A creator worth knowing</source>
         <translation>Автор, которого стоит знать</translation>
+    </message>
+    <message>
+        <source>Collections: %1</source>
+        <translation>Подборки: %1</translation>
     </message>
     <message>
         <source>New ones every Monday</source>
@@ -43630,6 +43641,10 @@ Do you want to look up the missing dependencies and add them to this update?</so
         <translation>Пока жалобу на ваш ответ рассматривают, другие его не видят.</translation>
     </message>
     <message>
+        <source>Like</source>
+        <translation>Нравится</translation>
+    </message>
+    <message>
         <source>You like this review. Press to take it back</source>
         <translation>Вам нравится этот отзыв. Нажмите, чтобы отменить</translation>
     </message>
@@ -43644,6 +43659,10 @@ Do you want to look up the missing dependencies and add them to this update?</so
             <numerusform>Нравится %Ln игрокам</numerusform>
             <numerusform>Нравится %Ln игрокам</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Dislike</source>
+        <translation>Не нравится</translation>
     </message>
     <message numerus="yes">
         <source>%Ln dislikes</source>
@@ -55965,29 +55984,53 @@ Are you sure?</source>
 </context>
 <context>
     <name>StoreCollection</name>
-    <message>
-        <source>%1 modpacks</source>
-        <translation>Сборок: %1</translation>
+    <message numerus="yes">
+        <source>%Ln modpacks</source>
+        <translation>
+            <numerusform>%Ln сборка</numerusform>
+            <numerusform>%Ln сборки</numerusform>
+            <numerusform>%Ln сборок</numerusform>
+        </translation>
     </message>
-    <message>
-        <source>%1 mods</source>
-        <translation>Модов: %1</translation>
+    <message numerus="yes">
+        <source>%Ln mods</source>
+        <translation>
+            <numerusform>%Ln мод</numerusform>
+            <numerusform>%Ln мода</numerusform>
+            <numerusform>%Ln модов</numerusform>
+        </translation>
     </message>
-    <message>
-        <source>%1 shaders</source>
-        <translation>Шейдеров: %1</translation>
+    <message numerus="yes">
+        <source>%Ln shaders</source>
+        <translation>
+            <numerusform>%Ln шейдер</numerusform>
+            <numerusform>%Ln шейдера</numerusform>
+            <numerusform>%Ln шейдеров</numerusform>
+        </translation>
     </message>
-    <message>
-        <source>%1 resource packs</source>
-        <translation>Наборов ресурсов: %1</translation>
+    <message numerus="yes">
+        <source>%Ln resource packs</source>
+        <translation>
+            <numerusform>%Ln набор ресурсов</numerusform>
+            <numerusform>%Ln набора ресурсов</numerusform>
+            <numerusform>%Ln наборов ресурсов</numerusform>
+        </translation>
     </message>
-    <message>
-        <source>%1 data packs</source>
-        <translation>Наборов данных: %1</translation>
+    <message numerus="yes">
+        <source>%Ln data packs</source>
+        <translation>
+            <numerusform>%Ln набор данных</numerusform>
+            <numerusform>%Ln набора данных</numerusform>
+            <numerusform>%Ln наборов данных</numerusform>
+        </translation>
     </message>
-    <message>
-        <source>%1 projects</source>
-        <translation>Проектов: %1</translation>
+    <message numerus="yes">
+        <source>%Ln projects</source>
+        <translation>
+            <numerusform>%Ln проект</numerusform>
+            <numerusform>%Ln проекта</numerusform>
+            <numerusform>%Ln проектов</numerusform>
+        </translation>
     </message>
     <message>
         <source>Picked by %1</source>
@@ -56141,6 +56184,14 @@ Are you sure?</source>
         <translation>Добавить в экземпляр</translation>
     </message>
     <message>
+        <source>Add %1 of %2 to an instance</source>
+        <translation>Добавить %1 из %2 в экземпляр</translation>
+    </message>
+    <message>
+        <source>A modpack makes an instance of its own</source>
+        <translation>Для сборки создаётся отдельный экземпляр</translation>
+    </message>
+    <message>
         <source>In your favorites</source>
         <translation>В избранном</translation>
     </message>
@@ -56181,8 +56232,8 @@ Are you sure?</source>
         <translation>Всё</translation>
     </message>
     <message>
-        <source>Report this collection...</source>
-        <translation>Пожаловаться на эту подборку...</translation>
+        <source>Report this collection</source>
+        <translation>Пожаловаться на эту подборку</translation>
     </message>
     <message>
         <source>Report this collection?</source>
@@ -56217,6 +56268,10 @@ Are you sure?</source>
         <translation>На странице этого больше нет</translation>
     </message>
     <message>
+        <source>This collection is no longer there</source>
+        <translation>Этой подборки больше нет</translation>
+    </message>
+    <message>
         <source>No connection</source>
         <translation>Нет подключения</translation>
     </message>
@@ -56235,6 +56290,10 @@ Are you sure?</source>
     <message>
         <source>The front page is new every day. What was here is still in the search.</source>
         <translation>Витрина каждый день новая. Всё, что здесь было, по-прежнему можно найти поиском.</translation>
+    </message>
+    <message>
+        <source>Whoever made it may have taken it back.</source>
+        <translation>Возможно, автор её убрал.</translation>
     </message>
     <message>
         <source>Check your connection and try again.</source>

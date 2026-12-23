@@ -28451,14 +28451,6 @@ Are you sure?</source>
         <translation>탐색에 나오는 모음을 만들어요.</translation>
     </message>
     <message>
-        <source>Curator since %1</source>
-        <translation>%1부터 큐레이터</translation>
-    </message>
-    <message>
-        <source>The Portal team gives it to players who know what is good. With this badge you can make collections on Portal&apos;s website.</source>
-        <translation>좋은 것을 잘 아는 플레이어에게 Portal 팀이 줘요. 이 배지가 있으면 Portal 웹사이트에서 모음을 만들 수 있어요.</translation>
-    </message>
-    <message>
         <source>Tries new versions of Portal before everybody else.</source>
         <translation>Portal의 새 버전을 누구보다 먼저 써 봅니다.</translation>
     </message>
@@ -28537,6 +28529,10 @@ Are you sure?</source>
     <message>
         <source>Make something that becomes a part of Portal.</source>
         <translation>Portal의 한 부분이 될 무언가를 만들어 주세요.</translation>
+    </message>
+    <message>
+        <source>The Portal team gives it by hand. Whoever has it can make collections on Portal&apos;s website.</source>
+        <translation>Portal 팀이 직접 줘요. 이 배지가 있으면 Portal 웹사이트에서 모음을 만들 수 있어요.</translation>
     </message>
     <message>
         <source>Bug hunter</source>
@@ -28765,6 +28761,17 @@ Are you sure?</source>
     <message>
         <source>%1, %2</source>
         <translation>%1, %2</translation>
+    </message>
+</context>
+<context>
+    <name>PersonCollections</name>
+    <message>
+        <source>Collections</source>
+        <translation>모음</translation>
+    </message>
+    <message>
+        <source>Show all</source>
+        <translation>모두 보기</translation>
     </message>
 </context>
 <context>
@@ -34799,6 +34806,10 @@ Are you sure?</source>
     <message>
         <source>A creator worth knowing</source>
         <translation>알아 둘 만한 제작자</translation>
+    </message>
+    <message>
+        <source>Collections: %1</source>
+        <translation>모음: %1</translation>
     </message>
     <message>
         <source>New ones every Monday</source>
@@ -43036,6 +43047,10 @@ Do you want to look up the missing dependencies and add them to this update?</so
         <translation>신고를 검토하는 동안 내 답변이 다른 사람에게 보이지 않아요.</translation>
     </message>
     <message>
+        <source>Like</source>
+        <translation>좋아요</translation>
+    </message>
+    <message>
         <source>You like this review. Press to take it back</source>
         <translation>이 리뷰에 좋아요를 눌렀어요. 다시 누르면 취소돼요</translation>
     </message>
@@ -43048,6 +43063,10 @@ Do you want to look up the missing dependencies and add them to this update?</so
         <translation>
             <numerusform>좋아요 %Ln개</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Dislike</source>
+        <translation>싫어요</translation>
     </message>
     <message numerus="yes">
         <source>%Ln dislikes</source>
@@ -55153,29 +55172,41 @@ Are you sure?</source>
 </context>
 <context>
     <name>StoreCollection</name>
-    <message>
-        <source>%1 modpacks</source>
-        <translation>모드 팩 %1개</translation>
+    <message numerus="yes">
+        <source>%Ln modpacks</source>
+        <translation>
+            <numerusform>모드 팩 %Ln개</numerusform>
+        </translation>
     </message>
-    <message>
-        <source>%1 mods</source>
-        <translation>모드 %1개</translation>
+    <message numerus="yes">
+        <source>%Ln mods</source>
+        <translation>
+            <numerusform>모드 %Ln개</numerusform>
+        </translation>
     </message>
-    <message>
-        <source>%1 shaders</source>
-        <translation>셰이더 %1개</translation>
+    <message numerus="yes">
+        <source>%Ln shaders</source>
+        <translation>
+            <numerusform>셰이더 %Ln개</numerusform>
+        </translation>
     </message>
-    <message>
-        <source>%1 resource packs</source>
-        <translation>리소스 팩 %1개</translation>
+    <message numerus="yes">
+        <source>%Ln resource packs</source>
+        <translation>
+            <numerusform>리소스 팩 %Ln개</numerusform>
+        </translation>
     </message>
-    <message>
-        <source>%1 data packs</source>
-        <translation>데이터 팩 %1개</translation>
+    <message numerus="yes">
+        <source>%Ln data packs</source>
+        <translation>
+            <numerusform>데이터 팩 %Ln개</numerusform>
+        </translation>
     </message>
-    <message>
-        <source>%1 projects</source>
-        <translation>프로젝트 %1개</translation>
+    <message numerus="yes">
+        <source>%Ln projects</source>
+        <translation>
+            <numerusform>프로젝트 %Ln개</numerusform>
+        </translation>
     </message>
     <message>
         <source>Picked by %1</source>
@@ -55329,6 +55360,14 @@ Are you sure?</source>
         <translation>인스턴스에 추가</translation>
     </message>
     <message>
+        <source>Add %1 of %2 to an instance</source>
+        <translation>%2개 중 %1개를 인스턴스에 추가</translation>
+    </message>
+    <message>
+        <source>A modpack makes an instance of its own</source>
+        <translation>모드 팩은 따로 인스턴스가 만들어져요</translation>
+    </message>
+    <message>
         <source>In your favorites</source>
         <translation>즐겨찾기에 있음</translation>
     </message>
@@ -55369,8 +55408,8 @@ Are you sure?</source>
         <translation>전체</translation>
     </message>
     <message>
-        <source>Report this collection...</source>
-        <translation>이 모음 신고...</translation>
+        <source>Report this collection</source>
+        <translation>이 모음 신고</translation>
     </message>
     <message>
         <source>Report this collection?</source>
@@ -55405,6 +55444,10 @@ Are you sure?</source>
         <translation>이제 이 페이지에 없는 항목이에요</translation>
     </message>
     <message>
+        <source>This collection is no longer there</source>
+        <translation>이 모음은 더 이상 없어요</translation>
+    </message>
+    <message>
         <source>No connection</source>
         <translation>연결 없음</translation>
     </message>
@@ -55423,6 +55466,10 @@ Are you sure?</source>
     <message>
         <source>The front page is new every day. What was here is still in the search.</source>
         <translation>첫 페이지는 매일 새로워져요. 여기 있던 것은 검색에서 찾을 수 있어요.</translation>
+    </message>
+    <message>
+        <source>Whoever made it may have taken it back.</source>
+        <translation>만든 사람이 내렸을 수도 있어요.</translation>
     </message>
     <message>
         <source>Check your connection and try again.</source>

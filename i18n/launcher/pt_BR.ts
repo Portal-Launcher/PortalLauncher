@@ -28665,14 +28665,6 @@ Tem certeza?</translation>
         <translation>Cria coleções para Descobrir.</translation>
     </message>
     <message>
-        <source>Curator since %1</source>
-        <translation>Na curadoria desde %1</translation>
-    </message>
-    <message>
-        <source>The Portal team gives it to players who know what is good. With this badge you can make collections on Portal&apos;s website.</source>
-        <translation>A equipe do Portal dá a jogadores que sabem o que é bom. Com esta insígnia, você pode criar coleções no site do Portal.</translation>
-    </message>
-    <message>
         <source>Tries new versions of Portal before everybody else.</source>
         <translation>Testa as versões novas do Portal antes de todo mundo.</translation>
     </message>
@@ -28751,6 +28743,10 @@ Tem certeza?</translation>
     <message>
         <source>Make something that becomes a part of Portal.</source>
         <translation>Faça algo que passe a ser parte do Portal.</translation>
+    </message>
+    <message>
+        <source>The Portal team gives it by hand. Whoever has it can make collections on Portal&apos;s website.</source>
+        <translation>A equipe do Portal dá pessoalmente. Quem tem esta insígnia pode criar coleções no site do Portal.</translation>
     </message>
     <message>
         <source>Bug hunter</source>
@@ -28980,6 +28976,17 @@ Tem certeza?</translation>
     <message>
         <source>%1, %2</source>
         <translation>%1, %2</translation>
+    </message>
+</context>
+<context>
+    <name>PersonCollections</name>
+    <message>
+        <source>Collections</source>
+        <translation>Coleções</translation>
+    </message>
+    <message>
+        <source>Show all</source>
+        <translation>Mostrar todas</translation>
     </message>
 </context>
 <context>
@@ -35054,6 +35061,10 @@ Tem certeza?</translation>
     <message>
         <source>A creator worth knowing</source>
         <translation>Um criador que vale a pena conhecer</translation>
+    </message>
+    <message>
+        <source>Collections: %1</source>
+        <translation>Coleções: %1</translation>
     </message>
     <message>
         <source>New ones every Monday</source>
@@ -43333,6 +43344,10 @@ Quer procurar as dependências ausentes e adicioná-las a esta atualização?</t
         <translation>Sua resposta fica oculta para os outros enquanto uma denúncia sobre ela é analisada.</translation>
     </message>
     <message>
+        <source>Like</source>
+        <translation>Curtir</translation>
+    </message>
+    <message>
         <source>You like this review. Press to take it back</source>
         <translation>Você curtiu esta avaliação. Clique para desfazer</translation>
     </message>
@@ -43346,6 +43361,10 @@ Quer procurar as dependências ausentes e adicioná-las a esta atualização?</t
             <numerusform>%Ln curtida</numerusform>
             <numerusform>%Ln curtidas</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Dislike</source>
+        <translation>Não curtir</translation>
     </message>
     <message numerus="yes">
         <source>%Ln dislikes</source>
@@ -55559,29 +55578,47 @@ Tem certeza?</translation>
 </context>
 <context>
     <name>StoreCollection</name>
-    <message>
-        <source>%1 modpacks</source>
-        <translation>%1 modpacks</translation>
+    <message numerus="yes">
+        <source>%Ln modpacks</source>
+        <translation>
+            <numerusform>%Ln modpack</numerusform>
+            <numerusform>%Ln modpacks</numerusform>
+        </translation>
     </message>
-    <message>
-        <source>%1 mods</source>
-        <translation>%1 mods</translation>
+    <message numerus="yes">
+        <source>%Ln mods</source>
+        <translation>
+            <numerusform>%Ln mod</numerusform>
+            <numerusform>%Ln mods</numerusform>
+        </translation>
     </message>
-    <message>
-        <source>%1 shaders</source>
-        <translation>%1 shaders</translation>
+    <message numerus="yes">
+        <source>%Ln shaders</source>
+        <translation>
+            <numerusform>%Ln shader</numerusform>
+            <numerusform>%Ln shaders</numerusform>
+        </translation>
     </message>
-    <message>
-        <source>%1 resource packs</source>
-        <translation>%1 pacotes de recursos</translation>
+    <message numerus="yes">
+        <source>%Ln resource packs</source>
+        <translation>
+            <numerusform>%Ln pacote de recursos</numerusform>
+            <numerusform>%Ln pacotes de recursos</numerusform>
+        </translation>
     </message>
-    <message>
-        <source>%1 data packs</source>
-        <translation>%1 pacotes de dados</translation>
+    <message numerus="yes">
+        <source>%Ln data packs</source>
+        <translation>
+            <numerusform>%Ln pacote de dados</numerusform>
+            <numerusform>%Ln pacotes de dados</numerusform>
+        </translation>
     </message>
-    <message>
-        <source>%1 projects</source>
-        <translation>%1 projetos</translation>
+    <message numerus="yes">
+        <source>%Ln projects</source>
+        <translation>
+            <numerusform>%Ln projeto</numerusform>
+            <numerusform>%Ln projetos</numerusform>
+        </translation>
     </message>
     <message>
         <source>Picked by %1</source>
@@ -55735,6 +55772,14 @@ Tem certeza?</translation>
         <translation>Adicionar a uma instância</translation>
     </message>
     <message>
+        <source>Add %1 of %2 to an instance</source>
+        <translation>Adicionar %1 de %2 a uma instância</translation>
+    </message>
+    <message>
+        <source>A modpack makes an instance of its own</source>
+        <translation>Um modpack cria a própria instância</translation>
+    </message>
+    <message>
         <source>In your favorites</source>
         <translation>Nos seus favoritos</translation>
     </message>
@@ -55775,8 +55820,8 @@ Tem certeza?</translation>
         <translation>Tudo</translation>
     </message>
     <message>
-        <source>Report this collection...</source>
-        <translation>Denunciar esta coleção...</translation>
+        <source>Report this collection</source>
+        <translation>Denunciar esta coleção</translation>
     </message>
     <message>
         <source>Report this collection?</source>
@@ -55811,6 +55856,10 @@ Tem certeza?</translation>
         <translation>Isto não está mais na página</translation>
     </message>
     <message>
+        <source>This collection is no longer there</source>
+        <translation>Esta coleção não está mais lá</translation>
+    </message>
+    <message>
         <source>No connection</source>
         <translation>Sem conexão</translation>
     </message>
@@ -55829,6 +55878,10 @@ Tem certeza?</translation>
     <message>
         <source>The front page is new every day. What was here is still in the search.</source>
         <translation>A página inicial é nova todos os dias. O que estava aqui ainda está na pesquisa.</translation>
+    </message>
+    <message>
+        <source>Whoever made it may have taken it back.</source>
+        <translation>Quem criou pode ter retirado.</translation>
     </message>
     <message>
         <source>Check your connection and try again.</source>
