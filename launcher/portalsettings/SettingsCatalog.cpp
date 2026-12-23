@@ -32,7 +32,6 @@ const QList<CatalogEntry>& launcherCatalog()
 
         // Mods and modpacks
         { "checkPackUpdates", "CheckPackUpdates", Kind::Toggle, B },
-        { "askPackUpdates", "SkipModpackUpdatePrompt", Kind::ToggleInverted, B },
         { "modUpdateTypes", kUpdateTypes, Kind::Choice, B, 0, 0, "release;beta;all" },
         { "modUpdatesOnStart", "PortalUpdatesOnStart", Kind::Toggle, B },
         { "modUpdatesEvery", "PortalUpdatesEveryHours", Kind::Choice, B, 0, 0, "0=never;1=hourly;6=often;24=daily" },
