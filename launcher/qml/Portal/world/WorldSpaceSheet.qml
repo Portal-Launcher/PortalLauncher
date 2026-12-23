@@ -22,6 +22,11 @@ T.Popup {
     property var heavy: []
     property var longest: ({})
     readonly property bool reading: space.progress < 1
+    // Why nothing goes on being read, when something holds it up.
+    readonly property string heldUp: space.busy === "tighten" ? qsTr("Portal is packing this world tighter. The map goes on when that is done.")
+                                     : space.open ? qsTr("Minecraft has this world open. This is the map from last time.")
+                                     : space.waiting ? qsTr("The rest of the map is drawn when the game is closed.") : ""
+    readonly property string notAll: heldUp.length > 0 ? heldUp : qsTr("Not all of this world could be read.")
 
     function show(inst, world) {
         instance = inst
@@ -29,6 +34,8 @@ T.Popup {
         worldName = world.name
         dimension = 0
         layer = "land"
+        // A place that was picked in the world before is none of this one.
+        map.lit = -1
         open()
     }
     function lab(c) {
@@ -329,9 +336,7 @@ T.Popup {
 
             // Why the map is not all there, when it is not
             Rectangle {
-                readonly property string said: space.busy === "tighten" ? qsTr("Portal is packing this world tighter. The map goes on when that is done.")
-                                               : space.open ? qsTr("Minecraft has this world open. This is the map from last time.")
-                                               : space.waiting ? qsTr("The rest of the map is drawn when the game is closed.")
+                readonly property string said: sheet.heldUp.length > 0 ? sheet.heldUp
                                                : space.mapping && space.progress < 1 ? qsTr("Drawing the map, %1%").arg(Math.floor(space.progress * 100)) : ""
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: 68
@@ -481,7 +486,7 @@ T.Popup {
                     Label {
                         visible: space.findings.length === 0 && space.lately.length === 0
                         width: parent.width
-                        text: sheet.reading ? qsTr("Still reading. Nothing so far.") : qsTr("Nothing to clean up. All of this is your world.")
+                        text: sheet.reading ? (space.mapping ? qsTr("Still reading. Nothing so far.") : sheet.notAll) : qsTr("Nothing to clean up. All of this is your world.")
                         color: Theme.textMuted
                         wrapMode: Text.WordWrap
                     }
@@ -679,7 +684,7 @@ T.Popup {
                         x: 12
                         width: parent.width - 24
                         visible: sheet.heavy.length > 0 && sheet.reading
-                        text: qsTr("Still reading. A heavier one may turn up.")
+                        text: space.mapping ? qsTr("Still reading. A heavier one may turn up.") : sheet.notAll
                         role: "small"
                         color: Theme.textMuted
                         wrapMode: Text.WordWrap

@@ -17,13 +17,16 @@
 #include <tag_string.h>
 
 #include "GZip.h"
+#include "archive/ArchiveWriter.h"
 #include "logs/GameLogText.h"
 #include "minecraft/NbtText.h"
+#include "minecraft/World.h"
 #include "minecraft/WorldBackup.h"
 #include "minecraft/WorldEdit.h"
 #include "shots/ShotBook.h"
 #include "shots/ShotLog.h"
 #include "ui/shell/InstanceScreenshots.h"
+#include "worldspace/PackTighter.h"
 
 using Shots::Book;
 using Shots::LogReader;
@@ -515,6 +518,84 @@ class ShotsTest : public QObject {
         QVERIFY(put(dir.filePath("New World/level.dat"), "broken"));
         QVERIFY(!WorldEdit::duplicate(dir.path(), "New World", "Another").isEmpty());
         QCOMPARE(QDir(dir.path()).entryList(QDir::Dirs | QDir::Hidden | QDir::NoDotAndDotDot, QDir::Name), (QStringList{ "Home copy", "New World" }));
+    }
+
+    void aCopyInAnotherInstanceIsWholeOrNotThere()
+    {
+        QTemporaryDir dir;
+        const QString world = dir.filePath("one/saves/New World");
+        const QString other = dir.filePath("two/saves");
+        const auto there = [&other] { return QDir(other).entryList(QDir::Dirs | QDir::Hidden | QDir::NoDotAndDotDot, QDir::Name); };
+        QVERIFY(makeWorld(world, "Home"));
+        QCOMPARE(WorldEdit::copyTo(world, other, "New World"), QString());
+        QCOMPARE(there(), QStringList{ "New World" });
+        // It keeps the name the game shows.
+        QCOMPARE(nameOf(other + "/New World"), QString("Home"));
+        QCOMPARE(bytesOf(other + "/New World/region/r.0.0.mca"), QByteArray("blocks"));
+        {
+            // The way a game holds a world.
+            const WorldSpace::WorldHold open(world);
+            QVERIFY(open.held());
+            QVERIFY(!WorldEdit::copyTo(world, other, "New World").isEmpty());
+        }
+        QCOMPARE(there(), QStringList{ "New World" });
+        // The same for a folder that is dropped on the page.
+        World dropped{ QFileInfo(world) };
+        dropped.loadMetadata();
+        QVERIFY(dropped.install(other));
+        QCOMPARE(there(), (QStringList{ "Home", "New World" }));
+    }
+
+    // ".ZIP" is what Windows and older programs call it.
+    void everyWorldInAZipIsFound()
+    {
+        QTemporaryDir dir;
+        QVERIFY(makeWorld(dir.filePath("one"), "First"));
+        QVERIFY(makeWorld(dir.filePath("two"), "Second"));
+        QVERIFY(makeWorld(dir.filePath("old"), "Backup a mod keeps"));
+        const QString file = dir.filePath("Both.ZIP");
+        {
+            MMCZip::ArchiveWriter zip(file);
+            QVERIFY(zip.open().has_value());
+            QVERIFY(zip.addFile("saves/a/backups/old/level.dat", bytesOf(dir.filePath("old/level.dat"))).has_value());
+            QVERIFY(zip.addFile("saves/a/level.dat", bytesOf(dir.filePath("one/level.dat"))).has_value());
+            QVERIFY(zip.addFile("saves/a/region/r.0.0.mca", QByteArray("land of the first")).has_value());
+            QVERIFY(zip.addFile("saves/b/level.dat", bytesOf(dir.filePath("two/level.dat"))).has_value());
+            QVERIFY(zip.addFile("saves/b/region/r.0.0.mca", QByteArray("land of the second")).has_value());
+            QVERIFY(zip.close().has_value());
+        }
+        QList<World> worlds = World::worldsIn(QFileInfo(file));
+        QCOMPARE(worlds.size(), 2);
+        const QString saves = dir.filePath("saves");
+        for (World& world : worlds)
+            QVERIFY(world.install(saves));
+        QCOMPARE(bytesOf(saves + "/First/region/r.0.0.mca"), QByteArray("land of the first"));
+        QCOMPARE(bytesOf(saves + "/Second/region/r.0.0.mca"), QByteArray("land of the second"));
+        QCOMPARE(QDir(saves).entryList(QDir::Dirs | QDir::NoDotAndDotDot).size(), 2);
+
+        QVERIFY(put(dir.filePath("none.zip"), "not a zip"));
+        QVERIFY(World::worldsIn(QFileInfo(dir.filePath("none.zip"))).isEmpty());
+        QCOMPARE(World::worldsIn(QFileInfo(dir.filePath("two"))).size(), 1);
+    }
+
+    void aWorldGoesWholeOrStaysWhole()
+    {
+        QTemporaryDir dir;
+        const QString saves = dir.filePath("saves");
+        QVERIFY(makeWorld(saves + "/Home", "Home"));
+        const auto there = [&saves] { return QDir(saves).entryList(QDir::Dirs | QDir::Hidden | QDir::NoDotAndDotDot); };
+#ifdef Q_OS_WIN
+        {
+            // Another program reads a file near the end of it: nothing before that one may be gone.
+            QFile held(saves + "/Home/region/r.0.0.mca");
+            QVERIFY(held.open(QIODevice::ReadOnly));
+            QVERIFY(!WorldEdit::deleteWhole(saves + "/Home"));
+            QCOMPARE(there(), QStringList{ "Home" });
+            QCOMPARE(nameOf(saves + "/Home"), QString("Home"));
+        }
+#endif
+        QVERIFY(WorldEdit::deleteWhole(saves + "/Home"));
+        QCOMPARE(there(), QStringList());
     }
 
     void aWorldWithALinkInItIsNotCopied()

@@ -746,6 +746,7 @@ void Keeper::look(const RoomPtr& room)
             out.where = kept->where();
             out.taken = kept->taken();
             out.folder = kept->playing();
+            out.folders = kept->folders();
             out.waiting = kept->waiting();
             if (out.taken)
                 out.untouched = kept->untouched();
@@ -2684,6 +2685,7 @@ Keeper::Shown Keeper::shown(const Room& room) const
     if (room.drive) {
         if (room.drive->where == KeptWorld::Where::WithGame && !room.drive->folder.isEmpty())
             out.folder = QFileInfo(room.drive->folder).fileName();
+        out.folders = room.drive->folders;
         out.picture = room.drive->picture;
     }
     if (m_shelf && room.seen && room.seen->carries() && !room.over) {

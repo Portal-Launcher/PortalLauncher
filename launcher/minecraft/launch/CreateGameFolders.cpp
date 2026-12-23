@@ -25,9 +25,10 @@ void CreateGameFolders::executeTask()
         emit logLine("Couldn't create the 'server-resource-packs' folder", MessageLevel::Error);
     }
 
-    // A world restore that was cut off is finished before the game could make a new world in its place.
+    // A world restore that was cut off is finished before the game could make a new world in its place, and one that is
+    // still going on before anybody could play in the world it replaces.
     const QString worlds = FS::PathCombine(instance->gameRoot(), "saves");
-    if (!WorldBackup::needsSettling(worlds)) {
+    if (!WorldBackup::restoring(worlds) && !WorldBackup::needsSettling(worlds)) {
         emitSucceeded();
         return;
     }
@@ -37,5 +38,8 @@ void CreateGameFolders::executeTask()
         watcher->deleteLater();
         emitSucceeded();
     });
-    watcher->setFuture(QtConcurrent::run([worlds] { WorldBackup::settle(worlds); }));
+    watcher->setFuture(QtConcurrent::run([worlds] {
+        WorldBackup::waitForRestore(worlds);
+        WorldBackup::settle(worlds);
+    }));
 }

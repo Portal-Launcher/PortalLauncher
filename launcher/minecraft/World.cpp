@@ -53,11 +53,11 @@
 
 #include <algorithm>
 #include <optional>
-
-#include "Filter.h"
+#include <utility>
 
 #include "FileSystem.h"
 #include "PSaveFile.h"
+#include "WorldEdit.h"
 #include "archive/ArchiveReader.h"
 
 Q_STATIC_LOGGING_CATEGORY(worldLogC, "launcher.world")
@@ -222,9 +222,61 @@ bool putLevelDatDataToFS(const QFileInfo& file, QByteArray& data)
     return f.commit();
 }
 
+namespace {
+
+const QString kLevelDat = QStringLiteral("level.dat");
+
+bool isLevelDat(const QString& path)
+{
+    return QFileInfo(path).fileName().compare(kLevelDat, Qt::CaseInsensitive) == 0;
+}
+
+// Windows and older programs write .ZIP.
+bool isZip(const QFileInfo& file)
+{
+    return file.isFile() && file.suffix().compare(QLatin1String("zip"), Qt::CaseInsensitive) == 0;
+}
+
+}  // namespace
+
 World::World(const QFileInfo& file)
 {
     repath(file);
+}
+
+QList<World> World::worldsIn(const QFileInfo& file)
+{
+    QStringList places;
+    if (isZip(file)) {
+        MMCZip::ArchiveReader reader(file.absoluteFilePath());
+        reader.takeWhatIsThere();
+        if (const auto result = reader.parse([&places](MMCZip::ArchiveReader::File* entry) -> Result<bool> {
+                if (const QString path = entry->filename(); isLevelDat(path))
+                    places.append(path.chopped(kLevelDat.length()));
+                return false;
+            });
+            !result) {
+            qWarning() << "Failed to look for worlds in the zip:" << result.error();
+        }
+        const QStringList all = places;
+        places.removeIf([&all](const QString& place) {
+            return std::any_of(all.begin(), all.end(), [&place](const QString& other) { return other.length() < place.length() && place.startsWith(other); });
+        });
+        places.removeDuplicates();
+    } else {
+        places.append(QString());
+    }
+
+    QList<World> worlds;
+    for (const QString& place : std::as_const(places)) {
+        World world(file);
+        if (isZip(file))
+            world.m_wantedOffsetPath = place;
+        world.loadMetadata();
+        if (world.isValid())
+            worlds.append(world);
+    }
+    return worlds;
 }
 
 void World::repath(const QFileInfo& file)
@@ -232,7 +284,7 @@ void World::repath(const QFileInfo& file)
     m_containerFile = file;
     m_folderName = file.fileName();
     m_metadataLoaded = false;
-    if (file.isFile() && file.suffix() == "zip") {
+    if (isZip(file)) {
         m_iconFile = QString();
         m_isValid = true;
     } else if (file.isDir()) {
@@ -251,7 +303,7 @@ void World::loadMetadata()
     if (m_metadataLoaded) {
         return;
     }
-    if (m_containerFile.isFile() && m_containerFile.suffix() == "zip") {
+    if (isZip(m_containerFile)) {
         readFromZip(m_containerFile);
     } else if (m_containerFile.isDir()) {
         readFromFS(m_containerFile);
@@ -297,11 +349,9 @@ void World::readFromZip(const QFileInfo& file)
 
     m_isValid = false;
     if (const auto result = r.parse([this](MMCZip::ArchiveReader::File* file) -> Result<bool> {
-            const QString levelDat = "level.dat";
             auto filePath = file->filename();
-            QFileInfo fi(filePath);
-            if (fi.fileName().compare(levelDat, Qt::CaseInsensitive) == 0) {
-                m_containerOffsetPath = filePath.chopped(levelDat.length());
+            if (isLevelDat(filePath) && (!m_wantedOffsetPath || filePath.chopped(kLevelDat.length()) == *m_wantedOffsetPath)) {
+                m_containerOffsetPath = filePath.chopped(kLevelDat.length());
                 m_levelDatTime = file->dateTime();
                 TRY_INTO(const auto& data, file->readAll())
                 loadFromLevelDat(data);
@@ -317,6 +367,20 @@ void World::readFromZip(const QFileInfo& file)
 
 bool World::install(const QString& to, const QString& name, QString* error)
 {
+    if (m_containerFile.isDir()) {
+        // Whole or not at all, and not while a game is writing into it.
+        const QString folder = !name.isEmpty() ? name : !m_actualName.isEmpty() ? m_actualName : m_folderName;
+        const QString why = WorldEdit::copyTo(m_containerFile.filePath(), to, folder, name);
+        if (!why.isEmpty())
+            qWarning() << "Failed to copy the world" << m_containerFile.filePath() << ":" << why;
+        if (error)
+            *error = why;
+        return why.isEmpty();
+    }
+    // Its name, and which folder of the zip it is, are only known once it was read.
+    loadMetadata();
+    if (!m_isValid)
+        return false;
     const QString folder = FS::DirNameFromString(m_actualName, { to });
     if (folder.isEmpty())
         return false;
@@ -334,10 +398,6 @@ bool World::install(const QString& to, const QString& name, QString* error)
             if (error)
                 *error = unpacked.error();
         }
-    } else if (m_containerFile.isDir()) {
-        QString from = m_containerFile.filePath();
-        // The lock belongs to the game that has the world open, and cannot be read meanwhile.
-        ok = FS::copy(from, finalPath).matcher(Filters::equals("session.lock"))();
     }
     if (!ok) {
         // The folder was made for this world a moment ago. Part of a world is not left to look like one.
@@ -584,12 +644,14 @@ bool World::destroy()
     if (!m_isValid)
         return false;
 
+    if (m_containerFile.isDir() && WorldEdit::inUse(m_containerFile.filePath()))
+        return false;
+
     if (FS::trash(m_containerFile.filePath()))
         return true;
 
     if (m_containerFile.isDir()) {
-        QDir d(m_containerFile.filePath());
-        return d.removeRecursively();
+        return WorldEdit::deleteWhole(m_containerFile.filePath());
     } else if (m_containerFile.isFile()) {
         QFile file(m_containerFile.absoluteFilePath());
         return file.remove();

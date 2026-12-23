@@ -107,6 +107,8 @@ class Keeper : public QObject {
         qint64 givingLeft = -1;
         // The folder among Minecraft's worlds while it is there, and the picture the game made of it.
         QString folder;
+        // Every name that folder had since the world is kept.
+        QStringList folders;
         QString picture;
         // A sentence about what went wrong last, until it works.
         QString problem;
@@ -228,6 +230,7 @@ class Keeper : public QObject {
         WorldKeep::KeptWorld::Where where = WorldKeep::KeptWorld::Where::Home;
         std::optional<WorldKeep::KeptWorld::Taken> taken;
         QString folder;           // where the game has it
+        QStringList folders;      // every name it had there
         QString picture;
         bool untouched = false;
         bool lost = false;        // the folder is nowhere any more

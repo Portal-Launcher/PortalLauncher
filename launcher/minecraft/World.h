@@ -16,6 +16,7 @@
 #pragma once
 #include <QDateTime>
 #include <QFileInfo>
+#include <QList>
 #include <optional>
 
 struct GameType {
@@ -32,6 +33,9 @@ struct GameType {
 class World {
    public:
     explicit World(const QFileInfo& file);
+    // Every world in a folder or a .zip, with what it says about itself. A .zip can hold several, side by side. A level.dat
+    // inside of a world, as in a backup a mod keeps there, is not another one. Reads the file: not on the interface thread.
+    static QList<World> worldsIn(const QFileInfo& file);
     QString folderName() const { return m_folderName; }
     QString name() const { return m_actualName; }
     QString iconFile() const { return m_iconFile; }
@@ -95,6 +99,8 @@ class World {
    protected:
     QFileInfo m_containerFile;
     QString m_containerOffsetPath;
+    // Which of the worlds in a .zip this is; without it, the first one.
+    std::optional<QString> m_wantedOffsetPath;
     QString m_folderName;
     QString m_actualName;
     QString m_iconFile;

@@ -64,6 +64,8 @@ Dialog {
         if (ofPack)
             view.lookForPack()
         pickNewest()
+        // The bell can lead here because the last test came to nothing.
+        sayWhy()
         open()
     }
     function pickNewest() {
@@ -71,12 +73,21 @@ Dialog {
             mcVersion = newer[0].id
         versionSelect.currentIndex = Math.max(0, newer.findIndex(v => v.id === mcVersion))
     }
+    // Why a test did not start, or came to nothing, is said where a version is picked, and not left out beside the answer of
+    // an earlier one.
+    function sayWhy() {
+        if (view.problem.length > 0)
+            picking = true
+    }
+    readonly property string problem: view.problem
+    onProblemChanged: sayWhy()
     function go() {
         picking = false
         if (ofPack)
             view.startPack()
         else
             view.start(mcVersion, loader, build ? build.version : "")
+        sayWhy()
     }
     function again() {
         if (!part || ofPack || String(view.result.minecraft || "").length === 0) {
@@ -84,9 +95,7 @@ Dialog {
             return
         }
         view.start(view.result.minecraft, loader, view.result.loaderVersion || "")
-        // Why it did not start is said where a version is picked.
-        if (view.problem.length > 0)
-            picking = true
+        sayWhy()
     }
     // Does for real what was done to the copy: the backups, the version, and the mods it was tried with.
     function apply() {

@@ -98,6 +98,9 @@ void KeptWorld::read()
         m_readable = false;
         return;
     }
+    for (const auto& one : json.value(QStringLiteral("folders")).toArray())
+        called(one.toString());
+    called(m_folder);
     m_same = QByteArray::fromHex(json.value(QStringLiteral("same")).toString().toLatin1());
     m_given = QByteArray::fromHex(json.value(QStringLiteral("given")).toString().toLatin1());
     m_waiting = marks(json.value(QStringLiteral("waiting")));
@@ -113,10 +116,17 @@ void KeptWorld::read()
     }
 }
 
+void KeptWorld::called(const QString& folder)
+{
+    if (!folder.isEmpty() && SafeNames::isPlain(folder) && !m_folders.contains(folder))
+        m_folders.append(folder);
+}
+
 bool KeptWorld::write()
 {
     QJsonObject json{ { QStringLiteral("format"), 1 },
                       { QStringLiteral("folder"), m_folder },
+                      { QStringLiteral("folders"), QJsonArray::fromStringList(m_folders) },
                       { QStringLiteral("same"), QString::fromLatin1(m_same.toHex()) },
                       { QStringLiteral("given"), QString::fromLatin1(m_given.toHex()) },
                       { QStringLiteral("waiting"), marks(m_waiting) },
@@ -191,6 +201,7 @@ KeptWorld::PutAway KeptWorld::begin(const QString& world, const QByteArray& mark
     if (QDir(info.path()).absolutePath() != QDir(m_worlds).absolutePath())
         return { tr("The world isn't among the worlds of this instance."), false };
     m_folder = info.fileName();
+    called(m_folder);
     m_waiting.clear();
     if (!write())
         return { tr("Portal can't write its note about this world."), false };
@@ -232,6 +243,7 @@ KeptWorld::Opened KeptWorld::open(const Taken& taken, const QString& uuid, const
     if (out.host != HostTrouble::None)
         return out;
     m_folder = freeName(name);
+    called(m_folder);
     m_same.clear();
     m_given = looksLike(played);
     if (!QDir().mkpath(m_worlds) || !write()) {

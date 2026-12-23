@@ -21,6 +21,7 @@
 #include "DesktopServices.h"
 #include "FileSystem.h"
 #include "InstanceItem.h"
+#include "InstanceWorlds.h"
 #include "ShellBin.h"
 #include "ShellNotice.h"
 #include "SystemWords.h"
@@ -528,6 +529,13 @@ void WorldSpaceView::tighten()
         say(QStringLiteral("info"), tr("After the game"), tr("Worlds are only packed while nothing is running."));
         return;
     }
+    const QString saves = m_item->instance()->worldDir();
+    const QString folder = m_folder;
+    if (!InstanceWorlds::busyWith(saves, folder).isEmpty()) {
+        say(QStringLiteral("info"), tr("Portal is still busy"), tr("This world is busy. Try again in a moment."));
+        return;
+    }
+    InstanceWorlds::setBusy(saves, folder, QStringLiteral("tighten"));
     // Two at the same files would only be in each other's way.
     m_scan->pause();
     const auto stop = std::make_shared<std::atomic_bool>(false);
@@ -544,7 +552,7 @@ void WorldSpaceView::tighten()
     });
     connect(qApp, &QCoreApplication::aboutToQuit, watch, [stop] { *stop = true; });
     const QString name = worldName();
-    QThreadPool::globalInstance()->start([world, stop, watch, name] {
+    QThreadPool::globalInstance()->start([world, saves, folder, stop, watch, name] {
         int last = -1;
         const Packed done = packWorld(world, *stop, [&world, &last](double part) {
             const int now = static_cast<int>(part * 100);
@@ -564,8 +572,9 @@ void WorldSpaceView::tighten()
         });
         QMetaObject::invokeMethod(
             qApp,
-            [world, watch, done, name] {
+            [world, saves, folder, watch, done, name] {
                 packing().remove(world);
+                InstanceWorlds::setBusy(saves, folder, QString());
                 watch->deleteLater();
                 const QString size = WorldSpace::sizeWord(done.saved);
                 switch (done.end) {

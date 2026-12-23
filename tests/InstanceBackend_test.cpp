@@ -486,6 +486,31 @@ class InstanceBackendTest : public QObject {
         QCOMPARE(ServersDat::read(game + "/servers.dat").size(), 1);
     }
 
+    void aServerThatWasNotSavedIsNotShown()
+    {
+        QTemporaryDir dir;
+        const QString root = dir.filePath("instance");
+        const QString game = root + "/minecraft";
+        QVERIFY(QDir().mkpath(game));
+        {
+            ServersDat::File file(game + "/servers.dat");
+            file.read();
+            file.servers = { { "One", "one.example.net" } };
+            QCOMPARE(file.write(), QString());
+        }
+        InstanceServers servers;
+        servers.look(game, root);
+        QCOMPARE(servers.all().size(), 1);
+        auto* one = servers.all().first().value<ServerEntry*>();
+        // Nothing can be written there any more.
+        QVERIFY(QDir(root).removeRecursively());
+        QVERIFY(!servers.add("Two", "two.example.net"));
+        QCOMPARE(servers.all().size(), 1);
+        QVERIFY(!servers.edit(one, "Other", "other.example.net"));
+        QCOMPARE(one->name(), QString("One"));
+        QCOMPARE(one->address(), QString("one.example.net"));
+    }
+
     void onlyNamesOfPlayersCount()
     {
         const auto player = [](const QString& name, const QString& id = "8667ba71-b85a-4004-af54-457a9734eed7") { return QJsonObject{ { "name", name }, { "id", id } }; };

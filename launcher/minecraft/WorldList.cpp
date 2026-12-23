@@ -346,11 +346,9 @@ Qt::DropActions WorldList::supportedDropActions() const
 void WorldList::installWorld(const QFileInfo& filename)
 {
     qDebug() << "installing:" << filename.absoluteFilePath();
-    World w(filename);
-    if (!w.isValid()) {
-        return;
+    for (World& world : World::worldsIn(filename)) {
+        world.install(m_dir.absolutePath());
     }
-    w.install(m_dir.absolutePath());
 }
 
 std::unique_ptr<Task> WorldList::createInstallWorldTask(const QFileInfo& filename)
@@ -437,7 +435,7 @@ namespace {
 
 int64_t calculateWorldSize(const QFileInfo& file)
 {
-    if (file.isFile() && file.suffix() == "zip") {
+    if (file.isFile() && file.suffix().compare(QLatin1String("zip"), Qt::CaseInsensitive) == 0) {
         return file.size();
     }
     if (file.isDir()) {

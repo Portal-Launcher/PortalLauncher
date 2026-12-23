@@ -17,7 +17,7 @@ class Library;
 // The same server in the lists of other instances, for one that is kept private from now on. They are only looked
 // for; taking the server out of them is a second step the person agrees to. Each list is copied first, into the
 // "backups" folder of its instance, and the list of an instance that is running waits: the game writes its own list
-// back when it closes.
+// back when it closes. What waits is written down with the private servers, for when Portal is closed before that.
 class ServerCopies : public QObject {
     Q_OBJECT
    public:
@@ -39,6 +39,8 @@ class ServerCopies : public QObject {
     struct Waiting {
         QString id;
         QString address;
+        // Once in a session: a list that cannot be written is said once, and tried again at the next start.
+        bool tried = false;
     };
 
     explicit ServerCopies(Library* library);
@@ -46,6 +48,7 @@ class ServerCopies : public QObject {
     static bool busy(const InstanceItem* item);
     void takeOutNow(const QString& address, const QList<List>& lists);
     void lookAtWaiting();
+    void keepWaiting();
 
     Library* m_library;
     QList<Waiting> m_waiting;

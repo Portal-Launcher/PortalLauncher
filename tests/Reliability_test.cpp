@@ -141,6 +141,10 @@ class ReliabilityTest : public QObject {
         QVERIFY2(!said.contains(QStringLiteral("C:/")), qPrintable(said));
         QVERIFY2(said.contains(QStringLiteral("New World")), qPrintable(said));
         QVERIFY2(said.contains(QStringLiteral("Access is denied")), qPrintable(said));
+        // A place inside of a world is not a full path, and stays as it is.
+        const QString inside = QStringLiteral("Could not add dimensions/minecraft/overworld/region/r.0.0.mca to the backup");
+        QCOMPARE(Portal::InstanceWorlds::plainReason(inside), inside);
+        QCOMPARE(Portal::InstanceWorlds::plainReason(QStringLiteral("Could not read \"/home/someone/saves/New World\"")), QStringLiteral("Could not read \"New World\""));
     }
 
     // "Try again" while another pack is being installed: what failed stays in the list and says why it cannot start yet.

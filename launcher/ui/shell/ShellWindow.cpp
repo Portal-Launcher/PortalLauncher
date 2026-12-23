@@ -45,6 +45,7 @@
 #include "WindowPlace.h"
 #include "HomeFeed.h"
 #include "skin/SkinTypes.h"
+#include "ServerCopies.h"
 #include "SettingsBackend.h"
 #include "SettingsRuntime.h"
 #include "SettingsStorage.h"
@@ -234,6 +235,8 @@ bool Window::load()
     m_activity = new Activity(this);
     m_store = new Store(FS::PathCombine(APPLICATION->dataRoot(), "portal-library.json"), this);
     m_library = new Library(m_store, this);
+    // From the start: a private server may still have to leave the list of a game that was open when Portal closed.
+    ServerCopies::of(m_library);
     m_app = new App(m_library, this);
     m_accounts = new Accounts(m_app, this);
     m_catalog = new Catalog(m_library, this);
