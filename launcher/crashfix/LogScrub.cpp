@@ -154,16 +154,43 @@ QList<std::pair<qsizetype, qsizetype>> modLists(const QString& text)
     return lists;
 }
 
+// Tells whether a place is on a line of the chat. Asked from the front to the back, so that no line is read twice.
+class ChatLines {
+   public:
+    explicit ChatLines(const QString& text) : m_text(text) {}
+
+    bool has(qsizetype at)
+    {
+        if (at >= m_end) {
+            const qsizetype start = at > 0 ? m_text.lastIndexOf(QLatin1Char('\n'), at - 1) + 1 : 0;
+            const qsizetype stop = m_text.indexOf(QLatin1Char('\n'), at);
+            m_end = stop < 0 ? m_text.size() : stop;
+            m_chat = QStringView(m_text).mid(start, m_end - start).contains(QLatin1String("[CHAT]"));
+        }
+        return m_chat;
+    }
+
+   private:
+    const QString& m_text;
+    qsizetype m_end = 0;
+    bool m_chat = false;
+};
+
 // The versions of four numbers a log names where nothing but a version can stand: in the name of a mod's file, in the
 // loader's list or table of mods, right after the word "version", and in a range open to one side ("[15.2.0.27,)").
-// Only these very numbers are left alone, everything else that looks like an address is taken for one.
+// Only these very numbers are left alone, everything else that looks like an address is taken for one. What somebody says in
+// the chat makes no version: "my server version 203.0.113.7" is an address.
 QSet<QString> versionsIn(const QString& text)
 {
     QSet<QString> versions;
     static const QRegularExpression inFile(QStringLiteral("(?<=-)") + kOctet + QStringLiteral("(?:\\.") + kOctet + QStringLiteral("){3}(?=\\.jar\\b)"));
     QRegularExpressionMatchIterator files = inFile.globalMatch(text);
-    while (files.hasNext())
-        versions.insert(files.next().captured(0));
+    ChatLines chatOfFiles(text);
+    while (files.hasNext()) {
+        const QRegularExpressionMatch match = files.next();
+        if (!chatOfFiles.has(match.capturedStart()))
+            versions.insert(match.captured(0));
+    }
 
     static const QRegularExpression afterTheWord(QStringLiteral("(?<!\\bip )\\bversions?(?: between)?(?: ?[:=] ?| )[\"']?$"), kAnyCase);
     static const QRegularExpression openEnd(QStringLiteral("^, ?[)\\]]"));
@@ -171,12 +198,13 @@ QSet<QString> versionsIn(const QString& text)
     constexpr qsizetype kLook = 400;
     const auto lists = modLists(text);
     qsizetype list = 0;
+    ChatLines chat(text);
     QRegularExpressionMatchIterator it = fourNumbers().globalMatch(text);
     while (it.hasNext()) {
         const QRegularExpressionMatch match = it.next();
         const qsizetype start = match.capturedStart();
         const qsizetype end = match.capturedEnd();
-        if (addressForSure(text, start, end))
+        if (addressForSure(text, start, end) || chat.has(start))
             continue;
         QString before = text.mid(std::max<qsizetype>(0, start - kLook), std::min(start, kLook));
         before = before.mid(before.lastIndexOf(QLatin1Char('\n')) + 1);
