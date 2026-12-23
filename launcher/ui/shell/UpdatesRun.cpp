@@ -895,6 +895,8 @@ void UpdateRun::swapped(const Placed& placed)
     }
     m_journal.save();
     publish();
+    // One tried again while the others went in was not started then.
+    pump();
     settleIfIdle();
 }
 
