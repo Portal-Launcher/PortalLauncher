@@ -55821,7 +55821,7 @@ Tem certeza?</translation>
     </message>
     <message>
         <source>This week</source>
-        <translation type="unfinished">Esta semana</translation>
+        <translation>Esta semana</translation>
     </message>
     <message>
         <source>Earlier weeks</source>

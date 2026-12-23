@@ -55409,7 +55409,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>This week</source>
-        <translation type="unfinished">今週</translation>
+        <translation>今週</translation>
     </message>
     <message>
         <source>Earlier weeks</source>

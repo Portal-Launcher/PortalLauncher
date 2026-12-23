@@ -55821,7 +55821,7 @@ Bist du dir sicher?</translation>
     </message>
     <message>
         <source>This week</source>
-        <translation type="unfinished">Diese Woche</translation>
+        <translation>Diese Woche</translation>
     </message>
     <message>
         <source>Earlier weeks</source>
