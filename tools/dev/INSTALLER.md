@@ -259,7 +259,8 @@ same install, and either one updates or removes the other's:
 - the install folder `%LOCALAPPDATA%\Programs\PortalLauncher`, recorded under `HKCU\Software\PortalLauncher`, `InstallDir`;
 - the uninstall entry `HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\PortalLauncher`, with the
   version, size, icon, publisher, Modify and Uninstall commands;
-- the `portallauncher`, `modrinth` and `curseforge` link handlers;
+- the `portallauncher`, `modrinth` and `curseforge` link handlers (the launcher's own update leaves the last two, and
+  `.mrpack`, with another program that has them by then, unless that program is gone);
 - the file types the full installer registers;
 - Start menu and desktop shortcuts.
 

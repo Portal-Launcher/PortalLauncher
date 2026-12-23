@@ -652,6 +652,13 @@ Check ($p.WaitForExit(15000)) 'it ended once Cancel was pressed'
 if ($p.HasExited) { Same $p.ExitCode 3 'cancelled while waiting for the game exits 3' } else { $p.Kill() }
 Same (Get-FileHash -LiteralPath (Join-Path $dir 'portallauncher.exe')).Hash (Expected $v3)['portallauncher.exe'] 'nothing was changed'
 Check (Test-Path -LiteralPath (Join-Path $staging 'stage.json')) 'and the update is still staged'
+# Another program has two of the links by now, and one of them is not there any more.
+$classes = 'Software\Classes'
+$other = "`"$FakeLauncher`" `"%1`""
+Write-HiveValue $box "$classes\curseforge\shell\open\command" '' $other
+Write-HiveValue $box "$classes\modrinth\shell\open\command" '' "$(Join-Path $box 'gone app\app.exe') `"%1`""
+Write-HiveValue $box "$classes\Other.App\shell\open\command" '' $other
+Write-HiveValue $box "$classes\.mrpack" '' 'Other.App'
 $p = Run $box '--apply', $staging, '--pid', "$($fake.Id)" -program $helper -NoWait
 $seen = Wait-GameLine $p
 Check ($seen.window -ne [IntPtr]::Zero) 'waiting for the game again'
@@ -667,6 +674,16 @@ Check ($p.WaitForExit(30000)) 'once the game ends, it goes on'
 if ($p.HasExited) { Same $p.ExitCode 0 'and exits 0' } else { $p.Kill() }
 Test-Files $dir $v2
 Check ((Get-UpdateLog $box) -match 'waiting for java\.exe') 'its log names the program it waited for'
+Read-Hive $box {
+    param($root)
+    $portal = "`"$(Join-Path $dir 'portallauncher.exe')`" `"%1`""
+    Same (Value $root "$classes\curseforge\shell\open\command") $other 'an update leaves curseforge:// with the program that has it'
+    Same (Value $root "$classes\.mrpack") 'Other.App' 'and .mrpack files'
+    Same (Value $root "$classes\modrinth\shell\open\command") $portal 'a link whose program is gone opens Portal'
+    Same (Value $root "$classes\portal\shell\open\command") $portal 'portal:// always does'
+}
+Write-HiveValue $box "$classes\curseforge\shell\open\command" '' "`"$(Join-Path $dir 'portallauncher.exe')`" `"%1`""
+Write-HiveValue $box "$classes\.mrpack" '' 'PortalLauncher.App'
 
 if ($Window) {
     Section 'the new version does not open'
