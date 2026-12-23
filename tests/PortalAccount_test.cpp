@@ -377,6 +377,11 @@ class FakeAccount : public PortalAccount::Account {
             bundles.append(body);
             for (const auto& one : body.value("plays").toArray())
                 plays.append(one);
+            // It says something of every section it was sent.
+            for (const QString& name : body.keys()) {
+                if (name != "clock")
+                    reply.body.insert(name, QJsonObject());
+            }
         }
         reply.ok = true;
         reply.status = 200;
@@ -3834,14 +3839,17 @@ class PortalAccountTest : public QObject {
     {
         QTemporaryDir dir;
         Rounds at(dir.filePath("box.json"));
-        const auto page = [](bool ok, int status) {
+        const auto page = [](bool ok, int status, const QJsonObject& body) {
             PortalAccount::Reply reply;
             reply.ok = ok;
             reply.status = status;
-            reply.body = QJsonObject{ { "raw", "PGh0bWw+" } };
+            reply.body = body;
             return reply;
         };
-        const QList<PortalAccount::Reply> pages{ page(false, 403), page(false, 302), page(false, 408), page(false, 400), page(true, 200) };
+        // A page is kept as it is; a filter may also answer with an object of its own, or with nothing at all.
+        const QJsonObject raw{ { "raw", "PGh0bWw+" } };
+        const QList<PortalAccount::Reply> pages{ page(false, 403, raw), page(false, 302, raw), page(false, 408, raw), page(false, 400, raw), page(true, 200, raw),
+                                                 page(true, 200, QJsonObject{ { "status", "blocked" }, { "clock", 1 } }), page(true, 200, QJsonObject()) };
         at.ends("a", true);
         for (int i = 0; i < pages.size(); ++i) {
             at.account.instead = pages.at(i);
