@@ -870,6 +870,10 @@ void Flow::closing()
     // and goes in at the next close.
     if (m_port->sessionEnding())
         return;
+    // The installer is open, and may be closing Portal to change this install itself. The update goes in at the next
+    // close, if it is still wanted then.
+    if (m_port->installerOpen())
+        return;
     handOver(false);
 }
 

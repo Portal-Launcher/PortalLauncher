@@ -965,6 +965,28 @@ class SelfUpdateTest : public QObject {
         }
     }
 
+    // The installer was opened by hand (from Start): a close starts nothing beside it, and the update waits. After Restart
+    // now it is started all the same, since that opens Portal again.
+    void nothingGoesInWhileTheInstallerIsOpen()
+    {
+        World w;
+        Flow flow(&w.settings, &w.port, w.places);
+        flow.begin();
+        flow.check(false);
+        w.port.answer({ release(QStringLiteral("2.2.1")) });
+        w.port.finishStage();
+        w.port.installerRuns = true;
+        flow.closing();
+        QVERIFY(w.port.started.isEmpty());
+        QCOMPARE(flow.state(), Flow::State::Ready);
+        w.port.busy = true;
+        flow.restartNow();
+        QVERIFY(w.port.started.isEmpty());
+        flow.closing();
+        QCOMPARE(w.port.started.size(), 1);
+        QCOMPARE(w.port.started.at(0).constLast(), QStringLiteral("--relaunch"));
+    }
+
     // A fetch held for a game goes on after it, even when the check that waited for the game fails.
     void aHeldFetchGoesOnAfterAFailedCheck()
     {
