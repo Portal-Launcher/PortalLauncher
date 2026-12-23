@@ -161,7 +161,7 @@ class UpdatesBackend : public QObject {
     Q_INVOKABLE void lab(const QVariantMap& command);
 
     // Files of an instance changed here (an install, a run, an undo): offers follow without asking the sites.
-    void refreshLocal(const QString& instanceId);
+    void refreshLocal(const QString& instanceId, const std::function<void()>& then = {});
     // Files switched, removed or put back by hand: what is counted and offered follows the folder at once.
     void filesChanged(const QString& instanceId);
     // Pins changed somewhere else (the instance's own version dialog).

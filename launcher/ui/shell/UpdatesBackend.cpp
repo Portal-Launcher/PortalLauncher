@@ -1203,14 +1203,14 @@ void UpdatesBackend::bump()
 }
 
 // After files changed here (an install, a run, an undo): what is offered follows the folder, without asking the sites.
-void UpdatesBackend::refreshLocal(const QString& instanceId)
+void UpdatesBackend::refreshLocal(const QString& instanceId, const std::function<void()>& then)
 {
     const InstanceItem* item = m_library->itemFor(instanceId);
     if (!item)
         return;
     const QList<::Updates::Place> places = placesOf(item);
     auto* watcher = new QFutureWatcher<::Updates::Scanned>(this);
-    connect(watcher, &QFutureWatcherBase::finished, this, [this, watcher, instanceId] {
+    connect(watcher, &QFutureWatcherBase::finished, this, [this, watcher, instanceId, then] {
         const ::Updates::Scanned scan = watcher->result();
         watcher->deleteLater();
         Watch& watch = watchFor(instanceId);
@@ -1244,6 +1244,8 @@ void UpdatesBackend::refreshLocal(const QString& instanceId)
             }
         }
         publish(instanceId);
+        if (then)
+            then();
     });
     watcher->setFuture(QtConcurrent::run([places] { return ::Updates::scanPlaces(places); }));
 }
@@ -1736,6 +1738,15 @@ void UpdatesBackend::prepare(UpdateRun* run, const std::function<void()>& then)
     }
     const auto search = std::make_shared<Search>();
     search->then = then;
+    // A run finished after a start can come before anybody looked at what the instance has.
+    if (m_library->itemFor(run->instanceId()) && !watchFor(run->instanceId()).scanned) {
+        const QPointer<UpdateRun> guard(run);
+        refreshLocal(run->instanceId(), [this, guard, search] {
+            if (guard && !guard->ended())
+                lookForNeeds(guard, search);
+        });
+        return;
+    }
     lookForNeeds(run, search);
 }
 
