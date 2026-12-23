@@ -27,6 +27,7 @@
 #include "InstanceDetail.h"
 #include "InstanceGoodSets.h"
 #include "InstanceItem.h"
+#include "InstanceList.h"
 #include "InstancePackNotes.h"
 #include "LibraryView.h"
 #include "ShellAccounts.h"
