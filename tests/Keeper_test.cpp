@@ -974,6 +974,26 @@ class KeeperTest : public QObject {
         QTRY_COMPARE_WITH_TIMEOUT(ann.is(id), Is::Free, kWait);
     }
 
+    void anOfferIsTakenBack()
+    {
+        FakeService service;
+        Pc ann(&service, kAnn);
+        Pc mia(&service, kMia);
+        const QString id = shared(service, ann, {});
+        ann.keeper->let(id, kMia, true, {});
+        QTRY_COMPARE_WITH_TIMEOUT(mia.is(id), Is::Offered, kWait);
+        const QString name = mia.card(id).world.name;
+        QVERIFY(!name.isEmpty());
+        // What was asked about it goes first, and the last thing said about it still has its name.
+        QStringList order;
+        connect(mia.keeper.get(), &Keeper::dropped, this, [&order](const QString& world) { order.append("dropped " + world); });
+        connect(mia.keeper.get(), &Keeper::news, this, [&order](const QString& kind, const QString&, const QString& detail) { order.append(kind + " " + detail); });
+        ann.keeper->unlet(id, kMia, {});
+        QTRY_COMPARE_WITH_TIMEOUT(order, QStringList({ "dropped " + id, "gone " + name }), kWait);
+        QVERIFY(!mia.keeper->world(id));
+        disconnect(mia.keeper.get(), nullptr, this, nullptr);
+    }
+
     // It ended while an earlier state was on its way to become the newest: nobody played in that one.
     void takenOffWhileGoingBack()
     {

@@ -116,6 +116,7 @@ class SharedWorlds : public QObject {
     SharedWorlds(Window* window, Library* library, App* app);
     bool mine() const;
     void follow();
+    void tidyNotices();
     void followDrive();
     void followWork(const QList<PortalAccount::Keeper::Shown>& all);
     void start(const QString& world, const QString& instanceId, const QString& folder, bool running);
@@ -132,6 +133,7 @@ class SharedWorlds : public QObject {
     int m_revision = 0;
     QVariantMap m_drive;
     bool m_leavingDrive = false;
+    bool m_tidied = false;
     // What each world runs, from the last time it was not what is here.
     QHash<QString, PortalAccount::WorldNeeds> m_needs;
     // Rows on the list of running work, by world: "keep" while an evening is put away, "give" while it travels.

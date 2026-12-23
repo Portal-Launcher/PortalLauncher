@@ -405,6 +405,7 @@ void Keeper::drop(const RoomPtr& room)
 {
     hangUp(room);
     m_rooms.remove(room->id);
+    emit dropped(room->id);
     touched();
 }
 

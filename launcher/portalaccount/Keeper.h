@@ -225,6 +225,8 @@ class Keeper : public QObject {
     // and "notShared" (`detail` is why), when Portal was closed since somebody asked for it, "notLet" (`detail` is why one of
     // those who were chosen isn't in it).
     void news(const QString& kind, const QString& world, const QString& detail);
+    // Nothing is known of this world here any more. What there is to say about it comes after this.
+    void dropped(const QString& world);
 
    private:
     void tellApart(const QString& instanceId, int pause);

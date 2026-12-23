@@ -124,6 +124,10 @@ QString noticeKey(const QString& world, const char* what)
     return str("keep.") + world + QLatin1Char('.') + str(what);
 }
 
+// Of those only the way to the world leads on, so none of them stays when it is gone. That an evening became a world of
+// the player's own goes on being true.
+constexpr const char* kAboutIt[] = { "offer", "question", "handOn", "arrived", "over" };
+
 }  // namespace
 
 SharedWorlds* SharedWorlds::of(Window* window)
@@ -154,6 +158,10 @@ SharedWorlds::SharedWorlds(Window* window, Library* library, App* app) : QObject
         emit differs(world, rulesOnly);
     });
     connect(keeper, &Keeper::news, this, &SharedWorlds::news);
+    connect(keeper, &Keeper::dropped, this, [](const QString& world) {
+        for (const char* what : kAboutIt)
+            NoticeCentre::settle(noticeKey(world, what));
+    });
     if (keeper->drive())
         connect(keeper->drive(), &PortalAccount::GoogleDrive::changed, this, &SharedWorlds::followDrive);
     if (NoticeCentre* centre = NoticeCentre::get()) {
@@ -279,6 +287,7 @@ void SharedWorlds::follow()
         }
         emit changed();
     }
+    tidyNotices();
     if (!mine())
         return;
     followWork(all);
@@ -303,6 +312,30 @@ void SharedWorlds::follow()
             NoticeCentre::settle(noticeKey(one.world.id, "question"));
         if (one.card.is != WorldCard::Is::Free)
             NoticeCentre::settle(noticeKey(one.world.id, "handOn"));
+    }
+}
+
+// An offer that was taken back while no window was there to hear of it would wait for an answer forever.
+void SharedWorlds::tidyNotices()
+{
+    // Before the service said which worlds there are, one that isn't there may still come.
+    if (!Keeper::get()->available()) {
+        m_tidied = false;
+        return;
+    }
+    NoticeCentre* centre = NoticeCentre::get();
+    if (m_tidied || !centre)
+        return;
+    m_tidied = true;
+    const QVariantList rows = centre->rows();
+    for (const QVariant& row : rows) {
+        const QString key = row.toMap().value(str("key")).toString();
+        const QStringList parts = key.split(QLatin1Char('.'));
+        if (parts.size() != 3 || parts.at(0) != QLatin1String("keep") || Keeper::get()->world(parts.at(1)))
+            continue;
+        // That one is no longer shared can be put away, and is said about worlds that aren't here, too.
+        if (parts.at(2) == QLatin1String("offer") || parts.at(2) == QLatin1String("question") || parts.at(2) == QLatin1String("handOn"))
+            NoticeCentre::settle(key);
     }
 }
 
@@ -800,7 +833,10 @@ void SharedWorlds::news(const QString& kind, const QString& world, const QString
     } else if (kind == QLatin1String("question")) {
         say("question", now, Act::Fix, Weight::Now, tr("Minecraft stopped in the middle of %1").arg(name), tr("Does this evening count, or does the world go back to before it?"), tr("Decide"), str("keep.show:"));
     } else if (kind == QLatin1String("ended") || kind == QLatin1String("gone")) {
-        say("over", kind, Act::See, Weight::Soon, tr("%1 is no longer shared with you").arg(name), tr("What is on this PC stays until you say what to do with it."), tr("Take a look"), str("keep.show:"));
+        // Nothing of it was here, or not any more: there is nothing to look at, and only the Keeper still knows its name.
+        const bool here = Keeper::get()->world(world).has_value();
+        say("over", kind, Act::See, Weight::Soon, tr("%1 is no longer shared with you").arg(here ? name : detail),
+            here ? tr("What is on this PC stays until you say what to do with it.") : QString(), here ? tr("Take a look") : QString(), str("keep.show:"));
     } else if (kind == QLatin1String("taken")) {
         m_app->toast(str("info"), detail.isEmpty() ? tr("Somebody was faster") : tr("%1 was faster").arg(detail), tr("They have %1 open now. Join them.").arg(name));
     } else if (kind == QLatin1String("connect")) {
