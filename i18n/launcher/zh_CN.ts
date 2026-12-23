@@ -28438,6 +28438,14 @@ Are you sure?</source>
         <translation>自 %1 起就在这里</translation>
     </message>
     <message>
+        <source>Tries new versions of Portal before everybody else.</source>
+        <translation>比其他人更早试用 Portal 的新版本。</translation>
+    </message>
+    <message>
+        <source>Help test Portal. With this badge you can choose early versions in Settings.</source>
+        <translation>帮忙测试 Portal。有了这枚徽章，你可以在设置里选择抢先版本。</translation>
+    </message>
+    <message>
         <source>A badge</source>
         <translation>一枚徽章</translation>
     </message>
@@ -28550,14 +28558,6 @@ Are you sure?</source>
         <translation>测试员</translation>
     </message>
     <message>
-        <source>Tried new versions first and said what broke.</source>
-        <translation>抢先试用新版本，并告诉我们哪里出了问题。</translation>
-    </message>
-    <message>
-        <source>Starts with the first public test round.</source>
-        <translation>从第一轮公开测试开始颁发。</translation>
-    </message>
-    <message>
         <source>Locksmith</source>
         <translation>锁匠</translation>
     </message>
@@ -28594,10 +28594,6 @@ Are you sure?</source>
     <message>
         <source>For now</source>
         <translation>限时获得</translation>
-    </message>
-    <message>
-        <source>Not given yet</source>
-        <translation>尚未开始颁发</translation>
     </message>
     <message>
         <source>Given by the Portal team</source>
@@ -33259,6 +33255,14 @@ Are you sure?</source>
     <message>
         <source>Portal could not be reached.</source>
         <translation>无法连接到 Portal。</translation>
+    </message>
+    <message>
+        <source>That did not work. Try again in a moment.</source>
+        <translation>没有成功。请稍后再试。</translation>
+    </message>
+    <message>
+        <source>The account is still connected</source>
+        <translation>账户仍处于连接状态</translation>
     </message>
     <message>
         <source>Portal did not answer. What you chose is being read again.</source>
@@ -38234,6 +38238,61 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     </message>
 </context>
 <context>
+    <name>ProfileAccounts</name>
+    <message>
+        <source>%1 and %2</source>
+        <translation>%1和%2</translation>
+    </message>
+    <message>
+        <source>%1, place %2 of %3</source>
+        <translation>%1，第 %2 位，共 %3 位</translation>
+    </message>
+    <message>
+        <source>The up and down arrow keys move it.</source>
+        <translation>用上下方向键移动。</translation>
+    </message>
+    <message>
+        <source>Show %1 on your profile</source>
+        <translation>在你的个人资料中显示 %1</translation>
+    </message>
+    <message>
+        <source>Disconnect %1</source>
+        <translation>断开 %1</translation>
+    </message>
+    <message>
+        <source>Disconnect %1?</source>
+        <translation>断开 %1？</translation>
+    </message>
+    <message>
+        <source>%1 goes from your profile at once. To show it again, you sign in there again.</source>
+        <translation>%1 会立即从你的个人资料中消失。想再次显示，需要重新在那里登录。</translation>
+    </message>
+    <message>
+        <source>Disconnect</source>
+        <translation>断开连接</translation>
+    </message>
+    <message>
+        <source>Connect %1</source>
+        <translation>连接 %1</translation>
+    </message>
+    <message>
+        <source>Opens in your browser</source>
+        <translation>在浏览器中打开</translation>
+    </message>
+    <message>
+        <source>Also brings the %1 accounts you connected to %2.</source>
+        <translation>还会带来你在 %2 上关联的 %1 账户。</translation>
+    </message>
+    <message>
+        <source>Go on in your browser. When you are done there, the account shows up here by itself.</source>
+        <translation>请在浏览器中继续。完成后，账户会自动出现在这里。</translation>
+    </message>
+    <message>
+        <source>There is nothing to connect at the moment.</source>
+        <translation>目前没有可以连接的账户。</translation>
+    </message>
+</context>
+<context>
     <name>ProfileBanner</name>
     <message>
         <source>In %1, %2</source>
@@ -38288,18 +38347,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>A description has up to 300 letters. This one has %1.</source>
         <translation>简介最多 300 个字符。现在有 %1 个。</translation>
-    </message>
-    <message>
-        <source>That isn&apos;t the address of somebody&apos;s page. Paste your own, or type your name there.</source>
-        <translation>这不是个人主页的地址。粘贴你自己的主页地址，或输入你在那里的名称。</translation>
-    </message>
-    <message>
-        <source>%1 is not a name on %2.</source>
-        <translation>%1 不是有效的 %2 名称。</translation>
-    </message>
-    <message>
-        <source>%1 is there twice. There is room for one link to each site.</source>
-        <translation>%1 出现了两次。每个网站只能放一个链接。</translation>
     </message>
     <message>
         <source>the name you go by</source>
@@ -38386,24 +38433,8 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>链接</translation>
     </message>
     <message>
-        <source>Where else people find you. You can paste the address of your page.</source>
-        <translation>别人还能在哪里找到你。可以粘贴你的主页地址。</translation>
-    </message>
-    <message>
-        <source>Site</source>
-        <translation>网站</translation>
-    </message>
-    <message>
-        <source>Your name there</source>
-        <translation>你在那里的名称</translation>
-    </message>
-    <message>
-        <source>Take it off</source>
-        <translation>移除</translation>
-    </message>
-    <message>
-        <source>Add a link</source>
-        <translation>添加链接</translation>
+        <source>Accounts you signed in to, so everybody knows they are really yours.</source>
+        <translation>你登录过的账户，这样大家都知道它们确实是你的。</translation>
     </message>
     <message>
         <source>The picture behind you</source>
@@ -45508,16 +45539,12 @@ Are you sure?</source>
         <translation>Portal 的新版本。</translation>
     </message>
     <message>
-        <source>The version of Portal on this PC, on the %1 channel.</source>
-        <translation>这台电脑上的 Portal 版本，%1 渠道。</translation>
+        <source>An early version of Portal, for testers.</source>
+        <translation>供测试员使用的 Portal 抢先版本。</translation>
     </message>
     <message>
-        <source>beta</source>
-        <translation>测试版</translation>
-    </message>
-    <message>
-        <source>stable</source>
-        <translation>稳定版</translation>
+        <source>The version of Portal on this PC.</source>
+        <translation>这台电脑上的 Portal 版本。</translation>
     </message>
     <message>
         <source>What&apos;s new</source>
@@ -45736,24 +45763,36 @@ Are you sure?</source>
         <translation>重新构建会关闭 Portal，大约需要 5 到 20 分钟。新构建完成后 Portal 会自动重新打开。你的实例不受影响。</translation>
     </message>
     <message>
-        <source>Update channel</source>
-        <translation>更新渠道</translation>
+        <source>Next version</source>
+        <translation>下一个版本</translation>
     </message>
     <message>
-        <source>beta updates; get new versions early; preview builds</source>
-        <translation>测试版更新; 提前获取新版本; 预览版</translation>
+        <source>Early versions</source>
+        <translation>抢先版本</translation>
     </message>
     <message>
-        <source>Stable gets finished releases. Beta gets new features a few weeks early and can have rough edges.</source>
-        <translation>稳定版获取已完成的版本。测试版会提前几周获得新功能，但可能还不够完善。</translation>
+        <source>beta updates; get new versions early; preview builds; test portal</source>
+        <translation>测试版更新; 提前获取新版本; 预览版; 测试 portal; 更新通道</translation>
     </message>
     <message>
-        <source>Stable</source>
-        <translation>稳定版</translation>
+        <source>You test Portal, so you can choose what comes early. Early versions can break: back up worlds you care about.</source>
+        <translation>你在测试 Portal，所以可以选择提前收到什么。抢先版本可能会出问题：请备份你在意的世界。</translation>
     </message>
     <message>
-        <source>Beta</source>
-        <translation>Beta</translation>
+        <source>Finished versions only</source>
+        <translation>仅正式版本</translation>
+    </message>
+    <message>
+        <source>Every early version</source>
+        <translation>所有抢先版本</translation>
+    </message>
+    <message>
+        <source>Nothing new of this test is out. When the finished version comes, you get it.</source>
+        <translation>这项测试暂时没有新版本。正式版本发布后，你会收到它。</translation>
+    </message>
+    <message>
+        <source>You&apos;re on %1, an early version, and stay on it until a newer finished one is out. To leave it now, choose another version below.</source>
+        <translation>你正在使用抢先版本 %1，在更新的正式版本发布前会一直使用它。想现在离开，请在下面选择其他版本。</translation>
     </message>
     <message>
         <source>Choose another version</source>
