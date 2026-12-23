@@ -1178,6 +1178,9 @@ void Service::tellState(bool always)
 {
     if (!m_lineReady)
         return;
+    // Heard after what is said below: the service opens a world only for somebody it knows is playing.
+    if (std::exchange(m_sharingMoved, false))
+        QTimer::singleShot(0, this, &Service::sharingSaid);
     // The switch that already decides what friends see of the game.
     const bool share = APPLICATION->settings()->get("ShowWhatIPlay").toBool();
     QJsonObject message{ { QStringLiteral("t"), QStringLiteral("state") } };

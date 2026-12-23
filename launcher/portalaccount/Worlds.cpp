@@ -434,8 +434,11 @@ void Worlds::show()
     if (m_door)
         m_door->setAudience(who);
     const Keeper::Open open = m_here.isEmpty() ? Keeper::Open{} : Keeper::get()->openIn(m_here);
-    const bool should =
+    const bool could =
         service->online() && world && world->playing() && open.known && who != QLatin1String("off") && service->playingInstance() == m_here;
+    // The service takes a world only from somebody it shows as playing, and closes it when they are not. With "Show friends
+    // what I play" off the launcher says they are not, so no world is open then.
+    const bool should = could && APPLICATION->settings()->get("ShowWhatIPlay").toBool();
     if (who == QLatin1String("off")) {
         // Nobody may come in: whoever is in goes, and what was opened for them closes, also when the last of them left a
         // while ago. A world that is not open has nothing to close.
@@ -468,13 +471,10 @@ void Worlds::show()
             m_told.clear();
             if (std::exchange(m_shown, false))
                 emit hostingChanged();
-            // The service takes a world only from somebody it shows as playing, and with "Show friends what I
-            // play" off the launcher says it is not. The person hears why nobody can come, once for a game.
-            const bool sharing = APPLICATION->settings()->get("ShowWhatIPlay").toBool();
             // Too many questions at once, no answer in time, or a service that has not heard yet that this game
             // is being played: asked again after a pause that grows each time.
-            const bool later = reply.error == QLatin1String("slow_down") || reply.error == QLatin1String("timeout")
-                               || (reply.error == QLatin1String("not_playing") && sharing);
+            const bool later =
+                reply.error == QLatin1String("slow_down") || reply.error == QLatin1String("timeout") || reply.error == QLatin1String("not_playing");
             if (later) {
                 m_retryPause = m_retryPause == 0 ? 2000 : std::min(m_retryPause * 2, 60 * 1000);
                 m_retry.start(std::max(m_retryPause, reply.retryAfter * 1000));
@@ -491,16 +491,7 @@ void Worlds::show()
                 }
                 return;
             }
-            if (reply.error != QLatin1String("not_playing") || sharing) {
-                qCDebug(worldsLog) << "open:" << reply.error;
-                return;
-            }
-            if (m_toldSharing.contains(game))
-                return;
-            m_toldSharing.append(game);
-            emit trouble(tr("Friends cannot join this world"),
-                         tr("\"What I am playing\" is switched off, so nobody hears that you are playing. Switch it on under Settings, Sharing and privacy, "
-                            "and friends can come in."));
+            qCDebug(worldsLog) << "open:" << reply.error;
         });
     } else if (closing) {
         m_told.clear();
@@ -508,6 +499,13 @@ void Worlds::show()
     }
     if (changed)
         emit hostingChanged();
+    // The person hears why nobody can come, once for a game.
+    if (could && !should && !m_toldSharing.contains(m_here)) {
+        m_toldSharing.append(m_here);
+        emit trouble(tr("Friends cannot join this world"),
+                     tr("\"What I am playing\" is switched off, so nobody hears that you are playing. Switch it on under Settings, Sharing and privacy, "
+                        "and friends can come in."));
+    }
 }
 
 Worlds::Guest* Worlds::guest(const QString& pass)

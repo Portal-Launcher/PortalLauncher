@@ -128,8 +128,8 @@ class Service : public Account {
     // The "show friends what I play" switch moved.
     void sharingChanged()
     {
+        m_sharingMoved = true;
         sayState();
-        emit sharingSaid();
     }
 
     AccountStore& box() override { return m_box; }
@@ -233,6 +233,8 @@ class Service : public Account {
     int m_failures = 0;
     QTimer m_again;
     QTimer m_sayLater;
+    // The switch moved, and what it says now was not told to the service yet.
+    bool m_sharingMoved = false;
 
     QWebSocket* m_line = nullptr;
     bool m_lineReady = false;
