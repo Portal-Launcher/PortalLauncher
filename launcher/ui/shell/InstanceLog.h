@@ -49,6 +49,7 @@ class LogLines : public QAbstractListModel {
     // How many warnings (1) or errors (2) begin in the lines held.
     int heads(int level) const { return level == 1 || level == 2 ? m_heads[static_cast<size_t>(level)] : 0; }
     const QStringList& all() const { return m_text; }
+    const QList<int>& allLevels() const { return m_level; }
     qsizetype chars() const { return m_chars; }
 
    signals:
@@ -184,6 +185,8 @@ class InstanceLog : public QObject {
     QString whole() const;
     void writeDump(const QStringList& lines);
     void recompute();
+    // Where the run that is over went wrong, once its last lines are here.
+    void findCrash();
     // All lines this log has had, also those that made room.
     qint64 seenLines() const;
     void checkUpload();

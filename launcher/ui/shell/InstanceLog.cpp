@@ -207,6 +207,7 @@ void InstanceLog::setInstance(QObject* instance)
         // The first moment of a launch starts a fresh console.
         if (m_active && m_selectedLog.isEmpty() && m_item && m_item->launching() && !m_source)
             clear();
+        findCrash();
     });
     if (m_active)
         start();
@@ -411,7 +412,21 @@ void InstanceLog::push(const QStringList& lines, const QList<int>& levels, const
             emit dumped(at, last);
         }
     }
+    findCrash();
     checkUpload();
+}
+
+// A log from disk comes with this. The lines of a run come one batch after the other, the last of them after the game
+// has ended, so it is looked for when the run ends and again with every batch from then on.
+void InstanceLog::findCrash()
+{
+    if (!m_source || live() || m_preparing || !m_pendingText.isEmpty())
+        return;
+    const int at = crashStart(m_lines->allLevels(), m_lines->all());
+    if (at == m_crashLine)
+        return;
+    m_crashLine = at;
+    emit crashLineChanged();
 }
 
 qint64 InstanceLog::seenLines() const
