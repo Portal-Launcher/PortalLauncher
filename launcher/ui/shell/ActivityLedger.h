@@ -55,7 +55,7 @@ class Activity : public QAbstractListModel {
         std::function<void()> retry;
         std::function<void()> dismiss;
         // Instead of retry where the job may not be able to start: says why it cannot, or nothing once it runs again.
-        std::function<QString()> again = {};
+        std::function<QString()> again;
     };
 
     explicit Activity(QObject* parent = nullptr);
