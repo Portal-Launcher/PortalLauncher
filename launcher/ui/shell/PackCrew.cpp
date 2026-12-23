@@ -802,7 +802,7 @@ void PackCrew::announce(const Pack& one)
         notice.stamp = QString::number(newest);
         notice.act = Notices::Act::Answer;
         notice.weight = Notices::Weight::Soon;
-        notice.title = from.size() == 1 ? tr("%1 suggests %2 for %3").arg(from.constFirst(), changes(open), one.name) : tr("%1 for %2 wait for you").arg(changes(open), one.name);
+        notice.title = from.size() == 1 ? tr("%1 suggests %2 for %3").arg(from.constFirst(), changes(open), one.name) : tr("Waiting for you: %1 for %2").arg(changes(open), one.name);
         notice.detail = tr("Friends get them once you say yes.");
         notice.person = from.size() == 1 ? from.constFirst() : QString();
         notice.button = tr("Take a look");
@@ -873,7 +873,7 @@ void PackCrew::announce(const Pack& one)
         notice.weight = Notices::Weight::Soon;
         notice.title = in == 0                         ? tr("%1 left %2 as it was").arg(one.ownerName, one.name)
                        : in == static_cast<int>(answered->items.size()) ? tr("What you suggested is in %1 now").arg(one.name)
-                                                       : tr("%1 of your %2 are in %3 now").arg(in).arg(changes(static_cast<int>(answered->items.size())), one.name);
+                                                       : tr("In %3 now: %1 of your %2").arg(in).arg(changes(static_cast<int>(answered->items.size())), one.name);
         notice.detail = in > 0 ? tr("It went out as version %1.").arg(answered->version) : answered->why;
         notice.person = one.ownerName;
         notice.button = tr("Take a look");

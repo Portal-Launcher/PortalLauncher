@@ -5,6 +5,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QLocale>
 #include <QRegularExpression>
 #include <QUuid>
 #include <QtConcurrentRun>
@@ -85,7 +86,7 @@ int memoryFor(const HelpFix& fix, int most)
 QString gigabytes(int mb)
 {
     const double gb = mb / 1024.0;
-    return HelpDesk::tr("%1 GB").arg(QString::number(gb, 'f', std::abs(gb - qRound(gb)) < 0.05 ? 0 : 1));
+    return HelpDesk::tr("%1 GB").arg(QLocale().toString(gb, 'f', std::abs(gb - qRound(gb)) < 0.05 ? 0 : 1));
 }
 
 // "21.0.7" is 21 and "1.8.0_402" is 8.
@@ -868,7 +869,7 @@ void HelpDesk::apply(const QString& id, int index)
         mark(key, str("already"), tr("Portal asks for the faster chip already. The settings of Windows or of the graphics driver decide otherwise."));
     } else if (fix.what == QLatin1String("java")) {
         if (settings.javaManaged())
-            return mark(key, str("already"), tr("Portal chooses the Java already. The page of the instance says what the crash needs."));
+            return mark(key, str("already"), tr("Portal chooses the Java already. The page of the instance shows what to do about the crash."));
         if (!note(instanceId, change, { { str("path"), settings.javaPath() } }))
             return mark(key, str("failed"), unwritten);
         settings.setJavaManaged(true);

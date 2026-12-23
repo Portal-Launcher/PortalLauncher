@@ -93,7 +93,7 @@ Dialog {
             : view === "working" ? qsTr("Your worlds and your own mods stay. Nothing changes until everything is here.")
             : firstInstall ? qsTr("The pack is in your library, but its files did not finish downloading. Version %1 is the newest.").arg(update.version)
             : pack.declined && onlyLive ? qsTr("You said no to these changes, so Play leaves the pack alone. You can still bring them in here.")
-            : onlyLive ? qsTr("%1 changed the pack, and %2 lets them. It comes in the next time you play, or update now and look it over first.").arg(changers.length > 0 ? changers : qsTr("A friend")).arg(dialog.ownerName)
+            : onlyLive ? qsTr("%1 changed the pack. %2 allows that. It comes in the next time you play, or update now and look it over first.").arg(changers.length > 0 ? changers : qsTr("A friend")).arg(dialog.ownerName)
             : pack.declined ? qsTr("You said no to version %1, so Play leaves it alone. You can still bring it in here.").arg(update.version)
             // Starting the pack pulls the owner's version in before the game opens, so this is
             // where to look at it first, not the only way it can arrive.

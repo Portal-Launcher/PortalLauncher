@@ -100,14 +100,17 @@ Dialog {
         if (!owner && inside)
             Crew.compare(instanceId)
     }
-    function said(change) {
-        return (change.kind === "added" ? qsTr("added %1") : change.kind === "removed" ? qsTr("took out %1") : qsTr("changed %1")).arg(change.name)
+    // Two sets of the same words: in many languages the verb after "You" is not the one after a name.
+    function said(change, me) {
+        const words = me ? { added: qsTr("added %1", "after You: You added Sodium"), removed: qsTr("took out %1", "after You: You took out Sodium"), changed: qsTr("changed %1", "after You: You changed Sodium") }
+                         : { added: qsTr("added %1", "after a name: Mia added Sodium"), removed: qsTr("took out %1", "after a name: Mia took out Sodium"), changed: qsTr("changed %1", "after a name: Mia changed Sodium") }
+        return (words[change.kind] || words.changed).arg(change.name)
     }
     // "Mia added Sodium and took out Iris"
     function sentence(set) {
         if (set.unnoted === true)
             return qsTr("What changed in it was not written down")
-        const parts = set.items.filter(i => i.state === "in" || i.state === "live").map(said)
+        const parts = set.items.filter(i => i.state === "in" || i.state === "live").map(i => said(i, set.me === true))
         const who = set.me ? qsTr("You") : set.by.length > 0 ? set.by : qsTr("Somebody")
         if (set.back > 0)
             return set.me ? qsTr("You went back to version %1").arg(set.back) : qsTr("%1 went back to version %2").arg(who).arg(set.back)
@@ -116,7 +119,8 @@ Dialog {
         if (parts.length === 0)
             return set.items.some(i => i.state === "no") ? (set.me ? qsTr("Your suggestion was left out") : qsTr("%1's suggestion was left out").arg(who)) : qsTr("%1 took a suggestion back").arg(who)
         const shown = parts.length > 3 ? parts.slice(0, 3).concat([qsTr("%1 more").arg(parts.length - 3)]) : parts
-        return who + " " + (shown.length === 1 ? shown[0] : qsTr("%1 and %2").arg(shown.slice(0, -1).join(", ")).arg(shown[shown.length - 1]))
+        const done = shown.length === 1 ? shown[0] : qsTr("%1 and %2").arg(shown.slice(0, -1).join(", ")).arg(shown[shown.length - 1])
+        return qsTr("%1 %2", "who, and what they did: Mia added Sodium").arg(who).arg(done)
     }
 
     objectName: "packCrewDialog"
@@ -792,7 +796,7 @@ Dialog {
             Label {
                 visible: dialog.pack.waiting.length === 0 && dialog.pack.history.length === 0 && dialog.pack.already.length === 0 && (dialog.owner || !dialog.inside)
                 width: parent.width
-                text: dialog.owner && dialog.pack.people.length === 0 ? qsTr("Choose a friend under People, and what they suggest shows up here.") : qsTr("Nothing has changed since you look after it together. From now on every version says who changed what.")
+                text: dialog.owner && dialog.pack.people.length === 0 ? qsTr("Choose a friend under People, and what they suggest shows up here.") : qsTr("Nothing has changed since you started looking after it together. From now on every version says who changed what.")
                 color: Theme.textMuted
                 wrapMode: Text.WordWrap
                 elide: Text.ElideNone

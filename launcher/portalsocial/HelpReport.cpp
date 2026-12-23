@@ -2,6 +2,7 @@
 #include "HelpReport.h"
 
 #include <QCoreApplication>
+#include <QLocale>
 #include <QRegularExpression>
 
 #include <algorithm>
@@ -50,7 +51,7 @@ int number(const QJsonObject& from, const char* key, int least, int most, int ot
 
 QString seconds(int ms)
 {
-    return ms < 950 ? Words::tr("%1 seconds").arg(QString::number(ms / 1000.0, 'f', 2)) : ms < 9500 ? Words::tr("%1 seconds").arg(QString::number(ms / 1000.0, 'f', 1)) : Words::tr("%1 seconds").arg(qRound(ms / 1000.0));
+    return ms < 950 ? Words::tr("%1 seconds").arg(QLocale().toString(ms / 1000.0, 'f', 2)) : ms < 9500 ? Words::tr("%1 seconds").arg(QLocale().toString(ms / 1000.0, 'f', 1)) : Words::tr("%1 seconds").arg(qRound(ms / 1000.0));
 }
 // "It stood still 37 times in 90 minutes, and the longest took 1.8 seconds"
 QString stoodStill(const HelpReport& one)
@@ -88,7 +89,7 @@ QString names(const QStringList& all, const NameOf& nameOf, qsizetype most = kAF
 QString gigabytes(int mb)
 {
     const double gb = mb / 1024.0;
-    return Words::tr("%1 GB").arg(QString::number(gb, 'f', std::abs(gb - qRound(gb)) < 0.05 ? 0 : 1));
+    return Words::tr("%1 GB").arg(QLocale().toString(gb, 'f', std::abs(gb - qRound(gb)) < 0.05 ? 0 : 1));
 }
 
 // Which fields belong to a line that can be taken out.
@@ -288,7 +289,7 @@ QList<HelpLine> helpLines(const HelpReport& one, const NameOf& nameOf)
     if (one.played > 0) {
         say("pauses", { Words::tr("In the last games it ran at %1 frames a second, and at %2 in the slow moments").arg(one.fps).arg(one.low),
                         one.pauses == 0 ? Words::tr("It never stood still") : stoodStill(one),
-                        one.pauses == 0 ? QString() : one.collecting == 0 ? Words::tr("None of that was Java tidying its memory") : one.collecting == one.pauses ? Words::tr("Each time Java was tidying its memory") : Words::tr("%1 of those were Java tidying its memory").arg(one.collecting) });
+                        one.pauses == 0 ? QString() : one.collecting == 0 ? Words::tr("None of that was Java tidying its memory") : one.collecting == one.pauses ? Words::tr("That was Java tidying its memory") : Words::tr("%1 of those times it was Java tidying its memory").arg(one.collecting) });
     }
     return out;
 }
@@ -432,7 +433,7 @@ QList<HelpCause> helpCauses(const HelpReport& theirs, const HelpReport& mine, co
         if (theirs.collecting * 2 >= theirs.pauses) {
             const int room = theirs.memory > 0 ? std::min(theirs.memory / 2, 12288) / 512 * 512 : 0;
             const int to = std::min(room, std::max(often, theirs.given + 2048) / 512 * 512);
-            QString why = Words::tr("%1. %2 of those were for memory.").arg(stoodStill(theirs)).arg(theirs.collecting);
+            QString why = Words::tr("%1. Times it was for memory: %2.").arg(stoodStill(theirs)).arg(theirs.collecting);
             if (theirs.given > 0)
                 why += QLatin1Char(' ') + Words::tr("The game may take %1.").arg(gigabytes(theirs.given));
             if (often > theirs.given && theirs.given > 0)
