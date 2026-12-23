@@ -140,6 +140,7 @@ class WardrobeBackend : public QObject {
 
     // Adding skins. Each ends in skinAdded, or addFailed with a reason to show.
     Q_INVOKABLE void chooseFile(const QString& purpose);
+    // A web address is fetched as addFromUrl does, and nothing is returned for it.
     Q_INVOKABLE QVariant addFromFile(const QUrl& file, const QString& name = QString());
     Q_INVOKABLE void lookupPlayer(const QString& name);
     Q_INVOKABLE void clearLookup();
@@ -356,6 +357,7 @@ class WardrobeBackend : public QObject {
     QString m_tempDir;
     bool m_fetching = false;
     QPointer<QNetworkReply> m_fetchReply;
+    QStringList m_links;  // asked for while another one was being fetched
 
     bool m_loadingNow = false;
     // Pictures of saved skins by path, with the time they were written: found again only when they change.

@@ -84,6 +84,11 @@ QString localPathOf(const QUrl& url)
     return url.isLocalFile() ? url.toLocalFile() : url.toString();
 }
 
+bool isWeb(const QUrl& url)
+{
+    return url.scheme() == QLatin1String("http") || url.scheme() == QLatin1String("https");
+}
+
 QString say(const char* text)
 {
     return QCoreApplication::translate("Wardrobe", text);
@@ -689,6 +694,11 @@ void WardrobeBackend::chooseFile(const QString& purpose)
 
 QVariant WardrobeBackend::addFromFile(const QUrl& file, const QString& name)
 {
+    // A picture dragged out of a browser comes as its address.
+    if (isWeb(file)) {
+        addFromUrl(file.toString(QUrl::FullyEncoded));
+        return none();
+    }
     const QString path = localPathOf(file);
     const QString shown = QFileInfo(path).fileName().isEmpty() ? path : QFileInfo(path).fileName();
     const Wardrobe::Check check = Wardrobe::checkFile(path);
@@ -709,12 +719,15 @@ QVariant WardrobeBackend::addFromFile(const QUrl& file, const QString& name)
 
 void WardrobeBackend::addFromUrl(const QString& link)
 {
-    if (m_fetching)
-        return;
     const QUrl url(link.trimmed(), QUrl::StrictMode);
-    const bool web = url.scheme() == QLatin1String("http") || url.scheme() == QLatin1String("https");
-    if (!url.isValid() || !web || url.host().isEmpty()) {
+    if (!url.isValid() || !isWeb(url) || url.host().isEmpty()) {
         fail(link, say(QT_TRANSLATE_NOOP("Wardrobe", "That does not look like a web address. It should start with https://")));
+        return;
+    }
+    // One after the other.
+    if (m_fetching) {
+        if (!m_links.contains(link))
+            m_links.append(link);
         return;
     }
     setFetching(true);
@@ -723,6 +736,8 @@ void WardrobeBackend::addFromUrl(const QString& link)
     connect(reply, &QNetworkReply::finished, this, [this, reply, url, link] {
         reply->deleteLater();
         setFetching(false);
+        if (!m_links.isEmpty())
+            QMetaObject::invokeMethod(this, [this, next = m_links.takeFirst()] { addFromUrl(next); }, Qt::QueuedConnection);
         const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
         if (reply->property("tooBig").toBool()) {
             fail(link, say(QT_TRANSLATE_NOOP("Wardrobe", "That is far bigger than a skin ever is. Skins are PNG files under 1 MB.")));
