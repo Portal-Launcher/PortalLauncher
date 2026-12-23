@@ -704,6 +704,7 @@ std::optional<Twin> twinOf(const QList<Runtime::ModFile>& there,
         Twin twin;
         twin.fileName = file.on ? file.fileName : file.fileName + QStringLiteral(".disabled");
         twin.enough = true;
+        twin.on = file.on;
         for (const Runtime::ModSays& mod : modsOf(file.says)) {
             for (const Runtime::ModSays& mine : modsOf(added)) {
                 if (mod.id != mine.id)
@@ -722,8 +723,7 @@ std::optional<Twin> twinOf(const QList<Runtime::ModFile>& there,
         }
         if (file.on)
             return twin;
-        twin.enough = false;
-        if (!off)
+        if (!off || (twin.enough && !off->enough))
             off = twin;
     }
     return off;
@@ -745,10 +745,24 @@ bool alreadyThere(Journal& journal, int at, const QString& loader)
     const std::optional<Twin> twin = twinOf(Runtime::readModFolder(step.folder), step.newName, Runtime::readJar(step.staged), askers, loader);
     if (!twin)
         return false;
-    if (twin->enough)
+    if (twin->enough && twin->on)
         return true;
+    if (twin->enough) {
+        const QString plain = plainName(twin->fileName);
+        const QString copy = QDir(journal.newDir()).filePath(QStringLiteral("twin-") + plain);
+        QFile::remove(copy);
+        // Where it cannot be copied, the one that was fetched takes its place below.
+        if (QFile::copy(QDir(step.folder).filePath(twin->fileName), copy)) {
+            QFile::remove(step.staged);
+            step.staged = copy;
+            step.newName = plain;
+            step.toVersion = twin->version;
+            step.install.insert(QStringLiteral("wake"), true);
+        }
+    }
     step.oldName = twin->fileName;
-    step.fromVersion = twin->version;
+    if (!step.woken())
+        step.fromVersion = twin->version;
     return false;
 }
 

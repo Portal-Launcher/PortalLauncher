@@ -130,8 +130,9 @@ QList<int> placeable(const Journal& journal, const QList<int>& staged, const QSt
 struct Twin {
     QString fileName;  // as it lies there, ".disabled" and all
     QString version;
-    // It is on, and new enough for everyone in the run who needs it.
+    // New enough for everyone in the run who needs it.
     bool enough = false;
+    bool on = true;
 };
 std::optional<Twin> twinOf(const QList<Runtime::ModFile>& there,
                            const QString& addedName,
@@ -139,7 +140,8 @@ std::optional<Twin> twinOf(const QList<Runtime::ModFile>& there,
                            const QList<Runtime::JarSays>& askers,
                            const QString& loader);
 // Looks for the twin of a staged library on the disk. True when it is good enough, so the library is not to be put in
-// beside it. One that is switched off or too old becomes the old file of the step, and is replaced.
+// beside it. One that is good enough but switched off is switched on by the step in its place. One that is too old
+// becomes the old file of the step, and is replaced.
 bool alreadyThere(Journal& journal, int step, const QString& loader);
 
 // After a run that stopped in the middle: a step caught between "out" and "done", or right before either was noted,

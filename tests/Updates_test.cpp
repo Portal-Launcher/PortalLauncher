@@ -1528,13 +1528,21 @@ class UpdatesTest : public QObject {
         QCOMPARE(twin->fileName, QStringLiteral("lib-from-elsewhere.jar"));
         QCOMPARE(twin->version, QStringLiteral("1.4.0"));
 
-        // Switched off, it does nothing for anyone.
+        // Switched off it only has to be switched on, where it is new enough: what would come in can even be older.
         there[1].says = jar(QStringLiteral("library"), QStringLiteral("1.6.0"));
         there[1].on = false;
         twin = twinOf(there, added, library, askers, fabricLoader);
         QVERIFY(twin.has_value());
-        QVERIFY(!twin->enough);
+        QVERIFY(twin->enough);
+        QVERIFY(!twin->on);
         QCOMPARE(twin->fileName, QStringLiteral("lib-from-elsewhere.jar.disabled"));
+        // Of two that are off the one that will do is taken, and one that is on comes before both.
+        there.insert(1, Runtime::ModFile{ QStringLiteral("lib-old.jar"), false, jar(QStringLiteral("library"), QStringLiteral("1.4.0")) });
+        QCOMPARE(twinOf(there, added, library, askers, fabricLoader)->fileName, QStringLiteral("lib-from-elsewhere.jar.disabled"));
+        there.append(Runtime::ModFile{ QStringLiteral("lib-on.jar"), true, jar(QStringLiteral("library"), QStringLiteral("1.4.0")) });
+        twin = twinOf(there, added, library, askers, fabricLoader);
+        QCOMPARE(twin->fileName, QStringLiteral("lib-on.jar"));
+        QVERIFY(!twin->enough);
     }
 
     // A mod with a hundred newer builds for other games: the ones for this game are what the list is for.
