@@ -297,7 +297,8 @@ class InstanceContent : public QObject {
     Q_INVOKABLE void saveLoadout(const QString& name);
     Q_INVOKABLE void removeLoadout(const QString& loadoutId);
     // False when nothing was put back: no such change, or the game is open.
-    Q_INVOKABLE bool undo(const QString& changeId);
+    // By value: undoing makes the lists anew, and the id may come out of one of them.
+    Q_INVOKABLE bool undo(QString changeId);
     Q_INVOKABLE QObject* find(const QString& name) const;
     Q_INVOKABLE QObject* byId(const QString& fileId) const;
     // The mods a mod needs ("needs") or the ones that need it ("neededBy"): [{ fileId, name, enabled }].

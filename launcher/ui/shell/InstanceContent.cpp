@@ -1841,7 +1841,7 @@ QVariantList InstanceContent::history() const
     return out;
 }
 
-bool InstanceContent::undo(const QString& changeId)
+bool InstanceContent::undo(QString changeId)
 {
     // Putting files back is changing files too, so it waits for the game like the change did; the entry stays.
     // A run of updates waits for the game itself.
