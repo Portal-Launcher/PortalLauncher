@@ -85,6 +85,8 @@ QStringList loadersThatRun(const QString& loader, const QString& mcVersion);
 // Quilt a few Fabric libraries have a twin that takes their place, and either of the two is enough; not every version of
 // the game has the twin. Fabric runs its own only.
 QStringList needsOn(const QString& key, const QString& loader);
+// Whether the build needs any of `either`, as needsOn gives them.
+bool needsOneOf(const Build& build, const QStringList& either);
 // The one of them that counts: one there is in `there`, else the first.
 QString needOn(const QString& key, const QString& loader, const QSet<QString>& there = {});
 
@@ -250,7 +252,7 @@ Tally tally(const QHash<QString, Offer>& offers, const std::function<bool(const 
 
 // What taking some of the offered updates would do.
 struct Risk {
-    QString kind;  // pack, needsOld, needsMissing, browser, channel, game, loader, withdrawn
+    QString kind;  // pack, needsOld, needsMissing, needsOff, browser, channel, game, loader, withdrawn
     QString text;
     QString by;    // the project the risk comes from, when it is another one
 };

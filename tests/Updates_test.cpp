@@ -524,6 +524,35 @@ class UpdatesTest : public QObject {
         QVERIFY(plan(input).drops.isEmpty());
     }
 
+    // Switching on what somebody switched off is said beforehand, and only done for what the version there now does not need.
+    void aNeededLibraryThatIsSwitchedOffIsNamed()
+    {
+        PlanInput input;
+        input.target = fabric();
+        input.haves = { have("zoomify", "z1", "2.13", "z"), have("yacl", "y1", "3.6", "y", "YetAnotherConfigLib") };
+        input.haves[1].disabled = true;
+        Offer zoom;
+        zoom.have = input.haves.at(0);
+        zoom.to = modrinthBuild(modrinthVersion("zoomify", "z2", "2.14", "zz", "release", "2026-11-20T10:00:00Z", { need("yacl") }));
+        input.offers = { { "zoomify", zoom } };
+        input.chosen = { "zoomify" };
+        const Plan made = plan(input);
+        QVERIFY(made.adds.isEmpty());
+        QCOMPARE(made.risky, 1);
+        QCOMPARE(made.rows.first().risks.first().kind, QStringLiteral("needsOff"));
+        QVERIFY(made.rows.first().risks.first().text.contains("YetAnotherConfigLib"));
+
+        input.current.insert("zoomify", modrinthBuild(modrinthVersion("zoomify", "z1", "2.13", "z", "release", "2026-01-01T00:00:00Z", { need("yacl") })));
+        QCOMPARE(plan(input).risky, 0);
+        QVERIFY(needsOneOf(input.current.value("zoomify"), { "yacl" }));
+        QVERIFY(!needsOneOf(input.current.value("zoomify"), { "flk" }));
+
+        // A mod that is off itself starts nothing.
+        input.current.clear();
+        input.offers["zoomify"].have.disabled = true;
+        QCOMPARE(plan(input).risky, 0);
+    }
+
     void anotherModNeedingTheOldVersionIsARisk()
     {
         PlanInput input;

@@ -181,6 +181,12 @@ QStringList needsOn(const QString& key, const QString& loader)
     return { key };
 }
 
+bool needsOneOf(const Build& build, const QStringList& either)
+{
+    return std::any_of(build.needs.cbegin(), build.needs.cend(),
+                       [&either](const Build::Need& need) { return need.kind == QLatin1String("required") && either.contains(need.key); });
+}
+
 QString needOn(const QString& key, const QString& loader, const QSet<QString>& there)
 {
     const QStringList either = needsOn(key, loader);
@@ -928,9 +934,21 @@ Plan plan(const PlanInput& input)
         row.browserOnly = offer.to.browserOnly();
 
         const QStringList newNeeds = requiredOf(offer.to);
+        const QStringList oldNeeds = requiredOf(input.current.value(key));
         for (const QString& need : newNeeds) {
-            if (haves.contains(need))
+            if (haves.contains(need)) {
+                // Somebody switched it off, which is no trouble until now. What the version there now does without, the new
+                // one can do without too.
+                const Have* there = haves.value(need);
+                if (there->disabled && there->type == QLatin1String("mod") && !offer.have.disabled && !oldNeeds.contains(need)) {
+                    const QString name = there->title.isEmpty() ? there->fileName : there->title;
+                    row.risks.append({ QStringLiteral("needsOff"),
+                                       input.bringsNeeds ? tr("It needs %1, which is switched off. The update switches it on.").arg(name)
+                                                         : tr("It needs %1, which is switched off.").arg(name),
+                                       need });
+                }
                 continue;
+            }
             if (input.bringsNeeds) {
                 row.adds.append(need);
                 continue;
@@ -939,7 +957,7 @@ Plan plan(const PlanInput& input)
             row.risks.append({ QStringLiteral("needsMissing"),
                                name.isEmpty() ? tr("It needs a library that is not in this instance.") : tr("It needs %1, which is not in this instance.").arg(name), QString() });
         }
-        for (const QString& old : requiredOf(input.current.value(key))) {
+        for (const QString& old : oldNeeds) {
             if (newNeeds.contains(old) || !haves.contains(old) || chosen.contains(old))
                 continue;
             if (!neededByOthers(old, key))

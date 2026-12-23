@@ -1763,8 +1763,9 @@ void UpdatesBackend::lookForNeeds(UpdateRun* run, const std::shared_ptr<Search>&
     }
     const Discovery::Target target = targetOf(item);
     const QDir mods(instance->modsRoot());
+    const Watch& watch = watchFor(run->instanceId());
     QHash<QString, ::Updates::Have> haves;
-    for (const ::Updates::Have& have : watchFor(run->instanceId()).haves)
+    for (const ::Updates::Have& have : watch.haves)
         haves.insert(have.key, have);
     const QList<::Updates::SwapStep> steps = run->journal().steps;
     QHash<QString, bool> inRun;  // key -> whether there is a file for it
@@ -1802,14 +1803,21 @@ void UpdatesBackend::lookForNeeds(UpdateRun* run, const std::shared_ptr<Search>&
     for (const ::Updates::SwapStep& step : steps) {
         // A mod that is switched off itself does not need anything switched on.
         const bool off = step.newName.endsWith(QLatin1String(".disabled")) && !step.switchesOn();
+        // What the version there now needs too, and does without since it is switched off, stays off.
+        const ::Updates::Build current = haves.contains(step.key) ? watch.saved.found.current.value(step.key) : ::Updates::Build();
+        const bool known = !step.woken() && current.id == haves.value(step.key).versionId;
+        // One that is only switched on needs what it needed before.
+        const ::Updates::Build build = step.woken() ? current : UpdateRun::buildOf(step);
         QStringList needs;
-        for (const ::Updates::Build::Need& need : UpdateRun::buildOf(step).needs) {
+        for (const ::Updates::Build::Need& need : build.needs) {
             const QStringList either = ::Updates::needsOn(need.key, target.loader);
             const QString key = pick(either);
             if (need.kind != QLatin1String("required") || key.isEmpty() || key == step.key || needs.contains(key))
                 continue;
             const auto have = haves.constFind(key);
-            const bool there = have != haves.constEnd() && (off || !have->disabled || have->type != QLatin1String("mod"));
+            const bool there = have != haves.constEnd()
+                               && (off || step.finished() || !have->disabled || have->type != QLatin1String("mod")
+                                   || (known && ::Updates::needsOneOf(current, either)));
             if (inRun.contains(key)) {
                 needs.append(key);
                 if (have != haves.constEnd() && !there && bringsNeeds() && !switched.contains(key)) {
@@ -1842,6 +1850,7 @@ void UpdatesBackend::lookForNeeds(UpdateRun* run, const std::shared_ptr<Search>&
                 run->addStep(wake);
                 inRun.insert(key, true);
                 needs.append(key);
+                more = true;
                 continue;
             }
             if (!wanted.contains(key))
