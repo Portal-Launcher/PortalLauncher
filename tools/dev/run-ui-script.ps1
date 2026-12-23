@@ -103,6 +103,9 @@ try {
 } finally {
     $env:LOCALAPPDATA = $realLocal
 }
+# Qt reads pictures on its thread of the lowest priority. On a PC whose processor is taken, that thread gets no turn and
+# every cover stays blank; a step up makes it the equal of everybody else's ordinary work.
+try { $p.PriorityClass = 'AboveNormal' } catch {}
 
 # A start that takes over 25 s with no window (a busy PC, little memory) makes StartupGuard ask whether to keep
 # waiting, and nobody is there to answer. Lab builds since 2026-12-22 don't ask; for the ones before, this run's own
