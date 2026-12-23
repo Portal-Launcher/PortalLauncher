@@ -4,7 +4,7 @@ import "PeopleWords.js" as PeopleWords
 
 // A life in Minecraft as one picture: a bar for every year on one ground, the fullest named. A life of under three years
 // is told by the month, as far as the months are known; with fewer than three bars there is no picture, and the firsts
-// carry it. Under it stand the firsts, as things: pointing at one shows its bar, and pointing at a bar lifts its firsts.
+// carry it. Under it stand the firsts, with their day: pointing at one shows its bar, and pointing at a bar lifts its firsts.
 // Read the bars with the pointer or the arrow keys. Where the bars leave half the width free, the firsts stand beside them.
 Item {
     id: line
@@ -15,6 +15,7 @@ Item {
     property real since: 0
     property color tone: Theme.accent
     property int barsHeight: 112
+    property real barsWidth: 0         // the most room for the bars, so the firsts can stand beside them; 0 for all
     property string held: ""          // the first somebody stays on, by its key
     // Passing over one is not pointing at it.
     function hold(key) {
@@ -92,7 +93,7 @@ Item {
         readonly property int barsHeight: line.beside ? Math.max(line.barsHeight, Math.min(170, shelf.height - (line.byYear ? 26 : 40))) : line.barsHeight
         readonly property int floorY: barsHeight + 26
         // Whole pixels, so every bar is as sharp as the next. A short life does not get bars like doors.
-        readonly property real slot: line.n > 0 ? Math.min(line.byYear ? 92 : 62, line.width / line.n) : line.width
+        readonly property real slot: line.n > 0 ? Math.min(line.byYear ? 92 : 62, (line.barsWidth > 0 ? line.barsWidth : line.width) / line.n) : line.width
         readonly property int wide: Math.max(3, Math.round(slot - Math.max(2, Math.min(10, slot * 0.16))))
         // A name under every bar while there is room for it, else under every second or fourth, counted back from now.
         readonly property int every: slot >= (line.byYear ? 42 : 34) ? 1 : slot >= 21 ? 2 : 4
@@ -248,7 +249,7 @@ Item {
                 readonly property bool lifted: over.hovered || activeFocus || bar >= 0 && bar === line.shown
 
                 width: Math.floor((shelf.width - (shelf.columns - 1) * shelf.columnSpacing) / shelf.columns)
-                height: 48
+                height: 40
 
                 activeFocusOnTab: true
                 onActiveFocusChanged: attend(activeFocus)
@@ -268,21 +269,8 @@ Item {
                     anchors.margins: -4
                 }
 
-                Image {
-                    id: thing
-                    width: 48
-                    height: 48
-                    source: "../images/firsts/" + first.modelData.key + ".webp"
-                    sourceSize: Qt.size(160, 160)
-                    mipmap: true
-                    asynchronous: true
-                    scale: first.lifted && !Theme.reduceMotion ? 1.14 : 1
-                    Behavior on scale { NumberAnimation { duration: Theme.fast; easing.type: Easing.OutCubic } }
-                }
                 Column {
-                    anchors.left: thing.right
-                    anchors.leftMargin: 10
-                    anchors.right: parent.right
+                    width: parent.width
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 1
 
@@ -290,6 +278,8 @@ Item {
                         width: parent.width
                         text: first.modelData.about.label
                         role: "strong"
+                        color: first.lifted ? line.tone : Theme.text
+                        Behavior on color { enabled: !Theme.reduceMotion; ColorAnimation { duration: Theme.fast } }
                     }
                     Label {
                         id: when

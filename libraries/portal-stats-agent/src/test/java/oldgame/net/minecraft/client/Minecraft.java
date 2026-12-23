@@ -36,6 +36,8 @@ public class Minecraft {
     private final Thread thread = Thread.currentThread();
     private int requests, offThread, taskThrew;
     private volatile long answerAt;
+    /** Started with --server: one visit to that server, with no entry for it and so the entry's class never loaded. */
+    public boolean direct;
 
     public Minecraft(File dir) {
         instance = this;
@@ -99,7 +101,8 @@ public class Minecraft {
     }
 
     private void join(String typed, String address) throws Exception {
-        server = new ServerData(typed);
+        if (!direct)
+            server = new ServerData(typed);
         handler = new NetHandlerPlayClient(new NetworkManager(address, 25565));
         field_71439_g = new EntityClientPlayerMP();
     }
@@ -109,6 +112,19 @@ public class Minecraft {
         handler = null;
         server = null;
         numbers("mod:the_pc_s_own");
+    }
+
+    /** Whether the class of a server's entry is loaded, as the JVM says it: a name asked for here would load it. */
+    private String entryLoaded() {
+        if (!direct)
+            return "";
+        try {
+            java.lang.reflect.Method m = ClassLoader.class.getDeclaredMethod("findLoadedClass", String.class);
+            m.setAccessible(true);
+            return " entryLoaded=" + (m.invoke(Minecraft.class.getClassLoader(), "net.minecraft.client.multiplayer.ServerData") != null);
+        } catch (Exception | LinkageError e) {
+            return " entryLoaded=?";
+        }
     }
 
     public void run(String report) throws Exception {
@@ -135,6 +151,8 @@ public class Minecraft {
             } else if (step == 1 && t >= 1200) {
                 leave();
                 step++;
+            } else if (step == 2 && direct && t >= 1500) {
+                break;
             } else if (step == 2 && t >= 1500) {
                 numbers("ic2:blockOreCopper");
                 join("other.example.com", "93.184.216.35");
@@ -145,7 +163,7 @@ public class Minecraft {
             Thread.sleep(1);
         }
         FileOutputStream out = new FileOutputStream(report);
-        out.write(("requests=" + requests + " offThread=" + offThread + " taskThrew=" + taskThrew + "\n").getBytes("UTF-8"));
+        out.write(("requests=" + requests + " offThread=" + offThread + " taskThrew=" + taskThrew + entryLoaded() + "\n").getBytes("UTF-8"));
         out.close();
     }
 }

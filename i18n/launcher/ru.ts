@@ -1299,29 +1299,6 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
 </context>
 <context>
-    <name>AudienceChip</name>
-    <message>
-        <source>Only you</source>
-        <translation>Только вы</translation>
-    </message>
-    <message>
-        <source>Friends</source>
-        <translation>Друзья</translation>
-    </message>
-    <message>
-        <source>Everyone</source>
-        <translation>Все</translation>
-    </message>
-    <message>
-        <source>Who sees %1</source>
-        <translation>Кто видит %1</translation>
-    </message>
-    <message>
-        <source>Who sees %1: %2</source>
-        <translation>Кто видит %1: %2</translation>
-    </message>
-</context>
-<context>
     <name>AuthFlow</name>
     <message>
         <source>Finished all authentication steps</source>
@@ -1527,6 +1504,111 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     <message>
         <source>World backup problem: %1</source>
         <translation>Ошибка резервного копирования мира: %1</translation>
+    </message>
+</context>
+<context>
+    <name>BadgeObject</name>
+    <message>
+        <source>See every badge</source>
+        <translation>Посмотреть все значки</translation>
+    </message>
+</context>
+<context>
+    <name>BadgePicker</name>
+    <message>
+        <source>Badges</source>
+        <translation>Значки</translation>
+    </message>
+    <message>
+        <source>Show up to five on your profile. Drag them into the order you like.</source>
+        <translation>Покажите в профиле до пяти значков. Перетаскивайте их, чтобы выбрать порядок.</translation>
+    </message>
+    <message>
+        <source>What each one is for, and how to get it.</source>
+        <translation>За что даётся каждый значок и как его получить.</translation>
+    </message>
+    <message>
+        <source>Portal staff, always shown</source>
+        <translation>Команда Portal, виден всегда</translation>
+    </message>
+    <message>
+        <source>%1, place %2 of %3</source>
+        <translation>%1, место %2 из %3</translation>
+    </message>
+    <message>
+        <source>Takes it off your profile. The left and right arrow keys move it.</source>
+        <translation>Убирает значок из профиля. Стрелки влево и вправо передвигают его.</translation>
+    </message>
+    <message>
+        <source>You show none. Press one of yours to put it here.</source>
+        <translation>Вы не показываете ни одного. Нажмите на свой значок, чтобы он появился здесь.</translation>
+    </message>
+    <message>
+        <source>You have none yet. Below is how to get one.</source>
+        <translation>У вас пока нет значков. Ниже написано, как их получить.</translation>
+    </message>
+    <message>
+        <source>Your badges are set to &quot;Only you&quot;, so nobody else sees these.</source>
+        <translation>Для значков выбрано «Только вы», поэтому больше никто их не видит.</translation>
+    </message>
+    <message>
+        <source>Portal can&apos;t be reached, so yours are not marked.</source>
+        <translation>Portal недоступен, поэтому ваши значки не отмечены.</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>Повторить</translation>
+    </message>
+    <message>
+        <source>Connect your Modrinth account first.</source>
+        <translation>Сначала подключите учётную запись Modrinth.</translation>
+    </message>
+    <message>
+        <source>Others</source>
+        <translation>Остальные</translation>
+    </message>
+    <message>
+        <source>New</source>
+        <translation>Новый</translation>
+    </message>
+    <message>
+        <source>Show %1 on your profile</source>
+        <translation>Показать в профиле: %1</translation>
+    </message>
+    <message>
+        <source>Five are shown already. Take one off first.</source>
+        <translation>Уже показано пять. Сначала уберите один из них.</translation>
+    </message>
+    <message>
+        <source>Connect</source>
+        <translation>Подключить</translation>
+    </message>
+    <message>
+        <source>Check</source>
+        <translation>Проверить</translation>
+    </message>
+    <message>
+        <source>Modrinth</source>
+        <translation>Modrinth</translation>
+    </message>
+</context>
+<context>
+    <name>BadgeShelf</name>
+    <message>
+        <source>New badge</source>
+        <translation>Новый значок</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln new badges</source>
+        <translation>
+            <numerusform>%Ln новый значок</numerusform>
+            <numerusform>%Ln новых значка</numerusform>
+            <numerusform>%Ln новых значков</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Badges</source>
+        <translation>Значки</translation>
     </message>
 </context>
 <context>
@@ -1892,6 +1974,22 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     <message>
         <source>What friends and others see of you</source>
         <translation>Что о вас видят друзья и другие</translation>
+    </message>
+    <message>
+        <source>Find a player</source>
+        <translation>Найти игрока</translation>
+    </message>
+    <message>
+        <source>Any Minecraft name: their skin, cape and profile</source>
+        <translation>По имени в Minecraft: скин, плащ и профиль</translation>
+    </message>
+    <message>
+        <source>Badges</source>
+        <translation>Значки</translation>
+    </message>
+    <message>
+        <source>Every badge, and which of yours you show</source>
+        <translation>Все значки и выбор тех, что вы показываете</translation>
     </message>
     <message>
         <source>Add a friend</source>
@@ -2318,6 +2416,22 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
         <translation>Вставлено</translation>
     </message>
     <message>
+        <source>Import</source>
+        <translation>Импорт</translation>
+    </message>
+    <message>
+        <source>Players</source>
+        <translation>Игроки</translation>
+    </message>
+    <message>
+        <source>Find the player %1</source>
+        <translation>Найти игрока %1</translation>
+    </message>
+    <message>
+        <source>In all of Minecraft</source>
+        <translation>Во всём Minecraft</translation>
+    </message>
+    <message>
         <source>Find mods called &quot;%1&quot;</source>
         <translation>Найти моды «%1»</translation>
     </message>
@@ -2693,6 +2807,42 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
         <translation>За час: %1</translation>
     </message>
     <message>
+        <source>On the very same day</source>
+        <translation>В один и тот же день</translation>
+    </message>
+    <message>
+        <source>You, %1 earlier</source>
+        <translation>Вы, на %1 раньше</translation>
+    </message>
+    <message>
+        <source>%1, %2 earlier</source>
+        <translation>%1, на %2 раньше</translation>
+    </message>
+    <message>
+        <source>Exactly the same</source>
+        <translation>Ровно столько же</translation>
+    </message>
+    <message>
+        <source>You</source>
+        <translation>Вы</translation>
+    </message>
+    <message>
+        <source>Only %1</source>
+        <translation>Только %1</translation>
+    </message>
+    <message>
+        <source>you</source>
+        <translation>вы</translation>
+    </message>
+    <message>
+        <source>Neck and neck</source>
+        <translation>Почти вровень</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1, %2</translation>
+    </message>
+    <message>
         <source>Counted over the hours in your own worlds, without servers.</source>
         <translation>По часам в собственных мирах, без серверов.</translation>
     </message>
@@ -2757,7 +2907,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
 </context>
 <context>
-    <name>CompareRow</name>
+    <name>CompareTile</name>
     <message>
         <source>%1. You: %2. %3: %4.</source>
         <translation>%1. Вы: %2. %3: %4.</translation>
@@ -2765,6 +2915,14 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     <message>
         <source>not shown</source>
         <translation>не показано</translation>
+    </message>
+    <message>
+        <source>You</source>
+        <translation>Вы</translation>
+    </message>
+    <message>
+        <source>Not shown</source>
+        <translation>Не показано</translation>
     </message>
 </context>
 <context>
@@ -2806,10 +2964,6 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
         <translation>Вы</translation>
     </message>
     <message>
-        <source>Ahead in %1</source>
-        <translation>Впереди: %1</translation>
-    </message>
-    <message>
         <source>Back</source>
         <translation>Назад</translation>
     </message>
@@ -2826,8 +2980,16 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
         <translation>За каждый час</translation>
     </message>
     <message>
-        <source>Stop comparing</source>
-        <translation>Перестать сравнивать</translation>
+        <source>You are ahead in %1, %2 in %3.</source>
+        <translation>Счёт по пунктам: вы — %1, %2 — %3.</translation>
+    </message>
+    <message>
+        <source>What either of you hides from friends is not here.</source>
+        <translation>То, что любой из вас скрывает от друзей, здесь не показано.</translation>
+    </message>
+    <message>
+        <source>%1 since %2</source>
+        <translation>%1 начиная с %2</translation>
     </message>
     <message>
         <source>%1, for every hour</source>
@@ -2860,6 +3022,25 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     <message>
         <source>Every number of you two</source>
         <translation>Все ваши цифры</translation>
+    </message>
+</context>
+<context>
+    <name>CompareYears</name>
+    <message>
+        <source>Hours, year by year</source>
+        <translation>Часы по годам</translation>
+    </message>
+    <message>
+        <source>You</source>
+        <translation>Вы</translation>
+    </message>
+    <message>
+        <source>%1. You: %2. %3: %4.</source>
+        <translation>%1. Вы: %2. %3: %4.</translation>
+    </message>
+    <message>
+        <source>Earlier, or without a date: you %1, %2 %3 hours.</source>
+        <translation>Раньше или без даты: вы — %1 ч, %2 — %3 ч.</translation>
     </message>
 </context>
 <context>
@@ -8478,6 +8659,45 @@ Are you sure you want to do this?</source>
     </message>
 </context>
 <context>
+    <name>FindPlayer</name>
+    <message>
+        <source>Minecraft names are 16 characters or shorter.</source>
+        <translation>Имя в Minecraft — не длиннее 16 символов.</translation>
+    </message>
+    <message>
+        <source>Minecraft names only use letters, numbers and _.</source>
+        <translation>В имени Minecraft только буквы, цифры и _.</translation>
+    </message>
+    <message>
+        <source>Minecraft has no player called &quot;%1&quot;. They may have changed their name.</source>
+        <translation>В Minecraft нет игрока «%1». Возможно, имя изменилось.</translation>
+    </message>
+    <message>
+        <source>Mojang is turning away questions for a moment. Try again in a minute.</source>
+        <translation>Mojang ненадолго отклоняет запросы. Повторите через минуту.</translation>
+    </message>
+    <message>
+        <source>Mojang could not be reached. Try again in a moment.</source>
+        <translation>Не удалось связаться с Mojang. Повторите чуть позже.</translation>
+    </message>
+    <message>
+        <source>Find a player</source>
+        <translation>Найти игрока</translation>
+    </message>
+    <message>
+        <source>By their Minecraft name, whether they use Portal or not.</source>
+        <translation>По имени в Minecraft, даже если этот игрок не пользуется Portal.</translation>
+    </message>
+    <message>
+        <source>Minecraft name</source>
+        <translation>Имя в Minecraft</translation>
+    </message>
+    <message>
+        <source>Find</source>
+        <translation>Найти</translation>
+    </message>
+</context>
+<context>
     <name>FirstInstanceStep</name>
     <message>
         <source>Your first instance</source>
@@ -9094,8 +9314,16 @@ Are you sure you want to do this?</source>
         <translation>Вы тоже подписаны</translation>
     </message>
     <message>
-        <source>Shows nothing to followers now</source>
-        <translation>Подписчикам сейчас ничего не видно</translation>
+        <source>Nothing public yet</source>
+        <translation>Для всех пока ничего не открыто</translation>
+    </message>
+    <message>
+        <source>Nobody yet. Set a part of your profile to Everyone, and there is something to follow you for.</source>
+        <translation>Пока никого. Выберите «Все» для какой-нибудь части профиля, и на вас будет зачем подписаться.</translation>
+    </message>
+    <message>
+        <source>Nobody yet. Find a player by their Minecraft name and press Follow.</source>
+        <translation>Пока никого. Найдите игрока по имени в Minecraft и нажмите «Подписаться».</translation>
     </message>
     <message>
         <source>Remove</source>
@@ -9122,16 +9350,12 @@ Are you sure you want to do this?</source>
         <translation>Не удалось прочитать список. Попробуйте снова чуть позже.</translation>
     </message>
     <message>
-        <source>Nobody yet. Only people who can see something of you can follow you: set a part of your profile to Everyone and they can.</source>
-        <translation>Пока никого. Подписаться могут только те, кому видно хоть что-то о вас: откройте часть профиля для всех, и они смогут.</translation>
-    </message>
-    <message>
-        <source>Nobody yet. On the profile of somebody who isn&apos;t your friend, press Follow.</source>
-        <translation>Пока никого. Откройте профиль того, кто не у вас в друзьях, и нажмите «Подписаться».</translation>
-    </message>
-    <message>
         <source>Choose who sees what</source>
         <translation>Выбрать, кто что видит</translation>
+    </message>
+    <message>
+        <source>Find a player</source>
+        <translation>Найти игрока</translation>
     </message>
     <message>
         <source>Try again</source>
@@ -26331,6 +26555,10 @@ Your own files are never modified.</source>
         <source>Look</source>
         <translation>Посмотреть</translation>
     </message>
+    <message>
+        <source>You have a new badge: %1</source>
+        <translation>У вас новый значок: %1</translation>
+    </message>
 </context>
 <context>
     <name>Notices</name>
@@ -28000,6 +28228,97 @@ Are you sure?</source>
     </message>
 </context>
 <context>
+    <name>PeopleLinks</name>
+    <message>
+        <source>Building</source>
+        <translation>Строительство</translation>
+    </message>
+    <message>
+        <source>building</source>
+        <translation>строительство</translation>
+    </message>
+    <message>
+        <source>Redstone</source>
+        <translation>Редстоун</translation>
+    </message>
+    <message>
+        <source>redstone</source>
+        <translation>редстоун</translation>
+    </message>
+    <message>
+        <source>Exploring</source>
+        <translation>Исследование мира</translation>
+    </message>
+    <message>
+        <source>exploring</source>
+        <translation>исследование мира</translation>
+    </message>
+    <message>
+        <source>Fighting</source>
+        <translation>Сражения</translation>
+    </message>
+    <message>
+        <source>fighting</source>
+        <translation>сражения</translation>
+    </message>
+    <message>
+        <source>Farming</source>
+        <translation>Фермерство</translation>
+    </message>
+    <message>
+        <source>farming</source>
+        <translation>фермерство</translation>
+    </message>
+    <message>
+        <source>Speedrunning</source>
+        <translation>Спидраны</translation>
+    </message>
+    <message>
+        <source>speedrunning</source>
+        <translation>спидраны</translation>
+    </message>
+    <message>
+        <source>Making mods</source>
+        <translation>Создание модов</translation>
+    </message>
+    <message>
+        <source>making mods</source>
+        <translation>создание модов</translation>
+    </message>
+    <message>
+        <source>Running servers</source>
+        <translation>Свои серверы</translation>
+    </message>
+    <message>
+        <source>running servers</source>
+        <translation>свои серверы</translation>
+    </message>
+    <message>
+        <source>Roleplay</source>
+        <translation>Ролевая игра</translation>
+    </message>
+    <message>
+        <source>roleplay</source>
+        <translation>ролевая игра</translation>
+    </message>
+    <message>
+        <source>Collecting</source>
+        <translation>Коллекционирование</translation>
+    </message>
+    <message>
+        <source>collecting</source>
+        <translation>коллекционирование</translation>
+    </message>
+    <message>
+        <source>Into %1</source>
+        <translation>Увлечения: %1</translation>
+    </message>
+    <message>
+        <source>Into %1 and %2</source>
+        <translation>Увлечения: %1 и %2</translation>
+    </message>
+</context>
+<context>
     <name>PeopleWords</name>
     <message>
         <source>%1 billion</source>
@@ -28278,20 +28597,12 @@ Are you sure?</source>
         <translation>Команда Portal</translation>
     </message>
     <message>
-        <source>Works on Portal. Only Portal itself can give this, and it can&apos;t be hidden.</source>
-        <translation>Для тех, кто работает над Portal. Выдаёт его только сам Portal, и скрыть его нельзя.</translation>
-    </message>
-    <message>
         <source>On the team since %1</source>
         <translation>В команде с %1</translation>
     </message>
     <message>
         <source>Early supporter</source>
         <translation>С первых дней</translation>
-    </message>
-    <message>
-        <source>Was here before almost anybody else. No longer given out once that time is over.</source>
-        <translation>Для тех, кто пришёл раньше почти всех. Когда это время закончится, его больше не будут выдавать.</translation>
     </message>
     <message>
         <source>Here since %1</source>
@@ -28308,6 +28619,178 @@ Are you sure?</source>
     <message>
         <source>Since %1</source>
         <translation>С %1</translation>
+    </message>
+    <message>
+        <source>Works on Portal.</source>
+        <translation>Работает над Portal.</translation>
+    </message>
+    <message>
+        <source>Only for the people who make Portal. It always shows, so nobody can pretend to be one.</source>
+        <translation>Только для тех, кто делает Portal. Виден всегда, чтобы никто не мог выдать себя за команду.</translation>
+    </message>
+    <message>
+        <source>Was here before almost anybody else.</source>
+        <translation>В Portal раньше почти всех остальных.</translation>
+    </message>
+    <message>
+        <source>For the first players to join Portal. Once that time is over, nobody new can get it.</source>
+        <translation>Для первых игроков Portal. Когда это время закончится, новые игроки его уже не получат.</translation>
+    </message>
+    <message>
+        <source>Years on Portal</source>
+        <translation>Годы в Portal</translation>
+    </message>
+    <message>
+        <source>A candle for being here this long.</source>
+        <translation>Свеча за время, проведённое в Portal.</translation>
+    </message>
+    <message>
+        <source>Reached in %1</source>
+        <translation>Значок получен с %1</translation>
+    </message>
+    <message>
+        <source>Comes by itself when you have been on Portal for a year, and counts on every year after.</source>
+        <translation>Появится сам, когда вы пробудете в Portal год, и дальше будет считать каждый новый год.</translation>
+    </message>
+    <message>
+        <source>Creator</source>
+        <translation>Автор</translation>
+    </message>
+    <message>
+        <source>Makes mods or packs that other people play.</source>
+        <translation>Делает моды или сборки, в которые играют другие.</translation>
+    </message>
+    <message>
+        <source>Creator since %1</source>
+        <translation>Автор с %1</translation>
+    </message>
+    <message>
+        <source>Have a mod or a pack on Modrinth with more than 10,000 downloads, connect that account, and press Check.</source>
+        <translation>Подключите учётную запись Modrinth, где у вашего мода или сборки больше 10&#xa0;000 загрузок, и нажмите «Проверить».</translation>
+    </message>
+    <message>
+        <source>Contributor</source>
+        <translation>Участник проекта</translation>
+    </message>
+    <message>
+        <source>Made a part of Portal: code, art or words.</source>
+        <translation>За частичку Portal: код, рисунки или тексты.</translation>
+    </message>
+    <message>
+        <source>Make something that becomes a part of Portal.</source>
+        <translation>Сделайте то, что станет частью Portal.</translation>
+    </message>
+    <message>
+        <source>Guide</source>
+        <translation>Наставник</translation>
+    </message>
+    <message>
+        <source>Helps other players when they are stuck.</source>
+        <translation>Помогает другим игрокам, когда у них что-то не получается.</translation>
+    </message>
+    <message>
+        <source>Help other players with Portal, again and again.</source>
+        <translation>Помогайте другим игрокам с Portal, снова и снова.</translation>
+    </message>
+    <message>
+        <source>Bug hunter</source>
+        <translation>Охотник за багами</translation>
+    </message>
+    <message>
+        <source>Found a bug and helped get it fixed.</source>
+        <translation>За найденный баг и помощь с его исправлением.</translation>
+    </message>
+    <message>
+        <source>Report a bug well enough that it gets fixed because of you.</source>
+        <translation>Сообщите о баге так подробно, чтобы благодаря вам его исправили.</translation>
+    </message>
+    <message>
+        <source>Translator</source>
+        <translation>Переводчик</translation>
+    </message>
+    <message>
+        <source>Helped Portal speak another language.</source>
+        <translation>За помощь с переводом Portal на другой язык.</translation>
+    </message>
+    <message>
+        <source>Translate Portal, or make a translation better.</source>
+        <translation>Переведите Portal или улучшите готовый перевод.</translation>
+    </message>
+    <message>
+        <source>Tester</source>
+        <translation>Тестировщик</translation>
+    </message>
+    <message>
+        <source>Tried new versions first and said what broke.</source>
+        <translation>Пробует новые версии раньше всех и рассказывает, что сломалось.</translation>
+    </message>
+    <message>
+        <source>Starts with the first public test round.</source>
+        <translation>Появится с первым открытым тестированием.</translation>
+    </message>
+    <message>
+        <source>Locksmith</source>
+        <translation>Замочных дел мастер</translation>
+    </message>
+    <message>
+        <source>Found a weak spot and told us privately, so it could be fixed.</source>
+        <translation>За найденную уязвимость, о которой сообщили лично нам, чтобы её можно было исправить.</translation>
+    </message>
+    <message>
+        <source>Find a way around Portal&apos;s security, and tell the Portal team and nobody else.</source>
+        <translation>Найдите способ обойти защиту Portal и сообщите о нём команде Portal, и больше никому.</translation>
+    </message>
+    <message>
+        <source>1 year on Portal</source>
+        <translation>1 год в Portal</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln years on Portal</source>
+        <translation>
+            <numerusform>%Ln год в Portal</numerusform>
+            <numerusform>%Ln года в Portal</numerusform>
+            <numerusform>%Ln лет в Portal</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>One candle for every year.</source>
+        <translation>По свече за каждый год.</translation>
+    </message>
+    <message>
+        <source>Portal team only</source>
+        <translation>Только для команды Portal</translation>
+    </message>
+    <message>
+        <source>No longer given</source>
+        <translation>Больше не выдаётся</translation>
+    </message>
+    <message>
+        <source>For now</source>
+        <translation>Пока можно получить</translation>
+    </message>
+    <message>
+        <source>Not given yet</source>
+        <translation>Ещё не выдаётся</translation>
+    </message>
+    <message>
+        <source>Given by the Portal team</source>
+        <translation>Выдаёт команда Portal</translation>
+    </message>
+    <message>
+        <source>Ask for it here</source>
+        <translation>Можно запросить здесь</translation>
+    </message>
+    <message>
+        <source>Comes by itself</source>
+        <translation>Появляется сам</translation>
+    </message>
+    <message>
+        <source>Playing since %1</source>
+        <translation>В Minecraft с %1</translation>
+    </message>
+    <message>
+        <source>On Portal since %1</source>
+        <translation>В Portal с %1</translation>
     </message>
     <message>
         <source>today</source>
@@ -32976,48 +33459,16 @@ Are you sure?</source>
         <translation>Вы подписаны на %1</translation>
     </message>
     <message>
-        <source>Their public reviews come first in Discover. They can see that you follow them.</source>
-        <translation>Отзывы этого игрока для всех идут первыми в каталоге. Он видит, что вы подписаны.</translation>
+        <source>What they make public comes first for you, such as reviews in Discover. They can see that you follow them.</source>
+        <translation>Всё, чем игрок делится со всеми, например отзывы в каталоге, будет у вас на первом месте. Игроку видно, что вы подписаны.</translation>
     </message>
     <message>
         <source>They could not be taken off your followers</source>
         <translation>Не удалось убрать из подписчиков</translation>
     </message>
     <message>
-        <source>%1 could not be asked</source>
-        <translation>Не удалось спросить: %1</translation>
-    </message>
-    <message>
-        <source>That did not go through</source>
-        <translation>Не получилось</translation>
-    </message>
-    <message>
-        <source>Asked %1</source>
-        <translation>Запрос отправлен: %1</translation>
-    </message>
-    <message>
-        <source>You both see it once they say yes.</source>
-        <translation>Вы оба увидите сравнение, когда друг согласится.</translation>
-    </message>
-    <message>
-        <source>You and %1 no longer compare</source>
-        <translation>Вы и %1 больше не сравниваетесь</translation>
-    </message>
-    <message>
-        <source>It is gone for both of you.</source>
-        <translation>Сравнения больше нет ни у вас, ни у друга.</translation>
-    </message>
-    <message>
-        <source>%1 wants to compare with you</source>
-        <translation>%1 хочет сравниться с вами</translation>
-    </message>
-    <message>
-        <source>Only if you say yes, and either of you can stop it.</source>
-        <translation>Только если вы согласитесь, и любой из вас может это прекратить.</translation>
-    </message>
-    <message>
-        <source>Look</source>
-        <translation>Посмотреть</translation>
+        <source>Portal could not be reached.</source>
+        <translation>Не удалось связаться с Portal.</translation>
     </message>
     <message>
         <source>Portal did not answer. What you chose is being read again.</source>
@@ -38021,73 +38472,18 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     </message>
 </context>
 <context>
-    <name>ProfileAudience</name>
+    <name>ProfileBanner</name>
     <message>
-        <source>Who sees your profile</source>
-        <translation>Кто видит ваш профиль</translation>
+        <source>As they look now</source>
+        <translation>Текущий вид</translation>
     </message>
     <message>
-        <source>Your friends on Portal, and nobody else.</source>
-        <translation>Ваши друзья в Portal, и никто больше.</translation>
+        <source>In %1, %2</source>
+        <translation>В %1, %2</translation>
     </message>
     <message>
-        <source>Only you.</source>
-        <translation>Только вы.</translation>
-    </message>
-    <message>
-        <source>Every player with a Portal account.</source>
-        <translation>Все игроки с учётной записью Portal.</translation>
-    </message>
-    <message>
-        <source>You chose for each part. %1 of 8 are open to everyone.</source>
-        <translation>Для каждой части выбрано отдельно. Открыто всем: %1 из 8.</translation>
-    </message>
-    <message>
-        <source>You chose for each part.</source>
-        <translation>Для каждой части выбрано отдельно.</translation>
-    </message>
-    <message>
-        <source>Nobody has seen it yet. That starts when you press Done.</source>
-        <translation>Его ещё никто не видел. Он откроется, когда вы нажмёте «Готово».</translation>
-    </message>
-    <message>
-        <source>Only you</source>
-        <translation>Только вы</translation>
-    </message>
-    <message>
-        <source>Friends</source>
-        <translation>Друзья</translation>
-    </message>
-    <message>
-        <source>Everyone</source>
-        <translation>Все</translation>
-    </message>
-    <message>
-        <source>Mixed</source>
-        <translation>По-разному</translation>
-    </message>
-    <message>
-        <source>your whole profile</source>
-        <translation>весь ваш профиль</translation>
-    </message>
-    <message>
-        <source>Badges</source>
-        <translation>Значки</translation>
-    </message>
-    <message>
-        <source>your badges</source>
-        <translation>ваши значки</translation>
-    </message>
-</context>
-<context>
-    <name>ProfileCape</name>
-    <message>
-        <source>Wear what is on the account</source>
-        <translation>Носить тот, что в учётной записи</translation>
-    </message>
-    <message>
-        <source>Always wear this one here</source>
-        <translation>Всегда надевать здесь этот</translation>
+        <source>In %1</source>
+        <translation>В %1</translation>
     </message>
 </context>
 <context>
@@ -38115,6 +38511,212 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>Put on %1 times</source>
         <translation>Надеваний: %1</translation>
+    </message>
+</context>
+<context>
+    <name>ProfileEdit</name>
+    <message>
+        <source>You also changed %1 somewhere else since. Save puts what is here in its place.</source>
+        <translation>С тех пор вы изменили %1 и в другом месте. После сохранения останется то, что указано здесь.</translation>
+    </message>
+    <message>
+        <source>You also changed %1 parts of this somewhere else since. Save puts what is here in their place.</source>
+        <translation>С тех пор вы изменили профиль и в другом месте, разделов: %1. После сохранения в них останется то, что указано здесь.</translation>
+    </message>
+    <message>
+        <source>A description has up to 4 lines. This one has %1.</source>
+        <translation>В описании может быть до 4 строк. Сейчас их %1.</translation>
+    </message>
+    <message>
+        <source>A description has up to 300 letters. This one has %1.</source>
+        <translation>В описании может быть до 300 символов. Сейчас их %1.</translation>
+    </message>
+    <message>
+        <source>That isn&apos;t the address of somebody&apos;s page. Paste your own, or type your name there.</source>
+        <translation>Это не адрес чьей-то страницы. Вставьте адрес своей или введите своё имя на этом сайте.</translation>
+    </message>
+    <message>
+        <source>%1 is not a name on %2.</source>
+        <translation>«%1» не подходит как имя на %2.</translation>
+    </message>
+    <message>
+        <source>%1 is there twice. There is room for one link to each site.</source>
+        <translation>Ссылка на %1 указана дважды. На каждый сайт может быть только одна.</translation>
+    </message>
+    <message>
+        <source>the name you go by</source>
+        <translation>имя для общения</translation>
+    </message>
+    <message>
+        <source>your pronouns</source>
+        <translation>ваши местоимения</translation>
+    </message>
+    <message>
+        <source>your description</source>
+        <translation>ваше описание</translation>
+    </message>
+    <message>
+        <source>your location</source>
+        <translation>ваше местоположение</translation>
+    </message>
+    <message>
+        <source>what you like to do</source>
+        <translation>ваши увлечения</translation>
+    </message>
+    <message>
+        <source>your links</source>
+        <translation>ваши ссылки</translation>
+    </message>
+    <message>
+        <source>the picture behind you</source>
+        <translation>фон профиля</translation>
+    </message>
+    <message>
+        <source>your cape</source>
+        <translation>ваш плащ</translation>
+    </message>
+    <message>
+        <source>You can&apos;t change what you wrote right now</source>
+        <translation>Сейчас нельзя изменить то, что вы написали</translation>
+    </message>
+    <message>
+        <source>Somebody at Portal took it off your profile. What you like, your picture and your cape can still be changed.</source>
+        <translation>Кто-то из команды Portal убрал это из вашего профиля. Увлечения, фон и плащ по-прежнему можно менять.</translation>
+    </message>
+    <message>
+        <source>About you</source>
+        <translation>О вас</translation>
+    </message>
+    <message>
+        <source>Your Minecraft name always stands above it.</source>
+        <translation>Ваше имя в Minecraft всегда стоит выше.</translation>
+    </message>
+    <message>
+        <source>Name you go by</source>
+        <translation>Имя для общения</translation>
+    </message>
+    <message>
+        <source>Pronouns</source>
+        <translation>Местоимения</translation>
+    </message>
+    <message>
+        <source>Description</source>
+        <translation>Описание</translation>
+    </message>
+    <message>
+        <source>%1 of 4 lines</source>
+        <translation>Строк: %1 из 4</translation>
+    </message>
+    <message>
+        <source>%1 of 300</source>
+        <translation>%1 из 300</translation>
+    </message>
+    <message>
+        <source>Location</source>
+        <translation>Местоположение</translation>
+    </message>
+    <message>
+        <source>What you like to do</source>
+        <translation>Ваши увлечения</translation>
+    </message>
+    <message>
+        <source>Pick up to 4.</source>
+        <translation>Выберите до 4.</translation>
+    </message>
+    <message>
+        <source>Links</source>
+        <translation>Ссылки</translation>
+    </message>
+    <message>
+        <source>Where else people find you. You can paste the address of your page.</source>
+        <translation>Где ещё вас можно найти. Можно вставить адрес своей страницы.</translation>
+    </message>
+    <message>
+        <source>Site</source>
+        <translation>Сайт</translation>
+    </message>
+    <message>
+        <source>Your name there</source>
+        <translation>Ваше имя на сайте</translation>
+    </message>
+    <message>
+        <source>Take it off</source>
+        <translation>Убрать</translation>
+    </message>
+    <message>
+        <source>Add a link</source>
+        <translation>Добавить ссылку</translation>
+    </message>
+    <message>
+        <source>The picture behind you</source>
+        <translation>Фон профиля</translation>
+    </message>
+    <message>
+        <source>From the packs you play most.</source>
+        <translation>Из сборок, в которые вы играете чаще всего.</translation>
+    </message>
+    <message>
+        <source>A pack</source>
+        <translation>Сборка</translation>
+    </message>
+    <message>
+        <source>The cape you wear here</source>
+        <translation>Ваш плащ в профиле</translation>
+    </message>
+    <message>
+        <source>Pick one to always wear it on your profile, or none to wear what is on your account.</source>
+        <translation>Выберите плащ, который всегда будет на вас в профиле. Если не выбрать, виден плащ с вашей учётной записи.</translation>
+    </message>
+    <message>
+        <source>A cape</source>
+        <translation>Плащ</translation>
+    </message>
+    <message>
+        <source>Names you had</source>
+        <translation>Ваши прежние имена</translation>
+    </message>
+    <message>
+        <source>One you take out is gone for good, at once.</source>
+        <translation>Убранное имя исчезает сразу и навсегда.</translation>
+    </message>
+    <message>
+        <source>Take it out</source>
+        <translation>Убрать</translation>
+    </message>
+    <message>
+        <source>Take out %1</source>
+        <translation>Убрать %1</translation>
+    </message>
+</context>
+<context>
+    <name>ProfileFacts</name>
+    <message>
+        <source>friend</source>
+        <translation>друг</translation>
+    </message>
+    <message>
+        <source>friends</source>
+        <translation>в друзьях</translation>
+    </message>
+    <message>
+        <source>follower</source>
+        <translation>подписчик</translation>
+    </message>
+    <message>
+        <source>followers</source>
+        <translation>в подписчиках</translation>
+    </message>
+    <message>
+        <source>following</source>
+        <translation>в подписках</translation>
+    </message>
+    <message>
+        <source>Friends since %1</source>
+        <translation>Вы друзья с %1</translation>
+    </message>
+    <message>
+        <source>Copied %1</source>
+        <translation>Скопировано: %1</translation>
     </message>
 </context>
 <context>
@@ -38307,6 +38909,17 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     </message>
 </context>
 <context>
+    <name>ProfileLink</name>
+    <message>
+        <source>%1 on %2</source>
+        <translation>%1 на %2</translation>
+    </message>
+    <message>
+        <source>Copy the name</source>
+        <translation>Скопировать имя</translation>
+    </message>
+</context>
+<context>
     <name>ProfileLookTile</name>
     <message>
         <source>Now</source>
@@ -38352,16 +38965,12 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
 <context>
     <name>ProfileNames</name>
     <message>
-        <source>Names</source>
-        <translation>Имена</translation>
+        <source>Names you had</source>
+        <translation>Ваши прежние имена</translation>
     </message>
     <message>
-        <source>your earlier names</source>
-        <translation>ваши прежние имена</translation>
-    </message>
-    <message>
-        <source>New ones join from now on</source>
-        <translation>Новые будут добавляться сюда</translation>
+        <source>Names they had</source>
+        <translation>Прежние имена</translation>
     </message>
     <message>
         <source>Now</source>
@@ -38380,46 +38989,27 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>До того, как Portal начал записывать даты</translation>
     </message>
     <message>
-        <source>Take it out for good</source>
-        <translation>Убрать навсегда</translation>
-    </message>
-    <message>
         <source>Mojang stopped telling anyone a player&apos;s old names in 2022. Portal has kept each new one since it first met the player.</source>
         <translation>В 2022 году Mojang перестал показывать прежние имена игроков. Portal запоминает каждое новое имя с тех пор, как впервые встретил игрока.</translation>
     </message>
 </context>
 <context>
-    <name>ProfilePack</name>
+    <name>ProfilePackCard</name>
     <message>
         <source>A pack no longer listed</source>
         <translation>Сборка, которой больше нет в каталоге</translation>
     </message>
     <message>
-        <source>No longer first</source>
-        <translation>Больше не показывать первой</translation>
+        <source>%1, shown first</source>
+        <translation>%1, показана первой</translation>
     </message>
     <message>
-        <source>Show it first</source>
-        <translation>Показывать первой</translation>
-    </message>
-</context>
-<context>
-    <name>ProfilePackLead</name>
-    <message>
-        <source>No longer first</source>
-        <translation>Больше не показывать первой</translation>
-    </message>
-    <message>
-        <source>Show it first</source>
-        <translation>Показывать первой</translation>
+        <source>Shown first</source>
+        <translation>Показана первой</translation>
     </message>
 </context>
 <context>
     <name>ProfilePage</name>
-    <message>
-        <source>Friends since %1.</source>
-        <translation>Друзья с %1.</translation>
-    </message>
     <message>
         <source>Last played together %1, in %2.</source>
         <translation>Последняя игра вместе: %1, %2.</translation>
@@ -38461,28 +39051,8 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>Все</translation>
     </message>
     <message>
-        <source>Followers</source>
-        <translation>Подписчики</translation>
-    </message>
-    <message>
         <source>Saving</source>
         <translation>Сохранение</translation>
-    </message>
-    <message>
-        <source>Done</source>
-        <translation>Готово</translation>
-    </message>
-    <message>
-        <source>Edit</source>
-        <translation>Изменить</translation>
-    </message>
-    <message>
-        <source>What a friend sees</source>
-        <translation>Что видит друг</translation>
-    </message>
-    <message>
-        <source>What everyone on Portal sees</source>
-        <translation>Что видят все в Portal</translation>
     </message>
     <message>
         <source>You blocked them</source>
@@ -38529,10 +39099,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>Отклонить</translation>
     </message>
     <message>
-        <source>Asked</source>
-        <translation>Запрос отправлен</translation>
-    </message>
-    <message>
         <source>Add friend</source>
         <translation>Добавить друга</translation>
     </message>
@@ -38549,10 +39115,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>Отписаться</translation>
     </message>
     <message>
-        <source>Their public reviews come first for you. They can see that you follow them.</source>
-        <translation>Открытые отзывы этого игрока будут у вас первыми. Он видит, что вы подписаны.</translation>
-    </message>
-    <message>
         <source>Invite to your world</source>
         <translation>Пригласить в ваш мир</translation>
     </message>
@@ -38563,18 +39125,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>Compare</source>
         <translation>Сравнить</translation>
-    </message>
-    <message>
-        <source>Asked to compare</source>
-        <translation>Предложение сравниться отправлено</translation>
-    </message>
-    <message>
-        <source>They want to compare</source>
-        <translation>Предлагает сравниться</translation>
-    </message>
-    <message>
-        <source>Waiting for their yes. Press to take it back.</source>
-        <translation>Ждём согласия. Нажмите, чтобы отозвать предложение.</translation>
     </message>
     <message>
         <source>More</source>
@@ -38629,24 +39179,8 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>Показать эту страницу друзьям?</translation>
     </message>
     <message>
-        <source>They would see your line, badges, capes, earlier names and the friends you share.</source>
-        <translation>Друзья увидят ваши слова о себе, значки, плащи, прежние имена и общих друзей.</translation>
-    </message>
-    <message>
-        <source>They would see your line, hours, firsts, statistics and packs, and your badges, capes, earlier names and the friends you share.</source>
-        <translation>Друзья увидят ваши слова о себе, часы, вехи, статистику и сборки, а ещё значки, плащи, прежние имена и общих друзей.</translation>
-    </message>
-    <message>
-        <source>Nobody else will unless you say so, and nobody has seen any of it yet. You can change every part now or any time.</source>
-        <translation>Больше никто не увидит, пока вы не разрешите, и пока никто ничего не видел. Каждую часть можно изменить сейчас или в любой момент.</translation>
-    </message>
-    <message>
         <source>Show my friends</source>
         <translation>Показать друзьям</translation>
-    </message>
-    <message>
-        <source>Choose who sees what</source>
-        <translation>Выбрать, кто что видит</translation>
     </message>
     <message>
         <source>Only you see your hours and statistics</source>
@@ -38661,32 +39195,12 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>Сохранять мою игровую статистику</translation>
     </message>
     <message>
-        <source>Your line is not shown for now</source>
-        <translation>Ваши слова о себе пока не показываются</translation>
-    </message>
-    <message>
-        <source>Several players reported it, so somebody at Portal reads it first. Nobody else sees it until then. Writing another one does not change that.</source>
-        <translation>На это пожаловались несколько игроков, поэтому сначала текст прочитает кто-то из команды Portal. До тех пор его никто не видит. Если написать другой, это ничего не изменит.</translation>
-    </message>
-    <message>
         <source>Nothing here for friends yet</source>
         <translation>Друзьям здесь пока нечего показать</translation>
     </message>
     <message>
-        <source>Nothing public here</source>
-        <translation>Здесь нет ничего открытого для всех</translation>
-    </message>
-    <message>
-        <source>Players choose who sees each part of their profile.</source>
-        <translation>Игроки сами выбирают, кто видит каждую часть их профиля.</translation>
-    </message>
-    <message>
         <source>A life in Minecraft</source>
         <translation>Жизнь в Minecraft</translation>
-    </message>
-    <message>
-        <source>your hours</source>
-        <translation>ваши часы</translation>
     </message>
     <message>
         <source>hours since %1</source>
@@ -38705,10 +39219,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>%1 с датой, %2 раньше или в других местах</translation>
     </message>
     <message>
-        <source>Your hours show here once Portal has counted some.</source>
-        <translation>Ваши часы появятся здесь, когда Portal что-нибудь насчитает.</translation>
-    </message>
-    <message>
         <source>There may be more hours of yours</source>
         <translation>Возможно, ваших часов больше</translation>
     </message>
@@ -38721,48 +39231,8 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>Чем известен этот игрок</translation>
     </message>
     <message>
-        <source>your statistics and firsts</source>
-        <translation>вашу статистику и вехи</translation>
-    </message>
-    <message>
-        <source>The few things that stand out in your worlds show here.</source>
-        <translation>Здесь появится то немногое, чем выделяются ваши миры.</translation>
-    </message>
-    <message>
-        <source>Packs</source>
-        <translation>Сборки</translation>
-    </message>
-    <message>
-        <source>which packs you play</source>
-        <translation>ваши сборки</translation>
-    </message>
-    <message>
-        <source>Any from Modrinth or CurseForge you have played for an hour</source>
-        <translation>Любые с Modrinth или CurseForge, в которые вы играли хотя бы час</translation>
-    </message>
-    <message>
-        <source>Friends in common</source>
-        <translation>Общие друзья</translation>
-    </message>
-    <message>
-        <source>friends you have in common</source>
-        <translation>общих друзей</translation>
-    </message>
-    <message>
-        <source>Which of their own friends are yours too, never the rest</source>
-        <translation>Только те друзья этого игрока, которые есть и у вас, остальных никогда</translation>
-    </message>
-    <message>
         <source>Capes</source>
         <translation>Плащи</translation>
-    </message>
-    <message>
-        <source>Wear a cape once and it joins your profile</source>
-        <translation>Наденьте плащ хотя бы раз, и он появится в профиле</translation>
-    </message>
-    <message>
-        <source>your capes</source>
-        <translation>ваши плащи</translation>
     </message>
     <message>
         <source>A cape</source>
@@ -38813,10 +39283,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>Пожаловаться на написанное...</translation>
     </message>
     <message>
-        <source>Stop comparing</source>
-        <translation>Перестать сравнивать</translation>
-    </message>
-    <message>
         <source>Block...</source>
         <translation>Заблокировать...</translation>
     </message>
@@ -38837,56 +39303,104 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>Там он называется %1, чтобы было понятно, чей это дизайн.</translation>
     </message>
     <message>
-        <source>Show %1 to everyone?</source>
-        <translation>Показать %1 всем?</translation>
-    </message>
-    <message>
-        <source>Every player with a Portal account can see it then, also people you do not know. You can change it back any time; what somebody already saw, they saw.</source>
-        <translation>Тогда это увидят все игроки с учётной записью Portal, в том числе незнакомые. Вернуть всё назад можно в любой момент, но что уже увидели, то увидели.</translation>
-    </message>
-    <message>
-        <source>Keep it as it is</source>
-        <translation>Оставить как есть</translation>
-    </message>
-    <message>
-        <source>Show to everyone</source>
-        <translation>Показать всем</translation>
-    </message>
-    <message>
-        <source>Compare with %1?</source>
-        <translation>Сравниться с %1?</translation>
-    </message>
-    <message>
-        <source>Ask %1 to compare?</source>
-        <translation>Предложить %1 сравниться?</translation>
-    </message>
-    <message>
-        <source>You both see your numbers side by side: your hours, what you did and your first times, also in packs you both play. What you hide from friends stays hidden here too. Either of you can stop it any time, and it is gone for both.</source>
-        <translation>Вы оба видите свои цифры рядом: часы, что вы делали и ваши вехи, в том числе в сборках, в которые играете оба. То, что вы скрываете от друзей, скрыто и здесь. Любой из вас может прекратить в любой момент, и сравнение исчезнет у обоих.</translation>
-    </message>
-    <message>
-        <source>No</source>
-        <translation>Нет</translation>
-    </message>
-    <message>
         <source>Cancel</source>
         <translation>Отмена</translation>
     </message>
     <message>
-        <source>Yes, compare</source>
-        <translation>Да, сравнить</translation>
+        <source>Your profile is saved</source>
+        <translation>Профиль сохранён</translation>
     </message>
     <message>
-        <source>Ask</source>
-        <translation>Спросить</translation>
+        <source>This is what a friend sees</source>
+        <translation>Так это видит друг</translation>
     </message>
     <message>
-        <source>Stop comparing with %1?</source>
-        <translation>Перестать сравниваться с %1?</translation>
+        <source>This is what everyone on Portal sees</source>
+        <translation>Так это видят все в Portal</translation>
     </message>
     <message>
-        <source>It ends for both of you. To compare again, one of you asks and the other says yes.</source>
-        <translation>Сравнение закончится для вас обоих. Чтобы начать снова, кто-то из вас предложит, а другой согласится.</translation>
+        <source>Edit profile</source>
+        <translation>Изменить профиль</translation>
+    </message>
+    <message>
+        <source>Take back request</source>
+        <translation>Отозвать заявку</translation>
+    </message>
+    <message>
+        <source>You hear about what they make public. They can see that you follow them.</source>
+        <translation>Вы будете узнавать о том, чем игрок делится со всеми. Игроку видно, что вы подписаны.</translation>
+    </message>
+    <message>
+        <source>They would see what you wrote, your badges, capes, earlier names and the friends you share.</source>
+        <translation>Они увидят то, что вы написали, ваши значки, плащи, прежние имена и общих друзей.</translation>
+    </message>
+    <message>
+        <source>They would see what you wrote, your hours, firsts, statistics and packs, and your badges, capes, earlier names and the friends you share.</source>
+        <translation>Они увидят то, что вы написали, ваши часы, вехи, статистику и сборки, а также значки, плащи, прежние имена и общих друзей.</translation>
+    </message>
+    <message>
+        <source>Nobody else will unless you say so, and nobody has seen any of it yet. You can change that any time.</source>
+        <translation>Больше никто этого не увидит, если вы сами не разрешите, и пока этого ещё никто не видел. Изменить это можно в любой момент.</translation>
+    </message>
+    <message>
+        <source>Choose who sees it</source>
+        <translation>Выбрать, кто это видит</translation>
+    </message>
+    <message>
+        <source>What you wrote is not shown for now</source>
+        <translation>То, что вы написали, пока не показывается</translation>
+    </message>
+    <message>
+        <source>Several players reported it, so somebody at Portal reads it first. Nobody else sees it until then. Writing something else does not change that.</source>
+        <translation>На это пожаловались несколько игроков, поэтому сначала текст прочитает кто-то из команды Portal. До тех пор больше никто его не видит. Если написать что-то другое, это ничего не изменит.</translation>
+    </message>
+    <message>
+        <source>Nothing public on Portal</source>
+        <translation>В Portal ничего не открыто для всех</translation>
+    </message>
+    <message>
+        <source>Players choose who sees each part of their profile, and many have never opened Portal. Their skin and cape are what Minecraft shows.</source>
+        <translation>Игроки сами решают, кто видит каждую часть их профиля, а многие никогда не открывали Portal. Скин и плащ здесь те, что показывает Minecraft.</translation>
+    </message>
+    <message>
+        <source>What you play</source>
+        <translation>Во что вы играете</translation>
+    </message>
+    <message>
+        <source>What they play</source>
+        <translation>Во что играет этот игрок</translation>
+    </message>
+    <message>
+        <source>Your capes</source>
+        <translation>Ваши плащи</translation>
+    </message>
+    <message>
+        <source>Wear a cape once and it joins your profile.</source>
+        <translation>Наденьте плащ хотя бы раз, и он появится в профиле.</translation>
+    </message>
+    <message>
+        <source>Not saved yet</source>
+        <translation>Ещё не сохранено</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation>Сохранить</translation>
+    </message>
+    <message>
+        <source>See it as a friend</source>
+        <translation>Посмотреть глазами друга</translation>
+    </message>
+    <message>
+        <source>See it as everyone</source>
+        <translation>Посмотреть глазами всех</translation>
+    </message>
+    <message>
+        <source>Who sees your profile</source>
+        <translation>Кто видит ваш профиль</translation>
+    </message>
+    <message>
+        <source>Followers and following</source>
+        <translation>Подписчики и подписки</translation>
     </message>
     <message>
         <source>Report what %1 wrote</source>
@@ -38970,13 +39484,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     </message>
 </context>
 <context>
-    <name>ProfileSection</name>
-    <message>
-        <source>Only you</source>
-        <translation>Только вы</translation>
-    </message>
-</context>
-<context>
     <name>ProfileSelectDialog</name>
     <message>
         <source>Select an Account</source>
@@ -39054,25 +39561,6 @@ HTTP Status: %2</source>
     <message>
         <source>The server responded with the following error:</source>
         <translation>Сервер ответил со следующей ошибкой:</translation>
-    </message>
-</context>
-<context>
-    <name>ProfileWords</name>
-    <message>
-        <source>You can&apos;t change your line right now</source>
-        <translation>Сейчас изменить слова о себе нельзя</translation>
-    </message>
-    <message>
-        <source>One line about you</source>
-        <translation>Пара слов о себе</translation>
-    </message>
-    <message>
-        <source>your line</source>
-        <translation>ваши слова о себе</translation>
-    </message>
-    <message>
-        <source>%1 characters left</source>
-        <translation>Осталось символов: %1</translation>
     </message>
 </context>
 <context>
@@ -47063,6 +47551,210 @@ Are you sure?</source>
     <message>
         <source>Sign out elsewhere</source>
         <translation>Выйти на других ПК</translation>
+    </message>
+    <message>
+        <source>Your profile</source>
+        <translation>Ваш профиль</translation>
+    </message>
+    <message>
+        <source>Description</source>
+        <translation>Описание</translation>
+    </message>
+    <message>
+        <source>What you wrote about yourself.</source>
+        <translation>То, что вы написали о себе.</translation>
+    </message>
+    <message>
+        <source>Name you go by and pronouns</source>
+        <translation>Имя для общения и местоимения</translation>
+    </message>
+    <message>
+        <source>Your Minecraft name always shows.</source>
+        <translation>Ваше имя в Minecraft видно всегда.</translation>
+    </message>
+    <message>
+        <source>Location</source>
+        <translation>Местоположение</translation>
+    </message>
+    <message>
+        <source>As you typed it. Portal never looks up where you are.</source>
+        <translation>Так, как вы написали. Portal никогда не определяет, где вы находитесь.</translation>
+    </message>
+    <message>
+        <source>Links</source>
+        <translation>Ссылки</translation>
+    </message>
+    <message>
+        <source>Your names on other sites.</source>
+        <translation>Ваши имена на других сайтах.</translation>
+    </message>
+    <message>
+        <source>What you like to do</source>
+        <translation>Ваши увлечения</translation>
+    </message>
+    <message>
+        <source>Hours of Minecraft</source>
+        <translation>Часы в Minecraft</translation>
+    </message>
+    <message>
+        <source>How long you have played, year by year.</source>
+        <translation>Сколько вы играли, по годам.</translation>
+    </message>
+    <message>
+        <source>Statistics and firsts</source>
+        <translation>Статистика и вехи</translation>
+    </message>
+    <message>
+        <source>What you are known for, and the days of your first times.</source>
+        <translation>Чем вы известны и в какие дни всё было впервые.</translation>
+    </message>
+    <message>
+        <source>Packs you play</source>
+        <translation>Сборки, в которые вы играете</translation>
+    </message>
+    <message>
+        <source>Your most played ones. Only packs from Modrinth and CurseForge, never your own.</source>
+        <translation>Те, в которые вы играете больше всего. Только с Modrinth и CurseForge, собственные — никогда.</translation>
+    </message>
+    <message>
+        <source>Capes</source>
+        <translation>Плащи</translation>
+    </message>
+    <message>
+        <source>The capes you own.</source>
+        <translation>Плащи, которые у вас есть.</translation>
+    </message>
+    <message>
+        <source>Names you had</source>
+        <translation>Ваши прежние имена</translation>
+    </message>
+    <message>
+        <source>Minecraft names from before, and until when.</source>
+        <translation>Прежние имена в Minecraft и до какого времени вы их носили.</translation>
+    </message>
+    <message>
+        <source>Friends in common, and how many you have</source>
+        <translation>Общие друзья и сколько у вас друзей</translation>
+    </message>
+    <message>
+        <source>Names only of who is a friend of both of you, never your whole list.</source>
+        <translation>Только имена тех, кто дружит с вами обоими, и никогда весь ваш список.</translation>
+    </message>
+    <message>
+        <source>When you joined Minecraft and Portal</source>
+        <translation>Когда вы пришли в Minecraft и Portal</translation>
+    </message>
+    <message>
+        <source>By the month for strangers, by the day for friends.</source>
+        <translation>Незнакомым виден месяц, друзьям — точный день.</translation>
+    </message>
+    <message>
+        <source>Badges</source>
+        <translation>Значки</translation>
+    </message>
+    <message>
+        <source>The badge of Portal&apos;s own staff always shows.</source>
+        <translation>Значок команды Portal виден всегда.</translation>
+    </message>
+    <message>
+        <source>Who sees your profile</source>
+        <translation>Кто видит ваш профиль</translation>
+    </message>
+    <message>
+        <source>profile privacy; make my profile private; hide my profile; who can see my hours</source>
+        <translation>конфиденциальность профиля; сделать мой профиль закрытым; скрыть мой профиль; кто видит мои часы</translation>
+    </message>
+    <message>
+        <source>Nobody has seen your profile yet. It opens to the people chosen here when you say so.</source>
+        <translation>Ваш профиль ещё никто не видел. Он откроется тем, кого вы выбрали здесь, когда вы разрешите.</translation>
+    </message>
+    <message>
+        <source>Every player with a Portal account can open all of it.</source>
+        <translation>Любой игрок с учётной записью Portal может посмотреть его целиком.</translation>
+    </message>
+    <message>
+        <source>Your friends on Portal can open all of it, and nobody else.</source>
+        <translation>Ваши друзья в Portal могут посмотреть его целиком, а больше никто.</translation>
+    </message>
+    <message>
+        <source>Nobody but you sees any of it. Your Minecraft name and skin are public anyway.</source>
+        <translation>Его видите только вы. Имя и скин в Minecraft и так видны всем.</translation>
+    </message>
+    <message>
+        <source>You chose for each part.</source>
+        <translation>Для каждой части выбрано отдельно.</translation>
+    </message>
+    <message>
+        <source>Friends only</source>
+        <translation>Только друзья</translation>
+    </message>
+    <message>
+        <source>Only you</source>
+        <translation>Только вы</translation>
+    </message>
+    <message>
+        <source>Custom</source>
+        <translation>Выборочно</translation>
+    </message>
+    <message>
+        <source>your whole profile</source>
+        <translation>весь ваш профиль</translation>
+    </message>
+    <message>
+        <source>Open my profile</source>
+        <translation>Открыть доступ к профилю</translation>
+    </message>
+    <message>
+        <source>Who sees which part of your profile</source>
+        <translation>Кто видит каждую часть вашего профиля</translation>
+    </message>
+    <message>
+        <source>Only you: your play statistics are not kept with your account.</source>
+        <translation>Только вы: ваша игровая статистика не хранится в учётной записи.</translation>
+    </message>
+    <message>
+        <source>See your profile as somebody else</source>
+        <translation>Посмотреть на профиль чужими глазами</translation>
+    </message>
+    <message>
+        <source>Exactly what they get, asked of Portal the way they would.</source>
+        <translation>Ровно то, что увидят они: Portal отвечает так же, как ответил бы им.</translation>
+    </message>
+    <message>
+        <source>As a friend</source>
+        <translation>Глазами друга</translation>
+    </message>
+    <message>
+        <source>As everyone</source>
+        <translation>Глазами всех</translation>
+    </message>
+    <message>
+        <source>What stands on it</source>
+        <translation>Что в нём написано</translation>
+    </message>
+    <message>
+        <source>A name to go by, a description, where you are, what you like and where else people find you. You can write it here or on portallauncher.com.</source>
+        <translation>Имя для общения, описание, где вы находитесь, что любите и где ещё вас можно найти. Заполнить можно здесь или на portallauncher.com.</translation>
+    </message>
+    <message>
+        <source>Edit profile</source>
+        <translation>Изменить профиль</translation>
+    </message>
+    <message>
+        <source>Show it to everyone?</source>
+        <translation>Показать это всем?</translation>
+    </message>
+    <message>
+        <source>%1: every player with a Portal account can see it then, also people you do not know. You can change it back any time; what somebody already saw, they saw.</source>
+        <translation>%1: это сможет увидеть любой игрок с учётной записью Portal, в том числе незнакомый вам. Вернуть всё обратно можно в любой момент, но что уже увидели, то увидели.</translation>
+    </message>
+    <message>
+        <source>Keep it as it is</source>
+        <translation>Оставить как есть</translation>
+    </message>
+    <message>
+        <source>Show to everyone</source>
+        <translation>Показать всем</translation>
     </message>
     <message>
         <source>On your other PCs</source>

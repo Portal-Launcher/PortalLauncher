@@ -194,6 +194,11 @@ Item {
             fixLaunch("signInAgain", "", (Accounts.active && Accounts.active.accountId) || "")
             return
         }
+        // Not pages either: every badge there is, and looking for a player.
+        if (name === "badges" || name === "players") {
+            name === "badges" ? People.showBadges() : People.findPlayer()
+            return
+        }
         // Not a page either: somebody's profile lies over the page that is open.
         if (name === "person") {
             showPerson(args.id, args.name || "", args)
@@ -243,17 +248,19 @@ Item {
         const there = personHost.item
         if (person === null)
             personFrom = Window.window ? Window.window.activeFocusItem : null
-        person = { id: id === "me" ? People.myId : String(id).replace(/-/g, "").toLowerCase(), name: name, byKey: Pad.active, compare: !!how && how.compare === true, edit: !!how && how.edit === true }
+        person = { id: id === "me" ? People.myId : String(id).replace(/-/g, "").toLowerCase(), name: name, byKey: Pad.active, compare: !!how && how.compare === true, edit: !!how && how.edit === true,
+                   seenAs: (how && how.seenAs) || "" }
         // The page is open already, on them or on somebody else, and only what it is opened for is new.
         if (there)
             opened(there, false)
     }
     // What it was opened for is asked for once: coming back to it later is only coming back.
     function opened(there, byKey) {
-        const { compare, edit } = person
+        const { compare, edit, seenAs } = person
         person.compare = false
         person.edit = false
-        there.arrive(byKey, compare, edit)
+        person.seenAs = ""
+        there.arrive(byKey, compare, edit, seenAs)
     }
     function closePerson() {
         if (person === null)
@@ -273,6 +280,23 @@ Item {
     Connections {
         target: People
         function onOpenRequested(id, name) { shell.showPerson(id, name, null) }
+        function onFindRequested() { findPlayer.open() }
+        function onBadgesRequested() { badgePicker.open() }
+        // Looked for from somewhere else and not found: said where another name can be tried.
+        function onLookingChanged() {
+            const state = People.looking.state || ""
+            if (state.length > 0 && state !== "asking" && !findPlayer.opened)
+                findPlayer.build().start(People.looking.name)
+        }
+    }
+
+    LazyDialog {
+        id: findPlayer
+        dialog: Component { FindPlayer {} }
+    }
+    LazyDialog {
+        id: badgePicker
+        dialog: Component { BadgePicker { onNavigate: (to, args) => shell.go(to, args) } }
     }
 
     // What the page area shows: the page, or the profile over it.
@@ -1018,6 +1042,7 @@ Item {
                             if (args.section !== undefined || args.query !== undefined) {
                                 it.section = ""
                                 it.query = args.query || ""
+                                it.row = args.row || ""
                                 it.section = args.section || ""
                             }
                         }

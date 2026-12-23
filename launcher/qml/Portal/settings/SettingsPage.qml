@@ -17,6 +17,8 @@ FocusScope {
     // Set from outside to jump somewhere: a section key, or text for the search field.
     property string section: ""
     property string query: ""
+    // One row of that section, by the name its pane knows it under: the page stops there.
+    property string row: ""
 
     // Scripted lab runs poke backend state through this. The launcher never sets it.
     property var labCommand: null

@@ -9,6 +9,7 @@ ProfileSection {
     id: section
 
     property var player: null
+    property bool own: false
     property var said: []              // [{ name, until }] from the service
     property string current
 
@@ -19,7 +20,7 @@ ProfileSection {
             have[was.name.toLowerCase()] = true
             out.push({ name: was.name, until: was.until, said: true })
         }
-        for (const seen of (player && page && !page.own ? player.names : [])) {
+        for (const seen of (player && !own ? player.names : [])) {
             const key = seen.name.toLowerCase()
             if (seen.current || have[key] || key === current.toLowerCase())
                 continue
@@ -31,11 +32,7 @@ ProfileSection {
     }
     readonly property int count: all.length
 
-    title: qsTr("Names")
-    part: "names"
-    about: qsTr("your earlier names")
-    empty: count < 2
-    note: empty ? qsTr("New ones join from now on") : ""
+    title: own ? qsTr("Names you had") : qsTr("Names they had")
 
     Repeater {
         model: section.all
@@ -45,7 +42,7 @@ ProfileSection {
             required property var modelData
             required property int index
             width: section.width
-            height: 34
+            height: 40
 
             Label {
                 id: word
@@ -58,24 +55,19 @@ ProfileSection {
             Label {
                 anchors.left: word.right
                 anchors.leftMargin: 12
-                anchors.right: drop.visible ? drop.left : parent.right
+                anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
                 text: row.modelData.now ? qsTr("Now")
                     : row.modelData.until > 0 ? (row.modelData.said ? qsTr("Until %1") : qsTr("You met them under it, %1")).arg(Social.day(row.modelData.until))
                     : qsTr("Before Portal kept dates")
-                role: "small"
-                color: Theme.textDim
+                horizontalAlignment: Text.AlignRight
+                color: Theme.textMuted
             }
-            IconButton {
-                id: drop
-                visible: section.mine && row.modelData.said === true
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
-                extent: 28
-                iconSize: 14
-                iconName: "x"
-                tip: qsTr("Take it out for good")
-                onClicked: People.change({ forgetName: row.modelData.name })
+            Rectangle {
+                anchors.bottom: parent.bottom
+                width: parent.width
+                height: 1
+                color: Theme.line
             }
         }
     }
@@ -89,5 +81,4 @@ ProfileSection {
         elide: Text.ElideNone
         lineHeight: 1.2
     }
-    Item { width: 1; height: 30 }
 }

@@ -30,7 +30,7 @@ on:
         type: string
         default: ""
       play:
-        description: "Real games to play: changed, newest, packs, missing, all, or loader:version, separated by commas"
+        description: "Real games to play: changed, newest, packs, wide, extra, missing, all, or loader:version, separated by commas"
         type: string
         default: ""
       build_run:
@@ -137,7 +137,7 @@ jobs:
       - name: A screen with no screen, and hands
         run: >-
           sudo apt-get update -q && sudo apt-get install -y -q xvfb openbox xdotool x11-xserver-utils imagemagick
-          libgl1-mesa-dri libglx-mesa0 libxxf86vm1 libxcursor1 libxrandr2 libopenal1
+          libgl1-mesa-dri libglx-mesa0 mesa-vulkan-drivers libvulkan1 libegl1 libegl-mesa0 libgles2 mesa-utils libxxf86vm1 libxcursor1 libxrandr2 libopenal1
       - name: Play
         env:
           GAMES: ${{ matrix.job.games }}

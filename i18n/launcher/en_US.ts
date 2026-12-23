@@ -12,6 +12,16 @@
     </message>
 </context>
 <context>
+    <name>BadgeShelf</name>
+    <message numerus="yes">
+        <source>%Ln new badges</source>
+        <translation>
+            <numerusform>%Ln new badge</numerusform>
+            <numerusform>%Ln new badges</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
     <name>CapePicker</name>
     <message numerus="yes">
         <source>%Ln capes</source>
@@ -1688,6 +1698,16 @@ This may be permanent.</numerusform>
         <translation>
             <numerusform>and %Ln more</numerusform>
             <numerusform>and %Ln more</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>PeopleWords</name>
+    <message numerus="yes">
+        <source>%Ln years on Portal</source>
+        <translation>
+            <numerusform>%Ln year on Portal</numerusform>
+            <numerusform>%Ln years on Portal</numerusform>
         </translation>
     </message>
 </context>

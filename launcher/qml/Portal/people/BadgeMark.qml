@@ -7,8 +7,9 @@ Item {
     id: mark
 
     property string badge
+    property int years: 0
     property real size: 16
-    readonly property var about: PeopleWords.badge(badge)
+    readonly property var about: PeopleWords.badge(badge, years)
 
     width: size
     height: size

@@ -66,15 +66,23 @@ Dialog {
                 width: people.width
                 height: 50
 
+                // Somebody whose page is closed is only an id to Portal: their name comes from Mojang, as for any player.
+                readonly property string name: row.modelData.name || nameless.name || ""
+                PlayerProfile {
+                    id: nameless
+                    uuid: row.modelData.name ? "" : row.modelData.id
+                    watching: uuid.length > 0
+                }
+
                 PersonCard {
                     x: 6
                     width: Math.min(implicitWidth, row.width - remove.width - 24)
                     anchors.verticalCenter: parent.verticalCenter
                     uuid: row.modelData.id
-                    name: row.modelData.name
+                    name: row.name
                     badges: row.modelData.badges || []
                     line: follows.followers ? (row.modelData.isNew ? qsTr("New") : row.modelData.follows ? qsTr("You follow them too") : "")
-                        : row.modelData.open === false ? qsTr("Shows nothing to followers now") : ""
+                        : row.modelData.open === false ? qsTr("Nothing public yet") : ""
                     onOpened: follows.close()
                 }
                 Button {
@@ -86,8 +94,8 @@ Dialog {
                     size: "sm"
                     variant: "ghost"
                     text: follows.followers ? qsTr("Remove") : qsTr("Unfollow")
-                    Accessible.name: follows.followers ? qsTr("Remove %1 from your followers").arg(row.modelData.name) : qsTr("Unfollow %1").arg(row.modelData.name)
-                    onClicked: follows.followers ? People.dropFollower(row.modelData.id) : People.follow(row.modelData.id, row.modelData.name, false)
+                    Accessible.name: follows.followers ? qsTr("Remove %1 from your followers").arg(row.name) : qsTr("Unfollow %1").arg(row.name)
+                    onClicked: follows.followers ? People.dropFollower(row.modelData.id) : People.follow(row.modelData.id, row.name, false)
                 }
             }
         }
@@ -98,8 +106,8 @@ Dialog {
             bottomPadding: 8
             text: follows.lists.state === "offline" ? qsTr("Portal can't be reached, so this list can't be shown.")
                 : follows.failed ? qsTr("The list could not be read. Try again in a moment.")
-                : follows.followers ? qsTr("Nobody yet. Only people who can see something of you can follow you: set a part of your profile to Everyone and they can.")
-                : qsTr("Nobody yet. On the profile of somebody who isn't your friend, press Follow.")
+                : follows.followers ? qsTr("Nobody yet. Set a part of your profile to Everyone, and there is something to follow you for.")
+                : qsTr("Nobody yet. Find a player by their Minecraft name and press Follow.")
             color: Theme.textMuted
             wrapMode: Text.WordWrap
             elide: Text.ElideNone
@@ -113,6 +121,17 @@ Dialog {
             onClicked: {
                 follows.close()
                 follows.chooseRequested()
+            }
+        }
+        Button {
+            objectName: "followsFind"
+            variant: "primary"
+            visible: !follows.followers && !follows.loading && !follows.failed && follows.lists.state === "ready" && follows.shown.length === 0
+            iconName: "search"
+            text: qsTr("Find a player")
+            onClicked: {
+                follows.close()
+                People.findPlayer()
             }
         }
     }

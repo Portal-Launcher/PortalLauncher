@@ -23,6 +23,7 @@ T.Popup {
 
     property var results: []
     property real listHeight: 0
+    property bool pasted: false        // what is written came in one piece, and was not typed
 
     // The library, read once per opening: lower-cased text to match against and
     // the order of the last time each was played. Typing only filters it.
@@ -50,6 +51,8 @@ T.Popup {
         { title: qsTr("Import from another launcher"), hint: qsTr("Prism, MultiMC, CurseForge, Modrinth and more"), icon: "arrow-right-left", keys: "", more: "import migrate copy", run: () => available("onboarding") ? Setup.begin("import") : App.openLegacy("launchers") },
         { title: qsTr("Manage accounts"), hint: qsTr("Sign in, switch or remove"), icon: "user-round", keys: "", more: "microsoft login profile", run: () => commander.accountsRequested() },
         { title: qsTr("Your profile"), hint: qsTr("What friends and others see of you"), icon: "user-round", keys: "", more: "me badge hours lifetime capes names followers", shown: People.available, run: () => People.open(People.myId, People.myName) },
+        { title: qsTr("Find a player"), hint: qsTr("Any Minecraft name: their skin, cape and profile"), icon: "search", keys: "", more: "look up lookup somebody username profile skin friend follow", run: () => People.findPlayer() },
+        { title: qsTr("Badges"), hint: qsTr("Every badge, and which of yours you show"), icon: "award", keys: "", more: "profile staff early supporter earn", run: () => People.showBadges() },
         { title: qsTr("Add a friend"), hint: Friends.source === "portal" ? qsTr("By their Minecraft name") : qsTr("By their Modrinth name"), icon: "user-round-plus", keys: "", more: "invite request", shown: available("friends"), run: () => commander.navigate("friends", { add: true }) },
         { title: qsTr("Join a friend's shared pack"), hint: qsTr("Paste the invite link they sent"), icon: "users", keys: "", more: "code invite link", shown: available("friends"), run: () => commander.navigate("friends", { invite: true }) },
         { title: qsTr("Change skin"), hint: qsTr("Open the wardrobe"), icon: "shirt", keys: available("wardrobe") ? "Ctrl 4" : "", more: "cape outfit", run: () => available("wardrobe") ? commander.navigate("wardrobe", {}) : App.openLegacy("skins") },
@@ -453,14 +456,23 @@ T.Popup {
         const out = []
         // A pasted link, file or code: what it is for comes first, before anything it happens to match.
         const offers = typed ? WayIn.offers(text) : []
-        for (const o of offers) {
-            out.push({ s: 1000, section: qsTr("Pasted"), title: o.title, hint: o.hint, icon: o.icon, image: "", keys: "", verb: verbRun, altVerb: "",
-                       run: () => WayIn.act(text, o.key), alt: null })
-        }
+        const offered = offers.map(o => ({ s: 1000, section: pasted ? qsTr("Pasted") : qsTr("Import"), title: o.title, hint: o.hint, icon: o.icon, image: "", keys: "", verb: verbRun, altVerb: "",
+                       run: () => WayIn.act(text, o.key), alt: null }))
+        // One word that could be a player's name: found when it is chosen, never while it is typed. "Basalt_Bee" is also
+        // what a share code looks like, so both are offered, and what comes first is how it got here: codes are pasted.
+        const player = typed && /^[A-Za-z0-9_]{3,16}$/.test(text.trim()) && !Friends.all.some(f => f.name.toLowerCase() === text.trim().toLowerCase())
+        const wayInLast = player && !pasted
+        if (!wayInLast)
+            offered.forEach(o => out.push(o))
         for (const g of groups) {
             for (const r of g.rows)
                 out.push(r)
         }
+
+        if (player)
+            out.push({ s: 0, section: qsTr("Players"), title: qsTr("Find the player %1").arg(text.trim()), hint: qsTr("In all of Minecraft"), icon: "user-round", image: "", keys: "", verb: verbSearch, altVerb: "", run: () => People.lookUp(text.trim()), alt: null })
+        if (wayInLast)
+            offered.forEach(o => out.push(o))
 
         // Always last, whatever else matched: the same words, looked for among what can be installed.
         if (typed && available("discover") && offers.length === 0) {
@@ -589,7 +601,7 @@ T.Popup {
     y: top
     width: Math.min(620, parent.width - 48)
     // Never taller than the room under it, however many results there are.
-    implicitHeight: Math.max(160, Math.min(63 + listHeight + 41, parent.height - top - 24))
+    implicitHeight: Math.max(160, Math.min(63 + listHeight + 8, parent.height - top - 24))
     modal: !warming
     focus: !warming
     padding: 0
@@ -668,6 +680,14 @@ T.Popup {
             font.pixelSize: 16
             clip: true
             onTextEdited: commander.refresh()
+            property int before: 0
+            onTextChanged: {
+                if (length > before + 2)
+                    commander.pasted = true
+                else if (length <= 2)
+                    commander.pasted = false
+                before = length
+            }
 
             Accessible.role: Accessible.EditableText
             Accessible.name: qsTr("Search or run a command")
