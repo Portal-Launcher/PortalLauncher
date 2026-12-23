@@ -107,9 +107,11 @@ struct UpdatesBackend::Watch {
     QList<::Updates::Have> haves;
     int untracked = 0;
     bool scanned = false;
-    ::Updates::Choices choices;
+    // Kept for as long as the instance is known: a change that could not be written yet is in them.
+    UpdateChoices choices;
     Pins pins;
-    bool choicesLoaded = false;
+    QString choicesRoot;
+    bool savingLater = false;
     QHash<QString, QVariantMap> changelogs;
     QList<::Updates::Journal> runs;
     QString unfinished;
@@ -245,7 +247,7 @@ UpdatesBackend::Watch& UpdatesBackend::watchFor(const QString& instanceId)
     if (found == m_watches.end())
         found = m_watches.insert(instanceId, std::make_shared<Watch>());
     Watch& watch = *found.value();
-    if (!watch.choicesLoaded)
+    if (watch.choicesRoot.isEmpty())
         loadChoices(watch, instanceId);
     return watch;
 }
@@ -319,12 +321,14 @@ bool UpdatesBackend::packManaged(const QString& instanceId) const
 void UpdatesBackend::loadChoices(Watch& watch, const QString& instanceId)
 {
     const QString root = rootOf(instanceId);
-    watch.choicesLoaded = !root.isEmpty();
     if (root.isEmpty())
         return;
-    QFile file(QDir(root).filePath(QStringLiteral("portal-update-choices.json")));
-    watch.choices = file.open(QIODevice::ReadOnly) ? ::Updates::Choices::parse(file.readAll()) : ::Updates::Choices();
-    watch.pins = Pins(root);
+    if (watch.choicesRoot != root) {
+        watch.choicesRoot = root;
+        watch.choices = UpdateChoices(root);
+        watch.pins = Pins(root);
+    }
+    watch.choices.load();
     watch.pins.load();
 }
 
@@ -343,15 +347,28 @@ void UpdatesBackend::loadSaved(Watch& watch, const QString& instanceId)
 
 void UpdatesBackend::saveChoices(const QString& instanceId)
 {
-    const QString root = rootOf(instanceId);
-    if (root.isEmpty())
+    watchFor(instanceId).choices.save();
+    saveLater(instanceId);
+}
+
+// What somebody else has open right now is written once they let go of it.
+void UpdatesBackend::saveLater(const QString& instanceId)
+{
+    Watch& watch = watchFor(instanceId);
+    if (watch.savingLater || (!watch.pins.unsaved() && !watch.choices.unsaved()) || rootOf(instanceId).isEmpty())
         return;
-    const Watch& watch = watchFor(instanceId);
-    QSaveFile file(QDir(root).filePath(QStringLiteral("portal-update-choices.json")));
-    if (file.open(QIODevice::WriteOnly)) {
-        file.write(watch.choices.write());
-        file.commit();
-    }
+    watch.savingLater = true;
+    QTimer::singleShot(5000, this, [this, instanceId] {
+        Watch& watch = watchFor(instanceId);
+        watch.savingLater = false;
+        if (rootOf(instanceId).isEmpty())
+            return;
+        if (watch.pins.unsaved())
+            watch.pins.save();
+        if (watch.choices.unsaved())
+            watch.choices.save();
+        saveLater(instanceId);
+    });
 }
 
 void UpdatesBackend::reloadChoices(const QString& instanceId)
@@ -1573,6 +1590,7 @@ void UpdatesBackend::setPin(const QString& instanceId, const QString& key, bool 
     else
         watch.pins.unpin(pin);
     watch.pins.save();
+    saveLater(instanceId);
     publish(instanceId);
     emit choicesChanged(instanceId);
 }

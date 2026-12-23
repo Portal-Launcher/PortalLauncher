@@ -25,8 +25,15 @@ QString Pins::keyFor(const QString& provider, const QString& projectId)
 
 void Pins::load()
 {
+    if (m_unsaved) {
+        save();
+        return;
+    }
+    const auto data = m_file.read();
+    if (m_file.state() == KeptFile::State::Unreadable)
+        return;
     m_pins.clear();
-    if (const auto data = m_file.read(); data && !takeIn(*data))
+    if (data && !takeIn(*data))
         m_file.damaged();
 }
 
@@ -45,10 +52,12 @@ bool Pins::takeIn(const QByteArray& data)
 
 bool Pins::save()
 {
-    if (m_file.path().isEmpty() || !m_file.ready([this](const QByteArray& data) { return takeIn(data); }))
+    m_unsaved = !m_file.path().isEmpty();
+    if (!m_unsaved || !m_file.ready([this](const QByteArray& data) { return takeIn(data); }))
         return false;
     // No pins, no file.
-    return (m_pins.isEmpty() ? m_file.remove() : m_file.write(write(m_pins))).isEmpty();
+    m_unsaved = !(m_pins.isEmpty() ? m_file.remove() : m_file.write(write(m_pins))).isEmpty();
+    return !m_unsaved;
 }
 
 void Pins::pin(const QString& key, const QString& version)
@@ -89,6 +98,56 @@ QStringList Pins::withoutPinned(const QStringList& keys, const Pins& pins)
             out.append(key);
     }
     return out;
+}
+
+UpdateChoices::UpdateChoices(const QString& instanceRoot)
+    : m_file(fileIn(instanceRoot), QObject::tr("It could not be read, so updates you skipped are offered again."))
+{}
+
+QString UpdateChoices::fileIn(const QString& instanceRoot)
+{
+    return QDir(instanceRoot).filePath(QStringLiteral("portal-update-choices.json"));
+}
+
+void UpdateChoices::load()
+{
+    if (m_unsaved) {
+        save();
+        return;
+    }
+    const auto data = m_file.read();
+    if (m_file.state() == KeptFile::State::Unreadable)
+        return;
+    reasons.clear();
+    skips.clear();
+    if (data && !takeIn(*data))
+        m_file.damaged();
+}
+
+// Under what is here already.
+bool UpdateChoices::takeIn(const QByteArray& data)
+{
+    if (!QJsonDocument::fromJson(data).isObject())
+        return false;
+    const ::Updates::Choices there = parse(data);
+    for (auto it = there.reasons.begin(); it != there.reasons.end(); ++it) {
+        if (!reasons.contains(it.key()))
+            reasons.insert(it.key(), it.value());
+    }
+    for (auto it = there.skips.begin(); it != there.skips.end(); ++it) {
+        if (!skips.contains(it.key()))
+            skips.insert(it.key(), it.value());
+    }
+    return true;
+}
+
+bool UpdateChoices::save()
+{
+    m_unsaved = !m_file.path().isEmpty();
+    if (!m_unsaved || !m_file.ready([this](const QByteArray& data) { return takeIn(data); }))
+        return false;
+    m_unsaved = !m_file.write(write()).isEmpty();
+    return !m_unsaved;
 }
 
 }  // namespace Portal

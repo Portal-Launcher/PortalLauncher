@@ -195,6 +195,7 @@ class UpdatesBackend : public QObject {
     void loadChoices(Watch& watch, const QString& instanceId);
     void loadSaved(Watch& watch, const QString& instanceId);
     void saveChoices(const QString& instanceId);
+    void saveLater(const QString& instanceId);
     static QHash<QString, ::Updates::Offer> offersOf(const Watch& watch);
     ::Updates::Tally tallyFor(const QString& instanceId) const;
     QStringList countedKeys(const QString& instanceId) const;
