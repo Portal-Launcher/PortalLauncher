@@ -814,6 +814,24 @@ Check ($first.HasExited) 'the first had finished by then'
 $first.WaitForExit()
 Same $first.ExitCode 0 'the first one exits 0'
 
+Section 'the installer puts a version in while PortalUpdate.exe waits to do the same'
+$box = New-Box 'both'
+$dir = Join-Path $box 'LocalAppData\Programs\PortalLauncher'
+Same (Run $box '--quiet', '--version', '2.0.0' -environment $withSource) 0 '2.0.0 is installed'
+$staging = Join-Path $dir '.portal-update\2.1.0'
+Same (Run $null $dir, $address, '2.1.0' -program $Stage) 0 'the engine stages 2.1.0'
+$fake = Start-Process -FilePath (Join-Path $dir 'portallauncher.exe') -ArgumentList '--exit-after', '10' -PassThru
+$fake.WaitForExit()
+$helper = Join-Path $box 'PortalUpdate.exe'
+Copy-Item -LiteralPath (Join-Path $dir 'PortalUpdate.exe') $helper
+# A slow line (200 KB/s): the installer takes a few seconds, all of them with its lock held.
+$first = Run $box '--quiet', '--version', '2.1.0' -environment @{ PORTAL_INSTALLER_RELEASES = (Start-Releases $source -Rate 200000) } -NoWait
+Start-Sleep -Milliseconds 700
+Same (Run $box '--apply', $staging, '--pid', "$($fake.Id)" -program $helper) 0 'the update is in already: nothing to do, and no failure'
+Check ($first.WaitForExit(60000)) 'the installer ended'
+if ($first.HasExited) { Same $first.ExitCode 0 'and exits 0' } else { $first.Kill() }
+Test-Files $dir $v2
+
 if ($Window) {
     Section 'the window'
     $box = New-Box 'window'

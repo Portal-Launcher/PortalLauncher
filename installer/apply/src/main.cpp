@@ -425,7 +425,7 @@ int apply(const Options& o, const fs::path& dir, const Turn& turn, HMONITOR moni
         if (!halted() && !waitForProcess(o.pid, 0))
             r = std::unexpected(makeError(up::codes::running, "Portal Launcher did not close.", true));
         bool openAgain = false;  // the wait ended because Portal is open again
-        const bool in = r && !halted() && alreadyIn(dir, o.staging);
+        bool in = r && !halted() && alreadyIn(dir, o.staging);
         if (in)
             logLine(L"the update is in already");
         // Then whatever still holds Portal's files (a game's java.exe holds its agent jars): as long as it takes, since
@@ -490,6 +490,11 @@ int apply(const Options& o, const fs::path& dir, const Turn& turn, HMONITOR moni
                 r = std::unexpected(stop.stop_requested() ? makeError(up::codes::cancelled, "Stopped. Nothing was changed.")
                                                           : makeError(up::codes::busy, "The installer is at work on Portal.", true));
             }
+        }
+        // Asked again now that nobody else changes the install: the installer may have put this version in meanwhile.
+        if (r && !in && alreadyIn(dir, o.staging)) {
+            logLine(L"the update came in while this run waited");
+            in = true;
         }
         if (r && !in) {
             fs::path running = stepAside(dir);
