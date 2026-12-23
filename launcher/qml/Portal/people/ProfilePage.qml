@@ -1038,8 +1038,14 @@ FocusScope {
         menu: PackInviteMenu {
             id: packMenu
             personId: page.personId
-            name: page.name
+            onPicked: pack => {
+                const id = personId
+                privateAsk.ask(pack, () => Sharing.invite(pack, [id]))
+            }
         }
+    }
+    SharePrivateAsk {
+        id: privateAsk
     }
     LazyMenu {
         id: ownWays

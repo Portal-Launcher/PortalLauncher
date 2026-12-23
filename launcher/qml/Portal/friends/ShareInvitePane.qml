@@ -146,6 +146,14 @@ Item {
                 font.pixelSize: 12
                 activeFocusOnTab: false
 
+                // The same question as on the button beside it.
+                Keys.onPressed: event => {
+                    if (event.matches(StandardKey.Copy)) {
+                        event.accepted = true
+                        pane.copy()
+                    }
+                }
+
                 Accessible.role: Accessible.StaticText
                 Accessible.name: qsTr("Invite link: %1").arg(text)
             }
