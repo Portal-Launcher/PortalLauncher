@@ -385,7 +385,12 @@ void LifeKeeper::takeSessions()
         if (m_ledger.has(one.instanceId, one.start))
             continue;
         BaseInstance* instance = APPLICATION->instances()->getInstanceById(one.instanceId);
-        if (instance && !counted(instance))
+        const QString uuid = instance ? instance->settings()->get("uuid").toString() : QString();
+        if (instance && !counted(instance)) {
+            changed |= m_ledger.passOver(one.instanceId, uuid, one.start);
+            continue;
+        }
+        if (m_ledger.passedOver(one.instanceId, uuid, one.start))
             continue;
         Session session{ one.instanceId, {}, one.start, one.seconds, {}, 0, 0 };
         // One game can leave several: each stretch between two sleeps may be one of its own.
