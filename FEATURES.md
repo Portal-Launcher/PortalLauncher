@@ -14,13 +14,35 @@ Each of these works by itself. "Take it out" says what to remove when it is not 
 
 ## Badges
 
-**What you get.** Early supporter and Staff: things you can pick up and turn, and a small drawing of their own beside a name. Only the service gives them, and only the owner's admin page can give Staff. A tenth badge is one shape, one small drawing and one line in the service.
+**What you get.** Ten badges: Portal staff, Early supporter, Years on Portal, Creator, Contributor, Guide, Bug hunter, Translator, Tester and Locksmith. Each is a thing you can pick up and turn, with a small drawing of its own beside a name. "Badges" on your page opens all of them, with what each is for and how to get it, and there you choose the five that show and their order. A new one is told to you alone. None is for hours, and none is for coming back every day.
 
-**Where.** On a profile, beside names, and the Profiles tab of the admin page.
+**How they are had.** Only the service gives them. Early supporter goes by when the account was made, Years on Portal comes by itself, Creator is checked with Modrinth when somebody asks, the rest are given by hand on the owner's admin page. Staff can't be hidden.
 
-**Files.** `people/Badge*.qml`, `images/badges/`, `tools/dev/art/badges/`. Service: `BADGES` in `src/people.ts`. Website: `src/js/_profiles.js`.
+**Where.** On a profile, beside names, "Badges" in the search bar, the Profiles tab of the admin page, and `/help/badges` on the website.
 
-**Take it out.** Remove the QML files and the badges row in `ProfilePage.qml` and `PersonCard.qml`. Needs Profiles.
+**Files.** `people/Badge*.qml`, `images/badges/`, `tools/dev/art/badges/`. Service: `BADGES` in `src/people.ts`. Website: `src/help/39-badges.md`, `src/js/_badges.js`, `src/js/_turn.js`, `src/js/_admin-badges.js`.
+
+**Take it out.** Remove the QML files, `badgePicker` in `Main.qml`, the badges row in `ProfilePage.qml` and `PersonCard.qml`, and the notice in `NoticeSources.qml`. Needs Profiles.
+
+## Find a player
+
+**What you get.** Type any Minecraft name and see that player, also when they never used Portal: skin, the cape they wear, the names this PC knows, and Add friend and Follow. Somebody who hides everything and somebody who isn't on Portal look the same, so the page never tells which it is. Only Mojang is asked, and only when you press Enter.
+
+**Where.** "Find a player" in the search bar, on the Friends page and where a list of people is empty.
+
+**Files.** `people/FindPlayer.qml`, `lookUp` in `launcher/ui/shell/PeopleBackend.*`.
+
+**Take it out.** Remove the dialog, `findPlayer` in `Main.qml` and its rows in `CommandPalette.qml`. Needs Profiles.
+
+## When you joined
+
+**What you get.** "Playing since March 2014" and "On Portal since December 2026" on a profile. Mojang says the first only about the player who is signed in, so the launcher asks once and nobody can look it up about somebody else. Both have one choice of who sees them.
+
+**Where.** On a profile, and "When you joined" in its audience list.
+
+**Files.** `tellMinecraft` in `launcher/ui/shell/PeopleBackend.cpp`, `joined` in `people/PeopleWords.js`. Service: the part `joined` in `src/people.ts`.
+
+**Take it out.** Remove `tellMinecraft`, the line in `ProfilePage.qml` and the row in `ProfileAudience.qml`. Needs Profiles.
 
 ## Lifetime hours
 
@@ -28,7 +50,7 @@ Each of these works by itself. "Take it out" says what to remove when it is not 
 
 **Where.** Statistics, and your profile.
 
-**Files.** `launcher/lifetime/`, `people/LifeLine.qml`, `people/LifeSources.qml`, `images/firsts/`. Service: the `card` and `life` parts of `/me/later`.
+**Files.** `launcher/lifetime/`, `people/LifeLine.qml`, `people/LifeSources.qml`. Service: the `card` and `life` parts of `/me/later`.
 
 **Take it out.** Remove those files, the lifetime panel in `StatsPage.qml` and the hours in `ProfilePage.qml`. Statistics is then as it was.
 
@@ -44,7 +66,7 @@ Each of these works by itself. "Take it out" says what to remove when it is not 
 
 ## Following people
 
-**What you get.** Follow somebody without being friends. You see only what they made public, and hear about their reviews. They see who follows them and can remove anybody.
+**What you get.** Follow anybody without being friends. You see only what they made public, and hear about their reviews. They see who follows them and can remove anybody.
 
 **Where.** Follow on a stranger's profile; the lists under Followers on your own profile and in the Friends page's menu.
 

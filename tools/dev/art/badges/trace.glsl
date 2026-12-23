@@ -9,7 +9,7 @@ vec2 map(vec3 p) {
 #elif WHICH == 1
     grain_ = 2.; return map_staff(p);
 #else
-    grain_ = WHICH == 3 || WHICH == 5 ? 1.4 : WHICH == 8 ? 1.7 : WHICH == 9 ? 2. : WHICH == 6 ? 1. : 3.; return map_parts(p);
+    grain_ = WHICH == 3 || WHICH == 5 ? 1.4 : WHICH == 8 ? 1.7 : WHICH == 9 ? 2. : WHICH == 6 || WHICH == 7 ? 1. : 3.; return map_parts(p);
 #endif
 }
 
@@ -100,7 +100,7 @@ void main() {
             lean = (vec2(hash12(ip + 17.), hash12(ip + 43.)) - .5) * .06;
             if (what == CRACKED) {
                 // one crack from end to end, bent every few pixels, on the sides it runs along
-                int side = an.x > .6 ? 0 : an.y > .6 ? 1 : 2;
+                int side = an.z > .6 ? 2 : an.x > .6 ? 0 : 1;
                 if (side != run_) {
                     float along = floor(w[run_]), over = floor(w[3 - side - run_]) + .5, seg = along * .25 + 40.;
                     float mid = (mix(hash12(vec2(floor(seg), w.w)), hash12(vec2(floor(seg) + 1., w.w)), fract(seg)) - .5) * 7.;

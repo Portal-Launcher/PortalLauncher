@@ -211,7 +211,7 @@ void map_creator(vec3 q) {
     // the top: light between dark and pale, seen through a grid of three by three
     vec3 t = k - vec3(0, 6.4, 0);
     put(cut_(t, vec3(16.2, 2.8, 16.2), 1.), TINT, vec4(t, 45.), DARK, .16);
-    power = .6 + 1.2 * o; put(cut_(t - vec3(0, 2.5, 0), vec3(12.4, .8, 12.4), .2), PORTAL, vec4(t.xz * .9, t.y, 0.), PALE, 0.);
+    power = .6 + .7 * o; put(cut_(t - vec3(0, 2.5, 0), vec3(12.4, .8, 12.4), .2), PORTAL, vec4(t.xz * .9, t.y, 0.), PALE, 0.);
     vec2 c = abs(t.xz); float bar = min(abs(c.x - 4.2), abs(c.y - 4.2)) - .9;
     put(max(max(bar, max(c.x, c.y) - 12.6), abs(t.y - 3.) - 1.1), TINT, vec4(t, 46.), PALE, .24);
     put(max(cut_(t - vec3(0, 2.6, 0), vec3(16.4, 1.6, 16.4), .8), 12.2 - max(c.x, c.y)), TINT, vec4(t, 47.), PALE, .24);
@@ -224,7 +224,7 @@ void map_years(vec3 q) {
     put(cut_(k - vec3(0, -9.4, 0), vec3(19., 1.4, 19.), .8), TINT, vec4(k, 51.), DARK, .12);
     put(cut_(k - vec3(0, -2.6, 0), vec3(15.4, 6., 15.4), 1.), TINT, vec4(k, 52.), VIOLET, .55);
     // its filling is the light itself
-    power = 1.25; put(cut_(k - vec3(0, -3., 0), vec3(15.7, 1.5, 15.7), .2), PORTAL, facing(vec3(k.x, (k.y + 3.) * 2., k.z), vec3(1.), 1.), PALE, 0.);
+    power = 1.25; put(cut_(k - vec3(0, -3., 0), vec3(15.7, 1.5, 15.7), .2), PORTAL, facing(vec3(k.x, k.y + 3., k.z), vec3(1.), 1.), PALE, 0.);
     // the icing, running down by whole pixels
     float side = abs(k.x) > abs(k.z) ? k.z : k.x, drip = floor(hash12(vec2(floor((side + 40.) / 3.9), 3.)) * 4.) * 1.5;
     put(max(cut_(k - vec3(0, 1.2, 0), vec3(16.4, 5., 16.4), 1.2), 2.4 - drip - k.y) * .7, TINT, vec4(k, 53.), PALE * 1.2, .34);
@@ -241,7 +241,7 @@ void map_years(vec3 q) {
         float w = float[8](1.7, 2.9, 3.5, 3.4, 2.7, 1.9, 1.2, .6)[i];
         flame = min(flame, box(f - vec3(0, 1.6 * float(i) + .8, 0), vec3(w, .82, w), .1));
     }
-    put(flame * .8, SPARK, vec4(f, 0.), f.y < 1.6 ? vec3(.42, .06, .95) : f.y < 6.4 ? vec3(.88, .27, .58) : ROSE * .8, 0.);
+    put(flame * .8, SPARK, vec4(f, 0.), f.y < 1.6 ? vec3(.42, .06, .95) : f.y < 7.4 && abs(cos(t) * q.x + sin(t) * q.z) < 1.9 ? vec3(1., .58, .84) : ROSE * .8, 0.);
 }
 // Guide: a lantern held out for somebody who is stuck. It is brightest when it looks at you.
 void map_guide(vec3 q) {
@@ -259,7 +259,7 @@ void map_guide(vec3 q) {
     put(cut_(b - vec3(0, 17., 0), vec3(9.8, 2.4, 9.8), 1.6), TINT, vec4(b, 65.), DARK, .15);
     put(cut_(b - vec3(0, 20.4, 0), vec3(5., 1.8, 5.), 1.), TINT, vec4(b, 66.), DARK, .15);
     vec3 r = turnY(k, -.50) - vec3(0, 23.4, 0);
-    put(max(cut_(r, vec3(6.6, 5.6, 1.5), 1.8), -cut_(r, vec3(3.9, 2.9, 9.), 1.2)), TINT, vec4(r, 67.), VIOLET, .2);
+    put(max(max(cut_(vec3(r.xy, 0.), vec3(6.6, 5.6, 9.), 1.8), abs(r.z) - 1.5), -cut_(r, vec3(3.9, 2.9, 9.), 1.2)), TINT, vec4(r, 67.), VIOLET, .2);
 }
 // Locksmith: a padlock of obsidian. Light in the keyhole; turned round, it has sprung open.
 void map_lock(vec3 q) {
@@ -276,9 +276,10 @@ void map_lock(vec3 q) {
     put(max(max(hole - .7, -(hole - .2)), abs(b.z) - 8.), TINT, vec4(b, 92.), PALE, .22);
     vec3 e = vec3(abs(b.x) - 14.4, abs(b.y) - 11., b.z);
     put(cut_(e, vec3(2.9, 2.9, 8.2), 1.), TINT, vec4(e, 93.), PALE, .24);
-    vec3 s = k - vec3(-9.2, 9. + 7. * open_, 0.); s = turnY(s, .75 * open_); s.x -= 9.2;
+    float up = smoothstep(0., .55, open_), sw = smoothstep(.55, 1., open_);    // it lifts out first, then swings
+    vec3 s = k - vec3(-9.2, 9. + 7. * up, 0.); s = turnY(s, .75 * sw); s.x -= 9.2;
     float bow = max(max(cut_(vec3(s.x, s.y - 3.4, 0.), vec3(12., 13., 9.), 5.), abs(s.z) - 3.2), -cut_(s - vec3(0, 1., 0), vec3(6.4, 9.8, 9.), 3.));
-    bow = max(bow, s.x > 0. ? -6.8 + 4. * open_ - s.y : -99.);
+    bow = max(bow, s.x > 0. ? -6.8 + 4. * up - s.y : -99.);
     put(bow * .9, TINT, vec4(s, 94.), VIOLET * 1.3, .2);
 }
 vec2 map_parts(vec3 p) {

@@ -353,7 +353,7 @@ void PeopleBackend::follow(const QString& id, const QString& name, bool on)
         }
         emit followed(plain, on);
         if (on)
-            say(str("success"), tr("Following %1").arg(name), tr("Their public reviews come first in Discover. They can see that you follow them."));
+            say(str("success"), tr("Following %1").arg(name), tr("What they make public comes first for you, such as reviews in Discover. They can see that you follow them."));
         if (!m_follows.isEmpty())
             loadFollows(false);
     });

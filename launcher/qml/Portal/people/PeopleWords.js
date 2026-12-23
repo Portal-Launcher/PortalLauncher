@@ -132,7 +132,7 @@ const badges = {
              how: QT_TR_NOOP("Only for the people who make Portal. It always shows, so nobody can pretend to be one.") },
     early: { by: "date", name: QT_TR_NOOP("Early supporter"), says: QT_TR_NOOP("Was here before almost anybody else."), since: QT_TR_NOOP("Here since %1"),
              how: QT_TR_NOOP("For the first players to join Portal. Once that time is over, nobody new can get it.") },
-    years: { by: "date", name: QT_TR_NOOP("Years on Portal"), says: QT_TR_NOOP("A candle for being here this long."), since: QT_TR_NOOP("Here since %1"),
+    years: { by: "date", name: QT_TR_NOOP("Years on Portal"), says: QT_TR_NOOP("A candle for being here this long."), since: QT_TR_NOOP("Reached in %1"),
              how: QT_TR_NOOP("Comes by itself when you have been on Portal for a year, and counts on every year after.") },
     creator: { by: "self", name: QT_TR_NOOP("Creator"), says: QT_TR_NOOP("Makes mods or packs that other people play."), since: QT_TR_NOOP("Creator since %1"),
                how: QT_TR_NOOP("Have a mod or a pack on Modrinth that everybody can see, connect that account, and press Check.") },
