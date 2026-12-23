@@ -847,7 +847,7 @@ Item {
         id: sidebar
         z: 5
         height: parent.height
-        current: shell.page === "instance" ? "library" : shell.page
+        current: shell.person !== null && shell.person.id === People.myId ? "profile" : shell.page === "instance" ? "library" : shell.page
         compact: shell.compactSidebar
         onNavigate: name => shell.go(name)
         onOpenInstance: instance => shell.openInstance(instance)

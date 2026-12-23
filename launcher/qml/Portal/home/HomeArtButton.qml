@@ -2,8 +2,8 @@ import QtQuick
 import QtQuick.Templates as T
 import Portal
 
-// A button that sits on artwork: dark see-through plate, white ink. Used on
-// the hero for the shortcut into a world or server, and for the welcome art.
+// The quiet piece beside Play, as solid on a picture as on the page. Used on the hero for the
+// shortcut into a world or server, and for the welcome art.
 T.Button {
     id: control
 
@@ -24,18 +24,15 @@ T.Button {
     readonly property real fixedWidth: (iconName.length > 0 || hasPicture ? leadSize + 8 : 0) + (detail.length > 0 ? detailRow.implicitWidth + 8 : 0)
 
     implicitHeight: pill ? 36 : 48
+    readonly property int thickness: pill ? Theme.depth : Theme.depthLg
     implicitWidth: Math.ceil(label.implicitWidth + fixedWidth + sidePadding * 2)
     hoverEnabled: true
     focusPolicy: Qt.StrongFocus
-    scale: down ? Theme.pressScale : 1
-    opacity: enabled ? 1 : 0.5
+    topPadding: enabled ? body.travel : 0
+    bottomPadding: enabled ? thickness - topPadding : 0
 
     Accessible.role: Accessible.Button
     Accessible.name: detail.length > 0 ? text + ", " + detail : text
-
-    Behavior on scale {
-        NumberAnimation { duration: Theme.instant; easing.type: Easing.OutCubic }
-    }
 
     Accessible.onPressAction: clicked()
 
@@ -58,7 +55,7 @@ T.Button {
                 visible: control.iconName.length > 0 && !control.hasPicture
                 name: control.iconName
                 size: 16
-                color: Theme.onArt
+                color: control.enabled ? Theme.text : Theme.textDisabled
                 anchors.verticalCenter: parent.verticalCenter
             }
             HomeServerMark {
@@ -77,7 +74,7 @@ T.Button {
                 text: control.text
                 role: "strong"
                 font.weight: control.pill ? Font.Medium : Font.DemiBold
-                color: Theme.onArt
+                color: control.enabled ? Theme.text : Theme.textDisabled
                 anchors.verticalCenter: parent.verticalCenter
             }
             Row {
@@ -91,29 +88,25 @@ T.Button {
                     text: control.detail
                     role: "small"
                     tabular: true
-                    color: control.live ? Theme.onArtMuted : Theme.onArtDim
+                    color: control.live && control.enabled ? Theme.textMuted : Theme.textDim
                     anchors.verticalCenter: parent.verticalCenter
                 }
             }
         }
     }
 
-    background: Rectangle {
-        radius: control.pill ? height / 2 : Theme.radius
-        color: control.down ? Theme.artPlateDown : control.hovered ? Theme.artPlateHover : Theme.artPlate
-        border.width: 1
-        border.color: control.hovered || control.visualFocus ? Theme.onArtLineStrong : Theme.onArtLine
-
-        Behavior on color {
-            ColorAnimation { duration: Theme.fast }
+    background: Item {
+        Block {
+            id: body
+            anchors.fill: parent
+            depth: control.thickness
+            level: !control.enabled
+            down: control.down
+            face: !control.enabled ? Theme.pieceOff : control.down ? Theme.pieceDown : control.hovered ? Theme.pieceHover : Theme.piece
         }
-        Behavior on border.color {
-            ColorAnimation { duration: Theme.fast }
-        }
-
         FocusRing {
             visible: control.visualFocus
-            ringRadius: parent.radius
+            ringRadius: Theme.radiusPiece
         }
     }
 

@@ -30,7 +30,10 @@ T.Button {
     readonly property string step: toWorld && Together.visit.host === friendId ? (Together.visit.step || "") : ""
     readonly property bool reaching: step === "asking" || step === "waiting" || step === "connecting" || step === "matching" || step === "starting"
 
-    readonly property color ink: primary ? Theme.accentInk : Theme.text
+    readonly property color ink: primary ? Theme.portalInk : Theme.text
+    // On its way, or there: it has gone in.
+    readonly property bool sunk: running || working
+    readonly property int thickness: large ? Theme.depthLg : Theme.depthSm
     readonly property bool installing: invite !== null && invite.state === "installing"
     readonly property LaunchState launch: LaunchState {
         instance: button.instance
@@ -51,7 +54,8 @@ T.Button {
     implicitWidth: Math.max(large ? 128 : 64, row.implicitWidth + (large ? 40 : 24))
     hoverEnabled: true
     focusPolicy: Qt.StrongFocus
-    scale: down && !working && !running ? Theme.pressScale : 1
+    topPadding: sunk ? 2 : body.travel
+    bottomPadding: sunk ? 1 : thickness - topPadding
 
     Accessible.role: Accessible.Button
     Accessible.name: toWorld ? qsTr("%1, %2").arg(text).arg(friendName)
@@ -69,9 +73,6 @@ T.Button {
         event.accepted = true
     }
 
-    Behavior on scale {
-        NumberAnimation { duration: Theme.instant; easing.type: Easing.OutCubic }
-    }
     Behavior on implicitWidth {
         NumberAnimation { duration: Theme.normal; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
     }
@@ -80,12 +81,13 @@ T.Button {
         Row {
             id: row
             anchors.centerIn: parent
-            spacing: 6
+            spacing: button.large ? 10 : 6
 
-            Icon {
-                visible: !button.working && !button.running
-                name: button.failed ? "circle-alert" : button.toWorld ? (button.world === "open" ? "play" : "door-open") : button.instance === null ? "download" : "play"
-                size: button.large ? 17 : 14
+            // Only the large one, that leads the page, has a mark beside its word.
+            PlayMark {
+                visible: (button.large || button.failed) && !button.working && !button.running
+                kind: button.failed ? "circle-alert" : button.toWorld ? (button.world === "open" ? "play" : "door-open") : button.instance === null ? "download" : "play"
+                size: button.large ? 16 : 14
                 color: button.failed ? Theme.danger : button.ink
                 anchors.verticalCenter: parent.verticalCenter
             }
@@ -116,32 +118,29 @@ T.Button {
         }
     }
 
-    background: Rectangle {
-        radius: Theme.radius
-        color: button.running || button.working || button.failed ? Theme.raised
-             : button.primary ? (button.down ? Theme.accentPressed : button.hovered ? Theme.accentHover : Theme.accent)
-             : (button.down ? Theme.pressed : button.hovered ? Theme.hover : Theme.raised)
-        border.width: button.working || button.failed || !button.primary ? 1 : 0
-        border.color: button.failed ? Theme.danger : Theme.line
-
-        Behavior on color {
-            ColorAnimation { duration: Theme.fast }
+    background: Item {
+        Groove {
+            anchors.fill: parent
+            visible: button.sunk
+            floor: button.hovered ? Theme.raised : Theme.groove
+            fill: button.working && !button.toWorld ? button.progress : 0
+            fillColor: Theme.mix(Theme.groove, Theme.portal, 0.62)
         }
-
-        Rectangle {
-            visible: button.working && !button.toWorld
-            width: Math.max(parent.radius * 2, parent.width * button.progress)
-            height: parent.height
-            radius: parent.radius
-            color: Theme.alpha(Theme.accent, 0.28)
-
-            Behavior on width {
-                NumberAnimation { duration: Theme.normal; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.standard }
-            }
+        Block {
+            id: body
+            anchors.fill: parent
+            visible: !button.sunk
+            depth: button.thickness
+            down: button.down
+            readonly property bool violet: button.primary && !button.failed
+            face: violet ? (down ? Theme.portalDown : button.hovered ? Theme.portalHover : Theme.portal)
+                         : (down ? Theme.pieceDown : button.hovered ? Theme.pieceHover : Theme.piece)
+            lit: violet ? Theme.portalLit : Theme.pieceLit
+            side: violet ? Theme.portalSide : Theme.pieceSide
         }
-
         FocusRing {
             visible: button.visualFocus
+            ringRadius: Theme.radiusPiece
         }
     }
 

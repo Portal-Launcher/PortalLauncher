@@ -3,16 +3,16 @@ import QtQuick.Templates as T
 import Portal
 import Portal.Backend
 
-// The big Play control. Shows the launch stage and progress while starting,
-// turns into Stop while the game runs, and carries a small menu of other
-// ways to launch.
+// The big Play control: the violet piece, cut in two, with a small menu of other ways to launch
+// on its arrow. Pressed, the whole of it goes into the page and stays in while the game starts and
+// runs: the portal fills its place as the start comes along, and then it is Stop. Same place and
+// same width in every state.
 Item {
     id: launcher
 
     property var instance: null
     property var detail: null
     // The page's accent: launch progress fills with it.
-    property color tint: Theme.accent
 
     signal settingsRequested()
 
@@ -23,7 +23,6 @@ Item {
     readonly property bool running: launch.running
     readonly property bool failed: launch.phase === "failed"
     readonly property bool idle: !launching && !running
-    readonly property color dark: Theme.alpha(Theme.obsidian, 0.88)
     // Nothing to start: no instance yet, or one whose version file cannot be read. A game already
     // going can still be stopped.
     readonly property bool playable: instance !== null && (instance.versionKnown || !idle)
@@ -60,7 +59,8 @@ Item {
         // Qt presses a button on Space alone.
         Keys.onReturnPressed: event => { if (!event.isAutoRepeat) click() }
         Keys.onEnterPressed: event => { if (!event.isAutoRepeat) click() }
-        scale: down ? Theme.pressScale : 1
+        topPadding: launcher.idle ? body.travel : 2
+        bottomPadding: launcher.idle ? Theme.depthLg - topPadding : 1
         // What a press would do shows under the pointer, and with the keyboard on the button.
         readonly property bool hot: hovered || visualFocus
 
@@ -70,48 +70,37 @@ Item {
 
         onClicked: Library.press(launcher.instance)
 
-        Behavior on scale {
-            NumberAnimation { duration: Theme.instant; easing.type: Easing.OutCubic }
-        }
-
-        background: Rectangle {
-            topLeftRadius: Theme.radius
-            bottomLeftRadius: Theme.radius
-            topRightRadius: launcher.idle ? 0 : Theme.radius
-            bottomRightRadius: launcher.idle ? 0 : Theme.radius
-            color: {
-                if (launcher.running)
-                    return main.hot ? Theme.danger : launcher.dark
-                if (launcher.launching || (launcher.failed && !main.hot))
-                    return launcher.dark
-                return main.down ? Theme.accentPressed : main.hovered ? Theme.accentHover : Theme.accent
+        background: Item {
+            Groove {
+                anchors.fill: parent
+                visible: !launcher.idle
+                floor: main.hot ? (main.down ? Theme.pressed : Theme.raised) : Theme.groove
+                fill: launcher.launching && !main.hot ? launcher.launch.progress : 0
             }
-
-            Behavior on color {
-                ColorAnimation { duration: Theme.fast }
+            Block {
+                id: body
+                anchors.fill: parent
+                visible: launcher.idle
+                depth: Theme.depthLg
+                rightRadius: 0
+                down: main.down
+                face: launcher.failed ? (main.down ? Theme.pieceDown : main.hovered ? Theme.pieceHover : Theme.piece)
+                    : main.down ? Theme.portalDown : main.hovered ? Theme.portalHover : Theme.portal
+                lit: launcher.failed ? Theme.pieceLit : Theme.portalLit
+                side: launcher.failed ? Theme.pieceSide : Theme.portalSide
             }
-
-            border.width: launcher.failed && !main.hot ? 1 : 0
-            border.color: Theme.danger
-
-            // Launch progress fills the button from the left.
-            Rectangle {
-                visible: launcher.launching
-                width: parent.width * launcher.launch.progress
-                height: parent.height
-                topLeftRadius: Theme.radius
-                bottomLeftRadius: Theme.radius
-                topRightRadius: width > parent.width - 4 ? Theme.radius : 0
-                bottomRightRadius: topRightRadius
-                color: Theme.alpha(launcher.tint, 0.5)
-
-                Behavior on width {
-                    NumberAnimation { duration: Theme.normal; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.standard }
-                }
+            // Before there is anything to measure a short piece runs along the floor of the groove.
+            LaunchLine {
+                visible: launcher.launching && !launcher.launch.measured
+                x: 1
+                y: parent.height - 4
+                width: parent.width - 2
+                height: 3
+                instance: launcher.instance
             }
-
             FocusRing {
                 visible: main.visualFocus
+                ringRadius: Theme.radiusPiece
             }
         }
 
@@ -123,17 +112,17 @@ Item {
 
                 readonly property bool said: launcher.failed && !main.hot
 
-                Icon {
-                    name: launcher.failed ? (main.hot ? "rotate-ccw" : "triangle-alert") : launcher.launch.blocked ? "log-in" : "play"
-                    size: launcher.failed ? 16 : 18
-                    color: parent.said ? Theme.danger : Theme.accentInk
+                PlayMark {
+                    kind: launcher.failed ? (main.hot ? "rotate-ccw" : "triangle-alert") : launcher.launch.blocked ? "log-in" : "play"
+                    size: 16
+                    color: parent.said ? Theme.danger : launcher.failed ? Theme.text : Theme.portalInk
                     anchors.verticalCenter: parent.verticalCenter
                 }
                 Label {
                     id: idleWord
                     text: launcher.failed ? (main.hot ? qsTr("Try again") : qsTr("Didn't start")) : launcher.launch.word
                     role: "title"
-                    color: parent.said ? Theme.onArt : Theme.accentInk
+                    color: launcher.failed ? Theme.text : Theme.portalInk
                     anchors.verticalCenter: parent.verticalCenter
                 }
             }
@@ -143,60 +132,43 @@ Item {
                 anchors.centerIn: parent
                 spacing: 9
 
-                Icon {
+                PlayMark {
                     visible: main.hot
-                    name: "square"
-                    size: 14
-                    color: Theme.dangerInk
+                    kind: "stop"
+                    size: 16
+                    color: Theme.danger
                     anchors.verticalCenter: parent.verticalCenter
                 }
                 Label {
                     text: main.hot ? qsTr("Stop") : qsTr("Playing")
                     role: "title"
-                    color: main.hot ? Theme.dangerInk : Theme.onArt
+                    color: main.hot ? Theme.danger : Theme.text
                     anchors.verticalCenter: parent.verticalCenter
                 }
             }
 
-            Item {
-                visible: launcher.launching
+            LaunchWords {
+                visible: launcher.launching && !main.hot
                 anchors.fill: parent
+                launch: launcher.launch
+                filled: launcher.launch.progress > 0 ? width * launcher.launch.progress : 0
+            }
+            Row {
+                visible: launcher.launching && main.hot
+                anchors.centerIn: parent
+                spacing: 9
 
                 Icon {
-                    id: cancelIcon
-                    x: 14
-                    anchors.verticalCenter: parent.verticalCenter
-                    name: main.hot ? "x" : "loader-circle"
+                    name: "x"
                     size: 16
-                    color: Theme.onArt
-
-                    RotationAnimator on rotation {
-                        running: launcher.launching && !main.hot && launcher.visible && !Pace.asleep && !Theme.reduceMotion
-                        from: 0
-                        to: 360
-                        duration: Theme.turn
-                        loops: Animation.Infinite
-                    }
-                    onNameChanged: rotation = 0
+                    color: Theme.text
+                    anchors.verticalCenter: parent.verticalCenter
                 }
                 Label {
-                    anchors.left: cancelIcon.right
-                    anchors.leftMargin: 10
-                    anchors.right: percent.left
-                    anchors.rightMargin: 8
+                    text: qsTr("Cancel launch")
+                    role: "title"
+                    color: Theme.text
                     anchors.verticalCenter: parent.verticalCenter
-                    text: main.hot ? qsTr("Cancel launch") : launcher.launch.stage
-                    role: "strong"
-                    color: Theme.onArt
-                }
-                Label {
-                    id: percent
-                    anchors.right: parent.right
-                    anchors.rightMargin: 14
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: launcher.launch.percent
-                    role: "meta"
-                    color: Theme.onArtMuted
                 }
             }
         }
@@ -225,16 +197,24 @@ Item {
 
         onClicked: launchMenu.popup(caret, caret.width - launchMenu.width, caret.height + 6)
 
-        background: Rectangle {
-            topRightRadius: Theme.radius
-            bottomRightRadius: Theme.radius
-            color: caret.down || launchMenu.visible ? Theme.accentPressed : caret.hovered ? Theme.accentHover : Theme.accent
+        topPadding: arrowBody.travel
+        bottomPadding: Theme.depthLg - topPadding
 
-            Behavior on color {
-                ColorAnimation { duration: Theme.fast }
+        background: Item {
+            Block {
+                id: arrowBody
+                anchors.fill: parent
+                depth: Theme.depthLg
+                leftRadius: 0
+                down: caret.down || launchMenu.visible
+                face: launcher.failed ? (down ? Theme.pieceDown : caret.hovered ? Theme.pieceHover : Theme.piece)
+                    : down ? Theme.portalDown : caret.hovered ? Theme.portalHover : Theme.portal
+                lit: launcher.failed ? Theme.pieceLit : Theme.portalLit
+                side: launcher.failed ? Theme.pieceSide : Theme.portalSide
             }
             FocusRing {
                 visible: caret.visualFocus
+                ringRadius: Theme.radiusPiece
             }
         }
         contentItem: Item {
@@ -242,7 +222,7 @@ Item {
                 anchors.centerIn: parent
                 name: "chevron-down"
                 size: 16
-                color: Theme.accentInk
+                color: launcher.failed ? Theme.text : Theme.portalInk
             }
         }
         Tip {

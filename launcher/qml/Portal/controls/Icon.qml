@@ -11,7 +11,7 @@ Text {
 
     width: size
     height: size
-    text: IconMap.glyph(name)
+    text: name === "play" ? "" : IconMap.glyph(name)
     textFormat: Text.PlainText
     color: Theme.textMuted
     font.family: Theme.fontIcons
@@ -19,4 +19,15 @@ Text {
     horizontalAlignment: Text.AlignHCenter
     verticalAlignment: Text.AlignVCenter
     renderType: Text.CurveRendering
+
+    // Play is a solid mark wherever it is asked for, never the hollow one of the set.
+    // Loaded by address: the mark itself uses icons.
+    Loader {
+        id: solid
+        active: icon.name === "play"
+        source: active ? "PlayMark.qml" : ""
+
+        Binding { target: solid.item; property: "size"; value: icon.size; when: solid.item !== null }
+        Binding { target: solid.item; property: "color"; value: icon.color; when: solid.item !== null }
+    }
 }

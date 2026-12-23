@@ -143,23 +143,24 @@ SetupStep {
                     NumberAnimation { duration: Theme.slow; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
                 }
             }
-            Rectangle {
+            Block {
+                id: vanillaPlay
                 anchors.right: parent.right
                 anchors.rightMargin: 14
                 y: parent.height - vanilla.textHeight - height / 2
                 width: 44
                 height: 44
-                radius: 22
-                color: vanilla.hovered ? Theme.accentHover : Theme.accent
-                border.width: 3
-                border.color: vanilla.hovered ? Theme.raised : Theme.surface
+                depth: Theme.depthLg
+                down: vanilla.down
+                face: vanilla.down ? Theme.portalDown : vanilla.hovered ? Theme.portalHover : Theme.portal
+                lit: Theme.portalLit
+                side: Theme.portalSide
 
-                Icon {
-                    anchors.centerIn: parent
-                    anchors.horizontalCenterOffset: 1
-                    name: "play"
-                    size: 17
-                    color: Theme.accentInk
+                PlayMark {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    y: Math.round((vanillaPlay.faceHeight - height) / 2) + vanillaPlay.travel
+                    size: 16
+                    color: Theme.portalInk
                 }
             }
             Column {

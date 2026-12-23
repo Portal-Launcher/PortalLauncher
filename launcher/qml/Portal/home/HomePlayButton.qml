@@ -3,9 +3,10 @@ import QtQuick.Templates as T
 import Portal
 import Portal.Backend
 
-// The big Play on the hero. While the game starts it says what is happening
-// and how far along it is, and a click cancels. While the game runs it says so,
-// and turns into Stop under the pointer. A start that fails says it for a moment.
+// The big Play on the hero: a piece cut from the portal. Pressed it goes into the page and stays in,
+// and the portal fills the place it went into while the game starts; it says what is happening and
+// how far along it is, and a press cancels. While the game runs it is still in, says so, and offers
+// Stop. When the game closes it comes back out. A start that fails says it for a moment.
 T.Button {
     id: control
 
@@ -19,25 +20,24 @@ T.Button {
     readonly property bool busy: launch.busy
     readonly property bool failed: launch.phase === "failed"
     readonly property bool hot: hovered || visualFocus
-    readonly property color ink: running ? (hot ? Theme.dangerInk : Theme.onArt) : launching || failed ? Theme.onArt : Theme.accentInk
+    // In the page, not standing out of it.
+    readonly property bool sunk: busy
+    readonly property color ink: running && hot ? Theme.danger : sunk ? Theme.text : failed ? (hot ? Theme.text : Theme.danger) : Theme.portalInk
 
     // What its words need, for a language with longer ones.
-    readonly property real needed: Math.ceil(says.implicitWidth) + 40
+    readonly property real needed: Math.ceil(says.implicitWidth) + 48
 
     implicitWidth: Math.max(208, needed)
     implicitHeight: 48
     hoverEnabled: true
     focusPolicy: Qt.StrongFocus
-    scale: down ? Theme.pressScale : 1
+    topPadding: sunk ? 2 : body.travel
+    bottomPadding: sunk ? 1 : Theme.depthLg - topPadding
 
     Accessible.role: Accessible.Button
     Accessible.name: running ? qsTr("Stop") : launching ? qsTr("Cancel launch") : qsTr("Play")
     Accessible.description: launch.sentence
     Accessible.onPressAction: clicked()
-
-    Behavior on scale {
-        NumberAnimation { duration: Theme.instant; easing.type: Easing.OutCubic }
-    }
 
     onClicked: Library.press(instance)
     Keys.onReturnPressed: event => {
@@ -49,28 +49,36 @@ T.Button {
             clicked()
     }
 
-    background: Rectangle {
-        radius: Theme.radius
-        color: control.running ? (control.hot ? Theme.danger : Theme.artTag)
-             : control.launching || control.failed ? Theme.artTag
-             : control.down ? Theme.accentPressed : control.hovered ? Theme.accentHover : Theme.accent
-        border.width: control.busy || control.failed ? 1 : 0
-        border.color: control.failed ? Theme.danger : Theme.onArtLine
-
-        Behavior on color {
-            ColorAnimation { duration: Theme.fast }
+    background: Item {
+        Groove {
+            anchors.fill: parent
+            visible: control.sunk
+            floor: control.hot ? (control.down ? Theme.pressed : Theme.raised) : Theme.groove
+            fill: control.launching && !control.hot ? control.launch.progress : 0
         }
-
+        Block {
+            id: body
+            anchors.fill: parent
+            visible: !control.sunk
+            depth: Theme.depthLg
+            down: control.down
+            face: control.failed ? (control.down ? Theme.pieceDown : control.hovered ? Theme.pieceHover : Theme.piece)
+                : control.down ? Theme.portalDown : control.hovered ? Theme.portalHover : Theme.portal
+            lit: control.failed ? Theme.pieceLit : Theme.portalLit
+            side: control.failed ? Theme.pieceSide : Theme.portalSide
+        }
+        // Before there is anything to measure a short piece runs along the floor of the groove.
         LaunchLine {
-            x: 14
-            y: parent.height - 9
-            width: parent.width - 28
+            visible: control.launching && !control.launch.measured
+            x: 1
+            y: parent.height - 4
+            width: parent.width - 2
             height: 3
             instance: control.instance
         }
-
         FocusRing {
             visible: control.visualFocus
+            ringRadius: Theme.radiusPiece
         }
     }
 
@@ -79,13 +87,13 @@ T.Button {
             id: says
             anchors.centerIn: parent
             visible: !control.launching || control.hot
-            spacing: 9
+            spacing: 10
 
-            Icon {
+            PlayMark {
                 visible: !(control.running && !control.hot)
-                name: control.running ? "square" : control.launching ? "x" : control.failed ? (control.hot ? "rotate-ccw" : "triangle-alert") : control.launch.blocked ? "log-in" : "play"
-                size: control.busy ? 15 : 18
-                color: control.failed && !control.hot ? Theme.danger : control.ink
+                kind: control.running ? "stop" : control.launching ? "x" : control.failed ? (control.hot ? "rotate-ccw" : "triangle-alert") : control.launch.blocked ? "log-in" : "play"
+                size: 16
+                color: control.ink
                 anchors.verticalCenter: parent.verticalCenter
             }
             Label {
@@ -100,31 +108,11 @@ T.Button {
         }
 
         // What the launch is doing, until the pointer or focus asks for Cancel.
-        Item {
+        LaunchWords {
             anchors.fill: parent
-            anchors.leftMargin: 14
-            anchors.rightMargin: 14
-            anchors.bottomMargin: 6
             visible: control.launching && !control.hot
-
-            Label {
-                anchors.left: parent.left
-                anchors.right: percent.left
-                anchors.rightMargin: 8
-                anchors.verticalCenter: parent.verticalCenter
-                text: control.launch.stage
-                role: "strong"
-                color: Theme.onArt
-            }
-            Label {
-                id: percent
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
-                text: control.launch.percent
-                role: "small"
-                tabular: true
-                color: Theme.onArtMuted
-            }
+            launch: control.launch
+            filled: control.launch.progress > 0 ? width * control.launch.progress : 0
         }
     }
 
