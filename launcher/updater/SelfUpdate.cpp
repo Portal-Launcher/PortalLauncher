@@ -681,7 +681,22 @@ void Flow::lookForInstaller()
     m_installerTimer.stop();
     m_handedOver = false;
     m_leftToInstaller = false;
+    lostStaged(true);
     emit changed();
+}
+
+bool Flow::lostStaged(bool lookAgain)
+{
+    // The installer takes every staged update away when it is done, and leaves Portal open when it had nothing to change.
+    if (!m_stagedReady || m_port->complete(stagingFor(m_release.version)))
+        return false;
+    dropStaged();
+    if (lookAgain) {
+        check(true);
+        if (!m_checking)
+            decide();
+    }
+    return true;
 }
 
 void Flow::cancelRestart()
@@ -797,6 +812,9 @@ bool Flow::handOver(bool relaunch, bool atClose)
 {
     // Never while Portal is still starting: a hand-over then could leave nothing open.
     if (m_handedOver || way() != Way::Helper || !m_stagedReady || !opened())
+        return false;
+    // With Portal closing for a restart it is handed over all the same: PortalUpdate.exe then opens Portal again.
+    if (!atClose && lostStaged(relaunch))
         return false;
     if (relaunch && leftForClose(atClose))
         return true;
