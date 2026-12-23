@@ -51,6 +51,7 @@ class Library : public ItemSource {
     Q_PROPERTY(bool loaded READ loaded NOTIFY loadedChanged)
     // The folder new instances go into, while it is not there (its drive is not connected). Empty while it is.
     Q_PROPERTY(QString missingFolder READ missingFolder NOTIFY missingFolderChanged)
+    Q_PROPERTY(bool lookingForFolder READ lookingForFolder NOTIFY missingFolderChanged)
     // What count will come to once loaded, or -1 while that is not known yet.
     Q_PROPERTY(int expected READ expected NOTIFY changed)
     // Goes up when the colours of an icon have been worked out, so a preview made with posterFor can be made again.
@@ -81,6 +82,7 @@ class Library : public ItemSource {
     QString createStage() const { return m_createStage; }
     bool loaded() const;
     QString missingFolder() const;
+    bool lookingForFolder() const { return m_lookingForFolder; }
     int expected() const;
     int looks() const { return m_looks; }
     bool trashWorks() const;
@@ -187,6 +189,8 @@ class Library : public ItemSource {
     Q_INVOKABLE void create(const QVariantMap& spec);
     // Stops it, and `createFailed` says so once it has. False when the step it is at has to finish first.
     Q_INVOKABLE bool cancelCreate();
+    // Looks whether missingFolder is there again, and says so when it is not.
+    Q_INVOKABLE void lookForFolder();
 
     // Play (ShellPlay.cpp). The answer to a question a start asked through launchAsked, by the
     // key of the choice; "cancel" when the window closed it unanswered.
@@ -333,6 +337,7 @@ class Library : public ItemSource {
     int m_changeCostMs = 0;
     int m_looks = 0;
     bool m_creating = false;
+    bool m_lookingForFolder = false;
     QPointer<Task> m_creation;
     double m_createProgress = 0;
     QString m_createStage;

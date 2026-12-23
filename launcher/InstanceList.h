@@ -226,6 +226,8 @@ class InstanceList : public QAbstractListModel {
     void loaded();
     /// An instance folder is not there any more, or is there again, or others were chosen.
     void foldersChanged();
+    /// What lookForFolders() started is over, whatever it found.
+    void foldersLookedFor();
 
    public slots:
     /// Looks again for the instance folders that were not there, on another thread.
@@ -257,7 +259,7 @@ class InstanceList : public QAbstractListModel {
     void scanArrived(const Discovery& found);
     void noteChange();
     QStringList takeFolders(const QStringList& wanted);
-    void foldersLookedFor(const QStringList& asked, const QHash<QString, QString>& there);
+    void takeLook(const QStringList& asked, const QHash<QString, QString>& there);
     void loadStep();
 
     void increaseGroupCount(const QString& group);

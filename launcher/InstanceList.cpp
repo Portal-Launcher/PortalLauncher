@@ -1446,13 +1446,13 @@ void InstanceList::lookForFolders()
             qApp,
             [self, asked, there] {
                 if (self)
-                    self->foldersLookedFor(asked, there);
+                    self->takeLook(asked, there);
             },
             Qt::QueuedConnection);
     });
 }
 
-void InstanceList::foldersLookedFor(const QStringList& asked, const QHash<QString, QString>& there)
+void InstanceList::takeLook(const QStringList& asked, const QHash<QString, QString>& there)
 {
     m_looking = false;
     bool news = false;
@@ -1490,6 +1490,7 @@ void InstanceList::foldersLookedFor(const QStringList& asked, const QHash<QStrin
         emit foldersChanged();
         noteChange();
     }
+    emit foldersLookedFor();
 }
 
 void InstanceList::on_GroupStateChanged(const QString& group, bool collapsed)
