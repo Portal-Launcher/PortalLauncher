@@ -1299,29 +1299,6 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
 </context>
 <context>
-    <name>AudienceChip</name>
-    <message>
-        <source>Only you</source>
-        <translation>仅自己</translation>
-    </message>
-    <message>
-        <source>Friends</source>
-        <translation>好友</translation>
-    </message>
-    <message>
-        <source>Everyone</source>
-        <translation>所有人</translation>
-    </message>
-    <message>
-        <source>Who sees %1</source>
-        <translation>谁能看到%1</translation>
-    </message>
-    <message>
-        <source>Who sees %1: %2</source>
-        <translation>谁能看到%1：%2</translation>
-    </message>
-</context>
-<context>
     <name>AuthFlow</name>
     <message>
         <source>Finished all authentication steps</source>
@@ -1525,6 +1502,109 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     <message>
         <source>World backup problem: %1</source>
         <translation>世界备份出现问题：%1</translation>
+    </message>
+</context>
+<context>
+    <name>BadgeObject</name>
+    <message>
+        <source>See every badge</source>
+        <translation>查看所有徽章</translation>
+    </message>
+</context>
+<context>
+    <name>BadgePicker</name>
+    <message>
+        <source>Badges</source>
+        <translation>徽章</translation>
+    </message>
+    <message>
+        <source>Show up to five on your profile. Drag them into the order you like.</source>
+        <translation>最多可在个人资料中展示五枚。拖动可调整顺序。</translation>
+    </message>
+    <message>
+        <source>What each one is for, and how to get it.</source>
+        <translation>每枚徽章代表什么，以及如何获得。</translation>
+    </message>
+    <message>
+        <source>Portal staff, always shown</source>
+        <translation>Portal 工作人员，始终显示</translation>
+    </message>
+    <message>
+        <source>%1, place %2 of %3</source>
+        <translation>%1，第 %2 位，共 %3 位</translation>
+    </message>
+    <message>
+        <source>Takes it off your profile. The left and right arrow keys move it.</source>
+        <translation>从你的个人资料中取下。用左右方向键移动它。</translation>
+    </message>
+    <message>
+        <source>You show none. Press one of yours to put it here.</source>
+        <translation>你还没有展示徽章。点击一枚你拥有的，把它放到这里。</translation>
+    </message>
+    <message>
+        <source>You have none yet. Below is how to get one.</source>
+        <translation>你还没有徽章。下面是获得的方法。</translation>
+    </message>
+    <message>
+        <source>Your badges are set to &quot;Only you&quot;, so nobody else sees these.</source>
+        <translation>你的徽章设为“仅自己”，所以其他人看不到这些。</translation>
+    </message>
+    <message>
+        <source>Portal can&apos;t be reached, so yours are not marked.</source>
+        <translation>无法连接到 Portal，所以没有标出你拥有的徽章。</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>重试</translation>
+    </message>
+    <message>
+        <source>Connect your Modrinth account first.</source>
+        <translation>先连接你的 Modrinth 账户。</translation>
+    </message>
+    <message>
+        <source>Others</source>
+        <translation>其他徽章</translation>
+    </message>
+    <message>
+        <source>New</source>
+        <translation>新</translation>
+    </message>
+    <message>
+        <source>Show %1 on your profile</source>
+        <translation>在你的个人资料中展示“%1”</translation>
+    </message>
+    <message>
+        <source>Five are shown already. Take one off first.</source>
+        <translation>已经展示了五枚。先取下一枚。</translation>
+    </message>
+    <message>
+        <source>Connect</source>
+        <translation>连接</translation>
+    </message>
+    <message>
+        <source>Check</source>
+        <translation>检查</translation>
+    </message>
+    <message>
+        <source>Modrinth</source>
+        <translation>Modrinth</translation>
+    </message>
+</context>
+<context>
+    <name>BadgeShelf</name>
+    <message>
+        <source>New badge</source>
+        <translation>新徽章</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln new badges</source>
+        <translation>
+            <numerusform>%Ln 枚新徽章</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Badges</source>
+        <translation>徽章</translation>
     </message>
 </context>
 <context>
@@ -1888,6 +1968,22 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     <message>
         <source>What friends and others see of you</source>
         <translation>好友和其他人能看到你的哪些信息</translation>
+    </message>
+    <message>
+        <source>Find a player</source>
+        <translation>查找玩家</translation>
+    </message>
+    <message>
+        <source>Any Minecraft name: their skin, cape and profile</source>
+        <translation>输入任意 Minecraft 名称，查看皮肤、披风和个人资料</translation>
+    </message>
+    <message>
+        <source>Badges</source>
+        <translation>徽章</translation>
+    </message>
+    <message>
+        <source>Every badge, and which of yours you show</source>
+        <translation>所有徽章，以及你展示了哪些</translation>
     </message>
     <message>
         <source>Add a friend</source>
@@ -2314,6 +2410,22 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
         <translation>已粘贴</translation>
     </message>
     <message>
+        <source>Import</source>
+        <translation>导入</translation>
+    </message>
+    <message>
+        <source>Players</source>
+        <translation>玩家</translation>
+    </message>
+    <message>
+        <source>Find the player %1</source>
+        <translation>查找玩家 %1</translation>
+    </message>
+    <message>
+        <source>In all of Minecraft</source>
+        <translation>在整个 Minecraft 中</translation>
+    </message>
+    <message>
         <source>Find mods called &quot;%1&quot;</source>
         <translation>查找名为“%1”的 Mod</translation>
     </message>
@@ -2685,6 +2797,42 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
         <translation>按每小时算：%1</translation>
     </message>
     <message>
+        <source>On the very same day</source>
+        <translation>恰好在同一天</translation>
+    </message>
+    <message>
+        <source>You, %1 earlier</source>
+        <translation>你，早 %1</translation>
+    </message>
+    <message>
+        <source>%1, %2 earlier</source>
+        <translation>%1，早 %2</translation>
+    </message>
+    <message>
+        <source>Exactly the same</source>
+        <translation>完全相同</translation>
+    </message>
+    <message>
+        <source>You</source>
+        <translation>你</translation>
+    </message>
+    <message>
+        <source>Only %1</source>
+        <translation>只有%1</translation>
+    </message>
+    <message>
+        <source>you</source>
+        <translation>你</translation>
+    </message>
+    <message>
+        <source>Neck and neck</source>
+        <translation>不相上下</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1，%2</translation>
+    </message>
+    <message>
         <source>Counted over the hours in your own worlds, without servers.</source>
         <translation>按在自己世界里的小时数计算，不含服务器。</translation>
     </message>
@@ -2749,13 +2897,21 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
 </context>
 <context>
-    <name>CompareRow</name>
+    <name>CompareTile</name>
     <message>
         <source>%1. You: %2. %3: %4.</source>
         <translation>%1。你：%2。%3：%4。</translation>
     </message>
     <message>
         <source>not shown</source>
+        <translation>未显示</translation>
+    </message>
+    <message>
+        <source>You</source>
+        <translation>你</translation>
+    </message>
+    <message>
+        <source>Not shown</source>
         <translation>未显示</translation>
     </message>
 </context>
@@ -2798,10 +2954,6 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
         <translation>你</translation>
     </message>
     <message>
-        <source>Ahead in %1</source>
-        <translation>%1 项领先</translation>
-    </message>
-    <message>
         <source>Back</source>
         <translation>返回</translation>
     </message>
@@ -2820,6 +2972,18 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     <message>
         <source>Stop comparing</source>
         <translation>停止对比</translation>
+    </message>
+    <message>
+        <source>You are ahead in %1, %2 in %3.</source>
+        <translation>你领先 %1 项，%2 领先 %3 项。</translation>
+    </message>
+    <message>
+        <source>What either of you hides from friends is not here.</source>
+        <translation>你们任何一方对好友隐藏的内容，都不会出现在这里。</translation>
+    </message>
+    <message>
+        <source>%1 since %2</source>
+        <translation>自 %2 起 %1</translation>
     </message>
     <message>
         <source>%1, for every hour</source>
@@ -2852,6 +3016,25 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     <message>
         <source>Every number of you two</source>
         <translation>你们两人的全部数据</translation>
+    </message>
+</context>
+<context>
+    <name>CompareYears</name>
+    <message>
+        <source>Hours, year by year</source>
+        <translation>历年时长</translation>
+    </message>
+    <message>
+        <source>You</source>
+        <translation>你</translation>
+    </message>
+    <message>
+        <source>%1. You: %2. %3: %4.</source>
+        <translation>%1。你：%2。%3：%4。</translation>
+    </message>
+    <message>
+        <source>Earlier, or without a date: you %1, %2 %3 hours.</source>
+        <translation>更早或没有日期：你 %1 小时，%2 %3 小时。</translation>
     </message>
 </context>
 <context>
@@ -8386,6 +8569,45 @@ Are you sure you want to do this?</source>
     </message>
 </context>
 <context>
+    <name>FindPlayer</name>
+    <message>
+        <source>Minecraft names are 16 characters or shorter.</source>
+        <translation>Minecraft 名称最多 16 个字符。</translation>
+    </message>
+    <message>
+        <source>Minecraft names only use letters, numbers and _.</source>
+        <translation>Minecraft 名称只能包含字母、数字和 _。</translation>
+    </message>
+    <message>
+        <source>Minecraft has no player called &quot;%1&quot;. They may have changed their name.</source>
+        <translation>Minecraft 中没有叫“%1”的玩家。对方可能改过名字。</translation>
+    </message>
+    <message>
+        <source>Mojang is turning away questions for a moment. Try again in a minute.</source>
+        <translation>Mojang 暂时不接受更多查询。一分钟后再试。</translation>
+    </message>
+    <message>
+        <source>Mojang could not be reached. Try again in a moment.</source>
+        <translation>无法连接到 Mojang。稍后再试。</translation>
+    </message>
+    <message>
+        <source>Find a player</source>
+        <translation>查找玩家</translation>
+    </message>
+    <message>
+        <source>By their Minecraft name, whether they use Portal or not.</source>
+        <translation>通过 Minecraft 名称查找，对方用不用 Portal 都可以。</translation>
+    </message>
+    <message>
+        <source>Minecraft name</source>
+        <translation>Minecraft 名称</translation>
+    </message>
+    <message>
+        <source>Find</source>
+        <translation>查找</translation>
+    </message>
+</context>
+<context>
     <name>FirstInstanceStep</name>
     <message>
         <source>Your first instance</source>
@@ -9002,8 +9224,16 @@ Are you sure you want to do this?</source>
         <translation>你也关注了对方</translation>
     </message>
     <message>
-        <source>Shows nothing to followers now</source>
-        <translation>目前没有对关注者公开内容</translation>
+        <source>Nothing public yet</source>
+        <translation>还没有公开的内容</translation>
+    </message>
+    <message>
+        <source>Nobody yet. Set a part of your profile to Everyone, and there is something to follow you for.</source>
+        <translation>还没有人。把个人资料的某个部分设为“所有人”，别人才有内容可以关注。</translation>
+    </message>
+    <message>
+        <source>Nobody yet. Find a player by their Minecraft name and press Follow.</source>
+        <translation>还没有人。通过 Minecraft 名称查找玩家，然后点击“关注”。</translation>
     </message>
     <message>
         <source>Remove</source>
@@ -9030,16 +9260,12 @@ Are you sure you want to do this?</source>
         <translation>无法读取列表。稍后重试。</translation>
     </message>
     <message>
-        <source>Nobody yet. Only people who can see something of you can follow you: set a part of your profile to Everyone and they can.</source>
-        <translation>还没有人。只有能看到你部分资料的人才能关注你：把个人资料中的任一部分设为“所有人”就行。</translation>
-    </message>
-    <message>
-        <source>Nobody yet. On the profile of somebody who isn&apos;t your friend, press Follow.</source>
-        <translation>还没有人。在非好友的个人资料页上按“关注”即可。</translation>
-    </message>
-    <message>
         <source>Choose who sees what</source>
         <translation>选择谁能看到什么</translation>
+    </message>
+    <message>
+        <source>Find a player</source>
+        <translation>查找玩家</translation>
     </message>
     <message>
         <source>Try again</source>
@@ -25936,6 +26162,10 @@ Your own files are never modified.</source>
         <source>Look</source>
         <translation>看看</translation>
     </message>
+    <message>
+        <source>You have a new badge: %1</source>
+        <translation>你获得了新徽章：%1</translation>
+    </message>
 </context>
 <context>
     <name>Notices</name>
@@ -27573,6 +27803,97 @@ Are you sure?</source>
     </message>
 </context>
 <context>
+    <name>PeopleLinks</name>
+    <message>
+        <source>Building</source>
+        <translation>建造</translation>
+    </message>
+    <message>
+        <source>building</source>
+        <translation>建造</translation>
+    </message>
+    <message>
+        <source>Redstone</source>
+        <translation>红石</translation>
+    </message>
+    <message>
+        <source>redstone</source>
+        <translation>红石</translation>
+    </message>
+    <message>
+        <source>Exploring</source>
+        <translation>探索</translation>
+    </message>
+    <message>
+        <source>exploring</source>
+        <translation>探索</translation>
+    </message>
+    <message>
+        <source>Fighting</source>
+        <translation>战斗</translation>
+    </message>
+    <message>
+        <source>fighting</source>
+        <translation>战斗</translation>
+    </message>
+    <message>
+        <source>Farming</source>
+        <translation>种田</translation>
+    </message>
+    <message>
+        <source>farming</source>
+        <translation>种田</translation>
+    </message>
+    <message>
+        <source>Speedrunning</source>
+        <translation>速通</translation>
+    </message>
+    <message>
+        <source>speedrunning</source>
+        <translation>速通</translation>
+    </message>
+    <message>
+        <source>Making mods</source>
+        <translation>制作 Mod</translation>
+    </message>
+    <message>
+        <source>making mods</source>
+        <translation>制作 Mod</translation>
+    </message>
+    <message>
+        <source>Running servers</source>
+        <translation>开服务器</translation>
+    </message>
+    <message>
+        <source>running servers</source>
+        <translation>开服务器</translation>
+    </message>
+    <message>
+        <source>Roleplay</source>
+        <translation>角色扮演</translation>
+    </message>
+    <message>
+        <source>roleplay</source>
+        <translation>角色扮演</translation>
+    </message>
+    <message>
+        <source>Collecting</source>
+        <translation>收集</translation>
+    </message>
+    <message>
+        <source>collecting</source>
+        <translation>收集</translation>
+    </message>
+    <message>
+        <source>Into %1</source>
+        <translation>喜欢%1</translation>
+    </message>
+    <message>
+        <source>Into %1 and %2</source>
+        <translation>喜欢%1和%2</translation>
+    </message>
+</context>
+<context>
     <name>PeopleWords</name>
     <message>
         <source>%1 billion</source>
@@ -27851,20 +28172,12 @@ Are you sure?</source>
         <translation>Portal 工作人员</translation>
     </message>
     <message>
-        <source>Works on Portal. Only Portal itself can give this, and it can&apos;t be hidden.</source>
-        <translation>参与 Portal 的开发。只有 Portal 自己能颁发，而且无法隐藏。</translation>
-    </message>
-    <message>
         <source>On the team since %1</source>
         <translation>自 %1 起加入团队</translation>
     </message>
     <message>
         <source>Early supporter</source>
         <translation>早期支持者</translation>
-    </message>
-    <message>
-        <source>Was here before almost anybody else. No longer given out once that time is over.</source>
-        <translation>比几乎所有人都更早来到这里。那段时间过后便不再颁发。</translation>
     </message>
     <message>
         <source>Here since %1</source>
@@ -27881,6 +28194,176 @@ Are you sure?</source>
     <message>
         <source>Since %1</source>
         <translation>自%1起</translation>
+    </message>
+    <message>
+        <source>Works on Portal.</source>
+        <translation>参与制作 Portal。</translation>
+    </message>
+    <message>
+        <source>Only for the people who make Portal. It always shows, so nobody can pretend to be one.</source>
+        <translation>只属于制作 Portal 的人。它始终显示，所以没有人能冒充。</translation>
+    </message>
+    <message>
+        <source>Was here before almost anybody else.</source>
+        <translation>几乎比所有人都更早来到这里。</translation>
+    </message>
+    <message>
+        <source>For the first players to join Portal. Once that time is over, nobody new can get it.</source>
+        <translation>颁发给最早加入 Portal 的玩家。这段时间过后，就无法再获得。</translation>
+    </message>
+    <message>
+        <source>Years on Portal</source>
+        <translation>Portal 周年</translation>
+    </message>
+    <message>
+        <source>A candle for being here this long.</source>
+        <translation>在这里待了这么久，点上一支蜡烛。</translation>
+    </message>
+    <message>
+        <source>Reached in %1</source>
+        <translation>达成于 %1</translation>
+    </message>
+    <message>
+        <source>Comes by itself when you have been on Portal for a year, and counts on every year after.</source>
+        <translation>加入 Portal 满一年时自动获得，之后每年累计。</translation>
+    </message>
+    <message>
+        <source>Creator</source>
+        <translation>创作者</translation>
+    </message>
+    <message>
+        <source>Makes mods or packs that other people play.</source>
+        <translation>制作其他人也在玩的 Mod 或整合包。</translation>
+    </message>
+    <message>
+        <source>Creator since %1</source>
+        <translation>自 %1 起成为创作者</translation>
+    </message>
+    <message>
+        <source>Have a mod or a pack on Modrinth that everybody can see, connect that account, and press Check.</source>
+        <translation>在 Modrinth 上有一个所有人都能看到的 Mod 或整合包，连接该账户，然后点击“检查”。</translation>
+    </message>
+    <message>
+        <source>Contributor</source>
+        <translation>贡献者</translation>
+    </message>
+    <message>
+        <source>Made a part of Portal: code, art or words.</source>
+        <translation>为 Portal 贡献了一部分：代码、美术或文字。</translation>
+    </message>
+    <message>
+        <source>Make something that becomes a part of Portal.</source>
+        <translation>做出成为 Portal 一部分的东西。</translation>
+    </message>
+    <message>
+        <source>Guide</source>
+        <translation>引路人</translation>
+    </message>
+    <message>
+        <source>Helps other players when they are stuck.</source>
+        <translation>在其他玩家遇到困难时伸出援手。</translation>
+    </message>
+    <message>
+        <source>Help other players with Portal, again and again.</source>
+        <translation>一次又一次地帮助其他玩家使用 Portal。</translation>
+    </message>
+    <message>
+        <source>Bug hunter</source>
+        <translation>Bug 猎人</translation>
+    </message>
+    <message>
+        <source>Found a bug and helped get it fixed.</source>
+        <translation>发现了 Bug，并帮助修复了它。</translation>
+    </message>
+    <message>
+        <source>Report a bug well enough that it gets fixed because of you.</source>
+        <translation>把 Bug 报告得足够清楚，让它因你而得到修复。</translation>
+    </message>
+    <message>
+        <source>Translator</source>
+        <translation>译者</translation>
+    </message>
+    <message>
+        <source>Helped Portal speak another language.</source>
+        <translation>帮助 Portal 说另一种语言。</translation>
+    </message>
+    <message>
+        <source>Translate Portal, or make a translation better.</source>
+        <translation>翻译 Portal，或改进已有的翻译。</translation>
+    </message>
+    <message>
+        <source>Tester</source>
+        <translation>测试员</translation>
+    </message>
+    <message>
+        <source>Tried new versions first and said what broke.</source>
+        <translation>抢先试用新版本，并告诉我们哪里出了问题。</translation>
+    </message>
+    <message>
+        <source>Starts with the first public test round.</source>
+        <translation>从第一轮公开测试开始颁发。</translation>
+    </message>
+    <message>
+        <source>Locksmith</source>
+        <translation>锁匠</translation>
+    </message>
+    <message>
+        <source>Found a weak spot and told us privately, so it could be fixed.</source>
+        <translation>发现了安全弱点并私下告诉我们，让它得以修复。</translation>
+    </message>
+    <message>
+        <source>Find a way around Portal&apos;s security, and tell the Portal team and nobody else.</source>
+        <translation>找到绕过 Portal 安全防护的方法，并且只告诉 Portal 团队。</translation>
+    </message>
+    <message>
+        <source>1 year on Portal</source>
+        <translation>Portal 1 周年</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln years on Portal</source>
+        <translation>
+            <numerusform>Portal %Ln 周年</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>One candle for every year.</source>
+        <translation>每一年，一支蜡烛。</translation>
+    </message>
+    <message>
+        <source>Portal team only</source>
+        <translation>仅限 Portal 团队</translation>
+    </message>
+    <message>
+        <source>No longer given</source>
+        <translation>已停止颁发</translation>
+    </message>
+    <message>
+        <source>For now</source>
+        <translation>限时获得</translation>
+    </message>
+    <message>
+        <source>Not given yet</source>
+        <translation>尚未开始颁发</translation>
+    </message>
+    <message>
+        <source>Given by the Portal team</source>
+        <translation>由 Portal 团队颁发</translation>
+    </message>
+    <message>
+        <source>Ask for it here</source>
+        <translation>在这里申请</translation>
+    </message>
+    <message>
+        <source>Comes by itself</source>
+        <translation>自动获得</translation>
+    </message>
+    <message>
+        <source>Playing since %1</source>
+        <translation>自 %1 起玩 Minecraft</translation>
+    </message>
+    <message>
+        <source>On Portal since %1</source>
+        <translation>自 %1 起使用 Portal</translation>
     </message>
     <message>
         <source>today</source>
@@ -32489,8 +32972,8 @@ Are you sure?</source>
         <translation>已关注 %1</translation>
     </message>
     <message>
-        <source>Their public reviews come first in Discover. They can see that you follow them.</source>
-        <translation>他们的公开评价会在“发现”中优先显示。对方能看到你关注了他们。</translation>
+        <source>What they make public comes first for you, such as reviews in Discover. They can see that you follow them.</source>
+        <translation>对方公开的内容会优先向你显示，例如“发现”中的评价。对方会看到你已关注。</translation>
     </message>
     <message>
         <source>They could not be taken off your followers</source>
@@ -32531,6 +33014,10 @@ Are you sure?</source>
     <message>
         <source>Look</source>
         <translation>看看</translation>
+    </message>
+    <message>
+        <source>Portal could not be reached.</source>
+        <translation>无法连接到 Portal。</translation>
     </message>
     <message>
         <source>Portal did not answer. What you chose is being read again.</source>
@@ -37466,73 +37953,18 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     </message>
 </context>
 <context>
-    <name>ProfileAudience</name>
+    <name>ProfileBanner</name>
     <message>
-        <source>Who sees your profile</source>
-        <translation>谁能看到你的个人资料</translation>
+        <source>As they look now</source>
+        <translation>对方现在的样子</translation>
     </message>
     <message>
-        <source>Your friends on Portal, and nobody else.</source>
-        <translation>你在 Portal 上的好友，其他人都看不到。</translation>
+        <source>In %1, %2</source>
+        <translation>在 %1 中，%2</translation>
     </message>
     <message>
-        <source>Only you.</source>
-        <translation>仅自己可见。</translation>
-    </message>
-    <message>
-        <source>Every player with a Portal account.</source>
-        <translation>所有拥有 Portal 账户的玩家。</translation>
-    </message>
-    <message>
-        <source>You chose for each part. %1 of 8 are open to everyone.</source>
-        <translation>每个部分由你分别选择。8 个部分中有 %1 个对所有人公开。</translation>
-    </message>
-    <message>
-        <source>You chose for each part.</source>
-        <translation>每个部分由你分别选择。</translation>
-    </message>
-    <message>
-        <source>Nobody has seen it yet. That starts when you press Done.</source>
-        <translation>还没有人看到过。按下“完成”后才会开始展示。</translation>
-    </message>
-    <message>
-        <source>Only you</source>
-        <translation>仅自己</translation>
-    </message>
-    <message>
-        <source>Friends</source>
-        <translation>好友</translation>
-    </message>
-    <message>
-        <source>Everyone</source>
-        <translation>所有人</translation>
-    </message>
-    <message>
-        <source>Mixed</source>
-        <translation>各不相同</translation>
-    </message>
-    <message>
-        <source>your whole profile</source>
-        <translation>你的完整个人资料</translation>
-    </message>
-    <message>
-        <source>Badges</source>
-        <translation>徽章</translation>
-    </message>
-    <message>
-        <source>your badges</source>
-        <translation>你的徽章</translation>
-    </message>
-</context>
-<context>
-    <name>ProfileCape</name>
-    <message>
-        <source>Wear what is on the account</source>
-        <translation>穿账户上的那件</translation>
-    </message>
-    <message>
-        <source>Always wear this one here</source>
-        <translation>在这里始终穿这一件</translation>
+        <source>In %1</source>
+        <translation>在 %1 中</translation>
     </message>
 </context>
 <context>
@@ -37560,6 +37992,212 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>Put on %1 times</source>
         <translation>穿过 %1 次</translation>
+    </message>
+</context>
+<context>
+    <name>ProfileEdit</name>
+    <message>
+        <source>You also changed %1 somewhere else since. Save puts what is here in its place.</source>
+        <translation>之后你又在别处更改了%1。保存后，会以这里的内容为准。</translation>
+    </message>
+    <message>
+        <source>You also changed %1 parts of this somewhere else since. Save puts what is here in their place.</source>
+        <translation>之后你又在别处更改了其中 %1 项。保存后，会以这里的内容为准。</translation>
+    </message>
+    <message>
+        <source>A description has up to 4 lines. This one has %1.</source>
+        <translation>简介最多 4 行。现在有 %1 行。</translation>
+    </message>
+    <message>
+        <source>A description has up to 300 letters. This one has %1.</source>
+        <translation>简介最多 300 个字符。现在有 %1 个。</translation>
+    </message>
+    <message>
+        <source>That isn&apos;t the address of somebody&apos;s page. Paste your own, or type your name there.</source>
+        <translation>这不是个人主页的地址。粘贴你自己的主页地址，或输入你在那里的名称。</translation>
+    </message>
+    <message>
+        <source>%1 is not a name on %2.</source>
+        <translation>%1 不是有效的 %2 名称。</translation>
+    </message>
+    <message>
+        <source>%1 is there twice. There is room for one link to each site.</source>
+        <translation>%1 出现了两次。每个网站只能放一个链接。</translation>
+    </message>
+    <message>
+        <source>the name you go by</source>
+        <translation>昵称</translation>
+    </message>
+    <message>
+        <source>your pronouns</source>
+        <translation>人称代词</translation>
+    </message>
+    <message>
+        <source>your description</source>
+        <translation>简介</translation>
+    </message>
+    <message>
+        <source>your location</source>
+        <translation>所在地</translation>
+    </message>
+    <message>
+        <source>what you like to do</source>
+        <translation>喜欢做的事</translation>
+    </message>
+    <message>
+        <source>your links</source>
+        <translation>链接</translation>
+    </message>
+    <message>
+        <source>the picture behind you</source>
+        <translation>背景图</translation>
+    </message>
+    <message>
+        <source>your cape</source>
+        <translation>披风</translation>
+    </message>
+    <message>
+        <source>You can&apos;t change what you wrote right now</source>
+        <translation>你目前无法更改写下的内容</translation>
+    </message>
+    <message>
+        <source>Somebody at Portal took it off your profile. What you like, your picture and your cape can still be changed.</source>
+        <translation>Portal 的工作人员已将它从你的个人资料中移除。你仍可以更改喜欢做的事、背景图和披风。</translation>
+    </message>
+    <message>
+        <source>About you</source>
+        <translation>关于你</translation>
+    </message>
+    <message>
+        <source>Your Minecraft name always stands above it.</source>
+        <translation>你的 Minecraft 名称始终显示在它上方。</translation>
+    </message>
+    <message>
+        <source>Name you go by</source>
+        <translation>昵称</translation>
+    </message>
+    <message>
+        <source>Pronouns</source>
+        <translation>人称代词</translation>
+    </message>
+    <message>
+        <source>Description</source>
+        <translation>简介</translation>
+    </message>
+    <message>
+        <source>%1 of 4 lines</source>
+        <translation>%1/4 行</translation>
+    </message>
+    <message>
+        <source>%1 of 300</source>
+        <translation>%1/300</translation>
+    </message>
+    <message>
+        <source>Location</source>
+        <translation>所在地</translation>
+    </message>
+    <message>
+        <source>What you like to do</source>
+        <translation>你喜欢做的事</translation>
+    </message>
+    <message>
+        <source>Pick up to 4.</source>
+        <translation>最多选 4 项。</translation>
+    </message>
+    <message>
+        <source>Links</source>
+        <translation>链接</translation>
+    </message>
+    <message>
+        <source>Where else people find you. You can paste the address of your page.</source>
+        <translation>别人还能在哪里找到你。可以粘贴你的主页地址。</translation>
+    </message>
+    <message>
+        <source>Site</source>
+        <translation>网站</translation>
+    </message>
+    <message>
+        <source>Your name there</source>
+        <translation>你在那里的名称</translation>
+    </message>
+    <message>
+        <source>Take it off</source>
+        <translation>移除</translation>
+    </message>
+    <message>
+        <source>Add a link</source>
+        <translation>添加链接</translation>
+    </message>
+    <message>
+        <source>The picture behind you</source>
+        <translation>你身后的背景图</translation>
+    </message>
+    <message>
+        <source>From the packs you play most.</source>
+        <translation>来自你玩得最多的整合包。</translation>
+    </message>
+    <message>
+        <source>A pack</source>
+        <translation>一个整合包</translation>
+    </message>
+    <message>
+        <source>The cape you wear here</source>
+        <translation>你在这里穿的披风</translation>
+    </message>
+    <message>
+        <source>Pick one to always wear it on your profile, or none to wear what is on your account.</source>
+        <translation>选择一件，就会始终在个人资料中穿着它；不选则穿你账户当前的披风。</translation>
+    </message>
+    <message>
+        <source>A cape</source>
+        <translation>一件披风</translation>
+    </message>
+    <message>
+        <source>Names you had</source>
+        <translation>你的曾用名</translation>
+    </message>
+    <message>
+        <source>One you take out is gone for good, at once.</source>
+        <translation>移除的名称会立即永久消失。</translation>
+    </message>
+    <message>
+        <source>Take it out</source>
+        <translation>移除</translation>
+    </message>
+    <message>
+        <source>Take out %1</source>
+        <translation>移除 %1</translation>
+    </message>
+</context>
+<context>
+    <name>ProfileFacts</name>
+    <message>
+        <source>friend</source>
+        <translation>好友</translation>
+    </message>
+    <message>
+        <source>friends</source>
+        <translation>好友</translation>
+    </message>
+    <message>
+        <source>follower</source>
+        <translation>关注者</translation>
+    </message>
+    <message>
+        <source>followers</source>
+        <translation>关注者</translation>
+    </message>
+    <message>
+        <source>following</source>
+        <translation>关注</translation>
+    </message>
+    <message>
+        <source>Friends since %1</source>
+        <translation>自 %1 起成为好友</translation>
+    </message>
+    <message>
+        <source>Copied %1</source>
+        <translation>已复制 %1</translation>
     </message>
 </context>
 <context>
@@ -37752,6 +38390,17 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     </message>
 </context>
 <context>
+    <name>ProfileLink</name>
+    <message>
+        <source>%1 on %2</source>
+        <translation>%2 上的 %1</translation>
+    </message>
+    <message>
+        <source>Copy the name</source>
+        <translation>复制名称</translation>
+    </message>
+</context>
+<context>
     <name>ProfileLookTile</name>
     <message>
         <source>Now</source>
@@ -37797,16 +38446,12 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
 <context>
     <name>ProfileNames</name>
     <message>
-        <source>Names</source>
-        <translation>名字</translation>
-    </message>
-    <message>
-        <source>your earlier names</source>
+        <source>Names you had</source>
         <translation>你的曾用名</translation>
     </message>
     <message>
-        <source>New ones join from now on</source>
-        <translation>今后的新名字会加到这里</translation>
+        <source>Names they had</source>
+        <translation>对方的曾用名</translation>
     </message>
     <message>
         <source>Now</source>
@@ -37825,46 +38470,27 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>Portal 开始记录日期之前</translation>
     </message>
     <message>
-        <source>Take it out for good</source>
-        <translation>永久移除</translation>
-    </message>
-    <message>
         <source>Mojang stopped telling anyone a player&apos;s old names in 2022. Portal has kept each new one since it first met the player.</source>
         <translation>Mojang 在 2022 年停止公开玩家的曾用名。从第一次遇到这位玩家起，Portal 保存了之后的每个新名字。</translation>
     </message>
 </context>
 <context>
-    <name>ProfilePack</name>
+    <name>ProfilePackCard</name>
     <message>
         <source>A pack no longer listed</source>
-        <translation>一个已下架的整合包</translation>
+        <translation>已下架的整合包</translation>
     </message>
     <message>
-        <source>No longer first</source>
-        <translation>不再排在首位</translation>
+        <source>%1, shown first</source>
+        <translation>%1，排在首位</translation>
     </message>
     <message>
-        <source>Show it first</source>
-        <translation>排在首位</translation>
-    </message>
-</context>
-<context>
-    <name>ProfilePackLead</name>
-    <message>
-        <source>No longer first</source>
-        <translation>不再排在首位</translation>
-    </message>
-    <message>
-        <source>Show it first</source>
+        <source>Shown first</source>
         <translation>排在首位</translation>
     </message>
 </context>
 <context>
     <name>ProfilePage</name>
-    <message>
-        <source>Friends since %1.</source>
-        <translation>自 %1 起成为好友。</translation>
-    </message>
     <message>
         <source>Last played together %1, in %2.</source>
         <translation>上次一起玩：%1，在 %2 中。</translation>
@@ -37906,28 +38532,8 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>所有人</translation>
     </message>
     <message>
-        <source>Followers</source>
-        <translation>关注者</translation>
-    </message>
-    <message>
         <source>Saving</source>
         <translation>正在保存</translation>
-    </message>
-    <message>
-        <source>Done</source>
-        <translation>完成</translation>
-    </message>
-    <message>
-        <source>Edit</source>
-        <translation>编辑</translation>
-    </message>
-    <message>
-        <source>What a friend sees</source>
-        <translation>好友看到的内容</translation>
-    </message>
-    <message>
-        <source>What everyone on Portal sees</source>
-        <translation>Portal 上所有人看到的内容</translation>
     </message>
     <message>
         <source>You blocked them</source>
@@ -37974,10 +38580,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>拒绝</translation>
     </message>
     <message>
-        <source>Asked</source>
-        <translation>已发出请求</translation>
-    </message>
-    <message>
         <source>Add friend</source>
         <translation>添加好友</translation>
     </message>
@@ -37992,10 +38594,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>Stop following</source>
         <translation>取消关注</translation>
-    </message>
-    <message>
-        <source>Their public reviews come first for you. They can see that you follow them.</source>
-        <translation>对方的公开评价会为你优先显示。对方能看到你关注了他们。</translation>
     </message>
     <message>
         <source>Invite to your world</source>
@@ -38074,24 +38672,8 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>向好友展示此页面？</translation>
     </message>
     <message>
-        <source>They would see your line, badges, capes, earlier names and the friends you share.</source>
-        <translation>他们会看到你的签名、徽章、披风、曾用名，以及你们的共同好友。</translation>
-    </message>
-    <message>
-        <source>They would see your line, hours, firsts, statistics and packs, and your badges, capes, earlier names and the friends you share.</source>
-        <translation>他们会看到你的签名、时长、首次记录、统计和整合包，以及你的徽章、披风、曾用名和你们的共同好友。</translation>
-    </message>
-    <message>
-        <source>Nobody else will unless you say so, and nobody has seen any of it yet. You can change every part now or any time.</source>
-        <translation>除非你同意，其他人都看不到，而且目前还没有人看到过。每个部分都可以现在更改，也可以以后随时更改。</translation>
-    </message>
-    <message>
         <source>Show my friends</source>
         <translation>向好友展示</translation>
-    </message>
-    <message>
-        <source>Choose who sees what</source>
-        <translation>选择谁能看到什么</translation>
     </message>
     <message>
         <source>Only you see your hours and statistics</source>
@@ -38106,32 +38688,12 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>保留我的游戏统计</translation>
     </message>
     <message>
-        <source>Your line is not shown for now</source>
-        <translation>你的签名暂时不显示</translation>
-    </message>
-    <message>
-        <source>Several players reported it, so somebody at Portal reads it first. Nobody else sees it until then. Writing another one does not change that.</source>
-        <translation>有几位玩家举报了它，所以 Portal 的工作人员会先看一遍。在此之前其他人看不到它。重新写一条也不会改变这一点。</translation>
-    </message>
-    <message>
         <source>Nothing here for friends yet</source>
         <translation>这里还没有对好友展示的内容</translation>
     </message>
     <message>
-        <source>Nothing public here</source>
-        <translation>这里没有公开内容</translation>
-    </message>
-    <message>
-        <source>Players choose who sees each part of their profile.</source>
-        <translation>玩家可以选择谁能看到自己个人资料的各个部分。</translation>
-    </message>
-    <message>
         <source>A life in Minecraft</source>
         <translation>Minecraft 人生</translation>
-    </message>
-    <message>
-        <source>your hours</source>
-        <translation>你的时长</translation>
     </message>
     <message>
         <source>hours since %1</source>
@@ -38150,10 +38712,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>有日期记录的 %1，更早或来自别处的 %2</translation>
     </message>
     <message>
-        <source>Your hours show here once Portal has counted some.</source>
-        <translation>Portal 统计到时长后，会显示在这里。</translation>
-    </message>
-    <message>
         <source>There may be more hours of yours</source>
         <translation>你可能还有更多时长</translation>
     </message>
@@ -38166,48 +38724,8 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>拿手之处</translation>
     </message>
     <message>
-        <source>your statistics and firsts</source>
-        <translation>你的统计和首次记录</translation>
-    </message>
-    <message>
-        <source>The few things that stand out in your worlds show here.</source>
-        <translation>你的世界中最突出的几项会显示在这里。</translation>
-    </message>
-    <message>
-        <source>Packs</source>
-        <translation>整合包</translation>
-    </message>
-    <message>
-        <source>which packs you play</source>
-        <translation>你玩哪些整合包</translation>
-    </message>
-    <message>
-        <source>Any from Modrinth or CurseForge you have played for an hour</source>
-        <translation>来自 Modrinth 或 CurseForge、你玩过一小时以上的整合包</translation>
-    </message>
-    <message>
-        <source>Friends in common</source>
-        <translation>共同好友</translation>
-    </message>
-    <message>
-        <source>friends you have in common</source>
-        <translation>你们的共同好友</translation>
-    </message>
-    <message>
-        <source>Which of their own friends are yours too, never the rest</source>
-        <translation>对方的好友中有哪些也是你的好友，绝不显示其他人</translation>
-    </message>
-    <message>
         <source>Capes</source>
         <translation>披风</translation>
-    </message>
-    <message>
-        <source>Wear a cape once and it joins your profile</source>
-        <translation>披风穿过一次，就会加入你的个人资料</translation>
-    </message>
-    <message>
-        <source>your capes</source>
-        <translation>你的披风</translation>
     </message>
     <message>
         <source>A cape</source>
@@ -38282,22 +38800,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>它在那里的名称是 %1，这样就能清楚知道这是谁的设计。</translation>
     </message>
     <message>
-        <source>Show %1 to everyone?</source>
-        <translation>向所有人展示%1？</translation>
-    </message>
-    <message>
-        <source>Every player with a Portal account can see it then, also people you do not know. You can change it back any time; what somebody already saw, they saw.</source>
-        <translation>之后所有拥有 Portal 账户的玩家都能看到，包括你不认识的人。你可以随时改回来，但别人已经看到的无法收回。</translation>
-    </message>
-    <message>
-        <source>Keep it as it is</source>
-        <translation>保持原样</translation>
-    </message>
-    <message>
-        <source>Show to everyone</source>
-        <translation>向所有人展示</translation>
-    </message>
-    <message>
         <source>Compare with %1?</source>
         <translation>与 %1 对比？</translation>
     </message>
@@ -38316,6 +38818,102 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>Cancel</source>
         <translation>取消</translation>
+    </message>
+    <message>
+        <source>Your profile is saved</source>
+        <translation>你的个人资料已保存</translation>
+    </message>
+    <message>
+        <source>This is what a friend sees</source>
+        <translation>这是好友看到的样子</translation>
+    </message>
+    <message>
+        <source>This is what everyone on Portal sees</source>
+        <translation>这是 Portal 上所有人看到的样子</translation>
+    </message>
+    <message>
+        <source>Edit profile</source>
+        <translation>编辑个人资料</translation>
+    </message>
+    <message>
+        <source>Take back request</source>
+        <translation>撤回请求</translation>
+    </message>
+    <message>
+        <source>You hear about what they make public. They can see that you follow them.</source>
+        <translation>对方公开的内容会通知你。对方会看到你已关注。</translation>
+    </message>
+    <message>
+        <source>They would see what you wrote, your badges, capes, earlier names and the friends you share.</source>
+        <translation>他们会看到你写的内容、徽章、披风、曾用名和你们的共同好友。</translation>
+    </message>
+    <message>
+        <source>They would see what you wrote, your hours, firsts, statistics and packs, and your badges, capes, earlier names and the friends you share.</source>
+        <translation>他们会看到你写的内容、时长、各种第一次、统计和整合包，以及徽章、披风、曾用名和你们的共同好友。</translation>
+    </message>
+    <message>
+        <source>Nobody else will unless you say so, and nobody has seen any of it yet. You can change that any time.</source>
+        <translation>除非你同意，否则其他人都看不到，而且目前还没有人看过。你可以随时更改。</translation>
+    </message>
+    <message>
+        <source>Choose who sees it</source>
+        <translation>选择谁能看到</translation>
+    </message>
+    <message>
+        <source>What you wrote is not shown for now</source>
+        <translation>你写的内容暂时不显示</translation>
+    </message>
+    <message>
+        <source>Several players reported it, so somebody at Portal reads it first. Nobody else sees it until then. Writing something else does not change that.</source>
+        <translation>有几位玩家举报了它，所以 Portal 的工作人员会先查看。在那之前，其他人都看不到。改写内容也不会改变这一点。</translation>
+    </message>
+    <message>
+        <source>Nothing public on Portal</source>
+        <translation>在 Portal 上没有公开的内容</translation>
+    </message>
+    <message>
+        <source>Players choose who sees each part of their profile, and many have never opened Portal. Their skin and cape are what Minecraft shows.</source>
+        <translation>玩家可以选择谁能看到个人资料的每个部分，而且很多人从未打开过 Portal。这里的皮肤和披风是 Minecraft 提供的。</translation>
+    </message>
+    <message>
+        <source>What you play</source>
+        <translation>你在玩什么</translation>
+    </message>
+    <message>
+        <source>What they play</source>
+        <translation>对方在玩什么</translation>
+    </message>
+    <message>
+        <source>Your capes</source>
+        <translation>你的披风</translation>
+    </message>
+    <message>
+        <source>Wear a cape once and it joins your profile.</source>
+        <translation>披风只要穿过一次，就会加入你的个人资料。</translation>
+    </message>
+    <message>
+        <source>Not saved yet</source>
+        <translation>尚未保存</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation>保存</translation>
+    </message>
+    <message>
+        <source>See it as a friend</source>
+        <translation>以好友视角查看</translation>
+    </message>
+    <message>
+        <source>See it as everyone</source>
+        <translation>以所有人视角查看</translation>
+    </message>
+    <message>
+        <source>Who sees your profile</source>
+        <translation>谁能看到你的个人资料</translation>
+    </message>
+    <message>
+        <source>Followers and following</source>
+        <translation>关注者和已关注</translation>
     </message>
     <message>
         <source>Yes, compare</source>
@@ -38415,13 +39013,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     </message>
 </context>
 <context>
-    <name>ProfileSection</name>
-    <message>
-        <source>Only you</source>
-        <translation>仅自己</translation>
-    </message>
-</context>
-<context>
     <name>ProfileSelectDialog</name>
     <message>
         <source>Select an Account</source>
@@ -38499,25 +39090,6 @@ HTTP 状态码：%2</translation>
     <message>
         <source>The server responded with the following error:</source>
         <translation>服务器响应了以下错误：</translation>
-    </message>
-</context>
-<context>
-    <name>ProfileWords</name>
-    <message>
-        <source>You can&apos;t change your line right now</source>
-        <translation>你目前无法更改签名</translation>
-    </message>
-    <message>
-        <source>One line about you</source>
-        <translation>用一句话介绍你自己</translation>
-    </message>
-    <message>
-        <source>your line</source>
-        <translation>你的签名</translation>
-    </message>
-    <message>
-        <source>%1 characters left</source>
-        <translation>还可以输入 %1 个字符</translation>
     </message>
 </context>
 <context>
@@ -46440,6 +47012,206 @@ Are you sure?</source>
     <message>
         <source>Sign out elsewhere</source>
         <translation>在其他地方退出登录</translation>
+    </message>
+    <message>
+        <source>Your profile</source>
+        <translation>你的个人资料</translation>
+    </message>
+    <message>
+        <source>Description</source>
+        <translation>简介</translation>
+    </message>
+    <message>
+        <source>What you wrote about yourself.</source>
+        <translation>你写的自我介绍。</translation>
+    </message>
+    <message>
+        <source>Name you go by and pronouns</source>
+        <translation>昵称和人称代词</translation>
+    </message>
+    <message>
+        <source>Your Minecraft name always shows.</source>
+        <translation>你的 Minecraft 名称始终显示。</translation>
+    </message>
+    <message>
+        <source>Location</source>
+        <translation>所在地</translation>
+    </message>
+    <message>
+        <source>As you typed it. Portal never looks up where you are.</source>
+        <translation>按你输入的内容显示。Portal 从不查询你在哪里。</translation>
+    </message>
+    <message>
+        <source>Links</source>
+        <translation>链接</translation>
+    </message>
+    <message>
+        <source>Your names on other sites.</source>
+        <translation>你在其他网站上的名称。</translation>
+    </message>
+    <message>
+        <source>What you like to do</source>
+        <translation>你喜欢做的事</translation>
+    </message>
+    <message>
+        <source>Hours of Minecraft</source>
+        <translation>Minecraft 时长</translation>
+    </message>
+    <message>
+        <source>How long you have played, year by year.</source>
+        <translation>你每一年玩了多久。</translation>
+    </message>
+    <message>
+        <source>Statistics and firsts</source>
+        <translation>统计和各种第一次</translation>
+    </message>
+    <message>
+        <source>What you are known for, and the days of your first times.</source>
+        <translation>你的拿手之处，以及各种第一次的日期。</translation>
+    </message>
+    <message>
+        <source>Packs you play</source>
+        <translation>你玩的整合包</translation>
+    </message>
+    <message>
+        <source>Your most played ones. Only packs from Modrinth and CurseForge, never your own.</source>
+        <translation>你玩得最多的整合包。只包括来自 Modrinth 和 CurseForge 的，绝不包括你自己做的。</translation>
+    </message>
+    <message>
+        <source>Capes</source>
+        <translation>披风</translation>
+    </message>
+    <message>
+        <source>The capes you own.</source>
+        <translation>你拥有的披风。</translation>
+    </message>
+    <message>
+        <source>Names you had</source>
+        <translation>你的曾用名</translation>
+    </message>
+    <message>
+        <source>Minecraft names from before, and until when.</source>
+        <translation>以前的 Minecraft 名称，以及用到什么时候。</translation>
+    </message>
+    <message>
+        <source>Friends in common, and how many you have</source>
+        <translation>共同好友，以及你的好友数量</translation>
+    </message>
+    <message>
+        <source>Names only of who is a friend of both of you, never your whole list.</source>
+        <translation>只显示你们共同好友的名称，绝不显示你的完整好友列表。</translation>
+    </message>
+    <message>
+        <source>When you joined Minecraft and Portal</source>
+        <translation>你加入 Minecraft 和 Portal 的时间</translation>
+    </message>
+    <message>
+        <source>By the month for strangers, by the day for friends.</source>
+        <translation>陌生人只能看到月份，好友能看到具体日期。</translation>
+    </message>
+    <message>
+        <source>Badges</source>
+        <translation>徽章</translation>
+    </message>
+    <message>
+        <source>The badge of Portal&apos;s own staff always shows.</source>
+        <translation>Portal 工作人员的徽章始终显示。</translation>
+    </message>
+    <message>
+        <source>Who sees your profile</source>
+        <translation>谁能看到你的个人资料</translation>
+    </message>
+    <message>
+        <source>profile privacy; make my profile private; hide my profile; who can see my hours</source>
+        <translation>个人资料隐私; 将我的个人资料设为私密; 隐藏我的个人资料; 谁能看到我的时长</translation>
+    </message>
+    <message>
+        <source>Nobody has seen your profile yet. It opens to the people chosen here when you say so.</source>
+        <translation>还没有人看过你的个人资料。等你同意后，它才会对这里选择的人开放。</translation>
+    </message>
+    <message>
+        <source>Every player with a Portal account can open all of it.</source>
+        <translation>每个有 Portal 账户的玩家都能查看全部内容。</translation>
+    </message>
+    <message>
+        <source>Your friends on Portal can open all of it, and nobody else.</source>
+        <translation>你在 Portal 上的好友可以查看全部内容，其他人都不行。</translation>
+    </message>
+    <message>
+        <source>Nobody but you sees any of it. Your Minecraft name and skin are public anyway.</source>
+        <translation>除了你，没有人能看到任何内容。你的 Minecraft 名称和皮肤本来就是公开的。</translation>
+    </message>
+    <message>
+        <source>You chose for each part.</source>
+        <translation>你为每个部分分别做了选择。</translation>
+    </message>
+    <message>
+        <source>Friends only</source>
+        <translation>仅好友</translation>
+    </message>
+    <message>
+        <source>Only you</source>
+        <translation>仅自己</translation>
+    </message>
+    <message>
+        <source>Custom</source>
+        <translation>自定义</translation>
+    </message>
+    <message>
+        <source>your whole profile</source>
+        <translation>整个个人资料</translation>
+    </message>
+    <message>
+        <source>Open my profile</source>
+        <translation>打开我的个人资料</translation>
+    </message>
+    <message>
+        <source>Only you: your play statistics are not kept with your account.</source>
+        <translation>仅自己：你的游戏统计没有保存在你的账户中。</translation>
+    </message>
+    <message>
+        <source>See your profile as somebody else</source>
+        <translation>以他人视角查看你的个人资料</translation>
+    </message>
+    <message>
+        <source>Exactly what they get, asked of Portal the way they would.</source>
+        <translation>和对方看到的完全一样，由 Portal 按对方的权限提供。</translation>
+    </message>
+    <message>
+        <source>As a friend</source>
+        <translation>好友视角</translation>
+    </message>
+    <message>
+        <source>As everyone</source>
+        <translation>所有人视角</translation>
+    </message>
+    <message>
+        <source>What stands on it</source>
+        <translation>个人资料的内容</translation>
+    </message>
+    <message>
+        <source>A name to go by, a description, where you are, what you like and where else people find you. You can write it here or on portallauncher.com.</source>
+        <translation>昵称、简介、所在地、喜欢做的事，以及别人还能在哪里找到你。你可以在这里或 portallauncher.com 上填写。</translation>
+    </message>
+    <message>
+        <source>Edit profile</source>
+        <translation>编辑个人资料</translation>
+    </message>
+    <message>
+        <source>Show it to everyone?</source>
+        <translation>向所有人展示？</translation>
+    </message>
+    <message>
+        <source>%1: every player with a Portal account can see it then, also people you do not know. You can change it back any time; what somebody already saw, they saw.</source>
+        <translation>%1：公开后，每个有 Portal 账户的玩家都能看到，包括你不认识的人。你可以随时改回来，但别人已经看到的内容无法收回。</translation>
+    </message>
+    <message>
+        <source>Keep it as it is</source>
+        <translation>保持不变</translation>
+    </message>
+    <message>
+        <source>Show to everyone</source>
+        <translation>向所有人展示</translation>
     </message>
     <message>
         <source>On your other PCs</source>
