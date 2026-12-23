@@ -3455,6 +3455,48 @@ class PortalAccountTest : public QObject {
     }
 
     // The first two games of an hour are told soon. From the third on, what ends waits for the ordinary round.
+    void isNotHurriedByNothing()
+    {
+        QTemporaryDir dir;
+        Rounds at(dir.filePath("box.json"));
+        // In a hurry for as long as nothing was sent, as the profile's summary is, and with nothing to send.
+        QJsonValue summary;
+        PortalAccount::Later::Section card;
+        card.name = "card";
+        card.take = [&](const QString&) { return summary; };
+        card.done = [&](const QString&, const QJsonValue&, const QJsonValue&) { summary = QJsonValue(); };
+        card.soon = [](const QString&) { return true; };
+        at.later.add(card);
+
+        // What else waits keeps its pace.
+        at.plays.append(QJsonObject{ { "id", "a" } });
+        at.later.nudge();
+        QCOMPARE(at.later.plannedAt(), at.last + PortalAccount::Later::kEvery);
+        // A game's end keeps its own.
+        at.ends("b");
+        QCOMPARE(at.later.plannedAt(), at.now + PortalAccount::Later::kAfterGame);
+        QTest::qWait(50);
+        QCOMPARE(at.sent(), 0);
+
+        // With something to send it does go at once, and takes the rest along.
+        summary = QJsonObject{ { "hours", 1 } };
+        at.later.nudge();
+        QTRY_COMPARE(at.sent(), 1);
+        QCOMPARE(at.account.bundles.at(0).value("plays").toArray().size(), 2);
+        QTRY_VERIFY(at.plays.isEmpty());
+        const qint64 first = at.now;
+
+        // The third game in an hour waits for the ordinary round.
+        at.wait(10 * Rounds::kMinute);
+        at.ends("c", true);
+        QTRY_COMPARE(at.sent(), 2);
+        QTRY_VERIFY(at.plays.isEmpty());
+        at.wait(10 * Rounds::kMinute);
+        at.ends("d", true);
+        QTest::qWait(50);
+        QCOMPARE(at.sent(), 2);
+        QCOMPARE(at.later.plannedAt(), first + 10 * Rounds::kMinute + PortalAccount::Later::kEvery);
+    }
     void waitsWhenManyGamesEnd()
     {
         QTemporaryDir dir;
