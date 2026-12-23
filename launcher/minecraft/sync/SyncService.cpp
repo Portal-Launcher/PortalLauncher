@@ -41,6 +41,7 @@ const char* const kChosen = "SettingsSyncChosen";
 const char* const kRule = "SettingsSyncRule";
 const char* const kFixed = "SettingsSyncFixedSource";
 const char* const kFirst = "SettingsSyncFirstSource";
+const char* const kUnseen = "SettingsSyncUnseenCategories";
 const char* const kAutomatic = "SettingsSyncAutomatic";
 const char* const kOptOuts = "SettingsSyncOptOuts";
 
@@ -191,6 +192,7 @@ Service::Service(SettingsObject* settings, const QString& dataDir, QObject* pare
     add(kRule, QStringLiteral("lastPlayed"));
     add(kFixed, QString());
     add(kFirst, QString());
+    add(kUnseen, QString());
     add(kAutomatic, true);
     add(kOptOuts, QString());
     load();
@@ -246,6 +248,7 @@ void Service::load()
     options.rule = m_settings->get(QString::fromLatin1(kRule)).toString() == QLatin1String("fixed") ? QStringLiteral("fixed") : QStringLiteral("lastPlayed");
     options.fixedSource = m_settings->get(QString::fromLatin1(kFixed)).toString();
     options.firstSource = m_settings->get(QString::fromLatin1(kFirst)).toString();
+    options.unseen = categoriesFrom(m_settings->get(QString::fromLatin1(kUnseen)).toString());
     options.automatic = m_settings->get(QString::fromLatin1(kAutomatic)).toBool();
     options.optOuts = unpackOptOuts(m_settings->get(QString::fromLatin1(kOptOuts)).toString());
     QMutexLocker lock(&m_optionsLock);
@@ -263,6 +266,7 @@ void Service::save() const
     m_settings->set(QString::fromLatin1(kRule), options.rule);
     m_settings->set(QString::fromLatin1(kFixed), options.fixedSource);
     m_settings->set(QString::fromLatin1(kFirst), options.firstSource);
+    m_settings->set(QString::fromLatin1(kUnseen), categoryList(options.unseen));
     m_settings->set(QString::fromLatin1(kAutomatic), options.automatic);
     m_settings->set(QString::fromLatin1(kOptOuts), packOptOuts(options.optOuts));
 }
@@ -280,6 +284,7 @@ void Service::setOptions(const Options& options)
         clean.scope = QStringLiteral("all");
     if (clean.rule != QLatin1String("fixed"))
         clean.rule = QStringLiteral("lastPlayed");
+    clean.unseen = clean.unseen & clean.categories;
     {
         QMutexLocker lock(&m_optionsLock);
         if (m_options == clean)
@@ -288,6 +293,43 @@ void Service::setOptions(const Options& options)
     }
     save();
     emit optionsChanged();
+}
+
+void Service::switchOn(Categories kinds, const Facts& source)
+{
+    Options options = this->options();
+    const Categories fresh = kinds & ~options.categories;
+    options.categories |= kinds;
+    // The first copy takes in every kind that is on by then, and with sync off there is nothing to start.
+    if (fresh.toInt() != 0 && options.enabled && options.firstSource.isEmpty()) {
+        options.unseen |= fresh;
+        // What was shared before the kind was switched off is older than what the instances have now.
+        later([this, fresh] {
+            QString error;
+            if (m_sync->dropShared(fresh, &error))
+                return true;
+            qWarning().noquote() << "Settings sync could not start a kind of setting over yet:" << error;
+            return false;
+        });
+        const Categories given = fresh & ~options.optOuts.value(source.id);
+        if (!source.id.isEmpty() && given.toInt() != 0) {
+            later([this, given, participant = source.participant(), played = playedAtOf(source)] {
+                const HarvestResult result = m_sync->share(participant, given, played);
+                if (result.outcome != Outcome::Failed)
+                    return true;
+                qWarning().noquote() << describeProblem(participant, result.error);
+                return false;
+            });
+        }
+    }
+    setOptions(options);
+}
+
+// Which of the kinds switched on lately have the values they start with. None while something still waits for the store.
+Categories Service::startedOver(const Options& options)
+{
+    QMutexLocker lock(&m_waitingLock);
+    return m_waiting.isEmpty() ? options.unseen : Categories();
 }
 
 Config Service::configFor(const Options& options) const
@@ -509,7 +551,9 @@ HookReport Service::beforeLaunch(const Facts& instance)
     std::unique_lock<QMutex> lock(m_engineLock, std::adopt_lock);
 
     const Participant participant = instance.participant();
-    m_sync->setConfig(configFor(options));
+    Config config = configFor(options);
+    config.heldBack = options.unseen;
+    m_sync->setConfig(config);
     report.ran = true;
     try {
         LaunchStepResult step;
@@ -685,6 +729,7 @@ Review Service::check(const QList<Facts>& instances)
     Review review;
     std::lock_guard<QMutex> lock(m_engineLock);
     catchUp();
+    review.seen = startedOver(options);
     m_sync->setConfig(configFor(options));
     const bool fixed = m_sync->config().policy == ConflictPolicy::FixedSource;
     if (fixed && std::none_of(instances.cbegin(), instances.cend(), [&](const Facts& facts) { return facts.id == options.fixedSource; })) {
@@ -856,6 +901,7 @@ SyncOutcome Service::syncNow(const QList<Facts>& instances, const QSet<QString>&
     }
 
     outcome.firstDone = first;
+    outcome.seen = startedOver(options);
     outcome.source = first ? sourceName : sourceNameOf(applied);
     if (!entries.isEmpty()) {
         Batch batch;

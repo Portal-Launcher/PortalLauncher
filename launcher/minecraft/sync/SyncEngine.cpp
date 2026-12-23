@@ -253,7 +253,7 @@ class Planner {
 
     void run()
     {
-        const Categories categories = m_config.categoriesFor(m_instance.id);
+        const Categories categories = m_config.categoriesFor(m_instance.id) & ~m_config.heldBack;
         if (categories.toInt() == 0)
             return;
         for (const SyncFile& spec : syncFiles()) {
@@ -741,6 +741,109 @@ HarvestResult SyncEngine::harvest(const Participant& instance, const QDateTime& 
     // saved after the store: if this fails the next harvest simply sees the same changes again
     if (after != before && !m_store.saveSnapshot(instance.id, after, &error))
         return fail(error);
+    return result;
+}
+
+bool SyncEngine::dropShared(Categories kinds, QString* error)
+{
+    if (!m_store.ready(error))
+        return false;
+    const SyncStore::Values before = m_store.values();
+    SyncStore::Values left;
+    bool dropped = false;
+    for (auto file = before.constBegin(); file != before.constEnd(); ++file) {
+        for (auto value = file->constBegin(); value != file->constEnd(); ++value) {
+            const Category category = categoryFor(file.key(), value.key());
+            if (category != Category::None && kinds.testFlag(category))
+                dropped = true;
+            else
+                left[file.key()].insert(value.key(), value.value());
+        }
+    }
+    if (!dropped)
+        return true;
+    m_store.setValues(left);
+    if (m_store.save(error))
+        return true;
+    m_store.setValues(before);
+    return false;
+}
+
+HarvestResult SyncEngine::share(const Participant& instance, Categories kinds, const QDateTime& playedAt)
+{
+    HarvestResult result;
+    const auto fail = [&result](const QString& error) {
+        result.outcome = Outcome::Failed;
+        result.error = error;
+        result.stored.clear();
+        return result;
+    };
+    if (instance.gameDir.isEmpty())
+        return fail(QObject::tr("This instance has no game folder."));
+    if (QString error; !m_store.ready(&error))
+        return fail(error);
+
+    InstanceView view(instance.gameDir);
+    view.file(Files::Options);
+    for (const SyncFile& spec : syncFiles()) {
+        if ((kinds & categoriesOfFile(spec.path)).toInt() != 0)
+            view.file(spec.path);
+    }
+    if (view.failed())
+        return fail(view.error());
+    if (!isStarted(view.file(Files::Options))) {
+        result.outcome = Outcome::NotStartedYet;
+        return result;
+    }
+
+    const QDateTime now = m_env.now().toUTC();
+    const SyncStore::Values valuesBefore = m_store.values();
+    const auto give = [&](const QString& file, const QString& key, Category category, const QString& current) {
+        StoredValue value;
+        value.value = current;
+        value.sourceId = instance.id;
+        value.sourceName = instance.name;
+        value.sourceVersion = instance.minecraftVersion;
+        value.updatedAt = playedAt.isValid() ? std::min(playedAt.toUTC(), now) : now;
+        m_store.put(file, key, value);
+        Change change;
+        change.file = file;
+        change.key = key == WholeFileKey ? QString() : key;
+        change.category = category;
+        change.to = current;
+        result.stored.append(change);
+    };
+    for (const SyncFile& spec : syncFiles()) {
+        if ((kinds & categoriesOfFile(spec.path)).toInt() == 0)
+            continue;
+        const LoadedFile& file = view.file(spec.path);
+        if (!file.exists)
+            continue;
+        if (spec.wholeFile) {
+            if (m_store.find(spec.path, WholeFileKey) || (m_env.merger && !m_env.merger->readable(view.pathOf(spec.path))))
+                continue;
+            const std::optional<QByteArray> bytes = m_env.merger ? m_env.merger->toShare(file.bytes) : file.bytes;
+            if (!bytes)
+                continue;
+            if (QString error; !writeAtomic(m_store.blobPath(spec.path), *bytes, &error)) {
+                m_store.setValues(valuesBefore);
+                return fail(error);
+            }
+            give(spec.path, WholeFileKey, Category::ServerList, hashText(file.hash()));
+            continue;
+        }
+        if (!file.doc.isValid())
+            continue;
+        for (const QString& key : file.doc.keys()) {
+            const Category category = categoryFor(spec.path, key);
+            if (category != Category::None && kinds.testFlag(category) && !m_store.find(spec.path, key))
+                give(spec.path, key, category, file.doc.value(key));
+        }
+    }
+    if (QString error; !result.stored.isEmpty() && !m_store.save(&error)) {
+        m_store.setValues(valuesBefore);
+        return fail(error);
+    }
     return result;
 }
 

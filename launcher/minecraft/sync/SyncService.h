@@ -52,6 +52,9 @@ struct Options {
     // Set from turning sync on until the first copy has been looked through and done.
     // Until then nothing is copied by itself.
     QString firstSource;
+    // Kinds switched on after that. They are collected like the others, but not copied by themselves until what a
+    // copy would change has been looked through.
+    Categories unseen;
     bool automatic = true;               // copy at launch and at exit, without being asked
     QHash<QString, Categories> optOuts;  // per instance: categories it sits out
 
@@ -99,6 +102,7 @@ struct Review {
     bool first = false;
     bool sourceFailed = false;  // the instance to copy from cannot be used, so there is nothing to copy
     bool stopped = false;       // a game is starting, which goes first: this is not the whole answer
+    Categories seen;            // of Options::unseen: the kinds this look has taken in
 };
 
 struct SyncOutcome {
@@ -108,6 +112,7 @@ struct SyncOutcome {
     QString source;
     QStringList problems;
     bool firstDone = false;  // the first copy is over, one way or the other
+    Categories seen;         // of Options::unseen: the kinds that were part of this copy
 };
 
 struct UndoOutcome {
@@ -154,6 +159,11 @@ class Service : public QObject {
     Options options() const;
     /** Writes into the launcher's settings, and tells everyone. GUI thread only. */
     void setOptions(const Options& options);
+    /**
+     * Switches kinds on. While sync is on, they start the way sync itself does: from what `source` has now, and with
+     * the first copy looked through before anything is copied by itself. `source` may be empty. GUI thread only.
+     */
+    void switchOn(Categories kinds, const Facts& source);
 
     // ---- the two launch hooks, on the GUI thread ---------------------------
     HookReport beforeLaunch(const Facts& instance);
@@ -203,6 +213,7 @@ class Service : public QObject {
 
    private:
     Config configFor(const Options& options) const;
+    Categories startedOver(const Options& options);
     Config firstConfig(const Options& options) const;
     Review checkFirst(const Options& options, const QList<Facts>& instances);
     bool enterForLaunch();

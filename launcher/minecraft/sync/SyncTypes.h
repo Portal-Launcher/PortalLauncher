@@ -62,6 +62,7 @@ struct Config {
     QString fixedSourceId;                       // only read under FixedSource
     QSet<QString> optedOut;                      // instance ids that take no part at all
     QHash<QString, Categories> categoryOptOuts;  // instance id -> categories that instance sits out
+    Categories heldBack;                         // still collected, but left out of every plan
     int historyLimit = 20;                       // applies kept for undo, never less than one; older backups are deleted
 
     /** What an instance really takes part in: the global switches minus its own opt-outs. */

@@ -1540,6 +1540,46 @@ class SyncEngineTest : public QObject {
         QVERIFY(h.engine->harvest(a).stored.isEmpty());
     }
 
+    void aKindSwitchedOnLaterStartsFromWhatOneInstanceHas()
+    {
+        Harness h;
+        const Participant a = sampleInstance(h, "a");
+        const Participant b = sampleInstance(h, "b");
+        h.config.enabled = Category::Controls;
+        h.baseline(a);
+        h.baseline(b);
+        h.share(kOptions, "fov", "0.9", "old");
+        h.share(kOptions, "key_key.jump", "key.keyboard.x", "old");
+        // what the player changed while the kind was off, and a key bind nobody has collected yet
+        QByteArray played = Testing::setLine(Rig::read(a, kOptions), "fov", "0.25");
+        played = Testing::setLine(played, "key_key.sneak", "key.keyboard.y");
+        QVERIFY(Rig::write(a, kOptions, played));
+        h.clock.advance(60);
+
+        QVERIFY(h.engine->dropShared(Category::Video));
+        QVERIFY(!h.store->find(kOptions, QStringLiteral("fov")));
+        QCOMPARE(h.store->find(kOptions, QStringLiteral("key_key.jump"))->value, QStringLiteral("key.keyboard.x"));
+
+        const HarvestResult given = h.engine->share(a, Category::Video);
+        QCOMPARE(given.outcome, Outcome::Ok);
+        QVERIFY(!given.stored.isEmpty());
+        for (const Change& change : given.stored)
+            QCOMPARE(change.category, Category::Video);
+        QCOMPARE(h.store->find(kOptions, QStringLiteral("fov"))->value, QStringLiteral("0.25"));
+        QCOMPARE(h.store->find(kOptions, QStringLiteral("fov"))->sourceId, QStringLiteral("a"));
+        // what is shared already stays, so asking twice changes nothing
+        QVERIFY(h.engine->share(b, Category::Video).stored.isEmpty());
+
+        h.config.enabled = Category::Controls | Category::Video;
+        const HarvestResult rest = h.engine->harvest(a);
+        QCOMPARE(keysOf(rest.stored), QStringList{ "key_key.sneak" });
+        QCOMPARE(findChange(h.plan(b), QStringLiteral("fov"))->to, QStringLiteral("0.25"));
+        // held back, it is collected and not copied
+        h.config.heldBack = Category::Video;
+        QVERIFY(!findChange(h.plan(b), QStringLiteral("fov")));
+        QVERIFY(findChange(h.plan(b), QStringLiteral("key_key.sneak")));
+    }
+
     void aChangeThatNoLongerDiffersFromTheStoreIsNotStoredAgain()
     {
         Harness h;

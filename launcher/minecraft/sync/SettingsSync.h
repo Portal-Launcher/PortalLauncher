@@ -70,6 +70,16 @@ class SettingsSync {
      */
     HarvestResult startFrom(const Participant& instance);
 
+    /**
+     * A kind was switched on while the others were shared already. What was shared of it before goes, and what this
+     * instance has of it takes its place, with share(). Two steps, as the first needs nobody's files.
+     */
+    bool dropShared(Categories kinds, QString* error = nullptr) { return m_engine.dropShared(kinds, error); }
+    HarvestResult share(const Participant& instance, Categories kinds, const QDateTime& playedAt)
+    {
+        return m_engine.share(instance, kinds, playedAt);
+    }
+
     // ---- when something happens to an instance ---------------------------
     /** An update of the pack has replaced its files; see SyncEngine::filesReplaced. */
     bool filesReplaced(const Participant& instance, bool playersKept, QString* error = nullptr)

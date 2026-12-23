@@ -165,6 +165,8 @@ class SettingsSyncBackend : public QObject {
    private:
     bool switchOn(int index) const;
     void setSwitch(int index, bool on);
+    void switchKind(Sync::Category category, bool on);
+    InstanceItem* giverOf(Sync::Category category) const;
     void changeOptions(const std::function<void(Sync::Options&)>& edit);
     QList<Sync::Facts> collectFacts() const;
     Sync::Facts factsFor(InstanceItem* item) const;
