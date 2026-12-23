@@ -1,10 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include <QHash>
 #include <QSet>
+#include <QFile>
+#include <QTemporaryDir>
 #include <QTest>
 
 #include "portalsettings/SettingsCatalog.h"
+#include "portalsettings/SettingsChecks.h"
 #include "portalsettings/SettingsInherit.h"
+#include "settings/INISettingsObject.h"
+#include "settings/Setting.h"
 #include "ui/shell/InstanceComponents.h"
 #include "ui/shell/InstanceSettings.h"
 #include "ui/shell/SettingsMore.h"
@@ -331,6 +336,43 @@ class SettingsPolishTest : public QObject {
         // Nothing to go back to.
         resetOwn(store, QString(), {}, { "JoinServerOnLaunch" });
         QCOMPARE(pair.instance.value("JoinServerOnLaunch").toBool(), true);
+    }
+
+    // ---- Automatic Java
+
+    void automaticJavaIsOnUnlessSomeoneTurnedItOff_data()
+    {
+        QTest::addColumn<QByteArray>("lines");
+        QTest::addColumn<bool>("finds");
+        QTest::addColumn<bool>("downloads");
+        QTest::newRow("a fresh start") << QByteArray() << true << true;
+        QTest::newRow("a Java picked in another launcher") << QByteArray("JavaPath=C:/java/bin/javaw.exe\n") << false << false;
+        QTest::newRow("a Java picked, and on") << QByteArray("JavaPath=C:/java/bin/javaw.exe\nAutomaticJavaSwitch=true\nAutomaticJavaDownload=true\n") << true << true;
+        QTest::newRow("turned off") << QByteArray("AutomaticJavaSwitch=false\nAutomaticJavaDownload=false\n") << false << false;
+    }
+
+    void automaticJavaIsOnUnlessSomeoneTurnedItOff()
+    {
+        QFETCH(QByteArray, lines);
+        QFETCH(bool, finds);
+        QFETCH(bool, downloads);
+        QTemporaryDir dir;
+        const QString path = dir.filePath("portallauncher.cfg");
+        QFile file(path);
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        file.write("[General]\nConfigVersion=1.3\n" + lines);
+        file.close();
+        // Started twice: what was worked out the first time is what the second one reads.
+        for (int start = 0; start < 2; start++) {
+            INISettingsObject settings(path);
+            settings.registerSetting("JavaPath", "");
+            registerAutomaticJava(settings);
+            QCOMPARE(settings.get("AutomaticJavaSwitch").toBool(), finds);
+            QCOMPARE(settings.get("AutomaticJavaDownload").toBool(), downloads);
+            // What Reset goes back to does not depend on the Java that is picked.
+            for (const char* id : { "AutomaticJavaSwitch", "AutomaticJavaDownload", "AutomaticJavaUpdate" })
+                QCOMPARE(settings.getSetting(id)->defValue(), QVariant(true));
+        }
     }
 
     // ---- Small rules of the pages

@@ -107,6 +107,7 @@
 #include "onboarding/FirstRun.h"
 #include "onboarding/FirstRunDefaults.h"
 #include "onboarding/MemoryAdvice.h"
+#include "portalsettings/SettingsChecks.h"
 #include "ui/setupwizard/AutoJavaWizardPage.h"
 #include "ui/setupwizard/JavaWizardPage.h"
 #include "ui/setupwizard/LanguageWizardPage.h"
@@ -1326,11 +1327,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         m_settings->registerSetting("OptimizeSharedPacks", true);
         m_settings->registerSetting("IgnoreJavaCompatibility", false);
         m_settings->registerSetting("IgnoreJavaWizard", false);
-        auto defaultEnableAutoJava = m_settings->get("JavaPath").toString().isEmpty();
-        m_settings->registerSetting("AutomaticJavaSwitch", defaultEnableAutoJava);
-        m_settings->registerSetting("AutomaticJavaDownload", defaultEnableAutoJava);
-        // Enable automatic updates by default if we're downloading Java
-        m_settings->registerSetting("AutomaticJavaUpdate", m_settings->get("AutomaticJavaDownload").toBool());
+        PortalSettings::registerAutomaticJava(*m_settings);
         // Used to reliably determine the true version of Java currently installed via the options above
         m_settings->registerSetting("AutomaticJavaHashes", "{}");
         m_settings->registerSetting("UserAskedAboutAutomaticJavaDownload", false);

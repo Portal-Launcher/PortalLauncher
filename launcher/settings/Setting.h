@@ -71,6 +71,11 @@ class Setting : public QObject {
      */
     virtual QVariant defValue() const;
 
+    /*!
+     * \brief Whether there is a value of its own for this setting, as opposed to the default being used.
+     */
+    bool isStored() const { return retrieve().isValid(); }
+
    signals:
     /*!
      * \brief Signal emitted when this Setting object's value changes.
