@@ -75,7 +75,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     name: card.said.icon
                     size: 16
-                    color: card.review.answer === 3 ? Theme.accentText : card.review.answer === 2 ? Theme.text : Theme.textMuted
+                    color: card.review.answer > 1 ? Theme.accentText : Theme.textMuted
                 }
                 Label {
                     anchors.verticalCenter: parent.verticalCenter

@@ -199,3 +199,9 @@ function dayAgo(at) {
         return qsTr("yesterday")
     return days < 14 ? qsTr("%1 days ago").arg(days) : qsTr("on %1").arg(dated(at).toLocaleDateString(Qt.locale(), Qt.locale().dateFormat(1)))
 }
+
+// The same at the start of a line.
+function lately(at) {
+    const said = dayAgo(at)
+    return said.charAt(0).toUpperCase() + said.slice(1)
+}

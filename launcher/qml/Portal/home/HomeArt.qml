@@ -18,6 +18,8 @@ Item {
     property real panX: 0
     property real panY: 0
     property real reach: 12
+    // Far out of focus: read tiny and drawn large, which is a blur that costs nothing.
+    property bool soft: false
     readonly property bool ready: image.status === Image.Ready
 
     // Always there, and always dark: the name on top is white in both looks, and a
@@ -36,7 +38,7 @@ Item {
         visible: false
         smooth: true
         // A window wider than a usual one gets all the picture has.
-        sourceSize: art.width * Screen.devicePixelRatio > 1600 ? Qt.size(2560, 1440) : Qt.size(1600, 900)
+        sourceSize: art.soft ? Qt.size(48, 27) : art.width * Screen.devicePixelRatio > 1600 ? Qt.size(2560, 1440) : Qt.size(1600, 900)
     }
 
     ShaderEffect {
@@ -52,7 +54,7 @@ Item {
         property vector2d size: Qt.vector2d(width, height)
         // The shader keeps the edges of a texel sharp once it is larger than a pixel. That is for small
         // pixel art; a full picture is told to be finer than it is, and is smoothed like any other.
-        readonly property real fineness: image.implicitWidth >= 640 ? 8 : 1
+        readonly property real fineness: art.soft ? 80 : image.implicitWidth >= 640 ? 8 : 1
         property vector2d texSize: Qt.vector2d(Math.max(1, image.implicitWidth), Math.max(1, image.implicitHeight)).times(fineness)
         property vector2d crop: {
             if (image.implicitWidth <= 0 || image.implicitHeight <= 0 || height <= 0)

@@ -735,6 +735,8 @@ SettingsSection {
             { key: "hours", label: qsTr("Hours of Minecraft"), counted: true, note: qsTr("How long you have played, year by year.") },
             { key: "stats", label: qsTr("Statistics and firsts"), counted: true, note: qsTr("What you are known for, and the days of your first times.") },
             { key: "packs", label: qsTr("Packs you play"), counted: true, note: qsTr("Your most played ones. Only packs from Modrinth and CurseForge, never your own.") },
+            { key: "skins", late: true, label: qsTr("Skins"), note: qsTr("Each skin you put on is noted with its day, and people can wear it or keep a copy. Only you turns the noting off.") },
+            { key: "guests", late: true, open: false, label: qsTr("Guest book"), note: qsTr("Friends can leave you a line, and you can take any of them away. Only you closes the book.") },
             { key: "capes", label: qsTr("Capes"), note: qsTr("The capes you own.") },
             { key: "names", label: qsTr("Names you had"), note: qsTr("Minecraft names from before, and until when.") },
             { key: "friends", label: qsTr("Friends in common, and how many you have"), note: qsTr("Names only of who is a friend of both of you, never your whole list.") },
@@ -743,8 +745,10 @@ SettingsSection {
         ]
         readonly property var who: People.mine.who || ({})
         readonly property bool ready: pane.on && People.mine.state === "ready"
-        readonly property var said: parts.map(part => who[part.key] || "friends")
-        readonly property string all: said.every(a => a === said[0]) ? said[0] : "custom"
+        // Nobody can write to everyone's guest book but friends, so that part does not make "everyone" a mixture.
+        readonly property var said: parts.map(part => who[part.key] || (part.late ? "nobody" : "friends"))
+        readonly property string rest: said.find((a, i) => parts[i].open !== false && !parts[i].late) || "friends"
+        readonly property string all: said.every((a, i) => a === rest || parts[i].late && (!who[parts[i].key] || parts[i].open === false && rest === "everyone" && a === "friends")) ? rest : "custom"
         // Somebody who wants to say it part by part, before the first part is different.
         property bool open: false
         readonly property bool each: open || all === "custom"
@@ -752,7 +756,7 @@ SettingsSection {
         function choose(keys, audience) {
             const next = {}
             for (const key of keys)
-                next[key] = audience
+                next[key] = key === "guests" && audience === "everyone" ? "friends" : audience
             People.change({ who: next })
         }
         // Everyone is said in full before it is taken.
@@ -778,7 +782,7 @@ SettingsSection {
                        : seen.all === "friends" ? qsTr("Your friends on Portal can open all of it, and nobody else.")
                        : seen.all === "nobody" ? qsTr("Nobody but you sees any of it. Your Minecraft name and skin are public anyway.")
                        : qsTr("You chose for each part.")
-            keywords: "profile privacy private public visibility audience friends only everyone hours statistics packs capes names location links badges"
+            keywords: "profile privacy private public visibility audience friends only everyone hours statistics packs skins guest book capes names location links badges"
             choiceName: "profileWho"
             dim: !seen.ready
             options: [
@@ -832,12 +836,11 @@ SettingsSection {
                 selectWidth: 160
                 dim: !seen.ready || unkept
                 minimumHeight: 48
-                options: [
-                    { value: "everyone", label: qsTr("Everyone") },
+                options: (modelData.open === false ? [] : [{ value: "everyone", label: qsTr("Everyone") }]).concat([
                     { value: "friends", label: qsTr("Friends only") },
                     { value: "nobody", label: qsTr("Only you") }
-                ]
-                value: seen.who[modelData.key] || "friends"
+                ])
+                value: seen.who[modelData.key] || (modelData.late ? "nobody" : "friends")
                 onPicked: v => {
                     seen.open = true
                     seen.ask([modelData.key], v, modelData.label)
