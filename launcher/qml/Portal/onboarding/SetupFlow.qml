@@ -166,7 +166,8 @@ FocusScope {
     }
 
     function askToSkip() {
-        if (returning)
+        // On the last screen there is nothing left to skip.
+        if (returning || step === "done")
             leave(false)
         else
             skipDialog.open()
