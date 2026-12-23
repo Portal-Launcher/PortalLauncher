@@ -28657,6 +28657,14 @@ Tem certeza?</translation>
         <translation>Aqui desde %1</translation>
     </message>
     <message>
+        <source>Curator</source>
+        <translation>Curadoria</translation>
+    </message>
+    <message>
+        <source>Makes collections for Discover.</source>
+        <translation>Cria coleções para Descobrir.</translation>
+    </message>
+    <message>
         <source>Tries new versions of Portal before everybody else.</source>
         <translation>Testa as versões novas do Portal antes de todo mundo.</translation>
     </message>
@@ -28737,16 +28745,8 @@ Tem certeza?</translation>
         <translation>Faça algo que passe a ser parte do Portal.</translation>
     </message>
     <message>
-        <source>Guide</source>
-        <translation>Guia</translation>
-    </message>
-    <message>
-        <source>Helps other players when they are stuck.</source>
-        <translation>Ajuda outros jogadores quando eles precisam.</translation>
-    </message>
-    <message>
-        <source>Help other players with Portal, again and again.</source>
-        <translation>Ajude outros jogadores com o Portal, muitas e muitas vezes.</translation>
+        <source>The Portal team gives it by hand. Whoever has it can make collections on Portal&apos;s website.</source>
+        <translation>A equipe do Portal dá pessoalmente. Quem tem esta insígnia pode criar coleções no site do Portal.</translation>
     </message>
     <message>
         <source>Bug hunter</source>
@@ -28976,6 +28976,17 @@ Tem certeza?</translation>
     <message>
         <source>%1, %2</source>
         <translation>%1, %2</translation>
+    </message>
+</context>
+<context>
+    <name>PersonCollections</name>
+    <message>
+        <source>Collections</source>
+        <translation>Coleções</translation>
+    </message>
+    <message>
+        <source>Show all</source>
+        <translation>Mostrar todas</translation>
     </message>
 </context>
 <context>
@@ -35052,8 +35063,20 @@ Tem certeza?</translation>
         <translation>Um criador que vale a pena conhecer</translation>
     </message>
     <message>
+        <source>Collections: %1</source>
+        <translation>Coleções: %1</translation>
+    </message>
+    <message>
+        <source>New ones every Monday</source>
+        <translation>Novas toda segunda-feira</translation>
+    </message>
+    <message>
         <source>Picked for this week</source>
         <translation>Escolhidos para esta semana</translation>
+    </message>
+    <message>
+        <source>Try again in a while.</source>
+        <translation>Tente de novo daqui a pouco.</translation>
     </message>
 </context>
 <context>
@@ -42546,6 +42569,14 @@ Atualizar agora?</translation>
         <translation>Outra coisa</translation>
     </message>
     <message>
+        <source>It is advertising</source>
+        <translation>É propaganda</translation>
+    </message>
+    <message>
+        <source>It pretends to be somebody else</source>
+        <translation>Finge ser outra pessoa</translation>
+    </message>
+    <message>
         <source>Cancel</source>
         <translation>Cancelar</translation>
     </message>
@@ -43313,16 +43344,42 @@ Quer procurar as dependências ausentes e adicioná-las a esta atualização?</t
         <translation>Sua resposta fica oculta para os outros enquanto uma denúncia sobre ela é analisada.</translation>
     </message>
     <message>
-        <source>Helpful, %1</source>
-        <translation>Útil, %1</translation>
+        <source>Like</source>
+        <translation>Curtir</translation>
     </message>
     <message>
-        <source>Helpful</source>
-        <translation>Útil</translation>
+        <source>You like this review. Press to take it back</source>
+        <translation>Você curtiu esta avaliação. Clique para desfazer</translation>
     </message>
     <message>
-        <source>You found this helpful. Press to take it back</source>
-        <translation>Você achou isto útil. Pressione para voltar atrás</translation>
+        <source>Like this review</source>
+        <translation>Curtir esta avaliação</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln likes</source>
+        <translation>
+            <numerusform>%Ln curtida</numerusform>
+            <numerusform>%Ln curtidas</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Dislike</source>
+        <translation>Não curtir</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln dislikes</source>
+        <translation>
+            <numerusform>%Ln não curtiu</numerusform>
+            <numerusform>%Ln não curtiram</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>You dislike this review. Press to take it back</source>
+        <translation>Você não curtiu esta avaliação. Clique para desfazer</translation>
+    </message>
+    <message>
+        <source>Dislike this review</source>
+        <translation>Não curti esta avaliação</translation>
     </message>
     <message>
         <source>Change your answer</source>
@@ -43737,6 +43794,27 @@ Quer procurar as dependências ausentes e adicioná-las a esta atualização?</t
     <message>
         <source>Your friends can read it</source>
         <translation>Seus amigos podem ler</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln views</source>
+        <translation>
+            <numerusform>%Ln visualização</numerusform>
+            <numerusform>%Ln visualizações</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln likes</source>
+        <translation>
+            <numerusform>%Ln curtida</numerusform>
+            <numerusform>%Ln curtidas</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln dislikes</source>
+        <translation>
+            <numerusform>%Ln não curtiu</numerusform>
+            <numerusform>%Ln não curtiram</numerusform>
+        </translation>
     </message>
     <message>
         <source>Your words are hidden from others while a report about them is looked at. Your answer still counts.</source>
@@ -55476,30 +55554,79 @@ Tem certeza?</translation>
     </message>
 </context>
 <context>
+    <name>StoreCard</name>
+    <message>
+        <source>Modpack</source>
+        <translation>Modpack</translation>
+    </message>
+    <message>
+        <source>Mod</source>
+        <translation>Mod</translation>
+    </message>
+    <message>
+        <source>Shader</source>
+        <translation>Shader</translation>
+    </message>
+    <message>
+        <source>Resource pack</source>
+        <translation>Pacote de recursos</translation>
+    </message>
+    <message>
+        <source>Data pack</source>
+        <translation>Pacote de dados</translation>
+    </message>
+</context>
+<context>
     <name>StoreCollection</name>
-    <message>
-        <source>%1 modpacks</source>
-        <translation>%1 modpacks</translation>
+    <message numerus="yes">
+        <source>%Ln modpacks</source>
+        <translation>
+            <numerusform>%Ln modpack</numerusform>
+            <numerusform>%Ln modpacks</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln mods</source>
+        <translation>
+            <numerusform>%Ln mod</numerusform>
+            <numerusform>%Ln mods</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln shaders</source>
+        <translation>
+            <numerusform>%Ln shader</numerusform>
+            <numerusform>%Ln shaders</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln resource packs</source>
+        <translation>
+            <numerusform>%Ln pacote de recursos</numerusform>
+            <numerusform>%Ln pacotes de recursos</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln data packs</source>
+        <translation>
+            <numerusform>%Ln pacote de dados</numerusform>
+            <numerusform>%Ln pacotes de dados</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln projects</source>
+        <translation>
+            <numerusform>%Ln projeto</numerusform>
+            <numerusform>%Ln projetos</numerusform>
+        </translation>
     </message>
     <message>
-        <source>%1 mods</source>
-        <translation>%1 mods</translation>
+        <source>%1, you have %2</source>
+        <translation>%1, você já tem %2</translation>
     </message>
     <message>
-        <source>%1 shaders</source>
-        <translation>%1 shaders</translation>
-    </message>
-    <message>
-        <source>%1 resource packs</source>
-        <translation>%1 pacotes de recursos</translation>
-    </message>
-    <message>
-        <source>%1 data packs</source>
-        <translation>%1 pacotes de dados</translation>
-    </message>
-    <message>
-        <source>%1 projects</source>
-        <translation>%1 projetos</translation>
+        <source>Picked by %1</source>
+        <translation>Escolha de %1</translation>
     </message>
 </context>
 <context>
@@ -55593,6 +55720,13 @@ Tem certeza?</translation>
     </message>
 </context>
 <context>
+    <name>StoreMaker</name>
+    <message>
+        <source>Picked by %1</source>
+        <translation>Escolha de %1</translation>
+    </message>
+</context>
+<context>
     <name>StorePerson</name>
     <message>
         <source>Nothing new lately</source>
@@ -55612,6 +55746,10 @@ Tem certeza?</translation>
     <message>
         <source>Small sets that belong together, each put together by hand.</source>
         <translation>Pequenos conjuntos que combinam, cada um montado à mão.</translation>
+    </message>
+    <message>
+        <source>From the last eight weeks</source>
+        <translation>Das últimas oito semanas</translation>
     </message>
     <message>
         <source>New releases show up on Discover&apos;s front page and in your notifications. Only you can see who is here.</source>
@@ -55638,12 +55776,20 @@ Tem certeza?</translation>
         <translation>. Aqui estão os mais conhecidos e os mais recentes.</translation>
     </message>
     <message>
-        <source>Picked by %1</source>
-        <translation>Escolha de %1</translation>
+        <source>You have %1 of %2</source>
+        <translation>Você tem %1 de %2</translation>
     </message>
     <message>
         <source>Add to an instance</source>
         <translation>Adicionar a uma instância</translation>
+    </message>
+    <message>
+        <source>Add %1 of %2 to an instance</source>
+        <translation>Adicionar %1 de %2 a uma instância</translation>
+    </message>
+    <message>
+        <source>A modpack makes an instance of its own</source>
+        <translation>Um modpack cria a própria instância</translation>
     </message>
     <message>
         <source>In your favorites</source>
@@ -55658,6 +55804,10 @@ Tem certeza?</translation>
         <translation>Eles viram uma lista chamada %1</translation>
     </message>
     <message>
+        <source>More</source>
+        <translation>Mais</translation>
+    </message>
+    <message>
         <source>Everybody you follow</source>
         <translation>Todos que você segue</translation>
     </message>
@@ -55668,6 +55818,14 @@ Tem certeza?</translation>
     <message>
         <source>Front page</source>
         <translation>Página inicial</translation>
+    </message>
+    <message>
+        <source>This week</source>
+        <translation>Esta semana</translation>
+    </message>
+    <message>
+        <source>Earlier weeks</source>
+        <translation>Semanas anteriores</translation>
     </message>
     <message>
         <source>Best known</source>
@@ -55682,8 +55840,32 @@ Tem certeza?</translation>
         <translation>Tudo</translation>
     </message>
     <message>
+        <source>Report this collection</source>
+        <translation>Denunciar esta coleção</translation>
+    </message>
+    <message>
+        <source>Report this collection?</source>
+        <translation>Denunciar esta coleção?</translation>
+    </message>
+    <message>
+        <source>Portal&apos;s team looks at its name, its words and its cover. Whoever made it is not told who reported it.</source>
+        <translation>A equipe do Portal vê o nome, os textos e a capa. Quem criou não fica sabendo quem denunciou.</translation>
+    </message>
+    <message>
+        <source>Thank you. It will be looked at</source>
+        <translation>Obrigado. Isso vai ser analisado</translation>
+    </message>
+    <message>
+        <source>That did not work</source>
+        <translation>Não deu certo</translation>
+    </message>
+    <message>
         <source>You follow nobody yet</source>
         <translation>Você ainda não segue ninguém</translation>
+    </message>
+    <message>
+        <source>Nothing from earlier weeks yet</source>
+        <translation>Ainda não há nada de semanas anteriores</translation>
     </message>
     <message>
         <source>Nothing published yet</source>
@@ -55696,6 +55878,10 @@ Tem certeza?</translation>
     <message>
         <source>This is not on the page any more</source>
         <translation>Isto não está mais na página</translation>
+    </message>
+    <message>
+        <source>This collection is no longer there</source>
+        <translation>Esta coleção não está mais lá</translation>
     </message>
     <message>
         <source>No connection</source>
@@ -55716,6 +55902,10 @@ Tem certeza?</translation>
     <message>
         <source>The front page is new every day. What was here is still in the search.</source>
         <translation>A página inicial é nova todos os dias. O que estava aqui ainda está na pesquisa.</translation>
+    </message>
+    <message>
+        <source>Whoever made it may have taken it back.</source>
+        <translation>Quem criou pode ter retirado.</translation>
     </message>
     <message>
         <source>Check your connection and try again.</source>

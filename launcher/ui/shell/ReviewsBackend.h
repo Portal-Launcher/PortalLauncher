@@ -28,7 +28,8 @@ class Window;
 // both sites is one: its reviews are read together, and a player has one answer for the two of them.
 //
 // A review is what the service sends: { id, project, kind, by, answer, tags, words, minutes, version, game, at, changed,
-// helpful, marked, audience, hidden, reply }. `answer` is 3 for "I recommend it" and 1 for "I don't"; a 2 is an older yes.
+// helpful, marked, nays, disliked, audience, hidden, reply, seen }. `helpful` is how many liked it and `nays` how many did
+// not; `seen`, how many people had it on screen, comes with the player's own. `answer` is 3 for "I recommend it" and 1 for "I don't"; a 2 is an older yes.
 class ReviewsBackend : public QObject {
     Q_OBJECT
     // Portal's service keeps reviews. Until it has said so nothing of them is shown, and it is asked nothing about them.
@@ -86,7 +87,11 @@ class ReviewsBackend : public QObject {
     // Which friends recommend it and which do not: { yes: [{ id, name }], no: [...] }. Asked for together, once in ten minutes.
     Q_INVOKABLE QVariantMap friendsSay(const QVariantMap& hit);
     Q_INVOKABLE void remove(const QVariantMap& review);
-    Q_INVOKABLE void helpful(const QVariantMap& review, bool on);
+    // A like (1), a dislike (-1) or neither (0).
+    Q_INVOKABLE void vote(const QVariantMap& review, int way);
+    // It was on screen long enough to be read. Told to the service in lots, which counts a reader once a day and keeps
+    // no list of who they were.
+    Q_INVOKABLE void saw(const QVariantMap& review);
     // `why` is rude, person, spam, untrue or other; `what` is words or reply.
     Q_INVOKABLE void report(const QVariantMap& review, const QString& why, const QString& what = QStringLiteral("words"));
     // The maker's answer; empty takes it away.
@@ -138,6 +143,7 @@ class ReviewsBackend : public QObject {
     void sayAnswers();
     void loadCircle(const QString& type);
     void putInPage(const QVariantMap& review);
+    void sendSeen();
     void askMaker();
     void refuse(const PortalAccount::Reply& reply);
     QString problemOf(const PortalAccount::Reply& reply) const;
@@ -165,6 +171,10 @@ class ReviewsBackend : public QObject {
     QHash<QString, QVariantMap> m_saidBefore;
     QTimer m_saidSoon;
     bool m_sayingNow = false;
+    // Reviews that were on screen: told and still to tell.
+    QSet<int> m_seenToday;
+    QSet<int> m_seenToTell;
+    QTimer m_seenSoon;
     // What friends say, by project; asked for in lots.
     struct Friendly {
         QVariantMap said;

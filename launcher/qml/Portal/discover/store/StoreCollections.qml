@@ -1,5 +1,6 @@
 import QtQuick
 import Portal
+import Portal.Backend
 
 // Collections: the first as a wide picture, the next two beside it as posters. The rest are behind "See all".
 Item {
@@ -25,7 +26,8 @@ Item {
         width: parent.width
         title: collections.section.title
         reason: collections.section.reason
-        more: collections.items.length > collections.across
+        // What was here in the weeks before is behind it too, and takes an account to ask for.
+        more: collections.items.length > collections.across || collections.section.weekly === true && People.available
         onMoreRequested: collections.front.seeAll(collections.section)
     }
     Repeater {
