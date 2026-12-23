@@ -35,7 +35,8 @@ QDateTime madeAt(const QFileInfo& backup);
 /** Existing backup zips for one world, newest first. */
 QFileInfoList listBackups(const QString& instanceRoot, const QString& worldFolderName);
 
-/** The newest of those with a world in it that can be opened, or the newest one when none has. Empty without backups. */
+/** The newest of those with a world in it that can be opened, or the newest one when none has. One made when the world was
+ *  deleted counts also when the clock was ahead then. Empty without backups. */
 QString newestWhole(const QString& instanceRoot, const QString& worldFolderName);
 
 /** Nothing is pruned. */
@@ -50,7 +51,7 @@ bool backupOneWorld(const QString& instanceRoot, const QString& worldDir, int ke
  *  `last` is asked just before that; what it answers is why the zip is thrown away instead. */
 bool zipTo(const QString& worldDir, const QString& zipPath, QString* error = nullptr, const std::function<QString()>& last = {});
 
-/** Zip every world under worldsDir that changed since its newest backup.
+/** Zip every world under worldsDir that no backup has as it is now.
  *  Runs fine off the GUI thread; touches only the paths given. */
 Result backupChangedWorlds(const QString& instanceRoot, const QString& worldsDir, int keep);
 
@@ -62,9 +63,10 @@ Result backupChangedWorlds(const QString& instanceRoot, const QString& worldsDir
 bool restoreBackup(const QString& instanceRoot, const QString& worldsDir, const QString& worldFolderName, const QString& zipPath, QString* error = nullptr);
 
 /** Whether a world in there is being restored this minute, and for a worker thread: waits until none is. A game that is
- *  about to start waits, so nobody plays in a world that is about to be replaced. */
+ *  about to start waits, so nobody plays in a world that is about to be replaced. False when `stopped`, which is asked
+ *  now and then, said so before that; the restore goes on. */
 bool restoring(const QString& worldsDir);
-void waitForRestore(const QString& worldsDir);
+bool waitForRestore(const QString& worldsDir, const std::function<bool()>& stopped = {});
 
 /** A restore that was cut off, by a crash or a power cut, between taking the
  *  world out and putting the backup in, is finished here. Quick when there is

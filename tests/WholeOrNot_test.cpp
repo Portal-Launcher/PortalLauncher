@@ -11,8 +11,12 @@
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QThread>
 
 #include <algorithm>
+#include <memory>
+#include <thread>
+#include <utility>
 
 #include "FileSystem.h"
 #include "GZip.h"
@@ -206,6 +210,31 @@ class WholeOrNotTest : public QObject {
         QCOMPARE(restoreCopies(), 1);
     }
 
+    // The newest backup is then the one of the state before the restore. A copy of what the oldest has would cost a place.
+    void aRestoredWorldTakesNoPlaceFromTheOthers()
+    {
+        QString error;
+        const QString world = m_saves + "/Home!";
+        QStringList days;
+        for (int day = 1; day <= 3; day++) {
+            put(world + "/level.dat", noise(500 + day, day));
+            QTest::qSleep(100);
+            QVERIFY(WorldBackup::backupOneWorld(m_root, world, 3, &error));
+            for (const QFileInfo& zip : WorldBackup::listBackups(m_root, "Home!")) {
+                if (!days.contains(zip.absoluteFilePath()))
+                    days.append(zip.absoluteFilePath());
+            }
+        }
+        QCOMPARE(days.size(), 3);
+        QVERIFY2(WorldBackup::restoreBackup(m_root, m_saves, "Home!", days.first(), &error), qPrintable(error));
+        QCOMPARE(restoreCopies(), 1);
+        const auto result = WorldBackup::backupChangedWorlds(m_root, m_saves, 3);
+        QCOMPARE(result.skipped, 1);
+        QCOMPARE(result.backedUp, 0);
+        for (const QString& zip : std::as_const(days))
+            QVERIFY(QFileInfo::exists(zip));
+    }
+
     // Another world came in under the name of a deleted one, and its files are older than that backup.
     void anotherWorldUnderTheSameNameIsNotKeptYet()
     {
@@ -262,6 +291,21 @@ class WholeOrNotTest : public QObject {
         QCOMPARE(restoreCopies(), 1);
     }
 
+    // Play pressed while Portal packs the world: it lets go in a moment, and the backup is made after all.
+    void aWorldThatIsBeingPackedIsWaitedFor()
+    {
+        auto packing = std::make_unique<WorldSpace::WorldHold>(m_saves + "/Home!");
+        QVERIFY(packing->held());
+        std::thread other([&packing] {
+            QThread::msleep(300);
+            packing.reset();
+        });
+        const auto result = WorldBackup::backupChangedWorlds(m_root, m_saves, 3);
+        other.join();
+        QCOMPARE(result.backedUp, 1);
+        QCOMPARE(result.errors, QStringList());
+    }
+
     void aDamagedBackupLeavesTheWorldAlone()
     {
         QString error;
@@ -298,6 +342,33 @@ class WholeOrNotTest : public QObject {
         // None is whole: then the newest is what there is.
         QVERIFY(QFile::remove(good));
         QCOMPARE(WorldBackup::newestWhole(m_root, "Home!"), onlyBackup());
+    }
+
+    void aWorldDeletedWhileTheClockWasAheadComesBackAsItWas()
+    {
+        QString error;
+        const QString world = m_saves + "/Home!";
+        const QDateTime now = QDateTime::currentDateTime();
+        const auto save = [&](int seconds, const char* reason) {
+            QByteArray packed;
+            QVERIFY(GZip::zip(QByteArray("\x0a\x00\x00", 3) + QByteArray(200 + seconds, 'x'), packed));
+            put(world + "/level.dat", packed);
+            date(world + "/level.dat", now.addSecs(seconds - 1000));
+            QVERIFY(WorldBackup::backupOneWorld(m_root, world, WorldBackup::KeepAll, &error, reason));
+        };
+        save(0, "");
+        save(100, "deleted");
+        const QString ahead = WorldBackup::backupsRoot(m_root) + "/Home!/" + now.addDays(1).toString("yyyy-MM-dd-HHmmss") + "-deleted.zip";
+        for (const QFileInfo& zip : WorldBackup::listBackups(m_root, "Home!")) {
+            if (zip.fileName().endsWith("-deleted.zip"))
+                QVERIFY(QFile::rename(zip.absoluteFilePath(), ahead));
+        }
+        date(ahead, now.addDays(1));
+        QCOMPARE(QFileInfo(WorldBackup::newestWhole(m_root, "Home!")).fileName(), QFileInfo(ahead).fileName());
+        // It was played since, and deleted again with the clock right.
+        save(200, "deleted");
+        QCOMPARE(WorldBackup::newestWhole(m_root, "Home!"), onlyBackup());
+        QVERIFY(onlyBackup() != ahead);
     }
 
     void backupsWithAReasonAreNotCleared()
