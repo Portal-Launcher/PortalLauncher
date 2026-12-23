@@ -34,45 +34,43 @@ k 24 m mc.isConnectedToRealms net/minecraft/client/Minecraft func_181540_al ()Z
 k 25 m server.isLan net/minecraft/client/multiplayer/ServerData func_181041_d ()Z
 k 26 m listener.advancements net/minecraft/client/multiplayer/ClientPacketListener func_191982_f ()Lnet/minecraft/client/multiplayer/ClientAdvancements;
 k 27 f advancements.progress net/minecraft/client/multiplayer/ClientAdvancements field_192803_d Ljava/util/Map;
-k 28 m advancement.id net/minecraft/advancements/Advancement func_192067_g ()Lnd;
+k 28 m advancement.id net/minecraft/advancements/Advancement func_192067_g ()Lnet/minecraft/resources/ResourceLocation;
 k 29 m progress.isDone net/minecraft/advancements/AdvancementProgress func_192105_a ()Z
 k 30 f progress.criteria net/minecraft/advancements/AdvancementProgress field_192110_a Ljava/util/Map;
 k 31 m criterion.obtained net/minecraft/advancements/CriterionProgress func_193140_d ()Ljava/util/Date;
-k 32 m advancement.id net/minecraft/advancements/Advancement func_192067_g ()Lnf;
-k 33 f counter.stats net/minecraft/stats/StatsCounter field_150875_a Lit/unimi/dsi/fastutil/objects/Object2IntMap;
-k 34 m criteria.name net/minecraft/world/scores/criteria/ObjectiveCriteria func_96636_a ()Ljava/lang/String;
-k 35 m advancement.id net/minecraft/advancements/Advancement func_192067_g ()Lpc;
-k 36 s mc.instance net/minecraft/client/Minecraft getInstance ()Lnet/minecraft/client/Minecraft;
-k 37 f mc.player net/minecraft/client/Minecraft player Lnet/minecraft/client/player/LocalPlayer;
-k 38 f mc.screen net/minecraft/client/Minecraft screen Lnet/minecraft/client/gui/screens/Screen;
-k 39 m mc.connection net/minecraft/client/Minecraft getConnection ()Lnet/minecraft/client/multiplayer/ClientPacketListener;
-k 40 m mc.isLocalServer net/minecraft/client/Minecraft isLocalServer ()Z
-k 41 m mc.hasSingleplayerServer net/minecraft/client/Minecraft hasSingleplayerServer ()Z
-k 42 m mc.currentServer net/minecraft/client/Minecraft getCurrentServer ()Lnet/minecraft/client/multiplayer/ServerData;
-k 43 m mc.isConnectedToRealms net/minecraft/client/Minecraft isConnectedToRealms ()Z
-k 44 m mc.user net/minecraft/client/Minecraft getUser ()Lnet/minecraft/client/User;
-k 45 f mc.gameDirectory net/minecraft/client/Minecraft gameDirectory Ljava/io/File;
-k 46 m user.uuid net/minecraft/client/User getUuid ()Ljava/lang/String;
-k 47 f server.ip net/minecraft/client/multiplayer/ServerData ip Ljava/lang/String;
-k 48 m server.isLan net/minecraft/client/multiplayer/ServerData isLan ()Z
-k 49 m player.stats net/minecraft/client/player/LocalPlayer getStats ()Lnet/minecraft/stats/StatsCounter;
-k 50 f counter.stats net/minecraft/stats/StatsCounter stats Lit/unimi/dsi/fastutil/objects/Object2IntMap;
-k 51 m criteria.name net/minecraft/world/scores/criteria/ObjectiveCriteria getName ()Ljava/lang/String;
-k 52 m listener.advancements net/minecraft/client/multiplayer/ClientPacketListener getAdvancements ()Lnet/minecraft/client/multiplayer/ClientAdvancements;
-k 53 m listener.send net/minecraft/client/multiplayer/ClientPacketListener send (Lnet/minecraft/network/protocol/Packet;)V
-k 54 m listener.connection net/minecraft/client/multiplayer/ClientPacketListener getConnection ()Lnet/minecraft/network/Connection;
-k 55 m connection.remote net/minecraft/network/Connection getRemoteAddress ()Ljava/net/SocketAddress;
-k 56 f advancements.progress net/minecraft/client/multiplayer/ClientAdvancements progress Ljava/util/Map;
-k 57 m advancement.id net/minecraft/advancements/Advancement getId ()Lnet/minecraft/resources/ResourceLocation;
-k 58 m progress.isDone net/minecraft/advancements/AdvancementProgress isDone ()Z
-k 59 f progress.criteria net/minecraft/advancements/AdvancementProgress criteria Ljava/util/Map;
-k 60 m criterion.obtained net/minecraft/advancements/CriterionProgress getObtained ()Ljava/util/Date;
-k 61 m user.profileId net/minecraft/client/User getProfileId ()Ljava/util/UUID;
-k 62 m server.isRealm net/minecraft/client/multiplayer/ServerData isRealm ()Z
-k 63 m common.send net/minecraft/client/multiplayer/ClientCommonPacketListenerImpl send (Lnet/minecraft/network/protocol/Packet;)V
-k 64 m holder.id net/minecraft/advancements/AdvancementHolder id ()Lnet/minecraft/resources/ResourceLocation;
-k 65 m criterion.obtained net/minecraft/advancements/CriterionProgress getObtained ()Ljava/time/Instant;
-k 66 m holder.id net/minecraft/advancements/AdvancementHolder id ()Lnet/minecraft/resources/Identifier;
+k 32 f counter.stats net/minecraft/stats/StatsCounter field_150875_a Lit/unimi/dsi/fastutil/objects/Object2IntMap;
+k 33 m criteria.name net/minecraft/world/scores/criteria/ObjectiveCriteria func_96636_a ()Ljava/lang/String;
+k 34 s mc.instance net/minecraft/client/Minecraft getInstance ()Lnet/minecraft/client/Minecraft;
+k 35 f mc.player net/minecraft/client/Minecraft player Lnet/minecraft/client/player/LocalPlayer;
+k 36 f mc.screen net/minecraft/client/Minecraft screen Lnet/minecraft/client/gui/screens/Screen;
+k 37 m mc.connection net/minecraft/client/Minecraft getConnection ()Lnet/minecraft/client/multiplayer/ClientPacketListener;
+k 38 m mc.isLocalServer net/minecraft/client/Minecraft isLocalServer ()Z
+k 39 m mc.hasSingleplayerServer net/minecraft/client/Minecraft hasSingleplayerServer ()Z
+k 40 m mc.currentServer net/minecraft/client/Minecraft getCurrentServer ()Lnet/minecraft/client/multiplayer/ServerData;
+k 41 m mc.isConnectedToRealms net/minecraft/client/Minecraft isConnectedToRealms ()Z
+k 42 m mc.user net/minecraft/client/Minecraft getUser ()Lnet/minecraft/client/User;
+k 43 f mc.gameDirectory net/minecraft/client/Minecraft gameDirectory Ljava/io/File;
+k 44 m user.uuid net/minecraft/client/User getUuid ()Ljava/lang/String;
+k 45 f server.ip net/minecraft/client/multiplayer/ServerData ip Ljava/lang/String;
+k 46 m server.isLan net/minecraft/client/multiplayer/ServerData isLan ()Z
+k 47 m player.stats net/minecraft/client/player/LocalPlayer getStats ()Lnet/minecraft/stats/StatsCounter;
+k 48 f counter.stats net/minecraft/stats/StatsCounter stats Lit/unimi/dsi/fastutil/objects/Object2IntMap;
+k 49 m criteria.name net/minecraft/world/scores/criteria/ObjectiveCriteria getName ()Ljava/lang/String;
+k 50 m listener.advancements net/minecraft/client/multiplayer/ClientPacketListener getAdvancements ()Lnet/minecraft/client/multiplayer/ClientAdvancements;
+k 51 m listener.send net/minecraft/client/multiplayer/ClientPacketListener send (Lnet/minecraft/network/protocol/Packet;)V
+k 52 m listener.connection net/minecraft/client/multiplayer/ClientPacketListener getConnection ()Lnet/minecraft/network/Connection;
+k 53 m connection.remote net/minecraft/network/Connection getRemoteAddress ()Ljava/net/SocketAddress;
+k 54 f advancements.progress net/minecraft/client/multiplayer/ClientAdvancements progress Ljava/util/Map;
+k 55 m advancement.id net/minecraft/advancements/Advancement getId ()Lnet/minecraft/resources/ResourceLocation;
+k 56 m progress.isDone net/minecraft/advancements/AdvancementProgress isDone ()Z
+k 57 f progress.criteria net/minecraft/advancements/AdvancementProgress criteria Ljava/util/Map;
+k 58 m criterion.obtained net/minecraft/advancements/CriterionProgress getObtained ()Ljava/util/Date;
+k 59 m user.profileId net/minecraft/client/User getProfileId ()Ljava/util/UUID;
+k 60 m server.isRealm net/minecraft/client/multiplayer/ServerData isRealm ()Z
+k 61 m common.send net/minecraft/client/multiplayer/ClientCommonPacketListenerImpl send (Lnet/minecraft/network/protocol/Packet;)V
+k 62 m holder.id net/minecraft/advancements/AdvancementHolder id ()Lnet/minecraft/resources/ResourceLocation;
+k 63 m criterion.obtained net/minecraft/advancements/CriterionProgress getObtained ()Ljava/time/Instant;
+k 64 m holder.id net/minecraft/advancements/AdvancementHolder id ()Lnet/minecraft/resources/Identifier;
 v 1.7.10
 c net/minecraft/client/Minecraft bao net/minecraft/class_1600 net/minecraft/client/Minecraft
 c net/minecraft/client/User bbs net/minecraft/class_355 net/minecraft/util/Session
@@ -86,6 +84,7 @@ c net/minecraft/network/Connection ej net/minecraft/class_1957 net/minecraft/net
 c net/minecraft/network/protocol/Packet ft net/minecraft/class_700 net/minecraft/network/Packet
 c net/minecraft/network/protocol/game/ServerboundClientCommandPacket is net/minecraft/class_2054 net/minecraft/network/play/client/C16PacketClientStatus
 c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action it net/minecraft/class_2055 net/minecraft/network/play/client/C16PacketClientStatus$EnumState
+c net/minecraft/resources/ResourceLocation bqx net/minecraft/class_1653 net/minecraft/util/ResourceLocation
 c net/minecraft/stats/Stat ph net/minecraft/class_819 net/minecraft/stats/StatBase
 c net/minecraft/stats/StatValue pn net/minecraft/class_2142 net/minecraft/util/TupleIntJsonSerializable
 c net/minecraft/stats/StatsCounter pq net/minecraft/class_625 net/minecraft/stats/StatFileWriter
@@ -127,6 +126,7 @@ c net/minecraft/network/Connection gr = =
 c net/minecraft/network/protocol/Packet id = =
 c net/minecraft/network/protocol/game/ServerboundClientCommandPacket lv = =
 c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action lw = =
+c net/minecraft/resources/ResourceLocation oa = =
 c net/minecraft/stats/Stat tq = =
 c net/minecraft/stats/StatValue tw = =
 c net/minecraft/stats/StatsCounter tz = =
@@ -164,6 +164,7 @@ c net/minecraft/network/Connection = = -
 c net/minecraft/network/protocol/Packet ie = -
 c net/minecraft/network/protocol/game/ServerboundClientCommandPacket lw = -
 c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action lx = -
+c net/minecraft/resources/ResourceLocation ob = -
 c net/minecraft/stats/Stat ts = -
 c net/minecraft/stats/StatValue ty = -
 c net/minecraft/stats/StatsCounter ub = -
@@ -201,6 +202,7 @@ c net/minecraft/network/Connection el = -
 c net/minecraft/network/protocol/Packet fg = -
 c net/minecraft/network/protocol/game/ServerboundClientCommandPacket ih = -
 c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action ih$a net/minecraft/class_2054$class_2055 -
+c net/minecraft/resources/ResourceLocation jz = -
 c net/minecraft/stats/Stat mx = -
 c net/minecraft/stats/StatValue mz = -
 c net/minecraft/stats/StatsCounter nc = -
@@ -238,6 +240,7 @@ c net/minecraft/network/Connection = = -
 c net/minecraft/network/protocol/Packet = = -
 c net/minecraft/network/protocol/game/ServerboundClientCommandPacket = = -
 c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action = = -
+c net/minecraft/resources/ResourceLocation = = -
 c net/minecraft/stats/Stat = = -
 c net/minecraft/stats/StatValue = = -
 c net/minecraft/stats/StatsCounter = = -
@@ -275,6 +278,7 @@ c net/minecraft/network/Connection ek = -
 c net/minecraft/network/protocol/Packet ff = -
 c net/minecraft/network/protocol/game/ServerboundClientCommandPacket ig = -
 c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action ig$a = -
+c net/minecraft/resources/ResourceLocation jy = -
 c net/minecraft/stats/Stat mw = -
 c net/minecraft/stats/StatValue my = -
 c net/minecraft/stats/StatsCounter nb = -
@@ -312,6 +316,7 @@ c net/minecraft/network/Connection = = -
 c net/minecraft/network/protocol/Packet = = -
 c net/minecraft/network/protocol/game/ServerboundClientCommandPacket = = -
 c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action = = -
+c net/minecraft/resources/ResourceLocation = = -
 c net/minecraft/stats/Stat = = -
 c net/minecraft/stats/StatValue = = -
 c net/minecraft/stats/StatsCounter = = -
@@ -351,6 +356,7 @@ c net/minecraft/network/Connection = = -
 c net/minecraft/network/protocol/Packet = = -
 c net/minecraft/network/protocol/game/ServerboundClientCommandPacket = = -
 c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action = = -
+c net/minecraft/resources/ResourceLocation = = -
 c net/minecraft/stats/Stat = = -
 c net/minecraft/stats/StatValue = = -
 c net/minecraft/stats/StatsCounter = = -
@@ -390,6 +396,7 @@ c net/minecraft/network/Connection = = -
 c net/minecraft/network/protocol/Packet = = -
 c net/minecraft/network/protocol/game/ServerboundClientCommandPacket = = -
 c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action = = -
+c net/minecraft/resources/ResourceLocation = = -
 c net/minecraft/stats/Stat = = -
 c net/minecraft/stats/StatValue = = -
 c net/minecraft/stats/StatsCounter = = -
@@ -429,6 +436,7 @@ c net/minecraft/network/Connection = = net/minecraft/network/NetworkManager
 c net/minecraft/network/protocol/Packet = = net/minecraft/network/Packet
 c net/minecraft/network/protocol/game/ServerboundClientCommandPacket = = net/minecraft/network/play/client/C16PacketClientStatus
 c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action = = net/minecraft/network/play/client/C16PacketClientStatus$EnumState
+c net/minecraft/resources/ResourceLocation = = net/minecraft/util/ResourceLocation
 c net/minecraft/stats/Stat = = net/minecraft/stats/StatBase
 c net/minecraft/stats/StatValue = = net/minecraft/util/TupleIntJsonSerializable
 c net/minecraft/stats/StatsCounter = = net/minecraft/stats/StatFileWriter
@@ -468,6 +476,7 @@ c net/minecraft/network/Connection = = =
 c net/minecraft/network/protocol/Packet = = =
 c net/minecraft/network/protocol/game/ServerboundClientCommandPacket = = =
 c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action = = =
+c net/minecraft/resources/ResourceLocation = = =
 c net/minecraft/stats/Stat = = =
 c net/minecraft/stats/StatValue = = =
 c net/minecraft/stats/StatsCounter = = =
@@ -506,6 +515,7 @@ c net/minecraft/network/Connection = - =
 c net/minecraft/network/protocol/Packet = - =
 c net/minecraft/network/protocol/game/ServerboundClientCommandPacket ik - net/minecraft/network/play/client/CPacketClientStatus
 c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action ik$a - net/minecraft/network/play/client/CPacketClientStatus$State
+c net/minecraft/resources/ResourceLocation kk - =
 c net/minecraft/stats/Stat np - =
 c net/minecraft/stats/StatValue nr - =
 c net/minecraft/stats/StatsCounter nu - =
@@ -544,6 +554,7 @@ c net/minecraft/network/Connection = - -
 c net/minecraft/network/protocol/Packet = - -
 c net/minecraft/network/protocol/game/ServerboundClientCommandPacket = - -
 c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action = - -
+c net/minecraft/resources/ResourceLocation = - -
 c net/minecraft/stats/Stat = - -
 c net/minecraft/stats/StatValue = - -
 c net/minecraft/stats/StatsCounter = - -
@@ -582,6 +593,7 @@ c net/minecraft/network/Connection = - net/minecraft/network/NetworkManager
 c net/minecraft/network/protocol/Packet = - net/minecraft/network/Packet
 c net/minecraft/network/protocol/game/ServerboundClientCommandPacket = - net/minecraft/network/play/client/CPacketClientStatus
 c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action = - net/minecraft/network/play/client/CPacketClientStatus$State
+c net/minecraft/resources/ResourceLocation = - net/minecraft/util/ResourceLocation
 c net/minecraft/stats/Stat = - net/minecraft/stats/StatBase
 c net/minecraft/stats/StatValue = - net/minecraft/util/TupleIntJsonSerializable
 c net/minecraft/stats/StatsCounter = - net/minecraft/stats/StatFileWriter
@@ -620,6 +632,7 @@ c net/minecraft/network/Connection em - -
 c net/minecraft/network/protocol/Packet fh - -
 c net/minecraft/network/protocol/game/ServerboundClientCommandPacket il - -
 c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action il$a - -
+c net/minecraft/resources/ResourceLocation kl - -
 c net/minecraft/stats/Stat nq - -
 c net/minecraft/stats/StatValue ns - -
 c net/minecraft/stats/StatsCounter nv - -
@@ -658,6 +671,7 @@ c net/minecraft/network/Connection = net/minecraft/class_1957 net/minecraft/netw
 c net/minecraft/network/protocol/Packet = net/minecraft/class_700 net/minecraft/network/Packet
 c net/minecraft/network/protocol/game/ServerboundClientCommandPacket = net/minecraft/class_2054 net/minecraft/network/play/client/CPacketClientStatus
 c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action = net/minecraft/class_2054$class_2055 net/minecraft/network/play/client/CPacketClientStatus$State
+c net/minecraft/resources/ResourceLocation = net/minecraft/class_1653 net/minecraft/util/ResourceLocation
 c net/minecraft/stats/Stat = net/minecraft/class_819 net/minecraft/stats/StatBase
 c net/minecraft/stats/StatValue = net/minecraft/class_2142 net/minecraft/util/TupleIntJsonSerializable
 c net/minecraft/stats/StatsCounter = net/minecraft/class_625 net/minecraft/stats/StatisticsManager
@@ -696,6 +710,7 @@ c net/minecraft/network/Connection eo - =
 c net/minecraft/network/protocol/Packet fj - =
 c net/minecraft/network/protocol/game/ServerboundClientCommandPacket in - =
 c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action in$a - =
+c net/minecraft/resources/ResourceLocation kn - =
 c net/minecraft/stats/Stat ns - =
 c net/minecraft/stats/StatValue nu - =
 c net/minecraft/stats/StatsCounter nx - =
@@ -734,6 +749,7 @@ c net/minecraft/network/Connection = - -
 c net/minecraft/network/protocol/Packet = - -
 c net/minecraft/network/protocol/game/ServerboundClientCommandPacket = - -
 c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action = - -
+c net/minecraft/resources/ResourceLocation = - -
 c net/minecraft/stats/Stat = - -
 c net/minecraft/stats/StatValue = - -
 c net/minecraft/stats/StatsCounter = - -
@@ -772,6 +788,7 @@ c net/minecraft/network/Connection = net/minecraft/class_1957 net/minecraft/netw
 c net/minecraft/network/protocol/Packet = net/minecraft/class_700 net/minecraft/network/Packet
 c net/minecraft/network/protocol/game/ServerboundClientCommandPacket = net/minecraft/class_2054 net/minecraft/network/play/client/CPacketClientStatus
 c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action = net/minecraft/class_2054$class_2055 net/minecraft/network/play/client/CPacketClientStatus$State
+c net/minecraft/resources/ResourceLocation = net/minecraft/class_1653 net/minecraft/util/ResourceLocation
 c net/minecraft/stats/Stat = net/minecraft/class_819 net/minecraft/stats/StatBase
 c net/minecraft/stats/StatValue = net/minecraft/class_2142 net/minecraft/util/TupleIntJsonSerializable
 c net/minecraft/stats/StatsCounter = net/minecraft/class_625 net/minecraft/stats/StatisticsManager
@@ -810,6 +827,7 @@ c net/minecraft/network/Connection er - =
 c net/minecraft/network/protocol/Packet fm - =
 c net/minecraft/network/protocol/game/ServerboundClientCommandPacket iq - =
 c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action iq$a - =
+c net/minecraft/resources/ResourceLocation kq - =
 c net/minecraft/stats/Stat nw - =
 c net/minecraft/stats/StatValue ny - =
 c net/minecraft/stats/StatsCounter ob - =
@@ -848,6 +866,7 @@ c net/minecraft/network/Connection = - =
 c net/minecraft/network/protocol/Packet = - =
 c net/minecraft/network/protocol/game/ServerboundClientCommandPacket = - =
 c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action = - =
+c net/minecraft/resources/ResourceLocation = - =
 c net/minecraft/stats/Stat = - =
 c net/minecraft/stats/StatValue = - =
 c net/minecraft/stats/StatsCounter = - =
@@ -886,6 +905,7 @@ c net/minecraft/network/Connection = net/minecraft/class_1957 =
 c net/minecraft/network/protocol/Packet = net/minecraft/class_700 =
 c net/minecraft/network/protocol/game/ServerboundClientCommandPacket = net/minecraft/class_2054 =
 c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action = net/minecraft/class_2054$class_2055 =
+c net/minecraft/resources/ResourceLocation = net/minecraft/class_1653 =
 c net/minecraft/stats/Stat = net/minecraft/class_819 =
 c net/minecraft/stats/StatValue = net/minecraft/class_2142 =
 c net/minecraft/stats/StatsCounter = net/minecraft/class_625 =
@@ -928,6 +948,7 @@ c net/minecraft/network/Connection gw - =
 c net/minecraft/network/protocol/Packet ht - =
 c net/minecraft/network/protocol/game/ServerboundClientCommandPacket lb - =
 c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action lb$a - =
+c net/minecraft/resources/ResourceLocation nd - =
 c net/minecraft/stats/Stat qm - =
 c net/minecraft/stats/StatValue qo - =
 c net/minecraft/stats/StatsCounter qr - =
@@ -976,6 +997,7 @@ c net/minecraft/network/Connection = - =
 c net/minecraft/network/protocol/Packet = - =
 c net/minecraft/network/protocol/game/ServerboundClientCommandPacket = - =
 c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action = - =
+c net/minecraft/resources/ResourceLocation nf - =
 c net/minecraft/stats/Stat qo - =
 c net/minecraft/stats/StatValue qq - =
 c net/minecraft/stats/StatsCounter qt - =
@@ -1002,7 +1024,7 @@ c net/minecraft/world/item/Item ain - =
 17 = - =
 18 = - =
 27 = - =
-32 h - func_192067_g
+28 = - =
 29 = - =
 30 = - =
 31 = - =
@@ -1024,6 +1046,7 @@ c net/minecraft/network/Connection = net/minecraft/class_1957 =
 c net/minecraft/network/protocol/Packet = net/minecraft/class_700 =
 c net/minecraft/network/protocol/game/ServerboundClientCommandPacket = net/minecraft/class_2054 =
 c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action = net/minecraft/class_2054$class_2055 =
+c net/minecraft/resources/ResourceLocation = net/minecraft/class_1653 =
 c net/minecraft/stats/Stat = net/minecraft/class_819 =
 c net/minecraft/stats/StatValue = net/minecraft/class_2142 =
 c net/minecraft/stats/StatsCounter = net/minecraft/class_625 =
@@ -1050,7 +1073,7 @@ c net/minecraft/world/item/Item = net/minecraft/class_1069 =
 17 = method_6841 =
 18 = method_7400 =
 27 = field_16129 =
-32 = method_14801 =
+28 = method_14801 =
 29 = method_14833 =
 30 = field_16297 =
 31 = method_14959 =
@@ -1072,6 +1095,7 @@ c net/minecraft/network/Connection hw - =
 c net/minecraft/network/protocol/Packet iv - =
 c net/minecraft/network/protocol/game/ServerboundClientCommandPacket mi - =
 c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action mi$a - =
+c net/minecraft/resources/ResourceLocation pc - =
 c net/minecraft/stats/Stat wo - =
 c net/minecraft/stats/StatsCounter ws - =
 c net/minecraft/world/item/Item asw - =
@@ -1090,14 +1114,14 @@ c net/minecraft/world/scores/criteria/ObjectiveCriteria ceu - net/minecraft/scor
 10 = - =
 25 = - =
 12 x - =
-33 a - field_150875_a
-34 c - func_96636_a
+32 a - field_150875_a
+33 c - func_96636_a
 26 g - =
 16 = - =
 17 = - =
 18 = - =
 27 = - =
-35 h - func_192067_g
+28 = - =
 29 = - =
 30 = - =
 31 = - =
@@ -1119,6 +1143,7 @@ c net/minecraft/network/Connection = - =
 c net/minecraft/network/protocol/Packet = - =
 c net/minecraft/network/protocol/game/ServerboundClientCommandPacket = - =
 c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action = - =
+c net/minecraft/resources/ResourceLocation = - =
 c net/minecraft/stats/StatsCounter wt - =
 c net/minecraft/world/item/Item asz - =
 c net/minecraft/world/scores/criteria/ObjectiveCriteria cfe - net/minecraft/scoreboard/ScoreCriteria
@@ -1136,14 +1161,14 @@ c net/minecraft/world/scores/criteria/ObjectiveCriteria cfe - net/minecraft/scor
 10 = - =
 25 = - =
 12 = - =
+32 = - =
 33 = - =
-34 = - =
 26 = - =
 16 = - =
 17 = - =
 18 = - =
 27 = - =
-35 = - =
+28 = - =
 29 = - =
 30 = - =
 31 = - =
@@ -1165,6 +1190,7 @@ c net/minecraft/network/Connection = net/minecraft/class_1957 =
 c net/minecraft/network/protocol/Packet = net/minecraft/class_700 =
 c net/minecraft/network/protocol/game/ServerboundClientCommandPacket = net/minecraft/class_2054 =
 c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action = net/minecraft/class_2054$class_2055 =
+c net/minecraft/resources/ResourceLocation = net/minecraft/class_1653 =
 c net/minecraft/stats/StatsCounter = net/minecraft/class_625 =
 c net/minecraft/world/item/Item ata net/minecraft/class_1069 =
 c net/minecraft/world/scores/criteria/ObjectiveCriteria cff net/minecraft/class_1473 =
@@ -1182,14 +1208,14 @@ c net/minecraft/world/scores/criteria/ObjectiveCriteria cff net/minecraft/class_
 10 = field_1687 =
 25 = method_4281 =
 12 = method_9726 =
-33 = field_22141 =
-34 = method_4917 =
+32 = field_22141 =
+33 = method_4917 =
 26 = method_14672 =
 16 = method_6840 =
 17 = method_6841 =
 18 = method_7400 =
 27 = field_16129 =
-35 = method_14801 =
+28 = method_14801 =
 29 = method_14833 =
 30 = field_16297 =
 31 = method_14959 =
@@ -1211,34 +1237,34 @@ c net/minecraft/network/Connection ja net/minecraft/class_2535 =
 c net/minecraft/network/protocol/Packet ka net/minecraft/class_2596 net/minecraft/network/IPacket
 c net/minecraft/network/protocol/game/ServerboundClientCommandPacket nw net/minecraft/class_2799 net/minecraft/network/play/client/CClientStatusPacket
 c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action nw$a net/minecraft/class_2799$class_2800 net/minecraft/network/play/client/CClientStatusPacket$State
-c net/minecraft/resources/ResourceLocation qs net/minecraft/class_2960 net/minecraft/util/ResourceLocation
+c net/minecraft/resources/ResourceLocation qs net/minecraft/class_2960 =
 c net/minecraft/stats/StatsCounter yu net/minecraft/class_3469 =
 c net/minecraft/world/scores/criteria/ObjectiveCriteria csy net/minecraft/class_274 =
-36 v method_1551 func_71410_x
-37 j field_1724 field_71439_g
-38 o field_1755 field_71462_r
-39 r method_1562 func_147114_u
-40 z method_1542 func_71387_A
-41 A method_1496 func_71356_B
-42 y method_1558 func_147104_D
-43 ab method_1589 func_181540_al
-44 D method_1548 func_110432_I
-45 z field_1697 field_71412_D
-46 b method_1673 func_148255_b
-47 b field_3761 field_78845_b
-48 d method_2994 func_181041_d
-49 B method_3143 func_146107_m
-50 a field_15431 field_150875_a
-51 c method_1225 func_96636_a
-52 g method_2869 func_191982_f
-53 a method_2883 func_147297_a
-54 a method_2872 func_147298_b
-55 b method_10755 func_74430_c
-56 d field_3681 field_192803_d
-57 h method_688 func_192067_g
-58 a method_740 func_192105_a
-59 a field_1160 field_192110_a
-60 d method_786 func_193140_d
+34 v method_1551 func_71410_x
+35 j field_1724 field_71439_g
+36 o field_1755 field_71462_r
+37 r method_1562 func_147114_u
+38 z method_1542 func_71387_A
+39 A method_1496 func_71356_B
+40 y method_1558 func_147104_D
+41 ab method_1589 func_181540_al
+42 D method_1548 func_110432_I
+43 z field_1697 field_71412_D
+44 b method_1673 func_148255_b
+45 b field_3761 field_78845_b
+46 d method_2994 func_181041_d
+47 B method_3143 func_146107_m
+48 a field_15431 field_150875_a
+49 c method_1225 func_96636_a
+50 g method_2869 func_191982_f
+51 a method_2883 func_147297_a
+52 a method_2872 func_147298_b
+53 b method_10755 func_74430_c
+54 d field_3681 field_192803_d
+55 h method_688 func_192067_g
+56 a method_740 func_192105_a
+57 a field_1160 field_192110_a
+58 d method_786 func_193140_d
 19 = = =
 20 = field_12775 =
 v 1.14.1
@@ -1260,15 +1286,17 @@ c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action = = 
 c net/minecraft/resources/ResourceLocation = = =
 c net/minecraft/stats/StatsCounter = = =
 c net/minecraft/world/scores/criteria/ObjectiveCriteria cta = =
-36 u = =
-37 = = =
-38 = = =
-39 q = =
-40 y = =
-41 z = =
-42 x = =
-43 aa = =
-44 C = =
+34 u = =
+35 = = =
+36 = = =
+37 q = =
+38 y = =
+39 z = =
+40 x = =
+41 aa = =
+42 C = =
+43 = = =
+44 = = =
 45 = = =
 46 = = =
 47 = = =
@@ -1283,8 +1311,6 @@ c net/minecraft/world/scores/criteria/ObjectiveCriteria cta = =
 56 = = =
 57 = = =
 58 = = =
-59 = = =
-60 = = =
 19 = = =
 20 = = =
 v 1.14.2
@@ -1306,6 +1332,8 @@ c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action = = 
 c net/minecraft/resources/ResourceLocation = = =
 c net/minecraft/stats/StatsCounter = = =
 c net/minecraft/world/scores/criteria/ObjectiveCriteria = = =
+34 = = =
+35 = = =
 36 = = =
 37 = = =
 38 = = =
@@ -1329,8 +1357,6 @@ c net/minecraft/world/scores/criteria/ObjectiveCriteria = = =
 56 = = =
 57 = = =
 58 = = =
-59 = = =
-60 = = =
 19 = = =
 20 = = =
 v 1.14.3
@@ -1352,6 +1378,8 @@ c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action nx$a
 c net/minecraft/resources/ResourceLocation qt = =
 c net/minecraft/stats/StatsCounter yx = =
 c net/minecraft/world/scores/criteria/ObjectiveCriteria cte = =
+34 = = =
+35 = = =
 36 = = =
 37 = = =
 38 = = =
@@ -1375,8 +1403,6 @@ c net/minecraft/world/scores/criteria/ObjectiveCriteria cte = =
 56 = = =
 57 = = =
 58 = = =
-59 = = =
-60 = = =
 19 = = =
 20 = = =
 v 1.14.4
@@ -1398,16 +1424,18 @@ c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action nz$a
 c net/minecraft/resources/ResourceLocation qv = =
 c net/minecraft/stats/StatsCounter yz = =
 c net/minecraft/world/scores/criteria/ObjectiveCriteria ctl = =
-36 = = =
-37 i = =
-38 n = =
-39 p = =
+34 = = =
+35 i = =
+36 n = =
+37 p = =
+38 = = =
+39 = = =
 40 = = =
 41 = = =
 42 = = =
-43 = = =
+43 y = =
 44 = = =
-45 y = =
+45 = = =
 46 = = =
 47 = = =
 48 = = =
@@ -1421,8 +1449,6 @@ c net/minecraft/world/scores/criteria/ObjectiveCriteria ctl = =
 56 = = =
 57 = = =
 58 = = =
-59 = = =
-60 = = =
 19 = = =
 20 = = =
 v 1.15
@@ -1444,16 +1470,18 @@ c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action pq$a
 c net/minecraft/resources/ResourceLocation sm = =
 c net/minecraft/stats/StatsCounter aas = =
 c net/minecraft/world/scores/criteria/ObjectiveCriteria cwl = =
-36 = = =
-37 r = =
-38 x = =
-39 q = =
+34 = = =
+35 r = =
+36 x = =
+37 q = =
+38 = = =
+39 = = =
 40 = = =
-41 = = =
+41 Z = =
 42 = = =
-43 Z = =
+43 m = =
 44 = = =
-45 m = =
+45 = = =
 46 = = =
 47 = = =
 48 = = =
@@ -1467,8 +1495,6 @@ c net/minecraft/world/scores/criteria/ObjectiveCriteria cwl = =
 56 = = =
 57 = = =
 58 = = =
-59 = = =
-60 = = =
 19 = = =
 20 = = =
 v 1.15.1
@@ -1490,6 +1516,8 @@ c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action = = 
 c net/minecraft/resources/ResourceLocation = = =
 c net/minecraft/stats/StatsCounter = = =
 c net/minecraft/world/scores/criteria/ObjectiveCriteria = = =
+34 = = =
+35 = = =
 36 = = =
 37 = = =
 38 = = =
@@ -1513,8 +1541,6 @@ c net/minecraft/world/scores/criteria/ObjectiveCriteria = = =
 56 = = =
 57 = = =
 58 = = =
-59 = = =
-60 = = =
 19 = = =
 20 = = =
 v 1.15.2
@@ -1536,15 +1562,17 @@ c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action = = 
 c net/minecraft/resources/ResourceLocation = = =
 c net/minecraft/stats/StatsCounter = = =
 c net/minecraft/world/scores/criteria/ObjectiveCriteria cwo = =
-36 x = =
-37 = = =
-38 = = =
-39 s = =
-40 A = =
-41 B = =
-42 z = =
-43 ab = =
-44 E = =
+34 x = =
+35 = = =
+36 = = =
+37 s = =
+38 A = =
+39 B = =
+40 z = =
+41 ab = =
+42 E = =
+43 = = =
+44 = = =
 45 = = =
 46 = = =
 47 = = =
@@ -1559,8 +1587,6 @@ c net/minecraft/world/scores/criteria/ObjectiveCriteria cwo = =
 56 = = =
 57 = = =
 58 = = =
-59 = = =
-60 = = =
 19 = = =
 20 = = =
 v 1.16
@@ -1582,20 +1608,22 @@ c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action re$a
 c net/minecraft/resources/ResourceLocation uh = =
 c net/minecraft/stats/StatsCounter acv = =
 c net/minecraft/world/scores/criteria/ObjectiveCriteria dfp = =
-36 B = =
-37 s = =
-38 y = =
-39 v = =
-40 E = =
-41 F = =
-42 D = =
-43 ag = =
-44 I = =
-45 n = =
+34 B = =
+35 s = =
+36 y = =
+37 v = =
+38 E = =
+39 F = =
+40 D = =
+41 ag = =
+42 I = =
+43 n = =
+44 = = =
+45 = = =
 46 = = =
-47 = = =
+47 D = =
 48 = = =
-49 D = =
+49 = = =
 50 = = =
 51 = = =
 52 = = =
@@ -1605,8 +1633,6 @@ c net/minecraft/world/scores/criteria/ObjectiveCriteria dfp = =
 56 = = =
 57 = = =
 58 = = =
-59 = = =
-60 = = =
 19 = = =
 20 = = =
 v 1.16.1
@@ -1628,6 +1654,8 @@ c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action = = 
 c net/minecraft/resources/ResourceLocation = = =
 c net/minecraft/stats/StatsCounter = = =
 c net/minecraft/world/scores/criteria/ObjectiveCriteria = = =
+34 = = =
+35 = = =
 36 = = =
 37 = = =
 38 = = =
@@ -1651,8 +1679,6 @@ c net/minecraft/world/scores/criteria/ObjectiveCriteria = = =
 56 = = =
 57 = = =
 58 = = =
-59 = = =
-60 = = =
 19 = = =
 20 = = =
 v 1.16.2
@@ -1674,6 +1700,8 @@ c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action sf$a
 c net/minecraft/resources/ResourceLocation vk = =
 c net/minecraft/stats/StatsCounter adz = =
 c net/minecraft/world/scores/criteria/ObjectiveCriteria ddn = =
+34 = = =
+35 = = =
 36 = = =
 37 = = =
 38 = = =
@@ -1691,14 +1719,12 @@ c net/minecraft/world/scores/criteria/ObjectiveCriteria ddn = =
 50 = = =
 51 = = =
 52 = = =
-53 = = =
+53 c = =
 54 = = =
-55 c = =
+55 = = =
 56 = = =
 57 = = =
 58 = = =
-59 = = =
-60 = = =
 19 = = =
 20 = = =
 v 1.16.3
@@ -1720,6 +1746,8 @@ c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action = = 
 c net/minecraft/resources/ResourceLocation = = =
 c net/minecraft/stats/StatsCounter = = =
 c net/minecraft/world/scores/criteria/ObjectiveCriteria = = =
+34 = = =
+35 = = =
 36 = = =
 37 = = =
 38 = = =
@@ -1743,8 +1771,6 @@ c net/minecraft/world/scores/criteria/ObjectiveCriteria = = =
 56 = = =
 57 = = =
 58 = = =
-59 = = =
-60 = = =
 19 = = =
 20 = = =
 v 1.16.4
@@ -1766,31 +1792,31 @@ c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action = = 
 c net/minecraft/resources/ResourceLocation = = =
 c net/minecraft/stats/StatsCounter aeb = =
 c net/minecraft/world/scores/criteria/ObjectiveCriteria ddq = =
-36 C = =
-37 = = =
-38 = = =
-39 w = =
-40 F = =
-41 G = =
-42 E = =
-43 ah = =
-44 J = =
+34 C = =
+35 = = =
+36 = = =
+37 w = =
+38 F = =
+39 G = =
+40 E = =
+41 ah = =
+42 J = =
+43 = = =
+44 = = =
 45 = = =
 46 = = =
 47 = = =
 48 = = =
 49 = = =
-50 = = =
+50 h = =
 51 = = =
-52 h = =
+52 = = =
 53 = = =
 54 = = =
 55 = = =
 56 = = =
 57 = = =
 58 = = =
-59 = = =
-60 = = =
 19 = = =
 20 = = =
 v 1.16.5
@@ -1812,6 +1838,8 @@ c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action = = 
 c net/minecraft/resources/ResourceLocation = = =
 c net/minecraft/stats/StatsCounter = = =
 c net/minecraft/world/scores/criteria/ObjectiveCriteria = = =
+34 = = =
+35 = = =
 36 = = =
 37 = = =
 38 = = =
@@ -1835,8 +1863,6 @@ c net/minecraft/world/scores/criteria/ObjectiveCriteria = = =
 56 = = =
 57 = = =
 58 = = =
-59 = = =
-60 = = =
 19 = = =
 20 = = =
 v 1.17
@@ -1858,31 +1884,31 @@ c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action ts$a
 c net/minecraft/resources/ResourceLocation ww = -
 c net/minecraft/stats/StatsCounter afp = -
 c net/minecraft/world/scores/criteria/ObjectiveCriteria dob = -
-36 = = m_91087_
-37 t = f_91074_
-38 z = f_91080_
-39 = = m_91403_
-40 = = m_91090_
-41 = = m_91091_
-42 = = m_91089_
-43 = = m_91294_
-44 = = m_91094_
-45 o = f_91069_
-46 = = m_92545_
-47 = = f_105363_
-48 = = m_105389_
-49 x = m_108630_
-50 = = f_13013_
-51 d = m_83620_
-52 = = m_105145_
-53 = = m_104955_
-54 = = m_6198_
-55 = = m_129523_
-56 = = f_104390_
-57 = = m_138327_
-58 = = m_8193_
-59 = = f_8190_
-60 = = m_12920_
+34 = = m_91087_
+35 t = f_91074_
+36 z = f_91080_
+37 = = m_91403_
+38 = = m_91090_
+39 = = m_91091_
+40 = = m_91089_
+41 = = m_91294_
+42 = = m_91094_
+43 o = f_91069_
+44 = = m_92545_
+45 = = f_105363_
+46 = = m_105389_
+47 x = m_108630_
+48 = = f_13013_
+49 d = m_83620_
+50 = = m_105145_
+51 = = m_104955_
+52 = = m_6198_
+53 = = m_129523_
+54 = = f_104390_
+55 = = m_138327_
+56 = = m_8193_
+57 = = f_8190_
+58 = = m_12920_
 19 = = =
 20 = = =
 v 1.17.1
@@ -1904,9 +1930,11 @@ c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action = = 
 c net/minecraft/resources/ResourceLocation = = -
 c net/minecraft/stats/StatsCounter = = -
 c net/minecraft/world/scores/criteria/ObjectiveCriteria = = -
-36 = = =
-37 s = =
-38 y = =
+34 = = =
+35 s = =
+36 y = =
+37 = = =
+38 = = =
 39 = = =
 40 = = =
 41 = = =
@@ -1927,8 +1955,6 @@ c net/minecraft/world/scores/criteria/ObjectiveCriteria = = -
 56 = = =
 57 = = =
 58 = = =
-59 = = =
-60 = = =
 19 = = =
 20 = = =
 v 1.18
@@ -1950,20 +1976,22 @@ c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action vc$a
 c net/minecraft/resources/ResourceLocation yh = -
 c net/minecraft/stats/StatsCounter ahg = -
 c net/minecraft/world/scores/criteria/ObjectiveCriteria dpn = -
-36 D = =
-37 = = =
-38 = = =
-39 x = =
-40 G = =
-41 H = =
-42 F = =
-43 ag = =
+34 D = =
+35 = = =
+36 = = =
+37 x = =
+38 G = =
+39 H = =
+40 F = =
+41 ag = =
+42 = = =
+43 = = =
 44 = = =
 45 = = =
 46 = = =
-47 = = =
+47 y = =
 48 = = =
-49 y = =
+49 = = =
 50 = = =
 51 = = =
 52 = = =
@@ -1973,8 +2001,6 @@ c net/minecraft/world/scores/criteria/ObjectiveCriteria dpn = -
 56 = = =
 57 = = =
 58 = = =
-59 = = =
-60 = = =
 19 = = =
 20 = = =
 v 1.18.1
@@ -1996,6 +2022,8 @@ c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action = = 
 c net/minecraft/resources/ResourceLocation = = -
 c net/minecraft/stats/StatsCounter = = -
 c net/minecraft/world/scores/criteria/ObjectiveCriteria = = -
+34 = = =
+35 = = =
 36 = = =
 37 = = =
 38 = = =
@@ -2019,8 +2047,6 @@ c net/minecraft/world/scores/criteria/ObjectiveCriteria = = -
 56 = = =
 57 = = =
 58 = = =
-59 = = =
-60 = = =
 19 = = =
 20 = = =
 v 1.18.2
@@ -2042,6 +2068,8 @@ c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action vo$a
 c net/minecraft/resources/ResourceLocation yt = -
 c net/minecraft/stats/StatsCounter ahv = -
 c net/minecraft/world/scores/criteria/ObjectiveCriteria dqp = -
+34 = = =
+35 = = =
 36 = = =
 37 = = =
 38 = = =
@@ -2056,17 +2084,15 @@ c net/minecraft/world/scores/criteria/ObjectiveCriteria dqp = -
 47 = = =
 48 = = =
 49 = = =
-50 = = =
+50 i = =
 51 = = =
-52 i = =
+52 = = =
 53 = = =
 54 = = =
 55 = = =
 56 = = =
 57 = = =
 58 = = =
-59 = = =
-60 = = =
 19 = = =
 20 = = =
 v 1.19
@@ -2088,15 +2114,17 @@ c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action xd$a
 c net/minecraft/resources/ResourceLocation aaj = -
 c net/minecraft/stats/StatsCounter ajp = -
 c net/minecraft/world/scores/criteria/ObjectiveCriteria dwu = -
-36 G = =
-37 = = =
-38 = = =
-39 B = =
-40 J = =
-41 K = =
-42 I = =
-43 ai = =
-44 M = =
+34 G = =
+35 = = =
+36 = = =
+37 B = =
+38 J = =
+39 K = =
+40 I = =
+41 ai = =
+42 M = =
+43 = = =
+44 = = =
 45 = = =
 46 = = =
 47 = = =
@@ -2111,8 +2139,6 @@ c net/minecraft/world/scores/criteria/ObjectiveCriteria dwu = -
 56 = = =
 57 = = =
 58 = = =
-59 = = =
-60 = = =
 19 = = =
 20 = = =
 v 1.19.1
@@ -2134,18 +2160,20 @@ c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action xv$a
 c net/minecraft/resources/ResourceLocation abb = -
 c net/minecraft/stats/StatsCounter akh = -
 c net/minecraft/world/scores/criteria/ObjectiveCriteria dxr = -
-36 I = =
-37 t = =
-38 z = =
-39 D = =
-40 L = =
-41 M = =
-42 K = =
-43 ak = =
-44 O = =
-45 p = =
+34 I = =
+35 t = =
+36 z = =
+37 D = =
+38 L = =
+39 M = =
+40 K = =
+41 ak = =
+42 O = =
+43 p = =
+44 = = =
+59 g method_44717 m_240411_
+45 = = =
 46 = = =
-61 g method_44717 m_240411_
 47 = = =
 48 = = =
 49 = = =
@@ -2158,8 +2186,6 @@ c net/minecraft/world/scores/criteria/ObjectiveCriteria dxr = -
 56 = = =
 57 = = =
 58 = = =
-59 = = =
-60 = = =
 19 = = =
 20 = = =
 v 1.19.2
@@ -2181,6 +2207,8 @@ c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action = = 
 c net/minecraft/resources/ResourceLocation = = -
 c net/minecraft/stats/StatsCounter = = -
 c net/minecraft/world/scores/criteria/ObjectiveCriteria = = -
+34 = = =
+35 = = =
 36 = = =
 37 = = =
 38 = = =
@@ -2190,9 +2218,9 @@ c net/minecraft/world/scores/criteria/ObjectiveCriteria = = -
 42 = = =
 43 = = =
 44 = = =
+59 = = =
 45 = = =
 46 = = =
-61 = = =
 47 = = =
 48 = = =
 49 = = =
@@ -2205,8 +2233,6 @@ c net/minecraft/world/scores/criteria/ObjectiveCriteria = = -
 56 = = =
 57 = = =
 58 = = =
-59 = = =
-60 = = =
 19 = = =
 20 = = =
 v 1.19.3
@@ -2228,32 +2254,32 @@ c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action yz$a
 c net/minecraft/resources/ResourceLocation acf = -
 c net/minecraft/stats/StatsCounter alz = -
 c net/minecraft/world/scores/criteria/ObjectiveCriteria ebf = -
-36 N = =
-37 = = =
-38 = = =
-39 I = =
-40 Q = =
-41 R = =
-42 P = =
-43 ar = =
-44 U = =
+34 N = =
+35 = = =
+36 = = =
+37 I = =
+38 Q = =
+39 R = =
+40 P = =
+41 ar = =
+42 U = =
+43 = = =
+44 = = =
+59 = = =
 45 = = =
 46 = = =
-61 = = =
-47 = = =
+47 A = =
 48 = = =
-49 A = =
-50 = = =
+49 = = =
+50 k = =
 51 = = =
-52 k = =
+52 = = =
 53 = = =
 54 = = =
 55 = = =
 56 = = =
 57 = = =
 58 = = =
-59 = = =
-60 = = =
 19 = = =
 20 = = =
 v 1.19.4
@@ -2275,6 +2301,8 @@ c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action zx$a
 c net/minecraft/resources/ResourceLocation add = -
 c net/minecraft/stats/StatsCounter anc = -
 c net/minecraft/world/scores/criteria/ObjectiveCriteria eef = -
+34 = = =
+35 = = =
 36 = = =
 37 = = =
 38 = = =
@@ -2284,23 +2312,21 @@ c net/minecraft/world/scores/criteria/ObjectiveCriteria eef = -
 42 = = =
 43 = = =
 44 = = =
+59 = = =
 45 = = =
 46 = = =
-61 = = =
-47 = = =
+47 x = =
 48 = = =
-49 x = =
-50 = = =
+49 = = =
+50 l = =
 51 = = =
-52 l = =
+52 g method_48296 m_104910_
 53 = = =
-54 g method_48296 m_104910_
-55 = = =
+54 = = =
+55 i = =
 56 = = =
-57 i = =
+57 = = =
 58 = = =
-59 = = =
-60 = = =
 19 = = =
 20 = = =
 v 1.20
@@ -2322,6 +2348,8 @@ c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action zk$a
 c net/minecraft/resources/ResourceLocation acq = -
 c net/minecraft/stats/StatsCounter ams = -
 c net/minecraft/world/scores/criteria/ObjectiveCriteria efj = -
+34 = = =
+35 = = =
 36 = = =
 37 = = =
 38 = = =
@@ -2331,23 +2359,21 @@ c net/minecraft/world/scores/criteria/ObjectiveCriteria efj = -
 42 = = =
 43 = = =
 44 = = =
+59 = = =
 45 = = =
 46 = = =
-61 = = =
-47 = = =
+47 v = =
 48 = = =
-49 v = =
+49 = = =
 50 = = =
 51 = = =
 52 = = =
 53 = = =
-54 = = =
-55 = = =
-56 e = =
-57 j = =
+54 e = =
+55 j = =
+56 = = =
+57 = = =
 58 = = =
-59 = = =
-60 = = =
 19 = = =
 20 = = =
 v 1.20.1
@@ -2369,6 +2395,8 @@ c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action = = 
 c net/minecraft/resources/ResourceLocation = = -
 c net/minecraft/stats/StatsCounter = = -
 c net/minecraft/world/scores/criteria/ObjectiveCriteria = = -
+34 = = =
+35 = = =
 36 = = =
 37 = = =
 38 = = =
@@ -2378,9 +2406,9 @@ c net/minecraft/world/scores/criteria/ObjectiveCriteria = = -
 42 = = =
 43 = = =
 44 = = =
+59 = = =
 45 = = =
 46 = = =
-61 = = =
 47 = = =
 48 = = =
 49 = = =
@@ -2393,8 +2421,6 @@ c net/minecraft/world/scores/criteria/ObjectiveCriteria = = -
 56 = = =
 57 = = =
 58 = = =
-59 = = =
-60 = = =
 19 = = =
 20 = = =
 v 1.20.2
@@ -2418,31 +2444,31 @@ c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action abn$
 c net/minecraft/resources/ResourceLocation aew = -
 c net/minecraft/stats/StatsCounter apo = -
 c net/minecraft/world/scores/criteria/ObjectiveCriteria eip = -
-36 O = =
-37 s = =
-38 y = =
-39 J = =
-40 R = =
-41 S = =
-42 Q = =
-44 V = =
+34 O = =
+35 s = =
+36 y = =
+37 J = =
+38 R = =
+39 S = =
+40 Q = =
+42 V = =
+43 = = =
+59 b = =
 45 = = =
-61 b = =
-47 = = =
-62 e method_52811 m_295074_
+60 e method_52811 m_295074_
+46 = = =
+47 j = =
 48 = = =
-49 j = =
-50 = = =
-51 = = =
-52 q = =
-63 b method_52787 m_295327_
-54 l = =
-55 f = =
+49 = = =
+50 q = =
+61 b method_52787 m_295327_
+52 l = =
+53 f = =
+54 = = =
+62 a comp_1919 f_291758_
 56 = = =
-64 a comp_1919 f_291758_
-58 = = =
-59 e = =
-65 d method_786 m_12920_
+57 e = =
+63 d method_786 m_12920_
 19 = = =
 20 = = =
 v 1.20.3
@@ -2466,31 +2492,31 @@ c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action adu$
 c net/minecraft/resources/ResourceLocation ahg = -
 c net/minecraft/stats/StatsCounter asd = -
 c net/minecraft/world/scores/criteria/ObjectiveCriteria ena = -
+34 = = =
+35 = = =
 36 = = =
 37 = = =
 38 = = =
 39 = = =
 40 = = =
-41 = = =
 42 = = =
-44 = = =
+43 = = =
+59 = = =
 45 = = =
-61 = = =
+60 = = =
+46 = = =
 47 = = =
-62 = = =
 48 = = =
 49 = = =
-50 = = =
-51 = = =
-52 r = =
-63 = = =
-54 m = =
-55 = = =
+50 r = =
+61 = = =
+52 m = =
+53 = = =
+54 = = =
+62 = = =
 56 = = =
-64 = = =
-58 = = =
-59 = = =
-65 = = =
+57 = = =
+63 = = =
 19 = = =
 20 = = =
 v 1.20.4
@@ -2514,31 +2540,31 @@ c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action = = 
 c net/minecraft/resources/ResourceLocation = = -
 c net/minecraft/stats/StatsCounter = = -
 c net/minecraft/world/scores/criteria/ObjectiveCriteria = = -
+34 = = =
+35 = = =
 36 = = =
 37 = = =
 38 = = =
 39 = = =
 40 = = =
-41 = = =
 42 = = =
-44 = = =
+43 = = =
+59 = = =
 45 = = =
-61 = = =
+60 = = =
+46 = = =
 47 = = =
-62 = = =
 48 = = =
 49 = = =
 50 = = =
-51 = = =
+61 = = =
 52 = = =
-63 = = =
+53 = = =
 54 = = =
-55 = = =
+62 = = =
 56 = = =
-64 = = =
-58 = = =
-59 = = =
-65 = = =
+57 = = =
+63 = = =
 19 = = =
 20 = = =
 v 1.20.5
@@ -2562,31 +2588,31 @@ c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action ahh$
 c net/minecraft/resources/ResourceLocation alf = -
 c net/minecraft/stats/StatsCounter awl = -
 c net/minecraft/world/scores/criteria/ObjectiveCriteria ewz = -
-36 Q = =
-37 = = =
-38 = = =
-39 L = =
-40 T = =
-41 U = =
-42 S = =
-44 X = =
+34 Q = =
+35 = = =
+36 = = =
+37 L = =
+38 T = =
+39 U = =
+40 S = =
+42 X = =
+43 = = =
+59 = = =
 45 = = =
-61 = = =
+60 = = =
+46 = = =
 47 = = =
-62 = = =
 48 = = =
 49 = = =
-50 = = =
-51 = = =
-52 p = =
-63 = = =
-54 k = =
-55 d = =
+50 p = =
+61 = = =
+52 k = =
+53 d = =
+54 = = =
+62 = = =
 56 = = =
-64 = = =
-58 = = =
-59 = = =
-65 = = =
+57 = = =
+63 = = =
 19 = = =
 20 = = =
 v 1.20.6
@@ -2610,31 +2636,31 @@ c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action = = 
 c net/minecraft/resources/ResourceLocation = = -
 c net/minecraft/stats/StatsCounter = = -
 c net/minecraft/world/scores/criteria/ObjectiveCriteria exa = -
+34 = = =
+35 = = =
 36 = = =
 37 = = =
 38 = = =
 39 = = =
 40 = = =
-41 = = =
 42 = = =
-44 = = =
+43 = = =
+59 = = =
 45 = = =
-61 = = =
+60 = = =
+46 = = =
 47 = = =
-62 = = =
 48 = = =
 49 = = =
 50 = = =
-51 = = =
+61 = = =
 52 = = =
-63 = = =
+53 = = =
 54 = = =
-55 = = =
+62 = = =
 56 = = =
-64 = = =
-58 = = =
-59 = = =
-65 = = =
+57 = = =
+63 = = =
 19 = = =
 20 = = =
 v 1.21
@@ -2658,31 +2684,31 @@ c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action agt$
 c net/minecraft/resources/ResourceLocation akr = -
 c net/minecraft/stats/StatsCounter awa = -
 c net/minecraft/world/scores/criteria/ObjectiveCriteria eyj = -
+34 = = =
+35 = = =
 36 = = =
 37 = = =
 38 = = =
 39 = = =
 40 = = =
-41 = = =
 42 = = =
-44 = = =
+43 = = =
+59 = = =
 45 = = =
-61 = = =
+60 = = =
+46 = = =
 47 = = =
-62 = = =
 48 = = =
 49 = = =
 50 = = =
-51 = = =
+61 = = =
 52 = = =
-63 = = =
+53 = = =
 54 = = =
-55 = = =
+62 = = =
 56 = = =
-64 = = =
-58 = = =
-59 = = =
-65 = = =
+57 = = =
+63 = = =
 19 = = =
 20 = = =
 v 1.21.1
@@ -2706,31 +2732,31 @@ c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action = = 
 c net/minecraft/resources/ResourceLocation = = -
 c net/minecraft/stats/StatsCounter = = -
 c net/minecraft/world/scores/criteria/ObjectiveCriteria = = -
+34 = = =
+35 = = =
 36 = = =
 37 = = =
 38 = = =
 39 = = =
 40 = = =
-41 = = =
 42 = = =
-44 = = =
+43 = = =
+59 = = =
 45 = = =
-61 = = =
+60 = = =
+46 = = =
 47 = = =
-62 = = =
 48 = = =
 49 = = =
 50 = = =
-51 = = =
+61 = = =
 52 = = =
-63 = = =
+53 = = =
 54 = = =
-55 = = =
+62 = = =
 56 = = =
-64 = = =
-58 = = =
-59 = = =
-65 = = =
+57 = = =
+63 = = =
 19 = = =
 20 = = =
 v 1.21.2
@@ -2754,31 +2780,31 @@ c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action ahx$
 c net/minecraft/resources/ResourceLocation alz = -
 c net/minecraft/stats/StatsCounter axq = -
 c net/minecraft/world/scores/criteria/ObjectiveCriteria fdf = -
-36 = = =
-37 t = =
-38 z = =
+34 = = =
+35 t = =
+36 z = =
+37 = = =
+38 = = =
 39 = = =
 40 = = =
-41 = = =
 42 = = =
-44 = = =
-45 q = =
-61 = = =
-47 = = =
-62 = = =
-48 = = =
-49 m = =
-50 = = =
-51 = = =
-52 = = =
-63 = = =
-54 = = =
-55 = = =
-56 = = =
-64 = = =
-58 = = =
+43 q = =
 59 = = =
-65 = = =
+45 = = =
+60 = = =
+46 = = =
+47 m = =
+48 = = =
+49 = = =
+50 = = =
+61 = = =
+52 = = =
+53 = = =
+54 = = =
+62 = = =
+56 = = =
+57 = = =
+63 = = =
 19 = = =
 20 = = =
 v 1.21.3
@@ -2802,31 +2828,31 @@ c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action = = 
 c net/minecraft/resources/ResourceLocation = = -
 c net/minecraft/stats/StatsCounter = = -
 c net/minecraft/world/scores/criteria/ObjectiveCriteria fdg = -
+34 = = =
+35 = = =
 36 = = =
 37 = = =
 38 = = =
 39 = = =
 40 = = =
-41 = = =
 42 = = =
-44 = = =
+43 = = =
+59 = = =
 45 = = =
-61 = = =
+60 = = =
+46 = = =
 47 = = =
-62 = = =
 48 = = =
 49 = = =
 50 = = =
-51 = = =
+61 = = =
 52 = = =
-63 = = =
+53 = = =
 54 = = =
-55 = = =
+62 = = =
 56 = = =
-64 = = =
-58 = = =
-59 = = =
-65 = = =
+57 = = =
+63 = = =
 19 = = =
 20 = = =
 v 1.21.4
@@ -2850,31 +2876,31 @@ c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action agr$
 c net/minecraft/resources/ResourceLocation akv = -
 c net/minecraft/stats/StatsCounter awl = -
 c net/minecraft/world/scores/criteria/ObjectiveCriteria fcj = -
+34 = = =
+35 = = =
 36 = = =
 37 = = =
 38 = = =
 39 = = =
 40 = = =
-41 = = =
 42 = = =
-44 = = =
+43 = = =
+59 = = =
 45 = = =
-61 = = =
+60 = = =
+46 = = =
 47 = = =
-62 = = =
 48 = = =
 49 = = =
 50 = = =
-51 = = =
+61 = = =
 52 = = =
-63 = = =
+53 = = =
 54 = = =
-55 = = =
+62 = = =
 56 = = =
-64 = = =
-58 = = =
-59 = = =
-65 = = =
+57 = = =
+63 = = =
 19 = = =
 20 = = =
 v 1.21.5
@@ -2898,31 +2924,31 @@ c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action ahl$
 c net/minecraft/resources/ResourceLocation alr = -
 c net/minecraft/stats/StatsCounter axj = -
 c net/minecraft/world/scores/criteria/ObjectiveCriteria fhk = -
+34 = = =
+35 = = =
 36 = = =
 37 = = =
 38 = = =
 39 = = =
 40 = = =
-41 = = =
 42 = = =
-44 = = =
-45 = = =
-61 = = =
-47 = = =
-62 = = =
-48 = = =
-49 l = =
-50 = = =
-51 = = =
-52 o = =
-63 = = =
-54 j = =
-55 = = =
-56 = = =
-64 = = =
-58 = = =
+43 = = =
 59 = = =
-65 = = =
+45 = = =
+60 = = =
+46 = = =
+47 l = =
+48 = = =
+49 = = =
+50 o = =
+61 = = =
+52 j = =
+53 = = =
+54 = = =
+62 = = =
+56 = = =
+57 = = =
+63 = = =
 19 = = =
 20 = = =
 v 1.21.6
@@ -2946,31 +2972,31 @@ c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action ahy$
 c net/minecraft/resources/ResourceLocation ame = -
 c net/minecraft/stats/StatsCounter azk = -
 c net/minecraft/world/scores/criteria/ObjectiveCriteria fka = -
-36 R = =
-37 = = =
-38 = = =
-39 M = =
-40 U = =
-41 V = =
-42 T = =
-44 Y = =
+34 R = =
+35 = = =
+36 = = =
+37 M = =
+38 U = =
+39 V = =
+40 T = =
+42 Y = =
+43 = = =
+59 = = =
 45 = = =
-61 = = =
+60 = = =
+46 = = =
 47 = = =
-62 = = =
 48 = = =
 49 = = =
-50 = = =
-51 = = =
-52 r = =
-63 = = =
-54 m = =
-55 = = =
+50 r = =
+61 = = =
+52 m = =
+53 = = =
+54 = = =
+62 = = =
 56 = = =
-64 = = =
-58 = = =
-59 = = =
-65 = = =
+57 = = =
+63 = = =
 19 = = =
 20 = = =
 v 1.21.7
@@ -2994,31 +3020,31 @@ c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action = = 
 c net/minecraft/resources/ResourceLocation = = -
 c net/minecraft/stats/StatsCounter = = -
 c net/minecraft/world/scores/criteria/ObjectiveCriteria = = -
+34 = = =
+35 = = =
 36 = = =
 37 = = =
 38 = = =
 39 = = =
 40 = = =
-41 = = =
 42 = = =
-44 = = =
+43 = = =
+59 = = =
 45 = = =
-61 = = =
+60 = = =
+46 = = =
 47 = = =
-62 = = =
 48 = = =
 49 = = =
 50 = = =
-51 = = =
+61 = = =
 52 = = =
-63 = = =
+53 = = =
 54 = = =
-55 = = =
+62 = = =
 56 = = =
-64 = = =
-58 = = =
-59 = = =
-65 = = =
+57 = = =
+63 = = =
 19 = = =
 20 = = =
 v 1.21.8
@@ -3042,31 +3068,31 @@ c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action = = 
 c net/minecraft/resources/ResourceLocation = = -
 c net/minecraft/stats/StatsCounter = = -
 c net/minecraft/world/scores/criteria/ObjectiveCriteria = = -
+34 = = =
+35 = = =
 36 = = =
 37 = = =
 38 = = =
 39 = = =
 40 = = =
-41 = = =
 42 = = =
-44 = = =
+43 = = =
+59 = = =
 45 = = =
-61 = = =
+60 = = =
+46 = = =
 47 = = =
-62 = = =
 48 = = =
 49 = = =
 50 = = =
-51 = = =
+61 = = =
 52 = = =
-63 = = =
+53 = = =
 54 = = =
-55 = = =
+62 = = =
 56 = = =
-64 = = =
-58 = = =
-59 = = =
-65 = = =
+57 = = =
+63 = = =
 19 = = =
 20 = = =
 v 1.21.9
@@ -3090,31 +3116,31 @@ c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action aid$
 c net/minecraft/resources/ResourceLocation amj = -
 c net/minecraft/stats/StatsCounter bcp = -
 c net/minecraft/world/scores/criteria/ObjectiveCriteria fpq = -
-36 W = =
-37 s = =
-38 x = =
-39 R = =
-40 Z = =
-41 aa = =
-42 Y = =
-44 ad = =
-45 p = =
-61 = = =
-47 = = =
-62 = = =
-48 = = =
-49 w = =
-50 = = =
-51 = = =
-52 s = =
-63 = = =
-54 = = =
-55 = = =
-56 = = =
-64 = = =
-58 = = =
+34 W = =
+35 s = =
+36 x = =
+37 R = =
+38 Z = =
+39 aa = =
+40 Y = =
+42 ad = =
+43 p = =
 59 = = =
-65 = = =
+45 = = =
+60 = = =
+46 = = =
+47 w = =
+48 = = =
+49 = = =
+50 s = =
+61 = = =
+52 = = =
+53 = = =
+54 = = =
+62 = = =
+56 = = =
+57 = = =
+63 = = =
 19 = = =
 20 = = =
 v 1.21.10
@@ -3138,31 +3164,31 @@ c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action = = 
 c net/minecraft/resources/ResourceLocation = = -
 c net/minecraft/stats/StatsCounter = = -
 c net/minecraft/world/scores/criteria/ObjectiveCriteria = = -
+34 = = =
+35 = = =
 36 = = =
 37 = = =
 38 = = =
 39 = = =
 40 = = =
-41 = = =
 42 = = =
-44 = = =
+43 = = =
+59 = = =
 45 = = =
-61 = = =
+60 = = =
+46 = = =
 47 = = =
-62 = = =
 48 = = =
 49 = = =
 50 = = =
-51 = = =
+61 = = =
 52 = = =
-63 = = =
+53 = = =
 54 = = =
-55 = = =
+62 = = =
 56 = = =
-64 = = =
-58 = = =
-59 = = =
-65 = = =
+57 = = =
+63 = = =
 19 = = =
 20 = = =
 v 1.21.11
@@ -3186,31 +3212,31 @@ c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action ain$
 c net/minecraft/resources/Identifier amo net/minecraft/class_2960 -
 c net/minecraft/stats/StatsCounter bdl = -
 c net/minecraft/world/scores/criteria/ObjectiveCriteria fuu = -
-36 V = =
+34 V = =
+35 = = =
+36 = = =
 37 = = =
-38 = = =
-39 = = =
-40 Y = =
-41 Z = =
-42 X = =
-44 ac = =
-45 = = =
-61 = = =
-47 = = =
-62 = = =
-48 = = =
-49 x = =
-50 = = =
-51 = = =
-52 = = =
-63 = = =
-54 = = =
-55 = = =
-56 = = =
-66 a comp_1919 f_291758_
-58 = = =
+38 Y = =
+39 Z = =
+40 X = =
+42 ac = =
+43 = = =
 59 = = =
-65 = = =
+45 = = =
+60 = = =
+46 = = =
+47 x = =
+48 = = =
+49 = = =
+50 = = =
+61 = = =
+52 = = =
+53 = = =
+54 = = =
+64 a comp_1919 f_291758_
+56 = = =
+57 = = =
+63 = = =
 19 = = =
 20 = = =
 v 26.1
@@ -3234,31 +3260,31 @@ c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action net/
 c net/minecraft/resources/Identifier net/minecraft/resources/Identifier - -
 c net/minecraft/stats/StatsCounter net/minecraft/stats/StatsCounter - -
 c net/minecraft/world/scores/criteria/ObjectiveCriteria net/minecraft/world/scores/criteria/ObjectiveCriteria - -
-36 getInstance - -
-37 player - -
-38 screen - -
-39 getConnection - -
-40 isLocalServer - -
-41 hasSingleplayerServer - -
-42 getCurrentServer - -
-44 getUser - -
-45 gameDirectory - -
-61 getProfileId - -
-47 ip - -
-62 isRealm - -
-48 isLan - -
-49 getStats - -
-50 stats - -
-51 getName - -
-52 getAdvancements - -
-63 send - -
-54 getConnection - -
-55 getRemoteAddress - -
-56 progress - -
-66 id - -
-58 isDone - -
-59 criteria - -
-65 getObtained - -
+34 getInstance - -
+35 player - -
+36 screen - -
+37 getConnection - -
+38 isLocalServer - -
+39 hasSingleplayerServer - -
+40 getCurrentServer - -
+42 getUser - -
+43 gameDirectory - -
+59 getProfileId - -
+45 ip - -
+60 isRealm - -
+46 isLan - -
+47 getStats - -
+48 stats - -
+49 getName - -
+50 getAdvancements - -
+61 send - -
+52 getConnection - -
+53 getRemoteAddress - -
+54 progress - -
+64 id - -
+56 isDone - -
+57 criteria - -
+63 getObtained - -
 19 = = =
 20 REQUEST_STATS - -
 v 26.1.1
@@ -3282,31 +3308,31 @@ c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action = - 
 c net/minecraft/resources/Identifier = - -
 c net/minecraft/stats/StatsCounter = - -
 c net/minecraft/world/scores/criteria/ObjectiveCriteria = - -
+34 = - -
+35 = - -
 36 = - -
 37 = - -
 38 = - -
 39 = - -
 40 = - -
-41 = - -
 42 = - -
-44 = - -
+43 = - -
+59 = - -
 45 = - -
-61 = - -
+60 = - -
+46 = - -
 47 = - -
-62 = - -
 48 = - -
 49 = - -
 50 = - -
-51 = - -
+61 = - -
 52 = - -
-63 = - -
+53 = - -
 54 = - -
-55 = - -
+64 = - -
 56 = - -
-66 = - -
-58 = - -
-59 = - -
-65 = - -
+57 = - -
+63 = - -
 19 = = =
 20 = - -
 v 26.1.2
@@ -3330,31 +3356,31 @@ c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action = - 
 c net/minecraft/resources/Identifier = - -
 c net/minecraft/stats/StatsCounter = - -
 c net/minecraft/world/scores/criteria/ObjectiveCriteria = - -
+34 = - -
+35 = - -
 36 = - -
 37 = - -
 38 = - -
 39 = - -
 40 = - -
-41 = - -
 42 = - -
-44 = - -
+43 = - -
+59 = - -
 45 = - -
-61 = - -
+60 = - -
+46 = - -
 47 = - -
-62 = - -
 48 = - -
 49 = - -
 50 = - -
-51 = - -
+61 = - -
 52 = - -
-63 = - -
+53 = - -
 54 = - -
-55 = - -
+64 = - -
 56 = - -
-66 = - -
-58 = - -
-59 = - -
-65 = - -
+57 = - -
+63 = - -
 19 = = =
 20 = - -
 v 26.2
@@ -3378,30 +3404,30 @@ c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action = - 
 c net/minecraft/resources/Identifier = - -
 c net/minecraft/stats/StatsCounter = - -
 c net/minecraft/world/scores/criteria/ObjectiveCriteria = - -
-36 = - -
+34 = - -
+35 = - -
 37 = - -
+38 = - -
 39 = - -
 40 = - -
-41 = - -
 42 = - -
-44 = - -
+43 = - -
+59 = - -
 45 = - -
-61 = - -
+60 = - -
+46 = - -
 47 = - -
-62 = - -
 48 = - -
 49 = - -
 50 = - -
-51 = - -
+61 = - -
 52 = - -
-63 = - -
+53 = - -
 54 = - -
-55 = - -
+64 = - -
 56 = - -
-66 = - -
-58 = - -
-59 = - -
-65 = - -
+57 = - -
+63 = - -
 19 = = =
 20 = - -
 v 26.3
@@ -3425,30 +3451,30 @@ c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action = - 
 c net/minecraft/resources/Identifier = - -
 c net/minecraft/stats/StatsCounter = - -
 c net/minecraft/world/scores/criteria/ObjectiveCriteria = - -
-36 = - -
+34 = - -
+35 = - -
 37 = - -
+38 = - -
 39 = - -
 40 = - -
-41 = - -
 42 = - -
-44 = - -
+43 = - -
+59 = - -
 45 = - -
-61 = - -
+60 = - -
+46 = - -
 47 = - -
-62 = - -
 48 = - -
 49 = - -
 50 = - -
-51 = - -
+61 = - -
 52 = - -
-63 = - -
+53 = - -
 54 = - -
-55 = - -
+64 = - -
 56 = - -
-66 = - -
-58 = - -
-59 = - -
-65 = - -
+57 = - -
+63 = - -
 19 = = =
 20 = - -
 v 26.4
@@ -3472,30 +3498,30 @@ c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action = - 
 c net/minecraft/resources/Identifier = - -
 c net/minecraft/stats/StatsCounter = - -
 c net/minecraft/world/scores/criteria/ObjectiveCriteria = - -
-36 = - -
+34 = - -
+35 = - -
 37 = - -
+38 = - -
 39 = - -
 40 = - -
-41 = - -
 42 = - -
-44 = - -
+43 = - -
+59 = - -
 45 = - -
-61 = - -
+60 = - -
+46 = - -
 47 = - -
-62 = - -
 48 = - -
 49 = - -
 50 = - -
-51 = - -
+61 = - -
 52 = - -
-63 = - -
+53 = - -
 54 = - -
-55 = - -
+64 = - -
 56 = - -
-66 = - -
-58 = - -
-59 = - -
-65 = - -
+57 = - -
+63 = - -
 19 = = =
 20 = - -
 v 26.4.1
@@ -3519,29 +3545,29 @@ c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action = - 
 c net/minecraft/resources/Identifier = - -
 c net/minecraft/stats/StatsCounter = - -
 c net/minecraft/world/scores/criteria/ObjectiveCriteria = - -
-36 = - -
+34 = - -
+35 = - -
 37 = - -
+38 = - -
 39 = - -
 40 = - -
-41 = - -
 42 = - -
-44 = - -
+43 = - -
+59 = - -
 45 = - -
-61 = - -
+60 = - -
+46 = - -
 47 = - -
-62 = - -
 48 = - -
 49 = - -
 50 = - -
-51 = - -
+61 = - -
 52 = - -
-63 = - -
+53 = - -
 54 = - -
-55 = - -
+64 = - -
 56 = - -
-66 = - -
-58 = - -
-59 = - -
-65 = - -
+57 = - -
+63 = - -
 19 = = =
 20 = - -
