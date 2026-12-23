@@ -12,6 +12,7 @@
 #include <utility>
 
 #include "net/NetJob.h"
+#include "updates/UpdateFacts.h"
 #include "updates/UpdateSwap.h"
 
 namespace Portal {
