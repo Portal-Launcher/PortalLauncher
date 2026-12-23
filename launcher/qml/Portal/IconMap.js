@@ -1,6 +1,8 @@
 .pragma library
 
 // Lucide 1.49.0 glyph table: icon name -> codepoint in fonts/lucide.ttf
+// Lucide only has play, pause and stop hollow. Portal has them filled in: drawn for it, and put in the
+// font behind the others (tools/dev/solid-icons.py does it again after a new Lucide).
 const glyphs = {
     "a-arrow-down": 0xe585,
     "a-arrow-up": 0xe586,
@@ -1405,7 +1407,7 @@ const glyphs = {
     "parking-square": 0xe3cb,
     "parking-square-off": 0xe3cc,
     "party-popper": 0xe343,
-    "pause": 0xe12e,
+    "pause": 0xe901,
     "pause-circle": 0xe07f,
     "pause-octagon": 0xe21b,
     "paw-print": 0xe4f5,
@@ -1458,7 +1460,7 @@ const glyphs = {
     "plane-landing": 0xe3cd,
     "plane-takeoff": 0xe3ce,
     "plant-pot": 0xe778,
-    "play": 0xe13c,
+    "play": 0xe900,
     "play-circle": 0xe080,
     "playing-card": 0xe747,
     "playing-cards": 0xe749,
@@ -1834,6 +1836,7 @@ const glyphs = {
     "sticky-note-x": 0xe6fa,
     "stone": 0xe6eb,
     "stop-circle": 0xe083,
+    "stop": 0xe902,
     "store": 0xe3e4,
     "stretch-horizontal": 0xe27c,
     "stretch-vertical": 0xe27d,

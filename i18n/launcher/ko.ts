@@ -45112,8 +45112,8 @@ Are you sure?</source>
         <translation>강조 색</translation>
     </message>
     <message>
-        <source>The color of the main button, selection and focus.</source>
-        <translation>기본 버튼, 선택 항목, 포커스의 색이에요.</translation>
+        <source>The color of buttons, selection and focus. Buttons can be a little darker.</source>
+        <translation>버튼, 선택 항목, 포커스의 색이에요. 버튼은 조금 더 진할 수 있어요.</translation>
     </message>
     <message>
         <source>Portal violet</source>

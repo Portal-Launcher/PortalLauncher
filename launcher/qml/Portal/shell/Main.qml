@@ -204,9 +204,7 @@ Item {
             showPerson(args.id, args.name || "", args)
             return
         }
-        // Gone from a profile to something on it: the way back leads to the profile again.
-        if (person !== null && trailIndex >= 0)
-            trail[trailIndex].person = person
+        keepPerson()
         personAhead = null
         closePerson(true)
         if (!available(name)) {
@@ -235,6 +233,13 @@ Item {
         trail = cut
         trailIndex = cut.length - 1
         show(name, args)
+    }
+
+    // Gone from a profile to something on it: the way back leads to the profile again. One that was closed before
+    // the page was left does not come back.
+    function keepPerson() {
+        if (trailIndex >= 0)
+            trail[trailIndex].person = person
     }
 
     // ---- a profile over the page
@@ -373,6 +378,9 @@ Item {
         }
         if (trailIndex <= 0)
             return
+        keepPerson()
+        // Forward has the page that was left now, not a profile that was closed on it.
+        personAhead = null
         trailIndex--
         show(trail[trailIndex].page, trail[trailIndex].args)
         if (trail[trailIndex].person)
@@ -389,6 +397,7 @@ Item {
         }
         if (trailIndex >= trail.length - 1)
             return
+        keepPerson()
         closePerson()
         trailIndex++
         show(trail[trailIndex].page, trail[trailIndex].args)
@@ -666,12 +675,19 @@ Item {
 
     // LB and RB on a page with no tabs: the page before or after it in the sidebar.
     function stepPage(step) {
-        const list = ["home", "library", "discover", "wardrobe", "friends", "stats", "settings"].filter(available)
-        const here = list.indexOf(page === "instance" ? "library" : page)
-        const to = list[Math.max(0, Math.min(list.length - 1, here + step))]
-        if (!to || to === page)
+        const list = ["home", "library", "discover", "wardrobe", "profile", "friends", "stats", "settings"]
+            .filter(p => p === "profile" || available(p))
+        const mine = person !== null && person.id === People.myId
+        const here = list.indexOf(mine ? "profile" : page === "instance" ? "library" : page)
+        const at = Math.max(0, Math.min(list.length - 1, here + step))
+        if (at === here)
             return false
-        go(to)
+        if (list[at] === "profile") {
+            // As its entry in the menu does. It lies over the page, and takes the focus by itself.
+            sidebar.openProfile()
+            return false
+        }
+        go(list[at])
         return true
     }
 

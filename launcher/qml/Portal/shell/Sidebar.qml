@@ -40,6 +40,15 @@ Item {
     // The width it is sliding to. What sits beside the column lays out for this
     // at once, and only the column itself slides.
     readonly property real targetWidth: compact ? 68 : 236
+
+    // The menu's own entry. A profile there is stays the place it leads to, also while Portal cannot be reached:
+    // the page says so and tries again.
+    function openProfile() {
+        if (!account.needsSignIn && People.myId.length > 0)
+            profileRequested()
+        else
+            account.press()
+    }
     readonly property bool animating: widthAnimation.running
 
     width: targetWidth
@@ -146,7 +155,7 @@ Item {
                     compact: sidebar.compact
                     current: sidebar.currentIndex === index
                     badge: modelData.page === "library" && Library.count > 0 ? String(Library.count) : ""
-                    onClicked: modelData.page === "profile" ? account.press() : sidebar.navigate(modelData.page)
+                    onClicked: modelData.page === "profile" ? sidebar.openProfile() : sidebar.navigate(modelData.page)
                 }
             }
         }
