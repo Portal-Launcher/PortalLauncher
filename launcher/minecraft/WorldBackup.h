@@ -35,7 +35,8 @@ QDateTime madeAt(const QFileInfo& backup);
 /** Existing backup zips for one world, newest first. */
 QFileInfoList listBackups(const QString& instanceRoot, const QString& worldFolderName);
 
-/** The newest of those with a world in it that can be opened, or the newest one when none has. Empty without backups. */
+/** The newest of those with a world in it that can be opened, or the newest one when none has. One made when the world was
+ *  deleted counts also when the clock was ahead then. Empty without backups. */
 QString newestWhole(const QString& instanceRoot, const QString& worldFolderName);
 
 /** Nothing is pruned. */

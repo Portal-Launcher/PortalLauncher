@@ -111,13 +111,19 @@ bool isAutomatic(const QFileInfo& backup)
     return !name.endsWith("-manual.zip") && !name.endsWith("-deleted.zip") && !name.endsWith("-restore.zip") && !name.endsWith("-update.zip");
 }
 
+/** What is dated later than this comes from a clock that was wrong. The clock of a network drive is not quite the one of
+ *  the PC. */
+QDateTime latest()
+{
+    return QDateTime::currentDateTime().addSecs(60);
+}
+
 /** The backups in a folder, newest first. One from a time that is still to come was made while the clock was wrong and
  *  says nothing about being new, so it goes last. */
 QFileInfoList newestFirst(const QString& worldBackupDir)
 {
     QFileInfoList zips = QDir(worldBackupDir).entryInfoList({ "*.zip" }, QDir::Files, QDir::Time);
-    // The clock of a network drive is not quite the one of the PC.
-    const QDateTime now = QDateTime::currentDateTime().addSecs(60);
+    const QDateTime now = latest();
     std::stable_sort(zips.begin(), zips.end(), [&now](const QFileInfo& a, const QFileInfo& b) {
         const QDateTime first = madeAt(a);
         const QDateTime second = madeAt(b);
@@ -406,21 +412,35 @@ bool restoreBackup(const QString& instanceRoot, const QString& worldsDir, const 
 QString newestWhole(const QString& instanceRoot, const QString& worldFolderName)
 {
     const QFileInfoList backups = listBackups(instanceRoot, worldFolderName);
+    const QDateTime now = latest();
+    QString best;
+    QDateTime bestSaved;
     for (const QFileInfo& backup : backups) {
+        // The first one that is whole is the newest. Only a world that was deleted while the clock was ahead has a newer
+        // one at the end of the list. Then the date inside tells: when the game last saved the world.
+        const bool astray = backup.fileName().endsWith("-deleted.zip") && madeAt(backup) > now;
+        if (!best.isEmpty() && !astray)
+            continue;
         bool whole = false;
+        QDateTime saved;
         MMCZip::ArchiveReader reader(backup.absoluteFilePath());
-        const auto read = reader.parse([&whole](MMCZip::ArchiveReader::File* file) -> ::Result<bool> {
+        const auto read = reader.parse([&whole, &saved](MMCZip::ArchiveReader::File* file) -> ::Result<bool> {
             if (file->filename().section(QLatin1Char('/'), 1) != QLatin1String("level.dat"))
                 return false;
+            saved = file->dateTime();
             const auto packed = file->readAll();
             QByteArray level;
             // An NBT compound with something in it, which is what is left of nothing when a PC goes off while the game saves.
             whole = packed && GZip::unzip(*packed, level) && level.size() > 16 && level.startsWith('\x0a');
             return true;
         });
-        if (read && whole)
-            return backup.absoluteFilePath();
+        if (read && whole && (best.isEmpty() || saved >= bestSaved)) {
+            best = backup.absoluteFilePath();
+            bestSaved = saved;
+        }
     }
+    if (!best.isEmpty())
+        return best;
     return backups.isEmpty() ? QString() : backups.first().absoluteFilePath();
 }
 

@@ -326,6 +326,33 @@ class WholeOrNotTest : public QObject {
         QCOMPARE(WorldBackup::newestWhole(m_root, "Home!"), onlyBackup());
     }
 
+    void aWorldDeletedWhileTheClockWasAheadComesBackAsItWas()
+    {
+        QString error;
+        const QString world = m_saves + "/Home!";
+        const QDateTime now = QDateTime::currentDateTime();
+        const auto save = [&](int seconds, const char* reason) {
+            QByteArray packed;
+            QVERIFY(GZip::zip(QByteArray("\x0a\x00\x00", 3) + QByteArray(200 + seconds, 'x'), packed));
+            put(world + "/level.dat", packed);
+            date(world + "/level.dat", now.addSecs(seconds - 1000));
+            QVERIFY(WorldBackup::backupOneWorld(m_root, world, WorldBackup::KeepAll, &error, reason));
+        };
+        save(0, "");
+        save(100, "deleted");
+        const QString ahead = WorldBackup::backupsRoot(m_root) + "/Home!/" + now.addDays(1).toString("yyyy-MM-dd-HHmmss") + "-deleted.zip";
+        for (const QFileInfo& zip : WorldBackup::listBackups(m_root, "Home!")) {
+            if (zip.fileName().endsWith("-deleted.zip"))
+                QVERIFY(QFile::rename(zip.absoluteFilePath(), ahead));
+        }
+        date(ahead, now.addDays(1));
+        QCOMPARE(WorldBackup::newestWhole(m_root, "Home!"), ahead);
+        // It was played since, and deleted again with the clock right.
+        save(200, "deleted");
+        QCOMPARE(WorldBackup::newestWhole(m_root, "Home!"), onlyBackup());
+        QVERIFY(onlyBackup() != ahead);
+    }
+
     void backupsWithAReasonAreNotCleared()
     {
         QString error;
