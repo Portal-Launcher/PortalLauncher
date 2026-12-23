@@ -83,7 +83,7 @@ class People {
 
     // Everything at once: the first message of the line, or the answer to GET /friends.
     void reset(const QJsonObject& all);
-    void clear() { *this = People(); }
+    void clear();
     // Whether the service has said who is on the list. Until then nobody on it means nothing.
     bool loaded() const { return m_loaded; }
     // Further requests, past the first page. True when any of them was new.
@@ -108,6 +108,9 @@ class People {
 
    private:
     bool m_loaded = false;
+    // The service keeps an invite to a pack beside one to a world, and lets each be answered. One from before that drops
+    // the older of two invites from the same friend, so it is dropped here as well.
+    bool m_eachInvite = false;
     QList<Person> m_friends;
     // Where each friend is in the list, made again when somebody joins or leaves it. A list of 500 is asked
     // about for every one of its rows, so looking through it each time adds up.

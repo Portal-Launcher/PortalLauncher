@@ -825,6 +825,42 @@ class PortalAccountTest : public QObject {
         QVERIFY(people.invites(0).isEmpty());
     }
 
+    // An invite to a pack and one to a world are two things; the same one again is not. With a service that keeps only
+    // the last invite of a friend the others are gone there, so they are gone here.
+    void invitesToTwoThingsStandBesideEachOther()
+    {
+        const auto invite = [](const char* id, const char* kind, const char* name) {
+            return QJsonObject{ { "t", "invite" }, { "id", id }, { "from", kBob }, { "name", "Bob" }, { "kind", kind }, { "expires", 5000 },
+                                { "game", QJsonObject{ { "name", name }, { "minecraft", "1.21.1" } } } };
+        };
+        const auto standing = [](const People& people) {
+            QStringList out;
+            for (const auto& one : people.invites(0))
+                out.append(one.id);
+            out.sort();
+            return out;
+        };
+        People people;
+        people.apply({ { "t", "hello" }, { "eachInvite", true }, { "friends", QJsonArray{ QJsonObject{ { "id", kBob }, { "name", "Bob" } } } } });
+        people.apply(invite("p1", "pack", "Sky"));
+        people.apply(invite("w1", "world", "Sky"));
+        people.apply(invite("p2", "pack", "Sea"));
+        QCOMPARE(standing(people), (QStringList{ "p1", "p2", "w1" }));
+        people.apply(invite("p3", "pack", "Sky"));
+        people.apply(invite("w2", "world", "Other"));
+        QCOMPARE(standing(people), (QStringList{ "p2", "p3", "w2" }));
+        // and after the list was asked for again
+        people.reset({});
+        people.apply(invite("p1", "pack", "Sky"));
+        people.apply(invite("w1", "world", "Sky"));
+        QCOMPARE(standing(people), (QStringList{ "p1", "w1" }));
+
+        people.apply({ { "t", "hello" } });
+        people.apply(invite("p1", "pack", "Sky"));
+        people.apply(invite("w1", "world", "Sky"));
+        QCOMPARE(standing(people), QStringList{ "w1" });
+    }
+
     void theFriendsPageReadsThem()
     {
         const auto entries = PortalSocial::parseFriendList(friendListJson(everybody(), kAlice), kAlice);

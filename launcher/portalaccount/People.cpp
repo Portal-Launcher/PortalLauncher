@@ -97,6 +97,14 @@ Person Person::read(const QJsonObject& from)
     return out;
 }
 
+void People::clear()
+{
+    // Said once when the line opens, and as true of the lists that come after it.
+    const bool each = m_eachInvite;
+    *this = People();
+    m_eachInvite = each;
+}
+
 void People::reset(const QJsonObject& all)
 {
     clear();
@@ -150,6 +158,7 @@ People::Change People::apply(const QJsonObject& message)
     const QString kind = text(message, "t");
     const QString id = text(message, "id");
     if (kind == QLatin1String("hello")) {
+        m_eachInvite = message.value(QStringLiteral("eachInvite")).toBool();
         reset(message);
         return Change::List;
     }
@@ -187,8 +196,12 @@ People::Change People::apply(const QJsonObject& message)
         const Invite invite = readInvite(message);
         if (!offered(invite))
             return Change::None;
-        // a newer one from the same person takes the place of the old
-        m_invites.removeIf([&](const Invite& old) { return old.from == invite.from; });
+        // A newer one from the same person to the same thing takes the place of the old. A pack goes by its name: the link
+        // is another one in every invite.
+        m_invites.removeIf([&](const Invite& old) {
+            const bool same = old.kind == invite.kind && (invite.kind != QLatin1String("pack") || old.game.name == invite.game.name);
+            return old.from == invite.from && (same || !m_eachInvite);
+        });
         m_invites.prepend(invite);
         return Change::List;
     }
