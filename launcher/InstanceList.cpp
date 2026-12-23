@@ -1418,8 +1418,8 @@ QString InstanceList::missingMainDir() const
 {
     if (!m_missingMain.isEmpty())
         return m_missingMain;
-    const QString main = primaryDir();
-    return m_lostDirs.contains(main) && !m_watcher->directories().contains(main) ? main : QString();
+    const QString folder = primaryDir();
+    return m_lostDirs.contains(folder) && !m_watcher->directories().contains(folder) ? folder : QString();
 }
 
 // Folders that were not there when they were asked for, or that went away since (a drive pulled out). A network path that
