@@ -1184,12 +1184,13 @@ Item {
                 InstanceSettingRow {
                     objectName: "consoleRow"
                     present: tab.prefs.has("console")
-                    keys: ["showConsole", "showConsoleOnError"]
+                    // The last one is for games started from a shortcut and has no row, so it goes back to the usual with this one.
+                    keys: ["showConsole", "showConsoleOnError", "consoleAutoClose"]
                     landsFor: ["consoleMode"]
                     describe: values => values[0] === true ? qsTr("always") : values[1] === true ? qsTr("if it crashes") : qsTr("never")
                     defaultText: tab.consoleWords[tab.prefs.consoleModeDefault] ?? ""
-                    title: qsTr("Show the game log window")
-                    detail: qsTr("A window with everything the game prints while it runs. The Logs tab has the same lines.")
+                    title: qsTr("Show the game log")
+                    detail: qsTr("Opens the Logs tab, with everything the game prints while it runs.")
 
                     Segmented {
                         objectName: "consoleMode"
@@ -1204,12 +1205,6 @@ Item {
                             value = Qt.binding(() => tab.prefs.consoleMode)
                         }
                     }
-                }
-                InstanceSettingRow {
-                    key: "consoleAutoClose"
-                    kind: "toggle"
-                    title: qsTr("Close the log window when the game ends")
-                    detail: qsTr("Only after a clean exit. After a crash the window stays.")
                 }
             }
 

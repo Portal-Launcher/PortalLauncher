@@ -64,6 +64,12 @@ std::optional<qint64> parseMemoryMiB(const QString& text);
  */
 qint64 heapLimitMiB(const QStringList& args);
 
+/**
+ * These arguments for a 32-bit Java. The heap has to fit into what it can reach in one piece, and one that is too large ends
+ * the start before the game: then the heap is lowered to a size there is room for on nearly every PC. One that can fit stays.
+ */
+QStringList heapFor32Bit(const QStringList& args);
+
 /** True for -XX:+UseG1GC, -XX:+UseZGC, -XX:-UseSerialGC and the like, the way the launcher itself tests for it. */
 bool selectsGarbageCollector(const QString& arg);
 

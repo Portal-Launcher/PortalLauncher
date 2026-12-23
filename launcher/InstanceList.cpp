@@ -1659,7 +1659,7 @@ class InstanceStaging : public Task {
             return;
         }
         const auto* starting = inst->launchController();
-        const bool played = inst->isRunning() || (starting && starting->isRunning());
+        const bool played = inst->isRunning() || starting != nullptr;
         const bool changing = ModrinthShared::PackTurn::get()->busy(inst->instanceRoot());
         if (played || changing || FolderSwap::beingRead(inst->instanceRoot())) {
             m_waiting = true;

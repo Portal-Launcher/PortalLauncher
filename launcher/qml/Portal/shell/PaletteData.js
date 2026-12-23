@@ -32,7 +32,7 @@ function settingsEntries() {
         ["minecraft", qsTr("Memory for the game")],
         ["minecraft", qsTr("Game window size")],
         ["minecraft", qsTr("Java")],
-        ["minecraft", qsTr("Game log window")],
+        ["minecraft", qsTr("Game log")],
         ["performance", qsTr("Runtime boost")],
         ["performance", qsTr("Launch cache")],
         ["sync", qsTr("Sync settings between instances")],

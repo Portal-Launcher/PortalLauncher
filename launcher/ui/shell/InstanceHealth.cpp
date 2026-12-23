@@ -94,8 +94,9 @@ Raw readLastRun(const QString& gameRoot, double launchedAt, double quietFrom, do
     Raw raw;
     if (launchedAt <= 0)
         return raw;
-    // A little before the launch time: the launcher stamps it when the game starts.
-    const double since = launchedAt - 60000;
+    // The stamp is made before the game does anything, so nothing older is of this run: a report from a minute ago is the
+    // run before. Two seconds, because some drives keep the time of a file no finer than that.
+    const double since = launchedAt - 2000;
     const auto quiet = [quietFrom, quietTo](const QFileInfo& file) {
         const double at = static_cast<double>(file.lastModified().toMSecsSinceEpoch());
         return quietFrom > 0 && at >= quietFrom && (quietTo <= 0 || at <= quietTo + 5000);

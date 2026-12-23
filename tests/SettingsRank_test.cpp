@@ -230,7 +230,7 @@ class SettingsRankTest : public QObject {
             { "garbage collector", "Garbage collector" },
             { "fullscreen", "Start the game" },
             { "game resolution", "Window size" },
-            { "console", "Show the game log window" },
+            { "console", "Show the game log" },
             { "discord", "Show on Discord that I am playing" },
             { "play time", "Keep track of play time" },
             { "double click", "Double-clicking an instance" },

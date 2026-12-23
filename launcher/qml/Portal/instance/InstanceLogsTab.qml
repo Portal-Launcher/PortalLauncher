@@ -106,11 +106,24 @@ FocusScope {
     // Lines keep their number from the start of the log, also when older ones are gone.
     readonly property int firstNumber: Math.max(0, log.droppedLines) + 1
     readonly property int lastNumber: firstNumber + log.lines.count - 1
-    readonly property real numberWidth: Math.ceil(Math.max(3, String(lastNumber).length) * 7.3) + 16
+    readonly property real numberWidth: Math.ceil(Math.max(3, String(lastNumber).length) * Math.max(7.3, digit.advanceWidth)) + 16
+
+    // The font picked in Settings. One that was never picked leaves the log in Portal's own.
+    readonly property var more: Settings.more
+    readonly property string logFamily: more && more.consoleFont !== more.defaults.consoleFont ? more.consoleFont : Theme.fontMono
+    // Points there, pixels here.
+    readonly property int logPixels: more && more.consoleFontSize !== more.defaults.consoleFontSize ? Math.round(more.consoleFontSize * 4 / 3) : 12
+
+    TextMetrics {
+        id: digit
+        text: "0"
+        font.family: tab.logFamily
+        font.pixelSize: tab.logPixels
+    }
 
     readonly property int toolHeight: 108
     readonly property int barHeight: toolHeight + (crash ? banner.height + 14 : 0)
-    readonly property int lineHeight: 18
+    readonly property int lineHeight: logPixels === 12 ? 18 : Math.max(Math.round(logPixels * 1.5), Math.ceil(digit.height) + 2)
 
     function toEnd() {
         positioning = true
@@ -437,8 +450,8 @@ FocusScope {
                 text: tab.firstNumber + line.index
                 textFormat: Text.PlainText
                 horizontalAlignment: Text.AlignRight
-                font.family: Theme.fontMono
-                font.pixelSize: 12
+                font.family: tab.logFamily
+                font.pixelSize: tab.logPixels
                 color: Theme.textDim
                 opacity: 0.7
             }
@@ -449,8 +462,8 @@ FocusScope {
                 width: line.width - x - tab.host.gutter
                 text: line.text
                 textFormat: Text.PlainText
-                font.family: Theme.fontMono
-                font.pixelSize: 12
+                font.family: tab.logFamily
+                font.pixelSize: tab.logPixels
                 color: line.level === 2 ? Theme.danger : line.level === 1 ? Theme.warning : Theme.textMuted
                 wrapMode: tab.wrap ? Text.WrapAnywhere : Text.NoWrap
                 elide: tab.wrap ? Text.ElideNone : Text.ElideRight

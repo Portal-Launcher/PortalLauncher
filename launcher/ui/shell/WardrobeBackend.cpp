@@ -1732,7 +1732,7 @@ QString WardrobeBackend::launchProfileFor(const QString& instanceId, const QStri
         }
     }
     QString own;
-    if (BaseInstance* instance = APPLICATION->instances()->getInstanceById(instanceId))
+    if (BaseInstance* instance = APPLICATION->instances()->getInstanceById(instanceId); instance && instance->settings()->get("UseAccountForInstance").toBool())
         own = instance->settings()->get("InstanceAccountId").toString();
     const MinecraftAccountPtr fallback = accounts->defaultAccount();
     return Wardrobe::launchProfile(named, own, !own.isEmpty() && accounts->findAccountByProfileId(own) >= 0, fallback ? fallback->profileId() : QString());

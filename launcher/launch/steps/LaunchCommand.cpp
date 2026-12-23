@@ -41,10 +41,10 @@
 LaunchCommand::LaunchCommand(LaunchTask* parent, QString command, QString phaseName)
     : LaunchStep(parent), m_command(std::move(command)), m_phaseName(std::move(phaseName))
 {
-    auto* instance = m_parent->instance();
-    m_process.setProcessEnvironment(instance->createEnvironment());
     connect(&m_process, &LoggedProcess::log, this, &LaunchCommand::logLines);
     connect(&m_process, &LoggedProcess::stateChanged, this, &LaunchCommand::onState);
+    // A script that starts something and waits for it: Stop is about both.
+    m_process.setKillsChildren();
 }
 
 void LaunchCommand::executeTask()
@@ -58,6 +58,8 @@ void LaunchCommand::executeTask()
         return;
     }
     const QString program = args.takeFirst();
+    // Made now and not with the step: the steps before this one choose the Java and its arguments.
+    m_process.setProcessEnvironment(m_parent->instance()->createEnvironment());
     m_process.start(program, args);
 }
 

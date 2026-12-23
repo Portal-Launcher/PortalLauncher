@@ -127,6 +127,7 @@ void LibrariesTask::filesChecked()
     if (!stuck.isEmpty()) {
         for (const QString& path : stuck)
             qWarning() << "Could not replace the damaged file" << path << "because something is using it";
+        m_failFix = QStringLiteral("files");
         emitFailed(stuckReason(stuck));
         return;
     }
@@ -192,6 +193,7 @@ bool LibrariesTask::canAbort() const
 
 void LibrariesTask::jarlibFailed(QString reason)
 {
+    m_failFix = QStringLiteral("files");
     emitFailed(tr("Game update failed: it was impossible to fetch the required libraries.\nReason:\n%1").arg(reason));
 }
 

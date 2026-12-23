@@ -81,6 +81,7 @@
 #include "minecraft/sync/SyncLaunchStep.h"
 
 #include "minecraft/RuntimeLaunch.h"
+#include "minecraft/runtime/JvmFlags.h"
 #include "minecraft/update/AssetUpdateTask.h"
 #include "minecraft/update/FoldersTask.h"
 #include "minecraft/update/LegacyFMLLibrariesTask.h"
@@ -652,7 +653,29 @@ QStringList MinecraftInstance::extraArguments()
     return list;
 }
 
-QStringList MinecraftInstance::javaArguments()
+MinecraftInstance::StartJava MinecraftInstance::startJava()
+{
+    SettingsObject* own = settings();
+    SettingsObject* launcher = globalSettings();
+    const QString path = own->get("JavaPath").toString();
+    if (!launcher)
+        return { path, false };
+    const QString picked = launcher->get("JavaPath").toString();
+    // On for a Java and for the Java check alike; without a Java of its own it reads the launcher's.
+    const bool held = own->get("OverrideJavaLocation").toBool();
+    const bool byPortal = own->get("AutomaticJava").toBool();
+    if (launcher->get("AutomaticJavaSwitch").toBool()) {
+        const bool given = held && !(byPortal && path == picked);
+        return { given && QFileInfo::exists(path) ? path : QString(), false };
+    }
+    // The Java picked in the settings is for every instance nobody gave one. While none is picked there, the one Portal
+    // chose goes on doing its work.
+    if (held && byPortal && !picked.isEmpty() && path != picked)
+        return { picked, true };
+    return { path, false };
+}
+
+QStringList MinecraftInstance::javaArguments(bool* heapLowered)
 {
     QStringList args;
 
@@ -731,6 +754,14 @@ QStringList MinecraftInstance::javaArguments()
     // Portal Runtime: its memory and collector flags, the agent and the loader hook for managed mods
     if (m_runtimeLaunch)
         args = m_runtimeLaunch->adjustJavaArguments(args);
+
+    // Last, so that it holds for the setting, the player's own arguments and Portal's plan alike.
+    if (settings()->get("JavaArchitecture").toString() == QLatin1String("32")) {
+        const qint64 wanted = Runtime::heapLimitMiB(args);
+        args = Runtime::heapFor32Bit(args);
+        if (heapLowered)
+            *heapLowered = Runtime::heapLimitMiB(args) < wanted;
+    }
 
     return args;
 }
@@ -944,7 +975,8 @@ QString MinecraftInstance::createLaunchScript(AuthSessionPtr session, MinecraftT
                 // small hack to get the widow decorations
                 for (auto w : QApplication::topLevelWidgets()) {
                     auto mainWindow = qobject_cast<QMainWindow*>(w);
-                    if (mainWindow) {
+                    // One that was never shown has no frame to measure.
+                    if (mainWindow && mainWindow->windowHandle()) {
                         auto m = mainWindow->windowHandle()->frameMargins();
                         screenGeometry = screenGeometry.shrunkBy(m);
                         break;

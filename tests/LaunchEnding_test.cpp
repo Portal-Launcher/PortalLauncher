@@ -5,10 +5,13 @@
  */
 // the launcher's headers come first: the test support pulls in windows.h, whose macros break some of them
 #include "QObjectPtr.h"
+#include "LoggedProcess.h"
 #include "home/HomeRecorder.h"
 #include "launch/LaunchStep.h"
 #include "launch/LaunchTask.h"
+#include "launch/steps/LaunchCommand.h"
 #include "launch/steps/LookupServerAddress.h"
+#include "launch/steps/QuitAfterGameStop.h"
 #include "minecraft/MinecraftInstance.h"
 #include "settings/INISettingsObject.h"
 
@@ -45,7 +48,8 @@ struct Rig {
                  "MinecraftWinHeight", "MinMemAlloc", "MaxMemAlloc", "LowMemWarning", "UseNativeOpenAL", "CustomOpenALPath",
                  "UseNativeGLFW", "CustomGLFWPath", "UseNativeSDL", "CustomSDLPath", "EnableFeralGamemode", "EnableMangoHud",
                  "UseDiscreteGpu", "UseZink", "OnlineFixes", "Env", "RuntimeBoost", "RuntimeTunedJava", "RuntimeLaunchTiming",
-                 "RuntimeHighPerformanceGpu", "RuntimeProcessTuning", "RuntimeManagedMods", "RuntimeModTier", "RuntimeKeepReady"
+                 "RuntimeHighPerformanceGpu", "RuntimeProcessTuning", "RuntimeManagedMods", "RuntimeModTier", "RuntimeKeepReady",
+                 "AutomaticJavaSwitch"
              })
             settings->registerSetting(name, QVariant());
         const QString folder = QDir(root.path()).filePath("instances/pack");
@@ -109,7 +113,11 @@ class HandStep : public LaunchStep {
     void finalize() override { finalized++; }
 
     void succeed() { emitSucceeded(); }
-    void fail(const QString& why) { emitFailed(why); }
+    void fail(const QString& why, const QString& fix = {})
+    {
+        m_failFix = fix;
+        emitFailed(why);
+    }
 
     bool started = false;
     int finalized = 0;
@@ -222,6 +230,77 @@ class LaunchEndingTest : public QObject {
         QVERIFY(rig.instance->hasCrashed());
     }
 
+    void quittingAfterTheGameEndsTheLaunchFirst()
+    {
+        Rig rig;
+        auto task = LaunchTask::create(rig.instance.get());
+        auto game = makeShared<HandStep>(task.get());
+        task->appendStep(game);
+        task->appendStep(makeShared<QuitAfterGameStop>(task.get()));
+        QSignalSpy succeeded(task.get(), &Task::succeeded);
+        task->start();
+        QVERIFY(rig.instance->isRunning());
+        game->succeed();
+        // Whether Portal goes or stays, the steps have put back what they changed and the game is over.
+        QCOMPARE(succeeded.count(), 1);
+        QCOMPARE(game->finalized, 1);
+        QVERIFY(!rig.instance->isRunning());
+        QVERIFY(!rig.instance->hasCrashed());
+        QCoreApplication::processEvents();
+    }
+
+    void aCommandIsToldTheJavaThatWasChosenMeanwhile()
+    {
+        Rig rig;
+        rig.settings->set("JavaPath", rig.root.filePath("java-one"));
+        auto task = LaunchTask::create(rig.instance.get());
+        auto choosing = makeShared<HandStep>(task.get());
+        task->appendStep(choosing);
+#ifdef Q_OS_WIN
+        const QString command = QStringLiteral("cmd.exe /c set INST_JAVA");
+#else
+        const QString command = QStringLiteral("printenv INST_JAVA");
+#endif
+        task->appendStep(makeShared<LaunchCommand>(task.get(), command, QStringLiteral("Pre-Launch")));
+        QSignalSpy finished(task.get(), &Task::finished);
+        task->start();
+        rig.settings->set("JavaPath", rig.root.filePath("java-two"));
+        choosing->succeed();
+        QTRY_COMPARE_WITH_TIMEOUT(finished.count(), 1, 20000);
+        QVERIFY(task->wasSuccessful());
+        const QString said = task->getLogModel()->toPlainText();
+        QVERIFY2(said.contains(QStringLiteral("java-two")), qPrintable(said));
+        QVERIFY(!said.contains(QStringLiteral("java-one")));
+    }
+
+#ifdef Q_OS_WIN
+    // The same for Linux and macOS is in UnixLaunch_test.
+    void stopReachesTheGameBehindAScript()
+    {
+        QTemporaryDir place;
+        const QString said = place.filePath("game.txt");
+        LoggedProcess process;
+        process.setKillsChildren();
+        process.setWorkingDirectory(place.path());
+        process.start("cmd.exe", { "/c", "ping -n 120 127.0.0.1 > game.txt" });
+        QVERIFY(process.waitForStarted());
+        // It writes, so it was let go, and what the script started is up.
+        QTRY_VERIFY_WITH_TIMEOUT(
+            [&] {
+                QFile file(said);
+                return file.open(QIODevice::ReadOnly) && !file.readAll().isEmpty();
+            }(),
+            20000);
+        // While it runs nobody can take its file away.
+        QVERIFY(!QFile::remove(said));
+
+        process.kill();
+        QVERIFY(process.waitForFinished());
+        QTRY_VERIFY_WITH_TIMEOUT(QFile::remove(said), 10000);
+        QCOMPARE(process.state(), LoggedProcess::Aborted);
+    }
+#endif
+
     void stoppingTheServerLookupEndsTheStart()
     {
         Rig rig;
@@ -256,6 +335,55 @@ class LaunchEndingTest : public QObject {
         run.task->start();
         QVERIFY(!rig.instance->lastExit().known);
         run.first->fail(QString());
+    }
+
+    void whatPutsAFailureRightComesWithIt()
+    {
+        Rig rig;
+        Run run(rig.instance.get());
+        run.task->start();
+        run.first->fail(QStringLiteral("Einige Spieldateien fehlen."), QStringLiteral("files"));
+        QCOMPARE(run.task->failFix(), QStringLiteral("files"));
+    }
+
+    // ---- Which Java ------------------------------------------------------------
+
+    void whichJavaAStartUses()
+    {
+        Rig rig;
+        auto* own = rig.instance->settings();
+        const QString found = rig.root.filePath("found/java");
+        const QString picked = rig.root.filePath("picked/java");
+        for (const QString& path : { found, picked }) {
+            QVERIFY(QDir().mkpath(QFileInfo(path).absolutePath()));
+            QFile file(path);
+            QVERIFY(file.open(QIODevice::WriteOnly));
+        }
+
+        // Portal picks the Java, and has not yet.
+        rig.settings->set("AutomaticJavaSwitch", true);
+        QVERIFY(rig.instance->startJava().path.isEmpty());
+        own->set("OverrideJavaLocation", true);
+        own->set("JavaPath", found);
+        own->set("AutomaticJava", true);
+        QCOMPARE(rig.instance->startJava().path, found);
+
+        // The player picks one for every instance: this one never had one of its own.
+        rig.settings->set("AutomaticJavaSwitch", false);
+        QCOMPARE(rig.instance->startJava().path, found);
+        rig.settings->set("JavaPath", picked);
+        QCOMPARE(rig.instance->startJava().path, picked);
+        QVERIFY(rig.instance->startJava().letGo);
+        own->set("AutomaticJava", false);
+        QCOMPARE(rig.instance->startJava().path, found);
+        QVERIFY(!rig.instance->startJava().letGo);
+
+        // Only the Java check is the instance's own, and Portal picks again: the path in the settings is left over.
+        own->reset("JavaPath");
+        own->set("IgnoreJavaCompatibility", true);
+        own->set("AutomaticJava", true);
+        rig.settings->set("AutomaticJavaSwitch", true);
+        QVERIFY(rig.instance->startJava().path.isEmpty());
     }
 
     // ---- Time played -----------------------------------------------------------

@@ -275,7 +275,7 @@ class SettingsFindTest : public QObject {
         QTest::newRow("language") << "language" << "Language";
         QTest::newRow("fullscreen") << "fullscreen" << "Start the game";
         QTest::newRow("resolution") << "resolution" << "Window size";
-        QTest::newRow("console") << "console" << "Show the game log window";
+        QTest::newRow("console") << "console" << "Show the game log";
         QTest::newRow("jvm args") << "jvm args" << "Java arguments";
         QTest::newRow("aikar flags") << "aikar" << "Steadier frames";
         QTest::newRow("wrapper") << "wrapper" << "Wrapper";
