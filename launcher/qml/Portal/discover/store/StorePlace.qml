@@ -32,7 +32,7 @@ FocusScope {
     readonly property var inWeek: kind === "collection" ? collections.find(one => one.id === place.id) || null : null
     // Those of the weeks before, one after the other.
     readonly property bool earlier: kind === "collections" && place.earlier === true
-    readonly property var before: earlier && Storefront.collected >= 0 ? Storefront.earlierCollections(type) : null
+    readonly property var before: earlier && Storefront.collected >= 0 ? Storefront.earlierCollections(type) : ({ state: "loading", items: [] })
     readonly property var asked: kind === "collection" && inWeek === null && Storefront.collected >= 0 ? Storefront.collection(place.id || "") : null
     readonly property var collection: inWeek ? inWeek : asked && asked.items.length > 0 ? asked.items[0] : null
     readonly property bool ofCollection: collection !== null

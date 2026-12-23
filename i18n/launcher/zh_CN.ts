@@ -55408,7 +55408,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>This week</source>
-        <translation type="unfinished">本周</translation>
+        <translation>本周</translation>
     </message>
     <message>
         <source>Earlier weeks</source>

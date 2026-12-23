@@ -56233,7 +56233,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>This week</source>
-        <translation type="unfinished">На этой неделе</translation>
+        <translation>Эта неделя</translation>
     </message>
     <message>
         <source>Earlier weeks</source>
