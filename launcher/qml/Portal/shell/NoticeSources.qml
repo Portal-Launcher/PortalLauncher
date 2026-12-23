@@ -89,7 +89,7 @@ QtObject {
         opened = Object.keys(who).some(part => who[part] === "friends")
         People.change({ who: who })
     }
-    readonly property var news: !opened ? [] : [{ key: "profile-late", act: "see", weight: "soon", title: qsTr("Friends can see the skins you wear now, and write in your guest book"),
+    readonly property var news: !opened ? [] : [{ key: "profile-late", act: "see", weight: "soon", title: qsTr("Friends can now see the skins you wear, and write in your guest book"),
         detail: qsTr("Portal notes each skin you put on from today, for your profile. You can turn either off in Settings."), icon: "shirt", button: qsTr("Settings"), page: "settings", args: { section: "portal", row: "profile" } }]
     onNewsChanged: Notices.publish("profile-late", news)
 

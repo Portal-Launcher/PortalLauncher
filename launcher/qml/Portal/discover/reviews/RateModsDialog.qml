@@ -126,7 +126,13 @@ Dialog {
                     variant: "ghost"
                     iconName: "chevron-down"
                     text: dialog.helpers === 1 ? qsTr("Show the one that is only there for other mods") : qsTr("Show %1 that are only there for other mods").arg(dialog.helpers)
-                    onClicked: dialog.helpersToo = true
+                    // They join below: the list stays where it is.
+                    onClicked: {
+                        const at = list.contentY
+                        dialog.helpersToo = true
+                        list.forceLayout()
+                        list.contentY = at
+                    }
                 }
             }
 

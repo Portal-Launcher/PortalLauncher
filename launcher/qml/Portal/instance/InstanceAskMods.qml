@@ -15,6 +15,8 @@ Panel {
     property var inst: null
     property var items: []
     property bool playing: false
+    // The files are still being read: which mods there are is not known yet.
+    property bool reading: false
 
     readonly property int day: 24 * 3600 * 1000
     // Which two: chosen once, so nothing moves under the pointer when one is answered.
@@ -24,9 +26,14 @@ Panel {
 
     function waits() { return Library.pref("asked." + inst.instanceId, 0) }
     function choose() {
-        if (put || !inst || playing || !Reviews.thumbs || !(inst.lastPlayed > Date.now() - day * 1.5) || waits() > Date.now() - 7 * day)
+        if (put || !inst || playing || reading || !Reviews.thumbs || !(inst.lastPlayed > Date.now() - day * 1.5) || waits() > Date.now() - 7 * day)
             return
         const fits = hit => !(Reviews.mine(hit).answer > 0) && Reviews.played(hit).left === 0
+        const mods = items.filter(it => it.kind === "mod" && it.enabled && it.favoriteKey && !(it.neededByCount > 0))
+        // How long a mod was played is known once Portal has read which instances have it. Until then it waits, so it never asks
+        // about the pack alone only because it was early.
+        if (mods.length > 0 && !mods.some(it => Reviews.played({ id: it.favoriteKey, type: "mod" }).instances > 0))
+            return
         const out = []
         const key = InstanceWords.packProjectKey(inst.pack)
         const pack = { id: key, type: "modpack", title: inst.name, icon: String(inst.icon) }
@@ -34,7 +41,6 @@ Panel {
             out.push({ hit: pack, name: inst.name, icon: String(inst.icon) })
         // Other mods another day, and the same two all day.
         const turn = Math.floor(inst.lastPlayed / day)
-        const mods = items.filter(it => it.kind === "mod" && it.enabled && it.favoriteKey && !(it.neededByCount > 0))
         for (let i = 0; i < mods.length && out.length < 2; i++) {
             const it = mods[(i + turn * 7) % mods.length]
             const hit = { id: it.favoriteKey, type: "mod" }
@@ -53,7 +59,12 @@ Panel {
     }
     onItemsChanged: Qt.callLater(choose)
     onPlayingChanged: Qt.callLater(choose)
+    onReadingChanged: Qt.callLater(choose)
     Component.onCompleted: Qt.callLater(choose)
+    Connections {
+        target: Discover
+        function onRevisionChanged() { if (!ask.put) Qt.callLater(ask.choose) }
+    }
     onInstChanged: {
         put = false
         rows = []

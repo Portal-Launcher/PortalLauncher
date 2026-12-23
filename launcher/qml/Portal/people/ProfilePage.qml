@@ -245,7 +245,7 @@ FocusScope {
     function link() {
         // By the id: a name changes hands.
         player.copy("https://portallauncher.com/player/" + personId)
-        App.toast("success", qsTr("Copied the link to this profile"), qsTr("Whoever opens it signs in, and sees what you or they would see here."))
+        App.toast("success", qsTr("Copied the link to this profile"), qsTr("Whoever opens it signs in, and sees only what this profile shows them."))
     }
 
     // For scripted runs.
@@ -635,7 +635,7 @@ FocusScope {
                 // Looked at as somebody else, a page with nothing on it says why instead of only being empty.
                 Label {
                     objectName: "personBare"
-                    visible: page.own && page.seenAs !== "self" && page.looks.length === 0 && page.reviewed.length === 0 && page.packs.length === 0 && page.capes.length === 0 && !page.life
+                    visible: page.own && page.seenAs !== "self" && page.earlier.length === 0 && page.reviewed.length === 0 && page.packs.length === 0 && page.capes.length === 0 && !page.life
                     width: Math.min(parent.width, 760)
                     text: page.seenAs === "everyone" ? qsTr("Somebody who is not your friend sees no more than this. What is open to whom is in Settings, under Your profile.")
                                                      : qsTr("Your friends see no more than this. What is open to whom is in Settings, under Your profile.")

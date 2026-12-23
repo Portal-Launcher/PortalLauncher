@@ -9880,6 +9880,14 @@ Are you sure you want to do this?</source>
         <translation>削除されたModrinthアカウント</translation>
     </message>
     <message>
+        <source>Up for %1</source>
+        <translation>%1で遊びたい</translation>
+    </message>
+    <message>
+        <source>Up for a game</source>
+        <translation>一緒に遊びたい</translation>
+    </message>
+    <message>
         <source>Away</source>
         <translation>離席中</translation>
     </message>
@@ -9921,6 +9929,61 @@ Are you sure you want to do this?</source>
     <message>
         <source>Expanded</source>
         <translation>展開</translation>
+    </message>
+</context>
+<context>
+    <name>FriendTile</name>
+    <message>
+        <source>Deleted account</source>
+        <translation>削除されたアカウント</translation>
+    </message>
+    <message>
+        <source>Account deleted</source>
+        <translation>削除されたアカウント</translation>
+    </message>
+    <message>
+        <source>Deleted Modrinth account</source>
+        <translation>削除されたModrinthアカウント</translation>
+    </message>
+    <message>
+        <source>Up for %1</source>
+        <translation>%1で遊びたい</translation>
+    </message>
+    <message>
+        <source>Up for a game</source>
+        <translation>一緒に遊びたい</translation>
+    </message>
+    <message>
+        <source>Away</source>
+        <translation>離席中</translation>
+    </message>
+    <message>
+        <source>Online</source>
+        <translation>オンライン</translation>
+    </message>
+    <message>
+        <source>Last online %1</source>
+        <translation>最終オンライン：%1</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1、%2</translation>
+    </message>
+    <message>
+        <source>Offline</source>
+        <translation>オフライン</translation>
+    </message>
+    <message>
+        <source>Favorite. %1</source>
+        <translation>お気に入り。%1</translation>
+    </message>
+    <message>
+        <source>More</source>
+        <translation>その他</translation>
+    </message>
+    <message>
+        <source>Invite to a pack</source>
+        <translation>パックに招待</translation>
     </message>
 </context>
 <context>
@@ -10245,12 +10308,38 @@ Are you sure you want to do this?</source>
         <translation>Modrinthからサインアウト</translation>
     </message>
     <message>
+        <source>Up for a game?</source>
+        <translation>一緒に遊びませんか？</translation>
+    </message>
+    <message>
+        <source>Your friends see it until you play, or for 12 hours</source>
+        <translation>プレイを始めるまで、または12時間、フレンドに表示されます</translation>
+    </message>
+    <message>
+        <source>Any game</source>
+        <translation>何でも</translation>
+    </message>
+    <message>
         <source>Add friend</source>
         <translation>フレンドを追加</translation>
     </message>
     <message>
-        <source>Filter friends</source>
-        <translation>フレンドを絞り込み</translation>
+        <source>Show friends as people</source>
+        <translation>フレンドを姿で表示</translation>
+    </message>
+    <message>
+        <source>Show friends in lines</source>
+        <translation>フレンドをリストで表示</translation>
+    </message>
+    <message numerus="yes">
+        <source>Find one of %Ln friends, or anybody</source>
+        <translation>
+            <numerusform>%Ln人のフレンドやほかのプレイヤーを探す</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Find a friend, or anybody</source>
+        <translation>フレンドやほかのプレイヤーを探す</translation>
     </message>
     <message>
         <source>Nobody matches &quot;%1&quot;</source>
@@ -10267,6 +10356,18 @@ Are you sure you want to do this?</source>
     <message>
         <source>Check the spelling, or search by the pack someone is playing.</source>
         <translation>綴りを確認するか、相手がプレイ中のパックで検索してください。</translation>
+    </message>
+    <message>
+        <source>Not one of your friends. Is that somebody&apos;s Minecraft name?</source>
+        <translation>フレンドにはいません。誰かのMinecraftの名前ですか？</translation>
+    </message>
+    <message>
+        <source>Open %1&apos;s profile</source>
+        <translation>%1のプロフィールを開く</translation>
+    </message>
+    <message>
+        <source>Add as a friend</source>
+        <translation>フレンドに追加</translation>
     </message>
     <message>
         <source>Loading your friends</source>
@@ -10291,6 +10392,14 @@ Are you sure you want to do this?</source>
     <message>
         <source>Add someone by their Modrinth username. You will see when they are online and what they are playing.</source>
         <translation>Modrinthのユーザー名で追加します。相手がオンラインかどうかや、プレイ中のものが分かります。</translation>
+    </message>
+    <message>
+        <source>Lately</source>
+        <translation>最近のできごと</translation>
+    </message>
+    <message>
+        <source>Shared with friends</source>
+        <translation>フレンドと共有中</translation>
     </message>
     <message>
         <source>Worlds you keep going</source>
@@ -10471,12 +10580,6 @@ Are you sure you want to do this?</source>
     <message>
         <source>Account settings</source>
         <translation>アカウント設定</translation>
-    </message>
-    <message numerus="yes">
-        <source>Filter %Ln friends</source>
-        <translation>
-            <numerusform>フレンド%Ln人から絞り込み</numerusform>
-        </translation>
     </message>
     <message>
         <source>Favorites</source>
@@ -13253,6 +13356,25 @@ What would you like to do with %2?</source>
     </message>
 </context>
 <context>
+    <name>InstanceAskMods</name>
+    <message>
+        <source>Would you tell a friend to try it?</source>
+        <translation>フレンドにもすすめたいですか？</translation>
+    </message>
+    <message>
+        <source>Thank you. Your friends see it beside the mod.</source>
+        <translation>ありがとうございます。Modの横でフレンドに表示されます。</translation>
+    </message>
+    <message>
+        <source>One press each. Friends see your answer beside the mod and on your profile.</source>
+        <translation>それぞれ1回押すだけで答えられます。回答は、Modの横とプロフィールでフレンドに表示されます。</translation>
+    </message>
+    <message>
+        <source>Not now</source>
+        <translation>今はしない</translation>
+    </message>
+</context>
+<context>
     <name>InstanceBulkBar</name>
     <message>
         <source>Clear selection</source>
@@ -14077,6 +14199,18 @@ What would you like to do with %2?</source>
         <translation>
             <numerusform>ファイル%Ln個を削除しました</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Rate mods</source>
+        <translation>Modを評価</translation>
+    </message>
+    <message>
+        <source>Say which mods you recommend</source>
+        <translation>おすすめのModを選んで伝えられます</translation>
+    </message>
+    <message>
+        <source>That did not work</source>
+        <translation>うまくいきませんでした</translation>
     </message>
     <message>
         <source>Browse Modrinth and CurseForge for this instance</source>
@@ -20040,6 +20174,37 @@ Javaのバージョンは後で設定で変更できます。
     </message>
 </context>
 <context>
+    <name>LatelyShelf</name>
+    <message>
+        <source>Portal can&apos;t be reached right now. This fills in by itself when it answers.</source>
+        <translation>今はPortalに接続できません。つながると自動で表示されます。</translation>
+    </message>
+    <message>
+        <source>Nothing new. When a friend wears a new skin or recommends something, it shows up here.</source>
+        <translation>新しいことはありません。フレンドが新しいスキンを着たり、何かをおすすめしたりすると、ここに表示されます。</translation>
+    </message>
+    <message>
+        <source>%1 has a new skin</source>
+        <translation>%1が新しいスキンを着ています</translation>
+    </message>
+    <message>
+        <source>%1 recommends %2</source>
+        <translation>%1が%2をおすすめしています</translation>
+    </message>
+    <message>
+        <source>%1 doesn&apos;t recommend %2</source>
+        <translation>%1は%2をおすすめしていません</translation>
+    </message>
+    <message>
+        <source>%1 wrote in your guest book</source>
+        <translation>%1がゲストブックに書き込みました</translation>
+    </message>
+    <message>
+        <source>Show more</source>
+        <translation>さらに表示</translation>
+    </message>
+</context>
+<context>
     <name>LaunchAsk</name>
     <message>
         <source>Portal can fix this</source>
@@ -21895,6 +22060,40 @@ Reason:
     </message>
 </context>
 <context>
+    <name>LookTile</name>
+    <message>
+        <source>Skin, %1</source>
+        <translation>スキン、%1</translation>
+    </message>
+</context>
+<context>
+    <name>Looks</name>
+    <message>
+        <source>Now</source>
+        <translation>現在</translation>
+    </message>
+    <message>
+        <source>Until %1</source>
+        <translation>%1まで</translation>
+    </message>
+    <message>
+        <source>Earlier</source>
+        <translation>以前</translation>
+    </message>
+    <message>
+        <source>Until lately</source>
+        <translation>最近まで</translation>
+    </message>
+    <message>
+        <source>From earlier</source>
+        <translation>以前のスキン</translation>
+    </message>
+    <message>
+        <source>%1 to %2</source>
+        <translation>%1〜%2</translation>
+    </message>
+</context>
+<context>
     <name>MMCZip::ExportToZipTask</name>
     <message>
         <source>Adding files...</source>
@@ -22134,6 +22333,14 @@ Reason:
     <message>
         <source>Show in folder</source>
         <translation>フォルダーで表示</translation>
+    </message>
+    <message>
+        <source>The skin is on your profile</source>
+        <translation>スキンをプロフィールに追加しました</translation>
+    </message>
+    <message>
+        <source>%1 skins are on your profile</source>
+        <translation>%1個のスキンをプロフィールに追加しました</translation>
     </message>
     <message>
         <source>%1 is ready</source>
@@ -26163,6 +26370,30 @@ Your own files are never modified.</source>
         <source>You have a new badge: %1</source>
         <translation>新しいバッジをもらいました：%1</translation>
     </message>
+    <message>
+        <source>A new line in your guest book</source>
+        <translation>ゲストブックに新しい書き込みがあります</translation>
+    </message>
+    <message>
+        <source>%1 new lines in your guest book</source>
+        <translation>ゲストブックに%1件の新しい書き込みがあります</translation>
+    </message>
+    <message>
+        <source>Read</source>
+        <translation>読む</translation>
+    </message>
+    <message>
+        <source>Friends can now see the skins you wear, and write in your guest book</source>
+        <translation>着ているスキンがフレンドに見えるようになり、ゲストブックに書き込んでもらえるようになりました</translation>
+    </message>
+    <message>
+        <source>Portal notes each skin you put on from today, for your profile. You can turn either off in Settings.</source>
+        <translation>今日から、着たスキンがプロフィール用に記録されます。スキンの記録もゲストブックも、「設定」でオフにできます。</translation>
+    </message>
+    <message>
+        <source>Settings</source>
+        <translation>設定</translation>
+    </message>
 </context>
 <context>
     <name>Notices</name>
@@ -26275,6 +26506,33 @@ Your own files are never modified.</source>
     <message>
         <source>Unknown instance type</source>
         <translation>不明な起動構成の種類</translation>
+    </message>
+</context>
+<context>
+    <name>OlderSkinsDialog</name>
+    <message>
+        <source>Add older skins to your profile</source>
+        <translation>以前のスキンをプロフィールに追加</translation>
+    </message>
+    <message>
+        <source>Portal remembers these on this PC. Pick the ones you want on your profile; they go there without a date. The rest stays here.</source>
+        <translation>PortalがこのPCで覚えているスキンです。プロフィールに載せたいものを選ぶと、日付なしで追加されます。残りはこのPCだけに残ります。</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>キャンセル</translation>
+    </message>
+    <message>
+        <source>Add to my profile</source>
+        <translation>プロフィールに追加</translation>
+    </message>
+    <message>
+        <source>Add 1 skin</source>
+        <translation>1個のスキンを追加</translation>
+    </message>
+    <message>
+        <source>Add %1 skins</source>
+        <translation>%1個のスキンを追加</translation>
     </message>
 </context>
 <context>
@@ -28506,6 +28764,13 @@ Are you sure?</source>
     </message>
 </context>
 <context>
+    <name>PersonRecommends</name>
+    <message>
+        <source>Recommends</source>
+        <translation>おすすめ</translation>
+    </message>
+</context>
+<context>
     <name>PersonReviews</name>
     <message>
         <source>Reviews</source>
@@ -30191,6 +30456,22 @@ Are you sure?</source>
     <message>
         <source>Showing the last list. Check your connection.</source>
         <translation>前回の一覧を表示しています。接続を確認してください。</translation>
+    </message>
+    <message>
+        <source>Your friends were not told</source>
+        <translation>フレンドに伝えられませんでした</translation>
+    </message>
+    <message>
+        <source>%1 knows you are in</source>
+        <translation>一緒に遊ぶことを%1に伝えました</translation>
+    </message>
+    <message>
+        <source>Their invite shows up here.</source>
+        <translation>招待が届くと、ここに表示されます。</translation>
+    </message>
+    <message>
+        <source>%1 was not told</source>
+        <translation>%1に伝えられませんでした</translation>
     </message>
     <message>
         <source>Could not accept %1</source>
@@ -32985,6 +33266,30 @@ Are you sure?</source>
         <translation>Portalが応答しませんでした。選んだ内容をもう一度読み込んでいます。</translation>
     </message>
     <message>
+        <source>Those skins were not added</source>
+        <translation>スキンを追加できませんでした</translation>
+    </message>
+    <message>
+        <source>That skin is still on your profile</source>
+        <translation>スキンはまだプロフィールに残っています</translation>
+    </message>
+    <message>
+        <source>Portal could not be reached. Your line was not sent.</source>
+        <translation>Portalに接続できませんでした。書き込みは送信されていません。</translation>
+    </message>
+    <message>
+        <source>That line is still there</source>
+        <translation>書き込みはまだ残っています</translation>
+    </message>
+    <message>
+        <source>The line is off your page, and somebody at Portal looks at it. Whoever wrote it is not told.</source>
+        <translation>書き込みはページから消えました。Portalの担当者が確認します。書いた人には知らされません。</translation>
+    </message>
+    <message>
+        <source>Somebody at Portal looks at it. Whoever wrote it is not told.</source>
+        <translation>Portalの担当者が確認します。書いた人には知らされません。</translation>
+    </message>
+    <message>
         <source>Portal did not answer. Whether your friends see your page is read again as soon as it does.</source>
         <translation>Portalが応答しませんでした。フレンドがページを見られるかどうかは、応答があり次第もう一度読み込みます。</translation>
     </message>
@@ -33367,6 +33672,14 @@ Are you sure?</source>
     <message>
         <source>Portal could not do that just now. Try again in a moment.</source>
         <translation>今は処理できませんでした。少し待ってから、もう一度お試しください。</translation>
+    </message>
+    <message>
+        <source>You make this one. Players rate it.</source>
+        <translation>自分の作品です。評価するのはプレイヤーです。</translation>
+    </message>
+    <message>
+        <source>Play it for half an hour first.</source>
+        <translation>評価できるのは、30分プレイしてからです。</translation>
     </message>
     <message>
         <source>The maker of %1 answered your review</source>
@@ -35414,12 +35727,20 @@ Are you sure?</source>
         <translation>%1にファイルを書き込めませんでした。</translation>
     </message>
     <message>
+        <source>Skin</source>
+        <translation>スキン</translation>
+    </message>
+    <message>
         <source>Export skin</source>
         <translation>スキンをエクスポート</translation>
     </message>
     <message>
         <source>PNG images (*.png)</source>
         <translation>PNG画像 (*.png)</translation>
+    </message>
+    <message>
+        <source>%1 is saved</source>
+        <translation>%1を保存しました</translation>
     </message>
     <message>
         <source>%1 was not exported</source>
@@ -37916,10 +38237,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
 <context>
     <name>ProfileBanner</name>
     <message>
-        <source>As they look now</source>
-        <translation>今の見た目に戻す</translation>
-    </message>
-    <message>
         <source>In %1, %2</source>
         <translation>%1を%2プレイ</translation>
     </message>
@@ -38094,8 +38411,12 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>背景の画像</translation>
     </message>
     <message>
-        <source>From the packs you play most.</source>
-        <translation>よくプレイするパックから選べます。</translation>
+        <source>A pack you play most, or one of Portal&apos;s own places.</source>
+        <translation>よくプレイするパックか、Portalが描いた風景から選べます。</translation>
+    </message>
+    <message>
+        <source>One of Portal&apos;s own places. Packs you play join them.</source>
+        <translation>Portalが描いた風景から選べます。プレイしたパックもここに加わります。</translation>
     </message>
     <message>
         <source>A pack</source>
@@ -38270,9 +38591,60 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <source>Left and Right turn the figure.</source>
         <translation>左右のキーで回転します。</translation>
     </message>
+</context>
+<context>
+    <name>ProfileGuests</name>
     <message>
-        <source>Worn until %1</source>
-        <translation>%1まで着用</translation>
+        <source>Guest book</source>
+        <translation>ゲストブック</translation>
+    </message>
+    <message>
+        <source>Leave a line for %1</source>
+        <translation>%1にひとこと残す</translation>
+    </message>
+    <message>
+        <source>Too long by %1</source>
+        <translation>%1文字多すぎます</translation>
+    </message>
+    <message>
+        <source>Whoever sees this page can read it, with your name.</source>
+        <translation>このページを見られる人は誰でも読めます。名前も表示されます。</translation>
+    </message>
+    <message>
+        <source>Write it</source>
+        <translation>書き込む</translation>
+    </message>
+    <message>
+        <source>Nobody has written yet. Friends can leave you a line here when they visit.</source>
+        <translation>まだ書き込みはありません。フレンドが遊びに来たら、ここにひとこと残せます。</translation>
+    </message>
+    <message>
+        <source>Write back</source>
+        <translation>返事を書く</translation>
+    </message>
+    <message>
+        <source>More</source>
+        <translation>その他</translation>
+    </message>
+    <message>
+        <source>Show more</source>
+        <translation>さらに表示</translation>
+    </message>
+    <message>
+        <source>Take my line back</source>
+        <translation>自分の書き込みを取り消す</translation>
+    </message>
+    <message>
+        <source>Remove this line</source>
+        <translation>この書き込みを削除</translation>
+    </message>
+    <message>
+        <source>Report this line...</source>
+        <translation>この書き込みを報告...</translation>
+    </message>
+    <message>
+        <source>Report this line?</source>
+        <translation>この書き込みを報告しますか？</translation>
     </message>
 </context>
 <context>
@@ -38501,12 +38873,48 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>ブロックしています</translation>
     </message>
     <message>
+        <source>Now</source>
+        <translation>現在</translation>
+    </message>
+    <message>
+        <source>Overview</source>
+        <translation>概要</translation>
+    </message>
+    <message>
+        <source>Wardrobe</source>
+        <translation>クローゼット</translation>
+    </message>
+    <message>
+        <source>Played</source>
+        <translation>プレイ記録</translation>
+    </message>
+    <message>
+        <source>Reviews</source>
+        <translation>レビュー</translation>
+    </message>
+    <message>
+        <source>Copied the link to this profile</source>
+        <translation>プロフィールへのリンクをコピーしました</translation>
+    </message>
+    <message>
+        <source>Whoever opens it signs in, and sees only what this profile shows them.</source>
+        <translation>開いた人はサインインすると、このプロフィールでその人に公開されている内容を見られます。</translation>
+    </message>
+    <message>
         <source>Playing %1</source>
         <translation>%1をプレイ中</translation>
     </message>
     <message>
         <source>In game</source>
         <translation>プレイ中</translation>
+    </message>
+    <message>
+        <source>Up for %1</source>
+        <translation>%1で遊びたい</translation>
+    </message>
+    <message>
+        <source>Up for a game</source>
+        <translation>一緒に遊びたい</translation>
     </message>
     <message>
         <source>Away</source>
@@ -38531,6 +38939,10 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>You follow them</source>
         <translation>フォローしています</translation>
+    </message>
+    <message>
+        <source>I&apos;m in</source>
+        <translation>一緒に遊ぶ</translation>
     </message>
     <message>
         <source>Accept</source>
@@ -38571,6 +38983,14 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>More</source>
         <translation>その他</translation>
+    </message>
+    <message>
+        <source>Somebody who is not your friend sees no more than this. What is open to whom is in Settings, under Your profile.</source>
+        <translation>フレンドではない人に見えるのは、ここまでです。何を誰に公開するかは、「設定」の「自分のプロフィール」で選べます。</translation>
+    </message>
+    <message>
+        <source>Your friends see no more than this. What is open to whom is in Settings, under Your profile.</source>
+        <translation>フレンドに見えるのは、ここまでです。何を誰に公開するかは、「設定」の「自分のプロフィール」で選べます。</translation>
     </message>
     <message>
         <source>One friend in common</source>
@@ -38641,6 +39061,18 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>フレンドに公開しているものはまだありません</translation>
     </message>
     <message>
+        <source>Recommends %1</source>
+        <translation>おすすめ：%1件</translation>
+    </message>
+    <message>
+        <source>Doesn&apos;t recommend %1</source>
+        <translation>おすすめしない：%1件</translation>
+    </message>
+    <message>
+        <source>Recommends %1, doesn&apos;t recommend %2</source>
+        <translation>おすすめ：%1件、おすすめしない：%2件</translation>
+    </message>
+    <message>
         <source>A life in Minecraft</source>
         <translation>Minecraftでの歩み</translation>
     </message>
@@ -38665,6 +39097,30 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>ほかにも自分のプレイ時間があるかもしれません</translation>
     </message>
     <message>
+        <source>What you wore before</source>
+        <translation>自分が以前着ていたスキン</translation>
+    </message>
+    <message>
+        <source>What they wore before</source>
+        <translation>以前着ていたスキン</translation>
+    </message>
+    <message>
+        <source>See the wardrobe</source>
+        <translation>クローゼットを見る</translation>
+    </message>
+    <message>
+        <source>All reviews</source>
+        <translation>すべてのレビュー</translation>
+    </message>
+    <message>
+        <source>Everything you play</source>
+        <translation>すべて見る</translation>
+    </message>
+    <message>
+        <source>Everything they play</source>
+        <translation>すべて見る</translation>
+    </message>
+    <message>
         <source>What you are known for</source>
         <translation>自分の得意なこと</translation>
     </message>
@@ -38673,20 +39129,12 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>得意なこと</translation>
     </message>
     <message>
-        <source>Capes</source>
-        <translation>マント</translation>
+        <source>You stop seeing each other online, and comparing ends. Packs you share with them stay shared. Lines you wrote in each other&apos;s guest books go for good. Undo on the message takes it back; after that, adding them again sends a request they have to accept.</source>
+        <translation>お互いのオンライン状態が見えなくなり、比較も終わります。共有中のパックはそのまま共有されます。お互いのゲストブックへの書き込みは完全に消えます。メッセージの「元に戻す」で取り消せます。その後にもう一度追加するには、申請を送って承認してもらう必要があります。</translation>
     </message>
     <message>
-        <source>A cape</source>
-        <translation>マント</translation>
-    </message>
-    <message>
-        <source>Skins you have seen on them</source>
-        <translation>これまでに見かけたスキン</translation>
-    </message>
-    <message>
-        <source>Kept on this PC only, from the day Portal first saw them.</source>
-        <translation>Portalが初めて確認した日からの記録で、このPCにだけ保存されます。</translation>
+        <source>They come off your friends list. They can no longer send you requests, follow you, compare with you, see your profile or read your reviews, and you do not see theirs. Lines you wrote in each other&apos;s guest books go for good. They are not told.</source>
+        <translation>相手はフレンドリストから外れ、申請、フォロー、比較、プロフィールやレビューの閲覧ができなくなります。自分からも相手のプロフィールとレビューは見えなくなります。お互いのゲストブックへの書き込みは完全に消えます。相手には知らされません。</translation>
     </message>
     <message>
         <source>Last brought up to date %1</source>
@@ -38709,14 +39157,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>UUIDをコピーしました</translation>
     </message>
     <message>
-        <source>Save this skin to your wardrobe</source>
-        <translation>このスキンをクローゼットに保存</translation>
-    </message>
-    <message>
-        <source>Save their skin to your wardrobe</source>
-        <translation>このスキンをクローゼットに保存</translation>
-    </message>
-    <message>
         <source>Look up on NameMC</source>
         <translation>NameMCで調べる</translation>
     </message>
@@ -38735,14 +39175,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>Remove friend...</source>
         <translation>フレンドから削除...</translation>
-    </message>
-    <message>
-        <source>Saved %1&apos;s skin to your wardrobe</source>
-        <translation>%1のスキンをクローゼットに保存しました</translation>
-    </message>
-    <message>
-        <source>It is called %1 there, so it stays clear whose design it is.</source>
-        <translation>クローゼットでは「%1」という名前なので、誰のデザインか分かります。</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -38813,14 +39245,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>プレイしているパック</translation>
     </message>
     <message>
-        <source>Your capes</source>
-        <translation>自分のマント</translation>
-    </message>
-    <message>
-        <source>Wear a cape once and it joins your profile.</source>
-        <translation>一度着用したマントは、プロフィールに追加されます。</translation>
-    </message>
-    <message>
         <source>Not saved yet</source>
         <translation>まだ保存していません</translation>
     </message>
@@ -38841,8 +39265,16 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>プロフィールを見られる人</translation>
     </message>
     <message>
+        <source>Copy link to your profile</source>
+        <translation>自分のプロフィールへのリンクをコピー</translation>
+    </message>
+    <message>
         <source>Followers and following</source>
         <translation>フォロワーとフォロー中</translation>
+    </message>
+    <message>
+        <source>Copy link to this profile</source>
+        <translation>このプロフィールへのリンクをコピー</translation>
     </message>
     <message>
         <source>Report what %1 wrote</source>
@@ -38889,20 +39321,12 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>%1をフレンドから削除しますか？</translation>
     </message>
     <message>
-        <source>You stop seeing each other online, and comparing ends. Packs you share with them stay shared. Undo on the message takes it back; after that, adding them again sends a request they have to accept.</source>
-        <translation>お互いのオンライン状態が見えなくなり、比較も終了します。共有しているパックは共有されたままです。メッセージの「元に戻す」で取り消せます。その後にもう一度追加すると、相手の承認が必要な申請が送られます。</translation>
-    </message>
-    <message>
         <source>Remove</source>
         <translation>削除</translation>
     </message>
     <message>
         <source>Block %1?</source>
         <translation>%1をブロックしますか？</translation>
-    </message>
-    <message>
-        <source>They come off your friends list. They can no longer send you requests, follow you, compare with you, see your profile or read your reviews, and you do not see theirs. They are not told.</source>
-        <translation>フレンド一覧から外れます。相手は申請の送信、フォロー、比較、プロフィールやレビューの閲覧ができなくなり、こちらにも相手のものは表示されなくなります。相手には通知されません。</translation>
     </message>
     <message>
         <source>Parts of your profile are open to everyone, so somebody with a second account could still read those.</source>
@@ -39003,6 +39427,169 @@ HTTPステータス：%2</translation>
     <message>
         <source>The server responded with the following error:</source>
         <translation>サーバーは次のエラーを返しました：</translation>
+    </message>
+</context>
+<context>
+    <name>ProfileWardrobe</name>
+    <message>
+        <source>My older skin</source>
+        <translation>以前の自分のスキン</translation>
+    </message>
+    <message>
+        <source>From %1</source>
+        <translation>%1のスキン</translation>
+    </message>
+    <message>
+        <source>It is in your wardrobe already</source>
+        <translation>すでにクローゼットにあります</translation>
+    </message>
+    <message>
+        <source>Kept in your wardrobe</source>
+        <translation>クローゼットに保存しました</translation>
+    </message>
+    <message>
+        <source>It is called %1 there.</source>
+        <translation>クローゼットでの名前は「%1」です。</translation>
+    </message>
+    <message>
+        <source>That skin was not put on</source>
+        <translation>そのスキンは着用されませんでした</translation>
+    </message>
+    <message>
+        <source>You, wearing it</source>
+        <translation>このスキンを着た自分</translation>
+    </message>
+    <message>
+        <source>What you wear now</source>
+        <translation>今着ているスキン</translation>
+    </message>
+    <message>
+        <source>What %1 wears now</source>
+        <translation>%1が今着ているスキン</translation>
+    </message>
+    <message>
+        <source>You wear it now. Minecraft shows it the next time you join a world.</source>
+        <translation>着替えました。Minecraftでは、次にワールドに入ったときに表示されます。</translation>
+    </message>
+    <message>
+        <source>You have this one too. Put it on in your wardrobe.</source>
+        <translation>自分も持っているマントです。クローゼットで着けられます。</translation>
+    </message>
+    <message>
+        <source>Only to look at: a cape can&apos;t be copied to your account.</source>
+        <translation>見るだけです。マントは自分のアカウントにコピーできません。</translation>
+    </message>
+    <message>
+        <source>Only you see this one here.</source>
+        <translation>ここでこのスキンが見えるのは自分だけです。</translation>
+    </message>
+    <message>
+        <source>Seen on this PC.</source>
+        <translation>このPCで確認したスキンです。</translation>
+    </message>
+    <message>
+        <source>Wear it</source>
+        <translation>着る</translation>
+    </message>
+    <message>
+        <source>Sign in with your Minecraft account first.</source>
+        <translation>先にMinecraftアカウントでサインインしてください。</translation>
+    </message>
+    <message>
+        <source>Put mine back on</source>
+        <translation>自分のスキンに戻す</translation>
+    </message>
+    <message>
+        <source>Keep it</source>
+        <translation>保存</translation>
+    </message>
+    <message>
+        <source>Puts a copy in your wardrobe</source>
+        <translation>コピーをクローゼットに保存します</translation>
+    </message>
+    <message>
+        <source>Take the cape off</source>
+        <translation>マントを外す</translation>
+    </message>
+    <message>
+        <source>Only %1</source>
+        <translation>%1だけ</translation>
+    </message>
+    <message>
+        <source>Try it on</source>
+        <translation>試着</translation>
+    </message>
+    <message>
+        <source>More</source>
+        <translation>その他</translation>
+    </message>
+    <message>
+        <source>A cape</source>
+        <translation>マント</translation>
+    </message>
+    <message>
+        <source>Skins</source>
+        <translation>スキン</translation>
+    </message>
+    <message>
+        <source>Portal does not note your skins now. You can turn that on in Settings, under Your profile.</source>
+        <translation>今はスキンを記録していません。「設定」の「自分のプロフィール」でオンにできます。</translation>
+    </message>
+    <message>
+        <source>Each new skin you put on joins this list. You can take any of them off.</source>
+        <translation>新しく着たスキンは、このリストに加わります。どれでも外せます。</translation>
+    </message>
+    <message>
+        <source>The skins %1 was seen in since Portal began to note them, not every one they ever had.</source>
+        <translation>Portalが記録を始めてから確認した%1のスキンです。これまでのすべてではありません。</translation>
+    </message>
+    <message>
+        <source>Add my older skins</source>
+        <translation>以前のスキンを追加</translation>
+    </message>
+    <message>
+        <source>Your capes</source>
+        <translation>自分のマント</translation>
+    </message>
+    <message>
+        <source>Capes seen on them</source>
+        <translation>確認されたマント</translation>
+    </message>
+    <message>
+        <source>Save as a picture...</source>
+        <translation>画像として保存...</translation>
+    </message>
+    <message>
+        <source>Take it off my profile</source>
+        <translation>プロフィールから外す</translation>
+    </message>
+    <message>
+        <source>Report this skin...</source>
+        <translation>このスキンを報告...</translation>
+    </message>
+    <message>
+        <source>Wear this skin again?</source>
+        <translation>このスキンをもう一度着ますか？</translation>
+    </message>
+    <message>
+        <source>Wear this skin of %1&apos;s?</source>
+        <translation>%1のこのスキンを着ますか？</translation>
+    </message>
+    <message>
+        <source>It goes on your Minecraft account, so everybody sees you in it. A copy stays in your wardrobe, and the skin you wear now can be put back on.</source>
+        <translation>Minecraftアカウントに適用されるので、誰からもこのスキンで見えるようになります。コピーはクローゼットに残り、今着ているスキンにも戻せます。</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>キャンセル</translation>
+    </message>
+    <message>
+        <source>Report this skin?</source>
+        <translation>このスキンを報告しますか？</translation>
+    </message>
+    <message>
+        <source>Somebody at Portal looks at it. The player is not told who reported them.</source>
+        <translation>Portalの担当者が確認します。誰が報告したかは、相手に伝わりません。</translation>
     </message>
 </context>
 <context>
@@ -41472,6 +42059,80 @@ Update now?</source>
     </message>
 </context>
 <context>
+    <name>RateButtons</name>
+    <message>
+        <source>Play it for half an hour and you can rate it.</source>
+        <translation>30分プレイすると評価できます。</translation>
+    </message>
+    <message>
+        <source>Play 1 more minute to rate it.</source>
+        <translation>あと1分プレイすると評価できます。</translation>
+    </message>
+    <message>
+        <source>Play %1 more minutes to rate it.</source>
+        <translation>あと%1分プレイすると評価できます。</translation>
+    </message>
+    <message>
+        <source>Remove your review?</source>
+        <translation>レビューを削除しますか？</translation>
+    </message>
+    <message>
+        <source>You wrote something with this answer. Taking it back removes both, for good.</source>
+        <translation>この回答にはコメントも書かれています。取り消すと、両方とも完全に削除されます。</translation>
+    </message>
+    <message>
+        <source>Keep it</source>
+        <translation>そのままにする</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>削除</translation>
+    </message>
+    <message>
+        <source>Press again to take it back</source>
+        <translation>もう一度押すと取り消せます</translation>
+    </message>
+</context>
+<context>
+    <name>RateModsDialog</name>
+    <message>
+        <source>What would you recommend?</source>
+        <translation>どれをおすすめしますか？</translation>
+    </message>
+    <message>
+        <source>Friends see your answers on your profile and beside the mod. Nobody sees which instance it was.</source>
+        <translation>回答は、プロフィールとModの横でフレンドに表示されます。どの起動構成だったかは誰にも見えません。</translation>
+    </message>
+    <message>
+        <source>The pack itself</source>
+        <translation>パック自体</translation>
+    </message>
+    <message>
+        <source>Find a mod</source>
+        <translation>Modを探す</translation>
+    </message>
+    <message>
+        <source>1 of %1 rated</source>
+        <translation>%1個中1個を評価済み</translation>
+    </message>
+    <message>
+        <source>%1 of %2 rated</source>
+        <translation>%2個中%1個を評価済み</translation>
+    </message>
+    <message>
+        <source>Show the one that is only there for other mods</source>
+        <translation>ほかのModに必要なだけのMod 1個を表示</translation>
+    </message>
+    <message>
+        <source>Show %1 that are only there for other mods</source>
+        <translation>ほかのModに必要なだけのMod %1個を表示</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>完了</translation>
+    </message>
+</context>
+<context>
     <name>RecentPlayerTile</name>
     <message>
         <source>Linked to %1</source>
@@ -41494,6 +42155,33 @@ Update now?</source>
     <message>
         <source>Seen in %1, %2. Select to link them to a friend.</source>
         <translation>「%1」で確認（%2）。選択するとフレンドとリンクできます。</translation>
+    </message>
+</context>
+<context>
+    <name>ReportDialog</name>
+    <message>
+        <source>It is mean or hateful</source>
+        <translation>悪意やヘイトを含んでいる</translation>
+    </message>
+    <message>
+        <source>It is sexual</source>
+        <translation>性的な内容を含んでいる</translation>
+    </message>
+    <message>
+        <source>It gives away something private</source>
+        <translation>個人的な情報を明かしている</translation>
+    </message>
+    <message>
+        <source>Something else</source>
+        <translation>その他</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>キャンセル</translation>
+    </message>
+    <message>
+        <source>Report</source>
+        <translation>報告</translation>
     </message>
 </context>
 <context>
@@ -42428,16 +43116,40 @@ Do you want to look up the missing dependencies and add them to this update?</so
 <context>
     <name>ReviewWords</name>
     <message>
-        <source>Loved it</source>
-        <translation>大好き</translation>
+        <source>Recommended</source>
+        <translation>おすすめ</translation>
     </message>
     <message>
-        <source>Liked it</source>
-        <translation>よかった</translation>
+        <source>Not recommended</source>
+        <translation>おすすめしない</translation>
     </message>
     <message>
-        <source>Not for me</source>
-        <translation>合わなかった</translation>
+        <source>Recommend</source>
+        <translation>おすすめする</translation>
+    </message>
+    <message>
+        <source>Don&apos;t recommend</source>
+        <translation>おすすめしない</translation>
+    </message>
+    <message>
+        <source>%1 recommends it</source>
+        <translation>%1がおすすめしています</translation>
+    </message>
+    <message>
+        <source>%1 and %2 recommend it</source>
+        <translation>%1と%2がおすすめしています</translation>
+    </message>
+    <message>
+        <source>%1 and %2 other friends recommend it</source>
+        <translation>%1とほか%2人のフレンドがおすすめしています</translation>
+    </message>
+    <message>
+        <source>%1 doesn&apos;t recommend it</source>
+        <translation>%1はおすすめしていません</translation>
+    </message>
+    <message>
+        <source>%1 friends don&apos;t recommend it</source>
+        <translation>フレンド%1人がおすすめしていません</translation>
     </message>
     <message>
         <source>Exploration</source>
@@ -42612,8 +43324,8 @@ Do you want to look up the missing dependencies and add them to this update?</so
         <translation>プレイ：%1</translation>
     </message>
     <message>
-        <source>%1 in instances with it</source>
-        <translation>これを含む起動構成で%1プレイ</translation>
+        <source>%1 in packs that have it</source>
+        <translation>これが入ったパックで%1プレイ</translation>
     </message>
     <message>
         <source>Under an hour</source>
@@ -42671,8 +43383,8 @@ Do you want to look up the missing dependencies and add them to this update?</so
         <translation>回答を変更</translation>
     </message>
     <message>
-        <source>What did you think of it?</source>
-        <translation>遊んでみてどうでしたか？</translation>
+        <source>Would you recommend it?</source>
+        <translation>おすすめしますか？</translation>
     </message>
     <message>
         <source>Up to three words for it</source>
@@ -42776,6 +43488,69 @@ Do you want to look up the missing dependencies and add them to this update?</so
     <message>
         <source>Try again</source>
         <translation>再試行</translation>
+    </message>
+</context>
+<context>
+    <name>Scenes</name>
+    <message>
+        <source>A river at dusk</source>
+        <translation>夕暮れの川</translation>
+    </message>
+    <message>
+        <source>A meadow at noon</source>
+        <translation>真昼の草原</translation>
+    </message>
+    <message>
+        <source>An amethyst cave</source>
+        <translation>アメジストの洞窟</translation>
+    </message>
+    <message>
+        <source>A red canyon</source>
+        <translation>赤い峡谷</translation>
+    </message>
+    <message>
+        <source>Snowy peaks</source>
+        <translation>雪の山頂</translation>
+    </message>
+    <message>
+        <source>An autumn morning</source>
+        <translation>秋の朝</translation>
+    </message>
+    <message>
+        <source>A glowing reef</source>
+        <translation>光るサンゴ礁</translation>
+    </message>
+    <message>
+        <source>A village in the evening</source>
+        <translation>夕方の村</translation>
+    </message>
+    <message>
+        <source>A hall in the Nether</source>
+        <translation>ネザーの広間</translation>
+    </message>
+    <message>
+        <source>Cherry trees in spring</source>
+        <translation>春の桜</translation>
+    </message>
+    <message>
+        <source>A desert at night</source>
+        <translation>夜の砂漠</translation>
+    </message>
+    <message>
+        <source>A blue fungus forest</source>
+        <translation>青いキノコの森</translation>
+    </message>
+    <message>
+        <source>A brass workshop</source>
+        <translation>真鍮の工房</translation>
+    </message>
+    <message>
+        <source>Dark woods</source>
+        <translation>暗い森</translation>
+    </message>
+    <message>
+        <source>A place</source>
+        <translation>風景</translation>
     </message>
 </context>
 <context>
@@ -46989,6 +47764,22 @@ Are you sure?</source>
     <message>
         <source>Your most played ones. Only packs from Modrinth and CurseForge, never your own.</source>
         <translation>特によくプレイするパックです。ModrinthとCurseForgeのパックだけで、自作のパックは表示されません。</translation>
+    </message>
+    <message>
+        <source>Skins</source>
+        <translation>スキン</translation>
+    </message>
+    <message>
+        <source>Each skin you put on is noted with its day, and people can wear it or keep a copy. Only you turns the noting off.</source>
+        <translation>着たスキンが日付と一緒に記録され、ほかの人がそれを着たり、コピーを保存したりできます。「自分だけ」にすると記録されません。</translation>
+    </message>
+    <message>
+        <source>Guest book</source>
+        <translation>ゲストブック</translation>
+    </message>
+    <message>
+        <source>Friends can leave you a line, and you can take any of them away. Only you closes the book.</source>
+        <translation>フレンドがひとこと残せます。書き込みはどれでも削除できます。「自分だけ」にするとゲストブックは閉じます。</translation>
     </message>
     <message>
         <source>Capes</source>
@@ -51350,8 +52141,16 @@ Are you sure?</source>
         <translation>サインインしていません</translation>
     </message>
     <message>
+        <source>Opens your profile</source>
+        <translation>自分のプロフィールを開きます</translation>
+    </message>
+    <message>
         <source>Online</source>
         <translation>オンライン</translation>
+    </message>
+    <message>
+        <source>Accounts</source>
+        <translation>アカウント</translation>
     </message>
     <message>
         <source>Your profile</source>
@@ -52067,8 +52866,8 @@ Are you sure?</source>
         <translation>%1が着たスキン</translation>
     </message>
     <message>
-        <source>Kept on this PC only. Portal adds a skin each time it sees %1 wearing one, and nothing is sent anywhere to build this.</source>
-        <translation>このPCにのみ保存されます。Portalは%1がスキンを着ているのを見るたびに追加し、そのために何かを送信することはありません。</translation>
+        <source>This list stays on this PC. Portal adds a skin each time it sees %1 wearing one. The skins on your profile are a list of their own.</source>
+        <translation>このリストはこのPCから出ません。%1が着ているのを確認するたびに、Portalがスキンを追加します。プロフィールのスキンは別のリストです。</translation>
     </message>
     <message>
         <source>Skins from before Portal kept this</source>
@@ -52135,8 +52934,8 @@ Are you sure?</source>
         <translation>今後、Portalは%1がスキンを着ているのを見るたびに、ここへ追加します。以前のスキンはこのPCから見つかる場合があります。Portalのスキンフォルダーや他のランチャーに残っていることがあります。</translation>
     </message>
     <message>
-        <source>Portal keeps the skins your Microsoft account wears, on this PC only.</source>
-        <translation>PortalはMicrosoftアカウントが着たスキンを、このPCにのみ保存します。</translation>
+        <source>Portal keeps the skins your Microsoft account wears, in a list that stays on this PC.</source>
+        <translation>Microsoftアカウントが着たスキンをリストに残します。リストはこのPCから出ません。</translation>
     </message>
     <message>
         <source>Sign in</source>
@@ -52703,6 +53502,10 @@ Are you sure?</source>
         <translation>%1のワールドに参加できます</translation>
     </message>
     <message>
+        <source>%1 is in</source>
+        <translation>%1も一緒に遊びます</translation>
+    </message>
+    <message>
         <source>%1 started playing</source>
         <translation>%1がプレイを始めました</translation>
     </message>
@@ -52717,6 +53520,14 @@ Are you sure?</source>
     <message>
         <source>You are invited to a pack</source>
         <translation>パックに招待されています</translation>
+    </message>
+    <message>
+        <source>Your world is open to them.</source>
+        <translation>ワールドはもう公開中なので、参加してもらえます。</translation>
+    </message>
+    <message>
+        <source>They are invited as soon as you open your world to friends.</source>
+        <translation>ワールドをフレンドに公開すると、すぐに招待が届きます。</translation>
     </message>
     <message>
         <source>, on %1</source>
@@ -52743,8 +53554,16 @@ Are you sure?</source>
         <translation>開く</translation>
     </message>
     <message>
+        <source>See who is in</source>
+        <translation>誰が遊ぶか見る</translation>
+    </message>
+    <message>
         <source>Not now</source>
         <translation>今はしない</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>閉じる</translation>
     </message>
     <message>
         <source>Dismiss</source>
@@ -56207,6 +57026,65 @@ Are you sure?</source>
     <message>
         <source>I trust this modpack and wish to proceed regardless</source>
         <translation>このModパックを信頼し、それでも続行する</translation>
+    </message>
+</context>
+<context>
+    <name>UpForGame</name>
+    <message>
+        <source>%1 and %2</source>
+        <translation>%1と%2</translation>
+    </message>
+    <message>
+        <source>%1 and %2 others</source>
+        <translation>%1とほか%2人</translation>
+    </message>
+    <message>
+        <source>%1 is in</source>
+        <translation>%1も一緒に遊びます</translation>
+    </message>
+    <message>
+        <source>%1 are in</source>
+        <translation>%1も一緒に遊びます</translation>
+    </message>
+    <message>
+        <source>You are up for %1</source>
+        <translation>%1で遊ぶ仲間を募集中</translation>
+    </message>
+    <message>
+        <source>You are up for a game</source>
+        <translation>一緒に遊ぶ仲間を募集中</translation>
+    </message>
+    <message>
+        <source>They are invited by themselves as soon as you open your world to friends.</source>
+        <translation>ワールドをフレンドに公開すると、自動で招待が届きます。</translation>
+    </message>
+    <message>
+        <source>Your friends see it here until %1.</source>
+        <translation>%1までフレンドに表示されます。</translation>
+    </message>
+    <message>
+        <source>Take it back</source>
+        <translation>取り消す</translation>
+    </message>
+    <message>
+        <source>%1 is up for %2</source>
+        <translation>%1が%2で遊びたいそうです</translation>
+    </message>
+    <message>
+        <source>%1 is up for a game</source>
+        <translation>%1が一緒に遊びたいそうです</translation>
+    </message>
+    <message>
+        <source>They know you are in. Their invite shows up here.</source>
+        <translation>一緒に遊ぶことを伝えました。招待が届くと、ここに表示されます。</translation>
+    </message>
+    <message>
+        <source>Until %1</source>
+        <translation>%1まで</translation>
+    </message>
+    <message>
+        <source>I&apos;m in</source>
+        <translation>一緒に遊ぶ</translation>
     </message>
 </context>
 <context>
