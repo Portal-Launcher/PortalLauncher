@@ -56033,6 +56033,10 @@ Are you sure?</source>
         </translation>
     </message>
     <message>
+        <source>%1, you have %2</source>
+        <translation>%1, у вас есть %2</translation>
+    </message>
+    <message>
         <source>Picked by %1</source>
         <translation>Выбор: %1</translation>
     </message>
@@ -56178,6 +56182,10 @@ Are you sure?</source>
     <message>
         <source>. Here are the best known and the latest.</source>
         <translation>. Здесь самые известные и новые.</translation>
+    </message>
+    <message>
+        <source>You have %1 of %2</source>
+        <translation>У вас есть %1 из %2</translation>
     </message>
     <message>
         <source>Add to an instance</source>

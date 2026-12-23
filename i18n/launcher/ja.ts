@@ -55209,6 +55209,10 @@ Are you sure?</source>
         </translation>
     </message>
     <message>
+        <source>%1, you have %2</source>
+        <translation>%1（%2個は導入済み）</translation>
+    </message>
+    <message>
         <source>Picked by %1</source>
         <translation>選んだ人：%1</translation>
     </message>
@@ -55354,6 +55358,10 @@ Are you sure?</source>
     <message>
         <source>. Here are the best known and the latest.</source>
         <translation>。代表作と最新作を表示しています。</translation>
+    </message>
+    <message>
+        <source>You have %1 of %2</source>
+        <translation>%2個中%1個は導入済み</translation>
     </message>
     <message>
         <source>Add to an instance</source>

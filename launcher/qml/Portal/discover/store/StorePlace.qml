@@ -33,6 +33,9 @@ FocusScope {
     readonly property var asked: kind === "collection" && inWeek === null && Storefront.collected >= 0 ? Storefront.collection(place.id || "") : null
     readonly property var collection: inWeek ? inWeek : asked && asked.items.length > 0 ? asked.items[0] : null
     readonly property bool ofCollection: collection !== null
+    readonly property bool comes: kind === "collection" && !ofCollection && state_ === "loading"
+    // How many of them are in an instance already.
+    readonly property int have: ofCollection && Discover.revision >= 0 ? hits.filter(h => Util.isHere(Discover.status(h.id, ""))).length : 0
     // The week it stands in: a special one has a name and a line of its own.
     readonly property var week: {
         const section = Storefront.revision >= 0 ? Storefront.page(type).sections.find(s => s.form === "collections") : undefined
@@ -82,7 +85,8 @@ FocusScope {
     readonly property int noteLines: {
         let most = 2
         for (const entry of ofCollection ? items : [])
-            most = Math.max(most, Math.ceil(noteSize.advanceWidth(entry.why) * 1.12 / Math.max(120, grid.cellWidth - 18)))
+            // A card without a picture of its own has the icon beside its words (StoreCard.inset).
+            most = Math.max(most, Math.ceil(noteSize.advanceWidth(entry.why) * 1.12 / Math.max(120, grid.cellWidth - 18 - 46)))
         return Math.min(6, most)
     }
     FontMetrics {
@@ -126,7 +130,7 @@ FocusScope {
 
     function focusFirst() {
         if (grid.count === 0) {
-            grid.headerItem.backButton.forceActiveFocus(Qt.TabFocusReason)
+            (grid.headerItem.backButton.visible ? grid.headerItem.backButton : leave).forceActiveFocus(Qt.TabFocusReason)
             return true
         }
         grid.currentIndex = Math.max(0, grid.currentIndex)
@@ -182,11 +186,18 @@ FocusScope {
 
                 Item {
                     width: parent.width
-                    height: view.ofCollection ? Math.max(340, crown.height + 64) : crown.height
+                    // Its room is kept while it is asked for, so nothing jumps when it is here.
+                    readonly property bool pictured: view.ofCollection || view.comes
+                    height: pictured ? Math.max(340, crown.height + 64) : crown.height
 
                     // A picture shown whole stands on the right, and the words end before it.
                     readonly property real wordsEnd: coverArt.item && coverArt.item.framed ? Math.max(280, width * 0.56 - 32 - 24) : width
 
+                    Skeleton {
+                        visible: view.comes
+                        anchors.fill: parent
+                        radius: Theme.radiusLg
+                    }
                     // A collection opens with its picture.
                     Loader {
                         id: coverArt
@@ -204,8 +215,8 @@ FocusScope {
 
                     Row {
                         id: crown
-                        x: view.ofCollection ? 32 : 0
-                        y: view.ofCollection ? parent.height - height - 32 : 0
+                        x: parent.pictured ? 32 : 0
+                        y: parent.pictured ? parent.height - height - 32 : 0
                         width: parent.width - x * 2
                         spacing: 18
 
@@ -275,6 +286,11 @@ FocusScope {
                                 collection: view.collection
                                 role: "body"
                                 face: true
+                            }
+                            Label {
+                                visible: view.have > 0
+                                text: qsTr("You have %1 of %2").arg(view.have).arg(view.hits.length)
+                                color: Theme.onArtMuted
                             }
                             Item {
                                 visible: view.ofCollection
@@ -349,6 +365,8 @@ FocusScope {
                             Button {
                                 id: back
                                 objectName: "storePlaceBack"
+                                // Where a collection is gone, the way back stands below the words that say so.
+                                visible: !(view.kind === "collection" && view.state_ === "gone")
                                 iconName: "arrow-left"
                                 text: view.place.from === "favorites" ? qsTr("Favorites") : qsTr("Front page")
                                 Keys.onDownPressed: if (grid.count > 0) view.focusFirst()
@@ -509,6 +527,7 @@ FocusScope {
             onClicked: view.kind === "collection" ? Storefront.retryCollection(view.place.id || "") : Creators.retry()
         }
         Button {
+            id: leave
             visible: view.state_ === "gone" || view.state_ === "none"
             text: qsTr("Front page")
             onClicked: view.host.leavePlace()

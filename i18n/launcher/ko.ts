@@ -55209,6 +55209,10 @@ Are you sure?</source>
         </translation>
     </message>
     <message>
+        <source>%1, you have %2</source>
+        <translation>%1, %2개는 이미 있음</translation>
+    </message>
+    <message>
         <source>Picked by %1</source>
         <translation>%1 추천</translation>
     </message>
@@ -55354,6 +55358,10 @@ Are you sure?</source>
     <message>
         <source>. Here are the best known and the latest.</source>
         <translation>. 가장 유명한 것과 최신 항목을 보여 줘요.</translation>
+    </message>
+    <message>
+        <source>You have %1 of %2</source>
+        <translation>%2개 중 %1개가 이미 있음</translation>
     </message>
     <message>
         <source>Add to an instance</source>

@@ -1397,7 +1397,7 @@ QVariantMap StorefrontBackend::collectionsOf(const QString& person, const QStrin
         return { { QStringLiteral("state"), QStringLiteral("ready") }, { QStringLiteral("items"), QVariantList() } };
     askCollections(&StorefrontBackend::m_madeBy, person, QStringLiteral("/people/%1/collections").arg(QString::fromLatin1(QUrl::toPercentEncoding(person))), { { "id", person }, { "name", name } });
     const Asked asked = m_madeBy.value(person);
-    return { { QStringLiteral("state"), asked.state }, { QStringLiteral("items"), asked.items } };
+    return { { QStringLiteral("state"), asked.state }, { QStringLiteral("items"), asked.items }, { QStringLiteral("curator"), asked.curator } };
 }
 
 QVariantMap StorefrontBackend::collection(const QString& id)
@@ -1446,8 +1446,10 @@ void StorefrontBackend::askCollections(QHash<QString, Asked> StorefrontBackend::
                 settle(gone ? QStringLiteral("gone") : reply.status == 0 ? QStringLiteral("offline") : QStringLiteral("failed"), {});
             return;
         }
+        (this->*where)[key].curator = reply.body.value(QStringLiteral("curator")).toBool();
         QList<Discovery::Front::Collection> found;
         QHash<QString, int> counts;
+        QSet<QString> mixed;
         QHash<QString, QStringList> keys;
         const QJsonArray all = reply.body.contains(QStringLiteral("collection")) ? QJsonArray{ reply.body.value(QStringLiteral("collection")) } : reply.body.value(QStringLiteral("collections")).toArray();
         for (const QJsonValue& value : all) {
@@ -1462,6 +1464,8 @@ void StorefrontBackend::askCollections(QHash<QString, Asked> StorefrontBackend::
                 continue;
             if (object.contains(QStringLiteral("count")))
                 counts.insert(one.id, object.value(QStringLiteral("count")).toInt());
+            if (object.value(QStringLiteral("mixed")).toBool())
+                mixed.insert(one.id);
             for (const Discovery::Front::Pick& pick : one.items)
                 keys[pick.kind.isEmpty() ? one.kind : pick.kind].append(pick.key);
             found.append(one);
@@ -1469,7 +1473,7 @@ void StorefrontBackend::askCollections(QHash<QString, Asked> StorefrontBackend::
         for (QStringList& some : keys)
             some.removeDuplicates();
         const auto missed = std::make_shared<bool>(false);
-        resolve(this, keys, [this, found, counts, missed, settle](const QHash<QString, QVariantMap>& known) {
+        resolve(this, keys, [this, found, counts, mixed, missed, settle](const QHash<QString, QVariantMap>& known) {
             QVariantList items;
             QStringList standIns;
             for (const Discovery::Front::Collection& one : found) {
@@ -1477,6 +1481,8 @@ void StorefrontBackend::askCollections(QHash<QString, Asked> StorefrontBackend::
                 if (made.value(QStringLiteral("items")).toList().isEmpty())
                     continue;
                 made.insert(QStringLiteral("count"), counts.value(one.id, made.value(QStringLiteral("count")).toInt()));
+                // Said by the service: of these only the first are known here.
+                made.insert(QStringLiteral("mixed"), mixed.contains(one.id));
                 standIns.append(standInOf(made));
                 items.append(made);
             }

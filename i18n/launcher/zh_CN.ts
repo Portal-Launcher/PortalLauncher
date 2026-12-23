@@ -55208,6 +55208,10 @@ Are you sure?</source>
         </translation>
     </message>
     <message>
+        <source>%1, you have %2</source>
+        <translation>%1，你已有 %2 个</translation>
+    </message>
+    <message>
         <source>Picked by %1</source>
         <translation>由 %1 精选</translation>
     </message>
@@ -55353,6 +55357,10 @@ Are you sure?</source>
     <message>
         <source>. Here are the best known and the latest.</source>
         <translation>。这里显示最知名的和最新的。</translation>
+    </message>
+    <message>
+        <source>You have %1 of %2</source>
+        <translation>%2 个中你已有 %1 个</translation>
     </message>
     <message>
         <source>Add to an instance</source>
