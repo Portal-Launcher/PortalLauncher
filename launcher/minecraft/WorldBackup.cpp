@@ -338,7 +338,9 @@ QStringList s_restoring;
 
 QString restoringKey(const QString& worldsDir)
 {
-    return QDir::cleanPath(QDir(worldsDir).absolutePath());
+    // The folder can be a link, and asked for by either name.
+    const QString real = QFileInfo(worldsDir).canonicalFilePath();
+    return real.isEmpty() ? QDir::cleanPath(QDir(worldsDir).absolutePath()) : real;
 }
 
 class Restoring {
