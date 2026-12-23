@@ -3,6 +3,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QTest>
+#include <QUrl>
 
 #include "discover/FrontPicks.h"
 #include "discover/FrontPlan.h"
@@ -44,6 +45,24 @@ QJsonObject json(const char* text)
 bool nothing(const QVariantMap&)
 {
     return false;
+}
+
+// What the service says about a week: whose collections they are, which one is highlighted, and what comes after.
+QJsonObject weeks()
+{
+    // Not as a raw string: in front of the class, one makes moc miss the Q_OBJECT below.
+    QByteArray said(
+        "{"
+        "'kinds':{'mod':{'collections':[{'id':'old-way','title':'For older launchers','items':[{'site':'modrinth','id':'OLDWAY11'}]}]}},"
+        "'week':{'from':'2026-12-21','title':'Snow week','text':'Everything cold','star':'packs01','collections':["
+        "{'id':'mods0001','kind':'mod','title':'Quiet mods','text':'Small ones','by':{'id':'acc-1','name':'Marlow'},'cover':'/covers/abc.webp',"
+        "'items':[{'site':'modrinth','id':'AAAAAAAA','kind':'mod','line':'Start here'},{'site':'curseforge','id':'77','kind':'shader'},{'site':'modrinth','id':'AAAAAAAA','kind':'mod'}]},"
+        "{'id':'packs01','kind':'modpack','title':'Packs','by':{'id':'acc-2','name':'Ann'},'items':[{'site':'modrinth','id':'BBBBBBBB','kind':'modpack'}]},"
+        "{'id':'shade01','kind':'shader','title':'Shaders','by':{'id':'acc-2','name':'Ann'},'items':[{'site':'modrinth','id':'CCCCCCCC','kind':'shader'}]},"
+        "{'id':'slow-days','kind':'mod','title':'Slow days','cover':'https://cdn.modrinth.com/data/a/images/b.png','items':[{'site':'modrinth','id':'DDDDDDDD','kind':'mod'}]}]},"
+        "'next':{'from':'2026-12-28','title':'','text':'','collections':["
+        "{'id':'mods0002','kind':'mod','title':'Next ones','by':{'id':'acc-1','name':'Marlow'},'items':[{'site':'modrinth','id':'EEEEEEEE','kind':'mod'}]}]}}");
+    return json(said.replace('\'', '"').constData());
 }
 
 }  // namespace
@@ -280,6 +299,66 @@ class DiscoverFrontTest : public QObject {
             QCOMPARE(top.id, QString("ours"));
             QVERIFY(top.cover.contains("b.png"));
         }
+    }
+
+    void aWeekSaysWhichCollections()
+    {
+        const Picks picks = picksFor("mod", weeks(), QDate(2026, 12, 23), "https://portal.test/v1");
+        QVERIFY(picks.weekly);
+        QCOMPARE(picks.weekTitle, QString("Snow week"));
+        QCOMPARE(picks.weekText, QString("Everything cold"));
+        QStringList found;
+        for (const Collection& one : picks.collections)
+            found.append(one.id);
+        // The highlighted one leads on every page; the shaders stay on theirs, and nothing is added from the launcher.
+        QCOMPARE(found, QStringList({ "packs01", "mods0001", "slow-days" }));
+        const Collection& quiet = picks.collections.at(1);
+        QCOMPARE(quiet.by, QString("Marlow"));
+        QCOMPARE(quiet.byId, QString("acc-1"));
+        QCOMPARE(quiet.items.at(0).line, QString("Start here"));
+        // Portal's own has nobody to open.
+        QCOMPARE(picks.collections.at(2).by, QString("Portal"));
+        QVERIFY(picks.collections.at(2).byId.isEmpty());
+    }
+
+    void coversTheServiceKeeps()
+    {
+        const QString with = picksFor("mod", weeks(), QDate(2026, 12, 23), "https://portal.test/v1").collections.at(1).cover;
+        QVERIFY(with.startsWith("image://discover/"));
+        QVERIFY2(QUrl::fromPercentEncoding(with.toUtf8()).contains("https://portal.test/v1/covers/abc.webp"), qPrintable(with));
+        // With no service named there is no address to ask.
+        QVERIFY(picksFor("mod", weeks(), QDate(2026, 12, 23)).collections.at(1).cover.isEmpty());
+    }
+
+    void eachThingIsAskedForAsWhatItIs()
+    {
+        const QHash<QString, QStringList> keys = picksFor("mod", weeks(), QDate(2026, 12, 23)).keys("mod");
+        QCOMPARE(keys.value("mod"), QStringList({ "AAAAAAAA", "DDDDDDDD" }));
+        QCOMPARE(keys.value("shader"), QStringList({ "cf:77" }));
+        QCOMPARE(keys.value("modpack"), QStringList({ "BBBBBBBB" }));
+        QCOMPARE(keys.size(), 3);
+    }
+
+    void theNextWeekBeginsByItself()
+    {
+        QCOMPARE(picksFor("mod", weeks(), QDate(2026, 12, 27)).weekTitle, QString("Snow week"));
+        const Picks next = picksFor("mod", weeks(), QDate(2026, 12, 28));
+        QCOMPARE(next.collections.size(), 1);
+        QCOMPARE(next.collections.at(0).id, QString("mods0002"));
+        QVERIFY(next.weekTitle.isEmpty());
+        // A kind the week has nothing for keeps what it always had.
+        const Picks shaders = picksFor("shader", weeks(), QDate(2026, 12, 28));
+        QVERIFY(!shaders.weekly);
+        QVERIFY(!shaders.collections.isEmpty());
+    }
+
+    void aBlockedMakersCollectionGoes()
+    {
+        const auto poster = [](const QString& id) { return QVariantMap{ { "id", id }, { "people", QVariantList{ QVariantMap{ { "id", "acc-" + id }, { "name", id } } } } }; };
+        const QVariantList page{ QVariantMap{ { "key", "collections" }, { "form", "collections" }, { "items", QVariantList{ poster("a"), poster("b"), QVariantMap{ { "id", "own" } } } } } };
+        const QVariantList left = without(page, { "acc-b" });
+        QCOMPARE(left.first().toMap().value("items").toList().size(), 2);
+        QCOMPARE(left.first().toMap().value("items").toList().at(1).toMap().value("id").toString(), QString("own"));
     }
 
     void picksHaveDates()
