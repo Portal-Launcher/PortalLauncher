@@ -1051,7 +1051,7 @@ void Together::deleteAccount(const QString& typed)
     if (!signedIn())
         return;
     m_deleting = true;
-    Service::get()->call(this, "DELETE", str("/me"), { { str("name"), typed.trimmed() } }, [this](const Reply& reply) {
+    Service::get()->call(this, "DELETE", str("/me"), { { str("name"), typed.trimmed() } }, [this, id = Service::get()->id()](const Reply& reply) {
         // No answer, or a fault on the way: it may have been done all the same, and nothing brings an account back.
         if (reply.status == 0 || reply.status == 500) {
             if (m_deleting)
@@ -1066,6 +1066,9 @@ void Together::deleteAccount(const QString& typed)
             toast(str("error"), tr("Your Portal account was not deleted"), reply.message);
             return;
         }
+        // The account is new to this PC when Portal is switched on again: nothing is expected to be there still.
+        Service::get()->box().setNote(id, str("known"), QJsonValue());
+        Service::get()->box().setNote(id, str("door"), QJsonValue());
         // Off, or the launcher would make a new one right away.
         Service::get()->setEnabled(false);
         saidGoodbye();
