@@ -842,6 +842,17 @@ FocusScope {
                     }
                 }
 
+                // ---- What they put together for Discover
+
+                PersonCollections {
+                    objectName: "personCollections"
+                    readonly property bool here: page.place === "overview" && all.length > 0
+                    visible: here
+                    personId: People.available ? page.personId : ""
+                    name: page.name
+                    onOpened: collection => page.navigate("discover", { type: collection.kind || "modpack", place: { kind: "collection", id: collection.id } })
+                }
+
                 // ---- A life in Minecraft
 
                 ProfileSection {
@@ -933,16 +944,6 @@ FocusScope {
                             }
                         }
                     }
-                }
-
-                // ---- What they put together for Discover
-
-                PersonCollections {
-                    readonly property bool here: page.place === "overview" && all.length > 0
-                    visible: here
-                    personId: People.available ? page.personId : ""
-                    name: page.name
-                    onOpened: collection => page.navigate("discover", { type: collection.kind || "modpack", place: { kind: "collection", id: collection.id } })
                 }
 
                 // ---- What they would tell a friend to play
