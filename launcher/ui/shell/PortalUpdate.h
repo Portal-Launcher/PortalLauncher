@@ -4,6 +4,7 @@
 #include <QObject>
 #include <QString>
 #include <QStringList>
+#include <QVariantList>
 
 namespace SelfUpdate {
 class Service;
@@ -61,6 +62,15 @@ class PortalUpdate : public QObject {
     Q_PROPERTY(bool restartArmed READ restartArmed NOTIFY changed)
     // When Portal or the installer last looked, in milliseconds since 1970; 0 for never.
     Q_PROPERTY(double lastCheck READ lastCheck NOTIFY changed)
+    // This player tests Portal: early versions are offered in Settings, and to nobody else.
+    Q_PROPERTY(bool tester READ tester NOTIFY changed)
+    // Which early versions come: every one, or those of the tests in `picked`; neither, and only finished ones do.
+    Q_PROPERTY(bool everyEarly READ everyEarly WRITE setEveryEarly NOTIFY changed)
+    Q_PROPERTY(QStringList picked READ picked NOTIFY changed)
+    // The tests that are running: [{ name, version, about }], the one that moved last first.
+    Q_PROPERTY(QVariantList tests READ tests NOTIFY changed)
+    // The version that runs is an early one.
+    Q_PROPERTY(bool runsEarly READ runsEarly CONSTANT)
     // Something is waiting on you: the bell's dot counts it.
     Q_PROPERTY(bool waiting READ waiting NOTIFY changed)
 
@@ -98,11 +108,21 @@ class PortalUpdate : public QObject {
     bool restartArmed() const;
     double lastCheck() const;
     bool waiting() const;
+    bool tester() const;
+    bool everyEarly() const;
+    void setEveryEarly(bool on);
+    QStringList picked() const;
+    // One test on or off. Off while every early version comes leaves the others on.
+    Q_INVOKABLE void pick(const QString& test, bool on);
+    QVariantList tests() const;
+    bool runsEarly() const;
 
     Q_INVOKABLE void check();
     // "Update": fetch it now (or, without the installer, hand over to the old updater).
     Q_INVOKABLE void update();
     Q_INVOKABLE void restartNow();
+    // Portal asked before closing, and stays open: a restart asked for is off.
+    Q_INVOKABLE void stay();
     Q_INVOKABLE void cancelRestart();
     // Stop a fetch asked for with Update.
     Q_INVOKABLE void stopFetch();
@@ -125,6 +145,7 @@ class PortalUpdate : public QObject {
     SelfUpdate::Service* service() const;
     void announce(const QString& what);
     void sayHeld();
+    void askAccount();
     App* app() const;
 
     // A toast that waits for the game to close.

@@ -6,6 +6,7 @@
 #include <QString>
 #include <QStringList>
 
+#include <functional>
 #include <memory>
 
 #include "SelfUpdate.h"
@@ -40,12 +41,20 @@ class Service : public QObject {
     bool scripted() const { return m_scripted; }
     bool offered() const;
     bool hasInstaller() const;
+    // What the account says about testing Portal, and what a tester follows: "stable" for finished versions only, "beta"
+    // for every early one, or "tests:" and the names of the ones they picked, with commas. Both are kept for the next
+    // start, which has no account at first.
+    void setTester(bool on);
+    QString following() const;
+    void follow(const QString& what);
     // The page with a release's full notes.
     QString notesUrl(const QString& version) const;
     // Opens the installer to pick another version, or to check every file. False when it could
     // not, or a game is running (`why` says which).
     bool chooseVersion(QString* why = nullptr);
     bool repair(QString* why = nullptr);
+    // Whether closing Portal has to ask first, as the window knows it.
+    void setCloseWaits(std::function<bool()> waits);
     // What was last asked to start, written down in a scripted run.
     QStringList lastStart() const;
 

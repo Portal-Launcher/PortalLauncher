@@ -1508,6 +1508,10 @@ Puede resolver este problema volviendo a montar /tmp como &apos;exec&apos; o est
 <context>
     <name>BadgeObject</name>
     <message>
+        <source>You&apos;re testing %1 right now.</source>
+        <translation>Ahora mismo estás probando %1.</translation>
+    </message>
+    <message>
         <source>See every badge</source>
         <translation>Ver todas las insignias</translation>
     </message>
@@ -28653,6 +28657,14 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
         <translation>Aquí desde %1</translation>
     </message>
     <message>
+        <source>Tries new versions of Portal before everybody else.</source>
+        <translation>Prueba las versiones nuevas de Portal antes que nadie.</translation>
+    </message>
+    <message>
+        <source>Help test Portal. With this badge you can choose early versions in Settings.</source>
+        <translation>Ayuda a probar Portal. Con esta insignia puedes elegir versiones anticipadas en Ajustes.</translation>
+    </message>
+    <message>
         <source>A badge</source>
         <translation>Una insignia</translation>
     </message>
@@ -28765,14 +28777,6 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
         <translation>Tester</translation>
     </message>
     <message>
-        <source>Tried new versions first and said what broke.</source>
-        <translation>Probó las versiones nuevas antes que nadie y contó qué fallaba.</translation>
-    </message>
-    <message>
-        <source>Starts with the first public test round.</source>
-        <translation>Empieza con la primera ronda de pruebas pública.</translation>
-    </message>
-    <message>
         <source>Locksmith</source>
         <translation>Cerrajería</translation>
     </message>
@@ -28810,10 +28814,6 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     <message>
         <source>For now</source>
         <translation>Por tiempo limitado</translation>
-    </message>
-    <message>
-        <source>Not given yet</source>
-        <translation>Aún no se entrega</translation>
     </message>
     <message>
         <source>Given by the Portal team</source>
@@ -33507,6 +33507,14 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
         <translation>No se pudo conectar con Portal.</translation>
     </message>
     <message>
+        <source>That did not work. Try again in a moment.</source>
+        <translation>No ha funcionado. Inténtalo de nuevo en un momento.</translation>
+    </message>
+    <message>
+        <source>The account is still connected</source>
+        <translation>La cuenta sigue conectada</translation>
+    </message>
+    <message>
         <source>Portal did not answer. What you chose is being read again.</source>
         <translation>Portal no respondió. Se está volviendo a leer lo que elegiste.</translation>
     </message>
@@ -35339,8 +35347,24 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
         <translation>los amigos a los que dejas entrar en tu mundo saben qué mods usa</translation>
     </message>
     <message>
-        <source>beta versions of Portal are installed</source>
-        <translation>se instalan las versiones beta de Portal</translation>
+        <source>Test %1 here too?</source>
+        <translation>¿Probar %1 también aquí?</translation>
+    </message>
+    <message>
+        <source>Test the same versions here?</source>
+        <translation>¿Probar aquí las mismas versiones?</translation>
+    </message>
+    <message>
+        <source>Get early versions here too?</source>
+        <translation>¿Versiones anticipadas también aquí?</translation>
+    </message>
+    <message>
+        <source>Turn on</source>
+        <translation>Activar</translation>
+    </message>
+    <message>
+        <source>Your other PC does already.</source>
+        <translation>Tu otro PC ya lo hace.</translation>
     </message>
     <message>
         <source>This PC shares less than your account does</source>
@@ -38514,6 +38538,81 @@ Para sobrescribir este bloqueo y continuar con la actualización de todos modos,
     </message>
 </context>
 <context>
+    <name>ProfileAccounts</name>
+    <message>
+        <source>%1 and %2</source>
+        <translation>%1 y %2</translation>
+    </message>
+    <message>
+        <source>%1, place %2 of %3</source>
+        <translation>%1, puesto %2 de %3</translation>
+    </message>
+    <message>
+        <source>The up and down arrow keys move it.</source>
+        <translation>Las flechas arriba y abajo la mueven.</translation>
+    </message>
+    <message>
+        <source>Check for new accounts</source>
+        <translation>Buscar cuentas nuevas</translation>
+    </message>
+    <message>
+        <source>Show your @name</source>
+        <translation>Mostrar tu @nombre</translation>
+    </message>
+    <message>
+        <source>Sign in to YouTube, and your profile shows your @name with a check mark. Others can use the same title.</source>
+        <translation>Inicia sesión en YouTube y tu perfil mostrará tu @nombre con una marca de verificación. Otros pueden usar el mismo título.</translation>
+    </message>
+    <message>
+        <source>Finds %1, if you connected them on %2.</source>
+        <translation>Encuentra %1, si las conectaste en %2.</translation>
+    </message>
+    <message>
+        <source>Show %1 on your profile</source>
+        <translation>Mostrar %1 en tu perfil</translation>
+    </message>
+    <message>
+        <source>Disconnect %1</source>
+        <translation>Desconectar %1</translation>
+    </message>
+    <message>
+        <source>Disconnect %1?</source>
+        <translation>¿Desconectar %1?</translation>
+    </message>
+    <message>
+        <source>This removes %1 from your profile.</source>
+        <translation>Esto quita %1 de tu perfil.</translation>
+    </message>
+    <message>
+        <source>Finish in your browser.</source>
+        <translation>Termina en tu navegador.</translation>
+    </message>
+    <message>
+        <source>Disconnect</source>
+        <translation>Desconectar</translation>
+    </message>
+    <message>
+        <source>Also brings %1, if you connected them there.</source>
+        <translation>También trae %1, si las conectaste allí.</translation>
+    </message>
+    <message>
+        <source>Connect</source>
+        <translation>Conectar</translation>
+    </message>
+    <message>
+        <source>Connect %1</source>
+        <translation>Conectar %1</translation>
+    </message>
+    <message>
+        <source>Opens in your browser</source>
+        <translation>Se abre en tu navegador</translation>
+    </message>
+    <message>
+        <source>There is nothing to connect at the moment.</source>
+        <translation>Ahora mismo no hay nada que conectar.</translation>
+    </message>
+</context>
+<context>
     <name>ProfileBanner</name>
     <message>
         <source>In %1, %2</source>
@@ -38568,18 +38667,6 @@ Para sobrescribir este bloqueo y continuar con la actualización de todos modos,
     <message>
         <source>A description has up to 300 letters. This one has %1.</source>
         <translation>La descripción puede tener hasta 300 caracteres. Esta tiene %1.</translation>
-    </message>
-    <message>
-        <source>That isn&apos;t the address of somebody&apos;s page. Paste your own, or type your name there.</source>
-        <translation>Esa no es la dirección de la página de alguien. Pega la tuya o escribe el nombre que usas allí.</translation>
-    </message>
-    <message>
-        <source>%1 is not a name on %2.</source>
-        <translation>%1 no es un nombre válido en %2.</translation>
-    </message>
-    <message>
-        <source>%1 is there twice. There is room for one link to each site.</source>
-        <translation>%1 aparece dos veces. Solo cabe un enlace por sitio.</translation>
     </message>
     <message>
         <source>the name you go by</source>
@@ -38666,24 +38753,8 @@ Para sobrescribir este bloqueo y continuar con la actualización de todos modos,
         <translation>Enlaces</translation>
     </message>
     <message>
-        <source>Where else people find you. You can paste the address of your page.</source>
-        <translation>Dónde más pueden encontrarte. Puedes pegar la dirección de tu página.</translation>
-    </message>
-    <message>
-        <source>Site</source>
-        <translation>Sitio</translation>
-    </message>
-    <message>
-        <source>Your name there</source>
-        <translation>Tu nombre allí</translation>
-    </message>
-    <message>
-        <source>Take it off</source>
-        <translation>Quitarlo</translation>
-    </message>
-    <message>
-        <source>Add a link</source>
-        <translation>Añadir un enlace</translation>
+        <source>Accounts you signed in to, so everybody knows they are really yours.</source>
+        <translation>Cuentas en las que has iniciado sesión, para que todos sepan que son tuyas de verdad.</translation>
     </message>
     <message>
         <source>The picture behind you</source>
@@ -39008,8 +39079,16 @@ Para sobrescribir este bloqueo y continuar con la actualización de todos modos,
         <translation>%1 en %2</translation>
     </message>
     <message>
+        <source>%1, checked: its owner signed in there.</source>
+        <translation>%1, comprobada: su dueño inició sesión allí.</translation>
+    </message>
+    <message>
         <source>Copy the name</source>
         <translation>Copiar el nombre</translation>
+    </message>
+    <message>
+        <source>This is the channel&apos;s title. Others can use the same one.</source>
+        <translation>Este es el título del canal. Otros pueden usar el mismo.</translation>
     </message>
 </context>
 <context>
@@ -44229,6 +44308,10 @@ Versión instalada actualmente: %1</translation>
         <source>Close the game first: its files are in use while you play.</source>
         <translation>Cierra el juego primero: sus archivos están en uso mientras juegas.</translation>
     </message>
+    <message>
+        <source>Let the downloads finish first: Portal closes for the repair.</source>
+        <translation>Deja que terminen antes las descargas: Portal se cierra para la reparación.</translation>
+    </message>
 </context>
 <context>
     <name>SequentialTask</name>
@@ -45817,16 +45900,12 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
         <translation>Una versión más reciente de Portal.</translation>
     </message>
     <message>
-        <source>The version of Portal on this PC, on the %1 channel.</source>
-        <translation>La versión de Portal en este PC, en el canal %1.</translation>
+        <source>An early version of Portal, for testers.</source>
+        <translation>Una versión anticipada de Portal, para testers.</translation>
     </message>
     <message>
-        <source>beta</source>
-        <translation>beta</translation>
-    </message>
-    <message>
-        <source>stable</source>
-        <translation>estable</translation>
+        <source>The version of Portal on this PC.</source>
+        <translation>La versión de Portal en este PC.</translation>
     </message>
     <message>
         <source>What&apos;s new</source>
@@ -46045,24 +46124,28 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
         <translation>Recompilar cierra Portal y tarda entre 5 y 20 minutos aproximadamente. Portal se vuelve a abrir solo cuando la nueva compilación está lista. Tus instancias no se tocan.</translation>
     </message>
     <message>
-        <source>Update channel</source>
-        <translation>Canal de actualizaciones</translation>
+        <source>Next version</source>
+        <translation>Próxima versión</translation>
     </message>
     <message>
-        <source>beta updates; get new versions early; preview builds</source>
-        <translation>actualizaciones beta; recibir versiones nuevas antes; versiones de prueba</translation>
+        <source>Early versions</source>
+        <translation>Versiones anticipadas</translation>
     </message>
     <message>
-        <source>Stable gets finished releases. Beta gets new features a few weeks early and can have rough edges.</source>
-        <translation>Estable recibe versiones terminadas. Beta recibe funciones nuevas unas semanas antes y puede tener algún fallo.</translation>
+        <source>update channel; beta updates; get new versions early; preview builds; test portal</source>
+        <translation>actualizaciones beta; recibir versiones nuevas antes; versiones preliminares; probar portal; canal de actualización</translation>
     </message>
     <message>
-        <source>Stable</source>
-        <translation>Estable</translation>
+        <source>You test Portal, so you can choose what comes early. Early versions can break: back up worlds you care about.</source>
+        <translation>Pruebas Portal, así que puedes elegir qué recibes antes. Las versiones anticipadas pueden fallar: haz copia de los mundos que te importan.</translation>
     </message>
     <message>
-        <source>Beta</source>
-        <translation>Beta</translation>
+        <source>Every early version</source>
+        <translation>Todas las versiones anticipadas</translation>
+    </message>
+    <message>
+        <source>Nothing new of this test is out. When the finished version comes, you get it.</source>
+        <translation>No hay nada nuevo de esta prueba. Cuando salga la versión terminada, la recibirás.</translation>
     </message>
     <message>
         <source>Choose another version</source>
@@ -46099,6 +46182,30 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
     <message>
         <source>Close Minecraft first: a repair closes Portal.</source>
         <translation>Cierra Minecraft primero: la reparación cierra Portal.</translation>
+    </message>
+    <message>
+        <source>Whatever came out last, from any test.</source>
+        <translation>Lo último que haya salido, de cualquier prueba.</translation>
+    </message>
+    <message>
+        <source>No test is running right now.</source>
+        <translation>Ahora mismo no hay ninguna prueba en marcha.</translation>
+    </message>
+    <message>
+        <source>Portal runs one version at a time: of the tests you pick, the one that came out last.</source>
+        <translation>Portal usa una sola versión a la vez: de las pruebas que elijas, la que haya salido la última.</translation>
+    </message>
+    <message>
+        <source>You&apos;re on %1, an early version, and stay on it until a newer finished one is out. To leave it now, choose another version above.</source>
+        <translation>Tienes %1, una versión anticipada, y seguirás con ella hasta que salga una terminada más nueva. Para dejarla ahora, elige otra versión arriba.</translation>
+    </message>
+    <message>
+        <source>Tests of Portal</source>
+        <translation>Pruebas de Portal</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1, %2</translation>
     </message>
     <message>
         <source>Opening and playing</source>

@@ -3,6 +3,8 @@ package io.github.portal_launcher.agent;
 
 import java.lang.instrument.ClassFileTransformer;
 import java.security.ProtectionDomain;
+import java.util.ArrayList;
+import java.util.List;
 
 // relocated to io.github.portal_launcher.agent.shaded.asm by the build, see build.cmd
 import org.objectweb.asm.ClassReader;
@@ -23,6 +25,9 @@ public final class Transformer implements ClassFileTransformer {
     static final String BRIDGE = "io/github/portal_launcher/agent/bridge/Bridge";
     static final String GLFW = "org/lwjgl/glfw/GLFW";
     static final String DISPLAY = "org/lwjgl/opengl/Display";
+    // the window is SDL's from 26.3 on
+    static final String SDL_VIDEO = "org/lwjgl/sdl/SDLVideo";
+    static final String SDL_EVENTS = "org/lwjgl/sdl/SDLEvents";
 
     private static final String HOOK_PREFIX = "portal$";
     private static final String HOOK_CREATE = "portal$windowCreate";
@@ -31,6 +36,8 @@ public final class Transformer implements ClassFileTransformer {
     private static final String HOOK_WORLD = "portal$world";
     private static final String HOOK_BIND = "portal$bind";
     private static final String HOOK_BOUND = "portal$bound";
+    /** What the game's own listening method is called once ours stands in its place; a number follows. */
+    private static final String HOOK_LISTEN = "portal$listen";
     /** The name World looks for on an announcer's class to know that it was rewritten. */
     static final String HOOK_ANNOUNCER = "portal$lan";
 
@@ -48,7 +55,7 @@ public final class Transformer implements ClassFileTransformer {
     private static final int[] ANNOUNCER_SKIP = skips(ANNOUNCER_BYTES);
     private static final String THREAD = "java/lang/Thread";
 
-    // what a method of GLFW or Display gets, one bit each
+    // what a method of GLFW, Display or SDL gets, one bit each
     private static final int CREATE = 1;
     private static final int FRAME = 2;
     private static final int POLL = 4;
@@ -197,6 +204,9 @@ public final class Transformer implements ClassFileTransformer {
         if (name.equals(DISPLAY)) {
             return 2;
         }
+        if (name.equals(SDL_VIDEO) || name.equals(SDL_EVENTS)) {
+            return 3;
+        }
         return 0;
     }
 
@@ -292,6 +302,17 @@ public final class Transformer implements ClassFileTransformer {
             if (worldHooks && methodName.equals("glfwPollEvents")) {
                 return POLL;
             }
+        } else if (target == 3) {
+            if (methodName.equals("SDL_CreateWindow")) {
+                return CREATE;
+            }
+            if (frameHooks && methodName.equals("SDL_GL_SwapWindow")) {
+                return FRAME;
+            }
+            // asked until there is nothing left, so at least once a frame; the hook is a look at the clock most times
+            if (worldHooks && methodName.equals("SDL_PollEvent")) {
+                return POLL;
+            }
         } else {
             if (methodName.equals("create")) {
                 return CREATE;
@@ -306,19 +327,27 @@ public final class Transformer implements ClassFileTransformer {
     }
 
     /**
-     * In the world: a call at the end of the constructor with the world itself. In the class that listens:
-     * the address goes through the bridge first. The guarded calls sit in hook methods, as for the others.
+     * In the world: a call with the world itself, right after the constructor called MinecraftServer's. In the class
+     * that listens: a method of ours in the place of the game's, which gives the address to the bridge, calls the game's
+     * and says that it listens. The guarded calls sit in hook methods, as for the others.
+     *
+     * Neither reads a variable of the game's methods later than that. The game's files up to 1.21.11 went through
+     * ProGuard, whose stack map frames leave out every variable the method no longer needs, "this" among them: reading
+     * it before the return is refused by the JVM (VerifyError), and with it the whole class, so no world opens at all.
+     * Right after the super constructor "this" is there in every constructor a compiler writes, since that call used it.
      */
     private static final class WorldInstrumenter extends ClassVisitor {
-        // the world: a call at the end of its constructor
+        // the world: a call in its constructor
         static final int SERVER_KIND = 1;
-        // what listens: the address through the bridge at the start, and a call when it listens
+        // what listens: the address through the bridge first, and a call when it listens
         static final int LISTENER_KIND = 2;
         // the LAN announcer: a call at the start of run()
         static final int ANNOUNCER_KIND = 3;
 
         private final int kind;
+        private final List<Wrapped> wrapped = new ArrayList<Wrapped>();
         private String owner;
+        private String superOwner;
         private int majorVersion;
         boolean changed;
 
@@ -330,33 +359,37 @@ public final class Transformer implements ClassFileTransformer {
         @Override
         public void visit(int version, int access, String name, String signature, String superName, String[] interfaces) {
             owner = name;
+            superOwner = superName;
             majorVersion = version & 0xFFFF;
             super.visit(version, access, name, signature, superName, interfaces);
         }
 
         @Override
         public MethodVisitor visitMethod(int access, String name, String descriptor, String signature, String[] exceptions) {
+            if ((access & (Opcodes.ACC_ABSTRACT | Opcodes.ACC_NATIVE | Opcodes.ACC_STATIC)) != 0) {
+                return super.visitMethod(access, name, descriptor, signature, exceptions);
+            }
+            if (kind == LISTENER_KIND && descriptor.equals(LISTEN)) {
+                Wrapped one = new Wrapped(access, name, signature, exceptions, HOOK_LISTEN + wrapped.size());
+                wrapped.add(one);
+                changed = true;
+                int hidden = access & ~(Opcodes.ACC_PUBLIC | Opcodes.ACC_PROTECTED | Opcodes.ACC_BRIDGE) | Opcodes.ACC_PRIVATE | Opcodes.ACC_SYNTHETIC;
+                return super.visitMethod(hidden, one.moved, descriptor, signature, exceptions);
+            }
             MethodVisitor next = super.visitMethod(access, name, descriptor, signature, exceptions);
-            if (next == null || (access & (Opcodes.ACC_ABSTRACT | Opcodes.ACC_NATIVE | Opcodes.ACC_STATIC)) != 0) {
-                return next;
-            }
             final boolean constructor = kind == SERVER_KIND && name.equals("<init>");
-            final boolean listen = kind == LISTENER_KIND && descriptor.equals(LISTEN);
             final boolean announce = kind == ANNOUNCER_KIND && name.equals("run") && descriptor.equals("()V");
-            if (!constructor && !listen && !announce) {
+            if (next == null || !constructor && !announce) {
                 return next;
             }
-            changed = true;
+            changed |= announce;
             return new MethodVisitor(Opcodes.ASM9, next) {
+                private boolean told;
+
                 @Override
                 public void visitCode() {
                     super.visitCode();
-                    if (listen) {
-                        super.visitVarInsn(Opcodes.ALOAD, 1);
-                        super.visitVarInsn(Opcodes.ILOAD, 2);
-                        super.visitMethodInsn(Opcodes.INVOKESTATIC, owner, HOOK_BIND, "(Ljava/net/InetAddress;I)Ljava/net/InetAddress;", false);
-                        super.visitVarInsn(Opcodes.ASTORE, 1);
-                    } else if (announce) {
+                    if (announce) {
                         // changes neither locals nor stack, and comes before whatever frame the first instruction has
                         super.visitVarInsn(Opcodes.ALOAD, 0);
                         super.visitMethodInsn(Opcodes.INVOKESTATIC, owner, HOOK_ANNOUNCER, "(Ljava/lang/Object;)V", false);
@@ -364,20 +397,57 @@ public final class Transformer implements ClassFileTransformer {
                 }
 
                 @Override
-                public void visitInsn(int opcode) {
-                    if ((constructor || listen) && opcode == Opcodes.RETURN) {
+                public void visitMethodInsn(int opcode, String of, String called, String with, boolean itf) {
+                    super.visitMethodInsn(opcode, of, called, with, itf);
+                    // MinecraftServer is abstract, so nothing but the super constructor is called like this. A constructor
+                    // that calls another one of the same class is told about by that one.
+                    if (constructor && !told && opcode == Opcodes.INVOKESPECIAL && called.equals("<init>") && of.equals(superOwner)) {
+                        told = true;
+                        changed = true;
                         super.visitVarInsn(Opcodes.ALOAD, 0);
-                        super.visitMethodInsn(Opcodes.INVOKESTATIC, owner, constructor ? HOOK_WORLD : HOOK_BOUND, "(Ljava/lang/Object;)V", false);
+                        super.visitMethodInsn(Opcodes.INVOKESTATIC, owner, HOOK_WORLD, "(Ljava/lang/Object;)V", false);
                     }
-                    super.visitInsn(opcode);
                 }
 
                 @Override
                 public void visitMaxs(int maxStack, int maxLocals) {
-                    // a RETURN may leave values on the stack, so ours comes on top of the most there can be
-                    super.visitMaxs(constructor ? maxStack + 1 : listen ? Math.max(maxStack + 1, 2) : Math.max(maxStack, 1), maxLocals);
+                    super.visitMaxs(told ? maxStack + 1 : Math.max(maxStack, 1), maxLocals);
                 }
             };
+        }
+
+        /** The game's listening method: what it was before its body moved to a name of ours. */
+        private static final class Wrapped {
+            final int access;
+            final String name;
+            final String signature;
+            final String[] exceptions;
+            final String moved;
+
+            Wrapped(int access, String name, String signature, String[] exceptions, String moved) {
+                this.access = access;
+                this.name = name;
+                this.signature = signature;
+                this.exceptions = exceptions;
+                this.moved = moved;
+            }
+        }
+
+        /** void listen(InetAddress a, int p) { this.portal$listen0(portal$bind(a, p), p); portal$bound(this); } */
+        private void addListen(Wrapped one) {
+            MethodVisitor mv = super.visitMethod(one.access & ~Opcodes.ACC_SYNCHRONIZED, one.name, LISTEN, one.signature, one.exceptions);
+            mv.visitCode();
+            mv.visitVarInsn(Opcodes.ALOAD, 0);
+            mv.visitVarInsn(Opcodes.ALOAD, 1);
+            mv.visitVarInsn(Opcodes.ILOAD, 2);
+            mv.visitMethodInsn(Opcodes.INVOKESTATIC, owner, HOOK_BIND, "(Ljava/net/InetAddress;I)Ljava/net/InetAddress;", false);
+            mv.visitVarInsn(Opcodes.ILOAD, 2);
+            mv.visitMethodInsn(Opcodes.INVOKESPECIAL, owner, one.moved, LISTEN, false);
+            mv.visitVarInsn(Opcodes.ALOAD, 0);
+            mv.visitMethodInsn(Opcodes.INVOKESTATIC, owner, HOOK_BOUND, "(Ljava/lang/Object;)V", false);
+            mv.visitInsn(Opcodes.RETURN);
+            mv.visitMaxs(3, 3);
+            mv.visitEnd();
         }
 
         @Override
@@ -386,6 +456,9 @@ public final class Transformer implements ClassFileTransformer {
                 if (kind == SERVER_KIND) {
                     addObjectHook(HOOK_WORLD, "world");
                 } else if (kind == LISTENER_KIND) {
+                    for (Wrapped one : wrapped) {
+                        addListen(one);
+                    }
                     addBindHook();
                     addObjectHook(HOOK_BOUND, "bound");
                 } else {

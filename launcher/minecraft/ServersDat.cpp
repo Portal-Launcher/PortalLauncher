@@ -2,6 +2,7 @@
 #include "ServersDat.h"
 
 #include <QCoreApplication>
+#include <QDebug>
 #include <QSet>
 
 #include <algorithm>

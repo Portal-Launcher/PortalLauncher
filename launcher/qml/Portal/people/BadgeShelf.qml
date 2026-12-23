@@ -28,6 +28,7 @@ Row {
             badge: modelData.id
             at: modelData.at || 0
             years: modelData.n || 0
+            own: shelf.own
             size: shelf.size
             tone: shelf.tone
         }

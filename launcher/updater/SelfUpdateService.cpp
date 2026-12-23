@@ -8,6 +8,7 @@
 #include <QPointer>
 #include <QSessionManager>
 #include <QTimer>
+#include <algorithm>
 
 #include "Application.h"
 #include "BaseInstance.h"
@@ -31,6 +32,22 @@ namespace SelfUpdate {
 namespace {
 
 QPointer<Service> s_service;
+
+// Before the names of the tests somebody picked, in what is kept with their account.
+const QString kTests = QStringLiteral("tests:");
+
+QStringList namesIn(const QString& list)
+{
+    QStringList names;
+    for (const QString& one : list.split(QLatin1Char(','), Qt::SkipEmptyParts)) {
+        // what a version can carry (testOf): it may come from another PC, or from a file edited by hand
+        if (one.size() <= 24 && std::all_of(one.begin(), one.end(), [](QChar c) { return c >= QLatin1Char('a') && c <= QLatin1Char('z'); }))
+            names.append(one);
+    }
+    names.removeDuplicates();
+    names.sort();
+    return names;
+}
 
 bool scriptedRun()
 {
@@ -122,7 +139,7 @@ Service::Service(QObject* parent) : QObject(parent), m_scripted(scriptedRun())
     const QString data = APPLICATION->dataRoot();
 
     Places places;
-    places.running = BuildConfig.printableVersionString().section(QLatin1Char('-'), 0, 0);
+    places.running = BuildConfig.releaseVersionString();
     places.installDir = root;
     places.dataDir = data;
 #ifdef Q_OS_WIN
@@ -136,11 +153,15 @@ Service::Service(QObject* parent) : QObject(parent), m_scripted(scriptedRun())
     places.cacheFile = FS::PathCombine(data, QStringLiteral("portallauncher_update.cfg"));
     places.notesBase = BuildConfig.UPDATER_GITHUB_REPO + QStringLiteral("/releases/tag/");
     places.pid = QCoreApplication::applicationPid();
+    places.tester = APPLICATION->settings()->get(QStringLiteral("PortalTester")).toBool();
+    places.picked = namesIn(APPLICATION->settings()->get(QStringLiteral("PortalTest")).toString());
 
     if (m_scripted) {
         m_settings = makeUpdateSettings(labKey());
         places.stagingRoot = FS::PathCombine(data, QStringLiteral("lab-update"));
         places.startDelayMs = 1200;
+        if (qEnvironmentVariableIsSet("PORTAL_UPDATE_TESTER"))
+            places.tester = qEnvironmentVariable("PORTAL_UPDATE_TESTER") == QLatin1String("1");
         if (const QString running = qEnvironmentVariable("PORTAL_UPDATE_RUNNING"); !running.isEmpty())
             places.running = running;
         QString way = qEnvironmentVariable("PORTAL_UPDATE_WAY");
@@ -262,6 +283,38 @@ bool Service::startInstaller(const QStringList& args)
     return m_port->start(m_flow->places().installer, args);
 }
 
+void Service::setTester(bool on)
+{
+    // A scripted run may say it itself, without an account that has the badge.
+    if (m_flow->tester() == on || (m_scripted && qEnvironmentVariableIsSet("PORTAL_UPDATE_TESTER")))
+        return;
+    APPLICATION->settings()->set(QStringLiteral("PortalTester"), on);
+    m_flow->setTester(on);
+}
+
+QString Service::following() const
+{
+    if (m_settings->channel() != QLatin1String("beta"))
+        return QStringLiteral("stable");
+    const QStringList picked = m_flow->picked();
+    return picked.isEmpty() ? QStringLiteral("beta") : kTests + picked.join(QLatin1Char(','));
+}
+
+void Service::follow(const QString& what)
+{
+    const QStringList picked = what.startsWith(kTests) ? namesIn(what.mid(kTests.size())) : QStringList();
+    const bool early = !picked.isEmpty() || what == QLatin1String("beta");
+    // The classic window's updater reads the launcher's own copy.
+    APPLICATION->settings()->set(QStringLiteral("UpdaterBetaChannel"), early);
+    APPLICATION->settings()->set(QStringLiteral("PortalTest"), picked.join(QLatin1Char(',')));
+    // The channel goes off first and on last, so no look in between asks for every early version.
+    if (!early)
+        m_settings->setChannel(QStringLiteral("stable"));
+    m_flow->follow(picked);
+    if (early)
+        m_settings->setChannel(QStringLiteral("beta"));
+}
+
 bool Service::chooseVersion(QString* why)
 {
     if (!hasInstaller()) {
@@ -292,6 +345,12 @@ bool Service::repair(QString* why)
             *why = tr("Close the game first: its files are in use while you play.");
         return false;
     }
+    // The installer waits a minute for Portal to close, and a download can keep it open for longer.
+    if (m_port->closeWaits()) {
+        if (why)
+            *why = tr("Let the downloads finish first: Portal closes for the repair.");
+        return false;
+    }
     // It waits for this Portal to close, checks every file, and opens Portal again once it is done.
     if (!startInstaller(
             { QStringLiteral("--repair"), QStringLiteral("--pid"), QString::number(m_flow->places().pid), QStringLiteral("--relaunch") })) {
@@ -303,6 +362,11 @@ bool Service::repair(QString* why)
     // The installer checks every file, Portal's own too, so it closes to let them be replaced.
     m_port->quit();
     return true;
+}
+
+void Service::setCloseWaits(std::function<bool()> waits)
+{
+    m_port->setCloseWaits(std::move(waits));
 }
 
 QStringList Service::lastStart() const
