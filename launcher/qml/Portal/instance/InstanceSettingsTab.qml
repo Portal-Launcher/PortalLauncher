@@ -39,8 +39,13 @@ Item {
         value: tab.visible
     }
 
-    // The settings this instance keeps for itself, in the words of the head.
-    readonly property int ownCount: Object.keys(prefs.own).filter(k => prefs.own[k] === true).length
+    // The rows this instance keeps for itself, in the words of the head. One row can stand for several settings.
+    readonly property int ownCount: {
+        let n = 0
+        for (const child of groups.children)
+            n += (child.isSettingsGroup === true ? child : child.item)?.ownCount ?? 0
+        return n
+    }
 
     // A row the Settings page sent us to: scroll it into view and wash it in the accent.
     function landOn(key) {
@@ -195,6 +200,7 @@ Item {
         return {
             advanced: SettingsUi.advanced,
             own: Object.keys(prefs.own).filter(k => prefs.own[k] === true),
+            ownCount: ownCount,
             memoryMb: prefs.memoryMb,
             memoryDefaultMb: prefs.memoryDefaultMb,
             consoleMode: prefs.consoleMode,
@@ -245,6 +251,14 @@ Item {
             let n = 0
             for (const child of inner.children) {
                 if (child.isInstanceSettingRow && child.shown)
+                    n++
+            }
+            return n
+        }
+        readonly property int ownCount: {
+            let n = 0
+            for (const child of inner.children) {
+                if (child.isInstanceSettingRow && child.present && child.own)
                     n++
             }
             return n
