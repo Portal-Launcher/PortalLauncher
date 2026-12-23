@@ -63,6 +63,7 @@
 #include <QDebug>
 #include <QFileInfo>
 #include <QPointer>
+#include <QSet>
 #include <algorithm>
 #include <expected>
 #include <utility>
@@ -195,6 +196,10 @@ void FlameCreationTask::executeTask()
 
         auto& files = m_pack.files;
 
+        // The projects of which the new version has the same file, and those it brings another one of.
+        QSet<int> staying;
+        QSet<int> coming;
+
         // Remove repeated files, we don't need to download them!
         auto filesIterator = files.begin();
         while (filesIterator != files.end()) {
@@ -206,12 +211,14 @@ void FlameCreationTask::executeTask()
                 if (oldFile->fileId == file->fileId) {
                     qDebug() << "Removed file at" << file->targetFolder << "with id" << file->fileId << "from list of downloads";
 
+                    staying.insert(file->projectId);
                     oldFiles.remove(file.key());
                     filesIterator = files.erase(filesIterator);
                     continue;
                 }
             }
 
+            coming.insert(file->projectId);
             filesIterator++;
         }
 
@@ -239,7 +246,7 @@ void FlameCreationTask::executeTask()
         auto [job, rawResponse] = FlameAPI::getFiles(fileIds);
 
         connect(job.get(), &Task::succeeded, this,
-                [this, rawResponse, fileIds, oldInstDir, oldFiles, oldMinecraftDir, createInst]() mutable {
+                [this, rawResponse, fileIds, oldInstDir, oldFiles, oldMinecraftDir, staying, coming, createInst]() mutable {
                     // Parse the API response
                     auto process = [&] -> Result<> {
                         TRY_INTO(auto doc, Json::requireObject(*rawResponse).and_then([fileIds](const auto& v) -> Result<QJsonArray> {
@@ -256,21 +263,33 @@ void FlameCreationTask::executeTask()
                             // We don't care about blocked mods, we just need local data to delete the file
                             TRY_INTO(file.version, FlameMod::loadIndexedPackVersion(entryObj))
                             TRY_INTO(const auto& id, Json::requireInteger(entryObj, "id"))
+                            file.projectId = file.version.addonId.toInt();
                             oldFiles.insert(id, file);
                         }
 
-                        // Delete the files
+                        // Delete the files. Which folder one went into is only known by looking. Worlds are never among them.
+                        static const QStringList s_folders{ "mods", "resourcepacks", "shaderpacks", "datapacks", "texturepacks" };
+                        const auto notes = Override::notedFiles(oldMinecraftDir, s_folders, ModPlatform::ResourceProvider::FLAME);
                         for (const auto& file : oldFiles) {
-                            if (file.version.fileName.isEmpty() || file.targetFolder.isEmpty()) {
-                                continue;
+                            QStringList places;
+                            if (!file.version.fileName.isEmpty()) {
+                                for (const QString& folder : s_folders) {
+                                    places.append(FS::PathCombine(folder, FS::RemoveInvalidPathChars(file.version.fileName)));
+                                }
+                            }
+                            auto noted = notes.value(QString::number(file.projectId));
+                            // Nothing would come in its place, or the player added it and the pack only drops its own.
+                            if (staying.contains(file.projectId) || (noted.origin == "added" && !coming.contains(file.projectId))) {
+                                noted = Override::NotedFile();
                             }
 
-                            const QString relativePath(FS::PathCombine(file.targetFolder, file.version.fileName));
-                            if (oldMinecraftDir.exists(relativePath))
-                                m_wasOn.insert(file.version.addonId.toInt(), true);
-                            else if (oldMinecraftDir.exists(relativePath + ".disabled"))
-                                m_wasOn.insert(file.version.addonId.toInt(), false);
-                            scheduleToDelete(m_parent, oldMinecraftDir, relativePath, true);
+                            const auto old = Override::findOldFile(oldMinecraftDir, places, noted);
+                            for (const QString& path : old.paths) {
+                                scheduleToDelete(m_parent, oldMinecraftDir, path, true);
+                            }
+                            if (old.on) {
+                                m_wasOn.insert(file.projectId, *old.on);
+                            }
                         }
                         return {};
                     };

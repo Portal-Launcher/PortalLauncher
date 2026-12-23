@@ -218,6 +218,42 @@ class InstanceUpdateTest : public QObject {
         }
     }
 
+    // The player updated a mod of the pack, so the file is not under the name the pack gave it.
+    void theModThePlayerUpdatedGoesWithTheOldVersion()
+    {
+        const QDir game(root("pack") + "/minecraft");
+        const auto note = [&game](const QString& slug, const QByteArray& file, const QByteArray& origin) {
+            put(game.filePath("mods/.index/" + slug + ".pw.toml"),
+                "name = 'A mod'\nfilename = '" + file + "'\nx-portal-pack-origin = '" + origin +
+                    "'\n[download]\nmode = 'url'\nurl = ''\nhash-format = 'sha512'\nhash = ''\n[update.modrinth]\nmod-id = '" + slug.toUtf8() +
+                    "'\nversion = 'v'\n");
+        };
+        put(game.filePath("mods/a-2.jar.disabled"), "2");
+        note("a", "a-2.jar", "pack");
+        put(game.filePath("mods/b-1.jar"), "1");
+        note("b", "b-1.jar", "added");
+
+        const auto notes = Override::notedFiles(game, { "mods", "resourcepacks" }, ModPlatform::ResourceProvider::MODRINTH);
+        QCOMPARE(notes.size(), 2);
+        QCOMPARE(notes.value("a").path, QString("mods/a-2.jar"));
+        QCOMPARE(notes.value("b").origin, QString("added"));
+        QVERIFY(Override::notedFiles(game, { "mods" }, ModPlatform::ResourceProvider::FLAME).isEmpty());
+
+        const auto updated = Override::findOldFile(game, { "mods/a-1.jar" }, notes.value("a"));
+        QCOMPARE(updated.paths, QStringList{ "mods/a-2.jar" });
+        QVERIFY(updated.on && !*updated.on);
+        // As the pack brought it.
+        const auto same = Override::findOldFile(game, { "mods/b-1.jar" }, notes.value("b"));
+        QCOMPARE(same.paths, QStringList{ "mods/b-1.jar" });
+        QVERIFY(same.on && *same.on);
+        // Deleted by the player.
+        QVERIFY(Override::findOldFile(game, { "mods/c-1.jar" }, Override::NotedFile()).paths.isEmpty());
+        // CurseForge says what a file is called, not where it went.
+        put(game.filePath("resourcepacks/Look 1.zip"), "zip");
+        const auto look = Override::findOldFile(game, { "mods/Look 1.zip", "resourcepacks/Look 1.zip" }, Override::NotedFile());
+        QCOMPARE(look.paths, QStringList{ "resourcepacks/Look 1.zip" });
+    }
+
     void anUpdateWaitsForACopyAndCanBeStoppedMeanwhile()
     {
         auto reading = std::make_unique<FolderSwap::Reading>(root("pack"));

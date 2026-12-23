@@ -4,6 +4,7 @@
 #include <QDirListing>
 
 #include "FileSystem.h"
+#include "modplatform/packwiz/Packwiz.h"
 
 namespace Override {
 
@@ -58,6 +59,49 @@ QStringList readOverrides(const QString& name, const QString& parentFolder)
     file.close();
 
     return previousOverrides;
+}
+
+QHash<QString, NotedFile> notedFiles(const QDir& game, const QStringList& folders, ModPlatform::ResourceProvider provider)
+{
+    QHash<QString, NotedFile> noted;
+    for (const QString& folder : folders) {
+        const QDir index(game.filePath(FS::PathCombine(folder, ".index")));
+        for (const QString& note : index.entryList({ "*.pw.toml" }, QDir::Files)) {
+            const auto mod = Packwiz::V1::getIndexForMod(index, note);
+            if (!mod.isValid() || mod.provider != provider || mod.filename.isEmpty())
+                continue;
+            const QString file = mod.filename.endsWith(".disabled") ? mod.filename.chopped(9) : mod.filename;
+            noted.insert(mod.projectId.toString(), NotedFile{ FS::PathCombine(folder, file), mod.packOrigin });
+        }
+    }
+    return noted;
+}
+
+OldFile findOldFile(const QDir& game, const QStringList& places, const NotedFile& noted)
+{
+    const auto isOn = [&game](const QString& path) -> std::optional<bool> {
+        if (game.exists(path))
+            return true;
+        if (game.exists(path + ".disabled"))
+            return false;
+        return {};
+    };
+    OldFile found;
+    for (const QString& path : places) {
+        found.on = isOn(path);
+        if (found.on) {
+            found.paths.append(path);
+            break;
+        }
+    }
+    if (!noted.path.isEmpty() && !found.paths.contains(noted.path)) {
+        if (const auto on = isOn(noted.path)) {
+            found.paths.append(noted.path);
+            if (!found.on)
+                found.on = on;
+        }
+    }
+    return found;
 }
 
 }  // namespace Override
