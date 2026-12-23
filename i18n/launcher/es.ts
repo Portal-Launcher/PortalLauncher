@@ -38544,32 +38544,40 @@ Para sobrescribir este bloqueo y continuar con la actualización de todos modos,
         <translation>¿Desconectar %1?</translation>
     </message>
     <message>
-        <source>%1 goes from your profile at once. To show it again, you sign in there again.</source>
-        <translation>%1 desaparece de tu perfil al momento. Para volver a mostrarla, inicias sesión allí otra vez.</translation>
+        <source>This removes %1 from your profile.</source>
+        <translation>Esto quita %1 de tu perfil.</translation>
+    </message>
+    <message>
+        <source>Finish in your browser.</source>
+        <translation>Termina en tu navegador.</translation>
     </message>
     <message>
         <source>Disconnect</source>
         <translation>Desconectar</translation>
     </message>
     <message>
+        <source>Look for new accounts on %1</source>
+        <translation>Buscar cuentas nuevas en %1</translation>
+    </message>
+    <message>
+        <source>Also brings %1, if you connected them there.</source>
+        <translation>También trae %1, si las conectaste allí.</translation>
+    </message>
+    <message>
+        <source>Look</source>
+        <translation>Buscar</translation>
+    </message>
+    <message>
+        <source>Connect</source>
+        <translation>Conectar</translation>
+    </message>
+    <message>
         <source>Connect %1</source>
         <translation>Conectar %1</translation>
     </message>
     <message>
-        <source>Check %1 again</source>
-        <translation>Volver a comprobar %1</translation>
-    </message>
-    <message>
         <source>Opens in your browser</source>
         <translation>Se abre en tu navegador</translation>
-    </message>
-    <message>
-        <source>Also brings the %1 accounts you connected to %2.</source>
-        <translation>También trae las cuentas de %1 que conectaste a %2.</translation>
-    </message>
-    <message>
-        <source>Go on in your browser. When you are done there, the account shows up here by itself.</source>
-        <translation>Sigue en tu navegador. Cuando termines allí, la cuenta aparecerá aquí sola.</translation>
     </message>
     <message>
         <source>There is nothing to connect at the moment.</source>
@@ -39043,12 +39051,16 @@ Para sobrescribir este bloqueo y continuar con la actualización de todos modos,
         <translation>%1 en %2</translation>
     </message>
     <message>
+        <source>%1, checked: its owner signed in there.</source>
+        <translation>%1, comprobada: su dueño inició sesión allí.</translation>
+    </message>
+    <message>
         <source>Copy the name</source>
         <translation>Copiar el nombre</translation>
     </message>
     <message>
-        <source>Checked: its owner signed in there.</source>
-        <translation>Comprobada: su dueño inició sesión allí.</translation>
+        <source>This is the channel&apos;s title. Others can use the same one.</source>
+        <translation>Este es el título del canal. Otros pueden usar el mismo.</translation>
     </message>
 </context>
 <context>
@@ -46100,20 +46112,12 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
         <translation>Pruebas Portal, así que puedes elegir qué recibes antes. Las versiones anticipadas pueden fallar: haz copia de los mundos que te importan.</translation>
     </message>
     <message>
-        <source>Finished versions only</source>
-        <translation>Solo versiones terminadas</translation>
-    </message>
-    <message>
         <source>Every early version</source>
         <translation>Todas las versiones anticipadas</translation>
     </message>
     <message>
         <source>Nothing new of this test is out. When the finished version comes, you get it.</source>
         <translation>No hay nada nuevo de esta prueba. Cuando salga la versión terminada, la recibirás.</translation>
-    </message>
-    <message>
-        <source>You&apos;re on %1, an early version, and stay on it until a newer finished one is out. To leave it now, choose another version below.</source>
-        <translation>Tienes %1, una versión anticipada, y seguirás con ella hasta que salga una terminada más nueva. Para dejarla ahora, elige otra versión abajo.</translation>
     </message>
     <message>
         <source>Choose another version</source>
@@ -46150,6 +46154,26 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
     <message>
         <source>Close Minecraft first: a repair closes Portal.</source>
         <translation>Cierra Minecraft primero: la reparación cierra Portal.</translation>
+    </message>
+    <message>
+        <source>Whatever came out last, from any test.</source>
+        <translation>Lo último que haya salido, de cualquier prueba.</translation>
+    </message>
+    <message>
+        <source>No test is running right now.</source>
+        <translation>Ahora mismo no hay ninguna prueba en marcha.</translation>
+    </message>
+    <message>
+        <source>Portal runs one version at a time: of the tests you pick, the one that came out last.</source>
+        <translation>Portal usa una sola versión a la vez: de las pruebas que elijas, la que haya salido la última.</translation>
+    </message>
+    <message>
+        <source>You&apos;re on %1, an early version, and stay on it until a newer finished one is out. To leave it now, choose another version above.</source>
+        <translation>Tienes %1, una versión anticipada, y seguirás con ella hasta que salga una terminada más nueva. Para dejarla ahora, elige otra versión arriba.</translation>
+    </message>
+    <message>
+        <source>Tests of Portal</source>
+        <translation>Pruebas de Portal</translation>
     </message>
     <message>
         <source>Opening and playing</source>

@@ -38823,32 +38823,40 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>Отключить %1?</translation>
     </message>
     <message>
-        <source>%1 goes from your profile at once. To show it again, you sign in there again.</source>
-        <translation>%1 сразу исчезнет из профиля. Чтобы показать снова, нужно будет ещё раз войти на том сайте.</translation>
+        <source>This removes %1 from your profile.</source>
+        <translation>%1 исчезнет из вашего профиля.</translation>
+    </message>
+    <message>
+        <source>Finish in your browser.</source>
+        <translation>Завершите в браузере.</translation>
     </message>
     <message>
         <source>Disconnect</source>
         <translation>Отключить</translation>
     </message>
     <message>
+        <source>Look for new accounts on %1</source>
+        <translation>Поискать новые учётные записи в %1</translation>
+    </message>
+    <message>
+        <source>Also brings %1, if you connected them there.</source>
+        <translation>Заодно добавит %1, если вы подключили их там.</translation>
+    </message>
+    <message>
+        <source>Look</source>
+        <translation>Искать</translation>
+    </message>
+    <message>
+        <source>Connect</source>
+        <translation>Подключить</translation>
+    </message>
+    <message>
         <source>Connect %1</source>
         <translation>Подключить %1</translation>
     </message>
     <message>
-        <source>Check %1 again</source>
-        <translation>Проверить %1 ещё раз</translation>
-    </message>
-    <message>
         <source>Opens in your browser</source>
         <translation>Откроется в браузере</translation>
-    </message>
-    <message>
-        <source>Also brings the %1 accounts you connected to %2.</source>
-        <translation>Вместе с ним появятся учётные записи %1, которые вы привязали к %2.</translation>
-    </message>
-    <message>
-        <source>Go on in your browser. When you are done there, the account shows up here by itself.</source>
-        <translation>Продолжите в браузере. Когда закончите, учётная запись сама появится здесь.</translation>
     </message>
     <message>
         <source>There is nothing to connect at the moment.</source>
@@ -39322,12 +39330,16 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>%1 на %2</translation>
     </message>
     <message>
+        <source>%1, checked: its owner signed in there.</source>
+        <translation>%1, проверено: владелец вошёл в неё.</translation>
+    </message>
+    <message>
         <source>Copy the name</source>
         <translation>Скопировать имя</translation>
     </message>
     <message>
-        <source>Checked: its owner signed in there.</source>
-        <translation>Проверено: владелец вошёл в неё.</translation>
+        <source>This is the channel&apos;s title. Others can use the same one.</source>
+        <translation>Это название канала. Такое же может быть и у других.</translation>
     </message>
 </context>
 <context>
@@ -46412,20 +46424,12 @@ Are you sure?</source>
         <translation>Вы тестируете Portal, поэтому можете выбрать, что получать раньше. В ранних версиях бывают ошибки: сделайте копии важных миров.</translation>
     </message>
     <message>
-        <source>Finished versions only</source>
-        <translation>Только готовые версии</translation>
-    </message>
-    <message>
         <source>Every early version</source>
         <translation>Все ранние версии</translation>
     </message>
     <message>
         <source>Nothing new of this test is out. When the finished version comes, you get it.</source>
         <translation>Нового в этом тесте пока нет. Когда выйдет готовая версия, вы её получите.</translation>
-    </message>
-    <message>
-        <source>You&apos;re on %1, an early version, and stay on it until a newer finished one is out. To leave it now, choose another version below.</source>
-        <translation>У вас %1, ранняя версия, и она останется, пока не выйдет более новая готовая. Чтобы уйти с неё сейчас, выберите другую версию ниже.</translation>
     </message>
     <message>
         <source>Choose another version</source>
@@ -46462,6 +46466,26 @@ Are you sure?</source>
     <message>
         <source>Close Minecraft first: a repair closes Portal.</source>
         <translation>Сначала закройте Minecraft: восстановление закрывает Portal.</translation>
+    </message>
+    <message>
+        <source>Whatever came out last, from any test.</source>
+        <translation>То, что вышло последним, из любого теста.</translation>
+    </message>
+    <message>
+        <source>No test is running right now.</source>
+        <translation>Сейчас тестов нет.</translation>
+    </message>
+    <message>
+        <source>Portal runs one version at a time: of the tests you pick, the one that came out last.</source>
+        <translation>Portal работает только в одной версии: из выбранных тестов это та, что вышла последней.</translation>
+    </message>
+    <message>
+        <source>You&apos;re on %1, an early version, and stay on it until a newer finished one is out. To leave it now, choose another version above.</source>
+        <translation>У вас %1, ранняя версия, и она останется, пока не выйдет более новая готовая. Чтобы уйти с неё сейчас, выберите другую версию выше.</translation>
+    </message>
+    <message>
+        <source>Tests of Portal</source>
+        <translation>Тесты Portal</translation>
     </message>
     <message>
         <source>Opening and playing</source>

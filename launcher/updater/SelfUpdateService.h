@@ -42,7 +42,8 @@ class Service : public QObject {
     bool offered() const;
     bool hasInstaller() const;
     // What the account says about testing Portal, and what a tester follows: "stable" for finished versions only, "beta"
-    // for every early one, or the name of one test. Both are kept for the next start, which has no account at first.
+    // for every early one, or "tests:" and the names of the ones they picked, with commas. Both are kept for the next
+    // start, which has no account at first.
     void setTester(bool on);
     QString following() const;
     void follow(const QString& what);

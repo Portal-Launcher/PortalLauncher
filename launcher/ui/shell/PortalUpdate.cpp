@@ -6,9 +6,12 @@
 #include <algorithm>
 
 #include "ActivityLedger.h"
+#include "Application.h"
 #include "ShellApp.h"
 #include "ShellWindow.h"
+#include "minecraft/auth/AccountList.h"
 #include "portalaccount/Service.h"
+#include "settings/SettingsObject.h"
 #include "updater/SelfUpdate.h"
 #include "updater/SelfUpdateService.h"
 #include "updater/UpdateSettings.h"
@@ -31,7 +34,7 @@ PortalUpdate::PortalUpdate(QObject* parent) : QObject(parent)
     if (PortalAccount::Service* account = PortalAccount::Service::get()) {
         connect(account, &PortalAccount::Service::meChanged, this, &PortalUpdate::askAccount);
         connect(account, &PortalAccount::Service::stateChanged, this, &PortalUpdate::askAccount);
-        askAccount();
+        askAccount();  // the account may have answered before this window was there
     }
     if (App* shell = app()) {
         connect(shell, &App::toastActionTriggered, this, [this](const QString& key) {
@@ -47,13 +50,15 @@ PortalUpdate::PortalUpdate(QObject* parent) : QObject(parent)
     }
 }
 
-// Whether this player tests Portal. While nobody has been asked yet (a start, no connection) what was known stands;
-// without an account there is no badge.
+// Whether this player tests Portal. While nobody has answered (every start, and no connection) what was known stands;
+// without an account there is no badge. A start says "off" and "no account" before it has looked, which counts for nothing.
 void PortalUpdate::askAccount()
 {
     const PortalAccount::Service* account = PortalAccount::Service::get();
     using State = PortalAccount::Service::State;
-    if (account->state() == State::Off || account->state() == State::NoAccount)
+    const bool off = account->state() == State::Off && !APPLICATION->settings()->get("PortalAccountEnabled").toBool();
+    const bool nobody = account->state() == State::NoAccount && APPLICATION->accounts()->wasRead();
+    if (off || nobody)
         service()->setTester(false);
     else if (account->signedIn() && !account->me().isEmpty())
         service()->setTester(account->me().value(QStringLiteral("tester")).toBool());
@@ -64,14 +69,32 @@ bool PortalUpdate::tester() const
     return service()->flow()->tester();
 }
 
-QString PortalUpdate::following() const
+bool PortalUpdate::everyEarly() const
 {
-    return service()->following();
+    return service()->following() == QLatin1String("beta");
 }
 
-void PortalUpdate::follow(const QString& what)
+void PortalUpdate::setEveryEarly(bool on)
 {
-    service()->follow(what);
+    service()->follow(on ? QStringLiteral("beta") : QStringLiteral("stable"));
+}
+
+QStringList PortalUpdate::picked() const
+{
+    return service()->following() == QLatin1String("stable") ? QStringList() : service()->flow()->picked();
+}
+
+void PortalUpdate::pick(const QString& test, bool on)
+{
+    QStringList picked = this->picked();
+    if (everyEarly()) {
+        for (const SelfUpdate::Release& one : service()->flow()->tests())
+            picked.append(SelfUpdate::testOf(one.version));
+    }
+    picked.removeAll(test);
+    if (on)
+        picked.append(test);
+    service()->follow(QStringLiteral("tests:") + picked.join(QLatin1Char(',')));
 }
 
 QVariantList PortalUpdate::tests() const

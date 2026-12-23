@@ -38264,32 +38264,40 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>断开 %1？</translation>
     </message>
     <message>
-        <source>%1 goes from your profile at once. To show it again, you sign in there again.</source>
-        <translation>%1 会立即从你的个人资料中消失。想再次显示，需要重新在那里登录。</translation>
+        <source>This removes %1 from your profile.</source>
+        <translation>这会把 %1 从你的个人资料中移除。</translation>
+    </message>
+    <message>
+        <source>Finish in your browser.</source>
+        <translation>请在浏览器中完成。</translation>
     </message>
     <message>
         <source>Disconnect</source>
         <translation>断开连接</translation>
     </message>
     <message>
+        <source>Look for new accounts on %1</source>
+        <translation>在 %1 上查找新账户</translation>
+    </message>
+    <message>
+        <source>Also brings %1, if you connected them there.</source>
+        <translation>如果你在那里连接过 %1，也会一起带过来。</translation>
+    </message>
+    <message>
+        <source>Look</source>
+        <translation>查找</translation>
+    </message>
+    <message>
+        <source>Connect</source>
+        <translation>连接</translation>
+    </message>
+    <message>
         <source>Connect %1</source>
         <translation>连接 %1</translation>
     </message>
     <message>
-        <source>Check %1 again</source>
-        <translation>重新检查 %1</translation>
-    </message>
-    <message>
         <source>Opens in your browser</source>
         <translation>在浏览器中打开</translation>
-    </message>
-    <message>
-        <source>Also brings the %1 accounts you connected to %2.</source>
-        <translation>还会带来你在 %2 上关联的 %1 账户。</translation>
-    </message>
-    <message>
-        <source>Go on in your browser. When you are done there, the account shows up here by itself.</source>
-        <translation>请在浏览器中继续。完成后，账户会自动出现在这里。</translation>
     </message>
     <message>
         <source>There is nothing to connect at the moment.</source>
@@ -38763,12 +38771,16 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>%2 上的 %1</translation>
     </message>
     <message>
+        <source>%1, checked: its owner signed in there.</source>
+        <translation>%1，已验证：主人在那里登录过。</translation>
+    </message>
+    <message>
         <source>Copy the name</source>
         <translation>复制名称</translation>
     </message>
     <message>
-        <source>Checked: its owner signed in there.</source>
-        <translation>已验证：主人在那里登录过。</translation>
+        <source>This is the channel&apos;s title. Others can use the same one.</source>
+        <translation>这是频道的标题，别人也可以用同样的标题。</translation>
     </message>
 </context>
 <context>
@@ -45787,20 +45799,12 @@ Are you sure?</source>
         <translation>你在测试 Portal，所以可以选择提前收到什么。抢先版本可能会出问题：请备份你在意的世界。</translation>
     </message>
     <message>
-        <source>Finished versions only</source>
-        <translation>仅正式版本</translation>
-    </message>
-    <message>
         <source>Every early version</source>
         <translation>所有抢先版本</translation>
     </message>
     <message>
         <source>Nothing new of this test is out. When the finished version comes, you get it.</source>
         <translation>这项测试暂时没有新版本。正式版本发布后，你会收到它。</translation>
-    </message>
-    <message>
-        <source>You&apos;re on %1, an early version, and stay on it until a newer finished one is out. To leave it now, choose another version below.</source>
-        <translation>你正在使用抢先版本 %1，在更新的正式版本发布前会一直使用它。想现在离开，请在下面选择其他版本。</translation>
     </message>
     <message>
         <source>Choose another version</source>
@@ -45837,6 +45841,26 @@ Are you sure?</source>
     <message>
         <source>Close Minecraft first: a repair closes Portal.</source>
         <translation>先关闭 Minecraft：修复时会关闭 Portal。</translation>
+    </message>
+    <message>
+        <source>Whatever came out last, from any test.</source>
+        <translation>任何测试中最新发布的版本。</translation>
+    </message>
+    <message>
+        <source>No test is running right now.</source>
+        <translation>目前没有正在进行的测试。</translation>
+    </message>
+    <message>
+        <source>Portal runs one version at a time: of the tests you pick, the one that came out last.</source>
+        <translation>Portal 一次只能运行一个版本：在你选择的测试中，取最新发布的那个。</translation>
+    </message>
+    <message>
+        <source>You&apos;re on %1, an early version, and stay on it until a newer finished one is out. To leave it now, choose another version above.</source>
+        <translation>你正在使用抢先版本 %1，在更新的正式版本发布前会一直使用它。想现在离开，请在上面选择其他版本。</translation>
+    </message>
+    <message>
+        <source>Tests of Portal</source>
+        <translation>Portal 的测试</translation>
     </message>
     <message>
         <source>Opening and playing</source>

@@ -104,9 +104,9 @@ struct Places {
     QString cacheFile;     // what the last check found, between starts
     QString notesBase;     // a release's page is notesBase + version
     qint64 pid = 0;
-    // This player tests Portal (the badge on their account), and the test they chose. See Flow::follow().
+    // This player tests Portal (the badge on their account), and the tests they chose. See Flow::follow().
     bool tester = false;
-    QString test;
+    QStringList picked;
     int startDelayMs = 5000;
 };
 
@@ -201,10 +201,10 @@ class Flow : public QObject {
     // channel says. Who is a tester is said by their Portal account.
     void setTester(bool on);
     bool tester() const { return m_tester; }
-    // With the channel on "beta", which early versions come: those of one test, by its name, or every one (empty).
-    // Finished versions that are newer always come.
-    void follow(const QString& test);
-    QString following() const { return m_test; }
+    // With the channel on "beta", which early versions come: those of the tests named here, or every one (empty). One
+    // version runs at a time, so of several tests the one that came out last. Finished versions that are newer always come.
+    void follow(const QStringList& tests);
+    QStringList picked() const { return m_picked; }
     // Early versions may come to this Portal.
     bool early() const;
     // The newest version of every test that is running, as the last check found them.
@@ -250,12 +250,12 @@ class Flow : public QObject {
     // A hand-over in the cache: from, to, and how many starts of `to` began.
     void readApplied();
     void writeApplied(const QString& from, const QString& to, int starts, bool back = false);
-    // Whether a release may come at all: a finished one, or one of the test that is followed.
+    // Whether a release may come at all: a finished one, or one of a test that is followed.
     bool taken(const QString& version) const;
     // What is followed, in one word, to tell whether something kept is still for it.
     QString track() const;
-    // Whether a staged or found `version` is the one Portal wants: newer, or the pinned one it goes back to.
-    bool wanted(const QString& version) const;
+    // Whether a staged or found release is the one Portal wants: newer, or the pinned one it goes back to.
+    bool wanted(const Release& release) const;
 
     UpdateSettings* m_settings;
     Port* m_port;
@@ -279,6 +279,8 @@ class Flow : public QObject {
     bool m_requested = false;
     bool m_restartArmed = false;
     bool m_checkWaiting = false;
+    // What is followed changed while a check ran, whose answer is for what was followed before.
+    bool m_lookAgain = false;
     bool m_handedOver = false;
     // A restart was asked for and the close is still being asked about: closing() hands over, and Portal opens again.
     bool m_restartAtClose = false;
@@ -286,8 +288,10 @@ class Flow : public QObject {
     QString m_lastPinned;
     QString m_lastTrack;
     bool m_tester = false;
-    QString m_test;
+    QStringList m_picked;
     QList<Release> m_tests;
+    // When the version that runs came out, as far as a check has said: two tests of one version have no other order.
+    QString m_runningPublished;
     qint64 m_cacheCheckedAt = 0;
     QStringList m_lastStart;
     // After a hand-over: the version it came from, whether to say it updated once open, and the

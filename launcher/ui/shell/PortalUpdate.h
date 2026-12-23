@@ -64,8 +64,9 @@ class PortalUpdate : public QObject {
     Q_PROPERTY(double lastCheck READ lastCheck NOTIFY changed)
     // This player tests Portal: early versions are offered in Settings, and to nobody else.
     Q_PROPERTY(bool tester READ tester NOTIFY changed)
-    // What they follow: "stable" (finished versions only), "beta" (every early one) or the name of one test.
-    Q_PROPERTY(QString following READ following WRITE follow NOTIFY changed)
+    // Which early versions come: every one, or those of the tests in `picked`; neither, and only finished ones do.
+    Q_PROPERTY(bool everyEarly READ everyEarly WRITE setEveryEarly NOTIFY changed)
+    Q_PROPERTY(QStringList picked READ picked NOTIFY changed)
     // The tests that are running: [{ name, version, about }], the one that moved last first.
     Q_PROPERTY(QVariantList tests READ tests NOTIFY changed)
     // The version that runs is an early one.
@@ -108,8 +109,11 @@ class PortalUpdate : public QObject {
     double lastCheck() const;
     bool waiting() const;
     bool tester() const;
-    QString following() const;
-    void follow(const QString& what);
+    bool everyEarly() const;
+    void setEveryEarly(bool on);
+    QStringList picked() const;
+    // One test on or off. Off while every early version comes leaves the others on.
+    Q_INVOKABLE void pick(const QString& test, bool on);
     QVariantList tests() const;
     bool runsEarly() const;
 

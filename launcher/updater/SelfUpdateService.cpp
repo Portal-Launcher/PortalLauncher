@@ -8,6 +8,7 @@
 #include <QPointer>
 #include <QSessionManager>
 #include <QTimer>
+#include <algorithm>
 
 #include "Application.h"
 #include "BaseInstance.h"
@@ -31,6 +32,22 @@ namespace SelfUpdate {
 namespace {
 
 QPointer<Service> s_service;
+
+// Before the names of the tests somebody picked, in what is kept with their account.
+const QString kTests = QStringLiteral("tests:");
+
+QStringList namesIn(const QString& list)
+{
+    QStringList names;
+    for (const QString& one : list.split(QLatin1Char(','), Qt::SkipEmptyParts)) {
+        // what a version can carry (testOf): it may come from another PC, or from a file edited by hand
+        if (one.size() <= 24 && std::all_of(one.begin(), one.end(), [](QChar c) { return c >= QLatin1Char('a') && c <= QLatin1Char('z'); }))
+            names.append(one);
+    }
+    names.removeDuplicates();
+    names.sort();
+    return names;
+}
 
 bool scriptedRun()
 {
@@ -137,7 +154,7 @@ Service::Service(QObject* parent) : QObject(parent), m_scripted(scriptedRun())
     places.notesBase = BuildConfig.UPDATER_GITHUB_REPO + QStringLiteral("/releases/tag/");
     places.pid = QCoreApplication::applicationPid();
     places.tester = APPLICATION->settings()->get(QStringLiteral("PortalTester")).toBool();
-    places.test = APPLICATION->settings()->get(QStringLiteral("PortalTest")).toString();
+    places.picked = namesIn(APPLICATION->settings()->get(QStringLiteral("PortalTest")).toString());
 
     if (m_scripted) {
         m_settings = makeUpdateSettings(labKey());
@@ -277,18 +294,25 @@ void Service::setTester(bool on)
 
 QString Service::following() const
 {
-    return !m_flow->early() ? QStringLiteral("stable") : m_flow->following().isEmpty() ? QStringLiteral("beta") : m_flow->following();
+    if (m_settings->channel() != QLatin1String("beta"))
+        return QStringLiteral("stable");
+    const QStringList picked = m_flow->picked();
+    return picked.isEmpty() ? QStringLiteral("beta") : kTests + picked.join(QLatin1Char(','));
 }
 
 void Service::follow(const QString& what)
 {
-    const bool early = what != QLatin1String("stable");
-    const QString test = early && what != QLatin1String("beta") ? what : QString();
+    const QStringList picked = what.startsWith(kTests) ? namesIn(what.mid(kTests.size())) : QStringList();
+    const bool early = !picked.isEmpty() || what == QLatin1String("beta");
     // The classic window's updater reads the launcher's own copy.
     APPLICATION->settings()->set(QStringLiteral("UpdaterBetaChannel"), early);
-    APPLICATION->settings()->set(QStringLiteral("PortalTest"), test);
-    m_flow->follow(test);
-    m_settings->setChannel(early ? QStringLiteral("beta") : QStringLiteral("stable"));
+    APPLICATION->settings()->set(QStringLiteral("PortalTest"), picked.join(QLatin1Char(',')));
+    // The channel goes off first and on last, so no look in between asks for every early version.
+    if (!early)
+        m_settings->setChannel(QStringLiteral("stable"));
+    m_flow->follow(picked);
+    if (early)
+        m_settings->setChannel(QStringLiteral("beta"));
 }
 
 bool Service::chooseVersion(QString* why)

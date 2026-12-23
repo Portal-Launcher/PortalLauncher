@@ -518,6 +518,12 @@
     FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
     OTHER DEALINGS IN THE FONT SOFTWARE.
 
+## Simple Icons
+
+    The marks of YouTube, Twitch, TikTok, X, Bluesky, Discord, GitHub and
+    Modrinth beside a profile's links are from Simple Icons (CC0 1.0). They
+    are trademarks of their owners, who have no part in Portal Launcher.
+
 ## Lucide icons
 
     ISC License

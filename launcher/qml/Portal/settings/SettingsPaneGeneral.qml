@@ -314,45 +314,6 @@ SettingsSection {
             ]
         }
 
-        // Only for testers: who has the badge chooses which versions that are not finished come to this Portal.
-        SettingsSelectRow {
-            id: earlyRow
-            objectName: "earlyVersionsRow"
-            readonly property var running: PortalUpdate.tests
-            readonly property var followed: running.find(t => t.name === PortalUpdate.following) || null
-            // One that is followed stays in the list while nothing new of it is out.
-            readonly property bool quiet: PortalUpdate.following !== "stable" && PortalUpdate.following !== "beta" && followed === null
-            function called(name) { return name === "beta" ? qsTr("Next version") : name.charAt(0).toUpperCase() + name.slice(1) }
-            label: qsTr("Early versions")
-            answers: qsTr("beta updates; get new versions early; preview builds; test portal")
-            description: qsTr("You test Portal, so you can choose what comes early. Early versions can break: back up worlds you care about.")
-            keywords: "release preview version beta stable tester test channel update"
-            present: Settings.has.updates === true && PortalUpdate.tester
-            selectName: "earlyVersions"
-            selectWidth: 260
-            value: PortalUpdate.following === "beta" && running.length === 0 ? "beta" : PortalUpdate.following
-            options: [{ value: "stable", label: qsTr("Finished versions only") }, { value: "beta", label: qsTr("Every early version") }]
-                .concat(running.filter(t => t.name !== "beta").map(t => ({ value: t.name, label: called(t.name) + "  " + t.version })))
-                .concat(quiet ? [{ value: PortalUpdate.following, label: called(PortalUpdate.following) }] : [])
-            onPicked: v => PortalUpdate.following = v
-
-            notes: [
-                SettingsNote {
-                    visible: earlyRow.followed !== null && earlyRow.followed.about.length > 0
-                    text: earlyRow.followed ? earlyRow.followed.about : ""
-                },
-                SettingsNote {
-                    visible: earlyRow.quiet
-                    text: qsTr("Nothing new of this test is out. When the finished version comes, you get it.")
-                },
-                SettingsNote {
-                    visible: PortalUpdate.runsEarly && PortalUpdate.following === "stable"
-                    iconName: "info"
-                    text: qsTr("You're on %1, an early version, and stay on it until a newer finished one is out. To leave it now, choose another version below.").arg(PortalUpdate.running)
-                }
-            ]
-        }
-
         SettingRow {
             objectName: "chooseVersionRow"
             label: qsTr("Choose another version")
@@ -397,6 +358,69 @@ SettingsSection {
                     text: qsTr("Close Minecraft first: a repair closes Portal.")
                 }
             ]
+        }
+    }
+
+    // Only for testers: who has the badge picks which versions that are not finished come to this Portal.
+    SettingsGroup {
+        id: early
+        objectName: "earlyVersions"
+        readonly property bool open: Settings.has.updates === true && PortalUpdate.tester
+        // The tests that are running, and one that was picked while nothing new of it is out. As text first: a list that
+        // says the same as before leaves the switches as they are.
+        readonly property string said: JSON.stringify(PortalUpdate.tests.concat(PortalUpdate.picked.filter(name => !PortalUpdate.tests.some(t => t.name === name))
+                                                                                             .map(name => ({ name: name, version: "", about: "" }))))
+        readonly property var tests: JSON.parse(said)
+        function called(name) { return name === "beta" ? qsTr("Next version") : name.charAt(0).toUpperCase() + name.slice(1) }
+
+        title: qsTr("Early versions")
+        caption: open ? qsTr("You test Portal, so you can choose what comes early. Early versions can break: back up worlds you care about.") : ""
+
+        SettingsToggleRow {
+            objectName: "earlyVersionsRow"
+            label: qsTr("Every early version")
+            searchName: qsTr("Early versions")
+            answers: qsTr("beta updates; get new versions early; preview builds; test portal")
+            description: qsTr("Whatever came out last, from any test.")
+            keywords: "release preview version beta stable tester test channel update"
+            present: early.open
+            checked: PortalUpdate.everyEarly
+            switchName: "everyEarlySwitch"
+            onFlipped: on => PortalUpdate.everyEarly = on
+
+            notes: [
+                SettingsNote {
+                    visible: early.tests.length === 0
+                    iconName: "info"
+                    text: qsTr("No test is running right now.")
+                },
+                SettingsNote {
+                    visible: PortalUpdate.picked.length > 1
+                    iconName: "info"
+                    text: qsTr("Portal runs one version at a time: of the tests you pick, the one that came out last.")
+                },
+                SettingsNote {
+                    visible: PortalUpdate.runsEarly && !PortalUpdate.everyEarly && PortalUpdate.picked.length === 0
+                    iconName: "info"
+                    text: qsTr("You're on %1, an early version, and stay on it until a newer finished one is out. To leave it now, choose another version above.").arg(PortalUpdate.running)
+                }
+            ]
+        }
+
+        Repeater {
+            model: early.tests
+
+            SettingsToggleRow {
+                required property var modelData
+                label: early.called(modelData.name)
+                searchName: qsTr("Tests of Portal")
+                description: modelData.version.length === 0 ? qsTr("Nothing new of this test is out. When the finished version comes, you get it.") : modelData.about
+                sideText: modelData.version
+                present: early.open
+                checked: PortalUpdate.everyEarly || PortalUpdate.picked.indexOf(modelData.name) >= 0
+                switchName: "earlySwitch-" + modelData.name
+                onFlipped: on => PortalUpdate.pick(modelData.name, on)
+            }
         }
     }
 

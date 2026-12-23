@@ -38265,32 +38265,40 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>%1 연결을 끊을까요?</translation>
     </message>
     <message>
-        <source>%1 goes from your profile at once. To show it again, you sign in there again.</source>
-        <translation>%1 항목이 프로필에서 바로 사라져요. 다시 표시하려면 그곳에서 다시 로그인해야 해요.</translation>
+        <source>This removes %1 from your profile.</source>
+        <translation>프로필에서 %1 계정이 사라져요.</translation>
+    </message>
+    <message>
+        <source>Finish in your browser.</source>
+        <translation>브라우저에서 마무리하세요.</translation>
     </message>
     <message>
         <source>Disconnect</source>
         <translation>연결 끊기</translation>
     </message>
     <message>
+        <source>Look for new accounts on %1</source>
+        <translation>%1에서 새 계정 찾기</translation>
+    </message>
+    <message>
+        <source>Also brings %1, if you connected them there.</source>
+        <translation>그곳에 연결해 두었다면 %1도 함께 가져와요.</translation>
+    </message>
+    <message>
+        <source>Look</source>
+        <translation>찾기</translation>
+    </message>
+    <message>
+        <source>Connect</source>
+        <translation>연결</translation>
+    </message>
+    <message>
         <source>Connect %1</source>
         <translation>%1 연결</translation>
     </message>
     <message>
-        <source>Check %1 again</source>
-        <translation>%1 다시 확인</translation>
-    </message>
-    <message>
         <source>Opens in your browser</source>
         <translation>브라우저에서 열려요</translation>
-    </message>
-    <message>
-        <source>Also brings the %1 accounts you connected to %2.</source>
-        <translation>%2에 연결해 둔 %1 계정도 함께 가져와요.</translation>
-    </message>
-    <message>
-        <source>Go on in your browser. When you are done there, the account shows up here by itself.</source>
-        <translation>브라우저에서 계속하세요. 끝나면 계정이 여기에 저절로 나타나요.</translation>
     </message>
     <message>
         <source>There is nothing to connect at the moment.</source>
@@ -38764,12 +38772,16 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>%2의 %1</translation>
     </message>
     <message>
+        <source>%1, checked: its owner signed in there.</source>
+        <translation>%1, 확인됨: 주인이 직접 로그인했어요.</translation>
+    </message>
+    <message>
         <source>Copy the name</source>
         <translation>이름 복사</translation>
     </message>
     <message>
-        <source>Checked: its owner signed in there.</source>
-        <translation>확인됨: 주인이 직접 로그인했어요.</translation>
+        <source>This is the channel&apos;s title. Others can use the same one.</source>
+        <translation>이건 채널 제목이에요. 다른 사람도 같은 제목을 쓸 수 있어요.</translation>
     </message>
 </context>
 <context>
@@ -45788,20 +45800,12 @@ Are you sure?</source>
         <translation>Portal 테스터라서 무엇을 먼저 받을지 고를 수 있어요. 미리 보기 버전에는 문제가 있을 수 있으니 아끼는 세계는 백업해 두세요.</translation>
     </message>
     <message>
-        <source>Finished versions only</source>
-        <translation>완성된 버전만</translation>
-    </message>
-    <message>
         <source>Every early version</source>
         <translation>모든 미리 보기 버전</translation>
     </message>
     <message>
         <source>Nothing new of this test is out. When the finished version comes, you get it.</source>
         <translation>이 테스트의 새 버전은 아직 없어요. 완성된 버전이 나오면 받게 돼요.</translation>
-    </message>
-    <message>
-        <source>You&apos;re on %1, an early version, and stay on it until a newer finished one is out. To leave it now, choose another version below.</source>
-        <translation>지금 미리 보기 버전인 %1을(를) 쓰고 있고, 더 새로운 완성 버전이 나올 때까지 그대로 써요. 지금 그만두려면 아래에서 다른 버전을 고르세요.</translation>
     </message>
     <message>
         <source>Choose another version</source>
@@ -45838,6 +45842,26 @@ Are you sure?</source>
     <message>
         <source>Close Minecraft first: a repair closes Portal.</source>
         <translation>먼저 Minecraft를 닫으세요. 복구하는 동안 Portal이 닫혀요.</translation>
+    </message>
+    <message>
+        <source>Whatever came out last, from any test.</source>
+        <translation>어떤 테스트든 가장 최근에 나온 버전이에요.</translation>
+    </message>
+    <message>
+        <source>No test is running right now.</source>
+        <translation>지금 진행 중인 테스트가 없어요.</translation>
+    </message>
+    <message>
+        <source>Portal runs one version at a time: of the tests you pick, the one that came out last.</source>
+        <translation>Portal은 한 번에 한 버전만 써요. 고른 테스트 중 가장 최근에 나온 버전이에요.</translation>
+    </message>
+    <message>
+        <source>You&apos;re on %1, an early version, and stay on it until a newer finished one is out. To leave it now, choose another version above.</source>
+        <translation>지금 미리 보기 버전인 %1을(를) 쓰고 있고, 더 새로운 완성 버전이 나올 때까지 그대로 써요. 지금 그만두려면 위에서 다른 버전을 고르세요.</translation>
+    </message>
+    <message>
+        <source>Tests of Portal</source>
+        <translation>Portal 테스트</translation>
     </message>
     <message>
         <source>Opening and playing</source>

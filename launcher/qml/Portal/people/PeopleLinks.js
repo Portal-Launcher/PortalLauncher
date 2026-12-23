@@ -2,18 +2,19 @@
 
 // Where else somebody can be found, and what they like to do. Each is an account its owner signed in to, and every address
 // is put together here, from the name or from the account's number (`by: "ref"`), so a profile can never send anybody to a
-// place of its owner's choosing.
+// place of its owner's choosing. The number is the better one, where a site has a page for it: a name given up can be
+// somebody else's tomorrow.
 
 const sites = {
     youtube: { name: "YouTube", by: "ref", is: /^UC[\w-]{22}$/, at: "https://www.youtube.com/channel/%1" },
     twitch: { name: "Twitch", is: /^\w{3,25}$/, at: "https://www.twitch.tv/%1" },
     tiktok: { name: "TikTok", is: /^[\w.]{2,24}$/, at: "https://www.tiktok.com/@%1" },
     instagram: { name: "Instagram", is: /^[\w.]{1,30}$/, at: "https://www.instagram.com/%1/" },
-    x: { name: "X", is: /^\w{1,15}$/, at: "https://x.com/%1" },
-    bluesky: { name: "Bluesky", is: /^[a-zA-Z0-9.-]{3,64}$/, at: "https://bsky.app/profile/%1" },
+    x: { name: "X", by: "ref", is: /^\d{1,25}$/, at: "https://x.com/i/user/%1" },
+    bluesky: { name: "Bluesky", by: "ref", is: /^did:(plc|web):[\w.-]{1,100}$/, at: "https://bsky.app/profile/%1" },
     discord: { name: "Discord", by: "ref", is: /^\d{15,21}$/, at: "https://discord.com/users/%1" },
     github: { name: "GitHub", is: /^[a-zA-Z0-9-]{1,39}$/, at: "https://github.com/%1" },
-    modrinth: { name: "Modrinth", is: /^[\w.-]{1,40}$/, at: "https://modrinth.com/user/%1" }
+    modrinth: { name: "Modrinth", by: "ref", is: /^\w{1,16}$/, at: "https://modrinth.com/user/%1" }
 }
 
 function known(site) {
@@ -28,15 +29,18 @@ function letters(text) {
     return Array.from(text)
 }
 
-// [{ site, label, name, address }]; the address is empty where there is no page to open.
+// [{ site, label, name, address, title }]; the address is empty where there is no page to open, and `title` is true for a
+// YouTube channel that is known by its title alone. One without a number was typed, and is nobody's until they sign in.
 function shown(links) {
     const out = []
     for (const link of links || []) {
-        if (!link || !known(link.site) || typeof link.name !== "string" || link.name.length === 0)
+        if (!link || !link.ref || !known(link.site) || typeof link.name !== "string" || link.name.length === 0)
             continue
         const site = sites[link.site]
-        const page = String((site.by === "ref" ? link.ref : link.name) || "")
-        out.push({ site: link.site, label: site.name, name: link.name, address: site.is.test(page) ? site.at.replace("%1", encodeURIComponent(page)) : "" })
+        const page = String(site.by === "ref" ? link.ref : link.name)
+        // what `is` lets through needs no escaping
+        out.push({ site: link.site, label: site.name, name: link.name, address: site.is.test(page) ? site.at.replace("%1", page) : "",
+                   title: link.site === "youtube" && link.name[0] !== "@" })
     }
     return out
 }
