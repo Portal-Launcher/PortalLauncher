@@ -194,7 +194,10 @@ Together::Together(Library* library, App* app, Window* window) : QObject(window)
             setHeld({});
     });
     connect(service, &Service::accountGone, this, [this] {
-        if (mine())
+        // asked for here, and only the answer was lost
+        if (std::exchange(m_deleting, false))
+            saidGoodbye();
+        else if (mine())
             toast(str("info"), tr("Your Portal account was deleted"),
                   tr("From another PC or the website. It is switched off here; switching it on again in Settings makes a new one."));
     });
@@ -1047,16 +1050,32 @@ void Together::deleteAccount(const QString& typed)
 {
     if (!signedIn())
         return;
+    m_deleting = true;
     Service::get()->call(this, "DELETE", str("/me"), { { str("name"), typed.trimmed() } }, [this](const Reply& reply) {
+        // No answer, or a fault on the way: it may have been done all the same, and nothing brings an account back.
+        if (reply.status == 0 || reply.status == 500) {
+            if (m_deleting)
+                toast(str("warning"), tr("It is not certain that your account was deleted"),
+                      tr("Portal did not confirm it. If your account is gone, you are signed out here in a moment. If you are still signed in then, try again."));
+            return;
+        }
+        // it was heard already that the account is gone
+        if (!std::exchange(m_deleting, false))
+            return;
         if (!reply.ok) {
             toast(str("error"), tr("Your Portal account was not deleted"), reply.message);
             return;
         }
         // Off, or the launcher would make a new one right away.
         Service::get()->setEnabled(false);
-        toast(str("success"), tr("Your Portal account is gone"), tr("Nothing was removed from this PC, and your Minecraft account is untouched."));
-        emit accountDeleted();
+        saidGoodbye();
     });
+}
+
+void Together::saidGoodbye()
+{
+    toast(str("success"), tr("Your Portal account is gone"), tr("Nothing was removed from this PC, and your Minecraft account is untouched."));
+    emit accountDeleted();
 }
 
 void Together::forgetStats()
