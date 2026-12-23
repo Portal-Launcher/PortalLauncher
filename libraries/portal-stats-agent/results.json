@@ -1,0 +1,4300 @@
+[
+ {
+  "loader": "vanilla",
+  "version": "1.7.10",
+  "java": 8,
+  "build": null,
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 1045,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 13,
+   "advancements": 1
+  },
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 294,
+   "most": 358
+  },
+  "ok": true
+ },
+ {
+  "loader": "vanilla",
+  "version": "1.8",
+  "java": 8,
+  "build": null,
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 1043,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 13,
+   "advancements": 1
+  },
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 90,
+   "most": 395
+  },
+  "ok": true
+ },
+ {
+  "loader": "vanilla",
+  "version": "1.8.1",
+  "java": 8,
+  "build": null,
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 1044,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 13,
+   "advancements": 1
+  },
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 121,
+   "most": 460
+  },
+  "ok": true
+ },
+ {
+  "loader": "vanilla",
+  "version": "1.8.2",
+  "java": 8,
+  "build": null,
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 1023,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 13,
+   "advancements": 1
+  },
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 123,
+   "most": 563
+  },
+  "ok": true
+ },
+ {
+  "loader": "vanilla",
+  "version": "1.8.3",
+  "java": 8,
+  "build": null,
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 1039,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 13,
+   "advancements": 1
+  },
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 150,
+   "most": 621
+  },
+  "ok": true
+ },
+ {
+  "loader": "vanilla",
+  "version": "1.8.4",
+  "java": 8,
+  "build": null,
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 1043,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 13,
+   "advancements": 1
+  },
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 178,
+   "most": 559
+  },
+  "ok": true
+ },
+ {
+  "loader": "vanilla",
+  "version": "1.8.5",
+  "java": 8,
+  "build": null,
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 1017,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 13,
+   "advancements": 1
+  },
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 242,
+   "most": 570
+  },
+  "ok": true
+ },
+ {
+  "loader": "vanilla",
+  "version": "1.8.6",
+  "java": 8,
+  "build": null,
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 1044,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 13,
+   "advancements": 1
+  },
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 180,
+   "most": 581
+  },
+  "ok": true
+ },
+ {
+  "loader": "vanilla",
+  "version": "1.8.7",
+  "java": 8,
+  "build": null,
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 1039,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 13,
+   "advancements": 1
+  },
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 146,
+   "most": 564
+  },
+  "ok": true
+ },
+ {
+  "loader": "vanilla",
+  "version": "1.8.8",
+  "java": 8,
+  "build": null,
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 1021,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 13,
+   "advancements": 1
+  },
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 110,
+   "most": 722
+  },
+  "ok": true
+ },
+ {
+  "loader": "vanilla",
+  "version": "1.8.9",
+  "java": 8,
+  "build": null,
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 1044,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 13,
+   "advancements": 1
+  },
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 223,
+   "most": 829
+  },
+  "ok": true
+ },
+ {
+  "loader": "vanilla",
+  "version": "1.9",
+  "java": 8,
+  "build": null,
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 944,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 17,
+   "advancements": 1
+  },
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 223,
+   "most": 772
+  },
+  "ok": true
+ },
+ {
+  "loader": "vanilla",
+  "version": "1.9.1",
+  "java": 8,
+  "build": null,
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 976,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 17,
+   "advancements": 1
+  },
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 227,
+   "most": 903
+  },
+  "ok": true
+ },
+ {
+  "loader": "vanilla",
+  "version": "1.9.2",
+  "java": 8,
+  "build": null,
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 972,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 17,
+   "advancements": 1
+  },
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 214,
+   "most": 848
+  },
+  "ok": true
+ },
+ {
+  "loader": "vanilla",
+  "version": "1.9.3",
+  "java": 8,
+  "build": null,
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 972,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 16,
+   "advancements": 1
+  },
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 194,
+   "most": 676
+  },
+  "ok": true
+ },
+ {
+  "loader": "vanilla",
+  "version": "1.9.4",
+  "java": 8,
+  "build": null,
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 972,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 17,
+   "advancements": 1
+  },
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 199,
+   "most": 877
+  },
+  "ok": true
+ },
+ {
+  "loader": "vanilla",
+  "version": "1.10",
+  "java": 8,
+  "build": null,
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 972,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 17,
+   "advancements": 1
+  },
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 241,
+   "most": 814
+  },
+  "ok": true
+ },
+ {
+  "loader": "vanilla",
+  "version": "1.10.1",
+  "java": 8,
+  "build": null,
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 966,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 17,
+   "advancements": 1
+  },
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 218,
+   "most": 836
+  },
+  "ok": true
+ },
+ {
+  "loader": "vanilla",
+  "version": "1.10.2",
+  "java": 8,
+  "build": null,
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 966,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 17,
+   "advancements": 1
+  },
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 142,
+   "most": 630
+  },
+  "ok": true
+ },
+ {
+  "loader": "vanilla",
+  "version": "1.11",
+  "java": 8,
+  "build": null,
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 940,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 16,
+   "advancements": 1
+  },
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 163,
+   "most": 609
+  },
+  "ok": true
+ },
+ {
+  "loader": "vanilla",
+  "version": "1.11.1",
+  "java": 8,
+  "build": null,
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 918,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 16,
+   "advancements": 1
+  },
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 116,
+   "most": 651
+  },
+  "ok": true
+ },
+ {
+  "loader": "vanilla",
+  "version": "1.11.2",
+  "java": 8,
+  "build": null,
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 941,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 17,
+   "advancements": 1
+  },
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 191,
+   "most": 616
+  },
+  "ok": true
+ },
+ {
+  "loader": "vanilla",
+  "version": "1.12",
+  "java": 8,
+  "build": null,
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 938,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 15,
+   "advancements": 2
+  },
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 187,
+   "most": 609
+  },
+  "ok": true
+ },
+ {
+  "loader": "vanilla",
+  "version": "1.12.1",
+  "java": 8,
+  "build": null,
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 937,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 15,
+   "advancements": 2
+  },
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 178,
+   "most": 465
+  },
+  "ok": true
+ },
+ {
+  "loader": "vanilla",
+  "version": "1.12.2",
+  "java": 8,
+  "build": null,
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 959,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 15,
+   "advancements": 2
+  },
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 155,
+   "most": 537
+  },
+  "ok": true
+ },
+ {
+  "loader": "vanilla",
+  "version": "1.13",
+  "java": 8,
+  "build": null,
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 937,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 17,
+   "advancements": 2
+  },
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 100,
+   "most": 408
+  },
+  "ok": true
+ },
+ {
+  "loader": "vanilla",
+  "version": "1.13.1",
+  "java": 8,
+  "build": null,
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 938,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 16,
+   "advancements": 2
+  },
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 329,
+   "most": 1133
+  },
+  "ok": true
+ },
+ {
+  "loader": "vanilla",
+  "version": "1.13.2",
+  "java": 8,
+  "build": null,
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 963,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 17,
+   "advancements": 2
+  },
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 370,
+   "most": 1220
+  },
+  "ok": true
+ },
+ {
+  "loader": "vanilla",
+  "version": "1.14",
+  "java": 8,
+  "build": null,
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 1068,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 18,
+   "advancements": 2
+  },
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 530,
+   "most": 1896
+  },
+  "ok": true
+ },
+ {
+  "loader": "vanilla",
+  "version": "1.14.1",
+  "java": 8,
+  "build": null,
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 998,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 17,
+   "advancements": 2
+  },
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 473,
+   "most": 1927
+  },
+  "ok": true
+ },
+ {
+  "loader": "vanilla",
+  "version": "1.14.2",
+  "java": 8,
+  "build": null,
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 1047,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 17,
+   "advancements": 2
+  },
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 310,
+   "most": 2376
+  },
+  "ok": true
+ },
+ {
+  "loader": "vanilla",
+  "version": "1.14.3",
+  "java": 8,
+  "build": null,
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 966,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 16,
+   "advancements": 2
+  },
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 297,
+   "most": 1416
+  },
+  "ok": true
+ },
+ {
+  "loader": "vanilla",
+  "version": "1.14.4",
+  "java": 8,
+  "build": null,
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 978,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 16,
+   "advancements": 2
+  },
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 391,
+   "most": 1130
+  },
+  "ok": true
+ },
+ {
+  "loader": "vanilla",
+  "version": "1.15",
+  "java": 8,
+  "build": null,
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 942,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 17,
+   "advancements": 2
+  },
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 160,
+   "most": 347
+  },
+  "ok": true
+ },
+ {
+  "loader": "vanilla",
+  "version": "1.15.1",
+  "java": 8,
+  "build": null,
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 944,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 17,
+   "advancements": 2
+  },
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 206,
+   "most": 583
+  },
+  "ok": true
+ },
+ {
+  "loader": "vanilla",
+  "version": "1.15.2",
+  "java": 8,
+  "build": null,
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 941,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 16,
+   "advancements": 2
+  },
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 206,
+   "most": 1092
+  },
+  "ok": true
+ },
+ {
+  "loader": "vanilla",
+  "version": "1.16",
+  "java": 8,
+  "build": null,
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 966,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 17,
+   "advancements": 2
+  },
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 214,
+   "most": 509
+  },
+  "ok": true
+ },
+ {
+  "loader": "vanilla",
+  "version": "1.16.1",
+  "java": 8,
+  "build": null,
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 963,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 17,
+   "advancements": 2
+  },
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 226,
+   "most": 515
+  },
+  "ok": true
+ },
+ {
+  "loader": "vanilla",
+  "version": "1.16.2",
+  "java": 8,
+  "build": null,
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 944,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 16,
+   "advancements": 2
+  },
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 203,
+   "most": 650
+  },
+  "ok": true
+ },
+ {
+  "loader": "vanilla",
+  "version": "1.16.3",
+  "java": 8,
+  "build": null,
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 963,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 16,
+   "advancements": 2
+  },
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 210,
+   "most": 332
+  },
+  "ok": true
+ },
+ {
+  "loader": "vanilla",
+  "version": "1.16.5",
+  "java": 8,
+  "build": null,
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 982,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 16,
+   "advancements": 2
+  },
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 184,
+   "most": 375
+  },
+  "ok": true
+ },
+ {
+  "loader": "vanilla",
+  "version": "1.17",
+  "java": 17,
+  "build": null,
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 942,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 18,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 26.23,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 182,
+   "most": 272
+  },
+  "ok": true
+ },
+ {
+  "loader": "vanilla",
+  "version": "1.17.1",
+  "java": 17,
+  "build": null,
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 931,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 17,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 33.1,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 138,
+   "most": 295
+  },
+  "ok": true
+ },
+ {
+  "loader": "vanilla",
+  "version": "1.18.1",
+  "java": 17,
+  "build": null,
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 935,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 18,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 30.03,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 154,
+   "most": 1112
+  },
+  "ok": true
+ },
+ {
+  "loader": "vanilla",
+  "version": "1.18.2",
+  "java": 17,
+  "build": null,
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 976,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 17,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 24.29,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 156,
+   "most": 263
+  },
+  "ok": true
+ },
+ {
+  "loader": "vanilla",
+  "version": "1.19",
+  "java": 17,
+  "build": null,
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 664,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 17,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 29.22,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 140,
+   "most": 329
+  },
+  "ok": true,
+  "tries": 2
+ },
+ {
+  "loader": "vanilla",
+  "version": "1.19.2",
+  "java": 17,
+  "build": null,
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 398,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 17,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 32.79,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 257,
+   "most": 584
+  },
+  "ok": true
+ },
+ {
+  "loader": "vanilla",
+  "version": "1.19.3",
+  "java": 17,
+  "build": null,
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 941,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 18,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 29.32,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 148,
+   "most": 365
+  },
+  "ok": true
+ },
+ {
+  "loader": "vanilla",
+  "version": "1.19.4",
+  "java": 17,
+  "build": null,
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 944,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 18,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 29.07,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 178,
+   "most": 296
+  },
+  "ok": true
+ },
+ {
+  "loader": "vanilla",
+  "version": "1.20.1",
+  "java": 17,
+  "build": null,
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 961,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 17,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 28.88,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 134,
+   "most": 276
+  },
+  "ok": true
+ },
+ {
+  "loader": "vanilla",
+  "version": "1.20.2",
+  "java": 17,
+  "build": null,
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 968,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 18,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 27.36,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 122,
+   "most": 354
+  },
+  "ok": true
+ },
+ {
+  "loader": "vanilla",
+  "version": "1.20.4",
+  "java": 17,
+  "build": null,
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 937,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 17,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 29.16,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 168,
+   "most": 329
+  },
+  "ok": true
+ },
+ {
+  "loader": "vanilla",
+  "version": "1.20.6",
+  "java": 21,
+  "build": null,
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 953,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 18,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 23.78,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 121,
+   "most": 125
+  },
+  "ok": true
+ },
+ {
+  "loader": "vanilla",
+  "version": "1.21.1",
+  "java": 21,
+  "build": null,
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 974,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 17,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 30.56,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 156,
+   "most": 202
+  },
+  "ok": true
+ },
+ {
+  "loader": "vanilla",
+  "version": "1.21.3",
+  "java": 21,
+  "build": null,
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 926,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 18,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 22.28,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 113,
+   "most": 118
+  },
+  "ok": true
+ },
+ {
+  "loader": "vanilla",
+  "version": "1.21.5",
+  "java": 21,
+  "build": null,
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 904,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 17,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 22.22,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 94,
+   "most": 149
+  },
+  "ok": true
+ },
+ {
+  "loader": "vanilla",
+  "version": "1.21.6",
+  "java": 21,
+  "build": null,
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 904,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 17,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 23.12,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 103,
+   "most": 139
+  },
+  "ok": true
+ },
+ {
+  "loader": "vanilla",
+  "version": "1.21.8",
+  "java": 21,
+  "build": null,
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 904,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 18,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 23.58,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 117,
+   "most": 135
+  },
+  "ok": true
+ },
+ {
+  "loader": "vanilla",
+  "version": "1.21.10",
+  "java": 21,
+  "build": null,
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 904,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 18,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 23.87,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 101,
+   "most": 104
+  },
+  "ok": true,
+  "tries": 2
+ },
+ {
+  "loader": "vanilla",
+  "version": "1.21.11",
+  "java": 21,
+  "build": null,
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 910,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 18,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 24.68,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 110,
+   "most": 116
+  },
+  "ok": true
+ },
+ {
+  "loader": "vanilla",
+  "version": "26.2",
+  "java": 25,
+  "build": null,
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 904,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 17,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 25.62,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 116,
+   "most": 140
+  },
+  "ok": true
+ },
+ {
+  "loader": "vanilla",
+  "version": "26.3",
+  "java": 25,
+  "build": null,
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 904,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 18,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 31.29,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 138,
+   "most": 146
+  },
+  "ok": true
+ },
+ {
+  "loader": "vanilla",
+  "version": "26.4",
+  "java": 25,
+  "build": null,
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 926,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 18,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 27.13,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 133,
+   "most": 174
+  },
+  "ok": true
+ },
+ {
+  "loader": "vanilla",
+  "version": "26.4.1",
+  "java": 25,
+  "build": null,
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 926,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 17,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 24.82,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 108,
+   "most": 115
+  },
+  "ok": true
+ },
+ {
+  "loader": "fabric",
+  "version": "1.14",
+  "java": 8,
+  "build": "0.20.1",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 1008,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 17,
+   "advancements": 2
+  },
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 358,
+   "most": 2977
+  },
+  "ok": true
+ },
+ {
+  "loader": "fabric",
+  "version": "1.14.1",
+  "java": 8,
+  "build": "0.20.1",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 1055,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 17,
+   "advancements": 2
+  },
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 538,
+   "most": 1744
+  },
+  "ok": true
+ },
+ {
+  "loader": "fabric",
+  "version": "1.14.2",
+  "java": 8,
+  "build": "0.20.1",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 1000,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 17,
+   "advancements": 2
+  },
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 398,
+   "most": 2335
+  },
+  "ok": true
+ },
+ {
+  "loader": "fabric",
+  "version": "1.14.3",
+  "java": 8,
+  "build": "0.20.1",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 963,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 16,
+   "advancements": 2
+  },
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 403,
+   "most": 1987
+  },
+  "ok": true
+ },
+ {
+  "loader": "fabric",
+  "version": "1.14.4",
+  "java": 8,
+  "build": "0.20.1",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 968,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 16,
+   "advancements": 2
+  },
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 356,
+   "most": 2395
+  },
+  "ok": true
+ },
+ {
+  "loader": "fabric",
+  "version": "1.15",
+  "java": 8,
+  "build": "0.20.1",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 960,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 16,
+   "advancements": 2
+  },
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 137,
+   "most": 385
+  },
+  "ok": true
+ },
+ {
+  "loader": "fabric",
+  "version": "1.15.1",
+  "java": 8,
+  "build": "0.20.1",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 941,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 17,
+   "advancements": 2
+  },
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 164,
+   "most": 274
+  },
+  "ok": true
+ },
+ {
+  "loader": "fabric",
+  "version": "1.15.2",
+  "java": 8,
+  "build": "0.20.1",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 938,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 17,
+   "advancements": 2
+  },
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 170,
+   "most": 319
+  },
+  "ok": true
+ },
+ {
+  "loader": "fabric",
+  "version": "1.16",
+  "java": 8,
+  "build": "0.20.1",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 940,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 17,
+   "advancements": 2
+  },
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 177,
+   "most": 531
+  },
+  "ok": true
+ },
+ {
+  "loader": "fabric",
+  "version": "1.16.1",
+  "java": 8,
+  "build": "0.20.1",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 968,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 16,
+   "advancements": 2
+  },
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 182,
+   "most": 266
+  },
+  "ok": true
+ },
+ {
+  "loader": "fabric",
+  "version": "1.16.2",
+  "java": 8,
+  "build": "0.20.1",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 963,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 17,
+   "advancements": 2
+  },
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 146,
+   "most": 398
+  },
+  "ok": true
+ },
+ {
+  "loader": "fabric",
+  "version": "1.16.3",
+  "java": 8,
+  "build": "0.20.1",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 940,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 17,
+   "advancements": 2
+  },
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 149,
+   "most": 387
+  },
+  "ok": true
+ },
+ {
+  "loader": "fabric",
+  "version": "1.16.5",
+  "java": 8,
+  "build": "0.20.1",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 829,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 17,
+   "advancements": 2
+  },
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 208,
+   "most": 315
+  },
+  "ok": true
+ },
+ {
+  "loader": "fabric",
+  "version": "1.17",
+  "java": 17,
+  "build": "0.20.1",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 940,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 17,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 28.5,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 204,
+   "most": 465
+  },
+  "ok": true
+ },
+ {
+  "loader": "fabric",
+  "version": "1.17.1",
+  "java": 17,
+  "build": "0.20.1",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 960,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 17,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 24.38,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 107,
+   "most": 290
+  },
+  "ok": true
+ },
+ {
+  "loader": "fabric",
+  "version": "1.18.1",
+  "java": 17,
+  "build": "0.20.1",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 938,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 17,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 26.02,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 168,
+   "most": 469
+  },
+  "ok": true
+ },
+ {
+  "loader": "fabric",
+  "version": "1.18.2",
+  "java": 17,
+  "build": "0.20.1",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 943,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 18,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 26.99,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 185,
+   "most": 974
+  },
+  "ok": true
+ },
+ {
+  "loader": "fabric",
+  "version": "1.19",
+  "java": 17,
+  "build": "0.20.1",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 970,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 17,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 24.89,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 170,
+   "most": 327
+  },
+  "ok": true
+ },
+ {
+  "loader": "fabric",
+  "version": "1.19.2",
+  "java": 17,
+  "build": "0.20.1",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 573,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 17,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 30.02,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 186,
+   "most": 3164
+  },
+  "ok": true
+ },
+ {
+  "loader": "fabric",
+  "version": "1.19.3",
+  "java": 17,
+  "build": "0.20.1",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 938,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 18,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 24.32,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 160,
+   "most": 272
+  },
+  "ok": true
+ },
+ {
+  "loader": "fabric",
+  "version": "1.19.4",
+  "java": 17,
+  "build": "0.20.1",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 944,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 17,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 19.15,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 86,
+   "most": 254
+  },
+  "ok": true
+ },
+ {
+  "loader": "fabric",
+  "version": "1.20.1",
+  "java": 17,
+  "build": "0.20.1",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 969,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 17,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 29.73,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 122,
+   "most": 459
+  },
+  "ok": true
+ },
+ {
+  "loader": "fabric",
+  "version": "1.20.2",
+  "java": 17,
+  "build": "0.20.1",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 941,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 17,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 20.41,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 102,
+   "most": 183
+  },
+  "ok": true
+ },
+ {
+  "loader": "fabric",
+  "version": "1.20.4",
+  "java": 17,
+  "build": "0.20.1",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 941,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 17,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 21.24,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 93,
+   "most": 291
+  },
+  "ok": true
+ },
+ {
+  "loader": "fabric",
+  "version": "1.20.6",
+  "java": 21,
+  "build": "0.20.1",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 947,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 17,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 21.85,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 106,
+   "most": 121
+  },
+  "ok": true
+ },
+ {
+  "loader": "fabric",
+  "version": "1.21.1",
+  "java": 21,
+  "build": "0.20.1",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 939,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 17,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 29.95,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 156,
+   "most": 158
+  },
+  "ok": true
+ },
+ {
+  "loader": "fabric",
+  "version": "1.21.3",
+  "java": 21,
+  "build": "0.20.1",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 926,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 18,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 23.36,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 111,
+   "most": 128
+  },
+  "ok": true
+ },
+ {
+  "loader": "fabric",
+  "version": "1.21.4",
+  "java": 21,
+  "build": "0.20.1",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 926,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 17,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 22.54,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 104,
+   "most": 120
+  },
+  "ok": true
+ },
+ {
+  "loader": "fabric",
+  "version": "1.21.5",
+  "java": 21,
+  "build": "0.20.1",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 904,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 18,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 20.24,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 91,
+   "most": 100
+  },
+  "ok": true
+ },
+ {
+  "loader": "fabric",
+  "version": "1.21.6",
+  "java": 21,
+  "build": "0.20.1",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 918,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 18,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 25.08,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 115,
+   "most": 129
+  },
+  "ok": true
+ },
+ {
+  "loader": "fabric",
+  "version": "1.21.8",
+  "java": 21,
+  "build": "0.20.1",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 904,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 18,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 24.07,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 139,
+   "most": 142
+  },
+  "ok": true
+ },
+ {
+  "loader": "fabric",
+  "version": "1.21.10",
+  "java": 21,
+  "build": "0.20.1",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 904,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 18,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 24.9,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 150,
+   "most": 180
+  },
+  "ok": true
+ },
+ {
+  "loader": "fabric",
+  "version": "1.21.11",
+  "java": 21,
+  "build": "0.20.1",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 904,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 18,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 28.52,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 119,
+   "most": 150
+  },
+  "ok": true
+ },
+ {
+  "loader": "fabric",
+  "version": "26.1.2",
+  "java": 25,
+  "build": "0.20.1",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 905,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 17,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 28.57,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 122,
+   "most": 133
+  },
+  "ok": true
+ },
+ {
+  "loader": "fabric",
+  "version": "26.2",
+  "java": 25,
+  "build": "0.20.1",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 905,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 17,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 28.75,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 160,
+   "most": 186
+  },
+  "ok": true
+ },
+ {
+  "loader": "fabric",
+  "version": "26.3",
+  "java": 25,
+  "build": "0.20.1",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 904,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 18,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 35.2,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 160,
+   "most": 178
+  },
+  "ok": true
+ },
+ {
+  "loader": "fabric",
+  "version": "26.4",
+  "java": 25,
+  "build": "0.20.1",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 912,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 18,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 29.21,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 145,
+   "most": 165
+  },
+  "ok": true
+ },
+ {
+  "loader": "fabric",
+  "version": "26.4.1",
+  "java": 25,
+  "build": "0.20.1",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 904,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 17,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 30.52,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 129,
+   "most": 182
+  },
+  "ok": true
+ },
+ {
+  "loader": "quilt",
+  "version": "1.14.4",
+  "java": 8,
+  "build": "0.30.2",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 986,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 16,
+   "advancements": 2
+  },
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 291,
+   "most": 1792
+  },
+  "ok": true,
+  "tries": 2
+ },
+ {
+  "loader": "quilt",
+  "version": "1.15",
+  "java": 8,
+  "build": "0.30.2",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 963,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 17,
+   "advancements": 2
+  },
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 165,
+   "most": 357
+  },
+  "ok": true
+ },
+ {
+  "loader": "quilt",
+  "version": "1.15.1",
+  "java": 8,
+  "build": "0.30.2",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 963,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 17,
+   "advancements": 2
+  },
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 148,
+   "most": 377
+  },
+  "ok": true
+ },
+ {
+  "loader": "quilt",
+  "version": "1.15.2",
+  "java": 8,
+  "build": "0.30.2",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 963,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 17,
+   "advancements": 2
+  },
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 158,
+   "most": 266
+  },
+  "ok": true
+ },
+ {
+  "loader": "quilt",
+  "version": "1.16",
+  "java": 8,
+  "build": "0.30.2",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 963,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 17,
+   "advancements": 2
+  },
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 185,
+   "most": 487
+  },
+  "ok": true
+ },
+ {
+  "loader": "quilt",
+  "version": "1.16.1",
+  "java": 8,
+  "build": "0.30.2",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 963,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 17,
+   "advancements": 2
+  },
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 165,
+   "most": 279
+  },
+  "ok": true
+ },
+ {
+  "loader": "quilt",
+  "version": "1.16.2",
+  "java": 8,
+  "build": "0.30.2",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 963,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 17,
+   "advancements": 2
+  },
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 141,
+   "most": 308
+  },
+  "ok": true
+ },
+ {
+  "loader": "quilt",
+  "version": "1.16.3",
+  "java": 8,
+  "build": "0.30.2",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 963,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 16,
+   "advancements": 2
+  },
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 183,
+   "most": 350
+  },
+  "ok": true
+ },
+ {
+  "loader": "quilt",
+  "version": "1.16.5",
+  "java": 8,
+  "build": "0.30.2",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 963,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 17,
+   "advancements": 2
+  },
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 166,
+   "most": 396
+  },
+  "ok": true
+ },
+ {
+  "loader": "quilt",
+  "version": "1.17",
+  "java": 17,
+  "build": "0.26.4",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 942,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 18,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 27.22,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 179,
+   "most": 318
+  },
+  "ok": true
+ },
+ {
+  "loader": "quilt",
+  "version": "1.17.1",
+  "java": 17,
+  "build": "0.26.4",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 952,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 18,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 31.12,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 162,
+   "most": 458
+  },
+  "ok": true
+ },
+ {
+  "loader": "quilt",
+  "version": "1.18.1",
+  "java": 17,
+  "build": "0.26.4",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 960,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 17,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 27.62,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 182,
+   "most": 458
+  },
+  "ok": true
+ },
+ {
+  "loader": "quilt",
+  "version": "1.18.2",
+  "java": 17,
+  "build": "0.30.2",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 966,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 18,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 26.35,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 152,
+   "most": 314
+  },
+  "ok": true
+ },
+ {
+  "loader": "quilt",
+  "version": "1.19",
+  "java": 17,
+  "build": "0.30.2",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 948,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 18,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 21.75,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 103,
+   "most": 269
+  },
+  "ok": true
+ },
+ {
+  "loader": "quilt",
+  "version": "1.19.2",
+  "java": 17,
+  "build": "0.30.2",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 551,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 18,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 30.34,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 147,
+   "most": 670
+  },
+  "ok": true
+ },
+ {
+  "loader": "quilt",
+  "version": "1.19.3",
+  "java": 17,
+  "build": "0.30.2",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 967,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 18,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 21.26,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 101,
+   "most": 264
+  },
+  "ok": true
+ },
+ {
+  "loader": "quilt",
+  "version": "1.19.4",
+  "java": 17,
+  "build": "0.30.2",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 947,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 18,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 21.69,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 134,
+   "most": 324
+  },
+  "ok": true
+ },
+ {
+  "loader": "quilt",
+  "version": "1.20.1",
+  "java": 17,
+  "build": "0.30.2",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 972,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 18,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 28.8,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 125,
+   "most": 467
+  },
+  "ok": true
+ },
+ {
+  "loader": "quilt",
+  "version": "1.20.2",
+  "java": 17,
+  "build": "0.30.2",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 953,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 17,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 22.99,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 163,
+   "most": 473
+  },
+  "ok": true
+ },
+ {
+  "loader": "quilt",
+  "version": "1.20.4",
+  "java": 17,
+  "build": "0.30.2",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 947,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 17,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 22.64,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 140,
+   "most": 368
+  },
+  "ok": true
+ },
+ {
+  "loader": "quilt",
+  "version": "1.20.6",
+  "java": 21,
+  "build": "0.30.2",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 963,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 17,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 21.27,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 101,
+   "most": 114
+  },
+  "ok": true
+ },
+ {
+  "loader": "quilt",
+  "version": "1.21.1",
+  "java": 21,
+  "build": "0.30.2",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 938,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 18,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 33.09,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 124,
+   "most": 142
+  },
+  "ok": true
+ },
+ {
+  "loader": "quilt",
+  "version": "1.21.3",
+  "java": 21,
+  "build": "0.30.2",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 905,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 18,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 22.92,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 103,
+   "most": 118
+  },
+  "ok": true
+ },
+ {
+  "loader": "quilt",
+  "version": "1.21.4",
+  "java": 21,
+  "build": "0.30.2",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 904,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 18,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 23.49,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 138,
+   "most": 164
+  },
+  "ok": true
+ },
+ {
+  "loader": "quilt",
+  "version": "1.21.5",
+  "java": 21,
+  "build": "0.30.2",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 926,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 18,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 24.06,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 121,
+   "most": 161
+  },
+  "ok": true
+ },
+ {
+  "loader": "quilt",
+  "version": "1.21.6",
+  "java": 21,
+  "build": "0.30.2",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 904,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 18,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 21.75,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 139,
+   "most": 162
+  },
+  "ok": true
+ },
+ {
+  "loader": "quilt",
+  "version": "1.21.8",
+  "java": 21,
+  "build": "0.30.2",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 926,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 18,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 23.87,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 121,
+   "most": 161
+  },
+  "ok": true
+ },
+ {
+  "loader": "quilt",
+  "version": "1.21.10",
+  "java": 21,
+  "build": "0.30.2",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 904,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 18,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 24.95,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 110,
+   "most": 115
+  },
+  "ok": true
+ },
+ {
+  "loader": "quilt",
+  "version": "1.21.11",
+  "java": 21,
+  "build": "0.30.2",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 904,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 18,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 37.34,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 158,
+   "most": 172
+  },
+  "ok": true
+ },
+ {
+  "loader": "quilt",
+  "version": "26.1.2",
+  "java": 25,
+  "build": "0.30.2",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 907,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 18,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 25.48,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 126,
+   "most": 146
+  },
+  "ok": true
+ },
+ {
+  "loader": "quilt",
+  "version": "26.2",
+  "java": 25,
+  "build": "0.30.2",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 926,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 18,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 21.88,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 131,
+   "most": 150
+  },
+  "ok": true
+ },
+ {
+  "loader": "quilt",
+  "version": "26.3",
+  "java": 25,
+  "build": "0.30.2",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 927,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 18,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 25.11,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 118,
+   "most": 143
+  },
+  "ok": true
+ },
+ {
+  "loader": "forge",
+  "version": "1.7.10",
+  "java": 8,
+  "build": "1.7.10-10.13.4.1614-1.7.10",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 973,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 13,
+   "advancements": 1
+  },
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 299,
+   "most": 395
+  },
+  "ok": true
+ },
+ {
+  "loader": "forge",
+  "version": "1.8",
+  "java": 8,
+  "build": "1.8-11.14.4.1563",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 994,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 13,
+   "advancements": 1
+  },
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 192,
+   "most": 690
+  },
+  "ok": true
+ },
+ {
+  "loader": "forge",
+  "version": "1.8.8",
+  "java": 8,
+  "build": "1.8.8-11.15.0.1655",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 1001,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 13,
+   "advancements": 1
+  },
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 127,
+   "most": 615
+  },
+  "ok": true
+ },
+ {
+  "loader": "forge",
+  "version": "1.8.9",
+  "java": 8,
+  "build": "1.8.9-11.15.1.2318-1.8.9",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 984,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 13,
+   "advancements": 1
+  },
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 142,
+   "most": 551
+  },
+  "ok": true
+ },
+ {
+  "loader": "forge",
+  "version": "1.9",
+  "java": 8,
+  "build": "1.9-12.16.1.1887",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 922,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 17,
+   "advancements": 1
+  },
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 160,
+   "most": 437
+  },
+  "ok": true
+ },
+ {
+  "loader": "forge",
+  "version": "1.9.4",
+  "java": 8,
+  "build": "1.9.4-12.17.0.2317-1.9.4",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 928,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 16,
+   "advancements": 1
+  },
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 167,
+   "most": 517
+  },
+  "ok": true
+ },
+ {
+  "loader": "forge",
+  "version": "1.10",
+  "java": 8,
+  "build": "1.10-12.18.0.2000-1.10.0",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 922,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 17,
+   "advancements": 1
+  },
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 197,
+   "most": 700
+  },
+  "ok": true
+ },
+ {
+  "loader": "forge",
+  "version": "1.10.2",
+  "java": 8,
+  "build": "1.10.2-12.18.3.2511",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 950,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 17,
+   "advancements": 1
+  },
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 210,
+   "most": 474
+  },
+  "ok": true
+ },
+ {
+  "loader": "forge",
+  "version": "1.11",
+  "java": 8,
+  "build": "1.11-13.19.1.2189",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 918,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 16,
+   "advancements": 1
+  },
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 166,
+   "most": 445
+  },
+  "ok": true
+ },
+ {
+  "loader": "forge",
+  "version": "1.11.2",
+  "java": 8,
+  "build": "1.11.2-13.20.1.2588",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 918,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 17,
+   "advancements": 1
+  },
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 135,
+   "most": 466
+  },
+  "ok": true
+ },
+ {
+  "loader": "forge",
+  "version": "1.12",
+  "java": 8,
+  "build": "1.12-14.21.1.2387",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 938,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 14,
+   "advancements": 2
+  },
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 150,
+   "most": 709
+  },
+  "ok": true
+ },
+ {
+  "loader": "forge",
+  "version": "1.12.1",
+  "java": 8,
+  "build": "1.12.1-14.22.1.2478",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 959,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 14,
+   "advancements": 2
+  },
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 212,
+   "most": 577
+  },
+  "ok": true
+ },
+ {
+  "loader": "forge",
+  "version": "1.12.2",
+  "java": 8,
+  "build": "1.12.2-14.23.5.2859",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 938,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 15,
+   "advancements": 2
+  },
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 172,
+   "most": 559
+  },
+  "ok": true
+ },
+ {
+  "loader": "forge",
+  "version": "1.13.2",
+  "java": 8,
+  "build": "1.13.2-25.0.223",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 958,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 16,
+   "advancements": 2
+  },
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 368,
+   "most": 1246
+  },
+  "ok": true
+ },
+ {
+  "loader": "forge",
+  "version": "1.14.2",
+  "java": 8,
+  "build": "1.14.2-26.0.63",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 1012,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 17,
+   "advancements": 2
+  },
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 378,
+   "most": 1489
+  },
+  "ok": true
+ },
+ {
+  "loader": "forge",
+  "version": "1.14.3",
+  "java": 8,
+  "build": "1.14.3-27.0.60",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 1012,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 17,
+   "advancements": 2
+  },
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 290,
+   "most": 2530
+  },
+  "ok": true
+ },
+ {
+  "loader": "forge",
+  "version": "1.14.4",
+  "java": 8,
+  "build": "1.14.4-28.2.26",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 972,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 16,
+   "advancements": 2
+  },
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 306,
+   "most": 1445
+  },
+  "ok": true,
+  "tries": 2
+ },
+ {
+  "loader": "forge",
+  "version": "1.15",
+  "java": 8,
+  "build": "1.15-29.0.4",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 941,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 17,
+   "advancements": 2
+  },
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 153,
+   "most": 285
+  },
+  "ok": true
+ },
+ {
+  "loader": "forge",
+  "version": "1.15.1",
+  "java": 8,
+  "build": "1.15.1-30.0.51",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 965,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 16,
+   "advancements": 2
+  },
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 163,
+   "most": 358
+  },
+  "ok": true
+ },
+ {
+  "loader": "forge",
+  "version": "1.15.2",
+  "java": 8,
+  "build": "1.15.2-31.2.57",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 963,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 17,
+   "advancements": 2
+  },
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 168,
+   "most": 413
+  },
+  "ok": true,
+  "tries": 2
+ },
+ {
+  "loader": "forge",
+  "version": "1.16.1",
+  "java": 8,
+  "build": "1.16.1-32.0.108",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 941,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 16,
+   "advancements": 2
+  },
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 450,
+   "most": 625
+  },
+  "ok": true
+ },
+ {
+  "loader": "forge",
+  "version": "1.16.2",
+  "java": 8,
+  "build": "1.16.2-33.0.61",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 941,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 17,
+   "advancements": 2
+  },
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 173,
+   "most": 349
+  },
+  "ok": true
+ },
+ {
+  "loader": "forge",
+  "version": "1.16.3",
+  "java": 8,
+  "build": "1.16.3-34.1.0",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 941,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 17,
+   "advancements": 2
+  },
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 154,
+   "most": 398
+  },
+  "ok": true
+ },
+ {
+  "loader": "forge",
+  "version": "1.16.5",
+  "java": 8,
+  "build": "1.16.5-36.2.34",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 985,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 17,
+   "advancements": 2
+  },
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 212,
+   "most": 264
+  },
+  "ok": true
+ },
+ {
+  "loader": "forge",
+  "version": "1.17.1",
+  "java": 17,
+  "build": "1.17.1-37.1.1",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 963,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 17,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 24.92,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 132,
+   "most": 182
+  },
+  "ok": true
+ },
+ {
+  "loader": "forge",
+  "version": "1.18.1",
+  "java": 17,
+  "build": "1.18.1-39.1.0",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 960,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 18,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 27.55,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 151,
+   "most": 304
+  },
+  "ok": true
+ },
+ {
+  "loader": "forge",
+  "version": "1.18.2",
+  "java": 17,
+  "build": "1.18.2-40.3.0",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 944,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 18,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 26.53,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 182,
+   "most": 255
+  },
+  "ok": true
+ },
+ {
+  "loader": "forge",
+  "version": "1.19",
+  "java": 17,
+  "build": "1.19-41.1.0",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 969,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 17,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 24.32,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 135,
+   "most": 316
+  },
+  "ok": true
+ },
+ {
+  "loader": "forge",
+  "version": "1.19.2",
+  "java": 17,
+  "build": "1.19.2-43.5.0",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 946,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 17,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 29.48,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 133,
+   "most": 494
+  },
+  "ok": true
+ },
+ {
+  "loader": "forge",
+  "version": "1.19.3",
+  "java": 17,
+  "build": "1.19.3-44.1.0",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 963,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 18,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 23.16,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 141,
+   "most": 289
+  },
+  "ok": true
+ },
+ {
+  "loader": "forge",
+  "version": "1.19.4",
+  "java": 17,
+  "build": "1.19.4-45.4.0",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 939,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 18,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 26.04,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 100,
+   "most": 148
+  },
+  "ok": true
+ },
+ {
+  "loader": "forge",
+  "version": "1.20.1",
+  "java": 17,
+  "build": "1.20.1-47.4.32",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 963,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 18,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 30.26,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 170,
+   "most": 220
+  },
+  "ok": true,
+  "tries": 2
+ },
+ {
+  "loader": "forge",
+  "version": "1.20.2",
+  "java": 17,
+  "build": "1.20.2-48.1.0",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 947,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 18,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 30.23,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 126,
+   "most": 192
+  },
+  "ok": true
+ },
+ {
+  "loader": "forge",
+  "version": "1.20.4",
+  "java": 17,
+  "build": "1.20.4-49.2.13",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 939,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 18,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 29.7,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 145,
+   "most": 201
+  },
+  "ok": true
+ },
+ {
+  "loader": "forge",
+  "version": "1.20.6",
+  "java": 21,
+  "build": "1.20.6-50.2.17",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 946,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 17,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 36.43,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 129,
+   "most": 178
+  },
+  "ok": true
+ },
+ {
+  "loader": "forge",
+  "version": "1.21.1",
+  "java": 21,
+  "build": "1.21.1-52.1.22",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 938,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 17,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 33.2,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 126,
+   "most": 262
+  },
+  "ok": true
+ },
+ {
+  "loader": "forge",
+  "version": "1.21.3",
+  "java": 21,
+  "build": "1.21.3-53.1.16",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 927,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 18,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 33.53,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 98,
+   "most": 170
+  },
+  "ok": true
+ },
+ {
+  "loader": "forge",
+  "version": "1.21.4",
+  "java": 21,
+  "build": "1.21.4-54.1.22",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 904,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 18,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 32.81,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 136,
+   "most": 254
+  },
+  "ok": true
+ },
+ {
+  "loader": "forge",
+  "version": "1.21.5",
+  "java": 21,
+  "build": "1.21.5-55.1.18",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 926,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 18,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 31.55,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 156,
+   "most": 169
+  },
+  "ok": true
+ },
+ {
+  "loader": "forge",
+  "version": "1.21.6",
+  "java": 21,
+  "build": "1.21.6-56.0.9",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 926,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 17,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 32.65,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 123,
+   "most": 152
+  },
+  "ok": true
+ },
+ {
+  "loader": "forge",
+  "version": "1.21.8",
+  "java": 21,
+  "build": "1.21.8-58.1.26",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 904,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 18,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 37.4,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 142,
+   "most": 185
+  },
+  "ok": true
+ },
+ {
+  "loader": "forge",
+  "version": "1.21.10",
+  "java": 21,
+  "build": "1.21.10-60.1.18",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 904,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 17,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 30.27,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 123,
+   "most": 174
+  },
+  "ok": true
+ },
+ {
+  "loader": "forge",
+  "version": "1.21.11",
+  "java": 21,
+  "build": "1.21.11-61.2.6",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 934,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 17,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 30.05,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 131,
+   "most": 136
+  },
+  "ok": true
+ },
+ {
+  "loader": "forge",
+  "version": "26.1.2",
+  "java": 25,
+  "build": "26.1.2-64.1.8",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 904,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 17,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 34.39,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 134,
+   "most": 191
+  },
+  "ok": true
+ },
+ {
+  "loader": "forge",
+  "version": "26.2",
+  "java": 25,
+  "build": "26.2-65.1.10",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 926,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 18,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 36.8,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 143,
+   "most": 147
+  },
+  "ok": true
+ },
+ {
+  "loader": "forge",
+  "version": "26.3",
+  "java": 25,
+  "build": "26.3-66.1.13",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 904,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 18,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 34.85,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 124,
+   "most": 169
+  },
+  "ok": true
+ },
+ {
+  "loader": "forge",
+  "version": "26.4",
+  "java": 25,
+  "build": "26.4-67.0.8",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 926,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 18,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 32.81,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 134,
+   "most": 157
+  },
+  "ok": true
+ },
+ {
+  "loader": "forge",
+  "version": "26.4.1",
+  "java": 25,
+  "build": "26.4.1-68.0.1",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 926,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 17,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 27.11,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 148,
+   "most": 209
+  },
+  "ok": true
+ },
+ {
+  "loader": "neoforge",
+  "version": "1.20.1",
+  "java": 17,
+  "build": "1.20.1-47.1.106",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 947,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 18,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 28.26,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 124,
+   "most": 127
+  },
+  "ok": true
+ },
+ {
+  "loader": "neoforge",
+  "version": "1.20.2",
+  "java": 17,
+  "build": "20.2.93",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 946,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 18,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 23.44,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 116,
+   "most": 129
+  },
+  "ok": true
+ },
+ {
+  "loader": "neoforge",
+  "version": "1.20.4",
+  "java": 17,
+  "build": "20.4.253",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 947,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 17,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 24.56,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 138,
+   "most": 192
+  },
+  "ok": true
+ },
+ {
+  "loader": "neoforge",
+  "version": "1.20.6",
+  "java": 21,
+  "build": "20.6.144",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 947,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 18,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 26.36,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 120,
+   "most": 140
+  },
+  "ok": true
+ },
+ {
+  "loader": "neoforge",
+  "version": "1.21.1",
+  "java": 21,
+  "build": "21.1.268",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 969,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 17,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 33.07,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 175,
+   "most": 183
+  },
+  "ok": true
+ },
+ {
+  "loader": "neoforge",
+  "version": "1.21.3",
+  "java": 21,
+  "build": "21.3.100",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 904,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 17,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 26.91,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 113,
+   "most": 114
+  },
+  "ok": true
+ },
+ {
+  "loader": "neoforge",
+  "version": "1.21.4",
+  "java": 21,
+  "build": "21.4.161",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 911,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 17,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 27.51,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 111,
+   "most": 118
+  },
+  "ok": true
+ },
+ {
+  "loader": "neoforge",
+  "version": "1.21.5",
+  "java": 21,
+  "build": "21.5.101",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 904,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 17,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 26.06,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 118,
+   "most": 120
+  },
+  "ok": true
+ },
+ {
+  "loader": "neoforge",
+  "version": "1.21.6",
+  "java": 21,
+  "build": "21.6.20-beta",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 904,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 17,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 45.97,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 139,
+   "most": 154
+  },
+  "ok": true
+ },
+ {
+  "loader": "neoforge",
+  "version": "1.21.8",
+  "java": 21,
+  "build": "21.8.57",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 926,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 18,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 32.63,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 159,
+   "most": 183
+  },
+  "ok": true
+ },
+ {
+  "loader": "neoforge",
+  "version": "1.21.10",
+  "java": 21,
+  "build": "21.10.64",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 905,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 18,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 28.99,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 142,
+   "most": 159
+  },
+  "ok": true
+ },
+ {
+  "loader": "neoforge",
+  "version": "1.21.11",
+  "java": 21,
+  "build": "21.11.48",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 904,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 17,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 28.8,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 159,
+   "most": 201
+  },
+  "ok": true,
+  "tries": 2
+ },
+ {
+  "loader": "neoforge",
+  "version": "26.1.2",
+  "java": 25,
+  "build": "26.1.2.130",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 904,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 18,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 26.05,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 139,
+   "most": 180
+  },
+  "ok": true
+ },
+ {
+  "loader": "neoforge",
+  "version": "26.2",
+  "java": 25,
+  "build": "26.2.0.95",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 904,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 17,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 28.69,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 92,
+   "most": 150
+  },
+  "ok": true
+ },
+ {
+  "loader": "neoforge",
+  "version": "26.3",
+  "java": 25,
+  "build": "26.3.0.119",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 896,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 18,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 27.63,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 121,
+   "most": 138
+  },
+  "ok": true
+ },
+ {
+  "loader": "neoforge",
+  "version": "26.4",
+  "java": 25,
+  "build": "26.4.0.34-beta",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 904,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 17,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 32.19,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 138,
+   "most": 191
+  },
+  "ok": true
+ },
+ {
+  "loader": "neoforge",
+  "version": "26.4.1",
+  "java": 25,
+  "build": "26.4.1.5-beta",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 926,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 17,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 27.91,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 209,
+   "most": 1459
+  },
+  "ok": true
+ }
+]

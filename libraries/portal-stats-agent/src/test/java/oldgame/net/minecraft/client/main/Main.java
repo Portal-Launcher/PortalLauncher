@@ -10,8 +10,14 @@ import net.minecraft.client.Minecraft;
 public final class Main {
     public static void main(String[] args) throws Exception {
         Thread.currentThread().setName("Client thread");
-        net.minecraftforge.common.MinecraftForge.touch();
+        if (!Boolean.getBoolean("fake.late"))
+            net.minecraftforge.common.MinecraftForge.touch();
         Minecraft mc = new Minecraft(new File(args[0]));
+        if (Boolean.getBoolean("fake.late")) {
+            Thread.sleep(150); // the agent has found the game by now
+            net.minecraftforge.common.MinecraftForge.touch();
+        }
+        mc.direct = args.length > 2 && args[2].equals("--server");
         mc.run(args[1]);
         System.exit(0);
     }

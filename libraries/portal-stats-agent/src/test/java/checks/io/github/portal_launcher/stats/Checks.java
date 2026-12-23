@@ -399,6 +399,11 @@ public final class Checks {
 
     /** @param version what the game's version.json says; null for a game that has none (before 1.14) */
     static Run runGame(String version, String gameJar, String agentOptions, String... props) throws Exception {
+        return runGame(version, gameJar, agentOptions, new String[0], props);
+    }
+
+    /** @param words what the launcher adds to the game's command line */
+    static Run runGame(String version, String gameJar, String agentOptions, String[] words, String[] props) throws Exception {
         File root = Files.createTempDirectory("portal-stats-visit").toFile();
         File versionDir = new File(root, "version");
         versionDir.mkdirs();
@@ -413,6 +418,7 @@ public final class Checks {
         cmd.add("-javaagent:" + System.getProperty("checks.agent") + "=quick" + (agentOptions.isEmpty() ? "" : "," + agentOptions));
         cmd.addAll(Arrays.asList("-cp", versionDir + File.pathSeparator + System.getProperty(gameJar), "net.minecraft.client.main.Main",
             game.getPath(), new File(root, "report.txt").getPath()));
+        cmd.addAll(Arrays.asList(words));
         Process p = new ProcessBuilder(cmd).directory(game).redirectErrorStream(true).start(); // a launcher starts the game in its folder
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         InputStream in = p.getInputStream();
@@ -514,10 +520,10 @@ public final class Checks {
         check(unknown.log != null && unknown.log.contains("off: Minecraft 9.9 is not one the agent knows"), "and says so in its log: " + unknown.log);
         same(unknown.output, "", "and nothing in the game's output");
 
-        Run unplayed = run("26.1", "loader=quilt");
+        Run unplayed = run("26.1", "loader=nobodys"); // no such loader, so never on the list
         same(unplayed.exit, 0, "a loader and version that was not played: the game ends as it would");
         check(unplayed.report.contains("requests=0 ") && unplayed.report.contains("tasks=0 "), "a loader and version that was not played: nothing at all");
-        check(unplayed.log != null && unplayed.log.contains("off: quilt 26.1 is not one the agent was played with"),
+        check(unplayed.log != null && unplayed.log.contains("off: nobodys 26.1 is not one the agent was played with"),
             "and says so in its log: " + unplayed.log);
 
         Run broken = run("26.1", "", "fake.throw=true");
@@ -553,6 +559,21 @@ public final class Checks {
             "1.7.10: the same number is another item on another server: " + b);
         check(a != null && !a.contains("the_pc_s_own") && b != null && !b.contains("the_pc_s_own"),
             "1.7.10: never by the numbers this PC has outside a server");
+
+        // Started right onto a server the game has no entry for it, and before 1.19 never loads the class of one.
+        String[] onto = { "--server", "play.example.com", "--port", "25565" };
+        Run direct = runGame(null, "checks.oldgame", "any,mc=1.7.10", onto, new String[0]);
+        System.out.println("started onto a server: " + direct.report + " " + direct.log);
+        // (from Java 16 on the stand-in may not ask, and says "?")
+        check(direct.report.contains(" entryLoaded=") && !direct.report.contains("entryLoaded=true"), "started onto a server: neither the game nor the agent loads the entry's class: " + direct.report);
+        check(direct.report.contains("requests=1 ") && direct.report.contains("taskThrew=0"), "started onto a server: asked once: " + direct.report);
+        String d = direct.file(name);
+        check(d != null && d.contains(head), "started onto a server: its numbers are kept: " + d);
+        same(direct.log, null, "started onto a server: nothing went wrong");
+
+        // Forge's own version.json, and a Forge that comes to its own classes later than to the game's
+        Run named = runGame("1.7.10-Forge10.13.4.1614-1.7.10", "checks.oldgame", "any,mc=1.7.10", "fake.late=true");
+        check(named.log == null && named.file(name) != null, "Forge's name for its version, and Forge late: " + named.log + " " + named.files);
 
         Run untold = runGame(null, "checks.oldgame", "any");
         check(untold.log != null && untold.log.contains("does not say which version") && untold.report.contains("requests=0 "),
