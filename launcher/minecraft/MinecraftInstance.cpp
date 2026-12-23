@@ -944,7 +944,8 @@ QString MinecraftInstance::createLaunchScript(AuthSessionPtr session, MinecraftT
                 // small hack to get the widow decorations
                 for (auto w : QApplication::topLevelWidgets()) {
                     auto mainWindow = qobject_cast<QMainWindow*>(w);
-                    if (mainWindow) {
+                    // One that was never shown has no frame to measure.
+                    if (mainWindow && mainWindow->windowHandle()) {
                         auto m = mainWindow->windowHandle()->frameMargins();
                         screenGeometry = screenGeometry.shrunkBy(m);
                         break;
