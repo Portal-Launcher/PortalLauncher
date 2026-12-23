@@ -1,6 +1,7 @@
 import QtQuick
 import Portal
 import Portal.Backend
+import "../../friends"
 import ".."
 import "../DiscoverUtil.js" as Util
 
@@ -8,9 +9,14 @@ import "../DiscoverUtil.js" as Util
 StoreItem {
     id: card
 
+    readonly property var people: entry && entry.people ? entry.people : []
     readonly property real artHeight: Math.round(width * 9 / 16)
     // Also asked before any card exists, so the row knows its height from the start.
     implicitHeight: artHeight + 78
+
+    // On a scene of ours nothing says whose it is, so the icon stands beside the name.
+    readonly property bool marked: picture.own && hit !== null && (hit.icon || "") !== ""
+    readonly property real inset: marked ? 46 : 0
 
     actionItem: action
     flightTitle: title
@@ -51,16 +57,48 @@ StoreItem {
             onActed: card.act()
         }
     }
+    Loader {
+        active: card.marked
+        y: card.artHeight + 13
+        sourceComponent: DiscoverIcon {
+            size: 36
+            source: card.hit.icon
+            name: card.hit.title
+        }
+    }
     Label {
         id: title
+        x: card.inset
         y: card.artHeight + 11
-        width: parent.width
+        width: parent.width - x
         text: card.hit ? card.hit.title : ""
         role: "title"
     }
-    Label {
+    // Who loved it or plays it, when it is here because of them.
+    Row {
+        id: faces
+        x: card.inset
         y: card.artHeight + 33
-        width: parent.width
+        spacing: -7
+
+        Repeater {
+            model: card.people.slice(0, 3)
+
+            FriendAvatar {
+                required property var modelData
+
+                size: 22
+                name: modelData.name
+                minecraftUuid: modelData.id
+            }
+        }
+    }
+    Label {
+        readonly property real beside: card.people.length > 0 ? faces.width + 8 : 0
+
+        x: card.inset + beside
+        y: card.artHeight + 33 + (beside > 0 && lineCount < 2 ? 2 : 0)
+        width: parent.width - x
         text: card.why !== "" ? card.why : card.hit ? card.hit.summary : ""
         role: "small"
         color: Theme.textMuted

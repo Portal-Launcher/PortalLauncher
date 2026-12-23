@@ -3,7 +3,6 @@ import QtQuick.Templates as T
 import Portal
 import Portal.Backend
 import "Social.js" as Social
-import "../Format.js" as Format
 
 // One pack you share or joined: your role, who is in it, when it last
 // changed, whether you are current, and the one thing to do next. For a pack
@@ -62,23 +61,27 @@ Item {
         onTapped: card.manage()
     }
 
-    Panel {
+    Rectangle {
         id: plate
         anchors.fill: parent
-        interactive: true
-        hovered: hover.hovered || card.activeFocus
+        anchors.leftMargin: -10
+        anchors.rightMargin: -10
+        radius: Theme.radiusLg
+        color: hover.hovered || card.activeFocus ? Theme.raised : "transparent"
 
+        Behavior on color {
+            ColorAnimation { duration: Theme.instant }
+        }
         FocusRing {
             visible: card.activeFocus
-            anchors.margins: 1
-            ringRadius: Theme.radiusLg - 4
+            ringRadius: Theme.radiusLg
         }
     }
 
     // The pack's picture as the library shows it. A pack that is not on this PC has none yet.
     InstanceArt {
         id: art
-        x: 12
+        x: 0
         y: 12
         width: 64
         height: 36
@@ -147,6 +150,8 @@ Item {
                 if (card.pack.updateAvailable) {
                     if (card.pack.update.firstInstall)
                         return qsTr("Not downloaded yet")
+                    if (card.pack.update.onlyLive === true)
+                        return card.pack.update.liveBy.length > 0 ? qsTr("%1 changed it").arg(card.pack.update.liveBy[0]) : qsTr("An update is waiting")
                     if (card.pack.update.pushedAt > 0)
                         return by.length > 0 ? qsTr("%1 pushed %2").arg(by).arg(Social.ago(card.pack.update.pushedAt)) : qsTr("Pushed %1").arg(Social.ago(card.pack.update.pushedAt))
                     return by.length > 0 ? qsTr("%1 pushed an update").arg(by) : qsTr("An update is waiting")
@@ -162,7 +167,7 @@ Item {
     IconButton {
         id: manageButton
         anchors.right: parent.right
-        anchors.rightMargin: 8
+        anchors.rightMargin: 0
         y: 8
         extent: 30
         iconName: card.owner ? "users" : "info"
@@ -180,10 +185,10 @@ Item {
         id: healthLine
         objectName: card.pack ? "packHealth-" + card.pack.packId : ""
         visible: card.showHealth
-        x: 6
+        x: -8
         y: 56
         height: 26
-        width: Math.min(card.width - 12, 8 + 13 + 6 + healthText.implicitWidth + 10)
+        width: Math.min(card.width + 8, 8 + 13 + 6 + healthText.implicitWidth + 10)
         hoverEnabled: true
         focusPolicy: Qt.StrongFocus
         onClicked: ShareFlow.share(card.instance, "members")
@@ -230,12 +235,11 @@ Item {
 
     FriendAvatarStack {
         id: faces
-        x: 12
+        x: 0
         anchors.verticalCenter: action.verticalCenter
         people: card.pack ? card.pack.members : []
         limit: 4
         size: 22
-        ringColor: plate.color
     }
 
     Row {
@@ -264,10 +268,10 @@ Item {
                 if (card.working)
                     return card.pack.progress > 0 ? Math.round(card.pack.progress * 100) + "%" : qsTr("Working")
                 if (card.suggested > 0)
-                    return Format.count(card.suggested, qsTr("1 suggestion"), qsTr("%1 suggestions"))
+                    return qsTr("%Ln suggestions", "", card.suggested)
                 if (card.owner)
-                    return card.pack.changeCount === 0 ? qsTr("All pushed") : card.pack.changesKnown ? Format.count(card.pack.changeCount, qsTr("1 change"), qsTr("%1 changes")) : qsTr("Changes to push")
-                return card.pack.updateAvailable ? qsTr("Version %1").arg(card.pack.update.version) : card.pack.ownerUploading ? qsTr("Owner is uploading") : card.pack.unchecked ? qsTr("Version %1, not checked").arg(card.pack.version) : qsTr("Version %1").arg(card.pack.version)
+                    return card.pack.changeCount === 0 ? qsTr("All pushed") : card.pack.changesKnown ? qsTr("%Ln changes", "", card.pack.changeCount) : qsTr("Changes to push")
+                return card.pack.updateAvailable && card.pack.update.onlyLive === true ? qsTr("Changes waiting") : card.pack.updateAvailable ? qsTr("Version %1").arg(card.pack.update.version) : card.pack.ownerUploading ? qsTr("Owner is uploading") : card.pack.unchecked ? qsTr("Version %1, not checked").arg(card.pack.version) : qsTr("Version %1").arg(card.pack.version)
             }
             role: "small"
             tabular: true
@@ -280,7 +284,7 @@ Item {
         id: action
         objectName: card.pack ? "packAction-" + card.pack.packId : ""
         anchors.right: parent.right
-        anchors.rightMargin: 12
+        anchors.rightMargin: 0
         anchors.bottom: parent.bottom
         anchors.bottomMargin: 12
         size: "sm"
@@ -301,12 +305,12 @@ Item {
 
     Rectangle {
         visible: card.working
-        x: 12
+        x: 0
         anchors.bottom: parent.bottom
         anchors.bottomMargin: 4
         height: 2
         radius: 1
-        width: (parent.width - 24) * (card.pack ? card.pack.progress : 0)
+        width: parent.width * (card.pack ? card.pack.progress : 0)
         color: Theme.accent
     }
 }

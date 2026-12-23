@@ -13,15 +13,22 @@ class LauncherHost : public KeeperHost {
     QString account() const override;
     QString device() const override;
     bool online() const override;
+    bool offered() const override;
     void ask(QObject* ctx, const QJsonObject& message, const Callback& then) override;
     QString notes() const override;
     QList<Instance> instances() const override;
     Game gameOf(const QString& instanceId) const override;
     std::function<WorldNeeds()> needsOf(const QString& instanceId) const override;
     bool playing() const override;
+    GoogleDrive* drive() const override { return m_drive; }
 
    private:
     mutable QString m_device;
+    GoogleDrive* m_drive = nullptr;
+    QString m_driveOf;
 };
+
+// The permission for somebody's Google Drive goes from this PC with their account.
+void forgetDriveOf(const QString& account);
 
 }  // namespace PortalAccount

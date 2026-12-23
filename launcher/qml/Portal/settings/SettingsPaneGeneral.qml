@@ -24,7 +24,8 @@ SettingsSection {
             id: languageRow
             label: qsTr("Language")
             description: qsTr("The language Portal speaks, switched as soon as you pick one. Minecraft keeps its own language setting.")
-            keywords: "translation locale english deutsch francais espanol"
+                + (Settings.languagesLeftOut ? " " + qsTr("Languages this system has no font for are left out. Noto Sans CJK adds Chinese, Japanese and Korean.") : "")
+            keywords: "translation locale language english deutsch français español português русский 中文 日本語 한국어"
             store: Settings
             settingKey: "language"
             selectName: "languageSelect"
@@ -46,8 +47,8 @@ SettingsSection {
         }
 
         SettingsToggleRow {
-            label: qsTr("Dates and numbers the way Windows writes them")
-            description: qsTr("Off, they follow the language above. On, they follow your region in Windows, such as 24 hour clocks or a comma before decimals.")
+            label: (Qt.platform.os === "windows" ? qsTr("Dates and numbers the way Windows writes them") : qsTr("Dates and numbers the way your system writes them"))
+            description: (Qt.platform.os === "windows" ? qsTr("Off, they follow the language above. On, they follow your region in Windows, such as 24 hour clocks or a comma before decimals.") : qsTr("Off, they follow the language above. On, they follow the region in your system's settings, such as 24 hour clocks or a comma before decimals."))
             keywords: "locale region format date time number decimal system clock"
             store: pane.more
             settingKey: "systemLocale"
@@ -86,7 +87,7 @@ SettingsSection {
             searchName: qsTr("Check for updates")
             answers: qsTr("what version do i have; is portal up to date; update portal; new version")
             description: phase === "unopened" ? qsTr("A start since the update closed before it opened. If it happens again, go back to %1 and stay there until a fixed version is out.").arg(PortalUpdate.backTo)
-                       : notIn && PortalUpdate.repaired ? qsTr("Something went wrong half way, so the installer repaired Portal. You're on %1.").arg(PortalUpdate.running)
+                       : notIn && PortalUpdate.repaired ? qsTr("Something went wrong halfway, so the installer repaired Portal. You're on %1.").arg(PortalUpdate.running)
                        : notIn ? qsTr("It was undone, so nothing on this PC changed. You're still on %1.").arg(PortalUpdate.running)
                        : back && phase === "failed" ? qsTr("Nothing on this PC was changed.")
                        : back ? qsTr("You stay on it until you choose to go back to updates.")
@@ -189,16 +190,16 @@ SettingsSection {
                     visible: updateRow.phase === "idle" || updateRow.phase === "checking" || updateRow.phase === "current"
                     busy: updateRow.phase === "checking"
                     tone: updateRow.phase === "current" ? "good" : "plain"
-                    iconName: updateRow.phase === "current" ? "circle-check" : "clock"
+                    iconName: updateRow.phase === "current" ? "check" : "clock"
                     text: updateRow.phase === "checking" ? qsTr("Looking for a newer version.")
-                        : updateRow.phase === "current" ? (PortalUpdate.lastCheck > 0 ? qsTr("You are up to date. Checked %1.").arg(Format.ago(PortalUpdate.lastCheck).toLowerCase()) : qsTr("You are up to date."))
-                        : PortalUpdate.lastCheck > 0 ? qsTr("Last checked %1.").arg(Format.ago(PortalUpdate.lastCheck).toLowerCase()) : qsTr("Not checked yet.")
+                        : updateRow.phase === "current" ? (PortalUpdate.lastCheck > 0 ? qsTr("You are up to date. Checked %1.").arg(Format.agoInside(PortalUpdate.lastCheck)) : qsTr("You are up to date."))
+                        : PortalUpdate.lastCheck > 0 ? qsTr("Last checked %1.").arg(Format.agoInside(PortalUpdate.lastCheck)) : qsTr("Not checked yet.")
                 },
                 SettingsNote {
                     // The version on this PC stays said while a newer one is offered.
                     visible: updateRow.phase === "ready" || updateRow.phase === "out" || updateRow.phase === "fetching" || (updateRow.phase === "failed" && updateRow.next.length > 0)
                     iconName: "info"
-                    text: PortalUpdate.lastCheck > 0 ? qsTr("You have Portal %1. Checked %2.").arg(PortalUpdate.running).arg(Format.ago(PortalUpdate.lastCheck).toLowerCase())
+                    text: PortalUpdate.lastCheck > 0 ? qsTr("You have Portal %1. Checked %2.").arg(PortalUpdate.running).arg(Format.agoInside(PortalUpdate.lastCheck))
                                                      : qsTr("You have Portal %1.").arg(PortalUpdate.running)
                 },
                 SettingsNote {
@@ -332,7 +333,7 @@ SettingsSection {
             objectName: "chooseVersionRow"
             label: qsTr("Choose another version")
             answers: qsTr("downgrade portal; go back to an older version; roll back; install a different version")
-            description: qsTr("Opens the installer, to move to an older or newer version and stay on it.")
+            description: qsTr("Opens the installer, to move to an older or newer version and stay on it. Older versions miss the security fixes made since.")
             keywords: "downgrade rollback older previous version pin keep installer change"
             present: Settings.has.updates === true && PortalUpdate.installer
 
@@ -340,6 +341,12 @@ SettingsSection {
                 objectName: "chooseVersionButton"
                 text: qsTr("Choose another version\u2026")
                 onClicked: PortalUpdate.chooseVersion()
+            }
+
+            // An older Portal does not know the sealed file, and finds the accounts without their sign-ins.
+            notes: SettingsNote {
+                visible: Accounts.count > 0 && (Accounts.signInKeeping === "sealed" || Accounts.signInKeeping === "unopened")
+                text: qsTr("An older Portal asks you to sign in again. The sign-ins you have now stay here for when you come back to this version.")
             }
         }
 
@@ -406,8 +413,9 @@ SettingsSection {
         SettingsToggleRow {
             label: qsTr("Keep track of play time")
             answers: qsTr("play time; count my hours")
-            // The total is the launcher's own count; under an hour there is nothing worth saying yet.
-            description: (Settings.totalPlayTime >= 3600 ? qsTr("%1 hours so far, across every instance that counts. ").arg(Format.hours(Settings.totalPlayTime)) : "")
+            // The number Statistics leads with; under an hour there is nothing worth saying yet.
+            readonly property real played: (People.life.total || 0) >= 3600 && !People.life.shared ? People.life.total : Settings.totalPlayTime
+            description: (played >= 3600 ? qsTr("%1 hours so far, across every instance that counts. ").arg(Format.hours(played)) : "")
                          + qsTr("Portal counts the hours you play each instance and shows them on its page. Off, the counters stop where they are.")
             keywords: "playtime hours time played record statistics total"
             store: pane.more

@@ -283,7 +283,7 @@ class InstancePolishTest : public QObject {
                                               QJsonObject{ { "url", "https://cdn/featured.png" }, { "featured", true } },
                                               QJsonObject{ { "url", "https://cdn/last.png" }, { "featured", false } } });
         const PackArt::Answer found = PackArt::pick(project, true);
-        QCOMPARE(found.picture, QStringLiteral("https://cdn/featured.png"));
+        QCOMPARE(found.picture, QStringLiteral("https://cdn/featured.png#cover"));
         // The logo is kept beside whichever picture leads.
         QCOMPARE(found.icon, QStringLiteral("https://cdn/icon.png"));
         // In its full size where the site gives that.
@@ -298,13 +298,30 @@ class InstancePolishTest : public QObject {
     {
         QJsonObject project{ { "icon_url", "https://cdn/icon.png" } };
         project.insert("gallery", QJsonArray{ QJsonObject{ { "url", "https://cdn/first.png" } }, QJsonObject{ { "url", "https://cdn/second.png" } } });
-        QCOMPARE(PackArt::pick(project, true).picture, QStringLiteral("https://cdn/first.png"));
+        QCOMPARE(PackArt::pick(project, true).picture, QStringLiteral("https://cdn/first.png#cover"));
         project.remove(QStringLiteral("gallery"));
         const PackArt::Answer logo = PackArt::pick(project, true);
         QCOMPARE(logo.picture, QStringLiteral("https://cdn/icon.png"));
         QVERIFY(logo.logo);
         project.remove(QStringLiteral("icon_url"));
         QVERIFY(PackArt::pick(project, true).picture.isEmpty());
+    }
+
+    void theFullPictureIsTakenAndMenusAreNot()
+    {
+        QJsonObject project{ { "icon_url", "https://cdn/icon.png" } };
+        project.insert("gallery", QJsonArray{ QJsonObject{ { "url", "https://cdn/a_350.webp" }, { "raw_url", "https://cdn/a.png" }, { "title", "Title screen" } },
+                                              QJsonObject{ { "url", "https://cdn/b_350.webp" }, { "raw_url", "https://cdn/b.png" }, { "title", "A valley" } } });
+        QCOMPARE(PackArt::pick(project, true).picture, QStringLiteral("https://cdn/b.png#cover"));
+        // The menu is still there to fall back on.
+        QCOMPARE(PackArt::pictures(project, true), QStringList({ "https://cdn/b.png#cover", "https://cdn/a.png#cover" }));
+        // An answer that holds the small copy is asked about again, however fresh it is.
+        const qint64 now = 1'800'000'000'000;
+        const PackArt::Answer old = PackArt::fromJson(QJsonObject{ { "at", double(now - 1000) }, { "url", "https://cdn/b_350.webp" }, { "icon", "https://cdn/icon.png" } });
+        QVERIFY(PackArt::due(old, now));
+        PackArt::Answer fresh = PackArt::pick(project, true);
+        fresh.at = now - 1000;
+        QVERIFY(!PackArt::due(PackArt::fromJson(PackArt::toJson(fresh)), now));
     }
 
     void curseforgeReadsItsOwnShape()

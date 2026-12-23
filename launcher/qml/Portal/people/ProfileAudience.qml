@@ -59,6 +59,16 @@ Item {
                         wrapMode: Text.WordWrap
                         elide: Text.ElideNone
                     }
+                    // Said where it is chosen, for as long as nobody has seen the page.
+                    Label {
+                        objectName: "personDoneShows"
+                        visible: People.life.tell === true && lead.value !== "nobody"
+                        width: parent.width
+                        text: qsTr("Nobody has seen it yet. That starts when you press Done.")
+                        color: Theme.textMuted
+                        wrapMode: Text.WordWrap
+                        elide: Text.ElideNone
+                    }
                 }
                 Segmented {
                     id: who
@@ -79,12 +89,16 @@ Item {
                     }
                 }
             }
-            Row {
+            Item {
                 visible: lead.page !== null && lead.page.badges.length > 0
-                spacing: 4
-                Label { anchors.verticalCenter: parent.verticalCenter; text: qsTr("Badges"); color: Theme.textMuted }
+                width: parent.width
+                height: 32
+                Label { anchors.verticalCenter: parent.verticalCenter; text: qsTr("Badges"); role: "strong" }
                 AudienceChip {
                     objectName: "audience-badges"
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    usual: lead.page ? lead.page.usual : ""
                     about: qsTr("your badges")
                     audience: lead.page.who.badges || "friends"
                     onPicked: audience => lead.page.choose("badges", audience)

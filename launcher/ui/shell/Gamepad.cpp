@@ -21,6 +21,10 @@
 
 #include "ShellWindow.h"
 
+#ifdef Q_OS_LINUX
+#include "LinuxJoysticks.h"
+#endif
+
 #ifdef Q_OS_WIN
 #ifndef NOMINMAX
 #define NOMINMAX
@@ -85,7 +89,7 @@ bool readsTrue(const char* name)
 }  // namespace
 
 // The system's way of reading controllers: XInput on Windows, loaded when Portal starts so
-// a system without it still runs.
+// a system without it still runs, and the kernel's joysticks on Linux. Nothing yet on a Mac.
 struct Gamepad::Api {
 #ifdef Q_OS_WIN
     struct State {
@@ -122,6 +126,10 @@ struct Gamepad::Api {
             FreeLibrary(library);
     }
     bool ok() const { return getState != nullptr; }
+#elif defined(Q_OS_LINUX)
+    LinuxJoysticks pads;
+    const bool wanted = !StartupGuard::safeMode() && !qEnvironmentVariableIsSet("PORTAL_NO_CONTROLLER");
+    bool ok() const { return wanted; }
 #else
     bool ok() const { return false; }
 #endif
@@ -209,6 +217,8 @@ void Gamepad::scan()
             pads |= 1u << slot;
     }
     m_pads = pads;
+#elif defined(Q_OS_LINUX)
+    m_pads = m_api->pads.scan() > 0 ? 1u : 0u;
 #endif
     m_lastScan = m_clock.elapsed();
     const bool now = m_pads != 0;
@@ -234,10 +244,11 @@ void Gamepad::poll()
         pace();
         return;
     }
-#ifdef Q_OS_WIN
+#if defined(Q_OS_WIN) || defined(Q_OS_LINUX)
     // Every controller at once: whichever leans furthest steers.
     quint32 buttons = 0;
     qreal lx = 0, ly = 0, rx = 0, ry = 0, lt = 0, rt = 0;
+#ifdef Q_OS_WIN
     const auto stick = [](SHORT v) { return std::clamp(v / 32767.0, -1.0, 1.0); };
     const auto further = [](qreal a, qreal b) { return std::abs(b) > std::abs(a) ? b : a; };
     for (DWORD slot = 0; slot < 4; slot++) {
@@ -256,6 +267,16 @@ void Gamepad::poll()
         lt = std::max(lt, state.leftTrigger / 255.0);
         rt = std::max(rt, state.rightTrigger / 255.0);
     }
+#else
+    const LinuxJoysticks::State state = m_api->pads.read();
+    buttons = state.buttons;
+    lx = state.lx;
+    ly = state.ly;
+    rx = state.rx;
+    ry = state.ry;
+    lt = state.lt;
+    rt = state.rt;
+#endif
     const bool held = buttons != 0 || std::abs(lx) > 0.2 || std::abs(ly) > 0.2 || std::abs(rx) > 0.2 || std::abs(ry) > 0.2 || lt > 0.1 || rt > 0.1;
     if (held)
         m_lastInput = m_clock.elapsed();

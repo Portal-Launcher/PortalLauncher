@@ -202,7 +202,7 @@ void InstanceImportTask::extract(const QString& root)
     setStatus(tr("Extracting modpack"));
 
     // make sure we extract just the pack
-    auto zipTask = makeShared<MMCZip::ExtractZipTask>(m_archivePath, extractDir, root);
+    auto zipTask = makeShared<MMCZip::ExtractZipTask>(m_archivePath, extractDir, root, ArchiveRules::Source::Stranger);
 
     auto progressStep = std::make_shared<TaskStepProgress>();
     connect(zipTask.get(), &Task::finished, this, [this, progressStep] {
@@ -277,7 +277,7 @@ void InstanceImportTask::extractFinished()
 
     // The launcher's own notes of something half done in an instance name files to move and to delete. They mean nothing
     // in a new one, and nobody's zip gets to say it.
-    for (const char* note : { ".portal-swap", ".portal-hunt.json" }) {
+    for (const char* note : { ".portal-swap", ".portal-hunt.json", "portal-runs.json", "portal-frames.txt", "portal-help-undo.json" }) {
         const QString path = FS::PathCombine(m_stagingPath, QLatin1String(note));
         if (const QFileInfo info(path); (info.exists() || info.isSymLink()) && !FS::deletePath(path)) {
             emitFailed(tr("This pack carries notes of another launcher that could not be taken out, so nothing was imported."));
@@ -385,7 +385,7 @@ void InstanceImportTask::processFlame()
     instCreationTask->setOriginalName(originalName(), version());
     // if the icon was specified by user, use that. otherwise pull icon from the pack
     if (m_instIcon == "default") {
-        if (const QString key = takeIcon(m_stagingPath, QString("Flame_%1_Icon").arg(name())); !key.isEmpty()) {
+        if (const QString key = takeIcon(m_stagingPath, SafeNames::plain(QString("Flame_%1_Icon").arg(name()))); !key.isEmpty()) {
             m_instIcon = key;
         }
     }
@@ -438,6 +438,9 @@ void InstanceImportTask::processMultiMC()
 
     // reset time played on import... because packs.
     instance.resetTimePlayed();
+    // Nor is it anybody's past because a file says so.
+    for (const char* key : { "LifetimeOrigin", "LifetimeUndated", "LifetimeOwner" })
+        instance.settings()->reset(key);
     // Unless it was exported with its play time on purpose: that is somebody's own instance on the move.
     if (const auto stats = PlayStats::take(m_stagingPath, QDateTime::currentMSecsSinceEpoch())) {
         instance.settings()->set("totalTimePlayed", stats->totalSeconds);
@@ -509,7 +512,7 @@ void InstanceImportTask::processModrinth()
     instCreationTask->setOriginalName(originalName(), version());
     // if the icon was specified by user, use that. otherwise pull icon from the pack
     if (m_instIcon == "default") {
-        if (const QString key = takeIcon(m_stagingPath, QString("Modrinth_%1_Icon").arg(name())); !key.isEmpty()) {
+        if (const QString key = takeIcon(m_stagingPath, SafeNames::plain(QString("Modrinth_%1_Icon").arg(name()))); !key.isEmpty()) {
             m_instIcon = key;
         }
     }

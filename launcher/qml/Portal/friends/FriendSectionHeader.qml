@@ -9,14 +9,13 @@ Item {
     property int count: 0
     property bool folded: false
     property bool current: false
-    property bool live: false
     // Requests is a heading only; the friend sections fold.
     property bool foldable: true
     property string glyph: ""
 
     signal toggled()
 
-    implicitHeight: 40
+    implicitHeight: 48
 
     Accessible.role: foldable ? Accessible.Button : Accessible.Heading
     Accessible.name: qsTr("%1, %2").arg(title).arg(count)
@@ -37,13 +36,26 @@ Item {
         id: row
         x: 10
         anchors.bottom: parent.bottom
-        anchors.bottomMargin: 9
-        spacing: 8
+        anchors.bottomMargin: 10
+        spacing: 10
 
+        Label {
+            text: header.title
+            role: "heading"
+            anchors.verticalCenter: parent.verticalCenter
+        }
+        Label {
+            text: header.count
+            role: "heading"
+            font.weight: Font.Normal
+            tabular: true
+            color: Theme.textDim
+            anchors.verticalCenter: parent.verticalCenter
+        }
         Icon {
             visible: header.foldable || header.glyph.length > 0
             name: header.foldable ? "chevron-down" : header.glyph
-            size: 14
+            size: 16
             color: hover.hovered && header.foldable ? Theme.text : Theme.textDim
             rotation: header.foldable && header.folded ? -90 : 0
             anchors.verticalCenter: parent.verticalCenter
@@ -52,36 +64,6 @@ Item {
                 NumberAnimation { duration: Theme.normal; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
             }
         }
-        Rectangle {
-            visible: header.live
-            width: 6
-            height: 6
-            radius: 3
-            color: Theme.magenta
-            anchors.verticalCenter: parent.verticalCenter
-        }
-        Label {
-            text: header.title
-            role: "title"
-            anchors.verticalCenter: parent.verticalCenter
-        }
-        Label {
-            text: header.count
-            role: "small"
-            tabular: true
-            color: Theme.textDim
-            anchors.verticalCenter: parent.verticalCenter
-        }
-    }
-
-    Rectangle {
-        anchors.left: row.right
-        anchors.leftMargin: 14
-        anchors.right: parent.right
-        anchors.rightMargin: 10
-        anchors.verticalCenter: row.verticalCenter
-        height: 1
-        color: Theme.line
     }
 
     FocusRing {

@@ -124,7 +124,39 @@ void takePalette(Nbt& nbt, QSet<QByteArray>* here)
     }
 }
 
-void takeSection(Nbt& nbt, QSet<QByteArray>* here, const QHash<int, QByteArray>& numbers)
+// Where mods put land of their own: the structures that start in this chunk.
+void takeStructures(Nbt& nbt, WorldIds* out)
+{
+    Nbt::Type type = Nbt::End;
+    QByteArrayView name;
+    while (nbt.next(&type, &name)) {
+        if (type != Nbt::Compound || (name != QByteArrayView("starts") && name != QByteArrayView("Starts"))) {
+            nbt.skip(type);
+            continue;
+        }
+        Nbt::Type of = Nbt::End;
+        QByteArrayView key;
+        while (nbt.next(&of, &key)) {
+            if (of != Nbt::Compound) {
+                nbt.skip(of);
+                continue;
+            }
+            Nbt::Type inner = Nbt::End;
+            QByteArrayView part;
+            while (nbt.next(&inner, &part)) {
+                if (inner == Nbt::String && part == QByteArrayView("id")) {
+                    // "INVALID" where there could have been one and is none.
+                    if (const QByteArrayView id = nbt.text(); fromMod(id))
+                        out->places[id.toByteArray()]++;
+                } else {
+                    nbt.skip(inner);
+                }
+            }
+        }
+    }
+}
+
+void takeSection(Nbt& nbt, QSet<QByteArray>* here, QSet<QByteArray>* biomes, const QHash<int, QByteArray>& numbers)
 {
     QByteArrayView low;
     QByteArrayView high;
@@ -133,12 +165,13 @@ void takeSection(Nbt& nbt, QSet<QByteArray>* here, const QHash<int, QByteArray>&
     while (nbt.next(&type, &name)) {
         if (type == Nbt::List && name == QByteArrayView("Palette")) {
             takePalette(nbt, here);
-        } else if (type == Nbt::Compound && name == QByteArrayView("block_states")) {
+        } else if (type == Nbt::Compound && (name == QByteArrayView("block_states") || name == QByteArrayView("biomes"))) {
+            QSet<QByteArray>* into = name == QByteArrayView("biomes") ? biomes : here;
             Nbt::Type inner = Nbt::End;
             QByteArrayView part;
             while (nbt.next(&inner, &part)) {
                 if (inner == Nbt::List && part == QByteArrayView("palette"))
-                    takePalette(nbt, here);
+                    takePalette(nbt, into);
                 else
                     nbt.skip(inner);
             }
@@ -168,19 +201,19 @@ void takeSection(Nbt& nbt, QSet<QByteArray>* here, const QHash<int, QByteArray>&
     }
 }
 
-void takeChunk(Nbt& nbt, WorldIds* out, QSet<QByteArray>* here, const QHash<int, QByteArray>& numbers, bool inLevel)
+void takeChunk(Nbt& nbt, WorldIds* out, QSet<QByteArray>* here, QSet<QByteArray>* biomes, const QHash<int, QByteArray>& numbers, bool inLevel)
 {
     Nbt::Type type = Nbt::End;
     QByteArrayView name;
     while (nbt.next(&type, &name)) {
         if (!inLevel && type == Nbt::Compound && name == QByteArrayView("Level")) {
-            takeChunk(nbt, out, here, numbers, true);
+            takeChunk(nbt, out, here, biomes, numbers, true);
         } else if (isList(type, name, "sections", "Sections")) {
             Nbt::Type of = Nbt::End;
             const qint32 count = nbt.list(&of);
             for (qint32 i = 0; i < count && nbt.ok(); i++) {
                 if (of == Nbt::Compound)
-                    takeSection(nbt, here, numbers);
+                    takeSection(nbt, here, biomes, numbers);
                 else
                     nbt.skip(of);
             }
@@ -188,6 +221,11 @@ void takeChunk(Nbt& nbt, WorldIds* out, QSet<QByteArray>* here, const QHash<int,
             takeThings(nbt, out, false);
         } else if (isList(type, name, "Entities", "entities")) {
             takeThings(nbt, out, true);
+        } else if (type == Nbt::Compound && (name == QByteArrayView("structures") || name == QByteArrayView("Structures"))) {
+            takeStructures(nbt, out);
+        } else if (name == QByteArrayView("Biomes")) {
+            out->placesByNumber = true;
+            nbt.skip(type);
         } else {
             nbt.skip(type);
         }
@@ -252,7 +290,10 @@ QByteArray nameIn(const QStringList& parts, qsizetype from, qsizetype cut)
     return (parts.at(1) + QLatin1Char(':') + parts.mid(from).join(QLatin1Char('/')).chopped(cut)).toUtf8();
 }
 
-void readJar(const QString& jar, const QString& shown, KnownIds* out, const QString& temp, int depth, const std::atomic_bool* stop)
+// How much each file has in each namespace.
+using Shares = QHash<QByteArray, QHash<QString, int>>;
+
+void readJar(const QString& jar, const QString& shown, KnownIds* out, Shares* shares, const QString& temp, int depth, const std::atomic_bool* stop)
 {
     int inside = 0;
     QStringList nested;
@@ -278,11 +319,17 @@ void readJar(const QString& jar, const QString& shown, KnownIds* out, const QStr
             else if (parts.at(2) == QLatin1String("models") && parts.at(3) == QLatin1String("item") && parts.size() > 4)
                 out->things.insert(nameIn(parts, 4, 5));
         }
-        if (parts.size() > 2 && (parts.at(0) == QLatin1String("assets") || parts.at(0) == QLatin1String("data"))) {
-            const QByteArray space = parts.at(1).toUtf8();
-            if (!out->spaces.contains(space))
-                out->spaces.insert(space, shown);
+        if (parts.size() > 3 && parts.at(0) == QLatin1String("data") && name.endsWith(QLatin1String(".json"))) {
+            const QString& kind = parts.at(2);
+            const QString& of = parts.at(3);
+            if (kind == QLatin1String("dimension"))
+                out->places.insert(nameIn(parts, 3, 5));
+            else if (parts.size() > 4 && kind == QLatin1String("worldgen") && (of == QLatin1String("biome") || of.contains(QLatin1String("structure"))))
+                out->places.insert(nameIn(parts, 4, 5));
         }
+        // Pictures and words are a mod's own. Data is as often written for somebody else's.
+        if (parts.size() > 2 && (parts.at(0) == QLatin1String("assets") || parts.at(0) == QLatin1String("data")))
+            (*shares)[parts.at(1).toUtf8()][shown] += parts.at(0) == QLatin1String("assets") ? 20 : 1;
         if (auto skipped = file->skip(); !skipped)
             return std::unexpected{ skipped.error() };
         return enough;
@@ -290,7 +337,7 @@ void readJar(const QString& jar, const QString& shown, KnownIds* out, const QStr
     if (!done && !(stop && stop->load(std::memory_order_relaxed)))
         out->unread.append(shown);
     for (const QString& copy : std::as_const(nested)) {
-        readJar(copy, shown, out, temp, depth + 1, stop);
+        readJar(copy, shown, out, shares, temp, depth + 1, stop);
         QFile::remove(copy);
     }
 }
@@ -319,18 +366,23 @@ void WorldIds::operator+=(const WorldIds& other)
     add(&blocks, other.blocks);
     add(&things, other.things);
     add(&creatures, other.creatures);
+    add(&places, other.places);
     add(&carried, other.carried);
     chunks += other.chunks;
     unread += other.unread;
+    placesByNumber |= other.placesByNumber;
 }
 
 bool addChunk(QByteArrayView bytes, WorldIds* out, const QHash<int, QByteArray>& numbers)
 {
     Nbt nbt(bytes);
     QSet<QByteArray> here;
+    QSet<QByteArray> biomes;
     if (!nbt.enterRoot())
         return false;
-    takeChunk(nbt, out, &here, numbers, false);
+    takeChunk(nbt, out, &here, &biomes, numbers, false);
+    for (const QByteArray& id : std::as_const(biomes))
+        out->places[id]++;
     for (const QByteArray& id : std::as_const(here))
         out->blocks[id]++;
     return nbt.ok();
@@ -393,6 +445,11 @@ WorldIds idsOf(const QString& world, const Content& content, const std::atomic_b
     std::sort(todo.begin(), todo.end(), [](const Work& a, const Work& b) { return a.size > b.size; });
 
     WorldIds out = playersOf(world);
+    for (const Dimension& dimension : content.dimensions) {
+        // One from before 1.16 has its folder's name instead, which says nothing about whose it is.
+        if (!dimension.leftBehind && !dimension.id.startsWith(QLatin1String("dim:")) && fromMod(dimension.id.toUtf8()))
+            out.places[dimension.id.toUtf8()]++;
+    }
     const QHash<int, QByteArray> numbers = numbersOf(world);
     QMutex lock;
     std::atomic_int next{ 0 };
@@ -426,11 +483,21 @@ WorldIds idsOf(const QString& world, const Content& content, const std::atomic_b
 KnownIds idsIn(const QStringList& jars, const std::atomic_bool* stop)
 {
     KnownIds out;
+    Shares shares;
     const QTemporaryDir temp;
     for (const QString& jar : jars) {
         if (stop && stop->load(std::memory_order_relaxed))
             break;
-        readJar(jar, QFileInfo(jar).fileName(), &out, temp.path(), 0, stop);
+        readJar(jar, QFileInfo(jar).fileName(), &out, &shares, temp.path(), 0, stop);
+    }
+    for (auto space = shares.constBegin(); space != shares.constEnd(); ++space) {
+        QString owner;
+        for (auto file = space->constBegin(); file != space->constEnd(); ++file) {
+            const int most = space->value(owner);
+            if (*file > most || (*file == most && file.key() < owner))
+                owner = file.key();
+        }
+        out.spaces.insert(space.key(), owner);
     }
     return out;
 }

@@ -189,6 +189,8 @@ void countObjects()
         return;
     counting = true;
     g_trackAll = !qEnvironmentVariableIsEmpty("PORTAL_UI_ALLOBJECTS");
+    // With PORTAL_UI_ORIGINS the trace runs from the very start, so a "wakes" step can say where a timer was made.
+    g_tracing = !qEnvironmentVariableIsEmpty("PORTAL_UI_ORIGINS");
     g_nextMade =reinterpret_cast<QHooks::AddQObjectCallback>(qtHookData[QHooks::AddQObject]);
     g_nextGone = reinterpret_cast<QHooks::RemoveQObjectCallback>(qtHookData[QHooks::RemoveQObject]);
     qtHookData[QHooks::AddQObject] = reinterpret_cast<quintptr>(&objectMade);
@@ -320,6 +322,29 @@ QJsonArray origins(int top)
     return out;
 }
 
+// Where a traced object was made, the nearest callers first. Nothing when it was not traced.
+QString madeAt([[maybe_unused]] const QObject* object)
+{
+    QStringList parts;
+#ifdef Q_OS_WIN
+    Origin origin;
+    {
+        QMutexLocker lock(&g_originLock);
+        // The last one: an address is used again once an object is gone.
+        const auto found = std::find_if(g_origins.crbegin(), g_origins.crend(), [object](const Origin& one) { return one.object == object; });
+        if (found == g_origins.crend())
+            return {};
+        origin = *found;
+    }
+    for (int i = 0; i < origin.count && parts.size() < 8; i++) {
+        const QString name = frameName(origin.frames[i]);
+        if (!name.startsWith(QLatin1String("Qt6Core!")))
+            parts.append(name);
+    }
+#endif
+    return parts.join(QStringLiteral(" < "));
+}
+
 // What wakes the window's thread while a "wakes" step runs: timer events by who gets them,
 // queued calls and other events by kind, and the messages Windows sends.
 QString whoIs(const QObject* object)
@@ -334,6 +359,20 @@ QString whoIs(const QObject* object)
         name += QLatin1Char(' ') + context->baseUrl().fileName() + (data && data->lineNumber ? QLatin1Char(':') + QString::number(data->lineNumber) : QString());
     } else if (object->parent()) {
         name += QStringLiteral(" in ") + kindOf(object->parent());
+    } else if (const auto* timer = qobject_cast<const QTimer*>(object)) {
+        // A member of its owner has no parent: whoever listens to it says whose it is.
+        const QObjectList listening = QObjectPrivate::get(const_cast<QTimer*>(timer))->receiverList("timeout()");
+        name += QStringLiteral(" every %1 ms").arg(timer->interval());
+        for (const QObject* one : listening)
+            name += QStringLiteral(" for ") + kindOf(one);
+        if (listening.isEmpty()) {
+            static QHash<const QObject*, QString> known;  // the stack is only named once, a busy timer asks often
+            auto place = known.constFind(object);
+            if (place == known.cend())
+                place = known.insert(object, madeAt(object));
+            if (!place->isEmpty())
+                name += QStringLiteral(" made at ") + *place;
+        }
     }
     return name;
 }

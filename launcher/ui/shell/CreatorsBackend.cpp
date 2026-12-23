@@ -9,9 +9,11 @@
 #include <QLocale>
 #include <QPointer>
 #include <QSaveFile>
+#include <QSet>
 #include <QUrlQuery>
 
 #include <algorithm>
+#include <functional>
 
 #include "Application.h"
 #include "DiscoverBackend.h"
@@ -33,6 +35,8 @@ namespace {
 
 constexpr double kDayMs = 24.0 * 60 * 60 * 1000;
 constexpr double kCheckEvery = kDayMs / 4;
+// Sooner when somebody's work could not be asked about.
+constexpr double kCheckAgain = kDayMs / 48;
 // What is older than this is no news.
 constexpr double kNews = 30 * kDayMs;
 const QString kUser = QStringLiteral("modrinth:u:");
@@ -53,7 +57,10 @@ double when(const QJsonValue& value)
 QUrl search(const QStringList& any, const QString& index, int limit)
 {
     QUrl url(Discovery::modrinthBase() + QStringLiteral("/search"));
-    const QByteArray facets = QJsonDocument(QJsonArray{ QJsonArray::fromStringList(any) }).toJson(QJsonDocument::Compact);
+    // Appended, not braced: a list braced around one list is that list again.
+    QJsonArray all;
+    all.append(QJsonArray::fromStringList(any));
+    const QByteArray facets = QJsonDocument(all).toJson(QJsonDocument::Compact);
     QUrlQuery query;
     query.addQueryItem(QStringLiteral("facets"), QString::fromLatin1(QUrl::toPercentEncoding(QString::fromUtf8(facets))));
     query.addQueryItem(QStringLiteral("index"), index);
@@ -70,18 +77,38 @@ QUrl modrinth3(const QString& path)
     return QUrl(base + path);
 }
 
-QUrl flameWork(const QString& author)
+// The last updated first, or the most downloaded.
+QUrl flameWork(const QString& author, bool latest)
 {
     QUrl url(Discovery::curseforgeBase() + QStringLiteral("/mods/search"));
     QUrlQuery query;
     query.addQueryItem(QStringLiteral("gameId"), QStringLiteral("432"));
     query.addQueryItem(QStringLiteral("authorId"), author);
-    // Last updated first.
-    query.addQueryItem(QStringLiteral("sortField"), QStringLiteral("3"));
+    query.addQueryItem(QStringLiteral("sortField"), latest ? QStringLiteral("3") : QStringLiteral("6"));
     query.addQueryItem(QStringLiteral("sortOrder"), QStringLiteral("desc"));
     query.addQueryItem(QStringLiteral("pageSize"), QStringLiteral("50"));
     url.setQuery(query);
     return url;
+}
+
+// How many there are, of which an answer holds the first.
+int totalOf(const QByteArray& body, bool flame)
+{
+    const QJsonObject root = QJsonDocument::fromJson(body).object();
+    return flame ? root.value(QStringLiteral("pagination")).toObject().value(QStringLiteral("totalCount")).toInt() : root.value(QStringLiteral("total_hits")).toInt();
+}
+
+// CurseForge has no address for a person, but each project carries its makers' names and faces.
+QPair<QString, QString> flameMaker(const QByteArray& body, const QString& id)
+{
+    for (const QJsonValue& value : QJsonDocument::fromJson(body).object().value(QStringLiteral("data")).toArray()) {
+        for (const QJsonValue& one : value.toObject().value(QStringLiteral("authors")).toArray()) {
+            const QJsonObject author = one.toObject();
+            if (QString::number(static_cast<qint64>(author.value(QStringLiteral("id")).toDouble())) == id)
+                return { author.value(QStringLiteral("name")).toString(), Discovery::imageUrl(author.value(QStringLiteral("avatarUrl")).toString()) };
+        }
+    }
+    return {};
 }
 
 QString flameType(const QJsonObject& mod)
@@ -150,12 +177,19 @@ QString agoText(double at)
     return days <= 0 ? CreatorsBackend::tr("today") : days == 1 ? CreatorsBackend::tr("yesterday") : CreatorsBackend::tr("%1 days ago").arg(days);
 }
 
+QString onDay(double at)
+{
+    const QDate day = QDateTime::fromMSecsSinceEpoch(static_cast<qint64>(at)).date();
+    return day.daysTo(QDate::currentDate()) < 14 ? agoText(at) : QLocale().toString(day, QStringLiteral("d MMM yyyy"));
+}
+
 }  // namespace
 
 // One look at everybody's work. Every question it waits for counts one.
 struct CreatorsBackend::Round {
     int left = 1;
     bool reached = false;
+    QSet<QString> failed;  // creators whose work is not known this time
     QHash<QString, QPair<QString, Row>> rows;  // Modrinth version ID → creator and project
     QList<Release> found;
 };
@@ -367,7 +401,7 @@ void CreatorsBackend::loadReleases()
         return;
     const QJsonObject root = QJsonDocument::fromJson(file.readAll()).object();
     m_checked = root.value(QStringLiteral("checked")).toDouble();
-    m_said = root.value(QStringLiteral("said")).toDouble();
+    m_told = root.value(QStringLiteral("told")).toObject();
     for (const QJsonValue& value : root.value(QStringLiteral("releases")).toArray()) {
         const QJsonObject one = value.toObject();
         m_releases.append({ one.value(QStringLiteral("creator")).toString(), one.value(QStringLiteral("hit")).toObject().toVariantMap(), one.value(QStringLiteral("version")).toString(),
@@ -385,7 +419,7 @@ void CreatorsBackend::saveReleases() const
     QSaveFile file(path);
     if (!file.open(QIODevice::WriteOnly))
         return;
-    file.write(QJsonDocument(QJsonObject{ { "checked", m_checked }, { "said", m_said }, { "releases", releases } }).toJson(QJsonDocument::Compact));
+    file.write(QJsonDocument(QJsonObject{ { "checked", m_checked }, { "told", m_told }, { "releases", releases } }).toJson(QJsonDocument::Compact));
     file.commit();
 }
 
@@ -401,12 +435,14 @@ void CreatorsBackend::check(bool force)
     };
     // Everybody on Modrinth in one question for each fifty; the site searches them by name.
     QStringList names;
+    QStringList people;
     for (auto it = m_all.begin(); it != m_all.end(); ++it) {
         if (!it.value().isObject())
             continue;
         const QString key = it.key();
         if (key.startsWith(kUser)) {
             names.append(QStringLiteral("author:") + it.value().toObject().value(QStringLiteral("name")).toString());
+            people.append(key);
         } else if (key.startsWith(kGroup)) {
             round->left++;
             Discovery::fetch(this, modrinth3(QStringLiteral("/organization/%1/projects").arg(key.mid(kGroup.size()))), [this, round, settle, key](const Discovery::Reply& reply) {
@@ -416,11 +452,15 @@ void CreatorsBackend::check(bool force)
                         ids.append(QStringLiteral("project_id:") + project.toObject().value(QStringLiteral("id")).toString());
                 }
                 round->reached = round->reached || reply.ok;
+                if (!reply.ok && reply.status != 404)
+                    round->failed.insert(key);
                 if (ids.isEmpty()) {
                     settle();
                     return;
                 }
                 Discovery::fetch(this, search(ids.mid(0, 100), QStringLiteral("updated"), 40), [round, settle, key](const Discovery::Reply& answer) {
+                    if (!answer.ok)
+                        round->failed.insert(key);
                     for (const Row& row : answer.ok ? modrinthRows(answer.body) : QList<Row>())
                         round->rows.insert(row.latest, { key, row });
                     settle();
@@ -428,8 +468,10 @@ void CreatorsBackend::check(bool force)
             });
         } else if (key.startsWith(kFlame)) {
             round->left++;
-            Discovery::fetch(this, flameWork(key.mid(kFlame.size())), [round, settle, key](const Discovery::Reply& reply) {
+            Discovery::fetch(this, flameWork(key.mid(kFlame.size()), true), [round, settle, key](const Discovery::Reply& reply) {
                 round->reached = round->reached || reply.ok;
+                if (!reply.ok && reply.status != 404)
+                    round->failed.insert(key);
                 for (const Row& row : reply.ok ? flameRows(reply.body) : QList<Row>()) {
                     if (now() - row.when < kNews)
                         round->found.append({ key, row.hit, row.latest, row.when, now() - row.hit.value(QStringLiteral("created")).toDouble() < kNews && row.when - row.hit.value(QStringLiteral("created")).toDouble() < kDayMs });
@@ -440,8 +482,10 @@ void CreatorsBackend::check(bool force)
     }
     for (qsizetype at = 0; at < names.size(); at += 50) {
         round->left++;
-        Discovery::fetch(this, search(names.mid(at, 50), QStringLiteral("updated"), 100), [this, round, settle](const Discovery::Reply& reply) {
+        Discovery::fetch(this, search(names.mid(at, 50), QStringLiteral("updated"), 100), [this, round, settle, asked = people.mid(at, 50)](const Discovery::Reply& reply) {
             round->reached = round->reached || reply.ok;
+            if (!reply.ok)
+                round->failed.unite(QSet<QString>(asked.begin(), asked.end()));
             for (const Row& row : reply.ok ? modrinthRows(reply.body) : QList<Row>()) {
                 // The name is only how they are found; who it is, is the ID. A project of a group is the group's.
                 const QString person = kUser + row.hit.value(QStringLiteral("authorId")).toString();
@@ -462,45 +506,72 @@ void CreatorsBackend::readVersions(const std::shared_ptr<Round>& round)
         m_checking = false;
         return;
     }
-    const QStringList ids = round->rows.keys().mid(0, 100);
-    if (ids.isEmpty()) {
-        take(round->found);
+    const QStringList all = round->rows.keys();
+    if (all.isEmpty()) {
+        take(round);
         return;
     }
-    QUrl url(Discovery::modrinthBase() + QStringLiteral("/versions"));
-    QUrlQuery query;
-    query.addQueryItem(QStringLiteral("ids"), QString::fromLatin1(QUrl::toPercentEncoding(QString::fromUtf8(QJsonDocument(QJsonArray::fromStringList(ids)).toJson(QJsonDocument::Compact)))));
-    url.setQuery(query);
-    Discovery::fetch(this, url, [this, round](const Discovery::Reply& reply) {
-        for (const QJsonValue& value : reply.ok ? QJsonDocument::fromJson(reply.body).array() : QJsonArray()) {
-            const QJsonObject version = value.toObject();
-            const auto row = round->rows.constFind(version.value(QStringLiteral("id")).toString());
-            const double at = when(version.value(QStringLiteral("date_published")));
-            if (row == round->rows.constEnd() || now() - at > kNews)
-                continue;
-            const double created = row->second.hit.value(QStringLiteral("created")).toDouble();
-            round->found.append({ row->first, row->second.hit, version.value(QStringLiteral("version_number")).toString(), at, now() - created < kNews && at - created < 2 * kDayMs });
-        }
-        take(round->found);
-    });
+    round->left = static_cast<int>((all.size() + 99) / 100);
+    for (qsizetype from = 0; from < all.size(); from += 100) {
+        const QStringList ids = all.mid(from, 100);
+        QUrl url(Discovery::modrinthBase() + QStringLiteral("/versions"));
+        QUrlQuery query;
+        query.addQueryItem(QStringLiteral("ids"), QString::fromLatin1(QUrl::toPercentEncoding(QString::fromUtf8(QJsonDocument(QJsonArray::fromStringList(ids)).toJson(QJsonDocument::Compact)))));
+        url.setQuery(query);
+        Discovery::fetch(this, url, [this, round, ids](const Discovery::Reply& reply) {
+            if (!reply.ok) {
+                for (const QString& id : ids)
+                    round->failed.insert(round->rows.value(id).first);
+            }
+            for (const QJsonValue& value : reply.ok ? QJsonDocument::fromJson(reply.body).array() : QJsonArray()) {
+                const QJsonObject version = value.toObject();
+                const auto row = round->rows.constFind(version.value(QStringLiteral("id")).toString());
+                const double at = when(version.value(QStringLiteral("date_published")));
+                if (row == round->rows.constEnd() || now() - at > kNews)
+                    continue;
+                const double created = row->second.hit.value(QStringLiteral("created")).toDouble();
+                round->found.append({ row->first, row->second.hit, version.value(QStringLiteral("version_number")).toString(), at, now() - created < kNews && at - created < 2 * kDayMs });
+            }
+            if (--round->left == 0)
+                take(round);
+        });
+    }
 }
 
-void CreatorsBackend::take(const QList<Release>& found)
+void CreatorsBackend::take(const std::shared_ptr<Round>& round)
 {
     m_checking = false;
-    m_releases = found;
-    std::sort(m_releases.begin(), m_releases.end(), [](const Release& a, const Release& b) { return a.when > b.when; });
-    m_checked = now();
-    double newest = m_said;
+    // Whoever could not be asked about keeps what was known of them.
+    round->found.removeIf([&round](const Release& one) { return round->failed.contains(one.creator); });
     for (const Release& one : std::as_const(m_releases)) {
-        newest = std::max(newest, one.when);
-        // Only what came out after they were followed, and nothing on the first look of all.
-        const QJsonObject creator = m_all.value(one.creator).toObject();
-        if (m_said <= 0 || one.when <= m_said || one.when <= creator.value(QStringLiteral("at")).toDouble())
-            continue;
-        announce(one, creator.value(QStringLiteral("name")).toString());
+        if (round->failed.contains(one.creator) && now() - one.when < kNews)
+            round->found.append(one);
     }
-    m_said = newest > 0 ? newest : now();
+    m_releases = round->found;
+    std::sort(m_releases.begin(), m_releases.end(), [](const Release& a, const Release& b) { return a.when > b.when; });
+    m_checked = round->failed.isEmpty() ? now() : now() - kCheckEvery + kCheckAgain;
+    QJsonObject told;
+    for (auto it = m_all.begin(); it != m_all.end(); ++it) {
+        const QString key = it.key();
+        if (!it.value().isObject())
+            continue;
+        if (round->failed.contains(key)) {
+            if (m_told.contains(key))
+                told.insert(key, m_told.value(key));
+            continue;
+        }
+        // Nothing is said on the first look at somebody's work: all of it was there before they were followed.
+        const double before = m_told.value(key).toDouble();
+        double newest = before > 0 ? before : now();
+        for (const Release& one : std::as_const(m_releases)) {
+            if (one.creator != key || before <= 0 || one.when <= before)
+                continue;
+            newest = std::max(newest, one.when);
+            announce(one, it.value().toObject().value(QStringLiteral("name")).toString());
+        }
+        told.insert(key, newest);
+    }
+    m_told = told;
     saveReleases();
     m_store->liveChanged();
     m_revision++;
@@ -561,31 +632,75 @@ void CreatorsBackend::open(const QVariantMap& creator)
     showPage(QStringLiteral("loading"));
 
     const auto problem = [this](const Discovery::Reply& reply) { showPage(reply.problem == QLatin1String("offline") ? QStringLiteral("offline") : reply.status == 404 ? QStringLiteral("gone") : QStringLiteral("failed")); };
-    const auto fill = [this](QList<Row> rows) {
+    // They may have changed their name or picture since they were followed.
+    const auto known = [this, key](const QString& name, const QString& face) {
+        m_page.insert(QStringLiteral("name"), name);
+        m_page.insert(QStringLiteral("face"), face);
+        QJsonObject kept = m_all.value(key).toObject();
+        if (kept.isEmpty() || (kept.value(QStringLiteral("name")).toString() == name && kept.value(QStringLiteral("face")).toString() == face))
+            return;
+        kept.insert(QStringLiteral("name"), name);
+        kept.insert(QStringLiteral("face"), face);
+        set(key, kept);
+    };
+    const auto fill = [this](QList<Row> rows, int total) {
         // The best known first: that is who they are to most people.
         std::stable_sort(rows.begin(), rows.end(), [](const Row& a, const Row& b) { return a.hit.value(QStringLiteral("downloads")).toDouble() > b.hit.value(QStringLiteral("downloads")).toDouble(); });
         QVariantList items;
         for (const Row& row : std::as_const(rows)) {
             m_discover->know(row.hit);
-            items.append(QVariantMap{ { "hit", row.hit }, { "why", tr("Updated %1").arg(QLocale().toString(QDateTime::fromMSecsSinceEpoch(static_cast<qint64>(row.when)).date(), QLocale::ShortFormat)) } });
+            items.append(QVariantMap{ { "hit", row.hit }, { "why", tr("Updated %1").arg(onDay(row.when)) } });
         }
+        m_page.insert(QStringLiteral("total"), qMax(total, static_cast<int>(items.size())));
         m_page.insert(QStringLiteral("items"), items);
         showPage(QStringLiteral("ready"));
     };
-    if (key.startsWith(kFlame)) {
-        Discovery::fetchKept(this, flameWork(key.mid(kFlame.size())), [this, round, problem, fill](const Discovery::Reply& reply) {
+    // The best known, and where that is not everything the latest too, so both orders tell the truth.
+    const auto work = [this, round, problem, fill](bool flame, const std::function<QUrl(bool latest)>& address, int total, std::function<void(const QByteArray&)> first) {
+        const auto rowsOf = [flame](const QByteArray& body) { return flame ? flameRows(body) : modrinthRows(body); };
+        const QUrl latest = address(true);
+        Discovery::fetchKept(this, address(false), [this, round, problem, fill, rowsOf, latest, flame, total, first = std::move(first)](const Discovery::Reply& answer) {
             if (round != m_pageRound)
                 return;
-            if (reply.ok)
-                fill(flameRows(reply.body));
-            else
-                problem(reply);
+            if (!answer.ok) {
+                problem(answer);
+                return;
+            }
+            if (first)
+                first(answer.body);
+            const QList<Row> best = rowsOf(answer.body);
+            const int all = qMax(total, totalOf(answer.body, flame));
+            fill(best, all);
+            if (all <= best.size())
+                return;
+            Discovery::fetchKept(this, latest, [this, round, fill, rowsOf, best, all](const Discovery::Reply& more) {
+                if (round != m_pageRound || !more.ok)
+                    return;
+                QList<Row> rows = best;
+                QSet<QString> there;
+                for (const Row& row : best)
+                    there.insert(row.hit.value(QStringLiteral("id")).toString());
+                for (const Row& row : rowsOf(more.body)) {
+                    if (!there.contains(row.hit.value(QStringLiteral("id")).toString()))
+                        rows.append(row);
+                }
+                if (rows.size() > best.size())
+                    fill(rows, all);
+            });
+        });
+    };
+    if (key.startsWith(kFlame)) {
+        const QString author = key.mid(kFlame.size());
+        work(true, [author](bool latest) { return flameWork(author, latest); }, 0, [known, author](const QByteArray& body) {
+            const auto [name, face] = flameMaker(body, author);
+            if (!name.isEmpty())
+                known(name, face);
         });
         return;
     }
     const bool group = key.startsWith(kGroup);
     const QString id = key.mid(group ? kGroup.size() : kUser.size());
-    Discovery::fetchKept(this, modrinth3((group ? QStringLiteral("/organization/") : QStringLiteral("/user/")) + id), [this, round, group, id, key, problem, fill](const Discovery::Reply& reply) {
+    Discovery::fetchKept(this, modrinth3((group ? QStringLiteral("/organization/") : QStringLiteral("/user/")) + id), [this, round, group, id, known, work, problem, fill](const Discovery::Reply& reply) {
         if (round != m_pageRound)
             return;
         if (!reply.ok) {
@@ -595,32 +710,17 @@ void CreatorsBackend::open(const QVariantMap& creator)
         const QJsonObject who = QJsonDocument::fromJson(reply.body).object();
         const QString name = who.value(group ? QStringLiteral("name") : QStringLiteral("username")).toString();
         const QString face = who.value(group ? QStringLiteral("icon_url") : QStringLiteral("avatar_url")).toString();
-        m_page.insert(QStringLiteral("name"), name);
-        m_page.insert(QStringLiteral("face"), Discovery::imageUrl(face));
+        known(name, Discovery::imageUrl(face));
         m_page.insert(QStringLiteral("about"), who.value(group ? QStringLiteral("description") : QStringLiteral("bio")).toString());
         emit pageChanged();
-        // They may have changed their name or picture since they were followed.
-        QJsonObject kept = m_all.value(key).toObject();
-        if (!kept.isEmpty() && (kept.value(QStringLiteral("name")).toString() != name || kept.value(QStringLiteral("face")).toString() != Discovery::imageUrl(face))) {
-            kept.insert(QStringLiteral("name"), name);
-            kept.insert(QStringLiteral("face"), Discovery::imageUrl(face));
-            set(key, kept);
-        }
-        const auto work = [this, round, problem, fill](const QStringList& any) {
-            Discovery::fetchKept(this, search(any, QStringLiteral("downloads"), 100), [this, round, problem, fill](const Discovery::Reply& answer) {
-                if (round != m_pageRound)
-                    return;
-                if (answer.ok)
-                    fill(modrinthRows(answer.body));
-                else
-                    problem(answer);
-            });
+        const auto ask = [work](const QStringList& any, int total) {
+            work(false, [any](bool latest) { return search(any, latest ? QStringLiteral("updated") : QStringLiteral("downloads"), 100); }, total, {});
         };
         if (!group) {
-            work({ QStringLiteral("author:") + name });
+            ask({ QStringLiteral("author:") + name }, 0);
             return;
         }
-        Discovery::fetchKept(this, modrinth3(QStringLiteral("/organization/%1/projects").arg(id)), [this, round, work, problem, fill](const Discovery::Reply& answer) {
+        Discovery::fetchKept(this, modrinth3(QStringLiteral("/organization/%1/projects").arg(id)), [this, round, ask, problem, fill](const Discovery::Reply& answer) {
             if (round != m_pageRound)
                 return;
             if (!answer.ok) {
@@ -631,9 +731,9 @@ void CreatorsBackend::open(const QVariantMap& creator)
             for (const QJsonValue& project : QJsonDocument::fromJson(answer.body).array())
                 ids.append(QStringLiteral("project_id:") + project.toObject().value(QStringLiteral("id")).toString());
             if (ids.isEmpty())
-                fill({});
+                fill({}, 0);
             else
-                work(ids.mid(0, 100));
+                ask(ids.mid(0, 100), static_cast<int>(ids.size()));
         });
     });
 }

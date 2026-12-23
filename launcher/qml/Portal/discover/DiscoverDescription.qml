@@ -1,4 +1,5 @@
 import QtQuick
+import Portal.Backend
 
 // The description of the project on the sheet. Made once and kept: a new
 // project hands the same browser new text. WebEngine is available on the
@@ -6,6 +7,7 @@ import QtQuick
 // description with Qt's text renderer.
 Loader {
     id: view
+    property Item host: null
     property var hit: null
     property var project: null
     // Where the description itself stands: "loading", "ready" or "error", and the kind of failure.
@@ -18,6 +20,10 @@ Loader {
     signal shown()
 
     Component.onCompleted: {
+        if (Settings.has.webPages === false) {
+            source = "DiscoverPlainDescription.qml"
+            return
+        }
         const browser = Qt.createComponent("DiscoverWebDescription.qml")
         if (browser.status === Component.Ready)
             sourceComponent = browser
@@ -27,6 +33,7 @@ Loader {
         }
     }
     onLoaded: {
+        item.host = Qt.binding(() => view.host)
         item.hit = Qt.binding(() => view.hit)
         item.project = Qt.binding(() => view.project)
         item.partState = Qt.binding(() => view.partState)

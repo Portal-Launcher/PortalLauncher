@@ -9,6 +9,8 @@ Dialog {
     id: follows
     objectName: "followsDialog"
 
+    signal chooseRequested()
+
     property bool followers: false
     readonly property var lists: People.follows || ({})
     readonly property var shown: (followers ? lists.followers : lists.following) || []
@@ -16,7 +18,7 @@ Dialog {
     readonly property bool failed: (lists.state === "failed" || lists.state === "offline") && shown.length === 0
 
     width: Math.min(460, (parent ? parent.width : 460) - 32)
-    title: qsTr("Following")
+    title: followers ? qsTr("Followers") : qsTr("Following")
     subtitle: followers ? qsTr("They see what you made public, and nothing more.") : qsTr("You hear about what they make public, like their reviews.")
 
     onAboutToShow: People.loadFollows(followers)
@@ -68,7 +70,6 @@ Dialog {
                     x: 6
                     width: Math.min(implicitWidth, row.width - remove.width - 24)
                     anchors.verticalCenter: parent.verticalCenter
-                    ground: Theme.raised
                     uuid: row.modelData.id
                     name: row.modelData.name
                     badges: row.modelData.badges || []
@@ -97,12 +98,22 @@ Dialog {
             bottomPadding: 8
             text: follows.lists.state === "offline" ? qsTr("Portal can't be reached, so this list can't be shown.")
                 : follows.failed ? qsTr("The list could not be read. Try again in a moment.")
-                : follows.followers ? qsTr("Nobody yet. Only people who can see something of you can follow you: set a part of your profile to everybody and they can.")
+                : follows.followers ? qsTr("Nobody yet. Only people who can see something of you can follow you: set a part of your profile to Everyone and they can.")
                 : qsTr("Nobody yet. On the profile of somebody who isn't your friend, press Follow.")
             color: Theme.textMuted
             wrapMode: Text.WordWrap
             elide: Text.ElideNone
             lineHeight: 1.25
+        }
+        Button {
+            objectName: "followsChoose"
+            variant: "primary"
+            visible: follows.followers && !follows.loading && !follows.failed && follows.shown.length === 0
+            text: qsTr("Choose who sees what")
+            onClicked: {
+                follows.close()
+                follows.chooseRequested()
+            }
         }
     }
 
@@ -112,11 +123,6 @@ Dialog {
             text: qsTr("Try again")
             iconName: "refresh-cw"
             onClicked: People.loadFollows(follows.followers)
-        },
-        Button {
-            objectName: "followsDone"
-            text: qsTr("Done")
-            onClicked: follows.close()
         }
     ]
 }

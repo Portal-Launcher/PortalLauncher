@@ -26,10 +26,13 @@ Item {
     }
     function act(id, key) {
         switch (key) {
+        case "drive": sheet(drive).show(id); break
+        case "driveLeave": sheet(driveLeave).open(); break
         case "show": show(id); break
         case "play": SharedWorlds.play(id); break
         case "join": SharedWorlds.join(id); break
         case "again": SharedWorlds.again(id); break
+        case "letGo": SharedWorlds.letGo(id); break
         case "add": {
             const world = SharedWorlds.world(id)
             Friends.add(world.who, world.whoId)
@@ -48,6 +51,7 @@ Item {
     Connections {
         target: SharedWorlds
         function onShowWanted(id) { sheets.show(id) }
+        function onDriveWanted(id) { sheets.sheet(drive).show(id) }
         function onPlaceWanted(id, options) { sheets.sheet(place).ask(id, options) }
         function onDiffers(id, scriptsOnly) {
             const world = SharedWorlds.world(id)
@@ -74,7 +78,7 @@ Item {
     Connections {
         target: Library
         function onWorldsAtStake(instanceId, name, worlds, forGood) {
-            sheets.sheet(stake).ask(worlds.length === 1 ? qsTr("Delete %1 with the last evening in %2?").arg(name).arg(worlds[0]) : qsTr("Delete %1 with the last evening in %2 worlds?").arg(name).arg(worlds.length),
+            sheets.sheet(stake).ask(worlds.length === 1 ? qsTr("Delete %1 with the last evening in %2?").arg(name).arg(worlds[0]) : qsTr("Delete %1 with the last evening in %Ln worlds?", "", worlds.length).arg(name),
                                     qsTr("The newest evening in %1 is only on this PC. Once it's gone, your friends can only go on from an older one. It reaches them by itself while Portal is open here and one of them is online.").arg(worlds.join(", ")),
                                     qsTr("Delete anyway"), () => Library.removeAnyway(instanceId, forGood))
         }
@@ -87,7 +91,9 @@ Item {
             return
         const id = placing
         placing = ""
-        if (world.id !== undefined && world.state === "noPlace")
+        if (world.id !== undefined && world.state === "noDrive")
+            sheet(drive).show(id)
+        else if (world.id !== undefined && world.state === "noPlace")
             SharedWorlds.play(id)
     }
 
@@ -112,6 +118,24 @@ Item {
         sourceComponent: InstanceConfirm {
             objectName: "worldsAtStake"
         }
+    }
+    Loader {
+        id: drive
+        active: false
+        sourceComponent: DriveDialog {
+            // Said yes to a world first: the question where it goes comes next.
+            onConnected: id => {
+                if (id.length > 0) {
+                    sheets.placing = id
+                    sheets.placeNow()
+                }
+            }
+        }
+    }
+    Loader {
+        id: driveLeave
+        active: false
+        sourceComponent: DriveLeaveDialog {}
     }
     Loader {
         id: place

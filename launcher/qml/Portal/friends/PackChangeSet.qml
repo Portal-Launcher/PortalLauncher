@@ -43,7 +43,6 @@ Rectangle {
                 name: card.entry.by || ""
                 minecraftUuid: card.entry.uuid || ""
                 bust: (card.entry.uuid || "").length > 0
-                ringColor: card.color
             }
             Column {
                 anchors.left: face.right
@@ -112,10 +111,13 @@ Rectangle {
                 onClicked: card.taken(card.entry.n, card.chosen)
             }
             Button {
-                visible: !card.owner && card.entry.me === true && card.open.length > 0
+                objectName: "crewBack-" + card.entry.n
+                visible: (!card.owner && card.entry.me === true && card.open.length > 0) || ((card.owner || card.entry.me === true) && card.entry.live > 0)
                 size: "sm"
                 variant: "ghost"
-                text: qsTr("Take back")
+                enabled: !card.busy
+                text: card.owner ? qsTr("Take it out") : qsTr("Take back")
+                tip: card.entry.live > 0 ? qsTr("Everybody goes back to what the pack had before") : ""
                 onClicked: card.takenBack(card.entry.n)
             }
         }

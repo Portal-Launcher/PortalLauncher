@@ -104,6 +104,22 @@ void PlayRun::next()
             });
             return;
         }
+        if (what == QLatin1String("worldMods")) {
+            choices.append(choice(QStringLiteral("go"), tr("Play anyway"), QStringLiteral("secondary")));
+            choices.append(choice(stop.fix, stop.fixLabel, QStringLiteral("primary")));
+            ask(what, stop.title, stop.detail, {}, choices, [this](const QString& key) {
+                if (key == QLatin1String("worldMods")) {
+                    finish(QStringLiteral("cancelled"));
+                    emit worldModsWanted();
+                    return;
+                }
+                if (key != QLatin1String("go"))
+                    return finish(QStringLiteral("cancelled"));
+                m_answered.insert(QStringLiteral("worldMods"));
+                next();
+            });
+            return;
+        }
         if (what == QLatin1String("memory")) {
             choices.append(choice(stop.fix, stop.fixLabel, QStringLiteral("secondary"), true));
             choices.append(choice(QStringLiteral("go"), tr("Play anyway"), QStringLiteral("primary")));
@@ -209,21 +225,15 @@ void PlayRun::watch(Task* task, std::function<void()> done)
 void PlayRun::runShared()
 {
     m_sharedDone = true;
-    const Shared shared = m_hooks.sharedUpdate ? m_hooks.sharedUpdate([this](const QStringList& files, int settings, const QStringList& changes, std::function<void(bool)> reply) {
+    const Shared shared = m_hooks.sharedUpdate ? m_hooks.sharedUpdate([this](const ModrinthShared::PackQuestion& question, std::function<void(bool)> reply) {
         QVariantList choices{ choice(QStringLiteral("skip"), tr("Play without the update"), QStringLiteral("secondary")),
-                              choice(QStringLiteral("take"), tr("Add them and play"), QStringLiteral("primary")) };
+                              choice(QStringLiteral("take"), tr("Update and play"), QStringLiteral("primary")) };
         const Phase was = m_phase;
-        QString detail = files.size() == 1 ? tr("The owner's update adds a file that did not come from Modrinth, so nobody has checked it. Only add it "
-                                                      "if you trust whoever shares this pack.")
-                                                 : tr("The owner's update adds %1 files that did not come from Modrinth, so nobody has checked them. Only add "
-                                                      "them if you trust whoever shares this pack.")
-                                                       .arg(files.size());
-        if (settings > 0)
-            detail += QLatin1Char(' ') + tr("The owner's settings come with it, and nobody has checked those either.");
-        detail += QLatin1Char(' ') + tr("If you say no, Portal will not ask about this version again. It stays on the Friends page.");
-        ask(QStringLiteral("unverified"), files.size() == 1 ? tr("Add 1 file that is not from Modrinth?") : tr("Add %1 files that are not from Modrinth?").arg(files.size()),
-            changes.size() < 2 ? detail : detail + QLatin1Char(' ') + tr("The update changes %1 things in all.").arg(changes.size()),
-            files, choices, [this, was, reply](const QString& key) {
+        QString detail = question.detail() + QLatin1Char(' ') + tr("If you say no, Portal will not ask about this version again. It stays on the Friends page.");
+        if (question.changes.size() > 1)
+            detail += QLatin1Char(' ') + tr("The update changes %Ln things in all.", "", question.changes.size());
+        ask(QStringLiteral("unverified"), question.title(), detail,
+            question.lines(), choices, [this, was, reply](const QString& key) {
                 setPhase(was);
                 emit stage(tr("Updating the shared pack"), -1);
                 reply(key == QLatin1String("take"));

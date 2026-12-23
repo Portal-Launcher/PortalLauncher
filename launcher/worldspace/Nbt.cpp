@@ -15,7 +15,9 @@ namespace {
 // Nothing Minecraft keeps in one piece is bigger, and a damaged one must not take all of the memory.
 constexpr qsizetype Most = 256 * 1024 * 1024;
 
-std::optional<QByteArray> inflated(QByteArrayView from)
+}  // namespace
+
+std::optional<QByteArray> inflated(QByteArrayView from, qsizetype most)
 {
     z_stream stream{};
     // Tells gzip and zlib apart by itself.
@@ -23,14 +25,14 @@ std::optional<QByteArray> inflated(QByteArrayView from)
         return std::nullopt;
     stream.next_in = reinterpret_cast<Bytef*>(const_cast<char*>(from.data()));
     stream.avail_in = static_cast<uInt>(from.size());
-    QByteArray out(std::clamp<qsizetype>(from.size() * 6, 16 * 1024, Most), Qt::Uninitialized);
+    QByteArray out(std::min(std::max<qsizetype>(from.size() * 6, 16 * 1024), most), Qt::Uninitialized);
     qsizetype have = 0;
     int result = Z_OK;
     while (result == Z_OK) {
         if (have == out.size()) {
-            if (out.size() >= Most)
+            if (out.size() >= most)
                 break;
-            out.resizeForOverwrite(std::min(out.size() * 2, Most));
+            out.resizeForOverwrite(std::min(out.size() * 2, most));
         }
         stream.next_out = reinterpret_cast<Bytef*>(out.data() + have);
         stream.avail_out = static_cast<uInt>(out.size() - have);
@@ -43,6 +45,8 @@ std::optional<QByteArray> inflated(QByteArrayView from)
     out.truncate(have);
     return out;
 }
+
+namespace {
 
 // One block of LZ4, as its format page describes it: runs of new bytes, and runs that were there before.
 bool lz4Block(const uchar* in, const uchar* inEnd, char* out, qsizetype size)
@@ -141,7 +145,7 @@ Unpacked unpackChunk(QByteArrayView stored)
     switch (how) {
         case 1:
         case 2:
-            out = inflated(data);
+            out = inflated(data, Most);
             break;
         case 3:
             out = data.toByteArray();
@@ -163,7 +167,7 @@ std::optional<QByteArray> unpackDat(QByteArrayView stored)
         return std::nullopt;
     const auto first = static_cast<uchar>(stored.at(0));
     if (first == 0x1f || first == 0x78)
-        return inflated(stored);
+        return inflated(stored, Most);
     return first == Nbt::Compound ? std::optional(stored.toByteArray()) : std::nullopt;
 }
 

@@ -33,6 +33,15 @@ Item {
         }
     }
 
+    // An update that was left to run in the background has something to ask.
+    Connections {
+        target: Sharing
+        function onAsked(pack) {
+            if (!updateDialog.opened || !updateDialog.asking)
+                updateDialog.show(pack)
+        }
+    }
+
     // Said once to somebody who has a Minecraft account here and has never had the Portal account on: that it
     // exists, and that it is off until they say so. Never during first-run setup.
     Timer {
@@ -56,9 +65,34 @@ Item {
                             qsTr("Find friends"), "together.look")
         }
     }
+    // Somebody who said yes before the question named any hardware: told once that it does now, and where to answer.
+    // Nothing named is sent until they do.
+    Timer {
+        interval: 6000
+        running: Together.namesUntold && !Together.untold && !Setup.needed
+        onTriggered: {
+            Together.namesTold()
+            App.toastAction("info", qsTr("May Portal know your graphics card?"),
+                            qsTr("You help make Portal better. It can now also send the names of your processor and graphics card. It does not until you switch that on."),
+                            qsTr("See the switch"), "together.names")
+        }
+    }
+    // Somebody who had set Portal up before the question existed: asked once, and nothing is sent until they say yes.
+    Timer {
+        interval: 6000
+        running: Together.helpUntold && !Together.untold && !Setup.needed
+        onTriggered: {
+            Together.helpTold()
+            App.toastAction("info", qsTr("Help make Portal better?"),
+                            qsTr("Portal can send how it runs for you: your kind of PC, how games start and end, and which features you use. It does not until you switch that on."),
+                            qsTr("See the switch"), "together.names")
+        }
+    }
     Connections {
         target: App
         function onToastActionTriggered(key) {
+            if (key === "together.names")
+                overlay.navigate("settings", { section: "portal" })
             if (key !== "together.look")
                 return
             // Somebody whose friends come from Modrinth sees those on the Friends page; the switch and what it means are in Settings.
@@ -145,7 +179,7 @@ Item {
             elide: Text.ElideNone
             color: Theme.textMuted
             lineHeight: 1.3
-            text: Friends.signingIn ? qsTr("Finish signing in in your browser. Portal goes on by itself.")
+            text: Friends.signingIn ? qsTr("Finish the sign-in in your browser. Portal goes on by itself.")
                                     : qsTr("Your friends list and joining each other's worlds do not need it.")
         }
 
@@ -196,6 +230,10 @@ Item {
             helpSheet.active = true
             helpSheet.item.show(id)
         }
+        function onChangesWanted(instanceId) {
+            helpSheet.active = true
+            helpSheet.item.showChanges(instanceId)
+        }
         function onPackWanted(share) {
             const pack = Sharing.byId(share)
             if (helpSheet.item)
@@ -206,11 +244,18 @@ Item {
         function onTold(what, problem) {
             if (problem.length > 0 && !(helpSheet.item && helpSheet.item.opened))
                 App.toast("error", qsTr("That didn't work"), problem)
+            else if (what === "compare" && problem.length === 0)
+                App.toast("success", qsTr("Asked"), qsTr("You hear about it when they show you how it runs."))
             else if (what === "ask" && problem.length === 0)
                 App.toast("success", qsTr("Asked"), qsTr("You hear about it when they show you how it runs."))
         }
     }
 
+    Loader {
+        id: testNews
+        active: false
+        sourceComponent: TestNewsDialog {}
+    }
     Loader {
         id: crewSheet
         active: false
@@ -234,6 +279,10 @@ Item {
             if (crewSheet.item)
                 crewSheet.item.close()
             overlay.navigate("instance", { id: instanceId })
+        }
+        function onNewsWanted(instanceId) {
+            testNews.active = true
+            testNews.item.look(instanceId)
         }
         function onTold(share, what, problem) {
             // Its own window says it, when that is open.
@@ -401,10 +450,14 @@ Item {
             break
         case "help":
             HelpDesk.lab(c)
-            if (c.show)
+            if (c.showNewest)
+                HelpDesk.showWanted(HelpDesk.letters()[0].id)
+            else if (c.show)
                 HelpDesk.showWanted(c.show)
             else if (c.ask)
                 ShareFlow.askForHelp(c.ask)
+            else if (c.changes)
+                HelpDesk.showChanges(c.changes)
             break
         case "crew":
             Crew.lab(c)

@@ -46,7 +46,7 @@ Dialog {
     }
 
     function sayMoved(id, name, bytes) {
-        say(qsTr("%1 moved to the recycle bin. Portal now uses %2 less.").arg(name).arg(SettingsText.bytes(bytes)), () => Storage.undoMove(id))
+        say((Qt.platform.os === "windows" ? qsTr("%1 moved to the recycle bin. Portal now uses %2 less.") : qsTr("%1 moved to the trash. Portal now uses %2 less.")).arg(name).arg(SettingsText.bytes(bytes)), () => Storage.undoMove(id))
         noteMove = { id: id, name: name, bytes: bytes }
     }
 
@@ -68,8 +68,8 @@ Dialog {
     width: Math.min(800, roomWide - 48)
     title: qsTr("Instance storage")
     subtitle: Storage.archives.length > 0
-              ? qsTr("%1 using %2. %3 archived, using %4.").arg(Format.count(Storage.instances.length, qsTr("1 instance"), qsTr("%1 instances"))).arg(SettingsText.bytes(Storage.instancesBytes)).arg(Storage.archives.length).arg(SettingsText.bytes(Storage.archivesBytes))
-              : qsTr("%1 using %2.").arg(Format.count(Storage.instances.length, qsTr("1 instance"), qsTr("%1 instances"))).arg(SettingsText.bytes(Storage.instancesBytes))
+              ? qsTr("%1 using %2. %3 archived, using %4.").arg(qsTr("%Ln instances", "", Storage.instances.length)).arg(SettingsText.bytes(Storage.instancesBytes)).arg(Storage.archives.length).arg(SettingsText.bytes(Storage.archivesBytes))
+              : qsTr("%1 using %2.").arg(qsTr("%Ln instances", "", Storage.instances.length)).arg(SettingsText.bytes(Storage.instancesBytes))
 
     onAboutToShow: {
         filter = ""
@@ -157,7 +157,7 @@ Dialog {
         width: parent.width
         text: {
             if (dlg.tab === "stale" && Storage.staleInstances.length > 0)
-                return qsTr("%1 using %2. Archiving packs each into one smaller file and takes it out of your library.").arg(Format.count(Storage.staleInstances.length, qsTr("1 instance"), qsTr("%1 instances"))).arg(SettingsText.bytes(Storage.staleBytes))
+                return qsTr("%1 using %2. Archiving packs each into one smaller file and takes it out of your library.").arg(qsTr("%Ln instances", "", Storage.staleInstances.length)).arg(SettingsText.bytes(Storage.staleBytes))
             if (dlg.tab === "archived" && Storage.archives.length > 0)
                 return qsTr("Kept as one file each in %1. Restore any of them and it returns to your library as it was.").arg(Storage.archiveFolder)
             return ""
@@ -276,7 +276,7 @@ Dialog {
             anchors.fill: parent
             visible: dlg.rows.length === 0
             quiet: dlg.words.length > 0
-            iconName: dlg.words.length > 0 ? "search-x" : dlg.tab === "stale" ? "circle-check" : dlg.tab === "archived" ? "archive" : "package-open"
+            iconName: dlg.words.length > 0 ? "search-x" : dlg.tab === "stale" ? "check" : dlg.tab === "archived" ? "archive" : "package-open"
             title: dlg.words.length > 0 ? qsTr("Nothing is called \"%1\"").arg(dlg.filter.trim())
                  : dlg.tab === "stale" ? qsTr("Nothing has been left alone that long")
                  : dlg.tab === "archived" ? qsTr("No archives yet")

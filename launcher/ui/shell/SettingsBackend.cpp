@@ -35,6 +35,7 @@
 
 #include "ActivityLedger.h"
 #include "Application.h"
+#include "tools/PackSquash.h"
 #include "BaseInstance.h"
 #include "BuildConfig.h"
 #include "Restart.h"
@@ -45,10 +46,10 @@
 #include "InstanceList.h"
 #include "Json.h"
 #include "SettingsDiscord.h"
-#include "cli/CliCommand.h"
 #include "SettingsMore.h"
 #include "ShellApp.h"
 #include "ShellLibrary.h"
+#include "SharedWorlds.h"
 #include "java/JavaInstall.h"
 #include "java/JavaInstallList.h"
 #include "portalsettings/AppearanceValues.h"
@@ -456,27 +457,24 @@ void Settings::noteChanged(const QString& id)
 
 QString Settings::language() const
 {
-    const QString saved = value("Language").toString();
-    if (!saved.isEmpty())
-        return saved;
-    return appliedLanguage();
+    // Empty while Portal follows the PC's language: the pickers show that as their first choice.
+    return value("Language").toString();
 }
 
 void Settings::setLanguage(const QString& code)
 {
     TranslationsModel* model = APPLICATION->translations();
-    if (!model || code.isEmpty() || code == language())
+    if (!model || code == language())
         return;
-    bool known = false;
+    bool known = code.isEmpty();
     for (const QVariant& entry : languages())
         known = known || entry.toMap().value("code").toString() == code;
     if (!known)
         return;
-    // The same steps as the classic language page: use what is on disk now, fetch what is
-    // out of date, and remember the choice.
+    // The same steps as the classic language page: use what is there now, fetch a language that comes from Prism's
+    // translations if it has a newer file, and remember the choice (none, to follow the PC).
     model->selectLanguage(code);
-    // English is built in; there is nothing to fetch for it.
-    if (code != QLatin1String("en_US"))
+    if (!code.isEmpty())
         model->updateLanguage(code);
     put("Language", code);
     retranslate();
@@ -487,6 +485,8 @@ void Settings::retranslate()
     if (m_engine)
         m_engine->retranslate();
     emit retranslated();
+    // the names in the list are words too ("Same as this PC", "translated")
+    emit languagesChanged();
     emit changed();
 }
 
@@ -503,11 +503,34 @@ QVariantList Settings::languages() const
     TranslationsModel* model = APPLICATION->translations();
     if (!model)
         return list;
-    for (int row = 0; row < model->rowCount(); row++) {
-        const QModelIndex index = model->index(row, 0);
-        list.append(QVariantMap{ { "code", index.data(Qt::UserRole).toString() }, { "name", index.data(Qt::DisplayRole).toString() } });
+    // First, the choice to follow the PC, named with what that gives now. Then every language: Portal's own as they
+    // are, the rest with how much of Portal they cover, so nobody picks a half-translated window by surprise.
+    QString systemName;
+    const QVariantList all = model->languageList();
+    for (const QVariant& entry : all)
+        if (entry.toMap().value("code").toString() == model->systemLanguage())
+            systemName = entry.toMap().value("name").toString();
+    list.append(QVariantMap{ { "code", QString() },
+                             { "name", tr("Same as this PC (%1)").arg(systemName) },
+                             { "percent", 100 },
+                             { "complete", true } });
+    for (const QVariant& entry : all) {
+        QVariantMap map = entry.toMap();
+        // One picked before stays, or the row would show another as picked.
+        if (const QString code = map.value("code").toString(); code != language() && !TranslationsModel::canShow(code))
+            continue;
+        if (!map.value("complete").toBool() && map.value("code").toString() != QLatin1String("en_US"))
+            map.insert("name", tr("%1 · %2% translated").arg(map.value("name").toString(), QLocale().toString(map.value("percent").toInt())));
+        list.append(map);
     }
     return list;
+}
+
+bool Settings::languagesLeftOut() const
+{
+    const TranslationsModel* model = APPLICATION->translations();
+    const QVariantList all = model ? model->languageList() : QVariantList();
+    return std::any_of(all.begin(), all.end(), [](const QVariant& entry) { return !TranslationsModel::canShow(entry.toMap().value("code").toString()); });
 }
 
 QString Settings::appliedLanguage() const
@@ -997,6 +1020,12 @@ QVariantMap Settings::has() const
                         { "showLibrary", false },
                         { "releaseNotes", false },
                         { "backupKeep", false },
+                        // Descriptions in a browser, or as text where the system does not let one shut its pages in (main.cpp).
+                        { "webPages", !qEnvironmentVariableIsSet("PORTAL_PLAIN_DESCRIPTIONS") },
+                        { "shrinkPacks", PackSquash::isAvailable() },
+                        // Linux: what the game can be started with only when it is installed.
+                        { "gameMode", APPLICATION->capabilities().testFlag(Application::SupportsGameMode) },
+                        { "mangoHud", APPLICATION->capabilities().testFlag(Application::SupportsMangoHud) },
                         { "sync", syncAvailable() } };
 }
 
@@ -1444,7 +1473,7 @@ void Settings::restart()
         return;
     }
     const QStringList arguments = Restart::arguments(QCoreApplication::arguments(), APPLICATION->dataRoot(), QCoreApplication::applicationPid());
-    if (!QProcess::startDetached(QCoreApplication::applicationFilePath(), arguments)) {
+    if (!QProcess::startDetached(Restart::program(), arguments)) {
         m_app->toast(QStringLiteral("error"), tr("Portal could not start again by itself"), tr("Close it and open it again to use the new settings."));
         return;
     }
@@ -1567,10 +1596,18 @@ const QList<Settings::IndexRow>& Settings::searchIndex(const QVariantList& secti
     return m_searchIndex;
 }
 
+// Whether the row is on its page now: a result that leads to nothing is none.
+bool Settings::canFind(const PortalSettings::SearchRow& row)
+{
+    return row.needs != QLatin1String("drive") || SharedWorlds::driveOffered();
+}
+
 QVariantList Settings::searchRows(const QVariantList& sections) const
 {
     QVariantList out;
     for (const IndexRow& one : searchIndex(sections)) {
+        if (!canFind(one.row))
+            continue;
         out.append(QVariantMap{ { "answers", one.row.answers },
                                 { "label", one.row.label },
                                 { "description", one.row.description },
@@ -1606,6 +1643,8 @@ QVariantMap Settings::searchRank(const QVariantList& sections, const QString& qu
     double best = 0;
     const IndexRow* top = nullptr;
     for (const IndexRow& one : searchIndex(sections)) {
+        if (!canFind(one.row))
+            continue;
         const auto& row = one.row;
         const double score = PortalSettings::rankScore({ row.answers, row.label, row.keywords, row.group, row.description }, asked);
         if (score > scores.value(one.sectionKey).toDouble())
@@ -1626,6 +1665,8 @@ QVariantMap Settings::searchRank(const QVariantList& sections, const QString& qu
     const IndexRow* nearest = nullptr;
     double nearestScore = 0;
     for (const IndexRow& one : m_searchIndex) {
+        if (!canFind(one.row))
+            continue;
         const auto& row = one.row;
         double score = 0;
         for (const QString& word : asked.words) {

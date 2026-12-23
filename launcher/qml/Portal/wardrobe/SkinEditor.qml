@@ -157,21 +157,10 @@ Item {
                 text: editor.skin ? editor.skin.name : ""
                 role: "heading"
             }
-            Row {
-                spacing: 6
-
-                Rectangle {
-                    width: 6
-                    height: 6
-                    radius: 3
-                    anchors.verticalCenter: parent.verticalCenter
-                    color: doc.modified ? Theme.warning : Theme.textDim
-                }
-                Label {
-                    text: doc.modified ? qsTr("Editing, not saved yet") : qsTr("Editing, everything saved")
-                    role: "meta"
-                    color: Theme.textDim
-                }
+            Label {
+                text: doc.modified ? qsTr("Editing, not saved yet") : qsTr("Editing, everything saved")
+                role: "meta"
+                color: doc.modified ? Theme.warning : Theme.textDim
             }
         }
 
@@ -480,7 +469,7 @@ Item {
                 x: 12
                 y: 10
                 visible: editor.surface === "base" || editor.hiddenParts.length > 0
-                text: editor.hiddenParts.length > 0 ? Format.count(editor.hiddenParts.length, qsTr("1 part hidden"), qsTr("%1 parts hidden")) : qsTr("Overlay hidden")
+                text: editor.hiddenParts.length > 0 ? qsTr("%Ln parts hidden", "", editor.hiddenParts.length) : qsTr("Overlay hidden")
                 role: "meta"
                 color: Theme.textDim
             }

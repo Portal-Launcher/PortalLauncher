@@ -73,7 +73,10 @@ Item {
         tabs: host.tabList
         current: host.type
         onPicked: key => {
-            host.type = key
+            if (host.place !== null)
+                host.navigate("discover", { type: key })
+            else
+                host.type = key
             current = Qt.binding(() => host.type)
         }
     }
@@ -190,7 +193,7 @@ Item {
                     enabled: !running
                     size: "sm"
                     iconName: "refresh-cw"
-                    text: running ? qsTr("Updating") : count === 1 ? qsTr("Update 1 mod") : qsTr("Update all %1").arg(count)
+                    text: running ? qsTr("Updating") : qsTr("Update all %Ln", "", count)
                     onClicked: Discover.updateAll(host.contextId)
                 }
                 Label {

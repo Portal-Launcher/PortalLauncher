@@ -8,6 +8,7 @@
 #include <QVariantMap>
 
 #include "modplatform/modrinth/shared/ModrinthSharedApi.h"
+#include "modplatform/modrinth/shared/PackQuestion.h"
 
 class BaseInstance;
 class Task;
@@ -58,6 +59,8 @@ class SocialApi {
     virtual void addMembers(QObject* ctx, const QString& packId, const QStringList& userIds, Callback cb) = 0;
     virtual void removeMembers(QObject* ctx, const QString& packId, const QStringList& userIds, Callback cb) = 0;
     virtual void latestVersion(QObject* ctx, const QString& packId, Callback cb) = 0;
+    // An earlier one, with everything that was in it.
+    virtual void packVersion(QObject* ctx, const QString& packId, int number, Callback cb) = 0;
     virtual void instanceInfo(QObject* ctx, const QString& packId, Callback cb) = 0;
     // The file Portal sends along with a version, from the address the version gives for it.
     virtual void shareMeta(QObject* ctx, const QString& url, Callback cb) = 0;
@@ -77,9 +80,9 @@ class SocialApi {
     // are the ones of the launcher's tasks: a push counts 1..6 while it gets ready and then the files
     // it has uploaded; an update counts the bytes it has downloaded.
     virtual Task* pushTask(BaseInstance* instance, const PushOptions& options) = 0;
-    // The person has seen what `confirmedVersion` changes and that it adds `confirmedFiles`, which nobody has
-    // verified, and agreed. -1 when nothing was shown yet.
-    virtual Task* updateTask(BaseInstance* instance, int confirmedVersion, const QStringList& confirmedFiles) = 0;
+    // The person has seen what `confirmedVersion` changes; -1 when nothing was shown yet. `ask` is for what they have to
+    // say yes to once everything is here and before any of it goes in.
+    virtual Task* updateTask(BaseInstance* instance, int confirmedVersion, ModrinthShared::PackAsker ask) = 0;
 };
 
 // Who is online and what they play. The live one reads the launcher's presence socket; a recorded

@@ -8,11 +8,21 @@ depend on the Minecraft version and on how the game runs:
   obf  vanilla before 26.1 (and anything that leaves the names alone): Mojang's obfuscated names
   int  Fabric and Quilt before 26.1: Fabric's intermediary names
   moj  Mojang's own names: every loader from 26.1 on, NeoForge and newer Forge before it
-  srg  Forge's SRG names (1.14.4 to 1.20.x), classes as Forge names them, members m_/func_
+  srg  Forge's SRG names (1.7.10 to 1.20.x), classes as Forge names them, members m_/func_/field_
 
 This script reads each release's official mappings (client_mappings in Mojang's version manifest), Fabric's
 intermediary for it and Forge's MCPConfig for it, and keeps only the wanted names. Versions without official
 mappings (26.1 and later ship unobfuscated) are checked against the client jar itself instead.
+
+Mojang published no mappings before 1.14.4. There the names come from (see "The versions before 1.14.4"):
+
+  1.14 to 1.14.3    1.14.4's, over Fabric's intermediary names, which stay the same from release to release
+  1.7.10 to 1.13.2  Forge's SRG for the release (MCP, MCPConfig); a release Forge has none for takes its names from the
+                    nearest one that has, over Legacy Fabric's intermediary, or as they are where the game's classes
+                    did not change between the two
+
+and every one of them is then looked up in that release's own client jar: a release with one name that is not there is
+left out of the table.
 
 Nothing here runs in the launcher's build: the table is committed and the jar is built from it. Run it again when a
 Minecraft release comes out (the stats-agent workflow does, on request) and commit the result.
@@ -21,6 +31,7 @@ Only the Python standard library. Downloads are cached in --cache.
 """
 
 import argparse
+import concurrent.futures
 import hashlib
 import io
 import json
@@ -44,7 +55,10 @@ ANCESTORS = {
         "net/minecraft/network/protocol/game/ClientGamePacketListener", "net/minecraft/network/PacketListener"],
 }
 MCP_ZIP = "https://maven.minecraftforge.net/de/oceanlabs/mcp/mcp_config/{v}/mcp_config-{v}.zip"
-FIRST = "1.14.4"
+FIRST = "1.14.4"  # the first with Mojang's own mappings
+OLDEST = "1.7.10"
+MCP_OLD = "https://maven.minecraftforge.net/de/oceanlabs/mcp/mcp/{v}/mcp-{v}-srg.zip"
+INTERMEDIARY_OLD = "https://maven.legacyfabric.net/net/legacyfabric/intermediary/{v}/intermediary-{v}-v2.jar"
 
 # The classes the agent names. Classes that only appear in a wanted descriptor are added on their own.
 CLASSES = [
@@ -111,6 +125,82 @@ MEMBERS = [
      ["(L" + M + "network/protocol/game/ServerboundClientCommandPacket$Action;)V"]),
     ("action.requestStats", "g", M + "network/protocol/game/ServerboundClientCommandPacket$Action", "REQUEST_STATS", None),
 ]
+
+# The versions before 1.14.4: the classes by the names Forge has for them, the first that is there. The key is the name
+# Mojang gives the same class today, which is what the agent asks by.
+OLD_CLASSES = {
+    "client/Minecraft": ["client/Minecraft"],
+    # 1.7.10 has a class of its own for the player on a server
+    "client/player/LocalPlayer": ["client/entity/EntityClientPlayerMP", "client/entity/EntityPlayerSP"],
+    "client/User": ["util/Session"],
+    "client/gui/screens/Screen": ["client/gui/GuiScreen"],
+    "client/gui/screens/achievement/StatsScreen": ["client/gui/achievement/GuiStats"],
+    "client/multiplayer/ClientPacketListener": ["client/network/NetHandlerPlayClient"],
+    "client/multiplayer/ClientAdvancements": ["client/multiplayer/ClientAdvancementManager"],
+    "client/multiplayer/ServerData": ["client/multiplayer/ServerData"],
+    "network/Connection": ["network/NetworkManager"],
+    "network/protocol/Packet": ["network/Packet"],
+    "network/protocol/game/ServerboundClientCommandPacket": ["network/play/client/C16PacketClientStatus",
+                                                             "network/play/client/CPacketClientStatus"],
+    "network/protocol/game/ServerboundClientCommandPacket$Action": ["network/play/client/C16PacketClientStatus$EnumState",
+                                                                    "network/play/client/CPacketClientStatus$State"],
+    "stats/StatsCounter": ["stats/StatFileWriter", "stats/StatisticsManager"],
+    "world/scores/criteria/ObjectiveCriteria": ["scoreboard/ScoreCriteria", "scoreboard/IScoreCriteria"],
+    "stats/Stat": ["stats/StatBase"],
+    "stats/StatValue": ["util/TupleIntJsonSerializable"],
+    "advancements/Advancement": ["advancements/Advancement"],
+    "advancements/AdvancementProgress": ["advancements/AdvancementProgress"],
+    "advancements/CriterionProgress": ["advancements/CriterionProgress"],
+    "world/item/Item": ["item/Item"],
+    "core/IdMapper": ["util/RegistryNamespaced"],
+}
+# key, kind, owner (as above), Forge's names for it, descriptors allowed (in the names above). "..." in front of a
+# descriptor list: only for the releases named.
+OLD_MEMBERS = [
+    ("mc.instance", "s", "client/Minecraft", ["func_71410_x"], ["()L" + M + "client/Minecraft;"]),
+    ("mc.player", "f", "client/Minecraft", ["field_71439_g"], ["L" + M + "client/player/LocalPlayer;"]),
+    ("mc.screen", "f", "client/Minecraft", ["field_71462_r"], ["L" + M + "client/gui/screens/Screen;"]),
+    ("mc.connection", "m", "client/Minecraft", ["func_147114_u"], ["()L" + M + "client/multiplayer/ClientPacketListener;"]),
+    ("mc.isLocalServer", "m", "client/Minecraft", ["func_71387_A"], ["()Z"]),
+    ("mc.currentServer", "m", "client/Minecraft", ["func_147104_D"], ["()L" + M + "client/multiplayer/ServerData;"]),
+    ("mc.isConnectedToRealms", "m", "client/Minecraft", ["func_181540_al"], ["()Z"]),
+    ("mc.user", "m", "client/Minecraft", ["func_110432_I"], ["()L" + M + "client/User;"]),
+    ("mc.gameDirectory", "f", "client/Minecraft", ["field_71412_D"], ["Ljava/io/File;"]),
+    ("mc.addTask", "m", "client/Minecraft", ["func_152344_a"],
+     ["(Ljava/lang/Runnable;)Lcom/google/common/util/concurrent/ListenableFuture;"]),
+    ("user.uuid", "m", "client/User", ["func_148255_b"], ["()Ljava/lang/String;"]),
+    ("server.ip", "f", "client/multiplayer/ServerData", ["field_78845_b"], ["Ljava/lang/String;"]),
+    ("server.isLan", "m", "client/multiplayer/ServerData", ["func_181041_d", "func_152585_d"], ["()Z"]),
+    ("player.stats", "m", "client/player/LocalPlayer", ["func_146107_m"], ["()L" + M + "stats/StatsCounter;"]),
+    ("counter.stats", "f", "stats/StatsCounter", ["field_150875_a"], ["Lit/unimi/dsi/fastutil/objects/Object2IntMap;"]),
+    ("counter.oldStats", "f", "stats/StatsCounter", ["field_150875_a"], ["Ljava/util/Map;"]),
+    ("criteria.name", "m", "world/scores/criteria/ObjectiveCriteria", ["func_96636_a"], ["()Ljava/lang/String;"]),
+    ("stat.id", "f", "stats/Stat", ["field_75975_e"], ["Ljava/lang/String;"]),
+    ("statValue.get", "m", "stats/StatValue", ["func_151189_a"], ["()I"]),
+    ("listener.advancements", "m", "client/multiplayer/ClientPacketListener", ["func_191982_f"],
+     ["()L" + M + "client/multiplayer/ClientAdvancements;"]),
+    ("listener.send", "m", "client/multiplayer/ClientPacketListener", ["func_147297_a"], ["(L" + M + "network/protocol/Packet;)V"]),
+    ("listener.connection", "m", "client/multiplayer/ClientPacketListener", ["func_147298_b"], ["()L" + M + "network/Connection;"]),
+    ("connection.remote", "m", "network/Connection", ["func_74430_c"], ["()Ljava/net/SocketAddress;"]),
+    ("advancements.progress", "f", "client/multiplayer/ClientAdvancements", ["field_192803_d"], ["Ljava/util/Map;"]),
+    ("advancement.id", "m", "advancements/Advancement", ["func_192067_g"], None),
+    ("progress.isDone", "m", "advancements/AdvancementProgress", ["func_192105_a"], ["()Z"]),
+    ("progress.criteria", "f", "advancements/AdvancementProgress", ["field_192110_a"], ["Ljava/util/Map;"]),
+    ("criterion.obtained", "m", "advancements/CriterionProgress", ["func_193140_d"], ["()Ljava/util/Date;"]),
+    ("command.new", "i", "network/protocol/game/ServerboundClientCommandPacket", ["<init>"],
+     ["(L" + M + "network/protocol/game/ServerboundClientCommandPacket$Action;)V"]),
+    ("action.requestStats", "g", "network/protocol/game/ServerboundClientCommandPacket$Action", ["REQUEST_STATS"],
+     ["L" + M + "network/protocol/game/ServerboundClientCommandPacket$Action;"]),
+    # 1.7.10 counts blocks and items by number; its own registry has their names
+    ("item.registry", "g", "world/item/Item", ["field_150901_e"], ["L" + M + "core/IdMapper;"]),
+    ("registry.byId", "m", "core/IdMapper", ["func_148754_a"], ["(I)Ljava/lang/Object;"]),
+    ("registry.name", "m", "core/IdMapper", ["func_148750_c"], ["(Ljava/lang/Object;)Ljava/lang/String;"]),
+]
+ONLY_IN = {"item.registry": ["1.7.10"], "registry.byId": ["1.7.10"], "registry.name": ["1.7.10"]}
+# What the agent cannot do without. A release that lacks one of these is left out, not half known.
+OLD_NEEDED = {"mc.instance", "mc.player", "mc.connection", "mc.isLocalServer", "mc.currentServer", "mc.user", "user.uuid", "server.ip",
+              "player.stats", "listener.send", "listener.connection", "connection.remote", "command.new", "action.requestStats",
+              "mc.addTask"}
 
 PRIMITIVES = {"void": "V", "boolean": "Z", "byte": "B", "char": "C", "short": "S", "int": "I", "long": "J", "float": "F",
               "double": "D"}
@@ -390,6 +480,253 @@ def build_version(v, meta, cache, mcp_versions):
     return classes_out, members_out, notes
 
 
+# The versions before 1.14.4
+
+
+def parse_srg(text):
+    """MCP joined.srg: obf -> srg, in the shape parse_tsrg gives."""
+    classes = {}
+
+    def of(cls):
+        return classes.setdefault(cls, {"name": cls, "fields": {}, "methods": {}})
+    for line in text.splitlines():
+        p = line.split(" ")
+        if p[0] == "CL:":
+            of(p[1])["name"] = p[2]
+        elif p[0] == "FD:":
+            owner, name = p[1].rsplit("/", 1)
+            of(owner)["fields"][name] = p[2].rsplit("/", 1)[1]
+        elif p[0] == "MD:":
+            owner, name = p[1].rsplit("/", 1)
+            of(owner)["methods"][(name, p[2])] = p[3].rsplit("/", 1)[1]
+    return classes
+
+
+class Jar:
+    """A release's client jar: which classes are in it and what they declare."""
+
+    def __init__(self, data):
+        self.zip = zipfile.ZipFile(io.BytesIO(data))
+        self.names = {n[:-6] for n in self.zip.namelist() if n.endswith(".class")}
+        self.parsed = {}
+
+    def members(self, cls):
+        if cls not in self.names:
+            return None
+        if cls not in self.parsed:
+            self.parsed[cls] = parse_class(self.zip.read(cls + ".class"))
+        return self.parsed[cls]
+
+    def has(self, kind, owner, name, desc):
+        m = self.members(owner)
+        return m is not None and desc in m["fields" if kind in ("f", "g") else "methods"].get(name, [])
+
+
+def old_from_srg(v, srg):
+    """The wanted names of a release by its SRG: ({mojang: obf}, {key: (kind, owner, name, desc, obf, srg)})."""
+    by_srg = {c["name"]: obf for obf, c in srg.items()}
+    classes = {}
+    for mojang, choices in OLD_CLASSES.items():
+        for c in choices:
+            if M + c in by_srg:
+                classes[M + mojang] = by_srg[M + c]
+                break
+    members = {}
+    for key, kind, owner, srg_names, allowed in OLD_MEMBERS:
+        obf_owner = classes.get(M + owner)
+        if obf_owner is None or v not in ONLY_IN.get(key, [v]):
+            continue
+        c = srg[obf_owner]
+        for want in srg_names:
+            if kind == "i":
+                members[key] = (kind, M + owner, "<init>", allowed[0], "<init>", "<init>")
+            elif kind in ("f", "g"):
+                for obf, name in c["fields"].items():
+                    if name == want:  # its type is in no SRG file: every allowed one is tried against the jar
+                        members[key] = (kind, M + owner, want, allowed, obf, want)
+            else:
+                for (obf, desc), name in c["methods"].items():
+                    if name != want:
+                        continue
+                    back = {o: m for m, o in classes.items()}
+                    mdesc = re.sub(r"L([^;]+);", lambda m: "L" + back.get(m.group(1), m.group(1)) + ";", desc)
+                    if allowed is None or mdesc in allowed:
+                        members[key] = (kind, M + owner, want, mdesc, obf, want)
+            if key in members:
+                break
+    return classes, members
+
+
+def settle(jar, classes, members, srg_there):
+    """Every name looked up in the jar; what is not there is dropped, or the descriptor among the allowed ones found."""
+    out = {}
+    for key, (kind, owner, name, desc, obf, s) in members.items():
+        for d in (desc if isinstance(desc, list) else [desc]):
+            if any(r.startswith("net/minecraft/") and r not in classes for r in re.findall(r"L([^;]+);", d)):
+                continue
+            if jar.has(kind, classes[owner], obf, remap_desc(d, classes)):
+                out[key] = (kind, owner, name, d, obf, s if srg_there else "-")
+                break
+    return out
+
+
+def by_intermediary(tiny_from, tiny_to, classes, members, jar_from, jar_to):
+    """The names of one release carried to another over intermediary, which names the same thing the same in both.
+
+    Two things intermediary does not say are read from the two jars: a member it lists only at the interface it comes
+    from is the one of its type in its class, when there is exactly one in both releases; and the action of the
+    request packet is what the packet's only constructor with one argument takes."""
+    to_class = {c["name"]: obf for obf, c in tiny_to.items()}
+    out_classes = {}
+    for mojang, obf in classes.items():
+        c = tiny_from.get(obf)
+        # a class intermediary has no name for keeps the one it has (net/minecraft/client/Minecraft)
+        got = to_class.get(c["name"]) if c else (obf if obf.startswith("net/minecraft/") else None)
+        if got:
+            out_classes[mojang] = got
+    command = M + "network/protocol/game/ServerboundClientCommandPacket"
+    if command in out_classes and command + "$Action" not in out_classes:
+        takes = [d for d in jar_to.members(out_classes[command])["methods"]["<init>"] if re.fullmatch(r"\(L[^;]+;\)V", d)]
+        if len(takes) == 1:
+            out_classes[command + "$Action"] = takes[0][2:-3]
+    out = {}
+
+    def the_only(jar, kind, owner, desc):
+        got = [n for n, ds in (jar.members(owner) or {"fields": {}, "methods": {}})["fields" if kind in ("f", "g") else "methods"].items()
+               if desc in ds]
+        return got[0] if len(got) == 1 else None
+    for key, (kind, owner, name, desc, obf, s) in members.items():
+        if owner not in out_classes:
+            continue
+        if kind == "i":
+            out[key] = (kind, owner, name, desc, obf, s)
+            continue
+        if any(r in classes and r not in out_classes for r in re.findall(r"L([^;]+);", desc)):
+            continue
+        a, b = tiny_from.get(classes[owner]), tiny_to.get(out_classes[owner])
+        part = "fields" if kind in ("f", "g") else "methods"
+        was, now = remap_desc(desc, classes), remap_desc(desc, out_classes)
+        inter = a[part].get((obf, was)) if a else None
+        for (o, d), n in (b[part].items() if b and inter else ()):
+            if n == inter and d == now:
+                out[key] = (kind, owner, name, desc, o, s)
+        if key not in out and owner.endswith("$Action"):
+            # an enum's constants are named in their order: the same number of them, the same name
+            shape = [[(n, len(ds)) for n, ds in j.members(c)["fields"].items()]
+                     for j, c in ((jar_from, classes[owner]), (jar_to, out_classes[owner]))]
+            if shape[0] == shape[1]:
+                out[key] = (kind, owner, name, desc, obf, s)
+        elif key not in out and the_only(jar_from, kind, classes[owner], was) == obf:
+            o = the_only(jar_to, kind, out_classes[owner], now)
+            if o:
+                out[key] = (kind, owner, name, desc, o, s)
+    return out_classes, out
+
+
+def unchanged(jar_a, jar_b, classes):
+    """Whether these classes declare exactly the same in both releases, member for member and in the same order."""
+    return all(jar_a.members(o) is not None and jar_a.members(o) == jar_b.members(o) for o in classes.values())
+
+
+def old_versions(manifest, cache, mcp_versions, only, newer):
+    """The releases from 1.7.10 to 1.14.3, as {version: (classes, members, notes)} in the shape build_version gives."""
+    metas = {m["id"]: m for m in manifest["versions"] if m["type"] == "release" and vkey(OLDEST) <= vkey(m["id"]) < vkey(FIRST)}
+    order = sorted(metas, key=vkey)
+    jars, srgs, tinies = {}, {}, {}
+
+    def jar(v):
+        if v not in jars:
+            info = json.loads(fetch(metas[v]["url"], cache, "version-" + v + ".json"))
+            jars[v] = Jar(fetch(info["downloads"]["client"]["url"], cache, "client-" + v + ".jar"))
+        return jars[v]
+
+    def srg(v):
+        if v not in srgs:
+            got = None
+            data = fetch(MCP_OLD.format(v=v), cache, "mcp-" + v + "-srg.zip") if vkey(v) < vkey("1.13") else None
+            if data:
+                with zipfile.ZipFile(io.BytesIO(data)) as z:
+                    got = parse_srg(z.read("joined.srg").decode())
+            elif mcp_versions.get(v):
+                with zipfile.ZipFile(io.BytesIO(fetch(MCP_ZIP.format(v=mcp_versions[v]), cache, "mcp_config-" + mcp_versions[v] + ".zip"))) as z:
+                    got = parse_tsrg(z.read("config/joined.tsrg").decode())
+            srgs[v] = got
+        return srgs[v]
+
+    def tiny(v):
+        if v not in tinies:
+            url = INTERMEDIARY if vkey(v) >= vkey("1.14") else INTERMEDIARY_OLD
+            data = fetch(url.format(v=v), cache, "intermediary-" + v + ".jar")
+            tinies[v] = parse_tiny(data) if data else None
+        return tinies[v]
+
+    # everything a release may need, fetched side by side first; what follows only reads the cache
+    with concurrent.futures.ThreadPoolExecutor(12) as pool:
+        for part in (jar, srg, tiny):
+            list(pool.map(part, order))
+
+    found = {}
+    for v in order:
+        if vkey(v) >= vkey("1.14"):
+            # 1.14.4's names, which Mojang published, over intermediary; Forge's own where it has some
+            classes, members = by_intermediary(newer["tiny"], tiny(v), newer["classes"], newer["members"], newer["jar"], jar(v))
+            s = srg(v)
+            for key, (kind, owner, name, desc, obf, _) in list(members.items()):
+                sc = s.get(classes[owner]) if s else None
+                got = "-" if not sc else "<init>" if kind == "i" else sc["fields"].get(obf, "-") if kind in ("f", "g") \
+                    else sc["methods"].get((obf, remap_desc(desc, classes)), "-")
+                members[key] = (kind, owner, name, desc, obf, got)
+            found[v] = (classes, settle(jar(v), classes, members, True), ["from 1.14.4"] + ([] if s else ["no srg"]))
+        elif srg(v):
+            classes, members = old_from_srg(v, srg(v))
+            found[v] = (classes, settle(jar(v), classes, members, True), [])
+    lacking = {}
+    for v in order:
+        if v in found:
+            continue
+        near = sorted((x for x in found if vkey(x)[:2] == vkey(v)[:2]), key=lambda x: abs(order.index(x) - order.index(v)))
+        for n in near:
+            if found[n][2]:
+                continue
+            classes, members, _ = found[n]
+            if unchanged(jar(n), jar(v), classes):
+                note = "the same classes as " + n
+            elif tiny(v) and tiny(n):
+                classes, members = by_intermediary(tiny(n), tiny(v), classes, members, jar(n), jar(v))
+                note = "from " + n + " over intermediary"
+            else:
+                continue
+            members = settle(jar(v), classes, members, False)
+            lacking[v] = "from %s, not there: %s" % (n, ", ".join(sorted(OLD_NEEDED - set(members))))
+            if OLD_NEEDED <= set(members):
+                found[v] = (classes, members, [note, "no srg"])
+                break
+    out = []
+    for v in order:
+        if only and v not in only:
+            continue
+        if v not in found or not ((OLD_NEEDED - ({"mc.addTask"} if vkey(v) >= vkey("1.14") else set())) <= set(found[v][1])):
+            lacks = sorted(OLD_NEEDED - {"mc.addTask"} - set(found[v][1])) if v in found else []
+            print("%-8s LEFT OUT: %s" % (v, lacking.get(v, "no names found") if v not in found else "not there: " + ", ".join(lacks)), flush=True)
+            continue
+        classes, members, notes = found[v]
+        if "counter.stats" not in members:  # a statistic is no criterion yet: its name is read another way
+            members = {k: x for k, x in members.items() if k != "criteria.name"}
+            classes = {k: x for k, x in classes.items() if not k.endswith("ObjectiveCriteria")}
+        t, s = tiny(v), srg(v)
+        rows = {}
+        for mojang, obf in classes.items():
+            rows[mojang] = (obf, t[obf]["name"] if t and obf in t else "-", s[obf]["name"] if s and obf in s else "-")
+        lines = []
+        for key, (kind, owner, name, desc, obf, sname) in members.items():
+            i = "<init>" if kind == "i" else "-"
+            if t and kind != "i" and classes[owner] in t:
+                i = t[classes[owner]]["fields" if kind in ("f", "g") else "methods"].get((obf, remap_desc(desc, classes)), "-")
+            lines.append((key, kind, owner, name, desc, obf, i, sname))
+        out.append((v, rows, lines, notes))
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--cache", default=".mappings-cache")
@@ -401,6 +738,7 @@ def main():
     manifest = json.loads(fetch(MANIFEST, args.cache, "manifest-%d.json" % (os.getpid())))
     releases = [m for m in manifest["versions"] if m["type"] == "release" and vkey(m["id"]) >= vkey(FIRST)]
     releases.sort(key=lambda m: vkey(m["id"]))
+    first_meta = releases[0]
     if args.only:
         releases = [m for m in releases if m["id"] in args.only]
 
@@ -408,7 +746,7 @@ def main():
     mcp_versions = {}
     for mv in re.findall(r"<version>([^<]+)</version>", meta):
         base = mv.split("-")[0]
-        if vkey(base) >= vkey(FIRST):
+        if vkey(base) >= vkey("1.13"):
             # the newest of a version's builds; a plain version wins over a dated one when both exist
             prev = mcp_versions.get(base)
             if prev is None or (prev != base and mv > prev):
@@ -434,9 +772,34 @@ def main():
             last[(slot, n)] = val
         return out
 
-    for m in releases:
+    built = []
+    if not args.only or any(vkey(v) < vkey(FIRST) for v in args.only):
+        c, mem, _ = build_version(FIRST, first_meta, args.cache, mcp_versions)
+        newer = {"tiny": parse_tiny(fetch(INTERMEDIARY.format(v=FIRST), args.cache, "intermediary-" + FIRST + ".jar")),
+                 "jar": Jar(fetch(json.loads(fetch(first_meta["url"], args.cache, "version-" + FIRST + ".json"))["downloads"]["client"]["url"],
+                                  args.cache, "client-" + FIRST + ".jar")),
+                 "classes": {k: x[0] for k, x in c.items()},
+                 "members": {x[0]: (x[1], x[2], x[3], x[4], x[5], x[7]) for x in mem}}
+        built = [(None,) + x for x in old_versions(manifest, args.cache, mcp_versions, args.only, newer)]
+    built += [(m, m["id"], None, None, None) for m in releases]
+    def ahead(m):
+        """What build_version will read for this release, into the cache."""
         v = m["id"]
-        classes, members, notes = build_version(v, m, args.cache, mcp_versions)
+        info = json.loads(fetch(m["url"], args.cache, "version-" + v + ".json"))
+        cm = info.get("downloads", {}).get("client_mappings")
+        if not cm:
+            fetch(info["downloads"]["client"]["url"], args.cache, "client-" + v + ".jar")
+            return
+        fetch(cm["url"], args.cache, "client-" + v + ".txt")
+        fetch(INTERMEDIARY.format(v=v), args.cache, "intermediary-" + v + ".jar")
+        if v in mcp_versions:
+            fetch(MCP_ZIP.format(v=mcp_versions[v]), args.cache, "mcp_config-" + mcp_versions[v] + ".zip")
+    with concurrent.futures.ThreadPoolExecutor(8) as pool:
+        list(pool.map(ahead, releases))
+
+    for m, v, classes, members, notes in built:
+        if m is not None:
+            classes, members, notes = build_version(v, m, args.cache, mcp_versions)
         keys = {x[0] for x in members}
         body.append("v " + v)
         for named in sorted(classes):
@@ -447,8 +810,8 @@ def main():
                 ident = defs[(key, kind, owner, name, desc)] = len(defs)
                 head.append("k %d %s %s %s %s %s" % (ident, kind, key, owner, name, desc))
             body.append("%d %s" % (ident, " ".join(same(ident, names))))
-        missing = [k for k, *_ in MEMBERS if k not in keys]
-        if args.only:
+        missing = [k for k, *_ in (MEMBERS if vkey(v) >= vkey("1.14") else OLD_MEMBERS) if k not in keys]
+        if args.only and m is not None:
             # a quick look: what the owner has that comes close to a name that is not there
             for k, kind, owner, name, allowed in MEMBERS:
                 if k in keys:
@@ -468,7 +831,7 @@ def main():
         print(report[-1], flush=True)
     with open(args.out, "w", newline="\n") as f:
         f.write("\n".join(head + body) + "\n")
-    print("wrote %s: %d versions, %d bytes" % (args.out, len(releases), os.path.getsize(args.out)))
+    print("wrote %s: %d versions, %d bytes" % (args.out, len(built), os.path.getsize(args.out)))
 
 
 if __name__ == "__main__":

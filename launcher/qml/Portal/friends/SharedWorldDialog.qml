@@ -113,17 +113,43 @@ Dialog {
     subtitle: making ? qsTr("You and your friends take turns: whoever has time opens it, the others come in, and everybody gets what was built. Only one of you has it open at a time.")
             : !there ? ""
             : offered ? (world.offered === "carry" ? qsTr("You can carry it on when nobody else is there, or only come in while somebody has it open.") : qsTr("You can come in whenever somebody has it open."))
-            : Words.state(world) + (Words.detail(world, Date.now(), Format.ago).length > 0 ? ". " + Words.detail(world, Date.now(), Format.ago) : "")
+            : Words.state(world) + (Words.detail(world, Date.now(), Format.agoInside).length > 0 ? ". " + Words.detail(world, Date.now(), Format.agoInside) : "")
 
     Column {
         width: parent ? parent.width : 0
         spacing: 14
 
+        // The place itself, as on its card: a window that opens from a picture opens on it.
+        Item {
+            id: place
+            readonly property bool pictured: dialog.there && String(dialog.world.picture).length > 0
+            visible: dialog.there && !dialog.making && (dialog.parent ? dialog.parent.height : 0) >= 640
+            width: parent.width
+            height: 132
+
+            Loader {
+                anchors.fill: parent
+                active: place.visible && !place.pictured
+                sourceComponent: InstanceArt {
+                    layout: "banner"
+                    instance: ({ instanceId: dialog.worldId, name: dialog.world.name || "", posterMark: "", cover: "", coverColor: Theme.obsidian })
+                }
+            }
+            Cover {
+                anchors.fill: parent
+                radius: Theme.radiusLg
+                visible: place.pictured
+                source: place.pictured ? dialog.world.picture : ""
+                pixelated: true
+                decodeSize: Qt.size(768, 432)
+            }
+        }
+
         // What the two kinds of yes mean, side by side, each with what it costs.
         Column {
             visible: dialog.offered
             width: parent.width
-            spacing: 8
+            spacing: 18
 
             Repeater {
                 model: !dialog.offered ? [] : dialog.world.offered === "carry" ? [
@@ -131,42 +157,11 @@ Dialog {
                     { icon: "door-open", title: qsTr("Only come in"), text: qsTr("Nothing is kept on this PC. You join whoever has it open.") }
                 ] : [{ icon: "door-open", title: qsTr("Come in"), text: qsTr("Nothing is kept on this PC. You join whoever has it open.") }]
 
-                Item {
-                    id: kind
+                IconPoint {
                     required property var modelData
-                    width: parent.width
-                    height: Math.max(36, kindWords.height)
-
-                    Rectangle {
-                        width: 36
-                        height: 36
-                        radius: 10
-                        color: Theme.raised
-                        Icon {
-                            anchors.centerIn: parent
-                            name: kind.modelData.icon
-                            size: 18
-                            color: Theme.textMuted
-                        }
-                    }
-                    Column {
-                        id: kindWords
-                        x: 48
-                        width: parent.width - 48
-                        spacing: 2
-                        Label {
-                            text: kind.modelData.title
-                            role: "strong"
-                        }
-                        Label {
-                            width: parent.width
-                            text: kind.modelData.text
-                            role: "small"
-                            color: Theme.textMuted
-                            wrapMode: Text.WordWrap
-                            elide: Text.ElideNone
-                        }
-                    }
+                    iconName: modelData.icon
+                    title: modelData.title
+                    text: modelData.text
                 }
             }
         }
@@ -193,8 +188,8 @@ Dialog {
             objectName: "sharedWorldPeople"
             visible: !dialog.offered && count > 0
             width: parent.width
-            readonly property int fits: Math.max(3, Math.min(6, Math.floor((dialog.roomHigh - 480) / 52)))
-            height: visible ? Math.min(count, fits) * 52 : 0
+            readonly property int fits: Math.max(3, Math.min(6, Math.floor((dialog.roomHigh - 480) / 60)))
+            height: visible ? Math.min(count, fits) * 60 : 0
             clip: true
             model: dialog.offered ? [] : dialog.people
             interactive: count > fits
@@ -220,27 +215,25 @@ Dialog {
                 readonly property bool stranger: member !== null && !member.friend
 
                 width: list.width - (list.interactive ? 16 : 0)
-                height: 52
+                height: 60
 
                 FriendAvatar {
                     anchors.verticalCenter: parent.verticalCenter
-                    size: 32
+                    size: 42
                     name: row.modelData.name
                     minecraftUuid: row.modelData.uuid
                     bust: row.modelData.uuid.length > 0
-                    presence: row.member && row.member.out ? "playing" : ""
-                    ringColor: Theme.surface
                 }
                 Column {
-                    x: 44
+                    x: 56
                     anchors.verticalCenter: parent.verticalCenter
-                    width: parent.width - 44 - (mayPick.visible ? mayPick.width + 12 : addThem.visible ? addThem.width + 12 : 0)
-                    spacing: 1
+                    width: parent.width - 56 - (mayPick.visible ? mayPick.width + 12 : addThem.visible ? addThem.width + 12 : 0)
+                    spacing: 2
 
                     Label {
                         width: parent.width
                         text: row.member && row.member.me ? qsTr("%1 (you)").arg(row.modelData.name) : row.modelData.name
-                        role: "strong"
+                        role: "title"
                     }
                     Label {
                         visible: text.length > 0
@@ -282,6 +275,104 @@ Dialog {
             }
         }
 
+        // Without it nothing here is broken, only slower: that is said where people are chosen, once.
+        Item {
+            id: driveHint
+            visible: dialog.anyCarries && !dialog.offered && SharedWorlds.drive.offered === true && SharedWorlds.drive.state !== "connected"
+                     && (dialog.making || (dialog.there && dialog.world.carries && dialog.world.state !== "over"))
+            width: parent.width
+            height: Math.max(36, hintText.height)
+
+            Icon {
+                x: 11
+                anchors.verticalCenter: parent.verticalCenter
+                name: "cloud"
+                size: 20
+                color: Theme.textDim
+            }
+            Label {
+                id: hintText
+                x: 56
+                anchors.verticalCenter: parent.verticalCenter
+                width: parent.width - 56 - hintGo.width - 12
+                text: qsTr("With Google Drive connected, they can also play on while your PC is off.")
+                color: Theme.textMuted
+                wrapMode: Text.WordWrap
+                elide: Text.ElideNone
+            }
+            Button {
+                id: hintGo
+                objectName: "sharedWorldDrive"
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                size: "sm"
+                text: SharedWorlds.drive.state === "lost" ? qsTr("Connect again") : qsTr("Connect")
+                onClicked: ShareFlow.actOnWorld(dialog.worldId, "drive")
+            }
+        }
+        Label {
+            visible: dialog.there && !dialog.world.mine && dialog.world.carries && dialog.world.shelfless && SharedWorlds.drive.state === "connected"
+            width: parent.width
+            text: dialog.there ? qsTr("%1 hasn't connected Google Drive yet. Until then it only travels while both PCs are on.").arg(dialog.world.ownerName) : ""
+            role: "small"
+            color: Theme.textMuted
+            wrapMode: Text.WordWrap
+            elide: Text.ElideNone
+        }
+
+        // Somebody went on without them. The owner can still decide otherwise.
+        Column {
+            visible: dialog.there && dialog.world.mine && dialog.world.aside.length > 0 && dialog.world.state !== "over"
+            width: parent.width
+            spacing: 2
+
+            Label {
+                text: qsTr("Left out when somebody went on")
+                role: "strong"
+                bottomPadding: 4
+            }
+            Repeater {
+                model: dialog.there ? dialog.world.aside.slice(0, 5) : []
+
+                Item {
+                    id: left
+                    required property var modelData
+                    required property int index
+                    width: parent.width
+                    height: Math.max(44, leftText.height + 12)
+
+                    Icon {
+                        x: 11
+                        anchors.verticalCenter: parent.verticalCenter
+                        name: "undo-2"
+                        size: 20
+                        color: Theme.textDim
+                    }
+                    Label {
+                        id: leftText
+                        x: 56
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: parent.width - 56 - putBack.width - 12
+                        text: qsTr("%Ln evenings, the last %1", "", left.modelData.saves).arg(Format.agoInside(left.modelData.at))
+                        color: Theme.textMuted
+                        wrapMode: Text.WordWrap
+                        elide: Text.ElideNone
+                    }
+                    Button {
+                        id: putBack
+                        objectName: left.index === 0 ? "sharedWorldUndo" : "sharedWorldUndo" + left.index
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        size: "sm"
+                        variant: "ghost"
+                        text: qsTr("Put back")
+                        enabled: dialog.there && (dialog.world.state === "free" || dialog.world.state === "missing" || dialog.world.state === "getting")
+                        onClicked: dialog.askRequested(dialog.worldId, "undo", left.modelData)
+                    }
+                }
+            }
+        }
+
         // Evenings that are on this PC. Going back is the owner's: it changes the world for everybody.
         Column {
             visible: !dialog.making && dialog.there && dialog.world.mine && dialog.world.state !== "over" && dialog.evenings.length > 1
@@ -290,8 +381,9 @@ Dialog {
 
             Label {
                 text: qsTr("Earlier evenings")
-                role: "strong"
-                bottomPadding: 4
+                role: "heading"
+                topPadding: 8
+                bottomPadding: 6
             }
             Repeater {
                 model: dialog.evenings.slice(1, 4)
@@ -300,18 +392,18 @@ Dialog {
                     id: evening
                     required property var modelData
                     width: parent.width
-                    height: 36
+                    height: 42
 
                     Icon {
                         anchors.verticalCenter: parent.verticalCenter
-                        x: 8
+                        x: 11
                         name: "history"
-                        size: 16
+                        size: 20
                         color: Theme.textDim
                     }
                     Label {
-                        x: 44
-                        width: parent.width - 44 - back.width - 12
+                        x: 56
+                        width: parent.width - 56 - back.width - 12
                         anchors.verticalCenter: parent.verticalCenter
                         text: evening.modelData.by.length > 0 ? qsTr("%1, %2").arg(Format.ago(evening.modelData.at)).arg(evening.modelData.by) : Format.ago(evening.modelData.at)
                         color: Theme.textMuted
@@ -319,6 +411,7 @@ Dialog {
                     Button {
                         id: back
                         anchors.right: parent.right
+                        anchors.rightMargin: -rightPadding
                         anchors.verticalCenter: parent.verticalCenter
                         size: "sm"
                         variant: "ghost"

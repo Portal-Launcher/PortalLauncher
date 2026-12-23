@@ -7,8 +7,11 @@
  */
 #pragma once
 
+#include <QByteArray>
 #include <QList>
 #include <QString>
+
+#include <functional>
 #include <memory>
 #include <optional>
 #include <string>
@@ -28,6 +31,8 @@ struct Entry {
     std::string icon = {};
     // Nothing: the game asks.
     std::optional<bool> acceptTextures = {};
+    // In the file but not in the game's menu: the last address typed into Direct Connection (since 1.19).
+    bool hidden = false;
     // The whole of what the game wrote about this server.
     std::shared_ptr<const nbt::tag_compound> written = {};
 };
@@ -80,5 +85,9 @@ QList<Entry> read(const QString& serversDatPath);
  *  user already has. Returns how many entries were added, or -1 when the
  *  file could not be read or written. */
 int mergeAppend(const QString& serversDatPath, const QList<Entry>& entries);
+
+/** The bytes of a servers.dat without the entries `drop` says yes to; everything else in it (icons, order, what
+ *  mods keep there) stays. Nothing when it is no server list that can be read. The same bytes when nothing goes. */
+std::optional<QByteArray> without(const QByteArray& serversDat, const std::function<bool(const Entry&)>& drop, int* dropped = nullptr);
 
 }  // namespace ServersDat

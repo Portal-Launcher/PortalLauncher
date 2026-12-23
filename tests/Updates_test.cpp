@@ -108,11 +108,11 @@ QString toml(const QString& fileName, const QString& version)
 
 }  // namespace
 
-// A path of its own. A drive is only one on Windows; elsewhere "C:" is a folder like any other.
+// Elsewhere on Windows only: to Linux and macOS a "C:" is a folder like any other, in the game's.
 #ifdef Q_OS_WIN
-constexpr const char* kElsewhere = "C:/outside.txt";
+static constexpr const char* kElsewhere = "C:/outside.txt";
 #else
-constexpr const char* kElsewhere = "//outside.txt";
+static constexpr const char* kElsewhere = "/C:/outside.txt";
 #endif
 
 class UpdatesTest : public QObject {

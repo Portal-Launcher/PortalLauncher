@@ -35,7 +35,7 @@ HomeRow {
         }
     }
 
-    implicitHeight: 56
+    implicitHeight: 64
     inner: stopLoader
 
     Accessible.role: Accessible.Button
@@ -45,8 +45,8 @@ HomeRow {
     Loader {
         x: 10
         anchors.verticalCenter: parent.verticalCenter
-        width: 40
-        height: 40
+        width: 48
+        height: 48
         // A server that did not answer is dimmed, like its row's status says.
         opacity: row.isServer && row.entry.status === "unreachable" ? 0.55 : 1
         sourceComponent: row.isServer ? serverMark : row.entry && String(row.entry.icon).length > 0 ? picture : placeholder
@@ -85,19 +85,20 @@ HomeRow {
     }
 
     Label {
-        x: 62
-        y: 10
+        x: 72
+        y: 12
         width: Math.max(40, trailing.x - x - 14)
         text: row.title
-        role: "strong"
+        role: "title"
+        font.pixelSize: 14
         elide: row.unnamed ? Text.ElideMiddle : Text.ElideRight
     }
 
     Row {
         id: sub
-        x: 62
-        y: 32
-        spacing: 8
+        x: 72
+        y: 34
+        spacing: 6
 
         Label {
             visible: !row.isServer
@@ -108,7 +109,7 @@ HomeRow {
         }
         Label {
             visible: row.isServer && !row.unnamed
-            width: Math.min(implicitWidth, Math.max(60, (trailing.x - 62) * 0.55))
+            width: Math.min(implicitWidth, Math.max(60, (trailing.x - 72) * 0.55))
             text: row.isServer ? row.entry.address.toLowerCase() : ""
             role: "caption"
             font.family: Theme.fontMono
@@ -117,22 +118,12 @@ HomeRow {
             elide: Text.ElideMiddle
             anchors.verticalCenter: parent.verticalCenter
         }
-        Image {
-            visible: row.showInstance
-            width: 14
-            height: 14
-            source: row.instance ? row.instance.icon : ""
-            sourceSize: Qt.size(32, 32)
-            fillMode: Image.PreserveAspectFit
-            asynchronous: true
-            anchors.verticalCenter: parent.verticalCenter
-        }
         Label {
             visible: row.showInstance
             width: Math.max(20, Math.min(implicitWidth, trailing.x - 14 - sub.x - x))
-            text: row.instance ? row.instance.name : ""
+            text: !row.instance ? "" : row.modeLabel.length > 0 || row.isServer && !row.unnamed ? qsTr("in %1").arg(row.instance.name) : row.instance.name
             role: "small"
-            color: Theme.textDim
+            color: Theme.textMuted
             anchors.verticalCenter: parent.verticalCenter
         }
     }

@@ -177,6 +177,13 @@ std::optional<RemoteVersion> parseRemoteVersion(const QJsonDocument& doc)
         external.size = file.value(QStringLiteral("file_size")).toDouble(-1);
         version.externalFiles.append(external);
     }
+    version.live = object.value(QStringLiteral("portal_live")).toString();
+    for (const QJsonValue& value : object.value(QStringLiteral("portal_live_items")).toArray()) {
+        const QJsonObject one = value.toObject();
+        const QString by = one.value(QStringLiteral("by")).toString();
+        if (one.value(QStringLiteral("laid")).toBool() && !by.isEmpty() && !version.liveBy.contains(by))
+            version.liveBy.append(by);
+    }
     // The service may or may not say when a version was made.
     for (const char* key : { "created", "created_at", "pushed_at" }) {
         version.pushedAt = isoToMs(object.value(QLatin1String(key)).toString());
@@ -206,6 +213,10 @@ QHash<QString, VersionFacts> parseVersions(const QJsonDocument& doc)
         }
         facts.fileName = file.value(QStringLiteral("filename")).toString();
         facts.sha1 = file.value(QStringLiteral("hashes")).toObject().value(QStringLiteral("sha1")).toString();
+        for (const QJsonValue& one : object.value(QStringLiteral("game_versions")).toArray())
+            facts.gameVersions.append(one.toString());
+        for (const QJsonValue& one : object.value(QStringLiteral("loaders")).toArray())
+            facts.loaders.append(one.toString());
         if (!facts.versionId.isEmpty())
             out.insert(facts.versionId, facts);
     }

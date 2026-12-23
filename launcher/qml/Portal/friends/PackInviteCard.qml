@@ -110,7 +110,7 @@ Item {
                 color: card.invite ? Theme.loaderColor(card.invite.loader) : Theme.textDim
             }
             Label {
-                text: card.invite ? Format.count(card.invite.modCount, qsTr("1 mod"), qsTr("%1 mods")) : ""
+                text: card.invite ? qsTr("%Ln mods", "", card.invite.modCount) : ""
                 role: "meta"
                 color: Theme.textMuted
             }
@@ -123,9 +123,10 @@ Item {
 
         Item { width: 1; height: 14 }
 
-        // Waiting for an answer
-        Row {
+        // Waiting for an answer. A second line where the words are long and the window is narrow.
+        Flow {
             visible: card.phase === "pending" || card.phase === "failed"
+            width: parent.width
             spacing: 8
 
             Button {

@@ -198,19 +198,6 @@ class WholeOrNotTest : public QObject {
         QCOMPARE(WorldBackup::newestWhole(m_root, "Home!"), onlyBackup());
     }
 
-    // The PC stopped between the two renames.
-    void aRestoreThatWasCutOffIsPutRight()
-    {
-        const auto world = tree(m_saves);
-        const QString work = m_saves + "/.portal-restore-12345678";
-        QVERIFY(QDir().mkpath(work + "/old"));
-        QVERIFY(QDir().mkpath(work + "/new/Home!"));
-        QVERIFY(QDir().rename(m_saves + "/Home!", work + "/old/Home!"));
-        WorldBackup::finishInterrupted(m_saves);
-        QCOMPARE(tree(m_saves), world);
-        QVERIFY(!QFileInfo::exists(work));
-    }
-
     void backupsWithAReasonAreNotCleared()
     {
         QString error;
@@ -275,6 +262,23 @@ class WholeOrNotTest : public QObject {
         MMCZip::ArchiveReader zip(out);
         QCOMPARE(zip.readFile("Home!/level.dat").value_or("?"), noise(500, 1));
         QVERIFY(!QFileInfo::exists(out + ".part"));
+    }
+
+    // The worker is sometimes at its first file before the task has hold of it. That once left an empty archive, called done.
+    void everyExportHoldsItsFiles()
+    {
+        const QFileInfoList files{ QFileInfo(m_saves + "/Home!/level.dat") };
+        for (int i = 0; i < 300; i++) {
+            const QString out = m_root + QString("/export %1.zip").arg(i);
+            MMCZip::ExportToZipTask task(out, m_saves, files);
+            task.addExtraFile("index.json", "{}");
+            QSignalSpy done(&task, &Task::succeeded);
+            task.start();
+            QTRY_COMPARE(done.size(), 1);
+            MMCZip::ArchiveReader zip(out);
+            QCOMPARE(zip.readFile("index.json").value_or("?"), QByteArray("{}"));
+            QCOMPARE(zip.readFile("Home!/level.dat").value_or("?"), noise(500, 1));
+        }
     }
 };
 

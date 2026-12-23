@@ -60,6 +60,12 @@ class PackStateTest : public QObject {
         QCOMPARE(updateState(-1, std::nullopt), UpdateState::NotInstalled);
         QCOMPARE(updateState(4, std::nullopt), UpdateState::Unknown);
         QCOMPARE(updateState(4, remote(4, {})), UpdateState::UpToDate);
+        // Friends changed something since, or took it back.
+        RemoteVersion changed = remote(4, {});
+        changed.live = QStringLiteral("7.0");
+        QCOMPARE(updateState(4, changed), UpdateState::Available);
+        QCOMPARE(updateState(4, changed, QStringLiteral("7.0")), UpdateState::UpToDate);
+        QCOMPARE(updateState(4, remote(4, {}), QStringLiteral("7.0")), UpdateState::Available);
         QCOMPARE(updateState(4, remote(5, {})), UpdateState::Available);
         QCOMPARE(updateState(0, remote(1, {})), UpdateState::Available);
         // Still being uploaded: whatever is installed stays, nothing is offered.
@@ -291,6 +297,7 @@ class PackStateTest : public QObject {
         notes.linkDays = 3;
         notes.linkMaxUses = 5;
         notes.lastPushAt = 2000;
+        notes.serversAt = 1500;
         notes.snapshotVersion = 4;
         SnapshotFile file;
         file.rel = QStringLiteral("mods/sodium.jar");
@@ -302,11 +309,18 @@ class PackStateTest : public QObject {
         file.version = QStringLiteral("0.6.9");
         notes.snapshot = { file };
 
+        notes.held = { { "voicechat/client.toml", "What looks like a password on line 12" } };
+        notes.letGo = { "discord.json" };
         const ShareNotes back = ShareNotes::fromJson(notes.toJson());
+        QCOMPARE(back.held.size(), 1);
+        QCOMPARE(back.held.first().path, notes.held.first().path);
+        QCOMPARE(back.held.first().why, notes.held.first().why);
+        QCOMPARE(back.letGo, notes.letGo);
         QCOMPARE(back.link, notes.link);
         QCOMPARE(back.linkDays, 3);
         QCOMPARE(back.linkMaxUses, 5);
         QCOMPARE(back.lastPushAt, 2000.0);
+        QCOMPARE(back.serversAt, 1500.0);
         QCOMPARE(back.snapshotVersion, 4);
         QCOMPARE(back.snapshot.size(), 1);
         QCOMPARE(back.snapshot.first().projectId, QStringLiteral("p1"));

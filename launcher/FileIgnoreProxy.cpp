@@ -40,6 +40,7 @@
 #include <QFileSystemModel>
 #include <QSortFilterProxyModel>
 #include <QStack>
+#include <algorithm>
 #include "FileSystem.h"
 #include "SeparatorPrefixTree.h"
 #include "StringUtils.h"
@@ -273,12 +274,24 @@ bool FileIgnoreProxy::ignoreFile(QFileInfo fileInfo) const
         }
     }
 
-    return m_ignoreFilePaths.covers(relPath(fileInfo.absoluteFilePath()));
+    const QString path = relPath(fileInfo.absoluteFilePath());
+    return m_ignoreFilePaths.covers(path) || (m_neverTaken && m_neverTaken(path));
 }
 
 bool FileIgnoreProxy::filterFile(const QFileInfo& file) const
 {
     return m_blocked.covers(relPath(file.absoluteFilePath())) || ignoreFile(file);
+}
+
+std::function<bool(const QFileInfo&)> FileIgnoreProxy::filter() const
+{
+    return [root = QDir(m_root), blocked = m_blocked, names = m_ignoreFiles, suffixes = m_ignoreFilesSuffixes,
+            paths = m_ignoreFilePaths, never = m_neverTaken](const QFileInfo& file) {
+        const QString path = root.relativeFilePath(file.absoluteFilePath());
+        const QString name = file.fileName();
+        return blocked.covers(path) || names.contains(name) || paths.covers(path) || (never && never(path)) ||
+               std::any_of(suffixes.cbegin(), suffixes.cend(), [&name](const QString& suffix) { return name.endsWith(suffix); });
+    };
 }
 
 void FileIgnoreProxy::loadBlockedPathsFromFile(const QString& fileName)

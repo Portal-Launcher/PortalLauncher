@@ -83,6 +83,8 @@ ecm_add_test(UpdateTagFilter_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSI
 
 ecm_add_test(DesktopIntegration_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME DesktopIntegration)
+target_compile_definitions(DesktopIntegration PRIVATE
+    PORTAL_DESKTOP_FILE="${CMAKE_SOURCE_DIR}/program_info/io.github.portal_launcher.PortalLauncher.desktop.in")
 
 ecm_add_test(UpdateManifest_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME UpdateManifest)
@@ -92,6 +94,12 @@ ecm_add_test(ReleaseChecksum_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSI
 
 ecm_add_test(SelfUpdate_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME SelfUpdate)
+
+# A Mac with the updater in it has another one for the classic window
+if(NOT (APPLE AND Launcher_ENABLE_UPDATER))
+    ecm_add_test(ClassicUpdater_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+        TEST_NAME ClassicUpdater)
+endif()
 
 ecm_add_test(LauncherScanner_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME LauncherScanner)
@@ -122,6 +130,9 @@ ecm_add_test(Lifetime_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJO
 
 ecm_add_test(GameStats_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME GameStats)
+
+ecm_add_test(Shots_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME Shots)
 
 ecm_add_test(ServersDat_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME ServersDat)
@@ -291,6 +302,9 @@ ecm_add_test(StoreCause_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MA
 ecm_add_test(NoticeBook_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME NoticeBook)
 
+ecm_add_test(DesktopNote_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME DesktopNote)
+
 ecm_add_test(Housekeeping_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME Housekeeping)
 
@@ -303,11 +317,23 @@ ecm_add_test(WorldKeep_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJ
 ecm_add_test(PackChanges_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME PackChanges)
 
+ecm_add_test(PackLive_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME PackLive)
+
+ecm_add_test(RunNotes_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME RunNotes)
+
+ecm_add_test(HelpNotes_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME HelpNotes)
+
 ecm_add_test(HelpReport_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME HelpReport)
 
 ecm_add_test(Keeper_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME Keeper)
+
+ecm_add_test(Shelf_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME Shelf)
 
 ecm_add_test(Connection_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME Connection)
@@ -328,6 +354,9 @@ target_compile_definitions(SettingsRank PRIVATE SETTINGS_QML_DIR="${CMAKE_SOURCE
 
 ecm_add_test(CrashRepair_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME CrashRepair)
+
+ecm_add_test(DiscoverFront_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME DiscoverFront)
 
 ecm_add_test(WholeOrNot_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME WholeOrNot)
@@ -365,6 +394,9 @@ ecm_add_test(Favorites_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJ
 ecm_add_test(CrashJava_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME CrashJava)
 
+ecm_add_test(Hardware_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME Hardware)
+
 ecm_add_test(Restart_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME Restart)
 
@@ -396,6 +428,8 @@ else()
 endif()
 ecm_add_test(Redirects_test.cpp LINK_LIBRARIES ${REDIRECTS_LOGIC} Qt${QT_VERSION_MAJOR}::Network Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME Redirects)
+ecm_add_test(SealedStore_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME SealedStore)
 ecm_add_test(JavaCare_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME JavaCare)
 ecm_add_test(CloudFolders_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
@@ -404,6 +438,8 @@ ecm_add_test(FolderMove_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MA
     TEST_NAME FolderMove)
 ecm_add_test(LogScrub_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME LogScrub)
+ecm_add_test(AnonymizeLog_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME AnonymizeLog)
 ecm_add_test(CrashReport_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME CrashReport)
 
@@ -411,6 +447,8 @@ ecm_add_test(ModrinthSignIn_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSIO
     TEST_NAME ModrinthSignIn)
 ecm_add_test(CleanHtml_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME CleanHtml)
+# It reads the pages' sources for texts that could be taken for HTML.
+target_compile_definitions(CleanHtml PRIVATE QML_SOURCE_DIR="${CMAKE_SOURCE_DIR}/launcher/qml")
 
 ecm_add_test(InstanceCfgRules_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME InstanceCfgRules)
@@ -424,6 +462,15 @@ ecm_add_test(GameOptions_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_M
 ecm_add_test(ExportFiles_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME ExportFiles)
 
+ecm_add_test(SecretScan_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME SecretScan)
+
+ecm_add_test(PrivateServers_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME PrivateServers)
+
+ecm_add_test(ExportSift_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME ExportSift)
+
 ecm_add_test(Cli_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME Cli)
 
@@ -434,6 +481,32 @@ ecm_add_test(StatsAgent_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MA
     TEST_NAME StatsAgent)
 # It checks the jar this build made against the SHA-256 the launcher was built with.
 target_compile_definitions(StatsAgent PRIVATE PORTAL_STATS_AGENT_JAR="${PORTAL_STATS_AGENT_JAR}")
+ecm_add_test(AgentJar_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME AgentJar)
+target_compile_definitions(AgentJar PRIVATE PORTAL_AGENT_JAR="${PORTAL_AGENT_SHIPPED_JAR}")
+
+ecm_add_test(LanguageFonts_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Gui Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME LanguageFonts)
+
+if (UNIX)
+    ecm_add_test(UnixLaunch_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+        TEST_NAME UnixLaunch)
+endif()
+
+if (UNIX AND Launcher_BUILD_UPDATER)
+    ecm_add_test(AppImageFile_test.cpp LINK_LIBRARIES prism_updater_logic Qt${QT_VERSION_MAJOR}::Test
+        TEST_NAME AppImageFile)
+endif()
+
+if (LINUX)
+    ecm_add_test(LinuxJoysticks_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+        TEST_NAME LinuxJoysticks)
+endif()
+
+ecm_add_test(ArchiveRules_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME ArchiveRules)
+ecm_add_test(Unpack_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME Unpack)
 
 #[[
 # TODO(@getchoo): Use this when we can use CMake 4.4 as our minimum version....one day
@@ -445,3 +518,6 @@ discover_tests(
     TEST_ARGS "\\1"
 )
 ]]#
+
+ecm_add_test(Translations_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME Translations)

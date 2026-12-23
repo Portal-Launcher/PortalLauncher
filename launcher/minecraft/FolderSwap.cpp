@@ -73,11 +73,7 @@ bool staysInside(const QString& path)
 #ifdef Q_OS_WIN32
 std::wstring native(const QString& path)
 {
-    QString full = QDir::toNativeSeparators(QDir::cleanPath(QFileInfo(path).absoluteFilePath()));
-    // Longer paths than Windows takes by default.
-    if (full.size() >= 240 && !full.startsWith(QLatin1String("\\\\")))
-        full.prepend(QLatin1String("\\\\?\\"));
-    return full.toStdWString();
+    return FS::pathForSystem(path).toStdWString();
 }
 
 QString lastError()

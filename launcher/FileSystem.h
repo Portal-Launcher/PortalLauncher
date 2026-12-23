@@ -130,6 +130,17 @@ class copy : public QObject {
         m_copyDirectories = copyDirectories;
         return *this;
     }
+    /**
+     * A link to a folder is made again in the copy, to the same folder, instead of being left out without a word. What it
+     * leads to is not copied. Links to files are still followed. Not on Windows, where links need permission.
+     */
+    copy& keepFolderLinks([[maybe_unused]] const bool keep)
+    {
+#ifndef Q_OS_WIN32
+        m_keepFolderLinks = keep;
+#endif
+        return *this;
+    }
     copy& matcher(Filter filter)
     {
         m_matcher = std::move(filter);
@@ -190,6 +201,7 @@ class copy : public QObject {
 
    private:
     bool m_copyDirectories = false;
+    bool m_keepFolderLinks = false;
     bool m_followSymlinks = true;
     QList<LinkPair> m_symlinksToCopy;
     Filter m_matcher = nullptr;
@@ -349,6 +361,12 @@ class create_link : public QObject {
 bool move(const QString& source, const QString& dest);
 // The same in one step or not at all: nothing is copied when it cannot be renamed.
 bool rename(const QString& source, const QString& dest);
+
+/**
+ * The absolute path the way Windows itself takes it, also one that is longer than the 260 characters it takes by default.
+ * Qt does this on its own; this is for whoever asks Windows or the standard library. Elsewhere the absolute path.
+ */
+QString pathForSystem(const QString& path);
 
 /**
  * Copies a file or folder to a name that is free, all of it or none of it: until everything is there it has another name.

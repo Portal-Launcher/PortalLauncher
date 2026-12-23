@@ -61,6 +61,7 @@ class ViewLogWindow;
 class GenericPageProvider;
 class QFile;
 class HttpMetaCache;
+class SealedStore;
 class SettingsObject;
 class InstanceList;
 class AccountList;
@@ -182,6 +183,10 @@ class Application : public QApplication {
 
     bool isPortable() const { return m_portable; }
 
+    /// How the sign-ins and keys on this PC are kept: "sealed", "unopened" (sealed, but something did not open),
+    /// "unsealed" (Windows has not sealed all of them), "portable" or "file".
+    QString signInKeeping() const;
+
     Capabilities capabilities() const { return m_capabilities; }
 
     /*!
@@ -255,6 +260,8 @@ class Application : public QApplication {
     void controllerFinished();
 
    private:
+    /** Opens links and files somebody clicked outside Portal, the same way on every system. */
+    void openUrls(QList<QUrl> urls);
     LaunchController* startController(MinecraftInstance* instance,
                                       LaunchMode mode,
                                       std::shared_ptr<MinecraftTarget> targetToJoin,
@@ -282,11 +289,16 @@ class Application : public QApplication {
     // sets the fatal error message and m_status to Failed.
     void showFatalErrorMessage(const QString& title, const QString& content);
 
+    // Portal is on the screen, or was asked to do something without a window. The sign-ins move to the sealed file only
+    // now: after a start that fails, somebody may go back to the version before, which reads them where they were.
+    void reachedOpen();
+    void settleSignIns();
+
    private:
     void addRunningInstance();
     /** stoppedId: instance that just stopped, excluded when re-deriving what
      *  presence should now say is playing. */
-    void subRunningInstance(const QString& stoppedId = QString());
+    void subRunningInstance(const QString& stoppedId = QString(), const QString& stoppedAt = QString());
     bool shouldExitNow() const;
 
    private:
@@ -294,6 +306,10 @@ class Application : public QApplication {
     mutable QMutex m_qsaveResourcesMutex;
 
    private:
+    // Outlives the accounts and the settings, which keep what they know in it until the end.
+    std::unique_ptr<SealedStore> m_sealed;
+    bool m_opened = false;
+
     std::unique_ptr<QNetworkAccessManager> m_network;
 
     std::unique_ptr<ExternalUpdater> m_updater;

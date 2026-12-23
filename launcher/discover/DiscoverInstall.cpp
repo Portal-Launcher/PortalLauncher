@@ -6,6 +6,8 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QFutureWatcher>
+#include <QLocale>
+#include <QStorageInfo>
 #include <QTimer>
 #include <QtConcurrentRun>
 
@@ -20,7 +22,7 @@
 #include "modplatform/modrinth/shared/ModrinthSharedTurn.h"
 #include "net/ApiRequest.h"
 #include "net/ChecksumValidator.h"
-#include "net/ContentCache.h"
+#include "net/SizeValidator.h"
 
 #ifdef Q_OS_WIN32
 #include <windows.h>
@@ -30,7 +32,7 @@ namespace Discovery {
 
 namespace {
 
-QString tr(const char* text)
+QString say(const char* text)
 {
     return QCoreApplication::translate("Discover", text);
 }
@@ -42,6 +44,8 @@ bool hasHash(const ModPlatform::IndexedVersion& version)
 
 void addValidator(Net::Request* action, const ModPlatform::IndexedVersion& version)
 {
+    if (version.fileSize > 0)
+        action->addValidator(new Net::SizeValidator(version.fileSize));
     if (!hasHash(version))
         return;
     switch (Hashing::algorithmFromString(version.hashType)) {
@@ -63,6 +67,16 @@ void addValidator(Net::Request* action, const ModPlatform::IndexedVersion& versi
 }
 
 const QString kOff = QStringLiteral(".disabled");
+
+// The name a file gets when it is switched off to make room. An older copy that was switched off before stays as well.
+QString freeOffName(const QDir& folder, const QString& name)
+{
+    QString out = name + kOff;
+    const QFileInfo parts(name);
+    for (int n = 2; folder.exists(out); n++)
+        out = QStringLiteral("%1 (%2).%3").arg(parts.completeBaseName()).arg(n).arg(parts.suffix()) + kOff;
+    return out;
+}
 
 // A file of a folder as the swap names it.
 QString relativeTo(const QString& root, const QString& folder, const QString& name)
@@ -132,16 +146,16 @@ void hideIndex([[maybe_unused]] const QString& path)
 
 QString stillHalfWay()
 {
-    return tr("An earlier change to this instance stopped half way, and a file that has to go back is held by another program. Close the game, then try again.");
+    return say(QT_TRANSLATE_NOOP("Discover", "An earlier change to this instance stopped halfway, and a file that has to go back is held by another program. Close the game, then try again."));
 }
 
 QString swapProblem(ContentSwap::Trouble trouble, const QString& file)
 {
     if (trouble == ContentSwap::Trouble::InUse)
-        return tr("%1 is in use, most likely by the game. Close the game, then try again. Nothing was changed.").arg(file);
+        return say(QT_TRANSLATE_NOOP("Discover", "%1 is in use, most likely by the game. Close the game, then try again. Nothing was changed.")).arg(file);
     if (trouble == ContentSwap::Trouble::Gone)
-        return tr("%1 was taken away right after it arrived, most likely by a virus scanner. Nothing was changed.").arg(file);
-    return tr("The new files could not be put in place. Check that the drive has room, then try again. Nothing was changed.");
+        return say(QT_TRANSLATE_NOOP("Discover", "%1 was taken away right after it arrived, most likely by a virus scanner. Nothing was changed.")).arg(file);
+    return say(QT_TRANSLATE_NOOP("Discover", "The new files could not be put in place. Check that the drive has room, then try again. Nothing was changed."));
 }
 
 }  // namespace
@@ -149,18 +163,18 @@ QString swapProblem(ContentSwap::Trouble trouble, const QString& file)
 QString downloadProblem(const QString& title, int status, const QString& raw)
 {
     if (status == 403 || status == 404)
-        return tr("%1 is not available for download from here (error %2).").arg(title).arg(status);
+        return say(QT_TRANSLATE_NOOP("Discover", "%1 is not available for download from here (error %2).")).arg(title).arg(status);
     if (status == 429)
-        return tr("The download of %1 was refused because of too many requests. Try again in a minute.").arg(title);
+        return say(QT_TRANSLATE_NOOP("Discover", "The download of %1 was refused because of too many requests. Try again in a minute.")).arg(title);
     if (status >= 500)
-        return tr("The server holding %1 had an error (%2). It usually clears up within minutes.").arg(title).arg(status);
+        return say(QT_TRANSLATE_NOOP("Discover", "The server holding %1 had an error (%2). It usually clears up within minutes.")).arg(title).arg(status);
     if (raw.contains(QLatin1String("checksum"), Qt::CaseInsensitive) || raw.contains(QLatin1String("hash"), Qt::CaseInsensitive))
-        return tr("The download of %1 did not match its checksum, so it was thrown away.").arg(title);
+        return say(QT_TRANSLATE_NOOP("Discover", "The download of %1 did not match its checksum, so it was thrown away.")).arg(title);
     if (status <= 0)
-        return tr("%1 could not be downloaded. Check your connection.").arg(title);
+        return say(QT_TRANSLATE_NOOP("Discover", "%1 could not be downloaded. Check your connection.")).arg(title);
     if (status < 400)
-        return tr("The download of %1 broke off before all of it was here. Check your connection, then try again.").arg(title);
-    return tr("%1 could not be downloaded (error %2).").arg(title).arg(status);
+        return say(QT_TRANSLATE_NOOP("Discover", "The download of %1 broke off before all of it was here. Check your connection, then try again.")).arg(title);
+    return say(QT_TRANSLATE_NOOP("Discover", "%1 could not be downloaded (error %2).")).arg(title).arg(status);
 }
 
 QString freeInstanceName(const QString& wanted, const QStringList& taken)
@@ -198,23 +212,54 @@ bool FilesTask::abort()
     if (m_over)
         return true;
     m_over = true;
+    const auto end = [this] {
+        letGo();
+        emitAborted();
+    };
+    QList<int> here;
     if (m_job) {
+        const bool fetching = m_job->isRunning();
         m_job->disconnect(this);
         m_job->abort();
+        if (fetching)
+            here = arrived({});
     }
     // Something is being copied into the folder that goes, on another thread. The next one may not have the instance
     // before that is over.
     if (m_storing && m_storing->isRunning()) {
-        connect(m_storing.get(), &Task::finished, this, [this] {
-            letGo();
-            emitAborted();
-        });
+        connect(m_storing.get(), &Task::finished, this, end);
         m_storing->abort();
         return true;
     }
-    letGo();
-    emitAborted();
+    if (here.isEmpty()) {
+        end();
+        return true;
+    }
+    // Whoever stops a long download and comes back later only waits for the rest of it.
+    m_storing.reset(new ContentCache::KeepTask(wanted(here)));
+    connect(m_storing.get(), &Task::finished, this, end);
+    m_storing->start();
     return true;
+}
+
+// The files that came whole, each under its own hash. A download has its name only once all of it is here and right.
+QList<int> FilesTask::arrived(const QSet<int>& missing) const
+{
+    QList<int> out;
+    for (int i = 0; i < m_steps.size() && i < m_places.size(); i++) {
+        const InstallStep& step = m_steps.at(i);
+        if (!m_pooled.value(i) && !missing.contains(i) && step.local.isEmpty() && hasHash(step.version) && QFile::exists(m_places.at(i).staged))
+            out.append(i);
+    }
+    return out;
+}
+
+QList<ContentCache::Wanted> FilesTask::wanted(const QList<int>& steps) const
+{
+    QList<ContentCache::Wanted> out;
+    for (const int i : steps)
+        out.append({ m_places.at(i).staged, m_steps.at(i).version.hashType, m_steps.at(i).version.hash });
+    return out;
 }
 
 void FilesTask::letGo()
@@ -337,6 +382,18 @@ void FilesTask::download(const QList<int>& steps)
         finishFiles();
         return;
     }
+    // Said before anything is fetched, and not after most of it is here.
+    QHash<QString, qint64> needs;
+    for (const int i : steps)
+        needs[QStorageInfo(QFileInfo(m_places.at(i).staged).path()).rootPath()] += m_steps.at(i).version.fileSize;
+    for (auto one = needs.cbegin(); one != needs.cend(); ++one) {
+        const QStorageInfo drive(one.key());
+        if (one.value() > 0 && drive.isValid() && drive.isReady() && drive.bytesAvailable() >= 0 && drive.bytesAvailable() < one.value()) {
+            failWith(tr("This needs %1, and %2 has only %3 left. Free some space, then try again. Nothing was changed.")
+                         .arg(QLocale().formattedDataSize(one.value()), QDir::toNativeSeparators(one.key()), QLocale().formattedDataSize(drive.bytesAvailable())));
+            return;
+        }
+    }
     m_job.reset(new NetJob(QStringLiteral("Discover files"), APPLICATION->network()));
     // The page reports a failure itself; the older retry window must not open.
     m_job->setAskRetry(false);
@@ -359,14 +416,11 @@ void FilesTask::download(const QList<int>& steps)
 
 void FilesTask::keepInStore(const QList<int>& steps, std::function<void()> then)
 {
-    QList<ContentCache::Wanted> files;
-    for (const int i : steps)
-        files.append({ m_places.at(i).staged, m_steps.at(i).version.hashType, m_steps.at(i).version.hash });
-    if (files.isEmpty()) {
+    if (steps.isEmpty()) {
         then();
         return;
     }
-    m_storing.reset(new ContentCache::KeepTask(files));
+    m_storing.reset(new ContentCache::KeepTask(wanted(steps)));
     connect(m_storing.get(), &Task::finished, this, [this, then = std::move(then)] {
         if (!m_over)
             then();
@@ -398,13 +452,7 @@ void FilesTask::failDownload(const QString& reason)
         why = downloadProblem(title, m_failures.isEmpty() ? 0 : m_failures.constFirst().status, reason);
     }
     // What did arrive is kept for the next try, in the store and not in the instance.
-    QList<int> arrived;
-    for (int i = 0; i < m_steps.size(); i++) {
-        const InstallStep& step = m_steps.at(i);
-        if (!m_pooled.value(i) && !missing.contains(i) && step.local.isEmpty() && hasHash(step.version) && QFile::exists(m_places.at(i).staged))
-            arrived.append(i);
-    }
-    keepInStore(arrived, [this, why] { failWith(why); });
+    keepInStore(arrived(missing), [this, why] { failWith(why); });
 }
 
 void FilesTask::finishFiles()
@@ -416,7 +464,44 @@ void FilesTask::finishFiles()
         if (!m_pooled.value(i) && hasHash(m_steps.at(i).version))
             fresh.append(i);
     }
-    keepInStore(fresh, [this] { lookForTwins(); });
+    checkLocal([this, fresh] { keepInStore(fresh, [this] { lookForTwins(); }); });
+}
+
+void FilesTask::checkLocal(std::function<void()> then)
+{
+    struct One {
+        QString path;
+        QString hashType;
+        QString hash;
+        QString title;
+    };
+    QList<One> all;
+    for (int i = 0; i < m_steps.size(); i++) {
+        const InstallStep& step = m_steps.at(i);
+        if (!step.local.isEmpty() && hasHash(step.version) && Hashing::algorithmFromString(step.version.hashType) != Hashing::Algorithm::Unknown)
+            all.append({ m_places.at(i).staged, step.version.hashType, step.version.hash, step.title });
+    }
+    if (all.isEmpty()) {
+        then();
+        return;
+    }
+    auto* watcher = new QFutureWatcher<QString>(this);
+    connect(watcher, &QFutureWatcher<QString>::finished, this, [this, watcher, then = std::move(then)] {
+        watcher->deleteLater();
+        if (m_over)
+            return;
+        if (const QString wrong = watcher->result(); !wrong.isEmpty())
+            failWith(tr("The file you downloaded for %1 is not the one that was asked for. Download it again from its page. Nothing was changed.").arg(wrong));
+        else
+            then();
+    });
+    watcher->setFuture(QtConcurrent::run([all]() -> QString {
+        for (const One& one : all) {
+            if (Hashing::hash(one.path, Hashing::algorithmFromString(one.hashType)).compare(one.hash, Qt::CaseInsensitive) != 0)
+                return one.title;
+        }
+        return {};
+    }));
 }
 
 // One mod can be there from the other site, under another file name, or put in by hand, and two favorites can need
@@ -430,12 +515,16 @@ void FilesTask::lookForTwins()
         QString folder;
         bool dependency;
         bool known;
+        QString name;
+        QString before;
+        bool switchOff;
+        QStringList portalPut;
     };
     QList<Asked> asked;
     for (int i = 0; i < m_steps.size(); i++) {
         const InstallStep& step = m_steps.at(i);
         if (step.version.fileName.endsWith(QLatin1String(".jar"), Qt::CaseInsensitive))
-            asked.append({ i, m_places.at(i).staged, step.folder, step.dependency, !step.previousFile.isEmpty() });
+            asked.append({ i, m_places.at(i).staged, step.folder, step.dependency, !step.previousFile.isEmpty(), step.version.fileName, step.previousFile, step.switchOff, step.portalPut });
     }
     if (asked.isEmpty()) {
         putIn({});
@@ -460,14 +549,21 @@ void FilesTask::lookForTwins()
                 continue;
             }
             coming.append({ one.folder, says });
-            if (one.known)
-                continue;
-            if (!folders.contains(one.folder))
-                folders.insert(one.folder, Runtime::readModFolder(one.folder));
-            // One that is on says more than one that is off.
-            for (const Runtime::ModFile& file : folders.value(one.folder)) {
-                if (Runtime::sameMod(file.says, says, loader) && (file.on || !out.there.contains(one.step)))
-                    out.there.insert(one.step, { file.fileName, !file.on });
+            if (!one.known) {
+                if (!folders.contains(one.folder))
+                    folders.insert(one.folder, Runtime::readModFolder(one.folder));
+                // One that is on says more than one that is off.
+                for (const Runtime::ModFile& file : folders.value(one.folder)) {
+                    if (Runtime::sameMod(file.says, says, loader) && (file.on || !out.there.contains(one.step)))
+                        out.there.insert(one.step, { file.fileName, !file.on });
+                }
+            }
+            if (one.switchOff && !one.portalPut.isEmpty()) {
+                for (const QString& name : QStringList{ one.name, one.before, out.there.value(one.step).fileName }) {
+                    const QString path = QDir(one.folder).filePath(name);
+                    if (!name.isEmpty() && QFileInfo(path).isFile() && one.portalPut.contains(Hashing::hash(path, Hashing::Algorithm::Sha1), Qt::CaseInsensitive))
+                        out.ours.insert(path);
+                }
             }
         }
         return out;
@@ -509,12 +605,24 @@ void FilesTask::putIn(const Twins& twins)
         }
         if (entry.previous.isValid() && entryName(entry.previous.slug) != entryName(entry.created.slug))
             place.swap->remove(entryRel(entryName(entry.previous.slug)));
-        if (!entry.before.isEmpty() && entry.before != name) {
+        if (step.switchOff) {
+            const QDir folder(step.folder);
+            QStringList making{ name, entry.before };
+            making.removeDuplicates();
+            for (const QString& old : std::as_const(making)) {
+                if (old.isEmpty() || !folder.exists(old))
+                    continue;
+                if (!twins.ours.contains(folder.filePath(old)))
+                    place.swap->rename(rel(old), rel(freeOffName(folder, old)));
+                else if (old != name)
+                    place.swap->remove(rel(old));
+            }
+        } else if (!entry.before.isEmpty() && entry.before != name) {
             place.swap->remove(rel(entry.before));
             place.swap->remove(rel(entry.before + kOff));
         }
         // Switched off stays switched off, unless it was asked for as something the instance did not have.
-        if (entry.wasOff && twin == twins.there.cend() && !place.swap->landAs(rel(name), rel(name + kOff))) {
+        if (entry.wasOff && !step.switchOff && twin == twins.there.cend() && !place.swap->landAs(rel(name), rel(name + kOff))) {
             failWith(tr("%1 could not be saved in %2.").arg(name, step.folder));
             return;
         }

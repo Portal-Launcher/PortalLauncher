@@ -154,7 +154,7 @@ class PeopleApi : public SocialApi {
             // Portal only passes on names Mojang vouched for, so a request to somebody it has not looked up yet has none.
             QString name = id == service->id() ? service->name() : service->nameFor(id);
             if (name.isEmpty())
-                name = QCoreApplication::translate("PortalAccount", "Minecraft player");
+                name = QCoreApplication::translate("PortalAccount", "Minecraft player %1").arg(id.right(4));
             if (!name.isEmpty())
                 out.append(QJsonObject{ { QStringLiteral("id"), id }, { QStringLiteral("username"), name } });
         }
@@ -175,6 +175,7 @@ class PeopleApi : public SocialApi {
         packs()->removeMembers(ctx, packId, userIds, std::move(cb));
     }
     void latestVersion(QObject* ctx, const QString& packId, Callback cb) override { packs()->latestVersion(ctx, packId, std::move(cb)); }
+    void packVersion(QObject* ctx, const QString& packId, int number, Callback cb) override { packs()->packVersion(ctx, packId, number, std::move(cb)); }
     void instanceInfo(QObject* ctx, const QString& packId, Callback cb) override { packs()->instanceInfo(ctx, packId, std::move(cb)); }
     void createInvite(QObject* ctx, const QString& packId, int maxAgeSeconds, int maxUses, Callback cb) override
     {
@@ -193,9 +194,9 @@ class PeopleApi : public SocialApi {
     void projects(QObject* ctx, const QStringList& projectIds, Callback cb) override { packs()->projects(ctx, projectIds, std::move(cb)); }
     void versionFiles(QObject* ctx, const QStringList& sha1s, Callback cb) override { packs()->versionFiles(ctx, sha1s, std::move(cb)); }
     Task* pushTask(BaseInstance* instance, const PortalSocial::PushOptions& options) override { return packs()->pushTask(instance, options); }
-    Task* updateTask(BaseInstance* instance, int confirmedVersion, const QStringList& confirmedFiles) override
+    Task* updateTask(BaseInstance* instance, int confirmedVersion, ModrinthShared::PackAsker ask) override
     {
-        return packs()->updateTask(instance, confirmedVersion, confirmedFiles);
+        return packs()->updateTask(instance, confirmedVersion, std::move(ask));
     }
 
    private:

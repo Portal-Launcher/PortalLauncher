@@ -13,7 +13,7 @@
 #include "Nbt.h"
 #include "WorldFiles.h"
 
-// Which blocks, things and creatures of mods a world has in it, and which ones a set of mods knows. Together they say what
+// Which blocks, things, creatures and places of mods a world has in it, and which ones a set of mods knows. Together they say what
 // would be gone from a world before any game has opened it. Minecraft's own are left out: the game converts those itself.
 namespace WorldSpace {
 
@@ -22,11 +22,15 @@ struct WorldIds {
     QHash<QByteArray, int> blocks;
     QHash<QByteArray, int> things;
     QHash<QByteArray, int> creatures;
+    // Biomes, structures and dimensions: a mod can have made the land without a block of its own in it.
+    QHash<QByteArray, int> places;
     // What players carry, Minecraft's own included: how many stacks of each.
     QHash<QByteArray, int> carried;
     int chunks = 0;
     int unread = 0;      // chunks and files that could not be read, so nobody can say what is in them
     bool whole = false;  // false when it was stopped
+    // Biomes are written as numbers before 1.18, and nobody can say whose they are.
+    bool placesByNumber = false;
 
     void operator+=(const WorldIds& other);
 };
@@ -44,7 +48,9 @@ WorldIds playersOf(const QString& world);
 struct KnownIds {
     QSet<QByteArray> blocks;
     QSet<QByteArray> things;
-    // Namespace -> the file it is from.
+    QSet<QByteArray> places;
+    // Namespace -> the file it is from. Mods write into each other's (a recipe for somebody else's machine), so it is the
+    // one with the most in it.
     QHash<QByteArray, QString> spaces;
     // Files that could not be read: what they bring is not known.
     QStringList unread;

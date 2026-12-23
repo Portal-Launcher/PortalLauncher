@@ -86,7 +86,7 @@ Item {
                     // The day first, by the name, so the eye does not cross the card for it.
                     textFormat: Text.StyledText
                     text: "<font color=\"" + (row.fresh ? Theme.accentText : Theme.textMuted) + "\">" + Words.date(row.modelData.at) + "</font>"
-                          + "&nbsp;&nbsp;·&nbsp;&nbsp;" + row.about.replace(/&/g, "&amp;").replace(/</g, "&lt;")
+                          + ", " + row.about.replace(/&/g, "&amp;").replace(/</g, "&lt;")
                     role: "caption"
                     color: Theme.textDim
                     elide: Text.ElideRight

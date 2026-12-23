@@ -2,12 +2,16 @@
 
 #include <settings/INIFile.h>
 #include <QDir>
+#include <QFileSystemWatcher>
 #include <QHash>
 #include <QList>
+#include <QScopeGuard>
 #include <QSettings>
+#include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTemporaryFile>
 #include <QVariant>
+#include "BuildConfig.h"
 #include "FileSystem.h"
 
 namespace QVariantUtils {
@@ -57,6 +61,23 @@ class IniFileTest : public QObject {
         QTest::newRow("Hashtags") << "some data#something";
     }
 
+#ifndef Q_OS_WIN
+    // Portal's own settings hold sign-ins: nobody else on the computer reads them, not even one that was open before.
+    void test_PortalsOwnSettingsAreForThisUserAlone()
+    {
+        QTemporaryDir dir;
+        const QString path = dir.filePath(BuildConfig.LAUNCHER_CONFIGFILE);
+        INIFile f;
+        f.set("a", "b");
+        QVERIFY(f.saveFile(path));
+        const auto others = QFileDevice::ReadGroup | QFileDevice::WriteGroup | QFileDevice::ReadOther | QFileDevice::WriteOther;
+        QVERIFY(!(QFileInfo(path).permissions() & others));
+        QVERIFY(QFile::setPermissions(path, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ReadGroup | QFileDevice::ReadOther));
+        QVERIFY(f.saveFile(path));
+        QVERIFY(!(QFileInfo(path).permissions() & others));
+    }
+#endif
+
     void test_SaveLoad()
     {
         QString a = "a";
@@ -88,6 +109,8 @@ class IniFileTest : public QObject {
             before.insert(name, qgetenv(name));
             qputenv(name, QFile::encodeName(QDir::toNativeSeparators(dir.filePath("block/inside"))));
         }
+        const auto usual = qScopeGuard([] { INIFile::workIn({}); });
+        INIFile::workIn(dir.path());
         INIFile f;
         f.set("a", "kept");
         const bool saved = f.saveFile(dir.filePath("settings.cfg"));
@@ -102,7 +125,51 @@ class IniFileTest : public QObject {
         QVERIFY(f2.loadFile(dir.filePath("settings.cfg")));
         QCOMPARE(f2.get("a", "NOT SET").toString(), QStringLiteral("kept"));
         // Nothing is left of putting it together.
-        QCOMPARE(QDir(dir.path()).entryList({ "portal-*" }, QDir::Files).size(), 0);
+        QCOMPARE(QDir(dir.path()).entryList(QDir::Files | QDir::Hidden), QStringList({ "block", "settings.cfg" }));
+    }
+
+    // It holds passwords for a moment, so it is made in the data folder, and what a killed Portal left of it goes.
+    void whatWasLeftHalfWrittenGoes()
+    {
+        QTemporaryDir dir;
+        const auto left = [&dir](const QString& name, int secondsAgo) {
+            QFile file(dir.filePath(name));
+            QVERIFY(file.open(QIODevice::WriteOnly));
+            file.write("ProxyPass=secret\n");
+            // or writing it at the close dates it anew
+            QVERIFY(file.flush());
+            QVERIFY(file.setFileTime(QDateTime::currentDateTime().addSecs(-secondsAgo), QFileDevice::FileModificationTime));
+        };
+        const QString id(32, QLatin1Char('a'));
+        const QString young(32, QLatin1Char('b'));
+        left("settings." + id + ".part", 3600);
+        left("settings." + young + ".part", 0);  // another Portal's, at this moment
+        left("other." + id + ".part", 3600);
+        left("settings.AbCdEf.part", 3600);
+        left("settings." + id + ".part.lock", 3600);
+        left("settings." + id + ".part.XyZabc", 3600);
+        left("settings.mine.part", 3600);
+        const auto usual = qScopeGuard([] { INIFile::workIn({}); });
+        INIFile::workIn(dir.path());
+        QCOMPARE(QDir(dir.path()).entryList(QDir::Files),
+                 QStringList({ "other." + id + ".part", "settings." + young + ".part", "settings.mine.part" }));
+    }
+
+    // An instance that is being copied or packed must not meet a file that is gone a moment later.
+    void nothingIsMadeBesideTheFile()
+    {
+        QTemporaryDir work;
+        QTemporaryDir instance;
+        const auto usual = qScopeGuard([] { INIFile::workIn({}); });
+        INIFile::workIn(work.path());
+        QFileSystemWatcher watcher({ work.path() });
+        QSignalSpy used(&watcher, &QFileSystemWatcher::directoryChanged);
+        INIFile f;
+        f.set("a", "kept");
+        QVERIFY(f.saveFile(instance.filePath("instance.cfg")));
+        QTRY_VERIFY(!used.isEmpty());
+        QVERIFY(QDir(work.path()).isEmpty());
+        QCOMPARE(QDir(instance.path()).entryList(QDir::Files | QDir::Hidden), QStringList({ "instance.cfg" }));
     }
 
     void test_SaveLoadLists()

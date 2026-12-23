@@ -46,7 +46,9 @@ class KeepTalk {
 // Hands out one of the saves of a world, to somebody the service says may have it.
 class KeepGiver : public KeepTalk {
    public:
-    explicit KeepGiver(QList<Kept> saves);
+    // `key` opens what lies elsewhere of this world (Vault.h). It goes only to whoever asks for it here, who is somebody
+    // the service and this launcher both say may carry the world on. Empty when there is none.
+    explicit KeepGiver(QList<Kept> saves, QByteArray key = {});
     bool hear(QByteArrayView message) override;
     QByteArray next() override;
     bool over() const override { return m_over; }
@@ -60,6 +62,9 @@ class KeepGiver : public KeepTalk {
     std::unique_ptr<PieceSource> m_pieces;
     QByteArray m_list;
     qsizetype m_listAt = -1;  // -1: not asked for
+    QByteArray m_key;
+    bool m_keyAsked = false;
+    bool m_keyDue = false;
     QQueue<QByteArray> m_asked;
     // What is on its way out, in parts.
     QByteArray m_hash;
@@ -86,6 +91,10 @@ class KeepTaker : public KeepTalk {
         QString incoming;
         // Where the save will be put together; there has to be room for it.
         QString saves;
+        // The fingerprint of the world's key, when that isn't here yet.
+        QByteArray print;
+        // The save is here already, and only the key is missing.
+        bool keyOnly = false;
         // For tests. How much room there is, asked of the drive when unset.
         std::optional<qint64> room;
     };
@@ -107,6 +116,9 @@ class KeepTaker : public KeepTalk {
     State state() const { return m_state; }
     // The list as it came, for putTogether().
     const QByteArray& list() const { return m_list; }
+    // The world's key, when it was asked for and the other side had it.
+    const QByteArray& key() const { return m_key; }
+    bool keyOnly() const { return m_ask.keyOnly; }
     // How much room is missing, with NoRoom.
     qint64 roomMissing() const { return m_roomMissing; }
     void gently(bool on) override { m_atOnce = on ? 4 : 24; }
@@ -117,6 +129,9 @@ class KeepTaker : public KeepTalk {
     Ask m_ask;
     State m_state = State::Asking;
     bool m_asked = false;
+    bool m_keyAsked = false;
+    bool m_keyWaits = false;
+    QByteArray m_key;
     bool m_saidTotal = false;
     bool m_saidSo = false;
     QByteArray m_list;
@@ -131,5 +146,8 @@ class KeepTaker : public KeepTalk {
     qint64 m_total = 0;
     qint64 m_roomMissing = 0;
 };
+
+// How much room is missing on the drive to fetch these pieces and put the save together, 0 when it fits.
+qint64 roomMissing(const SaveList& list, const QList<Kept>& have, const QList<QByteArray>& missing, const QString& incoming, std::optional<qint64> room = {});
 
 }  // namespace WorldKeep

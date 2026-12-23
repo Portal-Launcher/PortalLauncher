@@ -2,6 +2,7 @@
 #pragma once
 
 #include <QObject>
+#include <QVariant>
 #include <QString>
 
 #include <memory>
@@ -65,6 +66,23 @@ class MemoryUpdateSettings : public UpdateSettings {
     qint64 m_lastCheck = 0;
 };
 
+// In a file, for the systems without a registry: what was chosen, and when Portal last looked, are still there at the next
+// start. The file is the updater's own (portallauncher_update.cfg), where these have a group to themselves.
+class FileUpdateSettings : public MemoryUpdateSettings {
+   public:
+    explicit FileUpdateSettings(QString file, QObject* parent = nullptr);
+
+    void setAutoUpdate(bool on) override;
+    void setChannel(const QString& channel) override;
+    void setPinned(const QString& version) override;
+    void setLastCheck(qint64 seconds) override;
+
+   private:
+    void keep(const QString& key, const QVariant& value) const;
+
+    QString m_file;
+};
+
 #ifdef Q_OS_WIN
 // The registry key itself, read once and then again whenever Windows says it changed
 // (RegNotifyChangeKeyValue). `subKey` is under HKEY_CURRENT_USER; a scripted run and the
@@ -120,8 +138,8 @@ class RegistryUpdateSettings : public UpdateSettings {
 };
 #endif
 
-// The store this platform has: the registry on Windows, memory elsewhere.
-std::unique_ptr<UpdateSettings> makeUpdateSettings(const QString& subKey = QString());
+// The store this platform has: the registry on Windows, `file` elsewhere, and memory where there is no file either.
+std::unique_ptr<UpdateSettings> makeUpdateSettings(const QString& subKey = QString(), const QString& file = QString());
 
 // The launcher's own "Check for updates by itself" switch, kept by the old updater in
 // <data>/portallauncher_update.cfg as auto_check, becomes Auto once: only while nobody has

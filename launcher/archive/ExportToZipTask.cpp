@@ -26,14 +26,14 @@
 namespace MMCZip {
 void ExportToZipTask::executeTask()
 {
-    setStatus("Adding files...");
+    setStatus(tr("Adding files..."));
     setProgress(0, m_files.length());
     m_buildZipFuture = QtConcurrent::run(QThreadPool::globalInstance(), [this]() { return exportZip(); });
     connect(&m_buildZipWatcher, &QFutureWatcher<Result<>>::finished, this, &ExportToZipTask::finish);
     m_buildZipWatcher.setFuture(m_buildZipFuture);
 }
 
-auto ExportToZipTask::exportZip() -> Result<>
+Result<> ExportToZipTask::exportZip()
 {
     if (!m_dir.exists()) {
         return std::unexpected(tr("Folder doesn't exist"));
@@ -43,7 +43,7 @@ auto ExportToZipTask::exportZip() -> Result<>
     }
 
     for (auto fileName : m_extraFiles.keys()) {
-        if (m_buildZipFuture.isCanceled())
+        if (m_stop)
             return {};
         if (const auto result = m_output.addFile(fileName, m_extraFiles[fileName]); !result) {
             return std::unexpected(tr("Could not add %1: %2").arg(fileName, result.error()));
@@ -51,12 +51,12 @@ auto ExportToZipTask::exportZip() -> Result<>
     }
 
     for (const QFileInfo& file : m_files) {
-        if (m_buildZipFuture.isCanceled())
+        if (m_stop)
             return {};
 
         auto absolute = file.absoluteFilePath();
         auto relative = m_dir.relativeFilePath(absolute);
-        setStatus("Compressing: " + relative);
+        setStatus(tr("Compressing: %1").arg(relative));
         setProgress(m_progress + 1, m_progressTotal);
         if (m_followSymlinks) {
             if (file.isSymLink())
@@ -81,7 +81,7 @@ auto ExportToZipTask::exportZip() -> Result<>
 void ExportToZipTask::finish()
 {
     m_held.reset();
-    const bool stopped = m_buildZipFuture.isCanceled();
+    const bool stopped = m_stop || m_buildZipFuture.isCanceled();
     const auto result = stopped ? Result<>{} : m_buildZipFuture.result();
     if (stopped || !result) {
         // Closed first: a file that is open cannot be deleted on Windows.
@@ -106,6 +106,7 @@ void ExportToZipTask::finish()
 bool ExportToZipTask::abort()
 {
     if (m_buildZipFuture.isRunning()) {
+        m_stop = true;
         m_buildZipFuture.cancel();
         // NOTE: Here we don't do `emitAborted()` because it will be done when `m_build_zip_future` actually cancels, which may not occur
         // immediately.

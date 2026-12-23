@@ -21,7 +21,7 @@ SettingsSection {
         SettingsFact {
             label: qsTr("Proxy")
             display: false
-            value: pane.more === null ? "" : pane.more.proxyType === "system" ? qsTr("The one Windows uses")
+            value: pane.more === null ? "" : pane.more.proxyType === "system" ? (Qt.platform.os === "windows" ? qsTr("The one Windows uses") : qsTr("The one your system uses"))
                  : pane.more.proxyType === "none" ? qsTr("None")
                  : (pane.more.proxyType === "socks5" ? "SOCKS5" : "HTTP")
             detail: pane.proxyByHand ? (pane.more.proxyAddress.length > 0 ? pane.more.proxyAddress + ":" + pane.more.proxyPort : qsTr("No address yet")) : ""
@@ -86,17 +86,7 @@ SettingsSection {
                             Accessible.role: Accessible.StaticText
                             Accessible.name: qsTr("%1: %2").arg(modelData.name).arg(modelData.detail)
 
-                            Rectangle {
-                                x: 4
-                                anchors.verticalCenter: parent.verticalCenter
-                                width: 6
-                                height: 6
-                                radius: 3
-                                color: service.modelData.how === "works" ? Theme.positive : service.modelData.how === "slow" ? Theme.warning
-                                     : service.modelData.how === "failed" ? Theme.danger : Theme.textDim
-                            }
                             Label {
-                                x: 22
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: parent.width - x - how.width - 12
                                 text: service.modelData.name
@@ -109,7 +99,8 @@ SettingsSection {
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: service.modelData.detail
                                 role: "small"
-                                color: Theme.textMuted
+                                // What needs a look stands out; what works stays quiet.
+                                color: service.modelData.how === "slow" ? Theme.warning : service.modelData.how === "failed" ? Theme.danger : Theme.textMuted
                             }
                         }
                     }
@@ -129,8 +120,8 @@ SettingsSection {
 
         SettingsSelectRow {
             label: qsTr("Proxy")
-            description: pane.more === null ? "" : pane.more.proxyType === "system" ? qsTr("Portal uses the proxy Windows is set up with, if there is one.")
-                       : pane.more.proxyType === "none" ? qsTr("Portal talks to the internet directly, whatever Windows says.")
+            description: pane.more === null ? "" : pane.more.proxyType === "system" ? (Qt.platform.os === "windows" ? qsTr("Portal uses the proxy Windows is set up with, if there is one.") : qsTr("Portal uses the proxy your system is set up with, if there is one."))
+                       : pane.more.proxyType === "none" ? (Qt.platform.os === "windows" ? qsTr("Portal talks to the internet directly, whatever Windows says.") : qsTr("Portal talks to the internet directly, whatever your system says."))
                        : qsTr("Everything Portal downloads goes through the server below. The game makes its own connections.")
             keywords: "proxy socks5 http network vpn connection firewall"
             store: pane.more
@@ -138,7 +129,7 @@ SettingsSection {
             selectName: "proxyType"
             selectWidth: 190
             options: [
-                { value: "system", label: qsTr("The one Windows uses") },
+                { value: "system", label: (Qt.platform.os === "windows" ? qsTr("The one Windows uses") : qsTr("The one your system uses")) },
                 { value: "none", label: qsTr("None") },
                 { value: "socks5", label: "SOCKS5" },
                 { value: "http", label: "HTTP" }

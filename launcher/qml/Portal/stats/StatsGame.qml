@@ -74,14 +74,14 @@ Column {
     // And what counts the servers, which the game does not keep here.
     readonly property var reach: Words.serverReach(instance, agentOff,
                                                    { available: Together.available, signedIn: Together.available && Together.signedIn, keeps: keeps,
-                                                     player: Together.name || "" })
+                                                     player: Together.name || "" },
+                                                   instance ? Stats.countsServers(String(instance.loader || ""), String(instance.mcVersion || "")) : true)
 
     InstancePanel {
         id: head
         objectName: "statsGame"
         width: parent.width
         title: qsTr("In the game")
-        iconName: "pickaxe"
         spacing: 16
 
         trailing: Select {
@@ -187,7 +187,7 @@ Column {
                     value: advancements ? Words.whole(game.distinctAdvancements) : Words.countParts(kills)[0]
                     unit: advancements ? "" : Words.countParts(kills)[1]
                     detail: !advancements ? game.mostly(game.tops.killed, kills, qsTr("Most often %1, %2"), qsTr("Mostly %1"))
-                          : game.recentAdvancements > 0 ? (game.recentAdvancements === 1 ? qsTr("1 earned in the last 7 days") : qsTr("%1 earned in the last 7 days").arg(game.recentAdvancements))
+                          : game.recentAdvancements > 0 ? (qsTr("%Ln earned in the last 7 days", "", game.recentAdvancements))
                           : game.placesCounted > 1 ? qsTr("Each counted once, from %1 places").arg(Words.whole(game.placesCounted))
                           : game.all.firstAdvancement > 0 ? qsTr("Since %1").arg(Words.date(game.all.firstAdvancement)) : ""
                     detailTone: advancements && game.recentAdvancements > 0 ? Theme.positive : Theme.textDim
@@ -230,7 +230,6 @@ Column {
         Accessible.name: qsTr("Getting around: %1").arg(movesList.Accessible.description)
         width: parent.width
         title: qsTr("Getting around")
-        iconName: "footprints"
         spacing: 12
 
         StatsMoves {
@@ -247,7 +246,6 @@ Column {
         objectName: "statsMost"
         width: parent.width
         title: qsTr("Most of all")
-        iconName: "medal"
         spacing: 0
 
         // Four lists, so a row is never left with a hole: what the game counts as mined, used (blocks placed
@@ -362,7 +360,6 @@ Column {
                          .filter(t => t.length > 0).join(". ")
         width: parent.width
         title: qsTr("Advancements")
-        iconName: "trophy"
         // Each world keeps its own, so with several they are counted in each.
         note: game.placesCounted > 1 && game.all.advancementCount > game.distinctAdvancements
             ? qsTr("%1 different, earned %2 times in %3 places").arg(Words.whole(game.distinctAdvancements)).arg(Words.whole(game.all.advancementCount)).arg(Words.whole(game.placesCounted))
@@ -455,7 +452,6 @@ Column {
         objectName: "statsPlaces"
         width: parent.width
         title: qsTr("Worlds and servers")
-        iconName: "globe"
         note: Words.whole(game.places.length)
         spacing: 2
 

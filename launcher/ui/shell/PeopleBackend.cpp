@@ -11,9 +11,11 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstdlib>
 #include <utility>
 
+#include "Application.h"
 #include "FriendsPlayers.h"
 #include "NoticesBackend.h"
 #include "ShellApp.h"
@@ -22,6 +24,7 @@
 #include "discover/DiscoverParse.h"
 #include "lifetime/LifeKeeper.h"
 #include "lifetime/Traits.h"
+#include "minecraft/auth/AccountList.h"
 #include "portalaccount/Service.h"
 #include "portalsocial/PlayerLog.h"
 
@@ -80,6 +83,14 @@ PeopleBackend::PeopleBackend(App* app, QObject* parent) : QObject(parent), m_app
         bump();
     });
     connect(at, &Service::meChanged, this, &PeopleBackend::accountChanged);
+    // Statistics were turned on or off, here or on another PC: what is said about who sees them turns with it.
+    connect(at, &Service::meChanged, this, [this, at] {
+        const Lifetime::LifeKeeper* keeper = Lifetime::LifeKeeper::get();
+        if (m_life.isEmpty() || (m_life.value(str("kept")).toBool() == (!available() || keeper->sharing(at->id())) && m_life.value(str("tell")).toBool() == keeper->tellDue()))
+            return;
+        m_life.clear();
+        emit lifeChanged();
+    });
     // Somebody came, went or was blocked: what they show this player is another thing now.
     connect(at, &Service::heard, this, [this](const QJsonObject& message) {
         const QString kind = message.value(str("t")).toString();
@@ -121,9 +132,11 @@ void PeopleBackend::startOver()
     m_views.clear();
     m_mine.clear();
     m_mineKept.clear();
-    m_saving = 0;
+    m_saving.clear();
+    m_sending = 0;
     m_follows.clear();
     m_followsAsking = false;
+    m_capesTold.clear();
     emit mineChanged();
     emit followsChanged();
     emit comparesChanged();
@@ -242,14 +255,16 @@ void PeopleBackend::refresh(const QString& id)
     if (plain.isEmpty() || !available())
         return;
     ask(m_people, plain, str("/people/") + plain);
+    if (m_comparisons.contains(plain))
+        ask(m_comparisons, plain, str("/compares/") + plain);
     bump();
 }
 
-void PeopleBackend::report(const QString& id, const QString& why)
+void PeopleBackend::report(const QString& id, const QString& why, const QString& words)
 {
     if (!available())
         return;
-    service()->call(this, "POST", QStringLiteral("/people/%1/report").arg(PortalSocial::plainUuid(id)), { { str("why"), why } }, [this](const Reply& reply) {
+    service()->call(this, "POST", QStringLiteral("/people/%1/report").arg(PortalSocial::plainUuid(id)), { { str("why"), why }, { str("words"), words } }, [this](const Reply& reply) {
         if (reply.ok)
             say(str("success"), tr("Reported"), tr("Somebody at Portal looks at it. The player is not told who reported them."));
         else
@@ -275,7 +290,7 @@ void PeopleBackend::follow(const QString& id, const QString& name, bool on)
         bump();
     };
     show(on);
-    service()->call(this, on ? "PUT" : "DELETE", str("/follows/") + plain, {}, [this, show, on, name, account = m_account](const Reply& reply) {
+    service()->call(this, on ? "PUT" : "DELETE", str("/follows/") + plain, {}, [this, show, on, name, plain, account = m_account](const Reply& reply) {
         if (account != m_account)
             return;
         if (!reply.ok) {
@@ -283,6 +298,7 @@ void PeopleBackend::follow(const QString& id, const QString& name, bool on)
             sayProblem(on ? tr("You could not follow %1").arg(name) : tr("%1 is still followed").arg(name), reply);
             return;
         }
+        emit followed(plain, on);
         if (on)
             say(str("success"), tr("Following %1").arg(name), tr("Their public reviews come first in Discover. They can see that you follow them."));
         if (!m_follows.isEmpty())
@@ -387,7 +403,39 @@ QVariantMap PeopleBackend::comparison(const QString& id)
     const auto known = m_comparisons.constFind(plain);
     if (known == m_comparisons.cend() || (!known->asking && now() - known->asked > kFreshMs))
         ask(m_comparisons, plain, str("/compares/") + plain);
-    return show(m_comparisons.value(plain), {});
+    QVariantMap out = show(m_comparisons.value(plain), {});
+    // Your side is on this PC, and newer than the service's copy: the sum has to be that of the two profiles beside it.
+    // Only what you let friends see, as there, and what the service said before you chose otherwise is gone with the choice.
+    QVariantMap me = out.value(str("me")).toMap();
+    if (!me.isEmpty() && m_mine.value(str("state")).toString() == QLatin1String("ready")) {
+        const Lifetime::LifeKeeper* keeper = Lifetime::LifeKeeper::get();
+        const bool kept = keeper->sharing(myId());
+        const QVariantMap who = m_mine.value(str("who")).toMap();
+        const auto seen = [&who, kept](const char* part) { return kept && who.value(QLatin1String(part)).toString() != QLatin1String("nobody"); };
+        const QVariantMap card = keeper->ownCard().toVariantMap();
+        for (const char* part : { "hours", "stats", "firsts", "packs" }) {
+            // The firsts are part of the statistics, as on the profile.
+            if (!seen(qstrcmp(part, "firsts") == 0 ? "stats" : part))
+                me.remove(QLatin1String(part));
+            else if (card.contains(QLatin1String(part)))
+                me.insert(QLatin1String(part), card.value(QLatin1String(part)));
+        }
+        QVariantList packs = me.value(str("packs")).toList();
+        for (QVariant& one : packs) {
+            QVariantMap pack = one.toMap();
+            if (!seen("hours")) {
+                for (const char* hours : { "seconds", "counted", "built" })
+                    pack.remove(QLatin1String(hours));
+            }
+            if (!seen("stats"))
+                pack.remove(str("stats"));
+            one = pack;
+        }
+        if (!packs.isEmpty())
+            me.insert(str("packs"), packs);
+        out.insert(str("me"), me);
+    }
+    return out;
 }
 
 // A friend who asks waits for an answer, so it is on the bell until there is one.
@@ -419,12 +467,45 @@ void PeopleBackend::takeMine(const QVariantMap& body)
 {
     m_mineKept = body;
     m_mineKept.insert(str("state"), str("ready"));
-    // While another change is on its way, what it chose stays on screen.
-    if (m_saving == 0)
-        m_mine = m_mineKept;
+    nameCapes();
+    showMine();
     m_views.clear();
     emit mineChanged();
     bump();
+}
+
+// What a cape is called is only known to those who own it: their account says. Shown on your own page at once, and told
+// to the service, which calls it that for everybody once three owners' accounts agree.
+void PeopleBackend::nameCapes()
+{
+    AccountList* accounts = APPLICATION->accounts();
+    const int row = accounts->findAccountByProfileId(m_account);
+    if (row < 0)
+        return;
+    QHash<QString, QString> called;
+    for (const ::Cape& cape : std::as_const(accounts->at(row)->accountData()->minecraftProfile.capes))
+        called.insert(cape.url.section(QLatin1Char('/'), -1), cape.alias);
+    QVariantMap profile = m_mineKept.value(str("profile")).toMap();
+    QVariantList capes = profile.value(str("capes")).toList();
+    QJsonObject told;
+    for (QVariant& one : capes) {
+        QVariantMap cape = one.toMap();
+        const QString hash = cape.value(str("hash")).toString();
+        const QString name = called.value(hash);
+        if (name.isEmpty() || !cape.value(str("name")).toString().isEmpty())
+            continue;
+        cape.insert(str("name"), name);
+        one = cape;
+        // Once in each run is plenty: the service counts each owner once.
+        if (!m_capesTold.contains(hash)) {
+            m_capesTold.insert(hash);
+            told.insert(hash, name);
+        }
+    }
+    profile.insert(str("capes"), capes);
+    m_mineKept.insert(str("profile"), profile);
+    if (!told.isEmpty())
+        service()->call(this, "PATCH", str("/people/me"), { { str("capeNames"), told } }, [](const Reply&) {});
 }
 
 void PeopleBackend::loadMine()
@@ -435,8 +516,14 @@ void PeopleBackend::loadMine()
         m_mine = { { str("state"), str("loading") } };
         emit mineChanged();
     }
-    service()->call(this, "GET", str("/people/me"), {}, [this, account = m_account](const Reply& reply) {
+    // Asked who may see it while another PC may have the answer already.
+    if (Lifetime::LifeKeeper::get()->tellDue())
+        service()->refreshMe();
+    service()->call(this, "GET", str("/people/me"), {}, [this, account = m_account, choice = m_choice](const Reply& reply) {
         if (account != m_account)
+            return;
+        // Asked before a choice was made since, whose own answer is newer.
+        if (reply.ok && choice != m_choice)
             return;
         if (reply.ok) {
             takeMine(reply.body.toVariantMap());
@@ -448,48 +535,75 @@ void PeopleBackend::loadMine()
     });
 }
 
+// What the account has, with the choices that are still on their way: one that is refused is off the screen at once, also
+// while another is being saved.
+void PeopleBackend::showMine()
+{
+    m_mine = m_mineKept;
+    for (const auto& [id, change] : std::as_const(m_saving)) {
+        for (const char* key : { "who", "pins" }) {
+            if (!change.contains(str(key)))
+                continue;
+            QVariantMap value = m_mine.value(str(key)).toMap();
+            value.insert(change.value(str(key)).toMap());
+            m_mine.insert(str(key), value);
+        }
+        if (change.contains(str("words"))) {
+            QVariantMap profile = m_mine.value(str("profile")).toMap();
+            profile.insert(str("words"), change.value(str("words")));
+            m_mine.insert(str("profile"), profile);
+        }
+    }
+    if (!m_saving.isEmpty())
+        m_mine.insert(str("saving"), true);
+}
+
 void PeopleBackend::change(const QVariantMap& change)
 {
     if (!available())
         return;
     if (m_mineKept.isEmpty())
         m_mineKept = m_mine;
-    const auto merged = [&](const char* key) {
-        QVariantMap value = m_mine.value(str(key)).toMap();
-        const QVariantMap next = change.value(str(key)).toMap();
-        for (auto it = next.cbegin(); it != next.cend(); ++it)
-            value.insert(it.key(), it.value());
-        return value;
-    };
-    for (const char* key : { "who", "pins" }) {
-        if (change.contains(str(key)))
-            m_mine.insert(str(key), merged(key));
-    }
-    if (change.contains(str("words"))) {
-        QVariantMap profile = m_mine.value(str("profile")).toMap();
-        profile.insert(str("words"), change.value(str("words")));
-        m_mine.insert(str("profile"), profile);
-        m_mine.insert(str("wordsHidden"), false);
-    }
-    m_saving++;
-    m_mine.insert(str("saving"), true);
+    m_saving.append({ ++m_choice, change });
+    showMine();
     emit mineChanged();
+    sendChoice();
+}
+
+// One at a time and in the order they were made: two on the way together could each be written over what the other found.
+void PeopleBackend::sendChoice()
+{
+    if (m_sending > 0 || m_saving.isEmpty())
+        return;
+    const auto [id, change] = m_saving.first();
+    m_sending = id;
     QVariantMap body = change;
     // Pins are kept whole, so one changed pin goes with the others.
-    if (change.contains(str("pins")))
-        body.insert(str("pins"), m_mine.value(str("pins")));
-    service()->call(this, "PATCH", str("/people/me"), QJsonObject::fromVariantMap(body), [this, account = m_account](const Reply& reply) {
-        if (account != m_account)
+    if (change.contains(str("pins"))) {
+        QVariantMap pins = m_mineKept.value(str("pins")).toMap();
+        pins.insert(change.value(str("pins")).toMap());
+        body.insert(str("pins"), pins);
+    }
+    service()->call(this, "PATCH", str("/people/me"), QJsonObject::fromVariantMap(body), [this, sent = id](const Reply& reply) {
+        // Another account since, or signed out and in again: nobody waits for this one any more.
+        if (sent != m_sending)
             return;
-        m_saving--;
+        m_sending = 0;
+        m_saving.removeFirst();
         if (reply.ok) {
             takeMine(reply.body.toVariantMap());
-            return;
+        } else {
+            // Nobody knows whether it got there: until the account has been read again, what is here is only what was.
+            m_mineKept.insert(str("state"), str("loading"));
+            showMine();
+            // Said before the old choice is back on the screen: whoever waits for a choice to be saved must not take
+            // that for the answer.
+            emit refused(reply.status == 0 ? tr("Portal did not answer. What you chose is being read again.") : reply.message);
+            emit mineChanged();
+            if (m_saving.isEmpty())
+                loadMine();
         }
-        if (m_saving == 0)
-            m_mine = m_mineKept;
-        emit mineChanged();
-        emit refused(reply.status == 0 ? tr("Portal could not be reached. Nothing was changed.") : reply.message);
+        sendChoice();
     });
 }
 
@@ -519,6 +633,23 @@ QVariantMap PeopleBackend::pack(const QString& key)
     return { { str("state"), str("loading") } };
 }
 
+namespace {
+// The picture a pack's makers put on its page, before the others.
+QJsonObject featuredFirst(QJsonObject project)
+{
+    QJsonArray gallery = project.value(str("gallery")).toArray();
+    for (qsizetype i = 0; i < gallery.size(); i++) {
+        QJsonObject one = gallery.at(i).toObject();
+        if (one.value(str("featured")).toBool()) {
+            one.insert(str("ordering"), -1e9);
+            gallery[i] = one;
+        }
+    }
+    project.insert(str("gallery"), gallery);
+    return project;
+}
+}  // namespace
+
 void PeopleBackend::lookUpPacks()
 {
     QStringList modrinth;
@@ -545,8 +676,10 @@ void PeopleBackend::lookUpPacks()
         if (reply.ok)
             bump();
     };
-    const auto entry = [](const QVariantMap& hit) {
-        return QVariantMap{ { str("state"), str("ready") }, { str("title"), hit.value(str("title")) }, { str("icon"), hit.value(str("icon")) } };
+    // `shots`: its gallery, the best first. The small copy that lists use is not enough for a picture as wide as a page.
+    const auto entry = [](const QVariantMap& hit, const QVariantList& shots) {
+        const QVariant picture = shots.isEmpty() ? hit.value(str("cover")) : shots.first().toMap().value(str("url"));
+        return QVariantMap{ { str("state"), str("ready") }, { str("title"), hit.value(str("title")) }, { str("icon"), hit.value(str("icon")) }, { str("picture"), picture } };
     };
     if (!modrinth.isEmpty()) {
         const QString ids = QString::fromUtf8(QJsonDocument(QJsonArray::fromStringList(modrinth)).toJson(QJsonDocument::Compact));
@@ -558,7 +691,7 @@ void PeopleBackend::lookUpPacks()
             QHash<QString, QVariantMap> found;
             for (const QJsonValue& value : QJsonDocument::fromJson(reply.body).array()) {
                 const QJsonObject project = value.toObject();
-                found.insert(str("modrinth:") + project.value(str("id")).toString(), entry(Discovery::modrinthProject(project, str("modpack"))));
+                found.insert(str("modrinth:") + project.value(str("id")).toString(), entry(Discovery::modrinthProject(project, str("modpack")), Discovery::modrinthGallery(featuredFirst(project))));
             }
             take(keys, found, reply);
         });
@@ -572,7 +705,7 @@ void PeopleBackend::lookUpPacks()
             QHash<QString, QVariantMap> found;
             for (const QJsonValue& value : QJsonDocument::fromJson(reply.body).object().value(str("data")).toArray()) {
                 const QJsonObject project = value.toObject();
-                found.insert(str("curseforge:") + QString::number(project.value(str("id")).toInteger()), entry(Discovery::curseforgeProject(project, str("modpack"))));
+                found.insert(str("curseforge:") + QString::number(project.value(str("id")).toInteger()), entry(Discovery::curseforgeProject(project, str("modpack")), Discovery::curseforgeGallery(project)));
             }
             take(keys, found, reply);
         });
@@ -600,6 +733,39 @@ QUrl PeopleBackend::cape(const QString& hash)
     }
     return {};
 }
+
+namespace {
+// A hue as light. Every one comes out as bright to the eye as the next (by OKLab, where a green and a violet of one
+// lightness look it), and with no more colour than light on a wall has: a green skin does not get a neon page.
+QColor asLight(const QColor& hue)
+{
+    constexpr double Bright = 0.80, Least = 0.05, Most = 0.125;
+    const auto linear = [](double v) { return v <= 0.04045 ? v / 12.92 : std::pow((v + 0.055) / 1.055, 2.4); };
+    const auto shown = [](double v) { return v <= 0.0031308 ? v * 12.92 : 1.055 * std::pow(v, 1 / 2.4) - 0.055; };
+    const double r = linear(hue.redF()), g = linear(hue.greenF()), b = linear(hue.blueF());
+    const double l = std::cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+    const double m = std::cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+    const double s = std::cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+    const double a = 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s;
+    const double c = 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s;
+    const double strength = std::hypot(a, c);
+    if (strength < 1e-6)
+        return hue;
+    // A screen has less room for some hues: those give up strength, never brightness.
+    for (double keep = std::clamp(strength, Least, Most); keep > 0.01; keep *= 0.94) {
+        const double x = a / strength * keep, y = c / strength * keep;
+        const double l3 = std::pow(Bright + 0.3963377774 * x + 0.2158037573 * y, 3);
+        const double m3 = std::pow(Bright - 0.1055613458 * x - 0.0638541728 * y, 3);
+        const double s3 = std::pow(Bright - 0.0894841775 * x - 1.2914855480 * y, 3);
+        const double red = 4.0767416621 * l3 - 3.3077115913 * m3 + 0.2309699292 * s3;
+        const double green = -1.2684380046 * l3 + 2.6097574011 * m3 - 0.3413193965 * s3;
+        const double blue = -0.0041960863 * l3 - 0.7034186147 * m3 + 1.7076147010 * s3;
+        if (std::min({ red, green, blue }) >= 0 && std::max({ red, green, blue }) <= 1)
+            return QColor::fromRgbF(static_cast<float>(shown(red)), static_cast<float>(shown(green)), static_cast<float>(shown(blue)));
+    }
+    return hue;
+}
+}  // namespace
 
 // The two colours a skin is remembered by: the hue most of its coloured pixels share, and the strongest one well away
 // from it. Skin tones and greys say little about anybody, so a pixel counts by how much colour it has, and the browns
@@ -646,10 +812,9 @@ QVariantMap PeopleBackend::light(const QUrl& skin)
         }
         return best;
     };
-    // As light: always bright, never a neon sign.
     const auto colour = [&](int bin) {
         const double s = saturation[bin] / weight[bin];
-        return QColor::fromHsvF(static_cast<float>((bin + 0.5) / Bins), static_cast<float>(std::clamp(s, 0.38, 0.72)), 1.0f);
+        return asLight(QColor::fromHsvF(static_cast<float>((bin + 0.5) / Bins), static_cast<float>(std::clamp(s, 0.38, 0.72)), 1.0f));
     };
     QVariantMap out;
     const int key = strongest(-1);
@@ -675,9 +840,11 @@ QVariantMap PeopleBackend::life() const
     const Lifetime::LifeKeeper* keeper = Lifetime::LifeKeeper::get();
     const Lifetime::Life& life = keeper->life();
     const auto n = [](qint64 value) { return static_cast<double>(value); };
-    QVariantMap years, packs;
+    QVariantMap years, months, packs;
     for (auto it = life.years.cbegin(); it != life.years.cend(); ++it)
         years.insert(QString::number(it.key()), n(it.value()));
+    for (auto it = life.months.cbegin(); it != life.months.cend(); ++it)
+        months.insert(QString::number(it.key()), n(it.value()));
     for (auto it = life.packs.cbegin(); it != life.packs.cend(); ++it)
         packs.insert(it.key(), n(it.value()));
     QVariantList doubts;
@@ -703,15 +870,19 @@ QVariantMap PeopleBackend::life() const
                { str("worlds"), n(life.worlds) },
                { str("since"), n(life.since) },
                { str("years"), years },
+               { str("months"), months },
                { str("packs"), packs },
                { str("on"), n(life.on) },
                { str("off"), n(life.off) },
                { str("pcs"), life.pcs },
+               { str("shared"), keeper->shared() },
                { str("unnamed"), n(keeper->unnamed()) },
+               { str("perhaps"), n(keeper->perhaps()) },
                { str("reading"), keeper->reading() },
                { str("card"), Lifetime::cardOf(life).toVariantMap() },
                { str("doubts"), doubts },
                { str("folder"), QVariantMap{ { str("there"), keeper->ownFolderThere() }, { str("on"), keeper->ownFolder() } } },
+               { str("kept"), !available() || keeper->sharing(service()->id()) },
                { str("tell"), keeper->tellDue() } };
     return m_life;
 }
@@ -719,6 +890,11 @@ QVariantMap PeopleBackend::life() const
 void PeopleBackend::claimHours()
 {
     Lifetime::LifeKeeper::get()->nameUnnamed();
+}
+
+void PeopleBackend::countPerhaps()
+{
+    Lifetime::LifeKeeper::get()->countPerhaps();
 }
 
 void PeopleBackend::countToo(const QString& instance)
@@ -733,7 +909,12 @@ void PeopleBackend::readOwnFolder(bool on)
 
 void PeopleBackend::toldWhoSees()
 {
-    Lifetime::LifeKeeper::get()->setTold();
+    if (!available())
+        return;
+    service()->setPref(this, str("told"), true, [this](const Reply& reply) {
+        if (!reply.ok)
+            emit refused(reply.status == 0 ? tr("Portal did not answer. Whether your friends see your page is read again as soon as it does.") : reply.message);
+    });
 }
 
 #ifdef LAUNCHER_UI_DRIVER

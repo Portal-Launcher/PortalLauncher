@@ -51,6 +51,7 @@
 
 #include <QCoreApplication>
 
+#include <algorithm>
 #include <optional>
 
 #include "Filter.h"
@@ -314,7 +315,7 @@ void World::readFromZip(const QFileInfo& file)
     }
 }
 
-bool World::install(const QString& to, const QString& name)
+bool World::install(const QString& to, const QString& name, QString* error)
 {
     const QString folder = FS::DirNameFromString(m_actualName, { to });
     if (folder.isEmpty())
@@ -326,10 +327,13 @@ bool World::install(const QString& to, const QString& name)
     bool ok = false;
     if (m_containerFile.isFile()) {
         MMCZip::ArchiveReader zip(m_containerFile.absoluteFilePath());
-        const auto unpacked = MMCZip::extractSubDir(&zip, m_containerOffsetPath, finalPath);
+        const auto unpacked = MMCZip::extractSubDir(&zip, m_containerOffsetPath, finalPath, ArchiveRules::Source::Stranger);
         ok = unpacked && !unpacked->isEmpty();
-        if (!unpacked)
+        if (!unpacked) {
             qWarning() << "Failed to unpack the world" << m_containerFile.absoluteFilePath() << ":" << unpacked.error();
+            if (error)
+                *error = unpacked.error();
+        }
     } else if (m_containerFile.isDir()) {
         QString from = m_containerFile.filePath();
         // The lock belongs to the game that has the world open, and cannot be read meanwhile.
@@ -546,6 +550,18 @@ void World::loadFromLevelDat(QByteArray data)
         if (level >= 0 && level < 4)
             m_difficulty = QString::fromLatin1(levels[level]);
     }
+
+    m_dataVersion = fields.has_key("DataVersion", nbt::tag_type::Int) ? fields.at("DataVersion").as<nbt::tag_int>().get() : 0;
+    m_savedBy.clear();
+    if (fields.has_key("Version", nbt::tag_type::Compound)) {
+        auto& version = fields.at("Version");
+        if (version.as<nbt::tag_compound>().has_key("Name", nbt::tag_type::String))
+            m_savedBy = read_string(version, "Name").value_or(QString()).left(40);
+    }
+    // A day is 24,000 ticks, slept through or not.
+    m_days = -1;
+    if (fields.has_key("DayTime", nbt::tag_type::Long))
+        m_days = static_cast<int>(std::clamp<int64_t>(fields.at("DayTime").as<nbt::tag_long>().get() / 24000, 0, 10'000'000));
 
     optional<int64_t> randomSeed;
     try {

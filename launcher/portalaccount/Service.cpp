@@ -12,6 +12,7 @@
 #include <QRandomGenerator>
 #include <QRegularExpression>
 #include <QSysInfo>
+#include <QSet>
 #include <QTimer>
 #include <QWebSocket>
 
@@ -21,6 +22,7 @@
 #include "Application.h"
 #include "BuildConfig.h"
 #include "FileSystem.h"
+#include "KeeperHost.h"
 #include "Later.h"
 #include "PlayerSignature.h"
 #include "StatsAgent.h"
@@ -241,7 +243,17 @@ Service::Service(QObject* parent) : Account(parent), m_box(FS::PathCombine(APPLI
             m_again.stop();
         follow();
     });
-    QTimer::singleShot(0, this, &Service::follow);
+    connect(APPLICATION->accounts(), &AccountList::accountLeaving, this, &Service::accountLeft);
+    connect(APPLICATION->accounts(), &AccountList::listReadLate, this, &Service::dropStrangers);
+    QTimer::singleShot(0, this, [this] {
+        dropStrangers();
+        // Switched off with an older Portal, which ended only one of the sign-ins.
+        if (labAccount().isEmpty() && !APPLICATION->settings()->get("PortalAccountEnabled").toBool()) {
+            for (const QString& token : m_box.takeTokens())
+                endSession(token);
+        }
+        follow();
+    });
 }
 
 bool Service::eventFilter(QObject* watched, QEvent* event)
@@ -369,14 +381,50 @@ void Service::forget()
     m_people.clear();
 }
 
+void Service::accountLeft(const QString& profileId)
+{
+    const QString id = QString(profileId).remove(QLatin1Char('-')).toLower();
+    if (id.isEmpty())
+        return;
+    endSession(id == m_id && !m_token.isEmpty() ? m_token : m_box.token(id));
+    m_box.forget(id);
+    forgetDriveOf(id);
+    emit accountDropped(id);
+}
+
+void Service::dropStrangers()
+{
+    // A list that was not read says nothing about who has an account here.
+    if (!labAccount().isEmpty() || !APPLICATION->accounts()->wasRead())
+        return;
+    QSet<QString> here;
+    for (int i = 0; i < APPLICATION->accounts()->count(); i++)
+        here.insert(APPLICATION->accounts()->at(i)->profileId().remove(QLatin1Char('-')).toLower());
+    for (const QString& id : m_box.strangers(here))
+        accountLeft(id);
+}
+
+void Service::endSession(const QString& token)
+{
+    if (token.isEmpty() || !available())
+        return;
+    QNetworkRequest request = requestTo(QUrl(serviceAddress() + QStringLiteral("/me/sessions/current")));
+    request.setRawHeader("Authorization", "Bearer " + token.toUtf8());
+    QNetworkReply* reply = APPLICATION->network()->sendCustomRequest(request, "DELETE", QByteArray());
+    connect(reply, &QNetworkReply::finished, reply, &QObject::deleteLater);
+}
+
 void Service::setEnabled(bool enabled)
 {
     if (APPLICATION->settings()->get("PortalAccountEnabled").toBool() == enabled)
         return;
-    if (!enabled && !m_token.isEmpty()) {
-        // the service forgets this launcher too, not only the other way round
-        call(nullptr, "DELETE", QStringLiteral("/me/sessions/current"), {}, {});
-        m_box.setToken(m_id, {});
+    if (!enabled) {
+        // For every account on this PC, and the service forgets this launcher too, not only the other way round.
+        QStringList tokens = m_box.takeTokens();
+        if (!m_token.isEmpty() && !tokens.contains(m_token))
+            tokens.append(m_token);
+        for (const QString& token : std::as_const(tokens))
+            endSession(token);
     }
     APPLICATION->settings()->set("PortalAccountEnabled", enabled);
     if (enabled)
@@ -731,10 +779,30 @@ Service::Callback whileThere(QObject* ctx, const Service::Callback& then)
 
 }  // namespace
 
+QJsonObject Service::prefChange(const QString& key, const QJsonValue& value, const QJsonObject& prefs)
+{
+    QJsonObject body{ { key, value } };
+    // The player's year and helping make Portal better go their own ways: the service takes `stats` alone, as launchers
+    // from before the second switch send it, to mean both. Null leaves the other as it stands there; what is remembered
+    // of it here may have been changed since, on another PC or on the website.
+    if (key == QLatin1String("stats") && prefs.contains(QStringLiteral("help")))
+        body.insert(QStringLiteral("help"), QJsonValue(QJsonValue::Null));
+    return body;
+}
+
 void Service::setPref(QObject* ctx, const QString& key, const QJsonValue& value, const Callback& answer)
 {
+    setPrefs(ctx, prefChange(key, value, m_me.value(QStringLiteral("prefs")).toObject()), answer);
+}
+
+void Service::setPrefs(QObject* ctx, const QJsonObject& body, const Callback& answer)
+{
     const Callback then = whileThere(ctx, answer);
-    call(this, "PATCH", QStringLiteral("/me"), { { key, value } }, [this, then](const Reply& reply) {
+    call(this, "PATCH", QStringLiteral("/me"), body, [this, then, who = m_id](const Reply& reply) {
+        // What it answers holds at once, so a switch does not go back and forth while /me is asked again.
+        const QJsonValue prefs = reply.body.value(QStringLiteral("prefs"));
+        if (reply.ok && prefs.isObject() && who == m_id && !m_me.isEmpty())
+            m_me.insert(QStringLiteral("prefs"), prefs);
         // Also after a refusal, so a switch goes back to what is true.
         refreshMe();
         if (then)
@@ -985,6 +1053,10 @@ void Service::lineMessage(const QString& text)
     // the admin's switch for the stats agent, sent to every open line the moment it is flipped
     if (kind == QLatin1String("statsAgent"))
         StatsAgent::hear(*this, message);
+    // Play statistics or helping make Portal better was switched, here or elsewhere. It is asked for rather than taken
+    // from the message, so that of two changes in a row the last one holds.
+    if (kind == QLatin1String("prefs"))
+        refreshMe();
     if (kind == QLatin1String("hello")) {
         const QString min = message.value(QStringLiteral("min")).toString();
         if (!min.isEmpty() && olderThan(BuildConfig.versionString(), min)) {
@@ -994,6 +1066,8 @@ void Service::lineMessage(const QString& text)
         moreRequests(message.value(QStringLiteral("incomingNext")));
         // whether the stats agent goes into the next launch: kept for this account, read when a game starts
         StatsAgent::hear(*this, message);
+        m_keepsWorlds = message.value(QStringLiteral("keeps")).toBool();
+        m_looksAfterPacks = message.value(QStringLiteral("packs")).toBool();
         m_lineReady = true;
         m_lineFailures = 0;
         m_lineSince.start();
@@ -1089,6 +1163,7 @@ void Service::stoppedPlaying(const QString& instanceId)
 
 void Service::sayState(bool always)
 {
+    emit shownChanged();
     if (!always) {
         m_sayLater.start();
         return;

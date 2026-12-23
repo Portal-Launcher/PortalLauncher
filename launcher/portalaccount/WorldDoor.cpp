@@ -35,6 +35,7 @@ WorldDoor WorldDoor::read(const QJsonValue& kept, const People& people)
     WorldDoor door;
     if (kept.isObject()) {
         door.m_known = setOf(kept.toObject().value(QStringLiteral("known")));
+        door.m_coming = setOf(kept.toObject().value(QStringLiteral("coming"))) & door.m_known;
         door.m_asked = setOf(kept.toObject().value(QStringLiteral("asked")));
     } else {
         for (const Person& one : people.friends()) {
@@ -47,13 +48,15 @@ WorldDoor WorldDoor::read(const QJsonValue& kept, const People& people)
 
 QJsonValue WorldDoor::json() const
 {
-    return QJsonObject{ { QStringLiteral("known"), sorted(m_known) }, { QStringLiteral("asked"), sorted(m_asked) } };
+    return QJsonObject{ { QStringLiteral("known"), sorted(m_known) }, { QStringLiteral("coming"), sorted(m_coming) }, { QStringLiteral("asked"), sorted(m_asked) } };
 }
 
 void WorldDoor::meet(const QString& id)
 {
-    if (!id.isEmpty())
-        m_known.insert(id);
+    if (id.isEmpty() || m_known.contains(id))
+        return;
+    m_known.insert(id);
+    m_coming.insert(id);
 }
 
 void WorldDoor::asked(const QString& name)
@@ -83,6 +86,7 @@ bool WorldDoor::recognise(const People& people)
 void WorldDoor::forget(const QString& id)
 {
     m_known.remove(id);
+    m_coming.remove(id);
     m_welcome.remove(id);
 }
 
@@ -104,9 +108,20 @@ void WorldDoor::sendAway(const QString& id)
     m_away.insert(id);
 }
 
-void WorldDoor::keepOnly(const People& people)
+bool WorldDoor::follow(const People& people)
 {
+    // A list that has not come yet says nothing about anybody.
+    if (!people.loaded())
+        return false;
     m_welcome.removeIf([&](const QString& id) { return people.find(id) == nullptr; });
+    m_unconfirmed.clear();
+    for (const Person& one : people.friends()) {
+        if (!one.confirmed)
+            m_unconfirmed.insert(one.id);
+    }
+    const auto there = m_coming.removeIf([&](const QString& id) { return people.find(id) != nullptr; });
+    const auto gone = m_known.removeIf([&](const QString& id) { return people.find(id) == nullptr && !m_coming.contains(id); });
+    return there > 0 || gone > 0;
 }
 
 void WorldDoor::setAudience(const QString& audience)
@@ -120,7 +135,7 @@ bool WorldDoor::straightIn(const QString& id) const
 {
     if (m_audience == QLatin1String("off") || m_away.contains(id) || !allows(id))
         return false;
-    return m_welcome.contains(id) || (m_audience == QLatin1String("friends") && m_known.contains(id));
+    return m_welcome.contains(id) || (m_audience == QLatin1String("friends") && m_known.contains(id) && !m_unconfirmed.contains(id));
 }
 
 QString WorldDoor::told(const People& people) const

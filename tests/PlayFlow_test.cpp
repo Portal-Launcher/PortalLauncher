@@ -212,7 +212,9 @@ class PlayFlowTest : public QObject {
     void failuresPointAtTheirFix()
     {
         QCOMPARE(fixForReason(QStringLiteral("Java path is not valid.")), QStringLiteral("java"));
-        QCOMPARE(fixForReason(QStringLiteral("'Steve' has expired and needs to be reauthenticated")), QStringLiteral("signInAgain"));
+        // What LaunchController says when the sign-in is what is missing.
+        QCOMPARE(fixForReason(QStringLiteral("The sign-in for Steve has run out. Sign in again to play.")), QStringLiteral("signInAgain"));
+        QCOMPARE(fixForReason(QStringLiteral("The sign-in for Steve was made for another launcher. Sign in again to play.")), QStringLiteral("signInAgain"));
         QCOMPARE(fixForReason(QStringLiteral("Not enough RAM available to launch this instance")), QStringLiteral("memory"));
         // A file's own name can hold any of the other words.
         QCOMPARE(fixForReason(QStringLiteral("Some game files are damaged: java-objc-bridge-1.1.jar.")), QStringLiteral("files"));
@@ -532,6 +534,35 @@ class PlayFlowTest : public QObject {
         QCOMPARE(rig.starts, 1);
     }
 
+    void modsThatDidNotComeAlongAreAskedAbout()
+    {
+        Rig rig;
+        rig.facts.modsMissing = true;
+        rig.facts.maxMemory = 16384;
+        rig.facts.availableMemory = 1024;
+        rig.startWhy = QStringLiteral("stop here");
+        {
+            PlayRun run(rig.hooks());
+            QSignalSpy asked(&run, &PlayRun::asked);
+            QSignalSpy wanted(&run, &PlayRun::worldModsWanted);
+            run.begin();
+            const QVariantMap question = asked.at(0).at(0).toMap();
+            QCOMPARE(question.value("what").toString(), QStringLiteral("worldMods"));
+            QCOMPARE(choiceKeys(question), QStringLiteral("go,worldMods"));
+            run.answer(question.value("id").toString(), QStringLiteral("worldMods"));
+            QCOMPARE(wanted.count(), 1);
+            QCOMPARE(rig.starts, 0);
+        }
+        {
+            PlayRun run(rig.hooks());
+            QSignalSpy asked(&run, &PlayRun::asked);
+            run.begin();
+            run.answer(asked.at(0).at(0).toMap().value("id").toString(), QStringLiteral("go"));
+            // Said once, and then the next one's turn.
+            QCOMPARE(asked.at(1).at(0).toMap().value("what").toString(), QStringLiteral("memory"));
+        }
+    }
+
     void aWaitingPackUpdateOffersBothWays()
     {
         Rig rig;
@@ -679,7 +710,11 @@ class PlayFlowTest : public QObject {
         run.begin();
         bool taken = false;
         bool answered = false;
-        rig.asker({ QStringLiteral("secret.jar") }, 3, { QStringLiteral("Added: secret.jar") }, [&](bool take) {
+        ModrinthShared::PackQuestion pack;
+        pack.files = { QStringLiteral("secret.jar") };
+        pack.settings = 3;
+        pack.changes = { QStringLiteral("Added: secret.jar") };
+        rig.asker(pack, [&](bool take) {
             answered = true;
             taken = take;
         });

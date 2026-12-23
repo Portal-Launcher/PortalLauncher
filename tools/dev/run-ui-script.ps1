@@ -29,6 +29,8 @@ param(
     [switch]$Lenient,
     [switch]$Plain,
     [string]$Account,
+    # A copy of launcher\qml to read instead of this tree's own (page-load-check.ps1 breaks a page in one).
+    [string]$QmlDir,
     # A staged install can be checked without borrowing Qt from the developer kit.
     [string]$Exe,
     [switch]$Bundled
@@ -71,6 +73,9 @@ if (-not $Bundled) { $env:PATH = "$qt\bin;" + $env:PATH }
 $env:PORTAL_UI_SCRIPT = [IO.Path]::GetFullPath($Script)
 $env:PORTAL_UI_OUT = $Out
 $env:PORTAL_UI_TIMEOUT = [string]$TimeoutSec
+# Files that get edited must not go through Qt's cache of compiled pages: see Window::load. A launcher built since
+# then says this to Qt itself, an older lab build has to be told.
+if ($FromSource) { $env:QML_DISK_CACHE = 'aot' } else { Remove-Item Env:\QML_DISK_CACHE -ErrorAction SilentlyContinue }
 if ($Account) {
     $lines = @(Get-Content $Account)
     if ($lines.Count -lt 2 -or $lines[1] -notmatch '^http://(127\.0\.0\.1|localhost):\d+/v1$') { throw "$Account is not a lab-account.txt for a service on this PC." }
@@ -82,7 +87,7 @@ if ($LiveSites) { $env:PORTAL_LIVE_SITES = '1' } else { Remove-Item Env:\PORTAL_
 if ($FromSource) {
     # The index `import Portal` needs, made fresh so a new file is known at once.
     & (Join-Path $PSScriptRoot 'write-qmldir.ps1') | Out-Null
-    $env:PORTAL_QML_DIR = Join-Path $repo 'launcher\qml'
+    $env:PORTAL_QML_DIR = if ($QmlDir) { [IO.Path]::GetFullPath($QmlDir) } else { Join-Path $repo 'launcher\qml' }
 } else { Remove-Item Env:\PORTAL_QML_DIR -ErrorAction SilentlyContinue }
 
 # StartupGuard keeps how the last start went in %LOCALAPPDATA%\PortalLauncher\startup.txt, the installed Portal's
@@ -98,7 +103,58 @@ try {
 } finally {
     $env:LOCALAPPDATA = $realLocal
 }
-if (-not $p.WaitForExit(($TimeoutSec + 30) * 1000)) {
+
+# A start that takes over 25 s with no window (a busy PC, little memory) makes StartupGuard ask whether to keep
+# waiting, and nobody is there to answer. Lab builds since 2026-12-22 don't ask; for the ones before, this run's own
+# questions are answered here: keep waiting, open the usual way, leave other Portals alone. Only this run's process
+# is looked at, never the person's Portal, and only once a run is slow, so a quick one costs nothing.
+function Reply-StartupBox([int]$ProcessId) {
+    if (-not ('PortalLab.Boxes' -as [type])) {
+        Add-Type -Namespace PortalLab -Name Boxes -UsingNamespace System.Text, System.Collections.Generic -MemberDefinition @'
+delegate bool Each(IntPtr w, IntPtr l);
+[DllImport("user32")] static extern bool EnumWindows(Each e, IntPtr l);
+[DllImport("user32")] static extern bool EnumChildWindows(IntPtr w, Each e, IntPtr l);
+[DllImport("user32")] static extern uint GetWindowThreadProcessId(IntPtr w, out uint pid);
+[DllImport("user32", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr w, StringBuilder s, int n);
+[DllImport("user32", CharSet = CharSet.Unicode)] static extern IntPtr SendMessageTimeout(IntPtr w, uint m, IntPtr n, StringBuilder s, uint flags, uint ms, out IntPtr r);
+[DllImport("user32")] static extern IntPtr GetDlgItem(IntPtr w, int id);
+[DllImport("user32")] static extern bool PostMessage(IntPtr w, uint m, IntPtr wp, IntPtr lp);
+public static string[] Answer(int pid) {
+    var said = new List<string>();
+    EnumWindows((w, l) => {
+        uint owner; GetWindowThreadProcessId(w, out owner);
+        var kind = new StringBuilder(64); GetClassName(w, kind, 64);
+        if (owner != (uint)pid || kind.ToString() != "#32770") return true;
+        var all = new StringBuilder();
+        EnumChildWindows(w, (c, m) => {
+            var t = new StringBuilder(1000); IntPtr r;
+            SendMessageTimeout(c, 0x000D, (IntPtr)1000, t, 2, 500, out r);
+            all.Append(t).Append('\n');
+            return true;
+        }, IntPtr.Zero);
+        string text = all.ToString();
+        int id = text.Contains("is taking longer than usual to open") ? 6
+               : text.Contains("did not open last time") || text.Contains("is already open, but it is not answering") || text.Contains("Open it in safe mode?") ? 7
+               : text.Contains("stopped while it was opening") ? 2 : 0;
+        if (id != 0 && (id == 2 || GetDlgItem(w, id) != IntPtr.Zero)) {
+            PostMessage(w, 0x0111, (IntPtr)id, IntPtr.Zero);
+            foreach (var line in text.Split('\n')) if (line.Contains("Portal Launcher ")) { said.Add(line.Trim()); break; }
+        }
+        return true;
+    }, IntPtr.Zero);
+    return said.ToArray();
+}
+'@
+    }
+    foreach ($said in [PortalLab.Boxes]::Answer($ProcessId)) { "startup question answered by the run: $said" }
+}
+$clock = [Diagnostics.Stopwatch]::StartNew()
+$done = $p.WaitForExit([Math]::Min(20, $TimeoutSec + 30) * 1000)
+while (-not $done -and $clock.Elapsed.TotalSeconds -lt $TimeoutSec + 30) {
+    Reply-StartupBox $p.Id
+    $done = $p.WaitForExit(2000)
+}
+if (-not $done) {
     $p.Kill()
     'TIMEOUT'
 }
@@ -111,7 +167,7 @@ foreach ($s in ($r.steps | Where-Object { $_.error })) { '  step failed: {0} {1}
 'start to first frame {0:N0} ms (window up {1:N0} ms)' -f $r.firstFrameMs, $r.startupMs
 'qml warnings: {0}' -f @($r.qmlWarnings).Count
 foreach ($w in ($r.qmlWarnings | Select-Object -First 8)) { '  ' + $w }
-$other = Get-Content $errFile -ErrorAction SilentlyContinue | Where-Object { $_ -match 'QQuick|QML|qrc:|Cannot|TypeError|ReferenceError' -and $_ -notmatch 'UI driver' } | Select-Object -First 6
+$other = Get-Content $errFile -ErrorAction SilentlyContinue | Where-Object { $_ -match 'QQuick|QML|qrc:|Cannot|TypeError|ReferenceError' -and $_ -notmatch 'UI driver|qt\.qml\.import' } | Select-Object -First 6
 foreach ($l in $other) { '  stderr: ' + $l }
 
 # A screen that reads a name its model or backend does not have still draws, with a hole in it: the

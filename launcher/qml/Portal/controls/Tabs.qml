@@ -9,6 +9,10 @@ Item {
     property var tabs: []
     // The underline; a page can tint it (the instance page takes it from the cover).
     property color accent: Theme.accent
+    // The line under all of them; off for tabs that stand under other tabs.
+    property bool ruled: true
+    // Off where the words alone have to do: a small window, or a language with long ones.
+    property bool pictures: true
     property string current: tabs.length > 0 ? tabs[0].key : ""
     signal picked(string key)
 
@@ -48,6 +52,7 @@ Item {
     Accessible.role: Accessible.PageTabList
 
     Rectangle {
+        visible: bar.ruled
         anchors.bottom: parent.bottom
         width: parent.width
         height: 1
@@ -74,6 +79,9 @@ Item {
                 implicitWidth: content.implicitWidth + 24
                 hoverEnabled: true
                 focusPolicy: Qt.StrongFocus
+                // Qt presses a button on Space alone.
+                Keys.onReturnPressed: event => { if (!event.isAutoRepeat) click() }
+                Keys.onEnterPressed: event => { if (!event.isAutoRepeat) click() }
                 // The owner usually binds `current` to its own state and changes that
                 // state in onPicked. Assigning here first would break that binding, so
                 // only do it when nobody reacted.
@@ -112,7 +120,7 @@ Item {
                         spacing: 7
 
                         Icon {
-                            visible: !!tab.modelData.icon
+                            visible: bar.pictures && !!tab.modelData.icon
                             name: tab.modelData.icon || ""
                             size: 15
                             color: tab.selected ? Theme.text : Theme.textDim

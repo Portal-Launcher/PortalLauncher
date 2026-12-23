@@ -24,6 +24,18 @@ Dialog {
     property bool everyWorld: true
     // The version it is being changed to.
     property string goal: ""
+    readonly property var groups: {
+        const lines = view.result.lines || []
+        return [
+            { tone: "fetch", word: qsTr("Only you can download") },
+            { tone: "loss", word: qsTr("Doesn't survive") },
+            { tone: "good", word: qsTr("Survives") },
+            { tone: "unknown", word: qsTr("Can't be told") },
+            { tone: "note", word: qsTr("Makes no difference") }
+        ].map(g => ({ tone: g.tone, word: g.word, lines: lines.filter(l => l.tone === g.tone) })).filter(g => g.lines.length > 0)
+    }
+    // It was tried without a mod the world has something of. The player gets that mod, and then the same test runs again.
+    readonly property bool part: view.result.outcome === "part"
     readonly property bool canApply: (view.result.outcome === "works" || view.result.outcome === "loses") && !view.result.stale
 
     property string mcVersion: ""
@@ -34,7 +46,8 @@ Dialog {
         const here = instance ? all.findIndex(v => v.id === instance.mcVersion) : -1
         return here < 0 ? [] : all.slice(0, here).filter(v => v.kind === "release" || snapshots.checked)
     }
-    readonly property var build: Catalog.loading || mcVersion.length === 0 ? null : (Catalog.loadersFor(mcVersion).find(l => l.loader === loader) || null)
+    // Without a loader there is nothing more to know than the version. The lists of the loaders can still be on their way.
+    readonly property var build: mcVersion.length === 0 ? null : loader === "Vanilla" ? { available: true, version: "", why: "" } : Catalog.loading ? null : (Catalog.loadersFor(mcVersion).find(l => l.loader === loader) || null)
     readonly property var others: worlds && world ? worlds.all.filter(w => w !== world) : []
     readonly property string worldName: world ? world.name : ""
 
@@ -65,6 +78,16 @@ Dialog {
         else
             view.start(mcVersion, loader, build ? build.version : "")
     }
+    function again() {
+        if (!part || ofPack || String(view.result.minecraft || "").length === 0) {
+            picking = true
+            return
+        }
+        view.start(view.result.minecraft, loader, view.result.loaderVersion || "")
+        // Why it did not start is said where a version is picked.
+        if (view.problem.length > 0)
+            picking = true
+    }
     // Does for real what was done to the copy: the backups, the version, and the mods it was tried with.
     function apply() {
         applying = true
@@ -73,7 +96,7 @@ Dialog {
     }
     function whyOver(over) {
         return over === "version" ? qsTr("The instance runs another version by now, so this no longer holds.")
-             : over === "mods" ? qsTr("Its mods are others since, so try it again before you rely on this.")
+             : over === "mods" ? qsTr("Its mods have changed since, so try it again before you rely on this.")
              : over === "old" ? qsTr("Try it again before you change for real.")
              : qsTr("You played the world since, so try it again before you rely on this.")
     }
@@ -82,11 +105,11 @@ Dialog {
         const off = result.off || []
         const parts = []
         if ((result.updates || 0) > 0)
-            parts.push(result.updates === 1 ? qsTr("1 mod gets the version it was tried with.") : qsTr("%1 mods get the versions they were tried with.").arg(result.updates))
+            parts.push(qsTr("%Ln mods get the versions they were tried with.", "", result.updates))
         if ((result.adds || 0) > 0)
-            parts.push(result.adds === 1 ? qsTr("1 more comes along, because they need it.") : qsTr("%1 more come along, because they need them.").arg(result.adds))
+            parts.push(qsTr("%Ln more come along, because they need them.", "", result.adds))
         if (off.length > 0)
-            parts.push(qsTr("Switched off, because there is none Portal can fetch: %1.").arg(off.length > 6 ? qsTr("%1 and %2 more").arg(off.slice(0, 5).join(", ")).arg(off.length - 5) : off.join(", ")))
+            parts.push(qsTr("Switched off, because there is no new version of it in the test: %1.").arg(off.length > 6 ? qsTr("%1 and %Ln more", "", off.length - 5).arg(off.slice(0, 5).join(", ")) : off.join(", ")))
         return parts.join(" ")
     }
     function lab(c) {
@@ -121,6 +144,11 @@ Dialog {
                 sheet.packWanted()
             } else if (sheet.game) {
                 sheet.game.change(view.result.minecraft, sheet.loader, view.result.loaderVersion || "")
+                // It says itself why it did not begin.
+                if (sheet.applying && !sheet.game.busy && sheet.instance.mcVersion !== sheet.goal) {
+                    view.letBe()
+                    sheet.applying = false
+                }
             }
         }
     }
@@ -131,8 +159,10 @@ Dialog {
             // Its details can be fetched later. Once it is on the new version, the mods have to follow.
             if (ok || (sheet.instance && sheet.instance.mcVersion === sheet.goal))
                 view.bringMods()
-            else
+            else {
+                view.letBe()
                 sheet.applying = false
+            }
         }
     }
 
@@ -156,13 +186,12 @@ Dialog {
         TrialNote {
             objectName: "trialProblem"
             visible: view.problem.length > 0
-            tone: "loss"
+            urgent: true
             title: qsTr("The test did not get to an answer")
             detail: view.problem
         }
         TrialNote {
             visible: view.state === "other"
-            tone: "note"
             title: qsTr("Another world is being tried on %1").arg(view.trying)
             detail: qsTr("One at a time, so the game has the PC to itself.")
         }
@@ -286,7 +315,8 @@ Dialog {
                 wrapMode: Text.WordWrap
                 elide: Text.ElideNone
                 lineHeight: 1.3
-                text: !sheet.build || sheet.newer.length === 0 || sheet.loader === "Vanilla" ? ""
+                text: sheet.newer.length === 0 || sheet.loader === "Vanilla" ? ""
+                    : !sheet.build ? qsTr("Still looking up %1 for this version.").arg(sheet.loader)
                     : sheet.build.available ? qsTr("With %1 %2 and the builds of your mods for that version.").arg(sheet.loader).arg(sheet.build.version)
                     : qsTr("%1.").arg(sheet.build.why)
             }
@@ -347,11 +377,11 @@ Dialog {
                         size: 16
                     }
                     Icon {
-                        visible: !line.now
+                        visible: line.done
                         anchors.centerIn: parent
-                        name: line.done ? "check" : "circle"
-                        size: line.done ? 16 : 8
-                        color: line.done ? Theme.positive : Theme.textDim
+                        name: "check"
+                        size: 16
+                        color: Theme.positive
                     }
                 }
                 Label {
@@ -370,7 +400,7 @@ Dialog {
                     anchors.right: parent.right
                     height: 36
                     verticalAlignment: Text.AlignVCenter
-                    text: qsTr("%1 %").arg(Math.floor(Math.max(0, view.progress) * 100))
+                    text: qsTr("%1%").arg(Math.floor(Math.max(0, view.progress) * 100))
                     role: "small"
                     tabular: true
                     color: Theme.textMuted
@@ -394,7 +424,7 @@ Dialog {
             id: asks
             objectName: "trialAsks"
             visible: view.asking
-            tone: "note"
+            urgent: true
             title: qsTr("Minecraft may be asking something")
             detail: qsTr("Look at its window and answer there. Whatever you pick, it is only the copy.")
         }
@@ -410,61 +440,84 @@ Dialog {
         TrialNote {
             objectName: "trialLeft"
             visible: view.left !== 0 && !sheet.applying
-            tone: "loss"
-            title: view.left < 0 ? qsTr("The mods did not come along") : view.left === 1 ? qsTr("1 mod did not come along") : qsTr("%1 mods did not come along").arg(view.left)
-            detail: qsTr("The instance is on the new version. Keep out of your worlds until the Updates tab has brought its mods there too. The backups are made.")
-        }
-        Row {
-            width: parent.width
-            spacing: 14
+            urgent: true
+            title: view.left < 0 ? qsTr("The mods did not come along") : qsTr("%Ln mods did not come along", "", view.left)
+            detail: qsTr("The instance is on the new version. Bring them before you open a world in it, or what your worlds have from them is lost. The backups are made.")
 
-            Rectangle {
-                id: seal
-                readonly property string outcome: view.result.outcome || ""
-                readonly property color tint: outcome === "works" ? Theme.positive : outcome === "loses" ? Theme.warning : outcome === "fails" ? Theme.danger : Theme.textMuted
-                width: 44
-                height: 44
-                radius: 22
-                color: Qt.alpha(tint, 0.14)
-                Icon {
-                    anchors.centerIn: parent
-                    name: seal.outcome === "works" ? "check" : seal.outcome === "loses" ? "triangle-alert" : seal.outcome === "fails" ? "x" : "circle-help"
-                    size: 22
-                    color: seal.tint
-                }
+            Button {
+                objectName: "trialBring"
+                size: "sm"
+                variant: "primary"
+                text: view.bringing ? qsTr("Bringing them") : qsTr("Bring them")
+                busy: view.bringing
+                enabled: !view.bringing
+                onClicked: view.bringMods()
             }
-            Column {
-                width: parent.width - 58
-                spacing: 4
-                Label {
-                    objectName: "trialTitle"
-                    width: parent.width
-                    text: view.result.title || ""
-                    role: "heading"
-                    wrapMode: Text.WordWrap
-                    elide: Text.ElideNone
-                }
-                Label {
-                    width: parent.width
-                    text: view.result.detail || ""
-                    color: Theme.textMuted
-                    wrapMode: Text.WordWrap
-                    elide: Text.ElideNone
-                    lineHeight: 1.3
-                }
+            Button {
+                size: "sm"
+                variant: "ghost"
+                text: qsTr("I'll do it myself")
+                enabled: !view.bringing
+                onClicked: view.letBe()
             }
         }
         Column {
             width: parent.width
-            spacing: 10
+            spacing: 4
+            Label {
+                objectName: "trialTitle"
+                width: parent.width
+                text: view.result.title || ""
+                role: "heading"
+                wrapMode: Text.WordWrap
+                elide: Text.ElideNone
+            }
+            Label {
+                width: parent.width
+                text: view.result.detail || ""
+                color: Theme.textMuted
+                wrapMode: Text.WordWrap
+                elide: Text.ElideNone
+                lineHeight: 1.3
+            }
+        }
+        // What it found, sorted by what it means for the world, the worst first.
+        Repeater {
+            model: sheet.groups
 
-            Repeater {
-                model: view.result.lines || []
-                TrialNote {
-                    required property var modelData
-                    tone: modelData.tone
-                    title: modelData.title
-                    detail: modelData.detail
+            Column {
+                id: group
+
+                required property var modelData
+                width: parent.width
+                spacing: 8
+
+                Label {
+                    width: parent.width
+                    text: group.modelData.word
+                    role: "group"
+                    color: group.modelData.tone === "loss" ? Theme.warning : group.modelData.tone === "good" ? Theme.positive : Theme.textDim
+                    Accessible.role: Accessible.Heading
+                }
+                Repeater {
+                    model: group.modelData.lines
+                    TrialNote {
+                        id: found
+
+                        required property var modelData
+                        readonly property string page: String(modelData.page || "")
+                        title: modelData.title
+                        detail: modelData.detail
+
+                        Button {
+                            visible: found.page.length > 0
+                            size: "sm"
+                            iconName: "external-link"
+                            text: qsTr("Open its page")
+                            Accessible.name: qsTr("Open the page of %1").arg(found.title)
+                            onClicked: App.openExternal(found.page)
+                        }
+                    }
                 }
             }
         }
@@ -476,8 +529,8 @@ Dialog {
             elide: Text.ElideNone
             lineHeight: 1.3
             text: !sheet.hasResult ? ""
-                : view.result.stale && view.left === 0 ? qsTr("Tried on %1 %2. %3").arg(view.result.target).arg(Format.ago(view.result.at).toLowerCase()).arg(sheet.whyOver(view.result.over))
-                : qsTr("Tried on %1 %2.").arg(view.result.target).arg(Format.ago(view.result.at).toLowerCase())
+                : view.result.stale && view.left === 0 ? qsTr("Tried on %1, %2. %3").arg(view.result.target).arg(Format.agoInside(view.result.at)).arg(sheet.whyOver(view.result.over))
+                : qsTr("Tried on %1, %2.").arg(view.result.target).arg(Format.agoInside(view.result.at))
         }
     }
 
@@ -488,9 +541,8 @@ Dialog {
 
         Label {
             width: parent.width
-            text: sheet.others.length === 0 ? qsTr("Changing for real backs the world up first. There is no way back to %1 but that backup.").arg(sheet.instance ? sheet.instance.mcVersion : "")
-                : sheet.others.length === 1 ? qsTr("Changing for real moves the whole instance, with the 1 other world in it. There is no way back to %1 but the backups.").arg(sheet.instance ? sheet.instance.mcVersion : "")
-                : qsTr("Changing for real moves the whole instance, with the %1 other worlds in it. There is no way back to %2 but the backups.").arg(sheet.others.length).arg(sheet.instance ? sheet.instance.mcVersion : "")
+            text: sheet.others.length === 0 ? qsTr("Changing for real backs the world up first. That backup is the only way back to %1.").arg(sheet.instance ? sheet.instance.mcVersion : "")
+                : qsTr("Changing for real moves the whole instance, with the %Ln other worlds in it, which were not tried. The backups are the only way back to %1.", "", sheet.others.length).arg(sheet.instance ? sheet.instance.mcVersion : "")
             color: Theme.textMuted
             wrapMode: Text.WordWrap
             elide: Text.ElideNone
@@ -510,7 +562,7 @@ Dialog {
             visible: sheet.others.length > 0
             enabled: !sheet.applying
             checked: sheet.everyWorld
-            text: sheet.others.length === 1 ? qsTr("Back up the other world too") : qsTr("Back up the other %1 worlds too").arg(sheet.others.length)
+            text: qsTr("Back up the other %Ln worlds too", "", sheet.others.length)
             onToggled: sheet.everyWorld = checked
         }
     }
@@ -531,8 +583,9 @@ Dialog {
         Button {
             objectName: "trialAgain"
             visible: sheet.face === "result"
-            text: view.result.stale ? qsTr("Try again") : qsTr("Try another version")
-            onClicked: sheet.picking = true
+            variant: sheet.part ? "primary" : "secondary"
+            text: view.result.stale || sheet.part ? qsTr("Try again") : qsTr("Try another version")
+            onClicked: sheet.again()
         },
         Button {
             objectName: "trialApply"

@@ -423,7 +423,7 @@ Item {
             spacing: 6
 
             Label {
-                text: Format.count(panel.neededBy.length, qsTr("Needed by 1 mod"), qsTr("Needed by %1 mods"))
+                text: qsTr("Needed by %Ln mods", "", panel.neededBy.length)
                 role: "caption"
                 color: Theme.textDim
             }

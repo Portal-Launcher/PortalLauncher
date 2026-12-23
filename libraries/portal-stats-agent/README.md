@@ -5,10 +5,10 @@ time played, every number the game counts, the ones mods add too, so you can loo
 
 In a world on your own computer the game writes these numbers to a file, and Portal reads that file. On a server
 or a Realm the numbers are kept by the server, not on your computer. The stats agent is how Portal gets them there.
-It is a small piece of Java (about 40 KB) that Portal adds when it starts the game. It is not a mod, and it works
-the same with vanilla, Fabric, Quilt, Forge and NeoForge on Minecraft 1.19 and newer (we play it on Forge 1.20.1 and
-NeoForge 1.21.1 before every change). On Minecraft older than 1.19 it does nothing for now: it stays out until we
-have played those with it the way we play the others.
+It is a small piece of Java (about 50 KB) that Portal adds when it starts the game. It is not a mod, and it works
+the same with vanilla, Fabric, Quilt, Forge and NeoForge, from Minecraft 1.7.10 on. It goes only into the versions and
+loaders we have really played with it: [TABLE.md](TABLE.md) has them all. In any other it stays out, the game runs as if it
+did not exist, and Portal says on the instance's page that servers do not count there.
 
 ## What the agent sends
 
@@ -24,6 +24,9 @@ It sends it:
 
 When you open the Statistics screen yourself, that counts as asking: the agent keeps the answer, and the next
 ask is 2 hours after that.
+
+Before the first request of a visit it reads what the game already holds, once. If that does not work out exactly as
+it should, it switches itself off and nothing is sent.
 
 That is all. An evening of three hours on one server is two requests. The Statistics screen sends the same
 request every time it is opened, so to the server the agent looks like a player who opens it now and then.
@@ -46,6 +49,7 @@ from the server's address. It holds:
 
 - every statistic the server sent, in every category, vanilla and modded;
 - every advancement you have done, with the time you did it (recipe unlocks are not kept, they are not achievements);
+  before Minecraft 1.12 there were achievements instead, which the game counts among its statistics;
 - your player id, so the numbers are filed under the right account;
 - the server's name, but only for a public server you reached by name (like `play.example.com`). For an address
   (like `203.0.113.5`) or a server on your home network, nothing but the code.
@@ -80,6 +84,7 @@ You can turn it off:
 
 Portal also leaves it out by itself:
 
+- when this Minecraft version with this loader is not in the table of those we played;
 - when the game runs on a Java version the agent has not been checked on;
 - when the agent's file is not exactly the one that came with your Portal (Portal knows its fingerprint);
 - when Portal's service says to, if a problem is ever found. Portal remembers that, so it holds even when you
@@ -93,7 +98,11 @@ The launch log says, in a few words, why the agent was left out of a launch.
   decide when the server is asked).
 - `src/main/resources/portal-stats/names.txt`: the names of what the agent reads in each Minecraft version and naming
   (obfuscated, Fabric's intermediary, Forge's SRG, Mojang's). It is written by `tools/mappings.py` from Mojang's,
-  Fabric's and Forge's published mappings; the "Name table" job of `.github/workflows/stats-agent.yml` writes it
+  Fabric's, Legacy Fabric's and Forge's published mappings, and every name before 1.14.4 is looked up in the game's own jar; the "Name table" job of `.github/workflows/stats-agent.yml` writes it
   again and fails when it differs from the one checked in.
-- `src/test/java`: the checks, and a stand-in game with the same class and member names as Minecraft 26.1, which
-  the checks run with the agent attached. `tools/check.sh` builds the jar and runs them.
+- `src/main/resources/portal-stats/played.txt`: the versions and loaders the agent goes into. Nobody writes it by hand:
+  `tools/e2e.py` plays a real game on a real server, with known actions through the keyboard and mouse, and compares every
+  number with what was done and with the server's own file; `tools/table.py` makes the list and TABLE.md from the results.
+  Start the workflow with "play" set to `missing` after a Minecraft release, and commit what its "played" artifact holds.
+- `src/test/java`: the checks, and two stand-in games the checks run with the agent attached: one with the class and member
+  names of Minecraft 26.1, one like 1.7.10 under Forge. `tools/check.sh` builds the jar and runs them.

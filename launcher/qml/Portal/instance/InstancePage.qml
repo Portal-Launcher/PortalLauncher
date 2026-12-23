@@ -26,6 +26,13 @@ Item {
             navigate("discover", { projectId: key, type: "modpack", projectTab: "versions", packInstanceId: instance.instanceId })
     }
 
+    // Where the pack is rated: the reviews tab of its own page.
+    function openReview() {
+        const key = InstanceWords.packProjectKey(instance ? instance.pack : null)
+        if (key.length > 0)
+            navigate("discover", { projectId: key, type: "modpack", projectTab: "reviews" })
+    }
+
     // With no instance there is nothing to play or edit; the shell says so over the page.
     enabled: instance !== null
 
@@ -34,7 +41,7 @@ Item {
     readonly property color tint: InstanceWords.tint(instance ? instance.coverColor : "transparent", Theme.dark, Theme.window, Theme.accent)
     readonly property int gutter: 28
     readonly property real usable: Math.max(240, width - gutter * 2)
-    readonly property real heroFull: height < 620 ? 148 : 232
+    readonly property real heroFull: height < 620 ? 148 : height < 760 ? 232 : 300
     readonly property real heroCompact: 64
     readonly property real tabsHeight: 44
 
@@ -94,8 +101,17 @@ Item {
     function showShot(index) {
         lightbox.show(index)
     }
+    // `ids`: the pictures to step through, null for all; `done` is told which one was on at the end.
+    function showShots(ids, id, done) {
+        lightbox.showFrom(ids, id, done)
+    }
+    // The gallery with only what was taken in one place (a key of the screenshots' places).
+    function openPlace(key) {
+        openTab("screenshots", gallery => gallery.showPlace(key))
+    }
 
     function confirm(title, detailText, actionLabel, action) {
+        refusedShots = []
         confirmer.ask(title, detailText, actionLabel, action)
     }
 
@@ -104,19 +120,33 @@ Item {
     // (the window holds five at most). Each acts on the instance shown here, so they go
     // when the page moves to another one.
     readonly property string undoKey: "instance.undo:page:"
+    // The pictures the open question is about, when it is the one about a recycle bin that took nothing.
+    property var refusedShots: []
     property var undoActions: ({})
     property int undoSerial: 0
 
     function offerUndo(message, undo) {
         const serial = ++undoSerial
         const next = {}
-        for (let i = serial - 5; i < serial; i++) {
+        for (let i = serial - 40; i < serial; i++) {
             if (undoActions[i] !== undefined)
                 next[i] = undoActions[i]
         }
         next[serial] = undo
         undoActions = next
         App.toastAction("success", message, "", qsTr("Undo"), undoKey + serial)
+    }
+
+    // One after the other within a moment is one message, and its Undo brings all of them back.
+    property var joined: ({})
+    function offerJoined(group, say, undo) {
+        const was = joined[group]
+        const goesOn = was !== undefined && Date.now() - was.at < 7000 && undoActions[was.serial] !== undefined
+        const undos = goesOn ? was.undos.concat([undo]) : [undo]
+        if (goesOn)
+            App.withdrawToasts(undoKey + was.serial)
+        offerUndo(say(undos.length), () => undos.slice().reverse().forEach(run => run()))
+        joined[group] = { serial: undoSerial, at: Date.now(), undos: undos }
     }
 
     function takeUndo(actionKey) {
@@ -300,12 +330,12 @@ Item {
 
     function duplicate() {
         if (instance)
-            whenBuilt(duplicateDialog, item => item.show(instance))
+            LibraryFlow.duplicate(instance)
     }
 
     function exportInstance() {
         if (instance)
-            whenBuilt(exportDialog, item => item.show(instance))
+            LibraryFlow.exportInstance(instance)
     }
 
     // Dialogs are built the first time they are asked for.
@@ -332,7 +362,7 @@ Item {
             settings: { memoryMb: info.settings.memoryMb, memoryDefaultMb: info.settings.memoryDefaultMb, backupOnLaunch: info.settings.backupOnLaunch, windowWidth: info.settings.windowWidth, notes: info.settings.notes },
             worlds: info.worlds.all.length,
             servers: info.servers.all.length,
-            screenshots: info.screenshots.all.length,
+            screenshots: info.screenshots.count,
             log: { selected: info.log.selectedLog, available: info.log.logs, lines: info.log.lines.count, errors: info.log.errorCount, warnings: info.log.warningCount, crashLine: info.log.crashLine },
             problems: info.health.problems.length,
             hero: heroHeight,
@@ -353,7 +383,6 @@ Item {
             game: { mcVersion: instance ? instance.mcVersion : "", loader: instance ? instance.loader : "", loaderVersion: info.loaderVersion, busy: info.game.busy },
             environment: info.settings.environment,
             jvmArgs: info.settings.jvmArgs,
-            transfer: info.transfer.busy,
             performance: { boost: info.settings.boost, startupSeconds: info.performance.startupSeconds, usualStartupSeconds: info.performance.usualStartupSeconds, launches: info.performance.launchCount }
         }
         if (currentTab && currentTab.probe)
@@ -385,13 +414,13 @@ Item {
     property string deleteMeasuring: ""
 
     function deleteDetail(frees, sharedBytes, sharedFiles, others) {
-        const undo = qsTr("It goes to the recycle bin, and a message right after lets you undo it.")
+        const undo = (Qt.platform.os === "windows" ? qsTr("It goes to the recycle bin, and a message right after lets you undo it.") : qsTr("It goes to the trash, and a message right after lets you undo it."))
         if (frees < 0)
             return undo
         let text = qsTr("%1 comes back once the bin is emptied.").arg(InstanceWords.bytes(frees))
         if (sharedFiles > 0)
-            text += " " + qsTr("%1 (%2) stay, since %3.").arg(Format.count(sharedFiles, qsTr("1 of its mods"), qsTr("%1 of its mods"))).arg(InstanceWords.bytes(sharedBytes))
-                    .arg(Format.count(others, qsTr("another instance uses them too"), qsTr("%1 other instances use them too")))
+            text += " " + qsTr("%1 (%2) stay, since %3.").arg(qsTr("%Ln of its mods", "", sharedFiles)).arg(InstanceWords.bytes(sharedBytes))
+                    .arg(qsTr("%Ln other instances use them too", "", others))
         return undo + " " + text
     }
 
@@ -486,7 +515,6 @@ Item {
         case "duplicate": duplicate(); break
         case "delete": deleteInstance(); break
         case "export": exportInstance(); break
-        case "exportTo": whenBuilt(exportDialog, item => { item.format = c.format || "zip"; item.start(c.file) }); break
         case "crashAction": runCrashAction(c.key); break
         case "boost": info.settings.boost = c.on !== false; break
         // Scripted runs cannot start the game, so they ask for the set a clean exit would have saved.
@@ -578,6 +606,8 @@ Item {
                 anchors.fill: parent
                 visible: current
                 asynchronous: true
+                // Nothing of a tab shows before all of it is there; its stand-in has the page until then.
+                opacity: 0
                 // A tab is built when it is first wanted and let go when the page moves to another
                 // instance. One that is still being built is left to finish first: taking it away half
                 // made upsets the engine.
@@ -598,6 +628,7 @@ Item {
                         Qt.callLater(release)
                     } else {
                         source = ""
+                        opacity = 0
                     }
                 }
 
@@ -612,10 +643,12 @@ Item {
                 }
                 onStatusChanged: settle()
                 onItemChanged: slots.built++
-                onCurrentChanged: if (current) enter.restart()
+                onCurrentChanged: if (current && status === Loader.Ready) enter.restart()
                 onLoaded: {
-                    if (current)
+                    if (current) {
+                        enter.restart()
                         item.forceActiveFocus()
+                    }
                     // Lists get their rows a turn after the tab is finished, never while it is being built.
                     Qt.callLater(() => {
                         slot.fill()
@@ -651,7 +684,7 @@ Item {
         // The overview's own build: its first line, the last world, and the panel of facts beside.
         Item {
             readonly property bool wide: page.usable >= 780
-            readonly property real mainWidth: wide ? Math.round((page.usable - 16) * 0.62) : page.usable
+            readonly property real mainWidth: wide ? Math.round((page.usable - 48) * 0.62) : page.usable
 
             Item {
                 width: parent.mainWidth
@@ -661,38 +694,29 @@ Item {
                 Skeleton { x: 28; y: 3; width: 150; height: 11 }
                 Skeleton { x: 28; y: 23; width: Math.min(280, parent.width - 40); height: 9 }
             }
-            Skeleton { y: 56; width: 64; height: 14 }
-            Rectangle {
-                y: 94
+            Skeleton { y: 85; width: 76; height: 18 }
+            Item {
+                y: 118
                 width: parent.mainWidth
-                height: 84
-                radius: Theme.radiusLg
-                color: Theme.surface
-                border.width: 1
-                border.color: Theme.line
+                height: 104
 
-                Skeleton { x: 16; y: 14; width: 56; height: 56; radius: 10 }
-                Skeleton { x: 88; y: 26; width: Math.min(220, parent.width - 220); height: 12 }
-                Skeleton { x: 88; y: 48; width: Math.min(140, parent.width - 260); height: 9 }
+                Skeleton { y: 8; width: 88; height: 88; radius: 14 }
+                Skeleton { x: 108; y: 32; width: Math.min(220, parent.width - 240); height: 16 }
+                Skeleton { x: 108; y: 60; width: Math.min(140, parent.width - 280); height: 9 }
             }
-            Rectangle {
+            Item {
                 visible: parent.wide
-                x: parent.mainWidth + 16
+                x: parent.mainWidth + 48
                 width: page.usable - x
-                height: 4 * 46 + 8
-                radius: Theme.radiusLg
-                color: Theme.surface
-                border.width: 1
-                border.color: Theme.line
+                height: 4 * 46
 
                 Repeater {
                     model: 4
 
                     Item {
                         required property int index
-                        x: 16
-                        y: 4 + index * 46
-                        width: parent.width - 32
+                        y: index * 46 - 12
+                        width: parent.width
                         height: 46
 
                         Skeleton { y: 17; width: 52; height: 9 }
@@ -754,10 +778,10 @@ Item {
             tabs: [
                 { key: "overview", label: qsTr("Overview") },
                 // A count shows once its list speaks for this instance, never the one left over from the last.
-                { key: "content", label: qsTr("Content"), count: !info.ready.content || info.content.loading ? undefined : Number(info.content.count).toLocaleString(Qt.locale(), "f", 0) },
+                { key: "content", label: qsTr("Content"), count: !info.ready.content || info.content.loading || info.content.count === 0 ? undefined : Number(info.content.count).toLocaleString(Qt.locale(), "f", 0) },
                 { key: "worlds", label: qsTr("Worlds"), count: info.ready.worlds && info.worlds.all.length > 0 ? info.worlds.all.length : undefined },
                 { key: "servers", label: qsTr("Servers"), count: info.ready.servers && info.servers.all.length > 0 ? info.servers.all.length : undefined },
-                { key: "screenshots", label: qsTr("Screenshots"), count: info.ready.screenshots && info.screenshots.all.length > 0 ? info.screenshots.all.length : undefined },
+                { key: "screenshots", label: qsTr("Screenshots"), count: info.ready.screenshots && info.screenshots.count > 0 ? info.screenshots.count : undefined },
                 { key: "stats", label: qsTr("Statistics") },
                 { key: "logs", label: qsTr("Logs") },
                 { key: "settings", label: qsTr("Settings") }
@@ -783,7 +807,8 @@ Item {
         onExportRequested: page.exportInstance()
         onShareRequested: view => page.share(view)
         onDeleteRequested: page.deleteInstance()
-          onPackVersionsRequested: page.openPackVersions()
+        onPackVersionsRequested: page.openPackVersions()
+        onReviewRequested: page.openReview()
     }
 
     // Name, icon and cover are the library's own dialog, built the first time it is asked for.
@@ -797,16 +822,41 @@ Item {
     InstanceLightbox {
         id: lightbox
         shots: info.screenshots
+        // Closed while its own Undo was still up: the window offers it from here.
+        onUndoLeft: (name, count, tokens) => page.offerShots(name, count, tokens)
+    }
+    // Deleted one after the other they are one message, like offerJoined. The files know where they were, so this
+    // one works whichever instance is shown by then.
+    readonly property string shotKey: "instance.undo:shot:"
+    property var lastShots: null
+    function offerShots(name, count, tokens) {
+        const was = lastShots !== null && Date.now() - lastShots.at < 7000 ? lastShots : null
+        const all = was ? was.tokens.concat(tokens) : tokens
+        const many = was ? was.count + count : count
+        if (was)
+            App.withdrawToasts(shotKey + was.tokens.join(","))
+        lastShots = { tokens: all, count: many, at: Date.now() }
+        App.toastAction("success", many === 1 ? qsTr("Deleted %1").arg(name) : qsTr("Deleted %Ln screenshots", "", many), "", qsTr("Undo"), shotKey + all.join(","))
     }
     // A deleted screenshot goes to the recycle bin; the message says so and offers it back.
     Connections {
         target: info.screenshots
-        function onRemoved(name, token) {
-            // The file knows where it was, so this one works whichever instance is shown by then.
-            if (token > 0)
-                App.toastAction("success", qsTr("Deleted %1").arg(name), "", qsTr("Undo"), "instance.undo:shot:" + token)
-            else
-                App.toast("success", qsTr("Deleted %1").arg(name), "")
+        function onRemoved(name, count, token) {
+            // The viewer says it itself, where the message would cover its buttons.
+            if (token === 0)
+                App.toast("success", count === 1 ? qsTr("Deleted %1").arg(name) : qsTr("Deleted %Ln screenshots", "", count), "")
+            else if (!lightbox.visible)
+                page.offerShots(name, count, [token])
+        }
+        // The recycle bin did not take them. They are still there, and only go for good when the player says so.
+        function onRefused(more) {
+            // Deleted one after the other they come one by one, and the open question is about all of them.
+            const ids = page.refusedShots.concat(more)
+            page.confirm(ids.length === 1 ? qsTr("Delete this screenshot for good?") : qsTr("Delete %Ln screenshots for good?", "", ids.length),
+                         ids.length === 1 ? (Qt.platform.os === "windows" ? qsTr("The recycle bin did not take it. This cannot be undone.") : qsTr("The trash did not take it. This cannot be undone."))
+                                          : (Qt.platform.os === "windows" ? qsTr("The recycle bin did not take them. This cannot be undone.") : qsTr("The trash did not take them. This cannot be undone.")),
+                         qsTr("Delete for good"), () => info.screenshots.removeForGood(ids))
+            page.refusedShots = ids
         }
     }
 
@@ -834,32 +884,9 @@ Item {
             game: info.game
         }
     }
-    LazyDialog {
-        id: duplicateDialog
-        sourceComponent: InstanceDuplicateDialog {
-            transfer: info.transfer
-            onCopied: made => {
-                if (!made) {
-                    App.toast("success", qsTr("Copy made"), qsTr("It is in your library."))
-                    return
-                }
-                page.madeCopy = made
-                App.toastAction("success", qsTr("Made %1").arg(made.name), "", qsTr("Open"), "instance.openCopy")
-            }
-        }
-    }
-    LazyDialog {
-        id: exportDialog
-        sourceComponent: InstanceExportDialog {
-            transfer: info.transfer
-        }
-    }
-
-    // The copy the last duplicate made, for the Open button of its message.
-    property var madeCopy: null
-
     InstanceConfirm {
         id: confirmer
+        onClosed: page.refusedShots = []
     }
 
     Connections {
@@ -867,10 +894,11 @@ Item {
         function onToastActionTriggered(actionKey) {
             if (actionKey.startsWith(page.undoKey))
                 page.takeUndo(actionKey)
-            else if (actionKey.startsWith("instance.undo:shot:"))
-                info.screenshots.undoRemove(Number(actionKey.slice("instance.undo:shot:".length)))
-            else if (actionKey === "instance.openCopy" && page.madeCopy)
-                page.navigate("instance", { id: page.madeCopy.instanceId })
+            else if (actionKey.startsWith(page.shotKey)) {
+                page.lastShots = null
+                for (const token of actionKey.slice(page.shotKey.length).split(",").reverse())
+                    info.screenshots.undoRemove(Number(token))
+            }
         }
     }
 

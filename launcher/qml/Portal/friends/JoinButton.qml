@@ -19,6 +19,8 @@ T.Button {
     property string server              // where they are playing, "" when single player or unknown
     // Only the best Join on a screen is violet; the others use the quiet style.
     property bool primary: true
+    // On the card that leads the page.
+    property bool large: false
     // "open" or "ask" when the friend is in a world you can come into; then `friendId` says whose.
     property string world: ""
     property string friendId: ""
@@ -41,12 +43,12 @@ T.Button {
     readonly property bool working: toWorld ? reaching : installing || launching
     readonly property real progress: installing ? invite.progress : launching ? launch.progress : 0
 
-    text: toWorld ? (steppedOut ? qsTr("Go back in") : step === "there" ? qsTr("Playing") : step === "asking" ? qsTr("Asking") : step === "waiting" ? qsTr("Waiting")
+    text: toWorld ? (steppedOut ? qsTr("Go back in") : step === "there" ? qsTr("Playing now") : step === "asking" ? qsTr("Asking") : step === "waiting" ? qsTr("Waiting")
                      : step === "connecting" ? qsTr("Connecting") : step === "matching" ? qsTr("Matching mods") : step === "starting" ? qsTr("Starting") : step === "failed" ? qsTr("Didn't join")
                      : world === "open" ? qsTr("Join") : qsTr("Ask to join"))
-        : running ? qsTr("Playing") : launching ? qsTr("Starting") : installing ? qsTr("Installing") : failed ? qsTr("Didn't start") : instance === null ? qsTr("Install and join") : qsTr("Join")
-    implicitHeight: 30
-    implicitWidth: Math.max(64, row.implicitWidth + 24)
+        : running ? qsTr("Playing now") : launching ? qsTr("Starting") : installing ? qsTr("Installing") : failed ? qsTr("Didn't start") : instance === null ? qsTr("Install and join") : qsTr("Join")
+    implicitHeight: large ? 44 : 30
+    implicitWidth: Math.max(large ? 128 : 64, row.implicitWidth + (large ? 40 : 24))
     hoverEnabled: true
     focusPolicy: Qt.StrongFocus
     scale: down && !working && !running ? Theme.pressScale : 1
@@ -83,23 +85,16 @@ T.Button {
             Icon {
                 visible: !button.working && !button.running
                 name: button.failed ? "circle-alert" : button.toWorld ? (button.world === "open" ? "play" : "door-open") : button.instance === null ? "download" : "play"
-                size: 14
+                size: button.large ? 17 : 14
                 color: button.failed ? Theme.danger : button.ink
-                anchors.verticalCenter: parent.verticalCenter
-            }
-            Rectangle {
-                visible: button.running
-                width: 6
-                height: 6
-                radius: 3
-                color: Theme.positive
                 anchors.verticalCenter: parent.verticalCenter
             }
             Label {
                 text: button.text
                 role: "strong"
+                font.pixelSize: button.large ? 15 : 13
                 font.weight: Font.DemiBold
-                color: button.running ? Theme.positive : button.working || button.failed ? Theme.text : button.ink
+                color: button.running || button.working || button.failed ? Theme.text : button.ink
                 anchors.verticalCenter: parent.verticalCenter
             }
             Spinner {
@@ -123,8 +118,7 @@ T.Button {
 
     background: Rectangle {
         radius: Theme.radius
-        color: button.running ? Theme.alpha(Theme.positive, 0.12)
-             : button.working || button.failed ? Theme.raised
+        color: button.running || button.working || button.failed ? Theme.raised
              : button.primary ? (button.down ? Theme.accentPressed : button.hovered ? Theme.accentHover : Theme.accent)
              : (button.down ? Theme.pressed : button.hovered ? Theme.hover : Theme.raised)
         border.width: button.working || button.failed || !button.primary ? 1 : 0

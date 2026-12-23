@@ -63,7 +63,7 @@ Item {
         Label {
             width: parent.width
             text: (entry.folder.instanceCount === 0 ? qsTr("No instances yet")
-                   : Format.count(entry.folder.instanceCount, qsTr("1 instance"), qsTr("%1 instances")) + (entry.folder.bytes > 0 ? ", " + SettingsText.bytes(entry.folder.bytes) : ""))
+                   : qsTr("%Ln instances", "", entry.folder.instanceCount) + (entry.folder.bytes > 0 ? ", " + SettingsText.bytes(entry.folder.bytes) : ""))
                   + (entry.folder.primary ? ". " + qsTr("New instances go here.") : "")
             role: "small"
             color: Theme.textMuted
@@ -93,7 +93,8 @@ Item {
             }
             Label {
                 anchors.verticalCenter: parent.verticalCenter
-                text: entry.nearlyFull ? qsTr("Drive %1 is almost full: %2 free of %3").arg(entry.folder.drive).arg(SettingsText.bytes(entry.folder.freeBytes)).arg(SettingsText.bytes(entry.folder.totalBytes))
+                text: Qt.platform.os !== "windows" ? (entry.nearlyFull ? qsTr("Its drive is almost full: %1 free of %2") : qsTr("Its drive has %1 free of %2")).arg(SettingsText.bytes(entry.folder.freeBytes)).arg(SettingsText.bytes(entry.folder.totalBytes))
+                    : entry.nearlyFull ? qsTr("Drive %1 is almost full: %2 free of %3").arg(entry.folder.drive).arg(SettingsText.bytes(entry.folder.freeBytes)).arg(SettingsText.bytes(entry.folder.totalBytes))
                                        : qsTr("Drive %1 has %2 free of %3").arg(entry.folder.drive).arg(SettingsText.bytes(entry.folder.freeBytes)).arg(SettingsText.bytes(entry.folder.totalBytes))
                 role: "small"
                 color: entry.nearlyFull ? Theme.warning : Theme.textDim
@@ -113,7 +114,7 @@ Item {
             iconName: "folder-open"
             iconSize: 14
             enabled: !entry.driveGone
-            tip: qsTr("Open in Explorer")
+            tip: Qt.platform.os === "windows" ? qsTr("Open in Explorer") : Qt.platform.os === "osx" ? qsTr("Open in Finder") : qsTr("Open this folder")
             onClicked: App.openFolder(entry.folder.path)
         }
         Button {
@@ -137,7 +138,7 @@ Item {
                 const at = entry.index
                 if (!Settings.removeInstanceFolder(folder.path))
                     return
-                SettingsUi.offerUndo(folder.instanceCount > 0 ? qsTr("Folder removed. %1 left the library, their files are still on disk.").arg(Format.count(folder.instanceCount, qsTr("1 instance"), qsTr("%1 instances")))
+                SettingsUi.offerUndo(folder.instanceCount > 0 ? qsTr("Folder removed. %1 left the library, their files are still on disk.").arg(qsTr("%Ln instances", "", folder.instanceCount))
                                                               : qsTr("Folder removed. Nothing was deleted."),
                                      () => Settings.restoreInstanceFolder(folder, at))
             }

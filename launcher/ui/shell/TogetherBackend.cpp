@@ -11,6 +11,7 @@
 #include <QUuid>
 
 #include <functional>
+#include <memory>
 #include <utility>
 #include <QDateTime>
 #include <QGuiApplication>
@@ -23,13 +24,13 @@
 #include <QNetworkReply>
 #include <QNetworkRequest>
 #include <QQmlEngine>
-#include <QSystemTrayIcon>
 #include <QTimer>
 #include <QUrl>
 
 #include <algorithm>
 
 #include "Application.h"
+#include "DesktopNote.h"
 #include "FriendsBackend.h"
 #include "InstanceItem.h"
 #include "JoinMods.h"
@@ -46,6 +47,7 @@
 #include "modplatform/modrinth/ModrinthPackExportTask.h"
 #include "modplatform/modrinth/shared/ModrinthSharedApi.h"
 #include "portalaccount/AccountSync.h"
+#include "portalaccount/HeldWords.h"
 #include "portalaccount/Later.h"
 #include "portalaccount/PlayLedger.h"
 #include "portalaccount/PlayStats.h"
@@ -183,6 +185,14 @@ Together::Together(Library* library, App* app, Window* window) : QObject(window)
     connect(service, &Service::stateChanged, this, &Together::accountChanged);
     connect(service, &Service::lineChanged, this, &Together::accountChanged);
     connect(service, &Service::meChanged, this, &Together::accountChanged);
+    connect(service, &Service::shownChanged, this, &Together::shownChanged);
+    connect(this, &Together::accountChanged, this, &Together::shownChanged);
+    connect(PortalAccount::PlayStats::get(), &PortalAccount::PlayStats::helpChanged, this, &Together::accountChanged);
+    // What was looked up is of the account that asked, and as it was then.
+    connect(service, &Service::stateChanged, this, [this] {
+        if (!signedIn() && !m_heldState.isEmpty())
+            setHeld({});
+    });
     connect(service, &Service::accountGone, this, [this] {
         if (mine())
             toast(str("info"), tr("Your Portal account was deleted"),
@@ -229,7 +239,7 @@ Together::Together(Library* library, App* app, Window* window) : QObject(window)
         if (!mine())
             return;
         const Worlds::Visit& visit = Worlds::get()->visit();
-        notice(tr("%1's world is open to you").arg(visit.name), tr("Portal needs to know which instance to start."));
+        notice(tr("%1's world is open to you").arg(visit.name), tr("Portal needs to know which instance to start."), true);
         emit chooseInstance(visit.host, visit.name, gameMap(visit.game), QString());
     });
     connect(worlds, &Worlds::knocked, this, [this](const QString&, const QString& who) {
@@ -268,28 +278,22 @@ void Together::toast(const QString& kind, const QString& title, const QString& d
 
 void Together::notice(const QString& title, const QString& detail, bool alsoWhilePlaying)
 {
-    // During a game only somebody at the door is worth it; the bell sums the rest up afterwards.
+    // During a game only somebody at the door is worth it, or the answer at a door one waits at; the bell sums the rest up.
     if (!alsoWhilePlaying && !APPLICATION->updatesAreAllowed())
         return;
     // While the launcher is in front its own notices are enough.
-    if (QGuiApplication::applicationState() == Qt::ApplicationActive || !QSystemTrayIcon::isSystemTrayAvailable() || !QSystemTrayIcon::supportsMessages())
+    if (QGuiApplication::applicationState() == Qt::ApplicationActive)
         return;
-    if (!m_tray) {
-        m_tray = new QSystemTrayIcon(QGuiApplication::windowIcon(), this);
-        connect(m_tray, &QSystemTrayIcon::messageClicked, this, [this] {
+    if (!m_note) {
+        m_note = new DesktopNote(this);
+        connect(m_note, &DesktopNote::pressed, this, [this] {
             if (m_window)
                 m_window->raise();
             if (m_app)
                 emit m_app->navigateRequested(str("friends"), {});
         });
-        // The icon is only there for as long as its message.
-        connect(qGuiApp, &QGuiApplication::applicationStateChanged, m_tray, [this](Qt::ApplicationState state) {
-            if (state == Qt::ApplicationActive)
-                m_tray->hide();
-        });
     }
-    m_tray->show();
-    m_tray->showMessage(title, detail, QGuiApplication::windowIcon(), 20 * 1000);
+    m_note->show(title, detail);
 }
 
 // ---------------------------------------------------------------------------
@@ -390,6 +394,17 @@ QString Together::name() const
 QString Together::uuid() const
 {
     return available() ? PortalSocial::dashedUuid(Service::get()->id()) : QString();
+}
+
+QVariantMap Together::shown() const
+{
+    if (!online() || prefs().value(str("presence")).toString() == QLatin1String("nobody"))
+        return { { str("state"), str("offline") } };
+    const Service* service = Service::get();
+    const PortalAccount::Game game = service->playing();
+    if (game.valid() && APPLICATION->settings()->get("ShowWhatIPlay").toBool())
+        return { { str("state"), str("playing") }, { str("playing"), game.name } };
+    return { { str("state"), service->away() ? str("away") : str("online") } };
 }
 
 bool Together::online() const
@@ -534,20 +549,18 @@ void Together::startKeeping()
 
         // With every window closed (the game runs, the launcher waits behind it) somebody at the door is still said.
         connect(Worlds::get(), &Worlds::knocked, Service::get(), [](const QString&, const QString& who) {
-            if (!keeping().windows.isEmpty() || !QSystemTrayIcon::isSystemTrayAvailable() || !QSystemTrayIcon::supportsMessages())
+            if (!keeping().windows.isEmpty())
                 return;
-            static QSystemTrayIcon* bell = nullptr;
-            if (!bell) {
-                bell = new QSystemTrayIcon(QGuiApplication::windowIcon(), Service::get());
-                connect(bell, &QSystemTrayIcon::messageClicked, Service::get(), [] {
-                    bell->hide();
+            static DesktopNote* note = nullptr;
+            if (!note) {
+                note = new DesktopNote(Service::get());
+                connect(note, &DesktopNote::pressed, Service::get(), [] {
+                    note->takeBack();
                     APPLICATION->showMainWindow();
                 });
             }
-            bell->show();
-            bell->showMessage(tr("%1 asks to join your world").arg(who), tr("Open Portal to let them in. They can't come in until you do."), QGuiApplication::windowIcon(),
-                              20 * 1000);
-            QTimer::singleShot(60 * 1000, bell, [] { bell->hide(); });
+            note->show(tr("%1 asks to join your world").arg(who), tr("Open Portal to let them in. They can't come in until you do."));
+            QTimer::singleShot(60 * 1000, note, [] { note->takeBack(); });
         });
     }
 }
@@ -891,6 +904,114 @@ void Together::setPref(const QString& key, const QVariant& value)
         if (!reply.ok)
             toast(str("error"), tr("That was not changed"), reply.message);
     });
+}
+
+QString Together::helpAnswer() const
+{
+    if (!available())
+        return {};
+    const QJsonValue answer = PortalAccount::PlayStats::get()->helpAnswer();
+    return !answer.isBool() ? QString() : answer.toBool() ? str("yes") : str("no");
+}
+
+bool Together::helpKnown() const
+{
+    return available() && PortalAccount::PlayStats::get()->helpKnown();
+}
+
+bool Together::helpWaiting() const
+{
+    return available() && PortalAccount::PlayStats::get()->helpWaiting();
+}
+
+void Together::answerHelp(bool on, bool named)
+{
+    if (available())
+        PortalAccount::PlayStats::get()->answerHelp(on, named);
+}
+
+QString Together::namesAnswer() const
+{
+    if (!available())
+        return {};
+    const QJsonValue answer = PortalAccount::PlayStats::get()->namesAnswer();
+    return !answer.isBool() ? QString() : answer.toBool() ? str("yes") : str("no");
+}
+
+bool Together::namesUntold() const
+{
+    return signedIn() && PortalAccount::PlayStats::get()->namesUnasked() && !Service::get()->box().note(Service::get()->id(), str("names:told")).toBool();
+}
+
+void Together::namesTold()
+{
+    if (!signedIn())
+        return;
+    Service::get()->box().setNote(Service::get()->id(), str("names:told"), true);
+    for (Together* one : std::as_const(keeping().windows))
+        emit one->accountChanged();
+}
+
+bool Together::helpUntold() const
+{
+    if (!signedIn() || !helpKnown() || !helpAnswer().isEmpty())
+        return false;
+    const auto& box = Service::get()->box();
+    return !box.note(Service::get()->id(), str("help:told")).toBool() && !box.note(str("pc"), str("help:told")).toBool();
+}
+
+void Together::helpTold()
+{
+    if (!available())
+        return;
+    // Seen in the setup before anybody had signed in, it was still put to whoever sits here.
+    const QString who = Service::get()->id();
+    Service::get()->box().setNote(who.isEmpty() ? str("pc") : who, str("help:told"), true);
+    for (Together* one : std::as_const(keeping().windows))
+        emit one->accountChanged();
+}
+
+void Together::answerNames(bool on)
+{
+    if (available())
+        PortalAccount::PlayStats::get()->answerNames(on);
+}
+
+void Together::setHeld(const QString& state, const QVariantList& held)
+{
+    ++m_heldTurn;
+    m_heldState = state;
+    m_held = held;
+    emit heldChanged();
+}
+
+void Together::lookUpHeld()
+{
+    if (!signedIn() || m_heldState == QLatin1String("looking"))
+        return;
+    setHeld(str("looking"), m_held);
+    struct Look {
+        QHash<QString, QJsonObject> found;
+        int left = 0;
+        bool failed = false;
+    };
+    auto look = std::make_shared<Look>();
+    // The same four places the website's own page asks.
+    const QStringList paths{ str("/friends"), str("/me/sessions"), str("/sync"), str("/stats") };
+    look->left = static_cast<int>(paths.size());
+    for (const QString& path : paths) {
+        Service::get()->call(this, "GET", path, {}, [this, look, path, turn = m_heldTurn](const Reply& reply) {
+            look->failed = look->failed || !reply.ok;
+            look->found.insert(path, reply.body);
+            if (--look->left > 0 || turn != m_heldTurn)
+                return;
+            if (look->failed)
+                setHeld(str("failed"));
+            else
+                setHeld(str("known"), PortalAccount::heldWords(Service::get()->me(), look->found.value(str("/friends")), look->found.value(str("/me/sessions")),
+                                                               look->found.value(str("/sync")), look->found.value(str("/stats"))));
+        });
+    }
 }
 
 void Together::used(const QString& name)
@@ -1258,6 +1379,11 @@ bool Together::hosting() const
     return available() && Worlds::get()->hosting();
 }
 
+bool Together::worldsShut() const
+{
+    return available() && !Worlds::get()->canOpen();
+}
+
 QString Together::hostingInstance() const
 {
     return available() ? Worlds::get()->hostingInstance() : QString();
@@ -1293,7 +1419,7 @@ QVariantList Together::knocks() const
 // Before the first direct line between two PCs it is said once what that means; then what was asked for goes on.
 bool Together::toldDirect(std::function<void()> then)
 {
-    if (APPLICATION->settings()->get("PortalDirectTold").toBool())
+    if (Worlds::toldDirect())
         return true;
     m_afterTold = std::move(then);
     emit tellDirect();
@@ -1302,7 +1428,7 @@ bool Together::toldDirect(std::function<void()> then)
 
 void Together::directUnderstood()
 {
-    APPLICATION->settings()->set("PortalDirectTold", true);
+    Worlds::setToldDirect();
     if (const auto then = std::exchange(m_afterTold, {}))
         then();
 }
@@ -1539,9 +1665,9 @@ void Together::compareMods(const PortalAccount::WorldMods& world)
     way.sure = visit.sure;
     way.asks = [this, name = visit.name](bool mods) {
         if (mods)
-            notice(tr("%1's world runs mods you don't have").arg(name), tr("Open Portal to see them and get them."));
+            notice(tr("%1's world runs mods you don't have").arg(name), tr("Open Portal to see them and get them."), true);
         else
-            notice(tr("One question before you join %1").arg(name), tr("Open Portal to answer it."));
+            notice(tr("One question before you join %1").arg(name), tr("Open Portal to answer it."), true);
     };
     mods->look(way, world);
 }

@@ -11,6 +11,9 @@ Dialog {
 
     property string instanceId: ""
     property string listId: ""
+    // Projects that need not be favorites, and what they are called together: a collection from Discover's front page.
+    property var hits: null
+    property string named: ""
     property var plan: ({})
     // Rows the player unticked, by key.
     property var unticked: ({})
@@ -21,10 +24,19 @@ Dialog {
     readonly property string where: plan.instanceName || ""
 
     objectName: "favoritesAddDialog"
-    title: qsTr("Add favorites to an instance")
+    title: hits ? qsTr("Add %1 to an instance").arg(named) : qsTr("Add favorites to an instance")
     width: Math.min(640, parent ? parent.width - 48 : 640)
 
+    function openWith(projects, name, id) {
+        hits = projects
+        named = name
+        start(id, "")
+    }
     function openFor(id, list) {
+        hits = null
+        start(id, list)
+    }
+    function start(id, list) {
         instanceId = id !== "" ? id : instances.length > 0 ? instances[0].id : (Favorites.instances()[0] || { id: "" }).id
         listId = list || ""
         unticked = {}
@@ -33,7 +45,7 @@ Dialog {
     }
 
     function refresh() {
-        plan = instanceId !== "" ? Favorites.plan(instanceId, listId) : ({})
+        plan = instanceId === "" ? ({}) : hits ? Favorites.planOf(instanceId, hits) : Favorites.plan(instanceId, listId)
     }
 
     function setTicked(key, on) {
@@ -49,7 +61,10 @@ Dialog {
         const keys = adding.map(r => r.key)
         if (keys.length === 0)
             return
-        Favorites.addToInstance(instanceId, keys, listId)
+        if (hits)
+            Favorites.addHits(instanceId, hits, keys, named)
+        else
+            Favorites.addToInstance(instanceId, keys, listId)
         close()
     }
 
@@ -81,7 +96,7 @@ Dialog {
 
         Select {
             objectName: "favoritesAddInstance"
-            width: Math.round((parent.width - 10) * 0.6)
+            width: dialog.hits ? parent.width : Math.round((parent.width - 10) * 0.6)
             searchable: true
             model: dialog.instances
             textRole: "name"
@@ -91,6 +106,7 @@ Dialog {
         }
         Select {
             objectName: "favoritesAddList"
+            visible: !dialog.hits
             width: parent.width - 10 - Math.round((parent.width - 10) * 0.6)
             model: [{ id: "", name: qsTr("All favorites") }].concat(Favorites.lists)
             textRole: "name"
@@ -113,13 +129,13 @@ Dialog {
             const parts = [qsTr("%1 of %2 fit.").arg(dialog.fitting).arg(p.total)]
             const also = []
             if (p.there.length > 0)
-                also.push(p.there.length === 1 ? qsTr("1 is already there") : qsTr("%1 are already there").arg(p.there.length))
+                also.push(qsTr("%Ln are already there", "", p.there.length))
             if (p.wontFit.length > 0)
-                also.push(p.wontFit.length === 1 ? qsTr("1 doesn't fit") : qsTr("%1 don't fit").arg(p.wontFit.length))
+                also.push(qsTr("%Ln don't fit", "", p.wontFit.length))
             if (p.gone.length > 0)
-                also.push(p.gone.length === 1 ? qsTr("1 is no longer listed") : qsTr("%1 are no longer listed").arg(p.gone.length))
+                also.push(qsTr("%Ln are no longer listed", "", p.gone.length))
             if (p.packs.length > 0)
-                also.push(p.packs.length === 1 ? qsTr("1 is a modpack") : qsTr("%1 are modpacks").arg(p.packs.length))
+                also.push(qsTr("%Ln are modpacks", "", p.packs.length))
             if (also.length > 0)
                 parts.push(also.join(", ") + ".")
             return parts.join(" ")
@@ -239,7 +255,7 @@ Dialog {
         width: parent.width
         wrapMode: Text.WordWrap
         maximumLineCount: 4
-        text: (dialog.plan.there || []).map(r => r.title).join(", ") + (dialog.plan.updates > 0 ? "  " + Format.count(dialog.plan.updates, qsTr("(1 has an update; Update all on the instance takes it)"), qsTr("(%1 have an update; Update all on the instance takes them)")) : "")
+        text: (dialog.plan.there || []).map(r => r.title).join(", ") + (dialog.plan.updates > 0 ? "  " + qsTr("(%Ln have an update; Update all on the instance takes them)", "", dialog.plan.updates) : "")
         role: "small"
         color: Theme.textMuted
     }

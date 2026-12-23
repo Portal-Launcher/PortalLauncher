@@ -24,6 +24,8 @@
 #include "portalsocial/SocialJson.h"
 #include "tasks/Task.h"
 
+class ModrinthSharedPublishTask;
+
 namespace Portal {
 
 class App;
@@ -69,6 +71,8 @@ class SharedPack : public QObject {
     Q_PROPERTY(QVariantMap changes READ changes NOTIFY changed)
     Q_PROPERTY(int changeCount READ changeCount NOTIFY changed)
     Q_PROPERTY(bool changesKnown READ changesKnown NOTIFY changed)
+    // Owner: config files the last push left here because they look like they hold a secret. [{ path, why }]
+    Q_PROPERTY(QVariantList held READ held NOTIFY changed)
     // Member: an update the owner pushed that you have not applied yet, or null.
     Q_PROPERTY(QVariant update READ update NOTIFY changed)
     Q_PROPERTY(bool updateAvailable READ updateAvailable NOTIFY changed)
@@ -88,6 +92,9 @@ class SharedPack : public QObject {
     Q_PROPERTY(QString busy READ busy NOTIFY busyChanged)
     Q_PROPERTY(double progress READ progress NOTIFY progressChanged)
     Q_PROPERTY(QString stage READ stage NOTIFY progressChanged)
+    // Member: everything of the update is here and it waits for a yes: { title, detail, yes, rows: [{ name, what }] }.
+    // Empty when nothing is asked. Sharing.answerUpdate() is the answer.
+    Q_PROPERTY(QVariantMap question READ question NOTIFY questionChanged)
 
    public:
     SharedPack(const QString& packId, const QString& instanceId, QObject* parent = nullptr);
@@ -95,7 +102,11 @@ class SharedPack : public QObject {
     QString packId() const { return m_packId; }
     QString instanceId() const { return m_instanceId; }
     QString name() const { return m_name; }
+    // What everybody who has the pack knows it by, whatever it is called on this PC.
+    QString sharedName() const { return m_remoteName.isEmpty() ? m_name : m_remoteName; }
     QString role() const { return m_attachment.role; }
+    // The list of who looks after it, as the pack itself names it.
+    QString crew() const { return m_attachment.crew; }
     QString ownerId() const { return m_ownerId; }
     QString ownerName() const { return m_ownerName; }
     QUrl ownerAvatar() const { return m_ownerAvatar; }
@@ -114,9 +125,10 @@ class SharedPack : public QObject {
     QVariantMap changes() const { return m_changes; }
     int changeCount() const;
     bool changesKnown() const { return m_changesKnown; }
+    QVariantList held() const;
     QVariant update() const;
     bool updateAvailable() const { return !m_update.isEmpty(); }
-    bool declined() const { return updateAvailable() && m_attachment.declinedVersion >= 0 && m_attachment.declinedVersion == m_update.value(QStringLiteral("version"), -1).toInt(); }
+    bool declined() const { return updateAvailable() && m_attachment.declinedVersion >= 0 && m_attachment.declinedVersion == m_update.value(QStringLiteral("version"), -1).toInt() && m_attachment.declinedLive == m_update.value(QStringLiteral("live")).toString(); }
     bool ownerUploading() const { return m_ownerUploading; }
     bool ended() const { return m_ended || m_attachment.ended; }
     bool unchecked() const { return m_unchecked; }
@@ -126,11 +138,13 @@ class SharedPack : public QObject {
     QString busy() const { return m_busy; }
     double progress() const { return m_progress; }
     QString stage() const { return m_stage; }
+    QVariantMap question() const { return m_question; }
 
    signals:
     void changed();
     void busyChanged();
     void progressChanged();
+    void questionChanged();
 
    private:
     friend class Sharing;
@@ -167,11 +181,15 @@ class SharedPack : public QObject {
     bool m_ended = false;
     bool m_unchecked = false;
     int m_remoteAsked = -1;
+    QString m_liveAsked;
     QVariantList m_optionalMods;
     QString m_busy;
     double m_progress = 0;
     QString m_stage;
     QPointer<Task> m_task;
+    QVariantMap m_question;
+    std::function<void(bool)> m_answer;
+    bool m_saidNo = false;
 };
 
 // The upload that turns an instance into a shared pack. There is one at a time; Sharing.job is
@@ -291,15 +309,24 @@ class Sharing : public QObject {
     // The same invite as a portal:// address, which opens this launcher straight away.
     Q_INVOKABLE QString portalLink(QObject* pack) const;
     Q_INVOKABLE void invite(QObject* pack, const QStringList& userIds);
+    // Owner: a server you keep private that the pack, as friends get it now, may still list: it was in the pack's server
+    // list when you last sent it, and made private since. By name; empty when there is none.
+    Q_INVOKABLE QString privateServerIn(QObject* pack) const;
     Q_INVOKABLE void cancelInvite(QObject* pack, const QString& userId);
     Q_INVOKABLE void removeMember(QObject* pack, const QString& userId);
     // Owner: send what changed since the last push. Follow pack.busy, pack.progress and pack.stage.
     Q_INVOKABLE void push(QObject* pack, const QString& changelog = QString());
+    // The files that were left here may go with the next push, and with every one after it.
+    Q_INVOKABLE void letHeldGo(QObject* pack);
+    // Says once that a file stayed here. For every way a push is started.
+    static void tellHeld(const ModrinthSharedPublishTask* task, const QString& name);
     // Owner: members keep their copy as a normal instance. Cannot be undone.
     Q_INVOKABLE void stop(QObject* pack);
-    // Member: apply the waiting update. Files in it that Modrinth cannot vouch for must have been
-    // confirmed by the person before this is called.
+    // Member: apply the waiting update. What has to be agreed to is asked once all of it is here (`asked`).
     Q_INVOKABLE void update(QObject* pack);
+    Q_INVOKABLE void answerUpdate(QObject* pack, bool take);
+    // A pack whose update waits for an answer, or null.
+    Q_INVOKABLE QObject* waitingPack() const;
     // Member: Play leaves the waiting version alone. It can still be brought in by hand.
     Q_INVOKABLE void declineUpdate(QObject* pack);
     // Member: the version from before stays, all of it.
@@ -334,8 +361,11 @@ class Sharing : public QObject {
     void pushEnded(const QString& packId, bool went);
     // What friends get now, once it is known for sure. It can come a moment after the push. `before` is what the last one held, when that was written down.
     void sentOut(const QString& packId, int version, bool beforeKnown, const PortalSocial::PackNow& before, const PortalSocial::PackNow& after);
+    // Its update waits for a yes; see SharedPack::question.
+    void asked(QObject* pack);
 
    private:
+    void endQuestion(SharedPack* pack);
     struct Local {
         QString instanceId;
         QString name;
@@ -356,6 +386,7 @@ class Sharing : public QObject {
     void inviteThroughPortal(SharedPack* pack, const QString& friendId);
     void applyMembers(SharedPack* pack, const QStringList& ids, const QString& ownerId);
     void askVersion(SharedPack* pack);
+    void tellVersion(SharedPack* pack, bool ended, const std::optional<PortalSocial::RemoteVersion>& remote);
     void describeUpdate(SharedPack* pack, const PortalSocial::RemoteVersion& remote);
     void describeUpdate(SharedPack* pack, const PortalSocial::RemoteVersion& remote, const QHash<QString, QString>& hashes);
     void describeOptional(SharedPack* pack);

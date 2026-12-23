@@ -25,7 +25,7 @@ SettingsSection {
         target: SettingsSync
         function onSynced(changes, instances) {
             const latest = SettingsSync.history[0].syncId
-            SettingsUi.offerUndo(qsTr("Copied %1 to %2").arg(Format.count(changes, qsTr("1 setting"), qsTr("%1 settings"))).arg(Format.count(instances, qsTr("1 instance"), qsTr("%1 instances"))),
+            SettingsUi.offerUndo(qsTr("Copied %1 to %2").arg(qsTr("%Ln settings", "", changes)).arg(qsTr("%Ln instances", "", instances)),
                                  () => SettingsSync.undo(latest))
         }
         function onUndone(syncId) {
@@ -97,20 +97,24 @@ SettingsSection {
                     width: parent.width
                     height: startRow.height + 6
 
-                    Row {
+                    // The choice gives way to the words beside it; where even that is not enough, the button goes below.
+                    Flow {
                         id: startRow
                         y: 6
+                        width: parent.width
                         spacing: 10
 
                         Label {
-                            anchors.verticalCenter: parent.verticalCenter
+                            id: startWord
+                            height: Theme.controlHeight
+                            verticalAlignment: Text.AlignVCenter
                             text: qsTr("Start from")
                             role: "strong"
                         }
                         Select {
                             id: startPicker
                             objectName: "syncStartFrom"
-                            width: Math.min(280, pane.width - 300)
+                            width: Math.max(150, Math.min(280, startRow.width - startWord.width - startButton.width - 21))
                             popupWidth: 340
                             enabled: Library.count > 1
                             searchable: Library.count > 8
@@ -125,6 +129,7 @@ SettingsSection {
                             }
                         }
                         Button {
+                            id: startButton
                             objectName: "syncTurnOn"
                             variant: "primary"
                             enabled: Library.count > 1 && pane.startInstance !== null
@@ -175,8 +180,8 @@ SettingsSection {
         SettingsChoiceRow {
             present: pane.on
             label: qsTr("Instances that take part")
-            description: SettingsSync.scope === "all" ? qsTr("All %1, and new ones as you make them.").arg(Format.count(Library.count, qsTr("1 instance"), qsTr("%1 instances")))
-                                                      : qsTr("%1 of %2. Untick an instance to leave it out; it keeps the settings it has.").arg(SettingsSync.memberCount).arg(Format.count(Library.count, qsTr("1 instance"), qsTr("%1 instances")))
+            description: SettingsSync.scope === "all" ? qsTr("All %1, and new ones as you make them.").arg(qsTr("%Ln instances", "", Library.count))
+                                                      : qsTr("%1 of %2. Untick an instance to leave it out; it keeps the settings it has.").arg(SettingsSync.memberCount).arg(qsTr("%Ln instances", "", Library.count))
             keywords: "sync instances scope opt out exclude leave out choose"
             choiceName: "syncScope"
             value: SettingsSync.scope
@@ -266,7 +271,7 @@ SettingsSection {
 
                 label: SettingsText.when(modelData.at)
                 searchName: qsTr("Sync history")
-                description: qsTr("%1 in %2, copied from %3").arg(Format.count(modelData.changes, qsTr("1 setting"), qsTr("%1 settings"))).arg(Format.count(modelData.instances, qsTr("1 instance"), qsTr("%1 instances"))).arg(modelData.source)
+                description: qsTr("%1 in %2, copied from %3").arg(qsTr("%Ln settings", "", modelData.changes)).arg(qsTr("%Ln instances", "", modelData.instances)).arg(modelData.source)
                 keywords: "sync history undo restore backup"
                 iconName: modelData.undone ? "undo-2" : "history"
 
@@ -308,7 +313,7 @@ SettingsSection {
 
         SettingRow {
             present: SettingsSync.history.length > pane.historyShown
-            label: qsTr("%1 older").arg(Format.count(SettingsSync.history.length - pane.historyShown, qsTr("1 sync"), qsTr("%1 syncs")))
+            label: qsTr("%1 older").arg(qsTr("%Ln syncs", "", SettingsSync.history.length - pane.historyShown))
             searchName: qsTr("Older syncs")
             keywords: "sync history older"
             iconName: "ellipsis"

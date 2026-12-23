@@ -42,6 +42,7 @@
 #include "portalaccount/PlayStats.h"
 #include "portalaccount/Service.h"
 #include "portalaccount/StatsAgent.h"
+#include "portalaccount/Worlds.h"
 #include "BuildConfig.h"
 #include "Json.h"
 #include "QObjectPtr.h"
@@ -110,6 +111,8 @@
 #include <QStandardPaths>
 #include <QWindow>
 #include <memory>
+
+#include "portalsocial/RunNotes.h"
 
 #ifdef Q_OS_LINUX
 #include "LibraryUtils.h"
@@ -629,6 +632,15 @@ QStringList MinecraftInstance::extraArguments()
         QFileInfo glfwInfo(glfwPath);
         QFileInfo sdlInfo(sdlPath);
 
+        // A switch that is on and does nothing says so in the log.
+        const auto missing = [this](const char* key, const QFileInfo& info, const QString& path, const char* what) {
+            if (settings()->get(key).toBool() && (path.isEmpty() || !info.exists()))
+                qWarning() << "The system's" << what << "was asked for and not found, so the game uses its own:" << path;
+        };
+        missing("UseNativeOpenAL", openALInfo, openALPath, "OpenAL");
+        missing("UseNativeGLFW", glfwInfo, glfwPath, "GLFW");
+        missing("UseNativeSDL", sdlInfo, sdlPath, "SDL");
+
         if (!openALPath.isEmpty() && openALInfo.exists())
             list.append("-Dorg.lwjgl.openal.libname=" + openALInfo.absoluteFilePath());
         if (!glfwPath.isEmpty() && glfwInfo.exists())
@@ -659,7 +671,7 @@ QStringList MinecraftInstance::javaArguments()
     // OSX dock icon and name
 #ifdef Q_OS_MACOS
     args << "-Xdock:icon=icon.png";
-    args << QString("-Xdock:name=\"%1\"").arg(windowTitle());
+    args << QString("-Xdock:name=%1").arg(windowTitle());
 #endif
     auto traits_ = traits();
     // HACK: fix issues on macOS with 1.13 snapshots
@@ -707,7 +719,7 @@ QStringList MinecraftInstance::javaArguments()
         if (LaunchController* controller = launchController()) {
             QString why;
             const QString agent = PortalAccount::PlayStats::get()->agentArgument(
-                controller->playerId(), settings()->get(QString::fromLatin1(PortalAccount::StatsAgent::kOffSetting)).toBool(),
+                controller->playerId(), PortalAccount::gameOf(this), settings()->get(QString::fromLatin1(PortalAccount::StatsAgent::kOffSetting)).toBool(),
                 javaVersion.major(), &why);
             if (!agent.isEmpty())
                 args << agent;
@@ -1266,6 +1278,12 @@ LaunchTask* MinecraftInstance::createLaunchTask(AuthSessionPtr session, Minecraf
         runtimeSwitches.managedMods = false;
         runtimeSwitches.keepReady = false;
         runtimeSwitches.framesFile.clear();
+    }
+    // A comma can't be passed on to the agent.
+    if (runtimeSwitches.framesFile.isEmpty() && !instanceRoot().contains(QLatin1Char(','))) {
+        // How smoothly it runs. It changes nothing about the game and stays on this PC, for the day a friend is asked for
+        // help and the player agrees to show it.
+        runtimeSwitches.framesFile = PortalSocial::RunNotes::framesPath(instanceRoot());
     }
     m_runtimeLaunch = std::make_shared<RuntimeLaunch>(this, runtimeSwitches, warm && runtimeSwitches.boost);
 

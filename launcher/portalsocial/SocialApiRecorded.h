@@ -87,6 +87,7 @@ class RecordedApi : public QObject, public SocialApi {
     void addMembers(QObject* ctx, const QString& packId, const QStringList& userIds, Callback cb) override;
     void removeMembers(QObject* ctx, const QString& packId, const QStringList& userIds, Callback cb) override;
     void latestVersion(QObject* ctx, const QString& packId, Callback cb) override;
+    void packVersion(QObject* ctx, const QString& packId, int number, Callback cb) override;
     void instanceInfo(QObject* ctx, const QString& packId, Callback cb) override;
     void shareMeta(QObject* ctx, const QString& url, Callback cb) override;
     void createInvite(QObject* ctx, const QString& packId, int maxAgeSeconds, int maxUses, Callback cb) override;
@@ -100,7 +101,7 @@ class RecordedApi : public QObject, public SocialApi {
     void versionFiles(QObject* ctx, const QStringList& sha1s, Callback cb) override;
     // These walk the steps the launcher's tasks take and leave the same files behind, without the network.
     Task* pushTask(BaseInstance* instance, const PushOptions& options) override;
-    Task* updateTask(BaseInstance* instance, int confirmedVersion, const QStringList& confirmedFiles) override;
+    Task* updateTask(BaseInstance* instance, int confirmedVersion, ModrinthShared::PackAsker ask) override;
 
    private:
     using Response = ModrinthShared::Response;

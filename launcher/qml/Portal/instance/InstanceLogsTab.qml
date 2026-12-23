@@ -329,7 +329,7 @@ FocusScope {
                 y: 1
                 width: list.width - tab.host.gutter * 2
                 text: tab.log.droppedLines < 0 ? qsTr("This log is very long. Only its end is shown; the file has the rest.")
-                    : Format.count(tab.log.droppedLines, qsTr("1 older line is not shown here. The log file has the rest."), qsTr("%1 older lines are not shown here. The log file has the rest."))
+                    : qsTr("%Ln older lines are not shown here. The log file has the rest.", "", tab.log.droppedLines)
                 textFormat: Text.PlainText
                 font.family: Theme.fontMono
                 font.pixelSize: 12
@@ -535,37 +535,38 @@ FocusScope {
         }
     }
 
-    // With no lines the console says so itself, in its own type, on the line the first one
-    // would take. An old file that is empty is not told to start the game.
-    Item {
+    // No lines: what is true, and what will put some here. An old file that is empty is not told to start the game.
+    Column {
+        id: quiet
         objectName: "noLog"
+        readonly property bool waits: !tab.log.live && !tab.log.reading && tab.log.selectedLog.length === 0
         visible: tab.log.lines.count === 0
-        anchors.fill: parent
-        anchors.topMargin: tab.host.fullInset + tab.barHeight + 8
+        x: tab.host.gutter
+        y: tab.host.fullInset + tab.barHeight + 28
+        width: tab.host.usable
+        spacing: 6
 
-        Text {
-            id: quietLine
-            x: tab.host.gutter
-            y: 1
-            width: Math.max(0, parent.width - tab.host.gutter * 2)
-            text: tab.log.reading ? qsTr("Reading the log…")
-                : tab.log.selectedLog.length > 0 ? qsTr("This file is empty, or could not be read.")
-                : tab.log.live ? qsTr("Waiting for the game's first line.")
-                : qsTr("Nothing logged yet. The game writes here once it starts.")
-            textFormat: Text.PlainText
-            font.family: Theme.fontMono
-            font.pixelSize: 12
-            color: Theme.textDim
-            wrapMode: Text.WordWrap
-
-            Accessible.role: Accessible.StaticText
-            Accessible.name: text
+        Label {
+            width: parent.width
+            text: tab.log.reading ? qsTr("Reading the log")
+                : tab.log.selectedLog.length > 0 ? qsTr("This file is empty, or could not be read")
+                : tab.log.live ? qsTr("Waiting for the game's first line")
+                : qsTr("Nothing logged yet")
+            role: "heading"
+        }
+        Label {
+            visible: quiet.waits
+            width: parent.width
+            text: qsTr("The game writes here from the moment it starts.")
+            color: Theme.textMuted
+        }
+        Item {
+            visible: quiet.waits
+            width: 1
+            height: 8
         }
         Button {
-            x: tab.host.gutter
-            y: quietLine.y + quietLine.height + 14
-            visible: !tab.log.live && !tab.log.reading && tab.log.selectedLog.length === 0
-            size: "sm"
+            visible: quiet.waits
             iconName: "play"
             text: qsTr("Play")
             onClicked: Library.launch(tab.inst)
@@ -624,8 +625,8 @@ FocusScope {
 
                 Label {
                     width: parent.width
-                    text: tab.crash ? (tab.crash.afterSeconds >= 0 ? qsTr("Crashed %1, %2 seconds after launch").arg(Format.ago(tab.crash.when).toLowerCase()).arg(tab.crash.afterSeconds)
-                                                                    : qsTr("Crashed %1").arg(Format.ago(tab.crash.when).toLowerCase())) : ""
+                    text: tab.crash ? (tab.crash.afterSeconds >= 0 ? qsTr("Crashed %1, %2 seconds after launch").arg(Format.agoInside(tab.crash.when)).arg(tab.crash.afterSeconds)
+                                                                    : qsTr("Crashed %1").arg(Format.agoInside(tab.crash.when))) : ""
                     role: "title"
                 }
                 Label {
@@ -822,7 +823,7 @@ FocusScope {
                     variant: "ghost"
                     size: "sm"
                     iconName: "circle-alert"
-                    text: Format.count(tab.log.errorCount, qsTr("1 error"), qsTr("%1 errors"))
+                    text: qsTr("%Ln errors", "", tab.log.errorCount)
                     tip: qsTr("Jump to the previous error")
                     onClicked: tab.stepLevel(2)
                 }
@@ -839,7 +840,7 @@ FocusScope {
                     variant: "ghost"
                     size: "sm"
                     iconName: "triangle-alert"
-                    text: Format.count(tab.log.warningCount, qsTr("1 warning"), qsTr("%1 warnings"))
+                    text: qsTr("%Ln warnings", "", tab.log.warningCount)
                     tip: qsTr("Jump to the previous warning")
                     onClicked: tab.stepLevel(1)
                 }
@@ -855,7 +856,7 @@ FocusScope {
                     anchors.verticalCenter: parent.verticalCenter
                     visible: tab.width > 1000
                     rightPadding: 8
-                    text: Format.count(tab.log.lines.count, qsTr("1 line"), qsTr("%1 lines")) + (tab.log.live ? "  /  " + qsTr("live") : "")
+                    text: qsTr("%Ln lines", "", tab.log.lines.count) + (tab.log.live ? ", " + qsTr("live") : "")
                     role: "small"
                     tabular: true
                     color: Theme.textDim
@@ -972,7 +973,7 @@ FocusScope {
 
         Label {
             width: parent.width
-            text: qsTr("Anyone with the link can read it. Portal takes out what names you first: sign-in tokens, your Windows user name and your account names, also where they appear in folder paths.")
+            text: (Qt.platform.os === "windows" ? qsTr("Anyone with the link can read it. Portal takes out what names you first: sign-in tokens, your Windows user name and your account names, also where they appear in folder paths.") : qsTr("Anyone with the link can read it. Portal takes out what names you first: sign-in tokens, your user name on this computer and your account names, also where they appear in folder paths."))
             color: Theme.textMuted
             wrapMode: Text.WordWrap
             elide: Text.ElideNone
@@ -982,7 +983,7 @@ FocusScope {
             width: parent.width
             text: {
                 const picked = tab.log.logs.find(l => l.id === tab.log.selectedLog)
-                const lines = Format.count(tab.log.lines.count, qsTr("1 line"), qsTr("%1 lines"))
+                const lines = qsTr("%Ln lines", "", tab.log.lines.count)
                 return picked && tab.log.selectedLog.length > 0 ? qsTr("What is sent: %1 of %2.").arg(lines).arg(picked.name) : qsTr("What is sent: %1, the log on screen.").arg(lines)
             }
             role: "small"
@@ -1141,7 +1142,7 @@ FocusScope {
         }
         MenuItem {
             objectName: "logCopyPicked"
-            text: Format.count(tab.pickCount, qsTr("Copy the chosen line"), qsTr("Copy the %1 chosen lines"))
+            text: qsTr("Copy the %Ln chosen lines", "", tab.pickCount)
             iconName: "copy"
             visible: tab.pickCount > 1
             onTriggered: tab.copyPicked()

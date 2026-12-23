@@ -31,6 +31,11 @@ DropArea {
     }
 
     onEntered: drag => {
+        // Something of Portal's own on its way out, such as a screenshot.
+        if (drag.source) {
+            drag.accepted = false
+            return
+        }
         const found = WayIn.readDrop(drag.hasUrls ? drag.urls : [], drag.hasText ? drag.text : "")
         if (!found.kind || found.kind.length === 0) {
             drag.accepted = false

@@ -8,9 +8,13 @@
 #include <tasks/Task.h>
 
 #include <FileSystem.h>
+#include <InstanceCopyTask.h>
 #include <StringUtils.h>
 
 #include <filesystem>
+#ifndef Q_OS_WIN
+#include <sys/stat.h>
+#endif
 namespace fs = std::filesystem;
 
 class LinkTask : public Task {
@@ -276,6 +280,59 @@ class FileSystemTest : public QObject {
         QVERIFY(QFile::exists(to.filePath("c.txt")));
     }
 
+    // Portal saves the settings of an instance while it is being copied: for a moment they lie there under another name.
+    void test_a_file_that_was_being_saved_is_not_missed_data()
+    {
+        QTest::addColumn<QString>("way");
+        QTest::newRow("copied") << "copy";
+        QTest::newRow("hard links") << "link";
+        QTest::newRow("cloned") << "clone";
+    }
+    void test_a_file_that_was_being_saved_is_not_missed()
+    {
+        QFETCH(QString, way);
+        QTemporaryDir from, to;
+        for (const char* name : { "instance.cfg", "instance.cfg.EckTef", "notes.backup" }) {
+            QFile file(from.filePath(name));
+            QVERIFY(file.open(QIODevice::WriteOnly));
+            file.write(name);
+        }
+        // Listed, and gone before its turn comes.
+        const Filter gone = [&from](const QString& name) {
+            if (name == "instance.cfg.EckTef" || name == "notes.backup")
+                QFile::remove(from.filePath(name));
+            return false;
+        };
+        const auto run = [&](const Filter& filter) {
+            if (way == "link") {
+                FS::create_link link(from.path(), to.path());
+                link.linkRecursively(true).useHardLinks(true).matcher(filter);
+                return link();
+            }
+            if (way == "clone") {
+                FS::clone clone(from.path(), to.path());
+                clone.matcher(filter);
+                return clone();
+            }
+            FS::copy copy(from.path(), to.path());
+            copy.matcher(filter);
+            return copy();
+        };
+        if (way == "clone" && !FS::canClone(from.path(), to.path()))
+            QSKIP("Files cannot be cloned on this drive");
+        // A file of the player's that disappears is still said, whatever its ending.
+        QVERIFY(!run(gone));
+        QVERIFY(!QFile::exists(to.filePath("instance.cfg.EckTef")));
+
+        QVERIFY(QDir(to.path()).removeRecursively());
+        QVERIFY(QDir().mkpath(to.path()));
+        QFile passing(from.filePath("instance.cfg.EckTef"));
+        QVERIFY(passing.open(QIODevice::WriteOnly));
+        passing.close();
+        QVERIFY(run(gone));
+        QCOMPARE(QDir(to.path()).entryList(QDir::Files | QDir::Hidden), QStringList{ "instance.cfg" });
+    }
+
     void test_copy_whole_or_nothing()
     {
         QTemporaryDir dir;
@@ -313,6 +370,44 @@ class FileSystemTest : public QObject {
         QVERIFY(FS::move(dir.filePath("from"), dir.filePath("to")));
         QVERIFY(!QFileInfo::exists(dir.filePath("from")));
         QCOMPARE(QDir(dir.path()).entryList(QDir::AllEntries | QDir::Hidden | QDir::NoDotAndDotDot), QStringList({ "to" }));
+    }
+#endif
+
+#ifndef Q_OS_WIN
+    // Somebody keeps their worlds in one place and links to it: the copy of the instance has the link too, and what the
+    // link leads to is neither copied nor lost.
+    void test_copy_keeps_links_to_folders()
+    {
+        QTemporaryDir dir;
+        const QDir root(dir.path());
+        QVERIFY(root.mkpath("shared/World") && root.mkpath("from/minecraft/config"));
+        for (const char* const name : { "shared/World/level.dat", "from/minecraft/options.txt", "shared/one.txt" }) {
+            QFile file(root.filePath(name));
+            QVERIFY(file.open(QIODevice::WriteOnly) && file.write(name) > 0);
+        }
+        QVERIFY(QFile::link(root.filePath("shared"), root.filePath("from/minecraft/saves")));
+        QVERIFY(QFile::link(root.filePath("shared/one.txt"), root.filePath("from/minecraft/linked.txt")));
+
+        // A pipe some program left there: nothing to copy, and nothing to wait for
+        QCOMPARE(::mkfifo(QFile::encodeName(root.filePath("from/minecraft/pipe")).constData(), 0600), 0);
+
+        FS::copy copier(root.filePath("from"), root.filePath("to"));
+        copier.keepFolderLinks(true);
+        QVERIFY(copier(true));
+        QCOMPARE(copier.totalCopied(), 3);
+        QVERIFY(copier());
+        QCOMPARE(copier.totalCopied(), 3);
+        const QFileInfo saves(root.filePath("to/minecraft/saves"));
+        QVERIFY(saves.isSymLink());
+        QCOMPARE(saves.symLinkTarget(), root.filePath("shared"));
+        QVERIFY(QFileInfo(root.filePath("to/minecraft/saves/World/level.dat")).isFile());
+        // A link to a file is followed as before: the copy has a file of its own.
+        QVERIFY(QFileInfo(root.filePath("to/minecraft/linked.txt")).isFile());
+        QVERIFY(!QFileInfo(root.filePath("to/minecraft/linked.txt")).isSymLink());
+        QVERIFY(QFileInfo(root.filePath("shared/World/level.dat")).isFile());
+        QVERIFY(!QFileInfo::exists(root.filePath("to/minecraft/pipe")));
+        // And whoever made the copy hears that it is not on its own there.
+        QCOMPARE(InstanceCopyTask::linkedFolders(root.filePath("to/minecraft")), QStringList{ "saves" });
     }
 #endif
 

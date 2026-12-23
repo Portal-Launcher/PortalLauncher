@@ -678,7 +678,7 @@ void FavoritesBackend::removeList(const QString& id)
     touch();
     const int n = static_cast<int>(gone.members.size());
     m_app->toastAction(QStringLiteral("info"), tr("Removed the list %1").arg(gone.list.name),
-                       n == 0 ? QString() : n == 1 ? tr("Its favorite stays in Favorites") : tr("Its %1 favorites stay in Favorites").arg(n), tr("Undo"), token);
+                       n == 0 ? QString() : tr("Its %Ln favorites stay in Favorites", "", n), tr("Undo"), token);
 }
 
 // ---- what a favorite is to an instance ----
@@ -757,15 +757,53 @@ QVariantList FavoritesBackend::instances() const
 
 QVariantMap FavoritesBackend::plan(const QString& instanceId, const QString& listId)
 {
+    QList<Favorites::Entry> entries;
+    for (const Favorites::Entry& e : m_store.entries()) {
+        if (listId.isEmpty() || e.lists.contains(listId))
+            entries.append(e);
+    }
+    QVariantMap out = planFor(instanceId, entries);
+    out.insert(QStringLiteral("listName"), listName(listId));
+    return out;
+}
+
+QVariantMap FavoritesBackend::planOf(const QString& instanceId, const QVariantList& hits)
+{
+    QList<Favorites::Entry> entries;
+    for (const QVariant& hit : hits)
+        entries.append(Favorites::fromHit(hitOf(hit), now()));
+    return planFor(instanceId, entries);
+}
+
+QObject* FavoritesBackend::addHits(const QString& instanceId, const QVariantList& hits, const QStringList& keys, const QString& title)
+{
+    if (!m_library->itemFor(instanceId))
+        return nullptr;
+    Discover* d = discover();
+    QStringList live;
+    QUrl icon;
+    for (const QVariant& value : hits) {
+        const QVariantMap hit = hitOf(value);
+        const QString key = hit.value(QStringLiteral("id")).toString();
+        if (!keys.contains(key) || hit.value(QStringLiteral("type")).toString() == QLatin1String("modpack"))
+            continue;
+        d->know(hit);
+        live.append(key);
+        if (icon.isEmpty())
+            icon = QUrl(hit.value(QStringLiteral("icon")).toString());
+    }
+    return live.isEmpty() ? nullptr : d->installMany(live, instanceId, title, icon);
+}
+
+QVariantMap FavoritesBackend::planFor(const QString& instanceId, const QList<Favorites::Entry>& entries)
+{
     const InstanceItem* item = m_library->itemFor(instanceId);
     if (!item)
         return { { "ready", false } };
     Discover* d = discover();
     const bool shaders = d->loadsShaders(instanceId);
     QList<Favorites::Fact> facts;
-    for (const Favorites::Entry& e : m_store.entries()) {
-        if (!listId.isEmpty() && !e.lists.contains(listId))
-            continue;
+    for (const Favorites::Entry& e : entries) {
         Favorites::Fact f;
         f.key = e.liveKey();
         f.title = e.title;
@@ -791,7 +829,6 @@ QVariantMap FavoritesBackend::plan(const QString& instanceId, const QString& lis
     out.insert(QStringLiteral("running"), item->running() || item->launching());
     out.insert(QStringLiteral("mcVersion"), item->mcVersion());
     out.insert(QStringLiteral("loader"), item->loader());
-    out.insert(QStringLiteral("listName"), listName(listId));
     return out;
 }
 
@@ -814,7 +851,7 @@ QObject* FavoritesBackend::addToInstance(const QString& instanceId, const QStrin
     if (live.isEmpty())
         return nullptr;
     const QString name = listName(listId);
-    const QString title = name.isEmpty() ? (live.size() == 1 ? tr("1 favorite") : tr("%1 favorites").arg(live.size())) : name;
+    const QString title = name.isEmpty() ? (tr("%Ln favorites", "", live.size())) : name;
     return d->installMany(live, instanceId, title, icon);
 }
 
@@ -968,7 +1005,7 @@ void FavoritesBackend::removeGone()
     for (const QString& key : std::as_const(keys))
         m_store.remove(key);
     touch();
-    m_app->toast(QStringLiteral("info"), keys.size() == 1 ? tr("Removed 1 favorite that is no longer listed") : tr("Removed %1 favorites that are no longer listed").arg(keys.size()));
+    m_app->toast(QStringLiteral("info"), tr("Removed %Ln favorites that are no longer listed", "", keys.size()));
 }
 
 // Copies of the icons, so the list draws whole with no network. Taken from the pictures Discover
@@ -1111,7 +1148,7 @@ void FavoritesBackend::retryFile()
     }
     m_store.setLoaded(Favorites::Loaded::Ok);
     touch();
-    m_app->toast(QStringLiteral("success"), added == 1 ? tr("Got 1 favorite back") : tr("Got %1 favorites back").arg(added));
+    m_app->toast(QStringLiteral("success"), tr("Got %Ln favorites back", "", added));
     refresh(false);
 }
 
@@ -1153,7 +1190,7 @@ void FavoritesBackend::exportList(const QString& listId)
         m_app->toast(QStringLiteral("error"), tr("Couldn't save %1").arg(QFileInfo(path).fileName()), file.errorString());
         return;
     }
-    m_app->toast(QStringLiteral("success"), picked.size() == 1 ? tr("Saved 1 favorite as a file") : tr("Saved %1 favorites as a file").arg(picked.size()),
+    m_app->toast(QStringLiteral("success"), tr("Saved %Ln favorites as a file", "", picked.size()),
                  QDir::toNativeSeparators(path));
 }
 
@@ -1220,7 +1257,7 @@ void FavoritesBackend::confirmImport(bool asList)
     const QString name = m_import.name;
     m_import = {};
     touch();
-    m_app->toast(QStringLiteral("success"), added == 1 ? tr("Added 1 favorite") : tr("Added %1 favorites").arg(added),
+    m_app->toast(QStringLiteral("success"), tr("Added %Ln favorites", "", added),
                  name.isEmpty() ? tr("Checking them on Modrinth and CurseForge") : tr("From %1. Checking them on Modrinth and CurseForge.").arg(name));
     refresh(false);
 }

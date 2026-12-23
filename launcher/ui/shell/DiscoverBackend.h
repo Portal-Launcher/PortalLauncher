@@ -255,10 +255,8 @@ class Discover : public QObject, public Discovery::Prompts {
     QObject* addForPlay(const QStringList& keys, const QString& instanceId, const QString& title);
     // Files that are already settled down to the build, as one job: the mods of a friend's world. `byHand` are the
     // steps the person has to fetch on their site; `rest` is switched off in the same change. Whoever asked says
-    // how it went; see announce() for when they stop listening.
+    // how it went.
     QObject* addGiven(const QList<Discovery::InstallStep>& steps, const QList<int>& byHand, const QList<Discovery::FilesTask::Wake>& rest, const QString& instanceId, const QString& title);
-    // The queue says itself how this one ends, from now on.
-    void announce(QObject* job);
 
     // For Favorites (FavoritesDiscover.cpp): takes in what was saved of a project not seen this
     // session, without writing over what Discover knows; whether an instance has a mod that loads
@@ -268,6 +266,9 @@ class Discover : public QObject, public Discovery::Prompts {
     bool contentReady(const QString& instanceId);
     // For the front page (StorefrontBackend.cpp): the Modrinth mods an instance has, by ID.
     QStringList modsOf(const QString& instanceId) const;
+    // For reviews (ReviewsBackend.cpp): a project's own ID, also when it was opened by the word in its address and its
+    // page has said which one that is.
+    QString idOf(const QString& projectId) const;
     QObject* installMany(const QStringList& keys, const QString& instanceId, const QString& title, const QUrl& icon);
 
     // Answers for a modpack install that would otherwise open a window (Discovery::Prompts).

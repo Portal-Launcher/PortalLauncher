@@ -8,6 +8,7 @@
 #include <QFile>
 #include <QJsonArray>
 #include <QJsonObject>
+#include <QNetworkAccessManager>
 #include <QPointer>
 #include <QSignalSpy>
 #include <QTemporaryDir>
@@ -16,7 +17,9 @@
 
 #include <map>
 #include <memory>
+#include <tuple>
 
+#include "FakeGoogle.h"
 #include "GZip.h"
 #include "portalaccount/Keeper.h"
 #include "worldspace/Nbt.h"
@@ -55,6 +58,9 @@ class FakeService {
         QList<Entry> saves;
         QMap<QString, std::pair<bool, bool>> people;  // carries, agreed
         QMap<QString, std::pair<QString, int>> copies;  // device, its account and number
+        QString print;
+        QMap<QString, std::tuple<QString, QString, QString>> places;  // device, its account, mark and word
+        QList<Entry> aside;
     };
     struct Line {
         QPointer<QObject> host;
@@ -65,6 +71,8 @@ class FakeService {
     QList<Line> lines;
     // Answers that never arrive, by what was asked.
     QStringList lost;
+    // Questions that never arrive.
+    QStringList unheard;
     QStringList asked;
     int nextLine = 1;
 
@@ -94,6 +102,10 @@ class FakeService {
                                                            { "heard", 1 }, { "device", w.holder == me ? QJsonValue(w.device) : QJsonValue() } };
             out["save"] = QJsonObject{ { "number", last.number }, { "mark", last.mark }, { "bytes", w.bytes }, { "by", last.who }, { "byName", nameOf(last.who) }, { "at", last.at } };
             out["copies"] = copies;
+            out["print"] = w.print;
+            out["placed"] = std::any_of(w.places.begin(), w.places.end(), [&](const auto& one) { return std::get<1>(one) == last.mark; });
+            if (owner && !w.aside.isEmpty())
+                out["aside"] = QJsonArray{ QJsonObject{ { "batch", 1 }, { "saves", w.aside.size() }, { "at", w.aside.constLast().at } } };
         }
         return out;
     }
@@ -102,6 +114,20 @@ class FakeService {
         for (const Line& one : QList<Line>(lines)) {
             if (one.account == w.owner || w.people.contains(one.account))
                 one.tell({ { "t", "keep" }, { "world", shown(w, one.account) } });
+        }
+    }
+    // The others hear it when the line of whoever has a world is gone.
+    void hungUp(QObject* host)
+    {
+        const Line* line = lineOf(host);
+        if (!line)
+            return;
+        const QString account = line->account;
+        const QString device = line->device;
+        lines.removeIf([host](const Line& one) { return one.host == host; });
+        for (const auto& [id, w] : worlds) {
+            if (w.holder == account && w.device == device)
+                changed(w);
         }
     }
     Line* lineOf(QObject* host)
@@ -201,12 +227,46 @@ class FakeService {
             w.holder.clear();
             changed(w);
             return yes({ { "number", w.saves.constLast().number } });
+        } else if (t == "keep.key") {
+            if (w.print.isEmpty())
+                w.print = m["print"].toString();
+            changed(w);
+            return yes({ { "print", w.print } });
+        } else if (t == "keep.put") {
+            if (!m.contains("place"))
+                w.places.remove(line->device);
+            else if (m["print"].toString() != w.print)
+                return no("bad_request");
+            else
+                w.places.insert(line->device, { me, m["mark"].toString(), m["place"].toString() });
+            changed(w);
+            return yes({ { "newest", true } });
+        } else if (t == "keep.places") {
+            QJsonArray all;
+            for (const auto& [who, mark, place] : std::as_const(w.places))
+                all.append(QJsonObject{ { "number", 1 }, { "mark", mark }, { "place", place } });
+            return yes({ { "print", w.print }, { "places", all } });
+        } else if (t == "keep.undo") {
+            if (!w.holder.isEmpty() || w.owner != me || w.turn != m["turn"].toInt() || w.aside.isEmpty())
+                return no("gone");
+            const int from = w.aside.constFirst().number;
+            QList<Entry> cut;
+            while (w.saves.constLast().number >= from)
+                cut.prepend(w.saves.takeLast());
+            w.saves += std::exchange(w.aside, cut);
+            w.turn++;
+            changed(w);
+            return yes();
         } else if (t == "keep.without") {
             if (!w.holder.isEmpty() && connected(w.holder, w.device))
                 return no("out");
+            if (!m["lost"].toBool() && m["mark"].toString() != w.saves.constLast().mark
+                && std::any_of(w.places.begin(), w.places.end(), [&](const auto& one) { return std::get<1>(one) == w.saves.constLast().mark; }))
+                return no("placed");
             const auto from = std::find_if(w.saves.begin(), w.saves.end(), [&](const Entry& one) { return one.mark == m["mark"].toString(); });
             if (from == w.saves.end())
                 return no("bad_world");
+            w.aside = QList<Entry>(from + 1, w.saves.end());
             w.saves.erase(from + 1, w.saves.end());
             w.holder.clear();
             w.turn++;
@@ -216,7 +276,10 @@ class FakeService {
             QJsonArray all;
             for (const Entry& one : std::as_const(w.saves))
                 all.append(QJsonObject{ { "number", one.number }, { "mark", one.mark }, { "who", one.who }, { "at", one.at } });
-            return yes({ { "line", all } });
+            QJsonArray aside;
+            for (const Entry& one : std::as_const(w.aside))
+                aside.append(QJsonObject{ { "batch", 1 }, { "number", one.number }, { "mark", one.mark }, { "who", one.who }, { "at", one.at } });
+            return yes({ { "line", all }, { "aside", aside } });
         } else if (t == "keep.have" || t == "keep.want") {
             if (t == "keep.have") {
                 for (const Entry& one : std::as_const(w.saves)) {
@@ -228,9 +291,9 @@ class FakeService {
             }
             for (const Line& one : QList<Line>(lines)) {
                 if (one.account == w.owner || w.people.value(one.account).first)
-                    one.tell({ { "t", t == "keep.have" ? "keep.have" : "keep.wanted" }, { "world", id }, { "mark", w.saves.constLast().mark }, { "who", me }, { "line", line->id } });
+                    one.tell({ { "t", t == "keep.have" ? "keep.have" : "keep.wanted" }, { "world", id }, { "mark", w.saves.constLast().mark }, { "who", me }, { "line", line->id }, { "key", m["key"] } });
             }
-            return yes({ { "newest", true } });
+            return yes({ { "newest", true }, { "hidden", false } });
         } else if (t == "keep.signal") {
             for (const Line& one : QList<Line>(lines)) {
                 if (one.id == m["line"].toString() && one.account == m["to"].toString() && one.id != line->id) {
@@ -248,10 +311,18 @@ class FakeService {
 
 class Host : public KeeperHost {
    public:
-    Host(FakeService* service, const QString& account, const QString& root) : m_service(service), m_account(account), m_root(root) {}
+    // `google`: this build offers it. `connected`: and this player said yes to it before.
+    Host(FakeService* service, const QString& account, const QString& root, const FakeGoogle* google = nullptr, bool connected = false)
+        : m_service(service), m_account(account), m_root(root)
+    {
+        if (google)
+            m_drive = new GoogleDrive(&m_network, google->project(), { [this, connected] { return connected ? FakeGoogle::connectedAs(nameOf(m_account)) : QByteArray(); }, [](const QByteArray&) {} }, this);
+    }
+    GoogleDrive* drive() const override { return m_drive; }
     QString account() const override { return m_account; }
     QString device() const override { return m_account.first(20); }
     bool online() const override { return m_online; }
+    bool offered() const override { return has; }
     void ask(QObject* ctx, const QJsonObject& message, const Callback& then) override
     {
         const auto answer = [ctx = QPointer<QObject>(ctx), then](const Reply& reply) {
@@ -262,13 +333,15 @@ class Host : public KeeperHost {
         };
         if (!m_online)
             return answer({ false, 0, "offline", "", {}, 0 });
+        if (m_service->unheard.contains(message["t"].toString()))
+            return answer({ false, 0, "timeout", "", {}, 0 });
         const Reply reply = m_service->say(this, m_account, message);
         // It was heard, and the answer got lost.
         answer(m_service->lost.removeOne(message["t"].toString()) ? Reply{ false, 0, "timeout", "", {}, 0 } : reply);
     }
-    QString notes() const override { return m_root + "/data"; }
-    QList<Instance> instances() const override { return { { "pack", m_root + "/pack", m_root + "/pack/minecraft", running } }; }
-    Game gameOf(const QString&) const override { return Game::read({ { "name", "Pack" }, { "minecraft", "1.21.1" }, { "loader", "fabric" }, { "loaderVersion", "0.16.9" } }); }
+    QString notes() const override { return m_root + "/" + data; }
+    QList<Instance> instances() const override { return { { name, m_root + "/pack", m_root + "/pack/minecraft", running } }; }
+    Game gameOf(const QString&) const override { return Game::read({ { "name", "Pack" }, { "minecraft", minecraft }, { "loader", "fabric" }, { "loaderVersion", "0.16.9" } }); }
     std::function<WorldNeeds()> needsOf(const QString&) const override
     {
         WorldNeeds needs;
@@ -279,6 +352,11 @@ class Host : public KeeperHost {
         return [needs] { return needs; };
     }
     bool playing() const override { return running; }
+    // The game of these tests is this program itself.
+    std::function<bool(const QString& world)> opened() const override
+    {
+        return [](const QString& world) { return WorldSpace::lockOf(world) == WorldSpace::Lock::Held; };
+    }
 
     void setOnline(bool on)
     {
@@ -293,24 +371,32 @@ class Host : public KeeperHost {
                                          });
                                      } });
         else
-            m_service->lines.removeIf([this](const FakeService::Line& one) { return one.host == this; });
+            m_service->hungUp(this);
         emit lineChanged();
     }
     bool running = false;
+    // What the service says it has.
+    bool has = true;
     QString rules;
+    QString name = "pack";
+    QString data = "data";
+    QString minecraft = "1.21.1";
 
    private:
     FakeService* m_service;
     QString m_account;
     QString m_root;
     bool m_online = false;
+    QNetworkAccessManager m_network;
+    GoogleDrive* m_drive = nullptr;
 };
 
 struct Pc {
-    Pc(FakeService* service, const QString& account) : service(service), account(account) { start(); }
+    Pc(FakeService* service, const QString& account, const FakeGoogle* google = nullptr, bool connected = false) : service(service), account(account), google(google), connected(connected) { start(); }
     void start()
     {
-        host = std::make_unique<Host>(service, account, dir.path());
+        host = std::make_unique<Host>(service, account, dir.path(), google, connected);
+        host->data = data;
         keeper = std::make_unique<Keeper>(host.get());
         started = std::make_unique<QSignalSpy>(keeper.get(), &Keeper::start);
         news = std::make_unique<QSignalSpy>(keeper.get(), &Keeper::news);
@@ -340,7 +426,19 @@ struct Pc {
         file.close();
         lock = std::make_unique<WorldSpace::WorldHold>(played());
         QVERIFY(lock->held());
-        keeper->worldEntered("pack");
+        keeper->worldEntered(host->name);
+    }
+    // Another world of the same game, that nobody shared.
+    QString ordinary() const
+    {
+        const QString world = worlds() + "/Alone";
+        QDir().mkpath(world);
+        for (const char* name : { "/level.dat", "/session.lock" }) {
+            QFile file(world + name);
+            if (file.open(QIODevice::WriteOnly))
+                file.write("x");
+        }
+        return world;
     }
     void build(const QByteArray& what)
     {
@@ -351,13 +449,13 @@ struct Pc {
     void leave()
     {
         lock.reset();
-        keeper->worldLeft("pack");
+        keeper->worldLeft(host->name);
     }
     void quit(bool crashed = false)
     {
         lock.reset();
         host->running = false;
-        keeper->gameStopped("pack", crashed);
+        keeper->gameStopped(host->name, crashed);
     }
     bool told(const QString& kind) const
     {
@@ -366,6 +464,9 @@ struct Pc {
 
     FakeService* service;
     QString account;
+    const FakeGoogle* google;
+    bool connected;
+    QString data = "data";  // of this account alone
     QTemporaryDir dir;
     std::unique_ptr<Host> host;
     std::unique_ptr<Keeper> keeper;
@@ -386,7 +487,7 @@ QByteArray get(const QString& path)
     QFile file(path);
     return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
 }
-QByteArray level()
+QByteArray level(qint64 seed = 7)
 {
     QByteArray out;
     const auto text = [&out](const char* value) {
@@ -407,6 +508,10 @@ QByteArray level()
     char number[4];
     qToBigEndian<qint32>(3955, number);
     out.append(number, 4);
+    tag(Nbt::Long, "RandomSeed");
+    char land[8];
+    qToBigEndian<qint64>(seed, land);
+    out.append(land, 8);
     out.append('\0');
     out.append('\0');
     QByteArray packed;
@@ -430,7 +535,8 @@ int worldsWith(const Pc& pc, const QByteArray& what)
 
 }  // namespace
 
-constexpr int kWait = 60000;
+// A run in which all of them fail still has to end before it is cut off.
+constexpr int kWait = 30000;
 
 class KeeperTest : public QObject {
     Q_OBJECT
@@ -463,6 +569,22 @@ class KeeperTest : public QObject {
         return id;
     }
 
+    // One evening of whoever it is, with what they built.
+    void plays(FakeService& service, Pc& pc, const QString& id, const QByteArray& what)
+    {
+        const qsizetype before = service.worlds[id].saves.size();
+        const qsizetype starts = pc.started->size();
+        pc.keeper->play(id);
+        QTRY_COMPARE_WITH_TIMEOUT(pc.started->size(), starts + 1, kWait);
+        pc.enter();
+        QTRY_COMPARE_WITH_TIMEOUT(pc.is(id), Is::Open, kWait);
+        pc.build(what);
+        pc.leave();
+        QTRY_COMPARE_WITH_TIMEOUT(service.worlds[id].saves.size(), before + 1, kWait);
+        pc.quit();
+        QTRY_COMPARE_WITH_TIMEOUT(pc.is(id), Is::Free, kWait);
+    }
+
    private slots:
     void initTestCase()
     {
@@ -470,6 +592,26 @@ class KeeperTest : public QObject {
             QSKIP("built without the connection library");
     }
     void cleanupTestCase() { PeerLink::endAll(); }
+
+    // A service without shared worlds is asked nothing, and nothing of them is offered.
+    void aServiceThatHasNone()
+    {
+        FakeService service;
+        Pc ann(&service, kAnn);
+        QTRY_VERIFY_WITH_TIMEOUT(ann.keeper->available(), kWait);
+        ann.host->has = false;
+        ann.host->setOnline(false);
+        service.asked.clear();
+        ann.host->setOnline(true);
+        QVERIFY(!ann.keeper->available());
+        QTest::qWait(500);
+        QCOMPARE(service.asked, QStringList());
+        // The day it has them, the next line is enough.
+        ann.host->has = true;
+        ann.host->setOnline(false);
+        ann.host->setOnline(true);
+        QTRY_VERIFY_WITH_TIMEOUT(ann.keeper->available(), kWait);
+    }
 
     void anEveningGoesRound()
     {
@@ -511,7 +653,7 @@ class KeeperTest : public QObject {
         // Ann comes on, and has it without doing anything.
         ann.start();
         QTRY_COMPARE_WITH_TIMEOUT(ann.is(id), Is::Free, kWait);
-        QVERIFY(ann.told("arrived"));
+        QTRY_VERIFY_WITH_TIMEOUT(ann.told("arrived"), kWait);
         ann.keeper->play(id);
         QTRY_COMPARE_WITH_TIMEOUT(ann.started->size(), 1, kWait);
         QCOMPARE(get(ann.played() + "/data/built.txt"), QByteArray("a hut\na tower\n"));
@@ -597,6 +739,22 @@ class KeeperTest : public QObject {
         QTRY_COMPARE_WITH_TIMEOUT(ann.is(id), Is::Free, kWait);
     }
 
+    void askedForBeforeItIsPutAway()
+    {
+        FakeService service;
+        Pc ann(&service, kAnn);
+        Pc mia(&service, kMia);
+        const QString id = shared(service, ann, { &mia });
+        QTRY_COMPARE_WITH_TIMEOUT(mia.is(id), Is::Free, kWait);
+        // Ann's PC asks at once, and Mia's can't give it yet. As good as never asked: she gets it all the same.
+        service.unheard = { "keep.want" };
+        plays(service, mia, id, "a tower\n");
+        QTRY_COMPARE_WITH_TIMEOUT(ann.is(id), Is::Free, kWait);
+        ann.keeper->play(id);
+        QTRY_COMPARE_WITH_TIMEOUT(ann.started->size(), 1, kWait);
+        QCOMPARE(get(ann.played() + "/data/built.txt"), QByteArray("a hut\na tower\n"));
+    }
+
     void theOthersWentOnWithout()
     {
         FakeService service;
@@ -666,7 +824,8 @@ class KeeperTest : public QObject {
         // The same again, and this time Mia plays meanwhile.
         QTRY_COMPARE_WITH_TIMEOUT(ann.is(id), Is::Free, kWait);
         mia.host->setOnline(true);
-        QTRY_COMPARE_WITH_TIMEOUT(mia.is(id), Is::Free, kWait);
+        // With the bridge. Before that she still sees the evening she knew.
+        QTRY_VERIFY_WITH_TIMEOUT(mia.card(id).world.save && mia.card(id).world.save->number == 2 && mia.is(id) == Is::Free, kWait);
         ann.host->setOnline(false);
         ann.keeper->playUnseen(id);
         QTRY_COMPARE_WITH_TIMEOUT(ann.started->size(), 2, kWait);
@@ -684,6 +843,19 @@ class KeeperTest : public QObject {
         QCOMPARE(worldsWith(ann, "a well"), 1);
         QCOMPARE(service.worlds[id].saves.size(), 2);
         QCOMPARE(service.worlds[id].holder, kMia);
+    }
+
+    void playIsPressedWhileTheLineIsNew()
+    {
+        FakeService service;
+        Pc ann(&service, kAnn);
+        const QString id = shared(service, ann, {});
+        ann.host->setOnline(false);
+        QTRY_COMPARE_WITH_TIMEOUT(ann.is(id), Is::Offline, kWait);
+        ann.host->setOnline(true);
+        ann.keeper->play(id);
+        QTRY_COMPARE_WITH_TIMEOUT(ann.started->size(), 1, kWait);
+        QCOMPARE(service.worlds[id].holder, kAnn);
     }
 
     void takenOffTheList()
@@ -710,6 +882,223 @@ class KeeperTest : public QObject {
         QTRY_VERIFY_WITH_TIMEOUT(!mia.keeper->world(id), kWait);
         QVERIFY(!QFileInfo::exists(mia.dir.path() + "/pack/shared-worlds"));
         QCOMPARE(worldsWith(mia, "a tower"), 1);
+        QTRY_COMPARE_WITH_TIMEOUT(ann.is(id), Is::Free, kWait);
+    }
+
+    // It ended while an earlier state was on its way to become the newest: nobody played in that one.
+    void takenOffWhileGoingBack()
+    {
+        FakeService service;
+        Pc ann(&service, kAnn);
+        const QString id = shared(service, ann, {});
+        plays(service, ann, id, "a mistake\n");
+        QVERIFY(!QTest::currentTestFailed());
+        QTRY_COMPARE_WITH_TIMEOUT(ann.is(id), Is::Free, kWait);
+        service.unheard = { "keep.back" };
+        ann.keeper->goBack(id, QByteArray::fromHex(service.worlds[id].saves.first().mark.toLatin1()));
+        QTRY_VERIFY_WITH_TIMEOUT(ann.card(id).here.waiting, kWait);
+        const int before = worldsWith(ann, "a hut");
+        service.worlds.clear();
+        ann.host->setOnline(false);
+        ann.host->setOnline(true);
+        QTRY_COMPARE_WITH_TIMEOUT(ann.is(id), Is::Over, kWait);
+        ann.keeper->forget(id);
+        QTRY_VERIFY_WITH_TIMEOUT(!ann.keeper->world(id), kWait);
+        QVERIFY(!ann.told("own"));
+        QCOMPARE(worldsWith(ann, "a hut"), before);
+    }
+
+    void anotherWorldIsOpenWhileOneIsTaken()
+    {
+        FakeService service;
+        Pc ann(&service, kAnn);
+        const QString id = shared(service, ann, {});
+        ann.keeper->play(id);
+        QTRY_COMPARE_WITH_TIMEOUT(ann.started->size(), 1, kWait);
+        ann.lock = std::make_unique<WorldSpace::WorldHold>(ann.ordinary());
+        QVERIFY(ann.lock->held());
+        ann.host->running = true;
+        ann.keeper->worldEntered("pack");
+        QVERIFY(!ann.keeper->openIn("pack").known);
+        QTRY_VERIFY_WITH_TIMEOUT(ann.keeper->openIn("pack").known, kWait);
+        QCOMPARE(ann.keeper->openIn("pack").world, QString());
+        // Nobody opened the other one: it goes back.
+        QTRY_COMPARE_WITH_TIMEOUT(ann.is(id), Is::Free, kWait);
+        QCOMPARE(service.worlds[id].saves.size(), 1);
+    }
+
+    void whichWorldIsOpenCantBeSeen()
+    {
+        FakeService service;
+        Pc ann(&service, kAnn);
+        const QString id = shared(service, ann, {});
+        ann.keeper->play(id);
+        QTRY_COMPARE_WITH_TIMEOUT(ann.started->size(), 1, kWait);
+        ann.ordinary();
+        QSignalSpy cannotTell(ann.keeper.get(), &Keeper::cannotTell);
+        ann.host->running = true;
+        ann.keeper->worldEntered("pack");
+        QTRY_COMPARE_WITH_TIMEOUT(cannotTell.size(), 1, kWait);
+        QVERIFY(!ann.keeper->openIn("pack").known);
+        QTest::qWait(3000);
+        QVERIFY(!ann.keeper->openIn("pack").known);
+        // Later it can, without anybody doing anything.
+        QFile file(ann.played() + "/session.lock");
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        file.close();
+        ann.lock = std::make_unique<WorldSpace::WorldHold>(ann.played());
+        QVERIFY(ann.lock->held());
+        QTRY_COMPARE_WITH_TIMEOUT(ann.keeper->openIn("pack").world, id, kWait);
+        QVERIFY(ann.keeper->openIn("pack").known);
+        QCOMPARE(cannotTell.size(), 1);
+    }
+
+    void anOldGameTakesItsTime()
+    {
+        FakeService service;
+        Pc ann(&service, kAnn);
+        const QString id = shared(service, ann, {});
+        ann.keeper->play(id);
+        QTRY_COMPARE_WITH_TIMEOUT(ann.started->size(), 1, kWait);
+        ann.host->minecraft = "1.12.2";
+        ann.host->running = true;
+        const auto lockAt = [](const QString& world, const QDateTime& when) {
+            QFile file(world + "/session.lock");
+            QVERIFY(file.open(QIODevice::WriteOnly));
+            QVERIFY(file.setFileTime(when, QFileDevice::FileModificationTime));
+        };
+        const QDateTime now = QDateTime::currentDateTime();
+        // The other one was open yesterday. This one began to open five minutes before the player was in it.
+        const QString other = ann.ordinary();
+        lockAt(other, now.addDays(-1));
+        lockAt(ann.played(), now.addSecs(-300));
+        ann.keeper->worldEntered("pack");
+        QTRY_COMPARE_WITH_TIMEOUT(ann.keeper->openIn("pack").world, id, kWait);
+        QVERIFY(ann.keeper->openIn("pack").known);
+        ann.keeper->worldLeft("pack");
+        // And now the other.
+        lockAt(other, now.addSecs(30));
+        ann.keeper->worldEntered("pack");
+        QTRY_VERIFY_WITH_TIMEOUT(ann.keeper->openIn("pack").known, kWait);
+        QCOMPARE(ann.keeper->openIn("pack").world, QString());
+    }
+
+    // Two people on one PC: what the first of them left in the game is not the second one's to open to friends.
+    void anotherAccountsEveningIsStillThere()
+    {
+        FakeService service;
+        Pc ann(&service, kAnn);
+        const QString id = shared(service, ann, {});
+        ann.keeper->play(id);
+        QTRY_COMPARE_WITH_TIMEOUT(ann.started->size(), 1, kWait);
+        const QString world = ann.played();
+        const QString other = ann.ordinary();
+        ann.cut();
+        ann.account = kTom;
+        ann.data = "other";
+        QVERIFY(QDir().mkpath(ann.dir.path() + "/other"));
+        ann.start();
+        QTRY_VERIFY_WITH_TIMEOUT(ann.keeper->available(), kWait);
+        QTRY_VERIFY_WITH_TIMEOUT(ann.keeper->openIn("pack").known, kWait);
+        put(world + "/session.lock", "x");
+        ann.lock = std::make_unique<WorldSpace::WorldHold>(world);
+        QVERIFY(ann.lock->held());
+        QSignalSpy cannotTell(ann.keeper.get(), &Keeper::cannotTell);
+        ann.keeper->worldEntered("pack");
+        QTRY_COMPARE_WITH_TIMEOUT(cannotTell.size(), 1, kWait);
+        QVERIFY(!ann.keeper->openIn("pack").known);
+        ann.keeper->worldLeft("pack");
+        // Their own world is theirs to open.
+        ann.lock = std::make_unique<WorldSpace::WorldHold>(other);
+        QVERIFY(ann.lock->held());
+        ann.keeper->worldEntered("pack");
+        QTRY_VERIFY_WITH_TIMEOUT(ann.keeper->openIn("pack").known, kWait);
+        QCOMPARE(ann.keeper->openIn("pack").world, QString());
+    }
+
+    void anotherWorldIsOpenAndTheSharedOneIsGone()
+    {
+        FakeService service;
+        Pc ann(&service, kAnn);
+        const QString id = shared(service, ann, {});
+        ann.keeper->play(id);
+        QTRY_COMPARE_WITH_TIMEOUT(ann.started->size(), 1, kWait);
+        QVERIFY(QDir(ann.played()).removeRecursively());
+        // The same land: it may be the shared one under another name.
+        const QString other = ann.ordinary();
+        put(other + "/level.dat", level());
+        ann.lock = std::make_unique<WorldSpace::WorldHold>(other);
+        QVERIFY(ann.lock->held());
+        ann.host->running = true;
+        ann.keeper->worldEntered("pack");
+        QTest::qWait(3000);
+        QVERIFY(!ann.keeper->openIn("pack").known);
+        ann.keeper->worldLeft("pack");
+        put(other + "/level.dat", level(8));
+        ann.keeper->worldEntered("pack");
+        QTRY_VERIFY_WITH_TIMEOUT(ann.keeper->openIn("pack").known, kWait);
+        QCOMPARE(ann.keeper->openIn("pack").world, QString());
+    }
+
+    void aWorldWithoutACardStaysClosed()
+    {
+        FakeService service;
+        Pc ann(&service, kAnn);
+        const QString id = shared(service, ann, {});
+        ann.keeper->play(id);
+        QTRY_COMPARE_WITH_TIMEOUT(ann.started->size(), 1, kWait);
+        const QString world = ann.played();
+        ann.cut();
+        // What Portal keeps about it can't be read, and the service doesn't say it either.
+        put(ann.dir.path() + "/data/" + id + ".place", "{");
+        service.worlds.clear();
+        ann.start();
+        QTRY_VERIFY_WITH_TIMEOUT(ann.keeper->openIn("pack").known, kWait);
+        put(world + "/session.lock", "x");
+        ann.lock = std::make_unique<WorldSpace::WorldHold>(world);
+        QVERIFY(ann.lock->held());
+        ann.keeper->worldEntered("pack");
+        QTest::qWait(3000);
+        QVERIFY(!ann.keeper->openIn("pack").known);
+    }
+
+    void deletedInTheGamesOwnList()
+    {
+        FakeService service;
+        Pc ann(&service, kAnn);
+        const QString id = shared(service, ann, {});
+        ann.keeper->play(id);
+        QTRY_COMPARE_WITH_TIMEOUT(ann.started->size(), 1, kWait);
+        ann.enter();
+        QTRY_COMPARE_WITH_TIMEOUT(ann.is(id), Is::Open, kWait);
+        ann.build("a tower\n");
+        ann.lock.reset();
+        QVERIFY(QDir(ann.played()).removeRecursively());
+        ann.keeper->worldLeft("pack");
+        ann.quit();
+        QTRY_VERIFY_WITH_TIMEOUT(ann.card(id).here.gone, kWait);
+        QCOMPARE(ann.is(id), Is::Unclear);
+        QTRY_VERIFY_WITH_TIMEOUT((ann.keeper->letGo(id), ann.is(id) == Is::Free), kWait);
+        QCOMPARE(service.worlds[id].saves.size(), 1);
+        QCOMPARE(service.worlds[id].holder, QString());
+        ann.keeper->play(id);
+        QTRY_COMPARE_WITH_TIMEOUT(ann.started->size(), 2, kWait);
+        QCOMPARE(get(ann.played() + "/data/built.txt"), QByteArray("a hut\n"));
+    }
+
+    void theInstanceHasAnotherName()
+    {
+        FakeService service;
+        Pc ann(&service, kAnn);
+        const QString id = shared(service, ann, {});
+        ann.keeper->play(id);
+        QTRY_COMPARE_WITH_TIMEOUT(ann.started->size(), 1, kWait);
+        ann.host->name = "pack (2)";
+        ann.enter();
+        QVERIFY(!ann.keeper->openIn("pack (2)").known);
+        QTRY_COMPARE_WITH_TIMEOUT(ann.keeper->openIn("pack (2)").world, id, kWait);
+        QVERIFY(ann.keeper->openIn("pack (2)").known);
+        ann.quit();
         QTRY_COMPARE_WITH_TIMEOUT(ann.is(id), Is::Free, kWait);
     }
 
@@ -743,6 +1132,109 @@ class KeeperTest : public QObject {
         ann.keeper->play(id);
         QTRY_COMPARE_WITH_TIMEOUT(ann.started->size(), 2, kWait);
         QCOMPARE(get(ann.played() + "/data/built.txt"), QByteArray("a hut\n"));
+    }
+
+    void playedOnWhileEverybodyIsAway()
+    {
+        FakeService service;
+        FakeGoogle google;
+        Pc ann(&service, kAnn, &google, true);
+        Pc mia(&service, kMia, &google, true);
+        const QString id = shared(service, ann, { &mia });
+        QVERIFY(!id.isEmpty());
+        // Mia's PC gets the key from Ann's, with the world or after it.
+        QTRY_VERIFY_WITH_TIMEOUT(!service.worlds[id].print.isEmpty(), kWait);
+        QTRY_VERIFY_WITH_TIMEOUT(QFileInfo::exists(mia.dir.path() + "/data/" + id + ".key"), kWait);
+        QTRY_VERIFY_WITH_TIMEOUT(!service.worlds[id].places.isEmpty(), kWait);
+        mia.cut();
+        plays(service, ann, id, "a bridge\n");
+        QVERIFY(!QTest::currentTestFailed());
+        const QString mark = service.worlds[id].saves.constLast().mark;
+        QTRY_VERIFY_WITH_TIMEOUT(std::any_of(service.worlds[id].places.cbegin(), service.worlds[id].places.cend(), [&](const auto& one) { return std::get<1>(one) == mark; }), kWait);
+        QTRY_VERIFY_WITH_TIMEOUT(!ann.keeper->working(), kWait);
+        ann.cut();
+        // Nobody else is there, and she has all of it.
+        mia.start();
+        QTRY_COMPARE_WITH_TIMEOUT(mia.is(id), Is::Free, kWait);
+        mia.keeper->play(id);
+        QTRY_COMPARE_WITH_TIMEOUT(mia.started->size(), 1, kWait);
+        QCOMPARE(get(mia.played() + "/data/built.txt"), QByteArray("a hut\na bridge\n"));
+    }
+
+    void whatLiesThereIsNotPassedOver()
+    {
+        FakeService service;
+        FakeGoogle google;
+        Pc ann(&service, kAnn, &google, true);
+        Pc mia(&service, kMia, &google, true);
+        const QString id = shared(service, ann, { &mia });
+        QTRY_VERIFY_WITH_TIMEOUT(QFileInfo::exists(mia.dir.path() + "/data/" + id + ".key"), kWait);
+        QTRY_COMPARE_WITH_TIMEOUT(mia.is(id), Is::Free, kWait);
+        ann.cut();
+        plays(service, mia, id, "a mill\n");
+        QVERIFY(!QTest::currentTestFailed());
+        const QString mark = service.worlds[id].saves.constLast().mark;
+        QTRY_VERIFY_WITH_TIMEOUT(std::any_of(service.worlds[id].places.cbegin(), service.worlds[id].places.cend(), [&](const auto& one) { return std::get<1>(one) == mark; }), kWait);
+        mia.cut();
+        // Google doesn't answer. Not even the owner goes on without Mia's evening for that.
+        google.down = true;
+        ann.start();
+        QTRY_VERIFY_WITH_TIMEOUT(!ann.card(id).problem.isEmpty(), kWait);
+        QCOMPARE(ann.is(id), Is::Getting);
+        QVERIFY(!ann.card(id).card.without);
+        QString said = "waiting";
+        ann.keeper->goOnWithout(id, [&](const QString& problem) { said = problem; });
+        QTRY_COMPARE_WITH_TIMEOUT(said, QStringLiteral("placed"), kWait);
+        // It answers, and there is nothing any more: now it is up to her.
+        google.down = false;
+        google.files.clear();
+        ann.keeper->again(id);
+        QTRY_COMPARE_WITH_TIMEOUT(ann.is(id), Is::Missing, kWait);
+        QVERIFY(ann.card(id).card.without);
+        ann.keeper->goOnWithout(id, [&](const QString& problem) { said = problem; });
+        QTRY_COMPARE_WITH_TIMEOUT(ann.is(id), Is::Free, kWait);
+        QCOMPARE(service.worlds[id].saves.size(), 1);
+        QCOMPARE(ann.card(id).world.aside.size(), 1);
+        QCOMPARE(ann.card(id).world.aside.constFirst().saves, 1);
+        // Mia's evening is a world of her own by the time she looks, and Ann can still have it back.
+        mia.start();
+        QTRY_COMPARE_WITH_TIMEOUT(worldsWith(mia, "a mill"), 1, kWait);
+        QTRY_COMPARE_WITH_TIMEOUT(mia.is(id), Is::Free, kWait);
+        said = "waiting";
+        ann.keeper->bringBack(id, ann.card(id).world.aside.constFirst().batch, [&](const QString& problem) { said = problem; });
+        QTRY_COMPARE_WITH_TIMEOUT(said, QString(), kWait);
+        QCOMPARE(service.worlds[id].saves.constLast().mark, mark);
+        QTRY_COMPARE_WITH_TIMEOUT(ann.is(id), Is::Free, kWait);
+        ann.keeper->play(id);
+        QTRY_COMPARE_WITH_TIMEOUT(ann.started->size(), 1, kWait);
+        QCOMPARE(get(ann.played() + "/data/built.txt"), QByteArray("a hut\na mill\n"));
+        QCOMPARE(worldsWith(mia, "a mill"), 1);
+    }
+
+    void carryingItOnTakesADrive()
+    {
+        FakeService service;
+        FakeGoogle google;
+        // Nobody has one yet. Ann owns it, so she can always play.
+        Pc ann(&service, kAnn, &google, false);
+        Pc mia(&service, kMia, &google, false);
+        makeWorld(ann.worlds() + "/Skyhold");
+        QTRY_VERIFY_WITH_TIMEOUT(ann.keeper->available(), kWait);
+        ann.keeper->share("pack", "Skyhold", "Skyhold", {});
+        QTRY_COMPARE_WITH_TIMEOUT(service.worlds.size(), size_t(1), kWait);
+        const QString id = service.worlds.begin()->first;
+        QTRY_COMPARE_WITH_TIMEOUT(ann.is(id), Is::Free, kWait);
+        ann.keeper->let(id, kMia, true, {});
+        QTRY_COMPARE_WITH_TIMEOUT(mia.is(id), Is::Offered, kWait);
+        mia.keeper->agree(id, true, true, {});
+        QTRY_COMPARE_WITH_TIMEOUT(mia.is(id), Is::NoDrive, kWait);
+        QDir().mkpath(mia.worlds());
+        mia.keeper->setPlace(id, "pack", [](const QString& said) { QCOMPARE(said, QString()); });
+        QTest::qWait(1000);
+        mia.keeper->play(id);
+        QTRY_VERIFY_WITH_TIMEOUT(mia.told("connect"), kWait);
+        QCOMPARE(mia.started->size(), 0);
+        QVERIFY(service.worlds[id].holder.isEmpty());
     }
 
     void otherModsDoNotOpenIt()

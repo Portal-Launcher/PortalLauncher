@@ -76,6 +76,7 @@ void LaunchController::executeTask()
         return;
     }
 
+    m_stoppedAt = QStringLiteral("java");
     if (m_quiet) {
         const QString problem = JavaCommon::jvmArgsProblem(m_instance->settings()->get("JvmArgs").toString());
         if (!problem.isEmpty()) {
@@ -204,16 +205,16 @@ LaunchDecision LaunchController::decideLaunchMode()
     QString reauthReason;
     switch (state) {
         case AccountState::Errored:
-            reauthReason = tr("An error occurred while refreshing '%1'").arg(accountToCheck->profileName());
+            reauthReason = tr("The sign-in for %1 could not be checked.").arg(accountToCheck->profileName());
             break;
         case AccountState::Expired:
-            reauthReason = tr("'%1' has expired and needs to be reauthenticated").arg(accountToCheck->profileName());
+            reauthReason = tr("The sign-in for %1 has run out.").arg(accountToCheck->profileName());
             break;
         case AccountState::Disabled:
-            reauthReason = tr("The launcher's client identification has changed");
+            reauthReason = tr("The sign-in for %1 was made for another launcher.").arg(accountToCheck->profileName());
             break;
         case AccountState::Gone:
-            reauthReason = tr("'%1' no longer exists on the servers").arg(accountToCheck->profileName());
+            reauthReason = tr("Microsoft does not know %1 any more.").arg(accountToCheck->profileName());
             break;
         default:
             m_actualLaunchMode =
@@ -257,10 +258,10 @@ LaunchDecision LaunchController::decideQuietly()
             m_actualLaunchMode = LaunchMode::Offline;
             return LaunchDecision::Continue;
         case AccountState::Expired:
-            m_quietReason = tr("'%1' has expired and needs to be reauthenticated").arg(m_accountToUse->profileName());
+            m_quietReason = tr("The sign-in for %1 has run out. Sign in again to play.").arg(m_accountToUse->profileName());
             return LaunchDecision::Abort;
         case AccountState::Disabled:
-            m_quietReason = tr("The launcher's client identification has changed; sign in again");
+            m_quietReason = tr("The sign-in for %1 was made for another launcher. Sign in again to play.").arg(m_accountToUse->profileName());
             return LaunchDecision::Abort;
         case AccountState::Gone:
             m_quietReason = tr("'%1' no longer exists on the servers; sign in with another account").arg(m_accountToUse->profileName());
@@ -347,8 +348,16 @@ QString LaunchController::askOfflineName(const QString& playerName, bool* ok)
     return usedname;
 }
 
+QString LaunchController::stoppedAt() const
+{
+    if (wasSuccessful())
+        return {};
+    return m_abortAsked || getState() == State::AbortedByUser ? QStringLiteral("cancelled") : m_stoppedAt;
+}
+
 void LaunchController::login()
 {
+    m_stoppedAt = QStringLiteral("account");
     decideAccount();
 
     LaunchDecision decision = decideLaunchMode();
@@ -419,17 +428,20 @@ void LaunchController::login()
 
 bool LaunchController::reauthenticateAccount(const MinecraftAccountPtr& account, const QString& reason)
 {
-    auto button = QMessageBox::warning(
-        m_parentWidget, tr("Account refresh failed"), tr("%1. Do you want to reauthenticate this account?").arg(reason),
-        QMessageBox::StandardButton::Yes | QMessageBox::StandardButton::No, QMessageBox::StandardButton::Yes);
-    if (button == QMessageBox::StandardButton::Yes) {
+    QMessageBox box(QMessageBox::Warning, tr("Sign in again"), tr("%1 Sign in again to play.").arg(reason), QMessageBox::Cancel, m_parentWidget);
+    auto* signIn = box.addButton(tr("Sign in again"), QMessageBox::AcceptRole);
+    box.setDefaultButton(signIn);
+    box.exec();
+    if (box.clickedButton() == signIn) {
         auto* accounts = APPLICATION->accounts();
         const bool isDefault = accounts->defaultAccount() == account;
         if (account->accountType() == AccountType::MSA) {
             auto newAccount = MSALoginDialog::newAccount(m_parentWidget);
 
             if (newAccount != nullptr) {
-                accounts->removeAccount(accounts->index(accounts->findAccountByProfileId(account->profileId())));
+                // The same person again takes the old one's place by itself; nobody has signed out then.
+                if (newAccount->profileId() != account->profileId())
+                    accounts->removeAccount(accounts->index(accounts->findAccountByProfileId(account->profileId())));
                 accounts->addAccount(newAccount);
 
                 if (isDefault) {
@@ -452,6 +464,7 @@ void LaunchController::launchInstance()
 {
     Q_ASSERT(m_instance != nullptr);
     Q_ASSERT(m_session.get() != nullptr);
+    m_stoppedAt = QStringLiteral("other");
 
     if (!m_instance->reloadSettings()) {
         if (!m_quiet)
@@ -529,7 +542,7 @@ void LaunchController::readyForLaunch()
             emitFailed(tr("Profiler check for %1 failed: %2").arg(m_profiler->name(), error));
             return;
         }
-        emitFailed("Profiler startup failed!");
+        emitFailed(tr("Profiler startup failed!"));
         QMessageBox::critical(m_parentWidget, tr("Error!"), tr("Profiler check for %1 failed: %2").arg(m_profiler->name(), error));
         return;
     }
@@ -576,7 +589,7 @@ void LaunchController::readyForLaunch()
         msg.setModal(true);
         msg.exec();
         m_launcher->abort();
-        emitFailed("Profiler startup failed!");
+        emitFailed(tr("Profiler startup failed!"));
     });
     profilerInstance->beginProfiling(m_launcher);
 }
@@ -590,6 +603,8 @@ void LaunchController::onFailed(QString reason)
 {
     if (!isRunning())
         return;
+    if (m_launcher && !m_launcher->stoppedAt().isEmpty())
+        m_stoppedAt = m_launcher->stoppedAt();
     if (m_quiet) {
         // A stop that was asked for ends the steps as a failure; it is a stop.
         if (m_abortAsked)

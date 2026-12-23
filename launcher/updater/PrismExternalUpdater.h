@@ -84,8 +84,11 @@ class PrismExternalUpdater : public ExternalUpdater {
     void setBetaAllowed(bool allowed) override;
 
     void resetAutoCheckTimer() const;
-    void disconnectTimer();
-    void connectTimer();
+    /*!
+     * Leaves the automatic checks to somebody else from here on, whatever the settings say later. A check the user
+     * asks for still works.
+     */
+    void standDown();
 
     void offerUpdate(const QString& versionName, const QString& versionTag, const QString& releaseNotes, bool triggeredByUser) const;
     void performUpdate(const QString& versionTag) const;

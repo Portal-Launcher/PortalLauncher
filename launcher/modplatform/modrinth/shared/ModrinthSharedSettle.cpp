@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "ModrinthSharedSettle.h"
 
+#include <QDateTime>
 #include <QDir>
 #include <QDirIterator>
 #include <QFile>
@@ -28,6 +29,16 @@ QString present(const QString& root, const QString& rel)
     if (QFile::exists(path))
         return path;
     return QFile::exists(path + kOff) ? path + kOff : QString();
+}
+
+QString stampOf(const QString& root, const QString& rel)
+{
+    QString out;
+    for (const QString& path : QStringList{ root + QLatin1Char('/') + rel, root + QLatin1Char('/') + rel + kOff }) {
+        const QFileInfo file(path);
+        out += file.exists() ? QStringLiteral("%1:%2;").arg(file.size()).arg(file.lastModified().toMSecsSinceEpoch()) : QStringLiteral(";");
+    }
+    return out;
 }
 
 }  // namespace
@@ -87,10 +98,26 @@ QString modIdOf(const QString& jar, QString* name)
     return mod.details().mod_id.trimmed().toLower();
 }
 
+bool stillSo(const QString& gameRoot, const SettleAnswer& answer)
+{
+    const QString root = QDir::cleanPath(gameRoot);
+    for (auto it = answer.stamps.cbegin(); it != answer.stamps.cend(); ++it) {
+        if (stampOf(root, it.key()) != it.value())
+            return false;
+    }
+    return true;
+}
+
 SettleAnswer settle(const SettleQuestion& question)
 {
     SettleAnswer out;
     const QString root = QDir::cleanPath(question.gameRoot);
+    // Always before the contents are read: what changes in between is then seen as changed.
+    const auto stamp = [&out, &root](const QString& rel) { out.stamps.insert(rel, stampOf(root, rel)); };
+    for (const PackMod& mod : question.mods)
+        stamp(mod.rel);
+    for (auto it = question.leaving.cbegin(); it != question.leaving.cend(); ++it)
+        stamp(it.key());
 
     // What the player had switched off, by id: the next version of a mod mostly comes under another file name.
     QSet<QString> off;
@@ -166,6 +193,7 @@ SettleAnswer settle(const SettleQuestion& question)
         if (packFiles.contains(rel.toLower()) || (question.leaving.contains(rel) && !out.keep.contains(rel)))
             continue;
         QString name;
+        stamp(rel);
         const QString id = modIdOf(jar.filePath(), &name);
         if (!id.isEmpty() && packIds.contains(id))
             out.doubles.append({ rel, name.isEmpty() ? jar.completeBaseName() : name });
@@ -182,6 +210,7 @@ SettleAnswer settle(const SettleQuestion& question)
                 out.refused.append(config.rel);
                 continue;
             }
+            stamp(QStringLiteral("config/") + config.rel);
             config.sha1 = StoreFiles::sha1Of(file);
             const QString mine = root + QStringLiteral("/config/") + config.rel;
             config.choice = chooseConfig(question.configBefore.value(config.rel), QFile::exists(mine) ? StoreFiles::sha1Of(mine) : QString(), config.sha1);

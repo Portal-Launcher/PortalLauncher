@@ -30,13 +30,14 @@ T.Button {
             visible: row.visualFocus
         }
         Rectangle {
-            visible: row.share > 0
+            // Less than this is a speck, not a length.
+            visible: width >= 6
             x: 12
             anchors.bottom: parent.bottom
             anchors.bottomMargin: 4
             height: 2
             radius: 1
-            width: Math.max(2, (parent.width - 24) * Math.min(1, row.share))
+            width: (parent.width - 24) * Math.min(1, row.share)
             color: row.chosen ? Theme.accent : Theme.accentLine
         }
     }

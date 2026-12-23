@@ -312,7 +312,7 @@ Dialog {
                             anchors.right: chevron.left
                             anchors.rightMargin: 10
                             anchors.verticalCenter: parent.verticalCenter
-                            text: groupHead.off === 0 ? Format.count(line.modelData.count, qsTr("1 change"), qsTr("%1 changes"))
+                            text: groupHead.off === 0 ? qsTr("%Ln changes", "", line.modelData.count)
                                                    : qsTr("%1 of %2").arg(line.modelData.count - groupHead.off).arg(line.modelData.count)
                             role: "small"
                             tabular: true
@@ -480,7 +480,7 @@ Dialog {
             variant: "primary"
             enabled: SettingsSync.selectedCount > 0
             text: SettingsSync.selectedCount === 0 ? qsTr("Nothing ticked")
-                : SettingsSync.selectedCount === SettingsSync.pendingCount ? qsTr("Sync %1 in %2").arg(Format.count(SettingsSync.selectedCount, qsTr("1 setting"), qsTr("%1 settings"))).arg(Format.count(review.instanceCount, qsTr("1 instance"), qsTr("%1 instances")))
+                : SettingsSync.selectedCount === SettingsSync.pendingCount ? qsTr("Sync %1 in %2").arg(qsTr("%Ln settings", "", SettingsSync.selectedCount)).arg(qsTr("%Ln instances", "", review.instanceCount))
                 : qsTr("Sync %1 of %2 settings").arg(SettingsSync.selectedCount).arg(SettingsSync.pendingCount)
             onClicked: {
                 SettingsSync.syncNow()

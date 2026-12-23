@@ -11,6 +11,8 @@
 #include "settings/INISettingsObject.h"
 #include "tasks/Task.h"
 #include "tasks/WorkerTask.h"
+#include "portalsocial/HelpNotes.h"
+#include "portalsocial/RunNotes.h"
 
 // The lock belongs to the game that has the world open, and cannot be read meanwhile.
 static const QString OpenWorldLock = QStringLiteral("[\\\\/]session\\.lock$");
@@ -40,6 +42,14 @@ InstanceCopyTask::InstanceCopyTask(BaseInstance* origInstance, const InstanceCop
 
     // FIXME: get this from the original instance type...
     m_matcher = Filters::regexp(QRegularExpression(filters, QRegularExpression::CaseInsensitiveOption));
+}
+
+// A test of a pack never has a world of it, so it doesn't get the backups of those either.
+void InstanceCopyTask::setTestNote(const QByteArray& note)
+{
+    m_testNote = note;
+    if (!note.isEmpty())
+        m_matcher = [chosen = m_matcher, worlds = Filters::regexp(QRegularExpression(QStringLiteral("^backups[\\\\/]worlds(?:[\\\\/]|$)"), QRegularExpression::CaseInsensitiveOption))](const QString& path) { return chosen(path) || worlds(path); };
 }
 
 namespace {
@@ -78,7 +88,7 @@ bool copyInstance(const Copying& what, WorkerTask::Job& job)
             // The game's folder is "minecraft" or ".minecraft". With one of each, only the first would be looked in.
             const QString stagingGame = FS::PathCombine(what.to, QDir(what.from).relativeFilePath(what.game));
             savesCopy = std::make_unique<FS::copy>(saves, FS::PathCombine(stagingGame, "saves"));
-            savesCopy->matcher(Filters::regexp(QRegularExpression(OpenWorldLock))).stopWhen(stop);
+            savesCopy->keepFolderLinks(true).matcher(Filters::regexp(QRegularExpression(OpenWorldLock))).stopWhen(stop);
             (*savesCopy)(true);
             total = savesCopy->totalCopied();
         }
@@ -113,13 +123,28 @@ bool copyInstance(const Copying& what, WorkerTask::Job& job)
         return !savesCopy || (*savesCopy)();
     }
     FS::copy folderCopy(what.from, what.to);
-    folderCopy.matcher(what.matcher).stopWhen(stop);
+    folderCopy.keepFolderLinks(true).matcher(what.matcher).stopWhen(stop);
     folderCopy(true);
     total = folderCopy.totalCopied();
     QObject::connect(&folderCopy, &FS::copy::fileCopied, &folderCopy, oneMore);
     return folderCopy();
 }
 }  // namespace
+
+QStringList InstanceCopyTask::linkedFolders(const QString& gameRoot)
+{
+    QStringList out;
+    const auto look = [&out](const QString& folder, const QString& before) {
+        for (const QFileInfo& entry : QDir(folder).entryInfoList(QDir::Dirs | QDir::Hidden | QDir::NoDotAndDotDot, QDir::Name)) {
+            if (entry.isSymLink())
+                out.append(before + entry.fileName());
+        }
+    };
+    look(gameRoot, {});
+    if (!out.contains(QStringLiteral("saves")))
+        look(FS::PathCombine(gameRoot, "saves"), QStringLiteral("saves/"));
+    return out;
+}
 
 void InstanceCopyTask::executeTask()
 {
@@ -163,11 +188,21 @@ void InstanceCopyTask::copyFinished()
     // original's share: it would show as shared, push or pull the original's
     // files on launch, and "Stop sharing" on it would delete the real share.
     ModrinthShared::Attachment::remove(m_stagingPath);
+    if (!m_testNote.isEmpty()) {
+        if (const auto wrote = FS::write(ModrinthShared::testNotePath(m_stagingPath), m_testNote); !wrote) {
+            emitFailed(tr("Portal could not write to the new instance. Check that the drive has room, then try again."));
+            return;
+        }
+    }
     // Files that were being fetched for the original stay with it.
     if (const QString game = QDir(m_origInstance->instanceRoot()).relativeFilePath(m_origGameRoot); !game.startsWith(QLatin1String("..")))
         QDir(FS::PathCombine(m_stagingPath, game, ".portal-swap")).removeRecursively();
     // Nor does it go on with the original's half-done search for a broken mod.
     QFile::remove(ModHold::journalOf(m_stagingPath));
+    // How the original ran says nothing about the copy.
+    PortalSocial::RunNotes::forget(m_stagingPath);
+    // And what a friend changed there is undone there.
+    PortalSocial::HelpNotes::forget(m_stagingPath);
 
     auto instanceSettings = std::make_unique<INISettingsObject>(FS::PathCombine(m_stagingPath, "instance.cfg"));
     if (!instanceSettings->isRead()) {
@@ -185,6 +220,9 @@ void InstanceCopyTask::copyFinished()
     if (!m_keepPlaytime) {
         inst->resetTimePlayed();
     }
+    // Nobody played a test yet, whenever the pack itself was played last.
+    if (!m_testNote.isEmpty())
+        inst->setLastLaunch(0);
     if (m_useLinks) {
         inst->addLinkedInstanceId(m_origId);
         auto allowedSymlinksFile = QFileInfo(FS::PathCombine(inst->gameRoot(), "allowed_symlinks.txt"));

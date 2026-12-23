@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include <QElapsedTimer>
 #include <QProcess>
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QTemporaryDir>
 #include <QTest>
 
 #include "Restart.h"
@@ -9,6 +13,23 @@ class RestartTest : public QObject {
     Q_OBJECT
 
    private slots:
+    void startsTheAppImageAndNotWhatIsInsideIt()
+    {
+        QTemporaryDir dir;
+        QVERIFY(QDir(dir.path()).mkpath("mount/bin"));
+        const QString program = dir.filePath("mount/bin/portallauncher");
+        const QString image = dir.filePath("Portal Launcher.AppImage");
+        for (const QString& path : { program, image, dir.filePath("other") }) {
+            QFile file(path);
+            QVERIFY(file.open(QIODevice::WriteOnly));
+        }
+        QCOMPARE(Restart::programFor(image, dir.filePath("mount"), program), QFileInfo(image).absoluteFilePath());
+        // Not in one: started by another AppImage, or one that is gone.
+        QCOMPARE(Restart::programFor(image, dir.filePath("mount"), dir.filePath("other")), dir.filePath("other"));
+        QCOMPARE(Restart::programFor(dir.filePath("gone.AppImage"), dir.filePath("mount"), program), program);
+        QCOMPARE(Restart::programFor({}, {}, program), program);
+    }
+
     void keepsHowPortalRunsAndNotWhatItWasAskedToDo_data()
     {
         QTest::addColumn<QStringList>("given");

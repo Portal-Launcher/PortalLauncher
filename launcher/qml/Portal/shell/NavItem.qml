@@ -16,6 +16,9 @@ T.AbstractButton {
     implicitHeight: 38
     hoverEnabled: true
     focusPolicy: Qt.StrongFocus
+    // Qt presses a button on Space alone.
+    Keys.onReturnPressed: event => { if (!event.isAutoRepeat) click() }
+    Keys.onEnterPressed: event => { if (!event.isAutoRepeat) click() }
 
     Accessible.role: Accessible.PageTab
     Accessible.name: text
@@ -70,19 +73,10 @@ T.AbstractButton {
             tabular: true
             color: item.badgeTone
         }
-        Rectangle {
-            visible: item.compact && item.badge.length > 0
-            x: glyph.x + 13
-            y: 6
-            width: 7
-            height: 7
-            radius: 3.5
-            color: item.badgeTone
-        }
     }
 
     Tip {
-        text: item.compact ? item.text : ""
+        text: !item.compact ? "" : item.badge.length > 0 ? item.text + "  " + item.badge : item.text
         shortcut: item.shortcut
         shown: item.hovered && item.compact
         side: "right"

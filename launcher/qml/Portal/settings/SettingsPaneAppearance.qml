@@ -8,39 +8,6 @@ SettingsSection {
     title: qsTr("Appearance")
     intro: qsTr("How Portal looks. Everything here changes as you click, so try things.")
 
-    readonly property int accentIndex: {
-        for (let i = 0; i < Settings.accentChoices.length; i++) {
-            if (Qt.colorEqual(Settings.accentChoices[i].color, Settings.accent))
-                return i
-        }
-        return -1
-    }
-
-    // The look as it stands, before the rows that change it.
-    facts: SettingsFacts {
-        SettingsFact {
-            label: qsTr("Look")
-            value: Settings.theme === "light" ? qsTr("Light") : Settings.theme === "system" ? qsTr("System") : qsTr("Dark")
-            detail: Settings.theme === "system" ? (Settings.dark ? qsTr("Dark right now") : qsTr("Light right now")) : ""
-        }
-        SettingsFact {
-            label: qsTr("Accent")
-            display: false
-            value: pane.accentIndex >= 0 ? Settings.accentChoices[pane.accentIndex].name : qsTr("Your own")
-            art: Rectangle {
-                width: 22
-                height: 22
-                radius: 11
-                color: Theme.accent
-            }
-        }
-        SettingsFact {
-            label: qsTr("Size")
-            value: Settings.has.uiScale === true ? Settings.uiScale + "%" : ""
-            detail: Settings.restartNeeded ? qsTr("%1% until Portal starts again").arg(Settings.appliedUiScale) : ""
-        }
-    }
-
     SettingsGroup {
         title: qsTr("Look")
 
@@ -48,7 +15,7 @@ SettingsSection {
             id: themeRow
             label: qsTr("Theme")
             answers: qsTr("dark mode; light mode; night mode; follow windows dark mode")
-            description: qsTr("Dark is the obsidian look Portal was drawn in. Match system follows Windows as it switches between day and night.")
+            description: (Qt.platform.os === "windows" ? qsTr("Dark is the obsidian look Portal was drawn in. Match system follows Windows as it switches between day and night.") : qsTr("Dark is the obsidian look Portal was drawn in. Match system follows your system as it switches between day and night."))
             keywords: "dark light mode night day system color scheme"
             store: Settings
             settingKey: "theme"
@@ -84,7 +51,7 @@ SettingsSection {
 
         SettingRow {
             label: qsTr("Accent color")
-            description: qsTr("The color of the main button, selection and focus. Each one is tuned to sit well on the dark surfaces.")
+            description: qsTr("The color of the main button, selection and focus.")
             keywords: "colour tint highlight violet purple hex custom " + Settings.accentChoices.map(c => c.name).join(" ")
             store: Settings
             settingKey: "accent"
@@ -105,6 +72,7 @@ SettingsSection {
             id: scaleRow
             label: qsTr("Interface size")
             description: qsTr("Makes text and controls larger or smaller, from 90 to %1 percent: as large as still fits this screen. The larger sizes are for a television across the room.").arg(scaleSlider.to)
+                + (Settings.restartNeeded ? " " + qsTr("%1% until Portal starts again.").arg(Settings.appliedUiScale) : "")
             keywords: "scale zoom dpi big small font size percent tv television couch steam deck big picture controller"
             present: Settings.has.uiScale === true
             store: Settings
@@ -142,6 +110,7 @@ SettingsSection {
             label: qsTr("Use Windows' own title bar")
             description: qsTr("Off, Portal's top bar is the title bar and has its own window buttons. On, Windows draws its usual title bar above it, which some window tools and themes expect.")
             keywords: "title bar window frame chrome caption native system border"
+            present: Qt.platform.os === "windows"
             store: SettingsUi.more
             settingKey: "systemTitleBar"
             switchName: "systemTitleBarSwitch"

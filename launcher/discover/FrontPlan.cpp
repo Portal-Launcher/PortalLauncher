@@ -3,6 +3,7 @@
 
 #include <QColor>
 #include <QJsonArray>
+#include <QRegularExpression>
 
 #include <algorithm>
 #include <cmath>
@@ -37,10 +38,7 @@ bool pictured(const QVariantMap& hit)
 QVariantMap modrinthEntry(const QJsonObject& object, const QString& type)
 {
     QVariantMap hit = modrinthHit(object, type);
-    const QString group = object.value(QStringLiteral("organization_id")).toString();
-    hit.insert(QStringLiteral("authorId"), group.isEmpty() ? object.value(QStringLiteral("author_id")).toString() : group);
-    hit.insert(QStringLiteral("group"), !group.isEmpty());
-    if (!group.isEmpty() && !object.value(QStringLiteral("organization")).toString().isEmpty())
+    if (hit.value(QStringLiteral("group")).toBool() && !object.value(QStringLiteral("organization")).toString().isEmpty())
         hit.insert(QStringLiteral("author"), object.value(QStringLiteral("organization")).toString());
     const QJsonValue color = object.value(QStringLiteral("color"));
     hit.insert(QStringLiteral("ink"), color.isDouble() ? QColor(QRgb(0xff000000u | static_cast<uint>(color.toDouble()))).name() : QString());
@@ -50,10 +48,6 @@ QVariantMap modrinthEntry(const QJsonObject& object, const QString& type)
 QVariantMap curseforgeEntry(const QJsonObject& object, const QString& type)
 {
     QVariantMap hit = curseforgeHit(object, type);
-    const QJsonObject author = object.value(QStringLiteral("authors")).toArray().first().toObject();
-    const qint64 id = static_cast<qint64>(author.value(QStringLiteral("id")).toDouble());
-    hit.insert(QStringLiteral("authorId"), id > 0 ? QString::number(id) : QString());
-    hit.insert(QStringLiteral("group"), false);
     hit.insert(QStringLiteral("ink"), QString());
     return hit;
 }
@@ -100,6 +94,20 @@ double lovedNewScore(const QVariantMap& hit, qint64 now)
     // How many times over its own floor it is, so the two sites can stand in one row.
     const double over = follows < 0 ? hit.value(QStringLiteral("downloads")).toDouble() / floors.newDownloads : follows / floors.newFollows;
     return over / std::sqrt(std::max(1.0, ageDays(hit, now)));
+}
+
+bool putAway(const QVariantMap& hit)
+{
+    static const QRegularExpression said(QStringLiteral("[\\[({]\\s*(archived?|discontinued|abandoned|deprecated|unmaintained|outdated)\\b"
+                                                        "|^\\W*(archived|discontinued|deprecated|unmaintained)\\W"
+                                                        "|[-:|]\\s*(archived|discontinued|deprecated|unmaintained)\\W*$"),
+                                         QRegularExpression::CaseInsensitiveOption);
+    return said.match(hit.value(QStringLiteral("title")).toString()).hasMatch();
+}
+
+void leaveOutPutAway(QVariantList* entries)
+{
+    entries->removeIf([](const QVariant& entry) { return putAway(hitOf(entry)); });
 }
 
 bool isQuiet(const QVariantMap& hit, qint64 now)
@@ -191,11 +199,24 @@ QVariantList settle(const QList<Shelf>& shelves, const std::function<bool(const 
         if (kept.size() < shelf.least)
             continue;
         used.unite(mine);
+        QString reason = shelf.reason;
+        // One reason for all of them is said once, above them, and each has room for what it is.
+        const QVariantMap first = kept.isEmpty() ? QVariantMap() : kept.first().toMap();
+        const QString same = first.value(QStringLiteral("why")).toString();
+        if (kept.size() > 1 && !same.isEmpty() &&
+            std::all_of(kept.cbegin(), kept.cend(), [&same](const QVariant& entry) { return !hitOf(entry).isEmpty() && entry.toMap().value(QStringLiteral("why")).toString() == same; })) {
+            reason = first.value(QStringLiteral("together"), same).toString();
+            for (QVariant& entry : kept) {
+                QVariantMap row = entry.toMap();
+                row.insert(QStringLiteral("why"), QString());
+                entry = row;
+            }
+        }
         QVariantMap section = shelf.extra;
         section.insert(QStringLiteral("key"), shelf.key);
         section.insert(QStringLiteral("form"), shelf.form);
         section.insert(QStringLiteral("title"), shelf.title);
-        section.insert(QStringLiteral("reason"), shelf.reason);
+        section.insert(QStringLiteral("reason"), reason);
         section.insert(QStringLiteral("more"), shelf.more);
         section.insert(QStringLiteral("items"), kept);
         page.append(section);
@@ -203,22 +224,85 @@ QVariantList settle(const QList<Shelf>& shelves, const std::function<bool(const 
     return page;
 }
 
+Shelf again(const QVariantMap& section, Shelf shelf)
+{
+    shelf.extra = section;
+    const auto take = [&shelf](const char* key) { return shelf.extra.take(QLatin1String(key)); };
+    shelf.key = take("key").toString();
+    shelf.form = take("form").toString();
+    shelf.title = take("title").toString();
+    shelf.reason = take("reason").toString();
+    shelf.more = take("more").toBool();
+    shelf.entries = take("items").toList();
+    return shelf;
+}
+
+bool samePage(const QVariantList& one, const QVariantList& other)
+{
+    const auto said = [](const QVariantList& page) {
+        QList<QStringList> out;
+        for (const QVariant& value : page) {
+            const QVariantMap section = value.toMap();
+            QStringList row{ section.value(QStringLiteral("key")).toString(), section.value(QStringLiteral("instanceId")).toString() };
+            for (const QVariant& item : section.value(QStringLiteral("items")).toList()) {
+                const QVariantMap map = item.toMap();
+                const QVariantMap hit = hitOf(item);
+                // A collection, a creator and a kind have an ID or a key of their own.
+                row.append(!hit.isEmpty() ? hit.value(QStringLiteral("id")).toString() : map.contains(QStringLiteral("id")) ? map.value(QStringLiteral("id")).toString() : map.value(QStringLiteral("key")).toString());
+            }
+            out.append(row);
+        }
+        return out;
+    };
+    return said(one) == said(other);
+}
+
+QVariantList without(const QVariantList& sections, const QSet<QString>& people)
+{
+    QVariantList out;
+    for (const QVariant& value : sections) {
+        QVariantMap section = value.toMap();
+        const QVariantList items = section.value(QStringLiteral("items")).toList();
+        QVariantList left;
+        for (const QVariant& item : items) {
+            const QVariantList because = item.toMap().value(QStringLiteral("people")).toList();
+            if (std::none_of(because.cbegin(), because.cend(), [&people](const QVariant& one) { return people.contains(one.toMap().value(QStringLiteral("id")).toString()); }))
+                left.append(item);
+        }
+        if (left.isEmpty() && !items.isEmpty())
+            continue;
+        if (left.size() < items.size())
+            section.insert(QStringLiteral("items"), left);
+        out.append(section);
+    }
+    return out;
+}
+
 QVariantList lead(const QVariantList& picked, const QList<Shelf>& from, const std::function<bool(const QVariantMap& hit)>& have, int most)
 {
     QVariantList out;
     QSet<QString> used;
     QSet<QString> makers;
-    const auto take = [&](const QVariant& entry) {
+    // Everything up here says why it is here. What its own shelf left unsaid, the shelf says.
+    const auto take = [&](const QVariant& entry, const Shelf& shelf) {
         const QVariantMap hit = hitOf(entry);
         if (out.size() >= most || hit.isEmpty() || !pictured(hit) || used.contains(sameName(hit)) || makers.contains(makerOf(hit)) || have(hit))
             return false;
         used.insert(sameName(hit));
         makers.insert(makerOf(hit));
-        out.append(entry);
+        QVariantMap row = entry.toMap();
+        if (row.value(QStringLiteral("why")).toString().isEmpty())
+            row.insert(QStringLiteral("why"), shelf.reason);
+        // Whose mods it goes with, and which version it was found for.
+        for (const QString& key : { QStringLiteral("instanceId"), QStringLiteral("version"), QStringLiteral("loader") }) {
+            if (const QString said = shelf.extra.value(key).toString(); !said.isEmpty())
+                row.insert(key, said);
+        }
+        out.append(row);
         return true;
     };
     for (const QVariant& entry : picked)
-        take(entry);
+        take(entry, {});
     // One from each shelf in turn, so the five are not five of the same.
     QList<qsizetype> at(from.size(), 0);
     bool moved = true;
@@ -226,7 +310,7 @@ QVariantList lead(const QVariantList& picked, const QList<Shelf>& from, const st
         moved = false;
         for (qsizetype i = 0; i < from.size() && out.size() < most; i++) {
             while (at[i] < from.at(i).entries.size()) {
-                if (take(from.at(i).entries.at(at[i]++))) {
+                if (take(from.at(i).entries.at(at[i]++), from.at(i))) {
                     moved = true;
                     break;
                 }

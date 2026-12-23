@@ -28,8 +28,10 @@ Dialog {
     // How many files are still to be fetched by hand; it counts down as Portal finds them.
     readonly property int toFetch: phase === "byHand" ? Math.max(1, rows.filter(one => one.state !== "found").length) : 1
     readonly property int coming: JoinMods.fetchable + JoinMods.byHand
-    // Only an instance is missing, and nothing has to be fetched or asked for.
+    // Nothing has to be fetched or asked for: an instance is missing, or it needs the world's build of the loader.
     readonly property bool onlyInstance: coming === 0 && JoinMods.notListed === 0 && JoinMods.unknown === 0
+    readonly property bool loaderMoves: JoinMods.loaderNow.length > 0
+    readonly property string loaderWords: loaderMoves ? " " + qsTr("%1 becomes %2 there.").arg(JoinMods.loaderNow).arg(JoinMods.loaderThen) : ""
     readonly property bool canGoAsIs: JoinMods.chosen.length > 0 && (shownPhase === "offer" || shownPhase === "failed" || shownPhase === "asking")
     readonly property bool listed: (phase === "offer" || phase === "byHand") && rows.length > 0
     // The words stay up while the window fades out, when there is nothing behind it any more.
@@ -52,7 +54,7 @@ Dialog {
     onClosed: if (JoinMods.phase.length > 0) JoinMods.turnBack()
 
     function modCount(n) {
-        return n === 1 ? qsTr("1 mod") : qsTr("%1 mods").arg(n)
+        return qsTr("%Ln mods", "", n)
     }
 
     function whereWords(row) {
@@ -71,12 +73,13 @@ Dialog {
     width: Math.min(560, parent ? parent.width - 48 : 560)
     title: shownPhase === "asking" ? qsTr("Looking at what %1 runs").arg(place)
          : shownPhase === "getting" ? qsTr("Getting ready for %1").arg(place)
-         : shownPhase === "byHand" ? (toFetch === 1 ? qsTr("One mod has to be downloaded by you") : qsTr("%1 mods have to be downloaded by you").arg(toFetch))
+         : shownPhase === "byHand" ? qsTr("%Ln mods have to be downloaded by you", "", toFetch)
          : shownPhase === "failed" ? qsTr("The mods are not all here yet")
          : coming > 0 ? qsTr("%1 runs mods you don't have").arg(place)
          : JoinMods.unknown > 0 ? qsTr("The mod sites could not be asked")
          : JoinMods.notListed === 1 ? qsTr("Portal can't get a mod of %1").arg(place)
          : JoinMods.notListed > 0 ? qsTr("Portal can't get the mods of %1").arg(place)
+         : !JoinMods.targetNew ? qsTr("%1 has changed").arg(place)
          : qsTr("%1 needs another instance").arg(place)
     subtitle: shownPhase === "asking" ? qsTr("It runs %1. Portal is asking Modrinth and CurseForge for the mods you don't have.").arg(JoinMods.game)
             : shownPhase === "getting" ? qsTr("The game starts by itself when everything is here. Your own instances stay as they are.")
@@ -84,10 +87,11 @@ Dialog {
             : shownPhase === "byHand" ? qsTr("Their authors only allow downloads from CurseForge itself. Open each page and download the file; Portal finds it in your Downloads folder and goes on by itself.")
             : shownPhase === "failed" ? JoinMods.problem
             : coming > 0 ? (JoinMods.targetNew ? qsTr("It runs %1. Portal can put the same mods into an instance of its own, \"%2\". Your other instances stay as they are.").arg(JoinMods.game).arg(JoinMods.target)
-                                               : qsTr("It runs %1, and something changed since you played it last. Portal brings \"%2\" up to date. Your other instances stay as they are.").arg(JoinMods.game).arg(JoinMods.target))
+                                               : qsTr("It runs %1, and something changed since you last played there. Portal brings \"%2\" up to date.").arg(JoinMods.game).arg(JoinMods.target) + loaderWords + " " + qsTr("Your other instances stay as they are."))
             : JoinMods.unknown > 0 ? qsTr("Modrinth or CurseForge did not answer, so Portal can't say where these mods come from.")
             : JoinMods.notListed === 1 ? qsTr("Neither Modrinth nor CurseForge lists the mod it needs. Ask %1 where it comes from.").arg(asked)
             : JoinMods.notListed > 0 ? qsTr("Neither Modrinth nor CurseForge lists them. Ask %1 where they come from.").arg(asked)
+            : !JoinMods.targetNew ? qsTr("Something changed since you last played there. Portal brings \"%1\" up to date.").arg(JoinMods.target) + loaderWords
             : qsTr("It runs %1. Portal makes an instance for it, \"%2\", and takes you there.").arg(JoinMods.game).arg(JoinMods.target)
 
     Column {
@@ -153,9 +157,8 @@ Dialog {
                 elide: Text.ElideNone
                 lineHeight: 1.3
                 text: JoinMods.notListed > 0
-                      ? (JoinMods.notListed === 1 ? qsTr("1 of them is on neither Modrinth nor CurseForge, and Portal doesn't fetch what they don't list. You may not get in without it. Ask %1 for it.").arg(dialog.asked)
-                                                  : qsTr("%1 of them are on neither Modrinth nor CurseForge, and Portal doesn't fetch what they don't list. You may not get in without them. Ask %2 for them.").arg(JoinMods.notListed).arg(dialog.asked))
-                      : (JoinMods.unknown === 1 ? qsTr("1 of them could not be looked up, because a mod site did not answer.") : qsTr("%1 of them could not be looked up, because a mod site did not answer.").arg(JoinMods.unknown))
+                      ? qsTr("%Ln of them are on neither Modrinth nor CurseForge, and Portal doesn't fetch what they don't list. You may not get in without them. Ask %1 for them.", "", JoinMods.notListed).arg(dialog.asked)
+                      : qsTr("%Ln of them could not be looked up, because a mod site did not answer.", "", JoinMods.unknown)
             }
         }
 
@@ -177,8 +180,8 @@ Dialog {
             visible: dialog.listed
             width: parent.width
             // Whole rows, and half of one more as a sign that there are more.
-            readonly property int fits: Math.max(3, Math.floor(((dialog.parent ? dialog.parent.height : 720) - 440) / 44))
-            height: visible ? (count <= fits ? count * 44 : fits * 44 + 22) : 0
+            readonly property int fits: Math.max(3, Math.floor(((dialog.parent ? dialog.parent.height : 720) - 440) / 52))
+            height: visible ? (count <= fits ? count * 52 : fits * 52 + 26) : 0
             clip: true
             boundsBehavior: Flickable.StopAtBounds
             model: dialog.listed ? dialog.rows : []
@@ -187,8 +190,8 @@ Dialog {
             Accessible.role: Accessible.List
             Accessible.name: qsTr("Mods of %1").arg(dialog.place)
 
-            Keys.onDownPressed: contentY = Math.min(contentY + 44, Math.max(0, contentHeight - height))
-            Keys.onUpPressed: contentY = Math.max(0, contentY - 44)
+            Keys.onDownPressed: contentY = Math.min(contentY + 52, Math.max(0, contentHeight - height))
+            Keys.onUpPressed: contentY = Math.max(0, contentY - 52)
 
             SmoothWheel {
                 flickable: list
@@ -212,7 +215,7 @@ Dialog {
                 readonly property bool stuck: !manual && (modelData.where === "notListed" || modelData.where === "unknown")
 
                 width: list.width - (list.contentHeight > list.height ? 14 : 0)
-                height: 44
+                height: 52
                 opacity: skipped ? 0.4 : 1
                 Behavior on opacity {
                     enabled: !Theme.reduceMotion
@@ -223,29 +226,29 @@ Dialog {
 
                 PixelGlyph {
                     y: 8
-                    width: 28
-                    height: 28
-                    cornerRadius: 7
+                    width: 36
+                    height: 36
+                    cornerRadius: 8
                     name: row.label
                 }
                 Label {
-                    x: 40
-                    y: 4
-                    width: parent.width - 40 - end.width - 10
+                    x: 50
+                    y: 6
+                    width: parent.width - 50 - end.width - 10
                     text: row.label
                     role: "strong"
                 }
                 Label {
                     id: under
-                    x: 40
-                    y: 23
-                    width: parent.width - 40 - end.width - 10
+                    x: 50
+                    y: 27
+                    width: parent.width - 50 - end.width - 10
                     role: "small"
                     color: row.stuck ? Theme.warning : Theme.textMuted
                     text: row.manual ? (row.found ? qsTr("Found in your Downloads folder") : row.modelData.name)
                                      : [dialog.whereWords(row.modelData),
                                         row.modelData.have.length > 0 ? qsTr("you have %1, the world %2").arg(row.modelData.have).arg(row.modelData.version || qsTr("another build")) : row.modelData.version,
-                                        row.skipped ? qsTr("left out") : row.modelData.looks ? qsTr("optional") : ""].filter(t => t.length > 0).join(" · ")
+                                        row.skipped ? qsTr("left out") : row.modelData.looks ? qsTr("optional") : ""].filter(t => t.length > 0).join(", ")
                 }
                 Row {
                     id: end
@@ -293,7 +296,7 @@ Dialog {
 
                 Label {
                     width: parent.width
-                    text: JoinMods.looks === 1 ? qsTr("Also the optional mod") : qsTr("Also the %1 optional mods").arg(JoinMods.looks)
+                    text: qsTr("Also the %Ln optional mods", "", JoinMods.looks)
                     role: "strong"
                 }
                 Label {
@@ -358,7 +361,7 @@ Dialog {
             variant: "primary"
             iconName: JoinMods.fetchable === 0 && dialog.coming > 0 ? "arrow-right" : "download"
             // Nothing comes by itself: the press only leads to the pages, and says so.
-            text: dialog.coming === 0 ? (dialog.carried ? qsTr("Make it and play") : qsTr("Make it and join")) : JoinMods.fetchable === 0 ? (dialog.coming === 1 ? qsTr("Show the download page") : qsTr("Show the download pages"))
+            text: dialog.coming === 0 ? (JoinMods.targetNew ? (dialog.carried ? qsTr("Make it and play") : qsTr("Make it and join")) : dialog.carried ? qsTr("Update it and play") : qsTr("Update it and join")) : JoinMods.fetchable === 0 ? (dialog.coming === 1 ? qsTr("Show the download page") : qsTr("Show the download pages"))
                                                              : qsTr("Get %1, %2").arg(dialog.modCount(dialog.coming)).arg(Social.bytes(JoinMods.bytes))
             onClicked: JoinMods.get()
         }

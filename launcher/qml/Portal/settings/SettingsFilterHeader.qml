@@ -17,9 +17,8 @@ Item {
         text: {
             const n = header.shown
             if (SettingsUi.searching)
-                return n === 1 ? qsTr("1 setting matches \"%1\"").arg(SettingsUi.settledQuery.trim())
-                               : qsTr("%1 settings match \"%2\"").arg(n).arg(SettingsUi.settledQuery.trim())
-            return n === 1 ? qsTr("1 setting differs from its default") : qsTr("%1 settings differ from their defaults").arg(n)
+                return qsTr("%Ln settings match \"%1\"", "", n).arg(SettingsUi.settledQuery.trim())
+            return qsTr("%Ln settings differ from their defaults", "", n)
         }
         color: Theme.textMuted
     }

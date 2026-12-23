@@ -297,6 +297,7 @@ bool AccountData::resumeStateFromV3(QJsonObject data)
     }
 
     if (type == AccountType::MSA) {
+        sealedAs = data.value("sealed-as").toString();
         auto clientIDV = data.value("msa-client-id");
         if (clientIDV.isString()) {
             msaClientID = clientIDV.toString();
@@ -330,6 +331,8 @@ QJsonObject AccountData::saveState() const
     if (type == AccountType::MSA) {
         output["type"] = "MSA";
         output["msa-client-id"] = msaClientID;
+        if (!sealedAs.isEmpty())
+            output["sealed-as"] = sealedAs;
         tokenToJSONV3(output, msaToken, "msa");
         tokenToJSONV3(output, userToken, "utoken");
         tokenToJSONV3(output, mojangservicesToken, "xrp-mc");

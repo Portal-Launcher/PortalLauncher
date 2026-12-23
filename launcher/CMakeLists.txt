@@ -26,8 +26,14 @@ set(CORE_SOURCES
     MMCZip.cpp
     archive/ArchiveReader.cpp
     archive/ArchiveReader.h
+    archive/ArchiveRules.cpp
+    archive/ArchiveRules.h
     archive/ArchiveWriter.cpp
     archive/ArchiveWriter.h
+    archive/Staging.cpp
+    archive/Staging.h
+    archive/Unpack.cpp
+    archive/Unpack.h
     archive/ExportTree.cpp
     archive/ExportTree.h
     archive/ExportToZipTask.cpp
@@ -49,6 +55,12 @@ set(CORE_SOURCES
     PlayStats.cpp
     InstanceCfgRules.h
     InstanceCfgRules.cpp
+    SecretScan.h
+    SecretScan.cpp
+    PrivateServers.h
+    PrivateServers.cpp
+    ExportSift.h
+    ExportSift.cpp
     InstanceImportTask.h
     InstanceImportTask.cpp
 
@@ -84,12 +96,19 @@ set(CORE_SOURCES
     # Portal starting itself again
     Restart.h
     Restart.cpp
+    SystemWords.h
+    $<$<PLATFORM_ID:Linux>:LinuxDesktop.cpp>
+    LinuxDesktop.h
 
     # Damaged settings files are copied aside before anything writes over them
     KeptFile.h
     KeptFile.cpp
     SetAside.h
     SetAside.cpp
+
+    # Sign-ins and keys, sealed for the Windows user
+    SealedStore.h
+    SealedStore.cpp
 
     Result.h
     Handle.h
@@ -119,7 +138,7 @@ set(CORE_SOURCES
     # Assertion helper
     AssertHelpers.h
 )
-if (UNIX AND NOT CYGWIN AND NOT APPLE)
+if (UNIX AND NOT CYGWIN)
     set(CORE_SOURCES
     ${CORE_SOURCES}
 
@@ -152,6 +171,7 @@ set(NET_SOURCES
     net/PasteUpload.cpp
     net/PasteUpload.h
     net/Sink.h
+    net/SizeValidator.h
     net/Validator.h
     net/HeaderProxy.h
     net/RawHeaderProxy.h
@@ -363,6 +383,12 @@ set(MINECRAFT_SOURCES
     minecraft/WorldFiles.h
     minecraft/WorldBackup.h
     minecraft/WorldBackup.cpp
+    minecraft/WorldEdit.h
+    minecraft/WorldEdit.cpp
+    shots/ShotBook.h
+    shots/ShotBook.cpp
+    shots/ShotLog.h
+    shots/ShotLog.cpp
     minecraft/WorldList.h
     minecraft/WorldList.cpp
     minecraft/WorldTasks.h
@@ -443,6 +469,8 @@ set(RUNTIME_SOURCES
     minecraft/AgentWorld.h
     minecraft/RuntimeLaunch.cpp
     minecraft/RuntimeLaunch.h
+    minecraft/runtime/AgentJar.cpp
+    minecraft/runtime/AgentJar.h
     minecraft/runtime/Benchmark.cpp
     minecraft/runtime/Benchmark.h
     minecraft/runtime/BisectPlanner.cpp
@@ -684,6 +712,8 @@ set(MODRINTH_SOURCES
     modplatform/modrinth/shared/ModrinthSharedJoinTask.h
     modplatform/modrinth/shared/ModrinthSharedPublishTask.cpp
     modplatform/modrinth/shared/ModrinthSharedPublishTask.h
+    modplatform/modrinth/shared/PackQuestion.cpp
+    modplatform/modrinth/shared/PackQuestion.h
     modplatform/modrinth/shared/ModrinthSharedSettle.cpp
     modplatform/modrinth/shared/ModrinthSharedSettle.h
     modplatform/modrinth/shared/ModrinthSharedSyncTask.cpp
@@ -762,6 +792,8 @@ set(LINKEXE_SOURCES
 set(PRISMUPDATER_SOURCES
     updater/UpdateManifest.h
     updater/UpdateTagFilter.h
+    updater/AppImageFile.h
+    updater/AppImageFile.cpp
     updater/prismupdater/PrismUpdater.h
     updater/prismupdater/PrismUpdater.cpp
     updater/prismupdater/UpdaterDialogs.h
@@ -787,10 +819,18 @@ set(PRISMUPDATER_SOURCES
     # Zip
     MMCZip.h
     MMCZip.cpp
+    SafeNames.h
+    SafeNames.cpp
     archive/ArchiveReader.cpp
     archive/ArchiveReader.h
+    archive/ArchiveRules.cpp
+    archive/ArchiveRules.h
     archive/ArchiveWriter.cpp
     archive/ArchiveWriter.h
+    archive/Staging.cpp
+    archive/Staging.h
+    archive/Unpack.cpp
+    archive/Unpack.h
 
     # Time
     MMCTime.h
@@ -1033,6 +1073,8 @@ SET(LAUNCHER_SOURCES
     # log utils
     logs/AnonymizeLog.cpp
     logs/AnonymizeLog.h
+    logs/AnonymizeLogTask.cpp
+    logs/AnonymizeLogTask.h
 
     # GUI - windows
     ui/MainWindow.h
@@ -1119,6 +1161,10 @@ SET(LAUNCHER_SOURCES
     portalaccount/KeeperHost.h
     portalaccount/SharedWorld.cpp
     portalaccount/SharedWorld.h
+    portalaccount/GoogleDrive.cpp
+    portalaccount/GoogleDrive.h
+    portalaccount/Shelf.cpp
+    portalaccount/Shelf.h
     portalaccount/KeepLink.cpp
     portalaccount/KeepLink.h
     portalaccount/PeerLink.cpp
@@ -1150,10 +1196,18 @@ SET(LAUNCHER_SOURCES
     portalaccount/AccountSync.cpp
     portalaccount/PlayStats.h
     portalaccount/PlayStats.cpp
+    portalaccount/HeldWords.h
+    portalaccount/HeldWords.cpp
     portalaccount/InstallChoice.h
     portalaccount/InstallChoice.cpp
     portalaccount/PlaySession.h
     portalaccount/PlaySession.cpp
+    portalaccount/PrivatePlay.h
+    portalaccount/PrivatePlay.cpp
+    portalaccount/OldStats.h
+    portalaccount/OldStats.cpp
+    portalaccount/PcParts.h
+    portalaccount/PcParts.cpp
     portalaccount/PlayLedger.h
     portalaccount/PlayLedger.cpp
     portalaccount/StatsAgent.h
@@ -1343,6 +1397,8 @@ SET(LAUNCHER_SOURCES
     ui/dialogs/CustomMessageBox.h
     ui/dialogs/ExportInstanceDialog.cpp
     ui/dialogs/ExportInstanceDialog.h
+    ui/dialogs/ExportSiftDialog.cpp
+    ui/dialogs/ExportSiftDialog.h
     ui/dialogs/ExportPackDialog.cpp
     ui/dialogs/ExportPackDialog.h
     ui/dialogs/ExportToModListDialog.cpp
@@ -1420,6 +1476,8 @@ SET(LAUNCHER_SOURCES
     ui/shell/WindowFrame.h
     ui/shell/Gamepad.cpp
     ui/shell/Gamepad.h
+    $<$<PLATFORM_ID:Linux>:ui/shell/LinuxJoysticks.cpp>
+    ui/shell/LinuxJoysticks.h
     ui/shell/ShellBin.cpp
     ui/shell/ShellBin.h
     ui/shell/ActivityLedger.cpp
@@ -1687,6 +1745,10 @@ SET(LAUNCHER_SOURCES
     ui/shell/InstanceGoodSets.h
     ui/shell/InstanceGame.cpp
     ui/shell/InstanceGame.h
+    ui/shell/ServerCopies.cpp
+    ui/shell/ServerCopies.h
+    ui/shell/ExportSecrets.cpp
+    ui/shell/ExportSecrets.h
     ui/shell/InstanceExportFiles.cpp
     ui/shell/InstanceExportFiles.h
     ui/shell/InstanceTransfer.cpp
@@ -1751,6 +1813,12 @@ set(LAUNCHER_SOURCES
     portalsocial/HelpReport.h
     portalsocial/PackChanges.cpp
     portalsocial/PackChanges.h
+    portalsocial/PackLive.cpp
+    portalsocial/PackLive.h
+    portalsocial/HelpNotes.cpp
+    portalsocial/HelpNotes.h
+    portalsocial/RunNotes.cpp
+    portalsocial/RunNotes.h
     portalsocial/PackState.cpp
     portalsocial/PackState.h
     portalsocial/ShareNotes.cpp
@@ -1927,6 +1995,8 @@ set(LAUNCHER_SOURCES
     ui/shell/UpdatesBackend.h
     notices/NoticeBook.cpp
     notices/NoticeBook.h
+    ui/shell/DesktopNote.cpp
+    ui/shell/DesktopNote.h
     ui/shell/NoticesBackend.cpp
     ui/shell/NoticesBackend.h
     # A world that friends carry on for each other
@@ -1936,6 +2006,8 @@ set(LAUNCHER_SOURCES
     worldkeep/KeepTalk.h
     worldkeep/KeptWorld.cpp
     worldkeep/KeptWorld.h
+    worldkeep/Vault.cpp
+    worldkeep/Vault.h
     worldkeep/WorldSave.cpp
     worldkeep/WorldSave.h
     # What takes up space in a world, and its map
@@ -1971,6 +2043,8 @@ set(LAUNCHER_SOURCES
     worldtest/TrialVerdict.h
     worldtest/WorldTrial.cpp
     worldtest/WorldTrial.h
+    ui/shell/WorldMove.cpp
+    ui/shell/WorldMove.h
     ui/shell/WorldMapImages.cpp
     ui/shell/WorldMapImages.h
     ui/shell/WorldSpaceBackend.cpp
@@ -1991,6 +2065,8 @@ set(LAUNCHER_SOURCES
     crashfix/CrashHunt.h
     crashfix/CrashLadder.cpp
     crashfix/CrashLadder.h
+    crashfix/SecretShapes.cpp
+    crashfix/SecretShapes.h
     crashfix/LogScrub.cpp
     crashfix/LogScrub.h
     crashfix/ModHold.cpp
@@ -2045,8 +2121,12 @@ set(LAUNCHER_SOURCES
     discover/FrontPicks.h
     discover/FrontPlan.cpp
     discover/FrontPlan.h
+    discover/ReviewWords.cpp
+    discover/ReviewWords.h
     ui/shell/CreatorsBackend.cpp
     ui/shell/CreatorsBackend.h
+    ui/shell/ReviewsBackend.cpp
+    ui/shell/ReviewsBackend.h
     ui/shell/StorefrontBackend.cpp
     ui/shell/StorefrontBackend.h
 )
@@ -2104,6 +2184,7 @@ file(GLOB_RECURSE PORTAL_QML_FILES CONFIGURE_DEPENDS RELATIVE "${PORTAL_QML_SOUR
     "${PORTAL_QML_SOURCE_DIR}/*.ttf"
     "${PORTAL_QML_SOURCE_DIR}/*.png"
     "${PORTAL_QML_SOURCE_DIR}/*.webp"
+    "${PORTAL_QML_SOURCE_DIR}/*.jpg"
     "${PORTAL_QML_SOURCE_DIR}/*.qsb"
 )
 list(SORT PORTAL_QML_FILES)
@@ -2165,15 +2246,69 @@ if(${Launcher_USE_PCH})
     )
 endif()
 
+######## Translations ########
+# Every language Portal keeps its own file for (i18n/launcher/<code>.ts, see i18n/README.md) is compiled with lrelease
+# and built into the launcher, so the language that fits the PC is there from the very first window, with nothing to
+# download and nothing to choose at install. Only the one in use is ever read: a .qm is opened when its language is
+# picked. Languages that are not Portal's own yet come from Prism Launcher's translations, fetched one at a time when
+# somebody picks one (translations/TranslationsModel.cpp). It goes in the same way as the other resources (a .qrc
+# compiled into Launcher_logic and named in main.cpp), so it needs no target of its own.
+set(PORTAL_I18N_DIR "${CMAKE_SOURCE_DIR}/i18n")
+set(PORTAL_QM_DIR "${CMAKE_CURRENT_BINARY_DIR}/i18n")
+file(GLOB PORTAL_TS_FILES CONFIGURE_DEPENDS "${PORTAL_I18N_DIR}/launcher/*.ts")
+set(PORTAL_I18N_QRC "<RCC>\n    <qresource prefix=\"/i18n\">\n")
+foreach(ts ${PORTAL_TS_FILES})
+    get_filename_component(code "${ts}" NAME_WE)
+    set(qm "${PORTAL_QM_DIR}/launcher/${code}.qm")
+    add_custom_command(OUTPUT "${qm}"
+        COMMAND Qt6::lrelease -silent -nounfinished "${ts}" -qm "${qm}"
+        DEPENDS "${ts}" Qt6::lrelease
+        COMMENT "Compiling the ${code} translation"
+        VERBATIM)
+    string(APPEND PORTAL_I18N_QRC "        <file alias=\"launcher/${code}.qm\">${qm}</file>\n")
+endforeach()
+
+# Qt's own words for each of those languages (the buttons of a message box, a file dialog's labels, the browser's menu
+# on a project page), from the Qt this build uses. Portal ships no translations folder, so they are built in too.
+file(READ "${PORTAL_I18N_DIR}/languages.json" PORTAL_LANGUAGES_JSON)
+string(JSON PORTAL_LANGUAGE_COUNT LENGTH "${PORTAL_LANGUAGES_JSON}" languages)
+math(EXPR PORTAL_LANGUAGE_LAST "${PORTAL_LANGUAGE_COUNT} - 1")
+set(PORTAL_QT_QM_COUNT 0)
+set(PORTAL_QT_TRANSLATIONS "${QT6_INSTALL_PREFIX}/${QT6_INSTALL_TRANSLATIONS}")
+foreach(index RANGE ${PORTAL_LANGUAGE_LAST})
+    string(JSON code GET "${PORTAL_LANGUAGES_JSON}" languages ${index} code)
+    string(JSON kind ERROR_VARIABLE no_kind GET "${PORTAL_LANGUAGES_JSON}" languages ${index} launcher)
+    if(NOT kind STREQUAL "bundled" OR code STREQUAL "en_US")
+        continue()
+    endif()
+    foreach(module qtbase qtdeclarative qtwebengine)
+        if(EXISTS "${PORTAL_QT_TRANSLATIONS}/${module}_${code}.qm")
+            string(APPEND PORTAL_I18N_QRC "        <file alias=\"qt/${module}_${code}.qm\">${PORTAL_QT_TRANSLATIONS}/${module}_${code}.qm</file>\n")
+            math(EXPR PORTAL_QT_QM_COUNT "${PORTAL_QT_QM_COUNT} + 1")
+        endif()
+    endforeach()
+endforeach()
+message(STATUS "Translations: ${PORTAL_LANGUAGE_COUNT} languages known, ${PORTAL_QT_QM_COUNT} of Qt's own files built in")
+
+string(APPEND PORTAL_I18N_QRC "        <file alias=\"languages.json\">${PORTAL_I18N_DIR}/languages.json</file>\n")
+string(APPEND PORTAL_I18N_QRC "        <file alias=\"status.json\">${PORTAL_I18N_DIR}/launcher/status.json</file>\n")
+string(APPEND PORTAL_I18N_QRC "    </qresource>\n</RCC>\n")
+portal_write_if_changed("${PORTAL_QM_DIR}/portal_i18n.qrc" "${PORTAL_I18N_QRC}")
+qt_add_resources(LAUNCHER_RESOURCES "${PORTAL_QM_DIR}/portal_i18n.qrc")
+
 ####### Targets ########
 
 # Add executable
 add_library(Launcher_logic STATIC ${LOGIC_SOURCES} ${LAUNCHER_SOURCES} ${LAUNCHER_RESOURCES})
 target_include_directories(Launcher_logic PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_definitions(Launcher_logic PUBLIC LAUNCHER_APPLICATION)
+
 # PortalStatsAgentHash.h: the SHA-256 of the stats agent this build ships (libraries/portal-stats-agent)
 target_include_directories(Launcher_logic PRIVATE "${PORTAL_STATS_AGENT_HASH_DIR}")
 add_dependencies(Launcher_logic portal-stats-agent-hash)
+# PortalAgentHash.h: the same for the agent (libraries/portal-agent)
+target_include_directories(Launcher_logic PRIVATE "${PORTAL_AGENT_HASH_DIR}")
+add_dependencies(Launcher_logic portal-agent-hash)
 
 if(${Launcher_USE_PCH})
     target_precompile_headers(Launcher_logic PRIVATE ${PRECOMPILED_HEADERS})
@@ -2286,12 +2421,15 @@ if(TARGET LibDataChannel::LibDataChannel)
     # Public: the class in PeerLink.h has more in it with the library.
     target_compile_definitions(Launcher_logic PUBLIC PORTAL_PEER_LINK)
 endif()
+if(Launcher_SOURCE_UPDATES)
+    target_compile_definitions(Launcher_logic PUBLIC PORTAL_SOURCE_UPDATES)
+endif()
 if(TARGET Qt6::WebEngineQuick)
     target_link_libraries(Launcher_logic Qt6::WebEngineQuick)
 endif()
 if(WIN32)
     # window frame of the main window, and the adapter list and registry of the runtime
-    target_link_libraries(Launcher_logic dwmapi dxgi advapi32 crypt32)
+    target_link_libraries(Launcher_logic dwmapi dxgi pdh advapi32 crypt32)
 endif()
 if(Launcher_UI_DRIVER)
     # The driver feeds events in through Qt's platform interface.
@@ -2323,6 +2461,7 @@ if(APPLE)
         "-framework Carbon"
         "-framework Foundation"
         "-framework ApplicationServices"
+        "-framework IOKit"
     )
     if(Launcher_ENABLE_UPDATER)
         target_link_libraries(Launcher_logic ${SPARKLE_FRAMEWORK})

@@ -45,7 +45,7 @@ Item {
                 : step.job.phase === "linking" || step.job.phase === "done" ? qsTr("Creating the invite link")
                 : step.failed ? qsTr("Upload stopped")
                 : step.job.phase === "cancelled" ? qsTr("Upload cancelled")
-                : step.job.fileCount === 0 ? qsTr("Publishing the pack") : Format.count(step.job.fileCount, qsTr("Uploading 1 file"), qsTr("Uploading %1 files"))
+                : step.job.fileCount === 0 ? qsTr("Publishing the pack") : qsTr("Uploading %Ln files", "", step.job.fileCount)
             role: "heading"
             color: step.failed ? Theme.danger : Theme.text
         }
@@ -72,7 +72,7 @@ Item {
 
         Label {
             y: 54
-            text: qsTr("%1 of %2 files").arg(step.job.doneCount).arg(step.job.fileCount) + (step.job.total > 0 ? "  /  " + Social.bytes(step.job.total) : "")
+            text: qsTr("%1 of %2 files").arg(step.job.doneCount).arg(step.job.fileCount) + (step.job.total > 0 ? ", " + Social.bytes(step.job.total) : "")
             role: "small"
             tabular: true
             color: Theme.textMuted
@@ -242,14 +242,6 @@ Item {
                             size: 14
                         }
                     }
-                    Rectangle {
-                        anchors.centerIn: parent
-                        visible: file.status === "waiting"
-                        width: 5
-                        height: 5
-                        radius: 2.5
-                        color: Theme.textDisabled
-                    }
                 }
                 Label {
                     x: 40
@@ -295,7 +287,7 @@ Item {
             anchors.right: cancel.left
             anchors.rightMargin: 12
             anchors.verticalCenter: parent.verticalCenter
-            text: (step.job.skippedDisabled > 0 ? Format.count(step.job.skippedDisabled, qsTr("1 disabled mod is left out."), qsTr("%1 disabled mods are left out.")) + " " : "") + (step.failed ? qsTr("Nothing is shared until the upload finishes.") : qsTr("You can close this window. The upload carries on."))
+            text: (step.job.skippedDisabled > 0 ? qsTr("%Ln disabled mods are left out.", "", step.job.skippedDisabled) + " " : "") + (step.failed ? qsTr("Nothing is shared until the upload finishes.") : qsTr("You can close this window. The upload carries on."))
             role: "small"
             color: Theme.textMuted
         }

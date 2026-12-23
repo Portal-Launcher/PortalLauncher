@@ -7,11 +7,14 @@
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QThreadPool>
 #include <QtEndian>
 
 #include <algorithm>
 #include <atomic>
+#include <cmath>
 #include <filesystem>
+#include <memory>
 
 #include "worldspace/ChunkLook.h"
 #include "worldspace/MapBook.h"
@@ -244,7 +247,7 @@ class WorldSpaceTest : public QObject {
         std::error_code code;
         std::filesystem::create_hard_link(path.toStdString(), twin.toStdString(), code);
         if (!code) {
-            QCOMPARE(packRegion(path, &saved), Packing::LeftAlone);
+            QCOMPARE(packRegion(path, &saved), Packing::Guarded);
             QVERIFY(QFile::remove(twin));
         }
         const QDateTime when = QFileInfo(path).lastModified();
@@ -507,6 +510,127 @@ class WorldSpaceTest : public QObject {
         QVERIFY(!book.outline(0, regionFile(dir.filePath("region/r.5.5.mca"))));
     }
 
+    // The list of files alone puts a world on the map, and whatever is known later takes its place.
+    void shapeWithoutOpening()
+    {
+        QTemporaryDir cache;
+        MapBook book(cache.path());
+        RegionFile file;
+        file.place = { 0, 0 };
+        file.path = QStringLiteral("nowhere/r.0.0.mca");
+        file.size = 4096;
+        QVERIFY(!book.sketch(0, file));
+        file.size = 6 * 1024 * 1024;
+        QVERIFY(book.sketch(0, file));
+        QVERIFY(!book.sketch(0, file));
+        QCOMPARE(qAlpha(book.tile(0, Layer::Land, 0, 0, 0).pixel(200, 200)), 255);
+        QVERIFY(!book.tile(0, Layer::Size, 3, 0, 0).isNull());
+        // Its true edge comes over it.
+        QTemporaryDir dir;
+        const QString path = dir.filePath("region/r.0.0.mca");
+        writeRegion(path, { { 0, chunk("minecraft:sand", 2400) } });
+        QVERIFY(book.outline(0, regionFile(path)));
+        QCOMPARE(qAlpha(book.tile(0, Layer::Land, 0, 0, 0).pixel(200, 200)), 0);
+        QVERIFY(!book.sketch(0, regionFile(path)));
+    }
+
+    // A world that was drawn is all there from one file, and what that file does not say comes from the regions' own.
+    void opensAgainFromOneFile()
+    {
+        QTemporaryDir dir;
+        QTemporaryDir cache;
+        QStringList paths;
+        for (int x = 0; x < 3; x++) {
+            paths.append(dir.filePath(QStringLiteral("region/r.%1.0.mca").arg(x)));
+            writeRegion(paths.last(), { { 0, chunk("minecraft:sand", 200) }, { 33, chunk("minecraft:stone", 20, 30) } });
+        }
+        QImage before;
+        {
+            MapBook book(cache.path());
+            Blocks blocks;
+            for (const QString& path : std::as_const(paths))
+                book.put(0, regionFile(path), lookAt(regionFile(path), blocks, nullptr));
+            // As far away as the one file goes; any closer the regions' own are asked.
+            before = book.tile(0, Layer::Size, 4, 0, 0);
+            book.save();
+        }
+        // Emptied, so an answer can only come from the one file.
+        const QString own = cache.filePath("0/0.0.map");
+        QVERIFY(QFile::exists(own));
+        writeFile(own, "");
+        {
+            MapBook book(cache.path());
+            RegionLook look;
+            QVERIFY(book.known(0, { 0, 0 }));
+            QVERIFY(!book.sketch(0, regionFile(paths.first())));
+            QVERIFY(book.recall(0, regionFile(paths.first()), &look));
+            QVERIFY(look.good);
+            QCOMPARE(look.chunks, 2);
+            QVERIFY(!look.heavy.isEmpty());
+            QCOMPARE(book.tile(0, Layer::Size, 4, 0, 0), before);
+            // A file that changed is read again, and shown as it was until then.
+            RegionFile later = regionFile(paths.at(1));
+            later.modified += 5000;
+            QVERIFY(!book.recall(0, later));
+            QVERIFY(!book.tile(0, Layer::Land, 0, 1, 0).isNull());
+        }
+        // A region whose own file is damaged shows from afar, and is read again the next time.
+        {
+            MapBook book(cache.path());
+            QVERIFY(book.known(0, { 0, 0 }));
+            QVERIFY(!book.tile(0, Layer::Land, 0, 0, 0).isNull());
+        }
+        QVERIFY(!QFile::exists(own));
+        QVERIFY(!MapBook(cache.path()).known(0, { 0, 0 }));
+        // Any length the file is cut to: no crash, and the regions' own files answer.
+        QFile one(cache.filePath("overview"));
+        QVERIFY(one.open(QIODevice::ReadOnly));
+        const QByteArray whole = one.readAll();
+        one.close();
+        for (qsizetype length = 0; length < whole.size(); length += std::max<qsizetype>(1, whole.size() / 40)) {
+            writeFile(cache.filePath("overview"), whole.first(length));
+            MapBook book(cache.path());
+            QVERIFY(book.recall(0, regionFile(paths.at(2))));
+        }
+    }
+
+    // A dimension keeps its pictures when another one outgrows it and their order changes.
+    void dimensionsKeepTheirOwn()
+    {
+        QTemporaryDir dir;
+        QTemporaryDir cache;
+        const QString path = dir.filePath("region/r.0.0.mca");
+        writeRegion(path, { { 0, chunk("minecraft:sand", 200) } });
+        {
+            MapBook book(cache.path());
+            book.setNames({ "", "DIM-1" });
+            Blocks blocks;
+            book.put(1, regionFile(path), lookAt(regionFile(path), blocks, nullptr));
+            book.save();
+        }
+        for (const bool overview : { true, false }) {
+            if (!overview)
+                QVERIFY(QFile::remove(cache.filePath("overview")));
+            MapBook book(cache.path());
+            book.setNames({ "", "dimensions/a/b", "DIM-1" });
+            QVERIFY(!book.known(1, { 0, 0 }));
+            QVERIFY(!book.recall(1, regionFile(path)));
+            QCOMPARE(book.known(2, { 0, 0 }), overview);
+            QVERIFY(book.recall(2, regionFile(path)));
+        }
+    }
+
+    void wordsSizesLikeThePages()
+    {
+        QLocale::setDefault(QLocale::c());
+        QCOMPARE(sizeWord(134025216), QStringLiteral("134 MB"));
+        QCOMPARE(sizeWord(6100000000), QStringLiteral("6.1 GB"));
+        QCOMPARE(sizeWord(3400000), QStringLiteral("3.4 MB"));
+        QCOMPARE(sizeWord(55000), QStringLiteral("55 KB"));
+        QCOMPARE(sizeWord(1), QStringLiteral("1 KB"));
+        QCOMPARE(sizeWord(0), QStringLiteral("0 KB"));
+    }
+
     void scansAndTouchesNothing()
     {
         QTemporaryDir dir;
@@ -531,6 +655,47 @@ class WorldSpaceTest : public QObject {
             QVERIFY(!scan.totals(0).heavy.isEmpty());
         }
         QCOMPARE(all(dir.path()), before);
+    }
+
+    // Closing the map waits for nobody, and what was reading ends by itself.
+    void goesAwayInTheMiddle()
+    {
+        QTemporaryDir dir;
+        QTemporaryDir cache;
+        for (int x = 0; x < 12; x++)
+            writeRegion(dir.filePath(QStringLiteral("region/r.%1.0.mca").arg(x)), { { 0, chunk("minecraft:sand", 20) } });
+        for (int turn = 0; turn < 8; turn++) {
+            auto scan = std::make_unique<WorldScan>(dir.path(), QStringList(), cache.filePath("world-maps"));
+            scan->start();
+            QTest::qWait(turn * 4);
+            if (turn % 2 == 0)
+                scan->pause();
+            scan.reset();
+        }
+        QThreadPool::globalInstance()->waitForDone();
+        QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    }
+
+    void namesWhereSomebodyStayedLongest()
+    {
+        QTemporaryDir dir;
+        QTemporaryDir cache;
+        const QString first = dir.filePath("region/r.0.0.mca");
+        const QString second = dir.filePath("region/r.-2.1.mca");
+        writeRegion(first, { { 0, chunk("minecraft:sand", 20 * 600) } });
+        writeRegion(second, { { 0, chunk("minecraft:sand", 20 * 60) }, { 33, chunk("minecraft:sand", 20 * 36000) } });
+        MapBook book(cache.path());
+        Blocks blocks;
+        QVERIFY(!book.longest(0));
+        book.put(0, regionFile(first), lookAt(regionFile(first), blocks, nullptr));
+        book.put(0, regionFile(second), lookAt(regionFile(second), blocks, nullptr));
+        const auto most = book.longest(0);
+        QVERIFY(most);
+        QCOMPARE(most->chunkX, -64 + 1);
+        QCOMPARE(most->chunkZ, 32 + 1);
+        // Kept in one byte, so it is about ten hours.
+        QVERIFY2(std::abs(most->seconds - 36000) < 2000, qPrintable(QString::number(most->seconds)));
+        QVERIFY(!book.longest(1));
     }
 
     // Stopped anywhere, and going on, it counts every region once.

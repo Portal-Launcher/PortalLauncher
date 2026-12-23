@@ -14,19 +14,19 @@ FocusScope {
     readonly property real scrollY: list.visible ? list.contentY - list.originY + list.topMargin : 0
 
     // The toolbar grows by a strip while updates are waiting, and the list starts below it.
-    readonly property int barHeight: 100 + (updates.shown ? 52 : 0)
+    readonly property int barHeight: 102 + (updates.shown ? (updates.plain ? 40 : 54) : 0)
     // How tall a row is: the two densities, kept between runs like the way of grouping.
     property bool compact: Library.pref("content.compact", false) === true
-    readonly property int rowHeight: compact ? 34 : 56
+    readonly property int rowHeight: compact ? 34 : 64
     // The file whose details are open under its row; one at a time.
     property string openId: ""
     // What the sort is by decides which fact gets the spare column.
     readonly property string metric: view.sort === "added" || view.sort === "size" || view.sort === "updated" ? view.sort : ""
     readonly property var kindWords: ({
-        "mod": { one: qsTr("1 mod"), many: qsTr("%1 mods"), search: qsTr("Search mods") },
-        "resourcepack": { one: qsTr("1 resource pack"), many: qsTr("%1 resource packs"), search: qsTr("Search resource packs") },
-        "shaderpack": { one: qsTr("1 shader pack"), many: qsTr("%1 shader packs"), search: qsTr("Search shader packs") },
-        "datapack": { one: qsTr("1 data pack"), many: qsTr("%1 data packs"), search: qsTr("Search data packs") }
+        "mod": { count: n => qsTr("%Ln mods", "", n), search: qsTr("Search mods") },
+        "resourcepack": { count: n => qsTr("%Ln resource packs", "", n), search: qsTr("Search resource packs") },
+        "shaderpack": { count: n => qsTr("%Ln shader packs", "", n), search: qsTr("Search shader packs") },
+        "datapack": { count: n => qsTr("%Ln data packs", "", n), search: qsTr("Search data packs") }
     })
 
     // Set by the page once the tab is finished. A tab is built in the background, a little at a
@@ -140,7 +140,7 @@ FocusScope {
             return
         withUndo(() => content.setEnabled(asked, on), () => {
             const moved = asked.filter(it => it.enabled === on)
-            const what = moved.length === 1 ? moved[0].name : qsTr("%1 files").arg(moved.length)
+            const what = moved.length === 1 ? moved[0].name : qsTr("%Ln files", "", moved.length)
             return on ? qsTr("Turned on %1").arg(what) : qsTr("Turned off %1").arg(what)
         })
     }
@@ -151,7 +151,7 @@ FocusScope {
         const taken = content.addFiles(urls, view.kind)
         if (taken > 0) {
             const changeId = content.history[0].changeId
-            host.offerUndo(Format.count(taken, qsTr("Added 1 file"), qsTr("Added %1 files")), () => keepScroll(() => content.undo(changeId)))
+            host.offerUndo(qsTr("Added %Ln files", "", taken), () => keepScroll(() => content.undo(changeId)))
         } else if (!refused) {
             App.toast("info", qsTr("Nothing was added"), view.kind === "mod" ? qsTr("Mods are .jar files. Files that are already here are left as they are.")
                                                                              : qsTr("Packs are .zip files. Files that are already here are left as they are."))
@@ -258,7 +258,7 @@ FocusScope {
         withUndo(() => keepScroll(() => content.remove(items)), () => {
             const gone = asked.filter(f => content.byId(f.id) === null)
             clearSelection()
-            return gone.length === 1 ? qsTr("Removed %1").arg(gone[0].name) : qsTr("Removed %1 files").arg(gone.length)
+            return gone.length === 1 ? qsTr("Removed %1").arg(gone[0].name) : qsTr("Removed %Ln files", "", gone.length)
         })
     }
 
@@ -981,8 +981,30 @@ FocusScope {
             }
         }
 
+        // What the line can hold is worked out from the words themselves, in whatever language they are: first the
+        // buttons keep only their pictures, the ones used least before Add content, then the tabs lose theirs.
+        FontMetrics {
+            id: lineMetrics
+            font: lineSample.font
+        }
+        Label {
+            id: lineSample
+            visible: false
+            role: "strong"
+            font.weight: Font.DemiBold
+        }
+        readonly property real kindsWidth: kinds.tabs.reduce((sum, t) => sum + lineMetrics.advanceWidth(t.label) + lineMetrics.advanceWidth(String(t.count ?? "")) + 24 + 15 + 14 + 4, 0)
+        // Loadout with its name, and the other buttons as pictures.
+        readonly property real buttonsWidth: 38 + (loadoutButton.visible ? loadoutButton.width + 8 : 0) + (favoritesButton.visible ? 38 + 8 : 0) + 38 + 8
+        readonly property real spare: width - 2 * tab.host.gutter + 12 - kindsWidth - buttonsWidth - 20
+        readonly property real addWord: lineMetrics.advanceWidth(qsTr("Add content")) + 14
+        readonly property real favoritesWord: favoritesButton.visible ? lineMetrics.advanceWidth(qsTr("Add favorites")) + 14 : 0
+        readonly property real historyWord: lineMetrics.advanceWidth(qsTr("History")) + 14
+
         Tabs {
             id: kinds
+            pictures: bar.spare >= 0
+            ruled: false
             accent: tab.host.tint
             objectName: "contentKinds"
             x: tab.host.gutter - 12
@@ -1013,7 +1035,7 @@ FocusScope {
                 objectName: "contentHistory"
                 variant: "ghost"
                 iconName: "history"
-                text: tab.width > 1000 ? qsTr("History") : ""
+                text: bar.spare >= bar.addWord + bar.favoritesWord + bar.historyWord ? qsTr("History") : ""
                 tip: qsTr("Changes you can undo")
                 onClicked: history.open()
 
@@ -1029,6 +1051,7 @@ FocusScope {
             Button {
                 id: loadoutButton
                 objectName: "contentLoadout"
+                width: Math.min(implicitWidth, 220)
                 visible: view.kind === "mod"
                 iconName: "layers"
                 trailingIconName: "chevron-down"
@@ -1063,18 +1086,19 @@ FocusScope {
             }
             // The usual mods in one go: Favorites aimed at this instance, with what fits already worked out.
             Button {
+                id: favoritesButton
                 objectName: "addFavorites"
                 visible: Favorites.count > 0 && App.pages.indexOf("discover") >= 0 && tab.inst !== null
                 // A plain star would read as starring this instance; the plus says it adds.
                 iconName: "star-plus"
-                text: tab.width > 1120 ? qsTr("Add favorites") : ""
+                text: bar.spare >= bar.addWord + bar.favoritesWord ? qsTr("Add favorites") : ""
                 tip: qsTr("Add favorites to this instance in one go")
                 onClicked: tab.addFavorites()
             }
             Button {
                 objectName: "addContent"
                 iconName: "plus"
-                text: tab.width > 900 ? qsTr("Add content") : ""
+                text: bar.spare >= bar.addWord ? qsTr("Add content") : ""
                 tip: qsTr("Browse Modrinth and CurseForge for this instance")
                 onClicked: tab.host.addContent(view.kind)
             }
@@ -1135,7 +1159,7 @@ FocusScope {
             Label {
                 anchors.verticalCenter: parent.verticalCenter
                 visible: tab.width > 860 && !tab.content.loading
-                text: view.matchCount === view.filterCounts.all ? Format.count(view.matchCount, tab.kindWords[view.kind].one, tab.kindWords[view.kind].many)
+                text: view.matchCount === view.filterCounts.all ? tab.kindWords[view.kind].count(view.matchCount)
                                                                : qsTr("%1 of %2").arg(InstanceWords.count(view.matchCount)).arg(InstanceWords.count(view.filterCounts.all))
                 role: "small"
                 tabular: true
@@ -1303,12 +1327,14 @@ FocusScope {
         }
         // Nothing to update in an instance with no mods, so no word about updates either.
         readonly property bool shown: view.kind === "mod" && !tab.content.loading && tab.inst !== null && (tab.content.counts.mod || 0) > 0
+        // Nothing to do about it: a line of text. Anything that wants an answer gets a plate.
+        readonly property bool plain: mode === "current" || mode === "unknown" || mode === "checking"
         readonly property bool reviewing: view.filter === "updates"
         readonly property color tone: mode === "failed" || mode === "failedRun" ? Theme.danger : mode === "current" ? Theme.positive : mode === "unfinished" ? Theme.warning : tab.host.tint
 
         // "looked 4 minutes ago", "looked just now": always inside a sentence.
         function when(ms) {
-            return ms > 0 ? Format.ago(ms).toLowerCase() : ""
+            return ms > 0 ? Format.agoInside(ms) : ""
         }
 
         function sizeText(bytes) {
@@ -1324,17 +1350,16 @@ FocusScope {
         x: tab.host.gutter
         y: tab.host.inset + 100
         width: tab.host.usable
-        height: 44
+        height: plain ? 32 : 46
 
         Accessible.role: Accessible.StatusBar
         Accessible.name: headline.text + ". " + detailLine.text
 
         Rectangle {
+            visible: !updates.plain
             anchors.fill: parent
             radius: Theme.radius
-            color: updates.mode === "current" || updates.mode === "unknown" ? Theme.raised : Theme.alpha(updates.tone, Theme.dark ? 0.1 : 0.08)
-            border.width: updates.mode === "current" || updates.mode === "unknown" ? 1 : 0
-            border.color: Theme.line
+            color: Theme.alpha(updates.tone, Theme.dark ? 0.1 : 0.08)
         }
         // A run's progress along the foot of the strip.
         Rectangle {
@@ -1348,9 +1373,9 @@ FocusScope {
             color: tab.host.tint
         }
         Row {
-            x: 12
+            x: updates.plain ? 0 : 14
             anchors.verticalCenter: parent.verticalCenter
-            width: parent.width - 24 - buttons.width
+            width: parent.width - x * 2 - buttons.width
             spacing: 10
 
             Item {
@@ -1370,7 +1395,7 @@ FocusScope {
                     visible: !(updates.mode === "running" && updates.job !== null && !updates.job.paused && updates.job.waitingFor.length === 0) && updates.mode !== "checking"
                     size: 15
                     color: updates.tone
-                    name: updates.mode === "current" ? "circle-check" : updates.mode === "failed" ? (updates.state.problem === "offline" ? "wifi-off" : "circle-alert")
+                    name: updates.mode === "current" ? "check" : updates.mode === "failed" ? (updates.state.problem === "offline" ? "wifi-off" : "circle-alert")
                         : updates.mode === "failedRun" ? "circle-alert" : updates.mode === "unfinished" ? "history" : updates.mode === "pack" ? "package"
                         : updates.mode === "running" ? (updates.job && updates.job.paused ? "circle-pause" : "clock") : updates.mode === "unknown" ? "refresh-cw" : "arrow-up"
                 }
@@ -1396,18 +1421,19 @@ FocusScope {
                         if (j.paused)
                             return qsTr("Updates paused")
                         if (j.files.some(f => f.state === "placing"))
-                            return Format.count(j.files.length, qsTr("Putting 1 file in place"), qsTr("Putting %1 files in place"))
+                            return qsTr("Putting %Ln files in place", "", j.files.length)
                         {
                             const ready = j.files.filter(f => f.state === "staged" || f.state === "done").length
                             return qsTr("Getting %1 of %2").arg(Math.min(j.files.length, ready + 1)).arg(j.files.length)
                         }
-                    case "unfinished": return Format.count(s.unfinished.count, qsTr("1 update did not finish"), qsTr("%1 updates did not finish"))
+                    case "unfinished": return qsTr("%Ln updates did not finish", "", s.unfinished.count)
                     case "failedRun": return j.doneFiles > 0 ? qsTr("%1 updated, %2 did not").arg(j.doneFiles).arg(j.failedFiles) : qsTr("Nothing was updated")
                     case "pack": return qsTr("%1 %2 is out").arg(s.packName || qsTr("The pack")).arg(s.packUpdate)
                     case "checking": return qsTr("Looking for updates")
                     case "failed": return qsTr("Could not check for updates")
-                    case "waiting": return Format.count(s.count, qsTr("1 update waiting"), qsTr("%1 updates waiting"))
-                    case "current": return qsTr("Everything is up to date")
+                    case "waiting": return qsTr("%Ln updates waiting", "", s.count)
+                    // Files from neither site were not looked for, so nothing is claimed about them.
+                    case "current": return s.untracked > 0 ? qsTr("No updates found") : qsTr("Everything is up to date")
                     }
                     return qsTr("Not looked for updates yet")
                 }
@@ -1416,7 +1442,7 @@ FocusScope {
                 id: detailLine
                 anchors.verticalCenter: parent.verticalCenter
                 width: Math.max(0, parent.width - headline.implicitWidth - 36)
-                visible: tab.width > 900 && text.length > 0
+                visible: (tab.width > 900 || (updates.mode === "current" && updates.state.untracked > 0)) && text.length > 0
                 role: "small"
                 tabular: true
                 color: Theme.textMuted
@@ -1439,13 +1465,13 @@ FocusScope {
                             bits.push(qsTr("%1/s").arg(updates.sizeText(j.speed)))
                         if (j.secondsLeft >= 0)
                             bits.push(j.secondsLeft < 60 ? qsTr("about %1 s left").arg(Math.max(1, j.secondsLeft)) : qsTr("about %1 min left").arg(Math.ceil(j.secondsLeft / 60)))
-                        return bits.join("  /  ")
+                        return bits.join(", ")
                     }
                     case "unfinished": return qsTr("Portal closed before they were in. Nothing was left halfway.")
                     case "failedRun": return j.error + "."
-                    case "pack": return (s.count || 0) > 0 ? Format.count(s.count, qsTr("The pack sets its mods' versions, so it comes first. 1 more update is for a mod you added."), qsTr("The pack sets its mods' versions, so it comes first. %1 more are for mods you added."))
+                    case "pack": return (s.count || 0) > 0 ? qsTr("The pack sets its mods' versions, so it comes first. %Ln more are for mods you added.", "", s.count)
                                                            : qsTr("The pack sets its mods' versions; its update brings them along.")
-                    case "checking": return s.tracked > 0 ? Format.count(s.tracked, qsTr("Asking about 1 file"), qsTr("Asking about %1 files")) : ""
+                    case "checking": return s.tracked > 0 ? qsTr("Asking about %Ln files", "", s.tracked) : ""
                     case "failed": {
                         const again = s.retryAt > Date.now() ? qsTr("It tries again by itself at %1.").arg(new Date(s.retryAt).toLocaleTimeString(Qt.locale(), Locale.ShortFormat)) : ""
                         return (s.problemText + " " + again).trim()
@@ -1453,9 +1479,9 @@ FocusScope {
                     case "waiting": {
                         const bits = []
                         if (s.held > 0)
-                            bits.push(Format.count(s.held, qsTr("1 more held"), qsTr("%1 more held")))
+                            bits.push(qsTr("%Ln more held", "", s.held))
                         if (s.skipped > 0)
-                            bits.push(Format.count(s.skipped, qsTr("1 skipped"), qsTr("%1 skipped")))
+                            bits.push(qsTr("%Ln skipped", "", s.skipped))
                         const stale = s.state === "failed" || s.state === "waiting"
                         if (stale)
                             bits.push(qsTr("as of the last look"))
@@ -1465,12 +1491,13 @@ FocusScope {
                     }
                     case "current": {
                         const bits = []
-                        if (s.checkedAt > 0)
+                        // In a narrow window there is room for what matters most.
+                        if (s.checkedAt > 0 && tab.width > 900)
                             bits.push(qsTr("Looked %1.").arg(updates.when(s.checkedAt)))
                         if (s.held > 0)
-                            bits.push(Format.count(s.held, qsTr("1 held at its version."), qsTr("%1 held at their versions.")))
+                            bits.push(qsTr("%Ln held at their versions.", "", s.held))
                         if (s.untracked > 0)
-                            bits.push(Format.count(s.untracked, qsTr("1 file is from neither site and is not looked for."), qsTr("%1 files are from neither site and are not looked for.")))
+                            bits.push(qsTr("%Ln files are from neither site and are not looked for.", "", s.untracked))
                         return bits.join(" ")
                     }
                     }
@@ -1481,7 +1508,8 @@ FocusScope {
         Row {
             id: buttons
             anchors.right: parent.right
-            anchors.rightMargin: 6
+            // A word without a plate ends where the page does.
+            anchors.rightMargin: updates.plain ? -10 : 8
             anchors.verticalCenter: parent.verticalCenter
             spacing: 6
 

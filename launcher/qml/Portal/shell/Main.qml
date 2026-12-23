@@ -81,7 +81,7 @@ Item {
             pages.focusPage(page)
     }
 
-    // Ctrl+N, the palette, the Library's button and "Duplicate" all open the one create
+    // Ctrl+N, the palette and the Library's button all open the one create
     // dialog, over whatever page is showing. It is built the first time it is asked for.
     function newInstance(preset) {
         if (!available("library")) {
@@ -93,6 +93,16 @@ Item {
         } else {
             creator.preset = preset || {}
             creator.active = true
+        }
+    }
+
+    // The same dialog from a card, the palette and the instance's own page.
+    function duplicateInstance(instance) {
+        if (duplicator.item) {
+            duplicator.item.show(instance)
+        } else {
+            duplicator.target = instance
+            duplicator.active = true
         }
     }
 
@@ -230,13 +240,20 @@ Item {
     function showPerson(id, name, how) {
         if (!id)
             return
-        const same = person !== null && person.id === String(id).replace(/-/g, "").toLowerCase()
+        const there = personHost.item
         if (person === null)
             personFrom = Window.window ? Window.window.activeFocusItem : null
-        person = { id: id === "me" ? People.myId : String(id).replace(/-/g, "").toLowerCase(), name: name, byKey: Pad.active, compare: how && how.compare === true }
-        // Already looking at them: only the question is new.
-        if (same && personHost.item)
-            personHost.item.arrive(false, person.compare)
+        person = { id: id === "me" ? People.myId : String(id).replace(/-/g, "").toLowerCase(), name: name, byKey: Pad.active, compare: !!how && how.compare === true, edit: !!how && how.edit === true }
+        // The page is open already, on them or on somebody else, and only what it is opened for is new.
+        if (there)
+            opened(there, false)
+    }
+    // What it was opened for is asked for once: coming back to it later is only coming back.
+    function opened(there, byKey) {
+        const { compare, edit } = person
+        person.compare = false
+        person.edit = false
+        there.arrive(byKey, compare, edit)
     }
     function closePerson() {
         if (person === null)
@@ -278,7 +295,9 @@ Item {
 
     function back() {
         if (person !== null) {
-            closePerson()
+            // From the comparison to the profile it was opened on, and from there to the page.
+            if (!personHost.item || !personHost.item.leaveCompare())
+                closePerson()
             return
         }
         if (trailIndex <= 0)
@@ -304,7 +323,10 @@ Item {
             App.openLegacy("edit", instance.instanceId)
     }
 
-    Component.onCompleted: go(page, {})
+    Component.onCompleted: {
+        go(page, {})
+        SourceUpdate.watch()
+    }
 
     // When the first page stood there whole, when the library had been read under it, and
     // when the warm-up below was over, by the window's clock (Date.now()). A scripted run
@@ -657,9 +679,17 @@ Item {
     // Removing an instance sends it to the recycle bin; the toast takes it back.
     Connections {
         target: Library
+        // The page of an instance keeps watching its folders, and Windows moves no folder that is being watched.
+        function onLeaving(instanceId) {
+            if (shell.page === "instance" && shell.pageArgs.id === instanceId)
+                shell.go("library", {})
+            const it = pages.itemFor("instance")
+            if (it && it.instance && it.instance.instanceId === instanceId)
+                it.instance = null
+        }
         function onRemoved(name, removal) {
             if (removal > 0)
-                App.toastAction("success", qsTr("%1 moved to the recycle bin").arg(name), "", qsTr("Undo"), "library.undoRemove:" + removal)
+                App.toastAction("success", (Qt.platform.os === "windows" ? qsTr("%1 moved to the recycle bin") : qsTr("%1 moved to the trash")).arg(name), "", qsTr("Undo"), "library.undoRemove:" + removal)
             else
                 App.toast("info", qsTr("%1 was deleted").arg(name))
         }
@@ -674,7 +704,7 @@ Item {
             App.toast("error", qsTr("%1 could not be deleted").arg(name), qsTr("Some of its files are still there. Close anything using them and try again."))
         }
         function onUndoFailed(name) {
-            App.toast("error", qsTr("%1 could not be restored").arg(name), qsTr("It is still in the recycle bin. Restore it from there."))
+            App.toast("error", qsTr("%1 could not be restored").arg(name), (Qt.platform.os === "windows" ? qsTr("It is still in the recycle bin. Restore it from there.") : qsTr("It is still in the trash. Restore it from there.")))
         }
         function onSettingsKept(name, folder) {
             // Revealing opens the folder a path is in.
@@ -686,8 +716,12 @@ Item {
         function onToastActionTriggered(actionKey) {
             if (actionKey.startsWith("library.undoRemove:"))
                 Library.undoRemove(Number(actionKey.slice(19)))
+            else if (actionKey === "portal.source.get")
+                SourceUpdate.rebuild()
             else if (actionKey.startsWith("library.reveal:"))
                 LibraryJobs.reveal(actionKey.slice(15))
+            else if (actionKey.startsWith("library.openCopy:"))
+                shell.go("instance", { id: actionKey.slice(17) })
             else if (actionKey.startsWith("play.fix:")) {
                 // play.fix:<fix>:<instance id>:<account id>
                 const parts = actionKey.split(":")
@@ -699,6 +733,9 @@ Item {
         target: LibraryFlow
         function onCreateRequested(preset) {
             shell.newInstance(preset)
+        }
+        function onDuplicateRequested(instance) {
+            shell.duplicateInstance(instance)
         }
         function onExportRequested(instance) {
             shell.exportInstance(instance)
@@ -822,6 +859,9 @@ Item {
                 const next = slotFor(shell.page)
                 if (!next || next.ready)
                     return
+                // It could not be loaded the last time, or while it was built ahead: tried afresh.
+                if (next.broken)
+                    next.again()
                 if (showing === "") {
                     // The window has just opened: the first frame already has the page's shape.
                     late = true
@@ -902,7 +942,7 @@ Item {
                 id: repeater
                 model: shell.pageNames
 
-                Loader {
+                PageLoader {
                     id: slot
 
                     required property string modelData
@@ -938,16 +978,7 @@ Item {
                     // would show its parts arriving.
                     visible: shown || held
                     z: current ? 1 : 0
-                    property bool dropped: false
-                    source: shell.visited[name] === true && !dropped ? shell.sources[name] : ""
-                    onStatusChanged: if (status === Loader.Error) console.warn("The page", name, "could not be loaded")
-
-                    function again() {
-                        dropped = true
-                        Qt.callLater(() => dropped = false)
-                        if (current)
-                            Qt.callLater(pages.turn)
-                    }
+                    page: shell.visited[name] === true ? shell.sources[name] : ""
                     // Every page comes in the same way, whether it was kept or just built.
                     onShownChanged: {
                         if (!shown)
@@ -1029,25 +1060,30 @@ Item {
                 }
             }
 
-            // The page asked for cannot be loaded.
-            readonly property bool broken: {
+            // The page asked for, when it cannot be loaded.
+            readonly property PageLoader broken: {
                 for (let i = 0; i < repeater.count; i++) {
                     const loader = repeater.itemAt(i)
                     if (loader && loader.current)
-                        return loader.status === Loader.Error
+                        return loader.broken ? loader : null
                 }
-                return false
+                return null
             }
             onBrokenChanged: if (broken) { lateTimer.stop(); holding = "" }
+            // Made from what the window already has, and not from a file: a file could fail to load just as the page did.
             Loader {
                 anchors.fill: parent
                 z: 2
-                active: pages.broken
-                source: active ? "PageTrouble.qml" : ""
-                onLoaded: {
-                    item.againRequested.connect(() => pages.slotFor(shell.page).again())
-                    item.takeFocus()
+                active: pages.broken !== null
+                sourceComponent: PageTrouble {
+                    again: pages.broken !== null && pages.broken.misses > 2
+                    onAgainRequested: {
+                        // Its shape is up while it is tried, not the page before it.
+                        pages.late = true
+                        pages.broken.again()
+                    }
                 }
+                onLoaded: item.takeFocus()
             }
 
             // Shown in place of a page that takes longer than a blink to build. Until then
@@ -1075,7 +1111,7 @@ Item {
         }
 
         // A profile, over the page it was opened from. Made when it opens and gone when it closes.
-        Loader {
+        PageLoader {
             id: personHost
             objectName: "personHost"
             anchors.fill: parent
@@ -1083,14 +1119,27 @@ Item {
             anchors.topMargin: 1
             z: 2
             active: shell.person !== null
-            source: active ? "../people/ProfilePage.qml" : ""
+            page: active ? "../people/ProfilePage.qml" : ""
+            // Closed and opened again is asked for afresh.
+            onActiveChanged: if (!active) misses = 0
             onLoaded: {
                 item.personId = Qt.binding(() => shell.person ? shell.person.id : "")
                 item.personName = Qt.binding(() => shell.person ? shell.person.name : "")
                 item.closeRequested.connect(shell.closePerson)
                 item.navigate.connect((name, args) => shell.go(name, args))
-                item.arrive(shell.person.byKey, shell.person.compare)
+                shell.opened(item, shell.person.byKey)
             }
+        }
+        // Without this a profile that cannot be loaded would leave the page under it dead and nothing said.
+        Loader {
+            anchors.fill: personHost
+            z: 3
+            active: personHost.broken
+            sourceComponent: PageTrouble {
+                again: personHost.misses > 2
+                onAgainRequested: personHost.again()
+            }
+            onLoaded: item.takeFocus()
         }
     }
 
@@ -1224,6 +1273,15 @@ Item {
         }
     }
 
+    // A Mac's Portal has no updater of its own: it looks for a new version and says when one is out.
+    Connections {
+        target: SourceUpdate
+        function onOut(version) {
+            App.toastAction("info", qsTr("Portal %1 is out").arg(version), qsTr("Quit Portal first. Then open the disk image and drag Portal Launcher into Applications to replace this one."),
+                            qsTr("Download"), "portal.source.get")
+        }
+    }
+
     Loader {
         id: forGood
         property var asked: null
@@ -1277,6 +1335,23 @@ Item {
             App.toast("success", qsTr("%1 is ready").arg(instance.name),
                       leftOut.length > 0 ? qsTr("Left out of the zip, to keep your PC safe: %1. Set them yourself in the instance's settings if you trust where it came from.").arg(leftOut)
                                          : instance.fetching ? qsTr("Its game files are downloading in the background. Press Play whenever you like.") : qsTr("Press Play to download the game and start."))
+        }
+    }
+    Loader {
+        id: duplicator
+        property var target: null
+        active: false
+        source: active ? "../instance/InstanceDuplicateDialog.qml" : ""
+        onLoaded: item.show(target)
+    }
+    Connections {
+        target: duplicator.item
+        ignoreUnknownSignals: true
+        function onCopied(made) {
+            if (made)
+                App.toastAction("success", qsTr("Made %1").arg(made.name), "", qsTr("Open"), "library.openCopy:" + made.instanceId)
+            else
+                App.toast("success", qsTr("Copy made"), qsTr("It is in your library."))
         }
     }
     Loader {
@@ -1625,7 +1700,7 @@ Item {
         }
         // tookMs: from the click to the page standing there whole. warm: the pages and the
         // palette that are built ahead in quiet moments are all built.
-        case "where": return JSON.stringify({ page: page, pages: App.pages, tookMs: pages.tookMs, warm: warmedUp, marks: marks })
+        case "where": return JSON.stringify({ page: page, there: pages.itemFor(page) !== null, broken: pages.broken !== null, pages: App.pages, tookMs: pages.tookMs, warm: warmedUp, marks: marks })
         case "resize": Window.window.width = c.w; Window.window.height = c.h; break
         case "lastLaunch": return JSON.stringify(Library.lastLaunch())
         case "warm": warmPages = c.on; break
@@ -1648,7 +1723,7 @@ Item {
             break
         }
         case "motion": Theme.reduceMotion = !c.on; break
-        case "friends": case "sharing": case "share": case "packUpdate": case "joinMods":
+        case "friends": case "sharing": case "share": case "packUpdate": case "joinMods": case "worlds": case "crew": case "help":
             if (social.item) {
                 social.item.lab(c)
             } else {

@@ -34,6 +34,7 @@ Entry entryOf(const nbt::tag_compound& tag)
     entry.icon = stringIn(tag, "icon");
     if (tag.has_key("acceptTextures", nbt::tag_type::Byte))
         entry.acceptTextures = tag.at("acceptTextures").as<nbt::tag_byte>().get() != 0;
+    entry.hidden = tag.has_key("hidden", nbt::tag_type::Byte) && tag.at("hidden").as<nbt::tag_byte>().get() != 0;
     entry.written = std::make_shared<nbt::tag_compound>(tag);
     return entry;
 }
@@ -51,7 +52,26 @@ nbt::tag_compound tagOf(const Entry& entry)
         tag.put("acceptTextures", nbt::tag_byte(static_cast<int8_t>(*entry.acceptTextures ? 1 : 0)));
     else
         tag.erase("acceptTextures");
+    if (entry.hidden)
+        tag.put("hidden", nbt::tag_byte(1));
+    else
+        tag.erase("hidden");
     return tag;
+}
+
+// Throws when it is not a server list.
+std::shared_ptr<nbt::tag_compound> parse(const QByteArray& bytes)
+{
+    std::istringstream in(std::string(bytes.constData(), static_cast<size_t>(bytes.size())));
+    return nbt::io::read_compound(in).second;
+}
+
+QByteArray packed(const nbt::tag_compound& root)
+{
+    std::ostringstream out;
+    nbt::io::write_tag("", root, out);
+    const std::string bytes = out.str();
+    return QByteArray(bytes.data(), static_cast<qsizetype>(bytes.size()));
 }
 
 }  // namespace
@@ -75,8 +95,7 @@ File::State File::read(int tries)
     m_state = State::Damaged;
     m_bytes = *bytes;
     try {
-        std::istringstream in(std::string(bytes->constData(), static_cast<size_t>(bytes->size())));
-        const auto root = nbt::io::read_compound(in).second;
+        const auto root = parse(*bytes);
         if (!root)
             return m_state;
         QList<Entry> entries;
@@ -139,9 +158,7 @@ QString File::write(bool* joined)
         for (const Entry& entry : std::as_const(servers))
             list.push_back(tagOf(entry));
         root.put("servers", nbt::value(std::move(list)));
-        std::ostringstream out;
-        nbt::io::write_tag("", root, out);
-        const std::string bytes = out.str();
+        const QByteArray data = packed(root);
 
         // Read again: it is the only way to say that it may be written.
         const bool there = m_file.read().has_value();
@@ -149,7 +166,6 @@ QString File::write(bool* joined)
             m_file.damaged();
         if (m_file.state() == KeptFile::State::Unreadable)
             return QCoreApplication::translate("ServersDat", "The server list is open in another program.");
-        const QByteArray data(bytes.data(), static_cast<qsizetype>(bytes.size()));
         const QString why = m_file.write(data);
         if (why.isEmpty()) {
             m_state = State::Read;
@@ -182,8 +198,11 @@ int mergeAppend(const QString& serversDatPath, const QList<Entry>& entries)
         return -1;
 
     QSet<QString> present;
-    for (const Entry& entry : std::as_const(file.servers))
-        present.insert(entry.address.trimmed().toLower());
+    for (const Entry& entry : std::as_const(file.servers)) {
+        // One the menu does not show is not there for the player.
+        if (!entry.hidden)
+            present.insert(entry.address.trimmed().toLower());
+    }
     int added = 0;
     for (const Entry& entry : entries) {
         const QString key = entry.address.trimmed().toLower();
@@ -197,6 +216,36 @@ int mergeAppend(const QString& serversDatPath, const QList<Entry>& entries)
     if (added == 0)
         return 0;
     return file.write().isEmpty() ? added : -1;
+}
+
+std::optional<QByteArray> without(const QByteArray& serversDat, const std::function<bool(const Entry&)>& drop, int* dropped)
+{
+    if (dropped)
+        *dropped = 0;
+    try {
+        const auto root = parse(serversDat);
+        if (!root)
+            return std::nullopt;
+        if (!root->has_key("servers", nbt::tag_type::List))
+            return serversDat;
+        auto& list = root->at("servers").as<nbt::tag_list>();
+        nbt::tag_list kept(list.el_type());
+        int gone = 0;
+        for (auto& value : list) {
+            if (value.get_type() == nbt::tag_type::Compound && drop(entryOf(value.as<nbt::tag_compound>())))
+                gone++;
+            else
+                kept.push_back(std::move(value));
+        }
+        if (gone == 0)
+            return serversDat;
+        root->put("servers", nbt::value(std::move(kept)));
+        if (dropped)
+            *dropped = gone;
+        return packed(*root);
+    } catch (const std::exception&) {
+        return std::nullopt;
+    }
 }
 
 }  // namespace ServersDat

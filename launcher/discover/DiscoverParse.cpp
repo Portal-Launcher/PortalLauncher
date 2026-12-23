@@ -22,7 +22,7 @@ namespace Discovery {
 
 namespace {
 
-QString tr(const char* text)
+QString say(const char* text)
 {
     return QCoreApplication::translate("Discover", text);
 }
@@ -168,6 +168,11 @@ QVariantMap modrinthFields(const QJsonObject& object, const QString& type)
     hit.insert(QStringLiteral("alsoOn"), QString());
     hit.insert(QStringLiteral("title"), text(object, "title"));
     hit.insert(QStringLiteral("author"), text(object, "author"));
+    // Whom following it would follow: a group when it belongs to one, else its author.
+    // A search names the group and gives its ID beside; the project itself gives only the ID.
+    const QString group = text(object, object.contains(QStringLiteral("project_id")) ? "organization_id" : "organization");
+    hit.insert(QStringLiteral("authorId"), group.isEmpty() ? text(object, "author_id") : group);
+    hit.insert(QStringLiteral("group"), !group.isEmpty());
     hit.insert(QStringLiteral("summary"), text(object, "description"));
     hit.insert(QStringLiteral("icon"), imageUrl(text(object, "icon_url")));
 
@@ -245,6 +250,9 @@ QVariantMap curseforgeFields(const QJsonObject& object, const QString& type)
     hit.insert(QStringLiteral("title"), text(object, "name"));
     const QJsonArray authors = object.value(QStringLiteral("authors")).toArray();
     hit.insert(QStringLiteral("author"), authors.isEmpty() ? QString() : authors.first().toObject().value(QStringLiteral("name")).toString());
+    const qint64 author = authors.isEmpty() ? 0 : number(authors.first().toObject(), "id");
+    hit.insert(QStringLiteral("authorId"), author > 0 ? QString::number(author) : QString());
+    hit.insert(QStringLiteral("group"), false);
     hit.insert(QStringLiteral("summary"), text(object, "summary"));
     const QJsonObject logo = object.value(QStringLiteral("logo")).toObject();
     QString icon = logo.value(QStringLiteral("thumbnailUrl")).toString();
@@ -332,9 +340,9 @@ QStringList sortedNewestFirst(const QStringList& versions)
 QString licenseText(const QString& id, const QString& name)
 {
     if (id == QLatin1String("LicenseRef-All-Rights-Reserved"))
-        return tr("All rights reserved");
+        return say(QT_TRANSLATE_NOOP("Discover", "All rights reserved"));
     if (id == QLatin1String("LicenseRef-Custom") || id == QLatin1String("LicenseRef-"))
-        return name.isEmpty() ? tr("Custom license") : name;
+        return name.isEmpty() ? say(QT_TRANSLATE_NOOP("Discover", "Custom license")) : name;
     if (id.startsWith(QLatin1String("LicenseRef-")))
         return name.isEmpty() ? id.mid(11).replace(QLatin1Char('-'), QLatin1Char(' ')) : name;
     if (!name.isEmpty() && (id.isEmpty() || name.size() <= 24))
@@ -446,16 +454,16 @@ QVariantList modrinthLinks(const QJsonObject& project, const QString& typeKey, c
             links.append(QVariantMap{ { "kind", QLatin1String(kind) }, { "label", label }, { "url", url } });
     };
     const QString slug = text(project, "slug").isEmpty() ? text(project, "id") : text(project, "slug");
-    add("site", tr("Project page on Modrinth"), siteUrl.isEmpty() ? QStringLiteral("https://modrinth.com/%1/%2").arg(siteDirectory(typeKey), slug) : siteUrl);
-    add("source", tr("Source code"), text(project, "source_url"));
-    add("issues", tr("Report an issue"), text(project, "issues_url"));
-    add("wiki", tr("Wiki"), text(project, "wiki_url"));
-    add("discord", tr("Discord"), text(project, "discord_url"));
+    add("site", say(QT_TRANSLATE_NOOP("Discover", "Project page on Modrinth")), siteUrl.isEmpty() ? QStringLiteral("https://modrinth.com/%1/%2").arg(siteDirectory(typeKey), slug) : siteUrl);
+    add("source", say(QT_TRANSLATE_NOOP("Discover", "Source code")), text(project, "source_url"));
+    add("issues", say(QT_TRANSLATE_NOOP("Discover", "Report an issue")), text(project, "issues_url"));
+    add("wiki", say(QT_TRANSLATE_NOOP("Discover", "Wiki")), text(project, "wiki_url"));
+    add("discord", say(QT_TRANSLATE_NOOP("Discover", "Discord")), text(project, "discord_url"));
     const QJsonArray donations = project.value(QStringLiteral("donation_urls")).toArray();
     if (!donations.isEmpty()) {
         const QJsonObject first = donations.first().toObject();
         const QString platform = text(first, "platform");
-        add("donate", platform.isEmpty() ? tr("Support the author") : tr("Support on %1").arg(platform), text(first, "url"));
+        add("donate", platform.isEmpty() ? say(QT_TRANSLATE_NOOP("Discover", "Support the author")) : say(QT_TRANSLATE_NOOP("Discover", "Support on %1")).arg(platform), text(first, "url"));
     }
     return links;
 }
@@ -468,10 +476,10 @@ QVariantList curseforgeLinks(const QJsonObject& mod)
         if (CleanHtml::isWeb(url))
             links.append(QVariantMap{ { "kind", QLatin1String(kind) }, { "label", label }, { "url", url } });
     };
-    add("site", tr("Project page on CurseForge"), text(source, "websiteUrl"));
-    add("source", tr("Source code"), text(source, "sourceUrl"));
-    add("issues", tr("Report an issue"), text(source, "issuesUrl"));
-    add("wiki", tr("Wiki"), text(source, "wikiUrl"));
+    add("site", say(QT_TRANSLATE_NOOP("Discover", "Project page on CurseForge")), text(source, "websiteUrl"));
+    add("source", say(QT_TRANSLATE_NOOP("Discover", "Source code")), text(source, "sourceUrl"));
+    add("issues", say(QT_TRANSLATE_NOOP("Discover", "Report an issue")), text(source, "issuesUrl"));
+    add("wiki", say(QT_TRANSLATE_NOOP("Discover", "Wiki")), text(source, "wikiUrl"));
     return links;
 }
 
@@ -701,7 +709,7 @@ MembersAnswer parseMembers(const QByteArray& body)
         const QString role = member.value(QStringLiteral("role")).toString();
         if (out.owner.isEmpty() || member.value(QStringLiteral("is_owner")).toBool() || role.compare(QLatin1String("Owner"), Qt::CaseInsensitive) == 0)
             out.owner = name;
-        out.members.append(QVariantMap{ { "name", name }, { "role", role }, { "avatar", imageUrl(user.value(QStringLiteral("avatar_url")).toString()) } });
+        out.members.append(QVariantMap{ { "name", name }, { "id", user.value(QStringLiteral("id")).toString() }, { "role", role }, { "avatar", imageUrl(user.value(QStringLiteral("avatar_url")).toString()) } });
     }
     return out;
 }

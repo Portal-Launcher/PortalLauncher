@@ -10,6 +10,7 @@ Rectangle {
     radius: ringRadius + 3
     color: "transparent"
     border.width: 2
-    border.color: Theme.accent
+    // A bright accent is all but lost on a light page.
+    border.color: Theme.dark ? Theme.accent : Theme.accentText
     visible: false
 }

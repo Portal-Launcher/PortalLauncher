@@ -20,12 +20,14 @@
 #include "BaseInstance.h"
 #include "CrashJava.h"
 #include "FileSystem.h"
+#include "FriendsSharing.h"
 #include "HardwareInfo.h"
 #include "InstanceItem.h"
 #include "PlayMods.h"
 #include "LaunchController.h"
 #include "LaunchMode.h"
 #include "ShellApp.h"
+#include "WorldMove.h"
 #include "minecraft/InstanceReady.h"
 #include "discover/DiscoverMatch.h"
 #include "minecraft/RuntimeLaunch.h"
@@ -35,8 +37,8 @@
 #include "modplatform/modrinth/shared/ModrinthSharedAttachment.h"
 #include "modplatform/modrinth/shared/ModrinthSharedPublishTask.h"
 #include "modplatform/modrinth/shared/ModrinthSharedSyncTask.h"
-#include "net/Online.h"
 #include "modplatform/modrinth/shared/ModrinthSharedTurn.h"
+#include "net/Online.h"
 #include "playflow/PlayRun.h"
 #include "playflow/ProvedMods.h"
 #include "settings/SettingsObject.h"
@@ -232,6 +234,7 @@ void Library::launch(QObject* object, const QVariantMap& target)
             return facts;
         }
         facts.offline = offline;
+        facts.modsMissing = !test && WorldMove::active() && WorldMove::active()->owes(inst->id());
         if (!askedAccount.isEmpty() && !accountById(askedAccount)) {
             facts.account = QStringLiteral("none");
         } else {
@@ -321,6 +324,7 @@ void Library::launch(QObject* object, const QVariantMap& target)
         if (!attachment || !attachment->isOwner() || !attachment->autoPush)
             return nullptr;
         auto* task = new ModrinthSharedPublishTask(inst, /*force*/ false);
+        connect(task, &Task::succeeded, task, [task, name = inst->name()] { Sharing::tellHeld(task, name); });
         connect(task, &Task::finished, task, &QObject::deleteLater);
         if (Activity* activity = Activity::current())
             activity->track(task, QStringLiteral("share"), tr("Sending your changes to %1").arg(inst->name()), guard->instanceId());
@@ -437,6 +441,11 @@ void Library::launch(QObject* object, const QVariantMap& target)
                                   : QString();
         emit packUpdateForPlay(instanceId, guard && !guard->packProject().isEmpty() ? key : QString(), playAgainAfterUpdate(target, run->chosenAccount()));
     });
+    connect(run, &PlayRun::worldModsWanted, this, [instanceId] {
+        // The start is over by now, and the game is not in the way of its mods.
+        if (WorldMove::active())
+            QMetaObject::invokeMethod(WorldMove::active(), [instanceId] { WorldMove::active()->bring(instanceId); }, Qt::QueuedConnection);
+    });
     // Once the launch task runs, a failure is not asked about in a dialog; its fix comes with the message.
     auto started = std::make_shared<bool>(false);
     connect(run, &PlayRun::gameStarting, this, [started, guard] {
@@ -466,7 +475,22 @@ void Library::launch(QObject* object, const QVariantMap& target)
         if (guard && guard->running())
             run->gameCameUp();
     });
-    run->begin();
+    // Whether there is really no way to sign in is asked once more, if that was not just now. It rarely takes a second.
+    Net::Online* line = Net::Online::get();
+    if (offline || !line->worthAsking()) {
+        run->begin();
+        return;
+    }
+    const auto begin = [run] {
+        if (run->phase() == PlayRun::Phase::Idle && !run->property("begun").toBool()) {
+            run->setProperty("begun", true);
+            run->begin();
+        }
+    };
+    item->setPlayStage(tr("Looking for a connection"), -1);
+    connect(line, &Net::Online::asked, run, begin);
+    QTimer::singleShot(2500, run, begin);
+    line->wonder();
 }
 
 #ifdef LAUNCHER_UI_DRIVER
@@ -558,19 +582,28 @@ bool Library::askToTrustFiles(const QString& packName, const QStringList& files)
 {
     if (files.isEmpty())
         return true;
-    const QString id = QStringLiteral("files:%1").arg(++m_askSerial);
     const int count = static_cast<int>(files.size());
+    return askInPlace(packName, tr("Put in %Ln files nobody has checked?", "", count),
+                      tr("This pack brings %Ln files that did not come from Modrinth or CurseForge, so neither site has checked "
+                         "them. Only put them in if you trust where the pack came from.", "", count),
+                      files);
+}
+
+bool Library::askAboutPack(const QString& packName, const ModrinthShared::PackQuestion& question)
+{
+    return question.nothing() || askInPlace(packName, question.title(), question.detail(), question.lines());
+}
+
+bool Library::askInPlace(const QString& packName, const QString& title, const QString& detail, const QStringList& items)
+{
+    const QString id = QStringLiteral("files:%1").arg(++m_askSerial);
     const QVariantMap question{
         { "id", id },
         { "what", QStringLiteral("untrusted") },
         { "instanceName", packName },
-        { "title", count == 1 ? tr("Put in 1 file nobody has checked?") : tr("Put in %1 files nobody has checked?").arg(count) },
-        { "detail", count == 1 ? tr("This pack brings a file that did not come from Modrinth or CurseForge, so neither site has checked it. Only "
-                                    "put it in if you trust where the pack came from.")
-                               : tr("This pack brings %1 files that did not come from Modrinth or CurseForge, so neither site has checked "
-                                    "them. Only put them in if you trust where the pack came from.")
-                                     .arg(count) },
-        { "items", QVariant(files) },
+        { "title", title },
+        { "detail", detail },
+        { "items", QVariant(items) },
         { "choices", QVariantList{ QVariantMap{ { "key", "stop" }, { "label", tr("Don't install") }, { "tone", "secondary" }, { "fix", false } },
                                    QVariantMap{ { "key", "take" }, { "label", tr("Put them in") }, { "tone", "primary" }, { "fix", false } } } },
     };
@@ -583,12 +616,12 @@ bool Library::askToTrustFiles(const QString& packName, const QStringList& files)
         loop.quit();
     });
     connect(qApp, &QCoreApplication::aboutToQuit, &loop, &QEventLoop::quit);
-    qInfo() << "Asking whether to put in" << count << "unchecked files of" << packName;
+    qInfo() << "Asking about" << items.size() << "files of" << packName;
     emit launchAsked(question);
     loop.exec();
     m_answers.remove(id);
     emit launchQuestionClosed(id);
-    qInfo() << "Unchecked files of" << packName << (answer == QLatin1String("take") ? "put in" : "refused");
+    qInfo() << "What nobody has checked in" << packName << (answer == QLatin1String("take") ? "put in" : "refused");
     return answer == QLatin1String("take");
 }
 
@@ -639,9 +672,13 @@ void Library::stageAsk(QObject* object, const QString& what)
     };
     hooks.sharedUpdate = [what](const PlayRun::Asker& ask) {
         // The unverified-files question comes from inside a shared pack's update.
-        if (what == QLatin1String("unverified"))
-            ask({ QStringLiteral("better-chunks-1.4.2.jar"), QStringLiteral("owner-tweaks.zip") }, 12,
-                { QStringLiteral("Added: better-chunks-1.4.2.jar"), QStringLiteral("Added: owner-tweaks.zip"), QStringLiteral("Updated: Sodium 0.6.1") }, [](bool) {});
+        if (what == QLatin1String("unverified")) {
+            ModrinthShared::PackQuestion question;
+            question.files = { QStringLiteral("better-chunks-1.4.2.jar"), QStringLiteral("owner-tweaks.zip") };
+            question.settings = 12;
+            question.changes = { QStringLiteral("Added: better-chunks-1.4.2.jar"), QStringLiteral("Added: owner-tweaks.zip"), QStringLiteral("Updated: Sodium 0.6.1") };
+            ask(question, [](bool) {});
+        }
         return PlayRun::Shared();
     };
     // The words for the mods, with made-up mods.
@@ -649,8 +686,8 @@ void Library::stageAsk(QObject* object, const QString& what)
         hooks.mods.look = [] { return new WorkerTask([](WorkerTask::Job&) { return Result<>{}; }); };
         hooks.mods.question = [what] {
             if (what == QLatin1String("modsMany"))
-                return PlayRun::ModQuestion{ tr("%1 things would stop the game before it opens").arg(4),
-                                             tr("Portal can put %1 of them right by itself.").arg(3),
+                return PlayRun::ModQuestion{ tr("%Ln things would stop the game before it opens", "", 4),
+                                             tr("Portal can put %Ln of them right by itself.", "", 3),
                                              { QStringLiteral("Fabric API is missing, for Sodium Extra, Litematica and 6 more"), QStringLiteral("MaLiLib is switched off, and Litematica can't run without it"),
                                                QStringLiteral("Cloth Config 11.1.118 is too old for Better Statistics Screen"), QStringLiteral("Old Combat Mod is not made for Minecraft 1.21.1") },
                                              { QString(), QString(), QString(), tr("Portal found no version that fits. Turn it off to play without it.") },

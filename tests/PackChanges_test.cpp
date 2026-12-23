@@ -137,6 +137,103 @@ class PackChangesTest : public QObject {
         loader.insert(QStringLiteral("version"), QStringLiteral("1/../2"));
         QVERIFY(!PackChange::read(loader));
     }
+
+    static VersionFacts facts(const char* id, const char* project, char digit, const QStringList& loaders)
+    {
+        VersionFacts out;
+        out.versionId = QString::fromLatin1(id);
+        out.projectId = QString::fromLatin1(project);
+        out.sha1 = sum(digit);
+        out.loaders = loaders;
+        return out;
+    }
+
+    void goingBackIsWhatTheOldVersionHad()
+    {
+        // The old version as Modrinth has it, whatever anybody wrote down about it.
+        RemoteVersion first;
+        first.version = 1;
+        first.loader = QStringLiteral("fabric");
+        first.loaderVersion = QStringLiteral("0.16.9");
+        first.modrinthIds = QStringList{ QStringLiteral("sodium01"), QStringLiteral("fabapi01") };
+        const QStringList fabric{ QStringLiteral("fabric") };
+        const PackNow then = packOf(first, { { QStringLiteral("sodium01"), facts("sodium01", "AANobbMI", '1', fabric) }, { QStringLiteral("fabapi01"), facts("fabapi01", "P7dR8mSH", '3', fabric) } });
+        const PackNow last = pack({ kSodiumNew, kIris }, "0.17.2");
+        const QList<PackChange> back = packDifference(last, then).changes;
+        QCOMPARE(said(back), QStringLiteral("2AANobbMI 0P7dR8mSH 1YL57xq9U 3loader"));
+        PackNow now = last;
+        for (const PackChange& change : back) {
+            QCOMPARE(howItStands(change, now), Stands::Fits);
+            // It is an ordinary change, so it can be sent, and taken back in turn.
+            QCOMPARE(PackChange::read(change.json()), std::optional(change));
+            apply(change, &now);
+        }
+        QVERIFY(packDifference(then, now).changes.isEmpty());
+        // There already.
+        QVERIFY(packDifference(then, pack({ kSodium, kApi })).changes.isEmpty());
+    }
+
+    void oneVersionInTwoFilesIsOneVersion()
+    {
+        SnapshotFile other = kSodium;
+        other.sha1 = sum('8');
+        QVERIFY(packDifference(pack({ kSodium }), pack({ other })).changes.isEmpty());
+    }
+
+    void whatAVersionIsIsToldByItsLoaders()
+    {
+        const auto type = [](const char* loader) { return typeOf(facts("aaaaaaaa", "bbbbbbbb", '1', { QString::fromLatin1(loader) })); };
+        QCOMPARE(type("fabric"), QStringLiteral("mod"));
+        QCOMPARE(type("neoforge"), QStringLiteral("mod"));
+        QCOMPARE(type("iris"), QStringLiteral("shader"));
+        QCOMPARE(type("minecraft"), QStringLiteral("resourcepack"));
+        QVERIFY(type("datapack").isEmpty());
+    }
+
+    void twoWhoWantDifferentThingsClash()
+    {
+        const PackChange update = packDifference(pack({ kSodium }), pack({ kSodiumNew })).changes.constFirst();
+        const PackChange further = packDifference(pack({ kSodiumNew }), pack({ file("AANobbMI", "sodium03", '7') })).changes.constFirst();
+        const PackChange other = packDifference(pack({ kSodium }), pack({ file("AANobbMI", "sodium03", '7') })).changes.constFirst();
+        const PackChange removal = packDifference(pack({ kSodium }), pack({})).changes.constFirst();
+        const PackChange iris = packDifference(pack({}), pack({ kIris })).changes.constFirst();
+        QVERIFY(clash(update, other) && clash(other, update));
+        QVERIFY(clash(update, removal));
+        QVERIFY(!clash(update, update));
+        QVERIFY(!clash(update, iris));
+        // One that goes on from the other is no quarrel.
+        QVERIFY(!clash(update, further) && !clash(further, update));
+        const QList<QList<Wish>> found = clashes({ { 1, 0, QStringLiteral("Mia"), update }, { 1, 1, QStringLiteral("Mia"), iris }, { 2, 0, QStringLiteral("Tom"), removal } });
+        QCOMPARE(found.size(), 1);
+        QCOMPARE(found.constFirst().size(), 2);
+        QCOMPARE(found.constFirst().constLast().who, QStringLiteral("Tom"));
+    }
+
+    void mineCountsOnTopOfTheirs()
+    {
+        const PackChange update = packDifference(pack({ kSodium }), pack({ kSodiumNew })).changes.constFirst();
+        const PackChange other = packDifference(pack({ kSodium }), pack({ file("AANobbMI", "sodium03", '7') })).changes.constFirst();
+        const PackChange removal = packDifference(pack({ kSodium }), pack({})).changes.constFirst();
+        const auto lands = [](const PackChange& theirs, const PackChange& mine, const PackNow& start) {
+            PackNow now = start;
+            apply(theirs, &now);
+            const auto said = onTopOf(mine, theirs);
+            if (!said || howItStands(*said, now) != Stands::Fits || PackChange::read(said->json()) != said)
+                return QStringLiteral("no");
+            apply(*said, &now);
+            return now.files.isEmpty() ? QStringLiteral("gone") : versionIdOfSource(now.files.constFirst().source);
+        };
+        QCOMPARE(lands(update, other, pack({ kSodium })), QStringLiteral("sodium03"));
+        QCOMPARE(lands(removal, update, pack({ kSodium })), QStringLiteral("sodium02"));
+        QCOMPARE(lands(update, removal, pack({ kSodium })), QStringLiteral("gone"));
+        QVERIFY(!onTopOf(update, update));
+        // Said of the pack as it is: from a test that began at an older version of it.
+        const auto said = saidOf(update, pack({ file("AANobbMI", "sodium03", '7') }));
+        QVERIFY(said && said->wasSha1 == sum('7') && said->sha1 == kSodiumNew.sha1);
+        QCOMPARE(saidOf(update, pack({}))->what, Do::Add);
+        QVERIFY(!saidOf(update, pack({ kSodiumNew })));
+        QVERIFY(!saidOf(removal, pack({})));
+    }
 };
 
 QTEST_GUILESS_MAIN(PackChangesTest)

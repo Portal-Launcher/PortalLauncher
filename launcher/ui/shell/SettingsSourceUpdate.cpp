@@ -48,20 +48,28 @@ bool SourceUpdate::offered() const
         return false;
     if (way() == QLatin1String("download"))
         return !BuildConfig.UPDATER_GITHUB_REPO.isEmpty();
+#ifdef PORTAL_SOURCE_UPDATES
     return ForkUpdater::available();
+#else
+    return false;
+#endif
 }
 
 QString SourceUpdate::way() const
 {
 #ifdef LAUNCHER_UI_DRIVER
-    // Scripted runs: PORTAL_SOURCE_WAY=download shows the Mac row on any PC.
+    // Scripted runs: PORTAL_SOURCE_WAY=download shows the Mac row on any PC, and the other row needs no build of its own.
     if (UiDriver::requested() && qEnvironmentVariable("PORTAL_SOURCE_WAY") == QLatin1String("download"))
         return QStringLiteral("download");
+    if (!pretend().isEmpty())
+        return QStringLiteral("script");
 #endif
 #ifdef Q_OS_MACOS
     return QStringLiteral("download");
-#else
+#elif defined(PORTAL_SOURCE_UPDATES)
     return QStringLiteral("script");
+#else
+    return {};
 #endif
 }
 
@@ -110,6 +118,35 @@ void SourceUpdate::check()
     });
 }
 
+void SourceUpdate::watch()
+{
+    if (m_watching || !offered() || way() != QLatin1String("download") || !pretend().isEmpty())
+        return;
+#ifdef LAUNCHER_UI_DRIVER
+    if (UiDriver::requested())
+        return;
+#endif
+    m_watching = true;
+    QTimer::singleShot(20 * 1000, this, &SourceUpdate::look);
+    auto* again = new QTimer(this);
+    connect(again, &QTimer::timeout, this, &SourceUpdate::look);
+    again->start(6 * 3600 * 1000);
+}
+
+void SourceUpdate::look()
+{
+    // Somebody is asking right now.
+    if (m_state == QLatin1String("checking"))
+        return;
+    ForkUpdater::ask(this, [this](const ForkUpdater::Answer& answer) {
+        if (!answer.ok || !answer.newer || m_state == QLatin1String("checking") || m_told == answer.latest)
+            return;
+        m_told = answer.latest;
+        set(QStringLiteral("available"), answer.latest);
+        emit out(answer.latest);
+    });
+}
+
 void SourceUpdate::rebuild()
 {
     if (m_state != QLatin1String("available") || !pretend().isEmpty())
@@ -122,9 +159,11 @@ void SourceUpdate::rebuild()
             set(QStringLiteral("failed"), m_latest, tr("The download could not be opened. Portal %1 is on %2.").arg(m_latest, BuildConfig.UPDATER_GITHUB_REPO + QStringLiteral("/releases")));
         return;
     }
+#ifdef PORTAL_SOURCE_UPDATES
     const QString problem = ForkUpdater::startUpgrade();
     if (!problem.isEmpty())
         set(QStringLiteral("failed"), m_latest, problem);
+#endif
 }
 
 }  // namespace Portal
