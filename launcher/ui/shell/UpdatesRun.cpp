@@ -147,6 +147,10 @@ UpdateRun::UpdateRun(UpdatesBackend* owner, const QString& instanceId, Updates::
 
 UpdateRun::~UpdateRun()
 {
+    if (m_listing) {
+        disconnect(m_listing.get(), nullptr, this, nullptr);
+        m_listing->abort();
+    }
     for (Item& item : m_items)
         stopNet(item);
 }
@@ -864,19 +868,51 @@ void UpdateRun::retryFailed()
 
 void UpdateRun::offerDownloads(const QString& folder)
 {
-    if (folder.isEmpty())
+    if (folder.isEmpty() || m_listing || std::none_of(m_items.cbegin(), m_items.cend(), [](const Item& item) { return item.state == QLatin1String("browser") && !item.work; }))
         return;
+    const auto found = std::make_shared<QList<Download>>();
+    auto* list = new WorkerTask([folder, found](WorkerTask::Job& job) -> Result<> {
+        for (const QFileInfo& info : QDir(folder).entryInfoList(QDir::Files)) {
+            if (job.stopped())
+                return {};
+            found->append({ info.fileName(), info.size(), info.lastModified().toMSecsSinceEpoch() });
+        }
+        return {};
+    });
+    m_listing = Task::Ptr(list);
+    connect(list, &Task::finished, this, [this, folder, found] {
+        m_listing.reset();
+        if (!m_ended && !m_cancelled)
+            matchDownloads(folder, *found);
+    });
+    list->start();
+}
+
+void UpdateRun::matchDownloads(const QString& folder, const QList<Download>& downloads)
+{
     for (int at = 0; at < m_items.size(); at++) {
         Item& item = m_items[at];
         if (item.state != QLatin1String("browser") || item.work)
             continue;
         const Updates::Build build = buildOf(m_journal.steps.at(at));
-        const QString path = QDir(folder).filePath(build.fileName);
-        const QFileInfo info(path);
-        // A browser writes a download in pieces: one that is not right yet is looked at again once there is more of it.
-        const std::pair<qint64, qint64> look(info.size(), info.lastModified().toMSecsSinceEpoch());
-        if (!info.isFile() || item.looked == look)
+        // Under its own name, or as the second copy a browser calls "mod (1).jar". That one is only told by what is in it,
+        // so it takes a file whose hash the site gave.
+        const Download* next = nullptr;
+        for (const Download& one : downloads) {
+            const bool named = one.name == build.fileName;
+            if (!named && (build.hash.isEmpty() || build.size <= 0 || one.size != build.size))
+                continue;
+            // A browser writes a download in pieces: one that is not right yet is looked at again once there is more of it.
+            if (const auto before = item.looked.constFind(one.name); before != item.looked.constEnd() && before.value() == std::make_pair(one.size, one.modified))
+                continue;
+            if (named || !next)
+                next = &one;
+        }
+        if (!next)
             continue;
+        const QString name = next->name;
+        const std::pair<qint64, qint64> look(next->size, next->modified);
+        const QString path = QDir(folder).filePath(name);
         const QString staged = QDir(m_journal.newDir()).filePath(QString::number(at) + QLatin1Char('-') + build.fileName);
         QDir().mkpath(m_journal.newDir());
         m_journal.steps[at].staged = staged;
@@ -901,9 +937,9 @@ void UpdateRun::offerDownloads(const QString& folder)
                 *found = Is::Right;
             return {};
         });
-        workOn(at, check, [this, found, look, size = build.size](int at) {
+        workOn(at, check, [this, found, name, look, size = build.size](int at) {
             if (*found == Is::Another)
-                m_items[at].looked = look;
+                m_items[at].looked.insert(name, look);
             if (*found != Is::Right)
                 return;
             m_items[at].problem.clear();

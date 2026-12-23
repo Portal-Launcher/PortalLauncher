@@ -78,8 +78,14 @@ class UpdateRun : public QObject {
         NetJob::Ptr net;
         // Reading, summing or copying a whole file, off this thread. While it lasts the item's file is its own.
         Task::Ptr work;
-        // The size and time of a download that was not the right one, so it is not read again before it changes.
-        std::pair<qint64, qint64> looked;
+        // The size and time of each download that was not the right one, so it is not read again before it changes.
+        QHash<QString, std::pair<qint64, qint64>> looked;
+    };
+    // A file in the downloads folder.
+    struct Download {
+        QString name;
+        qint64 size = 0;
+        qint64 modified = 0;
     };
 
     int indexOf(const QString& key) const;
@@ -94,6 +100,7 @@ class UpdateRun : public QObject {
     void settleIfIdle();
     void swap();
     void giveTurnBack();
+    void matchDownloads(const QString& folder, const QList<Download>& downloads);
     void swapped(const Updates::Journal& journal, const QHash<int, Updates::FileProblem>& problems);
     void end();
     void publish();
@@ -125,6 +132,8 @@ class UpdateRun : public QObject {
     QTimer m_sampler;
     QTimer m_retryTimer;
     QTimer m_downloadsTimer;
+    // Reading what is in the downloads folder, off this thread.
+    Task::Ptr m_listing;
     QTimer m_saveTimer;
     QElapsedTimer m_clock;
     qint64 m_lastBytes = 0;
