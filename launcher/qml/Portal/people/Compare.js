@@ -225,6 +225,24 @@ function sentence(r, name) {
     return r.rare ? qsTr("In 100 hours, %1").arg(inside) : qsTr("In an hour, %1").arg(inside)
 }
 
+// The same in a few words, for a tile that has both numbers on it: "You, twice as far".
+function edge(r, name) {
+    if (!r || r.me === null || r.them === null || r.loose)
+        return ""
+    if (r.kind === "first")
+        return !r.lead ? qsTr("On the very same day") : r.lead === "me" ? qsTr("You, %1 earlier").arg(apart(r.them - r.me)) : qsTr("%1, %2 earlier").arg(name).arg(apart(r.me - r.them))
+    if (r.mineFull === r.theirsFull)
+        return qsTr("Exactly the same")
+    const high = Math.max(r.me, r.them)
+    const low = Math.min(r.me, r.them)
+    const who = r.me > r.them ? qsTr("You") : name
+    if (low <= 0)
+        return qsTr("Only %1").arg(r.me > r.them ? qsTr("you") : name)
+    if (high / low <= kClose)
+        return qsTr("Neck and neck")
+    return qsTr("%1, %2").arg(who).arg(degree(high / low, r.year ? "long" : counts[r.key].of))
+}
+
 // What the difference is like, where there is something it is like.
 function gap(r) {
     if (r && r.kind === "count" && r.each)

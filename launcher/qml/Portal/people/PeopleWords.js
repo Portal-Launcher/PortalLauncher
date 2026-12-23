@@ -24,12 +24,19 @@ function hoursLong(seconds) {
     return h < 1 ? qsTr("Under an hour") : h === 1 ? qsTr("1 hour") : qsTr("%1 hours").arg(whole(h))
 }
 
+// What is only known by the day or the month comes as midnight in UTC, and is that day everywhere: west of it, the
+// first of December would be November.
+function dated(ms) {
+    const at = new Date(ms)
+    return ms % 86400000 === 0 ? new Date(at.getUTCFullYear(), at.getUTCMonth(), at.getUTCDate(), 12) : at
+}
+
 function month(ms) {
-    return new Date(ms).toLocaleDateString(Qt.locale(), "MMMM yyyy")
+    return dated(ms).toLocaleDateString(Qt.locale(), "MMMM yyyy")
 }
 
 function day(ms) {
-    return new Date(ms).toLocaleDateString(Qt.locale(), "MMM d, yyyy")
+    return dated(ms).toLocaleDateString(Qt.locale(), "MMM d, yyyy")
 }
 
 // Roads people know, in kilometres. A distance is said with the longest one it covers that is not on the page yet.

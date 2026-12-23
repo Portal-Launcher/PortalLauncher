@@ -1216,7 +1216,7 @@ Item {
         id: followsLists
         dialog: FollowsDialog {
             id: followsDialog
-            onChooseRequested: page.navigate("person", { id: "me", name: People.myName, edit: true })
+            onChooseRequested: page.navigate("settings", { section: "portal", row: "profile" })
         }
     }
 

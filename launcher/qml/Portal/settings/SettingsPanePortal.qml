@@ -11,9 +11,17 @@ SettingsSection {
     intro: Together.available ? qsTr("Who you play as, who your friends see, and what follows you to another PC. A Portal account is the Minecraft account you play on, with no extra password.")
                               : qsTr("Who you play as, and the Modrinth account your friends see you under.")
 
+    // To another page of the launcher.
+    signal navigate(string page, var args)
+
     // Not called state: every item already has one of those.
     readonly property string step: Together.state
     readonly property bool on: Together.signedIn
+
+    // The rows other pages lead to, by name.
+    function rowOf(name) {
+        return name === "profile" ? whoRow : null
+    }
     // Portal's account is in use here, also while it is still signing in or Portal is down: what it is for stays true.
     readonly property bool uses: Together.available && Together.enabled
     readonly property var modrinth: Together.modrinth
@@ -711,6 +719,196 @@ SettingsSection {
                 onClicked: Together.signOutOthers()
             }
         }
+    }
+
+    // Who sees your profile: one answer for all of it, and each part on its own for whoever wants to say more.
+    SettingsGroup {
+        id: seen
+        title: qsTr("Your profile")
+
+        readonly property var parts: [
+            { key: "words", label: qsTr("What you wrote about yourself") },
+            { key: "name", label: qsTr("Name you go by and pronouns") },
+            { key: "place", label: qsTr("Location") },
+            { key: "links", label: qsTr("Links") },
+            { key: "likes", label: qsTr("What you like to do") },
+            { key: "hours", label: qsTr("Hours of Minecraft"), counted: true },
+            { key: "stats", label: qsTr("Statistics and firsts"), counted: true },
+            { key: "packs", label: qsTr("Packs you play"), counted: true },
+            { key: "capes", label: qsTr("Capes") },
+            { key: "names", label: qsTr("Names you had") },
+            { key: "friends", label: qsTr("Friends in common"), note: qsTr("Only who is a friend of both of you, never your whole list.") },
+            { key: "joined", label: qsTr("When you joined Minecraft and Portal") },
+            { key: "badges", label: qsTr("Badges"), note: qsTr("The badge of Portal's own staff always shows.") }
+        ]
+        readonly property var who: People.mine.who || ({})
+        readonly property bool ready: pane.on && People.mine.state === "ready"
+        readonly property var said: parts.map(part => who[part.key] || "friends")
+        readonly property string all: said.every(a => a === said[0]) ? said[0] : "custom"
+        // Somebody who wants to say it part by part, before the first part is different.
+        property bool open: false
+        readonly property bool each: open || all === "custom"
+
+        function choose(keys, audience) {
+            const next = {}
+            for (const key of keys)
+                next[key] = audience
+            People.change({ who: next })
+        }
+        // Everyone is said in full before it is taken.
+        function ask(keys, audience, about) {
+            if (audience !== "everyone") {
+                choose(keys, audience)
+                return
+            }
+            everyoneDialog.keys = keys
+            everyoneDialog.about = about
+            everyoneDialog.open()
+        }
+
+        Component.onCompleted: if (Together.available && !People.mine.state) Qt.callLater(People.loadMine)
+
+        SettingsChoiceRow {
+            id: whoRow
+            present: Together.available
+            label: qsTr("Who sees your profile")
+            answers: qsTr("profile privacy; make my profile private; hide my profile; who can see my hours")
+            description: seen.all === "everyone" ? qsTr("Every player with a Portal account can open all of it.")
+                       : seen.all === "friends" ? qsTr("Your friends on Portal can open all of it, and nobody else.")
+                       : seen.all === "nobody" ? qsTr("Nobody but you sees any of it. Your Minecraft name and skin are public anyway.")
+                       : qsTr("You chose for each part.")
+            keywords: "profile privacy private public visibility audience friends only everyone hours statistics packs capes names location links badges"
+            choiceName: "profileWho"
+            dim: !seen.ready
+            options: [
+                { value: "everyone", label: qsTr("Everyone") },
+                { value: "friends", label: qsTr("Friends only") },
+                { value: "nobody", label: qsTr("Only you") },
+                { value: "custom", label: qsTr("Custom") }
+            ]
+            value: seen.each ? "custom" : seen.all
+            onPicked: v => {
+                if (v === "custom") {
+                    seen.open = true
+                    return
+                }
+                if (v !== "everyone")
+                    seen.open = false
+                seen.ask(seen.parts.map(part => part.key), v, qsTr("your whole profile"))
+            }
+
+            below: Column {
+                visible: pane.on && People.life.tell === true
+                width: parent ? parent.width : 0
+                spacing: 8
+
+                Label {
+                    width: parent.width
+                    text: qsTr("Nobody has seen your profile yet. It opens to the people chosen here when you say so.")
+                    color: Theme.textMuted
+                    wrapMode: Text.WordWrap
+                    elide: Text.ElideNone
+                }
+                Button {
+                    objectName: "profileTold"
+                    // What was just chosen is with the account first.
+                    enabled: seen.ready && People.mine.saving !== true
+                    variant: "primary"
+                    text: qsTr("Open my profile")
+                    onClicked: People.toldWhoSees()
+                }
+            }
+        }
+
+        Repeater {
+            model: seen.parts
+
+            SettingsSelectRow {
+                id: partRow
+                required property var modelData
+                // Not kept with the account, nobody can see it, whoever was chosen.
+                readonly property bool unkept: modelData.counted === true && People.life.kept === false
+                present: Together.available && seen.each
+                label: modelData.label
+                description: unkept ? qsTr("Only you: your play statistics are not kept with your account.") : modelData.note || ""
+                keywords: "profile privacy who sees"
+                selectName: "profileWho-" + modelData.key
+                selectWidth: 160
+                dim: !seen.ready || unkept
+                minimumHeight: 48
+                options: [
+                    { value: "everyone", label: qsTr("Everyone") },
+                    { value: "friends", label: qsTr("Friends only") },
+                    { value: "nobody", label: qsTr("Only you") }
+                ]
+                value: seen.who[modelData.key] || "friends"
+                onPicked: v => {
+                    seen.open = true
+                    seen.ask([modelData.key], v, modelData.label)
+                }
+            }
+        }
+
+        SettingRow {
+            present: Together.available
+            label: qsTr("See your profile as somebody else")
+            description: qsTr("Exactly what they get, asked of Portal the way they would.")
+            keywords: "profile preview view as friend everyone"
+            dim: !seen.ready
+            Row {
+                spacing: 8
+                Button {
+                    objectName: "profileAsFriend"
+                    text: qsTr("As a friend")
+                    onClicked: pane.navigate("person", { id: "me", name: People.myName, seenAs: "friend" })
+                }
+                Button {
+                    objectName: "profileAsEveryone"
+                    text: qsTr("As everyone")
+                    onClicked: pane.navigate("person", { id: "me", name: People.myName, seenAs: "everyone" })
+                }
+            }
+        }
+        SettingRow {
+            present: Together.available
+            label: qsTr("What stands on it")
+            description: qsTr("A name to go by, a description, where you are, what you like and where else people find you. You can write it here or on portallauncher.com.")
+            keywords: "edit profile description bio location pronouns links about me"
+            dim: !seen.ready
+            Button {
+                objectName: "profileEdit"
+                iconName: "pencil"
+                text: qsTr("Edit profile")
+                onClicked: pane.navigate("person", { id: "me", name: People.myName, edit: true })
+            }
+        }
+    }
+    Dialog {
+        id: everyoneDialog
+        objectName: "everyoneDialog"
+        property var keys: []
+        property string about: ""
+
+        title: qsTr("Show it to everyone?")
+        subtitle: qsTr("%1: every player with a Portal account can see it then, also people you do not know. You can change it back any time; what somebody already saw, they saw.").arg(about.charAt(0).toUpperCase() + about.slice(1))
+        actions: [
+            Button {
+                text: qsTr("Keep it as it is")
+                onClicked: everyoneDialog.close()
+            },
+            Button {
+                objectName: "everyoneConfirm"
+                variant: "primary"
+                iconName: "globe"
+                text: qsTr("Show to everyone")
+                onClicked: {
+                    if (everyoneDialog.keys.length > 1)
+                        seen.open = false
+                    seen.choose(everyoneDialog.keys, "everyone")
+                    everyoneDialog.close()
+                }
+            }
+        ]
     }
 
     SettingsGroup {
