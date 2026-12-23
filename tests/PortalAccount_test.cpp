@@ -855,7 +855,9 @@ class PortalAccountTest : public QObject {
             People people;
             people.setAhead(People::aheadOf(here + ahead, here));
             people.reset({ { "friends", QJsonArray{ QJsonObject{ { "id", kBob }, { "name", "Bob" }, { "state", "playing" }, { "since", theirs } } } },
+                           { "incoming", QJsonArray{ QJsonObject{ { "id", kCarol }, { "name", "Carol" }, { "created", theirs - hour } } } },
                            { "invites", QJsonArray{ invite } } });
+            QCOMPARE(people.incoming().first().created, here - hour);
             QCOMPARE(people.find(kBob)->since, here);
             QCOMPARE(people.invites(here).size(), 1);
             QCOMPARE(people.invites(here).first().expires, here + hour / 2);

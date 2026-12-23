@@ -114,6 +114,7 @@ class People {
    private:
     Person readPerson(const QJsonObject& from) const;
     Invite readInvite(const QJsonObject& from) const;
+    Request readRequest(const QJsonObject& from) const;
 
     bool m_loaded = false;
     qint64 m_ahead = 0;
