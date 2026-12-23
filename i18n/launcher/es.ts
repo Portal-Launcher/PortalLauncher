@@ -1508,6 +1508,10 @@ Puede resolver este problema volviendo a montar /tmp como &apos;exec&apos; o est
 <context>
     <name>BadgeObject</name>
     <message>
+        <source>You&apos;re testing %1 right now.</source>
+        <translation>Ahora mismo estás probando %1.</translation>
+    </message>
+    <message>
         <source>See every badge</source>
         <translation>Ver todas las insignias</translation>
     </message>
@@ -35343,10 +35347,6 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
         <translation>los amigos a los que dejas entrar en tu mundo saben qué mods usa</translation>
     </message>
     <message>
-        <source>beta versions of Portal are installed</source>
-        <translation>se instalan las versiones beta de Portal</translation>
-    </message>
-    <message>
         <source>This PC shares less than your account does</source>
         <translation>Este PC comparte menos que tu cuenta</translation>
     </message>
@@ -35357,6 +35357,14 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     <message>
         <source>Do the same here</source>
         <translation>Haz lo mismo aquí</translation>
+    </message>
+    <message>
+        <source>You turned on early versions of Portal on another PC</source>
+        <translation>Activaste versiones anticipadas de Portal en otro PC</translation>
+    </message>
+    <message>
+        <source>This PC keeps its own choice unless you say otherwise.</source>
+        <translation>Este PC mantiene su propia elección mientras no digas lo contrario.</translation>
     </message>
     <message>
         <source>The website could not be opened</source>
@@ -38532,6 +38540,14 @@ Para sobrescribir este bloqueo y continuar con la actualización de todos modos,
         <translation>Las flechas arriba y abajo la mueven.</translation>
     </message>
     <message>
+        <source>Check for new accounts</source>
+        <translation>Buscar cuentas nuevas</translation>
+    </message>
+    <message>
+        <source>Finds %1, if you connected them on %2.</source>
+        <translation>Encuentra %1, si las conectaste en %2.</translation>
+    </message>
+    <message>
         <source>Show %1 on your profile</source>
         <translation>Mostrar %1 en tu perfil</translation>
     </message>
@@ -38556,16 +38572,8 @@ Para sobrescribir este bloqueo y continuar con la actualización de todos modos,
         <translation>Desconectar</translation>
     </message>
     <message>
-        <source>Look for new accounts on %1</source>
-        <translation>Buscar cuentas nuevas en %1</translation>
-    </message>
-    <message>
         <source>Also brings %1, if you connected them there.</source>
         <translation>También trae %1, si las conectaste allí.</translation>
-    </message>
-    <message>
-        <source>Look</source>
-        <translation>Buscar</translation>
     </message>
     <message>
         <source>Connect</source>
@@ -46174,6 +46182,10 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
     <message>
         <source>Tests of Portal</source>
         <translation>Pruebas de Portal</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1, %2</translation>
     </message>
     <message>
         <source>Opening and playing</source>

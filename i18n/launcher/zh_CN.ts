@@ -1507,6 +1507,10 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
 <context>
     <name>BadgeObject</name>
     <message>
+        <source>You&apos;re testing %1 right now.</source>
+        <translation>你现在正在测试 %1。</translation>
+    </message>
+    <message>
         <source>See every badge</source>
         <translation>查看所有徽章</translation>
     </message>
@@ -35085,10 +35089,6 @@ Are you sure?</source>
         <translation>你允许进入世界的好友会得知其中使用了哪些 Mod</translation>
     </message>
     <message>
-        <source>beta versions of Portal are installed</source>
-        <translation>安装 Portal 测试版</translation>
-    </message>
-    <message>
         <source>This PC shares less than your account does</source>
         <translation>这台电脑分享的比你的账户少</translation>
     </message>
@@ -35099,6 +35099,14 @@ Are you sure?</source>
     <message>
         <source>Do the same here</source>
         <translation>这里也这样设置</translation>
+    </message>
+    <message>
+        <source>You turned on early versions of Portal on another PC</source>
+        <translation>你在另一台电脑上打开了 Portal 的抢先版本</translation>
+    </message>
+    <message>
+        <source>This PC keeps its own choice unless you say otherwise.</source>
+        <translation>除非你另有决定，这台电脑会保持自己的选择。</translation>
     </message>
     <message>
         <source>The website could not be opened</source>
@@ -38252,6 +38260,14 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>用上下方向键移动。</translation>
     </message>
     <message>
+        <source>Check for new accounts</source>
+        <translation>查找新账户</translation>
+    </message>
+    <message>
+        <source>Finds %1, if you connected them on %2.</source>
+        <translation>如果你在 %2 上连接过 %1，就能找到。</translation>
+    </message>
+    <message>
         <source>Show %1 on your profile</source>
         <translation>在你的个人资料中显示 %1</translation>
     </message>
@@ -38276,16 +38292,8 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>断开连接</translation>
     </message>
     <message>
-        <source>Look for new accounts on %1</source>
-        <translation>在 %1 上查找新账户</translation>
-    </message>
-    <message>
         <source>Also brings %1, if you connected them there.</source>
         <translation>如果你在那里连接过 %1，也会一起带过来。</translation>
-    </message>
-    <message>
-        <source>Look</source>
-        <translation>查找</translation>
     </message>
     <message>
         <source>Connect</source>
@@ -45861,6 +45869,10 @@ Are you sure?</source>
     <message>
         <source>Tests of Portal</source>
         <translation>Portal 的测试</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1，%2</translation>
     </message>
     <message>
         <source>Opening and playing</source>

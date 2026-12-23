@@ -22,7 +22,15 @@ Column {
     }
     readonly property int on: shown.filter(site => connected.some(c => c.site === site)).length
     // Where another account can come from. One that brings several stays until it brought them all.
-    readonly property var ways: (People.mine.connect || []).filter(way => way.gives.some(site => !connected.some(c => c.site === site)))
+    readonly property var open: (People.mine.connect || []).filter(way => way.gives.some(site => !connected.some(c => c.site === site)))
+    // One that is connected itself is asked again from its own line; the others are lines of their own.
+    readonly property var ways: open.filter(way => !connected.some(c => c.site === way.at))
+    function missing(way) { return way.gives.filter(site => site !== way.at && !connected.some(c => c.site === site)) }
+    function connectTo(site) {
+        problem = ""
+        waiting = ""
+        People.connectSite(site)
+    }
 
     property string waiting: ""        // the site that is open in the browser
     property string problem: ""
@@ -203,6 +211,22 @@ Column {
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 10
 
+                    // What was added there since comes along when you sign in again.
+                    Button {
+                        objectName: "accountAgain-" + line.site
+                        readonly property var way: accounts.open.find(w => w.at === line.site) || null
+                        visible: way !== null
+                        anchors.verticalCenter: parent.verticalCenter
+                        variant: "ghost"
+                        size: "sm"
+                        text: qsTr("Check for new accounts")
+                        trailingIconName: "arrow-up-right"
+                        busy: People.connecting === line.site
+                        enabled: People.connecting.length === 0
+                        tip: way ? qsTr("Finds %1, if you connected them on %2.").arg(accounts.names(accounts.missing(way))).arg(PeopleLinks.siteName(line.site)) : ""
+                        Accessible.description: tip + " " + qsTr("Opens in your browser")
+                        onClicked: accounts.connectTo(line.site)
+                    }
                     Switch {
                         id: shows
                         objectName: "accountOn-" + line.site
@@ -244,9 +268,7 @@ Column {
                 required property var modelData
                 required property int index
                 readonly property string site: PeopleLinks.siteName(modelData.at)
-                // Already connected, and it can bring what was added there since.
-                readonly property bool again: accounts.connected.some(c => c.site === modelData.at)
-                readonly property var also: modelData.gives.filter(site => site !== modelData.at && !accounts.connected.some(c => c.site === site))
+                readonly property var also: accounts.missing(modelData)
                 width: accounts.width
                 height: Math.max(list.step, about.height + 20)
 
@@ -272,7 +294,7 @@ Column {
                     spacing: 2
                     Label {
                         width: parent.width
-                        text: way.again ? qsTr("Look for new accounts on %1").arg(way.site) : way.site
+                        text: way.site
                         role: "strong"
                         wrapMode: Text.WordWrap
                         elide: Text.ElideNone
@@ -295,15 +317,11 @@ Column {
                     anchors.verticalCenter: parent.verticalCenter
                     busy: People.connecting === way.modelData.at
                     enabled: People.connecting.length === 0
-                    text: way.again ? qsTr("Look") : qsTr("Connect")
+                    text: qsTr("Connect")
                     trailingIconName: "arrow-up-right"
-                    Accessible.name: way.again ? qsTr("Look for new accounts on %1").arg(way.site) : qsTr("Connect %1").arg(way.site)
+                    Accessible.name: qsTr("Connect %1").arg(way.site)
                     Accessible.description: qsTr("Opens in your browser")
-                    onClicked: {
-                        accounts.problem = ""
-                        accounts.waiting = ""
-                        People.connectSite(way.modelData.at)
-                    }
+                    onClicked: accounts.connectTo(way.modelData.at)
                 }
             }
         }

@@ -1507,6 +1507,10 @@ Minecraftのバージョンによっては起動しない可能性がありま�
 <context>
     <name>BadgeObject</name>
     <message>
+        <source>You&apos;re testing %1 right now.</source>
+        <translation>今は%1をテスト中です。</translation>
+    </message>
+    <message>
         <source>See every badge</source>
         <translation>すべてのバッジを見る</translation>
     </message>
@@ -35086,10 +35090,6 @@ Are you sure?</source>
         <translation>参加を許可したフレンドへの、ワールドで使っているModの公開</translation>
     </message>
     <message>
-        <source>beta versions of Portal are installed</source>
-        <translation>Portalのベータ版のインストール</translation>
-    </message>
-    <message>
         <source>This PC shares less than your account does</source>
         <translation>このPCはアカウントより共有範囲が狭くなっています</translation>
     </message>
@@ -35100,6 +35100,14 @@ Are you sure?</source>
     <message>
         <source>Do the same here</source>
         <translation>このPCでも同じにする</translation>
+    </message>
+    <message>
+        <source>You turned on early versions of Portal on another PC</source>
+        <translation>別のPCでPortalの先行バージョンをオンにしました</translation>
+    </message>
+    <message>
+        <source>This PC keeps its own choice unless you say otherwise.</source>
+        <translation>変更しないかぎり、このPCの設定はそのままです。</translation>
     </message>
     <message>
         <source>The website could not be opened</source>
@@ -38253,6 +38261,14 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>上下の矢印キーで動かせます。</translation>
     </message>
     <message>
+        <source>Check for new accounts</source>
+        <translation>新しいアカウントを確認</translation>
+    </message>
+    <message>
+        <source>Finds %1, if you connected them on %2.</source>
+        <translation>%2で連携していれば、%1が見つかります。</translation>
+    </message>
+    <message>
         <source>Show %1 on your profile</source>
         <translation>プロフィールに%1を表示</translation>
     </message>
@@ -38277,16 +38293,8 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>連携解除</translation>
     </message>
     <message>
-        <source>Look for new accounts on %1</source>
-        <translation>%1で新しいアカウントを探す</translation>
-    </message>
-    <message>
         <source>Also brings %1, if you connected them there.</source>
         <translation>そこで連携していれば、%1も一緒に追加されます。</translation>
-    </message>
-    <message>
-        <source>Look</source>
-        <translation>探す</translation>
     </message>
     <message>
         <source>Connect</source>
@@ -45862,6 +45870,10 @@ Are you sure?</source>
     <message>
         <source>Tests of Portal</source>
         <translation>Portalのテスト</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1、%2</translation>
     </message>
     <message>
         <source>Opening and playing</source>

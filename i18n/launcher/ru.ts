@@ -1509,6 +1509,10 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
 <context>
     <name>BadgeObject</name>
     <message>
+        <source>You&apos;re testing %1 right now.</source>
+        <translation>Сейчас вы тестируете %1.</translation>
+    </message>
+    <message>
         <source>See every badge</source>
         <translation>Посмотреть все значки</translation>
     </message>
@@ -35600,10 +35604,6 @@ Are you sure?</source>
         <translation>друзья, которых вы впустили в свой мир, узнают, какие в нём моды</translation>
     </message>
     <message>
-        <source>beta versions of Portal are installed</source>
-        <translation>устанавливаются бета-версии Portal</translation>
-    </message>
-    <message>
         <source>This PC shares less than your account does</source>
         <translation>На этом ПК открыто меньше, чем в учётной записи</translation>
     </message>
@@ -35614,6 +35614,14 @@ Are you sure?</source>
     <message>
         <source>Do the same here</source>
         <translation>Сделать так же здесь</translation>
+    </message>
+    <message>
+        <source>You turned on early versions of Portal on another PC</source>
+        <translation>Вы включили ранние версии Portal на другом ПК</translation>
+    </message>
+    <message>
+        <source>This PC keeps its own choice unless you say otherwise.</source>
+        <translation>Этот ПК оставит свой выбор, если вы не решите иначе.</translation>
     </message>
     <message>
         <source>The website could not be opened</source>
@@ -38811,6 +38819,14 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>Стрелки вверх и вниз передвигают его.</translation>
     </message>
     <message>
+        <source>Check for new accounts</source>
+        <translation>Поискать новые</translation>
+    </message>
+    <message>
+        <source>Finds %1, if you connected them on %2.</source>
+        <translation>Найдёт %1, если вы подключили их в %2.</translation>
+    </message>
+    <message>
         <source>Show %1 on your profile</source>
         <translation>Показывать %1 в профиле</translation>
     </message>
@@ -38835,16 +38851,8 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>Отключить</translation>
     </message>
     <message>
-        <source>Look for new accounts on %1</source>
-        <translation>Поискать новые учётные записи в %1</translation>
-    </message>
-    <message>
         <source>Also brings %1, if you connected them there.</source>
         <translation>Заодно добавит %1, если вы подключили их там.</translation>
-    </message>
-    <message>
-        <source>Look</source>
-        <translation>Искать</translation>
     </message>
     <message>
         <source>Connect</source>
@@ -46486,6 +46494,10 @@ Are you sure?</source>
     <message>
         <source>Tests of Portal</source>
         <translation>Тесты Portal</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1, %2</translation>
     </message>
     <message>
         <source>Opening and playing</source>

@@ -369,7 +369,7 @@ SettingsSection {
         // The tests that are running, and one that was picked while nothing new of it is out. As text first: a list that
         // says the same as before leaves the switches as they are.
         readonly property string said: JSON.stringify(PortalUpdate.tests.concat(PortalUpdate.picked.filter(name => !PortalUpdate.tests.some(t => t.name === name))
-                                                                                             .map(name => ({ name: name, version: "", about: "" }))))
+                                                                                             .map(name => ({ name: name, version: "", about: "", at: 0 }))))
         readonly property var tests: JSON.parse(said)
         function called(name) { return name === "beta" ? qsTr("Next version") : name.charAt(0).toUpperCase() + name.slice(1) }
 
@@ -415,7 +415,8 @@ SettingsSection {
                 label: early.called(modelData.name)
                 searchName: qsTr("Tests of Portal")
                 description: modelData.version.length === 0 ? qsTr("Nothing new of this test is out. When the finished version comes, you get it.") : modelData.about
-                sideText: modelData.version
+                // Of several, the last one out is the one you get.
+                sideText: modelData.at > 0 ? qsTr("%1, %2").arg(modelData.version).arg(Format.agoInside(modelData.at)) : modelData.version
                 present: early.open
                 checked: PortalUpdate.everyEarly || PortalUpdate.picked.indexOf(modelData.name) >= 0
                 switchName: "earlySwitch-" + modelData.name

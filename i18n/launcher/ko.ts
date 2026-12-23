@@ -1507,6 +1507,10 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
 <context>
     <name>BadgeObject</name>
     <message>
+        <source>You&apos;re testing %1 right now.</source>
+        <translation>지금 %1을(를) 테스트하고 있어요.</translation>
+    </message>
+    <message>
         <source>See every badge</source>
         <translation>모든 배지 보기</translation>
     </message>
@@ -35086,10 +35090,6 @@ Are you sure?</source>
         <translation>내 세계에 들여보낸 친구에게 사용 중인 모드 공개</translation>
     </message>
     <message>
-        <source>beta versions of Portal are installed</source>
-        <translation>Portal 베타 버전 설치</translation>
-    </message>
-    <message>
         <source>This PC shares less than your account does</source>
         <translation>이 PC는 계정보다 적게 공유해요</translation>
     </message>
@@ -35100,6 +35100,14 @@ Are you sure?</source>
     <message>
         <source>Do the same here</source>
         <translation>여기도 똑같이</translation>
+    </message>
+    <message>
+        <source>You turned on early versions of Portal on another PC</source>
+        <translation>다른 PC에서 Portal 미리 보기 버전을 켰어요</translation>
+    </message>
+    <message>
+        <source>This PC keeps its own choice unless you say otherwise.</source>
+        <translation>따로 바꾸지 않으면 이 PC의 설정은 그대로예요.</translation>
     </message>
     <message>
         <source>The website could not be opened</source>
@@ -38253,6 +38261,14 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>위아래 화살표 키로 옮길 수 있어요.</translation>
     </message>
     <message>
+        <source>Check for new accounts</source>
+        <translation>새 계정 확인</translation>
+    </message>
+    <message>
+        <source>Finds %1, if you connected them on %2.</source>
+        <translation>%2에 연결해 두었다면 %1도 찾아요.</translation>
+    </message>
+    <message>
         <source>Show %1 on your profile</source>
         <translation>프로필에 %1 표시</translation>
     </message>
@@ -38277,16 +38293,8 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>연결 끊기</translation>
     </message>
     <message>
-        <source>Look for new accounts on %1</source>
-        <translation>%1에서 새 계정 찾기</translation>
-    </message>
-    <message>
         <source>Also brings %1, if you connected them there.</source>
         <translation>그곳에 연결해 두었다면 %1도 함께 가져와요.</translation>
-    </message>
-    <message>
-        <source>Look</source>
-        <translation>찾기</translation>
     </message>
     <message>
         <source>Connect</source>
@@ -45862,6 +45870,10 @@ Are you sure?</source>
     <message>
         <source>Tests of Portal</source>
         <translation>Portal 테스트</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1, %2</translation>
     </message>
     <message>
         <source>Opening and playing</source>
