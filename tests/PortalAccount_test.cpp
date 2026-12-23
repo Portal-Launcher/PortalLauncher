@@ -1821,16 +1821,28 @@ class PortalAccountTest : public QObject {
         QCOMPARE(went.size(), 1);
         QCOMPARE(went.at(0).toObject().value("key").toString(), mine);
         QCOMPARE(went.at(0).toObject().value("from").toString(), old);
-        QCOMPARE(taken().keys(), QStringList{ mine });
+        // What the version before knows of it stays, for whoever goes back to that one.
+        QVERIFY(taken().contains(old));
+        QVERIFY(taken().contains(mine));
+        // It says each time which one it was: the version before may have sent more of it meanwhile.
         mineIt(130, 12 * 72000, 7);
         play([] {});
         went = send(3);
         QCOMPARE(went.size(), 1);
         QCOMPARE(went.at(0).toObject().value("key").toString(), mine);
-        QVERIFY(!went.at(0).toObject().contains("from"));
+        QCOMPARE(went.at(0).toObject().value("from").toString(), old);
+        play([] {});
+        QVERIFY(waiting().isEmpty());
 
-        // Deleted, and another one made under its name while playing: that one is new, and nothing of the old one.
-        account.box().setNote(who, "stats:worldsSent", QJsonObject{ { old, QJsonObject{ { "h", "before" }, { "a", 0 }, { "n", 0 } } } });
+        // Another PC of the account may have sent it: this one names the old key without knowing of it.
+        account.box().setNote(who, "stats:worldsSent", QJsonValue());
+        mineIt(140, 13 * 72000, 7);
+        play([] {});
+        QCOMPARE(waiting().value(mine).toObject().value("from").toString(), old);
+        QCOMPARE(send(3).size(), 1);
+
+        // Deleted, and another one made under its name while playing: that one is new. It names the old key as well, which
+        // the version before would send it under.
         const QString next = PortalAccount::worldKey(who, "one", "New World", "8");
         play([&] {
             QDir(root + "/saves/New World").removeRecursively();
@@ -1840,12 +1852,12 @@ class PortalAccountTest : public QObject {
         QCOMPARE(waiting().keys(), QStringList{ next });
         if (QFileInfo(root + "/saves/New World").birthTime().isValid()) {
             QVERIFY(waiting().value(next).toObject().value("fresh").toBool());
-            QVERIFY(!waiting().value(next).toObject().contains("from"));
+            QCOMPARE(waiting().value(next).toObject().value("from").toString(), old);
             // Played again before a round: it is still that new one.
             mineIt(9, 1200, 8);
             play([] {});
             QVERIFY(waiting().value(next).toObject().value("fresh").toBool());
-            QVERIFY(!waiting().value(next).toObject().contains("from"));
+            QCOMPARE(waiting().value(next).toObject().value("from").toString(), old);
         }
         // A backup put back while playing is in a new folder too, and has hours on its clock.
         play([&] {
@@ -1883,6 +1895,8 @@ class PortalAccountTest : public QObject {
         const QString file = root + "/saves/Mine/stats/" + dashedWho + ".json";
         const auto waiting = [&] { return account.box().note(who, "stats:worlds").toObject(); };
         const QString mine = PortalAccount::worldKey(who, "one", "Mine");
+        QString key = mine;
+        qint64 seed = 0;
         // A session that ends at `end` by the PC's clock, with that much stone in the world.
         const auto play = [&](const QDateTime& end, int stone) {
             wall = end.toMSecsSinceEpoch() - 60 * 1000;
@@ -1894,9 +1908,9 @@ class PortalAccountTest : public QObject {
             clock += 60 * 1000;
             passed += 60 * 1000;
             wall += 60 * 1000;
-            writeWorld(root, "Mine", dashedWho, "{\"stats\":{\"minecraft:mined\":{\"minecraft:stone\":" + QByteArray::number(stone) + "}}}", {}, levelDat(0, false));
+            writeWorld(root, "Mine", dashedWho, "{\"stats\":{\"minecraft:mined\":{\"minecraft:stone\":" + QByteArray::number(stone) + "}}}", {}, levelDat(0, false, seed));
             stats.stopped("one", false);
-            QTRY_COMPARE(waiting().value(mine).toObject().value("stats").toObject().value("minecraft:mined").toObject().value("minecraft:stone").toInt(), stone);
+            QTRY_COMPARE(waiting().value(key).toObject().value("stats").toObject().value("minecraft:mined").toObject().value("minecraft:stone").toInt(), stone);
         };
         const int year = QDate::currentDate().year() - 1;
         play(QDateTime(QDate(year - 1, 12, 31), QTime(18, 0)), 10);
@@ -1924,6 +1938,28 @@ class PortalAccountTest : public QObject {
         QCOMPARE(said(1), (QList<int>{ year, 55 }));
         QCOMPARE(went.at(0).toObject().value("key").toString(), mine);
         QCOMPARE(went.at(1).toObject().value("key").toString(), mine);
+
+        // The old year's reading is from 2.3.0, which knew the world by the old key, and the new year's from after the
+        // update: both name the old key, or the first one would go as a world nobody knows.
+        account.offlineAs(who);
+        account.bundles.clear();
+        const double eve = static_cast<double>(QDateTime(QDate(year - 1, 12, 31), QTime(23, 0)).toMSecsSinceEpoch());
+        account.box().setNote(who, "stats:worlds", QJsonObject{ { mine, QJsonObject{ { "key", mine }, { "year", year - 1 }, { "at", eve }, { "fresh", false }, { "stats", QJsonObject() } } } });
+        seed = 7;
+        key = PortalAccount::worldKey(who, "one", "Mine", "7");
+        play(QDateTime(QDate(year, 1, 2), QTime(17, 0)), 70);
+        QCOMPARE(waiting().size(), 2);
+        account.signIn(who, QJsonObject{ { "prefs", QJsonObject{ { "stats", true } } }, { "reads", 3 } });
+        later.sendNow();
+        QTRY_VERIFY(waiting().isEmpty());
+        went = account.bundles.constLast().value("worlds").toArray();
+        QCOMPARE(went.size(), 2);
+        for (int i = 0; i < 2; ++i) {
+            const QJsonObject world = went.at(i).toObject();
+            QCOMPARE(world.value("year").toInt(), year - 1 + i);
+            QCOMPARE(world.value("key").toString(), key);
+            QCOMPARE(world.value("from").toString(), mine);
+        }
     }
 
     // Feature use counted by day, the instances played sent only when they change, and the PC once a day.
