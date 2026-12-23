@@ -146,7 +146,7 @@ Raw readLastRun(const QString& gameRoot, double launchedAt, double quietFrom, do
 // The game said goodbye: whatever the log mentions on the way, this run did not crash.
 bool closedCleanly(const QString& log)
 {
-    return log.right(4000).contains(QLatin1String("Stopping!")) && !CrashAnalyzer::endsInError(log);
+    return CrashAnalyzer::withoutChat(log.right(8000)).right(4000).contains(QLatin1String("Stopping!")) && !CrashAnalyzer::endsInError(log);
 }
 
 QVariantMap describe(const CrashAnalyzer::Finding& f)

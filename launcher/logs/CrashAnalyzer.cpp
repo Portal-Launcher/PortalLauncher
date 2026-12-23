@@ -696,10 +696,36 @@ QList<Finding> analyzeFatalError(const QString& text)
     return findings;
 }
 
+QString withoutChat(const QString& logText)
+{
+    // "[14:31:52] [Render thread/INFO]: [System] [CHAT] ...", with the class in brackets of its own on Forge and NeoForge
+    // and in parentheses, without the colon, on Fabric. The world's own side has only the name: "[Server thread/INFO]: <Sam> ...".
+    static const QRegularExpression chatRe(QStringLiteral(
+        R"(^(?:[\d-]+ [\d:.,]+ )?(?:\[[^\[\]]*\] ?){1,4}(?:\([^()]*\) ?)?:? ?(?:\[[^\[\]]*\] ){0,2}\[CHAT\] )"));
+    static const QRegularExpression saidRe(QStringLiteral(
+        R"(^(?:\[[^\[\]]*\] ?)?\[Server thread/[A-Z]+\](?: \[[^\[\]]*\]| \([^()]*\))?:? (?:\[Not Secure\] )?<[^<>]{1,80}> )"));
+    const QStringView whole(logText);
+    QString out;
+    qsizetype kept = 0;
+    for (qsizetype at = 0; at < whole.size();) {
+        qsizetype end = whole.indexOf(QLatin1Char('\n'), at);
+        end = end < 0 ? whole.size() : end + 1;
+        // Long enough for all that comes before the words.
+        const QStringView start = whole.mid(at, std::min<qsizetype>(end - at, 400));
+        if ((start.contains(QLatin1String("[CHAT] ")) && chatRe.matchView(start).hasMatch()) ||
+            (start.contains(QLatin1String("[Server thread/")) && saidRe.matchView(start).hasMatch())) {
+            out.append(whole.mid(kept, at - kept));
+            kept = end;
+        }
+        at = end;
+    }
+    return kept == 0 ? logText : out.append(whole.mid(kept));
+}
+
 bool endsInError(const QString& logText)
 {
     // Only the end counts: an error early in a run that then went on to close cleanly is not a crash.
-    const QString tail = logText.right(6000);
+    const QString tail = withoutChat(logText.right(12000)).right(6000);
     const qsizetype stopped = std::max(tail.lastIndexOf(QLatin1String("Stopping!")), tail.lastIndexOf(QLatin1String("Stopping the server")));
     qsizetype error = tail.lastIndexOf(QLatin1String("Exception in thread \"main\""));
     error = std::max(error, tail.lastIndexOf(QLatin1String("/FATAL]")));
@@ -708,8 +734,9 @@ bool endsInError(const QString& logText)
     return error >= 0 && error > stopped;
 }
 
-QList<Finding> analyze(const QString& logText)
+QList<Finding> analyze(const QString& wholeLog)
 {
+    const QString logText = withoutChat(wholeLog);
     QList<Finding> findings;
 
     // --- Out of memory -----------------------------------------------------

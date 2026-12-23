@@ -50,9 +50,13 @@ struct Finding {
     QString driverMaker;
 };
 
+/** A log without the lines of the chat, which hold what anybody wrote. They are told by where the game's logger puts the
+ *  mark, so a line that only mentions it stays. */
+QString withoutChat(const QString& logText);
+
 /** Scan a full log (or its tail) for known crash families. Findings arrive
- *  most-specific first; an empty list means nothing recognizable was found. */
-QList<Finding> analyze(const QString& logText);
+ *  most-specific first; an empty list means nothing recognizable was found. The chat is left out. */
+QList<Finding> analyze(const QString& wholeLog);
 
 /** What a JVM fatal error file (hs_err_pid*.log) says: the driver, native memory, or Java itself. */
 QList<Finding> analyzeFatalError(const QString& hsErrText);

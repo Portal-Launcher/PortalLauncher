@@ -270,6 +270,46 @@ class CrashAnalyzerTest : public QObject {
                     .isEmpty());
     }
 
+    void test_theChatIsLeftOut_data()
+    {
+        QTest::addColumn<QString>("line");
+        QTest::addColumn<bool>("chat");
+        const QString words = QStringLiteral("Mod 'Some Mod' (some-mod) 1.0 requires any version of other-mod, which is missing!");
+        const auto row = [&words](const char* name, const QString& before, bool chat) { QTest::newRow(name) << before + words << chat; };
+        row("vanilla", "[14:31:52] [Render thread/INFO]: [CHAT] ", true);
+        row("vanilla, from a server", "[14:31:52] [Render thread/INFO]: [System] [CHAT] ", true);
+        row("vanilla, by a player", "[14:31:52] [Render thread/INFO]: [Not Secure] [CHAT] <Sam> ", true);
+        row("Fabric", "[14:31:52] [Render thread/INFO] (Minecraft) [System] [CHAT] ", true);
+        row("NeoForge", "[23Dec2026 14:31:52.123] [Render thread/INFO] [net.minecraft.client.gui.components.ChatComponent/]: [CHAT] ", true);
+        row("old Forge", "[14:31:52] [Client thread/INFO] [minecraft/GuiNewChat]: [CHAT] ", true);
+        row("the oldest", "2013-07-01 14:31:52 [CLIENT] [INFO] [CHAT] ", true);
+        row("the world's side", "[14:31:52] [Server thread/INFO]: <Sam> ", true);
+        row("the world's side, unsigned", "[14:31:52] [Server thread/INFO]: [Not Secure] <Sam> ", true);
+        row("the world's side on Fabric", "[14:31:52] [Server thread/INFO] (Minecraft) <Sam> ", true);
+        row("the loader", "[14:31:52] [main/ERROR]: ", false);
+        row("the loader on Fabric", "[14:31:52] [main/ERROR] (FabricLoader) ", false);
+        row("the loader's own list", "\t - ", false);
+        row("the loader, about the chat", "[14:31:52] [main/ERROR]: Beside [CHAT] and <Sam>: ", false);
+    }
+    void test_theChatIsLeftOut()
+    {
+        QFETCH(QString, line);
+        QFETCH(bool, chat);
+        const QString before = QStringLiteral("[14:31:51] [main/INFO]: Loading\n");
+        const QString after = QStringLiteral("\n[14:31:53] [main/INFO]: Done\n");
+        QCOMPARE(CrashAnalyzer::withoutChat(before + line + after), chat ? before + after.mid(1) : before + line + after);
+        QCOMPARE(analyze(before + line + after).isEmpty(), chat);
+        QCOMPARE(CrashAnalyzer::withoutChat(line), chat ? QString() : line);
+    }
+
+    void test_theChatEndsNoRun()
+    {
+        const QString error = QStringLiteral("Reported exception thrown!");
+        QVERIFY(CrashAnalyzer::endsInError("[14:31:52] [Render thread/FATAL]: " + error));
+        QVERIFY(!CrashAnalyzer::endsInError("[14:31:52] [Render thread/INFO]: [CHAT] <Sam> " + error));
+        QVERIFY(CrashAnalyzer::endsInError("[14:31:52] [Render thread/FATAL]: " + error + "\n[14:31:52] [Render thread/INFO]: [CHAT] <Sam> Stopping!"));
+    }
+
     void test_versionsAreToldInPlainWords_data()
     {
         QTest::addColumn<QString>("range");
