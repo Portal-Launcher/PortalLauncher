@@ -13,6 +13,8 @@ Item {
     required property var entry
     // The one that leads a row says more, and larger.
     property bool large: false
+    // Off on its maker's own profile, where it goes without saying.
+    property bool named: true
     signal opened()
 
     readonly property bool hot: near.hovered || activeFocus
@@ -20,15 +22,27 @@ Item {
     readonly property bool lost: entry && entry.cover ? Storefront.looks >= 0 && Storefront.look(entry.cover).w < 0 : false
     readonly property var picture: Covers.pictureOf(entry, lost)
 
+    function amountOf(kind, n) {
+        return kind === "modpack" ? qsTr("%Ln modpacks", "", n) : kind === "mod" ? qsTr("%Ln mods", "", n) : kind === "shader" ? qsTr("%Ln shaders", "", n)
+            : kind === "resourcepack" ? qsTr("%Ln resource packs", "", n) : kind === "datapack" ? qsTr("%Ln data packs", "", n) : qsTr("%Ln projects", "", n)
+    }
+    // "4 mods, 1 shader": two kinds are said, more are only counted.
     function countOf(one) {
-        const words = { modpack: qsTr("%1 modpacks"), mod: qsTr("%1 mods"), shader: qsTr("%1 shaders"), resourcepack: qsTr("%1 resource packs"), datapack: qsTr("%1 data packs") }
-        return one ? (words[one.type] || qsTr("%1 projects")).arg(one.items.length) : ""
+        if (!one)
+            return ""
+        const of = ({})
+        for (const item of one.items)
+            of[item.hit.type] = (of[item.hit.type] || 0) + 1
+        const kinds = Object.keys(of).sort((a, b) => of[b] - of[a])
+        if (kinds.length === 1)
+            return amountOf(kinds[0], one.count)
+        return kinds.length === 2 && one.count === one.items.length ? kinds.map(k => amountOf(k, of[k])).join(", ") : amountOf("", one.count)
     }
 
     activeFocusOnTab: true
     Accessible.role: Accessible.Button
     Accessible.name: entry ? entry.title : ""
-    Accessible.description: entry ? [entry.text, entry.by ? qsTr("Picked by %1").arg(entry.by) : "", countOf(entry)].filter(t => t !== "").join(". ") : ""
+    Accessible.description: entry ? [entry.text, named && entry.by ? qsTr("Picked by %1").arg(entry.by) : "", countOf(entry)].filter(t => t !== "").join(". ") : ""
     Accessible.onPressAction: opened()
     Keys.onReturnPressed: opened()
     Keys.onEnterPressed: opened()
@@ -91,7 +105,7 @@ Item {
         Item { visible: maker.visible; width: 1; height: 6 }
         StoreMaker {
             id: maker
-            collection: panel.entry
+            collection: panel.named ? panel.entry : null
             role: panel.large ? "body" : "small"
         }
         Item { width: 1; height: 14 }

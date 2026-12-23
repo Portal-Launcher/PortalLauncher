@@ -28665,14 +28665,6 @@ Ce journal sera envoyé vers votre %2 si possible&#x202f;; dans le cas contraire
         <translation>Crée des collections pour Découvrir.</translation>
     </message>
     <message>
-        <source>Curator since %1</source>
-        <translation>Curateur depuis %1</translation>
-    </message>
-    <message>
-        <source>The Portal team gives it to players who know what is good. With this badge you can make collections on Portal&apos;s website.</source>
-        <translation>L’équipe de Portal le donne aux joueurs qui savent ce qui est bon. Avec ce badge, vous pouvez créer des collections sur le site de Portal.</translation>
-    </message>
-    <message>
         <source>Tries new versions of Portal before everybody else.</source>
         <translation>Essaie les nouvelles versions de Portal avant tout le monde.</translation>
     </message>
@@ -28751,6 +28743,10 @@ Ce journal sera envoyé vers votre %2 si possible&#x202f;; dans le cas contraire
     <message>
         <source>Make something that becomes a part of Portal.</source>
         <translation>Créez quelque chose qui devient une partie de Portal.</translation>
+    </message>
+    <message>
+        <source>The Portal team gives it by hand. Whoever has it can make collections on Portal&apos;s website.</source>
+        <translation>L’équipe de Portal le donne elle-même. Avec ce badge, on peut créer des collections sur le site de Portal.</translation>
     </message>
     <message>
         <source>Bug hunter</source>
@@ -28980,6 +28976,17 @@ Ce journal sera envoyé vers votre %2 si possible&#x202f;; dans le cas contraire
     <message>
         <source>%1, %2</source>
         <translation>%1, %2</translation>
+    </message>
+</context>
+<context>
+    <name>PersonCollections</name>
+    <message>
+        <source>Collections</source>
+        <translation>Collections</translation>
+    </message>
+    <message>
+        <source>Show all</source>
+        <translation>Tout afficher</translation>
     </message>
 </context>
 <context>
@@ -35054,6 +35061,10 @@ Ce journal sera envoyé vers votre %2 si possible&#x202f;; dans le cas contraire
     <message>
         <source>A creator worth knowing</source>
         <translation>Un créateur à connaître</translation>
+    </message>
+    <message>
+        <source>Collections: %1</source>
+        <translation>Collections : %1</translation>
     </message>
     <message>
         <source>New ones every Monday</source>
@@ -43333,6 +43344,10 @@ Voulez-vous rechercher les dépendances manquantes et les ajouter à cette mise 
         <translation>Votre réponse est masquée aux autres pendant l’examen d’un signalement.</translation>
     </message>
     <message>
+        <source>Like</source>
+        <translation>J’aime</translation>
+    </message>
+    <message>
         <source>You like this review. Press to take it back</source>
         <translation>Vous aimez cet avis. Appuyez pour annuler</translation>
     </message>
@@ -43346,6 +43361,10 @@ Voulez-vous rechercher les dépendances manquantes et les ajouter à cette mise 
             <numerusform>%Ln j’aime</numerusform>
             <numerusform>%Ln j’aime</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Dislike</source>
+        <translation>Je n’aime pas</translation>
     </message>
     <message numerus="yes">
         <source>%Ln dislikes</source>
@@ -55559,29 +55578,47 @@ Are you sure?</source>
 </context>
 <context>
     <name>StoreCollection</name>
-    <message>
-        <source>%1 modpacks</source>
-        <translation>%1 packs de mods</translation>
+    <message numerus="yes">
+        <source>%Ln modpacks</source>
+        <translation>
+            <numerusform>%Ln pack de mods</numerusform>
+            <numerusform>%Ln packs de mods</numerusform>
+        </translation>
     </message>
-    <message>
-        <source>%1 mods</source>
-        <translation>%1 mods</translation>
+    <message numerus="yes">
+        <source>%Ln mods</source>
+        <translation>
+            <numerusform>%Ln mod</numerusform>
+            <numerusform>%Ln mods</numerusform>
+        </translation>
     </message>
-    <message>
-        <source>%1 shaders</source>
-        <translation>%1 shaders</translation>
+    <message numerus="yes">
+        <source>%Ln shaders</source>
+        <translation>
+            <numerusform>%Ln shader</numerusform>
+            <numerusform>%Ln shaders</numerusform>
+        </translation>
     </message>
-    <message>
-        <source>%1 resource packs</source>
-        <translation>%1 packs de ressources</translation>
+    <message numerus="yes">
+        <source>%Ln resource packs</source>
+        <translation>
+            <numerusform>%Ln pack de ressources</numerusform>
+            <numerusform>%Ln packs de ressources</numerusform>
+        </translation>
     </message>
-    <message>
-        <source>%1 data packs</source>
-        <translation>%1 packs de données</translation>
+    <message numerus="yes">
+        <source>%Ln data packs</source>
+        <translation>
+            <numerusform>%Ln pack de données</numerusform>
+            <numerusform>%Ln packs de données</numerusform>
+        </translation>
     </message>
-    <message>
-        <source>%1 projects</source>
-        <translation>%1 projets</translation>
+    <message numerus="yes">
+        <source>%Ln projects</source>
+        <translation>
+            <numerusform>%Ln projet</numerusform>
+            <numerusform>%Ln projets</numerusform>
+        </translation>
     </message>
     <message>
         <source>Picked by %1</source>
@@ -55735,6 +55772,14 @@ Are you sure?</source>
         <translation>Ajouter à une instance</translation>
     </message>
     <message>
+        <source>Add %1 of %2 to an instance</source>
+        <translation>Ajouter %1 sur %2 à une instance</translation>
+    </message>
+    <message>
+        <source>A modpack makes an instance of its own</source>
+        <translation>Un pack de mods crée sa propre instance</translation>
+    </message>
+    <message>
         <source>In your favorites</source>
         <translation>Dans vos favoris</translation>
     </message>
@@ -55775,8 +55820,8 @@ Are you sure?</source>
         <translation>Tout</translation>
     </message>
     <message>
-        <source>Report this collection...</source>
-        <translation>Signaler cette collection...</translation>
+        <source>Report this collection</source>
+        <translation>Signaler cette collection</translation>
     </message>
     <message>
         <source>Report this collection?</source>
@@ -55811,6 +55856,10 @@ Are you sure?</source>
         <translation>Ce n’est plus sur la page</translation>
     </message>
     <message>
+        <source>This collection is no longer there</source>
+        <translation>Cette collection n’existe plus</translation>
+    </message>
+    <message>
         <source>No connection</source>
         <translation>Pas de connexion</translation>
     </message>
@@ -55829,6 +55878,10 @@ Are you sure?</source>
     <message>
         <source>The front page is new every day. What was here is still in the search.</source>
         <translation>La page d’accueil est nouvelle chaque jour. Ce qui était ici se trouve toujours par la recherche.</translation>
+    </message>
+    <message>
+        <source>Whoever made it may have taken it back.</source>
+        <translation>La personne qui l’a créée l’a peut-être retirée.</translation>
     </message>
     <message>
         <source>Check your connection and try again.</source>

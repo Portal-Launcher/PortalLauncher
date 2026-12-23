@@ -45,36 +45,6 @@ QJsonObject weekOf(const QJsonObject& document, const QDate& day)
     return from.isValid() && day >= from ? next : document.value(QStringLiteral("week")).toObject();
 }
 
-Collection fromWeek(const QJsonObject& object, const QString& service)
-{
-    const QJsonObject by = object.value(QStringLiteral("by")).toObject();
-    const QString cover = object.value(QStringLiteral("cover")).toString();
-    Collection one;
-    one.id = object.value(QStringLiteral("id")).toString();
-    one.kind = object.value(QStringLiteral("kind")).toString();
-    one.title = object.value(QStringLiteral("title")).toString().left(80);
-    one.text = object.value(QStringLiteral("text")).toString().left(400);
-    one.by = by.value(QStringLiteral("name")).toString().left(40);
-    one.byId = by.value(QStringLiteral("id")).toString();
-    // A cover somebody uploaded is kept by the service itself.
-    one.cover = imageUrl(cover.startsWith(QLatin1Char('/')) ? (service.isEmpty() ? QString() : service + cover) : cover);
-    const bool own = one.byId.isEmpty();
-    if (own) {
-        one.by = QStringLiteral("Portal");
-        one.title = ours(one.title);
-        one.text = ours(one.text);
-    }
-    for (const QJsonValue& item : object.value(QStringLiteral("items")).toArray()) {
-        Pick pick = pickFrom(item.toObject());
-        if (pick.key.isEmpty())
-            continue;
-        if (own)
-            pick.line = ours(pick.line);
-        one.items.append(pick);
-    }
-    return one;
-}
-
 QString shot(const char* path)
 {
     return imageUrl(QStringLiteral("https://cdn.modrinth.com/data/") + QLatin1String(path));
@@ -124,7 +94,7 @@ Picks picksFor(const QString& type, const QJsonObject& document, const QDate& da
     const QJsonObject week = weekOf(document, day);
     const QString star = week.value(QStringLiteral("star")).toString();
     for (const QJsonValue& value : week.value(QStringLiteral("collections")).toArray()) {
-        const Collection one = fromWeek(value.toObject(), service);
+        const Collection one = collectionFrom(value.toObject(), service);
         if (one.id.isEmpty() || one.title.isEmpty() || (one.kind != type && one.id != star))
             continue;
         out.collections.insert(one.id == star ? 0 : out.collections.size(), one);
@@ -175,6 +145,36 @@ Picks picksFor(const QString& type, const QJsonObject& document, const QDate& da
 
 // Each was looked at and has a reason of its own to be here. A project that is taken down drops
 // out by itself; a collection with fewer than three left is not shown.
+Collection collectionFrom(const QJsonObject& object, const QString& service)
+{
+    const QJsonObject by = object.value(QStringLiteral("by")).toObject();
+    const QString cover = object.value(QStringLiteral("cover")).toString();
+    Collection one;
+    one.id = object.value(QStringLiteral("id")).toString();
+    one.kind = object.value(QStringLiteral("kind")).toString();
+    one.title = object.value(QStringLiteral("title")).toString().left(80);
+    one.text = object.value(QStringLiteral("text")).toString().left(400);
+    one.by = by.value(QStringLiteral("name")).toString().left(40);
+    one.byId = by.value(QStringLiteral("id")).toString();
+    // A cover somebody uploaded is kept by the service itself.
+    one.cover = imageUrl(cover.startsWith(QLatin1Char('/')) ? (service.isEmpty() ? QString() : service + cover) : cover);
+    const bool own = one.byId.isEmpty();
+    if (own) {
+        one.by = QStringLiteral("Portal");
+        one.title = ours(one.title);
+        one.text = ours(one.text);
+    }
+    for (const QJsonValue& item : object.value(QStringLiteral("items")).toArray()) {
+        Pick pick = pickFrom(item.toObject());
+        if (pick.key.isEmpty())
+            continue;
+        if (own)
+            pick.line = ours(pick.line);
+        one.items.append(pick);
+    }
+    return one;
+}
+
 QList<Collection> ownCollections(const QString& type)
 {
     const QString by = QStringLiteral("Portal");

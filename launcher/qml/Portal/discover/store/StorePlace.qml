@@ -28,7 +28,10 @@ FocusScope {
         const section = Storefront.page(type).sections.find(s => s.form === "collections")
         return section ? section.items : []
     }
-    readonly property var collection: kind === "collection" ? collections.find(one => one.id === place.id) || null : null
+    // One that has its week is on the front page already. Any other is asked for by its ID.
+    readonly property var inWeek: kind === "collection" ? collections.find(one => one.id === place.id) || null : null
+    readonly property var asked: kind === "collection" && inWeek === null && Storefront.collected >= 0 ? Storefront.collection(place.id || "") : null
+    readonly property var collection: inWeek ? inWeek : asked && asked.items.length > 0 ? asked.items[0] : null
     readonly property bool ofCollection: collection !== null
     // The week it stands in: a special one has a name and a line of its own.
     readonly property var week: {
@@ -37,6 +40,7 @@ FocusScope {
     }
     // What of it can go into an instance. A modpack makes its own.
     readonly property var addable: ofCollection ? hits.filter(h => h.type !== "modpack") : []
+    readonly property bool addsSome: addable.length > 0 && addable.length < hits.length
     readonly property bool coverLost: ofCollection && collection.cover ? Storefront.looks >= 0 && Storefront.look(collection.cover).w < 0 : false
     readonly property var whole: kind === "section" && Storefront.revision >= 0 ? Storefront.whole(type, place.key) : ({})
     readonly property var followed: kind === "creators" ? Creators.list : []
@@ -71,16 +75,35 @@ FocusScope {
         if (kind === "creators")
             return followed.length > 0 ? "ready" : "none"
         // The page it stood on is still being put together, or no longer has it.
-        return all.length > 0 || panels.length > 0 ? "ready" : Storefront.state === "loading" ? "loading" : "gone"
+        return all.length > 0 || panels.length > 0 ? "ready" : Storefront.state === "loading" ? "loading" : asked ? asked.state : "gone"
+    }
+
+    // A curator's note is up to 140 letters, and is said whole: the cells are as high as the longest one needs.
+    readonly property int noteLines: {
+        let most = 2
+        for (const entry of ofCollection ? items : [])
+            most = Math.max(most, Math.ceil(noteSize.advanceWidth(entry.why) * 1.12 / Math.max(120, grid.cellWidth - 18)))
+        return Math.min(6, most)
+    }
+    FontMetrics {
+        id: noteSize
+        font: noteFont.font
+    }
+    Label {
+        id: noteFont
+        visible: false
+        role: "small"
     }
 
     readonly property int columns: Math.max(1, Math.floor((width - host.gutter + 18) / (kind === "creators" ? 340 : kind === "collections" ? 380 : 288)))
 
     // All of a collection is starred as a list of its name, so it can be found, shared and added again as one.
+    // Two curators may use the same name for different things.
+    readonly property string listName: !ofCollection ? "" : (collection.byId || "") !== "" ? collection.title + " (" + collection.by + ")" : collection.title
     readonly property bool starred: ofCollection && Favorites.count >= 0 && Favorites.lists.length >= 0 && hits.every(h => Favorites.has(h))
     function star() {
-        const there = Favorites.lists.find(l => l.name === collection.title)
-        const list = there ? there.id : Favorites.addList(collection.title)
+        const there = Favorites.lists.find(l => l.name === listName)
+        const list = there ? there.id : Favorites.addList(listName)
         if (list === "")
             return
         for (const hit of hits)
@@ -121,7 +144,7 @@ FocusScope {
         cacheBuffer: 600
         bottomMargin: 48
         cellWidth: Math.floor((width - view.host.gutter + 18) / view.columns)
-        cellHeight: view.kind === "creators" ? 84 : view.kind === "collections" ? 340 + 18 : Math.round((cellWidth - 18) * 9 / 16) + 78 + 14
+        cellHeight: view.kind === "creators" ? 84 : view.kind === "collections" ? 340 + 18 : Math.round((cellWidth - 18) * 9 / 16) + 78 + 14 + (view.noteLines - 2) * 18
         model: view.state_ !== "ready" ? 0 : view.kind === "creators" ? view.followed.length : view.kind === "collections" ? view.panels.length : view.items.length
         currentIndex: -1
         highlightMoveDuration: Theme.fast
@@ -170,6 +193,7 @@ FocusScope {
                             full: true
                             chosen: (view.collection.cover || "") !== "" && !view.coverLost
                             sideScrim: true
+                            footRoom: Theme.controlHeight + 32
                             decodeSize: Qt.size(1920, 1080)
                         }
                     }
@@ -239,7 +263,8 @@ FocusScope {
                                 font.weight: Font.Normal
                                 color: view.ofCollection ? Theme.onArtMuted : Theme.textMuted
                                 wrapMode: Text.WordWrap
-                                maximumLineCount: 4
+                                // What a curator wrote is said whole.
+                                maximumLineCount: view.ofCollection ? 1000 : 4
                                 lineHeight: 1.3
                             }
                             StoreMaker {
@@ -261,9 +286,10 @@ FocusScope {
                                     id: addAll
                                     objectName: "collectionAdd"
                                     visible: view.addable.length > 0
-                                    variant: "primary"
+                                    variant: view.addsSome ? "secondary" : "primary"
                                     iconName: "plus"
-                                    text: qsTr("Add to an instance")
+                                    text: view.addsSome ? qsTr("Add %1 of %2 to an instance").arg(view.addable.length).arg(view.hits.length) : qsTr("Add to an instance")
+                                    tip: view.addsSome ? qsTr("A modpack makes an instance of its own") : ""
                                     onClicked: view.host.withPopup("favoritesAdd", "FavoritesAddDialog.qml", d => d.openWith(view.addable, view.title, view.host.contextId))
                                     Keys.onDownPressed: view.focusFirst()
                                     Keys.onRightPressed: (starAll.enabled ? starAll : back).forceActiveFocus(Qt.TabFocusReason)
@@ -274,7 +300,7 @@ FocusScope {
                                     enabled: !view.starred
                                     iconName: view.starred ? "check" : "star"
                                     text: view.starred ? qsTr("In your favorites") : qsTr("Add all to favorites")
-                                    tip: view.starred ? "" : qsTr("They become a list called %1").arg(view.title)
+                                    tip: view.starred ? "" : qsTr("They become a list called %1").arg(view.listName)
                                     onClicked: {
                                         // It is done with after this, and the keyboard needs somewhere to be.
                                         if (activeFocus)
@@ -282,18 +308,20 @@ FocusScope {
                                         view.star()
                                     }
                                     Keys.onDownPressed: view.focusFirst()
-                                    Keys.onRightPressed: back.forceActiveFocus(Qt.TabFocusReason)
+                                    Keys.onRightPressed: (more.visible ? more : back).forceActiveFocus(Qt.TabFocusReason)
                                     Keys.onLeftPressed: if (addAll.visible) addAll.forceActiveFocus(Qt.TabFocusReason)
                                 }
                                 // Somebody wrote its words and chose its cover.
-                                IconButton {
+                                Button {
                                     id: more
                                     objectName: "collectionMore"
                                     visible: view.ofCollection && (view.collection.byId || "") !== "" && view.collection.byId !== People.myId && People.available
-                                    extent: Theme.controlHeight
-                                    onImage: true
                                     iconName: "ellipsis"
                                     tip: qsTr("More")
+                                    Accessible.name: qsTr("More")
+                                    Keys.onDownPressed: view.focusFirst()
+                                    Keys.onRightPressed: back.forceActiveFocus(Qt.TabFocusReason)
+                                    Keys.onLeftPressed: if (starAll.enabled || addAll.visible) (starAll.enabled ? starAll : addAll).forceActiveFocus(Qt.TabFocusReason)
                                     onClicked: menu.popup(more, 0, more.height + 4)
                                 }
                             }
@@ -320,7 +348,7 @@ FocusScope {
                                 iconName: "arrow-left"
                                 text: view.place.from === "favorites" ? qsTr("Favorites") : qsTr("Front page")
                                 Keys.onDownPressed: if (grid.count > 0) view.focusFirst()
-                                Keys.onLeftPressed: if (view.ofCollection && (starAll.enabled || addAll.visible)) (starAll.enabled ? starAll : addAll).forceActiveFocus(Qt.TabFocusReason)
+                                Keys.onLeftPressed: if (view.ofCollection && (more.visible || starAll.enabled || addAll.visible)) (more.visible ? more : starAll.enabled ? starAll : addAll).forceActiveFocus(Qt.TabFocusReason)
                                 onClicked: view.host.leavePlace()
                             }
                         }
@@ -378,6 +406,8 @@ FocusScope {
                     id: card
                     entry: cell.entry
                     // More than one kind of thing in it: each says what it is.
+                    noted: view.ofCollection
+                    lines: view.noteLines
                     kind: view.ofCollection && view.collection.type === "" && hit ? hit.type : ""
                     focus: true
                     onOpened: view.host.showProject(hit, card)
@@ -427,7 +457,7 @@ FocusScope {
         prebuild: false
         menu: Menu {
             MenuItem {
-                text: qsTr("Report this collection...")
+                text: qsTr("Report this collection")
                 iconName: "flag"
                 onTriggered: reportAsk.build().ask()
             }
@@ -460,11 +490,11 @@ FocusScope {
         quiet: view.state_ === "ready"
         title: view.state_ === "none" ? qsTr("You follow nobody yet")
             : view.state_ === "ready" ? qsTr("Nothing published yet")
-            : view.state_ === "gone" ? (view.ofCreator ? qsTr("This creator is no longer there") : qsTr("This is not on the page any more"))
+            : view.state_ === "gone" ? (view.ofCreator ? qsTr("This creator is no longer there") : view.kind === "collection" ? qsTr("This collection is no longer there") : qsTr("This is not on the page any more"))
             : view.state_ === "offline" ? qsTr("No connection") : qsTr("Can't load this page")
         detail: view.state_ === "none" ? qsTr("Open a pack or mod you like, press its maker's name and follow them. What they make next finds you.")
             : view.state_ === "ready" ? ""
-            : view.state_ === "gone" ? (view.ofCreator ? qsTr("They may have closed their account on the site.") : qsTr("The front page is new every day. What was here is still in the search."))
+            : view.state_ === "gone" ? (view.ofCreator ? qsTr("They may have closed their account on the site.") : view.kind === "collection" ? qsTr("Whoever made it may have taken it back.") : qsTr("The front page is new every day. What was here is still in the search."))
             : view.state_ === "offline" ? qsTr("Check your connection and try again.") : qsTr("The site answered with an error. It usually clears up within minutes.")
 
         Button {
@@ -472,7 +502,7 @@ FocusScope {
             variant: "primary"
             iconName: "refresh-cw"
             text: qsTr("Try again")
-            onClicked: Creators.retry()
+            onClicked: view.kind === "collection" ? Storefront.retryCollection(view.place.id || "") : Creators.retry()
         }
         Button {
             visible: view.state_ === "gone" || view.state_ === "none"
