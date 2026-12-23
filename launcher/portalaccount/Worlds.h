@@ -178,6 +178,8 @@ class Worlds : public QObject {
     void enter(const QString& pass);
     void visitFailed(const QString& problem);
     void visitEnded();
+    // Gives back a pass nobody here waits for any more, so that the host does not wait for a friend who never comes.
+    void giveBack(const QString& pass);
     void setStep(Visit::Step step);
     void match(PeerLink* link);
     void begin();
@@ -231,6 +233,8 @@ class Worlds : public QObject {
     QStringList m_toldSharing;
 
     Visit m_visit;
+    // Counts the visits, so that an answer to one that was called off is not taken for the next one's.
+    int m_visitTurn = 0;
     QPointer<PeerLink> m_link;
     QPointer<GuestTalk> m_talk;
     Stuck m_stuck = Stuck::No;

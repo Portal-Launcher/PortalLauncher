@@ -927,11 +927,17 @@ void Worlds::heard(const QJsonObject& said)
             if (m_knocks.removeIf([&](const Knock& one) { return one.id == id; }) > 0)
                 emit hostingChanged();
         });
+    } else if (kind == QLatin1String("knock.gone")) {
+        // They do not want to come any more.
+        if (m_knocks.removeIf([&](const Knock& one) { return one.id == text("id"); }) > 0)
+            emit hostingChanged();
     } else if (kind == QLatin1String("joining")) {
         letIn(text("pass"), text("who"));
     } else if (kind == QLatin1String("join.yes")) {
         if (m_visit.step == Visit::Step::Waiting && text("host") == m_visit.host)
             enter(text("pass"));
+        else if (text("pass") != m_visit.pass)
+            giveBack(text("pass"));
     } else if (kind == QLatin1String("join.no")) {
         if (m_visit.step == Visit::Step::Waiting && text("host") == m_visit.host)
             visitFailed(tr("%1 would rather play alone right now.").arg(m_visit.name));
@@ -1034,6 +1040,7 @@ void Worlds::setStep(Visit::Step step)
 void Worlds::startVisit(const QString& hostId, const QString& instanceId, bool sure)
 {
     leave();
+    ++m_visitTurn;
     const Person* host = Service::get()->people().find(hostId);
     m_visit.host = hostId;
     m_visit.name = host ? host->name : QString();
@@ -1053,9 +1060,11 @@ void Worlds::join(const QString& hostId, const QString& instanceId, bool sure)
         return;
     }
     setStep(Visit::Step::Asking);
-    Service::get()->ask(this, message("join", { { QStringLiteral("host"), hostId } }), [this, hostId](const Reply& reply) {
-        if (m_visit.step != Visit::Step::Asking || m_visit.host != hostId)
+    Service::get()->ask(this, message("join", { { QStringLiteral("host"), hostId } }), [this, turn = m_visitTurn](const Reply& reply) {
+        if (m_visit.step != Visit::Step::Asking || turn != m_visitTurn) {
+            giveBack(reply.body.value(QStringLiteral("pass")).toString());
             return;
+        }
         if (!reply.ok) {
             visitFailed(reply.message);
         } else if (reply.body.value(QStringLiteral("answer")).toString() == QLatin1String("yes")) {
@@ -1081,10 +1090,12 @@ void Worlds::acceptInvite(const Invite& invite, const QString& instanceId, bool 
         return;
     }
     setStep(Visit::Step::Asking);
-    Service::get()->ask(this, message("invite.accept", { { QStringLiteral("id"), invite.id } }), [this, invite](const Reply& reply) {
+    Service::get()->ask(this, message("invite.accept", { { QStringLiteral("id"), invite.id } }), [this, invite, turn = m_visitTurn](const Reply& reply) {
         Service::get()->inviteAnswered(invite.id);
-        if (m_visit.step != Visit::Step::Asking || m_visit.host != invite.from)
+        if (m_visit.step != Visit::Step::Asking || turn != m_visitTurn) {
+            giveBack(reply.body.value(QStringLiteral("pass")).toString());
             return;
+        }
         if (!reply.ok)
             visitFailed(reply.message);
         else
@@ -1241,6 +1252,12 @@ void Worlds::visitFailed(const QString& problem)
     setStep(Visit::Step::Failed);
 }
 
+void Worlds::giveBack(const QString& pass)
+{
+    if (!pass.isEmpty())
+        Service::get()->ask(this, message("pass.end", { { QStringLiteral("pass"), pass } }));
+}
+
 void Worlds::visitEnded()
 {
     m_waiting.stop();
@@ -1258,8 +1275,10 @@ void Worlds::visitEnded()
         m_link->deleteLater();
         m_link = nullptr;
     }
-    if (!m_visit.pass.isEmpty())
-        Service::get()->ask(this, message("pass.end", { { QStringLiteral("pass"), m_visit.pass } }));
+    giveBack(m_visit.pass);
+    // The question goes from the host's screen. A service that does not know this message leaves it there until it runs out.
+    if (m_visit.step == Visit::Step::Asking || m_visit.step == Visit::Step::Waiting)
+        Service::get()->ask(this, message("knock.cancel", { { QStringLiteral("host"), m_visit.host } }));
     if (m_visit.step == Visit::Step::There)
         Keeper::get()->visiting(m_visit.host);
     m_visit = {};
