@@ -10996,108 +10996,158 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
 <context>
     <name>HelpDialog</name>
     <message>
-        <source>their game</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Ask a friend for help</source>
         <translation>フレンドに助けを求める</translation>
     </message>
     <message>
         <source>Help %1 with %2</source>
-        <translation type="unfinished"></translation>
+        <translation>%1を手伝う：%2</translation>
     </message>
     <message>
         <source>What %1 found</source>
-        <translation type="unfinished"></translation>
+        <translation>%1が見つけたこと</translation>
+    </message>
+    <message>
+        <source>What help changed here</source>
+        <translation>助けてもらって変えたこと</translation>
+    </message>
+    <message>
+        <source>Show %1 how %2 runs</source>
+        <translation>%1に%2の動作状況を見せる</translation>
+    </message>
+    <message>
+        <source>Let %1 help</source>
+        <translation>%1に助けてもらう</translation>
+    </message>
+    <message>
+        <source>Play for a while. You can undo what didn&apos;t help.</source>
+        <translation>しばらくプレイしてみてください。効果がなかった変更は元に戻せます。</translation>
     </message>
     <message>
         <source>This is all they get to see. No files, no log, and nobody else&apos;s name.</source>
-        <translation type="unfinished"></translation>
+        <translation>相手に見えるのはこれだけです。ファイルやログ、ほかの人の名前は含まれません。</translation>
     </message>
     <message>
         <source>Portal compared it with how it runs for you.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Nothing changes until you press it, and each can be undone.</source>
-        <translation type="unfinished"></translation>
+        <translation>Portalが自分の動作状況と比べました。</translation>
     </message>
     <message>
         <source>%1 has it now</source>
-        <translation type="unfinished"></translation>
+        <translation>%1に届きました</translation>
     </message>
     <message>
         <source>You hear about it here when they answer.</source>
-        <translation type="unfinished"></translation>
+        <translation>返答があると、ここでお知らせします。</translation>
     </message>
     <message>
         <source>Sent to %1</source>
-        <translation type="unfinished"></translation>
+        <translation>%1に送信しました</translation>
     </message>
     <message>
         <source>They decide what to change.</source>
-        <translation type="unfinished"></translation>
+        <translation>何を変えるかは相手が決めます。</translation>
+    </message>
+    <message>
+        <source>%1 sees how it ran here, from %2</source>
+        <translation>%1には%2の動作状況が見えています</translation>
     </message>
     <message>
         <source>This pack is not on this PC, so there is nothing to show.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Add a friend on the Friends page first.</source>
-        <translation type="unfinished"></translation>
+        <translation>このパックはこのPCにないため、見せられるものがありません。</translation>
     </message>
     <message>
         <source>%1, made the pack</source>
-        <translation type="unfinished"></translation>
+        <translation>%1（パックの作者）</translation>
     </message>
     <message>
         <source>Looking at how it runs here</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>They see that something was left out, not what it was.</source>
-        <translation type="unfinished"></translation>
+        <translation>ここでの動作状況を確認しています</translation>
     </message>
     <message>
         <source>%1 hasn&apos;t answered yet.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1からはまだ返答がありません。</translation>
     </message>
     <message>
         <source>Likely</source>
-        <translation type="unfinished"></translation>
+        <translation>可能性が高い</translation>
     </message>
     <message>
         <source>Maybe</source>
-        <translation type="unfinished"></translation>
+        <translation>可能性あり</translation>
     </message>
     <message>
         <source>Portal sees nothing that explains it. What they sent is below, for the two of you to talk about.</source>
-        <translation type="unfinished"></translation>
+        <translation>Portalでは原因が見つかりませんでした。相手が送った内容は下にあります。2人で話し合ってみてください。</translation>
+    </message>
+    <message>
+        <source>How it runs for others</source>
+        <translation>ほかの人の動作状況</translation>
+    </message>
+    <message>
+        <source>asked, no answer yet</source>
+        <translation>依頼済み、返答待ち</translation>
+    </message>
+    <message>
+        <source>runs well</source>
+        <translation>快適に動作</translation>
+    </message>
+    <message>
+        <source>has trouble too</source>
+        <translation>同じく不調</translation>
+    </message>
+    <message>
+        <source>Hide</source>
+        <translation>隠す</translation>
+    </message>
+    <message>
+        <source>Show</source>
+        <translation>表示</translation>
+    </message>
+    <message>
+        <source>Ask friends who play the same pack. The more it runs well for, the clearer the difference.</source>
+        <translation>同じパックをプレイしているフレンドに聞いてみましょう。快適に動く人が多いほど、違いがはっきりします。</translation>
+    </message>
+    <message>
+        <source>Ask others</source>
+        <translation>ほかの人にも聞く</translation>
+    </message>
+    <message numerus="yes">
+        <source>Ask %Ln friends</source>
+        <translation>
+            <numerusform>フレンド%Ln人に聞く</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Choose who to ask</source>
+        <translation>聞く相手を選択</translation>
     </message>
     <message>
         <source>How it runs for %1</source>
-        <translation type="unfinished"></translation>
+        <translation>%1の動作状況</translation>
     </message>
     <message>
         <source>%1 left some of it out.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1は一部の情報を省いています。</translation>
     </message>
     <message>
         <source>%1 has not answered yet. You hear about it here when they do.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1からはまだ返答がありません。返答があると、ここでお知らせします。</translation>
     </message>
     <message>
         <source>%1 found nothing Portal could change for you. Ask them what they think.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1は、Portalで変えられることを見つけられませんでした。どう思うか聞いてみてください。</translation>
     </message>
     <message>
         <source>Done. Play to see whether that was it.</source>
-        <translation type="unfinished"></translation>
+        <translation>完了しました。直ったかどうか、プレイして確かめてください。</translation>
+    </message>
+    <message>
+        <source>%1&apos;s idea, %2</source>
+        <translation>%1の案、%2</translation>
     </message>
     <message>
         <source>Undo</source>
-        <translation type="unfinished">元に戻す</translation>
+        <translation>元に戻す</translation>
     </message>
     <message>
         <source>Try again</source>
@@ -11105,27 +11155,61 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     </message>
     <message>
         <source>Do it</source>
-        <translation type="unfinished"></translation>
+        <translation>実行</translation>
     </message>
     <message>
         <source>No, thanks</source>
-        <translation type="unfinished">協力しない</translation>
+        <translation>やめておく</translation>
     </message>
     <message>
         <source>We are done</source>
-        <translation type="unfinished"></translation>
+        <translation>終わりにする</translation>
+    </message>
+    <message>
+        <source>It disappears for both of you</source>
+        <translation>自分と相手の両方から消えます</translation>
+    </message>
+    <message>
+        <source>Keep it</source>
+        <translation>そのままにする</translation>
+    </message>
+    <message>
+        <source>Keep them all</source>
+        <translation>すべてそのままにする</translation>
+    </message>
+    <message>
+        <source>They stay, and can&apos;t be undone here any more</source>
+        <translation>変更はそのまま残り、ここからは元に戻せなくなります</translation>
+    </message>
+    <message numerus="yes">
+        <source>Propose %Ln changes</source>
+        <translation>
+            <numerusform>変更%Ln件を提案</numerusform>
+        </translation>
     </message>
     <message>
         <source>Take it back</source>
-        <translation type="unfinished">取り消す</translation>
+        <translation>取り消す</translation>
+    </message>
+    <message>
+        <source>the game</source>
+        <translation>ゲーム</translation>
+    </message>
+    <message>
+        <source>Nothing changes until you press it, and each can be undone, also after you played.</source>
+        <translation>ボタンを押すまで何も変わりません。どの変更も、プレイしたあとでも元に戻せます。</translation>
+    </message>
+    <message>
+        <source>Help goes to a friend with a Portal account, and you have none yet. Add one on the Friends page.</source>
+        <translation>助けを求められるのは、Portalアカウントを持つフレンドです。まだ1人もいないため、「フレンド」ページで追加してください。</translation>
+    </message>
+    <message>
+        <source>They see which parts you left out, not what was in them.</source>
+        <translation>どの部分を省いたかは相手に伝わりますが、その中身は伝わりません。</translation>
     </message>
     <message>
         <source>Put it away</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>It goes for both of you</source>
-        <translation type="unfinished"></translation>
+        <translation>片付ける</translation>
     </message>
     <message>
         <source>Close</source>
@@ -11133,23 +11217,30 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     </message>
     <message>
         <source>Send to %1</source>
-        <translation type="unfinished"></translation>
+        <translation>%1に送信</translation>
     </message>
     <message>
         <source>Choose a friend</source>
-        <translation type="unfinished">フレンドを選択</translation>
-    </message>
-    <message>
-        <source>Propose it</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Propose these %1</source>
-        <translation type="unfinished"></translation>
+        <translation>フレンドを選択</translation>
     </message>
     <message>
         <source>Say you found nothing</source>
-        <translation type="unfinished"></translation>
+        <translation>見つからなかったと伝える</translation>
+    </message>
+</context>
+<context>
+    <name>HelpNotes</name>
+    <message>
+        <source>%1 could not be read.</source>
+        <translation>%1を読み込めませんでした。</translation>
+    </message>
+    <message>
+        <source>It was changed again since, so it stays as it is.</source>
+        <translation>その後また変更されたため、今のままにしてあります。</translation>
+    </message>
+    <message>
+        <source>%1 could not be written.</source>
+        <translation>%1を書き込めませんでした。</translation>
     </message>
 </context>
 <context>
@@ -11164,251 +11255,387 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     </message>
     <message>
         <source>The last game closed normally</source>
-        <translation type="unfinished"></translation>
+        <translation>前回のゲームは問題なく終了</translation>
     </message>
     <message>
         <source>The last game ran out of memory</source>
-        <translation type="unfinished"></translation>
+        <translation>前回のゲームはメモリ不足で終了</translation>
     </message>
     <message>
         <source>The last game crashed in the graphics driver</source>
-        <translation type="unfinished"></translation>
+        <translation>前回のゲームはグラフィックドライバーでクラッシュ</translation>
     </message>
     <message>
         <source>The last game crashed over a mod</source>
-        <translation type="unfinished"></translation>
+        <translation>前回のゲームはModが原因でクラッシュ</translation>
     </message>
     <message>
         <source>The last game crashed over its Java</source>
-        <translation type="unfinished"></translation>
+        <translation>前回のゲームはJavaが原因でクラッシュ</translation>
     </message>
     <message>
         <source>The last game stopped because the PC had no memory left</source>
-        <translation type="unfinished"></translation>
+        <translation>前回のゲームはPCのメモリがなくなって終了</translation>
     </message>
     <message>
         <source>The last game crashed</source>
-        <translation type="unfinished"></translation>
+        <translation>前回のゲームはクラッシュ</translation>
     </message>
     <message>
         <source>The report points at %1</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>It points at a mod no site lists</source>
-        <translation type="unfinished"></translation>
+        <translation>クラッシュレポートで疑われているのは%1</translation>
     </message>
     <message>
         <source>Version %1 of the pack, the newest is %2</source>
-        <translation type="unfinished"></translation>
+        <translation>パックはバージョン%1（最新は%2）</translation>
     </message>
     <message>
         <source>Version %1 of the pack, the newest</source>
-        <translation type="unfinished"></translation>
+        <translation>パックは最新のバージョン%1</translation>
     </message>
     <message>
         <source>Missing: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>足りないもの：%1</translation>
     </message>
     <message>
         <source>Switched off: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>オフのもの：%1</translation>
     </message>
     <message>
         <source>On another version: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>バージョンが違うもの：%1</translation>
     </message>
     <message>
         <source>Added: %1</source>
-        <translation type="unfinished">追加：%1</translation>
-    </message>
-    <message>
-        <source>1 more file that no site lists</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>%1 more files that no site lists</source>
-        <translation type="unfinished"></translation>
+        <translation>追加：%1</translation>
     </message>
     <message>
         <source>The game may take %1 of %2</source>
-        <translation type="unfinished"></translation>
+        <translation>ゲームが使えるメモリは%2中%1まで</translation>
     </message>
     <message>
         <source>The game may take %1</source>
-        <translation type="unfinished"></translation>
+        <translation>ゲームが使えるメモリは%1まで</translation>
     </message>
     <message>
         <source>%1 of memory</source>
-        <translation type="unfinished"></translation>
+        <translation>メモリは%1</translation>
     </message>
     <message>
         <source>Graphics: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>グラフィック：%1</translation>
     </message>
     <message>
         <source>The game ran on %1</source>
-        <translation type="unfinished"></translation>
+        <translation>ゲームは%1で動作</translation>
     </message>
     <message>
         <source>Sees %1 chunks far</source>
-        <translation type="unfinished"></translation>
+        <translation>描画距離は%1チャンク</translation>
     </message>
     <message>
         <source>%1 chunks are alive</source>
-        <translation type="unfinished"></translation>
+        <translation>シミュレーション距離は%1チャンク</translation>
     </message>
     <message>
         <source>A shader is on</source>
-        <translation type="unfinished"></translation>
+        <translation>シェーダーはオン</translation>
     </message>
     <message>
         <source>No shader</source>
-        <translation type="unfinished"></translation>
+        <translation>シェーダーなし</translation>
     </message>
     <message>
         <source>VSync is on</source>
-        <translation type="unfinished"></translation>
+        <translation>VSyncはオン</translation>
     </message>
     <message>
-        <source>Held at %1 frames a second</source>
-        <translation type="unfinished"></translation>
+        <source>%1 seconds</source>
+        <translation>%1秒</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln minutes</source>
+        <translation>
+            <numerusform>%Ln分</numerusform>
+        </translation>
     </message>
     <message>
-        <source>It takes %1 seconds to the title screen</source>
-        <translation type="unfinished"></translation>
+        <source>It stood still once in %1, for %2</source>
+        <translation>%1の間に1回、%2止まりました</translation>
+    </message>
+    <message numerus="yes">
+        <source>It stood still %Ln times in %1, and the longest took %2</source>
+        <translation>
+            <numerusform>%1の間に%Ln回止まり、最長で%2でした</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>It points at %Ln mods no site lists</source>
+        <translation>
+            <numerusform>どのサイトにもないMod %Ln個も疑われています</numerusform>
+        </translation>
     </message>
     <message>
-        <source>It takes %1 minutes to the title screen</source>
-        <translation type="unfinished"></translation>
+        <source>Version %1 of the pack</source>
+        <translation>パックはバージョン%1</translation>
+    </message>
+    <message>
+        <source>What is different from it could not be found out</source>
+        <translation>パックとの違いは確認できず</translation>
+    </message>
+    <message>
+        <source>Nothing is added, missing or on another version</source>
+        <translation>追加、不足、バージョンの違いはなし</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln more files that no site lists</source>
+        <translation>
+            <numerusform>どのサイトにもないファイルがほかに%Ln個</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln mods in all</source>
+        <translation>
+            <numerusform>Modは全部で%Ln個</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>no mod loader</source>
+        <translation>Modローダーなし</translation>
+    </message>
+    <message>
+        <source>Processor: %1</source>
+        <translation>プロセッサー：%1</translation>
+    </message>
+    <message numerus="yes">
+        <source>It does %Ln things at a time</source>
+        <translation>
+            <numerusform>同時に%Ln個の処理が可能</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>VSync is off</source>
+        <translation>VSyncはオフ</translation>
+    </message>
+    <message>
+        <source>Held at %1 frames a second at most</source>
+        <translation>フレームレートの上限は%1 fps</translation>
+    </message>
+    <message>
+        <source>No limit on frames</source>
+        <translation>フレームレートは無制限</translation>
+    </message>
+    <message numerus="yes">
+        <source>It takes %Ln seconds to the title screen</source>
+        <translation>
+            <numerusform>タイトル画面まで%Ln秒</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>In the last games it ran at %1 frames a second, and at %2 in the slow moments</source>
+        <translation>最近のプレイでは%1 fps、重い場面では%2 fps</translation>
+    </message>
+    <message>
+        <source>It never stood still</source>
+        <translation>一度も止まらなかった</translation>
+    </message>
+    <message>
+        <source>None of that was Java tidying its memory</source>
+        <translation>Javaのメモリ整理によるものはなし</translation>
+    </message>
+    <message>
+        <source>That was Java tidying its memory</source>
+        <translation>Javaのメモリ整理によるもの</translation>
+    </message>
+    <message>
+        <source>%1 of those times it was Java tidying its memory</source>
+        <translation>そのうち%1回はJavaのメモリ整理によるもの</translation>
     </message>
     <message>
         <source>They play an older version of the pack</source>
-        <translation type="unfinished"></translation>
+        <translation>相手は古いバージョンのパックをプレイしています</translation>
     </message>
     <message>
         <source>They have version %1 and the newest is %2.</source>
-        <translation type="unfinished"></translation>
+        <translation>相手はバージョン%1、最新は%2です。</translation>
     </message>
     <message>
         <source>Their pack is not like yours</source>
-        <translation type="unfinished"></translation>
+        <translation>相手のパックは自分のものと違います</translation>
     </message>
     <message>
         <source>On another version: %1.</source>
-        <translation type="unfinished"></translation>
+        <translation>バージョンが違うもの：%1。</translation>
     </message>
     <message>
         <source>Missing or switched off: %1.</source>
-        <translation type="unfinished"></translation>
+        <translation>足りないかオフのもの：%1。</translation>
     </message>
     <message>
         <source>%1 is not in the pack, and the crash points at it</source>
-        <translation type="unfinished"></translation>
+        <translation>%1はパックになく、クラッシュの原因と疑われています</translation>
     </message>
     <message>
         <source>They added it themselves.</source>
-        <translation type="unfinished"></translation>
+        <translation>相手が自分で追加したものです。</translation>
     </message>
     <message>
         <source>The game has too little memory</source>
-        <translation type="unfinished"></translation>
+        <translation>ゲームのメモリが足りません</translation>
     </message>
     <message>
         <source>It may take %1 and ran out. Their PC has %2.</source>
-        <translation type="unfinished"></translation>
+        <translation>上限の%1を使い切りました。相手のPCのメモリは%2です。</translation>
     </message>
     <message>
         <source>The game ran out of memory, and their PC has no more to give</source>
-        <translation type="unfinished"></translation>
+        <translation>ゲームのメモリが足りなくなりましたが、相手のPCにはもう余裕がありません</translation>
     </message>
     <message>
         <source>A shorter view and no shader make it need less.</source>
-        <translation type="unfinished"></translation>
+        <translation>描画距離を短くしてシェーダーをオフにすると、必要なメモリが減ります。</translation>
     </message>
     <message>
         <source>Their PC had no memory left</source>
-        <translation type="unfinished"></translation>
+        <translation>相手のPCのメモリがなくなりました</translation>
     </message>
     <message>
         <source>The game may take %1 of %2, and other programs need some too.</source>
-        <translation type="unfinished"></translation>
+        <translation>ゲームは%2中%1まで使えますが、ほかのプログラムにもメモリが必要です。</translation>
     </message>
     <message>
         <source>Closing other programs first leaves the game more.</source>
-        <translation type="unfinished"></translation>
+        <translation>先にほかのプログラムを閉じると、ゲームが使えるメモリが増えます。</translation>
     </message>
     <message>
         <source>The game runs on the wrong Java</source>
-        <translation type="unfinished"></translation>
+        <translation>ゲームが合わないJavaで動いています</translation>
     </message>
     <message>
         <source>It ran on Java %1.</source>
-        <translation type="unfinished"></translation>
+        <translation>Java %1で動いていました。</translation>
     </message>
     <message>
         <source>Portal can get the one it needs.</source>
-        <translation type="unfinished"></translation>
+        <translation>必要なJavaはPortalが用意できます。</translation>
     </message>
     <message>
         <source>The graphics driver crashed</source>
-        <translation type="unfinished"></translation>
+        <translation>グラフィックドライバーがクラッシュしました</translation>
     </message>
     <message>
         <source>A newer driver from the maker of their graphics chip often cures that.</source>
-        <translation type="unfinished"></translation>
+        <translation>グラフィックチップのメーカーが出している新しいドライバーを入れると、よく直ります。</translation>
     </message>
     <message>
         <source>They have mods the pack doesn&apos;t have</source>
-        <translation type="unfinished"></translation>
+        <translation>相手はパックにないModを入れています</translation>
     </message>
     <message>
         <source>Added: %1.</source>
-        <translation type="unfinished"></translation>
+        <translation>追加されたもの：%1。</translation>
+    </message>
+    <message numerus="yes">
+        <source>It runs well for %Ln friends who have only the pack.</source>
+        <translation>
+            <numerusform>パックのModだけを使っているフレンド%Ln人は、快適に動いています。</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1. Times it was for memory: %2.</source>
+        <translation>%1。そのうち%2回はメモリの整理によるものです。</translation>
+    </message>
+    <message>
+        <source>The game may take %1.</source>
+        <translation>ゲームが使えるメモリは%1までです。</translation>
+    </message>
+    <message>
+        <source>Where it runs well it may take %1.</source>
+        <translation>快適に動くPCでは%1までです。</translation>
+    </message>
+    <message>
+        <source>The game stands still while Java tidies its memory</source>
+        <translation>Javaがメモリを整理する間、ゲームが止まります</translation>
+    </message>
+    <message>
+        <source>%1. Java had little to do with it.</source>
+        <translation>%1。Javaはほとんど関係ありません。</translation>
+    </message>
+    <message>
+        <source>They see %1 chunks far, and where it runs well it is %2.</source>
+        <translation>相手の描画距離は%1チャンク、快適に動くPCでは%2チャンクです。</translation>
+    </message>
+    <message>
+        <source>%1 is not in the pack.</source>
+        <translation>%1はパックにありません。</translation>
+    </message>
+    <message>
+        <source>Not in the pack: %1.</source>
+        <translation>パックにないもの：%1。</translation>
+    </message>
+    <message>
+        <source>The game stands still now and then</source>
+        <translation>ゲームがときどき止まります</translation>
+    </message>
+    <message>
+        <source>The game runs on another Java</source>
+        <translation>ゲームが別のバージョンのJavaで動いています</translation>
+    </message>
+    <message>
+        <source>It ran on Java %1, and on Java %2 where it runs well.</source>
+        <translation>Java %1で動いていました。快適に動くPCではJava %2です。</translation>
     </message>
     <message>
         <source>The game runs on the slower of two graphics chips</source>
-        <translation type="unfinished"></translation>
+        <translation>2つあるグラフィックチップのうち、遅い方でゲームが動いています</translation>
     </message>
     <message>
         <source>It ran on %1.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1で動いていました。</translation>
     </message>
     <message>
         <source>A shader is on, and their graphics chip is a small one</source>
-        <translation type="unfinished"></translation>
+        <translation>シェーダーがオンですが、相手のグラフィックチップは性能が高くありません</translation>
     </message>
     <message>
         <source>Without it the game runs several times faster on such a chip.</source>
-        <translation type="unfinished"></translation>
+        <translation>このようなチップでは、シェーダーをオフにするとゲームが数倍速く動きます。</translation>
     </message>
     <message>
         <source>They see very far</source>
-        <translation type="unfinished"></translation>
+        <translation>相手の描画距離がとても長くなっています</translation>
     </message>
     <message>
         <source>%1 chunks, and you see %2.</source>
-        <translation type="unfinished"></translation>
+        <translation>相手は%1チャンク、自分は%2チャンクです。</translation>
     </message>
     <message>
         <source>%1 chunks.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1チャンクです。</translation>
     </message>
     <message>
         <source>The game has less memory than yours</source>
-        <translation type="unfinished"></translation>
+        <translation>ゲームのメモリが自分より少なくなっています</translation>
     </message>
     <message>
         <source>%1, and yours has %2.</source>
-        <translation type="unfinished"></translation>
+        <translation>相手は%1、自分は%2です。</translation>
     </message>
     <message>
         <source>The game may take almost all of their memory</source>
-        <translation type="unfinished"></translation>
+        <translation>ゲームが相手のPCのメモリをほとんど使える設定です</translation>
     </message>
     <message>
         <source>%1 of %2. Windows then moves memory to the drive, which makes everything stutter.</source>
-        <translation type="unfinished"></translation>
+        <translation>%2中%1です。残りが足りなくなると、Windowsがメモリの中身をドライブに移すため、全体がカクつきます。</translation>
+    </message>
+    <message>
+        <source>The game is slow on their PC</source>
+        <translation>相手のPCではゲームが重くなっています</translation>
+    </message>
+    <message>
+        <source>It ran at %1 frames a second, and at %2 where it runs well.</source>
+        <translation>%1 fpsでした。快適に動くPCでは%2 fpsです。</translation>
     </message>
 </context>
 <context>
@@ -14254,6 +14481,10 @@ What would you like to do with %2?</source>
         <translation>起動構成のフォルダーのコピーに失敗しました。</translation>
     </message>
     <message>
+        <source>Portal could not write to the new instance. Check that the drive has room, then try again.</source>
+        <translation>新しい起動構成に書き込めませんでした。ドライブに空き容量があるか確認し、もう一度お試しください。</translation>
+    </message>
+    <message>
         <source>The settings of the copy could not be read. Another program may have them open; try again in a moment.</source>
         <translation>コピーの設定を読み込めませんでした。別のプログラムが開いている可能性があります。しばらくしてからもう一度お試しください。</translation>
     </message>
@@ -15648,14 +15879,6 @@ Pack update available: %1</source>
         <translation>テスト版「%1」は終了しました</translation>
     </message>
     <message>
-        <source>1 new change in the test %1</source>
-        <translation>テスト版「%1」に新しい変更1件</translation>
-    </message>
-    <message>
-        <source>%1 new changes in the test %2</source>
-        <translation>テスト版「%2」に新しい変更%1件</translation>
-    </message>
-    <message>
         <source>This is the test %1</source>
         <translation>テスト版「%1」です</translation>
     </message>
@@ -15668,12 +15891,22 @@ Pack update available: %1</source>
         <translation>%1とは別の起動構成です。ここで何をしても、パックやそのワールドには影響しません。</translation>
     </message>
     <message>
-        <source>Get them</source>
-        <translation>取得</translation>
-    </message>
-    <message>
         <source>Add to the test</source>
         <translation>テスト版に追加</translation>
+    </message>
+    <message numerus="yes">
+        <source>Help changed %Ln things here</source>
+        <translation>
+            <numerusform>助けてもらって%Ln件を変更しました</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Play for a while. You can undo what didn&apos;t help.</source>
+        <translation>しばらくプレイしてみてください。効果がなかった変更は元に戻せます。</translation>
+    </message>
+    <message>
+        <source>Keep or undo</source>
+        <translation>残すか元に戻す</translation>
     </message>
     <message>
         <source>Pushing to your friends</source>
@@ -15948,6 +16181,16 @@ Pack update available: %1</source>
         <translation>
             <numerusform>Modのアップデート%Ln件</numerusform>
         </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln new changes in the test %1</source>
+        <translation>
+            <numerusform>テスト版「%1」に新しい変更が%Ln件</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>See what&apos;s new</source>
+        <translation>新しい変更を見る</translation>
     </message>
     <message numerus="yes">
         <source>Update all leaves the %Ln mods held at their versions.</source>
@@ -24706,6 +24949,14 @@ Takes effect with your next push.</source>
         <translation>共有パックの入手に使うModrinthからサインアウトしています。</translation>
     </message>
     <message>
+        <source>There is a newer version of this pack. Friends changed mods in the one you have, and only somebody signed in to Portal finds out whether those stay. Sign in, or update by hand.</source>
+        <translation>このパックには新しいバージョンがあります。今のバージョンにはフレンドが変更したModがあり、それが残るかどうかはPortalにサインインしないと確認できません。サインインするか、手動でアップデートしてください。</translation>
+    </message>
+    <message>
+        <source>There is a newer version of this pack, but Portal did not say in time whether the mods friends changed stay in it. It is tried again the next time you play.</source>
+        <translation>このパックには新しいバージョンがありますが、フレンドが変更したModがそのまま残るかどうか、Portalから時間内に応答がありませんでした。次にプレイするときにもう一度確認します。</translation>
+    </message>
+    <message>
         <source>This pack is not shared with you any more, or its owner took it down. It gets no more updates. You keep the instance and your worlds.</source>
         <translation>このパックの共有が解除されたか、オーナーが公開を取りやめました。今後アップデートは届きません。起動構成とワールドはそのまま残ります。</translation>
     </message>
@@ -24724,6 +24975,10 @@ Takes effect with your next push.</source>
     <message>
         <source>The owner sent version %1 while you were looking at version %2. Have a look at the new one first.</source>
         <translation>バージョン%2を確認している間に、オーナーがバージョン%1を配信しました。先に新しいほうを確認してください。</translation>
+    </message>
+    <message>
+        <source>The pack changed again while you were looking. Have a look at what is new first.</source>
+        <translation>確認している間に、パックがまた変更されました。先に新しい内容を確認してください。</translation>
     </message>
     <message>
         <source>Version %1 was left out, as you chose.</source>
@@ -26136,8 +26391,12 @@ Are you sure?</source>
         <translation>パックではすでに別のバージョンになっています</translation>
     </message>
     <message>
-        <source>The pack changed this too in the meantime. Taking it in uses this one.</source>
-        <translation>その間にパックでもこれが変更されています。取り込むと、こちらの内容になります。</translation>
+        <source>You changed this too. Making it a version uses this one.</source>
+        <translation>これは自分でも変更しています。バージョンにまとめると、こちらの内容になります。</translation>
+    </message>
+    <message>
+        <source>This was changed in the meantime too. Taking it in uses this one.</source>
+        <translation>これはその間にも変更されています。取り込むと、こちらの内容になります。</translation>
     </message>
 </context>
 <context>
@@ -26182,36 +26441,52 @@ Are you sure?</source>
         <source>Take back</source>
         <translation>取り下げる</translation>
     </message>
+    <message>
+        <source>Take it out</source>
+        <translation>外す</translation>
+    </message>
+    <message>
+        <source>Everybody goes back to what the pack had before</source>
+        <translation>全員のパックが、この変更の前の内容に戻ります</translation>
+    </message>
 </context>
 <context>
     <name>PackCrewDialog</name>
-    <message>
-        <source>added %1</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>took out %1</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>changed %1</source>
-        <translation type="unfinished"></translation>
-    </message>
     <message>
         <source>You</source>
         <translation>自分</translation>
     </message>
     <message>
         <source>Somebody</source>
-        <translation type="unfinished"></translation>
+        <translation>だれか</translation>
+    </message>
+    <message>
+        <source>You went back to version %1</source>
+        <translation>バージョン%1に戻しました</translation>
+    </message>
+    <message>
+        <source>%1 went back to version %2</source>
+        <translation>%1がバージョン%2に戻しました</translation>
+    </message>
+    <message>
+        <source>Your change was taken out</source>
+        <translation>自分の変更は外されました</translation>
+    </message>
+    <message>
+        <source>%1&apos;s change was taken out</source>
+        <translation>%1の変更は外されました</translation>
     </message>
     <message>
         <source>%1&apos;s suggestion was left out</source>
-        <translation type="unfinished"></translation>
+        <translation>%1の提案は除外されました</translation>
     </message>
     <message>
         <source>%1 took a suggestion back</source>
-        <translation type="unfinished"></translation>
+        <translation>%1が提案を取り下げました</translation>
+    </message>
+    <message>
+        <source>Your suggestion was left out</source>
+        <translation>自分の提案は除外されました</translation>
     </message>
     <message>
         <source>%1 more</source>
@@ -26222,68 +26497,171 @@ Are you sure?</source>
         <translation>%1と%2</translation>
     </message>
     <message>
+        <source>%1 %2</source>
+        <comment>who, and what they did: Mia added Sodium</comment>
+        <translation>%1：%2</translation>
+    </message>
+    <message>
         <source>Looking after %1</source>
-        <translation type="unfinished"></translation>
+        <translation>「%1」の管理</translation>
     </message>
     <message>
         <source>Friends you choose can suggest changes to this pack. Nothing goes in until you say yes.</source>
-        <translation type="unfinished"></translation>
+        <translation>選んだフレンドは、このパックへの変更を提案できます。承認するまで、パックには何も入りません。</translation>
     </message>
     <message>
         <source>Your friends suggest, you say yes, and everybody gets a new version.</source>
-        <translation type="unfinished"></translation>
+        <translation>フレンドが提案し、自分が承認すると、全員に新しいバージョンが届きます。</translation>
+    </message>
+    <message>
+        <source>Everything your friends do to this pack is here, and you can undo it.</source>
+        <translation>フレンドがこのパックに加えた変更はすべてここに表示され、元に戻せます。</translation>
+    </message>
+    <message>
+        <source>Change the pack in your own instance, then send it. Everybody gets it the next time they play, with your name on it.</source>
+        <translation>自分の起動構成でパックを変更してから送信します。次にプレイするときに全員に届き、変更した人として自分の名前が表示されます。</translation>
     </message>
     <message>
         <source>Change the pack in your own instance, then suggest what you changed. %1 says yes, and everybody gets it.</source>
-        <translation type="unfinished"></translation>
+        <translation>自分の起動構成でパックを変更してから、その内容を提案します。%1が承認すると全員に届きます。</translation>
     </message>
     <message>
         <source>Its owner</source>
-        <translation type="unfinished"></translation>
+        <translation>オーナー</translation>
     </message>
     <message>
         <source>What changed in this pack, and tests of it that you can try.</source>
-        <translation type="unfinished"></translation>
+        <translation>このパックの変更内容と、試せるテスト版です。</translation>
     </message>
     <message>
         <source>Changes</source>
-        <translation type="unfinished"></translation>
+        <translation>変更</translation>
     </message>
     <message>
         <source>Tests</source>
-        <translation type="unfinished"></translation>
+        <translation>テスト版</translation>
     </message>
     <message>
         <source>People</source>
-        <translation type="unfinished">プレイヤー</translation>
+        <translation>メンバー</translation>
     </message>
     <message>
         <source>Everybody gets it the next time they play</source>
-        <translation type="unfinished"></translation>
+        <translation>次にプレイするときに、全員に届きます</translation>
     </message>
     <message>
         <source>That didn&apos;t work</source>
         <translation>うまくいきませんでした</translation>
     </message>
     <message>
+        <source>Whether the pack still starts with this could not be checked, so your friends don&apos;t have it yet</source>
+        <translation>この内容でもパックが起動するか確認できなかったため、フレンドにはまだ届いていません</translation>
+    </message>
+    <message>
         <source>The pack would not start like this, so your friends don&apos;t have it yet</source>
-        <translation type="unfinished"></translation>
+        <translation>このままではパックが起動しないため、フレンドにはまだ届いていません</translation>
     </message>
     <message>
         <source>Putting it in</source>
-        <translation type="unfinished">適用中</translation>
+        <translation>適用中</translation>
+    </message>
+    <message>
+        <source>Send it again</source>
+        <translation>もう一度送信</translation>
     </message>
     <message>
         <source>Put it right</source>
-        <translation type="unfinished"></translation>
+        <translation>直す</translation>
     </message>
     <message>
         <source>Send it anyway</source>
-        <translation type="unfinished">このまま送信</translation>
+        <translation>このまま送信</translation>
+    </message>
+    <message>
+        <source>Somebody changed the same thing meanwhile. Whose should count?</source>
+        <translation>その間に、ほかの人が同じものを変更しました。だれの変更を使いますか？</translation>
+    </message>
+    <message>
+        <source>Mine</source>
+        <translation>自分</translation>
+    </message>
+    <message>
+        <source>Not now</source>
+        <translation>今はしない</translation>
+    </message>
+    <message>
+        <source>Do it like this</source>
+        <translation>この内容で進める</translation>
+    </message>
+    <message>
+        <source>Back to version %1</source>
+        <translation>バージョン%1に戻す</translation>
+    </message>
+    <message>
+        <source>Looking at that version</source>
+        <translation>そのバージョンを確認しています</translation>
+    </message>
+    <message>
+        <source>Your own copy is like that already, but it has not gone out to your friends.</source>
+        <translation>自分のパックはすでにその状態ですが、フレンドにはまだ配信していません。</translation>
+    </message>
+    <message>
+        <source>The pack is like that already.</source>
+        <translation>パックはすでにその状態です。</translation>
+    </message>
+    <message>
+        <source>These changes go out as a new version, so this can be undone the same way. Worlds and settings stay as they are.</source>
+        <translation>この変更は新しいバージョンとして配信されるので、同じ方法で元に戻せます。ワールドと設定はそのままです。</translation>
+    </message>
+    <message>
+        <source>Everybody gets these changes the next time they play. Worlds and settings stay as they are.</source>
+        <translation>これらの変更は、次にプレイするときに全員に届きます。ワールドと設定はそのままです。</translation>
+    </message>
+    <message>
+        <source>This goes to %1 as a suggestion.</source>
+        <translation>%1に提案として届きます。</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln changes your friends made since are taken out too.</source>
+        <translation>
+            <numerusform>それ以降にフレンドが加えた変更%Ln件も外されます。</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>You changed something here that has not gone out yet. Mods go back too. Settings, and files that are not on Modrinth, go out with this version.</source>
+        <translation>ここには、まだ配信していない自分の変更があります。Modも一緒に戻ります。設定と、Modrinthにないファイルは、このバージョンと一緒に配信されます。</translation>
+    </message>
+    <message>
+        <source>That version also had files that are not on Modrinth. Portal can&apos;t bring them back: %1</source>
+        <translation>そのバージョンには、Modrinthにないファイルも含まれていました。Portalでは元に戻せません：%1</translation>
+    </message>
+    <message>
+        <source>Files that are not on Modrinth are not part of this.</source>
+        <translation>Modrinthにないファイルは対象外です。</translation>
+    </message>
+    <message>
+        <source>OK</source>
+        <translation>OK</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>キャンセル</translation>
+    </message>
+    <message>
+        <source>Send it to everybody</source>
+        <translation>全員に送信</translation>
+    </message>
+    <message>
+        <source>Go back</source>
+        <translation>戻す</translation>
+    </message>
+    <message>
+        <source>Suggest it</source>
+        <translation>提案する</translation>
     </message>
     <message>
         <source>Different in your instance</source>
-        <translation type="unfinished"></translation>
+        <translation>自分の起動構成との違い</translation>
     </message>
     <message>
         <source>Looking at your files</source>
@@ -26291,119 +26669,273 @@ Are you sure?</source>
     </message>
     <message>
         <source>What you changed is on its way to %1.</source>
-        <translation type="unfinished"></translation>
+        <translation>変更した内容を%1に送りました。</translation>
     </message>
     <message>
         <source>Nothing yet. Add, update or switch off a mod in this instance, then come back.</source>
-        <translation type="unfinished"></translation>
+        <translation>まだ何もありません。この起動構成でModを追加、アップデート、またはオフにしてから、もう一度開いてください。</translation>
     </message>
     <message>
-        <source>A newer version of the pack is waiting for you. Get that first, so you suggest changes to what everybody has.</source>
-        <translation type="unfinished"></translation>
+        <source>Nothing has changed since you started looking after it together. From now on every version says who changed what.</source>
+        <translation>みんなで管理を始めてから、まだ変更はありません。これからは、だれが何を変えたかがバージョンごとに表示されます。</translation>
+    </message>
+    <message>
+        <source>Only plays</source>
+        <translation>プレイのみ</translation>
+    </message>
+    <message>
+        <source>Can suggest</source>
+        <translation>提案できる</translation>
+    </message>
+    <message>
+        <source>Can change it</source>
+        <translation>変更できる</translation>
+    </message>
+    <message>
+        <source>What %1 can do</source>
+        <translation>%1ができること</translation>
+    </message>
+    <message>
+        <source>Owner</source>
+        <translation>オーナー</translation>
+    </message>
+    <message>
+        <source>%1 can then put mods from Modrinth on the PC of everybody who plays this pack, also while you are away. You hear about each change, and can undo it or take this back at any time.</source>
+        <translation>%1は、このパックをプレイする全員のPCにModrinthのModを入れられるようになります。自分が不在のときも同じです。変更があるたびにお知らせが届き、元に戻すことも、この許可を取り消すこともいつでもできます。</translation>
+    </message>
+    <message>
+        <source>Let %1 change it</source>
+        <translation>%1に変更を許可</translation>
     </message>
     <message>
         <source>Not on Modrinth, so only the owner can add it: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Modrinthにないため、追加できるのはオーナーだけです：%1</translation>
     </message>
     <message>
         <source>Why? Your friend reads this first</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Suggest 1 change</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Suggest %1 changes</source>
-        <translation type="unfinished"></translation>
+        <translation>変更の理由（フレンドが最初に読みます）</translation>
     </message>
     <message>
         <source>Waiting for your yes</source>
-        <translation type="unfinished"></translation>
+        <translation>承認を待っている提案</translation>
     </message>
     <message>
         <source>Waiting for %1</source>
-        <translation type="unfinished">%1を待っています</translation>
+        <translation>%1の承認待ち</translation>
     </message>
     <message>
         <source>the owner</source>
-        <translation type="unfinished"></translation>
+        <translation>オーナー</translation>
+    </message>
+    <message>
+        <source>added %1</source>
+        <comment>after You: You added Sodium</comment>
+        <translation>%1の追加</translation>
+    </message>
+    <message>
+        <source>took out %1</source>
+        <comment>after You: You took out Sodium</comment>
+        <translation>%1の取り外し</translation>
+    </message>
+    <message>
+        <source>changed %1</source>
+        <comment>after You: You changed Sodium</comment>
+        <translation>%1の変更</translation>
+    </message>
+    <message>
+        <source>added %1</source>
+        <comment>after a name: Mia added Sodium</comment>
+        <translation>%1の追加</translation>
+    </message>
+    <message>
+        <source>took out %1</source>
+        <comment>after a name: Mia took out Sodium</comment>
+        <translation>%1の取り外し</translation>
+    </message>
+    <message>
+        <source>changed %1</source>
+        <comment>after a name: Mia changed Sodium</comment>
+        <translation>%1の変更</translation>
+    </message>
+    <message>
+        <source>What changed in it was not written down</source>
+        <translation>変更内容は記録されていません</translation>
+    </message>
+    <message>
+        <source>Everybody has what you changed.</source>
+        <translation>変更は全員に届いています。</translation>
+    </message>
+    <message>
+        <source>A newer version of the pack is waiting for you. Get that first, so your changes are to what everybody has.</source>
+        <translation>パックの新しいバージョンが届いています。みんなと同じ内容から変更できるように、先に受け取ってください。</translation>
+    </message>
+    <message>
+        <source>Why? Everybody can read this</source>
+        <translation>変更の理由（全員が読めます）</translation>
+    </message>
+    <message numerus="yes">
+        <source>Send %Ln changes</source>
+        <translation>
+            <numerusform>変更%Ln件を送信</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Suggest %Ln changes</source>
+        <translation>
+            <numerusform>変更%Ln件を提案</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Ask %1 first</source>
+        <translation>先に%1に聞く</translation>
+    </message>
+    <message numerus="yes">
+        <source>You changed %Ln things here yourself. They go out in the same version as what you take in.</source>
+        <translation>
+            <numerusform>ここでは自分でも%Ln件を変更しています。取り込んだ変更と同じバージョンで配信されます。</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Everybody has these</source>
+        <translation>全員に届いている変更</translation>
+    </message>
+    <message>
+        <source>Make it a version</source>
+        <translation>バージョンにまとめる</translation>
+    </message>
+    <message>
+        <source>Your own copy doesn&apos;t have them yet. Making it a version puts them there too.</source>
+        <translation>自分のパックにはまだ入っていません。バージョンにまとめると、こちらにも入ります。</translation>
+    </message>
+    <message>
+        <source>You started going back to an earlier version, and that has not gone out yet. Once your next version is out, nobody has these any more.</source>
+        <translation>以前のバージョンに戻す操作を始めましたが、まだ配信していません。次のバージョンを配信すると、これらの変更は全員のパックからなくなります。</translation>
+    </message>
+    <message>
+        <source>Keep them</source>
+        <translation>残す</translation>
+    </message>
+    <message>
+        <source>Your friends want different things for %1</source>
+        <translation>%1について、フレンドの希望が分かれています</translation>
+    </message>
+    <message>
+        <source>Somebody who has left</source>
+        <translation>退出したメンバー</translation>
+    </message>
+    <message>
+        <source>Take this one</source>
+        <translation>これを使う</translation>
+    </message>
+    <message>
+        <source>The others are left out</source>
+        <translation>ほかの変更は除外されます</translation>
     </message>
     <message>
         <source>Take in all %1</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>You changed something here yourself. It goes out in the same version.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>You changed %1 things here yourself. They go out in the same version.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1件をすべて取り込む</translation>
     </message>
     <message>
         <source>What changed</source>
-        <translation type="unfinished">変更内容</translation>
+        <translation>変更履歴</translation>
     </message>
     <message>
         <source>Version %1</source>
-        <translation type="unfinished">バージョン%1</translation>
+        <translation>バージョン%1</translation>
+    </message>
+    <message>
+        <source>Go back to version %1</source>
+        <translation>バージョン%1に戻す</translation>
     </message>
     <message>
         <source>Choose a friend under People, and what they suggest shows up here.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Nothing has changed since you look after it together. From now on every version says who changed what.</source>
-        <translation type="unfinished"></translation>
+        <translation>「メンバー」でフレンドを選ぶと、そのフレンドの提案がここに表示されます。</translation>
     </message>
     <message>
         <source>A test is an instance of its own beside the pack, with your settings and without your worlds. Only those who press Try it get it.</source>
-        <translation type="unfinished"></translation>
+        <translation>テスト版は、パックとは別に作る起動構成です。設定は引き継ぎ、ワールドは含みません。届くのは「試す」を押した人だけです。</translation>
     </message>
     <message>
         <source>What do you want to try?</source>
-        <translation type="unfinished"></translation>
+        <translation>何を試しますか？</translation>
     </message>
     <message>
         <source>Start a test</source>
-        <translation type="unfinished"></translation>
+        <translation>テスト版を始める</translation>
+    </message>
+    <message>
+        <source>Everybody can try it</source>
+        <translation>全員が試せる</translation>
+    </message>
+    <message>
+        <source>Only friends I choose</source>
+        <translation>選んだフレンドだけ</translation>
     </message>
     <message>
         <source>Those who only play the pack see its tests from its next version on.</source>
-        <translation type="unfinished"></translation>
+        <translation>パックをプレイするだけの人には、パックの次のバージョンからテスト版が表示されます。</translation>
     </message>
     <message>
         <source>Started by you, %1</source>
-        <translation type="unfinished"></translation>
+        <translation>自分が開始（%1）</translation>
     </message>
     <message>
         <source>Started by %1, %2</source>
-        <translation type="unfinished"></translation>
+        <translation>%1が開始（%2）</translation>
     </message>
     <message>
         <source>Started %1</source>
-        <translation type="unfinished"></translation>
+        <translation>開始：%1</translation>
+    </message>
+    <message numerus="yes">
+        <source>For %Ln friends only</source>
+        <translation>
+            <numerusform>フレンド%Ln人限定</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>With changes from %1</source>
+        <translation>%1による変更を含みます</translation>
+    </message>
+    <message>
+        <source>Began with version %1. The pack is at version %2 now, and a new test instance starts from that.</source>
+        <translation>バージョン%1をもとに始まりました。パックは今バージョン%2で、新しいテスト版の起動構成はそこから作られます。</translation>
     </message>
     <message>
         <source>The same as version %1 so far.</source>
-        <translation type="unfinished"></translation>
+        <translation>今のところバージョン%1と同じです。</translation>
+    </message>
+    <message>
+        <source>Your test instance goes to the bin with the worlds you made in it. The pack and its worlds stay as they are.</source>
+        <translation>テスト版の起動構成は、その中で作ったワールドと一緒にごみ箱に移動します。パックとそのワールドはそのままです。</translation>
+    </message>
+    <message>
+        <source>Stay in it</source>
+        <translation>退出しない</translation>
+    </message>
+    <message>
+        <source>Leave the test</source>
+        <translation>テスト版から退出</translation>
+    </message>
+    <message>
+        <source>Leave</source>
+        <translation>退出</translation>
     </message>
     <message>
         <source>Drop it</source>
-        <translation type="unfinished">破棄</translation>
+        <translation>テスト版を終了</translation>
     </message>
     <message>
         <source>The test ends. Instances made for it stay until they are deleted.</source>
-        <translation type="unfinished"></translation>
+        <translation>テスト版が終わります。テスト用に作った起動構成は、削除するまで残ります。</translation>
     </message>
     <message>
         <source>Put it in the pack</source>
-        <translation type="unfinished"></translation>
+        <translation>パックに入れる</translation>
     </message>
     <message>
         <source>Suggest it for the pack</source>
-        <translation type="unfinished"></translation>
+        <translation>パックへの変更として提案</translation>
     </message>
     <message>
         <source>Open</source>
@@ -26423,11 +26955,15 @@ Are you sure?</source>
     </message>
     <message>
         <source>Add friends on the Friends page first. Only they can look after a pack with you.</source>
-        <translation type="unfinished"></translation>
+        <translation>先に「フレンド」ページでフレンドを追加してください。一緒にパックを管理できるのはフレンドだけです。</translation>
     </message>
     <message>
         <source>Nobody else yet.</source>
-        <translation type="unfinished"></translation>
+        <translation>ほかにはまだだれもいません。</translation>
+    </message>
+    <message>
+        <source>Those you chose find this in Portal once they have your next version of the pack.</source>
+        <translation>選んだフレンドのPortalには、パックの次のバージョンを受け取ったあとに表示されます。</translation>
     </message>
     <message>
         <source>%1 (you)</source>
@@ -26435,19 +26971,19 @@ Are you sure?</source>
     </message>
     <message>
         <source>Offer help</source>
-        <translation type="unfinished"></translation>
+        <translation>手伝いを申し出る</translation>
     </message>
     <message>
         <source>Asks %1 to show you how the pack runs there</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>%1 may suggest changes</source>
-        <translation type="unfinished"></translation>
+        <translation>パックの動作状況を見せてもらえるよう、%1に頼みます</translation>
     </message>
     <message>
         <source>Stop looking after it</source>
-        <translation type="unfinished"></translation>
+        <translation>管理をやめる</translation>
+    </message>
+    <message>
+        <source>See the update</source>
+        <translation>アップデートを見る</translation>
     </message>
     <message>
         <source>Close</source>
@@ -26515,31 +27051,31 @@ Are you sure?</source>
     <name>PackInviteMenu</name>
     <message>
         <source>You are not sharing a pack yet</source>
-        <translation type="unfinished">まだパックを共有していません</translation>
+        <translation>まだパックを共有していません</translation>
     </message>
     <message>
         <source>%1, joined</source>
-        <translation type="unfinished"></translation>
+        <translation>%1（参加済み）</translation>
     </message>
     <message>
         <source>%1, invited</source>
-        <translation type="unfinished"></translation>
+        <translation>%1（招待済み）</translation>
     </message>
     <message>
         <source>Invited %1 to %2</source>
-        <translation type="unfinished">%1を%2に招待しました</translation>
+        <translation>%1を%2に招待しました</translation>
     </message>
     <message>
         <source>It shows in their Portal, and waits there if they are away.</source>
-        <translation type="unfinished">相手のPortalに表示され、不在のときはそこで待ちます。</translation>
+        <translation>相手のPortalに表示され、不在のときはそこで待ちます。</translation>
     </message>
     <message>
         <source>Share an instance</source>
-        <translation type="unfinished">起動構成を共有</translation>
+        <translation>起動構成を共有</translation>
     </message>
     <message>
         <source>Share another instance</source>
-        <translation type="unfinished">別の起動構成を共有</translation>
+        <translation>別の起動構成を共有</translation>
     </message>
 </context>
 <context>
@@ -26580,6 +27116,10 @@ Are you sure?</source>
         <translation>%1のアップデート</translation>
     </message>
     <message>
+        <source>You have everything %1 changed.</source>
+        <translation>%1の変更はすべて届いています。</translation>
+    </message>
+    <message>
         <source>You are on version %1, the newest one.</source>
         <translation>現在のバージョンは最新の%1です。</translation>
     </message>
@@ -26596,12 +27136,28 @@ Are you sure?</source>
         <translation>パックはライブラリにありますが、ファイルのダウンロードが完了していません。最新のバージョンは%1です。</translation>
     </message>
     <message>
+        <source>You said no to these changes, so Play leaves the pack alone. You can still bring them in here.</source>
+        <translation>これらの変更は見送ったため、「プレイ」を押してもパックは変わりません。ここからいつでも適用できます。</translation>
+    </message>
+    <message>
+        <source>%1 changed the pack. %2 allows that. It comes in the next time you play, or update now and look it over first.</source>
+        <translation>%1がパックを変更しました（%2が許可しています）。次にプレイするときに届きます。今すぐアップデートして中身を確認することもできます。</translation>
+    </message>
+    <message>
+        <source>A friend</source>
+        <translation>フレンド</translation>
+    </message>
+    <message>
         <source>You said no to version %1, so Play leaves it alone. You can still bring it in here.</source>
         <translation>バージョン%1は見送ったため、「プレイ」を押しても適用されません。ここからいつでも適用できます。</translation>
     </message>
     <message>
         <source>%1 pushed version %2 %3. It comes in the next time you play, or update now and look it over first.</source>
         <translation>%1がバージョン%2を配信しました（%3）。次にプレイするときに届きます。今すぐアップデートして中身を確認することもできます。</translation>
+    </message>
+    <message>
+        <source>%1 changed something since, which is in it too.</source>
+        <translation>その後に%1が加えた変更も含まれます。</translation>
     </message>
     <message>
         <source>%1 pushed version %2. It comes in the next time you play, or update now and look it over first.</source>
@@ -29348,127 +29904,175 @@ Are you sure?</source>
     </message>
     <message>
         <source>a mod</source>
-        <translation type="unfinished"></translation>
+        <translation>Mod</translation>
     </message>
     <message>
         <source>a pack</source>
-        <translation type="unfinished">パック</translation>
+        <translation>パック</translation>
     </message>
     <message>
         <source>Take a look</source>
         <translation>見てみる</translation>
     </message>
     <message>
+        <source>%1 would like to know how %2 runs for you</source>
+        <translation>%1が%2の動作状況を見たいそうです</translation>
+    </message>
+    <message>
+        <source>It helps them find out why it runs badly for somebody else. You choose what they see.</source>
+        <translation>ほかの人のところでうまく動かない原因を探すのに役立ちます。相手に見せる内容は自分で選べます。</translation>
+    </message>
+    <message>
+        <source>%1 showed you how %2 runs</source>
+        <translation>%1が%2の動作状況を見せてくれました</translation>
+    </message>
+    <message>
+        <source>Portal compares it with the PC it runs badly on.</source>
+        <translation>うまく動かないPCとPortalが比べます。</translation>
+    </message>
+    <message>
         <source>%1 would like to help with %2</source>
-        <translation type="unfinished"></translation>
+        <translation>%1が%2のことで手伝いを申し出ています</translation>
     </message>
     <message>
         <source>You choose what they see about how it runs on your PC.</source>
-        <translation type="unfinished"></translation>
+        <translation>このPCでの動作状況のうち、相手に見せる内容は自分で選べます。</translation>
     </message>
     <message>
         <source>%1 asks you for help with %2</source>
-        <translation type="unfinished"></translation>
+        <translation>%1が%2のことで助けを求めています</translation>
     </message>
     <message>
         <source>Portal compares it with yours and names the likely cause.</source>
-        <translation type="unfinished"></translation>
+        <translation>Portalが自分のPCと比べて、考えられる原因を示します。</translation>
     </message>
     <message>
         <source>%1 looked at %2</source>
-        <translation type="unfinished"></translation>
+        <translation>%1が%2を確認しました</translation>
     </message>
     <message>
         <source>%1 may have found it for %2</source>
-        <translation type="unfinished"></translation>
+        <translation>%1が%2の原因を見つけたかもしれません</translation>
     </message>
     <message>
         <source>They found nothing Portal could change for you.</source>
-        <translation type="unfinished"></translation>
+        <translation>Portalで変えられることは見つかりませんでした。</translation>
     </message>
     <message>
         <source>Nothing changes until you say so.</source>
-        <translation type="unfinished"></translation>
+        <translation>承認するまで、何も変わりません。</translation>
     </message>
     <message>
         <source>Bring the pack back to how everybody has it</source>
-        <translation type="unfinished"></translation>
+        <translation>パックをみんなと同じ状態に戻す</translation>
     </message>
     <message>
         <source>Run the game on the faster graphics chip</source>
-        <translation type="unfinished"></translation>
+        <translation>高速な方のグラフィックチップでゲームを実行する</translation>
     </message>
     <message>
         <source>Let Portal choose the Java that fits</source>
-        <translation type="unfinished"></translation>
+        <translation>合うJavaをPortalに選ばせる</translation>
     </message>
     <message>
         <source>Let the game take %1</source>
-        <translation type="unfinished"></translation>
+        <translation>ゲームが使えるメモリを%1にする</translation>
     </message>
     <message>
         <source>See %1 chunks far</source>
-        <translation type="unfinished"></translation>
+        <translation>描画距離を%1チャンクにする</translation>
     </message>
     <message>
         <source>Keep %1 chunks alive</source>
-        <translation type="unfinished"></translation>
+        <translation>シミュレーション距離を%1チャンクにする</translation>
     </message>
     <message>
         <source>Switch %1 off</source>
-        <translation type="unfinished"></translation>
+        <translation>%1をオフにする</translation>
     </message>
     <message>
         <source>Switch the shader off</source>
-        <translation type="unfinished"></translation>
+        <translation>シェーダーをオフにする</translation>
     </message>
     <message>
         <source>The instance is no longer in your library.</source>
-        <translation type="unfinished">起動構成はもうライブラリにありません。</translation>
+        <translation>起動構成はもうライブラリにありません。</translation>
+    </message>
+    <message>
+        <source>Portal could not read what this instance runs on.</source>
+        <translation>この起動構成のMinecraftやローダーのバージョンを読み込めませんでした。</translation>
+    </message>
+    <message>
+        <source>It is about the pack %1.</source>
+        <translation>パック「%1」についてです。</translation>
     </message>
     <message>
         <source>Sign in to Portal first.</source>
-        <translation type="unfinished"></translation>
+        <translation>先にPortalにサインインしてください。</translation>
     </message>
     <message>
         <source>Portal could not be reached. Try again in a moment.</source>
-        <translation type="unfinished"></translation>
+        <translation>Portalに接続できませんでした。少し待ってからもう一度お試しください。</translation>
     </message>
     <message>
         <source>Close the game first.</source>
         <translation>先にゲームを閉じてください。</translation>
     </message>
     <message>
+        <source>Nothing was changed, because Portal could not write down how to undo it.</source>
+        <translation>元に戻す方法を記録できなかったため、何も変更していません。</translation>
+    </message>
+    <message>
         <source>This is not a shared pack any more.</source>
-        <translation type="unfinished"></translation>
+        <translation>これはもう共有パックではありません。</translation>
+    </message>
+    <message>
+        <source>The game may take that much already.</source>
+        <translation>ゲームはすでにそれだけのメモリを使えます。</translation>
     </message>
     <message>
         <source>Portal asks for the faster chip already. The settings of Windows or of the graphics driver decide otherwise.</source>
-        <translation type="unfinished"></translation>
+        <translation>Portalはすでに高速な方のチップを要求していますが、Windowsかグラフィックドライバーの設定が優先されています。</translation>
     </message>
     <message>
-        <source>Portal chooses the Java already. The page of the instance says what the crash needs.</source>
-        <translation type="unfinished"></translation>
+        <source>Portal chooses the Java already. The page of the instance shows what to do about the crash.</source>
+        <translation>JavaはすでにPortalが選んでいます。クラッシュを直すのに必要なことは、起動構成のページで確認できます。</translation>
+    </message>
+    <message>
+        <source>It was changed again since, so it stays as it is.</source>
+        <translation>その後また変更されたため、今のままにしてあります。</translation>
+    </message>
+    <message>
+        <source>The file could not be switched on. Another program may have it open.</source>
+        <translation>ファイルをオンにできませんでした。別のプログラムが開いている可能性があります。</translation>
+    </message>
+    <message>
+        <source>%1 could not be read. The game writes it when it is first played.</source>
+        <translation>%1を読み込めませんでした。このファイルは、ゲームを初めてプレイしたときに作られます。</translation>
+    </message>
+    <message>
+        <source>This Minecraft has no such setting.</source>
+        <translation>このMinecraftにはその設定がありません。</translation>
+    </message>
+    <message>
+        <source>It is like that already.</source>
+        <translation>すでにその状態です。</translation>
     </message>
     <message>
         <source>There is no shader to switch off here.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>The shader&apos;s settings could not be written.</source>
-        <translation type="unfinished"></translation>
+        <translation>ここにはオフにできるシェーダーがありません。</translation>
     </message>
     <message>
         <source>It is not here any more.</source>
-        <translation type="unfinished"></translation>
+        <translation>もうここにはありません。</translation>
     </message>
     <message>
         <source>Modrinth could not be reached, so nothing was changed.</source>
-        <translation type="unfinished"></translation>
+        <translation>Modrinthに接続できなかったため、何も変更していません。</translation>
     </message>
     <message>
         <source>The file could not be switched off.</source>
-        <translation type="unfinished"></translation>
+        <translation>ファイルをオフにできませんでした。</translation>
     </message>
 </context>
 <context>
@@ -31446,24 +32050,20 @@ Are you sure?</source>
 <context>
     <name>Portal::PackCrew</name>
     <message>
-        <source>The changes are in your instance, but the new version did not go out. Push it when you are ready.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Portal could not be reached. Try again in a moment.</source>
-        <translation type="unfinished"></translation>
+        <translation>Portalに接続できませんでした。少し待ってからもう一度お試しください。</translation>
     </message>
     <message>
         <source>Sign in to Portal first.</source>
-        <translation type="unfinished"></translation>
+        <translation>先にPortalにサインインしてください。</translation>
     </message>
     <message>
         <source>Only the pack&apos;s owner can start this.</source>
-        <translation type="unfinished"></translation>
+        <translation>これを始められるのは、パックのオーナーだけです。</translation>
     </message>
     <message>
         <source>Portal could not write to the pack&apos;s folder. Check that the drive has room, then try again.</source>
-        <translation type="unfinished"></translation>
+        <translation>パックのフォルダーに書き込めませんでした。ドライブに空き容量があるか確認し、もう一度お試しください。</translation>
     </message>
     <message>
         <source>A mod</source>
@@ -31471,31 +32071,19 @@ Are you sure?</source>
     </message>
     <message>
         <source>A shader pack</source>
-        <translation type="unfinished"></translation>
+        <translation>シェーダーパック</translation>
     </message>
     <message>
         <source>A resource pack</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>1 change</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>%1 changes</source>
-        <translation type="unfinished"></translation>
+        <translation>リソースパック</translation>
     </message>
     <message>
         <source>%1 suggests %2 for %3</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>%1 for %2 wait for you</source>
-        <translation type="unfinished"></translation>
+        <translation>%1が「%3」に%2を提案しています</translation>
     </message>
     <message>
         <source>Friends get them once you say yes.</source>
-        <translation type="unfinished"></translation>
+        <translation>承認すると、フレンドに届きます。</translation>
     </message>
     <message>
         <source>Take a look</source>
@@ -31503,51 +32091,43 @@ Are you sure?</source>
     </message>
     <message>
         <source>You look after %1 with %2 now</source>
-        <translation type="unfinished"></translation>
+        <translation>%2と一緒に「%1」を管理することになりました</translation>
     </message>
     <message>
         <source>Change it in your own instance, then suggest what you changed.</source>
-        <translation type="unfinished"></translation>
+        <translation>自分の起動構成で変更してから、その内容を提案してください。</translation>
     </message>
     <message>
         <source>%1 left %2 as it was</source>
-        <translation type="unfinished"></translation>
+        <translation>%1は「%2」への提案を見送りました</translation>
     </message>
     <message>
         <source>What you suggested is in %1 now</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>%1 of your %2 are in %3 now</source>
-        <translation type="unfinished"></translation>
+        <translation>提案した内容が「%1」に入りました</translation>
     </message>
     <message>
         <source>It went out as version %1.</source>
-        <translation type="unfinished"></translation>
+        <translation>バージョン%1として配信されました。</translation>
     </message>
     <message>
         <source>%1 more in the test %2</source>
-        <translation type="unfinished"></translation>
+        <translation>テスト版「%2」に%1が追加されました</translation>
     </message>
     <message>
         <source>Only this instance changes. The pack stays as it is.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Get them</source>
-        <translation>取得</translation>
+        <translation>変わるのはこの起動構成だけです。パック本体は変わりません。</translation>
     </message>
     <message>
         <source>This is not a shared pack.</source>
-        <translation type="unfinished"></translation>
+        <translation>これは共有パックではありません。</translation>
     </message>
     <message>
         <source>Modrinth could not be reached, so Portal can&apos;t tell what is different here.</source>
-        <translation type="unfinished"></translation>
+        <translation>Modrinthに接続できなかったため、ここでの違いを確認できません。</translation>
     </message>
     <message>
         <source>Modrinth did not say what all of the pack&apos;s mods are. Try again in a moment.</source>
-        <translation type="unfinished"></translation>
+        <translation>パックの一部のModについて、Modrinthから情報を得られませんでした。少し待ってからもう一度お試しください。</translation>
     </message>
     <message>
         <source>Close the game first.</source>
@@ -31555,47 +32135,189 @@ Are you sure?</source>
     </message>
     <message>
         <source>Choose what to send first.</source>
-        <translation type="unfinished"></translation>
+        <translation>先に送信するものを選んでください。</translation>
     </message>
     <message>
         <source>You don&apos;t look after this pack any more.</source>
-        <translation type="unfinished"></translation>
+        <translation>このパックの管理からは外れています。</translation>
     </message>
     <message>
         <source>Portal is still putting changes into another pack. Try again when it is done.</source>
-        <translation type="unfinished"></translation>
+        <translation>Portalが別のパックに変更を適用しています。終わってからもう一度お試しください。</translation>
     </message>
     <message>
         <source>The instance is no longer in your library.</source>
-        <translation type="unfinished">起動構成はもうライブラリにありません。</translation>
+        <translation>起動構成はもうライブラリにありません。</translation>
     </message>
     <message>
         <source>%1 is running. Close it, then try again.</source>
-        <translation type="unfinished">%1は実行中です。閉じてから、もう一度お試しください。</translation>
+        <translation>%1は実行中です。閉じてから、もう一度お試しください。</translation>
     </message>
     <message>
         <source>Looking at what is there</source>
-        <translation type="unfinished"></translation>
+        <translation>今の内容を確認しています</translation>
     </message>
     <message>
         <source>Modrinth could not be reached, so nothing was changed.</source>
-        <translation type="unfinished"></translation>
+        <translation>Modrinthに接続できなかったため、何も変更していません。</translation>
+    </message>
+    <message>
+        <source>The changes are in your own instance, but the new version did not go out. Your friends still have the one before.</source>
+        <translation>変更は自分の起動構成に入っていますが、新しいバージョンは配信できませんでした。フレンドのパックは前のバージョンのままです。</translation>
+    </message>
+    <message>
+        <source>somebody you don&apos;t know</source>
+        <translation>知らない人</translation>
+    </message>
+    <message>
+        <source>you</source>
+        <translation>自分</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln changes</source>
+        <translation>
+            <numerusform>変更%Ln件</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Waiting for you: %1 for %2</source>
+        <translation>「%2」への%1が承認を待っています</translation>
+    </message>
+    <message>
+        <source>%1 made %2 to %3</source>
+        <translation>%1が「%3」に%2を加えました</translation>
+    </message>
+    <message>
+        <source>Your friends made %1 to %2</source>
+        <translation>フレンドが「%2」に%1を加えました</translation>
+    </message>
+    <message>
+        <source>Everybody gets them. Your own copy waits for you.</source>
+        <translation>全員に届きます。自分のパックには、確認するまで入りません。</translation>
+    </message>
+    <message>
+        <source>%2 lets you change %1</source>
+        <translation>%2が「%1」の変更を許可しました</translation>
+    </message>
+    <message>
+        <source>What you send goes to everybody at once, with your name on it.</source>
+        <translation>送信した内容はすぐに全員に届き、自分の名前が表示されます。</translation>
+    </message>
+    <message>
+        <source>In %3 now: %1 of your %2</source>
+        <translation>提案した%2のうち、%1件が「%3」に入りました</translation>
+    </message>
+    <message>
+        <source>See what&apos;s new</source>
+        <translation>新しい変更を見る</translation>
+    </message>
+    <message>
+        <source>This pack has not gone out yet.</source>
+        <translation>このパックはまだ配信されていません。</translation>
+    </message>
+    <message>
+        <source>Nothing was changed, because Portal could not write down how to undo it.</source>
+        <translation>元に戻す方法を記録できなかったため、何も変更していません。</translation>
+    </message>
+    <message>
+        <source>It was changed again since, so it stays as it is.</source>
+        <translation>その後また変更されたため、今のままにしてあります。</translation>
+    </message>
+    <message>
+        <source>More than 100 changes at once are too many. Send them in parts.</source>
+        <translation>一度に送れる変更は100件までです。分けて送信してください。</translation>
+    </message>
+    <message>
+        <source>Get the newest version of the pack first, then send this.</source>
+        <translation>先にパックの最新バージョンを受け取ってから、送信してください。</translation>
+    </message>
+    <message>
+        <source>The pack&apos;s owner says yes to changes. You can suggest this one.</source>
+        <translation>このパックの変更にはオーナーの承認が必要です。この変更は提案できます。</translation>
+    </message>
+    <message>
+        <source>Somebody</source>
+        <translation>だれか</translation>
+    </message>
+    <message>
+        <source>Portal did not answer, so this may or may not have gone out. Send it again: it can&apos;t go out twice.</source>
+        <translation>Portalから応答がなかったため、送信できたかどうかわかりません。もう一度送信してください。二重に送られることはありません。</translation>
+    </message>
+    <message>
+        <source>Portal could not be reached. Nothing was sent.</source>
+        <translation>Portalに接続できませんでした。何も送信していません。</translation>
+    </message>
+    <message>
+        <source>Not all of the pack&apos;s files are here, or Modrinth did not answer just now.</source>
+        <translation>パックのファイルがここに揃っていないか、Modrinthから応答がありませんでした。</translation>
+    </message>
+    <message>
+        <source>Modrinth could not be reached. Try again in a moment.</source>
+        <translation>Modrinthに接続できませんでした。少し待ってからもう一度お試しください。</translation>
+    </message>
+    <message>
+        <source>Modrinth does not have version %1 any more.</source>
+        <translation>バージョン%1はもうModrinthにありません。</translation>
+    </message>
+    <message>
+        <source>Version %1 never went out completely, so nobody had it. Pick another one.</source>
+        <translation>バージョン%1は最後まで配信されなかったため、だれにも届いていません。別のバージョンを選んでください。</translation>
+    </message>
+    <message>
+        <source>Modrinth&apos;s answer about version %1 made no sense.</source>
+        <translation>バージョン%1について、Modrinthから正しい応答がありませんでした。</translation>
+    </message>
+    <message>
+        <source>Modrinth does not have every mod of version %1 any more, or did not name them all just now.</source>
+        <translation>バージョン%1のModの一部がもうModrinthにないか、今は情報を得られませんでした。</translation>
+    </message>
+    <message>
+        <source>Get the newest version of the pack first.</source>
+        <translation>先にパックの最新バージョンを受け取ってください。</translation>
+    </message>
+    <message>
+        <source>Modrinth could not be reached, so Portal can&apos;t tell what is in the pack.</source>
+        <translation>Modrinthに接続できなかったため、パックの中身を確認できません。</translation>
+    </message>
+    <message>
+        <source>Portal could not read what this pack runs on, so nothing was changed.</source>
+        <translation>このパックのMinecraftやローダーのバージョンを読み込めなかったため、何も変更していません。</translation>
+    </message>
+    <message>
+        <source>Version %1 was for Minecraft %2. Portal can&apos;t take a pack back to another Minecraft.</source>
+        <translation>バージョン%1はMinecraft %2用でした。Portalでは、パックを別のバージョンのMinecraftに戻せません。</translation>
+    </message>
+    <message>
+        <source>Version %1 ran on another mod loader. Portal can&apos;t take a pack back to that.</source>
+        <translation>バージョン%1は別のModローダーで動いていました。Portalではそこまでパックを戻せません。</translation>
+    </message>
+    <message>
+        <source>Back to version %1</source>
+        <translation>バージョン%1に戻す</translation>
+    </message>
+    <message>
+        <source>The pack is like that already.</source>
+        <translation>パックはすでにその状態です。</translation>
+    </message>
+    <message>
+        <source>More than 100 things are different. That is too much for one suggestion.</source>
+        <translation>違いが100件を超えています。1つの提案としては多すぎます。</translation>
     </message>
     <message>
         <source>This pack does not run on %1 any more, so nothing was changed.</source>
-        <translation type="unfinished"></translation>
+        <translation>このパックはもう%1で動作しないため、何も変更していません。</translation>
     </message>
     <message>
         <source>Finding the files</source>
-        <translation type="unfinished"></translation>
+        <translation>ファイルを探しています</translation>
     </message>
     <message>
         <source>Modrinth does not offer this any more, so nothing was changed: %1.</source>
-        <translation type="unfinished"></translation>
+        <translation>Modrinthでもう提供されていないため、何も変更していません：%1。</translation>
     </message>
     <message>
         <source>Changes to %1</source>
-        <translation type="unfinished"></translation>
+        <translation>「%1」への変更</translation>
     </message>
     <message>
         <source>It could not be added to the install queue.</source>
@@ -31603,67 +32325,67 @@ Are you sure?</source>
     </message>
     <message>
         <source>The download was stopped, so nothing was changed.</source>
-        <translation type="unfinished"></translation>
+        <translation>ダウンロードが中止されたため、何も変更していません。</translation>
     </message>
     <message>
         <source>The download did not finish, so nothing was changed.</source>
-        <translation type="unfinished"></translation>
+        <translation>ダウンロードが完了しなかったため、何も変更していません。</translation>
     </message>
     <message>
         <source>Changing %1 to %2</source>
-        <translation type="unfinished"></translation>
+        <translation>%1を%2に変更しています</translation>
     </message>
     <message>
         <source>%1 %2 is not in Portal&apos;s version list, or the list could not be loaded. The mods are in already; nothing has gone out to friends.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 %2がPortalのバージョン一覧にないか、一覧を読み込めませんでした。Modはすでに入っていますが、フレンドには何も配信していません。</translation>
     </message>
     <message>
         <source>%1 could not be changed to %2. The mods are in already; nothing has gone out to friends.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1を%2に変更できませんでした。Modはすでに入っていますが、フレンドには何も配信していません。</translation>
     </message>
     <message>
         <source>Checking that it still starts</source>
-        <translation type="unfinished"></translation>
+        <translation>変更後も起動するか確認しています</translation>
     </message>
     <message>
         <source>This pack is not shared any more.</source>
-        <translation type="unfinished"></translation>
+        <translation>このパックはもう共有されていません。</translation>
     </message>
     <message>
         <source>Making the new version</source>
-        <translation type="unfinished"></translation>
+        <translation>新しいバージョンを作成しています</translation>
+    </message>
+    <message>
+        <source>There is a newer version of this pack than the one here, so nothing went out to your friends. Get that one first, then go back.</source>
+        <translation>このパックには、ここにあるものより新しいバージョンがあるため、フレンドには何も配信していません。先にそれを受け取ってから、バージョンを戻してください。</translation>
+    </message>
+    <message>
+        <source>Portal did not answer, so nothing went out to your friends. Your own copy is back at the earlier version already. Send it again in a moment.</source>
+        <translation>Portalから応答がなかったため、フレンドには何も配信していません。自分のパックはすでに以前のバージョンに戻っています。少し待ってからもう一度送信してください。</translation>
     </message>
     <message>
         <source>The changes are in your instance. Sign in to Modrinth to send them to your friends.</source>
-        <translation type="unfinished"></translation>
+        <translation>変更は自分の起動構成に入っています。フレンドに配信するには、Modrinthにサインインしてください。</translation>
     </message>
     <message>
         <source>The changes are in, but Portal could not write that down. Check that the drive has room, then get them again.</source>
-        <translation type="unfinished"></translation>
+        <translation>変更は入りましたが、Portalがそれを記録できませんでした。ドライブに空き容量があるか確認し、もう一度取得してください。</translation>
+    </message>
+    <message>
+        <source>Not every file could be switched. Another program may have one open; try again in a moment.</source>
+        <translation>一部のファイルを切り替えられませんでした。別のプログラムが開いている可能性があります。少し待ってからもう一度お試しください。</translation>
     </message>
     <message>
         <source>Another instance is being made. Try again when it is done.</source>
-        <translation type="unfinished"></translation>
+        <translation>別の起動構成を作成中です。終わってからもう一度お試しください。</translation>
     </message>
     <message>
         <source>%1 (%2)</source>
         <translation>%1（%2）</translation>
     </message>
     <message>
-        <source>Portal could not write to the new instance. Check that the drive has room, then try again.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Modrinth could not be reached. The test gets its changes when you open it again.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Nothing is different in this test yet.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>More than 100 things are different in this test. That is too much for one suggestion.</source>
-        <translation type="unfinished"></translation>
+        <translation>このテスト版には、まだ違いがありません。</translation>
     </message>
 </context>
 <context>
@@ -35917,6 +36639,13 @@ Are you sure?</source>
     <message>
         <source>Shared pack</source>
         <translation>共有パック</translation>
+    </message>
+</context>
+<context>
+    <name>PortalSocial::PackLive</name>
+    <message>
+        <source>Modrinth&apos;s answer about the mods of this pack made no sense.</source>
+        <translation>このパックのModについて、Modrinthから正しい応答がありませんでした。</translation>
     </message>
 </context>
 <context>
@@ -49339,12 +50068,22 @@ Are you sure?</source>
         <translation>未ダウンロード</translation>
     </message>
     <message>
+        <source>%1 changed it</source>
+        <translation>%1が変更しました</translation>
+    </message>
+    <message>
         <source>%1 pushed %2</source>
         <translation>%1が配信（%2）</translation>
     </message>
     <message>
         <source>%1 pushed an update</source>
         <translation>%1がアップデートを配信しました</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln suggestions</source>
+        <translation>
+            <numerusform>提案%Ln件</numerusform>
+        </translation>
     </message>
     <message>
         <source>An update is waiting</source>
@@ -49379,14 +50118,6 @@ Are you sure?</source>
         <translation>処理中</translation>
     </message>
     <message>
-        <source>1 suggestion</source>
-        <translation>提案1件</translation>
-    </message>
-    <message>
-        <source>%1 suggestions</source>
-        <translation>提案%1件</translation>
-    </message>
-    <message>
         <source>All pushed</source>
         <translation>すべて配信済み</translation>
     </message>
@@ -49401,6 +50132,10 @@ Are you sure?</source>
     <message>
         <source>Version %1, not checked</source>
         <translation>バージョン%1、未確認</translation>
+    </message>
+    <message>
+        <source>Changes waiting</source>
+        <translation>変更があります</translation>
     </message>
     <message>
         <source>Push update</source>
@@ -54107,13 +54842,42 @@ inheritsFromがありません</translation>
         <source>Close</source>
         <translation>閉じる</translation>
     </message>
+    <message numerus="yes">
+        <source>Add %Ln changes</source>
+        <translation>
+            <numerusform>変更%Ln件を追加</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>TestNewsDialog</name>
     <message>
-        <source>Add 1 change</source>
-        <translation>変更1件を追加</translation>
+        <source>New in the test %1</source>
+        <translation>テスト版「%1」の新しい変更</translation>
     </message>
     <message>
-        <source>Add %1 changes</source>
-        <translation>変更%1件を追加</translation>
+        <source>Only this instance changes. The pack stays as it is.</source>
+        <translation>変わるのはこの起動構成だけです。パック本体は変わりません。</translation>
+    </message>
+    <message>
+        <source>From you</source>
+        <translation>自分から</translation>
+    </message>
+    <message>
+        <source>From %1</source>
+        <translation>%1から</translation>
+    </message>
+    <message>
+        <source>From somebody you don&apos;t know</source>
+        <translation>知らない人から</translation>
+    </message>
+    <message>
+        <source>Not now</source>
+        <translation>今はしない</translation>
+    </message>
+    <message>
+        <source>Get them</source>
+        <translation>取得</translation>
     </message>
 </context>
 <context>
