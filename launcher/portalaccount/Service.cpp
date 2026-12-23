@@ -525,10 +525,18 @@ void Service::askForCertificate(const QString& minecraftToken, const QString& ch
 // The profile, signed by Mojang, is where Portal takes the player's name from.
 void Service::askForProfile(const QJsonObject& certificate, const QString& challenge)
 {
-    signedProfile(this, [this, round = m_round, today](const QJsonObject& profile) {
-        // Without it the day is still counted; the name waits for tomorrow.
-        if (round == m_round && signedIn())
-            sendCheckIn(profile, today);
+    const QUrl address(QStringLiteral("https://sessionserver.mojang.com/session/minecraft/profile/%1?unsigned=false").arg(m_id));
+    QNetworkReply* reply = APPLICATION->network()->get(requestTo(address));
+    connect(reply, &QNetworkReply::finished, this, [this, reply, round = m_round, challenge, certificate] {
+        reply->deleteLater();
+        if (round != m_round)
+            return;
+        if (reply->error() != QNetworkReply::NoError) {
+            qCWarning(portalLog) << "player profile:" << reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() << reply->error();
+            fail(tr("Minecraft's services did not answer. Portal tries again by itself."));
+            return;
+        }
+        finishSignIn(certificate, QJsonDocument::fromJson(reply->readAll()).object(), challenge);
     });
 }
 
@@ -669,24 +677,20 @@ void Service::rememberNames(const QJsonObject& byId)
 
 // Once a day, so the daily totals know how many people use which version. No names are kept with it.
 // The profile Mojang signed goes along: it is how a changed Minecraft name reaches Portal on a day nobody signs in anew.
-void Service::checkIn(const QJsonObject& signedProfile)
+void Service::checkIn(const QJsonObject& known)
 {
     const QString today = QDateTime::currentDateTimeUtc().date().toString(Qt::ISODate);
     if (m_box.note(m_id, QStringLiteral("checkedIn")).toString() == today)
         return;
     // (a made-up player has no profile at Mojang to ask for)
-    if (!signedProfile.isEmpty() || !labAccount().isEmpty()) {
-        sendCheckIn(signedProfile, today);
+    if (!known.isEmpty() || !labAccount().isEmpty()) {
+        sendCheckIn(known, today);
         return;
     }
-    const QUrl address(QStringLiteral("https://sessionserver.mojang.com/session/minecraft/profile/%1?unsigned=false").arg(m_id));
-    QNetworkReply* reply = APPLICATION->network()->get(requestTo(address));
-    connect(reply, &QNetworkReply::finished, this, [this, reply, round = m_round, today] {
-        reply->deleteLater();
-        if (round != m_round || !signedIn())
-            return;
+    signedProfile(this, [this, round = m_round, today](const QJsonObject& profile) {
         // Without it the day is still counted; the name waits for tomorrow.
-        sendCheckIn(reply->error() == QNetworkReply::NoError ? signedPart(QJsonDocument::fromJson(reply->readAll()).object()) : QJsonObject(), today);
+        if (round == m_round && signedIn())
+            sendCheckIn(profile, today);
     });
 }
 
