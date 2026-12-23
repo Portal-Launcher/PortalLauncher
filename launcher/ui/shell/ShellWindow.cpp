@@ -4,12 +4,14 @@
 #include <QDir>
 #include <QFileInfo>
 #include <QFontDatabase>
+#include <QGuiApplication>
 #include <QJSEngine>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QQuickStyle>
 #include <QQuickWindow>
 #include <QScreen>
+#include <QSessionManager>
 #include <QTimer>
 #include <QUrl>
 
@@ -344,6 +346,11 @@ bool Window::load()
         QMetaObject::invokeMethod(m_window, "tintFrame");
     }
 #endif
+    // Logging off or shutting down closes no window, so its place is kept here, while it still shows.
+    connect(qGuiApp, &QGuiApplication::commitDataRequest, this, [this](QSessionManager&) {
+        if (m_window && m_window->isVisible())
+            saveGeometry();
+    });
     connect(m_window, &QQuickWindow::closing, this, [this] {
         // The window asks first while something on the activity list is not finished (AppWindow's
         // onClosing turns this close down by the same rule), and closes for good once it is.
