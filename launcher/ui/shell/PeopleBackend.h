@@ -83,8 +83,8 @@ class PeopleBackend : public QObject {
     // { state, me, them } for somebody you compare with.
     Q_INVOKABLE QVariantMap comparison(const QString& id);
 
-    // `words` as they were read: the report is about those, whatever they are by now.
-    Q_INVOKABLE void report(const QString& id, const QString& why, const QString& words);
+    // `version`: of what they wrote, as it was read. The report is about that, whatever it says by now.
+    Q_INVOKABLE void report(const QString& id, const QString& why, const QString& version);
 
     Q_INVOKABLE void loadMine();
     // Any of { who, words, pins, capeNames, forgetName }. Shown at once, and put back when the service says no.
