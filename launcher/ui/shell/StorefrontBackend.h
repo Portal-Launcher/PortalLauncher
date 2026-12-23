@@ -115,6 +115,8 @@ class StorefrontBackend : public QObject {
     void show(const QString& type, const Page& page);
     void rememberAll(const QVariantList& sections) const;
 
+    // Another language: every page has its words in the one it was made in.
+    void reword();
     bool due(const QString& type) const;
     void build(const QString& type);
     void fetchLook(const QString& picture);
@@ -149,6 +151,8 @@ class StorefrontBackend : public QObject {
     int m_lastStamp = 0;
     QHash<QString, Page> m_next;
     QHash<QString, RunPtr> m_runs;
+    // Goes up with every other language, so a run begun in the one before ends with nothing.
+    int m_wording = 0;
     QHash<QString, bool> m_stale;
     // The last projects somebody looked at, newest last.
     QHash<QString, QVariantMap> m_related;

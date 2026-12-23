@@ -61,6 +61,10 @@ struct Target {
     bool isVanilla() const { return loader.isEmpty(); }
 };
 
+// The loaders whose mods run on this one: Fabric's run on Quilt too, and in Minecraft 1.20.1, before the two went
+// apart, Forge's run on NeoForge (the same as PackProfile::getSupportedModLoaders).
+QStringList usableLoaders(const QString& loader, const QString& mcVersion);
+
 struct Fit {
     bool ok = true;
     QString reason;
@@ -82,6 +86,11 @@ Fit projectFits(const QString& type, const QStringList& gameVersions, const QStr
 // index of the newest build that fits the target, releases before betas and
 // alphas; -1 when none fits.
 int pickVersion(const QVariantList& versions, const QString& type, const Target& target);
+
+// The same for a target that has the build `installedId`: -1 as well when the picked one did
+// not come out after it. An installed beta is not updated to the release before it, and a build
+// that is not in the list cannot be compared.
+int pickNewer(const QVariantList& versions, const QString& type, const Target& target, const QString& installedId);
 
 struct Status {
     QString state = QStringLiteral("available");  // available, installed, update, incompatible

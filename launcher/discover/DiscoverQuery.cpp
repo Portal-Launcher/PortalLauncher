@@ -5,6 +5,8 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 
+#include "DiscoverMatch.h"
+
 namespace Discovery {
 
 namespace {
@@ -91,12 +93,8 @@ QStringList Filters::versionsWanted() const
 
 QStringList Filters::loadersWanted() const
 {
-    if (!fitLoader.isEmpty() && usesLoader(type)) {
-        QStringList out{ fitLoader };
-        if (fitLoader == QLatin1String("quilt"))
-            out.append(QStringLiteral("fabric"));
-        return out;
-    }
+    if (!fitLoader.isEmpty() && usesLoader(type))
+        return usableLoaders(fitLoader, fitVersion);
     QStringList out = loaders;
     if (usesLoader(type) && out.contains(QLatin1String("quilt")) && !out.contains(QLatin1String("fabric")))
         out.append(QStringLiteral("fabric"));
@@ -274,11 +272,8 @@ VersionScope versionScope(const QString& type, const QString& mcVersion, const Q
         return scope;
     scope.game = mcVersion;
     // Only mods are made for a loader; a shader's "loaders" are Iris and OptiFine.
-    if (type == QLatin1String("mod") && !loader.isEmpty()) {
-        scope.loaders.append(loader);
-        if (loader == QLatin1String("quilt"))
-            scope.loaders.append(QStringLiteral("fabric"));
-    }
+    if (type == QLatin1String("mod") && !loader.isEmpty())
+        scope.loaders = usableLoaders(loader, mcVersion);
     return scope;
 }
 
@@ -297,7 +292,7 @@ QUrl curseforgeFilesUrl(const QString& base, const QString& modId, const Version
     QString url = base + QStringLiteral("/mods/") + encode(modId) + QStringLiteral("/files?pageSize=%1&index=%2").arg(pageSize).arg(index);
     if (!scope.game.isEmpty())
         url += QStringLiteral("&gameVersion=") + encode(scope.game);
-    // CurseForge takes one loader. Quilt runs Fabric's builds too, so an instance with two
+    // CurseForge takes one loader. Quilt runs Fabric's builds too (see usableLoaders), so an instance with two
     // usable loaders is asked by game version alone and the fit is told build by build.
     const int loader = scope.loaders.size() == 1 ? curseforgeLoaderId(scope.loaders.constFirst()) : 0;
     if (loader != 0)

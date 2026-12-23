@@ -40,10 +40,17 @@ class PackUpdateChecker : public QObject {
     /// setting and is safe to call repeatedly; a few checks run in parallel.
     static void checkAll();
 
-    /// Picks the newest listed version if it is newer than the one installed.
-    /// Returns nothing when the installed version is unlisted (custom builds)
-    /// or already newest. Shared by the background checker and the pre-launch
-    /// update prompt.
+    /// Which of the listed versions the installed one can update to, or -1 when it is
+    /// unlisted (custom builds) or already newest. A release is only followed by releases,
+    /// a beta by betas and releases, and nothing by a version for an older Minecraft. One
+    /// for the same Minecraft goes before one for a newer Minecraft.
+    static int newerVersion(const QVector<ModPlatform::IndexedVersion>& versions,
+                            const QString& type,
+                            const QString& versionId,
+                            const QString& versionName);
+
+    /// The same for an instance. Shared by the background checker and the pre-launch
+    /// update prompt; Discover goes by the one above.
     static std::optional<ModPlatform::IndexedVersion> findNewerVersion(BaseInstance* inst,
                                                                        const QString& type,
                                                                        const QVector<ModPlatform::IndexedVersion>& versions);

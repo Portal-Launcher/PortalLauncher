@@ -164,8 +164,18 @@ Item {
         height: tray.listHeight
         visible: tray.expanded
         clip: true
-        model: tray.jobs
         boundsBehavior: Flickable.StopAtBounds
+
+        // A job that comes or goes makes the rows anew; the list stays where it was.
+        readonly property var jobs: tray.jobs
+        onJobsChanged: take()
+        Component.onCompleted: take()
+        function take() {
+            const from = contentY - originY
+            model = jobs
+            const most = (jobs.length - Math.min(jobs.length, tray.maxRows)) * tray.rowHeight
+            contentY = originY + Math.max(0, Math.min(from, most))
+        }
 
         ScrollBar.vertical: ScrollBar {}
 

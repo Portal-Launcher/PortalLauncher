@@ -1695,6 +1695,8 @@ SET(LAUNCHER_SOURCES
     ui/shell/SettingsStorage.cpp
     ui/shell/SettingsStorage.h
     # Discover: the queries, parsing and installs under the page, then its backend
+    discover/DiscoverByHand.cpp
+    discover/DiscoverByHand.h
     discover/DiscoverContent.cpp
     discover/DiscoverContent.h
     discover/DiscoverFetch.cpp

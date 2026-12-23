@@ -16,6 +16,7 @@
 #include <memory>
 
 #include "ShellNull.h"
+#include "discover/DiscoverByHand.h"
 #include "discover/DiscoverContent.h"
 #include "discover/DiscoverFetch.h"
 #include "discover/DiscoverInstall.h"
@@ -100,7 +101,7 @@ class Discover : public QObject, public Discovery::Prompts {
     Q_PROPERTY(QString downloadsFolder READ downloadsFolder NOTIFY downloadsFolderChanged)
 
    public:
-    Q_INVOKABLE void selectPackInstance(const QString& id) { m_packInstanceId = id; }
+    Q_INVOKABLE void selectPackInstance(const QString& id);
     Discover(Library* library, App* app, QObject* parent = nullptr);
     ~Discover() override;
 
@@ -148,7 +149,8 @@ class Discover : public QObject, public Discovery::Prompts {
     int failedCount() const;
     int doneCount() const;
     QObject* workingJob() const;
-    QString downloadsFolder() const { return m_downloadsFolder; }
+    // The folder the player's browser saves to: the one from Settings, or the system's when that is not there.
+    QString downloadsFolder() const;
 
     Q_INVOKABLE QVariantList loadersFor(const QString& type) const;
     Q_INVOKABLE QVariantList categoriesFor(const QString& type) const;
@@ -363,6 +365,12 @@ class Discover : public QObject, public Discovery::Prompts {
         // The scope the versions request that is out asked with.
         QString versionsAsked;
 
+        // How long an answer is taken as current. A page opened again inside this shows what is
+        // there and asks for nothing; after it, what is there is shown and asked for again.
+        static constexpr qint64 kFreshFor = 5 * 60 * 1000;
+        // A kept copy, or a list of this morning, may miss the build that came out since.
+        bool versionsCurrent(qint64 now) const { return versionsLoaded && now - freshAt[Discovery::ProjectStages::Versions] <= kFreshFor; }
+
         // Whether `versions` holds every build the scope could want: the list asked with that
         // scope, or the whole list when the site gave all of it.
         bool covers(const QString& scope) const { return versionsLoaded && (versionsScope == scope || (versionsScope.isEmpty() && versionsWhole)); }
@@ -451,6 +459,8 @@ class Discover : public QObject, public Discovery::Prompts {
     QString folderFor(const InstanceItem* item, const QString& type) const;
     const Discovery::Installed* installedOf(const Content& content, const QString& key) const;
     InstanceItem* packInstance(const QString& key) const;
+    // Where in the pack's versions the one is that this instance can update to, or -1 when it has the newest.
+    static int packUpdateIn(const QList<Discovery::ParsedVersion>& versions, const BaseInstance* instance);
     Discovery::Fit fitFor(const QString& key, const InstanceItem* item) const;
     QPair<QString, QString> latestFor(const QString& key, const QString& instanceId, const InstanceItem* item) const;
     void bump();
@@ -481,6 +491,10 @@ class Discover : public QObject, public Discovery::Prompts {
     void finishJob(DiscoverJob* job, const QString& stage);
     void blockJob(const std::shared_ptr<Run>& run);
     void checkDownloads();
+    // Every folder a file downloaded by hand can be picked up from.
+    QList<Discovery::HandFolder> handFolders() const;
+    // Takes what was picked up out of the browser's folder, for who asked for that in Settings.
+    void clearPickedUp(const std::shared_ptr<Run>& run, const QString& gameRoot);
     void resumeIfReady(const std::shared_ptr<Run>& run);
     void changed();
     std::shared_ptr<Run> runOf(QObject* job) const;
@@ -574,7 +588,8 @@ class Discover : public QObject, public Discovery::Prompts {
     QString m_labFailInstall;
     QString m_createdId;
     QTimer m_downloadsTimer;
-    QString m_downloadsFolder;
+    // A script's own folder, in place of all the others.
+    QString m_labDownloads;
 
     static Discover* s_active;
 };

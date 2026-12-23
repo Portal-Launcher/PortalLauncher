@@ -109,6 +109,8 @@ class ReviewsBackend : public QObject {
     void written(const QVariantMap& review);
     void removed();
     void reported();
+    // The maker's answer to this review is kept (or taken away).
+    void answerKept(const QVariantMap& review);
     // Something could not be done; `code` is the service's word for why, `message` the sentence to show.
     void refused(const QString& code, const QString& message);
 

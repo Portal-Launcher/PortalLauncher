@@ -18,6 +18,7 @@
 #include "InstanceTask.h"
 #include "SafeNames.h"
 #include "discover/DiscoverHide.h"
+#include "modplatform/PackUpdateChecker.h"
 #include "modplatform/modrinth/shared/ModrinthSharedAttachment.h"
 #include "updates/UpdateFacts.h"
 #include "updates/UpdateSwap.h"
@@ -253,6 +254,66 @@ class UpdatesTest : public QObject {
         const Discovery::Target forge{ QStringLiteral("1.20.1"), QStringLiteral("forge") };
         QCOMPARE(flameNewest(body, forge, { QStringLiteral("release") }).value("cf:238222"), QStringLiteral("500"));
         QCOMPARE(flameNewest(body, forge, channelsFrom("[]")).value("cf:238222"), QStringLiteral("600"));
+    }
+
+    // The one rule for "this pack has an update", for the notices and for Discover.
+    void aPackIsOnlyUpdatedToWhatIsNewer()
+    {
+        using ModPlatform::IndexedVersionTypeValue;
+        auto build = [](const QString& id, const QString& name, IndexedVersionTypeValue channel, const QString& day, const QStringList& games) {
+            ModPlatform::IndexedVersion version;
+            version.fileId = id;
+            version.version = QStringLiteral("Pack ") + name;
+            version.versionNumber = name;
+            version.versionType = channel;
+            version.date = day + QStringLiteral("T12:00:00Z");
+            version.mcVersion = games;
+            return version;
+        };
+        const QStringList game{ "1.21.1" };
+        const QVector<ModPlatform::IndexedVersion> versions{
+            build("60", "6.0-beta", IndexedVersionTypeValue::Beta, "2026-05-01", game),
+            build("59", "5.9", IndexedVersionTypeValue::Release, "2026-04-01", game),
+            build("58", "5.8", IndexedVersionTypeValue::Release, "2026-03-01", game),
+            build("50", "5.0-beta", IndexedVersionTypeValue::Beta, "2026-02-01", game),
+        };
+        // A release does not go to a beta, and a beta does not go back to the release before it.
+        QCOMPARE(PackUpdateChecker::newerVersion(versions, "modrinth", "59", "5.9"), -1);
+        QCOMPARE(PackUpdateChecker::newerVersion(versions, "modrinth", "60", "6.0-beta"), -1);
+        QCOMPARE(PackUpdateChecker::newerVersion(versions, "modrinth", "58", "5.8"), 1);
+        QCOMPARE(PackUpdateChecker::newerVersion(versions, "modrinth", "50", "5.0-beta"), 0);
+        // Without its id a Modrinth pack is known by its name or its number; what is not listed is left alone.
+        QCOMPARE(PackUpdateChecker::newerVersion(versions, "modrinth", QString(), "Pack 5.8"), 1);
+        QCOMPARE(PackUpdateChecker::newerVersion(versions, "modrinth", "wrong", "5.8"), 1);
+        QCOMPARE(PackUpdateChecker::newerVersion(versions, "modrinth", "wrong", "mine"), -1);
+        QCOMPARE(PackUpdateChecker::newerVersion(versions, "modrinth", QString(), QString()), -1);
+        QCOMPARE(PackUpdateChecker::newerVersion({}, "modrinth", "59", "5.9"), -1);
+        // CurseForge lists only its newest files: a lower number than all of them is an older one.
+        QCOMPARE(PackUpdateChecker::newerVersion(versions, "flame", "12", "1.2"), 1);
+        QCOMPARE(PackUpdateChecker::newerVersion(versions, "flame", "55", "5.5"), -1);
+    }
+
+    void aPackStaysOnItsMinecraftWhereItCan()
+    {
+        using ModPlatform::IndexedVersionTypeValue;
+        auto build = [](const QString& id, const QString& day, const QStringList& games) {
+            ModPlatform::IndexedVersion version;
+            version.fileId = id;
+            version.version = id;
+            version.versionType = IndexedVersionTypeValue::Release;
+            version.date = day + QStringLiteral("T12:00:00Z");
+            version.mcVersion = games;
+            return version;
+        };
+        const QVector<ModPlatform::IndexedVersion> versions{
+            build("fix for the old one", "2026-05-01", { "1.20.1" }),
+            build("new game", "2026-04-01", { "1.21.10" }),
+            build("newest here", "2026-03-01", { "1.21.1" }),
+            build("first here", "2026-02-01", { "1.21", "1.21.1" }),
+        };
+        QCOMPARE(PackUpdateChecker::newerVersion(versions, "modrinth", "first here", QString()), 2);
+        QCOMPARE(PackUpdateChecker::newerVersion(versions, "modrinth", "newest here", QString()), 1);
+        QCOMPARE(PackUpdateChecker::newerVersion(versions, "modrinth", "new game", QString()), -1);
     }
 
     void curseforgeVersionsAreReadOutOfFileNames()

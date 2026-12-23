@@ -164,6 +164,43 @@ FocusScope {
         return next
     }
 
+    // What the list is narrowed to is part of the step it was left on: going back there brings the list back as it was.
+    readonly property var browseParts: ["source", "sort", "versions", "loaders", "categories", "environment", "openSource", "browsing", "compatOnly"]
+    // The one written down or brought back last. What was changed on the page since then is newer, and stays.
+    property string browseKept: ""
+
+    function keepBrowse() {
+        const next = projectArgs(projectId)
+        if (projectId === "")
+            delete next.projectId
+        else if (args.projectTab !== undefined)
+            next.projectTab = args.projectTab
+        const kept = { words: searchText }
+        for (const part of browseParts)
+            kept[part] = page[part]
+        next.browse = kept
+        next.type = type
+        if (next.query !== undefined)
+            next.query = searchText
+        browseKept = JSON.stringify(kept)
+        replaceRequested("discover", next)
+    }
+
+    function bringBack(kept) {
+        const text = JSON.stringify(kept)
+        if (text === browseKept)
+            return
+        browseKept = text
+        for (const part of browseParts) {
+            if (JSON.stringify(page[part]) !== JSON.stringify(kept[part]))
+                page[part] = kept[part]
+        }
+        if (kept.words !== searchText)
+            setSearch(kept.words)
+        if (!address)
+            appliedQuery = typed
+    }
+
     // Puts another result on the sheet in place of the open one.
     function stepTo(hit) {
         if (!hit || hit.id === projectId)
@@ -607,6 +644,8 @@ FocusScope {
             type = known.type
         if (contextId !== "" && type === "modpack")
             type = "mod"
+        if (a.browse)
+            bringBack(a.browse)
         if (a.query !== undefined && a.query !== searchText) {
             setSearch(a.query)
             appliedQuery = typed
@@ -660,8 +699,24 @@ FocusScope {
         }
         if (Discover.projectState !== "ready" || !project || project.id !== projectId)
             return
+        const next = want.update ? Discover.updatePlan(project.id, "") : null
+        const none = next !== null && next.versionId === ""
+        // Nothing newer in the versions kept from last time: the list on its way may have it.
+        if (none && !next.newest && Discover.projectParts.busy)
+            return
         pendingOpen = null
-        if (want.update) {
+        if (none && next.newest) {
+            // It has the newest already, so the notice that led here is over.
+            Discover.updatePack(project.id, "")
+            const inst = want.thenPlay.length > 0 ? Library.byId(want.thenPlay) : null
+            if (inst)
+                Library.launch(inst, Object.assign({}, want.playTarget, { packChecked: true }))
+            else
+                App.toast("info", qsTr("No newer pack version could be found."))
+        } else if (none && want.thenPlay.length === 0) {
+            // The versions could not be read, and the page says so.
+            return
+        } else if (want.update) {
             withPopup("update", "DiscoverUpdateDialog.qml", d => {
                 d.openFor(asHit(project), "", "")
                 // The player already chose to update and play: it starts at once.
@@ -681,6 +736,9 @@ FocusScope {
         target: Discover
         enabled: page.pendingOpen !== null
         function onProjectChanged() {
+            page.openPending()
+        }
+        function onProjectPartsChanged() {
             page.openPending()
         }
     }
@@ -719,6 +777,8 @@ FocusScope {
             if (at >= 0)
                 resultList.currentIndex = at
         }
+        if (fromBrowse)
+            keepBrowse()
         page.navigate("discover", projectArgs(id))
         if (fromBrowse && origin)
             fly(asHit(hit), origin)
@@ -791,10 +851,12 @@ FocusScope {
         hit = asHit(hit)
         if (hit.type === "modpack") {
             const made = Discover.status(hit.id, "")
-            if (made.state === "update")
-                openUpdate(hit, versionId)
-            else if (made.state !== "installed")
+            if (made.state === "available")
                 Discover.install(hit.id, "", versionId)
+            else if (versionId === made.installedId)
+                openInstance(Library.byId(made.instanceId))
+            else
+                openUpdate(hit, versionId)
         } else if (contextId !== "") {
             Discover.install(hit.id, contextId, versionId)
         } else {
@@ -870,7 +932,17 @@ FocusScope {
 
     function openPlace(place) {
         // Favorites is a kind of its own here, and has no front page to stand behind.
-        navigate("discover", { type: favorites ? "modpack" : type, place: place })
+        const open = projectId !== "" ? Discover.hit(projectId) : null
+        const kind = !favorites ? type : open ? open.type : "modpack"
+        // Words and filters would lie over the place, so they stay behind with the step that is left.
+        keepBrowse()
+        setSearch("")
+        appliedQuery = ""
+        clearFilters()
+        browsing = false
+        sort = "relevance"
+        browseKept = ""
+        navigate("discover", { type: kind, place: place })
     }
     // By name only: the page can be gone back to long after what it was opened from.
     function openCreator(creator) {

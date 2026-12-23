@@ -84,6 +84,9 @@ class DiscoverTest : public QObject {
         f.fitLoader = "neoforge";
         QCOMPARE(f.versionsWanted(), QStringList({ "1.21.1" }));
         QCOMPARE(f.loadersWanted(), QStringList({ "neoforge" }));
+        // In 1.20.1 NeoForge still runs what is made for Forge.
+        f.fitVersion = "1.20.1";
+        QCOMPARE(f.loadersWanted(), QStringList({ "neoforge", "forge" }));
     }
 
     void curseforgeIsLeftOutWhenItCannotAnswer()
@@ -129,6 +132,11 @@ class DiscoverTest : public QObject {
         // Quilt loads Fabric mods, Fabric does not load Quilt mods.
         QVERIFY(versionFits("mod", { "1.21.1" }, { "fabric" }, Target{ "1.21.1", "quilt" }));
         QVERIFY(!versionFits("mod", { "1.21.1" }, { "quilt" }, fabric));
+        // NeoForge loads Forge mods in 1.20.1 and in no later version, and never the other way round.
+        QVERIFY(versionFits("mod", { "1.20.1" }, { "forge" }, Target{ "1.20.1", "neoforge" }));
+        QVERIFY(!versionFits("mod", { "1.21.1" }, { "forge" }, Target{ "1.21.1", "neoforge" }));
+        QVERIFY(!versionFits("mod", { "1.20.1" }, { "neoforge" }, Target{ "1.20.1", "forge" }));
+        QVERIFY(projectFits("mod", { "1.20.1" }, { "forge" }, Target{ "1.20.1", "neoforge" }).ok);
         // Vanilla loads no mods, but takes resource packs.
         QVERIFY(!versionFits("mod", { "1.21.1" }, { "fabric" }, Target{ "1.21.1", "" }));
         QVERIFY(versionFits("resourcepack", { "1.21.1" }, {}, Target{ "1.21.1", "" }));
@@ -159,6 +167,26 @@ class DiscoverTest : public QObject {
         QCOMPARE(pickVersion(versions, "mod", target), 0);
         versions = { version("x", "release", { "1.19.2" }, { "fabric" }) };
         QCOMPARE(pickVersion(versions, "mod", target), -1);
+    }
+
+    // An update is a build that came out after the one that is there, not merely another one.
+    void anInstalledBetaIsNotUpdatedToTheReleaseBeforeIt()
+    {
+        const Target target{ "1.21.1", "fabric" };
+        auto dated = [](const QString& id, const QString& channel, double published) {
+            QVariantMap row = version(id, channel, { "1.21.1" }, { "fabric" });
+            row.insert("published", published);
+            return row;
+        };
+        QVariantList versions = { dated("beta", "beta", 500), dated("release", "release", 400), dated("old", "release", 300) };
+        QCOMPARE(pickNewer(versions, "mod", target, "beta"), -1);
+        QCOMPARE(pickNewer(versions, "mod", target, "release"), -1);
+        QCOMPARE(pickNewer(versions, "mod", target, "old"), 1);
+        // Not in the list: nothing to compare it with.
+        QCOMPARE(pickNewer(versions, "mod", target, "withdrawn"), -1);
+        QCOMPARE(pickNewer(versions, "mod", target, QString()), -1);
+        versions.prepend(dated("next", "release", 600));
+        QCOMPARE(pickNewer(versions, "mod", target, "beta"), 0);
     }
 
     void statusFollowsWhatIsInstalled()
@@ -513,6 +541,9 @@ class DiscoverTest : public QObject {
         QCOMPARE(Discovery::freeInstanceName(pack, { pack }), pack + " (2)");
         QCOMPARE(Discovery::freeInstanceName(pack, { pack.toLower(), pack + " (2)" }), pack + " (3)");
         QCOMPARE(Discovery::freeInstanceName("Pack (2)", { "Pack (2)" }), QString("Pack (2) (2)"));
+        // A name with a percent sign and a digit is a name, and no place for the number.
+        QCOMPARE(Discovery::freeInstanceName("Speed 50%2", { "Speed 50%2" }), QString("Speed 50%2 (2)"));
+        QVERIFY(Discovery::downloadProblem("lantern%2B1.jar", 500, {}).contains("lantern%2B1.jar"));
     }
 
     // Packs installed before their version was written down have none to replace; the
@@ -524,6 +555,13 @@ class DiscoverTest : public QObject {
         QCOMPARE(Discovery::updatedInstanceName(name, "1.1.0", "1.1.1"), name);
         QCOMPARE(Discovery::updatedInstanceName("Mangrove 1.1.0", "1.1.0", "1.1.1"), QString("Mangrove 1.1.1"));
         QCOMPARE(Discovery::updatedInstanceName("Mangrove 1.1.0", "1.1.0", ""), QString("Mangrove 1.1.0"));
+        // Only the version as a whole, wherever it stands.
+        QCOMPARE(Discovery::updatedInstanceName("ATM9 0.2.59", "0.2.59", "0.2.60"), QString("ATM9 0.2.60"));
+        QCOMPARE(Discovery::updatedInstanceName("ATM9 9", "9", "10"), QString("ATM9 10"));
+        QCOMPARE(Discovery::updatedInstanceName("Pack 1.20.1 v1", "1", "2"), QString("Pack 1.20.1 v2"));
+        QCOMPARE(Discovery::updatedInstanceName("1 (copy of 1)", "1", "2"), QString("2 (copy of 2)"));
+        QCOMPARE(Discovery::updatedInstanceName("Pack 11.2", "1.2", "1.3"), QString("Pack 11.2"));
+        QCOMPARE(Discovery::updatedInstanceName("Pack 1.2.5", "1.2", "1.3"), QString("Pack 1.2.5"));
     }
 
     // ---- a project page, part by part ----
@@ -872,6 +910,8 @@ class DiscoverTest : public QObject {
         const QUrlQuery quilt(curseforgeFilesUrl(base, "238222", versionScope("mod", "1.21.1", "quilt")));
         QCOMPARE(quilt.queryItemValue("gameVersion"), QString("1.21.1"));
         QVERIFY(!quilt.hasQueryItem("modLoaderType"));
+        // The same for NeoForge in 1.20.1, which runs Forge's builds too.
+        QVERIFY(!QUrlQuery(curseforgeFilesUrl(base, "238222", versionScope("mod", "1.20.1", "neoforge"))).hasQueryItem("modLoaderType"));
 
         const QUrlQuery shader(curseforgeFilesUrl(base, "238222", versionScope("shader", "1.20.1", "fabric")));
         QCOMPARE(shader.queryItemValue("gameVersion"), QString("1.20.1"));

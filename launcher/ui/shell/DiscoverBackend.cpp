@@ -9,7 +9,6 @@
 #include <QFutureWatcher>
 #include <QJsonArray>
 #include <QJsonDocument>
-#include <QStandardPaths>
 #include <QUrl>
 #include <QtConcurrent>
 
@@ -31,6 +30,8 @@
 #include "modplatform/modrinth/ModrinthPackIndex.h"
 #include "net/Online.h"
 #include "portalaccount/PlayLedger.h"
+#include "settings/Setting.h"
+#include "settings/SettingsObject.h"
 
 namespace Portal {
 
@@ -62,7 +63,15 @@ int problemRank(const QString& problem)
 Discover::Discover(Library* library, App* app, QObject* parent) : QObject(parent), m_library(library), m_app(app), m_results(new DiscoverList(this))
 {
     s_active = this;
-    m_downloadsFolder = QDir::toNativeSeparators(QStandardPaths::writableLocation(QStandardPaths::DownloadLocation));
+    if (const auto setting = APPLICATION->settings()->getSetting(QStringLiteral("DownloadsDir"))) {
+        connect(setting.get(), &Setting::SettingChanged, this, &Discover::downloadsFolderChanged);
+        connect(setting.get(), &Setting::settingReset, this, &Discover::downloadsFolderChanged);
+    }
+    // Whether an install brings along what a mod needs, which the cards say.
+    if (const auto setting = APPLICATION->settings()->getSetting(QStringLiteral("ModDependenciesDisabled"))) {
+        connect(setting.get(), &Setting::SettingChanged, this, &Discover::bump);
+        connect(setting.get(), &Setting::settingReset, this, &Discover::bump);
+    }
 
     m_retryTick.setInterval(1000);
     connect(&m_retryTick, &QTimer::timeout, this, [this] {

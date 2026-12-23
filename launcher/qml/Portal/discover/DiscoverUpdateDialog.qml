@@ -64,7 +64,7 @@ Dialog {
         case "removed": return plan.removed.map(m => ({ title: m.title, change: m.version, tone: "remove" }))
         case "updated": return plan.updated.map(m => ({ title: m.title, change: qsTr("%1 to %2").arg(m.from).arg(m.to), tone: "update" }))
         }
-        const out = [{ title: qsTr("%1 config files change").arg(plan.configChanged), change: "", tone: "file" }]
+        const out = [{ title: qsTr("%Ln config files change", "", plan.configChanged), change: "", tone: "file" }]
         for (const f of plan.configKept)
             out.push({ title: f, change: qsTr("Yours is kept"), tone: "keep" })
         return out
@@ -78,14 +78,15 @@ Dialog {
         askBack = intent === "rollback" && Discover.canRollback(target.id).available
         Discover.askPlansAgain()
         plan = Discover.updatePlan(target.id, version)
-        const active = Discover.jobFor(target.id, "")
+        const active = Discover.jobFor(target.id, plan ? plan.instanceId : "")
         job = active && (active.kind === "update" || active.kind === "rollback") && active.phase !== "done" ? active : null
         group = plan && plan.updated.length > 0 ? "updated" : plan && plan.added.length > 0 ? "added" : plan && plan.configChanged >= 0 ? "config" : "updated"
         open()
     }
 
     function start() {
-        job = Discover.updatePack(hit.id, versionId)
+        // The version that is shown, also when a newer list of them came in meanwhile.
+        job = Discover.updatePack(hit.id, plan && plan.versionId ? plan.versionId : versionId)
     }
 
     function rollBack() {
@@ -445,7 +446,7 @@ Dialog {
                             return ""
                         if (p.changesKnown === false)
                             return qsTr("%1 is now on %2.").arg(p.instanceName).arg(p.to)
-                        return p.configChanged >= 0 ? qsTr("%1 added, %2 removed, %3 updated. %4 config files changed, yours kept.").arg(p.added.length).arg(p.removed.length).arg(p.updated.length).arg(p.configChanged)
+                        return p.configChanged >= 0 ? qsTr("%1 added, %2 removed, %3 updated.").arg(p.added.length).arg(p.removed.length).arg(p.updated.length) + " " + qsTr("%Ln config files changed, yours kept.", "", p.configChanged)
                             : qsTr("%1 added, %2 removed, %3 updated.").arg(p.added.length).arg(p.removed.length).arg(p.updated.length)
                     }
                     wrapMode: Text.WordWrap
@@ -506,7 +507,7 @@ Dialog {
         },
         Button {
             objectName: "packUpdateConfirm"
-            visible: dialog.mode === "review" && dialog.plan !== null
+            visible: dialog.mode === "review" && dialog.plan !== null && dialog.plan.versionId !== ""
             variant: "primary"
             iconName: "arrow-up"
             text: dialog.plan ? qsTr("Update to %1").arg(Util.versionLabel(dialog.plan.to)) : ""

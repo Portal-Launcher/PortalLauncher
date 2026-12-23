@@ -49,8 +49,32 @@ Item {
         // One card is a few labels; a little ahead keeps the wheel smooth.
         cacheBuffer: 600
         reuseItems: false
-        model: tab.state_ === "ready" ? tab.rows.length : 0
+        // More of them are added below the ones being read. A bare count would make every card anew, back at the top.
+        model: cards
         bottomMargin: 40
+
+        readonly property int wanted: tab.state_ === "ready" ? tab.rows.length : 0
+        // Another project, or another of the answers, starts at the top.
+        readonly property string whose: (tab.page.key || "") + "|" + tab.answer
+        onWhoseChanged: startOver()
+        onWantedChanged: fill()
+        Component.onCompleted: fill()
+
+        function fill() {
+            if (cards.count > wanted)
+                cards.remove(wanted, cards.count - wanted)
+            while (cards.count < wanted)
+                cards.append({ at: cards.count })
+        }
+        function startOver() {
+            cards.clear()
+            fill()
+            positionViewAtBeginning()
+        }
+
+        ListModel {
+            id: cards
+        }
 
         ScrollBar.vertical: ScrollBar {}
         SmoothWheel {

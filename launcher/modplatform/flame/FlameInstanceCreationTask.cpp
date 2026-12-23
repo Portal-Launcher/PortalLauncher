@@ -56,6 +56,7 @@
 #include "settings/INISettingsObject.h"
 
 #include "tasks/ConcurrentTask.h"
+#include "discover/DiscoverInstall.h"
 #include "discover/DiscoverPrompts.h"
 #include "ui/dialogs/BlockedModsDialog.h"
 #include "ui/dialogs/CustomMessageBox.h"
@@ -953,9 +954,9 @@ void FlameCreationTask::finishInstall()
             emitFailed(tr("The instance was removed while its update was being prepared."));
             return;
         }
-        // A name that carries the old version follows the new one. One the player chose stays.
-        const QString oldVersion = inst->getManagedPackVersionName();
-        setAfterUpdate(inst, m_newInstance.get(), !oldVersion.isEmpty() && inst->name().contains(oldVersion) ? name() : QString());
+        // A name that carries the old version follows the new one. One the player chose stays. Both versions are the
+        // ones the packs' own manifests give: the site only has the file's title, which holds the pack's name as well.
+        setAfterUpdate(inst, m_newInstance.get(), Discovery::updatedInstanceName(inst->name(), inst->getManagedPackVersionName(), m_pack.version));
         if (m_newInstance->settings()->get("GlobalDataPacksEnabled").toBool()) {
             m_afterUpdate.insert("dataPacks", true);
         }

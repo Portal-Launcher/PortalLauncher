@@ -8,6 +8,7 @@
 #include "InstanceImportTask.h"
 #include "InstanceList.h"
 #include "InstanceTask.h"
+#include "discover/DiscoverInstall.h"
 #include "modplatform/PackUpdateChecker.h"
 
 ManagedPackUpdateTask::ManagedPackUpdateTask(BaseInstance* instance, QWidget* parentWidget)
@@ -79,7 +80,7 @@ void ManagedPackUpdateTask::startImport(const QUrl& url, const QString& versionI
 
     auto* importTask = new InstanceImportTask(url, /* trustedSource */ true, m_parentWidget, std::move(extraInfo));
     importTask->setOriginalName(m_instance->getManagedPackName(), versionName);
-    importTask->setName(QString(m_instance->name()).replace(m_instance->getManagedPackVersionName(), versionName));
+    importTask->setName(Discovery::updatedInstanceName(m_instance->name(), m_instance->getManagedPackVersionName(), versionName));
     importTask->setGroup(APPLICATION->instances()->getInstanceGroup(m_instance->id()));
     importTask->setIcon(m_instance->iconKey());
     importTask->setConfirmUpdate(false);

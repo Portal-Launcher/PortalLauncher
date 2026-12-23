@@ -20,6 +20,15 @@ Item {
         area.forceActiveFocus(Qt.OtherFocusReason)
     }
 
+    // The form stays, with its words, until the answer is really in. By then it may be open for another review.
+    Connections {
+        target: Reviews
+        function onAnswerKept(review) {
+            if (both.answered !== null && both.answered.id === review.id)
+                answerDialog.close()
+        }
+    }
+
     Dialog {
         id: reportDialog
         objectName: "reviewReport"
@@ -101,17 +110,16 @@ Item {
             width: parent.width
             implicitHeight: Math.max(120, contentHeight + topPadding + bottomPadding)
             placeholderText: qsTr("Your answer")
+            readOnly: Reviews.sending
             onTextChanged: if (length > 1000) remove(1000, length)
         }
         actions: [
             Button {
                 visible: both.answered !== null && both.answered.reply !== undefined
                 variant: "dangerQuiet"
+                enabled: !Reviews.sending
                 text: qsTr("Remove it")
-                onClicked: {
-                    Reviews.answer(both.answered, "")
-                    answerDialog.close()
-                }
+                onClicked: Reviews.answer(both.answered, "")
             },
             Button {
                 text: qsTr("Cancel")
@@ -119,12 +127,10 @@ Item {
             },
             Button {
                 variant: "primary"
+                busy: Reviews.sending
                 enabled: area.text.trim() !== ""
                 text: qsTr("Answer")
-                onClicked: {
-                    Reviews.answer(both.answered, area.text.trim())
-                    answerDialog.close()
-                }
+                onClicked: Reviews.answer(both.answered, area.text.trim())
             }
         ]
     }
