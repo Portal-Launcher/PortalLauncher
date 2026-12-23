@@ -17,11 +17,7 @@ T.Button {
     property bool quiet: false
     // Off while something the button opened is covering the place the tip would go.
     property bool showTip: true
-    // A solid piece at rest: beside other pieces, and on a picture, where nothing else would read.
-    property bool standing: onImage
-    readonly property bool raisedNow: standing && enabled
-    property int thickness: extent >= 40 ? Theme.depthLg : extent <= 30 ? Theme.depthSm : Theme.depth
-    property color iconColor: standing ? Theme.text : active ? (quiet ? Theme.text : Theme.accentText) : hovered || down ? Theme.text : Theme.textMuted
+    property color iconColor: onImage ? Theme.onArt : active ? (quiet ? Theme.text : Theme.accentText) : hovered || down ? Theme.text : Theme.textMuted
     property bool onImage: false
     // A press puts the tip away: what it opened (a menu, an editor) belongs where the tip
     // would come back. It is back once the pointer has left the button and come back to it,
@@ -67,8 +63,7 @@ T.Button {
     implicitHeight: extent
     hoverEnabled: true
     focusPolicy: Qt.StrongFocus
-    topPadding: raisedNow ? body.travel : 0
-    bottomPadding: raisedNow ? thickness - topPadding : 0
+    scale: down ? Theme.pressScaleSmall : 1
 
     Accessible.role: Accessible.Button
     Accessible.name: tip
@@ -85,6 +80,10 @@ T.Button {
         event.accepted = true
     }
 
+    Behavior on scale {
+        NumberAnimation { duration: Theme.instant; easing.type: Easing.OutCubic }
+    }
+
     contentItem: Item {
         Icon {
             anchors.centerIn: parent
@@ -98,24 +97,22 @@ T.Button {
         }
     }
 
-    background: Item {
-        Block {
-            id: body
-            anchors.fill: parent
-            depth: control.thickness
-            level: !control.raisedNow
-            down: control.down || (control.standing && control.active)
-            face: {
-                if (control.standing)
-                    return !control.enabled ? Theme.pieceOff : down ? Theme.pieceDown : control.hovered ? Theme.pieceHover : Theme.piece
-                if (control.active)
-                    return control.quiet ? Theme.pressed : control.hovered ? Theme.hover : Theme.accentWash
-                return control.down ? Theme.pressed : control.hovered ? Theme.hover : Theme.alpha(Theme.hover, 0)
-            }
+    background: Rectangle {
+        radius: Theme.radius
+        color: {
+            if (control.onImage)
+                return control.down ? Theme.artPlateDown : control.hovered ? Theme.artPlateHover : Theme.artPlate
+            if (control.active)
+                return control.quiet ? Theme.pressed : Theme.accentWash
+            return control.down ? Theme.pressed : control.hovered ? Theme.hover : "transparent"
         }
+
+        Behavior on color {
+            ColorAnimation { duration: Theme.fast }
+        }
+
         FocusRing {
             visible: control.visualFocus
-            ringRadius: Theme.radiusPiece
         }
     }
 

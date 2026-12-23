@@ -49,7 +49,8 @@ Item {
 
         property string iconName
         property string tip: ""
-        readonly property color tone: Theme.text
+        property bool onArt: true
+        readonly property color tone: onArt ? Theme.onArt : hovered || down ? Theme.text : Theme.textMuted
 
         implicitHeight: Theme.controlHeight
         implicitWidth: text.length > 0 ? content.implicitWidth + 24 : Theme.controlHeight
@@ -58,11 +59,14 @@ Item {
         // Qt presses a button on Space alone.
         Keys.onReturnPressed: event => { if (!event.isAutoRepeat) click() }
         Keys.onEnterPressed: event => { if (!event.isAutoRepeat) click() }
-        topPadding: body.travel
-        bottomPadding: Theme.depth - topPadding
+        scale: down ? Theme.pressScale : 1
 
         Accessible.role: Accessible.Button
         Accessible.name: text.length > 0 ? text : tip
+
+        Behavior on scale {
+            NumberAnimation { duration: Theme.instant; easing.type: Easing.OutCubic }
+        }
 
         contentItem: Item {
             Row {
@@ -85,17 +89,16 @@ Item {
                 }
             }
         }
-        background: Item {
-            Block {
-                id: body
-                anchors.fill: parent
-                depth: Theme.depth
-                down: hb.down
-                face: hb.down ? Theme.pieceDown : hb.hovered ? Theme.pieceHover : Theme.piece
+        background: Rectangle {
+            radius: Theme.radius
+            color: hb.onArt ? (hb.down ? Theme.artPlateDown : hb.hovered ? Theme.artPlateHover : Theme.artPlate)
+                            : (hb.down ? Theme.pressed : hb.hovered ? Theme.hover : Theme.surface)
+
+            Behavior on color {
+                ColorAnimation { duration: Theme.fast }
             }
             FocusRing {
                 visible: hb.visualFocus
-                ringRadius: Theme.radiusPiece
             }
         }
         // As on Button and IconButton: a press puts the tip away until the pointer has left and come
@@ -183,6 +186,7 @@ Item {
         y: hero.mix(12, 15)
         iconName: "arrow-left"
         tip: qsTr("Back")
+        onArt: hero.onArt
         onClicked: hero.back()
     }
 
@@ -363,6 +367,7 @@ Item {
             iconName: "package"
             text: hero.width >= 1000 ? qsTr("Pack versions") : ""
             tip: qsTr("Modpack versions and updates")
+            onArt: hero.onArt
             onClicked: hero.packVersionsRequested()
         }
         HeroButton {
@@ -371,12 +376,14 @@ Item {
             iconName: hero.detail && hero.detail.sharing.shared ? "users" : "send"
             text: hero.width > 1100 ? (hero.detail && hero.detail.sharing.shared ? qsTr("Shared") : qsTr("Share")) : ""
             tip: hero.detail && hero.detail.sharing.shared ? qsTr("Manage sharing") : qsTr("Share with friends")
+            onArt: hero.onArt
             onClicked: hero.shareRequested("")
         }
         HeroButton {
             anchors.verticalCenter: parent.verticalCenter
             iconName: "folder-open"
             tip: qsTr("Open folder")
+            onArt: hero.onArt
             onClicked: App.openLegacy("folder", hero.instance.instanceId)
         }
         HeroButton {
@@ -385,6 +392,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             iconName: "ellipsis"
             tip: qsTr("More")
+            onArt: hero.onArt
             onClicked: moreMenu.popup(moreButton, 0, moreButton.height + 6)
 
             Menu {
@@ -470,6 +478,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             instance: hero.instance
             detail: hero.detail
+            tint: hero.tint
             onSettingsRequested: hero.openTab("settings")
         }
     }

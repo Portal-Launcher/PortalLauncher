@@ -1,11 +1,11 @@
 import QtQuick
+import QtQuick.Shapes
 import QtQuick.Templates as T
 import Portal
 import Portal.Backend
 
-// The small Play for an instance: the same violet piece as the big one, only square. Pressed it
-// goes in and stays in: the portal rises in its place while the game starts, then it is Stop, and
-// it comes out again when the game closes. It says for a moment when a start failed.
+// Round play control for an instance. Shows launch progress as a ring, turns
+// into Stop while the game is running, and says for a moment when a start failed.
 T.Button {
     id: control
 
@@ -20,75 +20,80 @@ T.Button {
     readonly property bool launching: launch.starting
     readonly property bool running: launch.running
     readonly property bool failed: launch.phase === "failed"
-    readonly property bool sunk: launching || running
-    readonly property int thickness: extent >= 40 ? Theme.depthLg : extent >= 34 ? Theme.depth : Theme.depthSm
 
     implicitWidth: extent
     implicitHeight: extent
     hoverEnabled: true
     focusPolicy: Qt.NoFocus
-    topPadding: sunk ? 2 : body.travel
-    bottomPadding: sunk ? 1 : thickness - topPadding
+    scale: down ? Theme.pressScaleSmall : 1
 
     Accessible.role: Accessible.Button
     Accessible.name: running ? qsTr("Stop") : launching ? qsTr("Cancel launch") : qsTr("Play")
     Accessible.description: launch.sentence
 
+    Behavior on scale {
+        NumberAnimation { duration: Theme.instant; easing.type: Easing.OutCubic }
+    }
+
     onClicked: Library.press(instance)
 
-    background: Item {
-        Groove {
-            anchors.fill: parent
-            visible: control.sunk
-            floor: control.hovered ? (control.down ? Theme.pressed : Theme.raised) : Theme.groove
+    background: Rectangle {
+        radius: width / 2
+        // A dark disc on artwork, a plate that shows on the page elsewhere.
+        readonly property color idle: control.onArt ? Theme.artTag : Theme.pressed
+        color: control.running ? (control.hovered ? Theme.dangerButton : idle)
+             : control.launching || (control.failed && !control.hovered) ? idle
+             : control.down ? Theme.buttonPressed : control.hovered ? Theme.buttonHover : Theme.button
+        border.width: control.failed && !control.hovered ? 1.5 : 0
+        border.color: Theme.danger
 
-            // Too narrow to fill along, so it fills from the floor up, like water let in.
-            Rectangle {
-                visible: control.launching
-                anchors.bottom: parent.bottom
-                anchors.bottomMargin: 1
-                width: parent.width
-                height: Math.max(3, Math.round((parent.height - 3) * control.launch.progress))
-                bottomLeftRadius: Theme.radiusPiece
-                bottomRightRadius: Theme.radiusPiece
-                color: Theme.portal
-
-                Behavior on height {
-                    NumberAnimation { duration: Theme.normal; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.standard }
-                }
-                Rectangle {
-                    width: parent.width
-                    height: 1
-                    color: Theme.portalLit
-                }
-            }
-        }
-        Block {
-            id: body
-            anchors.fill: parent
-            visible: !control.sunk
-            depth: control.thickness
-            down: control.down
-            face: control.failed ? (control.down ? Theme.pieceDown : control.hovered ? Theme.pieceHover : Theme.piece)
-                : control.down ? Theme.portalDown : control.hovered ? Theme.portalHover : Theme.portal
-            lit: control.failed ? Theme.pieceLit : Theme.portalLit
-            side: control.failed ? Theme.pieceSide : Theme.portalSide
-        }
-        FocusRing {
-            visible: control.visualFocus
-            ringRadius: Theme.radiusPiece
+        Behavior on color {
+            ColorAnimation { duration: Theme.fast }
         }
     }
 
     contentItem: Item {
-        PlayMark {
+        // Stop is a solid square, so it is never taken for a box to tick.
+        Rectangle {
             anchors.centerIn: parent
-            kind: control.running ? "stop" : control.launching ? "x" : control.failed ? (control.hovered ? "rotate-ccw" : "triangle-alert") : "play"
-            size: control.extent >= 40 ? 16 : control.extent >= 34 ? 15 : 13
-            color: control.running && control.hovered ? Theme.danger
-                 : control.sunk ? Theme.text
-                 : control.failed ? (control.hovered ? Theme.text : Theme.danger)
-                 : Theme.portalInk
+            visible: control.running
+            width: 12
+            height: 12
+            radius: 2.5
+            color: control.hovered ? Theme.dangerInk : control.onArt ? Theme.onArt : Theme.text
+        }
+        Icon {
+            anchors.centerIn: parent
+            visible: !control.running
+            anchors.horizontalCenterOffset: control.running || control.launching || control.failed ? 0 : 1
+            name: control.launching ? "x" : control.failed ? (control.hovered ? "rotate-ccw" : "triangle-alert") : "play"
+            size: control.running || control.launching || control.failed ? 14 : 17
+            color: control.launching ? (control.onArt || Theme.dark ? Theme.onArt : Theme.text)
+                 : control.failed && !control.hovered ? Theme.danger
+                 : Theme.buttonInk
+        }
+
+        Shape {
+            anchors.fill: parent
+            visible: control.launching
+            preferredRendererType: Shape.CurveRenderer
+
+            ShapePath {
+                strokeColor: Theme.accent
+                strokeWidth: 3
+                fillColor: "transparent"
+                capStyle: ShapePath.RoundCap
+
+                PathAngleArc {
+                    centerX: control.extent / 2
+                    centerY: control.extent / 2
+                    radiusX: control.extent / 2 - 1.5
+                    radiusY: radiusX
+                    startAngle: -90
+                    // Before anything is measured a short arc stands for "under way".
+                    sweepAngle: Math.max(18, 360 * control.launch.progress)
+                }
+            }
         }
     }
 

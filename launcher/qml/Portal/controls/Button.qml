@@ -56,25 +56,23 @@ T.Button {
     }
 
     readonly property bool solid: variant === "primary" || variant === "danger"
-    // On a picture a quiet button is a piece too: words alone would not read there.
+    readonly property bool bordered: variant === "secondary" || variant === "dangerQuiet"
+    // On a picture a quiet button is a dark see-through plate with white words, in either theme.
     property bool onArt: false
-    // Quiet words have no piece under them: a flat tint under the pointer, on the page alone.
-    readonly property bool bare: variant === "ghost" && !onArt
-    // Working on the last press, it stays in.
-    readonly property bool pushed: down || busy
-    readonly property int thickness: bare ? 0 : size === "lg" ? Theme.depthLg : size === "sm" ? Theme.depthSm : Theme.depth
     readonly property color fill: {
-        if (bare)
-            return !enabled ? "transparent" : down ? Theme.pressed : hovered ? Theme.hover : Theme.alpha(Theme.hover, 0)
+        if (onArt && (variant === "secondary" || variant === "ghost"))
+            return down ? Theme.artPlateDown : hovered ? Theme.artPlateHover : Theme.artPlate
         if (!enabled)
-            return Theme.pieceOff
+            return variant === "ghost" ? "transparent" : Theme.raised
         if (variant === "primary")
-            return down ? Theme.portalDown : hovered ? Theme.portalHover : Theme.portal
+            return down ? Theme.buttonPressed : hovered ? Theme.buttonHover : Theme.button
         if (variant === "danger")
-            return down ? Qt.darker(Theme.danger, 1.15) : hovered ? Qt.lighter(Theme.danger, 1.08) : Theme.danger
-        return pushed ? Theme.pieceDown : hovered ? Theme.pieceHover : Theme.piece
+            return down ? Qt.darker(Theme.dangerButton, 1.15) : hovered ? Qt.lighter(Theme.dangerButton, 1.05) : Theme.dangerButton
+        if (variant === "ghost")
+            return down ? Theme.pressed : hovered ? Theme.hover : "transparent"
+        return down ? Theme.pressed : hovered ? Theme.hover : Theme.raised
     }
-    readonly property color ink: !enabled ? Theme.textDisabled : variant === "primary" ? Theme.portalInk : variant === "danger" ? Theme.dangerInk : variant === "dangerQuiet" ? Theme.danger : Theme.text
+    readonly property color ink: !enabled ? Theme.textDisabled : variant === "primary" ? Theme.buttonInk : variant === "danger" ? Theme.dangerInk : variant === "dangerQuiet" ? Theme.danger : onArt ? Theme.onArt : Theme.text
 
     implicitHeight: size === "lg" ? Theme.controlHeightLg : size === "sm" ? Theme.controlHeightSm : Theme.controlHeight
     // What sits beside the words: the icons and the gaps to them.
@@ -85,9 +83,7 @@ T.Button {
     rightPadding: leftPadding
     hoverEnabled: true
     focusPolicy: Qt.StrongFocus
-    // What is written on the face goes in with it.
-    topPadding: bare ? 0 : body.travel
-    bottomPadding: enabled ? thickness - topPadding : 0
+    scale: down ? Theme.pressScale : 1
 
     Accessible.role: Accessible.Button
     Accessible.name: text.length > 0 ? text : tip
@@ -106,6 +102,10 @@ T.Button {
     // A busy button is still working on the last press, so it takes no other.
     Keys.onSpacePressed: event => event.accepted = busy
 
+    Behavior on scale {
+        NumberAnimation { duration: Theme.instant; easing.type: Easing.OutCubic }
+    }
+
     contentItem: Item {
         implicitWidth: row.implicitWidth
         implicitHeight: row.implicitHeight
@@ -116,10 +116,10 @@ T.Button {
             spacing: control.size === "lg" ? 9 : 7
             opacity: control.busy ? 0 : 1
 
-            PlayMark {
+            Icon {
                 visible: control.iconName.length > 0
-                kind: control.iconName
-                size: (control.size === "lg" ? 18 : control.size === "sm" ? 14 : 16) - (kind === "play" ? 2 : 0)
+                name: control.iconName
+                size: control.size === "lg" ? 18 : control.size === "sm" ? 14 : 16
                 color: control.ink
                 anchors.verticalCenter: parent.verticalCenter
             }
@@ -130,7 +130,7 @@ T.Button {
                 width: Math.min(implicitWidth, Math.max(0, control.availableWidth - control.besideWords))
                 text: control.text
                 role: control.size === "lg" ? "title" : "strong"
-                font.weight: control.solid || control.size === "lg" ? Font.DemiBold : Font.Medium
+                font.weight: control.solid ? Font.DemiBold : Font.Medium
                 color: control.ink
                 anchors.verticalCenter: parent.verticalCenter
             }
@@ -156,20 +156,18 @@ T.Button {
         }
     }
 
-    background: Item {
-        Block {
-            id: body
-            anchors.fill: parent
-            face: control.fill
-            lit: control.variant === "primary" ? Theme.portalLit : control.variant === "danger" ? Qt.lighter(Theme.danger, 1.3) : Theme.pieceLit
-            side: control.variant === "primary" ? Theme.portalSide : control.variant === "danger" ? Qt.darker(Theme.danger, 2.1) : Theme.pieceSide
-            depth: control.thickness
-            level: control.bare || !control.enabled
-            down: control.pushed
+    background: Rectangle {
+        radius: Theme.radius
+        color: control.fill
+        border.width: control.bordered && control.enabled ? 1 : 0
+        border.color: control.onArt ? Theme.onArtLine : Theme.line
+
+        Behavior on color {
+            ColorAnimation { duration: Theme.fast }
         }
+
         FocusRing {
             visible: control.visualFocus
-            ringRadius: Theme.radiusPiece
         }
     }
 

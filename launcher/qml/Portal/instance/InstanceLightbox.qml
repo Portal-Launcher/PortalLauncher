@@ -414,8 +414,7 @@ T.Popup {
                 implicitWidth: coverRow.implicitWidth + 26
                 hoverEnabled: true
                 focusPolicy: Qt.StrongFocus
-                topPadding: coverBody.travel
-                bottomPadding: Theme.depth - topPadding
+                scale: down ? Theme.pressScale : 1
                 onClicked: box.shots.useAsCover(box.shot)
                 // Space alone presses a plain button.
                 Keys.onReturnPressed: event => {
@@ -429,6 +428,10 @@ T.Popup {
                     event.accepted = true
                 }
 
+                Behavior on scale {
+                    NumberAnimation { duration: Theme.instant; easing.type: Easing.OutCubic }
+                }
+
                 Accessible.role: Accessible.Button
                 Accessible.name: qsTr("Use as cover")
 
@@ -440,28 +443,26 @@ T.Popup {
                         Icon {
                             name: "image"
                             size: 16
-                            color: Theme.text
+                            color: Theme.onArt
                             anchors.verticalCenter: parent.verticalCenter
                         }
                         Label {
                             text: qsTr("Use as cover")
                             role: "strong"
-                            color: Theme.text
+                            color: Theme.onArt
                             anchors.verticalCenter: parent.verticalCenter
                         }
                     }
                 }
-                background: Item {
-                    Block {
-                        id: coverBody
-                        anchors.fill: parent
-                        depth: Theme.depth
-                        down: coverButton.down
-                        face: coverButton.down ? Theme.pieceDown : coverButton.hovered ? Theme.pieceHover : Theme.piece
+                background: Rectangle {
+                    radius: Theme.radius
+                    color: coverButton.down ? Theme.onArtWashDown : coverButton.hovered ? Theme.onArtWashHover : Theme.onArtWash
+
+                    Behavior on color {
+                        ColorAnimation { duration: Theme.fast }
                     }
                     FocusRing {
                         visible: coverButton.visualFocus
-                        ringRadius: Theme.radiusPiece
                     }
                 }
             }

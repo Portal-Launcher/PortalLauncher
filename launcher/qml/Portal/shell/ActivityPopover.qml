@@ -180,7 +180,7 @@ Popover {
                     visible: job.canCancel
                     objectName: "activityStop"
                     extent: 30
-                    iconName: "square"
+                    iconName: "stop"
                     iconSize: 14
                     tip: qsTr("Stop")
                     onClicked: Activity.cancel(job.jobId)
@@ -310,7 +310,7 @@ Popover {
                 anchors.rightMargin: 14
                 anchors.verticalCenter: parent.verticalCenter
                 extent: 30
-                iconName: "square"
+                iconName: "stop"
                 iconSize: 14
                 tip: qsTr("Stop")
                 onClicked: Library.stop(row.modelData)

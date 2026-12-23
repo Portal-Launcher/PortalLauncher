@@ -19,31 +19,6 @@ QtObject {
     readonly property color raised: dark ? "#1b1726" : "#f8f6fc"
     readonly property color hover: dark ? "#241e33" : "#ddd4ec"
     readonly property color pressed: dark ? "#2d2640" : "#cec3e2"
-
-    // A button is a solid piece that stands out of the page: a face, light on its top edge, and a
-    // side under it. Held, the face goes in over that side (Block). Its face at rest, under the
-    // pointer and held; the lit edge; the side.
-    readonly property color piece: dark ? "#2a2439" : "#fdfcff"
-    readonly property color pieceHover: dark ? "#352e47" : "#ffffff"
-    readonly property color pieceDown: dark ? "#231e30" : "#efeaf6"
-    readonly property color pieceLit: dark ? "#474059" : "#ffffff"
-    readonly property color pieceSide: dark ? "#141020" : "#b9afcb"
-    // Off: level with the page, neither lit nor deep.
-    readonly property color pieceOff: dark ? "#1b1726" : "#e7e1f0"
-    // What a Play goes into while the game starts: the floor, the shade its top edge throws in,
-    // the light its bottom edge takes (Groove).
-    readonly property color groove: dark ? "#07060b" : "#ddd5e9"
-    readonly property color grooveShade: dark ? "#030205" : "#bcb1cd"
-    readonly property color grooveLit: dark ? "#2a2439" : "#ffffff"
-    // The violet piece: the accent, deep enough for light words on it. An accent that stays too
-    // light for them gets dark ones.
-    readonly property color portal: Qt.hsla(Math.max(0, accent.hslHue), Math.min(accent.hslSaturation, 0.80), Math.min(accent.hslLightness, 0.595), 1)
-    readonly property color portalHover: Qt.lighter(portal, 1.1)
-    readonly property color portalDown: Qt.darker(portal, 1.12)
-    readonly property color portalLit: mix(portal, Qt.rgba(1, 1, 1, 1), 0.38)
-    readonly property color portalSide: Qt.darker(portal, 2.1)
-    readonly property color portalInk: 0.2126 * Math.pow(portal.r, 2.2) + 0.7152 * Math.pow(portal.g, 2.2) + 0.0722 * Math.pow(portal.b, 2.2) > 0.21 ? "#150a24" : "#ffffff"
-
     // The ground of a composed cover. Covers are dark in both looks, like the
     // pictures they stand in for, so this one does not follow the theme.
     readonly property color obsidian: "#0c0a13"
@@ -75,8 +50,8 @@ QtObject {
     readonly property color artTag: Qt.rgba(0.03, 0.02, 0.06, 0.8)
     // Behind a picture shown on its own (the screenshot viewer).
     readonly property color viewer: Qt.rgba(0.01, 0.008, 0.02, 0.94)
-    // Text on the danger colour.
-    readonly property color dangerInk: "#1a0509"
+    // Words on a red button (dangerButton).
+    readonly property color dangerInk: "#ffffff"
     readonly property color scrim: dark ? Qt.rgba(0.02, 0.015, 0.04, 0.72) : Qt.rgba(0.12, 0.08, 0.2, 0.36)
     // Shadows under what floats, by how far above the page it is: a card or a bar, a
     // menu or a popover, a dialog or the palette.
@@ -100,6 +75,17 @@ QtObject {
     readonly property color accentHover: Qt.lighter(accent, 1.1)
     readonly property color accentPressed: Qt.darker(accent, 1.14)
     readonly property color accentInk: "#150a24"
+    // A button in the accent has white words on it. The accent is taken down as far as that needs
+    // and no further. One that stays too light for white (gold, turquoise) is left as it is, with
+    // the dark words.
+    readonly property color accentDeep: Qt.hsla(Math.max(0, accent.hslHue), Math.min(accent.hslSaturation, 0.8), Math.min(accent.hslLightness, 0.595), 1)
+    readonly property bool accentTakesWhite: 1.05 / (luminance(accentDeep) + 0.05) >= 4.5
+    readonly property color button: accentTakesWhite ? accentDeep : accent
+    readonly property color buttonHover: accentTakesWhite ? Qt.lighter(button, 1.07) : accentHover
+    readonly property color buttonPressed: accentTakesWhite ? Qt.darker(button, 1.16) : accentPressed
+    readonly property color buttonInk: accentTakesWhite ? "#ffffff" : accentInk
+    // The same for the red ones: Delete, and Stop.
+    readonly property color dangerButton: dark ? "#d63657" : "#c9234a"
     readonly property color accentText: dark ? Qt.lighter(accent, 1.12) : Qt.darker(accent, 1.5)
     readonly property color accentWash: Qt.rgba(accent.r, accent.g, accent.b, dark ? 0.14 : 0.12)
     readonly property color accentLine: Qt.rgba(accent.r, accent.g, accent.b, 0.45)
@@ -147,11 +133,6 @@ QtObject {
     readonly property int s16: 64
 
     readonly property int radiusSm: 6
-    // A solid button, and how far a small, an ordinary and a large one stands out.
-    readonly property int radiusPiece: 6
-    readonly property int depthSm: 2
-    readonly property int depth: 3
-    readonly property int depthLg: 4
     readonly property int radius: 8
     readonly property int radiusLg: 12
     readonly property int radiusXl: 18
@@ -180,10 +161,8 @@ QtObject {
     //   Hover      a step of tone (fill, border, ink) over `fast`. Nothing grows, lifts
     //              or glows. A card with a picture lets the picture lean in to artZoom
     //              over `slow`.
-    //   Press      held down, a solid button goes in by its own depth over `instant` and never
-    //              shrinks; a Play stays in until the game is up. Everything else shrinks to
-    //              pressScale: cards and tiles to pressScaleLarge, things the size of an icon to
-    //              pressScaleSmall.
+    //   Press      held down, a control shrinks to pressScale over `instant`: cards and
+    //              tiles to pressScaleLarge, things the size of an icon to pressScaleSmall.
     //              It acts on release and never waits for an animation to end. A key held
     //              down presses once.
     //   Focus      the FocusRing, at once. It is never animated, so the keyboard is never
@@ -236,6 +215,12 @@ QtObject {
     readonly property var emphasized: [0.2, 0.0, 0.0, 1.0, 1.0, 1.0]
     readonly property var standard: [0.3, 0.0, 0.3, 1.0, 1.0, 1.0]
     readonly property var exit: [0.4, 0.0, 1.0, 1.0, 1.0, 1.0]
+
+    // How bright a colour is, 0 to 1, as contrast is reckoned.
+    function luminance(c) {
+        const f = v => v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)
+        return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b)
+    }
 
     function alpha(c, a) {
         return Qt.rgba(c.r, c.g, c.b, a)
