@@ -154,8 +154,8 @@ class MinecraftInstance : public BaseInstance {
     QStringList verboseDescription(AuthSessionPtr session, MinecraftTarget::Ptr targetToJoin) override;
     QList<Mod*> getJarMods() const;
     QString createLaunchScript(AuthSessionPtr session, MinecraftTarget::Ptr targetToJoin);
-    /// get arguments passed to java
-    QStringList javaArguments();
+    /// get arguments passed to java. heapLowered becomes true when a 32-bit Java gets less memory than was set.
+    QStringList javaArguments(bool* heapLowered = nullptr);
     QString getLauncher();
     bool shouldApplyOnlineFixes();
 

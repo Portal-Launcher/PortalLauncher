@@ -81,6 +81,7 @@
 #include "minecraft/sync/SyncLaunchStep.h"
 
 #include "minecraft/RuntimeLaunch.h"
+#include "minecraft/runtime/JvmFlags.h"
 #include "minecraft/update/AssetUpdateTask.h"
 #include "minecraft/update/FoldersTask.h"
 #include "minecraft/update/LegacyFMLLibrariesTask.h"
@@ -652,7 +653,7 @@ QStringList MinecraftInstance::extraArguments()
     return list;
 }
 
-QStringList MinecraftInstance::javaArguments()
+QStringList MinecraftInstance::javaArguments(bool* heapLowered)
 {
     QStringList args;
 
@@ -731,6 +732,14 @@ QStringList MinecraftInstance::javaArguments()
     // Portal Runtime: its memory and collector flags, the agent and the loader hook for managed mods
     if (m_runtimeLaunch)
         args = m_runtimeLaunch->adjustJavaArguments(args);
+
+    // Last, so that it holds for the setting, the player's own arguments and Portal's plan alike.
+    if (settings()->get("JavaArchitecture").toString() == QLatin1String("32")) {
+        const qint64 wanted = Runtime::heapLimitMiB(args);
+        args = Runtime::heapFor32Bit(args);
+        if (heapLowered)
+            *heapLowered = Runtime::heapLimitMiB(args) < wanted;
+    }
 
     return args;
 }
