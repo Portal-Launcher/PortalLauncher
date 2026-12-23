@@ -13,6 +13,7 @@
 
 #include <algorithm>
 #include <array>
+#include <memory>
 #include <utility>
 
 #include "ActivityLedger.h"
@@ -1147,41 +1148,78 @@ void Sharing::invite(QObject* object, const QStringList& userIds)
     }
     if (ids.isEmpty())
         return;
+    QPointer<SharedPack> guard(pack);
     if (m_friends->source() == QLatin1String("portal")) {
-        for (const QString& id : std::as_const(ids))
-            inviteThroughPortal(pack, id);
+        // Each friend is asked on their own; what is said about it is said once.
+        struct Round {
+            qsizetype left = 0;
+            QStringList out;
+            QStringList failed;
+        };
+        const auto round = std::make_shared<Round>();
+        round->left = ids.size();
+        for (const QString& id : std::as_const(ids)) {
+            inviteThroughPortal(pack, id, [this, guard, round, id](bool out) {
+                (out ? round->out : round->failed).append(id);
+                if (--round->left == 0 && guard)
+                    invitesAnswered(guard, round->out, round->failed);
+            });
+        }
         return;
     }
-    QPointer<SharedPack> guard(pack);
     api()->addMembers(this, pack->m_packId, ids, [this, guard, ids](const Response& res) {
         if (!guard || !m_packs.contains(guard))
             return;
         if (!res.ok) {
             toast(QStringLiteral("error"), tr("The invite did not go out"), res.error.isEmpty() ? tr("Check your connection and try again.") : res.error);
+            invitesAnswered(guard, {}, ids);
             return;
         }
         for (const QString& id : ids) {
             const UserInfo info = m_friends->user(id);
-            guard->m_pending.append(QVariantMap{ { QStringLiteral("userId"), id },
-                                                 { QStringLiteral("name"), info.username.isEmpty() ? id : info.username },
-                                                 { QStringLiteral("avatar"), info.avatar },
-                                                 { QStringLiteral("sentAt"), nowMs() } });
+            addPending(guard, QVariantMap{ { QStringLiteral("userId"), id },
+                                           { QStringLiteral("name"), info.username.isEmpty() ? id : info.username },
+                                           { QStringLiteral("avatar"), info.avatar },
+                                           { QStringLiteral("sentAt"), nowMs() } });
         }
         emit guard->changed();
+        invitesAnswered(guard, ids, {});
         askMembers(guard);
     });
 }
 
+// Somebody asked again has one row, with the time of the last invite.
+void Sharing::addPending(SharedPack* pack, const QVariantMap& row)
+{
+    const QVariant who = row.value(QStringLiteral("userId"));
+    pack->m_pending.removeIf([&](const QVariant& one) { return one.toMap().value(QStringLiteral("userId")) == who; });
+    pack->m_pending.append(row);
+}
+
+// Every answer is here. Why one did not go out was said already.
+void Sharing::invitesAnswered(SharedPack* pack, const QStringList& out, const QStringList& failed)
+{
+    if (!out.isEmpty()) {
+        const QString name = m_friends->user(out.first()).username;
+        toast(QStringLiteral("success"),
+              out.size() == 1 ? tr("Invited %1 to %2").arg(name.isEmpty() ? out.first() : name, pack->m_name) : tr("%Ln invites sent", "", static_cast<int>(out.size())),
+              m_friends->source() == QLatin1String("portal") ? tr("It shows in their Portal, and waits there if they are away.") : tr("They get a notification on Modrinth."));
+    }
+    if (!failed.isEmpty())
+        emit invitesFailed(pack, failed);
+}
+
 // A Portal friend need not be anybody on Modrinth yet. They get a link of their own, good for one
 // person and a week, and their launcher opens it.
-void Sharing::inviteThroughPortal(SharedPack* pack, const QString& friendId)
+void Sharing::inviteThroughPortal(SharedPack* pack, const QString& friendId, const std::function<void(bool)>& then)
 {
     QPointer<SharedPack> guard(pack);
     const QString name = m_friends->user(friendId).username;
-    const auto failed = [this, name](const QString& why) {
+    const auto failed = [this, name, then](const QString& why) {
         toast(QStringLiteral("error"), tr("The invite to %1 did not go out").arg(name), why.isEmpty() ? tr("Check your connection and try again.") : why);
+        then(false);
     };
-    api()->createInvite(this, pack->m_packId, 7 * 24 * 3600, 1, [this, guard, friendId, name, failed](const Response& res) {
+    api()->createInvite(this, pack->m_packId, 7 * 24 * 3600, 1, [this, guard, friendId, name, failed, then](const Response& res) {
         if (!guard || !m_packs.contains(guard))
             return;
         const QString link = res.json.object().value(QStringLiteral("id")).toString();
@@ -1196,18 +1234,19 @@ void Sharing::inviteThroughPortal(SharedPack* pack, const QString& friendId)
                                    { QStringLiteral("to"), friendId },
                                    { QStringLiteral("kind"), QStringLiteral("pack") },
                                    { QStringLiteral("game"), game.json() } };
-        PortalAccount::Service::get()->ask(this, message, [this, guard, friendId, name, failed](const PortalAccount::Reply& reply) {
+        PortalAccount::Service::get()->ask(this, message, [this, guard, friendId, name, failed, then](const PortalAccount::Reply& reply) {
             if (!reply.ok) {
                 failed(reply.message);
                 return;
             }
             if (!guard || !m_packs.contains(guard))
                 return;
-            guard->m_pending.append(QVariantMap{ { QStringLiteral("userId"), friendId },
-                                                 { QStringLiteral("name"), name },
-                                                 { QStringLiteral("avatar"), QString() },
-                                                 { QStringLiteral("sentAt"), nowMs() } });
+            addPending(guard, QVariantMap{ { QStringLiteral("userId"), friendId },
+                                           { QStringLiteral("name"), name },
+                                           { QStringLiteral("avatar"), QString() },
+                                           { QStringLiteral("sentAt"), nowMs() } });
             emit guard->changed();
+            then(true);
         });
     });
 }

@@ -308,6 +308,7 @@ class Sharing : public QObject {
     Q_INVOKABLE void copyLink(QObject* pack);
     // The same invite as a portal:// address, which opens this launcher straight away.
     Q_INVOKABLE QString portalLink(QObject* pack) const;
+    // Says how it went once it is known: a toast, and invitesFailed for the ones it did not reach.
     Q_INVOKABLE void invite(QObject* pack, const QStringList& userIds);
     // Owner: a server you keep private that the pack, as friends get it now, may still list: it was in the pack's server
     // list when you last sent it, and made private since. By name; empty when there is none.
@@ -357,6 +358,7 @@ class Sharing : public QObject {
    signals:
     void changed();
     void linkCopied(QObject* pack);
+    void invitesFailed(QObject* pack, const QStringList& userIds);
     void memberJoined(QObject* pack, const QString& name);
     void pushEnded(const QString& packId, bool went);
     // What friends get now, once it is known for sure. It can come a moment after the push. `before` is what the last one held, when that was written down.
@@ -383,7 +385,9 @@ class Sharing : public QObject {
     void apply(const QList<Local>& locals, const QVariantList& damaged, bool askModrinth);
     void askAbout(SharedPack* pack);
     void askMembers(SharedPack* pack);
-    void inviteThroughPortal(SharedPack* pack, const QString& friendId);
+    void inviteThroughPortal(SharedPack* pack, const QString& friendId, const std::function<void(bool)>& then);
+    void invitesAnswered(SharedPack* pack, const QStringList& out, const QStringList& failed);
+    static void addPending(SharedPack* pack, const QVariantMap& row);
     void applyMembers(SharedPack* pack, const QStringList& ids, const QString& ownerId);
     void askVersion(SharedPack* pack);
     void tellVersion(SharedPack* pack, bool ended, const std::optional<PortalSocial::RemoteVersion>& remote);

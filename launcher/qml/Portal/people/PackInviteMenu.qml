@@ -28,10 +28,7 @@ Menu {
             text: joined ? qsTr("%1, joined").arg(Social.clip(modelData.name, 34)) : asked ? qsTr("%1, invited").arg(Social.clip(modelData.name, 34)) : Social.clip(modelData.name, 34)
             iconName: joined ? "check" : "send"
             enabled: !joined && !asked
-            onTriggered: {
-                Sharing.invite(modelData, [menu.personId])
-                App.toast("success", qsTr("Invited %1 to %2").arg(menu.name).arg(modelData.name), qsTr("It shows in their Portal, and waits there if they are away."))
-            }
+            onTriggered: Sharing.invite(modelData, [menu.personId])
         }
         onObjectAdded: (index, object) => menu.insertItem(index + 1, object)
         onObjectRemoved: (index, object) => menu.removeItem(object)
