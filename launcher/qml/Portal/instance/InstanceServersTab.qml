@@ -544,6 +544,8 @@ FocusScope {
         id: editor
 
         property var server: null
+        // The player moved the switch. Until then it says what is so for the address, and nothing is taken back.
+        property bool privacyChosen: false
         readonly property bool valid: addressField.text.trim().length > 0 && addressField.text.trim().indexOf(" ") < 0
 
         objectName: "serverDialog"
@@ -552,8 +554,16 @@ FocusScope {
         onOpened: {
             nameField.text = server ? server.name : ""
             addressField.text = server ? server.address : ""
-            privateSwitch.checked = server ? server.keptPrivate : false
+            privacyChosen = false
+            followPrivacy()
             addressField.forceActiveFocus()
+        }
+
+        // The list of private servers is one for all instances, so the address may be on it already. One that gets another
+        // address stays private.
+        function followPrivacy() {
+            if (!privacyChosen)
+                privateSwitch.checked = (!!server && server.keptPrivate) || tab.servers.isKeptPrivate(addressField.text.trim())
         }
 
         function commit() {
@@ -561,7 +571,7 @@ FocusScope {
                 return
             const address = addressField.text.trim()
             // First, so nothing else gets to read the list with an address in it that is to stay here.
-            if (privateSwitch.checked !== tab.servers.isKeptPrivate(address) && !tab.servers.keepPrivate(address, privateSwitch.checked)) {
+            if ((privateSwitch.checked || privacyChosen) && privateSwitch.checked !== tab.servers.isKeptPrivate(address) && !tab.servers.keepPrivate(address, privateSwitch.checked)) {
                 privateSwitch.checked = tab.servers.isKeptPrivate(address)
                 return
             }
@@ -586,6 +596,7 @@ FocusScope {
                 iconName: "link"
                 placeholderText: qsTr("play.example.net or 192.168.1.20:25565")
                 invalid: text.length > 0 && !editor.valid
+                onTextChanged: editor.followPrivacy()
                 onAccepted: editor.commit()
             }
         }
@@ -635,6 +646,7 @@ FocusScope {
                 objectName: "serverPrivateSwitch"
                 anchors.right: parent.right
                 quiet: true
+                onToggled: editor.privacyChosen = true
                 Accessible.name: qsTr("Keep private")
                 Accessible.description: privateDetail.text
             }
