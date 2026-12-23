@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
+#include <QDateTime>
+#include <QFile>
 #include <QTemporaryDir>
 #include <QTest>
 
@@ -337,6 +339,26 @@ class InstanceLeftoversTest : public QObject {
         QCOMPARE(InstanceHealth::crashFixOrder(true, false, false), QStringList({ "undo" }));
         // Nothing the launcher can do: the page offers the log.
         QVERIFY(InstanceHealth::crashFixOrder(false, false, false).isEmpty());
+    }
+
+    void aReportFromTheRunBeforeIsNoCrashOfThisOne()
+    {
+        QTemporaryDir game;
+        const QString report = game.filePath(QStringLiteral("crash-reports/crash-2026-12-20_18.00.00-client.txt"));
+        write(report, "---- Minecraft Crash Report ----\nDescription: Ticking entity\n");
+        write(game.filePath(QStringLiteral("logs/latest.log")), "[18:01:00] [Render thread/INFO]: Stopping!\n");
+        const QDateTime launched = QDateTime::currentDateTimeUtc();
+        const double stamp = static_cast<double>(launched.toMSecsSinceEpoch());
+        const auto dated = [&report](const QDateTime& when) {
+            QFile file(report);
+            return file.open(QIODevice::ReadWrite) && file.setFileTime(when, QFileDevice::FileModificationTime);
+        };
+        // It crashed, and Play was pressed again half a minute later: that run went well.
+        QVERIFY(dated(launched.addSecs(-30)));
+        QVERIFY(InstanceHealth::lastCrashOf(game.path(), stamp, {}).isEmpty());
+        // The same report from after the start is this run's.
+        QVERIFY(dated(launched.addSecs(5)));
+        QVERIFY(!InstanceHealth::lastCrashOf(game.path(), stamp, {}).isEmpty());
     }
 
     // ---- duplicate and export
