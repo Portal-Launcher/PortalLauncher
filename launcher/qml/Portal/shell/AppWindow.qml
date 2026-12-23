@@ -149,6 +149,8 @@ Window {
                 waiting = false
                 if (leaving)
                     Qt.callLater(window.close)
+                else
+                    PortalUpdate.stay()
             }
 
             Repeater {

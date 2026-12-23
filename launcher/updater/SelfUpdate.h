@@ -74,6 +74,8 @@ class Port {
     virtual void discard(const QString& path) = 0;
     // Asks the launcher to close the way a person closes it.
     virtual void quit() = 0;
+    // Something is not finished (a download), so quit() asks first, and Portal may stay open or close much later.
+    virtual bool closeWaits() const { return false; }
     virtual qint64 now() const = 0;  // unix seconds
     // How far this start of Portal got, as StartupGuard keeps it in startup.txt: "starting", "open", "stuck" or
     // "crashed". Empty when there is no such note for this process (another system, or a start that handed over).
@@ -99,12 +101,12 @@ struct Places {
     QString cacheFile;     // what the last check found, between starts
     QString notesBase;     // a release's page is notesBase + version
     qint64 pid = 0;
-    int startDelayMs = 20000;
+    int startDelayMs = 5000;
 };
 
 // The launcher's own updates (tools/dev/INSTALLER.md, "In the launcher").
 //
-// It checks at start and every few hours, sharing LastCheck with the installer, and never while a
+// It checks at every start and every few hours after that, sharing LastCheck with the installer, and never while a
 // game is launching. With Auto on it fetches the changed files in the background, paused while a
 // game runs, into a folder beside the install, and the update goes in when Portal closes, or at
 // once with Restart now: then PortalUpdate.exe takes over with --apply. Pinned stops all of it. An
@@ -127,6 +129,8 @@ class Flow : public QObject {
     enum class Game { None, Launching, Running };
 
     static constexpr qint64 kInterval = 6 * 3600;
+    // Looked this recently, here or by the installer: opening Portal again so soon does not look again.
+    static constexpr qint64 kJustChecked = 10 * 60;
 
     Flow(UpdateSettings* settings, Port* port, Places places, QObject* parent = nullptr);
     ~Flow() override;
@@ -162,8 +166,11 @@ class Flow : public QObject {
     // "Update", with Auto off: fetch it now, and it goes in when Portal closes or on Restart now.
     void fetch();
     // Restart now: hands over to PortalUpdate.exe and closes. While a game runs, or while Portal is
-    // still starting, it waits.
+    // still starting, it waits. While a download runs Portal asks before it closes, and the hand-over
+    // waits for the close: PortalUpdate.exe gives up after a minute.
     void restartNow();
+    // The answer was to stay open: the restart is off, and Restart now can be pressed again.
+    void stay();
     void cancelRestart();
     // Stop, on a fetch that was asked for with Update: it waits to be asked again.
     void stopFetch();
@@ -211,8 +218,11 @@ class Flow : public QObject {
     void readCache();
     void writeCache();
     void tell(const QString& what);
-    bool handOver(bool relaunch);
-    bool handOverToOldUpdater();
+    // `atClose`: Portal is closing already, so it is not asked to.
+    bool handOver(bool relaunch, bool atClose = false);
+    bool handOverToOldUpdater(bool atClose = false);
+    // Asks Portal to close, and leaves the hand-over to closing(), when the close has to ask first.
+    bool leftForClose(bool atClose);
     void armedGo();
     // This start is open, or keeps no note of it.
     bool opened() const;
@@ -247,6 +257,8 @@ class Flow : public QObject {
     bool m_restartArmed = false;
     bool m_checkWaiting = false;
     bool m_handedOver = false;
+    // A restart was asked for and the close is still being asked about: closing() hands over, and Portal opens again.
+    bool m_restartAtClose = false;
     bool m_lastAuto = true;
     QString m_lastPinned;
     QString m_lastChannel;
@@ -257,6 +269,9 @@ class Flow : public QObject {
     QString m_backTo;
     bool m_sayUpdated = false;
     bool m_sayNotIn = false;
+    bool m_sayReady = false;
+    // What announce() said since this start: once for each version, and again at the next start while it is not in.
+    QString m_told;
     bool m_unopened = false;
     QString m_lookedFor;
     // The version goBack() pinned, kept between starts until Portal is on it.

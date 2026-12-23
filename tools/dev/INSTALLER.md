@@ -313,7 +313,7 @@ Components page, and `/NoStatistics` for a silent install.
 
 ## In the launcher
 
-- The check runs at start and every few hours, as today, through the engine. It is never started while a game
+- The check runs at every start (unless one ran in the last ten minutes) and every few hours after that, through the engine. It is never started while a game
   is launching.
 - **With Auto on:** the changed files are fetched and checked in the background, at low priority, paused
   while a game runs. Notifications then shows **Portal 2.2.1 is ready**, with what's new, **Restart now**,
