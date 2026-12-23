@@ -54,6 +54,9 @@ Item {
     // The same list until one comes or goes, so the cards aren't made again each time something moves on one.
     property var shared: []
     onTogetherKeyChanged: sortOut()
+    // Backups under these names are not of a deleted world while it is kept together.
+    readonly property string formerly: SharedWorlds.revision >= 0 && inst ? SharedWorlds.formerFolders(inst.instanceId).join("/") : ""
+    onFormerlyChanged: if (worlds) worlds.refresh()
     onSortedChanged: sortOut()
     readonly property int shownCount: shared.length + own.length
     readonly property var rows: {

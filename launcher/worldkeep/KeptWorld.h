@@ -5,6 +5,7 @@
 #include <QList>
 #include <QSet>
 #include <QString>
+#include <QStringList>
 
 #include <expected>
 #include <optional>
@@ -52,6 +53,8 @@ class KeptWorld {
     // The folder the game plays in, when it is with the game.
     QString playing() const { return m_folder.isEmpty() ? QString() : m_worlds + QLatin1Char('/') + m_folder; }
     QString worlds() const { return m_worlds; }
+    // Every name its folder had among Minecraft's worlds, for as long as it is kept: backups from before lie under them.
+    const QStringList& folders() const { return m_folders; }
     QString saves() const { return m_home + QStringLiteral("/saves"); }
     QString incoming() const { return m_home + QStringLiteral("/incoming"); }
     QList<Kept> all() const { return savesIn(saves()); }
@@ -127,6 +130,7 @@ class KeptWorld {
    private:
     bool write();
     void read();
+    void called(const QString& folder);
     QString home(const QString& folder) const;
     QString freeName(const QString& wanted) const;
     QString letOut(const QString& folder, const QString& name);
@@ -138,6 +142,7 @@ class KeptWorld {
     std::optional<Taken> m_taken;
     // Its folder among Minecraft's worlds, from before it is moved there until after it is moved back.
     QString m_folder;
+    QStringList m_folders;
     // The save the folder at home is, when nothing has been in it since.
     QByteArray m_same;
     // What the folder was like when it was given to the game.

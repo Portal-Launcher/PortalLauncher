@@ -159,9 +159,14 @@ QList<Found> scanSaves(const QString& saves, const QString& root, const QString&
 }
 
 // Worlds that have backups and cannot be played: deleted from the instance, or with a folder that is no world any more.
-QList<Found> scanDeleted(const QList<Found>& worlds, const QString& root)
+// `shared` are the folders of worlds friends keep going together. Those are not among the others most of the time and
+// are not deleted: a backup put back would be a second one that goes its own way.
+QList<Found> scanDeleted(const QList<Found>& worlds, const QString& root, const QStringList& shared)
 {
     QSet<QString> there;
+    QSet<QString> kept;
+    for (const QString& folder : shared)
+        kept.insert(folder.toLower());
     for (const Found& world : worlds)
         there.insert(world.folder.toLower());
     QList<Found> out;
@@ -174,6 +179,9 @@ QList<Found> scanDeleted(const QList<Found>& worlds, const QString& root)
         found.facts.name = folder;
         found.facts.backups = backupsOf(root, folder);
         if (found.facts.backups.isEmpty())
+            continue;
+        // Another world of that name may have been deleted here since.
+        if (kept.contains(folder.toLower()) && found.facts.backups.first().toMap().value(QStringLiteral("reason")).toString() != QLatin1String("deleted"))
             continue;
         found.facts.lastPlayed = found.facts.backups.first().toMap().value(QStringLiteral("when")).toDouble();
         out.append(found);
@@ -332,10 +340,11 @@ void InstanceWorlds::reload()
     m_version = m_item->mcVersion();
     const QString clientJar =
         m_version.isEmpty() ? QString() : QDir(APPLICATION->metacache()->getBasePath(QStringLiteral("libraries"))).filePath(QStringLiteral("com/mojang/minecraft/%1/minecraft-%1-client.jar").arg(m_version));
+    const QStringList shared = SharedWorlds::formerFolders(m_item->instanceId());
     QPointer<InstanceWorlds> self(this);
-    (void)QtConcurrent::run([self, saves, root, clientJar, generation] {
+    (void)QtConcurrent::run([self, saves, root, clientJar, shared, generation] {
         const QList<Found> worlds = scanSaves(saves, root, clientJar);
-        const QList<Found> gone = scanDeleted(worlds, root);
+        const QList<Found> gone = scanDeleted(worlds, root, shared);
         QMetaObject::invokeMethod(
             qApp,
             [self, worlds, gone, generation] {

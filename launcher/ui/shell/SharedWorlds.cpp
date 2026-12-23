@@ -478,6 +478,16 @@ QStringList SharedWorlds::foldersIn(const QString& instanceId) const
     return out;
 }
 
+QStringList SharedWorlds::formerFolders(const QString& instanceId)
+{
+    QStringList out;
+    if (Service::available()) {
+        for (const Keeper::Shown& one : Keeper::get()->in(instanceId))
+            out.append(one.folders);
+    }
+    return out;
+}
+
 QVariantList SharedWorlds::friendsFor(const QString& id) const
 {
     if (!m_lab.isEmpty() && m_lab.contains(str("friends")))

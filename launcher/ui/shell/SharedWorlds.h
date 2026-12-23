@@ -51,6 +51,9 @@ class SharedWorlds : public QObject {
     Q_INVOKABLE QStringList inInstance(const QString& instanceId) const;
     // Their folders among Minecraft's worlds, while they are there.
     Q_INVOKABLE QStringList foldersIn(const QString& instanceId) const;
+    // The same, with every name those folders had: while a world is kept with friends, backups under them are not of a
+    // deleted world.
+    Q_INVOKABLE static QStringList formerFolders(const QString& instanceId);
     // Everybody it could be: [{ id, name, uuid, may: ""|"play"|"carry", agreed }], those who are in it first.
     Q_INVOKABLE QVariantList friendsFor(const QString& id) const;
 

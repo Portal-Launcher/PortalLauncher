@@ -419,6 +419,8 @@ class WorldKeepTest : public QObject {
         QVERIFY(QFileInfo::exists(ann.worlds + "/Skyhold"));
         QCOMPARE(hers.begin(ann.worlds + "/Skyhold", one->save.mark).problem, QString());
         QVERIFY(!QFileInfo::exists(ann.worlds + "/Skyhold"));
+        // The backups from before still lie under that name.
+        QCOMPARE(ann.kept().folders(), QStringList{ "Skyhold" });
 
         KeptWorld theirs = mia.kept();
         QVERIFY(send(one->save, theirs));
