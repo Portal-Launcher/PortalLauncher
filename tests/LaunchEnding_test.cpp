@@ -48,7 +48,8 @@ struct Rig {
                  "MinecraftWinHeight", "MinMemAlloc", "MaxMemAlloc", "LowMemWarning", "UseNativeOpenAL", "CustomOpenALPath",
                  "UseNativeGLFW", "CustomGLFWPath", "UseNativeSDL", "CustomSDLPath", "EnableFeralGamemode", "EnableMangoHud",
                  "UseDiscreteGpu", "UseZink", "OnlineFixes", "Env", "RuntimeBoost", "RuntimeTunedJava", "RuntimeLaunchTiming",
-                 "RuntimeHighPerformanceGpu", "RuntimeProcessTuning", "RuntimeManagedMods", "RuntimeModTier", "RuntimeKeepReady"
+                 "RuntimeHighPerformanceGpu", "RuntimeProcessTuning", "RuntimeManagedMods", "RuntimeModTier", "RuntimeKeepReady",
+                 "AutomaticJavaSwitch"
              })
             settings->registerSetting(name, QVariant());
         const QString folder = QDir(root.path()).filePath("instances/pack");
@@ -330,6 +331,46 @@ class LaunchEndingTest : public QObject {
         run.task->start();
         QVERIFY(!rig.instance->lastExit().known);
         run.first->fail(QString());
+    }
+
+    // ---- Which Java ------------------------------------------------------------
+
+    void whichJavaAStartUses()
+    {
+        Rig rig;
+        auto* own = rig.instance->settings();
+        const QString found = rig.root.filePath("found/java");
+        const QString picked = rig.root.filePath("picked/java");
+        for (const QString& path : { found, picked }) {
+            QVERIFY(QDir().mkpath(QFileInfo(path).absolutePath()));
+            QFile file(path);
+            QVERIFY(file.open(QIODevice::WriteOnly));
+        }
+
+        // Portal picks the Java, and has not yet.
+        rig.settings->set("AutomaticJavaSwitch", true);
+        QVERIFY(rig.instance->startJava().path.isEmpty());
+        own->set("OverrideJavaLocation", true);
+        own->set("JavaPath", found);
+        own->set("AutomaticJava", true);
+        QCOMPARE(rig.instance->startJava().path, found);
+
+        // The player picks one for every instance: this one never had one of its own.
+        rig.settings->set("AutomaticJavaSwitch", false);
+        QCOMPARE(rig.instance->startJava().path, found);
+        rig.settings->set("JavaPath", picked);
+        QCOMPARE(rig.instance->startJava().path, picked);
+        QVERIFY(rig.instance->startJava().letGo);
+        own->set("AutomaticJava", false);
+        QCOMPARE(rig.instance->startJava().path, found);
+        QVERIFY(!rig.instance->startJava().letGo);
+
+        // Only the Java check is the instance's own, and Portal picks again: the path in the settings is left over.
+        own->reset("JavaPath");
+        own->set("IgnoreJavaCompatibility", true);
+        own->set("AutomaticJava", true);
+        rig.settings->set("AutomaticJavaSwitch", true);
+        QVERIFY(rig.instance->startJava().path.isEmpty());
     }
 
     // ---- Time played -----------------------------------------------------------

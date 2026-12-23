@@ -154,6 +154,14 @@ class MinecraftInstance : public BaseInstance {
     QStringList verboseDescription(AuthSessionPtr session, MinecraftTarget::Ptr targetToJoin) override;
     QList<Mod*> getJarMods() const;
     QString createLaunchScript(AuthSessionPtr session, MinecraftTarget::Ptr targetToJoin);
+    struct StartJava {
+        // Empty when there is none yet and Portal has to find one.
+        QString path;
+        // The instance still holds a Java Portal chose for it, and the one picked in the settings takes its place.
+        bool letGo = false;
+    };
+    /// which Java a start uses as things stand, before AutoInstallJava has looked for a better one
+    StartJava startJava();
     /// get arguments passed to java. heapLowered becomes true when a 32-bit Java gets less memory than was set.
     QStringList javaArguments(bool* heapLowered = nullptr);
     QString getLauncher();

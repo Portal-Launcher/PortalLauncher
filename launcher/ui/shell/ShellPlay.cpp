@@ -258,7 +258,7 @@ void Library::launch(QObject* object, const QVariantMap& target)
         // With the automatic switch on, the launcher finds or fetches a Java that fits by itself.
         facts.javaChosenByHand = !APPLICATION->settings()->get("AutomaticJavaSwitch").toBool();
         if (facts.javaChosenByHand) {
-            const QString path = settings->get("JavaPath").toString();
+            const QString path = inst->startJava().path;
             facts.javaPath = path;
             facts.javaFound = !path.isEmpty() && !QStandardPaths::findExecutable(FS::ResolveExecutable(path)).isEmpty();
         }

@@ -653,6 +653,28 @@ QStringList MinecraftInstance::extraArguments()
     return list;
 }
 
+MinecraftInstance::StartJava MinecraftInstance::startJava()
+{
+    SettingsObject* own = settings();
+    SettingsObject* launcher = globalSettings();
+    const QString path = own->get("JavaPath").toString();
+    if (!launcher)
+        return { path, false };
+    const QString picked = launcher->get("JavaPath").toString();
+    // On for a Java and for the Java check alike; without a Java of its own it reads the launcher's.
+    const bool held = own->get("OverrideJavaLocation").toBool();
+    const bool byPortal = own->get("AutomaticJava").toBool();
+    if (launcher->get("AutomaticJavaSwitch").toBool()) {
+        const bool given = held && !(byPortal && path == picked);
+        return { given && QFileInfo::exists(path) ? path : QString(), false };
+    }
+    // The Java picked in the settings is for every instance nobody gave one. While none is picked there, the one Portal
+    // chose goes on doing its work.
+    if (held && byPortal && !picked.isEmpty() && path != picked)
+        return { picked, true };
+    return { path, false };
+}
+
 QStringList MinecraftInstance::javaArguments(bool* heapLowered)
 {
     QStringList args;
