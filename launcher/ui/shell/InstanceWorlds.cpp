@@ -417,7 +417,8 @@ QString InstanceWorlds::plainReason(const QString& error)
     // A full path does not fit a message and gets cut off mid word; the last part of it says enough.
     // Folder names have spaces in them, so a path runs until a colon, a quote, a bracket or a comma,
     // or the words " to " and " because " that join two halves of a message.
-    static const QRegularExpression path(QStringLiteral("([A-Za-z]:)?[\\\\/][^\"'\\n:(),]*[\\\\/][^\"'\\n:(),]*"));
+    // One that begins inside of a word is only a part of a world, such as DIM-1/region/r.0.0.mca, and says enough as it is.
+    static const QRegularExpression path(QStringLiteral("(?<![^\\s\"'(])([A-Za-z]:)?[\\\\/][^\"'\\n:(),]*[\\\\/][^\"'\\n:(),]*"));
     QString out = error;
     QRegularExpressionMatch match;
     qsizetype from = 0;
