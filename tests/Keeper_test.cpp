@@ -858,6 +858,34 @@ class KeeperTest : public QObject {
         QCOMPARE(service.worlds[id].holder, kAnn);
     }
 
+    void aWorldThatIsOnlyVisitedKeepsNobodyWaiting()
+    {
+        FakeService service;
+        Pc ann(&service, kAnn);
+        Pc mia(&service, kMia);
+        const QString id = shared(service, ann, {});
+        ann.keeper->let(id, kMia, false, {});
+        QTRY_COMPARE_WITH_TIMEOUT(mia.is(id), Is::Offered, kWait);
+        // Offered or agreed to, nothing of it is on her PC.
+        QTRY_VERIFY_WITH_TIMEOUT(mia.keeper->settled(), kWait);
+        mia.keeper->agree(id, true, false, {});
+        QTRY_VERIFY_WITH_TIMEOUT(mia.is(id) != Is::Offered && mia.keeper->settled(), kWait);
+        // Ann played something else in the instance it lies in.
+        QTRY_VERIFY_WITH_TIMEOUT(ann.keeper->settled(), kWait);
+        ann.quit();
+        QTRY_VERIFY_WITH_TIMEOUT(ann.keeper->settled(), kWait);
+        // One that was played is waited for.
+        ann.keeper->play(id);
+        QTRY_COMPARE_WITH_TIMEOUT(ann.started->size(), 1, kWait);
+        ann.enter();
+        QTRY_COMPARE_WITH_TIMEOUT(ann.is(id), Is::Open, kWait);
+        ann.build("a pond\n");
+        ann.quit();
+        QVERIFY(!ann.keeper->settled());
+        QTRY_VERIFY_WITH_TIMEOUT(ann.keeper->settled(), kWait);
+        QCOMPARE(service.worlds[id].saves.size(), 2);
+    }
+
     void takenOffTheList()
     {
         FakeService service;

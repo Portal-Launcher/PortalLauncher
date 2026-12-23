@@ -920,6 +920,9 @@ void Keeper::look(const RoomPtr& room)
         },
         [this, room](const Drive& drive) {
             room->drive = drive;
+            // The game is gone, and nothing of this one is out: that was all there was to know about it.
+            if (!room->looking && !drive.taken)
+                room->stopped = false;
             if (drive.found)
                 room->instanceId = drive.instanceId;
             // Whether friends may come in can hang on what was found.
@@ -2934,8 +2937,8 @@ bool Keeper::settled() const
     if (working())
         return false;
     return std::none_of(m_rooms.cbegin(), m_rooms.cend(), [this](const RoomPtr& one) {
-        // Only about to be shared, it is still the player's own and where it always was.
-        if (!one->sharing.isEmpty())
+        // Nothing of it is on this PC, or it is only about to be shared, and still the player's own where it always was.
+        if (one->instanceId.isEmpty() || !one->sharing.isEmpty())
             return one->busy;
         if (one->busy || one->open || one->starting || one->stopped || one->looking || !one->drive)
             return true;
