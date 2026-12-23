@@ -1861,6 +1861,7 @@ void UpdatesBackend::askForNeed(UpdateRun* run, const QString& key, const QStrin
     step.title = m_titles.value(key, tr("A library it needs"));
     step.folder = instance->modsRoot();
     step.indexDir = QDir(step.folder).filePath(QStringLiteral(".index"));
+    step.newName = ::Updates::nameUntilKnown(key);
     step.install = { { "site", Discovery::sourceOfKey(key) },
                      { "type", QStringLiteral("mod") },
                      // Never the key itself: the file of a "cf:123" cannot be written on Windows.

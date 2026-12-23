@@ -402,6 +402,11 @@ FileOps FileOps::real(std::function<bool(const SwapStep&)> index)
     return ops;
 }
 
+QString nameUntilKnown(const QString& key)
+{
+    return SafeNames::plain(key) + QStringLiteral(".jar");
+}
+
 QStringList entriesNaming(const QString& indexDir, const QString& fileName)
 {
     static const QRegularExpression line(QStringLiteral("^filename\\s*=\\s*['\"](.*)['\"]\\s*$"), QRegularExpression::MultilineOption);

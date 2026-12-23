@@ -1122,6 +1122,28 @@ class UpdatesTest : public QObject {
         QTest::newRow("as 2.3.0 wrote it, with only the place in the list to go by") << false;
     }
 
+    // The site of a library gave no answer, so there is no file for it yet: the rest of the run is undone all the same.
+    void aRunWithSomethingNobodyAnsweredForIsStillUndone()
+    {
+        Bench bench;
+        const auto before = snapshot(bench.mods);
+        SwapStep library;
+        library.key = QStringLiteral("cf:306612");
+        library.folder = bench.mods;
+        library.indexDir = bench.mods + QStringLiteral("/.index");
+        library.newName = nameUntilKnown(library.key);
+        QVERIFY(SafeNames::isPlain(library.newName));
+        bench.journal.steps.append(library);
+        const FileOps ops = FileOps::real(Bench::index);
+        QCOMPARE(swapOne(bench.journal, 1, ops), FileProblem::None);
+        std::optional<Journal> loaded = Journal::load(bench.journal.dir, bench.home());
+        QVERIFY(loaded.has_value());
+        QCOMPARE(loaded->doneCount(), 1);
+        QCOMPARE(loaded->unfinishedCount(), 2);
+        QVERIFY(undo(*loaded, ops));
+        QCOMPARE(snapshot(bench.mods), before);
+    }
+
     // A new version is only put in after the library it needs, and not at all without it.
     void anUpdateWaitsForWhatItNeeds()
     {

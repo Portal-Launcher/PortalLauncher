@@ -99,6 +99,10 @@ struct FileOps {
     static FileOps real(std::function<bool(const SwapStep&)> index);
 };
 
+// What the file of a step is called until its site has said what there is of the project `key`. A run is only read back
+// when every name in it is one, so a step never goes without.
+QString nameUntilKnown(const QString& key);
+
 // The index entries in `indexDir` that name `fileName`.
 QStringList entriesNaming(const QString& indexDir, const QString& fileName);
 
