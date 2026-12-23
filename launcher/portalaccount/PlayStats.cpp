@@ -1582,6 +1582,7 @@ void PlayStats::forget()
             m_service->box().setNote(m_service->id(), note, QJsonValue());
         m_later->forgetGames(m_service->id());
         m_ledger->forget(m_service->id());
+        m_later->nudge();
     }
 }
 

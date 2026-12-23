@@ -3406,9 +3406,9 @@ class PortalAccountTest : public QObject {
         Rounds at(dir.filePath("box.json"));
         at.later.setSpread(1000, 1000);
         at.ends("a", true);
-        at.later.hearPace(QJsonObject{ { "level", "hold" }, { "until", static_cast<double>(at.now + 1000) } });
         QElapsedTimer passed;
         passed.start();
+        at.later.hearPace(QJsonObject{ { "level", "hold" }, { "until", static_cast<double>(at.now + 1000) } });
         at.now += 1000;
         QTRY_COMPARE(at.sent(), 1);
         // The time it named and the spread. A slow PC can only make it more.
