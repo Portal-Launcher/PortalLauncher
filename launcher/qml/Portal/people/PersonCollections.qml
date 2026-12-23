@@ -10,13 +10,16 @@ ProfileSection {
     property string personId: ""
     property string name: ""
     property bool whole: false
-    readonly property var all: personId !== "" && Storefront.collected >= 0 ? Storefront.collectionsOf(personId, name).items : []
+    readonly property var told: personId !== "" && Storefront.collected >= 0 ? Storefront.collectionsOf(personId, name) : ({ items: [] })
+    readonly property var all: told.items
 
     signal opened(var collection)
 
     onPersonIdChanged: whole = false
     visible: all.length > 0
     title: qsTr("Collections")
+    // Worn on the profile or not: this is what it is for.
+    badge: told.curator === true ? "guide" : ""
     action: !whole && all.length > grid.columns ? qsTr("Show all") : ""
     onActed: whole = true
 

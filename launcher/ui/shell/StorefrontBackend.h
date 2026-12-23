@@ -130,6 +130,8 @@ class StorefrontBackend : public QObject {
         QString state = QStringLiteral("loading");
         qint64 at = 0;
         QVariantList items;
+        // Of somebody's: whether they have the Curator badge now.
+        bool curator = false;
     };
     struct Run;
     using RunPtr = std::shared_ptr<Run>;

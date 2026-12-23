@@ -14,12 +14,22 @@ Row {
 
     readonly property string by: collection ? collection.by || "" : ""
     readonly property bool open: collection !== null && (collection.byId || "") !== "" && People.available
-    readonly property bool lit: open && (near.hovered || nearFace.hovered)
+    readonly property bool lit: open && near.hovered
     // What the sentence says before and after the name differs from one language to another.
     readonly property var parts: qsTr("Picked by %1").split("%1")
 
     visible: by !== ""
 
+    // The face, the words and the name are one thing to press.
+    HoverHandler {
+        id: near
+        enabled: maker.open
+        cursorShape: Qt.PointingHandCursor
+    }
+    TapHandler {
+        enabled: maker.open
+        onTapped: maker.go()
+    }
     FriendAvatar {
         id: head
         visible: maker.face && maker.open
@@ -37,15 +47,6 @@ Row {
             anchors.fill: parent
             radius: Math.round(width * 0.24)
             color: Qt.rgba(1, 1, 1, 0.18)
-        }
-        HoverHandler {
-            id: nearFace
-            enabled: maker.open
-            cursorShape: Qt.PointingHandCursor
-        }
-        TapHandler {
-            enabled: maker.open
-            onTapped: maker.go()
         }
     }
     Item { visible: head.visible; width: 9; height: 1 }
@@ -77,15 +78,6 @@ Row {
         Keys.onReturnPressed: maker.go()
         Keys.onSpacePressed: maker.go()
 
-        HoverHandler {
-            id: near
-            enabled: maker.open
-            cursorShape: Qt.PointingHandCursor
-        }
-        TapHandler {
-            enabled: maker.open
-            onTapped: maker.go()
-        }
         FocusRing {
             visible: name.activeFocus
             ringRadius: Theme.radiusSm
@@ -100,9 +92,9 @@ Row {
         textFormat: Text.PlainText
     }
 
-    // Whether a press there is one on the name, for a poster that opens wherever else it is pressed.
+    // Whether a press there is one on them, for a poster that opens wherever else it is pressed.
     function holds(at) {
-        return open && name.contains(name.mapFromItem(null, at.x, at.y))
+        return open && maker.contains(maker.mapFromItem(null, at.x, at.y))
     }
     function go() {
         if (open)

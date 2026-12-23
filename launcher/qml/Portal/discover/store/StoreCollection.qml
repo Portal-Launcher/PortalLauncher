@@ -2,6 +2,7 @@ import QtQuick
 import Portal
 import Portal.Backend
 import ".."
+import "../DiscoverUtil.js" as Util
 import "StoreCovers.js" as Covers
 
 // One collection as a poster: the picture somebody chose for it, its name and what it is about on the picture, and
@@ -34,15 +35,24 @@ Item {
         for (const item of one.items)
             of[item.hit.type] = (of[item.hit.type] || 0) + 1
         const kinds = Object.keys(of).sort((a, b) => of[b] - of[a])
-        if (kinds.length === 1)
+        // Of one in a list only the first are here, and the rest may be something else.
+        if (kinds.length === 1 && one.mixed !== true)
             return amountOf(kinds[0], one.count)
         return kinds.length === 2 && one.count === one.items.length ? kinds.map(k => amountOf(k, of[k])).join(", ") : amountOf("", one.count)
     }
 
+    // How many of them are in an instance already. Known only where all of them are here.
+    readonly property int have: {
+        if (!entry || Discover.revision < 0 || entry.count !== entry.items.length)
+            return 0
+        return entry.items.filter(i => Util.isHere(Discover.status(i.hit.id, ""))).length
+    }
+    readonly property string inside: have > 0 ? qsTr("%1, you have %2").arg(countOf(entry)).arg(have) : countOf(entry)
+
     activeFocusOnTab: true
     Accessible.role: Accessible.Button
     Accessible.name: entry ? entry.title : ""
-    Accessible.description: entry ? [entry.text, named && entry.by ? qsTr("Picked by %1").arg(entry.by) : "", countOf(entry)].filter(t => t !== "").join(". ") : ""
+    Accessible.description: entry ? [entry.text, named && entry.by ? qsTr("Picked by %1").arg(entry.by) : "", inside].filter(t => t !== "").join(". ") : ""
     Accessible.onPressAction: opened()
     Keys.onReturnPressed: opened()
     Keys.onEnterPressed: opened()
@@ -65,8 +75,9 @@ Item {
         chosen: panel.entry !== null && (panel.entry.cover || "") !== "" && !panel.lost
         hot: panel.hot
         decodeSize: Qt.size(1152, 648)
-        scrim: 0.96
-        scrimFrom: 0.12
+        // On a small one the words cover more of the picture, so its shade starts at the top.
+        scrim: 0.98
+        scrimFrom: panel.large ? 0.12 : 0
     }
     Rectangle {
         anchors.fill: parent
@@ -110,14 +121,14 @@ Item {
         }
         Item { width: 1; height: 14 }
         Row {
-            id: inside
+            id: icons
             width: parent.width
             spacing: 6
             // As many icons as leave room for the count.
             readonly property int most: Math.min(6, Math.max(1, Math.floor((width - count.implicitWidth) / 32)))
 
             Repeater {
-                model: panel.entry ? panel.entry.items.slice(0, inside.most).map(i => i.hit) : []
+                model: panel.entry ? panel.entry.items.slice(0, icons.most).map(i => i.hit) : []
 
                 DiscoverIcon {
                     required property var modelData
@@ -132,7 +143,7 @@ Item {
                 leftPadding: 6
                 height: 26
                 verticalAlignment: Text.AlignVCenter
-                text: panel.countOf(panel.entry)
+                text: panel.inside
                 role: "small"
                 color: Theme.onArtMuted
             }

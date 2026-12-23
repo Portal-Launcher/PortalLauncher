@@ -55621,6 +55621,10 @@ Bist du dir sicher?</translation>
         </translation>
     </message>
     <message>
+        <source>%1, you have %2</source>
+        <translation>%1, %2 davon hast du</translation>
+    </message>
+    <message>
         <source>Picked by %1</source>
         <translation>Ausgesucht von %1</translation>
     </message>
@@ -55766,6 +55770,10 @@ Bist du dir sicher?</translation>
     <message>
         <source>. Here are the best known and the latest.</source>
         <translation>. Hier siehst du die bekanntesten und die neuesten.</translation>
+    </message>
+    <message>
+        <source>You have %1 of %2</source>
+        <translation>Du hast %1 von %2</translation>
     </message>
     <message>
         <source>Add to an instance</source>
