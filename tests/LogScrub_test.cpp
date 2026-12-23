@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include <QElapsedTimer>
 #include <QTest>
+#include <QUrl>
 
 #include "crashfix/LogScrub.h"
+#include "net/PasteUpload.h"
 
 // What has to be gone from a log before anyone sees, copies or uploads it, and what has to stay so the
 // log is still worth reading.
@@ -172,6 +174,18 @@ class LogScrubTest : public QObject {
         QCOMPARE(LogScrub::scrub(out, LogScrub::Known()), out);
         // on one's own screen they stay: they are what a connection problem is about
         QCOMPARE(LogScrub::hide(log, LogScrub::Known()), log);
+    }
+
+    // Read as a form, the body gives the log back letter for letter: a plus sign is no space, "%41" no "A".
+    void anUploadArrivesAsItWas()
+    {
+        const QString log = QStringLiteral("fabric-api 0.92.2+1.20.1 & 100% of a=b\n%41 %2B \u00fc");
+        QByteArray body = PasteUpload::formBody(log);
+        QVERIFY(body.startsWith("content="));
+        body = body.mid(8);
+        QVERIFY(!body.contains('&') && !body.contains('='));
+        body.replace('+', ' ');
+        QCOMPARE(QUrl::fromPercentEncoding(body), log);
     }
 
     void thisPcIsHidden()
