@@ -32,6 +32,10 @@ class LauncherScannerTest : public QObject {
 
         QTest::newRow("modern forge") << "1.20.1-forge-47.2.0" << "net.minecraftforge" << "47.2.0";
         QTest::newRow("old forge") << "1.12.2-forge-14.23.5.2860" << "net.minecraftforge" << "14.23.5.2860";
+        QTest::newRow("forge 1.7.10") << "1.7.10-Forge10.13.4.1614-1.7.10" << "net.minecraftforge" << "10.13.4.1614";
+        QTest::newRow("forge 1.8.9") << "1.8.9-forge1.8.9-11.15.1.2318-1.8.9" << "net.minecraftforge" << "11.15.1.2318";
+        QTest::newRow("forge 1.10") << "1.10-forge1.10-12.18.0.2000-1.10.0" << "net.minecraftforge" << "12.18.0.2000";
+        QTest::newRow("forge 1.12.2") << "1.12.2-forge1.12.2-14.23.5.2847" << "net.minecraftforge" << "14.23.5.2847";
         QTest::newRow("neoforge") << "neoforge-21.1.65" << "net.neoforged" << "21.1.65";
         QTest::newRow("fabric") << "fabric-loader-0.15.3-1.20.1" << "net.fabricmc.fabric-loader" << "0.15.3";
         QTest::newRow("quilt") << "quilt-loader-0.21.0-1.20.1" << "org.quiltmc.quilt-loader" << "0.21.0";
@@ -75,6 +79,37 @@ class LauncherScannerTest : public QObject {
         QCOMPARE(inst.loaderVersion, QString("47.2.20"));
         QCOMPARE(inst.gameDir, dir.path());
         QVERIFY(inst.excludes.contains("minecraftinstance.json"));
+    }
+
+    void test_curseforgeLoaderVersion_data()
+    {
+        QTest::addColumn<QByteArray>("loader");
+        QTest::addColumn<QString>("mcVersion");
+        QTest::addColumn<QString>("uid");
+        QTest::addColumn<QString>("version");
+
+        QTest::newRow("fabric") << QByteArray(R"({"name":"fabric-0.16.0-1.20.1","forgeVersion":"0.16.0","minecraftVersion":"1.20.1"})") << "1.20.1"
+                                << "net.fabricmc.fabric-loader" << "0.16.0";
+        QTest::newRow("fabric, name only") << QByteArray(R"({"name":"fabric-0.14.25-1.19.2"})") << "1.19.2" << "net.fabricmc.fabric-loader" << "0.14.25";
+        QTest::newRow("neoforge") << QByteArray(R"({"name":"neoforge-21.1.252","forgeVersion":"21.1.252"})") << "1.21.1" << "net.neoforged"
+                                  << "21.1.252";
+        QTest::newRow("forge 1.12.2") << QByteArray(R"({"name":"forge-14.23.5.2860"})") << "1.12.2" << "net.minecraftforge" << "14.23.5.2860";
+        QTest::newRow("twitch") << QByteArray(R"({"Name":"forge-10.13.4.1614"})") << "1.7.10" << "net.minecraftforge" << "10.13.4.1614";
+    }
+
+    void test_curseforgeLoaderVersion()
+    {
+        QFETCH(QByteArray, loader);
+        QFETCH(QString, mcVersion);
+        QFETCH(QString, uid);
+        QFETCH(QString, version);
+        QTemporaryDir dir;
+        QVERIFY(writeFile(FS::PathCombine(dir.path(), "minecraftinstance.json"),
+                          R"({"name":"Pack","gameVersion":")" + mcVersion.toUtf8() + R"(","baseModLoader":)" + loader + "}"));
+        const auto inst = parseCurseForgeInstance(dir.path());
+        QCOMPARE(inst.mcVersion, mcVersion);
+        QCOMPARE(inst.loaderUid, uid);
+        QCOMPARE(inst.loaderVersion, version);
     }
 
     void test_curseforgeVanilla()
