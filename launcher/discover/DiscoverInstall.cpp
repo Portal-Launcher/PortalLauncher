@@ -191,10 +191,30 @@ QString freeInstanceName(const QString& wanted, const QStringList& taken)
 
 QString updatedInstanceName(const QString& name, const QString& oldVersion, const QString& newVersion)
 {
-    // QString::replace with an empty needle puts the new text between every letter.
-    if (oldVersion.isEmpty() || newVersion.isEmpty() || !name.contains(oldVersion))
+    if (oldVersion.isEmpty() || newVersion.isEmpty())
         return name;
-    return QString(name).replace(oldVersion, newVersion);
+    const auto digitAt = [&name](qsizetype i) { return i >= 0 && i < name.size() && name.at(i).isDigit(); };
+    const auto letterAt = [&name](qsizetype i) { return i >= 0 && i < name.size() && name.at(i).isLetter(); };
+    const auto dotAt = [&name](qsizetype i) { return i >= 0 && i < name.size() && name.at(i) == QLatin1Char('.'); };
+    const auto whole = [&](qsizetype from, qsizetype to) {
+        // Only the v of "v1.2" may touch it: the 9 of "ATM9" is part of the name.
+        const bool v = from > 0 && name.at(from - 1).toLower() == QLatin1Char('v') && !letterAt(from - 2) && !digitAt(from - 2);
+        const bool before = digitAt(from - 1) || (dotAt(from - 1) && digitAt(from - 2)) || (letterAt(from - 1) && !v);
+        const bool after = digitAt(to) || letterAt(to) || (dotAt(to) && digitAt(to + 1));
+        return !before && !after;
+    };
+    QString out;
+    qsizetype done = 0;
+    qsizetype at = name.indexOf(oldVersion);
+    while (at >= 0) {
+        const qsizetype end = at + oldVersion.size();
+        if (whole(at, end)) {
+            out += name.mid(done, at - done) + newVersion;
+            done = end;
+        }
+        at = name.indexOf(oldVersion, end);
+    }
+    return out + name.mid(done);
 }
 
 FilesTask::FilesTask(QList<InstallStep> steps, const QString& gameVersion, const QString& loader)

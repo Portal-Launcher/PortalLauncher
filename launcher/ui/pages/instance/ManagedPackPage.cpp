@@ -23,6 +23,7 @@
 #include "InstanceTask.h"
 #include "Markdown.h"
 #include "StringUtils.h"
+#include "discover/DiscoverInstall.h"
 
 #include "ui/InstanceWindow.h"
 #include "ui/dialogs/CustomMessageBox.h"
@@ -563,7 +564,7 @@ void ManagedPackPage::updatePack(const QUrl& url, bool trusted, const QString& v
         extracted->setName(m_inst->name());
     } else {
         extracted->setOriginalName(m_inst->getManagedPackName(), versionName);
-        extracted->setName(m_inst->name().replace(m_inst->getManagedPackVersionName(), versionName));
+        extracted->setName(Discovery::updatedInstanceName(m_inst->name(), m_inst->getManagedPackVersionName(), versionName));
     }
     extracted->setGroup(APPLICATION->instances()->getInstanceGroup(m_inst->id()));
     extracted->setIcon(m_inst->iconKey());

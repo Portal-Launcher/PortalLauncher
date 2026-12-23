@@ -552,6 +552,13 @@ class DiscoverTest : public QObject {
         QCOMPARE(Discovery::updatedInstanceName(name, "1.1.0", "1.1.1"), name);
         QCOMPARE(Discovery::updatedInstanceName("Mangrove 1.1.0", "1.1.0", "1.1.1"), QString("Mangrove 1.1.1"));
         QCOMPARE(Discovery::updatedInstanceName("Mangrove 1.1.0", "1.1.0", ""), QString("Mangrove 1.1.0"));
+        // Only the version as a whole, wherever it stands.
+        QCOMPARE(Discovery::updatedInstanceName("ATM9 0.2.59", "0.2.59", "0.2.60"), QString("ATM9 0.2.60"));
+        QCOMPARE(Discovery::updatedInstanceName("ATM9 9", "9", "10"), QString("ATM9 10"));
+        QCOMPARE(Discovery::updatedInstanceName("Pack 1.20.1 v1", "1", "2"), QString("Pack 1.20.1 v2"));
+        QCOMPARE(Discovery::updatedInstanceName("1 (copy of 1)", "1", "2"), QString("2 (copy of 2)"));
+        QCOMPARE(Discovery::updatedInstanceName("Pack 11.2", "1.2", "1.3"), QString("Pack 11.2"));
+        QCOMPARE(Discovery::updatedInstanceName("Pack 1.2.5", "1.2", "1.3"), QString("Pack 1.2.5"));
     }
 
     // ---- a project page, part by part ----

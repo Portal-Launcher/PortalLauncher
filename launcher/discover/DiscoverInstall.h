@@ -155,6 +155,7 @@ QString freeInstanceName(const QString& wanted, const QStringList& taken);
 
 // An updated pack's instance name: the old version in it becomes the new one. A name without
 // the old version in it, or a pack that never had its version written down, stays as it is.
+// Only the version as a whole counts: the "1" of a pack is not the one in "1.20.1".
 QString updatedInstanceName(const QString& name, const QString& oldVersion, const QString& newVersion);
 
 }  // namespace Discovery
