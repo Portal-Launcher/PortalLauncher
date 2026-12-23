@@ -323,7 +323,15 @@ void UpdateRun::download(int at)
     if (build.browserOnly()) {
         item.state = QStringLiteral("browser");
         item.problem = QStringLiteral("browser");
-        QMetaObject::invokeMethod(this, [this] { settleIfIdle(); }, Qt::QueuedConnection);
+        // It took a place among the downloads and gives it back at once, or the ones behind it would never be started.
+        // Not from here: whoever hands out the places is still at it.
+        QMetaObject::invokeMethod(
+            this,
+            [this] {
+                pump();
+                settleIfIdle();
+            },
+            Qt::QueuedConnection);
         return;
     }
 
