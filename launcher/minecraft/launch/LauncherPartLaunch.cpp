@@ -58,8 +58,8 @@ LauncherPartLaunch::LauncherPartLaunch(LaunchTask* parent)
         static const QRegularExpression s_settingUser(".*Setting user.+", QRegularExpression::CaseInsensitiveOption);
         std::shared_ptr<QMetaObject::Connection> connection{ new QMetaObject::Connection };
         *connection =
-            connect(&m_process, &LoggedProcess::log, this, [connection](const QStringList& lines, [[maybe_unused]] MessageLevel level) {
-                qDebug() << lines;
+            connect(&m_process, &LoggedProcess::log, this, [this, connection](const QStringList& lines, [[maybe_unused]] MessageLevel level) {
+                qDebug().noquote() << m_parent->censorPrivateInfo(lines.join(QLatin1Char('\n')));
                 if (lines.filter(s_settingUser).length() != 0) {
                     APPLICATION->closeInterface();
                     disconnect(*connection);
@@ -150,7 +150,7 @@ void LauncherPartLaunch::executeTask()
 #endif
     args << "org.prismlauncher.EntryPoint";
 
-    qDebug() << args.join(' ');
+    qDebug().noquote() << m_parent->censorPrivateInfo(args.join(' '));
 
     QString wrapperCommandStr = instance->getWrapperCommand().trimmed();
     if (!wrapperCommandStr.isEmpty()) {
