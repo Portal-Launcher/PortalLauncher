@@ -352,12 +352,14 @@ class LaunchEndingTest : public QObject {
     {
         Rig rig;
         auto* own = rig.instance->settings();
-        const QString found = rig.root.filePath("found/java");
-        const QString picked = rig.root.filePath("picked/java");
+        // Windows goes by the name and the others by the permission.
+        const QString found = rig.root.filePath("found/java.exe");
+        const QString picked = rig.root.filePath("picked/java.exe");
         for (const QString& path : { found, picked }) {
             QVERIFY(QDir().mkpath(QFileInfo(path).absolutePath()));
             QFile file(path);
             QVERIFY(file.open(QIODevice::WriteOnly));
+            QVERIFY(file.setPermissions(file.permissions() | QFileDevice::ExeOwner | QFileDevice::ExeUser));
         }
 
         // Portal picks the Java, and has not yet.
@@ -371,6 +373,10 @@ class LaunchEndingTest : public QObject {
         // The player picks one for every instance: this one never had one of its own.
         rig.settings->set("AutomaticJavaSwitch", false);
         QCOMPARE(rig.instance->startJava().path, found);
+        // One that is gone takes the place of none.
+        rig.settings->set("JavaPath", rig.root.filePath("gone/java.exe"));
+        QCOMPARE(rig.instance->startJava().path, found);
+        QVERIFY(!rig.instance->startJava().letGo);
         rig.settings->set("JavaPath", picked);
         QCOMPARE(rig.instance->startJava().path, picked);
         QVERIFY(rig.instance->startJava().letGo);

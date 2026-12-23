@@ -53,6 +53,7 @@
 #include "JavaCommon.h"
 #include "MMCTime.h"
 #include "Version.h"
+#include "java/JavaCare.h"
 #include "java/JavaVersion.h"
 
 #include "launch/LaunchTask.h"
@@ -668,11 +669,21 @@ MinecraftInstance::StartJava MinecraftInstance::startJava()
         const bool given = held && !(byPortal && path == picked);
         return { given && QFileInfo::exists(path) ? path : QString(), false };
     }
-    // The Java picked in the settings is for every instance nobody gave one. While none is picked there, the one Portal
-    // chose goes on doing its work.
-    if (held && byPortal && !picked.isEmpty() && path != picked)
-        return { picked, true };
-    return { path, false };
+    if (!held || !byPortal || path == picked)
+        return { path, false };
+    // The Java picked in the settings is for every instance nobody gave one. While none is there, the one Portal chose goes
+    // on doing its work.
+    const QString program = FS::ResolveExecutable(picked);
+    if (program.isEmpty())
+        return { path, false };
+    // Neither is a Java that works given up for one the game would refuse. Before the metadata is loaded the profile may not
+    // say which those are; the start asks again after it.
+    if (!own->get("IgnoreJavaCompatibility").toBool() && !FS::ResolveExecutable(path).isEmpty()) {
+        const auto profile = getPackProfile()->getProfile();
+        if (profile && JavaCare::isWrongFor(program, profile->getCompatibleJavaMajors()))
+            return { path, false };
+    }
+    return { picked, true };
 }
 
 QStringList MinecraftInstance::javaArguments(bool* heapLowered)

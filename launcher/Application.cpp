@@ -2385,7 +2385,7 @@ void Application::messageReceived(const QByteArray& message)
         if (started)
             tell(Cli::Ok, {}, instance);
         else
-            tell(Cli::Failed, QStringLiteral("%1 cannot be started right now.").arg(instance->name()), instance);
+            tell(Cli::Failed, QStringLiteral("%1 cannot be started right now.").arg(instance->name()) + (why.isEmpty() ? QString() : QLatin1Char(' ') + why), instance);
     } else if (command == "release") {
         QString reply;
         const bool released = releaseWarm(received.args["id"], &reply);
@@ -2467,13 +2467,19 @@ bool Application::launch(MinecraftInstance* instance,
     const bool asked = why != nullptr;
     if (!why)
         why = &ignored;
+    const auto refuse = [this, instance, asked, why](const QString& reason) {
+        *why = reason;
+        if (!asked)
+            QMessageBox::warning(m_mainWindow, tr("%1 can't be started yet").arg(instance->name()), reason);
+        return false;
+    };
     if (m_updateRunning) {
         qDebug() << "Cannot launch instances while an update is running. Please try again when updates are completed.";
-        *why = tr("Portal is updating itself. Play once that is done.");
+        return refuse(tr("Portal is updating itself. Play once that is done."));
     } else if (FolderMove::underWay()) {
         // The game would write to a folder that is being copied.
         qWarning() << "Not starting" << instance->name() << "while the instance folder is being moved.";
-        *why = tr("Your instances are being moved. Play once that is done.");
+        return refuse(tr("Your instances are being moved. Play once that is done."));
     } else if (m_beingStarted.contains(instance->id()) || (instance->launchController() && !instance->isRunning())) {
         // A second press while the first is still on its way, or asking something. That one goes on, and this one has
         // nothing to add: a start in its place would take away the one that is at work.
@@ -2488,8 +2494,8 @@ bool Application::launch(MinecraftInstance* instance,
         // updated, pulled over or pushed to friends. A search left behind has its mods switched back on here.
         const bool test = ModHold::live(instance->instanceRoot());
         if (!test) {
-            if (*why = InstanceReady::unsettled(instance); !why->isEmpty())
-                return false;
+            if (const QString left = InstanceReady::unsettled(instance); !left.isEmpty())
+                return refuse(left);
         }
         // Managed packs: when the instance opted in, offer the already-detected
         // pack update right before playing. Declining or failing never blocks
@@ -2524,12 +2530,6 @@ bool Application::launch(MinecraftInstance* instance,
         // Shared instances: joined packs pull the owner's latest changes right
         // before launch; owners with auto-push publish their changes. Failures
         // never block playing what is whole, and nothing runs when signed out.
-        const auto refuse = [this, instance, asked, why](const QString& reason) {
-            *why = reason;
-            if (!asked)
-                QMessageBox::warning(m_mainWindow, tr("%1 can't be started yet").arg(instance->name()), reason);
-            return false;
-        };
         if (const QString half = InstanceReady::whole(instance); !half.isEmpty())
             return refuse(half);
         if (!test && ModrinthShared::isSignedIn()) {
@@ -2564,17 +2564,18 @@ bool Application::launch(MinecraftInstance* instance,
                 }
             }
         }
-        return startController(instance, mode, std::move(targetToJoin), std::move(accountToUse), offlineName, warm, false, why) != nullptr;
+        QString reason;
+        if (startController(instance, mode, std::move(targetToJoin), std::move(accountToUse), offlineName, warm, false, &reason))
+            return true;
+        return refuse(reason);
     } else if (instance->isRunning()) {
         showInstanceWindow(instance, "console");
         return true;
     } else if (instance->canEdit()) {
         showInstanceWindow(instance);
         return true;
-    } else {
-        *why = tr("Its version files need repairing first.");
     }
-    return false;
+    return refuse(tr("Its version files need repairing first."));
 }
 
 LaunchController* Application::startController(MinecraftInstance* instance,
