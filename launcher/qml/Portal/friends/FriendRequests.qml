@@ -16,6 +16,10 @@ Column {
     property int limit: 3
     property bool expanded: false
 
+    // On a Portal account somebody has a face and a page: who is asking can be looked at before saying yes.
+    property bool portal: false
+    signal opened(string id, string name)
+
     readonly property int total: Friends.requests.length + Friends.outgoing.length
     readonly property var rows: {
         const all = Friends.requests.map(r => ({ incoming: true, person: r })).concat(Friends.outgoing.map(r => ({ incoming: false, person: r })))
@@ -35,6 +39,8 @@ Column {
         property string status
         property color statusColor: Theme.textMuted
         property bool quiet: false
+        property string uuid: ""
+        signal opened()
         default property alias buttons: buttonRow.data
 
         // The hover reaches past the column, so a face stands right under the heading.
@@ -44,7 +50,15 @@ Column {
 
         HoverHandler {
             id: hover
+            cursorShape: line.uuid.length > 0 ? Qt.PointingHandCursor : Qt.ArrowCursor
         }
+        TapHandler {
+            enabled: line.uuid.length > 0
+            onTapped: line.opened()
+        }
+        activeFocusOnTab: uuid.length > 0
+        Keys.onReturnPressed: if (uuid.length > 0) opened()
+        Keys.onEnterPressed: if (uuid.length > 0) opened()
 
         Rectangle {
             anchors.fill: parent
@@ -63,6 +77,8 @@ Column {
             size: 42
             name: line.name
             image: line.avatar
+            bust: line.uuid.length > 0
+            minecraftUuid: line.uuid
             opacity: line.quiet ? 0.7 : 1
         }
         Label {
@@ -90,6 +106,10 @@ Column {
             anchors.verticalCenter: parent.verticalCenter
             spacing: 6
         }
+        FocusRing {
+            visible: line.activeFocus
+            ringRadius: Theme.radius
+        }
     }
 
     SectionHeading {
@@ -109,13 +129,17 @@ Column {
             readonly property var person: modelData.person
 
             name: person.name
+            objectName: "request-" + person.userId
             avatar: String(person.avatar)
+            uuid: block.portal ? person.userId : ""
+            onOpened: block.opened(person.userId, person.name)
             // Short, so the name and both buttons fit the narrow column.
             status: modelData.incoming ? qsTr("Asked %1").arg(Social.ago(person.sentAt)) : qsTr("You asked %1").arg(Social.ago(person.sentAt))
             statusColor: modelData.incoming ? Theme.textMuted : Theme.textDim
             quiet: !modelData.incoming
 
-            Accessible.role: Accessible.ListItem
+            Accessible.role: uuid.length > 0 ? Accessible.Button : Accessible.ListItem
+            Accessible.onPressAction: if (uuid.length > 0) opened()
             Accessible.name: modelData.incoming ? qsTr("%1 wants to be friends").arg(person.name) : qsTr("Request sent to %1").arg(person.name)
 
             // In the narrow column Decline is a cross, so the name and when they asked keep their room.

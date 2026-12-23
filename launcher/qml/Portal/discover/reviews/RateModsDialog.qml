@@ -24,9 +24,10 @@ Dialog {
                 continue
             seen[it.favoriteKey] = true
             const hit = { id: it.favoriteKey, type: it.kind === "shaderpack" ? "shader" : it.kind }
-            mods.push({ hit: hit, name: it.name, icon: String(it.icon), author: it.author, rated: Reviews.mine(hit).answer > 0 })
+            mods.push({ hit: hit, name: it.name, icon: String(it.icon), author: it.author, rated: Reviews.mine(hit).answer > 0, helper: it.neededByCount > 0 })
         }
-        mods.sort((a, b) => a.rated === b.rated ? a.name.localeCompare(b.name) : a.rated ? 1 : -1)
+        // What is only there because other mods need it comes after what they chose themselves.
+        mods.sort((a, b) => a.rated !== b.rated ? (a.rated ? 1 : -1) : a.helper !== b.helper ? (a.helper ? 1 : -1) : a.name.localeCompare(b.name))
         pack = packHit
         typed = ""
         field.clear()

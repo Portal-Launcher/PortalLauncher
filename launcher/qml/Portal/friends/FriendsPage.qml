@@ -713,10 +713,17 @@ Item {
                 x: 10
                 anchors.verticalCenter: parent.verticalCenter
                 size: 22
-                name: page.portal ? Together.name : (Friends.me.name || "")
-                image: !page.portal && Friends.me.avatar ? String(Friends.me.avatar) : ""
-                minecraftUuid: page.portal ? Together.uuid : ""
-                bust: page.portal
+                visible: !page.portal
+                name: Friends.me.name || ""
+                image: Friends.me.avatar ? String(Friends.me.avatar) : ""
+            }
+            PersonFace {
+                x: 10
+                anchors.verticalCenter: parent.verticalCenter
+                size: 22
+                visible: page.portal
+                name: Together.name
+                uuid: Together.uuid
             }
 
             Menu {
@@ -926,6 +933,8 @@ Item {
         model: view.rows
         reuseItems: true
         cacheBuffer: 400
+        // A friend beside another counts as standing under them: the last line in view must have all of its friends.
+        displayMarginEnd: page.columns > 1 ? page.cellHeight : 0
         boundsBehavior: Flickable.StopAtBounds
         activeFocusOnTab: true
         focus: true
@@ -1544,6 +1553,8 @@ Item {
             FriendRequests {
                 width: railColumn.width
                 primaryId: page.requestPrimary
+                portal: page.portal
+                onOpened: (id, name) => page.navigate("person", { id: id, name: name })
             }
 
             UpForGame {

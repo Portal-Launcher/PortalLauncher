@@ -27,8 +27,10 @@ Column {
 
     Flow {
         id: line
-        width: parent.width
-        spacing: 26
+        // Far apart beside each other, close when they wrap: the room between two stands inside each one.
+        readonly property int apart: 24
+        width: parent.width + apart
+        spacing: 2
         visible: people.count > 0 || things.count > 0
 
         Repeater {
@@ -50,7 +52,7 @@ Column {
                 required property var modelData
                 readonly property bool opens: facts.own && modelData.key !== "friends"
                 objectName: "personCount-" + modelData.key
-                width: number.implicitWidth + 7 + word.implicitWidth
+                width: number.implicitWidth + 7 + word.implicitWidth + line.apart
                 height: 30
                 activeFocusOnTab: opens
 
@@ -91,7 +93,7 @@ Column {
                     enabled: count.opens
                     onTapped: count.open()
                 }
-                FocusRing { visible: count.activeFocus; anchors.margins: -5 }
+                FocusRing { visible: count.activeFocus; anchors.margins: -5; anchors.rightMargin: line.apart - 5 }
             }
         }
         Repeater {
@@ -119,7 +121,7 @@ Column {
                 required property var modelData
                 objectName: "personFact-" + modelData.key
                 readonly property int lead: modelData.icon.length > 0 ? 22 : 0
-                width: Math.min(lead + thingText.implicitWidth, line.width)
+                width: Math.min(lead + thingText.implicitWidth + line.apart, line.width)
                 height: 30
                 Icon {
                     visible: thing.lead > 0
@@ -131,7 +133,7 @@ Column {
                 Label {
                     id: thingText
                     x: thing.lead
-                    width: parent.width - x
+                    width: parent.width - x - line.apart
                     y: facts.lineY - baselineOffset
                     text: thing.modelData.text
                     textFormat: Text.PlainText

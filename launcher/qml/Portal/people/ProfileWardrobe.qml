@@ -29,6 +29,10 @@ Item {
     readonly property var light: look && look.file.length > 0 && People.light ? People.light(look.file) : ({})
     readonly property color keyLight: light.key ? light.key : page.keyLight
 
+    // How far the page is past the top of this, and how high the page is.
+    property real scrolled: 0
+    property real roomHigh: 900
+
     signal changed()
 
     function show(key) {
@@ -75,8 +79,11 @@ Item {
 
     Item {
         id: stage
+        // Beside a long list it stays in view, so a cape picked at the bottom is seen on them.
+        y: place.wide ? Math.max(0, Math.min(place.scrolled + Math.min(84, place.roomHigh - height - 24), lists.height - height)) : 0
         width: place.wide ? Math.round(Math.min(440, place.width * 0.38)) : place.width
-        height: place.wide ? 600 : 500
+        // In a small window the buttons under them must be there without scrolling far.
+        height: place.wide ? 600 : Math.max(400, Math.min(500, place.roomHigh * 0.68))
 
         // Calm: their own picture, far out of focus and dark, so nothing competes with the clothes.
         Item {
@@ -365,8 +372,9 @@ Item {
                     ProfileCape {
                         required property var modelData
                         objectName: "wardrobeCape-" + modelData.hash
-                        width: 104
-                        height: 156
+                        width: 124
+                        height: 172
+                        large: true
                         hash: modelData.hash
                         name: modelData.name || qsTr("A cape")
                         on: place.cape === modelData.hash
@@ -387,6 +395,7 @@ Item {
             player: place.player
             said: place.page.names
             current: place.who
+            byMonth: place.page.stranger
         }
     }
 
