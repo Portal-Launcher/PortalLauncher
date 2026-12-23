@@ -146,7 +146,7 @@ Item {
                     compact: sidebar.compact
                     current: sidebar.currentIndex === index
                     badge: modelData.page === "library" && Library.count > 0 ? String(Library.count) : ""
-                    onClicked: modelData.page === "profile" ? account.press() : sidebar.navigate(modelData.page)
+                    onClicked: modelData.page === "profile" ? account.pressProfile() : sidebar.navigate(modelData.page)
                 }
             }
         }
@@ -324,6 +324,14 @@ Item {
                     sidebar.profileRequested()
                 else
                     sidebar.accountRequested()
+            }
+            // The menu's own entry. A profile there is stays the place it leads to, also while Portal cannot be
+            // reached: the page says so and tries again.
+            function pressProfile() {
+                if (!needsSignIn && People.myId.length > 0)
+                    sidebar.profileRequested()
+                else
+                    press()
             }
 
             Accessible.role: Accessible.Button

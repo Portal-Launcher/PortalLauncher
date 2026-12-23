@@ -45351,8 +45351,8 @@ Bist du sicher?</numerusform>
         <translation>Akzentfarbe</translation>
     </message>
     <message>
-        <source>The color of the main button, selection and focus.</source>
-        <translation>Die Farbe von Hauptschaltfläche, Auswahl und Fokus.</translation>
+        <source>The color of buttons, selection and focus. Buttons can be a little deeper.</source>
+        <translation>Die Farbe von Schaltflächen, Auswahl und Fokus. Schaltflächen können etwas dunkler sein.</translation>
     </message>
     <message>
         <source>Portal violet</source>

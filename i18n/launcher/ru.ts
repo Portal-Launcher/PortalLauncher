@@ -45663,8 +45663,8 @@ Are you sure?</source>
         <translation>Цвет акцента</translation>
     </message>
     <message>
-        <source>The color of the main button, selection and focus.</source>
-        <translation>Цвет главной кнопки, выделения и фокуса.</translation>
+        <source>The color of buttons, selection and focus. Buttons can be a little deeper.</source>
+        <translation>Цвет кнопок, выделения и фокуса. Кнопки могут быть немного темнее.</translation>
     </message>
     <message>
         <source>Portal violet</source>
