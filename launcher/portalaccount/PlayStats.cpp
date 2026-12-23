@@ -1514,11 +1514,12 @@ void PlayStats::mark()
         m_marks.stop();
 }
 
-void PlayStats::recoverStarts(const QString& account)
+bool PlayStats::recoverStarts(const QString& account)
 {
     QJsonObject open = m_service->box().note(account, openStartsNote()).toObject();
     if (open.isEmpty())
-        return;
+        return false;
+    bool counted = false;
     // When this PC came on: a game from before that went down with it.
     const auto on = static_cast<double>(m_wall() - m_passed());
     for (const QString& id : open.keys()) {
@@ -1531,18 +1532,23 @@ void PlayStats::recoverStarts(const QString& account)
             one.insert(QStringLiteral("ended"), QStringLiteral("down"));
         m_ledger->start(account, one);
         m_ledger->step(account, QStringLiteral("up"));
+        counted = counted || helps(account);
     }
     m_service->box().setNote(account, openStartsNote(), open.isEmpty() ? QJsonValue() : QJsonValue(open));
+    return counted;
 }
 
 void PlayStats::recover(const QString& account)
 {
     if (account.isEmpty())
         return;
-    recoverStarts(account);
+    const bool started = recoverStarts(account);
     QJsonObject open = m_service->box().note(account, openNote()).toObject();
-    if (open.isEmpty())
+    if (open.isEmpty()) {
+        if (started)
+            m_later->gameEnded(account, false);
         return;
+    }
     QJsonArray waiting = m_service->box().note(account, waitingNote()).toArray();
     bool kept = false;
     for (const QString& key : open.keys()) {
@@ -1567,8 +1573,9 @@ void PlayStats::recover(const QString& account)
     if (kept)
         m_service->box().setNote(account, waitingNote(), waiting);
     m_service->box().setNote(account, openNote(), open.isEmpty() ? QJsonValue() : QJsonValue(open));
-    if (kept)
-        m_later->nudge();
+    // It ended while Portal was closed, or with it. However many did, they are one reason for a round.
+    if (kept || started)
+        m_later->gameEnded(account, false);
 }
 
 void PlayStats::forget()
@@ -1666,9 +1673,13 @@ void PlayStats::stopped(const QString& instanceId, bool crashed, const QString& 
     const bool help = helps(account);
     if (!run.up && help && !stoppedAt.isEmpty()) {
         // What a start needs of this PC, not a download that broke off or somebody who changed their mind.
-        if (QStringList{ QStringLiteral("java"), QStringLiteral("memory"), QStringLiteral("crash"), QStringLiteral("other") }.contains(stoppedAt))
+        const bool failed = QStringList{ QStringLiteral("java"), QStringLiteral("memory"), QStringLiteral("crash"), QStringLiteral("other") }.contains(stoppedAt);
+        if (failed)
             countStart(run, QStringLiteral("failed"), 0);
         m_ledger->stoppedAt(account, stoppedAt);
+        // Nobody got to play: told as soon as a crash is.
+        if (failed)
+            m_later->gameEnded(account, true);
     }
     if (!run.up || (!year && !help))
         return;
@@ -1738,7 +1749,12 @@ void PlayStats::stopped(const QString& instanceId, bool crashed, const QString& 
             waiting.removeFirst();
         m_service->box().setNote(account, waitingNote(), waiting);
     }
-    m_later->nudge();
+    // With nothing kept of it, it is no reason for a round of its own. Without a yes to helping, a crash takes as long
+    // as any other game: coming sooner would tell what the session leaves out.
+    if (kept || help)
+        m_later->gameEnded(account, help && session.crashed());
+    else
+        m_later->nudge();
     if (!year && !alone)
         return;
 
@@ -1748,6 +1764,7 @@ void PlayStats::stopped(const QString& instanceId, bool crashed, const QString& 
     // somebody else's numbers.
     const int began = QDateTime::fromMSecsSinceEpoch(run.start).date().year();
     const QString player = year && !run.launch.player.isEmpty() && plain(run.launch.player) == plain(account) ? account : QString();
+    m_later->reading(true);
     auto* reading = new QFutureWatcher<Afterwards>(this);
     connect(reading, &QFutureWatcher<Afterwards>::finished, this, [this, reading, run, account, began, instanceId, kept, alone, played, until] {
         reading->deleteLater();
@@ -1770,6 +1787,7 @@ void PlayStats::stopped(const QString& instanceId, bool crashed, const QString& 
             if (run.launch.agent && onServer && (counted || (allNamed && played >= kServerCounted)) && helps(account))
                 m_ledger->amendStart(account, run.startId, QJsonObject{ { QStringLiteral("server"), counted } });
         }
+        m_later->reading(false);
     });
     reading->setFuture(QtConcurrent::run(lookAfterwards, run.root, player, since, until, session.crashed(), run.launch.modList));
 }

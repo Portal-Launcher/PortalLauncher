@@ -191,7 +191,7 @@ class PlayStats : public QObject {
     void addSections();
     void recover(const QString& account);
     // The starts the last run of the launcher left open, each counted once.
-    void recoverStarts(const QString& account);
+    bool recoverStarts(const QString& account);
     // What waits of the player's year, and of helping make Portal better.
     void dropYear(const QString& account);
     void dropHelp(const QString& account);
