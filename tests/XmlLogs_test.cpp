@@ -206,10 +206,20 @@ class XmlLogParseTest : public QObject {
             << QStringList{ R"(  <log4j:Event)", R"(      logger="fqq" timestamp="1745005150596" level="INFO" thread="Render thread">)",
                             R"(    <log4j:Message><![CDATA[Setting user: Ryexandrite]]></log4j:Message>)", R"(  </log4j:Event>)" }
             << QStringList{ "Setting user: Ryexandrite" };
-        QTest::newRow("event preceded by text")
+        // log4j begins an event on a line of its own. In the middle of one it is something said in the chat.
+        QTest::newRow("event in the middle of a line")
             << QStringList{ R"(stray output <log4j:Event logger="fqq" timestamp="1745005150596" level="INFO" thread="Render thread">)"
                             R"(<log4j:Message><![CDATA[Setting user: Ryexandrite]]></log4j:Message></log4j:Event>)" }
-            << QStringList{ "stray output ", "Setting user: Ryexandrite" };
+            << QStringList{ R"(stray output <log4j:Event logger="fqq" timestamp="1745005150596" level="INFO" thread="Render thread">)"
+                            R"(<log4j:Message><![CDATA[Setting user: Ryexandrite]]></log4j:Message></log4j:Event>)" };
+        QTest::newRow("event said in the chat")
+            << QStringList{ "[21:16:07] [Render thread/INFO]: [CHAT] <Ann> <log4j:Event >", "[21:16:08] [Render thread/INFO]: next" }
+            << QStringList{ "[21:16:07] [Render thread/INFO]: [CHAT] <Ann> <log4j:Event >", "[21:16:08] [Render thread/INFO]: next" };
+        QTest::newRow("event with broken xml")
+            << QStringList{ "  <log4j:Event logger=\"fqq\">", "salt & pepper", "unrelated" }
+            << QStringList{ "<log4j:Event logger=\"fqq\">", "salt & pepper", "unrelated" };
+        QTest::newRow("event without a message") << QStringList{ R"(<log4j:Event logger="fqq" timestamp="1"></log4j:Event>)", "unrelated" }
+                                                 << QStringList{ "unrelated" };
     }
 
     void parseAngleBrackets()
@@ -218,6 +228,30 @@ class XmlLogParseTest : public QObject {
         QFETCH(QStringList, messages);
 
         QCOMPARE(parseMessages(lines), messages);
+    }
+
+    // An event that never ends does not hold the log back for ever.
+    void anEventWithoutAnEndIsLetGo()
+    {
+        LogParser parser;
+        QStringList out;
+        const auto feed = [&parser, &out](const QString& line) {
+            parser.appendLine(line);
+            for (const auto& item : parser.parseAvailable()) {
+                if (std::holds_alternative<LogParser::PlainText>(item)) {
+                    out.append(std::get<LogParser::PlainText>(item).message);
+                }
+            }
+        };
+        const QString filler(1000, 'a');
+        feed("<log4j:Event >");
+        QVERIFY(out.isEmpty());
+        for (int i = 0; i < 200; i++) {
+            feed(filler);
+        }
+        QCOMPARE(out.length(), 201);
+        QCOMPARE(out.first(), QString("<log4j:Event >"));
+        QCOMPARE(out.last(), filler);
     }
 
    private:
