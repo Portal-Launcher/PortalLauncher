@@ -35347,6 +35347,18 @@ Ce journal sera envoyé vers votre %2 si possible&#x202f;; dans le cas contraire
         <translation>les amis que vous laissez entrer dans votre monde savent quels mods il utilise</translation>
     </message>
     <message>
+        <source>Get early versions here too?</source>
+        <translation>Des versions en avance ici aussi ?</translation>
+    </message>
+    <message>
+        <source>Your other PC gets them already.</source>
+        <translation>Votre autre PC les reçoit déjà.</translation>
+    </message>
+    <message>
+        <source>Turn on</source>
+        <translation>Activer</translation>
+    </message>
+    <message>
         <source>This PC shares less than your account does</source>
         <translation>Ce PC partage moins que votre compte</translation>
     </message>
@@ -35357,14 +35369,6 @@ Ce journal sera envoyé vers votre %2 si possible&#x202f;; dans le cas contraire
     <message>
         <source>Do the same here</source>
         <translation>Faire de même ici</translation>
-    </message>
-    <message>
-        <source>You turned on early versions of Portal on another PC</source>
-        <translation>Vous avez activé des versions en avance de Portal sur un autre PC</translation>
-    </message>
-    <message>
-        <source>This PC keeps its own choice unless you say otherwise.</source>
-        <translation>Ce PC garde son propre choix, sauf avis contraire de votre part.</translation>
     </message>
     <message>
         <source>The website could not be opened</source>

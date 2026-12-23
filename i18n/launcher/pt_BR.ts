@@ -35347,6 +35347,18 @@ Tem certeza?</translation>
         <translation>os amigos que você deixa entrar no seu mundo ficam sabendo quais mods ele usa</translation>
     </message>
     <message>
+        <source>Get early versions here too?</source>
+        <translation>Versões antecipadas aqui também?</translation>
+    </message>
+    <message>
+        <source>Your other PC gets them already.</source>
+        <translation>Seu outro PC já recebe.</translation>
+    </message>
+    <message>
+        <source>Turn on</source>
+        <translation>Ligar</translation>
+    </message>
+    <message>
         <source>This PC shares less than your account does</source>
         <translation>Este PC compartilha menos do que sua conta</translation>
     </message>
@@ -35357,14 +35369,6 @@ Tem certeza?</translation>
     <message>
         <source>Do the same here</source>
         <translation>Fazer o mesmo aqui</translation>
-    </message>
-    <message>
-        <source>You turned on early versions of Portal on another PC</source>
-        <translation>Você ligou versões antecipadas do Portal em outro PC</translation>
-    </message>
-    <message>
-        <source>This PC keeps its own choice unless you say otherwise.</source>
-        <translation>Este PC mantém a própria escolha, a menos que você diga o contrário.</translation>
     </message>
     <message>
         <source>The website could not be opened</source>

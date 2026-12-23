@@ -35090,6 +35090,18 @@ Are you sure?</source>
         <translation>내 세계에 들여보낸 친구에게 사용 중인 모드 공개</translation>
     </message>
     <message>
+        <source>Get early versions here too?</source>
+        <translation>여기서도 미리 보기 버전을 쓸까요?</translation>
+    </message>
+    <message>
+        <source>Your other PC gets them already.</source>
+        <translation>다른 PC에서는 이미 쓰고 있어요.</translation>
+    </message>
+    <message>
+        <source>Turn on</source>
+        <translation>켜기</translation>
+    </message>
+    <message>
         <source>This PC shares less than your account does</source>
         <translation>이 PC는 계정보다 적게 공유해요</translation>
     </message>
@@ -35100,14 +35112,6 @@ Are you sure?</source>
     <message>
         <source>Do the same here</source>
         <translation>여기도 똑같이</translation>
-    </message>
-    <message>
-        <source>You turned on early versions of Portal on another PC</source>
-        <translation>다른 PC에서 Portal 미리 보기 버전을 켰어요</translation>
-    </message>
-    <message>
-        <source>This PC keeps its own choice unless you say otherwise.</source>
-        <translation>따로 바꾸지 않으면 이 PC의 설정은 그대로예요.</translation>
     </message>
     <message>
         <source>The website could not be opened</source>

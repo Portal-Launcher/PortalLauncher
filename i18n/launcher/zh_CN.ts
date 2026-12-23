@@ -35089,6 +35089,18 @@ Are you sure?</source>
         <translation>你允许进入世界的好友会得知其中使用了哪些 Mod</translation>
     </message>
     <message>
+        <source>Get early versions here too?</source>
+        <translation>这里也用抢先版本？</translation>
+    </message>
+    <message>
+        <source>Your other PC gets them already.</source>
+        <translation>你的另一台电脑已经在用了。</translation>
+    </message>
+    <message>
+        <source>Turn on</source>
+        <translation>打开</translation>
+    </message>
+    <message>
         <source>This PC shares less than your account does</source>
         <translation>这台电脑分享的比你的账户少</translation>
     </message>
@@ -35099,14 +35111,6 @@ Are you sure?</source>
     <message>
         <source>Do the same here</source>
         <translation>这里也这样设置</translation>
-    </message>
-    <message>
-        <source>You turned on early versions of Portal on another PC</source>
-        <translation>你在另一台电脑上打开了 Portal 的抢先版本</translation>
-    </message>
-    <message>
-        <source>This PC keeps its own choice unless you say otherwise.</source>
-        <translation>除非你另有决定，这台电脑会保持自己的选择。</translation>
     </message>
     <message>
         <source>The website could not be opened</source>
