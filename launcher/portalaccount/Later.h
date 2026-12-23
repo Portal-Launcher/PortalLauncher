@@ -50,6 +50,8 @@ class Later : public QObject {
     // A game of this account ended and what is known of it waits in its section: a round goes soon. Remembered over a
     // restart, so a game that ended as Portal closed goes soon after Portal is opened again.
     void gameEnded(const QString& account, bool crashed);
+    // Nothing of this account's games is told any more, not even when they ended.
+    void forgetGames(const QString& account);
     // What a game left behind (a crash's cause, its worlds) is being read, or no longer. Called in pairs. A round that
     // goes only because a game ended waits for it: what was sent already cannot be added to.
     void reading(bool on);
@@ -104,6 +106,8 @@ class Later : public QObject {
     bool m_rest = false;
     // How many games that ended are being read.
     int m_reading = 0;
+    // The time noted for a game when the round that is out left.
+    qint64 m_gameOut = 0;
     qint64 m_plannedAt = -1;
     std::function<qint64()> m_now;
     int m_spreadFrom = 15 * 1000;

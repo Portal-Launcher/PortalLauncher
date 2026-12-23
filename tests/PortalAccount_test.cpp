@@ -3,6 +3,7 @@
 #include <QCryptographicHash>
 #include <QDateTime>
 #include <QDir>
+#include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
 #include <QJsonArray>
@@ -3406,10 +3407,26 @@ class PortalAccountTest : public QObject {
         at.later.setSpread(1000, 1000);
         at.ends("a", true);
         at.later.hearPace(QJsonObject{ { "level", "hold" }, { "until", static_cast<double>(at.now + 1000) } });
+        QElapsedTimer passed;
+        passed.start();
         at.now += 1000;
-        QTest::qWait(1200);
-        QCOMPARE(at.sent(), 0);
         QTRY_COMPARE(at.sent(), 1);
+        // The time it named and the spread. A slow PC can only make it more.
+        QVERIFY2(passed.elapsed() >= 1700, qPrintable(QString::number(passed.elapsed())));
+    }
+
+    // Once it is due, clicking around in Portal does not put it off again and again.
+    void isNotPutOffByWhatElseHappens()
+    {
+        QTemporaryDir dir;
+        Rounds at(dir.filePath("box.json"));
+        at.later.setSpread(300, 300);
+        at.ends("a", true);
+        for (int i = 0; i < 60 && at.sent() == 0; ++i) {
+            QTest::qWait(50);
+            at.later.nudge();
+        }
+        QCOMPARE(at.sent(), 1);
     }
 
     void triesAGameAgainAfterAFailedRound()
@@ -3508,10 +3525,21 @@ class PortalAccountTest : public QObject {
         at.wait(PortalAccount::Later::kAfterGame);
         QTRY_COMPARE(at.sent(), 2);
         QCOMPARE(at.account.bundles.at(1).value("plays").toArray().at(0).toObject().value("id").toString(), QString("b"));
+        QTRY_VERIFY(at.plays.isEmpty());
+
+        // A crash while one is out, and then an ordinary game: the crash is not made to wait for it.
+        at.wait(2 * Rounds::kHour);
+        at.plays.append(QJsonObject{ { "id", "other" } });
+        at.later.sendNow();
+        QCOMPARE(at.sent(), 3);
+        at.ends("c", true);
+        at.ends("d");
+        QTRY_COMPARE(at.sent(), 4);
+        QCOMPARE(at.account.bundles.at(3).value("plays").toArray().size(), 2);
     }
 
-    // From the game itself: a crash goes as soon as its files are read, a game that was closed after a minute, and one
-    // nobody may learn the crash of is no sooner than any other.
+    // From the game itself: a crash goes as soon as its files are read, a game that was closed after a minute. When it
+    // comes does not say what is left out: that it crashed, or without the year how long was played.
     void tellsHowAGameEndedSoon()
     {
         QTemporaryDir dir;
@@ -3521,6 +3549,7 @@ class PortalAccountTest : public QObject {
         game.name = "Cobblestone Nights";
         game.minecraft = "1.21.1";
         int box = 0;
+        bool readFirst = false;
         // When the round for one game is planned, from its end; -1 for none at all.
         const auto after = [&](bool year, const QJsonValue& help, bool crashed, bool up = true) -> qint64 {
             FakeAccount account(dir.filePath(QString("box%1.json").arg(++box)));
@@ -3542,21 +3571,66 @@ class PortalAccountTest : public QObject {
             }
             stats.stopped("one", crashed, up ? QString() : QString("java"));
             const qint64 ordinary = now - 1000 + PortalAccount::Later::kEvery;
-            // Its files are read on another thread.
-            for (int i = 0; i < 250 && later.plannedAt() == ordinary; ++i)
+            // Its files are read on another thread, and until that is done no round is planned for it.
+            readFirst = later.plannedAt() == ordinary;
+            for (int i = 0; i < 250 && up && (year || crashed) && later.plannedAt() == ordinary; ++i)
                 QTest::qWait(20);
             return later.plannedAt() < 0 ? -1 : later.plannedAt() - now;
         };
         QCOMPARE(after(true, true, true), qint64(0));
+        QVERIFY(readFirst);
         QCOMPARE(after(true, true, false), PortalAccount::Later::kAfterGame);
-        // No year, and helping: the crash by itself.
+        QVERIFY(readFirst);
+        // No year, and helping: the crash by itself. A game that was closed is in no hurry.
         QCOMPARE(after(false, true, true), qint64(0));
+        QVERIFY(readFirst);
+        QCOMPARE(after(false, true, false), PortalAccount::Later::kEvery - 1000);
         // It never came up.
         QCOMPARE(after(true, true, true, false), qint64(0));
         // Nobody said yes to telling that it crashed.
         QCOMPARE(after(true, QJsonValue::Null, true), PortalAccount::Later::kAfterGame);
         // Neither: nothing is kept, and nothing goes.
         QCOMPARE(after(false, false, true), qint64(-1));
+    }
+
+    // The PC went off with the game up. What is known of it goes soon after Portal is opened again; with both choices
+    // taken back, not even that there was a game is remembered.
+    void tellsSoonOfAGameItFindsAtTheStart()
+    {
+        QTemporaryDir dir;
+        const QString who("069a79f444e94726a5befca90e38aaf5");
+        const auto said = [](bool on) { return QJsonObject{ { "pc", "held" }, { "prefs", QJsonObject{ { "stats", on }, { "help", on } } } }; };
+        PortalAccount::Game game;
+        game.name = "Cobblestone Nights";
+        game.minecraft = "1.21.1";
+        const qint64 now = 1'800'000'000'000;
+        {
+            FakeAccount account(dir.filePath("box.json"));
+            PortalAccount::Later later(&account);
+            later.setSpread(60 * 1000, 60 * 1000);
+            PortalAccount::PlayStats stats(&account, &later);
+            qint64 clock = 5000;
+            stats.setClock([&clock] { return clock; });
+            account.signIn(who, said(true));
+            stats.started("one", game, dir.path());
+            stats.gameUp("one");
+            clock += 20 * 60 * 1000;
+            stats.mark();
+            account.box().setNote(who, "later:sent", static_cast<double>(now - 1000));
+            account.box().flush();
+        }
+        FakeAccount account(dir.filePath("box.json"));
+        PortalAccount::Later later(&account);
+        later.setSpread(60 * 1000, 60 * 1000);
+        later.setNow([now] { return now; });
+        PortalAccount::PlayStats stats(&account, &later);
+        account.signIn(who, said(true));
+        QCOMPARE(account.box().note(who, "stats:waiting").toArray().size(), 1);
+        QCOMPARE(later.plannedAt(), now + PortalAccount::Later::kAfterGame);
+
+        account.signIn(who, said(false));
+        QVERIFY(account.box().note(who, "later:game").isUndefined() || account.box().note(who, "later:game").isNull());
+        QVERIFY(account.box().note(who, "later:games").isUndefined() || account.box().note(who, "later:games").isNull());
     }
 
     // ---- who gets through to the world

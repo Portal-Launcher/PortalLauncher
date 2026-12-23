@@ -873,6 +873,8 @@ void PlayStats::noteChoice()
         dropHelp(m_service->id());
     else if (!names(m_service->id()) && !waitingAnswer().isBool() && !waitingNames().isBool())
         m_ledger->clearNames(m_service->id());
+    if (!wanted(m_service->id()) && !helps(m_service->id()))
+        m_later->forgetGames(m_service->id());
     emit helpChanged();
 }
 
@@ -1514,12 +1516,11 @@ void PlayStats::mark()
         m_marks.stop();
 }
 
-bool PlayStats::recoverStarts(const QString& account)
+void PlayStats::recoverStarts(const QString& account)
 {
     QJsonObject open = m_service->box().note(account, openStartsNote()).toObject();
     if (open.isEmpty())
-        return false;
-    bool counted = false;
+        return;
     // When this PC came on: a game from before that went down with it.
     const auto on = static_cast<double>(m_wall() - m_passed());
     for (const QString& id : open.keys()) {
@@ -1532,23 +1533,18 @@ bool PlayStats::recoverStarts(const QString& account)
             one.insert(QStringLiteral("ended"), QStringLiteral("down"));
         m_ledger->start(account, one);
         m_ledger->step(account, QStringLiteral("up"));
-        counted = counted || helps(account);
     }
     m_service->box().setNote(account, openStartsNote(), open.isEmpty() ? QJsonValue() : QJsonValue(open));
-    return counted;
 }
 
 void PlayStats::recover(const QString& account)
 {
     if (account.isEmpty())
         return;
-    const bool started = recoverStarts(account);
+    recoverStarts(account);
     QJsonObject open = m_service->box().note(account, openNote()).toObject();
-    if (open.isEmpty()) {
-        if (started)
-            m_later->gameEnded(account, false);
+    if (open.isEmpty())
         return;
-    }
     QJsonArray waiting = m_service->box().note(account, waitingNote()).toArray();
     bool kept = false;
     for (const QString& key : open.keys()) {
@@ -1573,8 +1569,8 @@ void PlayStats::recover(const QString& account)
     if (kept)
         m_service->box().setNote(account, waitingNote(), waiting);
     m_service->box().setNote(account, openNote(), open.isEmpty() ? QJsonValue() : QJsonValue(open));
-    // It ended while Portal was closed, or with it. However many did, they are one reason for a round.
-    if (kept || started)
+    // Ended while Portal was closed, or with it. However many did, they are one reason for a round.
+    if (kept)
         m_later->gameEnded(account, false);
 }
 
@@ -1584,6 +1580,7 @@ void PlayStats::forget()
     if (m_service->signedIn()) {
         for (const QString& note : { waitingNote(), worldsNote(), worldsSentNote(), crashesNote(), crashListNote() })
             m_service->box().setNote(m_service->id(), note, QJsonValue());
+        m_later->forgetGames(m_service->id());
         m_ledger->forget(m_service->id());
     }
 }
@@ -1749,10 +1746,12 @@ void PlayStats::stopped(const QString& instanceId, bool crashed, const QString& 
             waiting.removeFirst();
         m_service->box().setNote(account, waitingNote(), waiting);
     }
-    // With nothing kept of it, it is no reason for a round of its own. Without a yes to helping, a crash takes as long
-    // as any other game: coming sooner would tell what the session leaves out.
-    if (kept || help)
-        m_later->gameEnded(account, help && session.crashed());
+    // When a round comes says something too, and it must not say what is left out of it. Without a yes to helping, a
+    // crash takes as long as any other game. Without the year, a game that was closed is in no hurry: its start goes, and
+    // coming right after the end it would tell how long was played.
+    const bool crash = help && session.crashed();
+    if (kept || crash)
+        m_later->gameEnded(account, crash);
     else
         m_later->nudge();
     if (!year && !alone)
