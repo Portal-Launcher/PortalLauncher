@@ -36,10 +36,30 @@ void CreateGameFolders::executeTask()
     auto* watcher = new QFutureWatcher<void>(this);
     connect(watcher, &QFutureWatcher<void>::finished, this, [this, watcher] {
         watcher->deleteLater();
-        emitSucceeded();
+        // Stopped meanwhile.
+        if (isRunning())
+            emitSucceeded();
     });
-    watcher->setFuture(QtConcurrent::run([worlds] {
-        WorldBackup::waitForRestore(worlds);
-        WorldBackup::settle(worlds);
+    m_finishing = std::make_shared<std::atomic<Finishing>>(Finishing::Waiting);
+    watcher->setFuture(QtConcurrent::run([worlds, finishing = m_finishing] {
+        if (!WorldBackup::waitForRestore(worlds, [&finishing] { return finishing->load() == Finishing::Stopped; }))
+            return;
+        auto waiting = Finishing::Waiting;
+        if (finishing->compare_exchange_strong(waiting, Finishing::Settling))
+            WorldBackup::settle(worlds);
     }));
+}
+
+bool CreateGameFolders::canAbort() const
+{
+    return m_finishing && m_finishing->load() == Finishing::Waiting;
+}
+
+bool CreateGameFolders::abort()
+{
+    auto waiting = Finishing::Waiting;
+    if (!m_finishing || !m_finishing->compare_exchange_strong(waiting, Finishing::Stopped))
+        return false;
+    emitAborted();
+    return true;
 }

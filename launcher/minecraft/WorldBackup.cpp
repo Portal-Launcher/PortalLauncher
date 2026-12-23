@@ -2,6 +2,7 @@
 #include "WorldBackup.h"
 
 #include <QDateTime>
+#include <QDeadlineTimer>
 #include <QDebug>
 #include <QDir>
 #include <QFile>
@@ -367,12 +368,16 @@ bool restoring(const QString& worldsDir)
     return s_restoring.contains(restoringKey(worldsDir));
 }
 
-void waitForRestore(const QString& worldsDir)
+bool waitForRestore(const QString& worldsDir, const std::function<bool()>& stopped)
 {
     const QString key = restoringKey(worldsDir);
     const QMutexLocker locked(&s_restoringLock);
-    while (s_restoring.contains(key))
-        s_restored.wait(&s_restoringLock);
+    while (s_restoring.contains(key)) {
+        if (stopped && stopped())
+            return false;
+        s_restored.wait(&s_restoringLock, QDeadlineTimer(200));
+    }
+    return true;
 }
 
 bool needsSettling(const QString& worldsDir)

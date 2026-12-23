@@ -19,6 +19,9 @@
 #include <launch/LaunchStep.h>
 #include <minecraft/auth/AuthSession.h>
 
+#include <atomic>
+#include <memory>
+
 // Create the main .minecraft for the instance and any other necessary folders
 class CreateGameFolders : public LaunchStep {
     Q_OBJECT
@@ -27,5 +30,11 @@ class CreateGameFolders : public LaunchStep {
     virtual ~CreateGameFolders() {};
 
     virtual void executeTask();
-    virtual bool canAbort() const { return false; }
+    // Only while it waits for a restore, which goes on without the game. What was cut off is always finished.
+    virtual bool canAbort() const;
+    virtual bool abort();
+
+   private:
+    enum class Finishing { Waiting, Settling, Stopped };
+    std::shared_ptr<std::atomic<Finishing>> m_finishing;
 };

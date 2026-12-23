@@ -63,9 +63,10 @@ Result backupChangedWorlds(const QString& instanceRoot, const QString& worldsDir
 bool restoreBackup(const QString& instanceRoot, const QString& worldsDir, const QString& worldFolderName, const QString& zipPath, QString* error = nullptr);
 
 /** Whether a world in there is being restored this minute, and for a worker thread: waits until none is. A game that is
- *  about to start waits, so nobody plays in a world that is about to be replaced. */
+ *  about to start waits, so nobody plays in a world that is about to be replaced. False when `stopped`, which is asked
+ *  now and then, said so before that; the restore goes on. */
 bool restoring(const QString& worldsDir);
-void waitForRestore(const QString& worldsDir);
+bool waitForRestore(const QString& worldsDir, const std::function<bool()>& stopped = {});
 
 /** A restore that was cut off, by a crash or a power cut, between taking the
  *  world out and putting the backup in, is finished here. Quick when there is
