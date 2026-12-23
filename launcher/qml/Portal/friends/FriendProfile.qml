@@ -67,11 +67,10 @@ FocusScope {
         if (!skin)
             return
         const name = profile.minecraftName.length > 0 ? profile.minecraftName : profile.modrinthName
-        const saved = Wardrobe.addFromFile(skin.file, name)
+        const saved = Wardrobe.addFromFile(skin.file, name, skin.slim === true)
         // The wardrobe says itself why a file could not go in.
         if (!saved)
             return
-        Wardrobe.setArmStyle(saved.id, skin.slim === true)
         App.toast("success", qsTr("Saved %1's skin to your wardrobe").arg(name),
                   qsTr("It is called %1 there, so it stays clear whose design it is.").arg(saved.name || name))
     }

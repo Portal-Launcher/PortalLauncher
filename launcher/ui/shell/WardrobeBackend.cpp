@@ -716,7 +716,7 @@ void WardrobeBackend::chooseFile(const QString& purpose)
     emit fileChosen(purpose, QUrl::fromLocalFile(path));
 }
 
-QVariant WardrobeBackend::addFromFile(const QUrl& file, const QString& name)
+QVariant WardrobeBackend::addFromFile(const QUrl& file, const QString& name, bool slim)
 {
     // A picture dragged out of a browser comes as its address.
     if (isWeb(file)) {
@@ -735,7 +735,7 @@ QVariant WardrobeBackend::addFromFile(const QUrl& file, const QString& name)
         wanted = Wardrobe::prettyName(QFileInfo(path).completeBaseName());
     QString problem;
     const QVariant skin = keep(
-        wanted, [&path](const QString& target) { return QFile::copy(path, target); }, false, QString(), QString(), QStringLiteral("file"), &problem);
+        wanted, [&path](const QString& target) { return QFile::copy(path, target); }, slim, QString(), QString(), QStringLiteral("file"), &problem);
     if (isNone(skin))
         fail(shown, problem);
     return skin;
