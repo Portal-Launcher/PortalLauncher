@@ -204,8 +204,8 @@ Item {
             showPerson(args.id, args.name || "", args)
             return
         }
-        // Gone from a profile to something on it: the way back leads to the profile again.
-        if (person !== null && trailIndex >= 0)
+        // Gone from a profile to something on it: the way back leads to the profile again, and only then.
+        if (trailIndex >= 0)
             trail[trailIndex].person = person
         closePerson()
         if (!available(name)) {
@@ -326,6 +326,8 @@ Item {
         }
         if (trailIndex <= 0)
             return
+        // No profile is open here now: coming forward again shows the page alone.
+        trail[trailIndex].person = null
         trailIndex--
         show(trail[trailIndex].page, trail[trailIndex].args)
         if (trail[trailIndex].person)
@@ -335,6 +337,7 @@ Item {
     function forward() {
         if (trailIndex >= trail.length - 1)
             return
+        trail[trailIndex].person = person
         closePerson()
         trailIndex++
         show(trail[trailIndex].page, trail[trailIndex].args)
