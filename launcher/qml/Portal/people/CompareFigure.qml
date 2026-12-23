@@ -70,7 +70,7 @@ Item {
         steady: true
         readonly property real spill: figure.stand * 0.16
         // Who sits has a hand out to the side, and it stays off the numbers.
-        property real aside: figure.act === "sit" ? figure.stand * 0.06 : 0
+        property real aside: figure.act === "sit" ? figure.stand * 0.1 : 0
         Behavior on aside { enabled: !Theme.reduceMotion; NumberAnimation { duration: 420; easing.type: Easing.OutCubic } }
         insetLeft: (figure.first ? -aside : figure.width - figure.stand + aside) - spill
         insetRight: (figure.first ? figure.width - figure.stand + aside : -aside) - spill
@@ -94,8 +94,8 @@ Item {
     }
     // A wing that reaches past the page goes into the dark instead of being cut off.
     Rectangle {
-        x: figure.first ? 0 : figure.width - width
-        width: Math.round(figure.stand * 0.12)
+        x: figure.first ? -1 : figure.width - width + 1
+        width: Math.round(figure.stand * 0.12) + 1
         height: figure.height
         topLeftRadius: figure.first ? 14 : 0
         opacity: figure.wings ? 1 : 0
