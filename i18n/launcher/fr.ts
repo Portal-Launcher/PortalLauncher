@@ -45351,7 +45351,7 @@ Cette opération est irréversible&#xa0;: les serveurs disparaîtront définitiv
         <translation>Couleur d’accentuation</translation>
     </message>
     <message>
-        <source>The color of buttons, selection and focus. Buttons can be a little deeper.</source>
+        <source>The color of buttons, selection and focus. Buttons can be a little darker.</source>
         <translation>La couleur des boutons, de la sélection et du focus. Les boutons peuvent être un peu plus foncés.</translation>
     </message>
     <message>

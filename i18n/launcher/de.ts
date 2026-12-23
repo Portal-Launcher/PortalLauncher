@@ -45351,7 +45351,7 @@ Bist du sicher?</numerusform>
         <translation>Akzentfarbe</translation>
     </message>
     <message>
-        <source>The color of buttons, selection and focus. Buttons can be a little deeper.</source>
+        <source>The color of buttons, selection and focus. Buttons can be a little darker.</source>
         <translation>Die Farbe von Schaltflächen, Auswahl und Fokus. Schaltflächen können etwas dunkler sein.</translation>
     </message>
     <message>

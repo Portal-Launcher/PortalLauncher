@@ -60,6 +60,8 @@ FocusScope {
     readonly property bool loading: state_ === "loading" && !shown
     // The player turned it off. That is not a fault, and trying again would not help.
     readonly property bool off: state_ === "offline" && !Together.enabled
+    // Yours, while Portal is still signing in: nothing is wrong yet, and there is nothing to press.
+    readonly property bool arriving: own && !off && !People.available && Together.state === "connecting"
     readonly property bool unanswered: loading || state_ === "offline" || state_ === "failed"
     readonly property var friend: own ? null : Friends.all.length >= 0 ? Friends.byId(personId) : null
     readonly property bool isFriend: friend !== null
@@ -687,12 +689,21 @@ FocusScope {
 
                 ProfileNotice {
                     visible: page.state_ === "offline"
-                    iconName: "wifi-off"
-                    title: page.off ? qsTr("Your Portal account is off") : qsTr("Portal can't be reached right now")
+                    iconName: page.arriving ? "user-round" : "wifi-off"
+                    title: page.off ? qsTr("Your Portal account is off") : page.arriving ? qsTranslate("FriendsPage", "Signing in to Portal") : qsTr("Portal can't be reached right now")
                     detail: page.off ? (page.own ? qsTr("What is here comes from this PC, and nobody else can see it.") : qsTr("Other people's profiles come with it."))
                           : page.shown && page.answer.at > 0 ? qsTr("This is what it showed %1.").arg(Social.ago(page.answer.at)) : qsTr("The rest of the profile shows once it answers.")
-                    actionText: page.off ? qsTr("Open Settings") : qsTr("Try again")
-                    onActed: page.off ? page.navigate("settings", { section: "portal" }) : page.own ? People.loadMine() : People.refresh(page.personId)
+                    actionText: page.off ? qsTr("Open Settings") : page.arriving ? "" : qsTr("Try again")
+                    onActed: {
+                        if (page.off)
+                            page.navigate("settings", { section: "portal" })
+                        else if (!People.available)
+                            Together.retry()    // nobody can be asked before Portal has signed in; the page fills in by itself then
+                        else if (page.own)
+                            People.loadMine()
+                        else
+                            People.refresh(page.personId)
+                    }
                 }
                 ProfileNotice {
                     visible: page.state_ === "failed"
