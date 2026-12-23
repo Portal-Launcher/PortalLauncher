@@ -1774,8 +1774,13 @@ void UpdatesBackend::runFinished(UpdateRun* run)
     }
     const InstanceItem* item = m_library->itemFor(instanceId);
     const QString where = item ? item->name() : QString();
-    if (Discover* discover = Discover::active(); discover && job)
-        discover->externalFinished(job, failed == 0, failed == 0 ? tr("Updated") : job->error());
+    if (Discover* discover = Discover::active(); discover && job) {
+        // Every file of it was cancelled: it leaves the queue the way a cancelled run does.
+        if (done == 0 && failed == 0 && journal.state == QLatin1String("cancelled"))
+            discover->cancel(job);
+        else
+            discover->externalFinished(job, failed == 0, failed == 0 ? tr("Updated") : job->error());
+    }
     if (done > 0) {
         QString heading = single;
         if (done > 1)

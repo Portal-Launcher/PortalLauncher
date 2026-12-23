@@ -10,6 +10,7 @@
 #include <QLocale>
 #include <QStorageInfo>
 #include <QtConcurrentRun>
+#include <algorithm>
 #include <utility>
 
 #include "Application.h"
@@ -538,6 +539,8 @@ void UpdateRun::settleIfIdle()
         publish();
         return;
     }
+    // Every file was let go one by one: that is the whole run cancelled.
+    m_cancelled = !m_items.isEmpty() && std::all_of(m_items.cbegin(), m_items.cend(), [](const Item& item) { return item.state == QLatin1String("cancelled"); });
     end();
 }
 
@@ -847,7 +850,8 @@ void UpdateRun::retryFailed()
 {
     for (int at = 0; at < m_items.size(); at++) {
         Item& item = m_items[at];
-        if (item.state != QLatin1String("failed") && item.state != QLatin1String("cancelled") && item.state != QLatin1String("browser"))
+        // One that was cancelled was let go on purpose; it has a retry of its own.
+        if (item.state != QLatin1String("failed") && item.state != QLatin1String("browser"))
             continue;
         item.retryIn = 0;
         item.problem.clear();
