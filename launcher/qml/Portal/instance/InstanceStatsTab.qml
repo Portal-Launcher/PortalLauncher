@@ -250,7 +250,7 @@ Item {
                         value: Words.whole(tab.play.sessions || 0)
                         // How much of it the hands were on the game, once an hour and most of what was played was measured: a controller
                         // Portal can't read leaves out the rest, and that may not pass for all of it.
-                        readonly property var hands: tab.instance && People.life !== undefined && People.life.hands ? (People.life.hands[tab.instance.instanceId] || null) : null
+                        readonly property var hands: tab.instanceId.length > 0 && People.life !== undefined && People.life.hands ? (People.life.hands[tab.instanceId] || null) : null
                         detail: (tab.play.sessions || 0) === 0 ? ""
                               : hands && hands.on + hands.off >= Math.max(3600, (tab.play.seconds || 0) / 2) ? qsTr("About %1 each, hands on %2% of it").arg(Words.span((tab.play.seconds || 0) / tab.play.sessions)).arg(Math.round(100 * hands.on / (hands.on + hands.off)))
                               : qsTr("About %1 each").arg(Words.span((tab.play.seconds || 0) / tab.play.sessions))

@@ -21,7 +21,7 @@ Item {
     signal pointed()
     signal pressed()
 
-    implicitHeight: wide ? (both ? 102 : 88) : !both ? (first ? 100 : 104) : first ? 122 : 138
+    implicitHeight: wide ? (both ? 102 : 88) : !both ? (first ? 100 : 104) : first ? 126 : 138
 
     Accessible.role: Accessible.StaticText
     Accessible.name: qsTr("%1. You: %2. %3: %4.").arg(about.name).arg(about.mineFull || qsTr("not shown")).arg(them).arg(about.theirsFull || qsTr("not shown"))
@@ -135,7 +135,7 @@ Item {
     Label {
         id: edge
         x: 16
-        y: tile.wide ? 88 : tile.first ? 92 : 108
+        y: tile.wide ? 88 : tile.first ? 96 : 108
         width: parent.width - 32
         visible: !tile.wide
         text: Compare.edge(tile.about, tile.them)
