@@ -577,8 +577,9 @@ if (Test-Path -LiteralPath $resultFile) {
     Check (-not (Test-Path -LiteralPath "$resultFile.part")) 'written whole: no part file left'
     Remove-Item -LiteralPath $resultFile
 }
-$code = Run $box '--apply', $staging, '--pid', "$($fake.Id)" -program $helper
-Check ($code -ne 0) "with nothing staged it fails (exit $code)"
+Same (Run $box '--apply', $staging, '--pid', "$($fake.Id)" -program $helper) 0 'the same update again, which is in already: nothing to do, and no failure'
+$code = Run $box '--apply', (Join-Path $dir '.portal-update\2.1.0'), '--pid', "$($fake.Id)" -program $helper
+Check ($code -ne 0) "with another version and nothing staged it fails (exit $code)"
 Test-Files $dir $v3
 Same (Run $box '--apply', 'relative\.portal-update\2.0.0', '--pid', '4' -program $helper) 2 'a relative folder exits 2'
 Same (Run $box '--apply', $staging -program $helper) 2 'no --pid exits 2'
@@ -604,6 +605,15 @@ $null = [TestWindow]::PostMessageW($w, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero)  
 Check ($p.WaitForExit(15000)) 'it ended once closed'
 if ($p.HasExited) { Same $p.ExitCode 3 'closed while waiting exits 3' } else { $p.Kill() }
 Same (Get-FileHash -LiteralPath (Join-Path $dir 'portallauncher.exe')).Hash (Expected $v3)['portallauncher.exe'] 'nothing was changed'
+Stop-Fakes $dir
+
+Section 'Portal opened again while its update waits'
+# The Portal that is open again has the update as ready, and hands it over when it closes: this run steps back.
+$again = Start-Process -FilePath (Join-Path $dir 'portallauncher.exe') -PassThru
+Same (Run $box '--apply', $staging, '--pid', "$($fake.Id)" -program $helper -timeout 40) 3 'it steps back (3) instead of waiting for Portal to close'
+Check (-not $again.HasExited) 'Portal stays open'
+Same (Get-FileHash -LiteralPath (Join-Path $dir 'portallauncher.exe')).Hash (Expected $v3)['portallauncher.exe'] 'nothing was changed'
+Check (Test-Path -LiteralPath (Join-Path $staging 'stage.json')) 'and the update is still staged'
 Stop-Fakes $dir
 
 Section 'a game holding Portal''s files'
@@ -642,14 +652,38 @@ Check ($p.WaitForExit(15000)) 'it ended once Cancel was pressed'
 if ($p.HasExited) { Same $p.ExitCode 3 'cancelled while waiting for the game exits 3' } else { $p.Kill() }
 Same (Get-FileHash -LiteralPath (Join-Path $dir 'portallauncher.exe')).Hash (Expected $v3)['portallauncher.exe'] 'nothing was changed'
 Check (Test-Path -LiteralPath (Join-Path $staging 'stage.json')) 'and the update is still staged'
+# Another program has two of the links by now, and one of them is not there any more.
+$classes = 'Software\Classes'
+$other = "`"$FakeLauncher`" `"%1`""
+Write-HiveValue $box "$classes\curseforge\shell\open\command" '' $other
+Write-HiveValue $box "$classes\modrinth\shell\open\command" '' "$(Join-Path $box 'gone app\app.exe') `"%1`""
+Write-HiveValue $box "$classes\Other.App\shell\open\command" '' $other
+Write-HiveValue $box "$classes\.mrpack" '' 'Other.App'
 $p = Run $box '--apply', $staging, '--pid', "$($fake.Id)" -program $helper -NoWait
 $seen = Wait-GameLine $p
 Check ($seen.window -ne [IntPtr]::Zero) 'waiting for the game again'
+# Portal opened and closed once more: a second run. Two that wait at once would wait for each other for ever.
+$second = Run $box '--apply', $staging, '--pid', "$($fake.Id)" -program $helper -NoWait
+Check ($p.WaitForExit(15000)) 'a newer run takes over from the one that waits'
+if ($p.HasExited) { Same $p.ExitCode 3 'which exits 3' } else { $p.Kill() }
+Start-Sleep -Seconds 2
+Check (-not $second.HasExited) 'and waits for the game in its place'
+$p = $second
 $game.Kill()
 Check ($p.WaitForExit(30000)) 'once the game ends, it goes on'
 if ($p.HasExited) { Same $p.ExitCode 0 'and exits 0' } else { $p.Kill() }
 Test-Files $dir $v2
 Check ((Get-UpdateLog $box) -match 'waiting for java\.exe') 'its log names the program it waited for'
+Read-Hive $box {
+    param($root)
+    $portal = "`"$(Join-Path $dir 'portallauncher.exe')`" `"%1`""
+    Same (Value $root "$classes\curseforge\shell\open\command") $other 'an update leaves curseforge:// with the program that has it'
+    Same (Value $root "$classes\.mrpack") 'Other.App' 'and .mrpack files'
+    Same (Value $root "$classes\modrinth\shell\open\command") $portal 'a link whose program is gone opens Portal'
+    Same (Value $root "$classes\portal\shell\open\command") $portal 'portal:// always does'
+}
+Write-HiveValue $box "$classes\curseforge\shell\open\command" '' "`"$(Join-Path $dir 'portallauncher.exe')`" `"%1`""
+Write-HiveValue $box "$classes\.mrpack" '' 'PortalLauncher.App'
 
 if ($Window) {
     Section 'the new version does not open'

@@ -37,6 +37,11 @@ struct RevocationState {
     std::atomic<int64_t> offUntil{ 0 };
 };
 
+/// The name and password for a proxy set by hand; empty: the signed-in user's Windows sign-in.
+struct ProxySignIn {
+    std::wstring user, password;
+};
+
 class Http {
    public:
     Http(const Options& options);
@@ -89,6 +94,7 @@ class Http {
    private:
     void* m_session = nullptr;
     bool m_allowLoopbackHttp = false;
+    ProxySignIn m_proxySignIn;
     RevocationState m_revocation;
 };
 

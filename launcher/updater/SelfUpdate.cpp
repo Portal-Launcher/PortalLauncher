@@ -29,6 +29,10 @@ namespace {
 constexpr qint64 kRetry = 30 * 60;
 // Seconds a waiting Restart now, or "updated", waits for this start to open. Past that, StartupGuard has said what is wrong.
 constexpr int kOpenWait = 120;
+// Looks without the installer until it counts as closed (it is briefly gone when it starts itself again as the person),
+// and until one that was never seen counts as not started.
+constexpr int kInstallerClosed = 2;
+constexpr int kInstallerNeverCame = 15;
 
 QString bare(const QString& version)
 {
@@ -112,6 +116,7 @@ Flow::Flow(UpdateSettings* settings, Port* port, Places places, QObject* parent)
         else if (++m_openTicks == kOpenWait)
             m_openTimer.setInterval(5000);  // a slow start: StartupGuard says what is wrong, and this keeps watching, gently
     });
+    connect(&m_installerTimer, &QTimer::timeout, this, &Flow::lookForInstaller);
 }
 
 Flow::~Flow() = default;
@@ -246,9 +251,11 @@ void Flow::readApplied()
     if (bare(to) != bare(m_places.running)) {
         writeApplied({}, {}, 0);
         // PortalUpdate.exe says why (tools/dev/INSTALLER.md): 13, undone; 14, not undone, so the installer repaired
-        // it; 3, you closed its window while it waited. Without a code, another version came some other way.
+        // it. 3 (you closed its window while it waited, or Portal was open) and 4 (the installer was at work) tried
+        // nothing, so it goes in at the next close as if never handed over. Without a code, another version came some
+        // other way.
         const int code = appliedPid > 0 ? m_port->applyExit(appliedPid, to, appliedAt) : -1;
-        if (code > 0 && code != 3) {
+        if (code > 0 && code != 3 && code != 4) {
             writeNotIn(to, code == 14);
             m_sayNotIn = true;
         }
@@ -414,7 +421,10 @@ void Flow::found(const QList<Release>& releases, const QString& error)
     if (!error.isEmpty()) {
         m_error = error;
         schedule(kRetry);
-        if (m_checkByHand) {
+        if (m_stagedReady) {
+            // The update that waits is still whole: it stays ready, with what went wrong beside it.
+            decide();
+        } else if (m_checkByHand) {
             set(State::Failed);
         } else if (m_state == State::Checking) {
             // Nobody asked: what was known before stands.
@@ -652,6 +662,25 @@ void Flow::leave()
     m_handedOver = true;
     m_leftToInstaller = true;
     m_restartArmed = false;
+    m_installerSeen = false;
+    m_installerAway = 0;
+    m_installerTimer.start(m_places.installerLookMs);
+    emit changed();
+}
+
+void Flow::lookForInstaller()
+{
+    if (m_port->installerOpen()) {
+        m_installerSeen = true;
+        m_installerAway = 0;
+        return;
+    }
+    if (++m_installerAway < (m_installerSeen ? kInstallerClosed : kInstallerNeverCame))
+        return;
+    // Closed, and Portal is still the version it was: updates are this launcher's again.
+    m_installerTimer.stop();
+    m_handedOver = false;
+    m_leftToInstaller = false;
     emit changed();
 }
 
@@ -700,7 +729,7 @@ void Flow::setGame(Game game)
 void Flow::armedGo()
 {
     m_restartArmed = false;
-    if (m_state == State::Ready)
+    if (goesIn())
         handOver(true);
     else if (way() == Way::OldUpdater && m_release.valid())
         handOverToOldUpdater();
@@ -823,13 +852,13 @@ void Flow::closing()
         return;
     // Restart now was pressed, and Portal asked about a download before it closed.
     if (restart && !m_port->sessionEnding()) {
-        if (m_state == State::Ready)
+        if (goesIn())
             handOver(true, true);
         else if (way() == Way::OldUpdater)
             handOverToOldUpdater(true);
         return;
     }
-    if (m_state != State::Ready)
+    if (!goesIn())
         return;
     // With Auto off it waits to be asked, unless Update was pressed for it.
     if (!m_settings->autoUpdate() && !m_requested)

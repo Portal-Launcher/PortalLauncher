@@ -13,6 +13,9 @@
 // than a second (update_window.h). The exit codes are the installer's (args.h); each run also leaves
 // %LOCALAPPDATA%\PortalLauncher\result-<launcher pid>.json for the launcher (writeResult).
 //
+// Portal opened again meanwhile ends the wait: the update stays staged, and goes in when that Portal closes. One run at
+// a time for each install (Turn): a newer one takes over from one that still waits, and waits for one that swaps.
+//
 // It takes the installer's lock only for the swap itself, so the installer is never shut out while a game runs. While
 // files move, Windows is asked to wait before shutting down, and a RunOnce entry finishes the swap at the next sign-in
 // should it be cut off anyway; a clean finish removes it.
@@ -54,10 +57,10 @@ constexpr wchar_t kUsage[] =
     L"PortalUpdate.exe --apply <install>\\.portal-update\\<version> --pid <launcher pid> [--relaunch]\r\n"
     L"PortalUpdate.exe --recover <install>\r\n"
     L"\r\n"
-    L"Exit codes: 0 done, 2 bad arguments, 3 cancelled while waiting (the update stays staged), 4 the installer is\r\n"
-    L"at work, 7 Portal Launcher stayed open for a minute, 8 a staged file did not match, 9 nothing is installed\r\n"
-    L"there, 13 it failed half way and was undone, 14 it failed and could not be undone (the installer's repair puts\r\n"
-    L"it right), 1 anything else.\r\n";
+    L"Exit codes: 0 done, 2 bad arguments, 3 stopped while waiting: cancelled, Portal opened again, or a newer run took\r\n"
+    L"over (the update stays staged), 4 the installer is at work, 7 Portal Launcher stayed open for a minute, 8 a\r\n"
+    L"staged file did not match, 9 nothing is installed there, 13 it failed half way and was undone, 14 it failed and\r\n"
+    L"could not be undone (the installer's repair puts it right), 1 anything else.\r\n";
 
 Options parse(const wchar_t* commandLine)
 {
@@ -303,9 +306,85 @@ std::vector<fs::path> filesToReplace(const fs::path& dir, const fs::path& stagin
     return out;
 }
 
+// One run at a time for each install, from here to its end. Portal opened and closed again while a run still waits (for
+// a game, say) starts another one, and two that wait at once would each find the other holding PortalUpdate.exe. The
+// newest knows which Portal closed last and whether it is to open again, so one that still waits steps back for it; one
+// that is putting files in place already finishes, and the newest waits for that.
+class Turn {
+   public:
+    explicit Turn(const fs::path& dir)
+    {
+        std::error_code ec;
+        fs::path folder = fs::weakly_canonical(dir, ec);
+        const std::wstring name = installerMutexName() + L".update." +
+                                  std::to_wstring(std::hash<std::wstring>{}(lower(ec ? dir.native() : folder.native())));
+        m_mutex = Handle(CreateMutexW(nullptr, FALSE, name.c_str()));
+        m_shared = Handle(CreateFileMappingW(INVALID_HANDLE_VALUE, nullptr, PAGE_READWRITE, 0, sizeof(LONG), (name + L".newest").c_str()));
+        if (m_shared)
+            m_newest = static_cast<volatile LONG*>(MapViewOfFile(m_shared.get(), FILE_MAP_ALL_ACCESS, 0, 0, sizeof(LONG)));
+        if (m_newest)
+            InterlockedExchange(m_newest, static_cast<LONG>(GetCurrentProcessId()));
+    }
+    ~Turn()
+    {
+        if (m_held)
+            ReleaseMutex(m_mutex.get());
+        if (m_newest)
+            UnmapViewOfFile(const_cast<LONG*>(m_newest));
+    }
+    Turn(const Turn&) = delete;
+    Turn& operator=(const Turn&) = delete;
+
+    // No run came after this one (or Windows cannot tell: then the engine's own lock keeps them apart).
+    bool newest() const { return !m_newest || InterlockedCompareExchange(m_newest, 0, 0) == static_cast<LONG>(GetCurrentProcessId()); }
+
+    // Waits for the run before this one. False when a newer one came meanwhile: this one is not needed any more. After
+    // five minutes it goes on without: one that hangs must not keep Portal from opening again, and the engine's lock
+    // still guards the files. The mutex is the thread's that called this, which has to outlive its turn.
+    bool take()
+    {
+        for (ULONGLONG until = GetTickCount64() + 5 * 60000; m_mutex && newest() && GetTickCount64() < until;) {
+            const DWORD got = WaitForSingleObject(m_mutex.get(), 100);
+            if (got == WAIT_OBJECT_0 || got == WAIT_ABANDONED)
+                m_held = true;
+            if (got != WAIT_TIMEOUT)
+                break;
+        }
+        return newest();
+    }
+
+   private:
+    Handle m_mutex, m_shared;
+    volatile LONG* m_newest = nullptr;  // the process id of the run that started last
+    bool m_held = false;
+};
+
+// Portal itself, running from this install: its own program, not a game's Java or a tool in the folder.
+bool launcherOpen(const fs::path& dir)
+{
+    for (DWORD pid : portalProcesses(dir)) {
+        Handle p(OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid));
+        wchar_t path[MAX_PATH * 4];
+        DWORD n = MAX_PATH * 4;
+        if (p && QueryFullProcessImageNameW(p.get(), 0, path, &n) &&
+            lower(fs::path(std::wstring(path, n)).filename().native()) == kLauncherExe)
+            return true;
+    }
+    return false;
+}
+
+// The update is in already: another run put it there, so nothing is staged and the install is that version.
+bool alreadyIn(const fs::path& dir, const fs::path& staging)
+{
+    if (GetFileAttributesW((staging / L"stage.json").c_str()) != INVALID_FILE_ATTRIBUTES)
+        return false;
+    const std::string version = installedVersion(dir);
+    return !version.empty() && compareVersions(version, narrow(staging.filename().native())) == 0;
+}
+
 // `done` runs on this thread once the window has closed, while the job may still be watching Portal start: the
 // lock it holds is for the swap, not for that.
-int apply(const Options& o, const fs::path& dir, HMONITOR monitor, ULONGLONG started, After& after, std::string& error)
+int apply(const Options& o, const fs::path& dir, const Turn& turn, HMONITOR monitor, ULONGLONG started, After& after, std::string& error)
 {
     Words words = Words::load(o.staging / L"apply-words.json");
     UpdateNotice win;
@@ -322,8 +401,14 @@ int apply(const Options& o, const fs::path& dir, HMONITOR monitor, ULONGLONG sta
         else
             fn();
     };
-    auto pause = [&stop](DWORD ms) {
-        for (ULONGLONG until = GetTickCount64() + ms; GetTickCount64() < until && !stop.stop_requested();)
+    // Cancel was pressed, or a newer run took over (Turn).
+    auto halted = [&stop, &turn] {
+        if (!turn.newest() && stop.request_stop())
+            logLine(L"a newer update run takes over");
+        return stop.stop_requested();
+    };
+    auto pause = [&halted](DWORD ms) {
+        for (ULONGLONG until = GetTickCount64() + ms; GetTickCount64() < until && !halted();)
             Sleep(50);
     };
 
@@ -333,17 +418,43 @@ int apply(const Options& o, const fs::path& dir, HMONITOR monitor, ULONGLONG sta
         // The launcher quits as it starts us. Until it has, and until the engine starts moving files, nothing is
         // touched and closing the window still stops it all.
         ULONGLONG until = GetTickCount64() + 60000;
-        while (!waitForProcess(o.pid, 200) && !stop.stop_requested() && GetTickCount64() < until) {
+        while (!waitForProcess(o.pid, 200) && !halted() && GetTickCount64() < until) {
         }
         std::expected<void, up::Error> r;
-        if (!stop.stop_requested() && !waitForProcess(o.pid, 0))
+        if (!halted() && !waitForProcess(o.pid, 0))
             r = std::unexpected(makeError(up::codes::running, "Portal Launcher did not close.", true));
+        const bool in = r && !halted() && alreadyIn(dir, o.staging);
+        if (in)
+            logLine(L"the update is in already");
         // Then whatever still holds Portal's files (a game's java.exe holds its agent jars): as long as it takes, since
         // it is the person's game. Closing the window leaves the update staged for next time.
-        if (r && !stop.stop_requested()) {
+        if (r && !in && !halted()) {
             std::vector<fs::path> files = filesToReplace(dir, o.staging);
             std::wstring said;
-            for (std::vector<Holder> held = holdersOf(files); !held.empty() && !stop.stop_requested(); held = holdersOf(files)) {
+            // Portal opened again is not waited for: it would be asked to close for as long as it is used. It has the
+            // update as ready, and starts this program again when it closes. A start that only hands something over or
+            // answers in a terminal is gone within a few seconds.
+            constexpr ULONGLONG kOpenAgain = 5000;
+            ULONGLONG openSince = 0;
+            while (!halted()) {
+                if (launcherOpen(dir)) {
+                    const ULONGLONG now = GetTickCount64();
+                    if (!openSince)
+                        openSince = now;
+                    if (now - openSince >= kOpenAgain) {
+                        r = std::unexpected(makeError(up::codes::cancelled, "Portal Launcher is open again. Nothing was changed."));
+                        break;
+                    }
+                    pause(250);
+                    continue;
+                }
+                openSince = 0;
+                std::vector<Holder> held = holdersOf(files);
+                // Another PortalUpdate.exe that holds this install's files waits for its turn, or for the run it started
+                // as the person.
+                std::erase_if(held, [](const Holder& x) { return x.exe == lower(std::wstring(kUpdateHelperExe)); });
+                if (held.empty())
+                    break;
                 auto game = std::find_if(held.begin(), held.end(), [](const Holder& x) { return x.game(); });
                 const Holder& first = game != held.end() ? *game : held.front();
                 // Minecraft for a game, else the program's own name, else "another program" (DESIGN.md).
@@ -359,16 +470,16 @@ int apply(const Options& o, const fs::path& dir, HMONITOR monitor, ULONGLONG sta
                 pause(1500);
             }
         }
-        if (r && stop.stop_requested())
+        if (r && !in && halted())
             r = std::unexpected(makeError(up::codes::cancelled, "Stopped. Nothing was changed."));
         // The installer's lock, only now and only for the swap: while a game runs, the installer is free to open. A
         // mutex is its thread's, so this thread takes it and lets it go.
         Handle mutex;
-        if (r) {
+        if (r && !in) {
             mutex = Handle(CreateMutexW(nullptr, FALSE, installerMutexName().c_str()));
             DWORD got = WAIT_TIMEOUT;
             for (ULONGLONG giveUpAt = GetTickCount64() + 60000;
-                 mutex && got == WAIT_TIMEOUT && !stop.stop_requested() && GetTickCount64() < giveUpAt;)
+                 mutex && got == WAIT_TIMEOUT && !halted() && GetTickCount64() < giveUpAt;)
                 got = WaitForSingleObject(mutex.get(), 200);
             if (mutex && got != WAIT_OBJECT_0 && got != WAIT_ABANDONED) {
                 logLine(L"the installer is at work");
@@ -377,7 +488,7 @@ int apply(const Options& o, const fs::path& dir, HMONITOR monitor, ULONGLONG sta
                                                           : makeError(up::codes::busy, "The installer is at work on Portal.", true));
             }
         }
-        if (r) {
+        if (r && !in) {
             fs::path running = stepAside(dir);
             armRecovery(running, dir);
             ui([&win] { win.swapping(true); });
@@ -498,14 +609,6 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int)
     }
 
     fs::path dir = o.staging.parent_path().parent_path();
-    // An earlier apply that was cut off first: until it is finished or undone, Portal's own program may be in the
-    // engine's backup, and the install look absent.
-    settleInstalls(dir);
-    if (GetFileAttributesW((dir / kLauncherExe).c_str()) == INVALID_FILE_ATTRIBUTES) {
-        logLine(L"no Portal Launcher in " + dir.native());
-        writeResult(o.pid, o.staging.filename().native(), exitcode::notInstalled, "install.missing");
-        return exitcode::notInstalled;
-    }
     // Started elevated with UAC on (a Portal run as administrator): an elevated engine changes only an
     // administrator's folder, so for a per-user install the same command line runs again as the person.
     if (runningElevated() && !adminOnlyPlace(dir))
@@ -515,11 +618,27 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int)
         }
     // Where Portal's window was, before it goes: the notice comes up on that monitor.
     HMONITOR monitor = monitorOfProcess(o.pid);
+    // Before the install is looked at: while the run before this one swaps files, Portal's own program can be missing.
+    Turn turn(dir);
+    if (!turn.take()) {
+        logLine(L"a newer update run takes over");
+        writeResult(o.pid, o.staging.filename().native(), exitcode::cancelled, std::string(up::codes::cancelled));
+        CoUninitialize();
+        return exitcode::cancelled;
+    }
+    // An earlier apply that was cut off first: until it is finished or undone, Portal's own program may be in the
+    // engine's backup, and the install look absent.
+    settleInstalls(dir);
+    if (GetFileAttributesW((dir / kLauncherExe).c_str()) == INVALID_FILE_ATTRIBUTES) {
+        logLine(L"no Portal Launcher in " + dir.native());
+        writeResult(o.pid, o.staging.filename().native(), exitcode::notInstalled, "install.missing");
+        return exitcode::notInstalled;
+    }
 
     sweepLeftovers();
     After after;
     std::string error;
-    int code = apply(o, dir, monitor, started, after, error);
+    int code = apply(o, dir, turn, monitor, started, after, error);
     logLine(L"exit " + std::to_wstring(code));
     writeResult(o.pid, o.staging.filename().native(), code, error);
     if (after.then == After::Then::Repair)

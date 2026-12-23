@@ -57,6 +57,34 @@ bool pointsInto(const std::wstring& command, const fs::path& dir)
     return !p.empty() && pathWithin(p, dir);
 }
 
+// The program an open command names is not there any more (moved, or removed without its uninstaller). Never for a
+// command that does not say where its program is, or one on a drive that is not there now.
+bool programGone(const std::wstring& command)
+{
+    std::wstring line = command;
+    wchar_t expanded[4096];
+    if (DWORD n = ExpandEnvironmentStringsW(command.c_str(), expanded, 4096); n > 0 && n <= 4096)
+        line = expanded;
+    fs::path program = programOf(line);
+    // C:\Program Files\App\app.exe "%1", without the quotes it should have
+    if (!line.empty() && line[0] != L'"')
+        if (size_t end = lower(line).find(L".exe"); end != std::wstring::npos)
+            program = fs::path(line.substr(0, end + 4));
+    return program.is_absolute() && GetFileAttributesW(program.root_path().c_str()) != INVALID_FILE_ATTRIBUTES && !fileExists(program);
+}
+
+// Whether an update may write itself into a link's entry: nobody has it, this install does, or its program is gone.
+bool freeLink(const std::wstring& scheme, const fs::path& dir)
+{
+    RegKey key = RegKey::open(classes(scheme + L"\\shell\\open\\command"));
+    if (!key)
+        return true;
+    if (key.hasValue(L"DelegateExecute"))
+        return false;
+    const std::wstring command = key.string(L"").value_or(L"");
+    return command.empty() || pointsInto(command, dir) || programGone(command);
+}
+
 std::string versionResource(const fs::path& exe)
 {
     DWORD ignored = 0;
@@ -165,7 +193,7 @@ void dropHandler(const std::wstring& scheme, const fs::path& dir)
 }
 
 // NSIS: APP_SETUP and APP_ASSOCIATE(_DEFAULT) in win_install.nsi.in.
-void writeFileTypes(const fs::path& dir)
+void writeFileTypes(const fs::path& dir, bool update)
 {
     fs::path exe = dir / kLauncherExe;
     std::wstring command = quoted(exe) + L" -I \"%1\"";
@@ -183,7 +211,13 @@ void writeFileTypes(const fs::path& dir)
     {
         RegKey ext = RegKey::create(classes(L".mrpack"));
         std::wstring current = ext.string(L"").value_or(L"");
-        if (current != app) {
+        bool take = current != app;
+        if (take && update && !current.empty()) {
+            // Another program's by now. Only one that is gone gives it back.
+            const std::wstring command = RegKey::open(classes(current + L"\\shell\\open\\command")).string(L"").value_or(L"");
+            take = !command.empty() && programGone(command);
+        }
+        if (take) {
             ext.setString(app + L"_backup", current);
             ext.setString(L"", app);
         }
@@ -404,8 +438,9 @@ void registerInstall(const Registration& r)
 
     RegKey::create(kAppKey).setString(L"InstallDir", dir.native());
 
-    writeHandler(L"curseforge", exe, nullptr, false);
-    writeHandler(L"modrinth", exe, nullptr, false);
+    for (const wchar_t* scheme : { L"curseforge", L"modrinth" })
+        if (!r.update || freeLink(scheme, dir))
+            writeHandler(scheme, exe, nullptr, false);
     writeHandler(L"portallauncher", exe, nullptr, false);
     writeHandler(L"portal", exe, L"URL:Portal Launcher link", true);
 
@@ -445,7 +480,7 @@ void registerInstall(const Registration& r)
 
     setShortcuts(dir, r.startMenu, r.desktop);
 
-    writeFileTypes(dir);
+    writeFileTypes(dir, r.update);
     SHChangeNotify(SHCNE_ASSOCCHANGED, SHCNF_FLUSH, nullptr, nullptr);
 }
 

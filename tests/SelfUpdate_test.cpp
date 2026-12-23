@@ -78,6 +78,7 @@ class FakePort : public Port {
         return launcherPid == exitFor ? exitCode : -1;
     }
     bool sessionEnding() const override { return ending; }
+    bool installerOpen() const override { return installerRuns; }
 
     // Answers the check that is waiting.
     void answer(const QList<Release>& list, const QString& error = QString())
@@ -116,6 +117,7 @@ class FakePort : public Port {
     int exitCode = -1;
     mutable QString exitAsked;
     bool ending = false;
+    bool installerRuns = false;
     // A download runs: closing Portal asks first.
     bool busy = false;
     std::function<void(const QList<Release>&, const QString&)> pendingCheck;
@@ -154,6 +156,7 @@ struct World {
         places.notesBase = QStringLiteral("https://github.com/Portal-Launcher/PortalLauncher/releases/tag/");
         places.pid = 4242;
         places.startDelayMs = 0;
+        places.installerLookMs = 10;
         QDir().mkpath(places.installDir);
         QDir().mkpath(places.dataDir);
         port.present.insert(places.installer);
@@ -758,7 +761,8 @@ class SelfUpdateTest : public QObject {
         QVERIFY(flow.notIn().isEmpty());
     }
 
-    // 14: it could not be undone, and the installer repaired Portal. 3: closed while it waited, so nothing to say.
+    // 14: it could not be undone, and the installer repaired Portal. 3: closed while it waited, and 4: the installer
+    // was at work, so nothing was tried: nothing to say, and it goes in at the next close.
     void aRepairIsSaidAndAClosedWaitIsNot()
     {
         {
@@ -779,13 +783,17 @@ class SelfUpdateTest : public QObject {
             in.begin();
             QVERIFY(in.notIn().isEmpty());
         }
-        {
+        for (const int code : { 3, 4 }) {
             World w;
             handOverAtClose(w);
-            w.port.exitCode = 3;
+            w.port.exitCode = code;
+            w.port.started.clear();
             Flow flow(&w.settings, &w.port, w.places);
             flow.begin();
             QVERIFY(flow.notIn().isEmpty());
+            QCOMPARE(flow.state(), Flow::State::Ready);
+            flow.closing();
+            QCOMPARE(w.port.started.size(), 1);
         }
     }
 
@@ -832,7 +840,8 @@ class SelfUpdateTest : public QObject {
         QDir().mkpath(local.filePath(QStringLiteral("PortalLauncher")));
         const QString file = local.filePath(QStringLiteral("PortalLauncher/result-4242.json"));
         const qint64 handed = 1'900'000'000;
-        const auto write = [&](const QString& to, int code, qint64 finished) {
+        const auto write = [&](const QString& to, int code, qint64 finished,
+                               const QString& error = QStringLiteral("apply.rolledBack")) {
             QFile out(file);
             QVERIFY(out.open(QIODevice::WriteOnly));
             out.write(QJsonDocument(QJsonObject{ { QStringLiteral("format"), 1 },
@@ -841,7 +850,7 @@ class SelfUpdateTest : public QObject {
                                                  { QStringLiteral("exit"), code },
                                                  { QStringLiteral("finished"),
                                                    QDateTime::fromSecsSinceEpoch(finished, QTimeZone::UTC).toString(Qt::ISODate) },
-                                                 { QStringLiteral("error"), QStringLiteral("apply.rolledBack") } })
+                                                 { QStringLiteral("error"), error } })
                           .toJson());
         };
         EnginePort port(temp.path(), temp.filePath(QStringLiteral("PortalUpdate.exe")), QString(), temp.path());
@@ -852,6 +861,12 @@ class SelfUpdateTest : public QObject {
         QCOMPARE(port.applyExit(4242, QStringLiteral("2.2.1"), handed), 14);
         QVERIFY(!QFile::exists(file));  // said once
         QCOMPARE(port.applyExit(4242, QStringLiteral("2.2.1"), handed), -1);
+
+        // 7 because Portal was open tried nothing, like a cancelled wait; 7 because of a held file was undone.
+        write(QStringLiteral("2.2.1"), 7, handed + 40, QStringLiteral("launcher.running"));
+        QCOMPARE(port.applyExit(4242, QStringLiteral("2.2.1"), handed), 3);
+        write(QStringLiteral("2.2.1"), 7, handed + 40, QStringLiteral("file.locked"));
+        QCOMPARE(port.applyExit(4242, QStringLiteral("2.2.1"), handed), 7);
 
         // Finished before this launcher handed over: another launcher's with the same pid, and swept.
         write(QStringLiteral("2.2.1"), 13, handed - 3600);
@@ -924,6 +939,30 @@ class SelfUpdateTest : public QObject {
         flow.closing();
         flow.restartNow();
         QVERIFY(w.port.started.isEmpty());
+    }
+
+    // The installer closed again without a change, or it never came up: the update that waits goes in from here again.
+    void theInstallerClosedAgainGivesTheUpdateBack()
+    {
+        for (const bool cameUp : { true, false }) {
+            World w;
+            Flow flow(&w.settings, &w.port, w.places);
+            flow.begin();
+            flow.check(false);
+            w.port.answer({ release(QStringLiteral("2.2.1")) });
+            w.port.finishStage();
+            w.port.installerRuns = cameUp;
+            flow.leave();
+            if (cameUp) {
+                QTest::qWait(300);
+                QVERIFY(flow.leftToInstaller());
+                w.port.installerRuns = false;
+            }
+            QTRY_VERIFY(!flow.leftToInstaller());
+            QVERIFY(!flow.handedOver());
+            flow.closing();
+            QCOMPARE(w.port.started.size(), 1);
+        }
     }
 
     // A fetch held for a game goes on after it, even when the check that waited for the game fails.
@@ -1333,6 +1372,35 @@ class SelfUpdateTest : public QObject {
         other.check(false);
         quiet.port.answer({}, QStringLiteral("offline"));
         QCOMPARE(other.state(), Flow::State::Idle);
+    }
+
+    // An update that waits still goes in when a check by hand has no answer yet, or fails.
+    void aCheckByHandKeepsTheStagedUpdate()
+    {
+        {
+            World w;
+            Flow flow(&w.settings, &w.port, w.places);
+            flow.begin();
+            flow.check(false);
+            w.port.answer({ release(QStringLiteral("2.2.1")) });
+            w.port.finishStage();
+            flow.check(true);
+            QCOMPARE(flow.state(), Flow::State::Checking);
+            flow.closing();
+            QCOMPARE(w.port.started.size(), 1);
+        }
+        World w;
+        Flow flow(&w.settings, &w.port, w.places);
+        flow.begin();
+        flow.check(false);
+        w.port.answer({ release(QStringLiteral("2.2.1")) });
+        w.port.finishStage();
+        flow.check(true);
+        w.port.answer({}, QStringLiteral("GitHub could not be reached."));
+        QCOMPARE(flow.state(), Flow::State::Ready);
+        QCOMPARE(flow.error(), QStringLiteral("GitHub could not be reached."));
+        flow.closing();
+        QCOMPARE(w.port.started.size(), 1);
     }
 
     void aFailedBackgroundFetchOffersUpdate()

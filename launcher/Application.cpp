@@ -2977,16 +2977,10 @@ InstanceWindow* Application::showInstanceWindow(MinecraftInstance* instance, con
     auto* window = instance->window();
 
     if (window != nullptr) {
-// If the window is minimized, activate and bring it up
-#ifdef Q_OS_MACOS
+        // If the window is minimized, activate and bring it up, maximized if it was
         if (window->isMinimized()) {
             window->setWindowState(window->windowState() & ~Qt::WindowMinimized);
         }
-#else
-        if (window->isMinimized()) {
-            window->showNormal();
-        }
-#endif
 
         window->raise();
         window->activateWindow();
@@ -3028,49 +3022,26 @@ void Application::updateProxySettings(const QString& proxyTypeStr,
                                       const QString& password)
 {
     // Set the application proxy settings.
-    if (proxyTypeStr == "SOCKS5") {
-        QNetworkProxy::setApplicationProxy(QNetworkProxy(QNetworkProxy::Socks5Proxy, addr, port, user, password));
-    } else if (proxyTypeStr == "HTTP") {
-        QNetworkProxy::setApplicationProxy(QNetworkProxy(QNetworkProxy::HttpProxy, addr, port, user, password));
-    } else if (proxyTypeStr == "None") {
-        // If we have no proxy set, set no proxy and return.
-        QNetworkProxy::setApplicationProxy(QNetworkProxy(QNetworkProxy::NoProxy));
-    } else {
-        // If we have "Default" selected, set Qt to use the system proxy settings.
+    const QNetworkProxy proxy = Net::proxyFor(proxyTypeStr, addr, port, user, password);
+    if (proxy.type() == QNetworkProxy::DefaultProxy)
         QNetworkProxyFactory::setUseSystemConfiguration(true);
-    }
+    else
+        QNetworkProxy::setApplicationProxy(proxy);
+    // Asked for each request, so a system proxy that comes, goes or has exceptions counts from the next one.
+    m_network->setProxy(QNetworkProxy(QNetworkProxy::DefaultProxy));
 
-    qDebug() << "Detecting proxy settings...";
-    QNetworkProxy proxy = QNetworkProxy::applicationProxy();
-    m_network->setProxy(proxy);
-
-    QString proxyDesc;
-    if (proxy.type() == QNetworkProxy::NoProxy) {
-        qDebug() << "Using no proxy is an option!";
-        return;
-    }
     switch (proxy.type()) {
+        case QNetworkProxy::NoProxy:
+            qDebug() << "Proxy: none";
+            break;
         case QNetworkProxy::DefaultProxy:
-            proxyDesc = "Default proxy: ";
-            break;
-        case QNetworkProxy::Socks5Proxy:
-            proxyDesc = "Socks5 proxy: ";
-            break;
-        case QNetworkProxy::HttpProxy:
-            proxyDesc = "HTTP proxy: ";
-            break;
-        case QNetworkProxy::HttpCachingProxy:
-            proxyDesc = "HTTP caching: ";
-            break;
-        case QNetworkProxy::FtpCachingProxy:
-            proxyDesc = "FTP caching: ";
+            qDebug() << "Proxy: the system's";
             break;
         default:
-            proxyDesc = "DERP proxy: ";
+            qDebug().noquote() << (proxy.type() == QNetworkProxy::Socks5Proxy ? "Proxy: SOCKS5" : "Proxy: HTTP")
+                               << QStringLiteral("%1:%2").arg(proxy.hostName()).arg(proxy.port());
             break;
     }
-    proxyDesc += QString("%1:%2").arg(proxy.hostName()).arg(proxy.port());
-    qDebug() << proxyDesc;
 }
 
 HttpMetaCache* Application::metacache()

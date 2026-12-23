@@ -89,6 +89,25 @@ class RedirectsTest : public QObject {
 #endif
 
    private slots:
+    // The settings' words for a proxy. By hand but without an address it is none, as the settings page says.
+    void theProxyTheSettingsAskFor()
+    {
+        const auto type = [](const QString& kind, const QString& address) {
+            return Net::proxyFor(kind, address, 8080, QStringLiteral("ann"), QStringLiteral("secret")).type();
+        };
+        QCOMPARE(type(QStringLiteral("None"), QStringLiteral("10.0.0.1")), QNetworkProxy::NoProxy);
+        QCOMPARE(type(QStringLiteral("Default"), QStringLiteral("10.0.0.1")), QNetworkProxy::DefaultProxy);
+        QCOMPARE(type(QStringLiteral("HTTP"), QStringLiteral("10.0.0.1")), QNetworkProxy::HttpProxy);
+        QCOMPARE(type(QStringLiteral("SOCKS5"), QStringLiteral("10.0.0.1")), QNetworkProxy::Socks5Proxy);
+        QCOMPARE(type(QStringLiteral("HTTP"), QStringLiteral(" ")), QNetworkProxy::NoProxy);
+        QCOMPARE(type(QStringLiteral("SOCKS5"), QString()), QNetworkProxy::NoProxy);
+        const QNetworkProxy proxy =
+            Net::proxyFor(QStringLiteral("HTTP"), QStringLiteral(" 10.0.0.1 "), 40000, QStringLiteral("ann"), QStringLiteral("secret"));
+        QCOMPARE(proxy.hostName(), QStringLiteral("10.0.0.1"));
+        QCOMPARE(proxy.port(), quint16(40000));
+        QCOMPARE(proxy.user(), QStringLiteral("ann"));
+    }
+
     void cleanup() { QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete); }
 
     void aSignInStaysOnItsServer_data()

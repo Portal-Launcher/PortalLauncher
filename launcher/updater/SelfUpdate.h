@@ -83,10 +83,13 @@ class Port {
     // The language Portal speaks now ("en_US", "de"), for the words PortalUpdate.exe shows. Empty: English.
     virtual QString language() const { return {}; }
     // How the PortalUpdate.exe that the launcher with this pid started, at `handedAt` (unix seconds), to put in
-    // `to`, ended: its exit code, or -1 when that is not known (still going, nothing written, another system).
+    // `to`, ended: its exit code, or -1 when that is not known (still going, nothing written, another system). A run
+    // that gave up because Portal was still open says 3 here: like one that was cancelled, it tried nothing.
     virtual int applyExit(qint64 /*launcherPid*/, const QString& /*to*/, qint64 /*handedAt*/) const { return -1; }
     // Windows is logging off or shutting down: nothing is handed over then, because it would be cut off half way.
     virtual bool sessionEnding() const { return false; }
+    // Portal's installer runs now.
+    virtual bool installerOpen() const { return false; }
 };
 
 // Where things are, decided once at start.
@@ -102,6 +105,7 @@ struct Places {
     QString notesBase;     // a release's page is notesBase + version
     qint64 pid = 0;
     int startDelayMs = 5000;
+    int installerLookMs = 2000;  // how often leave() looks whether the installer is still open
 };
 
 // The launcher's own updates (tools/dev/INSTALLER.md, "In the launcher").
@@ -174,7 +178,8 @@ class Flow : public QObject {
     void cancelRestart();
     // Stop, on a fetch that was asked for with Update: it waits to be asked again.
     void stopFetch();
-    // The installer was started for this install (another version, a repair): nothing goes in from here.
+    // The installer was started for this install (another version, a repair): nothing goes in from here, until it is
+    // closed again with Portal still open.
     void leave();
     // Update was pressed for the release: it goes in on close even with Auto off.
     bool requested() const { return m_requested; }
@@ -228,11 +233,14 @@ class Flow : public QObject {
     bool opened() const;
     void watchOpen();
     void wasOpened();
+    void lookForInstaller();
     // A hand-over in the cache: from, to, and how many starts of `to` began.
     void readApplied();
     void writeApplied(const QString& from, const QString& to, int starts, bool back = false);
     // Whether a staged or found `version` is the one Portal wants: newer, or the pinned one it goes back to.
     bool wanted(const QString& version) const;
+    // A staged update may go in, whatever a check by hand is saying meanwhile.
+    bool goesIn() const { return m_stagedReady && !m_unopened && wanted(m_release.version); }
 
     UpdateSettings* m_settings;
     Port* m_port;
@@ -240,6 +248,9 @@ class Flow : public QObject {
     QTimer m_timer;
     QTimer m_openTimer;
     int m_openTicks = 0;
+    QTimer m_installerTimer;
+    bool m_installerSeen = false;
+    int m_installerAway = 0;
 
     State m_state = State::Idle;
     Release m_release;

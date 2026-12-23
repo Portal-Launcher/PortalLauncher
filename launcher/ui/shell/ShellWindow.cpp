@@ -4,12 +4,14 @@
 #include <QDir>
 #include <QFileInfo>
 #include <QFontDatabase>
+#include <QGuiApplication>
 #include <QJSEngine>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QQuickStyle>
 #include <QQuickWindow>
 #include <QScreen>
+#include <QSessionManager>
 #include <QTimer>
 #include <QUrl>
 
@@ -344,6 +346,11 @@ bool Window::load()
         QMetaObject::invokeMethod(m_window, "tintFrame");
     }
 #endif
+    // Logging off or shutting down closes no window, so its place is kept here, while it still shows.
+    connect(qGuiApp, &QGuiApplication::commitDataRequest, this, [this](QSessionManager&) {
+        if (m_window && m_window->isVisible())
+            saveGeometry();
+    });
     connect(m_window, &QQuickWindow::closing, this, [this] {
         // The window asks first while something on the activity list is not finished (AppWindow's
         // onClosing turns this close down by the same rule), and closes for good once it is.
@@ -526,9 +533,11 @@ void Window::raise()
 {
     if (!m_window)
         return;
-    if (m_window->visibility() == QWindow::Minimized)
-        m_window->showNormal();
-    else if (!m_window->isVisible())
+    if (m_window->visibility() == QWindow::Minimized) {
+        // Back to what it was, maximized or whole screen too: showNormal() and show() would forget that.
+        m_window->setWindowStates(m_window->windowStates() & ~Qt::WindowMinimized);
+        m_window->setVisible(true);
+    } else if (!m_window->isVisible())
         m_window->show();
     m_window->raise();
     m_window->requestActivate();

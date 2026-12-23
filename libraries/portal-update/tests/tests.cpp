@@ -856,7 +856,18 @@ void running()
     TerminateProcess(process.get(), 0);
     WaitForSingleObject(process.get(), 10000);
     CHECK(!engine.running());
+
+    // Another PortalUpdate.exe of the install waits for its turn, and is no Portal to wait for
+    const fs::path updater = w.install / "PortalUpdate.exe";
+    fs::copy_file(sleeper, updater, fs::copy_options::overwrite_existing);
+    std::wstring waiting = L"\"" + updater.native() + L"\" 60000";
+    PROCESS_INFORMATION other{};
+    CHECK(CreateProcessW(updater.c_str(), waiting.data(), nullptr, nullptr, FALSE, CREATE_NO_WINDOW, nullptr, nullptr, &si, &other));
+    win::Handle otherProcess(other.hProcess), otherThread(other.hThread);
+    CHECK(!engine.running());
     OK(engine.apply(engine.stagingFor(plan), {}));
+    TerminateProcess(otherProcess.get(), 0);
+    WaitForSingleObject(otherProcess.get(), 10000);
     w.expectInstalled(b);
 }
 
@@ -1056,6 +1067,19 @@ void releasesFallback()
     o.releasesUrl = "http://example.com/releases";
     o.mirrorUrl = {};
     FAILS(w.engine(o).releases(false), codes::releasesUnavailable);
+
+    // a proxy set by hand is asked for the way to the server, with its name and password once it wants them. (This
+    // server is no proxy: it refuses, and Windows never sends 127.0.0.1 through one.)
+    o.releasesUrl = "https://portal.invalid/releases";
+    o.proxy = w.server.url("").substr(std::string("http://").size());
+    w.server.resetCounters();
+    FAILS(w.engine(o).releases(false), codes::releasesUnavailable);
+    CHECK(w.server.requests > 0 && w.server.proxySignIn().empty());
+    w.server.status("portal.invalid:443", 407);
+    o.proxyUser = "portal";
+    o.proxyPassword = "secret";
+    FAILS(w.engine(o).releases(false), codes::releasesUnavailable);
+    CHECK_MSG(w.server.proxySignIn() == "Basic cG9ydGFsOnNlY3JldA==", w.server.proxySignIn());
 }
 
 void adopt()

@@ -47,6 +47,9 @@ struct Registration {
     bool startMenu = true;
     bool desktop = false;
     uint64_t bytes = 0;  // the install's size, from portal-install.json; 0 leaves EstimatedSize as it was
+    // The launcher's own update, which nobody chose links in: curseforge and modrinth links and .mrpack files that
+    // another program has by now stay with it.
+    bool update = false;
 };
 
 void registerInstall(const Registration& r);
