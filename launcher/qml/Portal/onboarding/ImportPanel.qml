@@ -121,7 +121,9 @@ Item {
             // A on a controller ticks the box it is on; it does not start the import.
             if (Pad.active && Pad.focusItem && Pad.focusItem.checkable === true)
                 return
-            primary()
+            // Held down is one press: the end of an import does not close itself.
+            if (!event.isAutoRepeat)
+                primary()
             event.accepted = true
         }
     }
