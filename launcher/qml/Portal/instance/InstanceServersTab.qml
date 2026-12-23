@@ -136,6 +136,7 @@ FocusScope {
         servers.move(servers.all[from], to)
         if (cursor === from)
             cursor = to
+        bringInSight(to)
     }
 
     Connections {
@@ -149,6 +150,9 @@ FocusScope {
     // Moves the keyboard to another row and keeps that row in sight below the bar.
     function moveTo(index) {
         cursor = index
+        bringInSight(index)
+    }
+    function bringInSight(index) {
         list.positionViewAtIndex(index, ListView.Contain)
         const at = list.itemAtIndex(index)
         if (at && at.y < list.contentY + host.inset + barHeight)
@@ -190,7 +194,15 @@ FocusScope {
         anchors.fill: parent
         topMargin: tab.host.fullInset + tab.barHeight
         bottomMargin: 28
-        model: tab.built ? tab.servers.all : null
+        // A list with other rows is a new model, which would put the view back at its top.
+        readonly property var wanted: tab.built ? tab.servers.all : null
+        onWantedChanged: {
+            const y = contentY
+            const kept = count > 0 && wanted !== null
+            model = wanted
+            if (kept)
+                contentY = Math.max(originY - topMargin, Math.min(y, originY + contentHeight - height + bottomMargin))
+        }
         boundsBehavior: Flickable.StopAtBounds
         activeFocusOnTab: true
         keyNavigationEnabled: false

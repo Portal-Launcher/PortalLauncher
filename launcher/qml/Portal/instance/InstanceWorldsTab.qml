@@ -193,7 +193,15 @@ Item {
         visible: tab.shownCount > 0
         topMargin: tab.host.fullInset + tab.barHeight
         bottomMargin: 28
-        model: tab.built ? tab.rows : null
+        // A list with other rows is a new model, which would put the view back at its top.
+        readonly property var wanted: tab.built ? tab.rows : null
+        onWantedChanged: {
+            const y = contentY
+            const kept = count > 0 && wanted !== null
+            model = wanted
+            if (kept)
+                contentY = Math.max(originY - topMargin, Math.min(y, originY + contentHeight - height + bottomMargin))
+        }
         boundsBehavior: Flickable.StopAtBounds
         reuseItems: true
         // The arrows are for going from card to card; a list that took them would only move its
