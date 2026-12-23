@@ -260,11 +260,11 @@ void PeopleBackend::refresh(const QString& id)
     bump();
 }
 
-void PeopleBackend::report(const QString& id, const QString& why, const QString& words)
+void PeopleBackend::report(const QString& id, const QString& why, const QString& version)
 {
     if (!available())
         return;
-    service()->call(this, "POST", QStringLiteral("/people/%1/report").arg(PortalSocial::plainUuid(id)), { { str("why"), why }, { str("words"), words } }, [this](const Reply& reply) {
+    service()->call(this, "POST", QStringLiteral("/people/%1/report").arg(PortalSocial::plainUuid(id)), { { str("why"), why }, { str("version"), version } }, [this](const Reply& reply) {
         if (reply.ok)
             say(str("success"), tr("Reported"), tr("Somebody at Portal looks at it. The player is not told who reported them."));
         else
@@ -548,11 +548,19 @@ void PeopleBackend::showMine()
             value.insert(change.value(str(key)).toMap());
             m_mine.insert(str(key), value);
         }
-        if (change.contains(str("words"))) {
-            QVariantMap profile = m_mine.value(str("profile")).toMap();
-            profile.insert(str("words"), change.value(str("words")));
-            m_mine.insert(str("profile"), profile);
+        QVariantMap profile = m_mine.value(str("profile")).toMap();
+        // What is taken away is not sent back empty: it is not there at all.
+        for (const char* key : { "words", "as", "pronouns", "place", "links", "likes" }) {
+            if (!change.contains(str(key)))
+                continue;
+            const QVariant value = change.value(str(key));
+            const bool list = value.canConvert<QVariantList>() && value.typeId() != QMetaType::QString;
+            if (list ? value.toList().isEmpty() : value.toString().isEmpty())
+                profile.remove(str(key));
+            else
+                profile.insert(str(key), value);
         }
+        m_mine.insert(str("profile"), profile);
     }
     if (!m_saving.isEmpty())
         m_mine.insert(str("saving"), true);
