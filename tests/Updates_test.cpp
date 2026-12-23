@@ -1152,6 +1152,14 @@ class UpdatesTest : public QObject {
         QCOMPARE(Updates::shownVersion("5.2.4", "Bobby"), QStringLiteral("5.2.4"));
         QCOMPARE(Updates::shownVersion("1.21.1", "Tiny"), QStringLiteral("1.21.1"));
         QCOMPARE(Updates::shownVersion("", "Nothing"), QString());
+        // Minecraft counts by the year now. With "mc" in front it is always the game; without, only when the file is for it,
+        // since a mod can be at a 31.0.2 of its own.
+        QCOMPARE(Updates::shownVersion("mc26.1-0.8.0-fabric", "Sodium"), QStringLiteral("0.8.0"));
+        QCOMPARE(Updates::shownVersion("mc26.1.2-0.8.0", "Sodium"), QStringLiteral("0.8.0"));
+        QCOMPARE(Updates::shownVersion("31.0.2+beta-mc26.1", "JourneyMap"), QStringLiteral("31.0.2+beta"));
+        QCOMPARE(Updates::shownVersion("26.1-7.2.1", "Botania"), QStringLiteral("26.1-7.2.1"));
+        QCOMPARE(Updates::shownVersion("26.1-7.2.1", "Botania", { "26.1", "26.1.1" }), QStringLiteral("7.2.1"));
+        QCOMPARE(Updates::shownVersion("26.1", "Botania", { "26.1" }), QStringLiteral("26.1"));
         // The same words as the review gives the older side of a change.
         QCOMPARE(Updates::shownVersion("Farm&Charm - 1.1.29 - NEOFORGE - 1.21.1", "[Let's Do] Farm & Charm"),
                  Updates::tellApart("Farm&Charm - 1.1.29 - NEOFORGE - 1.21.1", "Farm&Charm - 1.1.30 - NEOFORGE - 1.21.1", "[Let's Do] Farm & Charm").from);

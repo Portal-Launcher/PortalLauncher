@@ -188,15 +188,16 @@ QString pinKey(const QString& key);
 // Two version names the way a row says them. What both carry and says nothing (the mod's own name,
 // a loader, a game version) is left out, so "Bakery - 2.1.11 - NEOFORGE - 1.21.1" against
 // "Bakery - 2.1.12 - NEOFORGE - 1.21.1" reads 2.1.11 and 2.1.12. Both come back whole when
-// leaving those out would leave nothing, or nothing different.
+// leaving those out would leave nothing, or nothing different. `games` are the game versions the builds are for: a
+// yearly one ("26.1") reads like any mod's own version, so without an "mc" in front only these are left out.
 struct Told {
     QString from;
     QString to;
 };
-Told tellApart(const QString& from, const QString& to, const QString& title);
+Told tellApart(const QString& from, const QString& to, const QString& title, const QStringList& games = {});
 // One version name said the same way, for a list where it stands alone: "create-1.21.1-6.0.6" of Create reads
 // 6.0.6, "v2.1.11+mc1.21.1-neoforge" reads v2.1.11. Whole when nothing would be left.
-QString shownVersion(const QString& name, const QString& title);
+QString shownVersion(const QString& name, const QString& title, const QStringList& games = {});
 // The name a site gives the newer build: CurseForge's display name, Modrinth's version number.
 QString shownName(const Build& build);
 // An offer's two versions, told apart.

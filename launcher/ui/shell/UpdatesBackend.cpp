@@ -503,7 +503,7 @@ QVariantMap UpdatesBackend::offer(const QString& instanceId, const QString& key)
              { "site", o.to.site },
              { "counted", !held && !skipped && !pack },
              { "held", held },
-             { "heldVersion", heldAt.isEmpty() ? QString() : ::Updates::tellApart(heldAt, ::Updates::shownName(o.to), o.have.title).from },
+             { "heldVersion", heldAt.isEmpty() ? QString() : ::Updates::tellApart(heldAt, ::Updates::shownName(o.to), o.have.title, o.to.gameVersions).from },
              { "heldVersionFull", heldAt },
              { "heldReason", reason != watch->choices.reasons.constEnd() ? reason->text : QString() },
              { "heldSince", reason != watch->choices.reasons.constEnd() ? static_cast<double>(reason->when) : 0.0 },
@@ -1445,7 +1445,7 @@ void UpdatesBackend::changeTo(const QString& instanceId, const HandPick& pick, s
     step.indexDir = pick.indexDir;
     step.oldName = pick.fileName + (pick.disabled ? QStringLiteral(".disabled") : QString());
     step.newName = pick.build.fileName + (pick.disabled ? QStringLiteral(".disabled") : QString());
-    const ::Updates::Told said = ::Updates::tellApart(pick.fromVersion, ::Updates::shownName(pick.build), pick.title);
+    const ::Updates::Told said = ::Updates::tellApart(pick.fromVersion, ::Updates::shownName(pick.build), pick.title, pick.build.gameVersions + QStringList{ targetOf(item).mcVersion });
     step.fromVersion = said.from;
     step.toVersion = said.to;
     step.install = { { "site", pick.build.site },
@@ -1513,7 +1513,7 @@ void UpdatesBackend::bringAlong(const QString& instanceId, const QJsonArray& tak
         step.indexDir = mods.filePath(QStringLiteral(".index"));
         step.oldName = old;
         step.newName = file;
-        const ::Updates::Told said = ::Updates::tellApart(one.value(QStringLiteral("from")).toString(), one.value(QStringLiteral("to")).toString(), step.title);
+        const ::Updates::Told said = ::Updates::tellApart(one.value(QStringLiteral("from")).toString(), one.value(QStringLiteral("to")).toString(), step.title, { targetOf(item).mcVersion });
         step.fromVersion = said.from;
         step.toVersion = said.to;
         step.install = { { "site", one.value(QStringLiteral("site")) },
@@ -2037,7 +2037,7 @@ bool UpdatesBackend::undoRun(const QString& instanceId, const QString& runId)
                     const auto have = step.title == title ? std::find_if(watch.haves.cbegin(), watch.haves.cend(), [&step](const ::Updates::Have& one) { return one.key == step.key; })
                                                           : watch.haves.cend();
                     if (have != watch.haves.cend())
-                        version = ::Updates::shownVersion(have->versionNumber, title);
+                        version = ::Updates::shownVersion(have->versionNumber, title, { targetOf(m_library->itemFor(instanceId)).mcVersion });
                 }
                 newer.append(version.isEmpty() ? title : title + QLatin1Char(' ') + version);
             }

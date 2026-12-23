@@ -645,7 +645,11 @@ ContentItem::Data InstanceContent::read(const QString& kind, int row, ResourceFo
     // A pack that no site keeps track of has no version to speak of, and the row says nothing rather than "Unknown".
     if (kind == QLatin1String("mod") || resource.metadata())
         d.version = resource.version();
-    d.shownVersion = ::Updates::shownVersion(d.version, d.name);
+    // The game versions the file is for, and the one the instance runs, are no part of the mod's own version.
+    QStringList games{ m_item ? m_item->mcVersion() : QString() };
+    if (const auto meta = resource.metadata())
+        games += meta->mcVersions;
+    d.shownVersion = ::Updates::shownVersion(d.version, d.name, games);
     d.homepage = resource.homepage();
     d.author = m_packAuthors.value(d.filePath);
     if (!resource.metadata())

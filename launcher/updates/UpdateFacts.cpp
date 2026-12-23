@@ -653,13 +653,14 @@ QSet<QString> lettersOf(const QString& text)
 }
 
 // Says nothing about which build it is: a loader, a game version, or the mod's own name.
-bool saysNothing(const QString& word, const QSet<QString>& titleWords)
+bool saysNothing(const QString& word, const QSet<QString>& titleWords, const QStringList& games)
 {
     static const QStringList loaders{ QStringLiteral("neoforge"), QStringLiteral("forge"), QStringLiteral("fabric"), QStringLiteral("quilt"),
                                       QStringLiteral("neo"), QStringLiteral("mc"), QStringLiteral("minecraft") };
-    static const QRegularExpression game(QStringLiteral("^(mc)?1\\.([7-9]|\\d{2})(\\.\\d{1,2})?(\\.x)?$"), QRegularExpression::CaseInsensitiveOption);
+    // The yearly ones (26.1, 26.1.2) only with the "mc": plenty of mods are at a 31.0.2 of their own.
+    static const QRegularExpression game(QStringLiteral("^((mc)?1\\.([7-9]|\\d{2})|mc(2[6-9]|[3-9]\\d)\\.\\d{1,2})(\\.\\d{1,2})?(\\.x)?$"), QRegularExpression::CaseInsensitiveOption);
     const QString lower = word.toLower();
-    if (loaders.contains(lower) || game.match(lower).hasMatch())
+    if (loaders.contains(lower) || game.match(lower).hasMatch() || games.contains(lower))
         return true;
     static const QRegularExpression letter(QStringLiteral("\\p{L}"));
     const QSet<QString> parts = lettersOf(word);
@@ -688,15 +689,15 @@ QString joined(const QList<Word>& words)
 
 }  // namespace
 
-Told tellApart(const QString& from, const QString& to, const QString& title)
+Told tellApart(const QString& from, const QString& to, const QString& title, const QStringList& games)
 {
     const QList<Word> a = wordsOf(from);
     const QList<Word> b = wordsOf(to);
     const QSet<QString> titleWords = lettersOf(title);
-    auto keep = [&titleWords](const QList<Word>& words) {
+    auto keep = [&titleWords, &games](const QList<Word>& words) {
         QList<Word> out;
         for (const Word& word : words) {
-            if (!saysNothing(word.text, titleWords))
+            if (!saysNothing(word.text, titleWords, games))
                 out.append(word);
         }
         return out;
@@ -708,12 +709,12 @@ Told tellApart(const QString& from, const QString& to, const QString& title)
     return { shortFrom, shortTo };
 }
 
-QString shownVersion(const QString& name, const QString& title)
+QString shownVersion(const QString& name, const QString& title, const QStringList& games)
 {
     const QSet<QString> titleWords = lettersOf(title);
     QList<Word> kept;
     for (const Word& word : wordsOf(name)) {
-        if (!saysNothing(word.text, titleWords))
+        if (!saysNothing(word.text, titleWords, games))
             kept.append(word);
     }
     // A name that is nothing but what it says nothing about ("1.21.1", "fabric") is shown as it is.
@@ -733,7 +734,7 @@ QString shownName(const Build& build)
 
 Told told(const Offer& offer)
 {
-    return tellApart(offer.have.versionNumber, shownName(offer.to), offer.have.title);
+    return tellApart(offer.have.versionNumber, shownName(offer.to), offer.have.title, offer.to.gameVersions + offer.from.gameVersions);
 }
 
 QHash<QString, Offer> offersHere(const QHash<QString, Offer>& offers, const QList<Have>& haves)
