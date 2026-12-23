@@ -651,7 +651,7 @@ void WorldListPage::restoreWorldBackup()
     for (const auto& info : backups) {
         const double mb = static_cast<double>(info.size()) / (1024.0 * 1024.0);
         choices.append(tr("%1  (%2 MB)")
-                           .arg(info.lastModified().toString("yyyy-MM-dd HH:mm"))
+                           .arg(WorldBackup::madeAt(info).toString("yyyy-MM-dd HH:mm"))
                            .arg(QString::number(mb, 'f', 1)));
     }
     bool ok = false;

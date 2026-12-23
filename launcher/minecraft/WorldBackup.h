@@ -10,6 +10,7 @@
 #pragma once
 
 #include <QCoreApplication>
+#include <QDateTime>
 #include <QFileInfoList>
 #include <QString>
 #include <QStringList>
@@ -26,6 +27,10 @@ struct Result {
 
 /** Folder holding all world backups of an instance. */
 QString backupsRoot(const QString& instanceRoot);
+
+/** When a backup was made. Its name says so as well, since a copied instance has its files dated by the copying on Linux
+ *  and macOS. */
+QDateTime madeAt(const QFileInfo& backup);
 
 /** Existing backup zips for one world, newest first. */
 QFileInfoList listBackups(const QString& instanceRoot, const QString& worldFolderName);
@@ -49,8 +54,8 @@ bool zipTo(const QString& worldDir, const QString& zipPath, QString* error = nul
 Result backupChangedWorlds(const QString& instanceRoot, const QString& worldsDir, int keep);
 
 /** Restore a backup zip over the world it came from. The current state is
- *  zipped first (if it changed), so a restore is itself undoable. The backup is
- *  unpacked whole beside the world before the current one is touched, and the two
+ *  zipped first (unless a backup that stays has exactly that), so a restore is
+ *  itself undoable. The backup is unpacked whole beside the world before the current one is touched, and the two
  *  change places by name: whatever goes wrong, the world is the old one or the new one. */
 bool restoreBackup(const QString& instanceRoot, const QString& worldsDir, const QString& worldFolderName, const QString& zipPath, QString* error = nullptr);
 

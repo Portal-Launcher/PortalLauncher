@@ -278,7 +278,7 @@ Packing packRegion(const QString& path, qint64* saved)
             made.close();
             return drop(full ? Packing::NoRoom : Packing::Failed);
         }
-        // The same time as before: the land has not changed, and backups go by it.
+        // The same time as before: the land has not changed.
         static_cast<void>(made.setFileTime(modified, QFileDevice::FileModificationTime));
     }
     static_cast<void>(QFile::setPermissions(beside, before.permissions()));

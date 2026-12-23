@@ -4,12 +4,15 @@
  *  finished one, a world that is restored is the old one or the new one, and an export never costs
  *  the export that was there before.
  */
+#include <QDateTime>
 #include <QDir>
 #include <QDirIterator>
 #include <QFile>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
+
+#include <algorithm>
 
 #include "FileSystem.h"
 #include "GZip.h"
@@ -73,6 +76,19 @@ class WholeOrNotTest : public QObject {
     {
         const auto zips = WorldBackup::listBackups(m_root, "Home!");
         return zips.isEmpty() ? QString() : zips.first().absoluteFilePath();
+    }
+
+    static void date(const QString& path, const QDateTime& when)
+    {
+        QFile file(path);
+        QVERIFY(file.open(QIODevice::ReadWrite));
+        QVERIFY(file.setFileTime(when, QFileDevice::FileModificationTime));
+    }
+
+    int restoreCopies() const
+    {
+        const auto zips = WorldBackup::listBackups(m_root, "Home!");
+        return static_cast<int>(std::count_if(zips.begin(), zips.end(), [](const QFileInfo& zip) { return zip.fileName().endsWith("-restore.zip"); }));
     }
 
    private slots:
@@ -158,6 +174,65 @@ class WholeOrNotTest : public QObject {
         put(m_saves + "/Home!/datapacks/new.zip", "added later");
         QVERIFY(WorldBackup::restoreBackup(m_root, m_saves, "Home!", zip, &error));
         QCOMPARE(WorldBackup::listBackups(m_root, "Home!").size(), 2);
+    }
+
+    // The clock was a day ahead when it was made. What was played since is in no backup, whatever the dates say.
+    void aBackupFromTomorrowSaysNothing()
+    {
+        QString error;
+        QVERIFY(WorldBackup::backupOneWorld(m_root, m_saves + "/Home!", WorldBackup::KeepAll, &error));
+        const QString ahead = WorldBackup::backupsRoot(m_root) + "/Home!/" + QDateTime::currentDateTime().addDays(1).toString("yyyy-MM-dd-HHmmss") + ".zip";
+        QVERIFY(QFile::rename(onlyBackup(), ahead));
+        date(ahead, QDateTime::currentDateTime().addDays(1));
+        put(m_saves + "/Home!/region/r.0.0.mca", "played on");
+        QCOMPARE(WorldBackup::backupChangedWorlds(m_root, m_saves, 1).backedUp, 1);
+        // The new one is the newest, and is not the one that makes room.
+        QVERIFY(!onlyBackup().isEmpty());
+        QVERIFY(onlyBackup() != ahead);
+        QTemporaryDir look;
+        QVERIFY(MMCZip::extractDir(onlyBackup(), look.path()));
+        QCOMPARE(bytesOf(look.path() + "/Home!/region/r.0.0.mca"), QByteArray("played on"));
+    }
+
+    void aRestoreAlwaysHasAWayBack()
+    {
+        QString error;
+        QVERIFY(WorldBackup::backupOneWorld(m_root, m_saves + "/Home!", WorldBackup::KeepAll, &error, "deleted"));
+        const QString zip = onlyBackup();
+        date(zip, QDateTime::currentDateTime().addDays(1));
+        put(m_saves + "/Home!/region/r.0.0.mca", "played on");
+        QVERIFY2(WorldBackup::restoreBackup(m_root, m_saves, "Home!", zip, &error), qPrintable(error));
+        QCOMPARE(restoreCopies(), 1);
+    }
+
+    // Another world came in under the name of a deleted one, and its files are older than that backup.
+    void anotherWorldUnderTheSameNameIsNotKeptYet()
+    {
+        QString error;
+        QVERIFY(WorldBackup::backupOneWorld(m_root, m_saves + "/Home!", WorldBackup::KeepAll, &error, "deleted"));
+        const QString zip = onlyBackup();
+        QVERIFY(QDir(m_saves + "/Home!").removeRecursively());
+        put(m_saves + "/Home!/level.dat", "another one");
+        date(m_saves + "/Home!/level.dat", QDateTime::currentDateTime().addYears(-1));
+        QCOMPARE(WorldBackup::backupChangedWorlds(m_root, m_saves, 5).backedUp, 1);
+        QVERIFY(WorldBackup::restoreBackup(m_root, m_saves, "Home!", zip, &error));
+        QCOMPARE(restoreCopies(), 1);
+    }
+
+    // On Linux and macOS every file of a copied instance has the date of the copying.
+    void aCopiedBackupKeepsItsDate()
+    {
+        const QString folder = WorldBackup::backupsRoot(m_root) + "/Home!/";
+        const QDateTime copied = QDateTime::currentDateTime().addSecs(-60);
+        for (const char* name : { "2026-03-02-101112.zip", "2026-03-04-101112-manual.zip", "2026-03-03-101112.zip" }) {
+            put(folder + name, "zip");
+            date(folder + name, copied);
+        }
+        const auto zips = WorldBackup::listBackups(m_root, "Home!");
+        QCOMPARE(zips.size(), 3);
+        QCOMPARE(zips.at(0).fileName(), QString("2026-03-04-101112-manual.zip"));
+        QCOMPARE(zips.at(2).fileName(), QString("2026-03-02-101112.zip"));
+        QCOMPARE(WorldBackup::madeAt(zips.at(0)), QDateTime(QDate(2026, 3, 4), QTime(10, 11, 12)));
     }
 
     void aDamagedBackupLeavesTheWorldAlone()

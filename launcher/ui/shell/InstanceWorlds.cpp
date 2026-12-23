@@ -91,7 +91,7 @@ QVariantList backupsOf(const QString& root, const QString& folder)
     QVariantList out;
     for (const QFileInfo& zip : WorldBackup::listBackups(root, folder)) {
         out.append(QVariantMap{ { "backupId", zip.fileName() },
-                                { "when", static_cast<double>(zip.lastModified().toMSecsSinceEpoch()) },
+                                { "when", static_cast<double>(WorldBackup::madeAt(zip).toMSecsSinceEpoch()) },
                                 { "size", static_cast<double>(zip.size()) },
                                 { "reason", InstanceWorlds::reasonOf(zip.fileName()) } });
     }
