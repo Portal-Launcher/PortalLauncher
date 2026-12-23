@@ -1076,8 +1076,9 @@ Item {
                         model: javaRow.waitingWord.length > 0 ? [javaRow.waitingWord] : javaRow.listed.map(j => j.label)
                         currentIndex: {
                             const m = model
-                            return javaRow.waitingWord.length > 0 ? 0 : Math.max(0, javaRow.listed.findIndex(j => j.path === tab.prefs.javaPath))
+                            return javaRow.waitingWord.length > 0 ? 0 : javaRow.listed.findIndex(j => j.path === tab.prefs.javaPath)
                         }
+                        displayText: currentIndex < 0 ? qsTr("Pick a Java") : currentText
                         onActivated: index => tab.prefs.javaPath = javaRow.listed[index].path
                         Accessible.name: qsTr("Java installation")
                     }
