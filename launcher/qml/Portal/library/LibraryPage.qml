@@ -196,19 +196,40 @@ Item {
         menu.popup(item, x, y)
     }
 
+    // Where the keyboard goes on from once these are gone: the next card after the one it is on, else the one before.
+    function neighbourOf(going) {
+        const at = lib.flatIndexOf(page.selected)
+        if (at < 0)
+            return null
+        for (let i = at + 1; i < lib.matchCount; i++) {
+            if (going.indexOf(lib.flatAt(i)) < 0)
+                return lib.flatAt(i)
+        }
+        for (let i = at - 1; i >= 0; i--) {
+            if (going.indexOf(lib.flatAt(i)) < 0)
+                return lib.flatAt(i)
+        }
+        return null
+    }
+
     // To the recycle bin; the toast that follows can undo it. When the bin will not
     // take it the shell asks before anything is deleted for good.
     function removeInstance(instance) {
         if (!instance)
             return
         if (page.selected === instance && !instance.running && !instance.launching)
-            page.selected = null
+            page.selected = neighbourOf([instance])
         menu.remove(instance)
     }
 
     // Many at once go together: one message, one Undo for all of them.
     function removeMany(instances) {
         const going = instances.filter(i => !i.running && !i.launching)
+        const busy = instances.filter(i => i.running || i.launching)
+        if (busy.length === 1)
+            menu.remove(busy[0])
+        else if (busy.length > 1)
+            App.toast("warning", qsTr("%Ln instances are running", "", busy.length), qsTr("Stop them before deleting them."))
         if (going.length === 0)
             return
         if (going.length === 1) {
@@ -216,7 +237,7 @@ Item {
             return
         }
         if (page.selected !== null && going.indexOf(page.selected) >= 0)
-            page.selected = null
+            page.selected = neighbourOf(going)
         lib.clearSelection()
         Library.removeMany(going)
     }
@@ -646,6 +667,8 @@ Item {
                 Library.setGroupMany(pending, name)
             else if (pending)
                 Library.setGroup(pending, name)
+            else
+                Library.setGroupMany(joining, name)
             pending = null
         }
     }
@@ -789,6 +812,9 @@ Item {
             else
                 page.openInstance(page.target)
         } else if (event.key === Qt.Key_Delete && (page.target || lib.selectedCount > 0)) {
+            // Held down it would take one card after the other.
+            if (event.isAutoRepeat)
+                return
             if (lib.selectedCount > 1)
                 page.removeMany(lib.selectedItems())
             else
@@ -864,13 +890,21 @@ Item {
             width: createButton.x - x - 14
             placeholderText: qsTr("Filter instances")
             // With nothing to move to the arrow stays here, so Esc still clears the text.
-            Keys.onDownPressed: event => {
-                if (lib.matchCount === 0) {
-                    event.accepted = true
+            function intoList() {
+                if (lib.matchCount === 0)
                     return
-                }
                 list.forceActiveFocus()
                 page.moveSelection(0)
+            }
+            Keys.onDownPressed: intoList()
+            // Taken here: the page would start the card it is on, which need not be the one looked for.
+            Keys.onReturnPressed: event => {
+                if (!event.isAutoRepeat)
+                    intoList()
+            }
+            Keys.onEnterPressed: event => {
+                if (!event.isAutoRepeat)
+                    intoList()
             }
         }
 
@@ -1370,7 +1404,7 @@ Item {
         } else if (kind === "cards" && target !== null) {
             Library.setGroupMany(what, target)
             const group = Library.groups.find(g => g.name === target)
-            App.toast("success", what.length === 1 ? qsTr("%1 moved to %2").arg(what[0].name).arg(group ? group.title : target)
+            App.toast("success", what.length === 1 ? Format.fill(qsTr("%1 moved to %2"), what[0].name, group ? group.title : target)
                                                    : qsTr("%Ln instances moved to %1", "", what.length).arg(group ? group.title : target), "")
         } else if (kind === "group" && target !== null) {
             const names = Library.groups.map(g => g.name).filter(n => n.length > 0 && n !== what)
@@ -1622,16 +1656,19 @@ Item {
         width: parent.width
         visible: page.empty
         art: true
-        title: qsTr("Your library is empty")
-        detail: qsTr("An instance is one copy of Minecraft with its own version, mods and worlds.")
+        title: Library.missingFolder ? qsTr("Your instances cannot be reached") : qsTr("Your library is empty")
+        detail: Library.missingFolder ? qsTr("The instance folder %1 is not there. Is its drive connected?").arg(Library.missingFolder)
+              : qsTr("An instance is one copy of Minecraft with its own version, mods and worlds.")
 
         Button {
+            visible: !Library.missingFolder
             variant: "primary"
             iconName: "plus"
             text: qsTr("Create an instance")
             onClicked: page.create("create")
         }
         Button {
+            visible: !Library.missingFolder
             iconName: "arrow-right-left"
             text: qsTr("Import from another launcher")
             onClicked: App.pages.indexOf("onboarding") >= 0 ? Setup.begin("import") : page.createRequested("launchers")

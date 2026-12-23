@@ -54,6 +54,17 @@ QString contentPoolHashType(QCryptographicHash::Algorithm algorithm)
             return {};
     }
 }
+
+// cdn.modrinth.com/data/<project>/versions/<version>/<file>
+QString projectOf(const QQueue<QUrl>& downloads)
+{
+    for (const QUrl& url : downloads) {
+        const QStringList parts = url.path().split(QLatin1Char('/'), Qt::SkipEmptyParts);
+        if (parts.size() >= 4 && parts.at(0) == QLatin1String("data"))
+            return parts.at(1);
+    }
+    return {};
+}
 }  // namespace
 bool ModrinthCreationTask::abort()
 {
@@ -134,6 +145,7 @@ void ModrinthCreationTask::executeTask()
         std::vector<File> oldFiles;
         parseManifest(oldIndexPath, oldFiles, false, false);
 
+        QSet<QString> staying;
         // Let's remove all duplicated, identical resources!
         for (auto filesIterator = m_files.begin(); filesIterator != m_files.end();) {
             const auto& file = *filesIterator;
@@ -144,6 +156,7 @@ void ModrinthCreationTask::executeTask()
 
                 if (oldFile.hash == file.hash) {
                     qDebug() << "Removed file at" << file.path << "from list of downloads";
+                    staying.insert(projectOf(oldFile.downloads));
                     filesIterator = m_files.erase(filesIterator);
                     oldFilesIterator = oldFiles.erase(oldFilesIterator);
                     erased = true;
@@ -163,7 +176,7 @@ void ModrinthCreationTask::executeTask()
         // Some files were removed from the old version, and some will be downloaded in an updated version,
         // so we're fine removing them!
         if (!oldFiles.empty()) {
-            carrySwitches(oldFiles, oldMinecraftDir);
+            carrySwitches(oldFiles, staying, oldMinecraftDir);
             for (const auto& file : oldFiles) {
                 scheduleToDelete(m_parent, oldMinecraftDir, file.path, true);
             }
@@ -205,33 +218,38 @@ void ModrinthCreationTask::executeTask()
     createInstance();
 }
 
-void ModrinthCreationTask::carrySwitches(const std::vector<File>& oldFiles, const QDir& oldGame)
+void ModrinthCreationTask::carrySwitches(const std::vector<File>& oldFiles, const QSet<QString>& staying, const QDir& oldGame)
 {
-    // cdn.modrinth.com/data/<project>/versions/<version>/<file>
-    const auto projectOf = [](const File& file) -> QString {
-        for (const QUrl& url : file.downloads) {
-            const QStringList parts = url.path().split(QLatin1Char('/'), Qt::SkipEmptyParts);
-            if (parts.size() >= 4 && parts.at(0) == QLatin1String("data"))
-                return parts.at(1);
-        }
-        return {};
-    };
     const auto off = QStringLiteral(".disabled");
     const auto nameOf = [&off](const QString& path) { return path.endsWith(off) ? path.chopped(off.size()) : path; };
 
+    QStringList folders;
+    for (const File& file : oldFiles) {
+        if (const QString folder = QFileInfo(file.path).path(); !folders.contains(folder))
+            folders.append(folder);
+    }
+    const auto notes = Override::notedFiles(oldGame, folders, ModPlatform::ResourceProvider::MODRINTH);
+    QSet<QString> coming;
+    for (const File& file : m_files)
+        coming.insert(projectOf(file.downloads));
+
     QHash<QString, bool> switchedOn;
     for (const File& file : oldFiles) {
-        const QString project = projectOf(file);
-        const QString name = nameOf(file.path);
+        const QString project = projectOf(file.downloads);
         if (project.isEmpty())
             continue;
-        if (oldGame.exists(name))
-            switchedOn.insert(project, true);
-        else if (oldGame.exists(name + off))
-            switchedOn.insert(project, false);
+        auto noted = notes.value(project);
+        // Nothing would come in its place, or the player added it and the pack only drops its own.
+        if (staying.contains(project) || (noted.origin == QLatin1String("added") && !coming.contains(project)))
+            noted = Override::NotedFile();
+        const auto old = Override::findOldFile(oldGame, { nameOf(file.path) }, noted);
+        for (const QString& path : old.paths)
+            scheduleToDelete(m_parent, oldGame, path, true);
+        if (old.on)
+            switchedOn.insert(project, *old.on);
     }
     for (File& file : m_files) {
-        const auto was = switchedOn.constFind(projectOf(file));
+        const auto was = switchedOn.constFind(projectOf(file.downloads));
         if (was != switchedOn.constEnd())
             file.path = *was ? nameOf(file.path) : nameOf(file.path) + off;
     }

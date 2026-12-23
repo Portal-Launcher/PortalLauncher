@@ -81,7 +81,7 @@ namespace {
 
 // The questions a pack can stop to ask while it becomes an instance, answered without a
 // window: a new instance is made, optional files stay off, and a pack that needs files
-// fetched by hand is stopped with a reason.
+// fetched by hand is stopped with a reason. Optional ones among those are left out and named.
 class FilePrompts : public Discovery::Prompts {
    public:
     bool updateExisting(const QString&) override { return false; }
@@ -94,14 +94,22 @@ class FilePrompts : public Discovery::Prompts {
     }
     bool blockedFiles(QList<BlockedMod>& files, const QString&) override
     {
-        blocked = static_cast<int>(files.size());
-        return false;
+        blocked = 0;
+        leftOut.clear();
+        for (const BlockedMod& file : files) {
+            if (file.disabled)
+                leftOut.append(file.name);
+            else
+                blocked++;
+        }
+        return blocked == 0;
     }
     bool carryOn(const QString&, const QString&) override { return true; }
     // A file from anywhere is exactly where these come from, so the person is asked.
     bool trustFiles(const QStringList& files) override { return library && library->askToTrustFiles(packName, files); }
 
     int blocked = 0;
+    QStringList leftOut;
     Library* library = nullptr;
     QString packName;
 };
@@ -188,6 +196,7 @@ Library::Library(Store* store, QObject* parent) : ItemSource(parent), m_store(st
     connect(list, &QAbstractItemModel::rowsRemoved, this, &Library::rebuild);
     connect(list, &QAbstractItemModel::modelReset, this, &Library::rebuild);
     connect(list, &InstanceList::groupsChanged, this, &Library::touch);
+    connect(list, &InstanceList::foldersChanged, this, &Library::missingFolderChanged);
     // The list announces a freshly committed instance by id, which is how a
     // creation finds out which of the rows is the new one.
     connect(list, &InstanceList::instanceSelectRequest, this, [this](const QString& id) {
@@ -331,6 +340,11 @@ void Library::rowsArrived()
         rebuild();
     else if (!m_fillTimer.isActive())
         m_fillTimer.start(breather(120));
+}
+
+QString Library::missingFolder() const
+{
+    return QDir::toNativeSeparators(APPLICATION->instances()->missingMainDir());
 }
 
 bool Library::loaded() const
@@ -1175,16 +1189,23 @@ void Library::openFolder(QObject* object)
 
 void Library::create(const QVariantMap& spec)
 {
+    // What is said about one that did not start would reach whoever waits for the one under way.
+    const bool busy = m_creating;
+    if (const QString why = begin(spec); !why.isEmpty() && !busy)
+        emit createFailed(why);
+}
+
+QString Library::begin(const QVariantMap& spec)
+{
     if (m_creating)
-        return;
+        return tr("Another instance is being created. Try again when it is done.");
 
     const QString from = spec.value("from").toString();
     // A name is one line, and one of only spaces is no name.
     QString name = spec.value("name").toString().simplified();
     // A pack brings its own name; everything else needs one.
     if (name.isEmpty() && from != QLatin1String("file")) {
-        emit createFailed(tr("The instance needs a name."));
-        return;
+        return tr("The instance needs a name.");
     }
 
     InstanceTask* task = nullptr;
@@ -1193,12 +1214,10 @@ void Library::create(const QVariantMap& spec)
     if (from == QLatin1String("instance")) {
         InstanceItem* source = m_byId.value(spec.value("sourceId").toString());
         if (!source || !source->instance()) {
-            emit createFailed(tr("The instance to copy is no longer in the library."));
-            return;
+            return tr("The instance to copy is no longer in the library.");
         }
         if (source->running() || source->launching()) {
-            emit createFailed(tr("%1 is running. Stop it before copying it.").arg(source->name()));
-            return;
+            return tr("%1 is running. Stop it before copying it.").arg(source->name());
         }
         InstanceCopyPrefs prefs;
         prefs.copySaves = spec.value("copyWorlds", true).toBool();
@@ -1226,13 +1245,11 @@ void Library::create(const QVariantMap& spec)
         } else if (!file.isEmpty() && QFileInfo::exists(file)) {
             source = QUrl::fromLocalFile(file);
         } else {
-            emit createFailed(file.contains(QStringLiteral("://")) ? tr("That link is not a pack Portal can create an instance from.") : tr("The file could not be found."));
-            return;
+            return file.contains(QStringLiteral("://")) ? tr("That link is not a pack Portal can create an instance from.") : tr("The file could not be found.");
         }
         // Only one install at a time can have its questions answered in the window.
         if (Discovery::Prompts::active()) {
-            emit createFailed(tr("Another pack is being installed. Try again when it is done."));
-            return;
+            return tr("Another pack is being installed. Try again when it is done.");
         }
         // Without a name of its own it is called what the file is called.
         if (name.isEmpty())
@@ -1246,8 +1263,7 @@ void Library::create(const QVariantMap& spec)
         const Meta::VersionList::Ptr games = index->get(QStringLiteral("net.minecraft"));
         // getVersion() would invent an empty entry for a version nobody has heard of.
         if (!games->hasVersion(mcId)) {
-            emit createFailed(tr("Minecraft %1 is not in the version list. Wait for the list to load and try again.").arg(mcId));
-            return;
+            return tr("Minecraft %1 is not in the version list. Wait for the list to load and try again.").arg(mcId);
         }
         const BaseVersion::Ptr game = games->getVersion(mcId);
 
@@ -1258,9 +1274,7 @@ void Library::create(const QVariantMap& spec)
             const Meta::VersionList::Ptr loaders = index->get(loaderUid);
             const QString loaderVersion = spec.value("loaderVersion").toString();
             if (!loaders->hasVersion(loaderVersion)) {
-                emit createFailed(tr("%1 %2 is not in the version list. Wait for the list to load and try again.")
-                                      .arg(spec.value("loader").toString(), loaderVersion));
-                return;
+                return tr("%1 %2 is not in the version list. Wait for the list to load and try again.").arg(spec.value("loader").toString(), loaderVersion);
             }
             task = new VanillaCreationTask(game, loaderUid, loaders->getVersion(loaderVersion));
         }
@@ -1285,6 +1299,7 @@ void Library::create(const QVariantMap& spec)
     Task* staged = APPLICATION->instances()->wrapInstanceTask(task);
     if (m_createFromFile) {
         filePrompts().blocked = 0;
+        filePrompts().leftOut.clear();
         filePrompts().library = this;
         filePrompts().packName = name;
         Discovery::Prompts::setActive(&filePrompts());
@@ -1292,6 +1307,7 @@ void Library::create(const QVariantMap& spec)
     const QString copyOf = from == QLatin1String("instance") ? spec.value("sourceId").toString() : QString();
     connect(staged, &Task::succeeded, this, [this, fetchAfter, copyOf] {
         InstanceItem* item = m_byId.value(m_createdId);
+        const QStringList leftOut = m_createFromFile ? filePrompts().leftOut : QStringList();
         finishCreating();
         if (item) {
             applyAfterCreate(item);
@@ -1301,6 +1317,13 @@ void Library::create(const QVariantMap& spec)
             if (fetchAfter)
                 fetchGameFiles(item, false, true);
             emit created(item);
+            if (!leftOut.isEmpty()) {
+                QStringList names = leftOut.mid(0, 5);
+                if (leftOut.size() > names.size())
+                    names.append(QStringLiteral("\u2026"));
+                say(QStringLiteral("info"), tr("%Ln optional files of the pack are not in it", "", static_cast<int>(leftOut.size())),
+                    tr("CurseForge only gives these out on its own site: %1").arg(names.join(QStringLiteral(", "))));
+            }
         } else {
             emit createFailed(tr("The instance was created but could not be found in the library."));
         }
@@ -1328,7 +1351,19 @@ void Library::create(const QVariantMap& spec)
             emit createFailed(tr("Creating the instance was cancelled."));
     });
     connect(staged, &Task::finished, staged, &QObject::deleteLater);
+    connect(staged, &Task::progress, this, [this](qint64 current, qint64 total) {
+        m_createProgress = total > 0 ? static_cast<double>(current) / static_cast<double>(total) : 0;
+        emit createProgressChanged();
+    });
+    connect(staged, &Task::status, this, [this](const QString& status) {
+        m_createStage = status;
+        emit createProgressChanged();
+    });
 
+    m_creation = staged;
+    m_createProgress = 0;
+    m_createStage.clear();
+    emit createProgressChanged();
     m_creating = true;
     m_createdId.clear();
     emit creatingChanged();
@@ -1338,13 +1373,15 @@ void Library::create(const QVariantMap& spec)
                                                                 : tr("Creating %1").arg(name);
         QPointer<Library> self(this);
         Activity::Hooks hooks;
-        hooks.retry = [self, spec] {
-            if (self)
-                self->create(spec);
+        hooks.cancel = [self, guard = QPointer<Task>(staged)] {
+            if (self && guard && self->m_creation == guard)
+                self->cancelCreate();
         };
+        hooks.again = [self, spec] { return self ? self->begin(spec) : QString(); };
         activity->track(staged, from == QLatin1String("file") ? QStringLiteral("pack") : QStringLiteral("create"), title, {}, std::move(hooks));
     }
     staged->start();
+    return {};
 }
 
 // What the dialog's advanced part asked for that only an instance that exists can take.
@@ -1358,6 +1395,12 @@ void Library::applyAfterCreate(InstanceItem* item)
     // The least it starts with never sits above the most it may take.
     if (settings->get("MinMemAlloc").toInt() > m_createMemoryMb)
         settings->set("MinMemAlloc", m_createMemoryMb);
+}
+
+bool Library::cancelCreate()
+{
+    // For good: a plain abort can mean "skip" to the step it reaches.
+    return m_creation && APPLICATION->instances()->cancelInstanceTask(m_creation);
 }
 
 void Library::finishCreating()

@@ -6,6 +6,7 @@
 #include <QCryptographicHash>
 #include <QHash>
 #include <QQueue>
+#include <QSet>
 #include <QString>
 #include <QUrl>
 #include <QVector>
@@ -53,7 +54,9 @@ class ModrinthCreationTask final : public InstanceTask {
     bool parseManifest(const QString&, std::vector<File>&, bool setInternalData = true, bool showOptionalDialog = true);
 
     // A mod the player switched on or off in the old version arrives like that in the new one, whatever it is called there.
-    void carrySwitches(const std::vector<File>& oldFiles, const QDir& oldGame);
+    // One the player put another version of in its place is not under the name the pack gave it: that one goes as well.
+    // `staying` are the projects of which the new version has the same file.
+    void carrySwitches(const std::vector<File>& oldFiles, const QSet<QString>& staying, const QDir& oldGame);
     void downloadMissing(const QList<ContentCache::Wanted>& known, const QSet<QString>& taken, const QString& preferredLoader);
     void ensureMetaLoop();
     void setManagedPack(BaseInstance* instance);

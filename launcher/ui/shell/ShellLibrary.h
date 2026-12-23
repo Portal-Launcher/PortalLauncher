@@ -43,9 +43,14 @@ class Library : public ItemSource {
     Q_PROPERTY(int totalPlaytime READ totalPlaytime NOTIFY changed)
     Q_PROPERTY(int revision READ revision NOTIFY changed)
     Q_PROPERTY(bool creating READ creating NOTIFY creatingChanged)
+    // How far the instance being made is: between 0 and 1, and the step it is at in words.
+    Q_PROPERTY(double createProgress READ createProgress NOTIFY createProgressChanged)
+    Q_PROPERTY(QString createStage READ createStage NOTIFY createProgressChanged)
     // False while the instances are still coming in after the window opened. Until it is
     // true an empty library only means "not read yet".
     Q_PROPERTY(bool loaded READ loaded NOTIFY loadedChanged)
+    // The folder new instances go into, while it is not there (its drive is not connected). Empty while it is.
+    Q_PROPERTY(QString missingFolder READ missingFolder NOTIFY missingFolderChanged)
     // What count will come to once loaded, or -1 while that is not known yet.
     Q_PROPERTY(int expected READ expected NOTIFY changed)
     // Goes up when the colours of an icon have been worked out, so a preview made with posterFor can be made again.
@@ -72,7 +77,10 @@ class Library : public ItemSource {
     int totalPlaytime() const;
     int revision() const { return m_revision; }
     bool creating() const { return m_creating; }
+    double createProgress() const { return m_createProgress; }
+    QString createStage() const { return m_createStage; }
     bool loaded() const;
+    QString missingFolder() const;
     int expected() const;
     int looks() const { return m_looks; }
     bool trashWorks() const;
@@ -177,6 +185,8 @@ class Library : public ItemSource {
     //              worlds come along), or "file" to start from the pack or exported instance
     //              at `file`. The game version and loader then come from the source.
     Q_INVOKABLE void create(const QVariantMap& spec);
+    // Stops it, and `createFailed` says so once it has. False when the step it is at has to finish first.
+    Q_INVOKABLE bool cancelCreate();
 
     // Play (ShellPlay.cpp). The answer to a question a start asked through launchAsked, by the
     // key of the choice; "cancel" when the window closed it unanswered.
@@ -203,6 +213,7 @@ class Library : public ItemSource {
     void changed();
     void runningChanged();
     void creatingChanged();
+    void createProgressChanged();
     void created(QObject* instance);
     void createFailed(const QString& reason);
     // `removal` is what undoRemove takes to bring it back, or 0 when it is gone for good.
@@ -222,6 +233,7 @@ class Library : public ItemSource {
     // A pack update changed files the player had changed too. Theirs were copied to `folder` first.
     void settingsKept(const QString& name, const QString& folder);
     void loadedChanged();
+    void missingFolderChanged();
     void looksChanged();
     void trashWorksChanged();
     void sizesChanged();
@@ -248,6 +260,8 @@ class Library : public ItemSource {
     void announce();
     // How long to wait before the next announcement, at least `least` ms.
     int breather(int least) const;
+    // Starts what create() was asked for. Says why when it cannot, or nothing once it is under way.
+    QString begin(const QVariantMap& spec);
     void finishCreating();
     void applyAfterCreate(InstanceItem* item);
     InstanceItem* cast(QObject* object) const;
@@ -319,6 +333,9 @@ class Library : public ItemSource {
     int m_changeCostMs = 0;
     int m_looks = 0;
     bool m_creating = false;
+    QPointer<Task> m_creation;
+    double m_createProgress = 0;
+    QString m_createStage;
     QString m_createdId;
     // What the instance being made gets once it exists.
     int m_createMemoryMb = 0;

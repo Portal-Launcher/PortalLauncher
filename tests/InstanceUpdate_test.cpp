@@ -9,6 +9,7 @@
 #include <QFileInfo>
 #include <QJsonObject>
 #include <QScopeGuard>
+#include <QSet>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
@@ -23,6 +24,7 @@
 #include "minecraft/InstanceReady.h"
 #include "minecraft/MinecraftInstance.h"
 #include "minecraft/PlayersFiles.h"
+#include "modplatform/helpers/OverrideUtils.h"
 #include "settings/INISettingsObject.h"
 #include "settings/Setting.h"
 #include "SetAside.h"
@@ -199,6 +201,57 @@ class InstanceUpdateTest : public QObject {
         QTRY_COMPARE_WITH_TIMEOUT(ended.size(), 1, 20000);
         QCOMPARE(m_list->getInstanceById("pack")->name(), QStringLiteral("Ours"));
         QCOMPARE(m_list->getInstanceById("pack")->settings()->get("ManagedPackVersionName").toString(), QStringLiteral("2"));
+    }
+
+    // What a version of a pack brought is written down by where it lies in the game, whatever its folders are called.
+    void theFilesOfAPackAreNotedByTheirPath()
+    {
+        for (const char* folder : { "overrides", "files" }) {
+            const QString from = m_dir->filePath(folder);
+            put(from + "/config/somemod/material_overrides/iron.json", "{}");
+            put(from + "/overrides.json", "{}");
+            Override::createOverrides("overrides", m_dir->filePath("flame"), from);
+            QStringList noted = Override::readOverrides("overrides", m_dir->filePath("flame"));
+            noted.removeAll(QString());
+            noted.sort();
+            QCOMPARE(noted, QStringList({ "config/somemod/material_overrides/iron.json", "overrides.json" }));
+        }
+    }
+
+    // The player updated a mod of the pack, so the file is not under the name the pack gave it.
+    void theModThePlayerUpdatedGoesWithTheOldVersion()
+    {
+        const QDir game(root("pack") + "/minecraft");
+        const auto note = [&game](const QString& slug, const QByteArray& file, const QByteArray& origin) {
+            put(game.filePath("mods/.index/" + slug + ".pw.toml"),
+                "name = 'A mod'\nfilename = '" + file + "'\nx-portal-pack-origin = '" + origin +
+                    "'\n[download]\nmode = 'url'\nurl = ''\nhash-format = 'sha512'\nhash = ''\n[update.modrinth]\nmod-id = '" + slug.toUtf8() +
+                    "'\nversion = 'v'\n");
+        };
+        put(game.filePath("mods/a-2.jar.disabled"), "2");
+        note("a", "a-2.jar", "pack");
+        put(game.filePath("mods/b-1.jar"), "1");
+        note("b", "b-1.jar", "added");
+
+        const auto notes = Override::notedFiles(game, { "mods", "resourcepacks" }, ModPlatform::ResourceProvider::MODRINTH);
+        QCOMPARE(notes.size(), 2);
+        QCOMPARE(notes.value("a").path, QString("mods/a-2.jar"));
+        QCOMPARE(notes.value("b").origin, QString("added"));
+        QVERIFY(Override::notedFiles(game, { "mods" }, ModPlatform::ResourceProvider::FLAME).isEmpty());
+
+        const auto updated = Override::findOldFile(game, { "mods/a-1.jar" }, notes.value("a"));
+        QCOMPARE(updated.paths, QStringList{ "mods/a-2.jar" });
+        QVERIFY(updated.on && !*updated.on);
+        // As the pack brought it.
+        const auto same = Override::findOldFile(game, { "mods/b-1.jar" }, notes.value("b"));
+        QCOMPARE(same.paths, QStringList{ "mods/b-1.jar" });
+        QVERIFY(same.on && *same.on);
+        // Deleted by the player.
+        QVERIFY(Override::findOldFile(game, { "mods/c-1.jar" }, Override::NotedFile()).paths.isEmpty());
+        // CurseForge says what a file is called, not where it went.
+        put(game.filePath("resourcepacks/Look 1.zip"), "zip");
+        const auto look = Override::findOldFile(game, { "mods/Look 1.zip", "resourcepacks/Look 1.zip" }, Override::NotedFile());
+        QCOMPARE(look.paths, QStringList{ "resourcepacks/Look 1.zip" });
     }
 
     void anUpdateWaitsForACopyAndCanBeStoppedMeanwhile()
@@ -391,6 +444,43 @@ class InstanceUpdateTest : public QObject {
         QCOMPARE(bytesOf(m_dir->filePath("instgroups.json.bad")), theirs);
         QVERIFY(SetAside::take().isEmpty());
     }
+
+    // The drive with the instances is not connected: another folder does not take its place, and nothing is written beside
+    // Portal's own files, where the instance would never be found. Once the folder is back it is the main one again.
+    void nothingIsMadeWhileTheInstancesFolderIsNotThere()
+    {
+        const QString drive = m_dir->filePath("unplugged");
+        put(drive, "no folder can be made below a file");
+        const QString gone = drive + "/instances";
+        InstanceList list(m_globals.get(), QStringList{ gone, m_home });
+        QCOMPARE(list.missingMainDir(), gone);
+        QVERIFY(list.primaryDir().isEmpty());
+        QVERIFY(list.getStagedInstancePath({}).isEmpty());
+        QVERIFY(!list.getStagedInstancePath(list.instanceDirs().first()).isEmpty());
+
+        QVERIFY(QFile::remove(drive));
+        QVERIFY(QDir().mkpath(gone));
+        QSignalSpy told(&list, &InstanceList::foldersChanged);
+        list.lookForFolders();
+        QTRY_COMPARE(told.size(), 1);
+        QVERIFY(list.missingMainDir().isEmpty());
+        QCOMPARE(list.primaryDir(), QDir(gone).canonicalPath());
+        QVERIFY(!list.getStagedInstancePath({}).isEmpty());
+    }
+
+#ifndef Q_OS_WIN
+    // A link that leads into another instances folder is that instance, but "instances-old" is not one of the folders.
+    void aLinkedInstanceShowsUnlessItLeadsIntoAnInstancesFolder()
+    {
+        const QString cfg = "/instance.cfg";
+        put(m_home + "-old/Linked" + cfg, "[General]\nname=Linked\n");
+        QVERIFY(QFile::link(m_home + "-old/Linked", root("Linked")));
+        QVERIFY(QFile::link(root("pack"), root("Twice")));
+        const QString gone = m_dir->filePath("not-there");
+        const auto found = InstanceList::scanInstanceDirs({ m_home, gone }, false);
+        QCOMPARE(QSet<QString>(found.ids.begin(), found.ids.end()), QSet<QString>({ "pack", "Linked" }));
+    }
+#endif
 
 #ifdef Q_OS_WIN
     // A virus scanner that never lets go of a file: the folder cannot be moved, but it can be copied.

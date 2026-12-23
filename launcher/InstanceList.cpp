@@ -47,11 +47,13 @@
 #include "StringUtils.h"
 #include "modplatform/modrinth/shared/ModrinthSharedAttachment.h"
 
+#include <QCoreApplication>
 #include <QDebug>
 #include <QDir>
 #include <QDirListing>
 #include <QFile>
 #include <QFileInfo>
+#include <QGuiApplication>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QMimeData>
@@ -114,15 +116,16 @@ InstanceList::InstanceList(SettingsObject* settings, const QStringList& instDirs
 
     connect(m_watcher, &QFileSystemWatcher::directoryChanged, this, &InstanceList::instanceDirContentsChanged);
 
-    for (const auto& dir : instDirs) {
-        // Create and normalize path
-        QDir::current().mkpath(dir);
-        // NOTE: canonicalPath requires the path to exist. Do not move this above the creation block!
-        QString canonical = QDir(dir).canonicalPath();
-        if (!canonical.isEmpty() && !m_instDirs.contains(canonical)) {
-            m_instDirs << canonical;
-            m_watcher->addPath(canonical);
-        }
+    m_instDirs = takeFolders(instDirs);
+    for (const auto& dir : m_instDirs) {
+        m_watcher->addPath(dir);
+    }
+    // A folder whose drive is not connected: nobody says when it is back, so it is looked for when somebody comes back here.
+    if (auto* app = qobject_cast<QGuiApplication*>(QCoreApplication::instance())) {
+        connect(app, &QGuiApplication::applicationStateChanged, this, [this](Qt::ApplicationState state) {
+            if (state == Qt::ApplicationActive)
+                lookForFolders();
+        });
     }
 
     // What an install that was stopped or cut off in an earlier run left in staging (a file can be
@@ -712,7 +715,7 @@ InstanceList::Discovery InstanceList::scanInstanceDirs(const QStringList& dirs, 
                 QFileInfo targetInfo(dirInfo.symLinkTarget());
                 QString targetCanonical = targetInfo.canonicalFilePath();
                 bool pointsIntoAnyRoot = std::ranges::any_of(dirs, [&targetCanonical](const QString& otherRoot) {
-                    return targetCanonical.startsWith(QFileInfo(otherRoot).canonicalFilePath());
+                    return SafeNames::isInside(otherRoot, targetCanonical);
                 });
                 if (pointsIntoAnyRoot) {
                     qDebug() << "Ignoring symlink" << subDir << "that leads into a configured instance root";
@@ -1341,7 +1344,14 @@ bool InstanceList::takeInGroups(const QByteArray& jsonData, bool* newer)
 // loaded or dropped here.
 void InstanceList::instanceDirContentsChanged(const QString& path)
 {
-    Q_UNUSED(path);
+    // The watcher lets go of a folder that is gone.
+    if (!m_watcher->directories().contains(path))
+        lookForFolders();
+    noteChange();
+}
+
+void InstanceList::noteChange()
+{
     m_dirty = true;
     if (m_stepping)
         return;
@@ -1354,19 +1364,7 @@ void InstanceList::on_InstFolderChanged([[maybe_unused]] const Setting& setting,
     QString instDir = m_globalSettings->get("InstanceDir").toString();
     const QStringList additionalDirs = InstanceDirList::read(m_globalSettings->get("AdditionalInstanceDirs"));
 
-    QStringList newDirs;
-    QStringList candidates;
-    candidates << instDir << additionalDirs;
-    for (const auto& dir : candidates) {
-        if (dir.isEmpty()) {
-            continue;
-        }
-        QDir::current().mkpath(dir);
-        QString canonical = QDir(dir).canonicalPath();
-        if (!canonical.isEmpty() && !newDirs.contains(canonical)) {
-            newDirs << canonical;
-        }
-    }
+    const QStringList newDirs = takeFolders(QStringList{ instDir } + additionalDirs);
 
     if (newDirs != m_instDirs) {
         if (m_groupsLoaded) {
@@ -1383,6 +1381,114 @@ void InstanceList::on_InstFolderChanged([[maybe_unused]] const Setting& setting,
         if (count() > 0)
             letGo(0, count() - 1);
         emit instancesChanged();
+    }
+    emit foldersChanged();
+}
+
+// The folders of these that are there, made if need be, as the file system calls them. The first is the main one. What is
+// not there is remembered, for lookForFolders() and for telling the player.
+QStringList InstanceList::takeFolders(const QStringList& wanted)
+{
+    m_missingMain.clear();
+    m_missingDirs.clear();
+    m_lostDirs.clear();
+    QStringList there;
+    for (qsizetype i = 0; i < wanted.size(); i++) {
+        const QString& dir = wanted.at(i);
+        if (dir.isEmpty()) {
+            continue;
+        }
+        QDir::current().mkpath(dir);
+        // NOTE: canonicalPath requires the path to exist. Do not move this above the creation block!
+        const QString canonical = QDir(dir).canonicalPath();
+        if (canonical.isEmpty()) {
+            qWarning() << "The instance folder" << dir << "is not there";
+            m_missingDirs << dir;
+            if (i == 0) {
+                m_missingMain = dir;
+            }
+        } else if (!there.contains(canonical)) {
+            there << canonical;
+        }
+    }
+    return there;
+}
+
+QString InstanceList::missingMainDir() const
+{
+    if (!m_missingMain.isEmpty())
+        return m_missingMain;
+    const QString folder = primaryDir();
+    return m_lostDirs.contains(folder) && !m_watcher->directories().contains(folder) ? folder : QString();
+}
+
+// Folders that were not there when they were asked for, or that went away since (a drive pulled out). A network path that
+// does not answer can take many seconds, so another thread looks.
+void InstanceList::lookForFolders()
+{
+    QStringList asked = m_missingDirs;
+    const QStringList watched = m_watcher->directories();
+    for (const QString& dir : std::as_const(m_instDirs)) {
+        if (!watched.contains(dir))
+            asked.append(dir);
+    }
+    if (asked.isEmpty() || m_looking)
+        return;
+    m_looking = true;
+    QPointer<InstanceList> self(this);
+    (void)QtConcurrent::run([self, asked] {
+        QHash<QString, QString> there;
+        for (const QString& dir : asked) {
+            if (const QString canonical = QDir(dir).canonicalPath(); !canonical.isEmpty())
+                there.insert(dir, canonical);
+        }
+        QMetaObject::invokeMethod(
+            qApp,
+            [self, asked, there] {
+                if (self)
+                    self->foldersLookedFor(asked, there);
+            },
+            Qt::QueuedConnection);
+    });
+}
+
+void InstanceList::foldersLookedFor(const QStringList& asked, const QHash<QString, QString>& there)
+{
+    m_looking = false;
+    bool news = false;
+    for (const QString& dir : asked) {
+        const QString canonical = there.value(dir);
+        if (m_missingDirs.contains(dir)) {
+            if (canonical.isEmpty())
+                continue;
+            qInfo() << "The instance folder" << dir << "is there now";
+            m_missingDirs.removeAll(dir);
+            if (dir == m_missingMain) {
+                m_missingMain.clear();
+                m_instDirs.removeAll(canonical);
+                m_instDirs.prepend(canonical);
+            } else if (!m_instDirs.contains(canonical)) {
+                m_instDirs.append(canonical);
+            }
+            m_watcher->addPath(canonical);
+            news = true;
+        } else if (m_instDirs.contains(dir)) {
+            if (canonical.isEmpty()) {
+                if (!m_lostDirs.contains(dir)) {
+                    qWarning() << "The instance folder" << dir << "is gone";
+                    m_lostDirs.append(dir);
+                    news = true;
+                }
+            } else {
+                const bool wasLost = m_lostDirs.removeAll(dir) > 0;
+                if (m_watcher->addPath(dir) || wasLost)
+                    news = true;
+            }
+        }
+    }
+    if (news) {
+        emit foldersChanged();
+        noteChange();
     }
 }
 
@@ -1489,7 +1595,12 @@ class InstanceStaging : public Task {
     void executeTask() override
     {
         if (m_stagingPath.isNull()) {
-            emitFailed(tr("Could not create staging folder"));
+            const QString missing = m_parent->missingMainDir();
+            const QString folder = !m_child->targetDir().isEmpty() ? m_child->targetDir() : !missing.isEmpty() ? missing : m_parent->primaryDir();
+            if (!folder.isEmpty() && !QDir(folder).exists())
+                emitFailed(tr("The instance folder %1 is not there. Is its drive connected?").arg(QDir::toNativeSeparators(folder)));
+            else
+                emitFailed(tr("Could not create staging folder"));
             return;
         }
 
@@ -1683,6 +1794,11 @@ QString InstanceList::getStagedInstancePath(const QString& targetDir)
         }
         root = targetDir;
     }
+    if (root.isEmpty()) {
+        // A path without it would lie in Portal's own data folder, where nobody looks for instances.
+        qCritical() << "The instance folder" << m_missingMain << "is not there";
+        return {};
+    }
     const QString tempRoot = FS::PathCombine(root, ".tmp");
 
     QString result;
@@ -1741,6 +1857,10 @@ bool InstanceList::commitStagedInstance(const QString& path, const InstanceTask&
     }
     if (targetDir.isEmpty()) {
         targetDir = primaryDir();
+    }
+    if (targetDir.isEmpty()) {
+        qCritical() << "The instance folder" << m_missingMain << "is not there";
+        return false;
     }
 
     const QString instID = FS::DirNameFromString(instanceTask.modifiedName(), m_instDirs);
