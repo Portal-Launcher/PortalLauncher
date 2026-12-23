@@ -28241,8 +28241,8 @@ Are you sure?</source>
         <translation>%1부터 제작자</translation>
     </message>
     <message>
-        <source>Have a mod or a pack on Modrinth that everybody can see, connect that account, and press Check.</source>
-        <translation>모두가 볼 수 있는 모드나 팩을 Modrinth에 올리고, 그 계정을 연결한 다음 확인을 누르세요.</translation>
+        <source>Have a mod or a pack on Modrinth with more than 10,000 downloads, connect that account, and press Check.</source>
+        <translation>Modrinth에 다운로드 10,000회를 넘긴 모드나 팩이 있어야 합니다. 그 계정을 연결한 다음 확인을 누르세요.</translation>
     </message>
     <message>
         <source>Contributor</source>

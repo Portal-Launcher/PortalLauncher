@@ -28455,8 +28455,8 @@ Ce journal sera envoyé vers votre %2 si possible&#x202f;; dans le cas contraire
         <translation>Créateur depuis %1</translation>
     </message>
     <message>
-        <source>Have a mod or a pack on Modrinth that everybody can see, connect that account, and press Check.</source>
-        <translation>Ayez sur Modrinth un mod ou un pack visible par tout le monde, connectez ce compte et appuyez sur Vérifier.</translation>
+        <source>Have a mod or a pack on Modrinth with more than 10,000 downloads, connect that account, and press Check.</source>
+        <translation>Ayez sur Modrinth un mod ou un pack de plus de 10 000 téléchargements, connectez ce compte et appuyez sur Vérifier.</translation>
     </message>
     <message>
         <source>Contributor</source>

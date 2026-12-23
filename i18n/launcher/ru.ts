@@ -28669,8 +28669,8 @@ Are you sure?</source>
         <translation>Автор с %1</translation>
     </message>
     <message>
-        <source>Have a mod or a pack on Modrinth that everybody can see, connect that account, and press Check.</source>
-        <translation>Подключите учётную запись Modrinth, где есть ваш мод или сборка, которые видны всем, и нажмите «Проверить».</translation>
+        <source>Have a mod or a pack on Modrinth with more than 10,000 downloads, connect that account, and press Check.</source>
+        <translation>Подключите учётную запись Modrinth, где у вашего мода или сборки больше 10 000 загрузок, и нажмите «Проверить».</translation>
     </message>
     <message>
         <source>Contributor</source>

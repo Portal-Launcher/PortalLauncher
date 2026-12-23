@@ -16,7 +16,7 @@ Each of these works by itself. "Take it out" says what to remove when it is not 
 
 **What you get.** Ten badges: Portal staff, Early supporter, Years on Portal, Creator, Contributor, Guide, Bug hunter, Translator, Tester and Locksmith. Each is a thing you can pick up and turn, with a small drawing of its own beside a name. "Badges" on your page opens all of them, with what each is for and how to get it, and there you choose the five that show and their order. A new one is told to you alone. None is for hours, and none is for coming back every day.
 
-**How they are had.** Only the service gives them. Early supporter goes by when the account was made, Years on Portal comes by itself, Creator is checked with Modrinth when somebody asks, the rest are given by hand on the owner's admin page. Staff can't be hidden.
+**How they are had.** Only the service gives them. Early supporter goes by when the account was made, Years on Portal comes by itself, Creator is checked with Modrinth when somebody asks (one project with more than 10,000 downloads), the rest are given by hand on the owner's admin page. Staff can't be hidden.
 
 **Where.** On a profile, beside names, "Badges" in the search bar, the Profiles tab of the admin page, and `/help/badges` on the website.
 
