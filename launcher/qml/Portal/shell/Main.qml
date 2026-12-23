@@ -84,7 +84,7 @@ Item {
     // After setup or the import over the page is gone. What has taken the keyboard since keeps it.
     function takeBackFocus() {
         const w = Window.window
-        if (w && !Setup.needed && (w.activeFocusItem === null || w.activeFocusItem === w.contentItem))
+        if (w && !Setup.needed && (w.activeFocusItem === null || w.activeFocusItem === w.contentItem || w.activeFocusItem === onboarding))
             giveFocus()
     }
 
@@ -1595,7 +1595,7 @@ Item {
         active: Setup.needed
         source: active ? "../onboarding/OnboardingFlow.qml" : ""
         onLoaded: item.forceActiveFocus()
-        // The keyboard was in it, and Qt hands it to the window itself: the page gets it back.
+        // The keyboard was in it, and Qt leaves it on this empty Loader: the page gets it back.
         onActiveChanged: if (!active) Qt.callLater(shell.takeBackFocus)
     }
 
