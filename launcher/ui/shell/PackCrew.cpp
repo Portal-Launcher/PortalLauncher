@@ -1708,7 +1708,9 @@ void PackCrew::choose(const QString& share, int number, int index)
     if (!there)
         return;
     take(share, { QVariantMap{ { str("n"), number }, { str("items"), QVariantList{ index } } } });
-    decline(share, others);
+    // Not before the chosen one is in: a no cannot be taken back.
+    if (busy() && m_work.share == share)
+        m_work.others = others;
 }
 
 void PackCrew::keepLive(const QString& share)
@@ -2081,6 +2083,8 @@ void PackCrew::finished()
         if (game.isEmpty() || !turn(m_work.on, str(".disabled"), {}) || !turn(m_work.off, {}, str(".disabled")))
             return stop(tr("Not every file could be switched. Another program may have one open; try again in a moment."));
     }
+    if (const QVariantList others = std::exchange(m_work.others, {}); !others.isEmpty())
+        decline(m_work.share, others);
     ++m_revision;
     phase(str("done"));
     emit changed();

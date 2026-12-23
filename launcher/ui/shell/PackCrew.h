@@ -276,6 +276,8 @@ class PackCrew : public QObject {
         // For the pack it goes out afterwards; for a test this is what it is then.
         std::optional<Note> note;
         QList<PortalSocial::PackChange> changes;
+        // Suggestions that clash with these, as picks for decline(): their senders hear no once these are in.
+        QVariantList others;
     };
     PackCrew(Window* window, Library* library, App* app);
 
