@@ -1257,6 +1257,12 @@ QString DirNameFromString(const QString& string, const QStringList& inDirs)
 {
     int num = 0;
     QString baseName = RemoveInvalidFilenameChars(string, '-');
+    // A folder name may have 255 letters on Windows and 255 bytes on Linux, and the game needs room for its own paths
+    // behind it. Whoever shows the name has the whole one.
+    constexpr int longest = 120;
+    baseName.truncate(longest);
+    while (baseName.toUtf8().size() > longest)
+        baseName.chop(1);
     // Windows drops dots and spaces from the end of a folder name, so the folder would not
     // be called what the instance list was told ("Season 3: Modded." made "Season 3- Modded").
     while (baseName.endsWith('.') || baseName.endsWith(' '))
