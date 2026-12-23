@@ -525,18 +525,24 @@ void Service::askForCertificate(const QString& minecraftToken, const QString& ch
 // The profile, signed by Mojang, is where Portal takes the player's name from.
 void Service::askForProfile(const QJsonObject& certificate, const QString& challenge)
 {
+    signedProfile(this, [this, round = m_round, today](const QJsonObject& profile) {
+        // Without it the day is still counted; the name waits for tomorrow.
+        if (round == m_round && signedIn())
+            sendCheckIn(profile, today);
+    });
+}
+
+void Service::signedProfile(QObject* ctx, std::function<void(const QJsonObject& profile)> then)
+{
+    if (!labAccount().isEmpty()) {
+        then({});
+        return;
+    }
     const QUrl address(QStringLiteral("https://sessionserver.mojang.com/session/minecraft/profile/%1?unsigned=false").arg(m_id));
     QNetworkReply* reply = APPLICATION->network()->get(requestTo(address));
-    connect(reply, &QNetworkReply::finished, this, [this, reply, round = m_round, challenge, certificate] {
-        reply->deleteLater();
-        if (round != m_round)
-            return;
-        if (reply->error() != QNetworkReply::NoError) {
-            qCWarning(portalLog) << "player profile:" << reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() << reply->error();
-            fail(tr("Minecraft's services did not answer. Portal tries again by itself."));
-            return;
-        }
-        finishSignIn(certificate, QJsonDocument::fromJson(reply->readAll()).object(), challenge);
+    connect(reply, &QNetworkReply::finished, reply, &QObject::deleteLater);
+    connect(reply, &QNetworkReply::finished, ctx, [reply, then] {
+        then(reply->error() == QNetworkReply::NoError ? signedPart(QJsonDocument::fromJson(reply->readAll()).object()) : QJsonObject());
     });
 }
 

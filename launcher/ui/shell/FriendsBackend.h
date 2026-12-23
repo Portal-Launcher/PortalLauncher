@@ -68,6 +68,10 @@ class Friends : public QObject {
     // The page says when it is on screen. Friends' Minecraft profiles are only looked at then.
     Q_PROPERTY(bool pageShown READ pageShown WRITE setPageShown NOTIFY pageShownChanged)
 
+    // What you told your friends: { until, name, wanted: [{ id, name }] }. `until` is 0 while you said nothing; `wanted` said they
+    // are in, and wait for an invite.
+    Q_PROPERTY(QVariantMap myUp READ myUp NOTIFY myUpChanged)
+
    public:
     Friends(Library* library, App* app, QObject* parent = nullptr);
     ~Friends() override;
@@ -147,6 +151,13 @@ class Friends : public QObject {
     // With only an invite the pack is installed first and the launch follows.
     Q_INVOKABLE void join(const QString& userId);
 
+    // "Up for a game": your friends see it while you are here, for twelve hours or until it is taken back. For one of your
+    // instances, or for anything when that is empty.
+    QVariantMap myUp() const { return m_myUp; }
+    Q_INVOKABLE void sayUp(bool on, const QString& instanceId = QString());
+    // You are in: they are told, and invite you.
+    Q_INVOKABLE void sayIn(const QString& userId);
+
     // Pack invites
     Q_INVOKABLE void acceptInvite(QObject* invite);
     Q_INVOKABLE void declineInvite(QObject* invite);
@@ -194,6 +205,9 @@ class Friends : public QObject {
     void changed();
     void addingChanged();
     void pageShownChanged();
+    void myUpChanged();
+    // A friend is in for the game you asked for.
+    void wantsIn(const QString& userId, const QString& name);
     // `detail` is the service's own sentence when it said why, for an outcome of "said" or "limited".
     void addFinished(const QString& username, const QString& outcome, const QString& detail);
     // A link by name came back: "linked", "notFound" or "offline".
@@ -302,6 +316,7 @@ class Friends : public QObject {
     // The Minecraft name each linked friend was shown with, to notice a new one.
     QHash<QString, QString> m_shownNames;
     bool m_pageShown = false;
+    QVariantMap m_myUp;
     QVariantList m_all;
     QVariantList m_online;
     QVariantList m_requests;

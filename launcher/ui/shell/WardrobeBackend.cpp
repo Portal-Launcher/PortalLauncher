@@ -1202,6 +1202,69 @@ bool WardrobeBackend::copyPhoto(const QImage& image)
     return true;
 }
 
+QString WardrobeBackend::keptLook(const QUrl& file) const
+{
+    const QString digest = digestOf(localPathOf(file));
+    return digest.isEmpty() ? QString() : savedWithPicture(digest);
+}
+
+QVariant WardrobeBackend::keepLook(const QUrl& file, const QString& name, bool slim, bool wear)
+{
+    if (wear && m_applying)
+        return none();
+    const QString path = localPathOf(file);
+    QVariant skin = none();
+    if (const QString have = keptLook(file); !have.isEmpty()) {
+        skin = skinById(have);
+    } else {
+        const Wardrobe::Check check = Wardrobe::checkFile(path);
+        if (!check.ok) {
+            fail(name, check.message);
+            return none();
+        }
+        const QString wanted = Wardrobe::nameProblem(name).isEmpty() ? name : tr("Skin");
+        QString problem;
+        // Whoever asks says what happened, in its own words.
+        const bool quiet = std::exchange(m_keepQuiet, true);
+        skin = keep(
+            wanted, [&path](const QString& target) { return QFile::copy(path, target); }, slim, QString(), QString(), QStringLiteral("player"), &problem);
+        m_keepQuiet = quiet;
+        if (isNone(skin)) {
+            fail(name, problem);
+            return none();
+        }
+    }
+    if (wear)
+        startWear(skin.toMap().value("skinId").toString(), slim, m_current.value("capeId").toString(), QString());
+    return skin;
+}
+
+void WardrobeBackend::saveLook(const QUrl& file, const QString& name)
+{
+    QFile from(localPathOf(file));
+    if (!from.open(QIODevice::ReadOnly))
+        return;
+    const QByteArray png = from.readAll();
+    QString target;
+#ifdef LAUNCHER_UI_DRIVER
+    if (UiDriver::requested()) {
+        const QString dir = m_exportTo.isEmpty() ? FS::PathCombine(APPLICATION->dataRoot(), "exports") : m_exportTo;
+        FS::ensureFolderPathExists(dir);
+        target = QDir(dir).filePath(name + ".png");
+    }
+#endif
+    if (target.isEmpty()) {
+        const QString start = QDir(QStandardPaths::writableLocation(QStandardPaths::PicturesLocation)).filePath(name + ".png");
+        target = QFileDialog::getSaveFileName(nullptr, tr("Export skin"), start, tr("PNG images (*.png)"));
+        if (target.isEmpty())
+            return;
+    }
+    if (KeptFile::save(target, png).isEmpty())
+        note(QStringLiteral("success"), tr("%1 is saved").arg(QFileInfo(target).fileName()), QDir::toNativeSeparators(QFileInfo(target).absolutePath()));
+    else
+        note(QStringLiteral("error"), tr("%1 was not exported").arg(name), tr("The file could not be written to %1.").arg(QDir::toNativeSeparators(target)));
+}
+
 void WardrobeBackend::exportSkin(const QString& skinId)
 {
     const QVariant skin = skinById(skinId);
