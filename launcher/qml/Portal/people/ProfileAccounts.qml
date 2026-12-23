@@ -177,7 +177,7 @@ Column {
                 function takeSwitch() { shows.forceActiveFocus(Qt.OtherFocusReason) }
 
                 Column {
-                    x: 32
+                    x: accounts.on > 1 ? 32 : 0
                     width: parent.width - x - tools.width - 16
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 2
@@ -225,7 +225,8 @@ Column {
         Column {
             id: way
             required property var modelData
-            readonly property var also: modelData.gives.filter(site => site !== modelData.at)
+            readonly property bool again: accounts.connected.some(c => c.site === modelData.at)
+            readonly property var also: modelData.gives.filter(site => site !== modelData.at && !accounts.connected.some(c => c.site === site))
             width: accounts.width
             spacing: 8
 
@@ -233,7 +234,8 @@ Column {
                 objectName: "accountConnect-" + way.modelData.at
                 busy: People.connecting === way.modelData.at
                 enabled: People.connecting.length === 0
-                text: qsTr("Connect %1").arg(PeopleLinks.siteName(way.modelData.at))
+                // Already connected, and it can bring what was added there since.
+                text: (way.again ? qsTr("Check %1 again") : qsTr("Connect %1")).arg(PeopleLinks.siteName(way.modelData.at))
                 trailingIconName: "arrow-up-right"
                 Accessible.description: qsTr("Opens in your browser")
                 onClicked: {

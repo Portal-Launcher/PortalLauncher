@@ -3,7 +3,7 @@ import QtQuick.Templates as T
 import Portal
 
 // Somebody's name on another site: the site quietly, the name as what counts. Pressing it opens the page there, or
-// copies the name where there is no page to open.
+// copies the name where there is no page to open. The mark says that its owner signed in there.
 T.AbstractButton {
     id: link
 
@@ -31,6 +31,7 @@ T.AbstractButton {
             spacing: 8
             Label { text: link.site; color: Theme.textMuted }
             Label { text: link.name; textFormat: Text.PlainText; role: "strong" }
+            Icon { anchors.verticalCenter: parent.verticalCenter; name: "badge-check"; size: 16; color: Theme.accent }
         }
     }
     background: Rectangle {
@@ -43,7 +44,7 @@ T.AbstractButton {
     }
     Tip {
         id: tip
-        text: link.address.length > 0 ? link.address : qsTr("Copy the name")
+        text: qsTr("Checked: its owner signed in there.") + "\n" + (link.address.length > 0 ? link.address : qsTr("Copy the name"))
         shown: link.hovered
     }
     HoverHandler { cursorShape: Qt.PointingHandCursor }

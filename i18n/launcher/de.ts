@@ -38556,6 +38556,10 @@ Um diese Sperre zu überschreiben und trotzdem mit diesem Update fortzufahren, k
         <translation>%1 verbinden</translation>
     </message>
     <message>
+        <source>Check %1 again</source>
+        <translation>%1 noch einmal prüfen</translation>
+    </message>
+    <message>
         <source>Opens in your browser</source>
         <translation>Öffnet sich in deinem Browser</translation>
     </message>
@@ -39041,6 +39045,10 @@ Um diese Sperre zu überschreiben und trotzdem mit diesem Update fortzufahren, k
     <message>
         <source>Copy the name</source>
         <translation>Name kopieren</translation>
+    </message>
+    <message>
+        <source>Checked: its owner signed in there.</source>
+        <translation>Geprüft: Der Besitzer hat sich dort angemeldet.</translation>
     </message>
 </context>
 <context>

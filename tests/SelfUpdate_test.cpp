@@ -1345,6 +1345,24 @@ class SelfUpdateTest : public QObject {
         QCOMPARE(names, (QStringList{ QStringLiteral("2.4.0-beta.1"), QStringLiteral("2.4.0-worlds.2") }));
     }
 
+    // What was found a moment ago is kept, the list of tests is not.
+    void aTesterLooksAtEveryStart()
+    {
+        for (const bool tester : { false, true }) {
+            World w;
+            w.places.tester = tester;
+            w.settings.setLastCheck(w.port.clock - 60);
+            Flow flow(&w.settings, &w.port, w.places);
+            flow.begin();
+            if (tester) {
+                QTRY_COMPARE_WITH_TIMEOUT(w.port.asked, 1, 3000);
+            } else {
+                QTest::qWait(50);
+                QCOMPARE(w.port.asked, 0);
+            }
+        }
+    }
+
     void onlyTheChosenTestComes()
     {
         World w;

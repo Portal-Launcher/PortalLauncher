@@ -403,7 +403,8 @@ void Flow::begin()
     const qint64 now = m_port->now();
     const qint64 last = m_settings->lastCheck();
     // Every start looks, so a version that came out since the last look is not missed until hours later.
-    if (now - last >= kJustChecked || last > now) {
+    // A tester's look also says which tests there are, and that is not kept.
+    if (tester() || now - last >= kJustChecked || last > now) {
         schedule(m_places.startDelayMs / 1000);
         return;
     }

@@ -38276,6 +38276,10 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>连接 %1</translation>
     </message>
     <message>
+        <source>Check %1 again</source>
+        <translation>重新检查 %1</translation>
+    </message>
+    <message>
         <source>Opens in your browser</source>
         <translation>在浏览器中打开</translation>
     </message>
@@ -38761,6 +38765,10 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>Copy the name</source>
         <translation>复制名称</translation>
+    </message>
+    <message>
+        <source>Checked: its owner signed in there.</source>
+        <translation>已验证：主人在那里登录过。</translation>
     </message>
 </context>
 <context>
