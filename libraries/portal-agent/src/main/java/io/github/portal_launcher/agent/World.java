@@ -234,7 +234,10 @@ public final class World implements Runnable {
         }
     }
 
-    /** The end of the world's constructor, on the thread that also draws the frames. */
+    /**
+     * In the world's constructor, right after MinecraftServer's, on the thread that also draws the frames. The world is
+     * not whole yet: it is only kept here, and first used in frame(), which that same thread comes to later.
+     */
     public void made(final Object world) {
         final boolean another;
         synchronized (this) {

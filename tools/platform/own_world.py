@@ -4,7 +4,8 @@
     own_world.py --version 1.12.2 --loader vanilla --with none|friends|all|stats|both --jars DIR --javas 8=...,21=... --work DIR
 
 The game is started as Portal starts it, a world is made with the mouse as a player makes one, and the check passes when
-the player is in it, the game's own thread for the world is well, and it is still so half a minute later.
+the player is in it, it is still so half a minute later, and, with the friends' helper, the world opens for a friend when
+Portal asks for it: "open" is answered with the port.
 """
 import argparse
 import os
@@ -33,8 +34,21 @@ class Launcher:
     def run(self):
         while True:
             peer, _ = self.listen.accept()
+            self.peer = peer
             for line in peer.makefile():
                 self.said.append(line.strip())
+
+    def ask(self, line, answer, limit):
+        """Says something to the game and waits for an answer that begins so."""
+        before = len(self.said)
+        self.peer.sendall((line + "\n").encode())
+        end = time.time() + limit
+        while time.time() < end:
+            for heard in self.said[before:]:
+                if heard.startswith((answer, "failed")):
+                    return heard
+            time.sleep(0.5)
+        return "no answer"
 
 
 def click(x, y):
@@ -68,7 +82,7 @@ def main():
     args.shared, args.mods, args.build = os.path.join(args.work, "shared"), "", None
     args.java = dict(j.split("=", 1) for j in args.javas.split(","))[str(e2e.java_for(args.version, args.loader))]
     info, main_class, cp, natives, _, extra = e2e.prepare(args)
-    old = e2e.vkey(args.version) < (1, 13)
+    listed = e2e.vkey(args.version) < (1, 16)  # Singleplayer shows the list of worlds, also when there is none
     game = os.path.join(args.work, "game")
     os.makedirs(game, exist_ok=True)
     with open(os.path.join(game, "options.txt"), "w") as f:
@@ -113,12 +127,12 @@ def main():
         time.sleep(3)
         shot("1-title")
         # Singleplayer; with no world yet the newer versions go straight to making one
-        click(427, 236 if old else 232)
+        click(427, 234)
         shot("2-worlds")
-        if old:
+        if listed:
             click(586, 396)
             shot("3-create")
-        click(276, 444 if old else 460)
+        click(276, 446)
         shot("4-made")
         end = time.time() + 90
         while time.time() < end and client.poll() is None and not re.search(IN_WORLD, read(log)):
@@ -132,6 +146,14 @@ def main():
                 bad = "the game ended in the world"
             elif re.search(r"Stopping (singleplayer )?server|lost connection|Encountered an unexpected exception", read(log)):
                 bad = "the world stopped"
+            elif options is not None:
+                if "world open" not in launcher.said:
+                    bad = "Portal was not told that the world is open"
+                else:
+                    heard = launcher.ask("open", "port", 30)
+                    print("asked to open the world for a friend:", heard)
+                    if not heard.startswith("port"):
+                        bad = "the world did not open for a friend: " + heard
     finally:
         shot("6-end")
         jstack = e2e.jdk_tool(args.java, "jstack")

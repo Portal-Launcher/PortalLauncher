@@ -52,6 +52,7 @@ public final class UnitMain {
             pollHooks(version);
         }
         worldClasses();
+        worldForgetsItself();
         worldShapes();
         worldTalks();
         timelineEvents();
@@ -435,7 +436,8 @@ public final class UnitMain {
                 && transformer.transform(null, listener, null, null, changedListener) == null);
         java.util.Map<String, Integer> listenerHooks = Shape.of(changedListener).hookFlags;
         check("world: the hooks each one needs", Shape.of(changedServer).hookFlags.keySet().toString().equals("[portal$world]")
-                && listenerHooks.size() == 2 && listenerHooks.containsKey("portal$bind") && listenerHooks.containsKey("portal$bound"));
+                && listenerHooks.size() == 3 && listenerHooks.containsKey("portal$bind") && listenerHooks.containsKey("portal$bound")
+                && listenerHooks.containsKey("portal$listen0"));
         // the LAN announcer: asks the agent first thing, and does what it did when nobody answers
         String announcer = "net/minecraft/client/server/LanServerPinger";
         byte[] changedAnnouncer = transformer.transform(null, announcer, null, null, classBytes(announcer));
@@ -474,6 +476,87 @@ public final class UnitMain {
             check("world: behaviour is unchanged", Boolean.TRUE.equals(done) && listens.getField("port").getInt(at) == 4711
                     && listens.getField("address").get(at) == null);
         }
+    }
+
+    /**
+     * The game's files up to 1.21.11: their stack map frames leave out variables a method no longer needs, "this" too. A
+     * hook that reads one at the end makes the JVM refuse the class, and no world opens (Portal 2.2.0 and 2.3.0 did).
+     */
+    private static void worldForgetsItself() throws Exception {
+        Transformer transformer = new Transformer(new Timeline(false), false, true, true);
+        String server = "net/minecraft/server/MinecraftServer";
+        ClassWriter world = shrunk("xyz", server);
+        MethodVisitor make = world.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "(Z)V", null, null);
+        make.visitCode();
+        make.visitVarInsn(Opcodes.ALOAD, 0);
+        make.visitMethodInsn(Opcodes.INVOKESPECIAL, server, "<init>", "()V", false);
+        forgetfulEnd(make, 1);
+        // so that the class is one the transformer looks at
+        MethodVisitor listen = world.visitMethod(Opcodes.ACC_PUBLIC, "l", "(Ljava/net/InetAddress;I)V", null, null);
+        listen.visitCode();
+        forgetfulEnd(listen, 2);
+        world.visitEnd();
+        ClassWriter listener = shrunk("xyw", "java/lang/Object");
+        make = listener.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null);
+        make.visitCode();
+        make.visitVarInsn(Opcodes.ALOAD, 0);
+        make.visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false);
+        make.visitInsn(Opcodes.RETURN);
+        make.visitMaxs(1, 1);
+        make.visitEnd();
+        listener.visitField(Opcodes.ACC_PUBLIC, "p", "I", null, null).visitEnd();
+        listen = listener.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_FINAL | Opcodes.ACC_SYNCHRONIZED, "a", "(Ljava/net/InetAddress;I)V", null,
+                new String[] {"java/io/IOException"});
+        listen.visitCode();
+        listen.visitVarInsn(Opcodes.ALOAD, 0);
+        listen.visitVarInsn(Opcodes.ILOAD, 2);
+        listen.visitFieldInsn(Opcodes.PUTFIELD, "xyw", "p", "I");
+        forgetfulEnd(listen, 2);
+        listener.visitEnd();
+
+        Loader loader = new Loader();
+        loader.define("net.minecraft.server.MinecraftServer$Mode", classBytes(server + "$Mode"));
+        loader.define("net.minecraft.server.MinecraftServer", classBytes(server));
+        byte[] changedWorld = transformer.transform(null, "xyz", null, null, world.toByteArray());
+        byte[] changedListener = transformer.transform(null, "xyw", null, null, listener.toByteArray());
+        check("world: shrunk classes are rewritten", changedWorld != null && changedListener != null);
+        if (changedWorld == null || changedListener == null) return;
+        try {
+            Class<?> made = loader.define("xyz", changedWorld);
+            for (boolean way : new boolean[] {true, false}) made.getConstructor(boolean.class).newInstance(way);
+            check("world: a world that forgets itself opens", true);
+        } catch (Throwable t) {
+            check("world: a world that forgets itself opens: " + t, false);
+        }
+        try {
+            Class<?> type = loader.define("xyw", changedListener);
+            Object made = type.getConstructor().newInstance();
+            Method method = type.getMethod("a", java.net.InetAddress.class, int.class);
+            method.invoke(made, null, 4711);
+            check("world: a listener that forgets itself listens", type.getField("p").getInt(made) == 4711
+                    && java.lang.reflect.Modifier.isFinal(method.getModifiers()) && method.getExceptionTypes().length == 1);
+        } catch (Throwable t) {
+            check("world: a listener that forgets itself listens: " + t, false);
+        }
+    }
+
+    private static ClassWriter shrunk(String name, String superName) {
+        ClassWriter writer = new ClassWriter(0);
+        writer.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC | Opcodes.ACC_SUPER, name, null, superName, null);
+        return writer;
+    }
+
+    /** if (var) nop; return; with a frame before the return that knows no variable at all. */
+    private static void forgetfulEnd(MethodVisitor code, int var) {
+        org.objectweb.asm.Label end = new org.objectweb.asm.Label();
+        code.visitVarInsn(Opcodes.ILOAD, var);
+        code.visitJumpInsn(Opcodes.IFEQ, end);
+        code.visitInsn(Opcodes.NOP);
+        code.visitLabel(end);
+        code.visitFrame(Opcodes.F_NEW, 0, new Object[0], 0, new Object[0]);
+        code.visitInsn(Opcodes.RETURN);
+        code.visitMaxs(2, 3);
+        code.visitEnd();
     }
 
     public enum Scope { OFF, LAN }
