@@ -30,8 +30,18 @@
 
 void QuitAfterGameStop::executeTask()
 {
-    if (!PortalAccount::Service::available() || PortalAccount::Keeper::get()->worlds().isEmpty()) {
-        APPLICATION->quit();
+    if (!APPLICATION_DYN || !PortalAccount::Service::available() || PortalAccount::Keeper::get()->worlds().isEmpty()) {
+        // The launch ends first, so what the steps put back at the end is put back and the game counts as over. This step
+        // may be gone after it.
+        emitSucceeded();
+        // Then Portal is asked to go, which it may refuse while it is busy. Whoever has another game open wants it to stay.
+        QMetaObject::invokeMethod(
+            qApp,
+            [] {
+                if (APPLICATION_DYN && APPLICATION->updatesAreAllowed())
+                    APPLICATION->quit();
+            },
+            Qt::QueuedConnection);
         return;
     }
     // A world friends keep going together is put away after the game, and the friends who are there get it. Quitting in

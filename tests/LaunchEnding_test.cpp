@@ -9,6 +9,7 @@
 #include "launch/LaunchStep.h"
 #include "launch/LaunchTask.h"
 #include "launch/steps/LookupServerAddress.h"
+#include "launch/steps/QuitAfterGameStop.h"
 #include "minecraft/MinecraftInstance.h"
 #include "settings/INISettingsObject.h"
 
@@ -220,6 +221,25 @@ class LaunchEndingTest : public QObject {
         run.first->fail(QStringLiteral("The game crashed"));
         QCOMPARE(failed.count(), 1);
         QVERIFY(rig.instance->hasCrashed());
+    }
+
+    void quittingAfterTheGameEndsTheLaunchFirst()
+    {
+        Rig rig;
+        auto task = LaunchTask::create(rig.instance.get());
+        auto game = makeShared<HandStep>(task.get());
+        task->appendStep(game);
+        task->appendStep(makeShared<QuitAfterGameStop>(task.get()));
+        QSignalSpy succeeded(task.get(), &Task::succeeded);
+        task->start();
+        QVERIFY(rig.instance->isRunning());
+        game->succeed();
+        // Whether Portal goes or stays, the steps have put back what they changed and the game is over.
+        QCOMPARE(succeeded.count(), 1);
+        QCOMPARE(game->finalized, 1);
+        QVERIFY(!rig.instance->isRunning());
+        QVERIFY(!rig.instance->hasCrashed());
+        QCoreApplication::processEvents();
     }
 
     void stoppingTheServerLookupEndsTheStart()
