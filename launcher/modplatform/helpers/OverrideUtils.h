@@ -27,8 +27,6 @@ QStringList readOverrides(const QString& name, const QString& parentFolder);
 /** The file of a project as the notes in ".index" name it, by its path in the game. */
 struct NotedFile {
     QString path;
-    // Portal's own word for how it got there: "pack", "added" or nothing.
-    QString origin;
 };
 
 /** What the notes beside the files in these folders of the game say, by project. */

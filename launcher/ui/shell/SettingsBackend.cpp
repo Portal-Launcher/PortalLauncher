@@ -1370,9 +1370,9 @@ void Settings::addInstanceFolder()
 
 bool Settings::removeInstanceFolder(const QString& path)
 {
-    const QStringList dirs = APPLICATION->instances()->instanceDirs();
-    // The first one is where new instances go; it stays until another takes over.
-    if (dirs.isEmpty() || samePath(dirs.first(), path) || foldersLocked())
+    // The main one is where new instances go; it stays until another takes over. While it is not there it is not in the list.
+    const QString mainDir = APPLICATION->instances()->primaryDir();
+    if ((!mainDir.isEmpty() && samePath(mainDir, path)) || foldersLocked())
         return false;
     QStringList extra = additionalFolders();
     const qsizetype before = extra.size();
@@ -1392,8 +1392,9 @@ void Settings::restoreInstanceFolder(const QVariantMap& folder, int index)
     const bool there = std::any_of(extra.begin(), extra.end(), [&path](const QString& dir) { return samePath(dir, path); });
     if (there)
         return;
-    // The list on screen counts the default folder first.
-    extra.insert(std::clamp(index - 1, 0, static_cast<int>(extra.size())), cleanPath(path));
+    // The list on screen counts the default folder first, while it is there.
+    const int at = APPLICATION->instances()->primaryDir().isEmpty() ? index : index - 1;
+    extra.insert(std::clamp(at, 0, static_cast<int>(extra.size())), cleanPath(path));
     put("AdditionalInstanceDirs", Json::fromStringList(extra));
 }
 

@@ -57,6 +57,8 @@ FocusScope {
 
     // Empty only once the instances have been read: they come in after the window opens.
     readonly property bool empty: Library.loaded && Library.count === 0
+    // Or not empty at all: the drive with the instances is not connected.
+    readonly property bool away: empty && Library.missingFolder.length > 0
     readonly property var heroInstance: recents.length > 0 ? recents[0] : null
     readonly property var shelfInstances: recents.slice(1)
 
@@ -513,7 +515,7 @@ FocusScope {
         objectName: "homeScroll"
         anchors.fill: parent
         contentWidth: width
-        contentHeight: (page.empty ? welcome.height : sections.height) + 24 + 44
+        contentHeight: (page.away ? awayNote.height : page.empty ? welcome.height : sections.height) + 24 + 44
         clip: true
         boundsBehavior: Flickable.StopAtBounds
         flickableDirection: Flickable.VerticalFlick
@@ -545,15 +547,26 @@ FocusScope {
             id: welcome
             y: 24
             width: flick.width
-            active: page.empty
+            active: page.empty && !page.away
             visible: active
-            focus: page.empty
+            focus: page.empty && !page.away
             sourceComponent: HomeWelcome {
                 gutter: page.gutter
                 room: flick.height
                 focus: true
                 onRequested: how => page.create(how)
             }
+        }
+
+        Loader {
+            id: awayNote
+            y: 24
+            width: flick.width
+            height: Math.max(360, flick.height - 24 - 44)
+            active: page.away
+            visible: active
+            focus: page.away
+            sourceComponent: InstancesAway {}
         }
 
         // The same shapes the shell shows while a page is built, until the library has been read.

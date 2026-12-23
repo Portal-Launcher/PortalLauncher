@@ -279,8 +279,8 @@ void FlameCreationTask::executeTask()
                                 }
                             }
                             auto noted = notes.value(QString::number(file.projectId));
-                            // Nothing would come in its place, or the player added it and the pack only drops its own.
-                            if (staying.contains(file.projectId) || (noted.origin == "added" && !coming.contains(file.projectId))) {
+                            // Nothing comes in its place, so there is nothing to have twice: what the player put there stays.
+                            if (staying.contains(file.projectId) || !coming.contains(file.projectId)) {
                                 noted = Override::NotedFile();
                             }
 

@@ -1561,7 +1561,7 @@ Item {
     ListView {
         id: list
         objectName: "libraryList"
-        anchors.top: header.bottom
+        anchors.top: awayLine.bottom
         anchors.bottom: parent.bottom
         width: parent.width
         clip: true
@@ -1654,31 +1654,74 @@ Item {
         anchors.top: header.bottom
         anchors.bottom: parent.bottom
         width: parent.width
-        visible: page.empty
+        visible: page.empty && Library.missingFolder.length === 0
         art: true
-        title: Library.missingFolder ? qsTr("Your instances cannot be reached") : qsTr("Your library is empty")
-        detail: Library.missingFolder ? qsTr("The instance folder %1 is not there. Is its drive connected?").arg(Library.missingFolder)
-              : qsTr("An instance is one copy of Minecraft with its own version, mods and worlds.")
+        title: qsTr("Your library is empty")
+        detail: qsTr("An instance is one copy of Minecraft with its own version, mods and worlds.")
 
         Button {
-            visible: !Library.missingFolder
             variant: "primary"
             iconName: "plus"
             text: qsTr("Create an instance")
             onClicked: page.create("create")
         }
         Button {
-            visible: !Library.missingFolder
             iconName: "arrow-right-left"
             text: qsTr("Import from another launcher")
             onClicked: App.pages.indexOf("onboarding") >= 0 ? Setup.begin("import") : page.createRequested("launchers")
         }
     }
 
+    InstancesAway {
+        anchors.top: header.bottom
+        anchors.bottom: parent.bottom
+        width: parent.width
+        visible: page.empty && Library.missingFolder.length > 0
+    }
+
+    // The same in one line, while the instances of another folder are here.
+    Item {
+        id: awayLine
+        objectName: "libraryAway"
+        anchors.top: header.bottom
+        width: parent.width
+        height: visible ? 44 : 0
+        visible: !page.empty && Library.missingFolder.length > 0
+
+        Icon {
+            id: awayMark
+            x: page.gutter
+            anchors.verticalCenter: parent.verticalCenter
+            name: "triangle-alert"
+            size: 16
+            color: Theme.warning
+        }
+        Label {
+            anchors.left: awayMark.right
+            anchors.leftMargin: 10
+            anchors.right: awayLook.left
+            anchors.rightMargin: 12
+            anchors.verticalCenter: parent.verticalCenter
+            text: qsTr("The instance folder %1 is not there. Is its drive connected?").arg(Library.missingFolder)
+            color: Theme.textMuted
+        }
+        Button {
+            id: awayLook
+            anchors.right: parent.right
+            anchors.rightMargin: page.gutter
+            anchors.verticalCenter: parent.verticalCenter
+            size: "sm"
+            iconName: "refresh-cw"
+            text: qsTr("Look again")
+            busy: Library.lookingForFolder
+            onClicked: Library.lookForFolder()
+        }
+    }
+
     // A search or a filter that found nothing: words only, nothing is wrong.
     EmptyState {
         objectName: "libraryNoMatch"
-        anchors.top: header.bottom
+        anchors.top: awayLine.bottom
         anchors.bottom: parent.bottom
         width: parent.width
         visible: Library.count > 0 && lib.matchCount === 0 && lib.rowTotal === 0

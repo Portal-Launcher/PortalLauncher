@@ -239,8 +239,8 @@ void ModrinthCreationTask::carrySwitches(const std::vector<File>& oldFiles, cons
         if (project.isEmpty())
             continue;
         auto noted = notes.value(project);
-        // Nothing would come in its place, or the player added it and the pack only drops its own.
-        if (staying.contains(project) || (noted.origin == QLatin1String("added") && !coming.contains(project)))
+        // Nothing comes in its place, so there is nothing to have twice: what the player put there stays.
+        if (staying.contains(project) || !coming.contains(project))
             noted = Override::NotedFile();
         const auto old = Override::findOldFile(oldGame, { nameOf(file.path) }, noted);
         for (const QString& path : old.paths)

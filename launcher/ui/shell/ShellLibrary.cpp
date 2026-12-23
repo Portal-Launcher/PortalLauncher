@@ -197,6 +197,14 @@ Library::Library(Store* store, QObject* parent) : ItemSource(parent), m_store(st
     connect(list, &QAbstractItemModel::modelReset, this, &Library::rebuild);
     connect(list, &InstanceList::groupsChanged, this, &Library::touch);
     connect(list, &InstanceList::foldersChanged, this, &Library::missingFolderChanged);
+    connect(list, &InstanceList::foldersLookedFor, this, [this] {
+        if (!m_lookingForFolder)
+            return;
+        m_lookingForFolder = false;
+        emit missingFolderChanged();
+        if (const QString folder = missingFolder(); !folder.isEmpty())
+            say(QStringLiteral("warning"), tr("This folder is not there right now"), folder);
+    });
     // The list announces a freshly committed instance by id, which is how a
     // creation finds out which of the rows is the new one.
     connect(list, &InstanceList::instanceSelectRequest, this, [this](const QString& id) {
@@ -345,6 +353,15 @@ void Library::rowsArrived()
 QString Library::missingFolder() const
 {
     return QDir::toNativeSeparators(APPLICATION->instances()->missingMainDir());
+}
+
+void Library::lookForFolder()
+{
+    if (m_lookingForFolder || missingFolder().isEmpty())
+        return;
+    m_lookingForFolder = true;
+    emit missingFolderChanged();
+    APPLICATION->instances()->lookForFolders();
 }
 
 bool Library::loaded() const

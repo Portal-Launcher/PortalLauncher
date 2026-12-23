@@ -726,6 +726,7 @@ InstanceList::Discovery InstanceList::scanInstanceDirs(const QStringList& dirs, 
             if (found.roots.contains(id)) {
                 qWarning() << "Duplicate instance ID" << id << "found in" << rootDir << "- already claimed by" << found.roots.value(id)
                            << ". Skipping.";
+                found.twins.append({ id, rootDir });
                 continue;
             }
             found.roots[id] = rootDir;
@@ -742,7 +743,28 @@ QList<InstanceId> InstanceList::adoptDiscovery(const Discovery& found)
     m_instanceRootDirMap = found.roots;
     m_instanceSet = QSet<QString>(found.ids.begin(), found.ids.end());
     m_instancesProbed = true;
+    m_twins = found.twins;
+    if (std::ranges::any_of(m_twins, [this](const auto& twin) { return !m_twinsTold.contains(twin.first); }))
+        emit twinsFound();
     return found.ids;
+}
+
+QList<InstanceList::Twin> InstanceList::takeTwins()
+{
+    QList<Twin> news;
+    for (const auto& twin : std::as_const(m_twins)) {
+        const InstanceId id = twin.first;
+        if (m_twinsTold.contains(id))
+            continue;
+        m_twinsTold.insert(id);
+        QString shown = rootDirOf(id);
+        QString hidden = twin.second;
+        // One that was in the list already stays there when a folder before its own comes back.
+        if (const auto* inst = getInstanceById(id); inst && QFileInfo(inst->instanceRoot()).absolutePath() == hidden)
+            std::swap(shown, hidden);
+        news.append({ FS::PathCombine(shown, id), FS::PathCombine(hidden, id) });
+    }
+    return news;
 }
 
 QList<InstanceId> InstanceList::discoverInstances()
@@ -1446,13 +1468,13 @@ void InstanceList::lookForFolders()
             qApp,
             [self, asked, there] {
                 if (self)
-                    self->foldersLookedFor(asked, there);
+                    self->takeLook(asked, there);
             },
             Qt::QueuedConnection);
     });
 }
 
-void InstanceList::foldersLookedFor(const QStringList& asked, const QHash<QString, QString>& there)
+void InstanceList::takeLook(const QStringList& asked, const QHash<QString, QString>& there)
 {
     m_looking = false;
     bool news = false;
@@ -1490,6 +1512,7 @@ void InstanceList::foldersLookedFor(const QStringList& asked, const QHash<QStrin
         emit foldersChanged();
         noteChange();
     }
+    emit foldersLookedFor();
 }
 
 void InstanceList::on_GroupStateChanged(const QString& group, bool collapsed)
@@ -1541,7 +1564,12 @@ class InstanceStaging : public Task {
         connect(child, &Task::succeeded, this, &InstanceStaging::childSucceeded);
         connect(child, &Task::failed, this, &InstanceStaging::childFailed);
         connect(child, &Task::aborted, this, &InstanceStaging::childAborted);
-        connect(child, &Task::abortStatusChanged, this, &InstanceStaging::setAbortable);
+        connect(child, &Task::abortStatusChanged, this, [this](bool can) {
+            setAbortable(can);
+            // A stop asked for at a step that could not end. Not from inside the step that says this: it goes on after it.
+            if (can && m_cancelled)
+                QMetaObject::invokeMethod(this, &InstanceStaging::stopNow, Qt::QueuedConnection);
+        });
         connect(child, &Task::abortButtonTextChanged, this, &InstanceStaging::setAbortButtonText);
         connect(child, &Task::status, this, &InstanceStaging::setStatus);
         connect(child, &Task::details, this, &InstanceStaging::setDetails);
@@ -1609,6 +1637,11 @@ class InstanceStaging : public Task {
     QStringList warnings() const override { return m_child->warnings() + m_Warnings; }
 
    private slots:
+    void stopNow()
+    {
+        if (m_cancelled && isRunning() && canAbort())
+            abort();
+    }
     void childSucceeded()
     {
         // A scripted run of the new window can ask for new instances to wait here, whole but not yet in

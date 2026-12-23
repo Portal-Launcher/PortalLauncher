@@ -61,9 +61,18 @@ class Install : public InstanceTask {
     void done() { emitSucceeded(); }
 
     std::function<void()> work;
-    bool canAbort() const override { return true; }
+    bool canAbort() const override { return !busy; }
+    // At a step that has to finish.
+    void setBusy(bool on)
+    {
+        busy = on;
+        setAbortable(!on);
+    }
+    bool busy = false;
     bool abort() override
     {
+        if (busy)
+            return false;
         // The step that takes "stop" as "skip this", and goes on.
         if (skips)
             emitSucceeded();
@@ -227,21 +236,21 @@ class InstanceUpdateTest : public QObject {
     void theModThePlayerUpdatedGoesWithTheOldVersion()
     {
         const QDir game(root("pack") + "/minecraft");
-        const auto note = [&game](const QString& slug, const QByteArray& file, const QByteArray& origin) {
+        const auto note = [&game](const QString& slug, const QByteArray& file) {
             put(game.filePath("mods/.index/" + slug + ".pw.toml"),
-                "name = 'A mod'\nfilename = '" + file + "'\nx-portal-pack-origin = '" + origin +
-                    "'\n[download]\nmode = 'url'\nurl = ''\nhash-format = 'sha512'\nhash = ''\n[update.modrinth]\nmod-id = '" + slug.toUtf8() +
+                "name = 'A mod'\nfilename = '" + file + "'\n[download]\nmode = 'url'\nurl = ''\nhash-format = 'sha512'\nhash = ''\n[update.modrinth]\nmod-id = '" +
+                    slug.toUtf8() +
                     "'\nversion = 'v'\n");
         };
         put(game.filePath("mods/a-2.jar.disabled"), "2");
-        note("a", "a-2.jar", "pack");
+        note("a", "a-2.jar");
         put(game.filePath("mods/b-1.jar"), "1");
-        note("b", "b-1.jar", "added");
+        note("b", "b-1.jar");
 
         const auto notes = Override::notedFiles(game, { "mods", "resourcepacks" }, ModPlatform::ResourceProvider::MODRINTH);
         QCOMPARE(notes.size(), 2);
         QCOMPARE(notes.value("a").path, QString("mods/a-2.jar"));
-        QCOMPARE(notes.value("b").origin, QString("added"));
+        QCOMPARE(notes.value("b").path, QString("mods/b-1.jar"));
         QVERIFY(Override::notedFiles(game, { "mods" }, ModPlatform::ResourceProvider::FLAME).isEmpty());
 
         const auto updated = Override::findOldFile(game, { "mods/a-1.jar" }, notes.value("a"));
@@ -251,6 +260,8 @@ class InstanceUpdateTest : public QObject {
         const auto same = Override::findOldFile(game, { "mods/b-1.jar" }, notes.value("b"));
         QCOMPARE(same.paths, QStringList{ "mods/b-1.jar" });
         QVERIFY(same.on && *same.on);
+        // The new version of the pack no longer has it: the one the player updated is theirs and is not looked for.
+        QVERIFY(Override::findOldFile(game, { "mods/a-1.jar" }, Override::NotedFile()).paths.isEmpty());
         // Deleted by the player.
         QVERIFY(Override::findOldFile(game, { "mods/c-1.jar" }, Override::NotedFile()).paths.isEmpty());
         // CurseForge says what a file is called, not where it went.
@@ -338,6 +349,25 @@ class InstanceUpdateTest : public QObject {
         QVERIFY(!task->wasSuccessful());
         QCOMPARE(folders(), QStringList{ "pack" });
         QTRY_VERIFY_WITH_TIMEOUT(staged().isEmpty(), 10000);
+    }
+
+    // Cancel at a step that has to finish: refused then, and done as soon as the step is over.
+    void aStopThatHasToWaitIsNotForgotten()
+    {
+        auto* install = new Install("Fresh");
+        install->work = [install] {
+            put(install->staging() + "/instance.cfg", "[General]\nname=Fresh\n");
+            install->setBusy(true);
+        };
+        std::unique_ptr<Task> task(m_list->wrapInstanceTask(install));
+        QSignalSpy ended(task.get(), &Task::finished);
+        task->start();
+        QVERIFY(!m_list->cancelInstanceTask(task.get()));
+        QCOMPARE(ended.size(), 0);
+        install->setBusy(false);
+        QTRY_COMPARE(ended.size(), 1);
+        QVERIFY(!task->wasSuccessful());
+        QCOMPARE(folders(), QStringList{ "pack" });
     }
 
     // The game has the world open, and on Windows nobody else can read the lock then.
@@ -471,6 +501,26 @@ class InstanceUpdateTest : public QObject {
         QVERIFY(list.missingMainDir().isEmpty());
         QCOMPARE(list.primaryDir(), QDir(gone).canonicalPath());
         QVERIFY(!list.getStagedInstancePath({}).isEmpty());
+    }
+
+    // Two folders of instances with the same name in them: one cannot be shown, and the player hears it once.
+    void twoInstancesOfOneFolderNameAreToldOnce()
+    {
+        const QString other = QDir(m_dir->path()).canonicalPath() + "/more";
+        put(other + "/pack/instance.cfg", "[General]\nConfigVersion=1.3\nInstanceType=OneSix\nname=The other pack\n");
+        InstanceList list(m_globals.get(), QStringList{ m_home, other });
+        QSignalSpy found(&list, &InstanceList::twinsFound);
+        QCOMPARE(list.loadList(), InstanceList::NoError);
+        QCOMPARE(list.count(), 1);
+        QCOMPARE(found.size(), 1);
+        const auto twins = list.takeTwins();
+        QCOMPARE(twins.size(), 1);
+        QCOMPARE(twins.first().shown, m_home + "/pack");
+        QCOMPARE(twins.first().hidden, other + "/pack");
+
+        QCOMPARE(list.loadList(), InstanceList::NoError);
+        QCOMPARE(found.size(), 1);
+        QVERIFY(list.takeTwins().isEmpty());
     }
 
 #ifndef Q_OS_WIN
