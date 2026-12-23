@@ -45429,8 +45429,8 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
         <translation>Color de énfasis</translation>
     </message>
     <message>
-        <source>The color of the main button, selection and focus.</source>
-        <translation>El color del botón principal, la selección y el foco.</translation>
+        <source>The color of buttons, selection and focus. Buttons can be a little darker.</source>
+        <translation>El color de los botones, la selección y el foco. Los botones pueden ser un poco más oscuros.</translation>
     </message>
     <message>
         <source>Portal violet</source>

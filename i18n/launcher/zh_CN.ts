@@ -45111,8 +45111,8 @@ Are you sure?</source>
         <translation>强调色</translation>
     </message>
     <message>
-        <source>The color of the main button, selection and focus.</source>
-        <translation>主按钮、选中项和焦点的颜色。</translation>
+        <source>The color of buttons, selection and focus. Buttons can be a little darker.</source>
+        <translation>按钮、选中项和焦点的颜色。按钮的颜色可能会稍深一些。</translation>
     </message>
     <message>
         <source>Portal violet</source>
