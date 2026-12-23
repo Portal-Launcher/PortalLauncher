@@ -55,6 +55,7 @@ struct Joints {
     float stoop = 0;     // the torso bent forward from the neck, the way the game crouches
     float drop = 0;      // and lowered by this much
     float legsBack = 0;  // the legs moved back under a stooped torso
+    float handsOn = 0;   // 0 to 1: each hand rests on the leg under it, however long or thick the arm is
     // What the cape needs to know of a pose that plays on the spot: how fast it would carry the figure
     // forward in blocks a second, where in its stride it is (the sine and cosine of twice the legs' phase,
     // one bob a step), and how far it crouches, 0 to 1.
