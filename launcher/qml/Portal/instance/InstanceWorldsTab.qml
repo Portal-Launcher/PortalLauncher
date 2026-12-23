@@ -432,7 +432,7 @@ Item {
         MenuItem {
             text: qsTr("Play this world")
             iconName: "play"
-            enabled: worldMenu.free
+            enabled: worldMenu.free || (worldMenu.target !== null && worldMenu.target.busy === "tighten")
             onTriggered: tab.worlds.play(worldMenu.target)
         }
         MenuItem {

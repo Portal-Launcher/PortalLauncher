@@ -340,7 +340,8 @@ Item {
             iconName: "play"
             text: qsTr("Play")
             tip: card.world && card.world.newer ? card.risk : qsTr("Start the game straight into this world")
-            enabled: !card.busy
+            // Packing stops for the game.
+            enabled: !card.busy || card.world.busy === "tighten"
             onClicked: card.playRequested()
         }
         Button {
@@ -391,6 +392,8 @@ Item {
                 return qsTr("Renaming")
             if (card.world.busy === "zip")
                 return qsTr("Saving")
+            if (card.world.busy === "tighten")
+                return qsTr("Packing")
             if (!card.lastBackup)
                 return never ? Format.ago(0) : qsTr("Played %1").arg(played)
             // Where there is no room for both, when it was backed up matters more.

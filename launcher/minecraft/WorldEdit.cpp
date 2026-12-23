@@ -104,6 +104,16 @@ void clearUnfinished(const QString& savesDir)
     }
 }
 
+bool deleteWhole(const QString& worldDir)
+{
+    const QString outer = QFileInfo(worldDir).dir().filePath(kWorkPrefix + QUuid::createUuid().toString(QUuid::Id128));
+    if (!QDir().mkpath(outer))
+        return false;
+    const bool taken = QDir().rename(worldDir, QDir(outer).filePath(QStringLiteral("world")));
+    FS::deletePath(outer);
+    return taken;
+}
+
 QString duplicate(const QString& savesDir, const QString& folder, const QString& name, QString* made)
 {
     return copyTo(QDir(savesDir).filePath(folder), savesDir, name, name, made);

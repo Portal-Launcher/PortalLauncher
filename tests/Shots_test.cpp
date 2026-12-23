@@ -486,6 +486,26 @@ class ShotsTest : public QObject {
         QCOMPARE(there(), (QStringList{ "Home", "New World" }));
     }
 
+    void aWorldGoesWholeOrStaysWhole()
+    {
+        QTemporaryDir dir;
+        const QString saves = dir.filePath("saves");
+        QVERIFY(makeWorld(saves + "/Home", "Home"));
+        const auto there = [&saves] { return QDir(saves).entryList(QDir::Dirs | QDir::Hidden | QDir::NoDotAndDotDot); };
+#ifdef Q_OS_WIN
+        {
+            // Another program reads a file near the end of it: nothing before that one may be gone.
+            QFile held(saves + "/Home/region/r.0.0.mca");
+            QVERIFY(held.open(QIODevice::ReadOnly));
+            QVERIFY(!WorldEdit::deleteWhole(saves + "/Home"));
+            QCOMPARE(there(), QStringList{ "Home" });
+            QCOMPARE(nameOf(saves + "/Home"), QString("Home"));
+        }
+#endif
+        QVERIFY(WorldEdit::deleteWhole(saves + "/Home"));
+        QCOMPARE(there(), QStringList());
+    }
+
     void aWorldWithALinkInItIsNotCopied()
     {
         QTemporaryDir dir;

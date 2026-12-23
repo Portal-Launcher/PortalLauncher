@@ -246,7 +246,7 @@ Dialog {
         Button {
             iconName: "play"
             text: qsTr("Play")
-            enabled: sheet.world !== null && sheet.world.busy.length === 0
+            enabled: sheet.world !== null && (sheet.world.busy.length === 0 || sheet.world.busy === "tighten")
             onClicked: {
                 sheet.close()
                 sheet.worlds.play(sheet.world)

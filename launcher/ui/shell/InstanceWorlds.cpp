@@ -764,7 +764,10 @@ void InstanceWorlds::remove(QObject* world)
             QString error;
             if (!WorldBackup::backupOneWorld(root, dir, WorldBackup::KeepAll, &error, QStringLiteral("deleted")))
                 return error.isEmpty() ? InstanceWorlds::tr("The world could not be backed up, so it was not deleted.") : error;
-            if (!Bin::toBin(dir, inBin.get()) && !FS::deletePath(dir))
+            if (WorldEdit::inUse(dir))
+                return InstanceWorlds::tr("A world cannot be deleted while Minecraft has it open.");
+            // A bin that refuses often means that a program has a file of it open. Then it stays whole.
+            if (!Bin::toBin(dir, inBin.get()) && !WorldEdit::deleteWhole(dir))
                 return InstanceWorlds::tr("The world could not be deleted.");
             return QString();
         },

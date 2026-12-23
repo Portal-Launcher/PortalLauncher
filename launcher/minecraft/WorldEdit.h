@@ -47,6 +47,10 @@ QString copyTo(const QString& worldDir, const QString& savesDir, const QString& 
 // A second world with everything of the first, called `name`, beside it.
 QString duplicate(const QString& savesDir, const QString& folder, const QString& name, QString* made = nullptr);
 
+// Deletes a world for good, or leaves every file of it: it is taken from among the worlds in one step first, which a file
+// that another program holds open refuses. What cannot be deleted after that goes with the next clearUnfinished.
+bool deleteWhole(const QString& worldDir);
+
 // Throws away copies a crash or a power cut left half made.
 void clearUnfinished(const QString& savesDir);
 
