@@ -260,7 +260,7 @@ Column {
                     spacing: 10
 
                     // What was added there since comes along when you sign in again. A channel that came by its title alone,
-                    // which others can use too, gets its @name that way, and with it the check mark.
+                    // which others can use too, gets its @name that way.
                     Button {
                         objectName: "accountAgain-" + line.site
                         readonly property bool title: line.site === "youtube" && line.modelData.name[0] !== "@"
@@ -273,7 +273,7 @@ Column {
                         trailingIconName: "arrow-up-right"
                         busy: People.connecting === line.site
                         enabled: People.connecting.length === 0
-                        tip: title ? qsTr("Sign in to YouTube, and your profile shows your @name with a check mark. Others can use the same title.")
+                        tip: title ? qsTr("Sign in to YouTube, and your profile shows your @name. Others can use the same title.")
                            : way ? qsTr("Finds %1, if you connected them on %2.").arg(accounts.names(accounts.missing(way))).arg(PeopleLinks.siteName(line.site)) : ""
                         Accessible.description: tip + " " + qsTr("Opens in your browser")
                         onClicked: accounts.connectTo(line.site)
