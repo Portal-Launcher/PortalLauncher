@@ -129,6 +129,8 @@ def main():
             time.sleep(1)
         time.sleep(3)
         shot("1-title")
+        # the first press only gives an SDL window (26.3 on) the keyboard and the game never hears of it: one on nothing
+        click(60, 200)
         # Singleplayer; with no world yet the newer versions go straight to making one
         click(427, 204 if args.loader == "neoforge" else 234)  # NeoForge has one button more there
         shot("2-worlds")

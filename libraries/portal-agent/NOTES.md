@@ -392,7 +392,7 @@ only when it logs in under the Minecraft name of the friend who was let in.
 ### Driven from the window's events
 
 The opening runs on the game's own thread, between two frames, because that is where the game itself does it.
-The call comes from `glfwPollEvents` (and `Display.update(boolean)` on LWJGL 2), which the game calls once a
+The call comes from `glfwPollEvents` (`SDL_PollEvent` from 26.3 on, and `Display.update(boolean)` on LWJGL 2), which the game calls once a
 frame with OpenGL and with Mojang's Vulkan backend (26.2 on) alike; `glfwSwapBuffers` is not called under
 Vulkan. That hook (`portal$poll`) is only there when worlds are on, and costs one read of a field per frame
 until the launcher asks.
