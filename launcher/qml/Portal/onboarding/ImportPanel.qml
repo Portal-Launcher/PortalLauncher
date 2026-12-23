@@ -40,6 +40,8 @@ Item {
 
     readonly property string phase: backend.importState
     readonly property bool found: backend.launchers.length > 0
+    // Everything there is came in before: nothing is left to tick.
+    readonly property bool allIn: found && phase === "idle" && backend.launchers.every(one => one.offeredCount === 0)
     // The first look is still on its way.
     readonly property bool looking: backend.scanning && !found
     // The drive the library is on has room for what is chosen.
@@ -606,6 +608,7 @@ Item {
                     text: panel.phase === "done" ? (panel.outcome && panel.outcome.imported === 0 ? qsTr("Nothing was imported")
                             : qsTr("%Ln instances are in your library", "", panel.outcome ? panel.outcome.imported : 0))
                         : panel.phase === "running" ? qsTr("Importing %Ln instances", "", panel.chosen)
+                        : panel.allIn ? qsTr("%1 of %2 done").arg(panel.backend.candidateCount).arg(panel.backend.candidateCount)
                         : panel.chosen === 0 ? qsTr("Nothing chosen")
                         : qsTr("%Ln instances chosen", "", panel.chosen)
                     role: "heading"
@@ -614,6 +617,7 @@ Item {
                 }
                 Label {
                     width: parent.width
+                    visible: !panel.allIn
                     text: panel.phase === "done" ? (!panel.outcome || panel.outcome.imported === 0 ? (panel.outcome && panel.outcome.stopped ? qsTr("Stopped before anything came in.") : qsTr("See what went wrong below."))
                             : (panel.outcome.stopped ? qsTr("Stopped there. ") : "")
                               + (panel.outcome.linked > 0 ? qsTr("Took %1 of space here; %2 more is linked, not stored twice.").arg(Units.bytes(panel.outcome.bytes)).arg(Units.bytes(panel.outcome.linked))
