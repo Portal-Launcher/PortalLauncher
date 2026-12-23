@@ -29,6 +29,10 @@ namespace {
 constexpr qint64 kRetry = 30 * 60;
 // Seconds a waiting Restart now, or "updated", waits for this start to open. Past that, StartupGuard has said what is wrong.
 constexpr int kOpenWait = 120;
+// Looks without the installer until it counts as closed (it is briefly gone when it starts itself again as the person),
+// and until one that was never seen counts as not started.
+constexpr int kInstallerClosed = 2;
+constexpr int kInstallerNeverCame = 15;
 
 QString bare(const QString& version)
 {
@@ -112,6 +116,7 @@ Flow::Flow(UpdateSettings* settings, Port* port, Places places, QObject* parent)
         else if (++m_openTicks == kOpenWait)
             m_openTimer.setInterval(5000);  // a slow start: StartupGuard says what is wrong, and this keeps watching, gently
     });
+    connect(&m_installerTimer, &QTimer::timeout, this, &Flow::lookForInstaller);
 }
 
 Flow::~Flow() = default;
@@ -657,6 +662,25 @@ void Flow::leave()
     m_handedOver = true;
     m_leftToInstaller = true;
     m_restartArmed = false;
+    m_installerSeen = false;
+    m_installerAway = 0;
+    m_installerTimer.start(m_places.installerLookMs);
+    emit changed();
+}
+
+void Flow::lookForInstaller()
+{
+    if (m_port->installerOpen()) {
+        m_installerSeen = true;
+        m_installerAway = 0;
+        return;
+    }
+    if (++m_installerAway < (m_installerSeen ? kInstallerClosed : kInstallerNeverCame))
+        return;
+    // Closed, and Portal is still the version it was: updates are this launcher's again.
+    m_installerTimer.stop();
+    m_handedOver = false;
+    m_leftToInstaller = false;
     emit changed();
 }
 

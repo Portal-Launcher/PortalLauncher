@@ -481,6 +481,20 @@ bool EnginePort::sessionEnding() const
 #endif
 }
 
+bool EnginePort::installerOpen() const
+{
+#ifdef Q_OS_WIN
+    // The installer holds this for as long as it runs (installer/host/src/places.cpp, installerMutexName).
+    if (HANDLE held = OpenMutexW(SYNCHRONIZE, FALSE, L"Local\\PortalLauncherInstaller")) {
+        CloseHandle(held);
+        return true;
+    }
+    return GetLastError() == ERROR_ACCESS_DENIED;  // one that runs as administrator
+#else
+    return false;
+#endif
+}
+
 void EnginePort::noteSessionEnding()
 {
     // A logoff that is cancelled lets updates go in again a minute later.

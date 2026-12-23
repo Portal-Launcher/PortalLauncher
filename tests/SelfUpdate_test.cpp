@@ -78,6 +78,7 @@ class FakePort : public Port {
         return launcherPid == exitFor ? exitCode : -1;
     }
     bool sessionEnding() const override { return ending; }
+    bool installerOpen() const override { return installerRuns; }
 
     // Answers the check that is waiting.
     void answer(const QList<Release>& list, const QString& error = QString())
@@ -116,6 +117,7 @@ class FakePort : public Port {
     int exitCode = -1;
     mutable QString exitAsked;
     bool ending = false;
+    bool installerRuns = false;
     // A download runs: closing Portal asks first.
     bool busy = false;
     std::function<void(const QList<Release>&, const QString&)> pendingCheck;
@@ -154,6 +156,7 @@ struct World {
         places.notesBase = QStringLiteral("https://github.com/Portal-Launcher/PortalLauncher/releases/tag/");
         places.pid = 4242;
         places.startDelayMs = 0;
+        places.installerLookMs = 10;
         QDir().mkpath(places.installDir);
         QDir().mkpath(places.dataDir);
         port.present.insert(places.installer);
@@ -936,6 +939,30 @@ class SelfUpdateTest : public QObject {
         flow.closing();
         flow.restartNow();
         QVERIFY(w.port.started.isEmpty());
+    }
+
+    // The installer closed again without a change, or it never came up: the update that waits goes in from here again.
+    void theInstallerClosedAgainGivesTheUpdateBack()
+    {
+        for (const bool cameUp : { true, false }) {
+            World w;
+            Flow flow(&w.settings, &w.port, w.places);
+            flow.begin();
+            flow.check(false);
+            w.port.answer({ release(QStringLiteral("2.2.1")) });
+            w.port.finishStage();
+            w.port.installerRuns = cameUp;
+            flow.leave();
+            if (cameUp) {
+                QTest::qWait(300);
+                QVERIFY(flow.leftToInstaller());
+                w.port.installerRuns = false;
+            }
+            QTRY_VERIFY(!flow.leftToInstaller());
+            QVERIFY(!flow.handedOver());
+            flow.closing();
+            QCOMPARE(w.port.started.size(), 1);
+        }
     }
 
     // A fetch held for a game goes on after it, even when the check that waited for the game fails.
