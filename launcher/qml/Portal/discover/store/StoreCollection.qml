@@ -8,6 +8,7 @@ import "StoreCovers.js" as Covers
 // the first of what is in it by their icons.
 Item {
     id: panel
+    objectName: "collectionPoster"
 
     required property var entry
     // The one that leads a row says more, and larger.

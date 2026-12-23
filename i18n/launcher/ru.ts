@@ -55941,6 +55941,29 @@ Are you sure?</source>
     </message>
 </context>
 <context>
+    <name>StoreCard</name>
+    <message>
+        <source>Modpack</source>
+        <translation>Сборка</translation>
+    </message>
+    <message>
+        <source>Mod</source>
+        <translation>Мод</translation>
+    </message>
+    <message>
+        <source>Shader</source>
+        <translation>Шейдер</translation>
+    </message>
+    <message>
+        <source>Resource pack</source>
+        <translation>Набор ресурсов</translation>
+    </message>
+    <message>
+        <source>Data pack</source>
+        <translation>Набор данных</translation>
+    </message>
+</context>
+<context>
     <name>StoreCollection</name>
     <message>
         <source>%1 modpacks</source>

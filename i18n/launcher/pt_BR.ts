@@ -55535,6 +55535,29 @@ Tem certeza?</translation>
     </message>
 </context>
 <context>
+    <name>StoreCard</name>
+    <message>
+        <source>Modpack</source>
+        <translation>Modpack</translation>
+    </message>
+    <message>
+        <source>Mod</source>
+        <translation>Mod</translation>
+    </message>
+    <message>
+        <source>Shader</source>
+        <translation>Shader</translation>
+    </message>
+    <message>
+        <source>Resource pack</source>
+        <translation>Pacote de recursos</translation>
+    </message>
+    <message>
+        <source>Data pack</source>
+        <translation>Pacote de dados</translation>
+    </message>
+</context>
+<context>
     <name>StoreCollection</name>
     <message>
         <source>%1 modpacks</source>
