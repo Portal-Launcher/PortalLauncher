@@ -58,10 +58,10 @@ constexpr wchar_t kUsage[] =
     L"PortalUpdate.exe --apply <install>\\.portal-update\\<version> --pid <launcher pid> [--relaunch]\r\n"
     L"PortalUpdate.exe --recover <install>\r\n"
     L"\r\n"
-    L"Exit codes: 0 done, 2 bad arguments, 3 stopped while waiting: cancelled, Portal opened again, or a newer run took\r\n"
-    L"over (the update stays staged), 4 the installer is at work, 7 Portal Launcher stayed open for a minute, 8 a\r\n"
-    L"staged file did not match, 9 nothing is installed there, 13 it failed half way and was undone, 14 it failed and\r\n"
-    L"could not be undone (the installer's repair puts it right), 1 anything else.\r\n";
+    L"Exit codes: 0 done, 2 bad arguments, 3 stopped while waiting: cancelled, Portal opened again, a newer run took\r\n"
+    L"over, or Windows is closing (the update stays staged), 4 the installer is at work, 7 Portal Launcher stayed open\r\n"
+    L"for a minute, 8 a staged file did not match, 9 nothing is installed there, 13 it failed half way and was undone,\r\n"
+    L"14 it failed and could not be undone (the installer's repair puts it right), 1 anything else.\r\n";
 
 Options parse(const wchar_t* commandLine)
 {
@@ -402,10 +402,13 @@ int apply(const Options& o, const fs::path& dir, const Turn& turn, HMONITOR moni
         else
             fn();
     };
-    // Cancel was pressed, or a newer run took over (Turn).
+    // Cancel was pressed, a newer run took over (Turn), or Windows is logging off or shutting down: that ends the game
+    // this may wait for, and a swap begun then would be cut off half way.
     auto halted = [&stop, &turn] {
         if (!turn.newest() && stop.request_stop())
             logLine(L"a newer update run takes over");
+        if (GetSystemMetrics(SM_SHUTTINGDOWN) != 0 && stop.request_stop())
+            logLine(L"Windows is closing: the update waits for next time");
         return stop.stop_requested();
     };
     auto pause = [&halted](DWORD ms) {
@@ -496,6 +499,8 @@ int apply(const Options& o, const fs::path& dir, const Turn& turn, HMONITOR moni
             logLine(L"the update came in while this run waited");
             in = true;
         }
+        if (r && !in && halted())
+            r = std::unexpected(makeError(up::codes::cancelled, "Stopped. Nothing was changed."));
         if (r && !in) {
             fs::path running = stepAside(dir);
             armRecovery(running, dir);
