@@ -1,0 +1,165 @@
+name: Test one platform
+
+# The tests of one platform, for build.yml and, on macOS, for the two workflows that publish: release.yml and
+# add-to-release.yml. A platform that fails here fails whatever waits for it, unless it is called with may-fail.
+on:
+  workflow_call:
+    inputs:
+      os:
+        description: The runner to test on
+        type: string
+        required: true
+      artifact-name:
+        description: The platform's name (Linux, Windows-MSVC, macOS)
+        type: string
+        required: true
+      qt-version:
+        type: string
+        required: true
+      vcvars-arch:
+        type: string
+        default: ''
+      msystem:
+        type: string
+        default: ''
+      macosx-deployment-target:
+        type: string
+        default: ''
+      build-type:
+        type: string
+        required: true
+      keep-going:
+        type: boolean
+        default: false
+      may-fail:
+        description: Tests that fail, or that get no machine, are said in the run's summary and stop nothing
+        type: boolean
+        default: false
+
+permissions: {}
+
+jobs:
+  # The tests build in their own job, side by side with the one that makes the
+  # downloads, and without whole-program optimization. With it, every test
+  # program re-optimized the whole launcher while linking: over 80 minutes of
+  # each release build. What gets shipped is still fully optimized.
+  test:
+    name: Test
+
+    permissions:
+      contents: read
+      # Reads the vcpkg binary cache the build jobs fill
+      packages: read
+
+    runs-on: ${{ inputs.os }}
+    continue-on-error: ${{ inputs.may-fail }}
+
+    outputs:
+      began: ${{ steps.machine.outputs.began }}
+      passed: ${{ steps.tests.outputs.passed }}
+      failed: ${{ steps.names.outputs.failed }}
+
+    defaults:
+      run:
+        shell: ${{ inputs.msystem != '' && 'msys2 {0}' || 'bash' }}
+
+    env:
+      ARTIFACT_NAME: ${{ inputs.artifact-name }}-Qt6
+      BUILD_PLATFORM: official
+      BUILD_TYPE: ${{ inputs.build-type }}
+      CMAKE_PRESET: ci
+      # The tests build for the machine's own architecture only; the downloads are universal
+      MACOSX_DEPLOYMENT_TARGET: ${{ inputs.macosx-deployment-target }}
+
+    steps:
+      - name: A machine is here
+        id: machine
+        run: echo "began=true" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+        with:
+          submodules: true
+
+      - name: Setup dependencies
+        uses: $/.github/actions/setup-dependencies
+        with:
+          build-type: ${{ env.BUILD_TYPE }}
+          artifact-name: ${{ inputs.artifact-name }}
+          cache-name: ${{ inputs.artifact-name }}-tests
+          msystem: ${{ inputs.msystem }}
+          vcvars-arch: ${{ inputs.vcvars-arch }}
+          qt-version: ${{ inputs.qt-version }}
+
+      - name: Configure project
+        run: |
+          cmake --preset "$CMAKE_PRESET" -D VCPKG_HOST_TRIPLET="$VCPKG_TRIPLET" -D VCPKG_TARGET_TRIPLET="$VCPKG_TRIPLET" -D ENABLE_LTO=OFF
+
+      - name: Build
+        id: build
+        run: |
+          cmake --build --preset "$CMAKE_PRESET" --config "$BUILD_TYPE" ${{ inputs.keep-going && '-- -k 0' || '' }}
+
+      - name: Show compile cache stats
+        if: ${{ !cancelled() && runner.os == 'Windows' && inputs.msystem == '' }}
+        run: |
+          ccache --show-stats --verbose
+
+      - name: Save compile cache
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && github.ref_type != 'tag' && runner.os == 'Windows' && inputs.msystem == '' }}
+        uses: actions/cache/save@v6.1.0
+        with:
+          path: ${{ env.CCACHE_DIR }}
+          key: ${{ env.COMPILE_CACHE_SAVE_KEY }}
+
+      - name: Run tests
+        id: tests
+        env:
+          MSYS2_PATH_TYPE: inherit
+        run: |
+          # A Linux CI machine has no display: anything a test shows is drawn off screen
+          if [ "$RUNNER_OS" = Linux ]; then export QT_QPA_PLATFORM=offscreen; fi
+          ctest --preset "$CMAKE_PRESET" --build-config "$BUILD_TYPE"
+          echo "passed=true" >> "$GITHUB_OUTPUT"
+
+      # ctest shows nothing a Qt test prints on Windows, so the failed ones run once more into a file
+      - name: Print what the failed tests said
+        if: ${{ failure() && runner.os == 'Windows' }}
+        run: |
+          list=build/Testing/Temporary/LastTestsFailed.log
+          [ -f "$list" ] || exit 0
+          while IFS=: read -r _ name; do
+            name=${name%$'\r'}
+            # most tests share one program, which takes the name of the one to run
+            run=("./build/$BUILD_TYPE/$name.exe")
+            [ -f "${run[0]}" ] || run=("./build/$BUILD_TYPE/LauncherTests.exe" "${name}_test")
+            "${run[@]}" -o "$name.txt,txt" || true
+            cat "$name.txt" || true
+          done < "$list"
+
+      - name: Name the failed tests
+        id: names
+        if: ${{ failure() && steps.tests.outcome == 'failure' }}
+        run: |
+          list=build/Testing/Temporary/LastTestsFailed.log
+          [ -f "$list" ] || exit 0
+          echo "failed=$(cut -d: -f2 "$list" | tr -d '\r' | sort | paste -sd, - | sed 's/,/, /g')" >> "$GITHUB_OUTPUT"
+
+  # Asked by what the tests said about themselves: a job that never got a machine says nothing at all
+  say:
+    name: Did not pass
+    needs: test
+    if: ${{ !cancelled() && inputs.may-fail && needs.test.outputs.passed != 'true' }}
+    runs-on: ubuntu-slim
+    steps:
+      - name: Say so
+        env:
+          PLATFORM: ${{ inputs.artifact-name }}
+          BEGAN: ${{ needs.test.outputs.began }}
+          FAILED: ${{ needs.test.outputs.failed }}
+        run: |
+          if [ "$BEGAN" != true ]; then what="did not run: GitHub had no machine for them"
+          elif [ -n "$FAILED" ]; then what="failed: $FAILED"
+          else what="did not get as far as running: the job stopped before them"; fi
+          echo "::warning title=Test ($PLATFORM)::The $PLATFORM tests $what. This stops neither the run nor a release."
+          printf '### :x: Test (%s)\n\nThe %s tests %s.\n\nThis stops neither the run nor a release. Windows and Linux tests do.\n' "$PLATFORM" "$PLATFORM" "$what" >> "$GITHUB_STEP_SUMMARY"
