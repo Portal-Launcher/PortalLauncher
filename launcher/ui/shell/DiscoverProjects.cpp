@@ -1259,7 +1259,7 @@ InstanceItem* Discover::packInstance(const QString& key) const
     return first;
 }
 
-int Discover::packUpdateIn(const QList<Discovery::ParsedVersion>& versions, const BaseInstance* instance)
+int Discover::packUpdateIn(const QList<Discovery::ParsedVersion>& versions, BaseInstance* instance)
 {
     if (!instance)
         return -1;
@@ -1267,7 +1267,8 @@ int Discover::packUpdateIn(const QList<Discovery::ParsedVersion>& versions, cons
     all.reserve(versions.size());
     for (const Discovery::ParsedVersion& version : versions)
         all.append(version.indexed);
-    return PackUpdateChecker::newerVersion(all, instance->getManagedPackType(), instance->getManagedPackVersionID(), instance->getManagedPackVersionName());
+    return PackUpdateChecker::newerVersion(all, instance->getManagedPackType(), instance->getManagedPackVersionID(), instance->getManagedPackVersionName(),
+                                           PackUpdateChecker::runsOf(instance));
 }
 
 Discovery::Fit Discover::fitFor(const QString& key, const InstanceItem* item) const
@@ -1328,7 +1329,7 @@ QVariantMap Discover::status(const QString& projectId, const QString& instanceId
         const InstanceItem* item = packInstance(projectId);
         if (!item)
             return out;
-        const BaseInstance* instance = item->instance();
+        BaseInstance* instance = item->instance();
         const QString have = instance->getManagedPackVersionName();
         QVariantMap newer;
         const auto data = m_projects.constFind(projectId);
@@ -1717,7 +1718,7 @@ QVariant Discover::updatePlan(const QString& projectId, const QString& versionId
     const auto data = m_projects.constFind(projectId);
     if (!item || typeOf(projectId) != QLatin1String("modpack"))
         return jsNull();
-    const BaseInstance* instance = item->instance();
+    BaseInstance* instance = item->instance();
     QVariantMap to;
     bool newest = false;
     if (data != m_projects.constEnd()) {
@@ -1736,6 +1737,26 @@ QVariant Discover::updatePlan(const QString& projectId, const QString& versionId
     }
     const QString fromId = instance->getManagedPackVersionID();
     const QString toId = to.value(QStringLiteral("id")).toString();
+    // A link can ask for any version, also one from before the installed one.
+    bool older = false;
+    if (!versionId.isEmpty() && !toId.isEmpty() && toId != fromId && data != m_projects.constEnd()) {
+        const QString fromName = instance->getManagedPackVersionName();
+        const qint64 fromNumber = fromId.toLongLong();
+        // A CurseForge file that is not listed any more still has its number, and those only go up.
+        older = Discovery::sourceOfKey(projectId) == QLatin1String("curseforge") && fromNumber > toId.toLongLong();
+        QVariantMap from;
+        for (const Discovery::ParsedVersion& version : data.value().versions) {
+            if (version.row.value(QStringLiteral("id")).toString() == fromId) {
+                from = version.row;
+                break;
+            }
+            // Its name counts where the id is not listed; a pack for several loaders can have the same one twice.
+            if (from.isEmpty() && !fromName.isEmpty() && (version.indexed.version == fromName || version.indexed.versionNumber == fromName))
+                from = version.row;
+        }
+        if (!from.isEmpty())
+            older = to.value(QStringLiteral("published")).toDouble() < from.value(QStringLiteral("published")).toDouble();
+    }
     const QString planKey = projectId + QLatin1Char('|') + fromId + QLatin1Char('|') + toId;
     // Modrinth lists what is inside each pack version, so the two lists can be compared. CurseForge does not.
     const bool comparable = Discovery::sourceOfKey(projectId) == QLatin1String("modrinth") && !fromId.isEmpty() && !toId.isEmpty();
@@ -1753,6 +1774,7 @@ QVariant Discover::updatePlan(const QString& projectId, const QString& versionId
         // Empty when nothing newer is listed; `newest` when that is sure, and not a list that may be old.
         { "versionId", toId },
         { "newest", newest },
+        { "older", older },
         { "size", to.value(QStringLiteral("size"), 0) },
         { "added", changes.added },
         { "removed", changes.removed },

@@ -48,6 +48,8 @@ Dialog {
             return j.kind === "rollback" ? "rolledBack" : "updated"
         return "working"
     }
+    // The version that was asked for came out before the installed one, so this is no update.
+    readonly property bool older: plan !== null && plan.older === true
     readonly property var back: hit ? Discover.canRollback(hit.id) : ({ available: false, version: "" })
     readonly property real listHeight: Math.max(96, Math.min(176, (parent ? parent.height : 640) - 440))
     readonly property var groups: plan ? [
@@ -110,10 +112,10 @@ Dialog {
     title: {
         const j = job
         switch (mode) {
-        case "review": return hit ? qsTr("Update %1").arg(hit.title) : ""
+        case "review": return older ? qsTr("Change to %1").arg(Util.versionLabel(plan.to)) : hit ? qsTr("Update %1").arg(hit.title) : ""
         case "confirmBack": return hit ? qsTr("Roll back %1").arg(hit.title) : ""
-        case "working": return j && j.kind === "rollback" ? qsTr("Rolling back to %1").arg(j.versionNumber) : j ? qsTr("Updating to %1").arg(j.versionNumber) : ""
-        case "updated": return qsTr("Updated to %1").arg(j.versionNumber)
+        case "working": return j && j.kind === "rollback" ? qsTr("Rolling back to %1").arg(j.versionNumber) : j ? (older ? qsTr("Change to %1") : qsTr("Updating to %1")).arg(j.versionNumber) : ""
+        case "updated": return (older ? qsTr("Now on %1") : qsTr("Updated to %1")).arg(j.versionNumber)
         case "rolledBack": return qsTr("Back on %1").arg(j.versionNumber)
         case "failed": return j.kind === "rollback" ? qsTr("The roll back stopped") : qsTr("The update stopped")
         }
@@ -125,7 +127,7 @@ Dialog {
         case "review": return plan ? qsTr("From %1 to %2, in the instance %3.").arg(plan.from).arg(plan.to).arg(plan.instanceName) : ""
         case "confirmBack": return qsTr("Go back to %1, the version before the last update.").arg(back.version)
         case "working": return hit ? hit.title : ""
-        case "updated": return Discover.canRollBack ? qsTr("The instance is up to date. If something is wrong, its page can take it back to %1.").arg(j.fromVersion) : qsTr("The instance is up to date.")
+        case "updated": return older ? qsTr("From %1 to %2, in the instance %3.").arg(plan.from).arg(plan.to).arg(plan.instanceName) : Discover.canRollBack ? qsTr("The instance is up to date. If something is wrong, its page can take it back to %1.").arg(j.fromVersion) : qsTr("The instance is up to date.")
         case "rolledBack": return qsTr("The instance is as it was. Your worlds and your own mods were not touched.")
         case "failed": return j.error
         }
@@ -509,8 +511,8 @@ Dialog {
             objectName: "packUpdateConfirm"
             visible: dialog.mode === "review" && dialog.plan !== null && dialog.plan.versionId !== ""
             variant: "primary"
-            iconName: "arrow-up"
-            text: dialog.plan ? qsTr("Update to %1").arg(Util.versionLabel(dialog.plan.to)) : ""
+            iconName: dialog.older ? "arrow-right" : "arrow-up"
+            text: dialog.plan ? (dialog.older ? qsTr("Change to %1") : qsTr("Update to %1")).arg(Util.versionLabel(dialog.plan.to)) : ""
             onClicked: dialog.start()
         },
         Button {

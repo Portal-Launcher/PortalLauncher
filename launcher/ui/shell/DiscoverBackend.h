@@ -460,7 +460,7 @@ class Discover : public QObject, public Discovery::Prompts {
     const Discovery::Installed* installedOf(const Content& content, const QString& key) const;
     InstanceItem* packInstance(const QString& key) const;
     // Where in the pack's versions the one is that this instance can update to, or -1 when it has the newest.
-    static int packUpdateIn(const QList<Discovery::ParsedVersion>& versions, const BaseInstance* instance);
+    static int packUpdateIn(const QList<Discovery::ParsedVersion>& versions, BaseInstance* instance);
     Discovery::Fit fitFor(const QString& key, const InstanceItem* item) const;
     QPair<QString, QString> latestFor(const QString& key, const QString& instanceId, const InstanceItem* item) const;
     void bump();
@@ -493,6 +493,8 @@ class Discover : public QObject, public Discovery::Prompts {
     void checkDownloads();
     // Every folder a file downloaded by hand can be picked up from.
     QList<Discovery::HandFolder> handFolders() const;
+    // Folders that are never cleared of a file, though it was picked up there: a player's downloads can lie around them.
+    QStringList foldersInUse() const;
     // Takes what was picked up out of the browser's folder, for who asked for that in Settings.
     void clearPickedUp(const std::shared_ptr<Run>& run, const QString& gameRoot);
     void resumeIfReady(const std::shared_ptr<Run>& run);
