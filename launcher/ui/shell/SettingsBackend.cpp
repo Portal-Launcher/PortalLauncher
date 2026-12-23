@@ -1390,7 +1390,8 @@ void Settings::restoreInstanceFolder(const QVariantMap& folder, int index)
     if (there)
         return;
     // The list on screen counts the default folder first, while it is there.
-    extra.insert(std::clamp(APPLICATION->instances()->primaryDir().isEmpty() ? index : index - 1, 0, static_cast<int>(extra.size())), cleanPath(path));
+    const int at = APPLICATION->instances()->primaryDir().isEmpty() ? index : index - 1;
+    extra.insert(std::clamp(at, 0, static_cast<int>(extra.size())), cleanPath(path));
     put("AdditionalInstanceDirs", Json::fromStringList(extra));
 }
 

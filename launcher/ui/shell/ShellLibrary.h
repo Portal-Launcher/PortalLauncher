@@ -267,7 +267,6 @@ class Library : public ItemSource {
     // Starts what create() was asked for. Says why when it cannot, or nothing once it is under way.
     QString begin(const QVariantMap& spec);
     void finishCreating();
-    void tellTwins();
     void applyAfterCreate(InstanceItem* item);
     InstanceItem* cast(QObject* object) const;
     void watchAccounts();

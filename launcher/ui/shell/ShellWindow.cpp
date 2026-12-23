@@ -434,9 +434,19 @@ void Window::deliverNotices()
                                tr("Open the folder"),
                                QStringLiteral("setaside.folder:") + file.absolutePath());
         }
+        // Two instances whose folders have the same name, in two instance folders. Only one can be in the library.
+        for (const InstanceList::Twin& twin : APPLICATION->instances()->takeTwins()) {
+            const QFileInfo hidden(twin.hidden);
+            m_app->toastAction(QStringLiteral("warning"), tr("Two instances have the folder name %1").arg(hidden.fileName()),
+                               tr("Portal shows the one in %1. To see both, rename the folder %2.")
+                                   .arg(QDir::toNativeSeparators(QFileInfo(twin.shown).absolutePath()), QDir::toNativeSeparators(twin.hidden)),
+                               tr("Open the folder"), QStringLiteral("setaside.folder:") + hidden.absolutePath());
+        }
     };
     connect(m_store, &Store::noticesChanged, this, show);
     connect(SetAside::notifier(), &SetAside::Notifier::kept, this, show);
+    // Queued: the list says so before it has taken the instances in.
+    connect(APPLICATION->instances(), &InstanceList::twinsFound, this, show, Qt::QueuedConnection);
     connect(m_app, &App::toastActionTriggered, this, [this](const QString& key) {
         if (key.startsWith(QLatin1String("setaside.folder:")))
             m_app->openFolder(key.mid(int(qstrlen("setaside.folder:"))));

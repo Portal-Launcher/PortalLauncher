@@ -233,7 +233,8 @@ class InstanceUpdateTest : public QObject {
         const QDir game(root("pack") + "/minecraft");
         const auto note = [&game](const QString& slug, const QByteArray& file) {
             put(game.filePath("mods/.index/" + slug + ".pw.toml"),
-                "name = 'A mod'\nfilename = '" + file + "'\n[download]\nmode = 'url'\nurl = ''\nhash-format = 'sha512'\nhash = ''\n[update.modrinth]\nmod-id = '" + slug.toUtf8() +
+                "name = 'A mod'\nfilename = '" + file + "'\n[download]\nmode = 'url'\nurl = ''\nhash-format = 'sha512'\nhash = ''\n[update.modrinth]\nmod-id = '" +
+                    slug.toUtf8() +
                     "'\nversion = 'v'\n");
         };
         put(game.filePath("mods/a-2.jar.disabled"), "2");
