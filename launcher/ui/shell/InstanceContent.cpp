@@ -1393,8 +1393,8 @@ void InstanceContent::recount(){
     // One switched, removed or put back, here or in the folder: which updates there are changes with it.
     if (!m_loading && m_item && files != m_filesTold) {
         m_filesTold = files;
-        if (UpdatesBackend* updates = UpdatesBackend::active())
-            updates->filesChanged(m_item->instanceId());
+        if (UpdatesBackend* backend = UpdatesBackend::active())
+            backend->filesChanged(m_item->instanceId());
     }
     if (enabled != m_enabledCount) {
         m_enabledCount = enabled;
