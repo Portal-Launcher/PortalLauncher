@@ -53,6 +53,7 @@
 #include <QCheckBox>
 #include <QInputDialog>
 #include <QList>
+#include <QPointer>
 #include <QPushButton>
 #include <utility>
 
@@ -542,8 +543,11 @@ void LaunchController::readyForLaunch()
             emitFailed(tr("Profiler check for %1 failed: %2").arg(m_profiler->name(), error));
             return;
         }
+        // Failing clears this start away, so what the box needs is taken along first.
+        const QString problem = tr("Profiler check for %1 failed: %2").arg(m_profiler->name(), error);
+        const QPointer<QWidget> parent = m_parentWidget;
         emitFailed(tr("Profiler startup failed!"));
-        QMessageBox::critical(m_parentWidget, tr("Error!"), tr("Profiler check for %1 failed: %2").arg(m_profiler->name(), error));
+        QMessageBox::critical(parent, tr("Error!"), problem);
         return;
     }
     BaseProfiler* profilerInstance = m_profiler->createProfiler(m_launcher->instance(), this);
