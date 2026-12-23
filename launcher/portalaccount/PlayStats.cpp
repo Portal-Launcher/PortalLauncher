@@ -80,6 +80,7 @@ QString waitingNote()
 }
 
 // What the game counted in each world played, by the world's key: the newest reading of a world replaces the one before.
+// The last one of an earlier year stays beside it, by the key and that year, until that year has it.
 QString worldsNote()
 {
     return QStringLiteral("stats:worlds");
@@ -1906,6 +1907,10 @@ void PlayStats::sendWorlds(const QJsonArray& worlds, const Running& run, const Q
         if (changesKey(world) && old.value(QStringLiteral("h")).toString() == worldPrint(entry) && old.value(QStringLiteral("n")).toInt(-1) == all.size() &&
             newestAdvancement(all) <= old.value(QStringLiteral("a")).toDouble())
             continue;
+        // What waits is of last year: that year ends with it, and this one begins from there.
+        const QJsonObject last = kept.value(key).toObject();
+        if (const int lastYear = last.value(QStringLiteral("year")).toInt(); lastYear > 0 && lastYear < year)
+            kept.insert(key + QLatin1Char('|') + QString::number(lastYear), last);
         kept.insert(key, entry);
         changed = true;
     }
@@ -1969,23 +1974,38 @@ void PlayStats::addSections()
         const QJsonObject kept = worldsWithoutPrivate(waiting, PrivateServers::Store::get());
         if (kept.size() != waiting.size())
             m_service->box().setNote(account, worldsNote(), kept);
+        // A year of a world begins with what the year before ended with, so the older reading goes first, and with none
+        // of the older ones the newer one waits too.
+        QStringList names = kept.keys();
+        const auto yearOf = [&kept](const QString& name) { return kept.value(name).toObject().value(QStringLiteral("year")).toInt(); };
+        std::stable_sort(names.begin(), names.end(), [&yearOf](const QString& a, const QString& b) { return yearOf(a) < yearOf(b); });
+        QSet<QString> heldBack;
         QJsonArray now;
         // The service takes 4 MB in one round; a world's numbers can be large, so a round carries up to 2 MB of them.
         // A world too big for what is left waits for the next round, and the smaller ones after it still go.
         qsizetype bytes = 0;
-        for (auto it = kept.constBegin(); it != kept.constEnd() && now.size() < kWorldsAtOnce; ++it) {
+        for (const QString& name : std::as_const(names)) {
+            if (now.size() >= kWorldsAtOnce)
+                break;
             // One from a better reader goes only to a service that does not take what it newly names for new: it waits.
             const int reads = m_service->me().value(QStringLiteral("reads")).toInt();
-            QJsonObject world = it.value().toObject();
-            if (world.contains(QStringLiteral("reader")) && reads < 2)
+            QJsonObject world = kept.value(name).toObject();
+            const QString key = world.value(QStringLiteral("key")).toString();
+            if (heldBack.contains(key))
                 continue;
+            if (world.contains(QStringLiteral("reader")) && reads < 2) {
+                heldBack.insert(key);
+                continue;
+            }
             // A service from before 3 would take a move for a world that started over, when another PC's was under the
             // old key too. Until then the world goes on under that one.
             if (changesKey(world) && reads < 3)
                 world = underOldKey(world);
             const qsizetype size = QJsonDocument(world).toJson(QJsonDocument::Compact).size();
-            if (!now.isEmpty() && bytes + size > kWorldBytesAtOnce)
+            if (!now.isEmpty() && bytes + size > kWorldBytesAtOnce) {
+                heldBack.insert(key);
                 continue;
+            }
             bytes += size;
             now.append(world);
         }

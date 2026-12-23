@@ -1828,6 +1828,75 @@ class PortalAccountTest : public QObject {
         QVERIFY(!waiting().value(mine).toObject().value("fresh").toBool());
     }
 
+    // Played on New Year's Eve and again on New Year's Day before anything went: the old year keeps its last evening.
+    void keepsTheLastReadingOfAYear()
+    {
+        QTemporaryDir dir;
+        const QString who("069a79f444e94726a5befca90e38aaf5");
+        const QString dashedWho("069a79f4-44e9-4726-a5be-fca90e38aaf5");
+        const QJsonObject statsOn{ { "prefs", QJsonObject{ { "stats", true } } } };
+        PortalAccount::Game game;
+        game.name = "Cobblestone Nights";
+        game.minecraft = "1.21.1";
+        FakeAccount account(dir.filePath("box.json"));
+        account.box().setNote(who, "stats:on", true);
+        account.offlineAs(who);
+        PortalAccount::Later later(&account);
+        later.setSpread(0, 0);
+        PortalAccount::PlayStats stats(&account, &later);
+        qint64 clock = 5000;
+        qint64 passed = 9000;
+        qint64 wall = QDateTime::currentMSecsSinceEpoch();
+        stats.setClock([&clock] { return clock; });
+        stats.setPassed([&passed] { return passed; });
+        stats.setWall([&wall] { return wall; });
+        const QString root = dir.filePath("game");
+        const QString file = root + "/saves/Mine/stats/" + dashedWho + ".json";
+        const auto waiting = [&] { return account.box().note(who, "stats:worlds").toObject(); };
+        const QString mine = PortalAccount::worldKey(who, "one", "Mine");
+        // A session that ends at `end` by the PC's clock, with that much stone in the world.
+        const auto play = [&](const QDateTime& end, int stone) {
+            wall = end.toMSecsSinceEpoch() - 60 * 1000;
+            PortalAccount::PlayStats::Launch launch;
+            launch.player = dashedWho;
+            stats.started("one", game, root);
+            stats.launched("one", launch);
+            stats.gameUp("one");
+            clock += 60 * 1000;
+            passed += 60 * 1000;
+            wall += 60 * 1000;
+            writeWorld(root, "Mine", dashedWho, "{\"stats\":{\"minecraft:mined\":{\"minecraft:stone\":" + QByteArray::number(stone) + "}}}", {}, levelDat(0, false));
+            stats.stopped("one", false);
+            QTRY_COMPARE(waiting().value(mine).toObject().value("stats").toObject().value("minecraft:mined").toObject().value("minecraft:stone").toInt(), stone);
+        };
+        const int year = QDate::currentDate().year() - 1;
+        play(QDateTime(QDate(year - 1, 12, 31), QTime(18, 0)), 10);
+        play(QDateTime(QDate(year - 1, 12, 31), QTime(21, 0)), 25);
+        QCOMPARE(waiting().size(), 1);
+        play(QDateTime(QDate(year, 1, 1), QTime(15, 0)), 40);
+        play(QDateTime(QDate(year, 1, 1), QTime(17, 0)), 55);
+        QCOMPARE(waiting().size(), 2);
+
+        // Both go in one round, the old year's first.
+        account.signIn(who, statsOn);
+        later.sendNow();
+        QTRY_VERIFY(waiting().isEmpty());
+        QJsonArray went;
+        for (const QJsonObject& round : std::as_const(account.bundles)) {
+            for (const auto& world : round.value("worlds").toArray())
+                went.append(world);
+        }
+        QCOMPARE(went.size(), 2);
+        const auto said = [&went](int i) {
+            const QJsonObject world = went.at(i).toObject();
+            return QList<int>{ world.value("year").toInt(), world.value("stats").toObject().value("minecraft:mined").toObject().value("minecraft:stone").toInt() };
+        };
+        QCOMPARE(said(0), (QList<int>{ year - 1, 25 }));
+        QCOMPARE(said(1), (QList<int>{ year, 55 }));
+        QCOMPARE(went.at(0).toObject().value("key").toString(), mine);
+        QCOMPARE(went.at(1).toObject().value("key").toString(), mine);
+    }
+
     // Feature use counted by day, the instances played sent only when they change, and the PC once a day.
     void keepsTheLedger()
     {
