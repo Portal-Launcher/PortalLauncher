@@ -164,6 +164,43 @@ FocusScope {
         return next
     }
 
+    // What the list is narrowed to is part of the step it was left on: going back there brings the list back as it was.
+    readonly property var browseParts: ["source", "sort", "versions", "loaders", "categories", "environment", "openSource", "browsing", "compatOnly"]
+    // The one written down or brought back last. What was changed on the page since then is newer, and stays.
+    property string browseKept: ""
+
+    function keepBrowse() {
+        const next = projectArgs(projectId)
+        if (projectId === "")
+            delete next.projectId
+        else if (args.projectTab !== undefined)
+            next.projectTab = args.projectTab
+        const kept = { words: searchText }
+        for (const part of browseParts)
+            kept[part] = page[part]
+        next.browse = kept
+        next.type = type
+        if (next.query !== undefined)
+            next.query = searchText
+        browseKept = JSON.stringify(kept)
+        replaceRequested("discover", next)
+    }
+
+    function bringBack(kept) {
+        const text = JSON.stringify(kept)
+        if (text === browseKept)
+            return
+        browseKept = text
+        for (const part of browseParts) {
+            if (JSON.stringify(page[part]) !== JSON.stringify(kept[part]))
+                page[part] = kept[part]
+        }
+        if (kept.words !== searchText)
+            setSearch(kept.words)
+        if (!address)
+            appliedQuery = typed
+    }
+
     // Puts another result on the sheet in place of the open one.
     function stepTo(hit) {
         if (!hit || hit.id === projectId)
@@ -607,6 +644,8 @@ FocusScope {
             type = known.type
         if (contextId !== "" && type === "modpack")
             type = "mod"
+        if (a.browse)
+            bringBack(a.browse)
         if (a.query !== undefined && a.query !== searchText) {
             setSearch(a.query)
             appliedQuery = typed
@@ -738,6 +777,8 @@ FocusScope {
             if (at >= 0)
                 resultList.currentIndex = at
         }
+        if (fromBrowse)
+            keepBrowse()
         page.navigate("discover", projectArgs(id))
         if (fromBrowse && origin)
             fly(asHit(hit), origin)
@@ -891,7 +932,17 @@ FocusScope {
 
     function openPlace(place) {
         // Favorites is a kind of its own here, and has no front page to stand behind.
-        navigate("discover", { type: favorites ? "modpack" : type, place: place })
+        const open = projectId !== "" ? Discover.hit(projectId) : null
+        const kind = !favorites ? type : open ? open.type : "modpack"
+        // Words and filters would lie over the place, so they stay behind with the step that is left.
+        keepBrowse()
+        setSearch("")
+        appliedQuery = ""
+        clearFilters()
+        browsing = false
+        sort = "relevance"
+        browseKept = ""
+        navigate("discover", { type: kind, place: place })
     }
     // By name only: the page can be gone back to long after what it was opened from.
     function openCreator(creator) {
