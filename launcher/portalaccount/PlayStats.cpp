@@ -1155,11 +1155,15 @@ void PlayStats::turnOffForInstall()
 
 bool PlayStats::wanted(const QString& account) const
 {
-    if (account.isEmpty() || account != m_service->id())
+    // With accounts switched off nothing is kept for anybody.
+    if (account.isEmpty() || m_service->id().isEmpty())
         return false;
     // An off chosen while installing holds until the account has said it is off.
     if (m_installOffSent || InstallChoice::offPending())
         return false;
+    // Another account was chosen since: what this one said last counts. One that was removed has nothing noted.
+    if (account != m_service->id())
+        return m_service->box().note(account, QStringLiteral("stats:on")).toBool();
     if (m_service->signedIn() && !m_service->me().isEmpty()) {
         const QJsonValue stats = m_service->me().value(QStringLiteral("prefs")).toObject().value(QStringLiteral("stats"));
         return !stats.isBool() || stats.toBool();
@@ -1696,7 +1700,8 @@ void PlayStats::stopped(const QString& instanceId, bool crashed, const QString& 
         m_service->box().setNote(run.account, openStartsNote(), starts.isEmpty() ? QJsonValue() : QJsonValue(starts));
     }
     // A start that never reached the game (it failed while downloading, or was cancelled) is not a session.
-    // Another account was switched to while the game ran: the session is nobody's to keep.
+    // Another account was switched to while the game ran: the session waits for the one it was played as, without what
+    // only helps make Portal better.
     const QString account = run.account;
     const bool year = wanted(account);
     const bool help = helps(account);

@@ -3226,15 +3226,29 @@ class PortalAccountTest : public QObject {
         stats.stopped("three", false);
         QVERIFY(account.box().note(who, "stats:waiting").toArray().isEmpty());
 
-        // Somebody else's session is nobody's to keep.
+        // Another account is chosen before the game ends: the session waits for the one it was played as, and goes then.
         account.signIn(who, statsOn);
         stats.started("four", game, dir.path());
         stats.gameUp("four");
         clock += 60 * 1000;
         account.offlineAs(QString(32, 'd'));
         stats.stopped("four", false);
-        QVERIFY(account.box().note(who, "stats:waiting").toArray().isEmpty());
+        QCOMPARE(account.box().note(who, "stats:waiting").toArray().size(), 1);
+        QVERIFY(account.box().note(QString(32, 'd'), "stats:waiting").toArray().isEmpty());
         QCOMPARE(account.plays.size(), 1);
+        account.signIn(who, statsOn);
+        later.sendNow();
+        QTRY_VERIFY(account.box().note(who, "stats:waiting").toArray().isEmpty());
+        QCOMPARE(account.plays.size(), 2);
+
+        // Nothing is kept for an account that was removed meanwhile.
+        stats.started("five", game, dir.path());
+        stats.gameUp("five");
+        clock += 60 * 1000;
+        account.offlineAs(QString(32, 'd'));
+        account.box().forget(who);
+        stats.stopped("five", false);
+        QVERIFY(account.box().note(who, "stats:waiting").toArray().isEmpty());
     }
 
     // What a real PC does to a session: it sleeps, its clock is changed, two games run at once, and one world is opened
