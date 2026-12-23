@@ -93,6 +93,8 @@ class ReviewsBackend : public QObject {
 
     // Somebody's reviews, for their profile: { state, reviews } with each project's own { title, icon } as `hit`.
     Q_INVOKABLE QVariantMap person(const QString& id);
+    // The project a review is about, once its site has said what it is; {} until then, and `changed` comes with it.
+    Q_INVOKABLE QVariantMap projectOf(const QVariantMap& review);
 
    signals:
     void accountChanged();
@@ -169,6 +171,8 @@ class ReviewsBackend : public QObject {
     QHash<QString, QVariantList> m_loved;
     QHash<QString, qint64> m_circleAt;
     QHash<QString, QVariantMap> m_hits;
+    QSet<QString> m_projectsAsked;
+    QHash<QString, QStringList> m_projectsWanted;
 };
 
 }  // namespace Portal

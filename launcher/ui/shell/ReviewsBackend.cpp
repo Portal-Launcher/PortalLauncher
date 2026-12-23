@@ -961,4 +961,33 @@ QVariantMap ReviewsBackend::person(const QString& id)
     return known;
 }
 
+QVariantMap ReviewsBackend::projectOf(const QVariantMap& review)
+{
+    const QString key = Discovery::keyFromReview(project(review));
+    const auto there = m_hits.constFind(key);
+    if (key.isEmpty() || there != m_hits.constEnd())
+        return key.isEmpty() ? QVariantMap() : there.value();
+    // Asked once: one its site no longer has stays without a name.
+    if (m_projectsAsked.contains(key))
+        return {};
+    m_projectsAsked.insert(key);
+    m_projectsWanted[str(review, "kind")].append(key);
+    if (m_projectsWanted.size() == 1 && m_projectsWanted.constBegin().value().size() == 1) {
+        QTimer::singleShot(0, this, [this] {
+            const QHash<QString, QStringList> wanted = std::exchange(m_projectsWanted, {});
+            for (auto it = wanted.constBegin(); it != wanted.constEnd(); ++it) {
+                m_store->resolve(this, it.value(), it.key(), [this](const QHash<QString, QVariantMap>& hits) {
+                    if (hits.isEmpty())
+                        return;
+                    m_hits.insert(hits);
+                    for (const QVariantMap& hit : hits)
+                        m_discover->know(hit);
+                    bump();
+                });
+            }
+        });
+    }
+    return {};
+}
+
 }  // namespace Portal
