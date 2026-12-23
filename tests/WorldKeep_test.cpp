@@ -525,6 +525,62 @@ class WorldKeepTest : public QObject {
         QCOMPARE(pc.kept().tidy({ one->save.mark }).removed, 0);
     }
 
+    void anotherWorldWithItsNameIsLeftAlone()
+    {
+        Pc pc;
+        const QString world = pc.worlds + "/Skyhold";
+        makeWorld(world);
+        KeptWorld kept = pc.kept();
+        const auto one = kept.first(world, about());
+        QVERIFY(one);
+        QCOMPARE(kept.source("Skyhold"), KeptWorld::Source::There);
+        // Played since, it is still that world.
+        put(world + "/region/r.1.0.mca", region(5, 'n'));
+        QCOMPARE(kept.source("Skyhold"), KeptWorld::Source::There);
+        QVERIFY(QDir(world).removeRecursively());
+        QCOMPARE(kept.source("Skyhold"), KeptWorld::Source::Gone);
+        QVERIFY(!kept.begin(world, one->save.mark).problem.isEmpty());
+        Writer w;
+        w.tag(Nbt::Compound, "Data");
+        w.string("LevelName", "Skyhold");
+        w.integer("DataVersion", 3955);
+        w.tag(Nbt::Long, "RandomSeed");
+        w.big<qint64>(9);
+        w.end();
+        w.end();
+        putPacked(world + "/level.dat", w.out);
+        QCOMPARE(kept.source("Skyhold"), KeptWorld::Source::Other);
+        QVERIFY(!kept.begin(world, one->save.mark).problem.isEmpty());
+        // Its copy is the last one there is, so that stays when the sharing is called off.
+        const auto off = kept.callOff("Skyhold", "Skyhold");
+        QCOMPARE(off.problem, QString());
+        QVERIFY(off.kept);
+        QCOMPARE(get(pc.worlds + "/Skyhold (2)/region/r.1.0.mca"), region(3, 'b'));
+        QCOMPARE(getPacked(world + "/level.dat"), w.out);
+    }
+
+    void begunTwiceItIsPutAwayOnce()
+    {
+        Pc pc;
+        const QString world = pc.worlds + "/Skyhold";
+        makeWorld(world);
+        KeptWorld kept = pc.kept();
+        const auto one = kept.first(world, about());
+        QVERIFY(one);
+        QCOMPARE(kept.begin(world, one->save.mark).problem, QString());
+        // The power went before that was written down, and another world has its name by now.
+        makeWorld(world);
+        KeptWorld after = pc.kept();
+        QCOMPARE(after.source("Skyhold"), KeptWorld::Source::Begun);
+        QCOMPARE(after.begin(world, one->save.mark).problem, QString());
+        QVERIFY(QFileInfo::exists(world + "/level.dat"));
+        QVERIFY(QFileInfo::exists(pc.home + "/played/level.dat"));
+        // Called off at that point, the world itself goes back.
+        QCOMPARE(after.callOff("Skyhold", "Skyhold").problem, QString());
+        QVERIFY(QFileInfo::exists(pc.worlds + "/Skyhold (2)/level.dat"));
+        QVERIFY(!QFileInfo::exists(pc.home + "/played"));
+    }
+
     void whatIsGivenUpAtHome()
     {
         Pc pc;

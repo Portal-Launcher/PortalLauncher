@@ -18,6 +18,8 @@ Dialog {
     property var picks: ({})
     property string problem: ""
     property bool working: false
+    // The world it is sharing right now has an ID of its own already.
+    property string sharingId: ""
     property var evenings: []
     property string filter: ""
 
@@ -59,6 +61,7 @@ Dialog {
     function begin() {
         problem = ""
         working = false
+        sharingId = ""
         evenings = []
         filter = ""
         open()
@@ -454,7 +457,7 @@ Dialog {
             visible: !dialog.making && dialog.there && !dialog.offered && dialog.world.state !== "over"
             variant: "dangerQuiet"
             text: dialog.there && dialog.world.mine ? qsTr("Stop sharing") : qsTr("Leave this world")
-            enabled: dialog.there && dialog.world.state !== "open" && dialog.world.state !== "starting" && dialog.world.state !== "saving"
+            enabled: dialog.there && dialog.world.state !== "open" && dialog.world.state !== "starting" && (dialog.world.state !== "saving" || dialog.world.sharing)
             onClicked: dialog.askRequested(dialog.worldId, dialog.world.mine ? "end" : "leave", null)
         },
         Button {
@@ -478,7 +481,11 @@ Dialog {
         Button {
             visible: !dialog.offered
             text: dialog.making ? qsTr("Cancel") : qsTr("Close")
-            onClicked: dialog.close()
+            onClicked: {
+                if (dialog.making && dialog.working)
+                    SharedWorlds.unshare(dialog.sharingId)
+                dialog.close()
+            }
         },
         Button {
             objectName: "sharedWorldShare"
@@ -491,7 +498,8 @@ Dialog {
             onClicked: {
                 dialog.problem = ""
                 dialog.working = true
-                SharedWorlds.share(dialog.instanceId, dialog.fresh.folder, dialog.fresh.name, Object.keys(dialog.picks).map(id => ({ id: id, carries: dialog.picks[id] === "carry" })))
+                dialog.sharingId = ""
+                dialog.sharingId = SharedWorlds.share(dialog.instanceId, dialog.fresh.folder, dialog.fresh.name, Object.keys(dialog.picks).map(id => ({ id: id, carries: dialog.picks[id] === "carry" })))
             }
         }
     ]

@@ -54,8 +54,10 @@ class SharedWorlds : public QObject {
     // Everybody it could be: [{ id, name, uuid, may: ""|"play"|"carry", agreed }], those who are in it first.
     Q_INVOKABLE QVariantList friendsFor(const QString& id) const;
 
-    // people: [{ id, carries }]
-    Q_INVOKABLE void share(const QString& instanceId, const QString& folder, const QString& name, const QVariantList& people);
+    // people: [{ id, carries }]. Says under which ID, or nothing when it said already why it can't be.
+    Q_INVOKABLE QString share(const QString& instanceId, const QString& folder, const QString& name, const QVariantList& people);
+    // Not after all, while it isn't through yet.
+    Q_INVOKABLE void unshare(const QString& id);
     Q_INVOKABLE void let(const QString& id, const QString& who, bool carries);
     Q_INVOKABLE void unlet(const QString& id, const QString& who);
     Q_INVOKABLE void agree(const QString& id, bool yes, bool carries);

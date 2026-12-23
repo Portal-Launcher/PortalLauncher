@@ -1113,6 +1113,64 @@ class KeeperTest : public QObject {
         QVERIFY(!QFileInfo::exists(ann.dir.path() + "/pack/shared-worlds"));
     }
 
+    void calledOffBeforeItIsShared()
+    {
+        FakeService service;
+        Pc ann(&service, kAnn);
+        makeWorld(ann.worlds() + "/Skyhold");
+        QTRY_VERIFY_WITH_TIMEOUT(ann.keeper->available(), kWait);
+        QString said = "nothing";
+        const auto hear = [&said](const QString& problem) { said = problem; };
+        const QString one = ann.keeper->share("pack", "Skyhold", "Skyhold", hear);
+        QVERIFY(!one.isEmpty());
+        // One folder is shared once.
+        QString other;
+        QCOMPARE(ann.keeper->share("pack", "skyhold", "Skyhold", [&other](const QString& problem) { other = problem; }), QString());
+        QVERIFY(!other.isEmpty());
+        ann.keeper->unshare(one);
+        QTRY_VERIFY_WITH_TIMEOUT(!ann.keeper->world(one), kWait);
+        QVERIFY(!service.asked.contains("keep.start"));
+        QCOMPARE(said, QString("nothing"));
+        QCOMPARE(get(ann.worlds() + "/Skyhold/data/built.txt"), QByteArray("a hut\n"));
+        QVERIFY(!QFileInfo::exists(ann.dir.path() + "/pack/shared-worlds"));
+
+        // The service has it already, and Portal didn't hear so.
+        service.lost = { "keep.start" };
+        const QString two = ann.keeper->share("pack", "Skyhold", "Skyhold", hear);
+        QTRY_VERIFY_WITH_TIMEOUT(!ann.card(two).problem.isEmpty(), kWait);
+        QCOMPARE(service.worlds.size(), size_t(1));
+        ann.keeper->unshare(two);
+        QTRY_VERIFY_WITH_TIMEOUT(!ann.keeper->world(two), kWait);
+        QVERIFY(service.worlds.empty());
+        QCOMPARE(said, QString("nothing"));
+        QCOMPARE(worldsWith(ann, "a hut"), 1);
+        QVERIFY(!QFileInfo::exists(ann.dir.path() + "/pack/shared-worlds"));
+    }
+
+    void anotherWorldGetsTheNameMeanwhile()
+    {
+        FakeService service;
+        Pc ann(&service, kAnn);
+        const QString world = ann.worlds() + "/Skyhold";
+        makeWorld(world);
+        QTRY_VERIFY_WITH_TIMEOUT(ann.keeper->available(), kWait);
+        service.unheard = { "keep.start" };
+        QString said = "nothing";
+        const QString id = ann.keeper->share("pack", "Skyhold", "Skyhold", [&said](const QString& problem) { said = problem; });
+        QTRY_VERIFY_WITH_TIMEOUT(!ann.card(id).problem.isEmpty(), kWait);
+        QVERIFY(QDir(world).removeRecursively());
+        put(world + "/level.dat", level(8));
+        put(world + "/data/built.txt", "a cave\n");
+        service.unheard.clear();
+        ann.keeper->again(id);
+        QTRY_VERIFY_WITH_TIMEOUT(!ann.keeper->world(id), kWait);
+        QVERIFY(said != "nothing" && !said.isEmpty());
+        QVERIFY(service.worlds.empty());
+        // The new one is untouched, and the last copy of the old one isn't gone either.
+        QCOMPARE(get(world + "/data/built.txt"), QByteArray("a cave\n"));
+        QCOMPARE(worldsWith(ann, "a hut"), 1);
+    }
+
     void backToBefore()
     {
         FakeService service;

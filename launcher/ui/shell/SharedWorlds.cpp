@@ -393,6 +393,7 @@ QVariantMap SharedWorlds::mapOf(const Keeper::Shown& one) const
         { str("name"), world.name },
         { str("state"), str(wordOf(one.card.is)) },
         { str("mine"), world.mine() },
+        { str("sharing"), one.sharing },
         { str("carries"), world.carries() },
         { str("offered"), world.offered },
         { str("ownerId"), world.ownerId },
@@ -511,13 +512,13 @@ std::function<void(const QString&)> SharedWorlds::teller(const QString& id, cons
     };
 }
 
-void SharedWorlds::share(const QString& instanceId, const QString& folder, const QString& name, const QVariantList& people)
+QString SharedWorlds::share(const QString& instanceId, const QString& folder, const QString& name, const QVariantList& people)
 {
     if (!Service::available())
-        return;
+        return {};
     if (isTest(instanceId)) {
         emit told({}, str("share"), tr("This instance is a test version of a pack. Keep a world going from the pack itself."));
-        return;
+        return {};
     }
     const auto id = std::make_shared<QString>();
     *id = Keeper::get()->share(instanceId, folder, name, [self = QPointer<SharedWorlds>(this), id, people](const QString& problem) {
@@ -531,6 +532,12 @@ void SharedWorlds::share(const QString& instanceId, const QString& folder, const
         }
         emit self->told(*id, str("share"), problem);
     });
+    return *id;
+}
+
+void SharedWorlds::unshare(const QString& id)
+{
+    Keeper::get()->unshare(id);
 }
 
 void SharedWorlds::let(const QString& id, const QString& who, bool carries)
@@ -794,6 +801,8 @@ void SharedWorlds::news(const QString& kind, const QString& world, const QString
         m_app->toast(str("info"), detail.isEmpty() ? tr("Somebody was faster") : tr("%1 was faster").arg(detail), tr("They have %1 open now. Join them.").arg(name));
     } else if (kind == QLatin1String("connect")) {
         emit driveWanted(world);
+    } else if (kind == QLatin1String("shared") || kind == QLatin1String("notShared")) {
+        emit told(world, str("share"), detail);
     } else if (kind == QLatin1String("problem")) {
         m_app->toast(str("error"), tr("%1 wasn't opened").arg(name), detail);
     }
@@ -805,7 +814,7 @@ void SharedWorlds::lab(const QVariantMap& command)
 {
     m_lab.clear();
     m_ids.clear();
-    const QVariantMap plain{ { str("state"), str("free") }, { str("mine"), true }, { str("carries"), true }, { str("offered"), QString() }, { str("ownerId"), QString() }, { str("ownerName"), QString() },
+    const QVariantMap plain{ { str("state"), str("free") }, { str("mine"), true }, { str("sharing"), false }, { str("carries"), true }, { str("offered"), QString() }, { str("ownerId"), QString() }, { str("ownerName"), QString() },
                              { str("game"), QVariantMap() }, { str("instanceId"), QString() }, { str("instanceName"), QString() }, { str("placeGone"), false }, { str("who"), QString() }, { str("whoId"), QString() },
                              { str("whoUuid"), QString() }, { str("whoIsFriend"), true }, { str("without"), false }, { str("withoutFrom"), 0.0 }, { str("alone"), false }, { str("progress"), -1.0 },
                              { str("left"), QString() }, { str("givingTo"), QString() }, { str("givingProgress"), -1.0 }, { str("givingLeft"), QString() }, { str("problem"), QString() }, { str("gone"), false },
