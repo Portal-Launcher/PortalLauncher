@@ -113,6 +113,7 @@ class UpdateRun : public QObject {
     // The files that are here and can go in now, each after what it needs.
     QList<int> placeable() const;
     void waitOut(Item& item);
+    QString again(int at) const;
     void reviveNeeds(int at);
     void takeOut(int at);
     void pump();

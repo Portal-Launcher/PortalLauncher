@@ -289,6 +289,15 @@ QList<int> UpdateRun::placeable() const
     return Updates::placeable(m_journal, staged, letGo);
 }
 
+// What a file goes on from when it is tried again: one that is here only has to be put in place.
+QString UpdateRun::again(int at) const
+{
+    const Updates::SwapStep& step = m_journal.steps.at(at);
+    // One stuck between two moves has its new file in the folder or where it was fetched to; that is put right first.
+    const bool stuck = step.state == QLatin1String("out") || step.state == QLatin1String("in");
+    return stuck || (step.state == QLatin1String("staged") && QFileInfo::exists(step.staged)) ? QStringLiteral("staged") : QStringLiteral("queued");
+}
+
 // Trying a file again tries what it waits for again too, also what was let go: it does not go in without it.
 void UpdateRun::reviveNeeds(int at)
 {
@@ -304,7 +313,7 @@ void UpdateRun::reviveNeeds(int at)
             continue;
         item.retryIn = 0;
         item.problem.clear();
-        item.state = step.state == QLatin1String("staged") && QFileInfo::exists(step.staged) ? QStringLiteral("staged") : QStringLiteral("queued");
+        item.state = again(place);
         reviveNeeds(place);
     }
 }
@@ -866,9 +875,6 @@ void UpdateRun::swapped(const Placed& placed)
         } else {
             item.state = QStringLiteral("failed");
             item.problem = Updates::problemWord(placed.problems.value(step.key));
-            // The staged file is still there; a retry only has to put it in place.
-            if (QFileInfo::exists(m_journal.steps.at(at).staged))
-                m_journal.steps[at].state = QStringLiteral("staged");
         }
     }
     m_journal.save();
@@ -895,13 +901,18 @@ void UpdateRun::end()
     m_journal.state = done > 0 ? QStringLiteral("done") : m_cancelled ? QStringLiteral("cancelled") : QStringLiteral("failed");
     // Files that were fetched and not used are let go; what was set aside stays for undo. A file that
     // only failed to go in stays fetched for this session, so trying again does not fetch it again.
-    bool keepStaged = false;
+    // So does everything while an old file could not be put back: the folder has the only copy, and the next start tries.
+    const bool stuck = Updates::keepsOldFile(m_journal);
+    bool keepStaged = stuck;
     for (int at = 0; at < m_items.size(); at++)
         keepStaged = keepStaged || (m_items.at(at).state == QLatin1String("failed") && m_journal.steps.at(at).state == QLatin1String("staged"));
     if (!keepStaged)
         QDir(m_journal.newDir()).removeRecursively();
     if (done > 0 || keepStaged) {
-        m_journal.save();
+        Updates::Journal written = m_journal;
+        if (stuck)
+            written.state = QStringLiteral("running");
+        written.save();
     } else {
         QDir(m_journal.dir).removeRecursively();
         // A download stopped a moment ago can still put its folder back as it lets go; the empty folder goes too.
@@ -1004,9 +1015,7 @@ void UpdateRun::retryFile(const QString& key)
     const int at = indexOf(key);
     item->retryIn = 0;
     item->problem.clear();
-    // Fetched already and only the swap went wrong: no need to fetch it again.
-    item->state = m_journal.steps.at(at).state == QLatin1String("staged") && QFileInfo::exists(m_journal.steps.at(at).staged) ? QStringLiteral("staged")
-                                                                                                                              : QStringLiteral("queued");
+    item->state = again(at);
     reviveNeeds(at);
     if (m_ended) {
         // It starts anew, with another look at what the new versions need.
@@ -1030,8 +1039,7 @@ void UpdateRun::retryFailed()
             continue;
         item.retryIn = 0;
         item.problem.clear();
-        item.state = m_journal.steps.at(at).state == QLatin1String("staged") && QFileInfo::exists(m_journal.steps.at(at).staged) ? QStringLiteral("staged")
-                                                                                                                                 : QStringLiteral("queued");
+        item.state = again(at);
         reviveNeeds(at);
     }
     if (m_ended)

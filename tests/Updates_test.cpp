@@ -786,6 +786,188 @@ class UpdatesTest : public QObject {
         QVERIFY(QDir(bench.mods).exists("lithium-0.14.jar.disabled"));
     }
 
+    // Every place the launcher can stop at while it swaps one file, with what the run had written down by then: a move
+    // is noted after it is made, so the note can be one behind.
+    void aStopBetweenAnyTwoMovesIsPutRight_data()
+    {
+        QTest::addColumn<QString>("kind");
+        QTest::addColumn<QString>("noted");
+        QTest::addColumn<bool>("oldOut");
+        QTest::addColumn<bool>("newIn");
+        QTest::addColumn<bool>("indexed");
+        for (const char* kind : { "replaced", "same name", "switched on", "added" }) {
+            const QString name = QString::fromLatin1(kind);
+            const bool added = name == QLatin1String("added");
+            auto row = [&name](const char* where, const char* noted, bool oldOut, bool newIn, bool indexed) {
+                QTest::newRow(qPrintable(name + QStringLiteral(": ") + QString::fromLatin1(where))) << name << QString::fromLatin1(noted) << oldOut << newIn << indexed;
+            };
+            row("nothing moved yet", "staged", false, false, false);
+            if (!added) {
+                row("old one out, not noted", "staged", true, false, false);
+                row("old one out", "out", true, false, false);
+            } else {
+                row("about to go in", "out", false, false, false);
+            }
+            row("new one in, not noted", "out", !added, true, false);
+            row("new one in", "in", !added, true, false);
+            if (name != QLatin1String("switched on")) {
+                row("index entry written", "in", !added, true, true);
+                row("on the way back, new one out again", "in", !added, false, true);
+                row("on the way back, old one home", "in", false, false, true);
+            }
+        }
+        // A disk so full that not even the notes were written.
+        QTest::newRow("replaced: new one in, nothing noted") << "replaced" << "staged" << true << true << false;
+    }
+
+    void aStopBetweenAnyTwoMovesIsPutRight()
+    {
+        QFETCH(QString, kind);
+        QFETCH(QString, noted);
+        QFETCH(bool, oldOut);
+        QFETCH(bool, newIn);
+        QFETCH(bool, indexed);
+        Bench bench;
+        SwapStep& step = bench.journal.steps[0];
+        if (kind == QLatin1String("same name")) {
+            step.newName = step.oldName;
+        } else if (kind == QLatin1String("switched on")) {
+            QVERIFY(QFile::rename(bench.mods + "/sodium-0.6.0.jar", bench.mods + "/sodium-0.6.0.jar.disabled"));
+            step.oldName = QStringLiteral("sodium-0.6.0.jar.disabled");
+            step.newName = QStringLiteral("sodium-0.6.0.jar");
+            step.install.insert(QStringLiteral("wake"), true);
+        } else if (kind == QLatin1String("added")) {
+            step.key = QStringLiteral("yacl");
+            step.oldName.clear();
+            step.newName = QStringLiteral("yacl-3.6.jar");
+        }
+        const auto before = snapshot(bench.mods);
+
+        // What a swap does up to there, by hand.
+        const QString kept = QDir(bench.journal.keptDir()).filePath(QStringLiteral("0/") + step.oldName);
+        step.slot = 0;
+        if (!step.oldName.isEmpty()) {
+            step.indexBefore = QStringList{ QStringLiteral("sodium.pw.toml") };
+            write(QDir(bench.journal.indexDir()).filePath(QStringLiteral("0-sodium.pw.toml")), read(bench.mods + "/.index/sodium.pw.toml"));
+        }
+        if (oldOut) {
+            QVERIFY(QDir().mkpath(QFileInfo(kept).absolutePath()));
+            QVERIFY(QFile::rename(QDir(bench.mods).filePath(step.oldName), kept));
+        }
+        if (newIn)
+            QVERIFY(QFile::rename(step.staged, QDir(bench.mods).filePath(step.newName)));
+        if (indexed)
+            QVERIFY(Bench::index(step));
+        step.state = noted;
+        QVERIFY(bench.journal.save());
+
+        std::optional<Journal> found = Journal::load(bench.journal.dir, bench.home());
+        QVERIFY(found.has_value());
+        const FileOps ops = FileOps::real([](const SwapStep& one) { return one.woken() || Bench::index(one); });
+        QCOMPARE(repair(*found, ops), noted == QLatin1String("staged") && !oldOut ? 0 : 1);
+        QCOMPARE(snapshot(bench.mods), before);
+        QVERIFY(!keepsOldFile(*found));
+        QCOMPARE(found->steps.at(0).state, QStringLiteral("staged"));
+        QCOMPARE(read(found->steps.at(0).staged), QByteArray("new sodium"));
+        // A second start finds nothing more to do, and finishing it and taking it back work as ever.
+        found = Journal::load(bench.journal.dir, bench.home());
+        QVERIFY(found.has_value());
+        QCOMPARE(repair(*found, ops), 0);
+        QCOMPARE(swapOne(*found, 0, ops), FileProblem::None);
+        QCOMPARE(read(QDir(bench.mods).filePath(found->steps.at(0).newName)), QByteArray("new sodium"));
+        QVERIFY(undo(*found, ops));
+        QCOMPARE(snapshot(bench.mods), before);
+    }
+
+    // The old file is out and another program holds it, so it cannot be put back: nothing throws it away meanwhile.
+    void anOldFileThatCannotGoBackYetIsNeverLetGo()
+    {
+        Bench bench;
+        const auto before = snapshot(bench.mods);
+        const QString kept = QDir(bench.journal.keptDir()).filePath(QStringLiteral("0/sodium-0.6.0.jar"));
+        QVERIFY(QDir().mkpath(QFileInfo(kept).absolutePath()));
+        QVERIFY(QFile::rename(bench.mods + "/sodium-0.6.0.jar", kept));
+        bench.journal.steps[0].slot = 0;
+        bench.journal.save();
+        const FileOps real = FileOps::real(Bench::index);
+        FileOps held = real;
+        held.move = [real](const QString& from, const QString& to) { return from.contains("/kept/") ? FileProblem::InUse : real.move(from, to); };
+        QCOMPARE(repair(bench.journal, held), 0);
+        QVERIFY(keepsOldFile(bench.journal));
+        QCOMPARE(int(swapOne(bench.journal, 0, held)), int(FileProblem::InUse));
+
+        // The rest is finished as a run of its own...
+        Journal next = carryUnfinished(bench.journal);
+        QCOMPARE(next.steps.size(), 1);
+        QCOMPARE(next.steps.at(0).key, QStringLiteral("lithium"));
+        // ...or let go, and it is still there for the next start.
+        dropUnfinished(bench.journal);
+        QCOMPARE(read(kept), QByteArray("old sodium"));
+        std::optional<Journal> later = Journal::load(bench.journal.dir, bench.home());
+        QVERIFY(later.has_value());
+        QCOMPARE(later->state, QStringLiteral("running"));
+        QCOMPARE(repair(*later, real), 1);
+        QCOMPARE(snapshot(bench.mods), before);
+        dropUnfinished(*later);
+        QVERIFY(!QFileInfo::exists(bench.journal.dir));
+    }
+
+    // The run is long over, and the mod was put in again by hand since: the old one does not come back beside it.
+    void anOldFileStaysOutBesideWhatTookItsPlace()
+    {
+        Bench bench;
+        const QString kept = QDir(bench.journal.keptDir()).filePath(QStringLiteral("0/sodium-0.6.0.jar"));
+        QVERIFY(QDir().mkpath(QFileInfo(kept).absolutePath()));
+        QVERIFY(QFile::rename(bench.mods + "/sodium-0.6.0.jar", kept));
+        write(bench.mods + "/sodium-0.7.0.jar", "newest sodium");
+        write(bench.mods + "/.index/sodium.pw.toml", toml(QStringLiteral("sodium-0.7.0.jar"), QStringLiteral("0.7.0")).toUtf8() + "\n[update.modrinth]\nmod-id = 'sodium'\n");
+        bench.journal.steps[0].slot = 0;
+        bench.journal.steps[0].state = QStringLiteral("out");
+        bench.journal.ended = 1;
+        const auto before = snapshot(bench.mods);
+        repair(bench.journal, FileOps::real(Bench::index));
+        QCOMPARE(snapshot(bench.mods), before);
+        QVERIFY(!keepsOldFile(bench.journal));
+    }
+
+    void anUndoThatWasCutOffIsDoneToTheEnd_data()
+    {
+        QTest::addColumn<bool>("sameName");
+        QTest::addColumn<bool>("oldHome");
+        QTest::newRow("new one aside") << false << false;
+        QTest::newRow("old one home") << false << true;
+        QTest::newRow("same name: new one aside") << true << false;
+        QTest::newRow("same name: old one home") << true << true;
+    }
+
+    void anUndoThatWasCutOffIsDoneToTheEnd()
+    {
+        QFETCH(bool, sameName);
+        QFETCH(bool, oldHome);
+        Bench bench;
+        SwapStep& step = bench.journal.steps[0];
+        if (sameName)
+            step.newName = step.oldName;
+        const auto before = snapshot(bench.mods);
+        const FileOps ops = FileOps::real(Bench::index);
+        QCOMPARE(swapOne(bench.journal, 0, ops), FileProblem::None);
+        QCOMPARE(swapOne(bench.journal, 1, ops), FileProblem::None);
+        const QDir kept(QDir(bench.journal.keptDir()).filePath(QStringLiteral("0")));
+        QVERIFY(QFile::rename(QDir(bench.mods).filePath(step.newName), kept.filePath(QStringLiteral("undone-") + step.newName)));
+        if (oldHome)
+            QVERIFY(QFile::rename(kept.filePath(step.oldName), QDir(bench.mods).filePath(step.oldName)));
+        bench.journal.state = QStringLiteral("undoing");
+        QVERIFY(bench.journal.save());
+
+        std::optional<Journal> found = Journal::load(bench.journal.dir, bench.home());
+        QVERIFY(found.has_value());
+        QStringList problems;
+        QVERIFY(undo(*found, ops, &problems));
+        QVERIFY(problems.isEmpty());
+        QCOMPARE(found->state, QStringLiteral("undone"));
+        QCOMPARE(snapshot(bench.mods), before);
+    }
+
    private:
     // A run that was cut off with the old file set aside, as 2.2.0 writes it, in an instance folder called `name`.
     // `edit` changes what the file on disk says.
@@ -1306,9 +1488,11 @@ class UpdatesTest : public QObject {
         const FileOps ops = FileOps::real(Bench::index);
         QCOMPARE(swapOne(bench.journal, 1, ops), FileProblem::None);
         QCOMPARE(bench.journal.steps.at(1).slot, 1);
-        if (!noted)
-            bench.journal.steps[1].slot = -1;
         Journal next = carryUnfinished(bench.journal);
+        if (!noted) {
+            bench.journal.steps[0].slot = -1;
+            bench.journal.save();
+        }
         QCOMPARE(swapOne(next, 0, ops), FileProblem::None);
 
         std::optional<Journal> later = Journal::load(next.dir, bench.home());

@@ -2116,14 +2116,26 @@ void UpdatesBackend::loadRuns(const QString& instanceId)
         bool mine = false;
         for (const QPointer<UpdateRun>& run : std::as_const(m_runs))
             mine = mine || (run && run->runId() == journal->id);
+        // One that is over but has an old file still to put back is left for the next start as a running one.
+        const bool running = journal->state == QLatin1String("running");
         if (mine) {
-            if (journal->doneCount() > 0 && journal->state == QLatin1String("done"))
+            if (journal->doneCount() > 0 && (journal->state == QLatin1String("done") || (running && journal->ended > 0)))
                 watch.runs.append(*journal);
             continue;
         }
-        if (journal->state == QLatin1String("running")) {
-            // Cut off in the middle by a close or a crash: any mod caught halfway is put back as it was.
-            ::Updates::repair(*journal, ::Updates::FileOps::real([](const ::Updates::SwapStep&) { return false; }));
+        const ::Updates::FileOps files = ::Updates::FileOps::real([](const ::Updates::SwapStep&) { return false; });
+        // Taking it back was cut off: half of it back would be mods that do not go together. One under way holds the turn.
+        if (journal->state == QLatin1String("undoing") && !ModrinthShared::PackTurn::get()->busy(rootOf(instanceId))) {
+            const ::Updates::Journal before = *journal;
+            if (::Updates::undo(*journal, files))
+                releasePicks(instanceId, before);
+        }
+        // Cut off in the middle by a close or a crash: any mod caught halfway is put back as it was.
+        if (running || ::Updates::keepsOldFile(*journal))
+            ::Updates::repair(*journal, files);
+        // An old file that cannot be put back yet is the only one there is.
+        const bool holds = ::Updates::keepsOldFile(*journal);
+        if (running) {
             if (journal->unfinishedCount() > 0 && watch.unfinished.isEmpty()) {
                 watch.unfinished = journal->id;
                 watch.unfinishedCount = journal->unfinishedCount();
@@ -2131,13 +2143,15 @@ void UpdatesBackend::loadRuns(const QString& instanceId)
             if (journal->doneCount() == 0)
                 continue;
         }
-        if (journal->state == QLatin1String("undone") || journal->state == QLatin1String("empty") || (journal->doneCount() == 0 && journal->state != QLatin1String("running"))) {
-            QDir(path).removeRecursively();
+        if (journal->state == QLatin1String("undone") || journal->state == QLatin1String("empty") || (journal->doneCount() == 0 && journal->state != QLatin1String("running") && journal->state != QLatin1String("undoing"))) {
+            if (!holds)
+                QDir(path).removeRecursively();
             continue;
         }
         // The old files of the last few runs are kept for undo; older ones are let go.
         if (++kept > 5) {
-            QDir(path).removeRecursively();
+            if (!holds)
+                QDir(path).removeRecursively();
             continue;
         }
         watch.runs.append(*journal);
@@ -2242,11 +2256,8 @@ bool UpdatesBackend::undoRun(const QString& instanceId, const QString& runId)
     connect(watcher, &QFutureWatcherBase::finished, this, [this, watcher, instanceId, runId, copy] {
         const auto result = watcher->result();
         watcher->deleteLater();
-        // A version picked by hand was held there; the hold goes back to what it was with the file.
-        for (const ::Updates::SwapStep& step : copy.steps) {
-            if (step.finished() && step.install.value(QStringLiteral("picked")).toBool() && result.first)
-                setPin(instanceId, step.key, step.install.contains(QStringLiteral("pinBefore")), step.install.value(QStringLiteral("pinBefore")).toString());
-        }
+        if (result.first)
+            releasePicks(instanceId, copy);
         // What the queue still says about that run is over: it was taken back.
         for (const QPointer<UpdateRun>& run : std::as_const(m_runs)) {
             if (run && run->runId() == runId && run->ended() && run->job() && Discover::active())
@@ -2298,6 +2309,14 @@ bool UpdatesBackend::undoRun(const QString& instanceId, const QString& runId)
     return true;
 }
 
+void UpdatesBackend::releasePicks(const QString& instanceId, const ::Updates::Journal& journal)
+{
+    for (const ::Updates::SwapStep& step : journal.steps) {
+        if (step.finished() && step.install.value(QStringLiteral("picked")).toBool())
+            setPin(instanceId, step.key, step.install.contains(QStringLiteral("pinBefore")), step.install.value(QStringLiteral("pinBefore")).toString());
+    }
+}
+
 QObject* UpdatesBackend::finishUnfinished(const QString& instanceId)
 {
     Watch& watch = watchFor(instanceId);
@@ -2331,13 +2350,7 @@ void UpdatesBackend::dropUnfinished(const QString& instanceId)
     std::optional<::Updates::Journal> journal = ::Updates::Journal::load(QDir(runsDir(instanceId)).filePath(watch.unfinished), homeOf(instanceId));
     if (journal) {
         QDir(journal->newDir()).removeRecursively();
-        journal->steps.erase(std::remove_if(journal->steps.begin(), journal->steps.end(), [](const ::Updates::SwapStep& step) { return !step.finished(); }),
-                             journal->steps.end());
-        journal->state = journal->steps.isEmpty() ? QStringLiteral("empty") : QStringLiteral("done");
-        if (journal->steps.isEmpty())
-            QDir(journal->dir).removeRecursively();
-        else
-            journal->save();
+        ::Updates::dropUnfinished(*journal);
     }
     watch.unfinished.clear();
     watch.unfinishedCount = 0;

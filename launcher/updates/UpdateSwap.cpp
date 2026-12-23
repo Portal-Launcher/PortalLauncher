@@ -279,6 +279,79 @@ bool replacedSince(const SwapStep& step)
     return false;
 }
 
+QString keptFile(const Journal& journal, int at)
+{
+    return QDir(keptFor(journal, at)).filePath(journal.steps.at(at).oldName);
+}
+
+bool isHalfway(const SwapStep& step)
+{
+    return step.state == QLatin1String("out") || step.state == QLatin1String("in");
+}
+
+bool isOver(const SwapStep& step)
+{
+    return step.finished() || step.state == QLatin1String("undone");
+}
+
+bool oldIsHome(const SwapStep& step)
+{
+    const QDir folder(step.folder);
+    return QFileInfo::exists(folder.filePath(step.oldName)) || QFileInfo::exists(folder.filePath(otherWay(step.oldName)));
+}
+
+// Whether the old file of a step lies set aside, and nothing has taken its place in the folder.
+bool waitsOutside(const Journal& journal, int at)
+{
+    const SwapStep& step = journal.steps.at(at);
+    if (isOver(step) || step.oldName.isEmpty() || !QFileInfo::exists(keptFile(journal, at)))
+        return false;
+    // After the end of the run somebody can have put the mod in again.
+    return isHalfway(step) || (!oldIsHome(step) && (journal.ended == 0 || !replacedSince(step)));
+}
+
+// Takes a step that stopped between two moves back to where it began: the new file to where it was fetched to, the old
+// one home, its index entries as they were. Which files were moved is seen on the disk, since a move is only noted after
+// it is made. When a file cannot be moved the step stays halfway, to be tried again. `touched` says that something changed.
+FileProblem putRight(Journal& journal, int at, const FileOps& ops, bool* touched = nullptr)
+{
+    const bool halfway = isHalfway(journal.steps.at(at));
+    if (!halfway && !waitsOutside(journal, at))
+        return FileProblem::None;
+    SwapStep& step = journal.steps[at];
+    step.slot = slotOf(journal, at);
+    const QDir folder(step.folder);
+    const QString kept = keptFile(journal, at);
+    const bool aside = !step.oldName.isEmpty() && QFileInfo::exists(kept);
+    const QString in = folder.filePath(step.newName);
+    const bool fetched = QFileInfo::exists(step.staged);
+    const bool newIn = QFileInfo::exists(in) && !fetched;
+    const bool replaced = aside && journal.ended > 0 && replacedSince(step);
+    if (newIn) {
+        // Of a run that came to its end this may be a file put there since. The mod is there either way.
+        if (journal.ended > 0)
+            return FileProblem::Other;
+        const FileProblem back = ops.move(in, step.staged);
+        if (back != FileProblem::None)
+            return back;
+        if (touched)
+            *touched = true;
+    }
+    if (aside && !oldIsHome(step) && !replaced) {
+        const FileProblem home = ops.move(kept, folder.filePath(step.oldName));
+        if (home != FileProblem::None) {
+            step.state = QStringLiteral("out");
+            return home;
+        }
+    }
+    if ((halfway || newIn) && !replaced)
+        restoreIndex(journal, at, step, ops);
+    step.state = QFileInfo::exists(step.staged) ? QStringLiteral("staged") : QStringLiteral("pending");
+    if (touched)
+        *touched = true;
+    return FileProblem::None;
+}
+
 }  // namespace
 
 QString problemWord(FileProblem problem)
@@ -427,13 +500,22 @@ QStringList entriesNaming(const QString& indexDir, const QString& fileName)
 FileProblem swapOne(Journal& journal, int at, const FileOps& ops)
 {
     SwapStep& step = journal.steps[at];
-    if (step.state != QLatin1String("staged"))
+    if (isOver(step))
         return FileProblem::Other;
     // Every name was made plain on its way here; one that is not names a file somewhere else, and is not touched.
     if (!SafeNames::isPlain(step.newName) || (!step.oldName.isEmpty() && !SafeNames::isPlain(step.oldName))) {
         step.problem = problemWord(FileProblem::Other);
         return FileProblem::Other;
     }
+    // A try before this one can have been stuck between two moves.
+    const FileProblem stuck = putRight(journal, at, ops);
+    if (stuck != FileProblem::None) {
+        step.problem = problemWord(stuck);
+        journal.save();
+        return stuck;
+    }
+    if (step.state != QLatin1String("staged"))
+        return FileProblem::Other;
     const QDir folder(step.folder);
     if (!step.oldName.isEmpty() && !QFileInfo::exists(folder.filePath(step.oldName)) && QFileInfo::exists(folder.filePath(otherWay(step.oldName)))) {
         step.oldName = otherWay(step.oldName);
@@ -466,13 +548,14 @@ FileProblem swapOne(Journal& journal, int at, const FileOps& ops)
         const FileProblem out = ops.move(folder.filePath(step.oldName), kept);
         if (out != FileProblem::None)
             return fail(out);
-        step.state = QStringLiteral("out");
-        journal.save();
     }
+    // Noted for a file that is only added as well: a stop right after the next move is then seen for what it is.
+    step.state = QStringLiteral("out");
+    journal.save();
 
     const FileProblem in = ops.move(step.staged, folder.filePath(step.newName));
     if (in != FileProblem::None) {
-        if (!step.oldName.isEmpty() && ops.move(kept, folder.filePath(step.oldName)) == FileProblem::None)
+        if (step.oldName.isEmpty() || ops.move(kept, folder.filePath(step.oldName)) == FileProblem::None)
             step.state = QStringLiteral("staged");
         return fail(in);
     }
@@ -480,12 +563,8 @@ FileProblem swapOne(Journal& journal, int at, const FileOps& ops)
     journal.save();
 
     if (!ops.index(step)) {
-        // Back the way it came: the new file to where it was staged, the old one home, its entries as they were.
-        ops.move(folder.filePath(step.newName), step.staged);
-        if (!step.oldName.isEmpty())
-            ops.move(kept, folder.filePath(step.oldName));
-        restoreIndex(journal, at, step, ops);
-        step.state = QStringLiteral("staged");
+        // Back the way it came. The old one never goes home while the new one is still there.
+        putRight(journal, at, ops);
         return fail(FileProblem::Other);
     }
     step.indexAfter = entriesNaming(step.indexDir, plainName(step.newName));
@@ -618,35 +697,59 @@ bool alreadyThere(Journal& journal, int at, const QString& loader)
 int repair(Journal& journal, const FileOps& ops)
 {
     int fixed = 0;
+    bool changed = false;
     for (int at = 0; at < journal.steps.size(); at++) {
-        SwapStep& step = journal.steps[at];
-        if (step.state != QLatin1String("out") && step.state != QLatin1String("in"))
-            continue;
-        // Found by the file it keeps, so before that is moved.
-        step.slot = slotOf(journal, at);
-        const QDir folder(step.folder);
-        const QString kept = QDir(keptFor(journal, at)).filePath(step.oldName);
-        if (step.state == QLatin1String("in"))
-            ops.move(folder.filePath(step.newName), step.staged);
-        if (!step.oldName.isEmpty() && !QFileInfo::exists(folder.filePath(step.oldName)))
-            ops.move(kept, folder.filePath(step.oldName));
-        restoreIndex(journal, at, step, ops);
-        step.state = QFileInfo::exists(step.staged) ? QStringLiteral("staged") : QStringLiteral("pending");
-        fixed++;
+        bool touched = false;
+        const bool right = putRight(journal, at, ops, &touched) == FileProblem::None;
+        fixed += right && touched ? 1 : 0;
+        changed = changed || touched;
     }
-    if (fixed > 0)
+    if (changed)
         journal.save();
     return fixed;
 }
 
+bool keepsOldFile(const Journal& journal)
+{
+    for (int at = 0; at < journal.steps.size(); at++) {
+        if (waitsOutside(journal, at))
+            return true;
+    }
+    return false;
+}
+
+void dropUnfinished(Journal& journal)
+{
+    QList<SwapStep> left;
+    bool stuck = false;
+    for (int at = 0; at < journal.steps.size(); at++) {
+        const bool waits = waitsOutside(journal, at);
+        if (!journal.steps.at(at).finished() && !waits)
+            continue;
+        // It moves up in the list, and what it keeps does not.
+        SwapStep step = journal.steps.at(at);
+        step.slot = slotOf(journal, at);
+        left.append(step);
+        stuck = stuck || waits;
+    }
+    journal.steps = left;
+    // With one still to put right it stays a run the next start looks after.
+    journal.state = left.isEmpty() ? QStringLiteral("empty") : stuck ? QStringLiteral("running") : QStringLiteral("done");
+    if (left.isEmpty())
+        QDir(journal.dir).removeRecursively();
+    else
+        journal.save();
+}
+
 Journal carryUnfinished(Journal& journal)
 {
-    // Only what it did not get to; the steps it finished stay finished and in its undo.
+    // Only what it did not get to; the steps it finished stay finished and in its undo. So does one whose old file could
+    // not be put back yet: that lies in this run's folder.
     Journal next = journal;
     next.steps.clear();
-    for (const SwapStep& step : std::as_const(journal.steps)) {
-        if (!step.finished())
-            next.steps.append(step);
+    for (int at = 0; at < journal.steps.size(); at++) {
+        if (!journal.steps.at(at).finished() && !waitsOutside(journal, at))
+            next.steps.append(journal.steps.at(at));
     }
     if (next.steps.isEmpty())
         return next;
@@ -667,19 +770,17 @@ Journal carryUnfinished(Journal& journal)
         step.slot = -1;
     }
     next.save();
-    journal.steps.erase(std::remove_if(journal.steps.begin(), journal.steps.end(), [](const SwapStep& step) { return !step.finished(); }),
-                        journal.steps.end());
-    journal.state = journal.steps.isEmpty() ? QStringLiteral("empty") : QStringLiteral("done");
-    if (journal.steps.isEmpty())
-        QDir(journal.dir).removeRecursively();
-    else
-        journal.save();
+    dropUnfinished(journal);
     return next;
 }
 
 bool undo(Journal& journal, const FileOps& ops, QStringList* problems)
 {
     bool all = true;
+    // Noted first: one that is cut off is done to the end at the next start.
+    const QString was = journal.state == QLatin1String("undoing") ? QStringLiteral("done") : journal.state;
+    journal.state = QStringLiteral("undoing");
+    journal.save();
     for (int at = static_cast<int>(journal.steps.size()) - 1; at >= 0; at--) {
         SwapStep& step = journal.steps[at];
         if (!step.finished())
@@ -700,7 +801,11 @@ bool undo(Journal& journal, const FileOps& ops, QStringList* problems)
                 problems->append(step.title + QStringLiteral(":newer"));
             continue;
         }
-        if (newThere) {
+        // Cut off after the old file went home the time before: only its index entries are left to put back.
+        const QString asideOff = QDir(keptFor(journal, at)).filePath(QStringLiteral("undone-") + otherWay(current));
+        const bool home = !step.oldName.isEmpty() && !QFileInfo::exists(kept) && oldIsHome(step)
+                          && (!newThere || QFileInfo::exists(setAside) || QFileInfo::exists(asideOff));
+        if (newThere && !home) {
             const FileProblem away = ops.move(folder.filePath(current), setAside);
             if (away != FileProblem::None) {
                 all = false;
@@ -709,7 +814,7 @@ bool undo(Journal& journal, const FileOps& ops, QStringList* problems)
                 continue;
             }
         }
-        if (!step.oldName.isEmpty()) {
+        if (!step.oldName.isEmpty() && !home) {
             const FileProblem back = ops.move(kept, folder.filePath(step.oldName));
             if (back != FileProblem::None) {
                 if (newThere)
@@ -728,8 +833,7 @@ bool undo(Journal& journal, const FileOps& ops, QStringList* problems)
         step.state = QStringLiteral("undone");
         journal.save();
     }
-    if (all)
-        journal.state = QStringLiteral("undone");
+    journal.state = all ? QStringLiteral("undone") : was;
     journal.save();
     return all;
 }

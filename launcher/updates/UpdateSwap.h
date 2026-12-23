@@ -72,7 +72,7 @@ struct Journal {
     QString instanceId;
     qint64 started = 0;
     qint64 ended = 0;
-    // running, done, undone
+    // running, done, undoing, undone
     QString state = QStringLiteral("running");
     QList<SwapStep> steps;
 
@@ -131,9 +131,16 @@ std::optional<Twin> twinOf(const QList<Runtime::ModFile>& there,
 // beside it. One that is switched off or too old becomes the old file of the step, and is replaced.
 bool alreadyThere(Journal& journal, int step, const QString& loader);
 
-// After a run that stopped in the middle: a step caught between "out" and "done"
-// gets its old file back. Returns how many steps it put right.
+// After a run that stopped in the middle: a step caught between "out" and "done", or right before either was noted,
+// gets its old file back. One whose files cannot be moved right now stays as it is. Returns how many steps it put right.
 int repair(Journal& journal, const FileOps& ops);
+
+// Whether a step still waits for its old file to be put back: its run's folder then has the only copy and stays.
+bool keepsOldFile(const Journal& journal);
+
+// Takes the steps a run did not finish out of it, and lets its folder go when nothing is left in it. A step that still
+// waits for its old file stays, and the run stays one the next start puts right.
+void dropUnfinished(Journal& journal);
 
 // The steps of a cut-off run it did not finish, as a run of their own beside it, with the
 // files it had already fetched moved over. The old run then keeps only what it finished,
