@@ -40,6 +40,7 @@
 #include "net/HttpMetaCache.h"
 #ifdef LAUNCHER_UI_DRIVER
 #include "UiDriver.h"
+#include "OnlyHere.h"
 #endif
 
 namespace Portal {
@@ -213,7 +214,7 @@ void WorldEntry::setBackups(const QVariantList& backups)
 
 QString InstanceWorlds::reasonOf(const QString& fileName)
 {
-    for (const QString& reason : { QStringLiteral("manual"), QStringLiteral("deleted"), QStringLiteral("restore"), QStringLiteral("update") }) {
+    for (const QString& reason : { QStringLiteral("manual"), QStringLiteral("deleted"), QStringLiteral("restore"), QStringLiteral("update"), QStringLiteral("hunt") }) {
         if (fileName.endsWith(QLatin1Char('-') + reason + QLatin1String(".zip")))
             return reason;
     }
@@ -677,7 +678,10 @@ void InstanceWorlds::saveAs(QObject* world)
                 return error.isEmpty() ? InstanceWorlds::tr("The file could not be written.") : error;
             return QString();
         },
-        [name, file] { say(QStringLiteral("success"), tr("Saved %1").arg(name), QFileInfo(file).fileName()); });
+        [name, file, dir] {
+            say(QStringLiteral("success"), tr("Saved %1").arg(name), QFileInfo(file).fileName());
+            OnlyHere::get()->copied(dir, file);
+        });
 }
 
 void InstanceWorlds::copySeed(QObject* world)

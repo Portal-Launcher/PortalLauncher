@@ -25,6 +25,9 @@ class ImportCandidateItem : public QObject {
     Q_PROPERTY(QString name READ name CONSTANT)
     Q_PROPERTY(QString mcVersion READ mcVersion CONSTANT)
     Q_PROPERTY(QString loader READ loader CONSTANT)
+    // A modpack Portal can keep up to date, with the hours played in it; 0 where that launcher does not say.
+    Q_PROPERTY(bool pack READ pack CONSTANT)
+    Q_PROPERTY(double playedSeconds READ playedSeconds CONSTANT)
     Q_PROPERTY(double bytes READ bytes CONSTANT)
     Q_PROPERTY(bool selected READ selected WRITE setSelected NOTIFY selectedChanged)
     Q_PROPERTY(QString status READ status NOTIFY statusChanged)  // "", waiting, copying, done, failed
@@ -37,6 +40,8 @@ class ImportCandidateItem : public QObject {
     QString name() const { return m_data.found.name; }
     QString mcVersion() const { return m_data.found.mcVersion; }
     QString loader() const { return m_data.loader; }
+    bool pack() const { return m_data.found.hasPack(); }
+    double playedSeconds() const { return static_cast<double>(m_data.found.playedSeconds); }
     double bytes() const { return static_cast<double>(m_data.bytes); }
     bool selected() const { return m_selected; }
     QString status() const { return m_status; }
@@ -145,6 +150,8 @@ class OnboardingImport : public QObject {
     double progress() const { return m_progress; }
     QString current() const { return m_current; }
     QVariant result() const { return m_result; }
+    // When the run that is going, or the last one, was asked for (ms since the epoch).
+    qint64 startedAt() const { return m_startedAt; }
     bool scanning() const { return m_scanning; }
     bool linkAvailable() const;
     bool linkShared() const { return m_linkShared; }
@@ -205,6 +212,7 @@ class OnboardingImport : public QObject {
     QList<ImportCandidateItem*> m_queue;
     int m_at = 0;
     double m_totalBytes = 0;
+    qint64 m_startedAt = 0;
     double m_doneBytes = 0;
     qint64 m_stored = 0;
     qint64 m_linked = 0;

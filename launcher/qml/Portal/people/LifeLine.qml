@@ -1,5 +1,6 @@
 import QtQuick
 import Portal
+import Portal.Backend
 import "PeopleWords.js" as PeopleWords
 
 // A life in Minecraft as one picture: a bar for every year on one ground, the fullest named. A life of under three years
@@ -33,6 +34,31 @@ Item {
         onTriggered: line.held = key
     }
     property bool byMonth: false       // strangers get the month of a date, not the day
+    // Only where these are the player's own numbers: a bar and a first can be pressed, and a first says where it was. That
+    // stands in no profile and on no server, so nobody else can be told it by this.
+    property bool own: false
+    property string player: ""
+    readonly property alias chart: plot
+    signal opened(string title, real from, real to, real seconds)
+    function press(i) {
+        const bar = all[i]
+        if (!own || !bar || bar.seconds < 60)
+            return
+        const from = byYear ? new Date(bar.at, 0, 1) : new Date(Math.floor(bar.at / 12), bar.at % 12, 1)
+        const to = byYear ? new Date(bar.at + 1, 0, 1) : new Date(Math.floor(bar.at / 12), bar.at % 12 + 1, 1)
+        opened(bar.name, from.getTime(), to.getTime(), bar.seconds)
+    }
+    function barAt(point) {
+        const i = Math.floor(point.x / plot.slot)
+        return i >= 0 && i < n ? i : -1
+    }
+    function pressFirst(at) {
+        const from = new Date(at)
+        from.setHours(0, 0, 0, 0)
+        const to = new Date(from.getTime())
+        to.setDate(to.getDate() + 1)
+        opened(PeopleWords.day(at), from.getTime(), to.getTime(), 0)
+    }
 
     readonly property int now: new Date().getFullYear()
     readonly property var marks: firsts.map(f => ({ key: f.key, at: f.at, about: PeopleWords.first(f.key) })).filter(f => f.about !== null && f.at > 0).sort((a, b) => a.at - b.at)
@@ -139,11 +165,18 @@ Item {
                 line.picked++
         }
 
+        Keys.onReturnPressed: line.press(line.picked)
+        Keys.onEnterPressed: line.press(line.picked)
+        Keys.onSpacePressed: line.press(line.picked)
+        Accessible.onPressAction: line.press(line.shown)
+        TapHandler {
+            enabled: line.own
+            onTapped: eventPoint => line.press(line.barAt(eventPoint.position))
+        }
+
         HoverHandler {
-            onPointChanged: {
-                const i = Math.floor(point.position.x / plot.slot)
-                line.hovered = hovered && i >= 0 && i < line.n ? i : -1
-            }
+            cursorShape: line.own && line.hovered >= 0 && line.all[line.hovered].seconds >= 60 ? Qt.PointingHandCursor : Qt.ArrowCursor
+            onPointChanged: line.hovered = hovered ? line.barAt(point.position) : -1
             onHoveredChanged: if (!hovered) line.hovered = -1
         }
 
@@ -248,8 +281,11 @@ Item {
                 // Held up by the pointer, or by the bar it belongs to.
                 readonly property bool lifted: over.hovered || activeFocus || bar >= 0 && bar === line.shown
 
+                // Where it was: { name, pack }, when that is known on this PC.
+                readonly property var place: line.own && line.player.length > 0 && Evenings.revision >= 0 ? Evenings.firstAt(line.player, modelData.key, modelData.at) : ({})
+
                 width: Math.floor((shelf.width - (shelf.columns - 1) * shelf.columnSpacing) / shelf.columns)
-                height: 40
+                height: there.visible ? 60 : 40
 
                 activeFocusOnTab: true
                 onActiveFocusChanged: attend(activeFocus)
@@ -261,8 +297,16 @@ Item {
                         line.hold("")
                 }
 
-                Accessible.role: Accessible.StaticText
-                Accessible.name: qsTr("%1, %2").arg(modelData.about.label).arg(when.text)
+                Keys.onReturnPressed: if (line.own) line.pressFirst(modelData.at)
+                Keys.onEnterPressed: if (line.own) line.pressFirst(modelData.at)
+                Keys.onSpacePressed: if (line.own) line.pressFirst(modelData.at)
+                Accessible.role: line.own ? Accessible.Button : Accessible.StaticText
+                Accessible.name: there.visible ? qsTr("%1, %2, %3").arg(modelData.about.label).arg(when.text).arg(there.text) : qsTr("%1, %2").arg(modelData.about.label).arg(when.text)
+                Accessible.onPressAction: if (line.own) line.pressFirst(modelData.at)
+                TapHandler {
+                    enabled: line.own
+                    onTapped: line.pressFirst(first.modelData.at)
+                }
 
                 FocusRing {
                     visible: first.activeFocus
@@ -288,9 +332,19 @@ Item {
                         role: "small"
                         color: first.lifted ? Theme.text : Theme.textMuted
                     }
+                    Label {
+                        id: there
+                        visible: (first.place.name || "").length > 0
+                        width: parent.width
+                        text: visible ? qsTr("in %1, %2").arg(first.place.name).arg(first.place.pack) : ""
+                        role: "small"
+                        color: Theme.textDim
+                        elide: Text.ElideRight
+                    }
                 }
                 HoverHandler {
                     id: over
+                    cursorShape: line.own ? Qt.PointingHandCursor : Qt.ArrowCursor
                     onHoveredChanged: first.attend(hovered)
                 }
             }

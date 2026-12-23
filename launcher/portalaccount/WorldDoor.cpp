@@ -88,6 +88,7 @@ void WorldDoor::forget(const QString& id)
     m_known.remove(id);
     m_coming.remove(id);
     m_welcome.remove(id);
+    m_list.remove(id);
 }
 
 void WorldDoor::newWorld()
@@ -124,9 +125,11 @@ bool WorldDoor::follow(const People& people)
     return there > 0 || gone > 0;
 }
 
-void WorldDoor::setAudience(const QString& audience)
+void WorldDoor::setAudience(const QString& audience, const QSet<QString>& people)
 {
-    m_audience = audience == QLatin1String("friends") || audience == QLatin1String("ask") ? audience : QStringLiteral("off");
+    const bool known = audience == QLatin1String("friends") || audience == QLatin1String("ask") || audience == QLatin1String("list");
+    m_audience = known ? audience : QStringLiteral("off");
+    m_list = m_audience == QLatin1String("list") ? people : QSet<QString>();
     if (m_audience == QLatin1String("off"))
         m_welcome.clear();
 }
@@ -135,7 +138,7 @@ bool WorldDoor::straightIn(const QString& id) const
 {
     if (m_audience == QLatin1String("off") || m_away.contains(id) || !allows(id))
         return false;
-    return m_welcome.contains(id) || (m_audience == QLatin1String("friends") && m_known.contains(id) && !m_unconfirmed.contains(id));
+    return m_welcome.contains(id) || m_list.contains(id) || (m_audience == QLatin1String("friends") && m_known.contains(id) && !m_unconfirmed.contains(id));
 }
 
 QString WorldDoor::told(const People& people) const
@@ -146,6 +149,19 @@ QString WorldDoor::told(const People& people) const
     // Whoever may not be in this world at all doesn't knock either.
     const bool all = std::all_of(friends.begin(), friends.end(), [&](const Person& one) { return !allows(one.id) || (one.confirmed && straightIn(one.id)); });
     return all ? m_audience : QStringLiteral("ask");
+}
+
+QStringList WorldDoor::toldList(const People& people) const
+{
+    QStringList out;
+    if (m_audience != QLatin1String("list"))
+        return out;
+    for (const Person& one : people.friends()) {
+        if (straightIn(one.id))
+            out.append(one.id);
+    }
+    out.sort();
+    return out;
 }
 
 }  // namespace PortalAccount

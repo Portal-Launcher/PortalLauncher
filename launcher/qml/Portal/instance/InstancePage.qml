@@ -3,6 +3,7 @@ import Portal
 import Portal.Backend
 import "../Format.js" as Format
 import "InstanceWords.js" as InstanceWords
+import "../discover/reviews/ReviewWords.js" as Words
 
 // Everything about one instance. The banner on top shrinks to a slim bar as
 // the open tab scrolls, so long lists get the height.
@@ -31,6 +32,19 @@ Item {
         const key = InstanceWords.packProjectKey(instance ? instance.pack : null)
         if (key.length > 0)
             navigate("discover", { projectId: key, type: "modpack", projectTab: "reviews" })
+    }
+
+    // The search named this mod: their review of it, begun for them. What they wrote before stays, and nothing is sent
+    // before they save it.
+    function reviewBroken(mod) {
+        const hit = { id: mod.favoriteKey, type: "mod" }
+        const mine = Reviews.mine(hit)
+        const has = mine.id !== undefined
+        const begun = Reviews.draft(hit.id)
+        const from = begun.answer ? begun : has ? mine : ({})
+        const tags = (from.tags || []).filter(t => t !== "buggy").slice(0, 2)
+        Reviews.setDraft(hit.id, { answer: 1, tags: ["buggy"].concat(tags), audience: from.audience || "friends", words: from.words || "", editing: has })
+        navigate("discover", { projectId: hit.id, type: "mod", projectTab: "reviews" })
     }
 
     // With no instance there is nothing to play or edit; the shell says so over the page.
@@ -110,6 +124,14 @@ Item {
         openTab("screenshots", gallery => gallery.showPlace(key))
     }
 
+    // The statistics of one world or server (a key of the statistics' places), and the card of one world.
+    function openStats(key) {
+        openTab("stats", stats => stats.showPlace(key))
+    }
+    function openWorld(folder) {
+        openTab("worlds", worlds => worlds.showWorld(folder))
+    }
+
     function confirm(title, detailText, actionLabel, action) {
         refusedShots = []
         confirmer.ask(title, detailText, actionLabel, action)
@@ -135,6 +157,35 @@ Item {
         next[serial] = undo
         undoActions = next
         App.toastAction("success", message, "", qsTr("Undo"), undoKey + serial)
+    }
+
+    // A mod was removed and stays removed: once that message is gone, whether they would advise against it.
+    readonly property string regretKey: "instance.regret:"
+    property var regret: null
+    function askAfterUndo(about) {
+        regret = { hit: about.hit, name: about.name, after: undoKey + (undoSerial + 1), shown: false }
+    }
+    Connections {
+        target: App
+        function onToastActionTriggered(actionKey) {
+            const it = page.regret
+            if (!it)
+                return
+            if (actionKey === it.after)
+                page.regret = null
+            else if (actionKey === page.regretKey + it.hit.id) {
+                Reviews.say(it.hit, 1)
+                page.regret = null
+            }
+        }
+        function onToastLeft(actionKey) {
+            const it = page.regret
+            if (!it || it.shown || actionKey !== it.after)
+                return
+            page.regret = { hit: it.hit, name: it.name, after: it.after, shown: true }
+            Library.asked("removed")
+            App.toastAction("info", qsTr("Didn't like %1?").arg(it.name), qsTr("Your answer helps others choose."), Words.choice(1).label, page.regretKey + it.hit.id)
+        }
     }
 
     // One after the other within a moment is one message, and its Undo brings all of them back.
@@ -166,8 +217,25 @@ Item {
         if (!snapshot || content.restoreSnapshot(snapshot.snapshotId) === 0)
             return
         const changeId = content.history[0].changeId
-        info.health.dismissCrash()
-        offerUndo(qsTr("Went back to %1").arg(InstanceWords.workingSetName(snapshot.when)), () => content.undo(changeId))
+        const mark = crashMark("goBack")
+        info.health.crashTried("goBack")
+        offerUndo(qsTr("Went back to %1").arg(InstanceWords.workingSetName(snapshot.when)), () => {
+            content.undo(changeId)
+            info.health.crashUntried(mark)
+        })
+    }
+
+    // One line of what changed since the last good game, put back by itself.
+    function putBack(snapshot, line) {
+        const content = info.content
+        if (!snapshot || !line || content.restoreSnapshot(snapshot.snapshotId, line.key) === 0)
+            return
+        const changeId = content.history[0].changeId
+        const mark = info.health.crashPutBack(line.key, line.name)
+        offerUndo(qsTr("%1 is back as it was").arg(line.name), () => {
+            content.undo(changeId)
+            info.health.crashUntried(mark)
+        })
     }
 
     // After a crash that began with an update: puts that one mod back. Going back takes the update
@@ -176,7 +244,12 @@ Item {
         const content = info.content
         if (!mod || !content.rollback(mod))
             return
-        info.health.dismissCrash()
+        info.health.crashTried("undo")
+    }
+
+    // What the record of crashes calls a way out, for taking it back.
+    function crashMark(key) {
+        return (info.health.crashActions.find(w => w.key === key) || {}).mark || ""
     }
 
     // Loads a tab nobody has opened yet, so it is ready by the time someone does.
@@ -205,6 +278,63 @@ Item {
         trialWanted = folder
     }
 
+    // One file among many, asked for from the search or a notice: the Content tab with only that in it. Once for one
+    // visit: the shell hands the page its arguments again whenever the library changes.
+    property var foundFrom: null
+    function findContent(what, from) {
+        if (from === foundFrom)
+            return
+        foundFrom = from
+        openTab("content", tab => tab.find(what))
+    }
+
+    // One world or server of the statistics, asked for from the page of every instance. Once for one visit.
+    property var placeFrom: null
+    function takePlace(key, from) {
+        if (from === placeFrom)
+            return
+        placeFrom = from
+        openStats(key)
+    }
+
+    // Pictures asked for from a day of the statistics: { shots: ids, shot: the one to begin with }, or { withPlayer: id }
+    // for all of them with somebody there. The folder may still be being read here. Once for one visit.
+    property var shotsFrom: null
+    property var shotsAsk: null
+    function takeShots(from) {
+        if (from === shotsFrom)
+            return
+        shotsFrom = from
+        if (from.withPlayer !== undefined) {
+            openTab("screenshots", gallery => gallery.showWith(from.withPlayer))
+            return
+        }
+        shotsAsk = { ids: from.shots || [], id: from.shot || "", instance: instance, until: Date.now() + 15000 }
+        openShotsAsked()
+    }
+    function openShotsAsked() {
+        const ask = shotsAsk
+        if (ask === null)
+            return
+        if (ask.instance !== instance || Date.now() > ask.until) {
+            shotsAsk = null
+            return
+        }
+        const there = {}
+        for (const shot of info.screenshots.all)
+            there[shot.shotId] = true
+        const ids = ask.ids.filter(id => there[id] === true)
+        if (ids.length === 0)
+            return
+        shotsAsk = null
+        showShots(ids, there[ask.id] === true ? ask.id : ids[0], null)
+    }
+    Connections {
+        target: info.screenshots
+        enabled: page.shotsAsk !== null
+        function onAllChanged() { Qt.callLater(page.openShotsAsked) }
+    }
+
     // Home's crash row sends the way out it offered. The files may still be being read here, so it is taken
     // once the same way is on offer, and only once for one visit (the shell hands the page its arguments again
     // whenever the library changes).
@@ -229,11 +359,13 @@ Item {
                 stop()
                 return
             }
-            if (!info.health.crashActions.some(w => w.key === ask.key))
+            // Whether the Java is here already is only known now.
+            const way = info.health.crashActions.find(w => w.key === ask.key || ask.key === "java" && w.key === "getJava")
+            if (way === undefined)
                 return
             page.crashAsk = null
             stop()
-            page.runCrashAction(ask.key)
+            page.runCrashAction(way.key)
         }
     }
 
@@ -265,6 +397,12 @@ Item {
                 info.health.getJava()
             else
                 openTab("settings")
+            break
+        case "noBoost":
+            info.health.playPlain()
+            break
+        case "getAll":
+            info.health.mendAndPlay()
             break
         case "getDependency":
             // Discover on the name, for this instance: the player picks the build that fits.
@@ -299,8 +437,12 @@ Item {
         if (mod.enabled)
             return
         const changeId = content.history[0].changeId
-        info.health.dismissCrash()
-        offerUndo(qsTr("%1 is off").arg(mod.name), () => content.undo(changeId))
+        const mark = crashMark("fix")
+        info.health.crashTried("fix")
+        offerUndo(qsTr("%1 is off").arg(mod.name), () => {
+            content.undo(changeId)
+            info.health.crashUntried(mark)
+        })
     }
 
     // The search for the mod that breaks the game, in its own dialog.
@@ -412,6 +554,9 @@ Item {
     // The instance goes to the recycle bin; the window offers to bring it back. What the delete
     // really gives back is worked out while the question is up: mods other instances share stay.
     property string deleteMeasuring: ""
+    // What the player would miss of it, in a sentence; worked out while the question is up too.
+    property string deleteInside: ""
+    property string deleteFreed: ""
 
     function deleteDetail(frees, sharedBytes, sharedFiles, others) {
         const undo = (Qt.platform.os === "windows" ? qsTr("It goes to the recycle bin, and a message right after lets you undo it.") : qsTr("It goes to the trash, and a message right after lets you undo it."))
@@ -429,18 +574,41 @@ Item {
             return
         const target = instance
         deleteMeasuring = target.instanceId
+        deleteInside = ""
+        deleteFreed = deleteDetail(-1, 0, 0, 0)
         Storage.measureDelete(target.instanceId)
-        confirm(qsTr("Delete \"%1\"?").arg(target.name), deleteDetail(-1, 0, 0, 0), qsTr("Delete"), () => {
+        Library.lookInside(target.instanceId)
+        confirm(qsTr("Delete \"%1\"?").arg(target.name), deleteFreed, qsTr("Delete"), () => {
             backRequested()
-            Library.remove(target)
+            Library.removeSure([target.instanceId])
         })
+    }
+    function deleteSaid() {
+        confirmer.subtitle = deleteInside.length > 0 ? deleteInside + " " + deleteFreed : deleteFreed
+    }
+
+    Connections {
+        target: Library
+        function onLookedInside(instanceId, said) {
+            if (instanceId !== page.deleteMeasuring || !confirmer.visible || said.length === 0)
+                return
+            page.deleteInside = said
+            page.deleteSaid()
+            confirmer.otherLabel = qsTr("Archive it instead")
+            confirmer.other = () => {
+                page.backRequested()
+                LibraryFlow.archive(instanceId)
+            }
+        }
     }
 
     Connections {
         target: Storage
         function onDeleteMeasured(instanceId, frees, sharedBytes, sharedFiles, others) {
-            if (instanceId === page.deleteMeasuring && confirmer.visible)
-                confirmer.subtitle = page.deleteDetail(frees, sharedBytes, sharedFiles, others)
+            if (instanceId !== page.deleteMeasuring || !confirmer.visible)
+                return
+            page.deleteFreed = page.deleteDetail(frees, sharedBytes, sharedFiles, others)
+            page.deleteSaid()
         }
     }
 
@@ -915,11 +1083,15 @@ Item {
                 if (said.undo) {
                     const content = info.content
                     const changeId = content.history[0].changeId
-                    page.offerUndo(said.title, () => content.undo(changeId))
+                    page.offerUndo(said.title, () => {
+                        content.undo(changeId)
+                        info.health.crashUntried(said.mark || "")
+                    })
                 } else {
                     App.toast("success", said.title, said.detail || "")
                 }
             }
+            onReviewRequested: mod => page.reviewBroken(mod)
             onUpdateRequested: mod => {
                 info.content.updateNow(mod)
                 App.toast("success", qsTr("Updating %1 to %2").arg(mod.name).arg(mod.updateVersion), qsTr("Everything else is back the way it was."))

@@ -719,12 +719,12 @@ void StoreKeeper::tellKept(const StoreTakeIn::Check& check)
         tell(name, path, tr("A damaged mod was replaced"), tr("%1 has the original back. The file as it was is kept, in case it was yours.").arg(name));
 }
 
-void StoreKeeper::measureDelete(const QString& instanceId)
+bool StoreKeeper::measureDelete(const QString& instanceId)
 {
     const QList<StoreTakeIn::Instance> all = instancesFor({});
     const auto it = std::find_if(all.begin(), all.end(), [&instanceId](const StoreTakeIn::Instance& i) { return i.id == instanceId; });
     if (it == all.end())
-        return;
+        return false;
     const StoreTakeIn::Instance instance = *it;
     const auto stop = m_stop;
     const QPointer<StoreKeeper> self(this);
@@ -740,4 +740,5 @@ void StoreKeeper::measureDelete(const QString& instanceId)
             },
             Qt::QueuedConnection);
     });
+    return true;
 }

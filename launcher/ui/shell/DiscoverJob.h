@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #pragma once
 
+#include <QDateTime>
 #include <QObject>
 #include <QString>
 #include <QStringList>
@@ -84,6 +85,11 @@ class DiscoverJob : public QObject {
     QString note() const { return m_note; }
     int doneFiles() const { return m_doneFiles; }
     int failedFiles() const { return m_failedFiles; }
+    // When the player asked for it, or for another try (ms since the epoch).
+    qint64 askedAt() const { return m_askedAt; }
+    void setAskedNow() { m_askedAt = QDateTime::currentMSecsSinceEpoch(); }
+    // Its line in the bell once it is over: the same thing for the same instance has one.
+    QString noticeKey() const { return QStringLiteral("install.%1@%2").arg(m_projectId, m_instanceId); }
 
     void setFiles(const QVariantList& files)
     {
@@ -259,6 +265,7 @@ class DiscoverJob : public QObject {
     QString m_note;
     int m_doneFiles = 0;
     int m_failedFiles = 0;
+    qint64 m_askedAt = QDateTime::currentMSecsSinceEpoch();
 };
 
 }  // namespace Portal

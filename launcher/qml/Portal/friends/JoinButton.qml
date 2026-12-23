@@ -146,7 +146,7 @@ T.Button {
     }
 
     Tip {
-        text: button.toWorld ? (button.steppedOut ? qsTr("Copies the address of %1's world for Direct Connection in Multiplayer").arg(button.friendName)
+        text: button.toWorld ? (button.steppedOut ? (Together.visit.listed === true ? qsTr("In Minecraft, open Multiplayer and choose %1's world").arg(button.friendName) : qsTr("Copies the address of %1's world for Direct Connection in Multiplayer").arg(button.friendName))
                 : button.step === "there" ? qsTr("You are in %1's world").arg(button.friendName)
                 : button.step === "waiting" ? qsTr("%1 has been asked. They answer in their Portal.").arg(button.friendName)
                 : button.step === "failed" ? (Together.visit.problem || qsTr("Try again"))

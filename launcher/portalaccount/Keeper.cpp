@@ -1919,6 +1919,8 @@ namespace {
 struct Sight {
     bool known = false;
     QString world;
+    // of another: its folder
+    QString folder;
 };
 struct GivenWorld {
     QString folder;
@@ -1957,7 +1959,7 @@ Sight lookOnce(const Scene& scene, const std::function<bool(const QString& world
     const auto& shared = scene.shared;
     for (auto it = shared.cbegin(); it != shared.cend(); ++it) {
         if (scene.shows && opened(it->folder))
-            return { true, it.key() };
+            return { true, it.key(), {} };
     }
     if (scene.worlds.isEmpty())
         return {};
@@ -1996,7 +1998,7 @@ Sight lookOnce(const Scene& scene, const std::function<bool(const QString& world
     }
     if (scene.shows) {
         const auto at = std::find_if(others.cbegin(), others.cend(), opened);
-        return { at != others.cend() && isPlain(*at), {} };
+        return { at != others.cend() && isPlain(*at), {}, at != others.cend() ? *at : QString() };
     }
     // Older games hold nothing. They write the lock when they begin to open a world, which a big pack takes minutes for:
     // the world with the newest one is the one that is open.
@@ -2022,10 +2024,16 @@ Sight lookOnce(const Scene& scene, const std::function<bool(const QString& world
         }
     }
     if (newest.isValid() && (!another.isValid() || newest >= another))
-        return { true, mine };
+        return { true, mine, {} };
     // A time that is still to come was not written by this game.
     const bool since = another.isValid() && (!given.isValid() || another > given) && another <= QDateTime::currentDateTime().addSecs(60);
-    return { allGiven && since && isPlain(other), {} };
+    return { allGiven && since && isPlain(other), {}, other };
+}
+
+qint64 bornAt(const QString& folder)
+{
+    const QDateTime born = QFileInfo(folder).birthTime();
+    return born.isValid() ? born.toMSecsSinceEpoch() : 0;
 }
 
 }  // namespace
@@ -2093,8 +2101,11 @@ void Keeper::tellApart(const QString& instanceId, int pause)
         ++m_openRound[instanceId];
         if (m_unknownOpen.remove(instanceId))
             emit openChanged(instanceId);
+        if (!worlds.isEmpty() && !m_plainOpen.contains(instanceId))
+            findFolder(instanceId, worlds, showsLock(minecraft), 0);
         return;
     }
+    m_plainOpen.remove(instanceId);
     const int round = ++m_openRound[instanceId];
     const bool asked = m_unknownOpen.contains(instanceId);
     m_unknownOpen.insert(instanceId);
@@ -2136,6 +2147,8 @@ void Keeper::tellApart(const QString& instanceId, int pause)
             one->problem.clear();
         }
         m_unknownOpen.remove(instanceId);
+        if (seen.world.isEmpty() && !seen.folder.isEmpty())
+            m_plainOpen.insert(instanceId, { QFileInfo(seen.folder).fileName(), bornAt(seen.folder), WorldSpace::readLevel(seen.folder).name });
         touched();
         settleSoon();
         emit openChanged(instanceId);
@@ -2154,10 +2167,42 @@ void Keeper::tellApart(const QString& instanceId, int pause)
     }));
 }
 
+void Keeper::findFolder(const QString& instanceId, const QString& worlds, bool shows, int pause)
+{
+    const int round = m_openRound.value(instanceId);
+    auto* watcher = new QFutureWatcher<Plain>(this);
+    connect(watcher, &QFutureWatcherBase::finished, this, [this, watcher, instanceId, worlds, shows, round, pause] {
+        watcher->deleteLater();
+        if (m_openRound.value(instanceId) != round || !m_entered.contains(instanceId) || m_stop->load())
+            return;
+        const Plain seen = watcher->future().resultCount() > 0 ? watcher->result() : Plain();
+        if (seen.folder.isEmpty()) {
+            const int next = std::clamp(pause * 2, 2000, 15'000);
+            QTimer::singleShot(next, this, [this, instanceId, worlds, shows, round, next] {
+                if (m_openRound.value(instanceId) == round && m_entered.contains(instanceId))
+                    findFolder(instanceId, worlds, shows, next);
+            });
+            return;
+        }
+        m_plainOpen.insert(instanceId, seen);
+        emit openChanged(instanceId);
+    });
+    watcher->setFuture(QtConcurrent::run([scene = Scene{ {}, {}, worlds, shows }, opened = m_host->opened(), stop = m_stop, tries = pause == 0 ? 20 : 1] {
+        for (int i = 0; i < tries && !stop->load(); i++) {
+            if (const Sight seen = lookOnce(scene, opened); seen.known && !seen.folder.isEmpty())
+                return Plain{ QFileInfo(seen.folder).fileName(), bornAt(seen.folder), WorldSpace::readLevel(seen.folder).name };
+            if (i + 1 < tries)
+                QThread::msleep(i < 5 ? 100 : 250);
+        }
+        return Plain();
+    }));
+}
+
 void Keeper::worldLeft(const QString& instanceId)
 {
     m_entered.remove(instanceId);
     ++m_openRound[instanceId];
+    m_plainOpen.remove(instanceId);
     m_unknownOpen.remove(instanceId);
     for (const RoomPtr& one : std::as_const(m_rooms)) {
         if (one->instanceId != instanceId || !std::exchange(one->open, false))
@@ -2176,6 +2221,7 @@ void Keeper::gameStopped(const QString& instanceId, bool crashed)
 {
     m_entered.remove(instanceId);
     ++m_openRound[instanceId];
+    m_plainOpen.remove(instanceId);
     m_unknownOpen.remove(instanceId);
     for (const RoomPtr& one : std::as_const(m_rooms)) {
         if (one->instanceId != instanceId)
@@ -2218,16 +2264,25 @@ void Keeper::visiting(const QString& hostId)
 
 Keeper::Open Keeper::openIn(const QString& instanceId) const
 {
-    if (m_unknownOpen.contains(instanceId) || (!m_listed && !m_account.isEmpty()))
-        return { false, {} };
+    Open out;
+    if (m_unknownOpen.contains(instanceId) || (!m_listed && !m_account.isEmpty())) {
+        out.known = false;
+        return out;
+    }
     for (const RoomPtr& one : std::as_const(m_rooms)) {
         if (one->instanceId != instanceId || !one->open)
             continue;
         // Shared, and not theirs to open to anybody: begun without the service, or it doesn't know yet that it is still here.
         const bool ours = !one->over && one->saidHere && one->drive && one->drive->taken && !one->drive->taken->alone;
-        return { ours, one->id };
+        out.known = ours;
+        out.world = one->id;
+        return out;
     }
-    return {};
+    const Plain plain = m_plainOpen.value(instanceId);
+    out.folder = plain.folder;
+    out.born = plain.born;
+    out.name = plain.name;
+    return out;
 }
 
 bool Keeper::lets(const QString& world, const QString& account) const

@@ -25,7 +25,10 @@
 #include <algorithm>
 
 #include "minecraft/AgentWorld.h"
+#include "portalaccount/GuestLists.h"
+#include "portalaccount/Promises.h"
 #include "portalaccount/WorldDoor.h"
+#include "portalaccount/WorldNights.h"
 #include "portalaccount/Account.h"
 #include "portalaccount/AccountSync.h"
 #include "portalaccount/InstanceMatch.h"
@@ -1016,6 +1019,177 @@ class PortalAccountTest : public QObject {
         QVERIFY(door.straightIn("ann"));
     }
 
+    // "These friends": who was picked for this world comes in, and nobody else can even ask.
+    void aListLetsInWhoIsOnItAndNobodyElse()
+    {
+        const People list = listOf({ "ann", "bob", "cat" });
+        WorldDoor door = WorldDoor::read(QJsonObject(), People());
+        door.meet("bob");
+        door.newWorld();
+        door.setAudience("list", { "ann", "dan" });
+        QVERIFY(door.straightIn("ann"));
+        // known at this PC says nothing about this world
+        QVERIFY(!door.straightIn("bob"));
+        QCOMPARE(door.told(list), QString("list"));
+        // and somebody picked who is no friend any more is not named to the service
+        QCOMPARE(door.toldList(list), QStringList({ "ann" }));
+        // an invite is a yes to them in particular, being sent away takes the place on the list back for this evening
+        door.welcome("cat");
+        door.sendAway("ann");
+        QCOMPARE(door.toldList(list), QStringList({ "cat" }));
+        // that invite taken back before they came
+        door.unwelcome("cat");
+        QCOMPARE(door.toldList(list), QStringList());
+        // the people of a list are gone with it
+        door.setAudience("ask", { "bob" });
+        QVERIFY(!door.straightIn("bob"));
+        QCOMPARE(door.toldList(list), QStringList());
+        // a list with nobody on it lets nobody in
+        door.newWorld();
+        door.setAudience("list");
+        QVERIFY(!door.straightIn("ann") && !door.straightIn("bob") && !door.straightIn("cat"));
+        // one that friends keep going together stays theirs, whatever was picked
+        door.setAudience("list", { "ann", "bob" });
+        door.setOnly(QSet<QString>{ "bob" });
+        QCOMPARE(door.toldList(list), QStringList({ "bob" }));
+    }
+
+    // Who said "I'm in" is kept for the evening and offered for that game only.
+    void whoIsInIsKeptForTheEveningAndForThatGame()
+    {
+        using PortalAccount::Game;
+        using PortalAccount::Promises;
+        constexpr qint64 now = 1'790'000'000'000;
+        Game create;
+        create.name = "Create";
+        create.minecraft = "1.20.1";
+        create.loader = "forge";
+        create.pack = "modrinth:abc";
+        Game played = create;
+        played.pack = "modrinth:abc:v2";
+        played.name = "Create, my copy";
+        Game other = played;
+        other.pack = "modrinth:xyz:v1";
+
+        Promises all;
+        all.add({ "anna", "Anna", now + 60'000, create }, now);
+        all.add({ "ben", "Ben", now + 48LL * 3600 * 1000, create }, now);
+        all.add({ "anna", "Anna", now + 120'000, create }, now);
+        QCOMPARE(all.of(played, now).size(), 2);
+        QCOMPARE(all.of(other, now).size(), 0);
+        QCOMPARE(all.of(Game(), now).size(), 0);
+        // over a restart, and never longer than an evening whatever was said
+        const auto kept = all.json();
+        QVERIFY(kept.has_value());
+        const Promises again = Promises::read(*kept, now + 180'000);
+        QCOMPARE(again.of(played, now + 180'000).size(), 1);
+        QCOMPARE(again.of(played, now + Promises::kEvening + 1).size(), 0);
+        QVERIFY(all.drop("ben"));
+        QVERIFY(!all.drop("ben"));
+        // up for any game is up for this one
+        all.add({ "cleo", "Cleo", now + 60'000, Game() }, now);
+        QCOMPARE(all.of(other, now).size(), 1);
+        // without a pack it is the name, the version and the loader
+        Game plain;
+        plain.name = "Survival";
+        plain.minecraft = "1.21";
+        Game newer = plain;
+        newer.minecraft = "1.21.1";
+        QVERIFY(PortalAccount::sameAsked(plain, plain));
+        QVERIFY(!PortalAccount::sameAsked(plain, newer));
+        // a newer Portal's file is left as it is
+        QVERIFY(!Promises::read(QJsonObject{ { "version", 2 } }, now).json().has_value());
+    }
+
+    // Keeping a world going together is asked after the second evening, on that evening, and once for a world.
+    void aSecondEveningIsAskedAboutOnce()
+    {
+        using PortalAccount::WorldKey;
+        using PortalAccount::WorldNights;
+        // after midnight is still the evening before
+        QCOMPARE(WorldNights::evening(QDateTime(QDate(2026, 5, 2), QTime(1, 30))), QString("2026-05-01"));
+        QCOMPARE(WorldNights::evening(QDateTime(QDate(2026, 5, 2), QTime(20, 0))), QString("2026-05-02"));
+
+        const WorldKey world{ "inst", "Riverside", 1000, {} };
+        WorldNights nights;
+        QVERIFY(!nights.note(world, "Riverside", {}, "2026-05-01"));
+        QVERIFY(nights.note(world, "Riverside", { "anna" }, "2026-05-01"));
+        QVERIFY(nights.note(world, "Riverside", { "anna" }, "2026-05-01"));
+        QVERIFY(!nights.offer("2026-05-01").has_value());
+        QVERIFY(nights.note(world, "Riverside", { "ben" }, "2026-05-04"));
+        const auto kept = nights.json();
+        QVERIFY(kept.has_value());
+        WorldNights later = WorldNights::read(*kept);
+        const auto offer = later.offer("2026-05-04");
+        QVERIFY(offer.has_value());
+        QCOMPARE(offer->people, QStringList{ "ben" });
+        QCOMPARE(offer->world, world);
+        // the next day is too late, and a third evening doesn't bring it back
+        QVERIFY(!later.offer("2026-05-05").has_value());
+        QVERIFY(!later.note(world, "Riverside", { "ben" }, "2026-05-05"));
+        later.done(world);
+        QVERIFY(!later.offer("2026-05-04").has_value());
+        QVERIFY(!later.note(world, "Riverside", { "ben" }, "2026-05-04"));
+        // another world under the same name is another world, and one that is shared already needs no question
+        QVERIFY(later.note({ "inst", "Riverside", 2000, {} }, "Riverside", { "ben" }, "2026-05-06"));
+        QVERIFY(!later.offer("2026-05-06").has_value());
+        QVERIFY(!later.note({ "inst", "Riverside", 1000, "shared" }, "Riverside", { "ben" }, "2026-05-06"));
+    }
+
+    void everyWorldHasItsOwnGuests()
+    {
+        const WorldKey home{ "pack", "Home", 1000, {} };
+        const WorldKey away{ "pack", "Away", 2000, {} };
+        GuestLists lists = GuestLists::read(QJsonValue());
+        QVERIFY(lists.empty());
+        QVERIFY(!lists.of(home));
+        lists.choose(home, { "list", { "ann", "bob" } }, 1);
+        lists.choose(away, { "friends", {} }, 2);
+        lists = GuestLists::read(*lists.json());
+        QCOMPARE(lists.of(home)->who, QString("list"));
+        QCOMPARE(lists.of(home)->people, QSet<QString>({ "ann", "bob" }));
+        QCOMPARE(lists.of(away)->who, QString("friends"));
+        // the same folder name in another instance, or made anew after the old one was deleted, is another world
+        QVERIFY(!lists.of({ "other", "Home", 1000, {} }));
+        QVERIFY(!lists.of({ "pack", "Home", 5000, {} }));
+        QVERIFY(!lists.of({ "pack", {}, 0, {} }));
+        // no friend any more
+        QVERIFY(lists.keepOnly([](const QString& id) { return id != "bob"; }));
+        QCOMPARE(lists.of(home)->people, QSet<QString>({ "ann" }));
+        QVERIFY(!lists.keepOnly([](const QString& id) { return id != "bob"; }));
+        // nonsense is not taken for a yes
+        lists.choose(home, { "everybody", { "ann" } }, 3);
+        QCOMPARE(lists.of(home)->who, QString("list"));
+        QVERIFY(!GuestLists::read(QJsonObject{ { "version", 1 }, { "worlds", QJsonObject{ { "pack/Home", QJsonObject{ { "who", "all" }, { "born", 1000 } } } } } }).of(home));
+        // what a newer Portal wrote is neither read nor written over
+        const GuestLists newer = GuestLists::read(QJsonObject{ { "version", 2 }, { "worlds", QJsonObject{ { "pack/Home", QJsonObject{ { "who", "friends" }, { "born", 1000 } } } } } });
+        QVERIFY(!newer.of(home));
+        QVERIFY(!newer.json());
+        lists.clear();
+        QVERIFY(lists.empty());
+    }
+
+    void aWorldNobodyChoseForNeverStartsWide()
+    {
+        const WorldKey home{ "pack", "Home", 1000, {} };
+        const WorldKey together{ "pack", {}, 0, "w1" };
+        const GuestLists::Choice wide{ "friends", {} };
+        const auto who = [](const QString& account, const WorldKey& world, const std::optional<GuestLists::Choice>& choice) { return GuestLists::inForce(account, world, choice).who; };
+        QCOMPARE(who("off", home, std::nullopt), QString("off"));
+        QCOMPARE(who("ask", home, std::nullopt), QString("ask"));
+        QCOMPARE(who("friends", home, std::nullopt), QString("ask"));
+        QCOMPARE(who("nonsense", home, std::nullopt), QString("off"));
+        // chosen for this one
+        QCOMPARE(who("ask", home, wide), QString("friends"));
+        QCOMPARE(who("friends", home, GuestLists::Choice{ "off", {} }), QString("off"));
+        // not told apart yet: never more than a question, whatever was chosen
+        QCOMPARE(who("friends", WorldKey(), wide), QString("ask"));
+        QCOMPARE(who("off", WorldKey(), wide), QString("off"));
+        // the people of a shared one were chosen already
+        QCOMPARE(who("friends", together, std::nullopt), QString("friends"));
+        QCOMPARE(who("ask", together, std::nullopt), QString("ask"));
+    }
+
     void somebodyAddedByNameIsKnownOnceTheListSaysWho()
     {
         WorldDoor door = WorldDoor::read(QJsonObject(), People());
@@ -1131,6 +1305,13 @@ class PortalAccountTest : public QObject {
         QCOMPARE(failed.size(), 1);  // no world to open yet
         game.write("ld open\n");
         QTRY_VERIFY(world.playing());
+        // Whether friends could come in is asked at once, and nothing is opened for it.
+        QCOMPARE(world.can(), AgentWorld::Can::Asking);
+        QTRY_VERIFY(game.canReadLine());
+        QCOMPARE(game.readLine(), QByteArray("could\n"));
+        game.write("can\n");
+        QTRY_COMPARE(world.can(), AgentWorld::Can::Yes);
+        QCOMPARE(world.port(), 0);
         // the key was used: gone from the disk, and nobody else gets in with it
         QVERIFY(!QFile::exists(keyPath));
         QTcpSocket again;
@@ -1202,6 +1383,9 @@ class PortalAccountTest : public QObject {
         QTRY_COMPARE(failed.size(), 3);
         QCOMPARE(failed.at(2).at(0).toString(), QStringLiteral("not-local"));
         QCOMPARE(world.port(), 0);
+        // that holds for the rest of this world
+        QCOMPARE(world.can(), AgentWorld::Can::No);
+        QCOMPARE(world.cannot(), QStringLiteral("not-local"));
         // a game that does not answer: called off, and said
         world.open();
         QTRY_VERIFY(game.canReadLine());
@@ -1217,10 +1401,37 @@ class PortalAccountTest : public QObject {
         QCOMPARE(opened.size(), 2);
         QCOMPARE(world.port(), 0);
 
+        QVERIFY(!world.cut());
         game.disconnectFromHost();
         QTRY_VERIFY(!world.playing());
         QCOMPARE(world.port(), 0);
         QCOMPARE(playing.size(), 2);
+        // it never said that the world closed, as a game that crashes does not
+        QVERIFY(world.cut());
+    }
+
+    // What the world is called and how many are in it is only read together with a way in.
+    void aWorldsNameComesWithTheWayIn()
+    {
+        using PortalAccount::Person;
+        const auto seen = [](const char* join, const char* state = "playing") {
+            Person one;
+            one.readPresence(QJsonObject{ { "state", state }, { "join", join }, { "game", QJsonObject{ { "minecraft", "1.21" }, { "mark", "ab" }, { "server", "play.example.net" } } },
+                                          { "world", QJsonObject{ { "name", "Riverside" }, { "inside", 2 } } } });
+            return one;
+        };
+        QCOMPARE(seen("open").world, QString("Riverside"));
+        QCOMPARE(seen("open").inside, 2);
+        QCOMPARE(seen("ask").world, QString());
+        QCOMPARE(seen("ask").inside, 2);
+        QCOMPARE(seen("").world, QString());
+        QCOMPARE(seen("").inside, 0);
+        QCOMPARE(seen("open", "idle").world, QString());
+        QCOMPARE(seen("open").game.server, QString("play.example.net"));
+        QCOMPARE(PortalAccount::Game::read(seen("open").game.json()), seen("open").game);
+        // and a game without either says nothing about them
+        QVERIFY(!PortalAccount::Game{}.json().contains("server"));
+        QVERIFY(!PortalAccount::Game{}.json().contains("mark"));
     }
 
     // ---- the link between two launchers
@@ -2698,7 +2909,7 @@ class PortalAccountTest : public QObject {
         QCOMPARE(what(full, 0), QString("Steve"));
         QCOMPARE(what(full, 2), QString("2 friends, 1 waiting request, 1 blocked player"));
         QCOMPARE(what(full, 3), QString("1 PC or browser"));
-        QCOMPARE(what(full, 5), QString("Instances, brand-new, 3 config files"));
+        QCOMPARE(what(full, 5), QString("Instances, brand-new, 3 small files"));
         QCOMPARE(what(full, 6), QString("12 sessions, 1 world, from 2025"));
         QCOMPARE(what(full, 7), QString("what kind of PC you have, the country you connect from and how far you got, how your sessions ended, 2 days of which features you used, 1 crash that was counted"));
 

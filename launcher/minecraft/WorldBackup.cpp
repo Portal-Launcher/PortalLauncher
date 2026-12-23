@@ -6,12 +6,14 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QStorageInfo>
 
 #include <algorithm>
 
 #include "FileSystem.h"
 #include "GZip.h"
 #include "SafeNames.h"
+#include "StringUtils.h"
 #include "archive/ArchiveReader.h"
 #include "archive/ArchiveWriter.h"
 #include "archive/Staging.h"
@@ -133,16 +135,22 @@ bool zipWorld(const QString& worldDir, const QString& zipPath, QString* error, c
     return true;
 }
 
+bool isAutomatic(const QString& name)
+{
+    return !name.endsWith("-manual.zip") && !name.endsWith("-deleted.zip") && !name.endsWith("-restore.zip") && !name.endsWith("-update.zip") &&
+           !name.endsWith("-hunt.zip");
+}
+
 void pruneBackups(const QString& worldBackupDir, int keep)
 {
     QDir dir(worldBackupDir);
     auto zips = dir.entryInfoList({ "*.zip" }, QDir::Files, QDir::Time);  // newest first
     // The shell names the backups somebody asked for, and the ones made when a world
-    // was deleted, replaced or taken to another version, after why they exist. Those are never pruned.
+    // was deleted, replaced, taken to another version or tried for a broken mod, after why they exist. Those are never
+    // pruned here.
     QFileInfoList automatic;
     for (const auto& zip : zips) {
-        const QString name = zip.fileName();
-        if (!name.endsWith("-manual.zip") && !name.endsWith("-deleted.zip") && !name.endsWith("-restore.zip") && !name.endsWith("-update.zip"))
+        if (isAutomatic(zip.fileName()))
             automatic.append(zip);
     }
     for (int i = automatic.size() - 1; i >= keep && i >= 0; i--)
@@ -210,6 +218,63 @@ Result backupChangedWorlds(const QString& instanceRoot, const QString& worldsDir
             result.backedUp++;
         else
             result.errors.append(QObject::tr("%1: %2").arg(info.fileName(), error));
+    }
+    return result;
+}
+
+HuntResult backupForHunt(const QString& instanceRoot, const QString& worldsDir, const std::function<bool(int, int)>& next)
+{
+    settle(worldsDir);
+    HuntResult result;
+    QStringList wanted;
+    qint64 bytes = 0;
+    for (const QFileInfo& info : QDir(worldsDir).entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot)) {
+        const QString world = info.absoluteFilePath();
+        if (!QFile::exists(FS::PathCombine(world, "level.dat")))
+            continue;
+        result.worlds++;
+        const QFileInfoList backups = listBackups(instanceRoot, info.fileName());
+        if (!isKept(backups, world)) {
+            wanted.append(world);
+            for (const WorldFile& one : filesOf(world))
+                bytes += one.file.size();
+            continue;
+        }
+        // It is there already. One made before a launch would go when the tests make newer ones, so it gets a name that stays.
+        const QFileInfo& newest = backups.first();
+        if (!isAutomatic(newest.fileName()))
+            continue;
+        const QString base = newest.absoluteFilePath().chopped(4);
+        if (!QFile::rename(newest.absoluteFilePath(), base + "-hunt.zip"))
+            wanted.append(world);
+    }
+    if (wanted.isEmpty())
+        return result;
+    // Said before the first minute is spent, not when the disk is full. A world hardly gets smaller in a zip.
+    FS::ensureFolderPathExists(backupsRoot(instanceRoot));
+    const QStorageInfo disk(backupsRoot(instanceRoot));
+    if (disk.isValid() && disk.isReady() && disk.bytesAvailable() < bytes) {
+        result.error = QObject::tr("A copy needs about %1, and %2 is free on that drive.")
+                           .arg(StringUtils::humanReadableFileSize(bytes), StringUtils::humanReadableFileSize(disk.bytesAvailable()));
+        return result;
+    }
+    for (int i = 0; i < wanted.size(); i++) {
+        if (next && !next(i + 1, static_cast<int>(wanted.size()))) {
+            result.stopped = true;
+            return result;
+        }
+        const QString name = QFileInfo(wanted.at(i)).fileName();
+        QString error;
+        if (!backupOneWorld(instanceRoot, wanted.at(i), KeepAll, &error, QStringLiteral("hunt"))) {
+            result.error = QObject::tr("%1: %2").arg(name, error);
+            return result;
+        }
+        result.copied++;
+        int seen = 0;
+        for (const QFileInfo& zip : listBackups(instanceRoot, name)) {
+            if (zip.fileName().endsWith("-hunt.zip") && ++seen > HuntCopies)
+                QFile::remove(zip.absoluteFilePath());
+        }
     }
     return result;
 }

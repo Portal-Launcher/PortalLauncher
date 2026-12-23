@@ -19,6 +19,7 @@ class Library;
 class Window;
 
 namespace Home {
+struct Session;
 class SessionRecorder;
 }
 
@@ -46,7 +47,8 @@ class StatsBackend : public QObject {
     Q_PROPERTY(QVariantMap list READ list NOTIFY listChanged)
 
    public:
-    StatsBackend(Library* library, QObject* parent);
+    // `player`: a Minecraft ID when only what this one played is counted, empty for every account of the launcher.
+    StatsBackend(Library* library, QObject* parent, const QString& player = {});
     ~StatsBackend() override;
     // The one of a window, made when a view first asks.
     static StatsBackend* of(Window* window);
@@ -62,6 +64,9 @@ class StatsBackend : public QObject {
     // `total` (what the instances' own counters say, from before the history began too), `recording` (false when
     // play time is not recorded for it) and the leaders of each chart.
     Q_INVOKABLE QVariantMap play(const QString& instanceId) const;
+    // The same views for one player alone: sessions by who played them, worlds by that player's own file in them. What nobody
+    // was noted for is in neither. Made when first asked for.
+    Q_INVOKABLE QObject* forPlayer(const QString& player);
     // Seconds played each of the last `days` days, oldest first: the small chart of a card or a row. Empty when the
     // instance was not played in that time.
     Q_INVOKABLE QVariantList recentDays(const QString& instanceId, int days = 28) const;
@@ -85,6 +90,9 @@ class StatsBackend : public QObject {
     // The instance's life beside the game: { launches: [{ at, seconds }], usualLaunch,
     // changes: [{ at, added, removed, updated }], modNames: { namespace: name } }, read with the worlds.
     Q_INVOKABLE QVariantMap life(const QString& instanceId) const;
+    // The advancements earned in an instance from one moment to another, oldest first, each once: [{ id, name, at }]. From
+    // what was read of it so far.
+    QVariantList earnedIn(const QString& instanceId, qint64 from, qint64 to) const;
     // A readable name for a block, item, mob or advancement id; `modNames` from life() names a mod's own namespace.
     Q_INVOKABLE QString nameOf(const QString& id) const;
     // Whether Portal counts servers in this version of Minecraft with this loader (StatsAgent::played).
@@ -127,8 +135,11 @@ class StatsBackend : public QObject {
     QList<const GameStats::Place*> scope(const QString& instanceId, const QString& placeKey) const;
     std::shared_ptr<const GameStats::Names> namesFor(const QString& instanceId) const;
     Home::SessionRecorder* recorder() const;
+    // The history, or one player's part of it.
+    QList<Home::Session> sessions() const;
 
     QPointer<Library> m_library;
+    const QString m_player;
     QThreadPool m_pool;
     QStringList m_queue;
     QString m_current;

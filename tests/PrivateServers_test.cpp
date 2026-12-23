@@ -9,6 +9,7 @@
 
 #include "PrivateServers.h"
 #include "minecraft/ServersDat.h"
+#include "minecraft/VisitServers.h"
 #include "minecraft/sync/SyncServerList.h"
 #include "portalsocial/ShareNotes.h"
 
@@ -318,6 +319,62 @@ class PrivateServersTest : public QObject {
         older = PortalSocial::ShareNotes::fromJson(older.toJson());
         QCOMPARE(older.privateSince(all, store), QStringLiteral("Home"));
         QCOMPARE(older.privateSince({}, store), QString());
+    }
+
+    // The way into a friend's world comes and goes, and everything else in the list stays as the game wrote it.
+    void aFriendsWorldIsInTheListForTheVisitOnly()
+    {
+        QTemporaryDir dir;
+        const QString list = dir.filePath("game/servers.dat");
+        QVERIFY(QDir().mkpath(dir.filePath("game")));
+        {
+            ServersDat::File file(list);
+            QCOMPARE(file.read(), ServersDat::File::State::Missing);
+            file.servers = { { "One", "one.example.com", "aWNvbg==", true }, { "Typed", "127.0.0.1:50000", {}, {}, true } };
+            QCOMPARE(file.write(), QString());
+        }
+        const QByteArray before = bytesOf(list);
+
+        Store hidden(dir.filePath("private-servers.json"));
+        const QString kept = dir.filePath("visit-servers.json");
+        {
+            VisitServers visits(kept, hidden);
+            QVERIFY(visits.put(list, "Anna's world", "127.0.0.1:50000"));
+            QCOMPARE(addressesIn(list), QStringList({ "127.0.0.1:50000", "one.example.com", "127.0.0.1:50000" }));
+            QVERIFY(visits.is("127.0.0.1:50000"));
+            QVERIFY(!visits.is("one.example.com"));
+            // it goes along with nothing
+            QVERIFY(hidden.hides("127.0.0.1:50000"));
+            // another visit takes the place of the one before
+            QVERIFY(visits.put(list, "Ben's world", "127.0.0.1:50001"));
+            QCOMPARE(addressesIn(list), QStringList({ "127.0.0.1:50001", "one.example.com", "127.0.0.1:50000" }));
+            QVERIFY(!hidden.contains("127.0.0.1:50000"));
+        }
+        // Portal ended in between: the next one still knows what it put where
+        VisitServers later(kept, hidden);
+        QVERIFY(later.is("127.0.0.1:50001"));
+        later.takeAll();
+        QCOMPARE(bytesOf(list), before);
+        QVERIFY(!later.is("127.0.0.1:50001"));
+        QVERIFY(!hidden.contains("127.0.0.1:50001"));
+        QVERIFY(!QFile::exists(kept));
+        later.take(list);
+        QCOMPARE(bytesOf(list), before);
+
+        // a list that is none is not touched, and nothing stays behind for it
+        const QString damaged = dir.filePath("game/damaged.dat");
+        put(damaged, "not a list");
+        QVERIFY(!later.put(damaged, "Anna's world", "127.0.0.1:50002"));
+        QCOMPARE(bytesOf(damaged), QByteArray("not a list"));
+        QVERIFY(!later.is("127.0.0.1:50002"));
+        QVERIFY(!hidden.contains("127.0.0.1:50002"));
+
+        // what a newer Portal wrote stays, and nothing new is put anywhere
+        put(kept, R"({"version":2,"places":[]})");
+        VisitServers older(kept, hidden);
+        QVERIFY(!older.put(list, "Anna's world", "127.0.0.1:50003"));
+        QCOMPARE(bytesOf(list), before);
+        QCOMPARE(bytesOf(kept), QByteArray(R"({"version":2,"places":[]})"));
     }
 };
 

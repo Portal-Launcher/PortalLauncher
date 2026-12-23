@@ -133,6 +133,10 @@ class MinecraftInstance : public BaseInstance {
     std::shared_ptr<RuntimeLaunch> runtimeLaunch() const { return m_runtimeLaunch; }
     /// The next launch starts with the game held at its window until it is released
     void requestWarmLaunch() { m_warmLaunchRequested = true; }
+    /// The next launch goes without the boost, whatever the settings say; for finding out whether it causes a crash
+    void requestPlainLaunch() { m_plainLaunchRequested = true; }
+    /// The last launch was one of those
+    bool ranPlain() const { return m_ranPlain; }
 
     //////  Game files //////
     /// How closely the next start looks at the files of the game, see GameFiles::depthFor
@@ -198,6 +202,8 @@ class MinecraftInstance : public BaseInstance {
     std::unique_ptr<WorldList> m_world_list;
     std::shared_ptr<RuntimeLaunch> m_runtimeLaunch;
     bool m_warmLaunchRequested = false;
+    bool m_plainLaunchRequested = false;
+    bool m_ranPlain = false;
     bool m_fullFileCheckRequested = false;
     int m_filesReplaced = 0;
 };

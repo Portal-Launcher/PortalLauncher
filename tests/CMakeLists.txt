@@ -125,6 +125,9 @@ ecm_add_test(InstanceBackend_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSI
 ecm_add_test(HomeSessions_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME HomeSessions)
 
+ecm_add_test(Evenings_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME Evenings)
+
 ecm_add_test(Lifetime_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME Lifetime)
 
@@ -204,6 +207,9 @@ if(Launcher_UI_DRIVER AND WIN32)
         set_tests_properties(ShellReliability PROPERTIES TIMEOUT 420 LABELS "shell")
     endif()
 endif()
+
+ecm_add_test(ArchiveSources_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME ArchiveSources)
 
 ecm_add_test(Reliability_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME Reliability)
@@ -335,6 +341,9 @@ ecm_add_test(Keeper_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}
 ecm_add_test(Shelf_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME Shelf)
 
+ecm_add_test(MakeWay_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME MakeWay)
+
 ecm_add_test(Connection_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME Connection)
 
@@ -354,6 +363,15 @@ target_compile_definitions(SettingsRank PRIVATE SETTINGS_QML_DIR="${CMAKE_SOURCE
 
 ecm_add_test(CrashRepair_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME CrashRepair)
+
+ecm_add_test(LogRuns_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME LogRuns)
+
+ecm_add_test(CrashBook_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME CrashBook)
+
+ecm_add_test(CrashTrace_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME CrashTrace)
 
 ecm_add_test(DiscoverFront_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME DiscoverFront)

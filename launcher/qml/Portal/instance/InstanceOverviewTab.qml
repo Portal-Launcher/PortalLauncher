@@ -3,6 +3,7 @@ import QtQuick.Templates as T
 import Portal
 import Portal.Backend
 import "../friends"
+import "../discover/reviews"
 import "../Format.js" as Format
 import "InstanceWords.js" as InstanceWords
 
@@ -43,6 +44,10 @@ Item {
     // After a crash: the last set that closed the game cleanly, and what going back would change.
     readonly property var lastGood: detail.health.lastGood
     readonly property var goodDiff: detail.health.lastGoodDiff
+    // It runs for somebody else: what is different there says more than any log.
+    readonly property var playsToo: detail.health.crash !== null && inst !== null && HelpDesk.revision >= 0 ? HelpDesk.playsToo(inst.instanceId) : ({})
+    readonly property string askText: !playsToo.name ? qsTr("Ask a friend")
+                                      : playsToo.same ? qsTr("Compare with %1, who plays this version").arg(playsToo.name) : qsTr("Compare with %1, who plays this pack").arg(playsToo.name)
     // What the launcher can do about the crash, best first. The first is the one the row offers.
     readonly property var crashWays: detail.health.crashActions
     readonly property string crashWay: crashWays.length > 0 ? crashWays[0].key : ""
@@ -86,6 +91,10 @@ Item {
     readonly property var testJob: tested && Crew.work.instanceId === inst.instanceId ? Crew.work : null
     readonly property bool testBusy: testJob !== null && ["looking", "getting", "checking"].indexOf(testJob.phase) >= 0
 
+    // What it came back from its archive without.
+    readonly property var missing: inst ? Storage.missingFiles[inst.instanceId] || [] : []
+    readonly property bool gettingMissing: missing.length > 0 && Storage.working[inst.instanceId] !== undefined
+
     // What friends' help changed here and can still be undone.
     readonly property var helped: inst && HelpDesk.revision >= 0 ? HelpDesk.changesIn(inst.instanceId) : []
 
@@ -94,6 +103,8 @@ Item {
         const keys = packProblems.map(p => p.problemId)
         for (const p of otherProblems)
             keys.push(p.problemId)
+        if (missing.length > 0)
+            keys.push("missing")
         // After what is wrong with this instance: signing in is the same for every one of them. With nothing else
         // wrong the first line says it, so it is a row only when that line gives way to the problems.
         if (signInNeeded && problems.length > 0)
@@ -297,7 +308,15 @@ Item {
                 }
             }
 
+            EveningLine {
+                width: parent.width
+                inst: tab.inst
+                // One question at a time, and a crash comes before all of them.
+                quiet: askMods.put || tab.detail.health.crash !== null
+            }
+
             InstanceAskMods {
+                id: askMods
                 width: parent.width
                 inst: tab.inst
                 reading: tab.detail.ready.content !== true || tab.detail.content.loading
@@ -324,9 +343,12 @@ Item {
                         required property var modelData
                         readonly property bool fixing: tab.detail.health.fixing === modelData.problemId
                         readonly property bool crashed: modelData.kind === "crash"
-                        // The working set is shown in full when going back to it is the thing to do; its own button is then the row's action.
-                        readonly property bool offersGoodSet: crashed && tab.crashWay === "goBack" && tab.goodDiff.length > 0
-                        readonly property string fixText: !crashed ? modelData.fixLabel : offersGoodSet || tab.crashWays.length === 0 ? "" : tab.crashWays[0].label
+                        // What changed since the last good game is shown under every crash. When going back is the thing to do, its
+                        // own button is the row's action.
+                        // Something was changed since: playing is what comes next, and the rest stays under Other ways.
+                        readonly property bool waiting: crashed && tab.detail.health.crash !== null && tab.detail.health.crash.waiting === true
+                        readonly property bool offersGoodSet: crashed && !waiting && tab.crashWay === "goBack" && tab.goodDiff.length > 0
+                        readonly property string fixText: !crashed ? modelData.fixLabel : waiting || offersGoodSet || tab.crashWays.length === 0 ? "" : tab.crashWays[0].label
                         // Get Java runs on the row itself: its progress in place of the detail, Cancel in place of the button.
                         readonly property var java: crashed && tab.crashWay === "getJava" ? tab.detail.health.javaFetch : ({})
                         readonly property bool fetchingJava: InstanceWords.javaFetching(java)
@@ -337,17 +359,18 @@ Item {
                         iconName: modelData.severity === "warning" ? "triangle-alert" : "circle-alert"
                         tone: modelData.severity === "warning" ? Theme.warning : Theme.danger
                         title: modelData.title
-                        detail: fetchingJava || javaFailed ? InstanceWords.javaFetchLine(java) : modelData.detail
+                        detail: fetchingJava || javaFailed ? InstanceWords.javaFetchLine(java)
+                                : crashed && fixing && tab.detail.health.fixStage.length > 0 ? tab.detail.health.fixStage : modelData.detail
                         actions: [
                             // The log is the crash's own action when the launcher has nothing to try, a small one beside a fix when it has.
                             IconButton {
-                                visible: problem.crashed && (problem.fixText.length > 0 || problem.offersGoodSet)
+                                visible: problem.crashed && (problem.fixText.length > 0 || problem.offersGoodSet || problem.waiting)
                                 iconName: "scroll-text"
                                 tip: qsTr("Open the log")
                                 onClicked: tab.host.openTab("logs")
                             },
                             Button {
-                                visible: problem.crashed && problem.fixText.length === 0 && !problem.offersGoodSet
+                                visible: problem.crashed && problem.fixText.length === 0 && !problem.offersGoodSet && !problem.waiting
                                 size: "sm"
                                 iconName: "scroll-text"
                                 text: qsTr("Open the log")
@@ -392,17 +415,17 @@ Item {
                             },
                             Button {
                                 objectName: "crashAskFriend"
-                                visible: problem.crashed && tab.crashWays.length <= 1 && HelpDesk.available
+                                visible: problem.crashed && !otherWays.visible && HelpDesk.available
                                 variant: "ghost"
                                 size: "sm"
-                                text: qsTr("Ask a friend")
+                                text: tab.askText
                                 onClicked: ShareFlow.askForHelp(tab.inst.instanceId)
                             },
                             // The rest, the same list the Logs tab has, without leaving the page.
                             Button {
                                 id: otherWays
                                 objectName: "crashOtherWays"
-                                visible: problem.crashed && tab.crashWays.length > 1
+                                visible: problem.crashed && tab.crashWays.length > (problem.waiting ? 0 : 1)
                                 variant: "ghost"
                                 size: "sm"
                                 text: qsTr("Other ways")
@@ -418,7 +441,7 @@ Item {
                                         width: 320
 
                                         Instantiator {
-                                            model: tab.crashWays.slice(1)
+                                            model: tab.crashWays.slice(problem.waiting ? 0 : 1)
                                             delegate: MenuItem {
                                                 required property var modelData
                                                 objectName: "overviewWay-" + modelData.key
@@ -431,9 +454,15 @@ Item {
                                             onObjectRemoved: (index, object) => ways.removeItem(object)
                                         }
                                         MenuItem {
+                                            objectName: "overviewWay-post"
+                                            text: qsTr("Write a post about it")
+                                            iconName: "message-square"
+                                            onTriggered: tab.host.openTab("logs", logs => logs.showPost())
+                                        }
+                                        MenuItem {
                                             objectName: "overviewWay-friend"
                                             visible: HelpDesk.available
-                                            text: qsTr("Ask a friend")
+                                            text: tab.askText
                                             iconName: "life-buoy"
                                             onTriggered: ShareFlow.askForHelp(tab.inst.instanceId)
                                         }
@@ -454,14 +483,16 @@ Item {
 
                         // Only built for the crash it belongs to.
                         Loader {
-                            active: problem.offersGoodSet
+                            active: problem.crashed && !problem.waiting && tab.goodDiff.length > 0
                             visible: active
                             width: parent.width
                             sourceComponent: InstanceGoodSet {
                                 objectName: "goodSet"
                                 snapshot: tab.lastGood
                                 diff: tab.goodDiff
+                                busy: problem.fixing || (tab.inst !== null && (tab.inst.running || tab.inst.launching))
                                 onGoBack: tab.host.goBackToGood(tab.lastGood)
+                                onPutBack: line => tab.host.putBack(tab.lastGood, line)
                             }
                         }
                     }
@@ -478,6 +509,39 @@ Item {
 
                     // Only under the instance's own problems; with nothing else wrong the first line says it. No
                     // button: the banner's Play button is the sign-in, and a second one here would only repeat it.
+                    InstanceAttentionRow {
+                        objectName: "missingFilesRow"
+                        visible: tab.missing.length > 0
+                        width: rows.width
+                        first: tab.rowKeys[0] === "missing"
+                        iconName: "triangle-alert"
+                        tone: Theme.warning
+                        title: qsTr("%Ln files are missing since it came back from its archive", "", tab.missing.length)
+                        detail: tab.gettingMissing ? qsTr("Looking for them on Modrinth and CurseForge")
+                              : tab.missing.length > 4 ? qsTr("%1 and %2 more. Portal looks for them again every time it starts.").arg(tab.missing.slice(0, 3).join(", ")).arg(tab.missing.length - 3)
+                              : qsTr("%1. Portal looks for them again every time it starts.").arg(tab.missing.join(", "))
+                        actions: [
+                            Button {
+                                objectName: "missingFilesGet"
+                                size: "sm"
+                                busy: tab.gettingMissing
+                                enabled: !tab.gameOpen
+                                tip: enabled ? "" : qsTr("Close the game first")
+                                text: qsTr("Try again")
+                                onClicked: Storage.getMissing(tab.inst.instanceId)
+                            },
+                            Button {
+                                objectName: "missingFilesForget"
+                                visible: !tab.gettingMissing
+                                size: "sm"
+                                variant: "ghost"
+                                text: qsTr("Do without them")
+                                tip: qsTr("Portal stops looking for them and asking before you play")
+                                onClicked: Storage.forgetMissing(tab.inst.instanceId)
+                            }
+                        ]
+                    }
+
                     InstanceAttentionRow {
                         objectName: "signInRow"
                         visible: tab.signInNeeded && tab.problems.length > 0
@@ -1021,6 +1085,48 @@ Item {
                     maximumLineCount: 3
                     lineHeight: 1.3
                 }
+                // How players rate it, and the player's own two thumbs. Not for a pack that only friends have.
+                Flow {
+                    id: packRating
+                    objectName: "packRating"
+                    readonly property var hit: packNotes.projectKey.length > 0 ? ({ id: packNotes.projectKey, type: "modpack" }) : null
+                    visible: hit !== null && (packMark.known || Reviews.thumbs)
+                    width: parent.width
+                    spacing: 14
+
+                    RatingMark {
+                        id: packMark
+                        height: 28
+                        hit: packRating.hit
+                        worded: true
+                    }
+                    RateButtons {
+                        id: packThumbs
+                        visible: Reviews.thumbs && hit !== null
+                        hit: packRating.hit
+                        roomy: packPanel.width >= 460
+                    }
+                }
+                // Right after the press, not every day after it.
+                RateWords {
+                    id: packWords
+                    property bool fresh: false
+                    visible: given && fresh
+                    width: parent.width
+                    hit: packRating.hit
+                    Connections {
+                        target: packThumbs
+                        function onSaid(answer) { packWords.fresh = answer > 0 }
+                    }
+                }
+                Label {
+                    visible: packRating.visible && Reviews.thumbs && packThumbs.wait.length > 0
+                    width: parent.width
+                    text: packThumbs.wait
+                    role: "small"
+                    color: Theme.textDim
+                    wrapMode: Text.WordWrap
+                }
                 Column {
                     visible: packNotes.state === "ready" || packNotes.state === "loading"
                     width: parent.width
@@ -1215,6 +1321,53 @@ Item {
                         value: qsTr("%1 s to the title screen").arg(facts.perf.startupSeconds)
                         detail: facts.perf.usualStartupSeconds > 0 ? qsTr("Usually %1 s").arg(facts.perf.usualStartupSeconds)
                                                                    : qsTr("Timed %1").arg(Format.agoInside(facts.perf.measuredAt))
+                        Label {
+                            objectName: "startupPart"
+                            visible: text.length > 0
+                            width: parent.width
+                            text: facts.perf.startupPart
+                            role: "small"
+                            color: Theme.textDim
+                            wrapMode: Text.WordWrap
+                        }
+                    }
+
+                    InstanceFactRow {
+                        id: howItRuns
+                        labelWidth: factRows.labels
+                        objectName: "runsStat"
+                        // The last few games, measured while they were played. Nothing to show until there is one.
+                        visible: tab.detail.has("performance") && facts.perf.games > 0
+                        width: parent.width
+                        label: qsTr("How it runs")
+                        value: qsTr("%1 frames a second, %2 in the slow moments").arg(facts.perf.averageFps).arg(facts.perf.lowFps)
+                        detail: {
+                            const freezes = facts.perf.freezes > 0 ? qsTr("%Ln freezes", "", facts.perf.freezes) : qsTr("no freezes")
+                            const games = facts.perf.games > 1 ? qsTr("The last %1 games, %2.").arg(facts.perf.games).arg(freezes) : qsTr("The last game, %1.").arg(freezes)
+                            return facts.perf.shift.length > 0 ? games + " " + facts.perf.shift : games
+                        }
+                        // Gone as soon as the game may take another amount: the next games say whether that did it.
+                        readonly property var advice: facts.perf.advice.to !== undefined && facts.perf.advice.from === facts.prefs.memoryMb ? facts.perf.advice : null
+
+                        Label {
+                            visible: howItRuns.advice !== null
+                            width: parent.width
+                            text: howItRuns.advice ? howItRuns.advice.text : ""
+                            role: "small"
+                            color: Theme.textMuted
+                            wrapMode: Text.WordWrap
+                        }
+                        Button {
+                            objectName: "runsMemory"
+                            visible: howItRuns.advice !== null
+                            size: "sm"
+                            text: howItRuns.advice ? qsTr("Give it %1").arg(tab.gigabytes(howItRuns.advice.to)) : ""
+                            onClicked: {
+                                const to = howItRuns.advice.to
+                                facts.prefs.memoryMb = to
+                                App.toast("success", qsTr("The game may take %1 from its next start").arg(tab.gigabytes(to)), "")
+                            }
+                        }
                     }
 
                     InstanceFactRow {

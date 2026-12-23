@@ -174,9 +174,33 @@ struct Choices {
     };
     QHash<QString, Reason> reasons;  // pin key -> why it is held
     QHash<QString, QString> skips;   // pin key -> the version id passed over
+    // A version that was taken back after a crash. It is among the skips too; this says why, and stays when a newer
+    // one is out.
+    struct Crash {
+        QString versionId;
+        QString version;
+        qint64 when = 0;
+        // How many were taken back at once: with more than one, nobody knows which of them it was.
+        int of = 1;
+        bool operator==(const Crash&) const = default;
+    };
+    QHash<QString, Crash> crashes;  // pin key -> the last version that went out after a crash
     static Choices parse(const QByteArray& json);
     QByteArray write() const;
 };
+
+// A version that left when somebody went back to an older one.
+struct WentOut {
+    QString key;
+    QString versionId;
+    QString version;
+    QString fileName;
+    // When it came, 0 when nobody knows.
+    qint64 came = 0;
+};
+// Leaves those versions out from now on, because the game crashed with them. The mod the crash names is the only one
+// that is marked when it is among them. What came after the crash had no part in it. Says how many were marked.
+int leaveOutAfterCrash(Choices& choices, const QList<WentOut>& out, const QString& culprit, qint64 crashed);
 
 // Pins and choices are kept by site and project ("modrinth:AANobbMI").
 QString pinKey(const QString& key);

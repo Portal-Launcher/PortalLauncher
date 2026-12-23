@@ -927,6 +927,24 @@ class KeeperTest : public QObject {
         QCOMPARE(service.worlds[id].saves.size(), 1);
     }
 
+    // Nothing is shared here: friends can ask at once, and which world it is comes a moment later, for its own guests.
+    void anOrdinaryWorldIsKnownByItsFolder()
+    {
+        FakeService service;
+        Pc ann(&service, kAnn);
+        const QString world = ann.ordinary();
+        QTRY_VERIFY_WITH_TIMEOUT(ann.keeper->openIn("pack").known, kWait);
+        ann.lock = std::make_unique<WorldSpace::WorldHold>(world);
+        QVERIFY(ann.lock->held());
+        ann.host->running = true;
+        ann.keeper->worldEntered("pack");
+        QVERIFY(ann.keeper->openIn("pack").known);
+        QTRY_COMPARE_WITH_TIMEOUT(ann.keeper->openIn("pack").folder, QFileInfo(world).fileName(), kWait);
+        QCOMPARE(ann.keeper->openIn("pack").world, QString());
+        ann.keeper->worldLeft("pack");
+        QCOMPARE(ann.keeper->openIn("pack").folder, QString());
+    }
+
     void whichWorldIsOpenCantBeSeen()
     {
         FakeService service;

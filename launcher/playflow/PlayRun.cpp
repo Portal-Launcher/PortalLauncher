@@ -120,6 +120,22 @@ void PlayRun::next()
             });
             return;
         }
+        if (what == QLatin1String("missingFiles")) {
+            choices.append(choice(QStringLiteral("go"), tr("Play anyway"), QStringLiteral("secondary")));
+            choices.append(choice(stop.fix, stop.fixLabel, QStringLiteral("primary")));
+            ask(what, stop.title, stop.detail, {}, choices, [this](const QString& key) {
+                if (key == QLatin1String("missingFiles")) {
+                    finish(QStringLiteral("cancelled"));
+                    emit missingFilesWanted();
+                    return;
+                }
+                if (key != QLatin1String("go"))
+                    return finish(QStringLiteral("cancelled"));
+                m_answered.insert(QStringLiteral("missingFiles"));
+                next();
+            });
+            return;
+        }
         if (what == QLatin1String("memory")) {
             choices.append(choice(stop.fix, stop.fixLabel, QStringLiteral("secondary"), true));
             choices.append(choice(QStringLiteral("go"), tr("Play anyway"), QStringLiteral("primary")));

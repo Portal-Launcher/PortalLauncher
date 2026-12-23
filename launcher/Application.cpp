@@ -65,6 +65,7 @@
 #include "ui/InstanceWindow.h"
 #include "ui/MainWindow.h"
 #include <QQuickWindow>
+#include "ui/shell/CrashWatch.h"
 #include "ui/shell/ShellWindow.h"
 #include "ui/shell/SettingsBackend.h"
 #include "ui/shell/TogetherBackend.h"
@@ -86,6 +87,7 @@
 #include "portalaccount/Service.h"
 #include "portalaccount/PlayStats.h"
 #include "portalaccount/Worlds.h"
+#include "portalsocial/PackState.h"
 #include "modplatform/ManagedPackUpdateTask.h"
 #include "modplatform/modrinth/shared/ModrinthSharedPublishTask.h"
 #include "modplatform/modrinth/shared/ModrinthSharedSyncTask.h"
@@ -159,6 +161,7 @@
 #include "InstanceList.h"
 
 #include <minecraft/auth/AccountList.h>
+#include "evenings/EveningKeeper.h"
 #include "home/HomeRecorder.h"
 #include "icons/IconList.h"
 #include "net/HttpMetaCache.h"
@@ -1318,6 +1321,8 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         m_settings->registerSetting("WorldHosting", "ask");
         // Friends who were let into it are told which mods it runs, by file name, so their launcher can get the same ones.
         m_settings->registerSetting("TellFriendsMods", true);
+        // Friends see the public server being played on and can go there too.
+        m_settings->registerSetting("FriendsFollowServers", false);
 
         // Update channel: also offer GitHub pre-releases when set
         m_settings->registerSetting("UpdaterBetaChannel", false);
@@ -1897,6 +1902,8 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
     }
     // Before any game can start, and with or without a window: it counts the time played.
     Portal::Home::SessionRecorder::ensure();
+    // Beside it: where each of those evenings was, and with whom.
+    Portal::Evenings::EveningKeeper::get()->begin();
     StartupGuard::stage("opening its window");
     performMainStartupAction();
 }
@@ -2613,7 +2620,13 @@ LaunchController* Application::startController(MinecraftInstance* instance,
         ModrinthFriends::get()->setPlaying(instance->name());
     }
     if (PortalAccount::Service::available()) {
-        PortalAccount::Service::get()->startedPlaying(instance->id(), PortalAccount::gameOf(instance));
+        PortalAccount::Worlds::get()->gameStarting(instance);
+        PortalAccount::Game seen = PortalAccount::gameOf(instance);
+        if (const auto shared = ModrinthShared::Attachment::load(instance->instanceRoot()))
+            seen.mark = PortalSocial::sharedMark(shared->id, PortalAccount::Service::get()->id());
+        PortalAccount::Service::get()->startedPlaying(instance->id(), seen);
+        connect(PortalAccount::PlayStats::get(), &PortalAccount::PlayStats::onServer, PortalAccount::Service::get(), &PortalAccount::Service::onServer,
+                Qt::UniqueConnection);
         PortalAccount::PlayStats::get()->started(instance->id(), PortalAccount::gameOf(instance), instance->gameRoot());
         // The session counts from when the game itself is up, not from the downloads before it.
         connect(instance, &BaseInstance::minecraftRunningChanged, PortalAccount::PlayStats::get(), &PortalAccount::PlayStats::gameChanged, Qt::UniqueConnection);
@@ -2695,10 +2708,13 @@ void Application::subRunningInstance(const QString& stoppedId, const QString& st
     if (PortalAccount::Service::available()) {
         const BaseInstance* stopped = m_instances ? m_instances->getInstanceById(stoppedId) : nullptr;
         PortalAccount::Keeper::get()->gameStopped(stoppedId, stopped && stopped->hasCrashed());
-        PortalAccount::Worlds::get()->gameStopped(stoppedId);
+        PortalAccount::Worlds::get()->gameStopped(stoppedId, stopped && stopped->hasCrashed());
         PortalAccount::Service::get()->stoppedPlaying(stoppedId);
         PortalAccount::PlayStats::get()->stopped(stoppedId, stopped && stopped->hasCrashed(), stoppedAt);
     }
+    // How it went is read here and not on the instance's page: nobody has to have that open.
+    if (m_instances)
+        Portal::CrashWatch::get()->gameOver(m_instances->getInstanceById(stoppedId));
     if (m_runningInstances == 0) {
         emit updateAllowedChanged(true);
         // This can run during shutdown; do not resurrect the friends

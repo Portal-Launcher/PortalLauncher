@@ -43,35 +43,36 @@ T.Popup {
     readonly property bool canUpdate: available("settings") && (Settings.has.updates === true || SourceUpdate.offered)
 
     readonly property var commands: [
-        { title: qsTr("New instance"), hint: qsTr("Create from scratch"), icon: "plus", keys: "Ctrl N", more: "add make", run: () => commander.newInstanceRequested() },
-        { title: qsTr("Browse modpacks"), hint: qsTr("Modrinth and CurseForge"), icon: "compass", keys: "", more: "install pack discover", run: () => available("discover") ? commander.navigate("discover", { type: "modpack" }) : App.openLegacy("browse") },
-        { title: qsTr("Browse mods"), hint: qsTr("Modrinth and CurseForge"), icon: "puzzle", keys: "", more: "install discover", shown: available("discover"), run: () => commander.navigate("discover", { type: "mod" }) },
-        { title: qsTr("Favorites"), hint: qsTr("What you starred, in Discover"), icon: "star", keys: "", more: "favourites starred bookmarks lists every instance", shown: available("discover"), run: () => commander.navigate("discover", { type: "favorites" }) },
-        { title: qsTr("Import a file or link"), hint: qsTr(".mrpack, .zip, share code"), icon: "download", keys: "", more: "add open url curseforge modrinth mrpack zip", run: () => commander.importRequested() },
-        { title: qsTr("Import from another launcher"), hint: qsTr("Prism, MultiMC, CurseForge, Modrinth and more"), icon: "arrow-right-left", keys: "", more: "import migrate copy", run: () => available("onboarding") ? Setup.begin("import") : App.openLegacy("launchers") },
-        { title: qsTr("Manage accounts"), hint: qsTr("Sign in, switch or remove"), icon: "user-round", keys: "", more: "microsoft login profile", run: () => commander.accountsRequested() },
-        { title: qsTr("Your profile"), hint: qsTr("What friends and others see of you"), icon: "user-round", keys: "", more: "me badge hours lifetime capes names followers", shown: People.available, run: () => People.open(People.myId, People.myName) },
-        { title: qsTr("Find a player"), hint: qsTr("Any Minecraft name: their skin, cape and profile"), icon: "search", keys: "", more: "look up lookup somebody username profile skin friend follow", run: () => People.findPlayer() },
-        { title: qsTr("Badges"), hint: qsTr("Every badge, and which of yours you show"), icon: "award", keys: "", more: "profile staff early supporter earn", run: () => People.showBadges() },
-        { title: qsTr("Add a friend"), hint: Friends.source === "portal" ? qsTr("By their Minecraft name") : qsTr("By their Modrinth name"), icon: "user-round-plus", keys: "", more: "invite request", shown: available("friends"), run: () => commander.navigate("friends", { add: true }) },
-        { title: qsTr("Join a friend's shared pack"), hint: qsTr("Paste the invite link they sent"), icon: "users", keys: "", more: "code invite link", shown: available("friends"), run: () => commander.navigate("friends", { invite: true }) },
-        { title: qsTr("Change skin"), hint: qsTr("Open the wardrobe"), icon: "shirt", keys: available("wardrobe") ? "Ctrl 4" : "", more: "cape outfit", run: () => available("wardrobe") ? commander.navigate("wardrobe", {}) : App.openLegacy("skins") },
-        { title: Theme.dark ? qsTr("Switch to light appearance") : qsTr("Switch to dark appearance"), hint: "", icon: Theme.dark ? "sun" : "moon", keys: "", more: "theme mode look", run: () => Theme.dark = !Theme.dark },
-        { title: Theme.reduceMotion ? qsTr("Turn motion back on") : qsTr("Reduce motion"), hint: qsTr("Animations in Portal"), icon: "zap", keys: "", more: "animation accessibility", shown: available("settings"), run: () => Settings.reduceMotion = !Settings.reduceMotion },
-        { title: qsTr("Fold or unfold the sidebar"), hint: "", icon: "panel-left-close", keys: "Ctrl B", more: "collapse expand hide navigation", run: () => commander.sidebarToggled() },
-        { title: qsTr("Go back"), hint: "", icon: "arrow-left", keys: "Alt Left", more: "previous page history", run: () => commander.backRequested() },
-        { title: qsTr("Open the instances folder"), hint: "", icon: "folder-open", keys: "", more: "explorer files directory", run: () => App.openLegacy("instancesFolder") },
-        { title: qsTr("Open the logs folder"), hint: qsTr("Portal's own logs"), icon: "folder-open", keys: "", more: "explorer files directory launcher log", run: () => App.openLegacy("logsFolder") },
-        { title: qsTr("Check for a newer Portal"), hint: qsTr("In Settings, General"), icon: "refresh-cw", keys: "", more: "update launcher version upgrade", shown: canUpdate, run: () => commander.navigate("settings", { query: qsTr("Check for") }) },
-        { title: qsTr("Check the connection"), hint: qsTr("Find out why a download or a sign-in fails"), icon: "wifi", keys: "", more: "internet network offline test diagnose dns proxy slow", shown: available("settings"), run: () => { Connection.check(); commander.navigate("settings", { section: "network" }) } },
-        { title: qsTr("Free up disk space"), hint: qsTr("Storage, in Settings"), icon: "hard-drive", keys: "", more: "clean cache reclaim delete size", shown: available("settings"), run: () => commander.navigate("settings", { section: "storage" }) },
-        { title: Settings.advanced ? qsTr("Hide advanced settings") : qsTr("Show advanced settings"), hint: qsTr("The options a guide or a pack author may ask for"), icon: "wrench", keys: "", more: "expert developer", run: () => Settings.advanced = !Settings.advanced },
-        { title: qsTr("Portal help"), hint: qsTr("Guides and answers on portallauncher.com"), icon: "book-open", keys: "", more: "help guide guides documentation docs wiki how faq support", run: () => App.openExternal(App.helpUrl()) },
-        { title: qsTr("Report a problem"), hint: qsTr("Opens the issue tracker in your browser"), icon: "bug", keys: "", more: "bug feedback issue github", run: () => App.openLegacy("reportBug") },
-        { title: qsTr("Ask in Portal's Discord"), hint: qsTr("Quick questions and people to play with"), icon: "message-circle", keys: "", more: "discord community chat server help support question friends", shown: App.discordUrl.length > 0, run: () => App.openExternal(App.discordUrl) },
-        { title: qsTr("About Portal"), hint: qsTr("Version and credits"), icon: "info", keys: "", more: "license", shown: available("settings"), run: () => commander.navigate("settings", { section: "about" }) },
-        { title: qsTr("Run first-time setup again"), hint: qsTr("Sign in, import instances, appearance"), icon: "sparkles", keys: "", more: "onboarding wizard", run: () => Setup.begin("fresh") },
-        { title: qsTr("Show the welcome screen again"), hint: qsTr("What changed in the new Portal"), icon: "door-open", keys: "", more: "intro", run: () => Setup.begin("returning") }
+        { title: qsTr("New instance"), hint: qsTr("Create from scratch"), icon: "plus", keys: "Ctrl N", more: qsTr("add make", "search words, never shown; any number of them"), run: () => commander.newInstanceRequested() },
+        { title: qsTr("Browse modpacks"), hint: qsTr("Modrinth and CurseForge"), icon: "compass", keys: "", more: qsTr("install pack discover", "search words, never shown; any number of them"), run: () => available("discover") ? commander.navigate("discover", { type: "modpack" }) : App.openLegacy("browse") },
+        { title: qsTr("Browse mods"), hint: qsTr("Modrinth and CurseForge"), icon: "puzzle", keys: "", more: qsTr("install discover", "search words, never shown; any number of them"), shown: available("discover"), run: () => commander.navigate("discover", { type: "mod" }) },
+        { title: qsTr("Favorites"), hint: qsTr("What you starred, in Discover"), icon: "star", keys: "", more: qsTr("favourites starred bookmarks lists every instance", "search words, never shown; any number of them"), shown: available("discover"), run: () => commander.navigate("discover", { type: "favorites" }) },
+        { title: qsTr("Import a file or link"), hint: qsTr(".mrpack, .zip, share code"), icon: "download", keys: "", more: qsTr("add open url curseforge modrinth mrpack zip", "search words, never shown; any number of them"), run: () => commander.importRequested() },
+        { title: qsTr("Import from another launcher"), hint: qsTr("Prism, MultiMC, CurseForge, Modrinth and more"), icon: "arrow-right-left", keys: "", more: qsTr("import migrate copy", "search words, never shown; any number of them"), run: () => available("onboarding") ? Setup.begin("import") : App.openLegacy("launchers") },
+        { title: qsTr("Manage accounts"), hint: qsTr("Sign in, switch or remove"), icon: "user-round", keys: "", more: qsTr("microsoft login profile", "search words, never shown; any number of them"), run: () => commander.accountsRequested() },
+        { title: qsTr("Your profile"), hint: qsTr("What friends and others see of you"), icon: "user-round", keys: "", more: qsTr("me badge hours lifetime capes names followers", "search words, never shown; any number of them"), shown: People.available, run: () => People.open(People.myId, People.myName) },
+        { title: qsTr("Find a player"), hint: qsTr("Any Minecraft name: their skin, cape and profile"), icon: "search", keys: "", more: qsTr("look up lookup somebody username profile skin friend follow", "search words, never shown; any number of them"), run: () => People.findPlayer() },
+        { title: qsTr("Badges"), hint: qsTr("Every badge, and which of yours you show"), icon: "award", keys: "", more: qsTr("profile staff early supporter earn", "search words, never shown; any number of them"), run: () => People.showBadges() },
+        { title: qsTr("Add a friend"), hint: Friends.source === "portal" ? qsTr("By their Minecraft name") : qsTr("By their Modrinth name"), icon: "user-round-plus", keys: "", more: qsTr("invite request", "search words, never shown; any number of them"), shown: available("friends"), run: () => commander.navigate("friends", { add: true }) },
+        { title: qsTr("Join a friend's shared pack"), hint: qsTr("Paste the invite link they sent"), icon: "users", keys: "", more: qsTr("code invite link", "search words, never shown; any number of them"), shown: available("friends"), run: () => commander.navigate("friends", { invite: true }) },
+        { title: qsTr("Change skin"), hint: qsTr("Open the wardrobe"), icon: "shirt", keys: available("wardrobe") ? "Ctrl 4" : "", more: qsTr("cape outfit", "search words, never shown; any number of them"), run: () => available("wardrobe") ? commander.navigate("wardrobe", {}) : App.openLegacy("skins") },
+        { title: Theme.dark ? qsTr("Switch to light appearance") : qsTr("Switch to dark appearance"), hint: "", icon: Theme.dark ? "sun" : "moon", keys: "", more: qsTr("theme mode look", "search words, never shown; any number of them"), run: () => Theme.dark = !Theme.dark },
+        { title: Theme.reduceMotion ? qsTr("Turn motion back on") : qsTr("Reduce motion"), hint: qsTr("Animations in Portal"), icon: "zap", keys: "", more: qsTr("animation accessibility", "search words, never shown; any number of them"), shown: available("settings"), run: () => Settings.reduceMotion = !Settings.reduceMotion },
+        { title: qsTr("Fold or unfold the sidebar"), hint: "", icon: "panel-left-close", keys: "Ctrl B", more: qsTr("collapse expand hide navigation", "search words, never shown; any number of them"), run: () => commander.sidebarToggled() },
+        { title: qsTr("Go back"), hint: "", icon: "arrow-left", keys: "Alt Left", more: qsTr("previous page history", "search words, never shown; any number of them"), run: () => commander.backRequested() },
+        { title: qsTr("Open the instances folder"), hint: "", icon: "folder-open", keys: "", more: qsTr("explorer files directory", "search words, never shown; any number of them"), run: () => App.openLegacy("instancesFolder") },
+        { title: qsTr("Open the logs folder"), hint: qsTr("Portal's own logs"), icon: "folder-open", keys: "", more: qsTr("explorer files directory launcher log", "search words, never shown; any number of them"), run: () => App.openLegacy("logsFolder") },
+        { title: qsTr("Check for a newer Portal"), hint: qsTr("In Settings, General"), icon: "refresh-cw", keys: "", more: qsTr("update launcher version upgrade", "search words, never shown; any number of them"), shown: canUpdate, run: () => commander.navigate("settings", { query: qsTr("Check for") }) },
+        { title: qsTr("What's new in Portal"), hint: qsTr("What the last versions brought"), icon: "sparkles", keys: "", more: qsTr("changelog release notes changes features version", "search words, never shown; any number of them"), run: () => PortalUpdate.showNews() },
+        { title: qsTr("Check the connection"), hint: qsTr("Find out why a download or a sign-in fails"), icon: "wifi", keys: "", more: qsTr("internet network offline test diagnose dns proxy slow", "search words, never shown; any number of them"), shown: available("settings"), run: () => { Connection.check(); commander.navigate("settings", { section: "network" }) } },
+        { title: qsTr("Free up disk space"), hint: qsTr("Storage, in Settings"), icon: "hard-drive", keys: "", more: qsTr("clean cache reclaim delete size", "search words, never shown; any number of them"), shown: available("settings"), run: () => commander.navigate("settings", { section: "storage" }) },
+        { title: Settings.advanced ? qsTr("Hide advanced settings") : qsTr("Show advanced settings"), hint: qsTr("The options a guide or a pack author may ask for"), icon: "wrench", keys: "", more: qsTr("expert developer", "search words, never shown; any number of them"), run: () => Settings.advanced = !Settings.advanced },
+        { title: qsTr("Portal help"), hint: qsTr("Guides and answers on portallauncher.com"), icon: "book-open", keys: "", more: qsTr("help guide guides documentation docs wiki how faq support", "search words, never shown; any number of them"), run: () => App.openExternal(App.helpUrl()) },
+        { title: qsTr("Report a problem"), hint: qsTr("Opens the issue tracker in your browser"), icon: "bug", keys: "", more: qsTr("bug feedback issue github", "search words, never shown; any number of them"), run: () => App.openLegacy("reportBug") },
+        { title: qsTr("Ask in Portal's Discord"), hint: qsTr("Quick questions and people to play with"), icon: "message-circle", keys: "", more: qsTr("discord community chat server help support question friends", "search words, never shown; any number of them"), shown: App.discordUrl.length > 0, run: () => App.openExternal(App.discordUrl) },
+        { title: qsTr("About Portal"), hint: qsTr("Version and credits"), icon: "info", keys: "", more: qsTr("license", "search words, never shown; any number of them"), shown: available("settings"), run: () => commander.navigate("settings", { section: "about" }) },
+        { title: qsTr("Run first-time setup again"), hint: qsTr("Sign in, import instances, appearance"), icon: "sparkles", keys: "", more: qsTr("onboarding wizard", "search words, never shown; any number of them"), run: () => Setup.begin("fresh") },
+        { title: qsTr("Show the welcome screen again"), hint: qsTr("What changed in the new Portal"), icon: "door-open", keys: "", more: qsTr("intro", "search words, never shown; any number of them"), run: () => Setup.begin("returning") }
     ].filter(c => c.shown !== false)
 
     // What can be done with an instance, asked for by the word for it and the instance's name: "export atm",
@@ -133,6 +134,8 @@ T.Popup {
     // The same for what is searched on every key: made when the commands change, not per key.
     readonly property var commandHay: commands.map(c => c.title.toLowerCase())
     readonly property var commandMore: commands.map(c => (c.hint + " " + c.more).toLowerCase())
+    // What friends are looked for by: the name given to them here, their own, Minecraft's and their labels.
+    readonly property var friendHay: Friends.all.map(f => [f.nick || "", f.name, f.minecraftName || ""].filter((n, i, all) => n.length > 0 && all.indexOf(n) === i).join(" ").toLowerCase())
     readonly property var pageHay: pageEntries.map(p => p.title.toLowerCase())
 
     // What Enter does on each kind of result, said beside the row that has the keyboard.
@@ -144,6 +147,11 @@ T.Popup {
     // Pages without a backend yet (App.pages) are not offered here.
     function available(page) {
         return App.pages.indexOf(page) >= 0
+    }
+
+    // An ID as the list of players keeps it.
+    function dashed(id) {
+        return id.replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, "$1-$2-$3-$4-$5")
     }
 
     // How well `hay` answers the words typed, or -1 when a word is not in it at all.
@@ -312,6 +320,7 @@ T.Popup {
             const worlds = []
             const servers = []
             const mods = []
+            const packs = []
             for (const hit of Palette.find(text, 5)) {
                 const inst = Library.byId(hit.instanceId)
                 if (!inst)
@@ -332,11 +341,14 @@ T.Popup {
                     })
                 } else {
                     // A notch under an instance, a page or an action of the same name: a word like
-                    // "create" is more often one of those.
-                    mods.push({
-                        s: s - 8, title: hit.name, hint: hit.off ? qsTr("switched off, in %1").arg(hit.instanceName) : qsTr("in %1").arg(hit.instanceName),
-                        icon: "package", image: "", keys: "", verb: verbOpen, altVerb: "",
-                        run: () => commander.navigate("instance", { id: hit.instanceId, tab: "content" }),
+                    // "create" is more often one of those. It opens where it was played last, at itself.
+                    const mod = hit.kind === "mod"
+                    const kindOf = mod ? "" : hit.kind === "shaderpack" ? qsTr("Shader") : qsTr("Resource pack")
+                    const where = hit.instances > 1 ? qsTr("in %1 and %Ln more", "", hit.instances - 1).arg(hit.instanceName) : hit.off ? qsTr("switched off, in %1").arg(hit.instanceName) : qsTr("in %1").arg(hit.instanceName);
+                    (mod ? mods : packs).push({
+                        s: s - 8, title: hit.name, hint: mod ? where : kindOf + ", " + where,
+                        icon: mod ? "package" : hit.kind === "shaderpack" ? "sun" : "image", image: "", keys: "", verb: verbOpen, altVerb: "",
+                        run: () => commander.navigate("instance", { id: hit.instanceId, tab: "content", find: { kind: hit.kind, text: hit.name } }),
                         alt: null
                     })
                 }
@@ -344,6 +356,18 @@ T.Popup {
             add(1, qsTr("Worlds"), 4, worlds)
             add(2, qsTr("Servers"), 4, servers)
             add(6, qsTr("Mods"), 5, mods)
+            add(6, qsTr("Packs and shaders"), 4, packs)
+        }
+
+        // Outfits: Enter puts one on.
+        if (typed && available("wardrobe") && Wardrobe) {
+            const worn = Wardrobe.currentOutfitId
+            add(7, qsTr("Outfits"), 3, (Wardrobe.outfits || []).map(o => ({ s: rank(o.name.toLowerCase(), words) - 6, o: o })).filter(e => e.s >= -6).map(e => ({
+                s: e.s, title: e.o.name, hint: e.o.outfitId === worn ? qsTr("Outfit, you wear it") : qsTr("Outfit"), icon: "shirt", image: "", keys: "",
+                verb: e.o.outfitId === worn ? verbOpen : qsTr("Wear"), altVerb: e.o.outfitId === worn ? "" : qsTr("Open the wardrobe"),
+                run: () => e.o.outfitId === worn ? commander.navigate("wardrobe", {}) : Wardrobe.wearOutfit(e.o.outfitId),
+                alt: e.o.outfitId === worn ? null : () => commander.navigate("wardrobe", {})
+            })))
         }
 
         // What was starred, by name or the name it had before a rename: its page, or the Favorites place.
@@ -430,22 +454,46 @@ T.Popup {
         if (typed && available("settings"))
             add(5, qsTr("Settings"), 6, settingRows(false))
 
+        // The guides, for a question. A single short word is rarely one, and names a thing in Portal first.
+        if (typed && Guides.revision >= 0 && text.length >= 3) {
+            const guides = Guides.find(text, 3)
+            add(6, qsTr("Guides"), 3, guides.map(g => ({
+                s: Math.min(g.score, 100) - 8, title: g.part.length > 0 ? g.part : g.title,
+                hint: !Connection.offline ? (g.part.length > 0 ? g.title : g.answer) : qsTr("Opens in your browser, and needs the internet"),
+                icon: "book-open", image: "", keys: "", verb: verbOpen, altVerb: "", run: () => Guides.open(g.slug, g.at), alt: null
+            })))
+        }
+
         if (typed && available("friends")) {
             const rows = []
-            for (const f of Friends.all) {
-                const s = rank(f.name.toLowerCase(), words)
+            for (let fi = 0; fi < Friends.all.length; fi++) {
+                const f = Friends.all[fi]
+                const s = rank(friendHay[fi] || "", words, (f.labels || []).join(" ").toLowerCase())
                 if (s < 0)
                     continue
+                const shown = f.nick || f.name
+                // A friend on Portal has a profile; one from Modrinth is found in the list.
+                const profile = () => People.available && Friends.source === "portal" ? People.open(f.userId, f.name) : commander.navigate("friends", { userId: f.userId })
+                const world = (f.world || "").length > 0 && Friends.canJoin(f)
+                const pack = f.presence === "playing" && !f.instanceId && f.publicPack ? f.publicPack : ""
                 rows.push({
-                    s: s, title: f.name,
-                    hint: f.presence === "playing" ? qsTr("Playing now") : f.presence === "offline" ? qsTr("Offline") : qsTr("Online"),
-                    icon: "user-round", image: f.avatar, keys: "", verb: verbOpen, altVerb: "",
-                    // A friend on Portal has a profile; one from Modrinth is found in the list.
-                    run: () => People.available && Friends.source === "portal" ? People.open(f.userId, f.name) : commander.navigate("friends", { userId: f.userId }), alt: null
+                    s: s, title: shown,
+                    hint: (shown !== f.name ? f.name + ", " : "") + (world ? qsTr("Their world is open to you") : f.presence === "playing" ? (f.playing ? qsTr("Playing %1").arg(f.playing) : qsTr("Playing now")) : f.presence === "offline" ? qsTr("Offline") : qsTr("Online")),
+                    icon: "user-round", image: f.avatar, keys: "", verb: world ? qsTr("Join") : verbOpen, altVerb: world ? qsTr("Show their profile") : pack ? qsTr("See the pack they play") : "",
+                    run: world ? () => Friends.join(f.userId) : profile, alt: world ? profile : pack ? () => Together.openPack({ pack: pack }) : null
                 })
             }
             add(7, qsTr("Friends"), 4, rows)
         }
+
+        // Others this PC knows: met in a game, also by the name they had then, or followed. From three letters on.
+        const met = typed && People.available && text.length >= 3 && words.length === 1
+            ? People.known(text, 8).filter(p => !Friends.all.some(f => String(f.userId).replace(/-/g, "") === p.id) && !Friends.hidesPlayer(dashed(p.id))).slice(0, 4) : []
+        add(8, qsTr("Players"), 4, met.map((p, i) => ({
+            s: Math.max(0, rank(p.name.toLowerCase(), words, p.was.toLowerCase())) - 10 - i, title: p.name,
+            hint: p.was.length > 0 ? qsTr("Was called %1, played with you %2").arg(p.was).arg(Format.agoInside(p.met)) : p.follows ? qsTr("You follow them") : qsTr("Played with you %1").arg(Format.agoInside(p.met)),
+            icon: "user-round", image: "", keys: "", verb: verbOpen, altVerb: "", run: () => People.open(p.id, p.name), alt: null
+        })))
 
         // A slip of one letter is forgiven only when nothing at all was found as typed: "folers"
         // has no other reading, but "cozy" with a cozy modpack in the library is not "copy".
@@ -460,7 +508,7 @@ T.Popup {
                        run: () => WayIn.act(text, o.key), alt: null }))
         // One word that could be a player's name: found when it is chosen, never while it is typed. "Basalt_Bee" is also
         // what a share code looks like, so both are offered, and what comes first is how it got here: codes are pasted.
-        const player = typed && /^[A-Za-z0-9_]{3,16}$/.test(text.trim()) && !Friends.all.some(f => f.name.toLowerCase() === text.trim().toLowerCase())
+        const player = typed && /^[A-Za-z0-9_]{3,16}$/.test(text.trim()) && ![...Friends.all, ...met].some(f => f.name.toLowerCase() === text.trim().toLowerCase())
         const wayInLast = player && !pasted
         if (!wayInLast)
             offered.forEach(o => out.push(o))

@@ -1,12 +1,11 @@
 import QtQuick
 import Portal
 import Portal.Backend
-import "InstanceWords.js" as InstanceWords
 import "../discover/reviews"
 import "../discover"
 
-// After an evening of playing, about two things and never the whole list: the pack, and mods they chose themselves and
-// have not rated. It leaves by itself when both are answered. The first answer or "Not now" keeps it away until the game was played on
+// After an evening of playing, about two things and never the whole list: mods they chose themselves and have not rated.
+// The pack has its own two thumbs on this page. It leaves by itself when both are answered. The first answer or "Not now" keeps it away until the game was played on
 // another day, a week later at the earliest.
 Panel {
     id: ask
@@ -26,19 +25,15 @@ Panel {
 
     function waits() { return Library.pref("asked." + inst.instanceId, 0) }
     function choose() {
-        if (put || !inst || playing || reading || !Reviews.thumbs || !(inst.lastPlayed > Date.now() - day * 1.5) || waits() > Date.now() - 7 * day)
+        if (put || !inst || playing || reading || !Reviews.thumbs || !(inst.lastPlayed > Date.now() - day * 1.5) || waits() > Date.now() - 7 * day || !Library.mayAsk("mods." + inst.instanceId))
             return
         const fits = hit => !(Reviews.mine(hit).answer > 0) && Reviews.played(hit).left === 0
         const mods = items.filter(it => it.kind === "mod" && it.enabled && it.favoriteKey && !(it.neededByCount > 0))
-        // How long a mod was played is known once Portal has read which instances have it. Until then it waits, so it never asks
-        // about the pack alone only because it was early.
+        // How long a mod was played is known once Portal has read which instances have it. Until then it waits, so it never says
+        // that there is nothing to ask only because it was early.
         if (mods.length > 0 && !mods.some(it => Reviews.played({ id: it.favoriteKey, type: "mod" }).instances > 0))
             return
         const out = []
-        const key = InstanceWords.packProjectKey(inst.pack)
-        const pack = { id: key, type: "modpack", title: inst.name, icon: String(inst.icon) }
-        if (key.length > 0 && fits(pack))
-            out.push({ hit: pack, name: inst.name, icon: String(inst.icon) })
         // Other mods another day, and the same two all day.
         const turn = Math.floor(inst.lastPlayed / day)
         for (let i = 0; i < mods.length && out.length < 2; i++) {
@@ -51,6 +46,7 @@ Panel {
             return
         rows = out
         put = true
+        Library.asked("mods." + inst.instanceId)
     }
     function rest() { Library.setPref("asked." + inst.instanceId, Date.now()) }
     function away() {
@@ -71,9 +67,16 @@ Panel {
         rows = []
         Qt.callLater(choose)
     }
-    // Long enough to see the thumb go down.
+    // Long enough to choose a word or two; not while somebody is at it.
     onAnsweredChanged: if (answered) leave.restart()
-    Timer { id: leave; interval: 1600; onTriggered: if (ask.answered) ask.away() }
+    Timer { id: leave; interval: 9000; onTriggered: if (near.hovered || ask.Window.activeFocusItem && ask.holds(ask.Window.activeFocusItem)) restart(); else if (ask.answered) ask.away() }
+    HoverHandler { id: near }
+    function holds(item) {
+        for (let at = item; at; at = at.parent)
+            if (at === ask)
+                return true
+        return false
+    }
 
     visible: put && !playing
     height: visible ? body.height + 32 : 0
@@ -101,7 +104,7 @@ Panel {
                 anchors.right: parent.right
                 variant: "ghost"
                 size: "sm"
-                text: qsTr("Not now")
+                text: ask.answered ? qsTr("Done") : qsTr("Not now")
                 onClicked: ask.away()
             }
         }
@@ -111,9 +114,9 @@ Panel {
                 id: line
                 required property var modelData
                 width: body.width
-                height: 40
+                height: 40 + (more.visible ? more.height + 8 : 0)
                 DiscoverIcon {
-                    anchors.verticalCenter: parent.verticalCenter
+                    y: 3
                     size: 34
                     source: line.modelData.icon
                     name: line.modelData.name
@@ -121,17 +124,26 @@ Panel {
                 Label {
                     x: 46
                     width: thumbs.x - x - 12
-                    anchors.verticalCenter: parent.verticalCenter
+                    height: 40
+                    verticalAlignment: Text.AlignVCenter
                     text: line.modelData.name
                     role: "strong"
                 }
                 RateButtons {
                     id: thumbs
                     anchors.right: parent.right
-                    anchors.verticalCenter: parent.verticalCenter
+                    y: 6
                     hit: line.modelData.hit
                     roomy: body.width >= 560
                     onSaid: ask.rest()
+                }
+                RateWords {
+                    id: more
+                    x: 46
+                    y: 44
+                    width: parent.width - x
+                    hit: line.modelData.hit
+                    onChosenChanged: if (ask.answered) leave.restart()
                 }
             }
         }

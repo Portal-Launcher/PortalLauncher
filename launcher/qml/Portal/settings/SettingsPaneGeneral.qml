@@ -106,9 +106,10 @@ SettingsSection {
                          && (updateRow.phase === "ready" || updateRow.phase === "out" || updateRow.phase === "fetching")
                 variant: "ghost"
                 text: qsTr("What's new")
-                trailingIconName: "arrow-up-right"
-                Accessible.name: qsTr("What's new in Portal %1, opens in your browser").arg(updateRow.next)
-                onClicked: App.openExternal(PortalUpdate.notesUrl)
+                readonly property bool here: PortalUpdate.nextNews.length > 0
+                trailingIconName: here ? "" : "arrow-up-right"
+                Accessible.name: here ? qsTr("What's new in Portal %1").arg(updateRow.next) : qsTr("What's new in Portal %1, opens in your browser").arg(updateRow.next)
+                onClicked: here ? PortalUpdate.showNews("next") : App.openExternal(PortalUpdate.notesUrl)
             }
             Button {
                 objectName: "updateButton"

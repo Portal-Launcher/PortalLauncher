@@ -10,14 +10,14 @@ T.Popup {
     id: popup
 
     property var content: null
-    // How many mods each saved working set would change, worked out when the list opens.
+    // How much each saved working set would change, worked out when the list opens.
     property var setChanges: []
     signal undoRequested(string changeId)
     signal goBackRequested(var snapshot)
 
     onAboutToShow: {
         undoList.positionViewAtBeginning()
-        setChanges = content ? content.snapshots.slice(0, 3).map(s => content.snapshotDiff(s).length) : []
+        setChanges = content ? content.snapshots.slice(0, 3).map(s => content.snapshotDiff(s).filter(d => d.back).length) : []
     }
 
     width: 360
@@ -225,7 +225,7 @@ T.Popup {
                     size: "sm"
                     iconName: "history"
                     text: saved.changes > 0 ? qsTr("Go back") : qsTr("Same as now")
-                    tip: saved.changes > 0 ? qsTr("Changes %1").arg(qsTr("%Ln mods", "", saved.changes)) : ""
+                    tip: saved.changes > 0 ? qsTr("Changes %Ln things", "", saved.changes) : ""
                     enabled: saved.changes > 0
                     onClicked: {
                         popup.close()

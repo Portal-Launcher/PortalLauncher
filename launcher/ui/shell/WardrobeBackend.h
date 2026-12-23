@@ -191,6 +191,29 @@ class WardrobeBackend : public QObject {
 
     Q_INVOKABLE void signIn();
 
+    // For the wardrobe on the player's other PCs (WardrobeFollow). None of these says anything to the player.
+    struct Saved {
+        QString name;
+        QString path;
+        bool slim = false;
+        QString capeId;
+        bool favourite = false;
+        qint64 added = 0;
+    };
+    // False while the skins folder is still being read: an empty list says nothing then.
+    bool settled() const;
+    QList<Saved> saved() const;
+    Wardrobe::OutfitStore* outfitStore() const { return m_store; }
+    // Puts a skin in the folder and says under which name; empty when that did not work.
+    QString bringIn(const QString& name, const QByteArray& png, bool slim, const QString& capeId, bool favourite);
+    // Another picture for a skin that is here. Not while it is worn, being put on or painted on.
+    bool repaint(const QString& skinId, const QByteArray& png);
+    bool takeOut(const QString& skinId);
+    // The name it has afterwards, which is another one when that is taken here.
+    QString nameIt(const QString& skinId, const QString& name);
+    // Many changes in a row show once, at the end.
+    void inOneGo(const std::function<void()>& work);
+
     // For the launch path: puts on the outfit that `instanceId` is tied to, if there is one and
     // the game plays as the account the wardrobe dresses. True when a request was started.
     // `accountId` is the account named for this launch, if any; `offline` an offline launch.
@@ -228,6 +251,9 @@ class WardrobeBackend : public QObject {
     void editsDiscarded();
     void foundChanged();
     void skinsRemoved(int token, const QStringList& names);
+    // Portal took them out of the folder because somebody asked for it.
+    void skinsGone(const QStringList& names);
+    void skinRenamed(const QString& from, const QString& to);
     void photoSaved(const QString& path);
 
    private:
@@ -243,6 +269,8 @@ class WardrobeBackend : public QObject {
         MinecraftAccountPtr account;  // who gets it: another one can be picked while it is on its way
     };
 
+    // Out of the folder into the recycle bin, with what the wardrobe knew about it.
+    bool drop(const QString& skinId);
     void bindAccount();
     void skinsRead(int serial, const QString& dir, const SkinList::Listing& listing);
     void accountTouched();
@@ -312,6 +340,7 @@ class WardrobeBackend : public QObject {
     WardrobeHistory* m_history = nullptr;
     bool m_historyShown = false;
     int m_shelfSerial = 0;
+    bool m_inOneGo = false;
     bool m_keepQuiet = false;  // a skin kept on the way to something else does not take the page to the shelf
 
     App* m_app;

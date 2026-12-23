@@ -81,6 +81,7 @@ class Settings : public QObject {
     Q_PROPERTY(bool showOnline READ showOnline WRITE setShowOnline NOTIFY changed)
     Q_PROPERTY(bool showPlaying READ showPlaying WRITE setShowPlaying NOTIFY changed)
     Q_PROPERTY(bool tellWorldMods READ tellWorldMods WRITE setTellWorldMods NOTIFY changed)
+    Q_PROPERTY(bool followServers READ followServers WRITE setFollowServers NOTIFY changed)
     Q_PROPERTY(bool showLibrary READ showLibrary WRITE setShowLibrary NOTIFY changed)
     Q_PROPERTY(bool optimizeResourcePacks READ optimizeResourcePacks WRITE setOptimizeResourcePacks NOTIFY changed)
 
@@ -135,7 +136,6 @@ class Settings : public QObject {
     Q_PROPERTY(QString platformName READ platformName CONSTANT)
     Q_PROPERTY(QString channelName READ channelName CONSTANT)
     Q_PROPERTY(QString copyright READ copyright CONSTANT)
-    Q_PROPERTY(QVariantList releaseNotes READ releaseNotes CONSTANT)
     Q_PROPERTY(QVariantList credits READ credits NOTIFY retranslated)
     Q_PROPERTY(QVariantList links READ links CONSTANT)
 
@@ -211,6 +211,8 @@ class Settings : public QObject {
     void setShowPlaying(bool on);
     bool tellWorldMods() const;
     void setTellWorldMods(bool on);
+    bool followServers() const;
+    void setFollowServers(bool on);
     bool showLibrary() const { return false; }
     void setShowLibrary(bool) {}
     bool optimizeResourcePacks() const;
@@ -256,7 +258,6 @@ class Settings : public QObject {
     QString platformName() const;
     QString channelName() const;
     QString copyright() const;
-    QVariantList releaseNotes() const { return {}; }
     QVariantList credits() const;
     QVariantList links() const;
 

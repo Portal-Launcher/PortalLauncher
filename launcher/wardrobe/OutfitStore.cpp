@@ -219,6 +219,22 @@ bool OutfitStore::remove(const QString& id)
     if (at < 0)
         return false;
     m_outfits.removeAt(at);
+    emit removed(id);
+    touch();
+    return true;
+}
+
+bool OutfitStore::dress(const QString& id, const QString& skin, bool slim, const QString& capeId)
+{
+    const int at = indexOf(id);
+    if (at < 0 || skin.isEmpty())
+        return false;
+    Outfit& outfit = m_outfits[at];
+    if (outfit.skin == skin && outfit.slim == slim && outfit.capeId == capeId)
+        return true;
+    outfit.skin = skin;
+    outfit.slim = slim;
+    outfit.capeId = capeId;
     touch();
     return true;
 }
@@ -288,6 +304,8 @@ QStringList OutfitStore::skinRemoved(const QString& name)
             m_outfits.removeAt(i);
         }
     }
+    for (const QString& id : std::as_const(gone))
+        emit removed(id);
     const bool hadOrigin = m_origins.remove(name);
     if (!gone.isEmpty() || hadOrigin)
         touch();

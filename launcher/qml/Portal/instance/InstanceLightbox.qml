@@ -4,6 +4,7 @@ import Portal
 import Portal.Backend
 import "../Format.js" as Format
 import "InstanceWords.js" as InstanceWords
+import "../stats/StatsWords.js" as StatsWords
 
 // A screenshot at full size over the whole window. Left and Right step through the pictures it was
 // opened from, the wheel and a double click go closer, Esc closes.
@@ -32,6 +33,8 @@ T.Popup {
     }
     readonly property int index: all.findIndex(s => s.shotId === shotId)
     readonly property var shot: index >= 0 ? all[index] : null
+    // Who was in the game when it was taken.
+    readonly property var company: shot && shots.instance && Evenings.revision >= 0 ? Evenings.withAt(shots.instance.instanceId, shot.taken) : []
     readonly property bool starred: shot !== null && shots.favorites[shotId] === true
     // Read from the file when the picture is looked at.
     readonly property size fullSize: shot && opened ? shots.sizeOf(shot) : Qt.size(0, 0)
@@ -382,6 +385,15 @@ T.Popup {
                     text: !box.shot ? "" : box.shot.world.length > 0 ? InstanceWords.day(box.shot.taken) : Format.ago(box.shot.taken)
                     role: "small"
                     color: Theme.onArtMuted
+                }
+                Label {
+                    objectName: "shotCompany"
+                    visible: box.company.length > 0
+                    width: Math.min(implicitWidth, Math.max(0, facts.width - x))
+                    text: visible ? qsTr("with %1").arg(StatsWords.named(box.company.map(p => p.name), 0)) : ""
+                    role: "small"
+                    color: Theme.onArtMuted
+                    elide: Text.ElideRight
                 }
                 Label {
                     id: sizeText

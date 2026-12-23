@@ -58,6 +58,7 @@
 #include "SharedWorlds.h"
 #include "ShellBin.h"
 #include "ShellNotice.h"
+#include "Stake.h"
 #include "tasks/SequentialTask.h"
 #ifdef LAUNCHER_UI_DRIVER
 #include "UiDriver.h"
@@ -565,6 +566,28 @@ void Library::setPref(const QString& key, const QVariant& value)
     m_store->setValue(QStringLiteral("pref:") + key, QJsonValue::fromVariant(value));
 }
 
+namespace {
+const QString kAskedThisEvening = QStringLiteral("askedThisEvening");
+
+QString evening()
+{
+    return QDateTime::currentDateTime().addSecs(-5 * 3600).date().toString(Qt::ISODate);
+}
+}  // namespace
+
+bool Library::mayAsk(const QString& what) const
+{
+    if (!running().isEmpty())
+        return false;
+    const QJsonObject last = m_store->value(kAskedThisEvening).toObject();
+    return last.value(QStringLiteral("on")).toString() != evening() || last.value(QStringLiteral("what")).toString() == what;
+}
+
+void Library::asked(const QString& what)
+{
+    m_store->setValue(kAskedThisEvening, QJsonObject{ { "on", evening() }, { "what", what } });
+}
+
 bool Library::screenshotCovers() const
 {
     const QJsonValue value = m_store->value(QStringLiteral("screenshotCovers"));
@@ -711,7 +734,89 @@ void Library::togglePinned(QObject* object)
 
 void Library::remove(QObject* object)
 {
-    takeAway(cast(object), false);
+    if (InstanceItem* item = cast(object))
+        askFirst({ item });
+}
+
+void Library::removeSure(const QStringList& ids)
+{
+    QList<InstanceItem*> going;
+    for (const QString& id : ids) {
+        if (InstanceItem* item = itemFor(id))
+            going.append(item);
+    }
+    if (going.size() == 1) {
+        takeAway(going.first(), false);
+        return;
+    }
+    const int batch = ++m_lastRemoval;
+    for (InstanceItem* item : std::as_const(going))
+        takeAway(item, false, batch);
+}
+
+// Undo and the recycle bin are there for an ordinary instance. One somebody has lived in is worth a question.
+void Library::askFirst(const QList<InstanceItem*>& items)
+{
+    struct Place {
+        QString root;
+        QString game;
+    };
+    QStringList ids;
+    QList<Place> places;
+    QString name;
+    for (InstanceItem* item : items) {
+        if (!item->instance() || item->running() || item->launching() || m_lookingInto.contains(item->instanceId()))
+            continue;
+        ids.append(item->instanceId());
+        name = item->name();
+        places.append({ item->instance()->instanceRoot(), item->instance()->gameRoot() });
+        m_lookingInto.insert(item->instanceId());
+    }
+    if (ids.isEmpty())
+        return;
+    // That one has a question of its own, with more at stake.
+    if (ids.size() == 1 && !SharedWorlds::onlyIn(ids.first()).isEmpty()) {
+        m_lookingInto.remove(ids.first());
+        removeSure(ids);
+        return;
+    }
+    QPointer<Library> self(this);
+    (void)QtConcurrent::run([self, ids, places, name] {
+        Stake::Inside inside;
+        for (const Place& place : places)
+            inside.add(Stake::look(place.root, place.game));
+        QMetaObject::invokeMethod(
+            qApp,
+            [self, ids, name, inside] {
+                if (!self)
+                    return;
+                for (const QString& id : ids)
+                    self->m_lookingInto.remove(id);
+                if (inside.nothing())
+                    self->removeSure(ids);
+                else
+                    emit self->muchInside(ids, name, Stake::said(inside, ids.size() > 1));
+            },
+            Qt::QueuedConnection);
+    });
+}
+
+void Library::lookInside(const QString& instanceId)
+{
+    InstanceItem* item = itemFor(instanceId);
+    if (!item || !item->instance())
+        return;
+    QPointer<Library> self(this);
+    (void)QtConcurrent::run([self, instanceId, root = item->instance()->instanceRoot(), game = item->instance()->gameRoot()] {
+        const Stake::Inside inside = Stake::look(root, game);
+        QMetaObject::invokeMethod(
+            qApp,
+            [self, instanceId, inside] {
+                if (self)
+                    emit self->lookedInside(instanceId, Stake::said(inside));
+            },
+            Qt::QueuedConnection);
+    });
 }
 
 void Library::removeAnyway(const QString& instanceId, bool forGood)
@@ -948,13 +1053,7 @@ void Library::removeMany(const QVariantList& instances)
         if (InstanceItem* item = cast(value.value<QObject*>()))
             going.append(item);
     }
-    if (going.size() == 1) {
-        takeAway(going.first(), false);
-        return;
-    }
-    const int batch = ++m_lastRemoval;
-    for (InstanceItem* item : std::as_const(going))
-        takeAway(item, false, batch);
+    askFirst(going);
 }
 
 QStringList Library::groupOrder() const

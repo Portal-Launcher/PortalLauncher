@@ -553,8 +553,11 @@ void LifeKeeper::tookWorlds(const QString& id, const QHash<QString, QList<GameSt
             const bool played = place.mode != QLatin1String("creative") && place.mode != QLatin1String("spectator");
             for (const GameStats::Advancement& one : place.advancements) {
                 const QString key = played ? firstOf(one.id) : QString();
-                if (!key.isEmpty())
-                    m_ledger.dated(who.key(), one.at, key);
+                if (key.isEmpty())
+                    continue;
+                m_ledger.dated(who.key(), one.at, key);
+                if (id != kOwnFolder)
+                    emit firstRead(who.key(), key, one.at, id, place.kind, place.key, place.name);
             }
             folded.worlds.append({ seen, world ? QString() : place.key });
         }
@@ -611,6 +614,17 @@ void LifeKeeper::settleWorlds()
     m_ledger.look(folders, now());
     m_firstRead = false;
     dirty();
+}
+
+QHash<QString, QString> LifeKeeper::originPacks() const
+{
+    QHash<QString, QString> out;
+    const QHash<QString, Origin>& origins = m_ledger.origins();
+    for (auto it = origins.cbegin(); it != origins.cend(); ++it) {
+        if (!it->pack.isEmpty())
+            out.insert(it.key(), it->pack);
+    }
+    return out;
 }
 
 QHash<QString, QString> LifeKeeper::originNames() const

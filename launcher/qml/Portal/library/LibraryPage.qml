@@ -1536,6 +1536,25 @@ Item {
             width: 1
             height: 6
         }
+        // Under the last row, and not while something is looked for here: they are not in this library.
+        footer: Item {
+            width: list.width
+            height: elsewhere.visible ? elsewhere.height + 14 : 0
+
+            AccountPacks {
+                id: elsewhere
+                objectName: "libraryAccountPacks"
+                x: page.gutter
+                y: 14
+                width: page.usable
+                visible: count > 0 && !page.filtering && !page.picking && Library.loaded
+                onReached: item => {
+                    const at = item.mapToItem(list, 0, 0).y
+                    if (at < 0 || at + item.height > list.height)
+                        list.contentY = Math.max(list.originY, Math.min(list.originY + list.contentHeight - list.height + list.bottomMargin, list.contentY + at - list.height / 2))
+                }
+            }
+        }
         // Room under the last row for the bar a selection brings up.
         bottomMargin: 28 + (bulk.shown ? 70 : 0)
         model: page.swapping ? null : lib.rows
@@ -1616,8 +1635,38 @@ Item {
         }
     }
 
-    EmptyState {
+    // On a new PC there is nothing here yet, and what the account has comes before anything else.
+    Flickable {
+        id: emptyElsewhere
+        readonly property bool shown: page.empty && emptyPacks.count > 0
+
         anchors.top: header.bottom
+        x: page.gutter
+        width: page.usable
+        height: shown ? Math.min(contentHeight, Math.max(120, (page.height - header.height) * 0.5)) : 0
+        visible: shown
+        contentHeight: emptyPacks.height
+        clip: true
+        boundsBehavior: Flickable.StopAtBounds
+        ScrollBar.vertical: ScrollBar {}
+
+        SmoothWheel {
+            flickable: emptyElsewhere
+        }
+        AccountPacks {
+            id: emptyPacks
+            width: parent.width
+            most: 20
+            onReached: item => {
+                const at = item.mapToItem(emptyElsewhere, 0, 0).y
+                if (at < 0 || at + item.height > emptyElsewhere.height)
+                    emptyElsewhere.contentY = Math.max(0, Math.min(emptyElsewhere.contentHeight - emptyElsewhere.height, emptyElsewhere.contentY + at - 40))
+            }
+        }
+    }
+
+    EmptyState {
+        anchors.top: emptyElsewhere.shown ? emptyElsewhere.bottom : header.bottom
         anchors.bottom: parent.bottom
         width: parent.width
         visible: page.empty

@@ -145,6 +145,10 @@ class Keeper : public QObject {
         // service hasn't confirmed that this shared one is still this PC's.
         bool known = true;
         QString world;  // empty: one that isn't shared, or not known yet
+        // Of one that isn't shared, once it was seen which it is: its folder, when that was made, and its name in the game.
+        QString folder;
+        qint64 born = 0;
+        QString name;
     };
     Open openIn(const QString& instanceId) const;
     bool lets(const QString& world, const QString& account) const;
@@ -220,6 +224,13 @@ class Keeper : public QObject {
 
    private:
     void tellApart(const QString& instanceId, int pause);
+    // Which of the ordinary worlds is open. Nobody waits for it: until it is seen, friends can only ask.
+    void findFolder(const QString& instanceId, const QString& worlds, bool shows, int pause);
+    struct Plain {
+        QString folder;
+        qint64 born = 0;
+        QString name;
+    };
     // What a worker found on the drive.
     struct Drive {
         bool found = false;       // the instance, and in it this very copy
@@ -399,6 +410,8 @@ class Keeper : public QObject {
     // Instances with a world open that hasn't been told apart yet.
     QSet<QString> m_unknownOpen;
     QHash<QString, int> m_openRound;
+    // The ordinary world that is open in an instance, once it was seen which it is.
+    QHash<QString, Plain> m_plainOpen;
     // Every instance that has some world open right now.
     QSet<QString> m_entered;
     QTimer m_soon;

@@ -567,6 +567,12 @@ Choices Choices::parse(const QByteArray& bytes)
         if (!it.value().toString().isEmpty())
             out.skips.insert(it.key(), it.value().toString());
     }
+    const QJsonObject crashes = root.value(QStringLiteral("crashes")).toObject();
+    for (auto it = crashes.constBegin(); it != crashes.constEnd(); ++it) {
+        const QJsonObject entry = it.value().toObject();
+        if (const QString id = text(entry, "id"); !id.isEmpty())
+            out.crashes.insert(it.key(), { id, text(entry, "version"), number(entry, "when"), std::max(1, entry.value(QStringLiteral("of")).toInt(1)) });
+    }
     return out;
 }
 
@@ -578,7 +584,33 @@ QByteArray Choices::write() const
     QJsonObject skipList;
     for (auto it = skips.constBegin(); it != skips.constEnd(); ++it)
         skipList.insert(it.key(), it.value());
-    return QJsonDocument(QJsonObject{ { "formatVersion", 1 }, { "reasons", reasonList }, { "skips", skipList } }).toJson(QJsonDocument::Indented);
+    QJsonObject root{ { "formatVersion", 1 }, { "reasons", reasonList }, { "skips", skipList } };
+    QJsonObject crashList;
+    for (auto it = crashes.constBegin(); it != crashes.constEnd(); ++it)
+        crashList.insert(it.key(), QJsonObject{ { "id", it.value().versionId }, { "version", it.value().version }, { "when", static_cast<double>(it.value().when) }, { "of", it.value().of } });
+    if (!crashList.isEmpty())
+        root.insert(QStringLiteral("crashes"), crashList);
+    return QJsonDocument(root).toJson(QJsonDocument::Indented);
+}
+
+int leaveOutAfterCrash(Choices& choices, const QList<WentOut>& out, const QString& culprit, qint64 crashed)
+{
+    QList<WentOut> marked;
+    for (const WentOut& one : out) {
+        if (one.key.isEmpty() || one.versionId.isEmpty() || (one.came > 0 && one.came > crashed))
+            continue;
+        marked.append(one);
+    }
+    if (!culprit.isEmpty()) {
+        const auto named = std::find_if(marked.cbegin(), marked.cend(), [&culprit](const WentOut& one) { return one.fileName.compare(culprit, Qt::CaseInsensitive) == 0; });
+        if (named != marked.cend())
+            marked = QList<WentOut>{ WentOut(*named) };
+    }
+    for (const WentOut& one : std::as_const(marked)) {
+        choices.skips.insert(pinKey(one.key), one.versionId);
+        choices.crashes.insert(pinKey(one.key), { one.versionId, one.version, crashed, static_cast<int>(marked.size()) });
+    }
+    return static_cast<int>(marked.size());
 }
 
 QString pinKey(const QString& key)

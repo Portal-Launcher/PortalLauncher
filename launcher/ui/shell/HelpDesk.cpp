@@ -36,6 +36,7 @@
 #include "portalaccount/Account.h"
 #include "portalaccount/Service.h"
 #include "portalaccount/Worlds.h"
+#include "portalsocial/PackState.h"
 #include "portalsocial/PlayerLog.h"
 #include "portalsocial/RunNotes.h"
 #include "settings/SettingsObject.h"
@@ -227,9 +228,12 @@ HelpDesk::HelpDesk(Window* window, Library* library, PackCrew* crew) : QObject(w
             m_letters.clear();
             m_ready.clear();
             m_here.clear();
+            m_seen.clear();
             ++m_revision;
             emit changed();
         });
+        connect(Service::get(), &Service::peopleChanged, this, &HelpDesk::notePlaying);
+        notePlaying();
     }
 }
 
@@ -493,7 +497,7 @@ QVariantList HelpDesk::friendsFor(const QString& instanceId) const
 {
     if (!Service::available())
         return {};
-    // Whoever made the pack knows it best, then those who look after it.
+    // Whoever made the pack knows it best, then a friend it runs for, then those who look after it.
     QString owner;
     QStringList crew;
     Sharing* packs = Sharing::forWindow(m_window);
@@ -506,14 +510,58 @@ QVariantList HelpDesk::friendsFor(const QString& instanceId) const
         }
     }
     QVariantList out;
+    const QString playing = playsToo(instanceId).value(str("id")).toString();
     for (const PortalAccount::Person& person : Service::get()->people().friends())
-        out.append(QVariantMap{ { str("id"), person.id }, { str("name"), person.name }, { str("uuid"), dashedUuid(person.id) }, { str("owner"), !owner.isEmpty() && person.id == owner }, { str("crew"), crew.contains(person.id) } });
+        out.append(QVariantMap{ { str("plays"), !playing.isEmpty() && person.id == playing }, { str("id"), person.id }, { str("name"), person.name }, { str("uuid"), dashedUuid(person.id) }, { str("owner"), !owner.isEmpty() && person.id == owner }, { str("crew"), crew.contains(person.id) } });
     std::sort(out.begin(), out.end(), [](const QVariant& a, const QVariant& b) {
         const QVariantMap one = a.toMap();
         const QVariantMap two = b.toMap();
-        const auto rank = [](const QVariantMap& person) { return person.value(str("owner")).toBool() ? 0 : person.value(str("crew")).toBool() ? 1 : 2; };
+        const auto rank = [](const QVariantMap& person) { return person.value(str("owner")).toBool() ? 0 : person.value(str("plays")).toBool() ? 1 : person.value(str("crew")).toBool() ? 2 : 3; };
         return rank(one) != rank(two) ? rank(one) < rank(two) : QString::localeAwareCompare(one.value(str("name")).toString(), two.value(str("name")).toString()) < 0;
     });
+    return out;
+}
+
+void HelpDesk::notePlaying()
+{
+    bool news = false;
+    for (const PortalAccount::Person& person : Service::get()->people().friends()) {
+        if (person.state != PortalAccount::Person::State::Playing || (person.game.pack.isEmpty() && person.game.mark.isEmpty()) || m_seen.value(person.id) == person.game)
+            continue;
+        m_seen.insert(person.id, person.game);
+        news = true;
+    }
+    if (news) {
+        ++m_revision;
+        emit changed();
+    }
+}
+
+QVariantMap HelpDesk::playsToo(const QString& instanceId) const
+{
+    InstanceItem* item = m_library->itemFor(instanceId);
+    if (!available() || !Service::available() || !item || !item->instance())
+        return {};
+    const QString here = PortalAccount::gameOf(item->instance()).pack;
+    QString share;
+    if (Sharing* packs = Sharing::forWindow(m_window)) {
+        if (const auto* pack = qobject_cast<SharedPack*>(packs->packFor(item)))
+            share = pack->packId();
+    }
+    QVariantMap out;
+    for (const PortalAccount::Person& person : Service::get()->people().friends()) {
+        const PortalAccount::Game there = m_seen.value(person.id);
+        // "modrinth:<project>:<version>": the same project will do, the same version says more.
+        const bool same = !here.isEmpty() && there.pack == here;
+        const bool pack = same || (!here.isEmpty() && !there.pack.isEmpty() && there.pack.section(QLatin1Char(':'), 0, 1) == here.section(QLatin1Char(':'), 0, 1));
+        const bool shared = !share.isEmpty() && !there.mark.isEmpty() && there.mark == PortalSocial::sharedMark(share, person.id);
+        if (!pack && !shared)
+            continue;
+        if (out.isEmpty() || same)
+            out = { { str("id"), person.id }, { str("name"), person.name }, { str("same"), same } };
+        if (same)
+            break;
+    }
     return out;
 }
 

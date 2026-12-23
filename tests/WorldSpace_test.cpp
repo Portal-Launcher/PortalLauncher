@@ -718,6 +718,58 @@ class WorldSpaceTest : public QObject {
         QCOMPARE(scan.totals(0).regions, 12);
         QCOMPARE(scan.totals(0).chunks, 12);
     }
+
+    void knowsWhereYouStood()
+    {
+        const auto place = [](Writer& w) {
+            w.list("Pos", Nbt::Double, 3);
+            for (const double value : { 100.5, 64.0, -200.25 })
+                w.big(value);
+        };
+        // The dimension by its number before 1.16, by its id since then.
+        for (const bool old : { true, false }) {
+            Writer w;
+            w.tag(Nbt::Compound, "Data");
+            w.string("LevelName", "Home");
+            w.tag(Nbt::Compound, "Player");
+            if (old)
+                w.integer("Dimension", -1);
+            else
+                w.string("Dimension", "minecraft:the_nether");
+            place(w);
+            w.end();
+            w.end();
+            w.end();
+            const LevelFacts facts = levelFrom(w.out);
+            QVERIFY(facts.valid);
+            QCOMPARE(facts.name, QStringLiteral("Home"));
+            QCOMPARE(facts.playerDimension, QStringLiteral("minecraft:the_nether"));
+            QCOMPARE(facts.playerX, 100.5);
+            QCOMPARE(facts.playerZ, -200.25);
+        }
+
+        // Since 26.1 the world only says whose it is, and their things lie beside it.
+        QTemporaryDir world;
+        const QUuid who(QStringLiteral("069a79f4-44e9-4726-a5be-fca90e38aaf5"));
+        Writer level;
+        level.tag(Nbt::Compound, "Data");
+        level.tag(Nbt::IntArray, "singleplayer_uuid");
+        level.big<qint32>(4);
+        level.out.append(who.toRfc4122());
+        level.end();
+        level.end();
+        writeFile(world.filePath("level.dat"), level.out);
+        QVERIFY(readLevel(world.path()).playerDimension.isEmpty());
+        Writer player;
+        player.string("Dimension", "minecraft:the_end");
+        place(player);
+        player.end();
+        writeFile(world.filePath("players/data/069a79f4-44e9-4726-a5be-fca90e38aaf5.dat"), player.out);
+        const LevelFacts facts = readLevel(world.path());
+        QCOMPARE(facts.player, who);
+        QCOMPARE(facts.playerDimension, QStringLiteral("minecraft:the_end"));
+        QCOMPARE(facts.playerX, 100.5);
+    }
 };
 
 QTEST_GUILESS_MAIN(WorldSpaceTest)

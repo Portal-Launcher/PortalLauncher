@@ -12,6 +12,8 @@
 #include <QTemporaryDir>
 #include <QTest>
 
+#include <algorithm>
+
 #include "MMCZip.h"
 #include "archive/Staging.h"
 #include "archive/Unpack.h"
@@ -392,6 +394,58 @@ class UnpackTest : public QObject {
         QVERIFY(MMCZip::extractDir(second, dir.filePath("look")));
         QCOMPARE(read(dir.filePath("look/World/level.dat")), QByteArray("second"));
         QCOMPARE(read(dir.filePath("look/World/region/r.0.0.mca")), QByteArray("built since"));
+    }
+
+    // Before a search for a broken mod: every world has a copy that the backups before each launch do not push out.
+    void aSearchForABrokenModHasACopyOfEveryWorld()
+    {
+        QTemporaryDir dir;
+        const QString root = dir.filePath("instance");
+        const QString saves = root + "/minecraft/saves";
+        QVERIFY(write(saves + "/One/level.dat", "one"));
+        QVERIFY(write(saves + "/Two/level.dat", "two"));
+        QVERIFY(write(saves + "/no world/notes.txt", "not one"));
+        // Both a moment old, so a backup made now is newer than they are.
+        for (const char* world : { "/One/level.dat", "/Two/level.dat" }) {
+            QFile level(saves + world);
+            QVERIFY(level.open(QIODevice::ReadWrite));
+            QVERIFY(level.setFileTime(QDateTime::currentDateTime().addSecs(-60), QFileDevice::FileModificationTime));
+        }
+        // One already has a backup from the last launch: that one is taken, under a name that stays.
+        QString error;
+        QVERIFY2(WorldBackup::backupOneWorld(root, saves + "/One", 1, &error), qPrintable(error));
+
+        QList<int> steps;
+        auto done = WorldBackup::backupForHunt(root, saves, [&steps](int at, int of) {
+            steps << at << of;
+            return true;
+        });
+        QCOMPARE(done.error, QString());
+        QCOMPARE(done.worlds, 2);
+        QCOMPARE(done.copied, 1);
+        QCOMPARE(steps, QList<int>({ 1, 1 }));
+        for (const QString& world : { QStringLiteral("One"), QStringLiteral("Two") }) {
+            const auto backups = WorldBackup::listBackups(root, world);
+            QCOMPARE(backups.size(), 1);
+            QVERIFY(backups.first().fileName().endsWith("-hunt.zip"));
+        }
+
+        // Nothing changed: nothing is made twice.
+        done = WorldBackup::backupForHunt(root, saves);
+        QCOMPARE(done.copied, 0);
+        QCOMPARE(WorldBackup::listBackups(root, "Two").size(), 1);
+
+        // The backups before the launches of the tests leave it alone.
+        for (int i = 0; i < 3; i++)
+            QVERIFY(WorldBackup::backupOneWorld(root, saves + "/Two", 1));
+        const auto left = WorldBackup::listBackups(root, "Two");
+        QCOMPARE(std::count_if(left.begin(), left.end(), [](const QFileInfo& zip) { return zip.fileName().endsWith("-hunt.zip"); }), 1);
+
+        // Stopped before the first one: said so, and nothing was made.
+        QVERIFY(write(saves + "/Three/level.dat", "three"));
+        done = WorldBackup::backupForHunt(root, saves, [](int, int) { return false; });
+        QVERIFY(done.stopped);
+        QCOMPARE(WorldBackup::listBackups(root, "Three").size(), 0);
     }
 
     void aRestoreThatFailsLeavesTheWorld_data()

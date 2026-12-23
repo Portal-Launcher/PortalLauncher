@@ -22,6 +22,9 @@ Panel {
     readonly property int waitingInstances: first ? SettingsSync.pending.length
         : SettingsSync.pending.filter(group => group.changes.some(change => SettingsSync.skipped[change.changeId] !== true)).length
     readonly property var source: SettingsSync.source
+    // The first copy comes from another PC, or there is an instance to copy from.
+    readonly property bool hasSource: source !== null || SettingsSync.fromOtherPc
+    readonly property string sourceName: SettingsSync.fromOtherPc ? qsTr("your other PC") : source ? source.name : ""
     readonly property bool sourceGone: !source && !first && SettingsSync.rule === "fixed" && SettingsSync.fixedSource.length > 0
     readonly property var last: SettingsSync.history.length > 0 ? SettingsSync.history[0] : null
     readonly property bool stackedActions: width < 560
@@ -45,7 +48,7 @@ Panel {
                 width: 40
                 height: 40
                 radius: 10
-                color: block.waiting === 0 && !block.syncing && !block.checking && block.source ? Theme.alpha(Theme.positive, Theme.dark ? 0.14 : 0.12) : Theme.accentWash
+                color: block.waiting === 0 && !block.syncing && !block.checking && block.hasSource ? Theme.alpha(Theme.positive, Theme.dark ? 0.14 : 0.12) : Theme.accentWash
 
                 Spinner {
                     anchors.centerIn: parent
@@ -57,9 +60,9 @@ Panel {
                 Icon {
                     anchors.centerIn: parent
                     visible: !block.syncing && !block.checking
-                    name: !block.source ? "circle-dashed" : block.waiting > 0 ? "refresh-cw" : "check"
+                    name: !block.hasSource ? "circle-dashed" : block.waiting > 0 ? "refresh-cw" : "check"
                     size: 19
-                    color: block.waiting === 0 && block.source ? Theme.positive : Theme.accentText
+                    color: block.waiting === 0 && block.hasSource ? Theme.positive : Theme.accentText
                 }
             }
 
@@ -76,7 +79,7 @@ Panel {
                     text: block.syncing ? qsTr("Copying settings")
                         : block.checking ? qsTr("Looking for differences")
                         : block.sourceGone ? qsTr("The instance to copy from is gone")
-                        : !block.source ? qsTr("Nothing to copy from yet")
+                        : !block.hasSource ? qsTr("Nothing to copy from yet")
                         : block.waiting > 0 ? qsTr("%1 in %2").arg(qsTr("%Ln settings differ", "", block.waiting)).arg(qsTr("%Ln instances", "", block.waitingInstances))
                         : block.held > 0 ? qsTr("Everything else is in step")
                         : qsTr("Everything is in step")
@@ -89,12 +92,12 @@ Panel {
                     text: block.syncing ? qsTr("Backing up the old files, then writing the new ones.")
                         : block.checking ? qsTr("Reading the settings of every instance that takes part.")
                         : block.sourceGone ? qsTr("Nothing is copied until you choose another one below.")
-                        : !block.source ? qsTr("Play an instance once and Portal has settings to copy to the others.")
+                        : !block.hasSource ? qsTr("Play an instance once and Portal has settings to copy to the others.")
                         : block.waiting === 0 && block.held > 0 ? qsTr("%1 left as you have them, because you skipped or undid them. Review changes to tick any of them again.").arg(qsTr("%Ln settings are", "", block.held))
                         : block.waiting === 0 ? qsTr("Every instance that takes part has the same settings in the categories below.")
-                        : block.first ? qsTr("A first sync copies them from %1. Nothing is copied until you have looked through the list.").arg(block.source.name)
-                        : SettingsSync.rule === "fixed" ? qsTr("The next sync copies them from %1, the instance you chose.").arg(block.source.name)
-                        : qsTr("The next sync copies them from %1, the instance you played last.").arg(block.source.name)
+                        : block.first ? qsTr("A first sync copies them from %1. Nothing is copied until you have looked through the list.").arg(block.sourceName)
+                        : SettingsSync.rule === "fixed" ? qsTr("The next sync copies them from %1, the instance you chose.").arg(block.sourceName)
+                        : qsTr("The next sync copies them from %1, the instance you played last.").arg(block.sourceName)
                     role: "small"
                     color: Theme.textMuted
                     wrapMode: Text.WordWrap

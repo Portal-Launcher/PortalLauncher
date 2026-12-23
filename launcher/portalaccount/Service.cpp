@@ -25,6 +25,7 @@
 #include "KeeperHost.h"
 #include "Later.h"
 #include "PlayerSignature.h"
+#include "PrivateServers.h"
 #include "StatsAgent.h"
 #include "minecraft/auth/AccountList.h"
 #include "minecraft/auth/MinecraftAccount.h"
@@ -232,6 +233,13 @@ Service::Service(QObject* parent) : Account(parent), m_box(FS::PathCombine(APPLI
     // The switch that decides what friends see of the game takes effect at once, not at the next change of state.
     if (const auto shown = APPLICATION->settings()->getSetting("ShowWhatIPlay"))
         connect(shown.get(), &Setting::SettingChanged, this, [this] { sharingChanged(); });
+    if (const auto follow = APPLICATION->settings()->getSetting("FriendsFollowServers"))
+        connect(follow.get(), &Setting::SettingChanged, this, [this] { sayState(); });
+    // one that is made private while the game is on it
+    connect(&PrivateServers::Store::get(), &PrivateServers::Store::changed, this, [this] {
+        if (!m_servers.isEmpty())
+            sayState();
+    });
     qApp->installEventFilter(this);
     connect(APPLICATION->accounts(), &AccountList::defaultAccountChanged, this, &Service::follow);
     // Minecraft's own sign-in finished, or failed: the next step may be possible now.
@@ -880,6 +888,31 @@ void Service::send(QObject* ctx, const QByteArray& verb, const QString& path, co
     connect(reply, &QNetworkReply::finished, this, [this, reply, asked, token = m_token] { answered(reply, asked, token); });
 }
 
+void Service::fetch(QObject* ctx, const QString& path, const std::function<void(const Reply& reply, const QByteArray& bytes)>& then)
+{
+    const Waiting asked{ ctx, ctx != nullptr, [then](const Reply& reply) { then(reply, {}); }, 0 };
+    if (!available() || m_outdated || m_token.isEmpty()) {
+        QTimer::singleShot(0, this, [asked] { asked.answer({ false, 0, QStringLiteral("unavailable"), tr("Portal's account service could not be reached."), {} }); });
+        return;
+    }
+    QNetworkRequest request = requestTo(QUrl(serviceAddress() + path));
+    request.setRawHeader("Authorization", "Bearer " + m_token.toUtf8());
+    QNetworkReply* reply = APPLICATION->network()->sendCustomRequest(request, "GET", QByteArray());
+    connect(reply, &QNetworkReply::finished, this, [this, reply, asked, then, token = m_token] {
+        const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+        if (reply->error() != QNetworkReply::NoError || status < 200 || status >= 300) {
+            answered(reply, asked, token);
+            return;
+        }
+        reply->deleteLater();
+        Reply good;
+        good.ok = true;
+        good.status = status;
+        if (!asked.hasCtx || !asked.ctx.isNull())
+            then(good, reply->readAll());
+    });
+}
+
 void Service::answered(QNetworkReply* reply, const Waiting& asked, const QString& token)
 {
     reply->deleteLater();
@@ -1078,6 +1111,7 @@ void Service::lineMessage(const QString& text)
         StatsAgent::hear(*this, message);
         m_keepsWorlds = message.value(QStringLiteral("keeps")).toBool();
         m_looksAfterPacks = message.value(QStringLiteral("packs")).toBool();
+        m_tellsRooms = message.value(QStringLiteral("rooms")).toBool();
         if (const bool social = message.value(QStringLiteral("social")).toBool(); social != this->social()) {
             m_box.setNote(m_id, QStringLiteral("social"), social ? QJsonValue(true) : QJsonValue());
             emit socialChanged();
@@ -1170,8 +1204,20 @@ void Service::startedPlaying(const QString& instanceId, const Game& game)
     sayState();
 }
 
+void Service::onServer(const QString& instanceId, const QString& address)
+{
+    if (m_servers.value(instanceId) == address)
+        return;
+    if (address.isEmpty())
+        m_servers.remove(instanceId);
+    else
+        m_servers.insert(instanceId, address);
+    sayState();
+}
+
 void Service::stoppedPlaying(const QString& instanceId)
 {
+    m_servers.remove(instanceId);
     if (m_playing.removeIf([&](const std::pair<QString, Game>& one) { return one.first == instanceId; }) == 0)
         return;
     // Coming back from a game is being here.
@@ -1200,7 +1246,12 @@ void Service::tellState(bool always)
     QJsonObject message{ { QStringLiteral("t"), QStringLiteral("state") } };
     if (share && playing().valid()) {
         message.insert(QStringLiteral("state"), QStringLiteral("playing"));
-        message.insert(QStringLiteral("game"), playing().json());
+        Game game = playing();
+        // Asked again at the moment it goes out: a server made private since stays here.
+        const QString server = m_servers.value(playingInstance());
+        if (!server.isEmpty() && APPLICATION->settings()->get("FriendsFollowServers").toBool() && !PrivateServers::Store::get().hidesHost(server))
+            game.server = server;
+        message.insert(QStringLiteral("game"), game.json());
     } else {
         message.insert(QStringLiteral("state"), m_idle ? QStringLiteral("idle") : QStringLiteral("open"));
     }

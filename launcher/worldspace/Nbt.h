@@ -4,6 +4,7 @@
 #include <QByteArray>
 #include <QByteArrayView>
 #include <QString>
+#include <QUuid>
 #include <QtEndian>
 
 #include <cstdint>
@@ -262,7 +263,15 @@ struct LevelFacts {
     bool hardcore = false;
     int spawnX = 0;
     int spawnZ = 0;
+    // Where the one whose world it is stood when it was saved: the dimension by its id, empty where that is not known.
+    QString playerDimension;
+    double playerX = 0;
+    double playerZ = 0;
+    // Whose world it is, where their things are in a file of their own (since 26.1).
+    QUuid player;
 };
+// Takes the place out of what a player carries: a file in playerdata.
+void playerFrom(QByteArrayView file, LevelFacts* out);
 LevelFacts readLevel(const QString& worldFolder);
 // The same from the files' bytes. `gen` is data/minecraft/world_gen_settings.dat, where 26.1 keeps the seed.
 LevelFacts levelFrom(QByteArrayView level, QByteArrayView gen = {});

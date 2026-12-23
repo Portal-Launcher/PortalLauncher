@@ -153,7 +153,7 @@ JarSays readDeep(const RangeReader& read, qint64 size, int depth)
         return out;
     }
     // Half a download starts like a whole one; it is the index at the end that is not there.
-    const auto files = readFromZip(read, size, LoaderNeeds::fileNames() + QStringList{ kJarJar }, 1024 * 1024, &out.complete);
+    const auto files = readFromZip(read, size, LoaderNeeds::fileNames() + QStringList{ kJarJar }, 1024 * 1024, &out.complete, &out.packages);
     if (!files) {
         out.complete = false;
         return out;
@@ -185,6 +185,7 @@ JarSays readDeep(const RangeReader& read, qint64 size, int depth)
     for (const QByteArray& bytes : *packed) {
         const JarSays one = readDeep(readerOf(bytes), bytes.size(), depth + 1);
         out.complete = out.complete && one.complete;
+        out.packages.unite(one.packages);
         for (const auto& from : { one.mods, one.inside }) {
             for (auto it = from.cbegin(); it != from.cend(); ++it)
                 out.inside[it.key()] += it.value();

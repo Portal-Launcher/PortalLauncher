@@ -14,6 +14,7 @@
 
 #include <functional>
 
+#include "notices/NoticeBook.h"
 #include "portalsocial/PackState.h"
 #include "portalsocial/SocialApi.h"
 #include "portalsocial/SocialJson.h"
@@ -49,6 +50,8 @@ class Friends : public QObject {
     Q_PROPERTY(QVariantList online READ online NOTIFY changed)
     Q_PROPERTY(int onlineCount READ onlineCount NOTIFY changed)
     Q_PROPERTY(int playingCount READ playingCount NOTIFY changed)
+    // Changes with who is in which pack, and with nothing else: every row of a search listens to it.
+    Q_PROPERTY(int packsRevision READ packsRevision NOTIFY packPlayersChanged)
     Q_PROPERTY(int count READ count NOTIFY changed)
     Q_PROPERTY(QVariantList requests READ requests NOTIFY changed)
     Q_PROPERTY(QVariantList outgoing READ outgoing NOTIFY changed)
@@ -102,10 +105,13 @@ class Friends : public QObject {
     QVariantList recentPlayers() const;
     // Leaves somebody met in a game out of the players met, with a way back.
     Q_INVOKABLE void hidePlayer(const QString& uuid, const QString& name);
+    // Taken off that list: not offered anywhere else either.
+    Q_INVOKABLE bool hidesPlayer(const QString& uuid) const;
     Q_INVOKABLE void linkMinecraft(const QString& userId, const QString& username, const QString& observedUuid = QString());
     Q_INVOKABLE void unlinkMinecraft(const QString& userId);
     QVariantList online() const { return m_online; }
     int onlineCount() const { return static_cast<int>(m_online.size()); }
+    int packsRevision() const { return m_packsRevision; }
     int playingCount() const { return m_playingCount; }
     int count() const { return static_cast<int>(m_all.size()); }
     QVariantList requests() const { return m_requests; }
@@ -124,6 +130,8 @@ class Friends : public QObject {
     Q_INVOKABLE QVariant byId(const QString& userId) const;
     Q_INVOKABLE QObject* inviteById(const QString& inviteId) const;
     Q_INVOKABLE bool canJoin(const QVariant& person) const;
+    // Friends who are in this pack right now, by the name Discover has for it, each with the `version` they play.
+    Q_INVOKABLE QVariantList inPack(const QString& projectId) const { return m_packPlayers.value(projectId); }
     Q_INVOKABLE bool validName(const QString& username) const;
     // Unlinked people use their service picture or a letter. Never guess a Minecraft identity from a display name.
     Q_INVOKABLE QString skinFor(const QString& name) const;
@@ -143,7 +151,8 @@ class Friends : public QObject {
     // id, so a name that changed since does not find somebody else.
     Q_INVOKABLE void add(const QString& username, const QString& playerId = QString());
     Q_INVOKABLE void accept(const QString& userId);
-    Q_INVOKABLE void decline(const QString& userId);
+    // `quietly` when the player was told already, by the message that offered to take it back.
+    Q_INVOKABLE void decline(const QString& userId, bool quietly = false);
     Q_INVOKABLE void cancelRequest(const QString& userId);
     // Takes them off the list at once and tells Modrinth a few seconds later, so the Undo on
     // the toast can still keep them as they were. Past that, Undo sends a new request.
@@ -168,7 +177,7 @@ class Friends : public QObject {
 
     // Pack invites
     Q_INVOKABLE void acceptInvite(QObject* invite);
-    Q_INVOKABLE void declineInvite(QObject* invite);
+    Q_INVOKABLE void declineInvite(QObject* invite, bool quietly = false);
     // Clears an installed invite from the inbox. The instance stays.
     Q_INVOKABLE void dismissInvite(QObject* invite);
     // An invite that came as a link: asks Modrinth what it is for and puts it with the other
@@ -215,7 +224,6 @@ class Friends : public QObject {
     void pageShownChanged();
     void myUpChanged();
     void toldChanged();
-    void upTakenBack();
     // A friend is in for the game you asked for.
     void wantsIn(const QString& userId, const QString& name);
     // `detail` is the service's own sentence when it said why, for an outcome of "said" or "limited".
@@ -225,6 +233,7 @@ class Friends : public QObject {
     // A friend started a pack you can join, or an invite arrived.
     void startedPlaying(const QVariantMap& person);
     // Somebody the player wanted to hear about has a world open that the player can come into, and had not before.
+    void packPlayersChanged();
     void worldOpened(const QVariantMap& person);
     void inviteReceived(QObject* invite);
     void linkReceived(const QString& kind, const QString& id);
@@ -232,6 +241,10 @@ class Friends : public QObject {
     void inviteLooked(const QString& linkId, const QString& outcome, const QString& packId, const QString& name);
     // An invite was accepted and its pack is in the library now, downloaded or not.
     void packInstalled(const QString& instanceId);
+
+   public:
+    // "Mia's world is open to you", with Join. Settled by itself once the world closes.
+    static Notices::Notice worldNotice(const QString& userId, const QString& called, bool ask);
 
    private:
     struct Person {
@@ -255,6 +268,9 @@ class Friends : public QObject {
     void clearSession();
     // `quiet`: from the line or the clock, where most of the time nothing that is shown has changed.
     void rebuildPeople(bool quiet = false);
+    // A friend somebody asked to be told about can be joined. False when that was said a while ago already.
+    static bool tellWorldOpen(const QVariantMap& person);
+    void answered(const QString& action, const QString& key);
     void applyFriendList(const QJsonDocument& doc);
     void fetchUsers(PortalSocial::SocialApi* api, const QStringList& ids, std::function<void()> then);
     void refreshInvites();
@@ -327,9 +343,12 @@ class Friends : public QObject {
     QHash<QString, QString> m_shownNames;
     bool m_pageShown = false;
     QVariantMap m_myUp;
+    void keepIn(const QString& id, const QString& name);
     QVariantMap m_told;
     QVariantList m_all;
     QVariantList m_online;
+    QHash<QString, QVariantList> m_packPlayers;
+    int m_packsRevision = 0;
     QVariantList m_requests;
     QVariantList m_outgoing;
     int m_playingCount = 0;

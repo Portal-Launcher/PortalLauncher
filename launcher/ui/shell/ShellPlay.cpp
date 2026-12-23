@@ -5,6 +5,7 @@
 #include "ShellLibrary.h"
 
 #include <QCoreApplication>
+#include <QDateTime>
 #include <QDir>
 #include <QEventLoop>
 #include <QFileInfo>
@@ -26,6 +27,8 @@
 #include "PlayMods.h"
 #include "LaunchController.h"
 #include "LaunchMode.h"
+#include "NoticesBackend.h"
+#include "SettingsStorage.h"
 #include "ShellApp.h"
 #include "WorldMove.h"
 #include "minecraft/InstanceReady.h"
@@ -235,6 +238,7 @@ void Library::launch(QObject* object, const QVariantMap& target)
         }
         facts.offline = offline;
         facts.modsMissing = !test && WorldMove::active() && WorldMove::active()->owes(inst->id());
+        facts.filesMissing = !test && Storage::active() ? Storage::active()->missingIn(inst->id()) : 0;
         if (!askedAccount.isEmpty() && !accountById(askedAccount)) {
             facts.account = QStringLiteral("none");
         } else {
@@ -417,24 +421,40 @@ void Library::launch(QObject* object, const QVariantMap& target)
         m_questions.remove(id);
         emit launchQuestionClosed(id);
     });
-    connect(run, &PlayRun::sharedChanged, this, [guard](const QStringList& changes) {
-        if (!App::current())
-            return;
+    // How the instance's shared pack went on the way into the game. When that took a while the player has gone on to
+    // something else, or is in the game by now: the bell has it for afterwards.
+    const auto shared = [instanceId](Notices::Act act, const QString& title, const QString& detail) {
+        Notices::Notice n;
+        n.key = QStringLiteral("shared.") + instanceId;
+        n.act = act;
+        n.weight = act == Notices::Act::Fix ? Notices::Weight::Now : Notices::Weight::Soon;
+        n.icon = act == Notices::Act::Fix ? QStringLiteral("triangle-alert") : QStringLiteral("package-check");
+        n.title = title;
+        n.detail = detail;
+        n.button = tr("Open");
+        n.page = QStringLiteral("instance");
+        n.args = { { "id", instanceId }, { "tab", QStringLiteral("content") } };
+        n.until = QDateTime::currentMSecsSinceEpoch() + 7 * 24 * 3600 * 1000LL;
+        return n;
+    };
+    const qint64 pressed = QDateTime::currentMSecsSinceEpoch();
+    connect(run, &PlayRun::sharedChanged, this, [guard, shared, pressed](const QStringList& changes) {
         const QString name = guard ? guard->name() : QString();
         QStringList shown = changes.mid(0, 3);
         if (changes.size() > 3)
             shown.append(tr("and %n more", nullptr, static_cast<int>(changes.size() - 3)));
-        App::current()->toast(QStringLiteral("success"), tr("%1 has the owner's latest version").arg(name), shown.join(QStringLiteral(", ")));
+        NoticeCentre::outcome(pressed, QStringLiteral("success"),
+                              shared(Notices::Act::See, tr("%1 has the owner's latest version").arg(name), shown.join(QStringLiteral(", "))));
     });
-    connect(run, &PlayRun::sharedTrouble, this, [guard](const QString& reason) {
-        if (App::current())
-            App::current()->toast(QStringLiteral("warning"), tr("The update for %1 did not finish").arg(guard ? guard->name() : QString()),
-                                  reason);
+    connect(run, &PlayRun::sharedTrouble, this, [guard, shared, pressed](const QString& reason) {
+        NoticeCentre::outcome(pressed, QStringLiteral("warning"),
+                              shared(Notices::Act::Fix, tr("The update for %1 did not finish").arg(guard ? guard->name() : QString()), reason));
     });
-    connect(run, &PlayRun::pushTrouble, this, [guard](const QString& reason) {
-        if (App::current())
-            App::current()->toast(QStringLiteral("warning"), tr("Your changes to %1 were not sent").arg(guard ? guard->name() : QString()),
-                                  reason.isEmpty() ? tr("They go out with the next push.") : reason);
+    connect(run, &PlayRun::pushTrouble, this, [guard, shared, pressed](const QString& reason) {
+        // Nothing for the player to do when it goes out by itself the next time.
+        NoticeCentre::outcome(pressed, QStringLiteral("warning"),
+                              shared(reason.isEmpty() ? Notices::Act::See : Notices::Act::Fix, tr("Your changes to %1 were not sent").arg(guard ? guard->name() : QString()),
+                                     reason.isEmpty() ? tr("They go out with the next push.") : reason));
     });
     connect(run, &PlayRun::packUpdateWanted, this, [this, guard, instanceId, target, run] {
         const QString key = guard ? Discovery::projectKey(guard->packType() == QLatin1String("flame") ? QStringLiteral("curseforge") : QStringLiteral("modrinth"), guard->packProject())
@@ -445,6 +465,11 @@ void Library::launch(QObject* object, const QVariantMap& target)
         // The start is over by now, and the game is not in the way of its mods.
         if (WorldMove::active())
             QMetaObject::invokeMethod(WorldMove::active(), [instanceId] { WorldMove::active()->bring(instanceId); }, Qt::QueuedConnection);
+    });
+    connect(run, &PlayRun::missingFilesWanted, this, [instanceId] {
+        // The start is over by now, see above.
+        if (Storage::active())
+            QMetaObject::invokeMethod(Storage::active(), [instanceId] { Storage::active()->getMissing(instanceId); }, Qt::QueuedConnection);
     });
     // Once the launch task runs, a failure is not asked about in a dialog; its fix comes with the message.
     auto started = std::make_shared<bool>(false);

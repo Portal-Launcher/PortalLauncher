@@ -15,16 +15,24 @@
 #include <algorithm>
 #include <filesystem>
 #include <system_error>
+#include <utility>
 
 #include "BaseInstance.h"
+#include "BuildConfig.h"
+#include "CrashWatch.h"
 #include "InstanceItem.h"
 #include "SafeNames.h"
 #include "ShellLibrary.h"
+#include "crashfix/CrashCase.h"
 #include "crashfix/ModHold.h"
+#include "crashfix/RunStage.h"
 #include "launch/LaunchTask.h"
 #include "minecraft/MinecraftInstance.h"
+#include "minecraft/PackProfile.h"
+#include "minecraft/RuntimeLaunch.h"
 #include "minecraft/mod/Mod.h"
 #include "minecraft/mod/ModFolderModel.h"
+#include "settings/SettingsObject.h"
 
 namespace Portal {
 
@@ -148,12 +156,18 @@ QByteArray toJson(const Set& set)
             entry.insert(QStringLiteral("index"), mod.index);
         mods.append(entry);
     }
-    return QJsonDocument(QJsonObject{ { QStringLiteral("formatVersion"), 1 },
-                                      { QStringLiteral("id"), set.id },
-                                      { QStringLiteral("when"), set.when },
-                                      { QStringLiteral("reason"), set.reason },
-                                      { QStringLiteral("mods"), mods } })
-        .toJson(QJsonDocument::Compact);
+    QJsonObject root{ { QStringLiteral("formatVersion"), 1 },
+                      { QStringLiteral("id"), set.id },
+                      { QStringLiteral("when"), set.when },
+                      { QStringLiteral("reason"), set.reason },
+                      { QStringLiteral("mods"), mods } };
+    if (set.seconds > 0) {
+        root.insert(QStringLiteral("seconds"), set.seconds);
+        root.insert(QStringLiteral("longest"), std::max(set.longest, set.seconds));
+    }
+    if (set.setup.known)
+        root.insert(QStringLiteral("setup"), PlaySetup::toJson(set.setup));
+    return QJsonDocument(root).toJson(QJsonDocument::Compact);
 }
 
 std::optional<Set> fromJson(const QByteArray& json)
@@ -166,6 +180,9 @@ std::optional<Set> fromJson(const QByteArray& json)
     set.id = root.value(QLatin1String("id")).toString();
     set.when = root.value(QLatin1String("when")).toDouble();
     set.reason = root.value(QLatin1String("reason")).toString();
+    set.seconds = std::max(0, root.value(QLatin1String("seconds")).toInt());
+    set.longest = std::max(set.seconds, root.value(QLatin1String("longest")).toInt());
+    set.setup = PlaySetup::fromJson(root.value(QLatin1String("setup")).toObject());
     if (set.id.isEmpty() || set.when <= 0)
         return std::nullopt;
     const QJsonArray mods = root.value(QLatin1String("mods")).toArray();
@@ -205,6 +222,29 @@ QString storedIndex(const QString& instanceRoot, const QString& setId, const QSt
     return QDir(rootFor(instanceRoot)).filePath(setId + QStringLiteral("/index/") + index);
 }
 
+QString storedConfig(const QString& instanceRoot, const QString& setId)
+{
+    return QDir(rootFor(instanceRoot)).filePath(setId + QStringLiteral("/game"));
+}
+
+QStringList tooMany(const QList<Set>& newestFirst, int keep)
+{
+    QStringList out;
+    QList<Set> left = newestFirst;
+    const auto proven = [](const Set& set) { return set.longest >= kProvenSeconds; };
+    while (left.size() > std::max(1, keep)) {
+        qsizetype go = -1;
+        for (qsizetype i = left.size() - 1; i > 0 && go < 0; i--) {
+            if (!proven(left.at(i)))
+                go = i;
+        }
+        if (go < 0 && !proven(left.first()) && left.size() == std::max(1, keep) + 1)
+            break;
+        out.append(left.takeAt(go < 0 ? left.size() - 1 : go).id);
+    }
+    return out;
+}
+
 QSet<QString> keptFiles(const QString& instanceRoot, const QString& setId)
 {
     const QStringList names = QDir(QDir(rootFor(instanceRoot)).filePath(setId + QStringLiteral("/files"))).entryList(QDir::Files);
@@ -229,17 +269,29 @@ QList<Set> list(const QString& instanceRoot)
     return out;
 }
 
-bool capture(const QString& instanceRoot, const QString& modsDir, const QString& indexDir, Set set, int keep)
+bool capture(const QString& instanceRoot, const QString& modsDir, const QString& indexDir, Set set, int keep, const QString& gameRoot, double launched)
 {
     if (set.mods.isEmpty() || set.when <= 0)
         return false;
     const QDir root(rootFor(instanceRoot));
-    QList<Set> sets = list(instanceRoot);
+    const QList<Set> sets = list(instanceRoot);
+    set.longest = std::max(set.longest, set.seconds);
+    if (!gameRoot.isEmpty()) {
+        const PlaySetup::Setup last = sets.isEmpty() ? PlaySetup::Setup() : sets.first().setup;
+        PlaySetup::readFiles(gameRoot, set.setup, last);
+        PlaySetup::learnRestless(set.setup, last, launched);
+    }
     if (!sets.isEmpty() && sameMods(sets.first().mods, set.mods)) {
-        // Nothing changed since the last clean exit: the set that is there is simply newer now.
+        // The same mods as the last time it went well: the set that is there is simply newer now.
         Set newest = sets.first();
         newest.when = set.when;
         newest.reason = set.reason;
+        newest.seconds = set.seconds;
+        newest.longest = std::max(newest.longest, set.longest);
+        if (set.setup.known) {
+            PlaySetup::keepFiles(gameRoot, storedConfig(instanceRoot, newest.id), set.setup, newest.setup);
+            newest.setup = set.setup;
+        }
         return writeSet(root.filePath(newest.id), newest);
     }
 
@@ -257,14 +309,16 @@ bool capture(const QString& instanceRoot, const QString& modsDir, const QString&
         if (!mod.index.isEmpty())
             QFile::copy(QDir(indexDir).filePath(mod.index), dir + QStringLiteral("/index/") + mod.index);
     }
+    if (set.setup.known)
+        PlaySetup::keepFiles(gameRoot, storedConfig(instanceRoot, set.id), set.setup, {});
     // Written last: a folder without it is not a set.
-    if (!writeSet(dir, set))
+    if (!writeSet(dir, set)) {
+        QDir(dir).removeRecursively();
         return false;
+    }
 
-    QStringList names = root.entryList(QDir::Dirs | QDir::NoDotAndDotDot);
-    std::sort(names.begin(), names.end(), [](const QString& a, const QString& b) { return a.toLongLong() > b.toLongLong(); });
-    for (qsizetype i = std::max(1, keep); i < names.size(); i++)
-        QDir(root.filePath(names.at(i))).removeRecursively();
+    for (const QString& id : tooMany(list(instanceRoot), keep))
+        QDir(root.filePath(id)).removeRecursively();
     return true;
 }
 
@@ -321,15 +375,16 @@ void GoodSetRecorder::attach(BaseInstance* instance, LaunchTask* task)
 {
     if (!task)
         return;
-    // The launch ends well only when the game came up and left with exit code 0.
-    connect(task, &Task::succeeded, this, [this, instance] {
+    const auto over = [this, instance] {
         if (!m_watched.contains(instance))
             return;
         const double since = m_upSince.take(instance);
         if (since > 0)
             save(instance, static_cast<double>(QDateTime::currentMSecsSinceEpoch()) - since);
-    });
-    connect(task, &Task::failed, this, [this, instance] { m_upSince.remove(instance); });
+    };
+    connect(task, &Task::succeeded, this, over);
+    // Some games leave with an odd exit code after they said goodbye. The log tells the two apart.
+    connect(task, &Task::failed, this, over);
     connect(task, &Task::aborted, this, [this, instance] { m_upSince.remove(instance); });
 }
 
@@ -365,6 +420,39 @@ QList<GoodSets::Mod> GoodSetRecorder::modsOf(BaseInstance* instance)
     return out;
 }
 
+PlaySetup::Setup GoodSetRecorder::setupOf(BaseInstance* instance)
+{
+    PlaySetup::Setup out;
+    auto* minecraft = dynamic_cast<MinecraftInstance*>(instance);
+    PackProfile* profile = minecraft ? minecraft->getPackProfile() : nullptr;
+    if (!profile)
+        return out;
+    out.known = true;
+    out.minecraft = profile->getComponentVersion(QStringLiteral("net.minecraft"));
+    static const QList<std::pair<QString, QString>> loaders{
+        { QStringLiteral("net.fabricmc.fabric-loader"), QStringLiteral("Fabric") },   { QStringLiteral("org.quiltmc.quilt-loader"), QStringLiteral("Quilt") },
+        { QStringLiteral("net.neoforged"), QStringLiteral("NeoForge") },              { QStringLiteral("net.minecraftforge"), QStringLiteral("Forge") },
+        { QStringLiteral("com.mumfrey.liteloader"), QStringLiteral("LiteLoader") },
+    };
+    for (const auto& [uid, name] : loaders) {
+        if (const QString version = profile->getComponentVersion(uid); !version.isEmpty()) {
+            out.loader = uid;
+            out.loaderName = name;
+            out.loaderVersion = version;
+            break;
+        }
+    }
+    SettingsObject* settings = instance->settings();
+    out.javaManaged = settings->get(QStringLiteral("AutomaticJava")).toBool();
+    out.javaPath = settings->get(QStringLiteral("JavaPath")).toString();
+    out.javaVersion = settings->get(QStringLiteral("JavaVersion")).toString();
+    out.memory = settings->get(QStringLiteral("MaxMemAlloc")).toInt();
+    out.args = settings->get(QStringLiteral("JvmArgs")).toString().simplified();
+    out.boost = ::RuntimeSwitches::read(settings).boost;
+    out.portal = BuildConfig.printableVersionString();
+    return out;
+}
+
 void GoodSetRecorder::save(BaseInstance* instance, double playedMs)
 {
     // A test of the search for a broken mod runs with half the mods off on purpose; that is nobody's working set.
@@ -376,20 +464,31 @@ void GoodSetRecorder::save(BaseInstance* instance, double playedMs)
         return;
     GoodSets::Set set;
     set.when = static_cast<double>(QDateTime::currentMSecsSinceEpoch());
-    const int minutes = static_cast<int>(playedMs / 60000);
-    set.reason = minutes >= 60   ? tr("Closed cleanly after %1 h %2 min of play").arg(minutes / 60).arg(minutes % 60)
-                 : minutes >= 1 ? tr("Closed cleanly after %1 min of play").arg(minutes)
-                                : tr("Closed cleanly");
     set.mods = modsOf(instance);
     if (set.mods.isEmpty())
         return;
+    set.setup = setupOf(instance);
+    const CrashWatch::Ask ask = CrashWatch::askFor(instance);
     const QString root = instance->instanceRoot();
     const QString mods = model->dir().absolutePath();
     const QString index = model->indexDir().absolutePath();
     const QString id = instance->id();
     QPointer<GoodSetRecorder> self(this);
-    (void)QtConcurrent::run([self, root, mods, index, set, id] {
-        if (!GoodSets::capture(root, mods, index, set))
+    (void)QtConcurrent::run([self, root, mods, index, id, ask, playedMs, set] {
+        const CrashCase::Run run = CrashCase::lastRun(ask.game, ask.launched, ask.quietFrom, ask.quietTo);
+        if (run.found || !(run.how.stopping || CrashCase::closedCleanly(run.log)))
+            return;
+        // A log without times says that a world was reached but not for how long. Half of the time the game ran has to do
+        // then, for all it takes to load and to sit in menus.
+        const bool timeless = run.how.stage == RunStage::World && run.how.worldSeconds == 0;
+        const int inWorld = timeless ? static_cast<int>(playedMs / 1000) / 2 : run.how.worldSeconds;
+        if (inWorld < RunStage::kGoodWorldSeconds)
+            return;
+        GoodSets::Set good = set;
+        good.seconds = inWorld;
+        const int minutes = inWorld / 60;
+        good.reason = minutes >= 60 ? tr("Ran well for %1 h %2 min in a world").arg(minutes / 60).arg(minutes % 60) : tr("Ran well for %1 min in a world").arg(minutes);
+        if (!GoodSets::capture(root, mods, index, good, 3, ask.game, ask.launched))
             return;
         QMetaObject::invokeMethod(
             qApp,

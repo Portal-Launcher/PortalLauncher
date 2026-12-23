@@ -90,6 +90,13 @@ Item {
             }
             MenuSeparator {}
             MenuItem {
+                objectName: "menuArchiveMany"
+                text: qsTr("Archive %1").arg(actions.many.length)
+                iconName: "archive"
+                enabled: !actions.anyBusy
+                onTriggered: LibraryFlow.archiveMany(actions.many.map(i => i.instanceId))
+            }
+            MenuItem {
                 text: qsTr("Delete %1").arg(actions.many.length)
                 iconName: "trash-2"
                 destructive: true
@@ -221,6 +228,13 @@ Item {
                 onTriggered: Library.repairGameFiles(actions.instance)
             }
             MenuSeparator {}
+            MenuItem {
+                objectName: "menuArchive"
+                enabled: !actions.busy
+                text: qsTr("Archive")
+                iconName: "archive"
+                onTriggered: LibraryFlow.archive(actions.instance.instanceId)
+            }
             MenuItem {
                 objectName: "menuDelete"
                 text: qsTr("Delete")

@@ -7,6 +7,8 @@ import "SettingsText.js" as SettingsText
 SettingsSection {
     id: pane
 
+    signal navigate(string page, var args)
+
     title: qsTr("Storage")
     intro: qsTr("What Portal keeps on your disk, and what you can get back.")
 
@@ -23,13 +25,103 @@ SettingsSection {
     readonly property bool unmeasured: !Storage.scanning && Storage.scannedAt <= 0
 
     function measureIfSeen() {
-        if (visible)
-            Storage.ensureScanned()
+        if (visible) {
+            Storage.findRoom()
+            OnlyHere.look()
+        }
     }
 
     onVisibleChanged: measureIfSeen()
     // A turn later: the page decides whether a new section is near enough to be drawn right after it is built.
     Component.onCompleted: Qt.callLater(measureIfSeen)
+
+    // One way to more room, by its place in the list. Written out three times below rather than made by a Repeater, so
+    // a search finds them like every other row.
+    component RoomWay: SettingRow {
+        id: wayRow
+
+        property int place: 0
+        readonly property var way: Storage.roomWays[place] ?? null
+
+        present: way !== null
+        label: way ? way.title : ""
+        searchName: qsTr("The quickest ways to more room")
+        description: way ? way.detail : ""
+        keywords: "free up disk space full drive quick more room archive backups caches"
+        iconName: !way ? "" : way.key === "caches" ? "brush-cleaning" : way.key === "backups" ? "history" : "archive"
+
+        Label {
+            anchors.verticalCenter: parent.verticalCenter
+            text: !wayRow.way ? "" : wayRow.way.key === "archive" ? qsTr("At least %1").arg(SettingsText.bytes(wayRow.way.bytes)) : SettingsText.bytes(wayRow.way.bytes)
+            tabular: true
+            color: Theme.text
+        }
+        Button {
+            objectName: "roomWay-" + (wayRow.way ? wayRow.way.key : "")
+            size: "sm"
+            text: wayRow.way ? wayRow.way.button : ""
+            // Three rows with buttons of one word each: which one it is belongs to what is read out.
+            Accessible.description: wayRow.label
+            onClicked: {
+                const way = wayRow.way
+                if (way.key === "archive")
+                    LibraryFlow.archiveMany(way.ids)
+                else if (way.key === "backups")
+                    backupsDialog.open()
+                // Without a connection only the old logs may go.
+                else if (getBack.cutOff)
+                    Storage.clearCache("logs")
+                else
+                    Storage.clearAllCaches()
+            }
+        }
+    }
+
+    SettingsGroup {
+        id: roomGroup
+
+        readonly property bool drive: Storage.drive.freeBytes !== undefined
+
+        title: qsTr("The quickest ways to more room")
+
+        SettingRow {
+            label: !roomGroup.drive ? qsTr("Looking at the drive") : !(Storage.drive.freeBytes > 0) ? qsTr("No room left on %1").arg(Storage.drive.drive) : qsTr("%1 free on %2").arg(SettingsText.bytes(Storage.drive.freeBytes)).arg(Storage.drive.drive)
+            searchName: qsTr("Free space on the drive")
+            description: Storage.roomWays.length > 0 ? qsTr("What comes back by itself stands first, then what gives the most.")
+                       : Storage.findingRoom || pane.unmeasured ? qsTr("Working out what would give you the most room.")
+                       : qsTr("Nothing Portal keeps here would give you much more.")
+            keywords: "free disk space left full drive room"
+            iconName: "hard-drive"
+
+            notes: [
+                SettingsNote {
+                    visible: Storage.findingRoom && Storage.roomWays.length > 0
+                    busy: true
+                    text: qsTr("Still looking at instances you haven't played for a while.")
+                },
+                SettingsNote {
+                    visible: Storage.binnedBytes >= 1e6
+                    iconName: "trash-2"
+                    text: Qt.platform.os === "windows" ? qsTr("%1 that you deleted or archived since Portal was opened is still in the recycle bin. It takes up room until you empty the bin.").arg(SettingsText.bytes(Storage.binnedBytes))
+                                                       : qsTr("%1 that you deleted or archived since Portal was opened is still in the trash. It takes up room until you empty the trash.").arg(SettingsText.bytes(Storage.binnedBytes))
+                }
+            ]
+        }
+        RoomWay {
+            place: 0
+        }
+        RoomWay {
+            place: 1
+        }
+        RoomWay {
+            place: 2
+        }
+    }
+
+    LazyDialog {
+        id: backupsDialog
+        dialog: SettingsBackupsDialog {}
+    }
 
     SettingsGroup {
         SettingRow {
@@ -70,14 +162,6 @@ SettingsSection {
 
     Connections {
         target: Storage
-        function onArchived(instanceId, name, freed) {
-            if (!instancesDialog.opened)
-                SettingsUi.offerUndo(qsTr("Archived %1, %2 freed").arg(name).arg(SettingsText.bytes(freed)), () => Storage.restore("ar-" + instanceId))
-        }
-        function onRestored(name) {
-            if (!instancesDialog.opened)
-                App.toast("success", qsTr("%1 is back").arg(name), qsTr("It is in your library again."))
-        }
         // An archive that went to the recycle bin gets the same toast and Undo as the library gives;
         // for an instance the window itself already says so. The dialog says it in its own footer.
         function onMovedToRecycleBin(id, name, freed) {
@@ -134,7 +218,7 @@ SettingsSection {
                         maxBytes: Storage.instances.length > 0 ? Storage.instances[0].bytes : 1
                         first: index === 0
                         progress: Storage.working[modelData.instanceId] ?? -1
-                        onArchive: Storage.archive(modelData.instanceId)
+                        onArchive: LibraryFlow.archive(modelData.instanceId)
                         onRecycle: Storage.moveToRecycleBin(modelData.instanceId)
                     }
                 }
@@ -562,12 +646,101 @@ SettingsSection {
                 tabular: true
                 color: Storage.backupsBytes > 0 ? Theme.text : Theme.textDim
             }
+            Button {
+                objectName: "storageBackups"
+                size: "sm"
+                enabled: Storage.backupCount > 0
+                text: qsTr("Look through")
+                onClicked: backupsDialog.open()
+            }
 
             notes: SettingsNote {
                 iconName: "archive"
                 text: Storage.scanning || pane.unmeasured ? qsTr("Counting the backups.")
                     : Storage.backupCount > 0 ? qsTr("%1 on disk right now, using %2.").arg(qsTr("%Ln backups", "", Storage.backupCount)).arg(SettingsText.bytes(Storage.backupsBytes))
                     : qsTr("No backups on disk right now.")
+            }
+        }
+
+        SettingRow {
+            id: onlyHere
+
+            property bool everything: false
+            readonly property int count: OnlyHere.worlds.length
+            readonly property bool known: OnlyHere.state === "known" || count > 0
+
+            objectName: "onlyHereRow"
+            iconName: count > 0 || !known ? "monitor" : "check"
+            label: !known ? qsTr("Looking for worlds that are only on this PC") : count === 0 ? qsTr("No world is only on this PC") : qsTr("%n world(s) are only on this PC", "", count)
+            searchName: qsTr("What is only on this PC")
+            answers: qsTr("what happens if my pc breaks; are my worlds backed up; save my worlds; back up to a usb drive")
+            description: count === 0 && known ? qsTr("Every world is with a friend, in your Google Drive, or was saved to another drive after you last played it.")
+                : qsTr("If this PC breaks, they are gone. The backups above are on the same drive, and your account has the list of your instances, not your worlds.") + " "
+                  + (Together.available ? qsTr("There are two ways out, both in a world's menu: Keep it going together puts it in your Google Drive, also when you play it alone, and Save as a .zip can go on another drive.")
+                                        : qsTr("Save as a .zip, in a world's menu, can put a copy on another drive."))
+            keywords: "worlds only here lost broken pc backup usb drive google drive copy safe"
+
+            notes: SettingsNote {
+                visible: OnlyHere.files.length > 0
+                iconName: "file"
+                text: OnlyHere.files.length > 5 ? qsTr("Files of yours that come from no site are only here too: %1, and %n more.", "", OnlyHere.files.length - 5).arg(OnlyHere.files.slice(0, 5).join(", "))
+                                                : qsTr("Files of yours that come from no site are only here too: %1.").arg(OnlyHere.files.join(", "))
+            }
+
+            below: Column {
+                visible: onlyHere.count > 0
+                width: parent ? parent.width : 0
+                spacing: 2
+
+                Repeater {
+                    model: onlyHere.everything ? OnlyHere.worlds : OnlyHere.worlds.slice(0, 5)
+
+                    Item {
+                        id: lone
+                        required property var modelData
+                        width: parent.width
+                        height: Math.max(48, loneWords.height + 12)
+
+                        Column {
+                            id: loneWords
+                            anchors.left: parent.left
+                            anchors.right: loneOpen.left
+                            anchors.rightMargin: 12
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: 2
+
+                            Label {
+                                width: parent.width
+                                text: lone.modelData.name
+                                role: "strong"
+                            }
+                            Label {
+                                width: parent.width
+                                role: "small"
+                                color: Theme.textMuted
+                                text: lone.modelData.copied > 0 ? qsTr("In %1, played since it was saved to another drive %2").arg(lone.modelData.instance).arg(Format.agoInside(lone.modelData.copied))
+                                                                : qsTr("In %1, played %2").arg(lone.modelData.instance).arg(Format.agoInside(lone.modelData.played))
+                            }
+                        }
+                        Button {
+                            id: loneOpen
+                            objectName: "onlyHereOpen"
+                            anchors.right: parent.right
+                            anchors.verticalCenter: parent.verticalCenter
+                            size: "sm"
+                            text: qsTr("Open")
+                            Accessible.name: qsTr("Open %1 in %2").arg(lone.modelData.name).arg(lone.modelData.instance)
+                            onClicked: pane.navigate("instance", { id: lone.modelData.instanceId, tab: "worlds" })
+                        }
+                    }
+                }
+                Button {
+                    visible: onlyHere.count > 5
+                    variant: "ghost"
+                    size: "sm"
+                    text: onlyHere.everything ? qsTr("Show fewer") : qsTr("Show all %1").arg(onlyHere.count)
+                    onClicked: onlyHere.everything = !onlyHere.everything
+                }
             }
         }
     }

@@ -216,6 +216,27 @@ Item {
                 }
             }
 
+            // Only a thumb so far: a few words are one press each
+            Column {
+                visible: write.has && !write.editing && ((write.mine.tags || []).length === 0 || quick.used) && !(write.mine.words || "")
+                width: parent.width
+                spacing: 8
+
+                Label {
+                    width: parent.width
+                    text: write.has && write.mine.answer > 1 ? qsTr("What is good about it?") : qsTr("What is wrong with it?")
+                    color: Theme.textMuted
+                }
+                RateWords {
+                    id: quick
+                    // Once one is chosen here, the others stay to choose from until the page is left.
+                    property bool used: false
+                    onChosenChanged: if (chosen.length > 0 && visible) used = true
+                    width: parent.width
+                    hit: write.hit
+                }
+            }
+
             // The two answers, of the same weight until one is pressed
             Label {
                 visible: write.allowed && (!write.has || write.editing)

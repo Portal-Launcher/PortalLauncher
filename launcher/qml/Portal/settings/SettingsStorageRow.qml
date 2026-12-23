@@ -40,7 +40,7 @@ FocusScope {
     function focusActions(slot) {
         const buttons = actionsLoader.item ? actionsLoader.item.children : []
         const button = buttons[Math.min(slot, buttons.length - 1)]
-        if (!button || !line.visible || line.working)
+        if (!button || !button.enabled || !line.visible || line.working)
             return false
         button.forceActiveFocus(Qt.TabFocusReason)
         return true
@@ -49,15 +49,22 @@ FocusScope {
     readonly property bool compact: width < 600
     readonly property real actionsWidth: Math.max(compact ? 64 : 124, actionsLoader.width)
     readonly property bool working: progress >= 0
+    // An archive on a drive that is not connected. Nothing can be done with it until it is.
+    readonly property bool away: archived && row !== null && row.away === true
     // Its size has not been measured yet.
     readonly property bool pending: !archived && row !== null && row.pending === true
     readonly property bool idleForLong: !archived && row !== null && row.stale === true
     readonly property string when: archived ? qsTr("Archived %1").arg(Format.agoInside(row.archivedAt))
                                             : Format.ago(row.lastPlayed)
     readonly property string meta: {
+        if (away)
+            return qsTr("On drive %1, which isn't connected").arg(row.drive)
         let text = row.mcVersion + " " + row.loader
-        if (archived)
+        if (archived) {
             text += row.originalBytes > 0 ? qsTr(", was %1").arg(SettingsText.bytes(row.originalBytes)) : ""
+            if (row.elsewhere > 0)
+                text += qsTr(", %Ln mods are downloaded again", "", row.elsewhere)
+        }
         // Its size is what is its own; the mods it shares are stored once and counted with the shared files.
         else if (row.sharedBytes > 0)
             text += qsTr(", uses %1 of shared mods").arg(SettingsText.bytes(row.sharedBytes))
@@ -67,7 +74,7 @@ FocusScope {
     implicitHeight: 58
     Accessible.role: Accessible.ListItem
     Accessible.name: row ? row.name : ""
-    Accessible.description: row ? qsTr("%1, %2").arg(pending ? qsTr("size not measured yet") : SettingsText.bytes(row.bytes)).arg(when) : ""
+    Accessible.description: away ? meta : row ? qsTr("%1, %2").arg(pending ? qsTr("size not measured yet") : SettingsText.bytes(row.bytes)).arg(when) : ""
     Accessible.selected: current
 
     HoverHandler {
@@ -118,6 +125,7 @@ FocusScope {
                 objectName: line.prefix + (line.archived ? "Restore" : "Archive")
                 variant: "ghost"
                 size: "sm"
+                enabled: !line.away
                 iconName: line.archived ? "archive-restore" : "archive"
                 text: line.compact ? "" : line.archived ? qsTr("Restore") : qsTr("Archive")
                 tip: line.archived ? qsTr("Unpack it back into your library")
@@ -146,6 +154,7 @@ FocusScope {
             }
             IconButton {
                 objectName: line.prefix + "Recycle"
+                enabled: !line.away
                 extent: 28
                 iconName: "trash-2"
                 iconSize: 15

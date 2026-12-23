@@ -13,21 +13,55 @@ Item {
     id: page
 
     signal navigate(string page, var args)
+    signal replaceRequested(string page, var args)
+    signal backRequested()
     property bool active: true
+    // { year }: the year in full instead of the statistics.
+    property var args: ({})
+    readonly property int yearShown: args && args.year > 0 ? args.year : 0
+    onYearShownChanged: if (yearShown === 0 && active) Qt.callLater(() => yearButton.forceActiveFocus())
 
     readonly property int gutter: 28
     readonly property real usable: Math.max(240, width - gutter * 2)
     readonly property int gap: 44
     readonly property bool wide: usable >= 860
 
+    // Once more than one of the launcher's Minecraft accounts has played, the page is about one of them, to begin with
+    // the one that plays now, or about everybody. With one account there is nothing to choose.
+    readonly property var players: Evenings.revision >= 0 ? Evenings.players() : []
+    property string picked: ""
+    readonly property string who: players.length < 2 || picked === "all" ? "" : players.some(p => p.id === picked) ? picked : players[0].id
+    readonly property var stats: who.length > 0 ? Stats.forPlayer(who) : Stats
+    readonly property int unnamed: who.length > 0 && Evenings.revision >= 0 ? Evenings.unnamed() : 0
+    onStatsChanged: Qt.callLater(() => stats.wantEverything())
+
     readonly property var play: {
-        Stats.revision
-        return Stats.play("")
+        stats.revision
+        return stats.play("")
     }
     readonly property var places: {
-        Stats.revision
-        return Stats.places !== undefined ? Stats.places() : []
+        stats.revision
+        return stats.places()
     }
+    // Everybody met in a game: those of late first, then the rest by how many evenings it was.
+    readonly property var met: {
+        const all = Evenings.revision >= 0 ? Evenings.company(who) : []
+        const byId = {}
+        for (const one of all)
+            byId[one.id] = one
+        const out = []
+        for (const one of Friends.recentPlayers) {
+            const id = String(one.uuid || "").replace(/-/g, "").toLowerCase()
+            if (byId[id])
+                out.push(byId[id])
+            else if (who.length === 0 && id.length > 0)
+                out.push({ id: id, name: one.name || "", friend: false, evenings: 0, atLeast: false, instanceId: one.instanceId || "", pack: one.instance || "" })
+            delete byId[id]
+        }
+        return out.concat(all.filter(one => byId[one.id] !== undefined))
+    }
+    // Packs that were played and are not here any more.
+    readonly property var gone: Evenings.revision >= 0 ? Evenings.gone(who) : []
     readonly property bool played: (play.total || 0) >= 60 || (play.sessions || 0) > 0
     readonly property var thisWeek: play.weeks && play.weeks.length > 0 ? play.weeks[play.weeks.length - 1] : null
     // One color for each of the five instances played most of all time, the same in every chart and list of the page.
@@ -60,7 +94,7 @@ Item {
             if (!inst)
                 continue
             seen[i.instanceId] = true
-            out.push({ instance: inst, seconds: Math.max(i.seconds, inst.playtime), sessions: i.sessions, last: Math.max(i.last, inst.lastPlayed) })
+            out.push({ instance: inst, seconds: who.length > 0 ? i.seconds : Math.max(i.seconds, inst.playtime), sessions: i.sessions, last: who.length > 0 ? i.last : Math.max(i.last, inst.lastPlayed) })
         }
         return out.sort((a, b) => b.seconds - a.seconds)
     }
@@ -76,7 +110,7 @@ Item {
         return out
     }
     function friendOf(player) {
-        return friendByPlayer[String(player.uuid || "").replace(/-/g, "").toLowerCase()] || null
+        return friendByPlayer[String(player.id || "").replace(/-/g, "").toLowerCase()] || null
     }
     readonly property bool yourYear: Together.available && Together.signedIn && Together.prefs.stats !== false
 
@@ -84,8 +118,8 @@ Item {
     property real madeAt: 0
     property real readAllAt: 0
     function probe() {
-        return { sessions: play.sessions, total: play.total, ranked: ranked.length, places: places.length, waiting: Stats.waiting,
-                 everythingRead: Stats.everythingRead, openMs: readAllAt > 0 ? readAllAt - madeAt : -1 }
+        return { sessions: play.sessions, total: play.total, ranked: ranked.length, places: places.length, waiting: stats.waiting,
+                 everythingRead: stats.everythingRead, openMs: readAllAt > 0 ? readAllAt - madeAt : -1 }
     }
     // For scripted runs: how far down to be, 0..1.
     function labScroll(to) {
@@ -103,23 +137,23 @@ Item {
     }
 
     property bool saidReading: false
-    onActiveChanged: if (active) Qt.callLater(() => Stats.wantEverything())
+    onActiveChanged: if (active) Qt.callLater(() => page.stats.wantEverything())
     Component.onCompleted: {
         madeAt = Date.now()
-        Qt.callLater(() => Stats.wantEverything())
+        Qt.callLater(() => page.stats.wantEverything())
     }
     Connections {
-        target: Stats
+        target: page.stats
         function onReadingChanged() {
-            if (page.readAllAt === 0 && Stats.everythingRead)
+            if (page.readAllAt === 0 && page.stats.everythingRead)
                 page.readAllAt = Date.now()
             // A screen reader hears when the worlds begin to be read, and when the figures are whole.
             if (!page.active)
                 return
-            if (!Stats.everythingRead && Stats.waiting > 0 && !page.saidReading) {
+            if (!page.stats.everythingRead && page.stats.waiting > 0 && !page.saidReading) {
                 page.saidReading = true
                 readingRow.Accessible.announce(qsTr("Reading the worlds of every instance"))
-            } else if (Stats.everythingRead && page.saidReading) {
+            } else if (page.stats.everythingRead && page.saidReading) {
                 page.saidReading = false
                 readingRow.Accessible.announce(qsTr("Every world has been read"))
             }
@@ -128,11 +162,13 @@ Item {
 
     StatsListDialog {
         id: wholeList
+        stats: page.stats
     }
 
     Flickable {
         id: flick
         objectName: "statsPageScroll"
+        visible: page.yearShown === 0
         anchors.fill: parent
         // What scrolls up under the header stops at the page's edge.
         clip: true
@@ -199,6 +235,16 @@ Item {
                 }
             }
 
+            // Said only where one player is shown and something is missing from it.
+            Label {
+                visible: page.played && page.unnamed > 0
+                width: parent.width
+                text: qsTr("%Ln sessions from before Portal noted who was playing count only for everybody.", "", page.unnamed)
+                role: "small"
+                color: Theme.textMuted
+                wrapMode: Text.WordWrap
+            }
+
             StatsLead {
                 id: lead
                 objectName: "statsLead"
@@ -263,8 +309,12 @@ Item {
                         detailTone: streak > 1 && page.play.bestStreak <= streak ? Theme.positive : Theme.textDim
                     }
                     StatsTile {
+                        id: longest
+                        objectName: "statsLongest"
                         width: parent.cellWidth
                         big: true
+                        pressable: (page.play.longestAt || 0) > 0
+                        onPressed: longestDay.show(Words.longDate(page.play.longestAt), page.play.longestAt, page.play.longestAt + page.play.longest * 1000, 0, longest)
                         label: qsTr("Longest session")
                         value: Words.spanParts(page.play.longest)[0]
                         unit: Words.spanParts(page.play.longest)[1]
@@ -273,10 +323,18 @@ Item {
                 }
             }
 
+            StatsDay {
+                id: longestDay
+                objectName: "statsLongestDay"
+                width: parent.width
+                player: page.who
+            }
+
             // Everything ever played, on every PC and in instances long gone: more than the instances here can tell.
             Loader {
                 width: parent.width
-                active: page.built && People.life !== undefined && ((People.life.total || 0) >= 3600 || (People.life.unnamed || 0) >= 3600 || (People.life.perhaps || 0) > 0 || (People.life.doubts || []).length > 0)
+                // One record for everything the player ever played: it belongs to one account.
+                active: page.built && People.life !== undefined && (page.who.length === 0 || page.who === String(People.life.player || "").replace(/-/g, "").toLowerCase()) && ((People.life.total || 0) >= 3600 || (People.life.unnamed || 0) >= 3600 || (People.life.perhaps || 0) > 0 || (People.life.doubts || []).length > 0)
                 visible: active
                 asynchronous: true
                 sourceComponent: InstancePanel {
@@ -292,6 +350,15 @@ Item {
                         since: People.life.since || 0
                         firsts: (People.life.card || {}).firsts || []
                         tone: Theme.series[0]
+                        own: true
+                        player: People.life.player || ""
+                        onOpened: (title, from, to, seconds) => lifeDay.show(title, from, to, seconds, chart)
+                    }
+                    StatsDay {
+                        id: lifeDay
+                        objectName: "statsLifetimeDay"
+                        width: parent.width
+                        player: page.who
                     }
                     LifeSources {
                         width: parent.width
@@ -313,6 +380,7 @@ Item {
                     play: page.play
                     stacked: true
                     tinter: page
+                    player: page.who
                 }
             }
 
@@ -332,6 +400,7 @@ Item {
 
                     // Folded only when it hides at least three; the button stays, as "Show fewer".
                     property bool open: false
+                    property bool goneOpen: false
                     readonly property int shownCount: page.ranked.length > 8 && !open ? 6 : page.ranked.length
                     readonly property real most: page.ranked.length > 0 ? page.ranked[0].seconds : 0
 
@@ -433,6 +502,58 @@ Item {
                         text: mostPlayed.open ? qsTr("Show fewer") : qsTr("Show all %1").arg(page.ranked.length)
                         trailingIconName: mostPlayed.open ? "chevron-up" : "chevron-down"
                         onClicked: mostPlayed.open = !mostPlayed.open
+                    }
+                    // What is gone is one line until it is asked for.
+                    Button {
+                        objectName: "statsGone"
+                        visible: page.gone.length > 0
+                        x: -8
+                        variant: "ghost"
+                        size: "sm"
+                        text: qsTr("And %Ln you no longer have, %1", "", page.gone.length).arg(Words.span(page.gone.reduce((s, g) => s + g.seconds, 0)))
+                        trailingIconName: mostPlayed.goneOpen ? "chevron-up" : "chevron-down"
+                        onClicked: mostPlayed.goneOpen = !mostPlayed.goneOpen
+                    }
+                    Repeater {
+                        model: mostPlayed.goneOpen ? page.gone.slice(0, 40) : []
+
+                        HomeRow {
+                            id: goneRow
+                            required property var modelData
+                            // A pack from a site can be fetched from there again; anything else is only named.
+                            readonly property string pack: modelData.pack || ""
+                            x: -8
+                            width: mostPlayed.width - mostPlayed.pad * 2 + 16
+                            height: 36
+                            clickable: pack.length > 0
+                            current: activeFocus
+                            activeFocusOnTab: true
+                            onActivated: if (clickable) page.navigate("discover", { projectId: pack.startsWith("curseforge:") ? "cf:" + pack.slice(11) : pack.slice(9), type: "modpack" })
+                            Keys.onReturnPressed: activated()
+                            Keys.onEnterPressed: activated()
+                            Keys.onSpacePressed: activated()
+                            Accessible.role: clickable ? Accessible.Button : Accessible.StaticText
+                            Accessible.name: qsTr("%1, %2").arg(modelData.name).arg(Words.span(modelData.seconds))
+
+                            Label {
+                                x: 8
+                                width: goneTime.x - x - 12
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: goneRow.modelData.name
+                                color: Theme.textMuted
+                                elide: Text.ElideRight
+                            }
+                            Label {
+                                id: goneTime
+                                anchors.right: parent.right
+                                anchors.rightMargin: 8
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: Words.span(goneRow.modelData.seconds)
+                                role: "small"
+                                tabular: true
+                                color: Theme.textMuted
+                            }
+                        }
                     }
                 }
 
@@ -588,8 +709,8 @@ Item {
             Row {
                 id: readingRow
                 Accessible.role: Accessible.StatusBar
-                Accessible.name: visible ? qsTr("Reading worlds, %1 instances to go").arg(Words.whole(Stats.waiting)) : ""
-                visible: page.played && !Stats.everythingRead && Stats.waiting > 0
+                Accessible.name: visible ? qsTr("Reading worlds, %1 instances to go").arg(Words.whole(page.stats.waiting)) : ""
+                visible: page.played && !page.stats.everythingRead && page.stats.waiting > 0
                 spacing: 8
                 height: 18
 
@@ -600,7 +721,7 @@ Item {
                 }
                 Label {
                     anchors.verticalCenter: parent.verticalCenter
-                    text: qsTr("Reading worlds, %1 instances to go").arg(Words.whole(Stats.waiting))
+                    text: qsTr("Reading worlds, %1 instances to go").arg(Words.whole(page.stats.waiting))
                     role: "small"
                     color: Theme.textDim
                 }
@@ -616,25 +737,28 @@ Item {
                     gap: page.gap
                     instanceId: ""
                     places: page.places
-                    readState: Stats.everythingRead ? "ready" : "reading"
+                    readState: page.stats.everythingRead ? "ready" : "reading"
+                    stats: page.stats
                     keptSeconds: page.play.total || 0
                     listDialog: wholeList
-                    onOpenInstance: id => page.navigate("instance", { id: id, tab: "stats" })
+                    onOpenInstance: (id, place) => page.navigate("instance", { id: id, tab: "stats", place: place })
                     onReachRequested: page.navigate("settings", { section: "portal" })
                 }
             }
 
-            // The players met in game, newest first; friends are named as friends.
+            // The players met in a game; everybody opens their page, friends are named as friends.
             InstancePanel {
                 id: people
-                visible: Friends.recentPlayers.length > 0
+                visible: page.met.length > 0
                 objectName: "statsPlayedWith"
                 width: parent.width
                 title: qsTr("Played with")
-                note: Words.whole(Friends.recentPlayers.length)
+                note: Words.whole(page.met.length)
                 spacing: 4
 
                 readonly property int columns: width >= 820 ? 3 : width >= 520 ? 2 : 1
+                property int rows: 3
+                readonly property int shownCount: Math.min(page.met.length, columns * rows)
 
                 Grid {
                     x: -8
@@ -644,67 +768,56 @@ Item {
                     rowSpacing: 0
 
                     Repeater {
-                        model: Friends.recentPlayers.slice(0, people.columns * 3)
+                        // By number, so what is heard of later does not make the rows anew under the keyboard.
+                        model: people.shownCount
 
-                        // A friend opens on the Friends page; anyone else met in a game is only named.
                         HomeRow {
                             id: met
-                            required property var modelData
-                            // The instance it was played in, by its id; an older entry kept only the name, which counts
-                            // only while exactly one instance has it (a rename could otherwise give it to another).
-                            readonly property var inst: {
-                                if (modelData.instanceId)
-                                    return Library.byId(modelData.instanceId) || null
-                                if (!modelData.instance)
-                                    return null
-                                const named = Library.all.filter(i => i.name === modelData.instance)
-                                return named.length === 1 ? named[0] : null
-                            }
-                            readonly property var friend: page.friendOf(modelData)
-                            readonly property string friendName: friend ? (friend.name || "") : (modelData.friendName || "")
-                            readonly property string friendId: friend ? (friend.userId || "") : (modelData.friendId || "")
-                            objectName: "statsMet-" + (modelData.name || "")
+                            required property int index
+                            readonly property var who: page.met[index] || ({ id: "", name: "", evenings: 0, instanceId: "", pack: "" })
+                            readonly property var friend: page.friendOf(who)
+                            readonly property bool isFriend: friend !== null || who.friend === true
+                            // How often, and where most: never when they were last there.
+                            readonly property string often: who.evenings > 0 ? Words.evenings(who.evenings, who.atLeast) : ""
+                            objectName: "statsMet-" + who.name
                             width: (people.width - people.pad * 2 + 16) / people.columns
                             height: 52
-                            clickable: friendId.length > 0
                             current: activeFocus
-                            // Everyone is a stop, so each can be heard; only a friend opens anything.
                             activeFocusOnTab: true
-                            onActivated: if (clickable) page.navigate("friends", { userId: friendId })
+                            onActivated: People.open(who.id, who.name)
                             Keys.onReturnPressed: activated()
                             Keys.onEnterPressed: activated()
                             Keys.onSpacePressed: activated()
 
-                            Accessible.role: clickable ? Accessible.Button : Accessible.StaticText
-                            Accessible.name: [friendName.length > 0 ? qsTr("%1, your friend").arg(modelData.name) : modelData.name,
-                                              inst ? inst.name : "", modelData.lastSeen > 0 ? Format.ago(modelData.lastSeen) : ""].filter(t => t.length > 0).join(", ")
+                            Accessible.role: Accessible.Button
+                            Accessible.name: [isFriend ? qsTr("%1, your friend").arg(who.name) : who.name, often, who.pack].filter(t => t.length > 0).join(", ")
 
                             FriendAvatar {
                                 id: face
                                 x: 8
                                 anchors.verticalCenter: parent.verticalCenter
                                 size: 32
-                                name: met.modelData.name || ""
-                                minecraftUuid: met.modelData.uuid || ""
+                                name: met.who.name
+                                minecraftUuid: met.who.id
                                 bust: true
                             }
                             Label {
-                                id: who
+                                id: whoName
                                 anchors.left: face.right
                                 anchors.leftMargin: 10
                                 width: Math.min(implicitWidth, met.width - x - 8 - (tag.visible ? tag.width + 8 : 0))
-                                y: 8
-                                text: met.modelData.name || ""
+                                y: under.visible ? 8 : 17
+                                text: met.who.name
                                 role: "strong"
                                 elide: Text.ElideRight
                             }
                             // A friend is marked by a small tag beside the name, the line under it kept plain.
                             Rectangle {
                                 id: tag
-                                visible: met.friendName.length > 0
-                                anchors.left: who.right
+                                visible: met.isFriend
+                                anchors.left: whoName.right
                                 anchors.leftMargin: 8
-                                anchors.verticalCenter: who.verticalCenter
+                                anchors.verticalCenter: whoName.verticalCenter
                                 width: tagText.implicitWidth + 12
                                 height: 18
                                 radius: 5
@@ -721,12 +834,14 @@ Item {
                                 }
                             }
                             Label {
-                                anchors.left: who.left
+                                id: under
+                                visible: text.length > 0
+                                anchors.left: whoName.left
                                 anchors.right: parent.right
                                 anchors.rightMargin: 8
-                                anchors.top: who.bottom
+                                anchors.top: whoName.bottom
                                 anchors.topMargin: 1
-                                text: [met.inst ? met.inst.name : "", met.modelData.lastSeen > 0 ? Format.ago(met.modelData.lastSeen) : ""].filter(t => t.length > 0).join(", ")
+                                text: [met.often, met.who.pack].filter(t => t.length > 0).join(", ")
                                 role: "small"
                                 color: Theme.textDim
                                 elide: Text.ElideRight
@@ -734,38 +849,59 @@ Item {
                         }
                     }
                 }
+                // A few rows at a time: every face is asked for as it comes.
+                Button {
+                    objectName: "statsMetMore"
+                    visible: page.met.length > people.columns * 3
+                    x: -8
+                    variant: "ghost"
+                    size: "sm"
+                    text: people.shownCount < page.met.length ? (people.rows > 3 ? qsTr("Show more") : qsTr("Show all %1").arg(Words.whole(page.met.length))) : qsTr("Show fewer")
+                    trailingIconName: people.shownCount < page.met.length ? "chevron-down" : "chevron-up"
+                    onClicked: people.rows = people.shownCount < page.met.length ? people.rows + 10 : 3
+                }
             }
 
-            // The year on the website, for an account that keeps statistics.
+            // The year, month by month, on a page of its own.
             SectionHeading {
-                visible: page.yourYear && page.played
+                visible: page.played || page.yourYear
                 objectName: "statsYourYear"
                 width: parent.width
                 title: qsTr("Your year in Minecraft")
-                // The website needs the connection; everything above is on this PC.
-                reason: Together.online ? qsTr("Your Portal account puts the whole year together on the website.")
-                                        : qsTr("On the website once you are back online. Everything above is on this PC.")
+                reason: qsTr("Every month, who you played with, your packs, mods and servers.")
 
                 Button {
+                    id: yearButton
+                    objectName: "statsSeeYear"
                     text: qsTr("See my year")
-                    trailingIconName: "arrow-up-right"
-                    // Kept as a stop while offline, so it can be heard why it waits.
-                    opacity: Together.online ? 1 : 0.5
-                    Accessible.description: Together.online ? "" : qsTr("Needs a connection")
-                    onClicked: {
-                        if (Together.online)
-                            Together.openWebsite()
-                        else
-                            Accessible.announce(qsTr("Needs a connection. Everything above is on this PC."))
-                    }
+                    trailingIconName: "arrow-right"
+                    onClicked: page.navigate("stats", { year: new Date().getFullYear() })
                 }
             }
+        }
+    }
+
+    // A year in full lies over the rest of the page; the way back leads here again.
+    Loader {
+        anchors.fill: parent
+        z: 3
+        active: page.yearShown > 0
+        focus: active
+        sourceComponent: StatsYear {
+            objectName: "statsYear"
+            focus: true
+            year: page.yearShown
+            account: page.yourYear
+            onYearPicked: year => page.replaceRequested("stats", { year: year })
+            onBackRequested: page.backRequested()
+            onNavigate: (to, args) => page.navigate(to, args)
         }
     }
 
     // Header, over the list as it scrolls.
     Item {
         id: header
+        visible: page.yearShown === 0
         width: parent.width
         height: 78
         z: 2
@@ -796,11 +932,39 @@ Item {
             anchors.left: title.right
             anchors.leftMargin: 14
             anchors.baseline: title.baseline
-            visible: (page.play.first || 0) > 0
+            visible: (page.play.first || 0) > 0 && x + implicitWidth < (choice.visible ? choice.x : parent.width) - 16
             // When the play history begins; the counters of older play are said under Played.
             text: qsTr("Sessions since %1").arg(new Date(page.play.first || 0).toLocaleDateString(Qt.locale(), "MMMM yyyy"))
             role: "meta"
             color: Theme.textDim
+        }
+        Loader {
+            id: choice
+            active: page.players.length > 1
+            visible: active
+            anchors.right: parent.right
+            anchors.rightMargin: page.gutter
+            y: 24
+            sourceComponent: page.players.length > 3 || page.width < 640 ? accountList : accountRow
+        }
+        Component {
+            id: accountRow
+            Segmented {
+                objectName: "statsWho"
+                value: page.who.length > 0 ? page.who : "all"
+                options: page.players.map(p => ({ value: p.id, label: p.name })).concat([{ value: "all", label: qsTr("Everybody") }])
+                onPicked: value => page.picked = value
+            }
+        }
+        Component {
+            id: accountList
+            Select {
+                objectName: "statsWho"
+                textRole: "name"
+                model: page.players.concat([{ id: "all", name: qsTr("Everybody") }])
+                currentIndex: Math.max(0, model.findIndex(p => p.id === (page.who.length > 0 ? page.who : "all")))
+                onActivated: index => page.picked = model[index].id
+            }
         }
     }
 }

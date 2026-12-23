@@ -39,6 +39,11 @@ function fileSize(bytes) {
     return qsTr("%1 KB").arg(Math.max(1, Math.round(b / 1024)).toLocaleString(Qt.locale(), "f", 0))
 }
 
+// A name somebody chose, inside styled text.
+function plain(text) {
+    return String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;")
+}
+
 function day(ms) {
     return Qt.formatDate(new Date(ms), "d MMM yyyy")
 }

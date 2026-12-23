@@ -26,11 +26,49 @@ FocusScope {
     readonly property real tileHeight: Math.round(tileWidth * 9 / 16)
     readonly property size decodeSize: tileWidth * Screen.devicePixelRatio > 480 ? Qt.size(640, 360) : Qt.size(480, 270)
 
-    // What is shown: everything, the favorites, or one place (a key of shots.places).
+    // What is shown: everything, the favorites, one place (a key of shots.places), or those taken with one player there.
     property bool favoritesOnly: false
+    property string companion: ""
     property string place: ""
     readonly property var placeNow: place.length > 0 ? shots.places.find(p => p.key === place) ?? null : null
-    readonly property bool filtered: favoritesOnly || place.length > 0
+    readonly property bool filtered: favoritesOnly || place.length > 0 || companion.length > 0
+    // The friends who were there when a picture was taken: [{ id, name, count, shots: { id: true } }], most pictures first.
+    property var companions: []
+    readonly property var companionNow: companions.find(c => c.id === companion) ?? null
+    function readCompany() {
+        const out = []
+        const n = every.length
+        // The pictures are newest first, so the ones of a stretch of time stand together.
+        const firstBy = at => {
+            let lo = 0
+            let hi = n
+            while (lo < hi) {
+                const mid = (lo + hi) >> 1
+                if (every[mid].taken <= at)
+                    hi = mid
+                else
+                    lo = mid + 1
+            }
+            return lo
+        }
+        for (const one of n > 0 && inst ? Evenings.companyIn(inst.instanceId) : []) {
+            if (!one.friend && one.id !== companion)
+                continue
+            const there = {}
+            let count = 0
+            for (let i = 0; i + 1 < one.spans.length; i += 2) {
+                for (let at = firstBy(one.spans[i + 1]); at < n && every[at].taken >= one.spans[i]; at++) {
+                    if (there[every[at].shotId] !== true) {
+                        there[every[at].shotId] = true
+                        count++
+                    }
+                }
+            }
+            if (count > 0)
+                out.push({ id: one.id, name: one.name, count: count, shots: there })
+        }
+        companions = out.sort((a, b) => b.count - a.count)
+    }
     // Every picture there is, and which ids those are. Read once each time they change: every look at shots.all makes
     // the whole list anew, and somebody may have thousands.
     property var every: []
@@ -69,6 +107,7 @@ FocusScope {
     function readAll() {
         every = shots.all
         everyId = picking(every.map(s => s.shotId))
+        readCompany()
     }
 
     function picking(ids) {
@@ -81,7 +120,8 @@ FocusScope {
     // `top`: another choice of pictures starts at its beginning; the same one that changed stays where it is.
     function rebuild(top) {
         const f = shots.favorites
-        const next = filtered ? every.filter(s => (!favoritesOnly || f[s.shotId] === true) && (place.length === 0 || s.placeKey === place)) : every
+        const next = filtered ? every.filter(s => (!favoritesOnly || f[s.shotId] === true) && (place.length === 0 || s.placeKey === place)
+                                                   && (companion.length === 0 || (companionNow !== null && companionNow.shots[s.shotId] === true))) : every
         const out = []
         const where = []
         const byId = {}
@@ -126,6 +166,14 @@ FocusScope {
         rebuild(true)
     }
     onColumnsChanged: rebuild(false)
+    Connections {
+        target: Evenings
+        function onChanged() {
+            tab.readCompany()
+            if (tab.companion.length > 0)
+                tab.rebuild(false)
+        }
+    }
     Connections {
         target: tab.shots
         function onAllChanged() {
@@ -179,7 +227,14 @@ FocusScope {
 
     // From a world or a server: only what was taken there.
     function showPlace(key) {
+        companion = ""
         showOnly(false, key)
+    }
+    // Only what was taken with this player there, empty for everybody.
+    function showWith(id) {
+        companion = id
+        readCompany()
+        showOnly(false, id.length > 0 ? "" : place)
     }
 
     function ids() {
@@ -584,12 +639,12 @@ FocusScope {
         anchors.topMargin: tab.host.fullInset + tab.barHeight
         visible: tab.every.length > 0 && tab.pictures.length === 0
         quiet: true
-        title: tab.place.length > 0 ? qsTr("No favorites from here") : qsTr("No favorites yet")
-        detail: tab.place.length > 0 ? "" : qsTr("The star on a screenshot puts it here.")
+        title: tab.companion.length > 0 ? qsTr("No screenshots like that") : tab.place.length > 0 ? qsTr("No favorites from here") : qsTr("No favorites yet")
+        detail: tab.companion.length > 0 ? qsTr("Fewer filters show more.") : tab.place.length > 0 ? "" : qsTr("The star on a screenshot puts it here.")
 
         Button {
             text: qsTr("Show all")
-            onClicked: tab.showOnly(false, "")
+            onClicked: tab.showPlace("")
         }
     }
 
@@ -631,7 +686,7 @@ FocusScope {
                 checked: !tab.filtered
                 text: qsTr("All")
                 count: tab.every.length
-                onClicked: tab.showOnly(false, "")
+                onClicked: tab.showPlace("")
             }
             InstanceFilterChip {
                 objectName: "shotsFavorites"
@@ -675,6 +730,41 @@ FocusScope {
                         }
                         onObjectAdded: (index, object) => placeMenu.insertItem(index, object)
                         onObjectRemoved: (index, object) => placeMenu.removeItem(object)
+                    }
+                }
+            }
+            Button {
+                id: companyButton
+                objectName: "shotsCompany"
+                visible: tab.companions.length > 0 || tab.companion.length > 0
+                variant: "ghost"
+                size: "sm"
+                iconName: "users"
+                trailingIconName: "chevron-down"
+                text: tab.companionNow ? qsTr("with %1").arg(tab.shorter(tab.companionNow.name)) : qsTr("With anyone")
+                tip: qsTr("Taken while a friend was in the same game")
+                onClicked: companyMenu.popup(companyButton, 0, companyButton.height + 6)
+
+                Menu {
+                    id: companyMenu
+                    width: 260
+
+                    Instantiator {
+                        active: companyMenu.visible
+                        model: [{ id: "", name: qsTr("With anyone"), count: tab.every.length }].concat(tab.companions)
+                        delegate: MenuItem {
+                            required property var modelData
+                            text: tab.shorter(modelData.name) + "  (" + InstanceWords.count(modelData.count) + ")"
+                            checkable: true
+                            autoExclusive: true
+                            checked: tab.companion === modelData.id
+                            onTriggered: {
+                                tab.companion = modelData.id
+                                tab.showOnly(tab.favoritesOnly, tab.place)
+                            }
+                        }
+                        onObjectAdded: (index, object) => companyMenu.insertItem(index, object)
+                        onObjectRemoved: (index, object) => companyMenu.removeItem(object)
                     }
                 }
             }

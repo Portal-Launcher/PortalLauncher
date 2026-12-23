@@ -600,21 +600,36 @@ FocusScope {
                 Icon { name: "history"; size: 13; color: identity.inkSoft; anchors.verticalCenter: parent.verticalCenter }
                 Label { text: view.hit ? qsTr("Updated %1").arg(Format.agoInside(view.hit.updated)) : ""; role: "meta"; color: identity.inkSoft; anchors.verticalCenter: parent.verticalCenter }
             }
-            // What players on Portal think, once enough of them have said so. Leads to the reviews.
-            Row {
-                id: ratingMark
-                readonly property var rating: view.hit !== null && Reviews.revision >= 0 ? Reviews.rating(view.hit) : ({})
-                visible: rating.of10 !== undefined
-                spacing: 5
+            // What players on Portal think. Leads to the reviews.
+            RatingMark {
+                objectName: "projectRating"
+                hit: view.hit
+                worded: true
+                ink: identity.inkSoft
+                inkSoft: identity.inkSoft
                 anchors.verticalCenter: parent.verticalCenter
-                Icon { name: "thumbs-up"; size: 13; color: identity.inkSoft; anchors.verticalCenter: parent.verticalCenter }
-                Label { text: ratingMark.visible ? qsTr("%1 in 10 recommend it").arg(ratingMark.rating.of10) : ""; role: "meta"; color: identity.inkSoft; anchors.verticalCenter: parent.verticalCenter }
 
                 HoverHandler {
                     cursorShape: Qt.PointingHandCursor
                 }
                 TapHandler {
                     onTapped: view.tab = "reviews"
+                }
+            }
+            // Friends who are in it right now. Leads to the first of them.
+            Row {
+                objectName: "friendsInPack"
+                visible: view.friendsHere.length > 0
+                spacing: 5
+                anchors.verticalCenter: parent.verticalCenter
+                Icon { name: "gamepad-2"; size: 13; color: identity.inkSoft; anchors.verticalCenter: parent.verticalCenter }
+                Label { text: ReviewWords.playing(view.friendsHere); role: "meta"; color: identity.inkSoft; anchors.verticalCenter: parent.verticalCenter }
+
+                HoverHandler {
+                    cursorShape: Qt.PointingHandCursor
+                }
+                TapHandler {
+                    onTapped: People.open(view.friendsHere[0].userId, view.friendsHere[0].name)
                 }
             }
             // A friend's name says more than a number.
@@ -649,6 +664,8 @@ FocusScope {
     readonly property real actionsTop: view.art ? view.identityBottom - actions.height : 62
     readonly property real headBottom: view.art ? banner.y + banner.height + 10
         : Math.max(icon.y + icon.height, identity.y + identity.height, view.narrow ? actionsTop + actions.height : 0) + 16
+    // Friends in this very pack right now.
+    readonly property var friendsHere: view.hit !== null && view.pack && Friends.packsRevision >= 0 ? Friends.inPack(view.hit.id) : []
     // In a column of its own the install button sits on the window, not on the picture.
     readonly property bool actionsOnArt: view.art && view.narrow
 
@@ -662,6 +679,15 @@ FocusScope {
         width: view.actionWidth
         spacing: 8
 
+        Button {
+            objectName: "projectJoinFriend"
+            readonly property var friend: view.friendsHere.find(f => f.canJoin) || null
+            visible: friend !== null
+            width: parent.width
+            iconName: "users"
+            text: friend === null ? "" : friend.world === "ask" ? qsTr("Ask %1 to join").arg(friend.name) : qsTr("Join %1").arg(friend.name)
+            onClicked: Friends.join(friend.userId)
+        }
         Button {
             id: openInstanceButton
             objectName: "projectOpenInstance"

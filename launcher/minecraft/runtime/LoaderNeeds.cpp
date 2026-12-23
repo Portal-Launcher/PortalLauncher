@@ -487,7 +487,8 @@ std::optional<UnmetNeed> unmetNeed(const LoaderNeeds& needs, const LoaderFacts& 
     return std::nullopt;
 }
 
-std::optional<QMap<QString, QByteArray>> readFromZip(const RangeReader& read, qint64 size, const QStringList& names, qint64 most, bool* whole)
+std::optional<QMap<QString, QByteArray>> readFromZip(const RangeReader& read, qint64 size, const QStringList& names, qint64 most, bool* whole,
+                                                     QSet<QString>* codeFolders)
 {
     QMap<QString, QByteArray> out;
     const auto cutShort = [whole] {
@@ -526,6 +527,8 @@ std::optional<QMap<QString, QByteArray>> readFromZip(const RangeReader& read, qi
     }
 
     qint64 at = 0;
+    // A folder's classes stand together, so most of them are the same folder as the one before.
+    QString lastFolder;
     while (at + 46 <= index.size() && le32(index, at) == 0x02014b50) {
         const quint16 flags = le16(index, at + 8);
         const quint16 method = le16(index, at + 10);
@@ -537,6 +540,19 @@ std::optional<QMap<QString, QByteArray>> readFromZip(const RangeReader& read, qi
         const qint64 fileAt = le32(index, at + 42);
         const QString name = QString::fromUtf8(index.mid(at + 46, nameSize));
         at += 46 + nameSize + extraSize + commentSize;
+
+        if (codeFolders && name.endsWith(QLatin1String(".class")) && !name.startsWith(QLatin1String("META-INF/"))) {
+            QStringView folder = QStringView(name).left(std::max<qsizetype>(0, name.lastIndexOf(QLatin1Char('/'))));
+            qsizetype end = -1;
+            for (int part = 0; part < CodeFolderDepth && (end = folder.indexOf(QLatin1Char('/'), end + 1)) >= 0; ++part) {
+                if (part == CodeFolderDepth - 1)
+                    folder = folder.left(end);
+            }
+            if (!folder.isEmpty() && folder != lastFolder) {
+                lastFolder = folder.toString();
+                codeFolders->insert(lastFolder);
+            }
+        }
 
         const bool readable = (method == 0 || method == 8) && (flags & 1) == 0 && plainSize <= most && packedSize <= most;
         if (!names.contains(name))

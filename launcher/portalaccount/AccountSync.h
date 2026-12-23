@@ -72,6 +72,8 @@ class AccountSync : public QObject {
         std::function<void(const QJsonObject& there)> before;
         // The account's copy was read just now, whether or not anything in it was new. Optional.
         std::function<void()> heard;
+        // The account has what this PC has, as the signal sent() says it. Optional.
+        std::function<void(bool changed)> sent;
         // Two states of one field are put together, and neither wins (see mergeKept). Optional.
         KeepBoth join;
         // Kept with the account whether or not "keep my settings" is on: things the person saved there on purpose.
@@ -91,6 +93,9 @@ class AccountSync : public QObject {
     void touched(const QString& key);
     // A source that was not ready is: read the account's copy again and go on from there.
     void back(const QString& key);
+    // What the source reads now is how this PC was found, and nobody chose it over the account's copy: where the two
+    // differ both keep theirs, until either is changed.
+    void asFound(const QString& key);
 
     bool enabled() const { return m_enabled; }
     // `fromAccount`: switched on by the person just now. It starts again from the account's copy: what was
@@ -102,7 +107,6 @@ class AccountSync : public QObject {
    signals:
     // Values from another PC were taken over here.
     void applied(const QString& key, int fields);
-    // The account has everything this PC has for `key`.
     // The account has what this PC has. `changed`: because something was sent just now, not because it already did.
     void sent(const QString& key, bool changed);
 
@@ -121,13 +125,21 @@ class AccountSync : public QObject {
         bool again = false;
         int tries = 0;
         bool fromAccount = false;  // the next load starts from the account's copy
+        qint64 quietUntil = 0;     // the service does not keep this yet; it is asked again after that
     };
 
     void start();
     void settle();
+    void settleOne(const QString& key);
     bool wanted(const State& state) const;
     void load(State& state);
     void save(const State& state);
+    // A service from before this document was kept says so by its error, and is left alone with it for a day. Nothing is
+    // noted meanwhile: what this PC has by then is how it was found, and no change that beats another PC's.
+    bool unknownThere(State& state, const Reply& reply);
+    static bool quiet(const State& state);
+    void holdWhatDiffers(State& state);
+    void said(State& state, bool changed);
     // Notes what changed here since the last look. True when something did.
     bool look(State& state);
     void pull(const QString& key);

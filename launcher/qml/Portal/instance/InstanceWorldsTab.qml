@@ -121,12 +121,22 @@ Item {
         worldMenu.popup(anchor, 0, anchor.height + 4)
     }
 
-    // Where the size of a world is, on a map of it.
-    function showSpace(world) {
+    // The map of a world, or where its size is on it.
+    function showSpace(world, forSize) {
         if (!world)
             return
         space.active = true
-        space.item.show(tab.inst, world)
+        space.item.show(tab.inst, world, forSize === true)
+    }
+
+    // One world of the list, from its statistics.
+    signal asked(string folder)
+    function showWorld(folder) {
+        const row = rows.findIndex(r => r.some(w => w.folder === folder))
+        if (row < 0)
+            return
+        list.positionViewAtIndex(row, ListView.Contain)
+        Qt.callLater(() => tab.asked(folder))
     }
 
     // Whether a world survives another version, tried on a copy.
@@ -177,7 +187,7 @@ Item {
             worldMenu.popup(list, host.gutter + 240, host.inset + barHeight + 100)
         } else if (c.what === "space") {
             if (c.world !== undefined || !space.item)
-                showSpace(worlds.all.find(w => w.folder === c.world) || worlds.all[0])
+                showSpace(worlds.all.find(w => w.folder === c.world) || worlds.all[0], c.size === true)
             if (space.item)
                 console.info("space " + space.item.lab(c))
         }
@@ -248,6 +258,13 @@ Item {
                             scene: world ? tab.scenes[world.folder] ?? -1 : -1
                             onAboutRequested: tab.about(world)
                             onPlaceRequested: tab.host.openPlace(place.key)
+                            onMapRequested: tab.showSpace(world, false)
+                            onStatsRequested: tab.host.openStats(counted.key)
+                            Connections {
+                                target: tab
+                                enabled: cardItem.world !== null
+                                function onAsked(folder) { if (cardItem.world.folder === folder) cardItem.takeFocus() }
+                            }
                             onPlayRequested: tab.worlds.play(world)
                             onBackupRequested: tab.worlds.backUp(world)
                             onMenuRequested: anchor => tab.showMenu(world, anchor)
@@ -513,10 +530,16 @@ Item {
             }
         }
         MenuItem {
+            objectName: "worldMapEntry"
+            text: qsTr("Map")
+            iconName: "map"
+            onTriggered: tab.showSpace(worldMenu.target, false)
+        }
+        MenuItem {
             objectName: "worldSpaceEntry"
             text: qsTr("What takes up space")
-            iconName: "map"
-            onTriggered: tab.showSpace(worldMenu.target)
+            iconName: "hard-drive"
+            onTriggered: tab.showSpace(worldMenu.target, true)
         }
         MenuItem {
             objectName: "worldTrialEntry"

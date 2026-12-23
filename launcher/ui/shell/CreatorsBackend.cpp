@@ -597,7 +597,7 @@ void CreatorsBackend::announce(const Release& release, const QString& name) cons
     n.args = { { "projectId", id }, { "type", release.hit.value(QStringLiteral("type")) } };
     n.fold = QStringLiteral("creators");
     n.folded = tr("%1 releases from creators you follow");
-    n.foldedPage = QStringLiteral("discover");
+    // Opens in the list itself: each line then leads to its own release.
     n.at = static_cast<qint64>(release.when);
     n.until = static_cast<qint64>(release.when + kNews);
     NoticeCentre::tell(n);

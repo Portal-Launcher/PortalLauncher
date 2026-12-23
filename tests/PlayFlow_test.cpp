@@ -563,6 +563,32 @@ class PlayFlowTest : public QObject {
         }
     }
 
+    void filesAnArchiveCameBackWithoutAreAskedAbout()
+    {
+        Rig rig;
+        rig.facts.filesMissing = 2;
+        rig.startWhy = QStringLiteral("stop here");
+        {
+            PlayRun run(rig.hooks());
+            QSignalSpy asked(&run, &PlayRun::asked);
+            QSignalSpy wanted(&run, &PlayRun::missingFilesWanted);
+            run.begin();
+            const QVariantMap question = asked.at(0).at(0).toMap();
+            QCOMPARE(question.value("what").toString(), QStringLiteral("missingFiles"));
+            QCOMPARE(choiceKeys(question), QStringLiteral("go,missingFiles"));
+            run.answer(question.value("id").toString(), QStringLiteral("missingFiles"));
+            QCOMPARE(wanted.count(), 1);
+            QCOMPARE(rig.starts, 0);
+        }
+        {
+            PlayRun run(rig.hooks());
+            QSignalSpy asked(&run, &PlayRun::asked);
+            run.begin();
+            run.answer(asked.at(0).at(0).toMap().value("id").toString(), QStringLiteral("go"));
+            QCOMPARE(rig.starts, 1);
+        }
+    }
+
     void aWaitingPackUpdateOffersBothWays()
     {
         Rig rig;

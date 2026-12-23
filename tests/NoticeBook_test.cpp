@@ -2,6 +2,7 @@
 #include <QTest>
 
 #include "notices/NoticeBook.h"
+#include "notices/OnceAWhile.h"
 
 using namespace Notices;
 
@@ -224,6 +225,157 @@ class NoticeBookTest : public QObject {
         QCOMPARE(now.count(), 2);
         QVERIFY(!now.fromJson({}));
         QCOMPARE(now.count(), 2);
+    }
+
+    void whatCannotWaitIsSaidDuringAGame()
+    {
+        Book book;
+        book.setPlaying(true);
+        Notice knock = make("knock.1", Act::Answer, Weight::Now);
+        knock.evenPlaying = knock.ownCard = knock.answerable = true;
+        knock.button = QStringLiteral("Let in");
+        knock.other = QStringLiteral("Not now");
+        knock.otherAction = QStringLiteral("turnAway");
+        book.tell(knock, T);
+        book.tell(make("broken", Act::Fix, Weight::Now), T);
+        const auto said = book.say(T, false);
+        QVERIFY(said);
+        QCOMPARE(said->key, QStringLiteral("knock.1"));
+        QCOMPARE(said->yes, QStringLiteral("Let in"));
+        QCOMPARE(said->no, QStringLiteral("Not now"));
+        // It is not told a second time with the rest.
+        book.setPlaying(false);
+        QCOMPARE(book.say(T + 1)->key, QStringLiteral("broken"));
+        // Its card is up in a window that is in front, game or not.
+        book.setPlaying(true);
+        knock.key = QStringLiteral("knock.2");
+        book.tell(knock, T);
+        QVERIFY(!book.say(T + 2, true));
+    }
+
+    void aCardBehindOtherWindowsIsNoCard()
+    {
+        Book book;
+        Notice world = make("world.mia", Act::Answer, Weight::Now);
+        world.ownCard = true;
+        book.tell(world, T);
+        QCOMPARE(book.say(T, false)->key, QStringLiteral("world.mia"));
+        QVERIFY(!book.say(T + 1, false));
+    }
+
+    void homeHasTheMostPressingFirst()
+    {
+        Book book;
+        book.tell(make("disk", Act::Fix), T + 9);
+        Notice pack = make("updates.a", Act::Update);
+        pack.fold = QStringLiteral("updates");
+        pack.folded = QStringLiteral("%1 instances have updates");
+        Notice mods = pack;
+        mods.key = QStringLiteral("updates.b");
+        mods.weight = Weight::Quiet;
+        book.publish("updates", { mods, pack }, T + 8);
+        book.tell(make("keep.turn", Act::Answer, Weight::Now), T + 7);
+        Notice mia = make("request.mia", Act::Answer, Weight::Now);
+        mia.person = QStringLiteral("Mia");
+        book.tell(mia, T + 6);
+        book.tell(make("java", Act::Fix), T + 5);
+        book.tell(make("crash.a", Act::Fix, Weight::Now), T + 4);
+        book.tell(make("account", Act::Fix), T + 3);
+        // None of these asks for anything that cannot wait in the bell.
+        book.tell(make("ready", Act::See, Weight::Now), T + 2);
+        book.tell(make("profile", Act::Answer), T + 2);
+        book.tell(make("crash.b", Act::Fix, Weight::Quiet), T + 2);
+        QStringList keys;
+        for (const QVariant& row : book.asking())
+            keys.append(row.toMap().value(QStringLiteral("key")).toString());
+        QCOMPARE(keys, (QStringList{ "account", "crash.a", "request.mia", "keep.turn", "java", "updates.a", "updates.b", "disk" }));
+        // Put away is put away in both places.
+        QVERIFY(book.putAway("crash.a"));
+        QCOMPARE(book.asking().size(), 7);
+    }
+
+    void homeMakesOneRowOfUpdates()
+    {
+        Book book;
+        QList<Notice> updates;
+        for (const char* name : { "a", "b", "c", "d" }) {
+            Notice n = make(QStringLiteral("updates.") + QLatin1String(name), Act::Update, Weight::Quiet);
+            n.fold = QStringLiteral("updates");
+            n.folded = QStringLiteral("%1 instances have updates");
+            updates.append(n);
+        }
+        book.publish("updates", updates, T);
+        for (const char* name : { "a", "b" })
+            book.tell(make(QStringLiteral("crash.") + QLatin1String(name), Act::Fix, Weight::Now), T);
+        QVariantList rows = book.asking();
+        QCOMPARE(rows.size(), 3);
+        const QVariantMap group = rows.last().toMap();
+        QCOMPARE(group.value("type").toString(), QStringLiteral("group"));
+        QCOMPARE(group.value("many").toInt(), 4);
+        QCOMPARE(group.value("keys").toStringList().size(), 4);
+        QCOMPARE(group.value("title").toString(), QStringLiteral("4 instances have updates"));
+        // Two crashes keep their own ways out; a third makes them one row.
+        book.tell(make("crash.c", Act::Fix, Weight::Now), T);
+        rows = book.asking();
+        QCOMPARE(rows.size(), 2);
+        QCOMPARE(rows.first().toMap().value("many").toInt(), 3);
+    }
+
+    void aRefusalCanBeTakenBack()
+    {
+        Book book;
+        const QList<Notice> requests{ make("request.mia", Act::Answer, Weight::Now) };
+        book.publish("requests", requests, T);
+        QVERIFY(book.hold("request.mia", true));
+        QCOMPARE(book.count(), 0);
+        QCOMPARE(book.unseen(), 0);
+        QVERIFY(!book.say(T));
+        // Its source says it again meanwhile, and it stays out of sight.
+        book.publish("requests", requests, T + 1);
+        QCOMPARE(book.count(), 0);
+        QVERIFY(book.hold("request.mia", false));
+        QCOMPARE(book.count(), 1);
+        QVERIFY(!book.hold("nobody", true));
+    }
+
+    void aWorldThatOpensAgainAndAgainRingsOnce()
+    {
+        constexpr qint64 minute = 60 * 1000;
+        OnceAWhile rings(30 * minute);
+        QCOMPARE(rings.since("mia", T), T);
+        QCOMPARE(rings.since("mia", T + 29 * minute), T);
+        QCOMPARE(rings.since("juniper", T + minute), T + minute);
+        QCOMPARE(rings.since("mia", T + 30 * minute), T + 30 * minute);
+        // The clock was set back.
+        QCOMPARE(rings.since("mia", T), T);
+    }
+
+    void whatHoldsOnlyWhilePortalRunsIsNotKept()
+    {
+        Book book;
+        Notice world = make("world.mia", Act::Answer, Weight::Now);
+        world.passing = true;
+        book.tell(world, T);
+        book.tell(make("a"), T);
+        Book later;
+        QVERIFY(later.fromJson(book.toJson()));
+        QCOMPARE(later.count(), 1);
+        QVERIFY(!later.find("world.mia"));
+    }
+
+    void whatIsGoodToKnowGoesInOnePress()
+    {
+        Book book;
+        for (int i = 0; i < 3; i++)
+            book.tell(make(QStringLiteral("know.%1").arg(i)), T);
+        QCOMPARE(kinds(book).first(), QStringLiteral("row:know.0"));
+        book.tell(make("know.3"), T);
+        QCOMPARE(kinds(book).first(), QStringLiteral("head:head.see"));
+        QVERIFY(book.rows({}).first().toMap().value("clears").toBool());
+        book.tell(make("broken", Act::Fix), T);
+        QVERIFY(book.putAwayKnown());
+        QCOMPARE(kinds(book), QStringList{ "row:broken" });
+        QVERIFY(!book.putAwayKnown());
     }
 };
 

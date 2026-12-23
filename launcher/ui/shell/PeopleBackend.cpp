@@ -11,6 +11,7 @@
 #include <QNetworkReply>
 #include <QNetworkRequest>
 #include <QRegularExpression>
+#include <QSet>
 #include <QUrl>
 
 #include <algorithm>
@@ -216,6 +217,30 @@ void PeopleBackend::open(const QString& id, const QString& name)
     const QString plain = PortalSocial::plainUuid(id);
     if (!plain.isEmpty())
         emit openRequested(plain, name);
+}
+
+QVariantList PeopleBackend::known(const QString& text, int limit) const
+{
+    QVariantList out;
+    QSet<QString> there{ PortalSocial::plainUuid(myId()) };
+    const QString wanted = text.trimmed().toLower();
+    if (!wanted.isEmpty()) {
+        for (const QVariant& one : m_follows.value(QStringLiteral("following")).toList()) {
+            const QVariantMap person = one.toMap();
+            const QString id = PortalSocial::plainUuid(person.value(QStringLiteral("id")).toString());
+            const QString name = person.value(QStringLiteral("name")).toString();
+            if (there.contains(id) || !name.toLower().contains(wanted) || out.size() >= limit)
+                continue;
+            there.insert(id);
+            out.append(QVariantMap{ { "id", id }, { "name", name }, { "was", QString() }, { "met", 0 }, { "follows", true } });
+        }
+    }
+    for (const PortalSocial::PlayerLog::Known& one : PlayerWatch::instance()->search(text, limit + static_cast<int>(there.size()))) {
+        if (there.contains(one.uuid) || out.size() >= limit)
+            continue;
+        out.append(QVariantMap{ { "id", one.uuid }, { "name", one.name }, { "was", one.was }, { "met", static_cast<double>(one.met) }, { "follows", false } });
+    }
+    return out;
 }
 
 void PeopleBackend::setLooking(const QString& name, const QString& state)

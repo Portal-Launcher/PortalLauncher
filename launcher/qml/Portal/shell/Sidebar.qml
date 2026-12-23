@@ -314,6 +314,21 @@ Item {
             readonly property var block: Library.playBlock ? Library.playBlock : ({})
             readonly property bool needsSignIn: block.word !== undefined && block.word.length > 0
 
+            readonly property bool several: Accounts.all.length > 1
+            // Friends and the profile are the Portal account of whoever is the default, so that is said with the switch.
+            function switchTo(one) {
+                if (one.status === "expired") {
+                    sidebar.signInRequested(one.accountId)
+                    return
+                }
+                if (one.active)
+                    return
+                Accounts.setDefault(one.accountId)
+                const playing = Library.all.some(i => i.running || i.launching)
+                App.toast("success", qsTr("%1 plays now").arg(one.name),
+                          (People.available ? qsTr("Friends and your profile are %1's too.").arg(one.name) : "")
+                          + (playing ? (People.available ? " " : "") + qsTr("The game that is open keeps its account.") : ""))
+            }
             function press() {
                 if (needsSignIn)
                     sidebar.signInRequested(block.accountId || "")
@@ -339,7 +354,32 @@ Item {
                 // Above the chip: bound, because a menu has no height before it was open once.
                 y: -height - 6
 
+                // Who plays, in one press. An expired sign-in is renewed instead.
+                Instantiator {
+                    model: Accounts.all.length > 1 ? Accounts.all : []
+                    delegate: MenuItem {
+                        required property var modelData
+                        readonly property bool expired: modelData.status === "expired"
+                        objectName: "chipAccount-" + modelData.name
+                        text: expired ? qsTr("%1, sign in again").arg(modelData.name) : modelData.name
+                        checkable: !expired
+                        checked: modelData.active
+                        iconName: expired ? "log-in" : ""
+                        onTriggered: {
+                            checked = Qt.binding(() => modelData.active)
+                            // Once the menu is done with this row: the list is built anew by the switch.
+                            Qt.callLater(account.switchTo, modelData)
+                        }
+                    }
+                    onObjectAdded: (index, object) => menu.insertItem(index, object)
+                    onObjectRemoved: (index, object) => menu.removeItem(object)
+                }
+                MenuSeparator {
+                    visible: Accounts.all.length > 1
+                    height: visible ? implicitHeight : 0
+                }
                 MenuItem {
+                    visible: People.available
                     objectName: "chipProfile"
                     text: qsTr("Your profile")
                     iconName: "user-round"
@@ -347,7 +387,7 @@ Item {
                 }
                 MenuItem {
                     objectName: "chipAccounts"
-                    text: Accounts.all.length > 1 ? qsTr("Switch or add an account") : qsTr("Accounts and connections")
+                    text: qsTr("Accounts and connections")
                     iconName: "settings"
                     onTriggered: sidebar.accountRequested()
                 }
@@ -361,7 +401,7 @@ Item {
                 onTapped: account.press()
             }
             TapHandler {
-                enabled: People.available
+                enabled: People.available || account.several
                 acceptedButtons: Qt.RightButton
                 onTapped: menu.open()
             }
@@ -444,7 +484,7 @@ Item {
             }
             IconButton {
                 objectName: "accountChipArrow"
-                visible: !sidebar.compact && People.available && !account.needsSignIn
+                visible: !sidebar.compact && (account.several || (People.available && !account.needsSignIn))
                 anchors.right: parent.right
                 anchors.rightMargin: 5
                 anchors.verticalCenter: parent.verticalCenter
@@ -455,7 +495,7 @@ Item {
                 onClicked: menu.open()
             }
             Icon {
-                visible: !sidebar.compact && (!People.available || account.needsSignIn)
+                visible: !sidebar.compact && !account.several && (!People.available || account.needsSignIn)
                 anchors.right: parent.right
                 anchors.rightMargin: 10
                 anchors.verticalCenter: parent.verticalCenter

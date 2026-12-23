@@ -5,6 +5,7 @@
 #include "DiscoverBackend.h"
 
 #include <QCryptographicHash>
+#include <QDateTime>
 #include <QDir>
 #include <QEventLoop>
 #include <QFile>
@@ -14,8 +15,10 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QSet>
+#include <QTemporaryDir>
 #include <QtConcurrent>
 
+#include <algorithm>
 #include <utility>
 
 #include "Application.h"
@@ -27,7 +30,9 @@
 #include "InstanceItem.h"
 #include "InstanceContentFacts.h"
 #include "InstanceList.h"
+#include "NoticesBackend.h"
 #include "ShellApp.h"
+#include "QueueLeft.h"
 #include "ShellLibrary.h"
 #include "UpdatesBackend.h"
 #include "discover/DiscoverFetch.h"
@@ -35,9 +40,13 @@
 #include "minecraft/MinecraftInstance.h"
 #include "minecraft/FolderSwap.h"
 #include "minecraft/InstanceReady.h"
+#include "modplatform/PackRecord.h"
 #include "modplatform/modrinth/shared/ModrinthSharedSyncTask.h"
 #include "modplatform/modrinth/shared/ModrinthSharedTurn.h"
+#include "net/ApiRequest.h"
+#include "net/NetJob.h"
 #include "net/Online.h"
+#include "net/SpeedLimit.h"
 #include "ui/dialogs/BlockedModsDialog.h"
 #include "portalaccount/PlayLedger.h"
 
@@ -123,6 +132,8 @@ struct Discover::Run {
     // A pack update: the version the instance is leaving, for the way back.
     QString fromId;
     QString fromName;
+    // The file of that version, while its list is being read (completeRecord).
+    NetJob::Ptr record;
 
     // Work done elsewhere (a run of mod updates); empty for the queue's own installs.
     External external;
@@ -189,7 +200,55 @@ QObject* Discover::workingJob() const
 
 void Discover::changed()
 {
+    QueueLeft::touched(this);
+    Net::SpeedLimit::get()->setWaited(std::any_of(m_queue.cbegin(), m_queue.cend(), [this](DiscoverJob* job) {
+        const std::shared_ptr<Run> run = runOf(job);
+        return run && run->forPlay && job->phase() == QLatin1String("working");
+    }));
     emit queueChanged();
+}
+
+// A start that waits for its mods asks for them again itself, and a run of updates has notes of its own.
+QList<Discovery::InstallLeft> Discover::installsLeft() const
+{
+    QList<Discovery::InstallLeft> out;
+    for (DiscoverJob* job : m_queue) {
+        const std::shared_ptr<Run> run = m_runs.value(job);
+        if (!run || run->external.start || run->forPlay || run->isGiven || run->cancelled || job->kind() != QLatin1String("install") || job->phase() == QLatin1String("done") ||
+            job->phase() == QLatin1String("failed"))
+            continue;
+        Discovery::InstallLeft one;
+        one.key = run->key;
+        one.instance = run->instanceId;
+        one.version = run->versionId;
+        one.title = job->title();
+        one.many = run->many;
+        const QStringList keys = run->many.isEmpty() ? QStringList{ run->key } : run->many;
+        for (const QString& key : keys) {
+            if (const auto hit = m_hits.constFind(key); hit != m_hits.constEnd())
+                one.hits.append(hit.value());
+        }
+        out.append(one);
+    }
+    return out;
+}
+
+bool Discover::hasIn(const QString& key, const QString& instanceId) const
+{
+    if (instanceId.isEmpty())
+        return packInstance(key) != nullptr;
+    const auto content = m_content.constFind(instanceId);
+    return content != m_content.constEnd() && installedOf(content.value(), key) != nullptr;
+}
+
+void Discover::takeUp(const Discovery::InstallLeft& one)
+{
+    for (const QVariantMap& hit : one.hits)
+        know(hit);
+    if (one.many.isEmpty())
+        install(one.key, one.instance, one.version);
+    else
+        installMany(one.many, one.instance, one.title, {});
 }
 
 std::shared_ptr<Discover::Run> Discover::runOf(QObject* job) const
@@ -239,6 +298,8 @@ DiscoverJob* Discover::makeJob(const QString& projectId, const QString& kind, co
     job->setIdentity(QStringLiteral("job-%1").arg(++m_jobSerial), projectId, title, icon, type, kind, Discovery::sourceOfKey(projectId));
     job->setInstance(instanceId, item ? item->name() : QString());
     job->setStage(tr("Queued"));
+    // Asked for again: how it went the last time is no news any more.
+    NoticeCentre::settle(job->noticeKey());
     m_queue.append(job);
     return job;
 }
@@ -303,6 +364,9 @@ QObject* Discover::installMany(const QStringList& keys, const QString& instanceI
 void Discover::markForPlay(const std::shared_ptr<Run>& run)
 {
     run->forPlay = true;
+    // It has been put at the end of the line already.
+    changed();
+    pump();
 }
 
 QObject* Discover::addGiven(const QList<Discovery::InstallStep>& steps, const QList<int>& byHand, const QList<Discovery::FilesTask::Wake>& rest, const QString& instanceId, const QString& title)
@@ -432,10 +496,23 @@ Discover* Discover::ensure(Library* library, App* app, QObject* window)
 
 void Discover::pump()
 {
-    if (m_held || workingJob())
+    if (m_held)
         return;
-    for (DiscoverJob* job : std::as_const(m_queue)) {
+    const auto awaited = [this](DiscoverJob* job) {
+        const std::shared_ptr<Run> run = runOf(job);
+        return run && run->forPlay;
+    };
+    auto* working = qobject_cast<DiscoverJob*>(workingJob());
+    if (working && std::any_of(m_queue.cbegin(), m_queue.cend(), [&awaited](DiscoverJob* job) { return job->phase() == QLatin1String("working") && awaited(job); }))
+        return;
+    // What somebody waits for before they can play goes first.
+    QList<DiscoverJob*> line = m_queue;
+    std::stable_partition(line.begin(), line.end(), awaited);
+    for (DiscoverJob* job : std::as_const(line)) {
         if (job->phase() != QLatin1String("queued"))
+            continue;
+        // It does not wait behind a long download either, as long as the two have nothing to do with each other.
+        if (working && (!awaited(job) || job->type() == QLatin1String("modpack") || job->instanceId().isEmpty() || job->instanceId() == working->instanceId()))
             continue;
         // Only one modpack is built at a time; the launcher's tasks for it are not made to overlap.
         if (job->type() == QLatin1String("modpack") && m_packRun)
@@ -525,8 +602,18 @@ void Discover::failJob(DiscoverJob* job, const QString& reason)
     const QString headline = job->kind() == QLatin1String("update")     ? tr("%1 did not update").arg(job->title())
                              : job->kind() == QLatin1String("rollback") ? tr("%1 did not go back").arg(job->title())
                                                                          : tr("%1 did not install").arg(job->title());
-    m_app->toastAction(QStringLiteral("error"), headline, reason,
-                       tr("Try again"), QStringLiteral("discover.retry:") + job->jobId());
+    Notices::Notice n;
+    n.key = job->noticeKey();
+    n.act = Notices::Act::Fix;
+    n.weight = Notices::Weight::Now;
+    n.title = headline;
+    n.detail = reason;
+    n.icon = QStringLiteral("triangle-alert");
+    n.button = tr("Try again");
+    n.action = QStringLiteral("discover.retry");
+    // What the button falls back on once Portal has been closed in between and the queue has forgotten the job.
+    n.args = { { "projectId", job->projectId() }, { "type", job->type() } };
+    NoticeCentre::outcome(job->askedAt(), QStringLiteral("error"), n);
     pump();
 }
 
@@ -598,10 +685,29 @@ void Discover::finishJob(DiscoverJob* job, const QString& stage)
         detail = lines.join(QLatin1Char(' '));
     }
     const QString tone = missing.isEmpty() ? QStringLiteral("success") : QStringLiteral("warning");
-    if (job->instanceId().isEmpty())
+    const bool made = job->type() == QLatin1String("modpack") && job->kind() == QLatin1String("install") && !job->instanceId().isEmpty();
+    if (made && QDateTime::currentMSecsSinceEpoch() - job->askedAt() >= NoticeCentre::LONG_WORK_MS) {
+        NoticeCentre::settle(job->noticeKey());
+        NoticeCentre::tell(NoticeCentre::ready(job->instanceId(), where, job->icon().toString()));
+    } else if (job->instanceId().isEmpty()) {
         m_app->toast(tone, title, detail);
-    else
-        m_app->toastAction(tone, title, detail, tr("Open instance"), QStringLiteral("discover.open:") + job->instanceId());
+    } else {
+        Notices::Notice n;
+        n.key = job->noticeKey();
+        n.act = Notices::Act::See;
+        n.weight = Notices::Weight::Now;
+        n.title = title;
+        n.detail = detail;
+        n.icon = missing.isEmpty() ? QStringLiteral("package-check") : QStringLiteral("triangle-alert");
+        n.image = job->icon().toString();
+        n.button = tr("Open instance");
+        n.page = QStringLiteral("instance");
+        n.args = { { "id", job->instanceId() } };
+        n.fold = QStringLiteral("installed");
+        n.folded = tr("%1 downloads are done");
+        n.until = QDateTime::currentMSecsSinceEpoch() + 7 * 24 * 3600 * 1000LL;
+        NoticeCentre::outcome(job->askedAt(), tone, n);
+    }
     pump();
 }
 
@@ -1404,7 +1510,59 @@ void Discover::startPack(const std::shared_ptr<Run>& run)
             return;
         }
         run->parts.append(resolved);
-        runPackTask(run, resolved);
+        completeRecord(run, [this, run, resolved] { runPackTask(run, resolved); });
+    });
+}
+
+// An update takes away what the old version brought, by the list kept of it. A pack from another launcher has no such list
+// yet, and going on without one would leave the old mods beside the new ones: it is read from the old version's own file.
+void Discover::completeRecord(const std::shared_ptr<Run>& run, std::function<void()> then)
+{
+    BaseInstance* instance = run->job->kind() == QLatin1String("install") ? nullptr : APPLICATION->instances()->getInstanceById(run->instanceId);
+    const QString have = instance ? instance->getManagedPackVersionID() : QString();
+    const QString kind = instance ? instance->getManagedPackType() : QString();
+    if (have.isEmpty() || PackRecord::whole(instance->instanceRoot(), kind)) {
+        then();
+        return;
+    }
+    const QString root = instance->instanceRoot();
+    run->job->setStage(tr("Reading the version you have"));
+    resolveOne(run, run->key, have, QStringLiteral("modpack"), Discovery::Target(), [this, run, root, kind, then = std::move(then)](const Resolved& old) {
+        if (run->cancelled)
+            return;
+        const QString failed = tr("The version you have could not be read again, and without it the old mods would stay beside the new ones. Nothing was changed.");
+        const QUrl url(old.version.indexed.downloadUrl);
+        if (!old.ok && old.unreached) {
+            failJob(run->job, failed);
+            return;
+        }
+        // The site has it no more, or gives it to nobody: what is known has to do.
+        if (!old.ok || url.isEmpty()) {
+            then();
+            return;
+        }
+        auto place = std::make_shared<QTemporaryDir>();
+        const QString file = place->filePath(QStringLiteral("pack.zip"));
+        run->record = NetJob::Ptr(new NetJob(QStringLiteral("The installed version of a pack"), APPLICATION->network()));
+        run->record->setAskRetry(false);
+        run->record->addNetAction(Net::ApiRequest::makeFile(url, file));
+        connect(run->record.get(), &Task::finished, this, [this, run, place, file, root, kind, failed, then] {
+            const bool here = run->record->wasSuccessful() && QFileInfo(file).isFile();
+            if (run->cancelled)
+                return;
+            if (!here) {
+                failJob(run->job, failed);
+                return;
+            }
+            auto* reading = new QFutureWatcher<bool>(this);
+            connect(reading, &QFutureWatcherBase::finished, this, [run, reading, place, then] {
+                reading->deleteLater();
+                if (!run->cancelled)
+                    then();
+            });
+            reading->setFuture(QtConcurrent::run([file, root, kind] { return PackRecord::takeArchive(file, root, kind); }));
+        });
+        run->record->start();
     });
 }
 
@@ -1498,6 +1656,8 @@ void Discover::runPackTask(const std::shared_ptr<Run>& run, const Resolved& reso
         const QString id = update ? run->instanceId : m_createdId;
         const InstanceItem* item = m_library->itemFor(id);
         BaseInstance* made = APPLICATION->instances()->getInstanceById(id);
+        if (update && made)
+            PackRecord::settled(made->instanceRoot(), made->getManagedPackType());
         job->setInstance(id, item ? item->name() : made ? made->name() : job->title());
         m_packPlans.clear();
         // An update writes down where it came from; going back uses that up.
@@ -1602,6 +1762,8 @@ void Discover::cancel(QObject* object)
     auto* job = qobject_cast<DiscoverJob*>(object);
     if (!job || job->phase() == QLatin1String("done") || !m_queue.contains(job))
         return;
+    if (job->phase() == QLatin1String("failed"))
+        NoticeCentre::settle(job->noticeKey());
     std::shared_ptr<Run> run = runOf(job);
     if (run) {
         if (run->staged && !run->waiting && job->phase() == QLatin1String("working") && !run->staged->canAbort()) {
@@ -1621,6 +1783,8 @@ void Discover::cancel(QObject* object)
         }
         if (run->files)
             run->files->abort();
+        if (run->record && run->record->isRunning())
+            run->record->abort();
         if (run->waiting)
             run->waiting->quit();
         else if (run->staged)
@@ -1644,6 +1808,8 @@ void Discover::retry(QObject* object)
     run->blocked.clear();
     if (run->external.retry)
         run->external.retry();
+    NoticeCentre::settle(job->noticeKey());
+    job->setAskedNow();
     job->setError(QString());
     job->setProgress(0);
     job->setManual({});
@@ -1658,6 +1824,8 @@ void Discover::dismiss(QObject* object)
     auto* job = qobject_cast<DiscoverJob*>(object);
     if (!job || !m_queue.contains(job) || (job->phase() != QLatin1String("done") && job->phase() != QLatin1String("failed")))
         return;
+    if (job->phase() == QLatin1String("failed"))
+        NoticeCentre::settle(job->noticeKey());
     m_queue.removeAll(job);
     m_runs.remove(job);
     job->deleteLater();

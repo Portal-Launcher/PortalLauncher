@@ -5,7 +5,8 @@ import "../Format.js" as Format
 
 // What waits for you, by what you would do about it: answer, fix, update, or just know.
 // More than three alike are one row that opens in place. Each row says what it is and leads
-// to where it is dealt with; Portal's own update is dealt with right here.
+// to where it is dealt with; a request or an invite is answered on its line, and Portal's own
+// update is dealt with right here.
 Popover {
     id: pop
 
@@ -130,13 +131,41 @@ Popover {
                 readonly property bool inside: notice.inside === true
                 // New when the list came up; it does not go out under the reader's eyes.
                 property bool fresh: false
+                // Two things can be said to it: yes or not now.
+                readonly property bool two: !heading && !fold && String(notice.other || "").length > 0
+                // Which of them Enter says; the arrows left and right go from one to the other.
+                property bool onOther: false
+                readonly property bool clears: heading && notice.clears === true
                 readonly property bool canPutAway: !heading && !fold && notice.act !== "answer"
                 readonly property bool current: ListView.isCurrentItem && list.activeFocus
+                onCurrentChanged: if (!current) onOther = false
                 readonly property string when: notice.at > 0 && !fold && notice.act !== "update" ? Format.ago(notice.at) : ""
 
-                function press() {
-                    if (heading)
+                // The row itself leads to where it can be read in full, so nothing is answered by a press beside a button.
+                function look() {
+                    if (heading || fold || !two) {
+                        press()
                         return
+                    }
+                    pop.close()
+                    Notices.look(key)
+                }
+                function other() {
+                    Notices.refuse(key)
+                }
+                function press() {
+                    if (heading) {
+                        if (clears)
+                            Notices.putAwayKnown()
+                        return
+                    }
+                    if (two) {
+                        // Saying yes to a person changes this list and nothing else, so it stays open.
+                        if (notice.action !== "friends.accept" && notice.action !== "together.letIn")
+                            pop.close()
+                        Notices.open(key)
+                        return
+                    }
                     if (fold && notice.foldedPage.length === 0) {
                         Notices.unfold(notice.fold)
                         return
@@ -150,6 +179,14 @@ Popover {
                 function putAway() {
                     if (canPutAway)
                         Notices.putAway(key)
+                    else if (two)
+                        other()
+                }
+                function choose() {
+                    if (two && onOther)
+                        other()
+                    else
+                        press()
                 }
 
                 Component.onCompleted: fresh = notice.fresh === true
@@ -157,21 +194,49 @@ Popover {
                 width: list.width
                 height: heading ? 38 : Math.max(56, words.implicitHeight + 22)
 
-                Keys.onReturnPressed: press()
-                Keys.onEnterPressed: press()
-                Keys.onSpacePressed: fold ? Notices.unfold(notice.fold) : press()
+                Keys.onReturnPressed: choose()
+                Keys.onEnterPressed: choose()
+                Keys.onSpacePressed: fold ? Notices.unfold(notice.fold) : choose()
                 Keys.onDeletePressed: putAway()
+                Keys.onLeftPressed: event => {
+                    event.accepted = two
+                    onOther = false
+                }
+                Keys.onRightPressed: event => {
+                    event.accepted = two
+                    onOther = two
+                }
 
                 Accessible.role: heading ? Accessible.Heading : Accessible.ListItem
                 Accessible.name: heading ? notice.title : [notice.title, notice.detail, when, fresh ? qsTr("New") : ""].filter(t => String(t).length > 0).join(", ")
-                Accessible.onPressAction: press()
+                // Said again when the arrows go to the other answer.
+                Accessible.description: two ? (onOther ? notice.other : notice.button) : clears ? qsTr("Put all away") : ""
+                Accessible.onPressAction: choose()
 
+                Button {
+                    id: clear
+                    objectName: "notificationsPutAllAway"
+                    visible: row.clears
+                    anchors.right: parent.right
+                    anchors.rightMargin: 8
+                    anchors.bottom: parent.bottom
+                    anchors.bottomMargin: 1
+                    focusPolicy: Qt.NoFocus
+                    size: "sm"
+                    variant: "ghost"
+                    text: qsTr("Put all away")
+                    onClicked: Notices.putAwayKnown()
+
+                    FocusRing {
+                        visible: row.current && row.clears
+                    }
+                }
                 Label {
                     visible: row.heading
                     x: 16
                     anchors.bottom: parent.bottom
                     anchors.bottomMargin: 6
-                    width: parent.width - 32
+                    width: parent.width - 32 - (clear.visible ? clear.width : 0)
                     text: row.heading ? row.notice.title : ""
                     role: "group"
                     color: Theme.textDim
@@ -186,7 +251,7 @@ Popover {
                         id: hover
                     }
                     TapHandler {
-                        onTapped: row.press()
+                        onTapped: row.look()
                     }
 
                     Rectangle {
@@ -197,7 +262,7 @@ Popover {
                         color: hover.hovered ? Theme.hover : "transparent"
 
                         FocusRing {
-                            visible: row.current
+                            visible: row.current && !row.two
                             anchors.margins: -1
                         }
                     }
@@ -289,6 +354,42 @@ Popover {
                             color: Theme.textDim
                             elide: Text.ElideRight
                         }
+                        // Two answers stand under the words, so a name keeps the whole width.
+                        Item {
+                            visible: row.two
+                            width: parent.width
+                            height: 6
+                        }
+                        Row {
+                            visible: row.two
+                            spacing: 6
+
+                            Button {
+                                objectName: "notificationAnswer"
+                                focusPolicy: Qt.NoFocus
+                                size: "sm"
+                                text: row.notice.button || ""
+                                Accessible.name: qsTr("%1: %2").arg(text).arg(row.notice.title || "")
+                                onClicked: row.press()
+
+                                FocusRing {
+                                    visible: row.current && !row.onOther
+                                }
+                            }
+                            Button {
+                                objectName: "notificationOther"
+                                focusPolicy: Qt.NoFocus
+                                size: "sm"
+                                variant: "ghost"
+                                text: row.notice.other || ""
+                                Accessible.name: qsTr("%1: %2").arg(text).arg(row.notice.title || "")
+                                onClicked: row.other()
+
+                                FocusRing {
+                                    visible: row.current && row.onOther
+                                }
+                            }
+                        }
                     }
                     Row {
                         id: buttons
@@ -317,7 +418,7 @@ Popover {
                         Button {
                             id: lead
                             objectName: "notificationOpen"
-                            visible: text.length > 0
+                            visible: text.length > 0 && !row.two
                             focusPolicy: Qt.NoFocus
                             size: "sm"
                             text: row.fold ? qsTr("Show") : row.notice.button || ""

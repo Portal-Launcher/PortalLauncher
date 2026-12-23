@@ -251,6 +251,15 @@ QList<InstanceScreenshots::Shot> InstanceScreenshots::scan(const QString& root, 
     return out;
 }
 
+QList<InstanceScreenshots::Found> InstanceScreenshots::found(const QString& gameRoot)
+{
+    QStringList folders;
+    QList<Found> out;
+    for (const Shot& shot : scan(FS::PathCombine(gameRoot, "screenshots"), &folders))
+        out.append({ shot.id, shot.path, static_cast<qint64>(shot.taken) });
+    return out;
+}
+
 void InstanceScreenshots::reload()
 {
     if (m_game.isEmpty())

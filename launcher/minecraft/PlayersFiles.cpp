@@ -30,13 +30,13 @@ const QString Off = QStringLiteral(".disabled");
 constexpr qint64 Biggest = 4 * 1024 * 1024;
 
 // A settings file, by where it is and what it is called.
-bool isSettings(const QString& path, const QFileInfo& info)
+bool isSettings(const QString& path, qint64 size)
 {
     static const QStringList s_content{ QStringLiteral("jar"),  QStringLiteral("zip"),  QStringLiteral("disabled"), QStringLiteral("png"), QStringLiteral("ogg"),
                                         QStringLiteral("nbt"),  QStringLiteral("mca"),  QStringLiteral("class"),    QStringLiteral("dll"), QStringLiteral("so"),
                                         QStringLiteral("ttf"),  QStringLiteral("mrpack") };
-    return info.size() <= Biggest && !path.startsWith(QLatin1String("saves/"), Qt::CaseInsensitive) &&
-           !path.startsWith(QLatin1String("mods/.index/"), Qt::CaseInsensitive) && !s_content.contains(info.suffix().toLower());
+    return size <= Biggest && !path.startsWith(QLatin1String("saves/"), Qt::CaseInsensitive) &&
+           !path.startsWith(QLatin1String("mods/.index/"), Qt::CaseInsensitive) && !s_content.contains(QFileInfo(path).suffix().toLower());
 }
 
 // Empty when it cannot be read, which is never the same as another file.
@@ -70,6 +70,13 @@ QHash<QString, QByteArray> recorded(const QString& root)
     for (auto it = files.constBegin(); it != files.constEnd(); ++it)
         sums.insert(it.key(), it.value().toString().toLatin1());
     return sums;
+}
+
+void writeList(const QString& root, const QJsonObject& files)
+{
+    const QJsonDocument doc(QJsonObject{ { QStringLiteral("formatVersion"), 1 }, { QStringLiteral("files"), files } });
+    if (const QString why = KeptFile::save(QDir(root).filePath(ListFile), doc.toJson(QJsonDocument::Compact)); !why.isEmpty())
+        qWarning() << "What the pack in" << root << "brings could not be written down:" << why;
 }
 
 QString keyOf(const QByteArray& line)
@@ -106,14 +113,29 @@ void record(const QString& root, const QString& game)
     QJsonObject files;
     for (const QString& path : filesUnder(folder.path())) {
         const QString full = folder.filePath(path);
-        if (!isSettings(path, QFileInfo(full)))
+        if (!isSettings(path, QFileInfo(full).size()))
             continue;
         if (const QByteArray sum = sumOf(full); !sum.isEmpty())
             files.insert(path, QString::fromLatin1(sum));
     }
-    const QJsonDocument doc(QJsonObject{ { QStringLiteral("formatVersion"), 1 }, { QStringLiteral("files"), files } });
-    if (const QString why = KeptFile::save(QDir(root).filePath(ListFile), doc.toJson(QJsonDocument::Compact)); !why.isEmpty())
-        qWarning() << "What the pack in" << root << "brings could not be written down:" << why;
+    writeList(root, files);
+}
+
+bool counts(const QString& path, qint64 size)
+{
+    return isSettings(path, size);
+}
+
+void recordLate(const QString& root, const QHash<QString, QByteArray>& contents)
+{
+    if (QFileInfo::exists(QDir(root).filePath(ListFile)))
+        return;
+    QJsonObject files;
+    for (auto it = contents.constBegin(); it != contents.constEnd(); ++it) {
+        if (isSettings(it.key(), it.value().size()))
+            files.insert(it.key(), QString::fromLatin1(QCryptographicHash::hash(it.value(), QCryptographicHash::Sha1).toHex()));
+    }
+    writeList(root, files);
 }
 
 std::optional<QString> keep(const QString& live, const QStringList& paths)
@@ -185,7 +207,7 @@ Decision decide(const QString& live, const QString& staged, const QString& game,
             decision.stays.insert(prefix + path);
             continue;
         }
-        if (!isSettings(path, here))
+        if (!isSettings(path, here.size()))
             continue;
         const QByteArray mine = sumOf(here.filePath());
         const QByteArray theirs = arrives ? sumOf(stagedGame.filePath(path)) : QByteArray();

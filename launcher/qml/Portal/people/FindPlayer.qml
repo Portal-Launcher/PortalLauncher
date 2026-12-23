@@ -1,9 +1,11 @@
 import QtQuick
+import QtQuick.Templates as T
 import Portal
 import Portal.Backend
+import "../Format.js" as Format
 
 // Finds any Minecraft player by name and opens their profile, whether they use Portal or not. Mojang is asked once, when
-// Enter or the button is pressed. People.findPlayer() opens it; People.lookUp(name) from elsewhere opens it only when the
+// Enter or the button is pressed; whom this PC knows already is offered as the name is typed. People.findPlayer() opens it; People.lookUp(name) from elsewhere opens it only when the
 // name leads nowhere, to say so.
 Dialog {
     id: find
@@ -46,6 +48,19 @@ Dialog {
         field.selectAll()
     }
     onClosed: People.stopLooking()
+
+    // Friends first, then those met in a game or followed. With nothing typed, whom they played with last.
+    readonly property var near: {
+        if (!opened || odd || People.revision < 0)
+            return []
+        const want = typed.toLowerCase()
+        const plain = id => String(id).replace(/-/g, "")
+        const friends = Friends.source !== "portal" ? [] : Friends.all.filter(f => want.length > 0 && ((f.nick || "") + " " + f.name).toLowerCase().includes(want))
+            .map(f => ({ id: plain(f.userId), name: f.name, line: f.nick && f.nick !== f.name ? qsTr("%1, your friend").arg(f.nick) : qsTr("Your friend") }))
+        const others = People.known(typed, 12).filter(p => !friends.some(f => f.id === p.id) && !Friends.hidesPlayer(p.id.replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, "$1-$2-$3-$4-$5")))
+            .map(p => ({ id: p.id, name: p.name, line: p.was.length > 0 ? qsTr("Was called %1, played with you %2").arg(p.was).arg(Format.agoInside(p.met)) : p.follows ? qsTr("You follow them") : qsTr("Played with you %1").arg(Format.agoInside(p.met)) }))
+        return friends.concat(others).slice(0, 6)
+    }
 
     Connections {
         target: People
@@ -92,6 +107,60 @@ Dialog {
             lineHeight: 1.25
             Accessible.role: Accessible.AlertMessage
             Accessible.name: text
+        }
+        Column {
+            visible: find.near.length > 0
+            width: parent.width
+            spacing: 2
+
+            Label {
+                width: parent.width
+                text: find.typed.length > 0 ? qsTr("You know") : qsTr("Played with lately")
+                role: "small"
+                color: Theme.textMuted
+                bottomPadding: 4
+            }
+            Repeater {
+                model: find.near
+
+                T.AbstractButton {
+                    id: one
+                    required property var modelData
+                    objectName: "findPlayerKnown"
+                    width: parent.width
+                    height: 46
+                    hoverEnabled: true
+                    focusPolicy: Qt.StrongFocus
+                    Accessible.role: Accessible.Button
+                    Accessible.name: modelData.name + ", " + modelData.line
+                    Keys.onReturnPressed: click()
+                    Keys.onEnterPressed: click()
+                    onClicked: People.open(modelData.id, modelData.name)
+
+                    background: Rectangle {
+                        radius: Theme.radius
+                        color: one.down ? Theme.pressed : one.hovered ? Theme.hover : "transparent"
+                        FocusRing { visible: one.visualFocus; ringRadius: parent.radius }
+                    }
+                    contentItem: Item {
+                        PersonFace {
+                            id: head
+                            x: 8
+                            anchors.verticalCenter: parent.verticalCenter
+                            size: 30
+                            uuid: one.modelData.id
+                            name: one.modelData.name
+                        }
+                        Column {
+                            x: 50
+                            width: parent.width - x - 8
+                            anchors.verticalCenter: parent.verticalCenter
+                            Label { width: parent.width; text: one.modelData.name; role: "strong" }
+                            Label { width: parent.width; text: one.modelData.line; role: "small"; color: Theme.textMuted }
+                        }
+                    }
+                }
+            }
         }
     }
 }

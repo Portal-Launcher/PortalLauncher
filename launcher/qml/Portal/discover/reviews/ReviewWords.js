@@ -29,6 +29,17 @@ function friends(said) {
     return no.length > 1 ? qsTr("%1 friends don't recommend it").arg(no.length) : ""
 }
 
+// Who is in it right now: Friends.inPack().
+function playing(there) {
+    if (there.length === 0)
+        return ""
+    if (there.length === 1)
+        return qsTr("%1 is playing it now").arg(there[0].name)
+    if (there.length === 2)
+        return qsTr("%1 and %2 are playing it now").arg(there[0].name).arg(there[1].name)
+    return qsTr("%1 and %2 other friends are playing it now").arg(there[0].name).arg(there.length - 1)
+}
+
 function tag(key) {
     switch (key) {
     case "exploration": return qsTr("Exploration")

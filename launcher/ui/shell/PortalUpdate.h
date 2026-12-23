@@ -43,6 +43,11 @@ class PortalUpdate : public QObject {
     Q_PROPERTY(QString version READ version NOTIFY changed)
     Q_PROPERTY(QString summary READ summary NOTIFY changed)
     Q_PROPERTY(QString notesUrl READ notesUrl NOTIFY changed)
+    // Release notes to read here, newest first, each {version, date, intro, sections}: what the last update brought, what
+    // the next one will bring, and what every version up to this one brought. Empty until a check has found them.
+    Q_PROPERTY(QVariantList news READ news NOTIFY changed)
+    Q_PROPERTY(QVariantList nextNews READ nextNews NOTIFY changed)
+    Q_PROPERTY(QVariantList history READ history NOTIFY changed)
     // The fetch: 0 to 1, or -1 while its size is not known yet. Bytes, and bytes a second.
     Q_PROPERTY(double progress READ progress NOTIFY changed)
     Q_PROPERTY(double done READ done NOTIFY changed)
@@ -85,6 +90,9 @@ class PortalUpdate : public QObject {
     QString version() const;
     QString summary() const;
     QString notesUrl() const;
+    QVariantList news() const;
+    QVariantList nextNews() const;
+    QVariantList history() const;
     double progress() const;
     double done() const;
     double total() const;
@@ -100,6 +108,8 @@ class PortalUpdate : public QObject {
     bool waiting() const;
 
     Q_INVOKABLE void check();
+    // Opens what the last update brought, what the "next" one will, or one version's notes.
+    Q_INVOKABLE void showNews(const QString& which = QString()) { emit newsWanted(which); }
     // "Update": fetch it now (or, without the installer, hand over to the old updater).
     Q_INVOKABLE void update();
     Q_INVOKABLE void restartNow();
@@ -122,8 +132,11 @@ class PortalUpdate : public QObject {
 
    signals:
     void changed();
+    // Main.qml has the window for it.
+    void newsWanted(const QString& which);
 
    private:
+    void tellNews();
     SelfUpdate::Service* service() const;
     void announce(const QString& what);
     void sayHeld();

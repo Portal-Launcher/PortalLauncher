@@ -500,7 +500,7 @@ class CrashAnalyzerTest : public QObject {
             "net.fabricmc.loader.impl.FormattedException: Duplicate mod 'sodium' (from sodium-fabric-0.5.8.jar and "
             "sodium-fabric-0.5.3.jar)\n"));
         QCOMPARE(findings.size(), 1);
-        QVERIFY(findings[0].suggestion.contains(QStringLiteral("Find Duplicates")));
+        QVERIFY(findings[0].suggestion.contains(QStringLiteral("newer")));
         QVERIFY(findings[0].culprits.contains(QStringLiteral("sodium")));
     }
 

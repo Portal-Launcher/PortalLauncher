@@ -121,6 +121,69 @@ class RunNotesTest : public QObject {
         QVERIFY(RunNotes(root.path()).runs().isEmpty());
         QCOMPARE(lastRuns({}).minutes, 0);
     }
+
+    void whatChangedStandsWithTheGame()
+    {
+        const QTemporaryDir root;
+        const auto play = [&root](int i, const RunWith& with) {
+            QFile file(RunNotes::framesPath(root.path()));
+            if (!file.open(QIODevice::WriteOnly) || file.write(game(5, {}, 1790000000000 + i * 1000)) <= 0)
+                return;
+            file.close();
+            RunNotes notes(root.path());
+            notes.gather(false, with);
+        };
+        const RunWith first{ { QStringLiteral("mod:Sodium"), QStringLiteral("0.6.1") }, { QStringLiteral("memory"), QStringLiteral("4096") } };
+        RunWith second = first;
+        second.insert(QStringLiteral("mod:Distant Horizons"), QStringLiteral("2.3"));
+        play(1, first);
+        play(2, first);
+        play(3, second);
+        // Nobody says what this one was played with: something may have changed, for it and for the one after it.
+        play(4, {});
+        play(5, first);
+        const RunNotes notes(root.path());
+        QCOMPARE(notes.runs().size(), 5);
+        QCOMPARE(notes.runs().at(0).changes, 0);
+        QCOMPARE(notes.runs().at(1).changes, 0);
+        QCOMPARE(notes.runs().at(2).changed, QStringList{ QStringLiteral("mod:Distant Horizons") });
+        QCOMPARE(notes.runs().at(3).changes, 1);
+        QVERIFY(notes.runs().at(3).changed.isEmpty());
+        QCOMPARE(notes.runs().at(4).changes, 1);
+        QCOMPARE(notes.with(), first);
+    }
+
+    void slowerSinceNeedsGamesOnBothSides()
+    {
+        const auto run = [](int i, int fps, const QStringList& changed = {}, int measured = 1200) {
+            Run one;
+            one.at = 1790000000000 + i * Q_INT64_C(86400000);
+            one.measured = measured;
+            one.fps = fps;
+            one.changed = changed;
+            one.changes = static_cast<int>(changed.size());
+            return one;
+        };
+        const QStringList mod{ QStringLiteral("mod:Distant Horizons") };
+        const QList<Run> slower{ run(1, 120), run(2, 118), run(3, 122), run(4, 80, mod), run(5, 84), run(6, 82) };
+        const auto shift = shiftIn(slower);
+        QVERIFY(shift.has_value());
+        QCOMPARE(shift->since, slower.at(3).at);
+        QCOMPARE(shift->before, 120);
+        QCOMPARE(shift->after, 82);
+        QCOMPARE(shift->changed, mod);
+        // Two games since are too few, and so are two before.
+        QVERIFY(!shiftIn(slower.mid(0, 5)));
+        QVERIFY(!shiftIn(slower.mid(1)));
+        // About the same.
+        QVERIFY(!shiftIn({ run(1, 120), run(2, 118), run(3, 122), run(4, 110, mod), run(5, 112), run(6, 114) }));
+        // Something else was changed in between, or since.
+        QVERIFY(!shiftIn({ run(1, 120), run(2, 118), run(3, 122, mod), run(4, 80, mod), run(5, 84), run(6, 82) }));
+        QVERIFY(!shiftIn(slower + QList<Run>{ run(7, 60, { QStringLiteral("render") }, 90) }));
+        // No change at all is nothing to name.
+        QVERIFY(!shiftIn({ run(1, 120), run(2, 118), run(3, 122), run(4, 80), run(5, 84), run(6, 82) }));
+        QVERIFY(!shiftIn({}));
+    }
 };
 
 QTEST_GUILESS_MAIN(RunNotesTest)

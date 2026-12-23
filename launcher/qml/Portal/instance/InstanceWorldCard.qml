@@ -26,6 +26,10 @@ Item {
 
     readonly property url picture: String(chosen).length > 0 ? chosen : place ? place.last.thumbnail : ""
 
+    function takeFocus() {
+        playButton.forceActiveFocus(Qt.TabFocusReason)
+    }
+
     signal aboutRequested()
     signal placeRequested()
     signal playRequested()
@@ -34,6 +38,9 @@ Item {
     // Friends can carry it on when nobody of you has time at the same moment.
     property bool canShare: false
     signal shareRequested()
+    signal mapRequested()
+    // The statistics with only this world in them.
+    signal statsRequested()
 
     // Lit under the pointer, and while the keyboard is on one of its buttons.
     readonly property bool hot: hover.hovered || menuOpen || Pad.within(card)
@@ -256,9 +263,25 @@ Item {
         width: parent.width - x
         visible: !card.busy && (ok || card.showCounted)
         spacing: 14
-        Accessible.role: Accessible.StaticText
-        Accessible.name: ok ? qsTr("%1 in the game, %2 blocks mined, %3 advancements").arg(Words.span(card.counted.seconds)).arg(Words.whole(card.counted.mined)).arg(Words.whole(card.counted.advancements))
+        // They are the way to the rest of what was counted there.
+        activeFocusOnTab: ok
+        Accessible.role: ok ? Accessible.Button : Accessible.StaticText
+        Accessible.name: ok ? qsTr("Statistics of this world: %1 in the game, %2 blocks mined, %3 advancements").arg(Words.span(card.counted.seconds)).arg(Words.whole(card.counted.mined)).arg(Words.whole(card.counted.advancements))
                             : card.showCounted ? countedNone.text : ""
+        Accessible.onPressAction: if (ok) card.statsRequested()
+        Keys.onReturnPressed: event => { if (ok && !event.isAutoRepeat) card.statsRequested() }
+        Keys.onEnterPressed: event => { if (ok && !event.isAutoRepeat) card.statsRequested() }
+        Keys.onSpacePressed: event => { if (ok && !event.isAutoRepeat) card.statsRequested() }
+        HoverHandler {
+            id: figuresHover
+            enabled: figures.ok
+            cursorShape: Qt.PointingHandCursor
+        }
+        TapHandler {
+            enabled: figures.ok
+            gesturePolicy: TapHandler.ReleaseWithinBounds
+            onTapped: card.statsRequested()
+        }
 
         Label {
             id: countedNone
@@ -302,7 +325,7 @@ Item {
                     text: modelData.text
                     role: "small"
                     tabular: true
-                    color: Theme.textMuted
+                    color: figuresHover.hovered ? Theme.text : Theme.textMuted
                     anchors.verticalCenter: parent.verticalCenter
                 }
                 HoverHandler {
@@ -313,6 +336,17 @@ Item {
                     shown: figureHover.hovered && figure.opacity > 0
                 }
             }
+        }
+    }
+    Item {
+        x: figures.x - 3
+        y: figures.y - 1
+        width: figures.childrenRect.width + 6
+        height: figures.height + 2
+
+        FocusRing {
+            visible: figures.activeFocus
+            ringRadius: Theme.radiusSm
         }
     }
     // Only when it fits whole.
@@ -333,6 +367,7 @@ Item {
         spacing: 6
 
         Button {
+            id: playButton
             objectName: "worldPlay"
             size: "sm"
             // Backing it up comes first when playing it here could cost something.
@@ -352,6 +387,14 @@ Item {
             tip: qsTr("Back up now")
             enabled: !card.busy
             onClicked: card.backupRequested()
+        }
+        IconButton {
+            objectName: "worldMapButton"
+            anchors.verticalCenter: parent.verticalCenter
+            extent: 28
+            iconName: "map"
+            tip: qsTr("Map")
+            onClicked: card.mapRequested()
         }
         IconButton {
             objectName: "worldTogether"

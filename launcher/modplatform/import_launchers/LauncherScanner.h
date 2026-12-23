@@ -41,7 +41,22 @@ struct FoundInstance {
     /** Top-level names inside gameDir that belong to the old launcher, not the game. */
     QStringList excludes;
 
+    /** The modpack it was made from, where the launcher says so: "flame" or "modrinth" as an instance keeps it, with the
+     *  ids of the site. The names may be missing; the site knows them. */
+    QString packType;
+    QString packId;
+    QString packName;
+    QString packVersionId;
+    QString packVersion;
+    /** The pack's own manifest, where the launcher leaves it in the folder (CurseForge). */
+    QString packManifest;
+    /** What was played there, and when last (ms since 1970); 0 where the launcher does not say. MultiMC-format instances
+     *  carry theirs along in their settings. */
+    qint64 playedSeconds = 0;
+    qint64 lastPlayed = 0;
+
     bool isValid() const { return !name.isEmpty() && (!instanceDir.isEmpty() || (!gameDir.isEmpty() && !mcVersion.isEmpty())); }
+    bool hasPack() const { return !packType.isEmpty() && !packId.isEmpty() && !packVersionId.isEmpty(); }
     bool isMultiMCFormat() const { return !instanceDir.isEmpty(); }
     QString launcherName() const { return sourceName(source); }
     /** "Fabric 0.15.3", "Forge 47.2.0", or empty for vanilla. */

@@ -366,7 +366,7 @@ Dialog {
                     VersionPair {
                         objectName: "reviewVersions"
                         anchors.verticalCenter: parent.verticalCenter
-                        room: change.width - (channelMark.visible ? channelMark.implicitWidth + 6 : 0) - (riskMark.visible ? 18 : 0)
+                        room: change.width - (channelMark.visible ? channelMark.implicitWidth + 6 : 0) - (riskMark.visible ? 18 : 0) - (crashMark.visible ? crashMark.implicitWidth + 6 : 0)
                         from: entry.modelData.from
                         to: entry.modelData.to
                         fromFull: entry.modelData.fromFull || ""
@@ -379,6 +379,15 @@ Dialog {
                         visible: entry.modelData.channel === "beta" || entry.modelData.channel === "alpha"
                         anchors.verticalCenter: parent.verticalCenter
                         text: InstanceWords.channel(entry.modelData.channel)
+                        role: "caption"
+                        color: Theme.warning
+                    }
+                    Label {
+                        id: crashMark
+                        objectName: "reviewCrashed"
+                        visible: entry.modelData.crashSkipped === true
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: qsTr("Left out after a crash")
                         role: "caption"
                         color: Theme.warning
                     }

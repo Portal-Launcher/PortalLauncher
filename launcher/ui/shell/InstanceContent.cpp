@@ -29,7 +29,9 @@
 #include "discover/DiscoverParse.h"
 #include "FileSystem.h"
 #include "KeptFile.h"
+#include "InstanceComponents.h"
 #include "InstanceItem.h"
+#include "InstanceSettings.h"
 #include "ShellBin.h"
 #include "ShellNotice.h"
 #include "UpdatesBackend.h"
@@ -307,6 +309,8 @@ void InstanceContent::setInstance(QObject* instance)
     m_versionsSerial++;
     m_goodSets.clear();
     m_goodKept.clear();
+    m_goodConfig.clear();
+    m_setupNow = {};
     m_goodGeneration++;
     m_pins = Pins();
     m_pack = {};
@@ -1860,6 +1864,21 @@ bool InstanceContent::undo(const QString& changeId)
     return true;
 }
 
+// A mod's version as it is now, before an older one takes its place.
+::Updates::WentOut InstanceContent::leaving(ContentItem* item) const
+{
+    ::Updates::WentOut out;
+    out.key = updateKey(item);
+    out.version = item->version();
+    out.fileName = item->fileName();
+    out.came = static_cast<qint64>(item->lastUpdated());
+    if (ResourceFolderModel* model = modelFor(item->kind())) {
+        if (Resource::Ptr resource = model->find(item->enabled() ? item->resourceId() : item->resourceId() + QStringLiteral(".disabled")); resource && resource->metadata())
+            out.versionId = resource->metadata()->file_id.toString();
+    }
+    return out;
+}
+
 // The mod updates the launcher has made and still has the old files for.
 void InstanceContent::refreshHistory()
 {
@@ -1901,10 +1920,20 @@ void InstanceContent::refreshHistory()
                 for (const auto& entry : backup->entries())
                     files.append(entry.name.isEmpty() ? entry.newFile : entry.name);
             }
+            QList<::Updates::WentOut> out;
+            if (backup) {
+                for (const auto& entry : backup->entries()) {
+                    if (ContentItem* there = m_byKey.value(QStringLiteral("mod:") + entry.newFile))
+                        out.append(leaving(there));
+                }
+            }
             QStringList summary;
             const bool reverted = model && backup && backup->revert(model, summary);
-            if (reverted)
+            if (reverted) {
                 backup->remove();
+                if (UpdatesBackend* updates = UpdatesBackend::active(); updates && m_item)
+                    updates->wentBack(m_item->instanceId(), out);
+            }
             refreshHistory();
             return reverted ? QStringList() : files.isEmpty() ? QStringList{ QFileInfo(path).fileName() } : files;
         };
@@ -2398,22 +2427,34 @@ void InstanceContent::loadGoodSets()
     if (!inst)
         return;
     const int generation = ++m_goodGeneration;
+    m_goodReading = true;
     const QString root = inst->instanceRoot();
+    const QString game = inst->gameRoot();
     QPointer<InstanceContent> self(this);
-    (void)QtConcurrent::run([self, root, generation] {
+    (void)QtConcurrent::run([self, root, game, generation] {
         const QList<GoodSets::Set> sets = GoodSets::list(root);
         QHash<QString, QSet<QString>> kept;
-        for (const GoodSets::Set& set : sets)
+        QHash<QString, QSet<QString>> config;
+        PlaySetup::Setup now;
+        for (const GoodSets::Set& set : sets) {
             kept.insert(set.id, GoodSets::keptFiles(root, set.id));
+            config.insert(set.id, PlaySetup::keptFiles(GoodSets::storedConfig(root, set.id)));
+            // Nothing to hold them against, nothing to read.
+            if (set.setup.known && !now.known)
+                PlaySetup::readFiles(game, now, set.setup);
+        }
         QMetaObject::invokeMethod(
             qApp,
-            [self, sets, kept, generation] {
+            [self, sets, kept, config, now, generation] {
                 if (!self || generation != self->m_goodGeneration)
                     return;
+                self->m_goodReading = false;
                 if (sets.isEmpty() && self->m_goodSets.isEmpty())
                     return;
                 self->m_goodSets = sets;
                 self->m_goodKept = kept;
+                self->m_goodConfig = config;
+                self->m_setupNow = now;
                 emit self->snapshotsChanged();
             },
             Qt::QueuedConnection);
@@ -2427,6 +2468,7 @@ QVariantMap describeSet(const GoodSets::Set& set)
     return QVariantMap{ { "snapshotId", set.id },
                         { "when", set.when },
                         { "reason", set.reason },
+                        { "seconds", set.seconds },
                         { "modCount", static_cast<int>(set.mods.size()) },
                         { "enabledCount", set.enabledCount() } };
 }
@@ -2479,24 +2521,212 @@ QVariantList InstanceContent::snapshotDiff(const QVariant& snapshot) const
 {
     QVariantList out;
     for (const GoodSets::Step& step : stepsTo(snapshot.toMap().value(QStringLiteral("snapshotId")).toString())) {
+        const QString file = QStringLiteral("mod:") + step.file;
+        const ::Updates::Told told = ::Updates::tellApart(step.to, step.from, step.name);
+        const QString said = step.kind == QLatin1String("version") ? tr("%1 %2 to %3", "a mod, its old version and its new one").arg(step.name, told.from, told.to)
+                             : step.kind == QLatin1String("on")    ? tr("%1 off").arg(step.name)
+                                                                   : tr("%1 on").arg(step.name);
         out.append(QVariantMap{
-            { "fileId", QStringLiteral("mod:") + step.file }, { "name", step.name }, { "kind", step.kind }, { "from", step.from }, { "to", step.to } });
+            { "key", file }, { "fileId", file }, { "name", step.name }, { "kind", step.kind }, { "from", step.from }, { "to", step.to }, { "back", true }, { "said", said } });
+    }
+    const QString id = snapshot.toMap().value(QStringLiteral("snapshotId")).toString();
+    for (const GoodSets::Set& set : m_goodSets) {
+        if (set.id != id)
+            continue;
+        for (const PlaySetup::Line& line : linesTo(set)) {
+            // The other way round from how it changed: this is what going back does.
+            const QString said = line.key == QLatin1String("files")                ? line.name
+                                 : line.from.isEmpty() || line.to.isEmpty()          ? tr("%1 changed").arg(line.name)
+                                 : line.key == QLatin1String("boost") || (line.key == QLatin1String("shaders") && line.to == PlaySetup::Words::tr("off")) ? tr("%1 %2", "a setting and what it is now").arg(line.name, line.to)
+                                                                                     : tr("%1 %2 to %3", "a setting, what it was and what it is").arg(line.name, line.from, line.to);
+            out.append(QVariantMap{ { "key", line.key }, { "fileId", QString() }, { "name", line.name }, { "kind", QStringLiteral("setting") },
+                                    { "from", line.to }, { "to", line.from }, { "files", line.files }, { "back", line.back }, { "said", said } });
+        }
     }
     return out;
 }
 
-int InstanceContent::restoreSnapshot(const QString& snapshotId)
+bool InstanceContent::boostNewSince(double when) const
+{
+    const auto good = goodSetBefore(when);
+    MinecraftInstance* inst = minecraft();
+    if (!good || !inst || !good->setup.known)
+        return false;
+    const PlaySetup::Setup now = GoodSetRecorder::setupOf(inst);
+    return now.boost && (!good->setup.boost || (!good->setup.portal.isEmpty() && good->setup.portal != now.portal));
+}
+
+PlaySetup::Setup InstanceContent::setupNow() const
+{
+    MinecraftInstance* inst = minecraft();
+    if (!inst || !m_setupNow.known)
+        return {};
+    PlaySetup::Setup now = GoodSetRecorder::setupOf(inst);
+    now.drivers = m_setupNow.drivers;
+    now.switches = m_setupNow.switches;
+    now.files = m_setupNow.files;
+    return now;
+}
+
+QList<PlaySetup::Line> InstanceContent::linesTo(const GoodSets::Set& then) const
+{
+    return PlaySetup::since(then.setup, setupNow(), m_goodConfig.value(then.id));
+}
+
+int InstanceContent::putBackSetup(const GoodSets::Set& then, const QString& only, QList<std::function<QStringList()>>& undo, QStringList& failed)
+{
+    MinecraftInstance* inst = minecraft();
+    if (!inst || !m_settings)
+        return 0;
+    const PlaySetup::Setup now = setupNow();
+    const PlaySetup::Setup& was = then.setup;
+    const QDir game(inst->gameRoot());
+    QPointer<InstanceSettings> settings = m_settings;
+    QPointer<InstanceComponents> components = qobject_cast<InstanceComponents*>(settings->components());
+    const auto writeOptions = [game](const QMap<QString, QString>& values, const QStringList& keys) {
+        QStringList bad;
+        for (auto it = values.cbegin(); it != values.cend(); ++it) {
+            const QString file = it.key().section(QLatin1Char('|'), 0, 0);
+            const QString key = it.key().section(QLatin1Char('|'), 1);
+            QFile options(game.filePath(file));
+            if (!keys.contains(key) || !options.open(QIODevice::ReadOnly))
+                continue;
+            const QByteArray before = options.readAll();
+            options.close();
+            const QByteArray after = PlaySetup::withValue(before, key, it.value());
+            if (after != before && !KeptFile::save(options.fileName(), after).isEmpty())
+                bad.append(file);
+        }
+        return bad;
+    };
+    int done = 0;
+    for (const PlaySetup::Line& line : linesTo(then)) {
+        if (!line.back || (!only.isEmpty() && line.key != only))
+            continue;
+        if (line.key == QLatin1String("minecraft") || line.key == QLatin1String("loader")) {
+            if (!components)
+                continue;
+            const QString uid = line.key == QLatin1String("loader") ? was.loader : QStringLiteral("net.minecraft");
+            const QString before = line.key == QLatin1String("loader") ? now.loaderVersion : now.minecraft;
+            components->setVersion(uid, line.key == QLatin1String("loader") ? was.loaderVersion : was.minecraft);
+            undo.append([components, uid, before] {
+                if (components)
+                    components->setVersion(uid, before);
+                return QStringList();
+            });
+        } else if (line.key == QLatin1String("java")) {
+            settings->setJavaPath(was.javaPath);
+            undo.append([settings, managed = now.javaManaged, path = now.javaPath] {
+                if (settings && managed)
+                    settings->setJavaManaged(true);
+                else if (settings)
+                    settings->setJavaPath(path);
+                return QStringList();
+            });
+        } else if (line.key == QLatin1String("memory")) {
+            const bool own = settings->own().value(QStringLiteral("memoryMb")).toBool();
+            settings->setMemoryMb(was.memory);
+            undo.append([settings, own, before = now.memory] {
+                if (settings && own)
+                    settings->setMemoryMb(before);
+                else if (settings)
+                    settings->resetOwn({ QStringLiteral("memoryMb") });
+                return QStringList();
+            });
+        } else if (line.key == QLatin1String("args")) {
+            const bool own = settings->own().value(QStringLiteral("javaArguments")).toBool();
+            const QString before = settings->jvmArgs();
+            settings->setJvmArgs(was.args);
+            undo.append([settings, own, before] {
+                if (settings && own)
+                    settings->setJvmArgs(before);
+                else if (settings)
+                    settings->resetOwn({ QStringLiteral("javaArguments") });
+                return QStringList();
+            });
+        } else if (line.key == QLatin1String("boost")) {
+            const bool own = settings->boostOwn();
+            settings->setBoost(was.boost);
+            undo.append([settings, own, before = now.boost] {
+                if (settings && own)
+                    settings->setBoost(before);
+                else if (settings)
+                    settings->resetOwn({ QStringLiteral("boost") });
+                return QStringList();
+            });
+        } else if (line.key == QLatin1String("packs") || line.key == QLatin1String("shaders")) {
+            const QStringList keys = line.key == QLatin1String("packs") ? QStringList{ QStringLiteral("resourcePacks") } : QStringList{ QStringLiteral("shaderPack"), QStringLiteral("enableShaders") };
+            const QStringList bad = writeOptions(was.switches, keys);
+            failed += bad;
+            if (!bad.isEmpty())
+                continue;
+            undo.append([writeOptions, keys, before = now.switches] { return writeOptions(before, keys); });
+        } else if (line.key == QLatin1String("files")) {
+            const QDir store(GoodSets::storedConfig(inst->instanceRoot(), then.id));
+            // What is there now is held on to for undo; a file too big for that is not written over.
+            auto before = std::make_shared<QHash<QString, std::optional<QByteArray>>>();
+            for (const QString& path : line.files) {
+                QFile kept(store.filePath(path));
+                if (!kept.open(QIODevice::ReadOnly))
+                    continue;
+                const QString target = game.filePath(path);
+                QFile there(target);
+                std::optional<QByteArray> bytes;
+                if (there.exists()) {
+                    if (QFileInfo(target).isSymLink() || there.size() > 16 * 1024 * 1024 || !there.open(QIODevice::ReadOnly)) {
+                        failed.append(path);
+                        continue;
+                    }
+                    bytes = there.readAll();
+                    there.close();
+                }
+                if (!FS::ensureFilePathExists(target) || !KeptFile::save(target, kept.readAll()).isEmpty()) {
+                    failed.append(path);
+                    continue;
+                }
+                before->insert(path, bytes);
+            }
+            if (before->isEmpty())
+                continue;
+            undo.append([before, game] {
+                QStringList bad;
+                for (auto it = before->cbegin(); it != before->cend(); ++it) {
+                    const QString target = game.filePath(it.key());
+                    if (it.value() ? !KeptFile::save(target, *it.value()).isEmpty() : !QFile::remove(target))
+                        bad.append(it.key());
+                }
+                return bad;
+            });
+        } else {
+            continue;
+        }
+        done++;
+    }
+    return done;
+}
+
+int InstanceContent::restoreSnapshot(const QString& snapshotId, const QString& only)
 {
     MinecraftInstance* inst = minecraft();
     auto* model = qobject_cast<ModFolderModel*>(modelFor(QStringLiteral("mod")));
     if (!inst || !model)
         return 0;
-    const QList<GoodSets::Step> steps = stepsTo(snapshotId);
-    if (steps.isEmpty() || refuseWhileRunning())
-        return 0;
+    QList<GoodSets::Step> steps = stepsTo(snapshotId);
+    if (!only.isEmpty())
+        steps.removeIf([&only](const GoodSets::Step& step) { return QStringLiteral("mod:") + step.file != only; });
     const auto found = std::find_if(m_goodSets.begin(), m_goodSets.end(), [&snapshotId](const GoodSets::Set& set) { return set.id == snapshotId; });
-    const double when = found->when;
+    if (found == m_goodSets.end())
+        return 0;
+    const GoodSets::Set then = *found;
+    if ((steps.isEmpty() && linesTo(then).isEmpty()) || refuseWhileRunning())
+        return 0;
+    const double when = then.when;
     const QString root = inst->instanceRoot();
+    QString one = steps.size() == 1 ? steps.first().name : QString();
+    for (const PlaySetup::Line& line : linesTo(then)) {
+        if (line.key == only)
+            one = line.name;
+    }
 
     // A file that was swapped: where the one that left went, and where the one that came back is.
     struct Swap {
@@ -2510,6 +2740,7 @@ int InstanceContent::restoreSnapshot(const QString& snapshotId)
     QList<Swap> swaps;
     QStringList on;
     QStringList off;
+    QList<::Updates::WentOut> out;
     int failed = 0;
     for (const GoodSets::Step& step : steps) {
         ContentItem* item = m_byKey.value(QStringLiteral("mod:") + step.file);
@@ -2519,6 +2750,7 @@ int InstanceContent::restoreSnapshot(const QString& snapshotId)
             (step.kind == QLatin1String("on") ? on : off).append(item->fileId());
             continue;
         }
+        const ::Updates::WentOut gone = leaving(item);
         Swap swap;
         swap.nowPath = item->filePath();
         if (Resource::Ptr resource = model->find(item->enabled() ? item->resourceId() : item->resourceId() + QStringLiteral(".disabled"))) {
@@ -2546,25 +2778,40 @@ int InstanceContent::restoreSnapshot(const QString& snapshotId)
             QFile::copy(GoodSets::storedIndex(root, snapshotId, step.thenIndex), swap.thenIndex);
         }
         swaps.append(swap);
+        out.append(gone);
     }
     const QStringList stuck = switchFiles(on, true) + switchFiles(off, false);
     for (QStringList* keys : { &on, &off })
         keys->removeIf([&stuck](const QString& key) { return stuck.contains(key); });
     failed += static_cast<int>(stuck.size());
-    const int done = static_cast<int>(swaps.size() + on.size() + off.size());
+    QList<std::function<QStringList()>> undoSetup;
+    QStringList stuckSetup;
+    const int doneSetup = putBackSetup(then, only, undoSetup, stuckSetup);
+    failed += static_cast<int>(stuckSetup.size());
+    const int done = static_cast<int>(swaps.size() + on.size() + off.size()) + doneSetup;
     if (failed > 0)
         say(QStringLiteral("warning"), tr("%1 files could not be put back").arg(failed), (OnWindows ? tr("They are in use, or the recycle bin is not available.") : tr("They are in use, or the trash is not available.")));
     if (done == 0)
         return 0;
     if (!swaps.isEmpty())
         model->update();
-    m_activeLoadout.clear();
-    refreshLoadouts();
+    if (done > doneSetup) {
+        m_activeLoadout.clear();
+        refreshLoadouts();
+    }
+    if (doneSetup > 0)
+        loadGoodSets();
+    if (UpdatesBackend* updates = UpdatesBackend::active(); updates && m_item)
+        updates->wentBack(m_item->instanceId(), out);
 
-    record(tr("Went back to a working set"),
+    record(only.isEmpty() ? tr("Went back to a working set") : tr("Put %1 back").arg(one),
            tr("%1, %2 changes").arg(QLocale().toString(QDateTime::fromMSecsSinceEpoch(static_cast<qint64>(when)), QStringLiteral("ddd d MMM, HH:mm"))).arg(done),
-           [this, left = std::make_shared<QList<Swap>>(swaps), on, off] {
+           [this, left = std::make_shared<QList<Swap>>(swaps), on, off, undoSetup] {
                QStringList failed;
+               for (qsizetype i = undoSetup.size() - 1; i >= 0; i--)
+                   failed += undoSetup.at(i)();
+               if (!undoSetup.isEmpty())
+                   loadGoodSets();
                for (qsizetype i = left->size() - 1; i >= 0; i--) {
                    const Swap& swap = left->at(i);
                    // The one that is there now steps aside, and goes only once the other is back. Switched on or off since,

@@ -173,6 +173,15 @@ class PlayerLog {
     }
 
     const PlayerRecord* find(const QString& uuid) const;
+    struct Known {
+        QString uuid;
+        QString name;     // now
+        QString was;      // the earlier name the words were found in, when it is not in the one they have
+        qint64 met = 0;   // when you were last in a game together
+    };
+    // Those you were in a game with whose name, or one they had, holds `text`; with nothing asked, all of them. A name
+    // that begins with it comes first, then who was met last.
+    QList<Known> search(const QString& text, int limit) const;
     QStringList uuids() const { return m_players.keys(); }
     int count() const { return static_cast<int>(m_players.size()); }
 

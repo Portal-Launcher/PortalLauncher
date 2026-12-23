@@ -24,6 +24,8 @@
 #include <QNetworkReply>
 #include <QNetworkRequest>
 #include <QQmlEngine>
+#include <QSaveFile>
+#include <QSet>
 #include <QTimer>
 #include <QUrl>
 
@@ -31,23 +33,32 @@
 
 #include "Application.h"
 #include "DesktopNote.h"
+#include "FileSystem.h"
 #include "FriendsBackend.h"
 #include "InstanceItem.h"
 #include "JoinMods.h"
+#include "InstancePackArt.h"
+#include "NoticesBackend.h"
+#include "PackShelf.h"
 #include "SettingsBackend.h"
+#include "WardrobeFollow.h"
 #include "ShellApp.h"
 #include "ShellLibrary.h"
 #include "ShellWindow.h"
+#include "YearBackend.h"
 #include "discover/DiscoverMatch.h"
+#include "discover/DiscoverParse.h"
 #include "minecraft/auth/AccountList.h"
 #include "InstanceList.h"
-#include "archive/ArchiveReader.h"
 #include "archive/ArchiveWriter.h"
+#include "minecraft/MinecraftInstance.h"
+#include "minecraft/VisitServers.h"
 #include "minecraft/auth/MinecraftAccount.h"
-#include "modplatform/modrinth/ModrinthPackExportTask.h"
 #include "modplatform/modrinth/shared/ModrinthSharedApi.h"
+#include "modplatform/modrinth/shared/ModrinthSharedAttachment.h"
 #include "portalaccount/AccountSync.h"
 #include "portalaccount/HeldWords.h"
+#include "portalaccount/Keeper.h"
 #include "portalaccount/Later.h"
 #include "portalaccount/PlayLedger.h"
 #include "portalaccount/PlayStats.h"
@@ -68,6 +79,9 @@ QString str(const char* text)
 {
     return QString::fromLatin1(text);
 }
+
+const QString kKnockNotice = str("knock.");
+const QString kJoinNotice = str("join.question");
 
 PortalAccount::Game readGame(const QVariantMap& game)
 {
@@ -106,6 +120,8 @@ const char* stepWord(Worlds::Visit::Step step)
             return "starting";
         case Step::There:
             return "there";
+        case Step::Over:
+            return "over";
         case Step::Failed:
             return "failed";
         case Step::None:
@@ -132,11 +148,8 @@ Keeping& keeping()
     return one;
 }
 
-QJsonObject allPacks()
-{
-    Service* at = Service::get();
-    return at->signedIn() ? at->box().note(at->id(), str("packs:all")).toObject() : QJsonObject();
-}
+// How many instances may wait to be fetched one after another.
+constexpr int kMostWanted = 20;
 
 // The window whose settings the sync read was closed: another one's, if there is one.
 void settingsWindowGone()
@@ -193,6 +206,39 @@ Together::Together(Library* library, App* app, Window* window) : QObject(window)
         if (!signedIn() && !m_heldState.isEmpty())
             setHeld({});
     });
+    connect(PackShelf::get(), &PackShelf::changed, this, &Together::packsChanged);
+    m_otherSoon.setSingleShot(true);
+    m_otherSoon.setInterval(250);
+    connect(&m_otherSoon, &QTimer::timeout, this, &Together::lookAtOthers);
+    connect(this, &Together::packsChanged, &m_otherSoon, qOverload<>(&QTimer::start));
+    if (library) {
+        connect(library, &Library::changed, &m_otherSoon, qOverload<>(&QTimer::start));
+        connect(library->packArt(), &PackArt::answered, &m_otherSoon, qOverload<>(&QTimer::start));
+        connect(library, &Library::creatingChanged, this, &Together::nextWanted);
+        connect(library, &Library::created, this, [this](QObject* made) {
+            auto* item = qobject_cast<InstanceItem*>(made);
+            if (!item || !std::exchange(m_madeByLibrary, false))
+                return;
+            const QString key = std::exchange(m_making, QString());
+            if (signedIn()) {
+                auto& box = Service::get()->box();
+                QJsonObject got = box.note(Service::get()->id(), str("packs:got")).toObject();
+                got.insert(key, item->instanceId());
+                box.setNote(Service::get()->id(), str("packs:got"), got);
+            }
+            m_otherSoon.start();
+            QTimer::singleShot(0, this, &Together::nextWanted);
+        });
+        connect(library, &Library::createFailed, this, [this](const QString& reason) {
+            if (!std::exchange(m_madeByLibrary, false))
+                return;
+            const QString name = PackShelf::all().value(std::exchange(m_making, QString())).toObject().value(str("name")).toString();
+            toast(str("error"), tr("%1 could not be fetched").arg(name), reason);
+            m_otherSoon.start();
+            QTimer::singleShot(0, this, &Together::nextWanted);
+        });
+    }
+    m_otherSoon.start();
     connect(service, &Service::accountGone, this, [this] {
         if (mine())
             toast(str("info"), tr("Your Portal account was deleted"),
@@ -201,27 +247,21 @@ Together::Together(Library* library, App* app, Window* window) : QObject(window)
     connect(service, &Service::peopleChanged, this, [this](bool list) {
         if (list)
             emit peopleChanged();
+        // who there is to pick from, and what the ones who were asked are doing
+        if (Worlds::get()->here().playing && (list || !Worlds::get()->invited().isEmpty()))
+            emit worldChanged();
+        // whether the world that was left can be joined again
+        if (Worlds::get()->visit().step == Worlds::Visit::Step::Over)
+            emit visitChanged();
     });
     connect(service, &Service::welcomed, this, &Together::welcomed);
     // Modrinth signed in before or after the Portal account: either way it is linked once /me has answered.
     connect(service, &Service::meChanged, this, &Together::linkModrinthByItself);
     connect(ModrinthShared::SessionNotifier::get(), &ModrinthShared::SessionNotifier::sessionChanged, this, &Together::linkModrinthByItself);
     keepWithAccount();
-    connect(service, &Service::heard, this, [this](const QJsonObject& message) {
-        if (!mine())
-            return;
-        const QString kind = message.value(str("t")).toString();
-        const QString from = message.value(str("name")).toString();
-        if (kind == QLatin1String("invite")) {
-            const QString what = message.value(str("game")).toObject().value(str("name")).toString();
-            if (message.value(str("kind")).toString() == QLatin1String("pack"))
-                notice(tr("%1 invites you to their pack").arg(from), what);
-            else
-                notice(tr("%1 invites you to play").arg(from), what);
-        } else if (kind == QLatin1String("request")) {
-            notice(tr("%1 wants to be friends").arg(from), tr("Answer on the Friends page in Portal."));
-        }
-    });
+    // Answers given in the bell, on Home or in a message. Invites and requests get there by NoticeSources.qml.
+    connect(NoticeCentre::get(), &NoticeCentre::acted, this, &Together::answered);
+    connect(Worlds::get(), &Worlds::knockOver, this, [](const QString& id) { NoticeCentre::settle(kKnockNotice + id); });
 
     Worlds* worlds = Worlds::get();
     connect(worlds, &Worlds::hostingChanged, this, &Together::worldChanged);
@@ -232,6 +272,14 @@ Together::Together(Library* library, App* app, Window* window) : QObject(window)
             if (auto* mods = JoinMods::of(m_window))
                 mods->closed(host);
         }
+        const QString wayTo = Worlds::get()->onTheWayTo(Worlds::get()->visit().host) ? Worlds::get()->visit().host : QString();
+        if (std::exchange(m_wayTo, wayTo) != wayTo)
+            emit peopleChanged();
+        // On the way there: that it is open is no news any more. What had to be answered first is over once it goes on.
+        if (!wayTo.isEmpty())
+            NoticeCentre::settle(str("world.") + wayTo);
+        if (Worlds::get()->visit().step != Worlds::Visit::Step::Matching)
+            NoticeCentre::settle(kJoinNotice);
         emit visitChanged();
     });
     connect(worlds, &Worlds::compareMods, this, &Together::compareMods);
@@ -239,12 +287,41 @@ Together::Together(Library* library, App* app, Window* window) : QObject(window)
         if (!mine())
             return;
         const Worlds::Visit& visit = Worlds::get()->visit();
-        notice(tr("%1's world is open to you").arg(visit.name), tr("Portal needs to know which instance to start."), true);
+        noticeJoin(tr("%1's world is open to you").arg(visit.name), tr("Portal needs to know which instance to start."));
         emit chooseInstance(visit.host, visit.name, gameMap(visit.game), QString());
     });
-    connect(worlds, &Worlds::knocked, this, [this](const QString&, const QString& who) {
+    connect(worlds, &Worlds::knocked, this, [this](const QString& id, const QString& who) {
         if (mine())
-            notice(tr("%1 asks to join your world").arg(who), tr("Open Portal to let them in. They can't come in until you do."), true);
+            noticeKnock(id, who);
+    });
+    connect(worlds, &Worlds::opensAgain, this, [this](const QString& friendId, const QString& who) {
+        if (!mine())
+            return;
+        const PortalAccount::Person* person = Service::get()->people().find(friendId);
+        Notices::Notice n = Friends::worldNotice(friendId, who, person && person->join == PortalAccount::Person::Join::Ask);
+        n.stamp = QString::number(QDateTime::currentMSecsSinceEpoch());
+        n.title = tr("%1's world is open again").arg(who);
+        // Asked for by name, and most likely waited for in the game.
+        n.evenPlaying = true;
+        NoticeCentre::tell(n);
+    });
+    // The first one only: that somebody is coming is the news, and the page has the rest.
+    connect(worlds, &Worlds::promisedBy, this, [this](const QString& who, bool first) {
+        if (!first || !mine())
+            return;
+        Notices::Notice n;
+        n.key = str("up.in");
+        n.stamp = QDate::currentDate().toString(Qt::ISODate) + who;
+        n.act = Notices::Act::See;
+        n.weight = Notices::Weight::Now;
+        n.title = tr("%1 is in").arg(who);
+        n.detail = tr("Once you play, you can ask them into your world on the Friends page.");
+        n.person = who;
+        n.button = tr("Show");
+        n.page = str("friends");
+        // The card beside the page says it while Portal is in front (SocialToasts).
+        n.ownCard = n.passing = true;
+        NoticeCentre::tell(n);
     });
     connect(worlds, &Worlds::guestCame, this, [this](const QString& who) {
         if (mine())
@@ -276,24 +353,92 @@ void Together::toast(const QString& kind, const QString& title, const QString& d
         m_app->toast(kind, title, detail);
 }
 
-void Together::notice(const QString& title, const QString& detail, bool alsoWhilePlaying)
+namespace {
+
+const QString kLetIn = str("yes");
+const QString kNotNow = str("no");
+
+// The answers to a knock that a message of the desktop can carry. "Not now" first, so that a press by mistake opens
+// nothing; "Let in" only for somebody who was told what a direct line between two PCs means.
+QList<DesktopNote::Answer> knockAnswers()
 {
-    // During a game only somebody at the door is worth it, or the answer at a door one waits at; the bell sums the rest up.
-    if (!alsoWhilePlaying && !APPLICATION->updatesAreAllowed())
-        return;
-    // While the launcher is in front its own notices are enough.
-    if (QGuiApplication::applicationState() == Qt::ApplicationActive)
-        return;
-    if (!m_note) {
-        m_note = new DesktopNote(this);
-        connect(m_note, &DesktopNote::pressed, this, [this] {
-            if (m_window)
-                m_window->raise();
-            if (m_app)
-                emit m_app->navigateRequested(str("friends"), {});
-        });
+    QList<DesktopNote::Answer> out{ { kNotNow, Together::tr("Not now") } };
+    if (Worlds::toldDirect())
+        out.append({ kLetIn, Together::tr("Let in") });
+    return out;
+}
+
+// A question that is over is not among the knocks any more, and an answer to it does nothing.
+void answerFromNote(const QString& knockId, const QString& answer)
+{
+    if (answer == kNotNow)
+        Worlds::get()->answerKnock(knockId, false);
+    else if (answer == kLetIn && Worlds::toldDirect())
+        Worlds::get()->answerKnock(knockId, true);
+}
+
+QString knockDetail()
+{
+    return Together::tr("They can't come in until you say so. With a friend in it, the game no longer pauses when you open the menu.");
+}
+
+}  // namespace
+
+void Together::noticeKnock(const QString& knockId, const QString& who)
+{
+    Notices::Notice n;
+    n.key = kKnockNotice + knockId;
+    n.act = Notices::Act::Answer;
+    n.weight = Notices::Weight::Now;
+    n.title = tr("%1 asks to join your world").arg(who);
+    n.detail = knockDetail();
+    n.person = who;
+    n.button = tr("Let in");
+    n.action = str("together.letIn");
+    n.other = tr("Not now");
+    n.otherAction = str("together.turnAway");
+    n.page = str("friends");
+    for (const Worlds::Knock& one : Worlds::get()->knocks()) {
+        if (one.id == knockId)
+            n.until = one.expires;
     }
-    m_note->show(title, detail);
+    // The card over every page has it while Portal is in front. "Let in" is only on the desktop for somebody who was told
+    // what a direct line between two PCs means.
+    n.ownCard = n.evenPlaying = n.passing = true;
+    n.answerable = Worlds::toldDirect();
+    NoticeCentre::tell(n);
+}
+
+// On the way into a friend's world Portal has a question. Its window is open by then, so this only brings the player there.
+void Together::noticeJoin(const QString& title, const QString& detail)
+{
+    Notices::Notice n;
+    n.key = kJoinNotice;
+    n.stamp = Worlds::get()->visit().host + QString::number(QDateTime::currentMSecsSinceEpoch());
+    n.act = Notices::Act::Answer;
+    n.weight = Notices::Weight::Now;
+    n.title = title;
+    n.detail = detail;
+    n.person = Worlds::get()->visit().name;
+    n.button = tr("Show");
+    n.page = str("friends");
+    n.ownCard = n.evenPlaying = n.passing = true;
+    NoticeCentre::tell(n);
+}
+
+void Together::answered(const QString& action, const QString& key)
+{
+    if (!action.startsWith(QLatin1String("together.")) || !mine())
+        return;
+    const QString about = key.section(QLatin1Char('.'), 1);
+    if (action == QLatin1String("together.accept"))
+        acceptInvite(about);
+    else if (action == QLatin1String("together.decline"))
+        declineInvite(about);
+    else if (action == QLatin1String("together.letIn"))
+        letIn(about);
+    else if (action == QLatin1String("together.turnAway"))
+        turnAway(about);
 }
 
 // ---------------------------------------------------------------------------
@@ -493,32 +638,24 @@ void Together::startKeeping()
         PortalAccount::AccountSync::Source packs;
         packs.key = str("packs");
         packs.always = true;
-        packs.read = [] { return allPacks(); };
-        packs.apply = [](const QJsonObject& changed) {
-            Service* at = Service::get();
-            if (!at->signedIn())
-                return;
-            QJsonObject all = at->box().note(at->id(), str("packs:all")).toObject();
-            for (auto it = changed.begin(); it != changed.end(); ++it)
-                all.insert(it.key(), it.value());
-            at->box().setNote(at->id(), str("packs:all"), all);
-            for (Together* one : std::as_const(keeping().windows))
-                emit one->packsChanged();
-        };
+        packs.read = [] { return PackShelf::all(); };
+        packs.apply = [](const QJsonObject& changed) { PackShelf::takeIn(changed); };
         // Only once the account has the list this PC has, and this PC every other PC's: then the
         // notes no pack points at any more can go, and none of another PC's is among them.
         connect(keeping().sync, &PortalAccount::AccountSync::sent, Service::get(), [](const QString& key, bool changed) {
             Service* at = Service::get();
             // Only after this PC changed the list: with nothing sent, nothing can have lost its last pack here.
-            if (key != QLatin1String("packs") || !changed || !at->signedIn())
+            if ((key != QLatin1String("packs") && key != QLatin1String("wardrobe")) || !changed || !at->signedIn())
                 return;
-            const QJsonObject all = allPacks();
+            const QJsonObject all = PackShelf::all();
             QJsonArray kept;
             for (auto it = all.begin(); it != all.end(); ++it) {
                 const QString blob = it.value().toObject().value(str("blob")).toString();
                 if (!blob.isEmpty())
                     kept.append(blob);
             }
+            for (const QString& file : WardrobeFollow::files())
+                kept.append(file);
             // With nothing kept there is nothing to tidy, and an empty list must never be read as "drop all".
             // Tidying waits for the next round of what can wait; a newer list replaces this one.
             if (!kept.isEmpty()) {
@@ -548,7 +685,7 @@ void Together::startKeeping()
         keeping().sync->add(packs);
 
         // With every window closed (the game runs, the launcher waits behind it) somebody at the door is still said.
-        connect(Worlds::get(), &Worlds::knocked, Service::get(), [](const QString&, const QString& who) {
+        connect(Worlds::get(), &Worlds::knocked, Service::get(), [](const QString& id, const QString& who) {
             if (!keeping().windows.isEmpty())
                 return;
             static DesktopNote* note = nullptr;
@@ -558,10 +695,13 @@ void Together::startKeeping()
                     note->takeBack();
                     APPLICATION->showMainWindow();
                 });
+                connect(note, &DesktopNote::answered, Service::get(), &answerFromNote);
+                connect(Worlds::get(), &Worlds::knockOver, note, [](const QString& over) { note->takeBack(over); });
             }
-            note->show(tr("%1 asks to join your world").arg(who), tr("Open Portal to let them in. They can't come in until you do."));
-            QTimer::singleShot(60 * 1000, note, [] { note->takeBack(); });
+            note->show(tr("%1 asks to join your world").arg(who), knockDetail(), id, knockAnswers());
         });
+        // A launcher that ended in the middle of a visit left its way in behind, and that leads nowhere.
+        VisitServers::get().takeAll();
     }
 }
 
@@ -576,6 +716,12 @@ void Together::kept(const QString& key)
 {
     if (keeping().sync)
         keeping().sync->touched(key);
+}
+
+void Together::asFound(const QString& key)
+{
+    if (keeping().sync)
+        keeping().sync->asFound(key);
 }
 
 void Together::keepWithAccount()
@@ -597,8 +743,20 @@ void Together::keepWithAccount()
         connect(settings, meta->property(index).notifySignal(), this, touched, Qt::UniqueConnection);
     }
     connect(keeping().sync, &PortalAccount::AccountSync::applied, this, [this](const QString& key, int fields) {
-        if (mine() && key == QLatin1String("settings") && fields > 0)
-            toast(str("info"), tr("Your settings from another PC are here"), tr("Changed there more recently than here. Folders, memory and Java stay as this PC has them."));
+        if (!mine() || key != QLatin1String("settings") || fields <= 0)
+            return;
+        Notices::Notice n;
+        n.key = str("settings.arrived");
+        n.stamp = QDate::currentDate().toString(Qt::ISODate);
+        n.act = Notices::Act::See;
+        n.weight = Notices::Weight::Soon;
+        n.icon = str("settings");
+        n.title = tr("Your settings from another PC are here");
+        n.detail = tr("Changed there more recently than here. Folders, memory and Java stay as this PC has them.");
+        n.button = tr("Settings");
+        n.page = str("settings");
+        n.until = QDateTime::currentMSecsSinceEpoch() + 7 * 24 * 3600 * 1000LL;
+        NoticeCentre::tell(n);
     });
     // No window's settings were being read (none was open yet, or that one was closed): go on with these.
     if (!keeping().settings) {
@@ -610,36 +768,13 @@ void Together::keepWithAccount()
 // ---------------------------------------------------------------------------
 // Your own packs on your other PCs
 
-namespace {
-
-// Inside these folders is what a pack is made of; everything else stays on the PC.
-bool partOfPack(const QString& relative)
-{
-    static const QStringList folders = { str("mods"), str("resourcepacks"), str("shaderpacks") };
-    const QString top = relative.section(QLatin1Char('/'), 0, 0);
-    return folders.contains(top);
-}
-
-void storePack(const QString& key, const QJsonObject& entry)
-{
-    Service* at = Service::get();
-    QJsonObject all = allPacks();
-    all.insert(key, entry);
-    at->box().setNote(at->id(), str("packs:all"), all);
-    // The notes nothing points at any more are tidied once the account has this list and this PC has every other PC's.
-    if (keeping().sync)
-        keeping().sync->touched(str("packs"));
-}
-
-}  // namespace
-
 QVariantList Together::packs() const
 {
     QVariantList out;
     if (!signedIn())
         return out;
     const QJsonObject mine = Service::get()->box().note(Service::get()->id(), str("packs:here")).toObject();
-    const QJsonObject all = allPacks();
+    const QJsonObject all = PackShelf::all();
     for (auto it = all.begin(); it != all.end(); ++it) {
         const QJsonObject entry = it.value().toObject();
         if (entry.value(str("blob")).toString().isEmpty() || m_forgetting.contains(it.key()))
@@ -669,99 +804,28 @@ void Together::savePack(const QString& instanceId)
 {
     if (!signedIn() || !m_packBusy.isEmpty())
         return;
-    MinecraftInstance* instance = APPLICATION->instances() ? APPLICATION->instances()->getInstanceById(instanceId) : nullptr;
-    if (!instance)
-        return;
-    const QDir root(instance->gameRoot());
-    // The export leaves out whatever this says yes to.
-    const auto leaveOut = [root](const QFileInfo& info) { return !partOfPack(root.relativeFilePath(info.absoluteFilePath())); };
-    // The account keeps the list of what the pack is made of, not the files: no archive is written for it.
-    auto* task = new ModrinthPackExportTask(instance->name(), str("1"), QString(), false, instance, QString(), leaveOut);
-    task->setIndexOnly(true);
-    // Whose save this is travels with it: another window may start one for another account meanwhile.
-    const QString account = Service::get()->id();
     setPackBusy(instanceId);
-    connect(task, &Task::succeeded, this, [this, task, instanceId, account] {
-        task->deleteLater();
-        packRead(instanceId, account, task->index(), task->leftOut());
-    });
-    connect(task, &Task::failed, this, [this, task](const QString& reason) {
-        task->deleteLater();
-        setPackBusy({});
-        toast(str("error"), tr("That instance was not saved to your account"), reason);
-    });
-    connect(task, &Task::aborted, this, [this, task] {
-        task->deleteLater();
-        setPackBusy({});
-    });
-    task->start();
-}
-
-void Together::packRead(const QString& instanceId, const QString& startedFor, const QByteArray& index, QStringList left)
-{
-    MinecraftInstance* instance = APPLICATION->instances() ? APPLICATION->instances()->getInstanceById(instanceId) : nullptr;
-    const QJsonObject parsed = QJsonDocument::fromJson(index).object();
-    // Another account was switched to while the files were looked up: it is not theirs to keep.
-    if (signedIn() && Service::get()->id() != startedFor) {
-        setPackBusy({});
-        return;
-    }
-    if (!signedIn() || !instance || parsed.isEmpty() || index.size() > 1000 * 1000) {
-        setPackBusy({});
-        toast(str("error"), tr("That instance was not saved to your account"),
-              index.size() > 1000 * 1000 ? tr("Its list of files is too long to keep.") : tr("What it is made of could not be read."));
-        return;
-    }
-    Service* service = Service::get();
-    const QString account = service->id();
-    // The same instance saved again replaces its earlier note.
-    QJsonObject mine = service->box().note(account, str("packs:here")).toObject();
-    QString key;
-    for (auto it = mine.begin(); it != mine.end(); ++it) {
-        if (it.value().toString() == instanceId)
-            key = it.key();
-    }
-    if (key.isEmpty())
-        key = QUuid::createUuid().toString(QUuid::WithoutBraces);
-    const QString blob = QString::fromLatin1(QCryptographicHash::hash(index, QCryptographicHash::Sha256).toHex());
-    const PortalAccount::Game game = PortalAccount::gameOf(instance);
-    left.sort(Qt::CaseInsensitive);
-    while (left.size() > 40)
-        left.removeLast();
-    const QJsonObject entry{ { str("name"), instance->name() },
-                             { str("minecraft"), game.minecraft },
-                             { str("loader"), game.loader },
-                             { str("loaderVersion"), game.loaderVersion },
-                             { str("mods"), parsed.value(str("files")).toArray().size() },
-                             { str("left"), QJsonArray::fromStringList(left) },
-                             { str("blob"), blob },
-                             { str("at"), static_cast<double>(QDateTime::currentMSecsSinceEpoch()) },
-                             { str("device"), QSysInfo::prettyProductName().left(40) } };
-    service->send(this, "PUT", str("/files/") + blob, "application/octet-stream", index, [this, service, account, key, instanceId, entry](const Reply& reply) {
-        setPackBusy({});
-        if (!reply.ok || account != service->id()) {
-            toast(str("error"), tr("That instance was not saved to your account"), reply.message);
+    PackShelf::get()->save(instanceId, [self = QPointer<Together>(this)](const PackShelf::Saved& saved) {
+        if (!self)
+            return;
+        self->setPackBusy({});
+        if (!saved.ok) {
+            self->toast(str("error"), tr("That instance was not saved to your account"), saved.why);
             return;
         }
-        QJsonObject here = service->box().note(account, str("packs:here")).toObject();
-        here.insert(key, instanceId);
-        service->box().setNote(account, str("packs:here"), here);
-        storePack(key, entry);
-        emit packsChanged();
-        const int leftOut = static_cast<int>(entry.value(str("left")).toArray().size());
-        toast(str("success"), tr("%1 is with your account").arg(entry.value(str("name")).toString()),
-              leftOut > 0 ? tr("%n file(s) come from no site and stay on this PC. Everything else can be fetched on another PC.", nullptr, leftOut)
-                          : tr("Fetch it on another PC from Settings, under Account."));
+        self->toast(str("success"), tr("The list of %1 is on your account").arg(saved.name),
+                    saved.leftOut > 0 ? tr("%n file(s) come from no site and stay on this PC. Everything else can be fetched on another PC.", nullptr, saved.leftOut)
+                                      : tr("On your other PC it is in the library, under On your account."));
     });
 }
 
 void Together::forgetPack(const QString& key)
 {
-    if (!signedIn() || !allPacks().contains(key) || m_forgetting.contains(key))
+    if (!signedIn() || !PackShelf::all().contains(key) || m_forgetting.contains(key))
         return;
     // Gone from the list at once, and from the account a few seconds later: until then Undo costs nothing, and the
     // files kept with the account are still there to come back to.
-    const QString name = allPacks().value(key).toObject().value(str("name")).toString();
+    const QString name = PackShelf::all().value(key).toObject().value(str("name")).toString();
     m_forgetting.insert(key, Service::get()->id());
     emit packsChanged();
     if (m_app)
@@ -777,36 +841,41 @@ void Together::finishForget(const QString& key)
     if (account.isEmpty() || !signedIn() || Service::get()->id() != account)
         return;
     // An empty entry, newer than the pack: it goes on every PC.
-    storePack(key, QJsonObject{ { str("gone"), true }, { str("at"), static_cast<double>(QDateTime::currentMSecsSinceEpoch()) } });
+    PackShelf::store({ { key, QJsonObject{ { str("gone"), true }, { str("at"), static_cast<double>(QDateTime::currentMSecsSinceEpoch()) } } } });
     emit packsChanged();
 }
 
 Together::~Together()
 {
+    if (Service::available())
+        disconnect(PackShelf::get(), nullptr, this, nullptr);
     // A pack still waiting for its Undo to run out goes now, when the window closes or Portal quits: the person asked for it.
     for (auto it = m_forgetting.cbegin(); it != m_forgetting.cend(); ++it) {
         if (signedIn() && Service::get()->id() == it.value())
-            storePack(it.key(), QJsonObject{ { str("gone"), true }, { str("at"), static_cast<double>(QDateTime::currentMSecsSinceEpoch()) } });
+            PackShelf::store({ { it.key(), QJsonObject{ { str("gone"), true }, { str("at"), static_cast<double>(QDateTime::currentMSecsSinceEpoch()) } } } });
     }
 }
 
-void Together::getPack(const QString& key)
+void Together::fetchPack(const QString& key, const std::function<void(const QString& file, const QString& name)>& then)
 {
-    const QJsonObject entry = allPacks().value(key).toObject();
+    const QJsonObject entry = PackShelf::all().value(key).toObject();
     const QString blob = entry.value(str("blob")).toString();
-    if (!signedIn() || blob.isEmpty() || !m_packBusy.isEmpty())
+    if (!signedIn() || blob.isEmpty()) {
+        then({}, {});
         return;
-    setPackBusy(key);
+    }
     const QString name = entry.value(str("name")).toString();
     const QString account = Service::get()->id();
-    Service::get()->call(this, "GET", str("/files/") + blob, {}, [this, name, account](const Reply& reply) {
-        setPackBusy({});
+    Service::get()->call(this, "GET", str("/files/") + blob, {}, [this, name, account, then](const Reply& reply) {
         // Another account was switched to while it was fetched: one person's pack is not handed to the next.
-        if (account != Service::get()->id())
+        if (account != Service::get()->id()) {
+            then({}, name);
             return;
+        }
         // The note is a pack's list of files; the reply already read it.
         if (!reply.ok || !reply.body.contains(str("files"))) {
             toast(str("error"), tr("%1 could not be fetched").arg(name), reply.ok ? tr("What was kept could not be read.") : reply.message);
+            then({}, name);
             return;
         }
         const QString folder = QStandardPaths::writableLocation(QStandardPaths::TempLocation);
@@ -820,10 +889,136 @@ void Together::getPack(const QString& key)
         MMCZip::ArchiveWriter writer(zip);
         if (!writer.open() || !writer.addFile(str("modrinth.index.json"), QJsonDocument(reply.body).toJson(QJsonDocument::Compact)) || !writer.close()) {
             toast(str("error"), tr("%1 could not be fetched").arg(name), tr("A file could not be written to the temporary folder."));
+            then({}, name);
             return;
         }
-        emit packFetched(zip, name);
+        then(zip, name);
     });
+}
+
+void Together::getPack(const QString& key)
+{
+    if (!signedIn() || !m_packBusy.isEmpty())
+        return;
+    setPackBusy(key);
+    fetchPack(key, [this](const QString& file, const QString& name) {
+        setPackBusy({});
+        if (!file.isEmpty())
+            emit packFetched(file, name);
+    });
+}
+
+// ---- the instances of the other PCs, in the library
+
+void Together::bringPack(const QString& key)
+{
+    if (!signedIn() || m_wanted.contains(key) || key == m_making || m_wanted.size() >= kMostWanted)
+        return;
+    m_wanted.append(key);
+    lookAtOthers();
+    nextWanted();
+}
+
+void Together::nextWanted()
+{
+    // One at a time: the library makes one instance after another, and one of the player's own goes first.
+    if (m_wanted.isEmpty() || !m_making.isEmpty() || !m_library || m_library->creating())
+        return;
+    if (!signedIn()) {
+        m_wanted.clear();
+        lookAtOthers();
+        return;
+    }
+    m_making = m_wanted.takeFirst();
+    lookAtOthers();
+    fetchPack(m_making, [this](const QString& file, const QString& name) {
+        if (file.isEmpty() || !m_library) {
+            m_making.clear();
+            lookAtOthers();
+            QTimer::singleShot(0, this, &Together::nextWanted);
+            return;
+        }
+        // Something else began in the meantime: this one waits its turn again.
+        if (m_library->creating()) {
+            m_wanted.prepend(std::exchange(m_making, QString()));
+            lookAtOthers();
+            return;
+        }
+        m_madeByLibrary = true;
+        m_library->create({ { str("from"), str("file") }, { str("file"), file }, { str("name"), name } });
+    });
+}
+
+void Together::lookAtOthers()
+{
+    QVariantList out;
+    // Until the instances have been read, every one of them would look like one that is missing here.
+    if (signedIn() && m_library && m_library->loaded()) {
+        const QJsonObject mine = PackShelf::here();
+        const QJsonObject got = Service::get()->box().note(Service::get()->id(), str("packs:got")).toObject();
+        const QJsonObject all = PackShelf::all();
+        for (auto it = all.begin(); it != all.end(); ++it) {
+            const QJsonObject entry = it.value().toObject();
+            // Saved from this PC it is not another PC's, also when the instance has been deleted here since.
+            if (entry.value(str("blob")).toString().isEmpty() || m_forgetting.contains(it.key()) || mine.contains(it.key()))
+                continue;
+            if (m_library->itemFor(got.value(it.key()).toString()))
+                continue;
+            const QString name = entry.value(str("name")).toString();
+            bool here = false;
+            for (Listed* listed : m_library->items()) {
+                if (listed->name().compare(name, Qt::CaseInsensitive) == 0 && (listed->mcVersion().isEmpty() || listed->mcVersion() == entry.value(str("minecraft")).toString()))
+                    here = true;
+            }
+            // While it is being made it stays where it was pressed.
+            if (here && it.key() != m_making)
+                continue;
+            const QString pack = entry.value(str("pack")).toString();
+            const QString type = pack.section(QLatin1Char(':'), 0, 0);
+            const QString project = pack.section(QLatin1Char(':'), 1, 1);
+            QString picture;
+            if (!project.isEmpty()) {
+                m_library->packArt()->want(type, project);
+                const PackArt::Answer answer = m_library->packArt()->answer(type, project);
+                const QString address = answer.icon.isEmpty() ? answer.picture : answer.icon;
+                if (!address.isEmpty())
+                    picture = Discovery::imageUrl(address);
+            }
+            QStringList left;
+            for (const QJsonValue& one : entry.value(str("left")).toArray())
+                left.append(one.toString());
+            out.append(QVariantMap{ { str("key"), it.key() },
+                                    { str("name"), name },
+                                    { str("minecraft"), entry.value(str("minecraft")).toString() },
+                                    { str("loaderName"), PortalAccount::loaderTitle(entry.value(str("loader")).toString()) },
+                                    { str("mods"), entry.value(str("mods")).toInt() },
+                                    { str("left"), left },
+                                    { str("device"), entry.value(str("device")).toString() },
+                                    { str("picture"), picture },
+                                    { str("played"), entry.value(str("played")).toDouble() },
+                                    { str("state"), it.key() == m_making ? str("making") : m_wanted.contains(it.key()) ? str("waiting") : QString() } });
+        }
+        std::stable_sort(out.begin(), out.end(), [](const QVariant& a, const QVariant& b) { return a.toMap().value(str("played")).toDouble() > b.toMap().value(str("played")).toDouble(); });
+    }
+    if (out == m_others)
+        return;
+    m_others = out;
+    emit otherPacksChanged();
+}
+
+bool Together::broughtPack(const QString& instanceId) const
+{
+    if (m_madeByLibrary)
+        return true;
+    if (!signedIn())
+        return false;
+    const QJsonObject got = Service::get()->box().note(Service::get()->id(), str("packs:got")).toObject();
+    return std::any_of(got.begin(), got.end(), [&instanceId](const QJsonValueConstRef& one) { return one.toString() == instanceId; });
+}
+
+bool Together::packsFull() const
+{
+    return signedIn() && PackShelf::full();
 }
 
 void Together::settingTouched()
@@ -1043,6 +1238,49 @@ void Together::signOutOthers()
     });
 }
 
+void Together::downloadEverything()
+{
+    if (!signedIn() || m_copying)
+        return;
+    m_copying = true;
+    m_copyFile.clear();
+    emit copyChanged();
+    const QString account = Service::get()->id();
+    Service::get()->fetch(this, str("/me/export"), [this, account](const Reply& reply, const QByteArray& bytes) {
+        m_copying = false;
+        const QString failed = tr("Your data was not downloaded");
+        if (!reply.ok || account != Service::get()->id()) {
+            emit copyChanged();
+            toast(str("error"), failed, reply.message);
+            return;
+        }
+        // It comes in pieces; one that ends early has no last brace.
+        if (!bytes.trimmed().endsWith('}')) {
+            emit copyChanged();
+            toast(str("error"), failed, tr("It did not arrive whole. Try again."));
+            return;
+        }
+        QString folder = QStandardPaths::writableLocation(QStandardPaths::DownloadLocation);
+        if (folder.isEmpty())
+            folder = QDir::homePath();
+        QDir().mkpath(folder);
+        const QString base = str("Portal account %1 %2").arg(FS::RemoveInvalidFilenameChars(name(), QLatin1Char('-')), QDate::currentDate().toString(Qt::ISODate));
+        QString path = QDir(folder).filePath(base + str(".json"));
+        for (int n = 2; QFileInfo::exists(path) && n < 1000; ++n)
+            path = QDir(folder).filePath(str("%1 (%2).json").arg(base).arg(n));
+        QSaveFile file(path);
+        if (!file.open(QIODevice::WriteOnly) || file.write(bytes) != bytes.size() || !file.commit()) {
+            emit copyChanged();
+            toast(str("error"), failed, tr("It could not be saved in %1: %2").arg(QDir::toNativeSeparators(folder), file.errorString()));
+            return;
+        }
+        m_copyFile = path;
+        emit copyChanged();
+        if (m_app)
+            m_app->toastAction(str("success"), tr("Everything Portal keeps about you is saved"), QDir::toNativeSeparators(path), tr("Show in folder"), str("library.reveal:") + path);
+    });
+}
+
 void Together::deleteAccount(const QString& typed)
 {
     if (!signedIn())
@@ -1067,6 +1305,8 @@ void Together::forgetStats()
         // What still waited to be sent goes too, or it would be back with the next session.
         if (reply.ok)
             PortalAccount::PlayStats::get()->forget();
+        if (reply.ok)
+            YearBackend::forget(Service::get()->id());
         if (reply.ok)
             toast(str("success"), tr("Your play statistics are gone"), tr("Nothing about your worlds on this PC was changed."));
         else
@@ -1374,6 +1614,64 @@ void Together::setAudience(const QString& audience)
     Worlds::setAudience(audience);
 }
 
+QVariantMap Together::world() const
+{
+    if (!available())
+        return { { str("here"), false } };
+    const Worlds::Here here = Worlds::get()->here();
+    QVariantList people;
+    if (here.playing) {
+        for (const PortalAccount::Person& one : Service::get()->people().friends())
+            people.append(QVariantMap{ { str("id"), one.id }, { str("name"), one.name }, { str("uuid"), PortalSocial::dashedUuid(one.id) }, { str("chosen"), here.choice.people.contains(one.id) } });
+        std::stable_sort(people.begin(), people.end(), [](const QVariant& a, const QVariant& b) {
+            return a.toMap().value(str("name")).toString().compare(b.toMap().value(str("name")).toString(), Qt::CaseInsensitive) < 0;
+        });
+    }
+    return { { str("here"), here.playing },
+             { str("instance"), here.instance },
+             { str("known"), here.key.known() },
+             { str("shared"), !here.key.shared.isEmpty() },
+             { str("who"), here.choice.who },
+             { str("own"), here.own },
+             { str("cannot"), here.cannot },
+             { str("title"), here.title },
+             { str("people"), people } };
+}
+
+void Together::chooseWorld(const QString& who)
+{
+    if (!available())
+        return;
+    const Worlds::Here here = Worlds::get()->here();
+    if (!here.playing || (here.choice.who == who && here.own))
+        return;
+    // Somebody may come in without another question from here on, so this is the moment to say what that means.
+    if ((who == QLatin1String("friends") || who == QLatin1String("list")) && !toldDirect([this, who] { chooseWorld(who); }))
+        return;
+    // A new list begins with whoever is in the world: choosing it throws nobody out.
+    QSet<QString> people = here.choice.people;
+    if (who == QLatin1String("list")) {
+        for (const Worlds::Guest& one : Worlds::get()->guests())
+            people.insert(one.id);
+    }
+    Worlds::get()->chooseHere(who, people);
+}
+
+void Together::pickForWorld(const QString& userId, bool on)
+{
+    if (!available() || !Service::get()->people().find(userId))
+        return;
+    const Worlds::Here here = Worlds::get()->here();
+    if (!here.playing || here.choice.who != QLatin1String("list") || here.choice.people.contains(userId) == on)
+        return;
+    QSet<QString> people = here.choice.people;
+    if (on)
+        people.insert(userId);
+    else
+        people.remove(userId);
+    Worlds::get()->chooseHere(str("list"), people);
+}
+
 bool Together::hosting() const
 {
     return available() && Worlds::get()->hosting();
@@ -1398,6 +1696,29 @@ QVariantList Together::guests() const
         out.append(QVariantMap{ { str("id"), one.id }, { str("name"), one.name }, { str("uuid"), PortalSocial::dashedUuid(one.id) }, { str("here"), one.here },
                                 { str("getting"), one.getting }, { str("looking"), one.looking }, { str("playing"), one.playing }, { str("been"), one.been }, { str("line"), lineMap(one.line) } });
     return out;
+}
+
+QVariantList Together::invited() const
+{
+    QVariantList out;
+    if (!available())
+        return out;
+    using Is = Worlds::Invited::Is;
+    for (const Worlds::Invited& one : Worlds::get()->invited()) {
+        const PortalAccount::Person* person = Service::get()->people().find(one.who);
+        const bool busy = person && person->state == PortalAccount::Person::State::Playing;
+        out.append(QVariantMap{ { str("id"), one.who },
+                                { str("name"), one.name },
+                                { str("uuid"), PortalSocial::dashedUuid(one.who) },
+                                { str("is"), one.is == Is::Coming ? str("coming") : one.is == Is::Declined ? str("no") : one.is == Is::Silent ? str("silent") : busy ? str("busy") : str("sent") } });
+    }
+    return out;
+}
+
+void Together::takeInviteBack(const QString& userId)
+{
+    if (available())
+        Worlds::get()->takeInviteBack(userId);
 }
 
 bool Together::canJoinWorlds()
@@ -1469,6 +1790,8 @@ QVariantMap Together::visit() const
     if (!available())
         return { { str("step"), QString() } };
     const Worlds::Visit& visit = Worlds::get()->visit();
+    const PortalAccount::Person* host = Service::get()->people().find(visit.host);
+    const bool openAgain = visit.step == Worlds::Visit::Step::Over && host && host->join != PortalAccount::Person::Join::No;
     return { { str("step"), QString::fromLatin1(stepWord(visit.step)) },
              { str("host"), visit.host },
              { str("name"), visit.name },
@@ -1479,7 +1802,104 @@ QVariantMap Together::visit() const
              { str("byHand"), visit.byHand },
              { str("left"), visit.left },
              { str("line"), lineMap(visit.line) },
-             { str("problem"), visit.problem } };
+             { str("problem"), visit.problem },
+             { str("listed"), visit.listed },
+             { str("waitsUntil"), static_cast<double>(visit.waitsUntil) },
+             { str("spent"), static_cast<double>(visit.spent) },
+             { str("why"), visit.why == Worlds::Visit::Why::Crashed ? str("crashed") : visit.why == Worlds::Visit::Why::Lost ? str("lost") : str("closed") },
+             { str("goesBack"), visit.backUntil > 0 },
+             { str("open"), openAgain } };
+}
+
+void Together::tellWhenOpen()
+{
+    if (!available())
+        return;
+    const QString who = Worlds::get()->visit().name;
+    Worlds::get()->tellWhenOpen();
+    toast(str("info"), tr("Portal tells you once when %1's world is open again").arg(who));
+}
+
+QVariantList Together::again() const
+{
+    QVariantList out;
+    if (!available())
+        return out;
+    for (const QString& id : Worlds::get()->again()) {
+        if (const PortalAccount::Person* person = Service::get()->people().find(id))
+            out.append(QVariantMap{ { str("id"), id }, { str("name"), person->name } });
+    }
+    return out;
+}
+
+void Together::openAgain()
+{
+    if (available() && toldDirect([this] { openAgain(); }))
+        Worlds::get()->openAgain();
+}
+
+QVariantList Together::promised() const
+{
+    QVariantList out;
+    if (!available() || !signedIn())
+        return out;
+    for (const PortalAccount::Promises::One& one : Worlds::get()->promised()) {
+        const PortalAccount::Person* person = Service::get()->people().find(one.id);
+        out.append(QVariantMap{ { str("id"), one.id }, { str("name"), person ? person->name : one.name }, { str("uuid"), PortalSocial::dashedUuid(one.id) } });
+    }
+    return out;
+}
+
+QString Together::promisedFor() const
+{
+    return available() && signedIn() ? Service::get()->playing().name : QString();
+}
+
+void Together::askThemIn()
+{
+    if (available() && toldDirect([this] { askThemIn(); }))
+        Worlds::get()->askThemIn();
+}
+
+void Together::unpromise(const QString& userId)
+{
+    if (available())
+        Worlds::get()->unpromise(userId);
+}
+
+QVariantMap Together::keepGoing() const
+{
+    if (!available() || !signedIn())
+        return {};
+    const auto offer = Worlds::get()->keepGoing();
+    if (!offer)
+        return {};
+    BaseInstance* instance = APPLICATION->instances()->getInstanceById(offer->world.instance);
+    auto* minecraft = dynamic_cast<MinecraftInstance*>(instance);
+    // Gone since, kept going together already, or an instance that is only there for trying a pack out.
+    const auto together = PortalAccount::Keeper::get()->in(offer->world.instance);
+    const bool already = std::any_of(together.cbegin(), together.cend(), [&](const PortalAccount::Keeper::Shown& one) { return one.folder == offer->world.folder; });
+    if (!minecraft || already || ModrinthShared::isTestVersion(minecraft->instanceRoot()) ||
+        !QFileInfo::exists(QDir(minecraft->worldDir()).filePath(offer->world.folder + str("/level.dat"))))
+        return {};
+    QVariantList people;
+    for (const QString& id : offer->people) {
+        if (const PortalAccount::Person* person = Service::get()->people().find(id))
+            people.append(QVariantMap{ { str("id"), id }, { str("name"), person->name } });
+    }
+    return { { str("instance"), offer->world.instance }, { str("folder"), offer->world.folder }, { str("name"), offer->name.isEmpty() ? offer->world.folder : offer->name }, { str("people"), people } };
+}
+
+void Together::keepGoingDone()
+{
+    if (available())
+        Worlds::get()->keepGoingDone();
+}
+
+void Together::notAgain()
+{
+    if (available())
+        Worlds::get()->notAgain();
 }
 
 QVariantList Together::invites() const
@@ -1487,7 +1907,10 @@ QVariantList Together::invites() const
     QVariantList out;
     if (!available())
         return out;
-    for (const PortalAccount::Invite& one : Service::get()->people().invites(QDateTime::currentMSecsSinceEpoch()))
+    for (const PortalAccount::Invite& one : Service::get()->people().invites(QDateTime::currentMSecsSinceEpoch())) {
+        // on the way in already, or in
+        if (one.kind == QLatin1String("world") && Worlds::get()->onTheWayTo(one.from))
+            continue;
         out.append(QVariantMap{ { str("id"), one.id },
                                 { str("from"), one.from },
                                 { str("name"), one.name },
@@ -1495,6 +1918,7 @@ QVariantList Together::invites() const
                                 { str("kind"), one.kind },
                                 { str("game"), gameMap(one.game) },
                                 { str("expires"), static_cast<double>(one.expires) } });
+    }
     return out;
 }
 
@@ -1532,6 +1956,8 @@ QVariantList Together::choices(const QVariantMap& game) const
         const PortalAccount::Match match = PortalAccount::matchInstance(wanted, here);
         if (match.id.isEmpty())
             break;
+        // the very version of the pack, and not only the pack
+        const bool exact = !wanted.pack.isEmpty() && std::any_of(here.cbegin(), here.cend(), [&](const PortalAccount::Candidate& one) { return one.id == match.id && one.game.pack == wanted.pack; });
         here.removeIf([&](const PortalAccount::Candidate& one) { return one.id == match.id; });
         const InstanceItem* item = m_library->itemFor(match.id);
         if (!item)
@@ -1542,6 +1968,7 @@ QVariantList Together::choices(const QVariantMap& game) const
                                 { str("icon"), item->icon() },
                                 { str("loader"), item->loader() },
                                 { str("fit"), match.fit == Fit::Pack ? str("pack") : match.fit == Fit::Loader ? str("loader") : str("version") },
+                                { str("exact"), exact },
                                 { str("sure"), match.sure } });
     }
     return out;
@@ -1551,7 +1978,11 @@ void Together::join(const QString& userId)
 {
     // Out to the title screen with the line still open: a running game can only be told the way.
     if (available() && Worlds::get()->visit().left && Worlds::get()->onTheWayTo(userId)) {
-        copyAddress();
+        const QString host = Worlds::get()->visit().name;
+        if (Worlds::get()->visit().listed)
+            toast(str("info"), tr("%1's world is in Minecraft's server list").arg(host), tr("In Minecraft: Multiplayer, %1's world.").arg(host));
+        else
+            copyAddress();
         return;
     }
     const PortalAccount::Person* person = available() ? Service::get()->people().find(userId) : nullptr;
@@ -1665,9 +2096,9 @@ void Together::compareMods(const PortalAccount::WorldMods& world)
     way.sure = visit.sure;
     way.asks = [this, name = visit.name](bool mods) {
         if (mods)
-            notice(tr("%1's world runs mods you don't have").arg(name), tr("Open Portal to see them and get them."), true);
+            noticeJoin(tr("%1's world runs mods you don't have").arg(name), tr("Open Portal to see them and get them."));
         else
-            notice(tr("One question before you join %1").arg(name), tr("Open Portal to answer it."), true);
+            noticeJoin(tr("One question before you join %1").arg(name), tr("Open Portal to answer it."));
     };
     mods->look(way, world);
 }

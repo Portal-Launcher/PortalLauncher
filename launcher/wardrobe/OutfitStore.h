@@ -42,6 +42,8 @@ class OutfitStore : public QObject {
     Outfit add(const QString& name, const QString& skin, bool slim, const QString& capeId);
     bool rename(const QString& id, const QString& name);
     bool remove(const QString& id);
+    // Another skin, arm style or cape for an outfit that is here.
+    bool dress(const QString& id, const QString& skin, bool slim, const QString& capeId);
 
     // An instance wears one outfit at most, so the instances given here leave any other outfit.
     bool assign(const QString& id, const QStringList& instances);
@@ -77,6 +79,8 @@ class OutfitStore : public QObject {
     QString setAsidePath() const { return m_setAside; }
 
    signals:
+    // It was taken away here, not merely missing. Its id may go to another one after this.
+    void removed(const QString& id);
     // Outfits changed (notes about skins do not count).
     void changed();
 

@@ -18,6 +18,7 @@
 
 #include <functional>
 
+#include "minecraft/ServersDat.h"
 #include "minecraft/sync/SyncEngine.h"
 #include "minecraft/sync/SyncStore.h"
 #include "minecraft/sync/SyncTypes.h"
@@ -69,6 +70,14 @@ class SettingsSync {
      * before sync was switched off is not mixed in. The history stays. Needs a fixed source in the config.
      */
     HarvestResult startFrom(const Participant& instance);
+
+    /**
+     * Values another PC of the account set become the shared ones. `alone`: they are all there is, and what was shared
+     * before sync was switched off is not mixed in. False when they could not be saved, and then nothing has changed.
+     */
+    bool takeFrom(const QList<SharedValue>& values, bool alone, QString* error = nullptr);
+    /** Servers another PC of the account has: added to the shared list, none taken away. False as above. */
+    bool takeServers(const QList<ServersDat::Entry>& servers, const StoredValue& from, QString* error = nullptr);
 
     // ---- when something happens to an instance ---------------------------
     /** An update of the pack has replaced its files; see SyncEngine::filesReplaced. */

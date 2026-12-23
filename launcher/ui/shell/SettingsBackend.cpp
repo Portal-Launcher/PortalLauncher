@@ -168,6 +168,7 @@ const QStringList kWatched = { "Language",
                                "DiscordDetail",
                                "ShowWhatIPlay",
                                "TellFriendsMods",
+                               "FriendsFollowServers",
                                "OptimizeSharedPacks",
                                "InstanceDir",
                                "AdditionalInstanceDirs",
@@ -180,7 +181,7 @@ const QStringList kStored = {
     "accent",      "uiScale",         "reduceMotion",         "controller",        "libraryView",         "sidebarCollapsed",
     "memoryMb",    "windowMode",      "windowWidth",          "windowHeight",      "javaAutomatic",       "javaOverride",
     "consoleMode", "discordPresence", "discordApplicationId", "discordDetail",     "showPlaying",         "optimizeResourcePacks",
-    "tellWorldMods"
+    "tellWorldMods", "followServers"
 };
 
 QString cleanPath(const QString& path)
@@ -428,6 +429,7 @@ void Settings::registerKeys()
                      { "showOnline", true },
                      { "showPlaying", def("ShowWhatIPlay").toBool() },
                      { "tellWorldMods", def("TellFriendsMods").toBool() },
+                     { "followServers", def("FriendsFollowServers").toBool() },
                      { "showLibrary", false },
                      { "optimizeResourcePacks", def("OptimizeSharedPacks").toBool() } };
 }
@@ -934,6 +936,17 @@ void Settings::setTellWorldMods(bool on)
     put("TellFriendsMods", on);
 }
 
+// Friends see which public server is being played on.
+bool Settings::followServers() const
+{
+    return value("FriendsFollowServers").toBool();
+}
+
+void Settings::setFollowServers(bool on)
+{
+    put("FriendsFollowServers", on);
+}
+
 bool Settings::optimizeResourcePacks() const
 {
     return value("OptimizeSharedPacks").toBool();
@@ -1018,7 +1031,6 @@ QVariantMap Settings::has() const
                         { "discordDetail", true },
                         { "showOnline", false },
                         { "showLibrary", false },
-                        { "releaseNotes", false },
                         { "backupKeep", false },
                         // Descriptions in a browser, or as text where the system does not let one shut its pages in (main.cpp).
                         { "webPages", !qEnvironmentVariableIsSet("PORTAL_PLAIN_DESCRIPTIONS") },

@@ -93,7 +93,14 @@ void ModrinthPackExportTask::collectFiles()
     QCoreApplication::processEvents();
 
     files.clear();
-    if (!MMCZip::collectFileListRecursively(instance->gameRoot(), nullptr, &files, filter)) {
+    bool found = true;
+    for (const QString& folder : std::as_const(m_folders)) {
+        if (gameRoot.exists(folder))
+            found = found && MMCZip::collectFileListRecursively(instance->gameRoot(), gameRoot.filePath(folder), &files, filter);
+    }
+    if (m_folders.isEmpty())
+        found = MMCZip::collectFileListRecursively(instance->gameRoot(), nullptr, &files, filter);
+    if (!found) {
         emitFailed(tr("Could not search for files"));
         return;
     }

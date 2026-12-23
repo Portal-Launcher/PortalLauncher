@@ -22,6 +22,7 @@
 #include "InstanceList.h"
 #include "minecraft/MinecraftInstance.h"
 #include "minecraft/PackProfile.h"
+#include "minecraft/PrivateServers.h"
 #include "minecraft/sync/SyncRules.h"
 #include "settings/SettingsObject.h"
 
@@ -204,6 +205,7 @@ Service::Service(SettingsObject* settings, const QString& dataDir, QObject* pare
     loadHolds();
     loadBatches();
     refreshBatches();
+    publish();
 }
 
 Service::~Service() = default;
@@ -361,8 +363,11 @@ void Service::catchUp()
         jobs.swap(m_waiting);
     }
     // One that cannot be done yet holds back the ones after it: they may be about the same instance.
+    const bool any = !jobs.isEmpty();
     while (!jobs.isEmpty() && jobs.first()())
         jobs.removeFirst();
+    if (any)
+        publish();
     if (jobs.isEmpty())
         return;
     QMutexLocker lock(&m_waitingLock);
@@ -564,6 +569,7 @@ HookReport Service::beforeLaunch(const Facts& instance)
     } catch (...) {
         report.lines.append({ QObject::tr("Settings sync stopped on an unknown error."), true });
     }
+    publish();
     lock.unlock();
     logWarnings(report);
     emit activity();
@@ -611,6 +617,7 @@ HookReport Service::afterExit(const Facts& instance)
     } catch (...) {
         report.lines.append({ QObject::tr("Settings sync stopped on an unknown error."), true });
     }
+    publish();
     lock.unlock();
     logWarnings(report);
     emit activity();
@@ -713,6 +720,7 @@ Review Service::check(const QList<Facts>& instances)
         if (result.outcome == Outcome::Failed)
             review.problems.append(describeProblem(facts.participant(), result.error));
     }
+    publish();
     for (const Facts& facts : std::as_const(members)) {
         if (stop())
             return review;
@@ -729,8 +737,20 @@ Review Service::checkFirst(const Options& options, const QList<Facts>& instances
     review.sourceId = options.firstSource;
     review.sourceFailed = true;  // until it has been read
 
+    const bool fromAccount = options.firstSource == AccountSource;
+    QList<SharedValue> offer;
+    bool alone = false;
+    if (fromAccount) {
+        QMutexLocker shared(&m_sharedLock);
+        offer = m_offer;
+        alone = m_offerAlone;
+    }
+    if (fromAccount && offer.isEmpty()) {
+        review.problems.append(QObject::tr("There is nothing from your other PC to copy."));
+        return review;
+    }
     const auto source = std::find_if(instances.cbegin(), instances.cend(), [&](const Facts& facts) { return facts.id == options.firstSource; });
-    if (source == instances.cend()) {
+    if (!fromAccount && source == instances.cend()) {
         review.problems.append(QObject::tr("The instance to start from is no longer there."));
         return review;
     }
@@ -751,7 +771,13 @@ Review Service::checkFirst(const Options& options, const QList<Facts>& instances
     trial.setMergeHook(&m_merger);
     trial.setConfig(firstConfig(options));
 
-    const HarvestResult taken = trial.startFrom(source->participant());
+    HarvestResult taken;
+    if (!fromAccount)
+        taken = trial.startFrom(source->participant());
+    else if (QString error; !trial.takeFrom(offer, alone, &error)) {
+        review.problems.append(error);
+        return review;
+    }
     if (taken.outcome == Outcome::Failed) {
         review.problems.append(describeProblem(source->participant(), taken.error));
         return review;
@@ -762,6 +788,11 @@ Review Service::checkFirst(const Options& options, const QList<Facts>& instances
     }
     review.sourceFailed = false;
     for (const Facts& facts : instances) {
+        // a game that starts while this is only a look goes first
+        if (m_launches > 0 && fromAccount) {
+            review.stopped = true;
+            return review;
+        }
         if (facts.id == options.firstSource || !options.takesPart(facts.id) || facts.busy || inUse(facts.id))
             continue;
         collect(review, trial.plan(facts.participant()), *this);
@@ -794,7 +825,21 @@ SyncOutcome Service::syncNow(const QList<Facts>& instances, const QSet<QString>&
 
     // Take in what the game saved that nobody collected. With a source, that is the source's file only: its
     // values become the shared ones, which for the first copy is the moment they really do.
-    if (hasSource) {
+    const bool fromAccount = first && options.firstSource == AccountSource;
+    if (fromAccount) {
+        QList<SharedValue> offer;
+        bool alone = false;
+        {
+            QMutexLocker shared(&m_sharedLock);
+            offer = m_offer;
+            alone = m_offerAlone;
+        }
+        if (QString error; offer.isEmpty() || !m_sync->takeFrom(offer, alone, &error)) {
+            outcome.problems.append(offer.isEmpty() ? QObject::tr("There is nothing from your other PC to copy.") : error);
+            return outcome;
+        }
+        sourceName = offer.first().value.sourceName;
+    } else if (hasSource) {
         const auto source = std::find_if(instances.cbegin(), instances.cend(), [&](const Facts& facts) { return facts.id == sourceId; });
         if (source == instances.cend()) {
             outcome.problems.append(QObject::tr("The instance to copy from is no longer there."));
@@ -869,8 +914,132 @@ SyncOutcome Service::syncNow(const QList<Facts>& instances, const QSet<QString>&
         recordBatch(batch);
         outcome.syncId = batch.syncId;
     }
+    publish();
     emit activity();
+    if (fromAccount)
+        emit offerTaken();
     return outcome;
+}
+
+// ---- the player's other PCs -------------------------------------------------
+
+// The caller has m_engineLock (or is the only one there is). What the pages and the account read never waits for a job.
+void Service::publish()
+{
+    if (m_taking > 0 || m_sync->storeState() == SyncStore::LoadState::Unreadable)
+        return;
+    QList<SharedValue> travelling;
+    for (const QString& file : { Files::Options, Files::OptiFine }) {
+        const QHash<QString, StoredValue>& values = m_sync->store().valuesFor(file);
+        for (auto it = values.constBegin(); it != values.constEnd(); ++it) {
+            if (followsPlayer(file, it.key()))
+                travelling.append(SharedValue{ file, it.key(), it.value() });
+        }
+    }
+    std::sort(travelling.begin(), travelling.end(), [](const SharedValue& a, const SharedValue& b) { return a.file != b.file ? a.file < b.file : a.key < b.key; });
+    std::optional<QList<ServersDat::Entry>> servers;
+    if (m_followServers) {
+        ServersDat::File file(m_sync->store().blobPath(Files::Servers));
+        if (file.read(1) == ServersDat::File::State::Read) {
+            file.servers.removeIf([](const ServersDat::Entry& one) { return one.hidden; });
+            servers = PrivateServers::without(file.servers);
+        }
+    }
+    const auto sameValues = [](const SharedValue& a, const SharedValue& b) { return a.file == b.file && a.key == b.key && a.value.value == b.value.value; };
+    const auto sameServers = [](const ServersDat::Entry& a, const ServersDat::Entry& b) { return a.address == b.address && a.name == b.name; };
+    {
+        QMutexLocker lock(&m_sharedLock);
+        const bool serversSame = servers.has_value() == m_servers.has_value() &&
+                                 (!servers || std::equal(servers->cbegin(), servers->cend(), m_servers->cbegin(), m_servers->cend(), sameServers));
+        if (serversSame && std::equal(travelling.cbegin(), travelling.cend(), m_travelling.cbegin(), m_travelling.cend(), sameValues))
+            return;
+        m_travelling = travelling;
+        m_servers = servers;
+    }
+    emit sharedChanged();
+}
+
+QList<SharedValue> Service::travelling() const
+{
+    QMutexLocker lock(&m_sharedLock);
+    return m_travelling;
+}
+
+void Service::takeIn(const QList<SharedValue>& values)
+{
+    if (values.isEmpty())
+        return;
+    ++m_taking;
+    {
+        QMutexLocker lock(&m_sharedLock);
+        for (const SharedValue& one : values) {
+            const auto known = std::find_if(m_travelling.begin(), m_travelling.end(), [&](const SharedValue& has) { return has.file == one.file && has.key == one.key; });
+            if (known == m_travelling.end())
+                m_travelling.append(one);
+            else
+                *known = one;
+        }
+    }
+    later([this, values] {
+        if (QString error; !m_sync->takeFrom(values, false, &error)) {
+            qWarning().noquote() << "What another PC changed could not be saved yet:" << error;
+            return false;
+        }
+        --m_taking;
+        emit activity();
+        return true;
+    });
+}
+
+void Service::setOffer(const QList<SharedValue>& values, bool alone)
+{
+    QMutexLocker lock(&m_sharedLock);
+    m_offer = values;
+    m_offerAlone = alone;
+}
+
+bool Service::offerAlone() const
+{
+    QMutexLocker lock(&m_sharedLock);
+    return m_offerAlone;
+}
+
+Review Service::lookAtOffer(const QList<Facts>& instances)
+{
+    Options options = this->options();
+    options.enabled = true;
+    options.firstSource = AccountSource;
+    return checkFirst(options, instances);
+}
+
+void Service::followServers(bool on)
+{
+    if (m_followServers.exchange(on) != on)
+        later([] { return true; });  // publish() comes after every job
+}
+
+std::optional<QList<ServersDat::Entry>> Service::sharedServers() const
+{
+    QMutexLocker lock(&m_sharedLock);
+    return m_servers;
+}
+
+void Service::takeServers(const QList<ServersDat::Entry>& servers, const QString& from)
+{
+    if (servers.isEmpty())
+        return;
+    StoredValue value;
+    value.sourceId = AccountSource;
+    value.sourceName = from;
+    value.updatedAt = QDateTime::currentDateTimeUtc();
+    later([this, servers, value] {
+        if (QString error; !m_sync->takeServers(servers, value, &error)) {
+            qWarning().noquote() << "The servers of another PC could not be added yet:" << error;
+            return false;
+        }
+        emit activity();
+        return true;
+    });
 }
 
 UndoOutcome Service::undo(const QString& syncId, bool force)

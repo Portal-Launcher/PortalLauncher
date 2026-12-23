@@ -81,6 +81,9 @@ class PeopleBackend : public QObject {
     // Finds a Minecraft player by name, whether they use Portal or not, and opens their profile. Mojang is asked, and only
     // when this is called: never while a name is still being typed.
     Q_INVOKABLE void lookUp(const QString& name);
+    // Whom this PC knows by that name, now or before, without asking anybody: [{ id, name, was, met, follows }]. Players you
+    // were in a game with and those you follow; friends are in Friends. With nothing typed, whom you played with last.
+    Q_INVOKABLE QVariantList known(const QString& text, int limit) const;
     // What was looked up last is no longer waited for or shown.
     Q_INVOKABLE void stopLooking();
     // Opens the window that asks for a name; and the one with every badge, where you choose which of yours to show.

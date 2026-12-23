@@ -21,8 +21,10 @@
 #include "InstanceContentFacts.h"
 #include "InstanceGoodSets.h"
 #include "InstancePins.h"
+#include "InstanceSettings.h"
 #include "ShellNull.h"
 #include "minecraft/ModLoaderType.h"
+#include "updates/UpdateFacts.h"
 
 class BaseInstance;
 class MinecraftInstance;
@@ -341,10 +343,19 @@ class InstanceContent : public QObject {
     Q_INVOKABLE bool rollback(QObject* item, bool quiet = false);
     // The newest set saved before a moment, or null.
     Q_INVOKABLE QVariant lastGoodBefore(double when) const;
-    // What going back to a set would change now: [{ fileId, name, kind, from, to }], kind: version, on, off.
+    // What going back to a set would change now: [{ key, fileId, name, kind, from, to, back, said }], kind: version, on, off
+    // for mods and "setting" for the rest, see PlaySetup::Line. `back` says whether Portal can do it, `said` what
+    // happened since ("Sodium 0.6.1 to 0.6.2").
     Q_INVOKABLE QVariantList snapshotDiff(const QVariant& snapshot) const;
-    // Goes back to a set and returns how many files it changed. History can undo it.
-    Q_INVOKABLE int restoreSnapshot(const QString& snapshotId);
+    // Goes back to a set, or puts back one of its lines by `key`, and returns how much it changed. History can undo it.
+    Q_INVOKABLE int restoreSnapshot(const QString& snapshotId, const QString& only = {});
+    // Settings are put back through these, so the settings page shows it.
+    void setSettings(InstanceSettings* settings) { m_settings = settings; }
+    // Reads the settings files again, for what changed since a set.
+    void lookAgain() { loadGoodSets(); }
+    bool looking() const { return m_goodReading; }
+    // Whether the last good game before `when` had no boost, or another Portal. Nothing when that is not known.
+    bool boostNewSince(double when) const;
 
 #ifdef LAUNCHER_UI_DRIVER
     // Hooks for scripted runs, which cannot start the game: { what: "captureGood", when } saves the
@@ -403,6 +414,7 @@ class InstanceContent : public QObject {
 
     MinecraftInstance* minecraft() const;
     ResourceFolderModel* modelFor(const QString& kind) const;
+    ::Updates::WentOut leaving(ContentItem* item) const;
     QList<ResourceFolderModel*> models() const;
     void attach();
     void detach(bool now = false);
@@ -425,6 +437,11 @@ class InstanceContent : public QObject {
     QStringList switchFiles(const QStringList& keys, bool enable);
     QStringList namesOf(const QStringList& keys) const;
     void loadGoodSets();
+    // What the game would be played with now; not known until the files were read.
+    PlaySetup::Setup setupNow() const;
+    QList<PlaySetup::Line> linesTo(const GoodSets::Set& then) const;
+    // Puts back what is not a mod. Appends how to undo each to `undo`, and what could not be done to `failed`.
+    int putBackSetup(const GoodSets::Set& then, const QString& only, QList<std::function<QStringList()>>& undo, QStringList& failed);
     void loadVersions(ContentItem* item, int lookup = 0);
     void storePins();
     void applyOffers();
@@ -493,6 +510,10 @@ class InstanceContent : public QObject {
     // The sets saved at clean exits, newest first, and the files each still holds.
     QList<GoodSets::Set> m_goodSets;
     QHash<QString, QSet<QString>> m_goodKept;
+    QHash<QString, QSet<QString>> m_goodConfig;
+    PlaySetup::Setup m_setupNow;
+    bool m_goodReading = false;
+    QPointer<InstanceSettings> m_settings;
     int m_goodGeneration = 0;
     // What the pack brought, the resource packs the game has selected (in its order) and the shader in use:
     // read off the GUI thread when the instance is bound, and again after the game was open.

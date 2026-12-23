@@ -120,6 +120,8 @@ class CrashJava : public QObject {
 
     QHash<int, Fetch> m_fetches;
     QHash<QString, QStringList> m_undo;
+    // Which Java each of them was about.
+    QHash<QString, int> m_undoMajor;
     QHash<QString, QPointer<InstanceItem>> m_offers;
     int m_serial = 0;
 };

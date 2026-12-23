@@ -18,6 +18,11 @@ struct Game {
     QString loader;  // fabric, quilt, forge, neoforge, or empty for none
     QString loaderVersion;
     QString pack;  // "modrinth:<project>:<version>" and the like; empty when it came from nowhere
+    // Of a pack shared through Modrinth: a word only its members can make out (sharedMark), and it is another one for
+    // every person, so it says nothing to anybody else.
+    QString mark = {};
+    // A public server they are on, when they chose to show that.
+    QString server = {};
 
     bool valid() const { return !minecraft.isEmpty(); }
     bool operator==(const Game& other) const = default;
@@ -36,6 +41,10 @@ struct Person {
     qint64 since = 0;
     Game game;
     enum class Join { No, Open, Ask } join = Join::No;
+    // The world they have open, told to those who may come in: its name (not to somebody who has to ask) and how many
+    // friends are in it. Never who.
+    QString world;
+    int inside = 0;
     // False: the service lets them into a world open to friends only after a yes to them in particular.
     bool confirmed = true;
     // Up for a game until then, and for which; 0 when they did not say so.

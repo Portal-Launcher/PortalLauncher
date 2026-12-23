@@ -454,6 +454,43 @@ bool PlayerLog::save()
     return true;
 }
 
+QList<PlayerLog::Known> PlayerLog::search(const QString& text, int limit) const
+{
+    const QString wanted = text.trimmed().toLower();
+    struct Found {
+        Known known;
+        int order;
+    };
+    QList<Found> all;
+    for (auto it = m_players.cbegin(); it != m_players.cend(); ++it) {
+        const QString name = it->currentName();
+        if (it->met.isEmpty() || it->missing > 0 || name.isEmpty())
+            continue;
+        const Known known{ it.key(), name, QString(), it->met.first().last };
+        const qsizetype at = name.toLower().indexOf(wanted);
+        if (at >= 0) {
+            all.append({ known, at == 0 ? 0 : 1 });
+            continue;
+        }
+        for (auto old = it->names.crbegin(); old != it->names.crend(); ++old) {
+            if (!old->name.toLower().contains(wanted))
+                continue;
+            Known renamed = known;
+            renamed.was = old->name;
+            all.append({ renamed, 2 });
+            break;
+        }
+    }
+    std::sort(all.begin(), all.end(), [](const Found& a, const Found& b) { return a.order != b.order ? a.order < b.order : a.known.met != b.known.met ? a.known.met > b.known.met : a.known.name < b.known.name; });
+    QList<Known> out;
+    for (const Found& one : std::as_const(all)) {
+        if (out.size() >= limit)
+            break;
+        out.append(one.known);
+    }
+    return out;
+}
+
 const PlayerRecord* PlayerLog::find(const QString& uuid) const
 {
     const auto it = m_players.constFind(plainUuid(uuid));

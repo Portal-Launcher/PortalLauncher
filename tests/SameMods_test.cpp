@@ -82,6 +82,27 @@ class SameModsTest : public QObject {
         QCOMPARE(hearAll(heard, messages), ModsHeard::State::Whole);
         QCOMPARE(heard.world(), told);
     }
+    void thePackAndItsScriptsAreToldToo()
+    {
+        WorldMods told = world(2);
+        told.pack = "modrinth:AbCd1234:Ef56";
+        told.packVersion = "1.4";
+        told.rules = kNoRules;
+        ModsHeard heard;
+        QCOMPARE(hearAll(heard, tellMods(told)), ModsHeard::State::Whole);
+        QCOMPARE(heard.world(), told);
+        QVERIFY(samePack(told.pack, "modrinth:AbCd1234:other"));
+        QVERIFY(!samePack(told.pack, "flame:AbCd1234:Ef56"));
+        QVERIFY(!samePack({}, {}));
+        // An odd one is as good as none, and the list still counts.
+        told.pack = "modrinth:../x:https://example.com";
+        told.rules = "abc";
+        ModsHeard odd;
+        QCOMPARE(hearAll(odd, tellMods(told)), ModsHeard::State::Whole);
+        QCOMPARE(odd.world().pack, QString());
+        QCOMPARE(odd.world().packVersion, QString());
+        QCOMPARE(odd.world().rules, QString());
+    }
     void tooManyAreNotTold() { QVERIFY(tellMods(world(ModsHeard::kMods + 1)).isEmpty()); }
 
     void aFileNameIsOnlyAFileName_data()

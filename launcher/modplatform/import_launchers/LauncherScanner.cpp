@@ -2,6 +2,7 @@
 #include "LauncherScanner.h"
 
 #include <QCoreApplication>
+#include <QDateTime>
 #include <QDebug>
 #include <QDir>
 #include <QFile>
@@ -12,6 +13,8 @@
 #include <QRegularExpression>
 #include <QStandardPaths>
 #include <QTemporaryFile>
+
+#include <algorithm>
 
 #ifdef LAUNCHER_HAS_QTSQL
 #include <QSqlDatabase>
@@ -44,6 +47,30 @@ QString appDataDir()
 #else
     return QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation);  // ~/.local/share
 #endif
+}
+
+/** An id that is a number on one site and a word on the other; empty for none, and CurseForge writes 0 for none. */
+QString idOf(const QJsonValue& value)
+{
+    if (value.isDouble())
+        return value.toInteger() > 0 ? QString::number(value.toInteger()) : QString();
+    return value.toString();
+}
+
+qint64 timeOf(const QJsonValue& value)
+{
+    const QDateTime at = QDateTime::fromString(value.toString(), Qt::ISODateWithMs);
+    // "0001-01-01T00:00:00" is how CurseForge writes never.
+    return at.isValid() && at.date().year() > 2009 ? at.toMSecsSinceEpoch() : 0;
+}
+
+void setPack(FoundInstance& inst, const QString& type, const QString& id, const QString& versionId)
+{
+    if (id.isEmpty() || versionId.isEmpty())
+        return;
+    inst.packType = type;
+    inst.packId = id;
+    inst.packVersionId = versionId;
 }
 
 QJsonObject readJsonObject(const QString& path)
@@ -244,6 +271,19 @@ FoundInstance parseCurseForgeInstance(const QString& dir)
                                       QStringLiteral(".curseclient"), QStringLiteral("profileImage.png") })
         inst.excludes.append(candidate);
     inst.iconPath = existingIcon(FS::PathCombine(dir, "profileImage.png"));
+    inst.lastPlayed = timeOf(root.value("lastPlayed"));
+    setPack(inst, QStringLiteral("flame"), idOf(root.value("projectID")), idOf(root.value("fileID")));
+    if (inst.hasPack()) {
+        // The pack's own manifest is left beside it, with the name the player knows its version by.
+        const QString manifest = FS::PathCombine(dir, "manifest.json");
+        const auto pack = readJsonObject(manifest);
+        if (pack.value("manifestType").toString() == QLatin1String("minecraftModpack")) {
+            inst.packName = pack.value("name").toString();
+            inst.packVersion = pack.value("version").toString();
+            inst.packManifest = manifest;
+            inst.excludes.append(QStringLiteral("manifest.json"));
+        }
+    }
     if (inst.name.isEmpty())
         inst.name = QFileInfo(dir).fileName();
     return inst;
@@ -272,6 +312,19 @@ FoundInstance parseATLauncherInstance(const QString& dir)
     inst.excludes = { QStringLiteral("instance.json"), QStringLiteral("instance.png"), QStringLiteral("disabledmods"),
                       QStringLiteral("jarmods"), QStringLiteral("bin") };
     inst.iconPath = existingIcon(FS::PathCombine(dir, "instance.png"));
+    inst.lastPlayed = timeOf(launcher.value("lastPlayed"));
+    const auto modrinth = launcher.value("modrinthVersion").toObject();
+    setPack(inst, QStringLiteral("modrinth"), idOf(modrinth.value("project_id")), idOf(modrinth.value("id")));
+    if (inst.hasPack()) {
+        inst.packVersion = modrinth.value("version_number").toString();
+    } else {
+        const auto file = launcher.value("curseForgeFile").toObject();
+        setPack(inst, QStringLiteral("flame"), idOf(launcher.value("curseForgeProject").toObject().value("id")), idOf(file.value("id")));
+        if (inst.hasPack())
+            inst.packVersion = launcher.value("curseForgeManifest").toObject().value("version").toString();
+    }
+    if (inst.hasPack())
+        inst.packName = launcher.value("pack").toString();
     if (inst.name.isEmpty())
         inst.name = QFileInfo(dir).fileName();
     return inst;
@@ -349,6 +402,13 @@ FoundInstance parseGDLauncherInstance(const QString& dir)
     inst.iconPath = existingIcon(FS::PathCombine(dir, "icon.png"));
     if (inst.iconPath.isEmpty())
         inst.iconPath = existingIcon(FS::PathCombine(dir, "icon"));
+    inst.playedSeconds = std::max<qint64>(0, root.value("seconds_played").toInteger());
+    inst.lastPlayed = timeOf(root.value("last_played"));
+    const auto pack = root.value("modpack").toObject();
+    if (pack.value("platform").toString() == QLatin1String("Modrinth"))
+        setPack(inst, QStringLiteral("modrinth"), idOf(pack.value("project_id")), idOf(pack.value("version_id")));
+    else if (pack.value("platform").toString() == QLatin1String("Curseforge"))
+        setPack(inst, QStringLiteral("flame"), idOf(pack.value("project_id")), idOf(pack.value("file_id")));
     if (inst.name.isEmpty())
         inst.name = QFileInfo(dir).fileName();
     return inst;
@@ -589,19 +649,34 @@ QList<FoundInstance> parseModrinthAppRoot(const QString& root)
             qWarning() << "Could not open Modrinth App database:" << db.lastError().text();
         } else {
             struct Row {
-                QString path, name, icon, mc, loader, loaderVersion;
+                QString path, name, icon, mc, loader, loaderVersion, project, version;
+                qint64 played = 0;
+                qint64 last = 0;
             };
             QList<Row> rows;
-            // Mid-2026 schema: instances + content sets. Older: a flat profiles table.
+            // Mid-2026 schema: instances + content sets, with the pack in a table of its own. Older: a flat profiles table.
+            // Each once more without the pack and the hours, so that a change there never hides the instances.
             QSqlQuery query(db);
-            bool ok = query.exec(QStringLiteral("SELECT i.path, i.name, i.icon_path, c.game_version, c.loader, c.loader_version "
-                                                "FROM instances i LEFT JOIN instance_content_sets c ON c.id = i.applied_content_set_id"));
-            if (!ok)
-                ok = query.exec(QStringLiteral("SELECT path, name, icon_path, game_version, mod_loader, mod_loader_version FROM profiles"));
+            bool ok = false;
+            for (const QString& sql :
+                 { QStringLiteral("SELECT i.path, i.name, i.icon_path, c.game_version, c.loader, c.loader_version, l.modrinth_project_id, "
+                                  "l.modrinth_version_id, i.submitted_time_played + i.recent_time_played, i.last_played "
+                                  "FROM instances i LEFT JOIN instance_content_sets c ON c.id = i.applied_content_set_id "
+                                  "LEFT JOIN instance_links l ON l.instance_id = i.id"),
+                   QStringLiteral("SELECT i.path, i.name, i.icon_path, c.game_version, c.loader, c.loader_version, '', '', 0, 0 "
+                                  "FROM instances i LEFT JOIN instance_content_sets c ON c.id = i.applied_content_set_id"),
+                   QStringLiteral("SELECT path, name, icon_path, game_version, mod_loader, mod_loader_version, linked_project_id, "
+                                  "linked_version_id, submitted_time_played + recent_time_played, last_played FROM profiles"),
+                   QStringLiteral("SELECT path, name, icon_path, game_version, mod_loader, mod_loader_version, '', '', 0, 0 FROM profiles") }) {
+                ok = query.exec(sql);
+                if (ok)
+                    break;
+            }
             if (ok) {
                 while (query.next())
                     rows.append({ query.value(0).toString(), query.value(1).toString(), query.value(2).toString(),
-                                  query.value(3).toString(), query.value(4).toString(), query.value(5).toString() });
+                                  query.value(3).toString(), query.value(4).toString(), query.value(5).toString(),
+                                  query.value(6).toString(), query.value(7).toString(), query.value(8).toLongLong(), query.value(9).toLongLong() });
             } else {
                 qWarning() << "Modrinth App database has an unknown layout:" << query.lastError().text();
             }
@@ -619,6 +694,9 @@ QList<FoundInstance> parseModrinthAppRoot(const QString& root)
                     inst.loaderUid = loaderUidFor(row.loader);
                     inst.loaderVersion = row.loaderVersion;
                 }
+                setPack(inst, QStringLiteral("modrinth"), row.project, row.version);
+                inst.playedSeconds = std::max<qint64>(0, row.played);
+                inst.lastPlayed = std::max<qint64>(0, row.last) * 1000;
                 inst.excludes = { QStringLiteral("profile.json"), QStringLiteral(".modrinth"), QStringLiteral("logs"), QStringLiteral("crash-reports") };
                 if (!row.icon.isEmpty()) {
                     inst.iconPath = existingIcon(row.icon);

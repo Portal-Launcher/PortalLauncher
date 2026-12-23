@@ -10,6 +10,7 @@
 
 #include <functional>
 
+#include "portalaccount/People.h"
 #include "portalsocial/HelpNotes.h"
 #include "portalsocial/HelpReport.h"
 
@@ -48,6 +49,9 @@ class HelpDesk : public QObject {
     Q_INVOKABLE QVariantMap letter(const QString& id) const;
     // Friends who could help with this instance, those who have the same pack first: [{ id, name, uuid, owner }]
     Q_INVOKABLE QVariantList friendsFor(const QString& instanceId) const;
+    // A friend who plays the pack of this instance, or was seen playing it since Portal started: { id, name, same }.
+    // `same` when it is the very version that is here. Empty for nobody, and for an instance that is no pack.
+    Q_INVOKABLE QVariantMap playsToo(const QString& instanceId) const;
 
     // Friends who could be asked how the pack of this call for help runs for them, those who look after it first.
     Q_INVOKABLE QVariantList comparable(const QString& id) const;
@@ -138,6 +142,8 @@ class HelpDesk : public QObject {
     void swapBack(const QString& instanceId, const QString& key, const QString& file, Sync::OptionsDocument::Syntax syntax, const QString& option, const QString& from, const QString& to);
     void switchOff(const QString& instanceId, const PortalSocial::HelpChange& change);
     QString nameOf(const QString& project) const;
+    // Keeps what friends are seen playing: a crash is looked at after everybody has gone to bed.
+    void notePlaying();
     QString words(const PortalSocial::HelpFix& fix) const;
 
     Window* m_window;
@@ -148,6 +154,7 @@ class HelpDesk : public QObject {
     bool m_offered = false;
     bool m_lab = false;
     QList<Letter> m_letters;
+    QHash<QString, PortalAccount::Game> m_seen;
     QHash<QString, Ready> m_ready;                    // by instance
     QHash<QString, PortalSocial::HelpReport> m_here;  // by letter: how the pack runs for the one who helps
     QHash<QString, Done> m_done;                      // by letter and index: what happens to it right now, or didn't

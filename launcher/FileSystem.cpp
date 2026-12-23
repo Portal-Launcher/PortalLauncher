@@ -66,6 +66,7 @@
 #include <objidl.h>
 #include <shlguid.h>
 #include <shobjidl.h>
+#include <io.h>
 #include <sys/utime.h>
 #include <versionhelpers.h>
 #include <windows.h>
@@ -76,6 +77,7 @@
 #include <objbase.h>
 #include <shlobj.h>
 #else
+#include <unistd.h>
 #include <utime.h>
 #endif
 
@@ -443,6 +445,39 @@ QString pathForSystem(const QString& path)
     }
 #endif
     return full;
+}
+
+bool deleteWhole(const QString& path)
+{
+    const QFileInfo info(path);
+    const QString away = info.dir().filePath(kMoved + QUuid::createUuid().toString(QUuid::Id128).left(8));
+    std::error_code err;
+    fs::rename(StringUtils::toStdString(pathForSystem(path)), StringUtils::toStdString(pathForSystem(away)), err);
+    if (err) {
+        qWarning() << path << "cannot be deleted:" << QString::fromStdString(err.message());
+        return false;
+    }
+    if (!deletePath(pathForSystem(away)))
+        qWarning() << "Deleted" << path << "but not all of it could be cleared. What is left of it is in" << away;
+    return true;
+}
+
+void clearDeleted(const QString& folder)
+{
+    for (const QString& name : QDir(folder).entryList({ kMoved + QLatin1Char('*') }, QDir::Dirs | QDir::Hidden | QDir::System | QDir::NoDotAndDotDot))
+        deletePath(pathForSystem(QDir(folder).filePath(name)));
+}
+
+bool flushToDisk(const QString& path)
+{
+    QFile file(path);
+    if (!file.open(QIODevice::ReadWrite))
+        return false;
+#ifdef Q_OS_WIN32
+    return FlushFileBuffers(HANDLE(_get_osfhandle(file.handle()))) != 0;
+#else
+    return ::fsync(file.handle()) == 0;
+#endif
 }
 
 bool copyWhole(const QString& source, const QString& dest)

@@ -71,10 +71,18 @@ InstancePanel {
     spacing: 20
 
     StatsTimeline {
+        id: timeline
         visible: life.events.length > 0 && life.since > 0
         width: parent.width
         events: life.events
         from: life.since
+        onOpened: (title, from, to) => day.show(title, from, to, 0, timeline)
+    }
+    StatsDay {
+        id: day
+        objectName: "statsLifeDay"
+        width: parent.width
+        instanceId: life.instance ? life.instance.instanceId : ""
     }
 
     Grid {

@@ -53,7 +53,11 @@ Dialog {
         worldId = ""
         instanceId = instance
         fresh = { folder: entry.folder, name: entry.name, size: entry.size }
-        picks = {}
+        // They only come in; carrying it on is for the player to choose, and nothing is sent before the button.
+        const chosen = {}
+        for (const id of entry.people || [])
+            chosen[id] = "play"
+        picks = chosen
         begin()
     }
     function begin() {

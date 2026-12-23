@@ -1270,6 +1270,9 @@ LaunchTask* MinecraftInstance::createLaunchTask(AuthSessionPtr session, Minecraf
     m_runtimeLaunch.reset();
     const bool warm = std::exchange(m_warmLaunchRequested, false);
     auto runtimeSwitches = RuntimeSwitches::read(settings());
+    m_ranPlain = std::exchange(m_plainLaunchRequested, false);
+    if (m_ranPlain)
+        runtimeSwitches.boost = false;
     if (!runtimeSwitches.boost) {
         runtimeSwitches.tunedJava = false;
         runtimeSwitches.launchTiming = false;

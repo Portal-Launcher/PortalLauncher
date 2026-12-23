@@ -23,6 +23,7 @@
 #include <cstdlib>
 #include <optional>
 #include <tuple>
+#include <utility>
 
 #include "AccountStore.h"
 #include "BaseInstance.h"
@@ -1286,6 +1287,12 @@ void PlayStats::gameLine(const QString& instanceId, const QString& line)
         if (!run.session.joins.contains(join) && run.session.joins.size() < kJoinsAtMost)
             run.session.joins.append(join);
     };
+    // Wherever else the game goes, it is not on the server it was on before.
+    if (said.says == LogLine::Says::OwnWorld || said.says == LogLine::Says::OpenedToLan || said.says == LogLine::Says::Connecting ||
+        (said.says == LogLine::Says::Realms && !said.what.isEmpty())) {
+        if (!std::exchange(run.last, {}).isEmpty())
+            emit onServer(instanceId, {});
+    }
     switch (said.says) {
         case LogLine::Says::Nothing:
             return;
@@ -1334,9 +1341,13 @@ void PlayStats::gameLine(const QString& instanceId, const QString& line)
         place(QStringLiteral("server"));
         return;
     }
+    run.last = said.port > 0 && said.port != 25565 ? name + QLatin1Char(':') + QString::number(said.port) : name;
     // The same server again: it is already there, or on its way.
-    if (run.asked.contains(name))
+    if (run.asked.contains(name)) {
+        if (run.open.contains(name))
+            emit onServer(instanceId, run.last);
         return;
+    }
     // A public name: kept by name once the addresses it leads to are known to be public too, as a server otherwise.
     run.asked.insert(name);
     const QString id = run.id;
@@ -1348,6 +1359,13 @@ void PlayStats::gameLine(const QString& instanceId, const QString& line)
         const Join join{ QStringLiteral("server"), named ? name : QString() };
         if (!joins.contains(join) && joins.size() < kJoinsAtMost)
             joins.append(join);
+        if (!named)
+            return;
+        still->open.insert(name);
+        const QString last = still->last;
+        // unless the game is somewhere else by now
+        if (last == name || last.startsWith(name + QLatin1Char(':')))
+            emit onServer(instanceId, last);
     };
     m_resolve(name, this, [this, name, keep](bool reachable) {
         if (reachable)

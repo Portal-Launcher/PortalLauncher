@@ -79,6 +79,19 @@ FocusScope {
         return s < 60 ? qsTr("%1: nothing played").arg(when) : qsTr("%1: %2").arg(when).arg(Words.span(s))
     }
 
+    // A day that was played was pressed.
+    signal opened(string title, real from, real to, real seconds)
+    function press(index) {
+        if (index >= 0 && index < days.length && days[index] >= 60)
+            opened(Words.longDate(dayAt(index)), dayAt(index), dayAt(index + 1), days[index])
+    }
+    function indexAt(point) {
+        const w = Math.floor(point.x / (cellWidth + gap))
+        const d = Math.floor(point.y / (cell + gap))
+        const at = offset + w * 7 + d
+        return w >= 0 && w < weeks && d >= 0 && d < 7 && at < days.length ? at : -1
+    }
+
     implicitHeight: grid.height + 30
 
     Item {
@@ -120,6 +133,11 @@ FocusScope {
         Keys.onRightPressed: event => Pad.active ? walk(1, event) : step(7, event)
         Keys.onUpPressed: event => Pad.active ? (event.accepted = false) : step(-1, event)
         Keys.onDownPressed: event => Pad.active ? (event.accepted = false) : step(1, event)
+
+        Keys.onReturnPressed: calendar.press(calendar.picked)
+        Keys.onEnterPressed: calendar.press(calendar.picked)
+        Keys.onSpacePressed: calendar.press(calendar.picked)
+        Accessible.onPressAction: calendar.press(calendar.shown)
 
         // Every other row is named, as a paper calendar would.
         Repeater {
@@ -208,15 +226,10 @@ FocusScope {
                 }
             }
 
+            TapHandler { onTapped: eventPoint => calendar.press(calendar.indexAt(eventPoint.position)) }
             HoverHandler {
-                onPointChanged: {
-                    if (!hovered)
-                        return
-                    const w = Math.floor(point.position.x / (calendar.cellWidth + calendar.gap))
-                    const d = Math.floor(point.position.y / (calendar.cell + calendar.gap))
-                    const at = calendar.offset + w * 7 + d
-                    calendar.hovered = w >= 0 && w < calendar.weeks && d >= 0 && d < 7 && at < calendar.days.length ? at : -1
-                }
+                cursorShape: calendar.hovered >= 0 && calendar.days[calendar.hovered] >= 60 ? Qt.PointingHandCursor : Qt.ArrowCursor
+                onPointChanged: if (hovered) calendar.hovered = calendar.indexAt(point.position)
                 onHoveredChanged: if (!hovered) calendar.hovered = -1
             }
         }

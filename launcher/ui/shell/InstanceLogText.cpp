@@ -5,8 +5,12 @@
 #include <QFile>
 #include <QRegularExpression>
 
+#include <algorithm>
+
 #include "GZip.h"
 #include "InstanceLog.h"
+#include "crashfix/CrashCase.h"
+#include "logs/CrashAnalyzer.h"
 
 namespace Portal::LogText {
 
@@ -146,6 +150,33 @@ Chunk readTail(const QString& path, const LogScrub::Known& known)
     Chunk out = prepare(lines, {}, 0, known);
     out.skipped = skipped;
     out.crash = InstanceLog::crashStart(out.levels, out.text);
+    return out;
+}
+
+QList<Cause> causesIn(const QStringList& lines, const QList<::Runtime::ModFile>& mods)
+{
+    // What stopped the game is at the end; a log that is all errors is not read twice over for it.
+    constexpr qsizetype kEnough = 2 * 1024 * 1024;
+    qsizetype first = lines.size();
+    qsizetype size = 0;
+    while (first > 0 && size < kEnough)
+        size += lines.at(--first).size() + 1;
+    const QString text = lines.mid(first).join(QLatin1Char('\n'));
+    const bool report = text.contains(QLatin1String("---- Minecraft Crash Report ----"));
+    if (!report && CrashCase::closedCleanly(text))
+        return {};
+    const QList<CrashAnalyzer::Finding> findings = CrashAnalyzer::analyze(text, mods);
+    if (findings.isEmpty() || (!report && !CrashAnalyzer::endsInError(text) && !CrashAnalyzer::saysWhy(findings.first())))
+        return {};
+    QList<Cause> out;
+    for (const CrashAnalyzer::Finding& finding : findings) {
+        if (finding.at < 0 || finding.at >= text.size())
+            continue;
+        const int line = static_cast<int>(first + QStringView(text).left(finding.at).count(QLatin1Char('\n')));
+        // Two readings of the same line are one place to look at.
+        if (std::none_of(out.cbegin(), out.cend(), [line](const Cause& one) { return one.line == line; }))
+            out.append({ line, finding.title.trimmed() });
+    }
     return out;
 }
 

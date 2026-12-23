@@ -9,6 +9,7 @@
 #include "NullInstance.h"
 #include "minecraft/MinecraftInstance.h"
 #include "minecraft/PackProfile.h"
+#include "modplatform/PackRecord.h"
 #include "modplatform/modrinth/shared/ModrinthSharedAttachment.h"
 #include "modplatform/technic/TechnicPackProcessor.h"
 #include "onboarding/ImportCopy.h"
@@ -146,6 +147,19 @@ void LauncherImportTask::finishGeneric()
         instance.setName(name());
         if (m_instIcon != "default")
             instance.setIconKey(m_instIcon);
+
+        // Still the pack it was: it is offered its updates, and what the player added is told from what came with it.
+        if (m_found.hasPack()) {
+            instance.setManagedPack(m_found.packType, m_found.packId, m_found.packName.isEmpty() ? m_found.name : m_found.packName,
+                                    m_found.packVersionId, m_found.packVersion);
+            if (!m_found.packManifest.isEmpty())
+                PackRecord::takeManifest(m_found.packManifest, m_stagingPath);
+        }
+        // Hours from before Portal count, and what was played last is still what was played last.
+        if (m_found.playedSeconds > 0)
+            instance.settings()->set("totalTimePlayed", m_found.playedSeconds);
+        if (m_found.lastPlayed > 0)
+            instance.settings()->set("lastLaunchTime", m_found.lastPlayed);
     }
     emitSucceeded();
 }

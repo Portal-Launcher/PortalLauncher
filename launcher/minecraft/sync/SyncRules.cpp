@@ -3,7 +3,9 @@
 
 #include <QHash>
 #include <QObject>
+#include <QSet>
 
+#include <algorithm>
 #include <utility>
 
 namespace Sync {
@@ -217,6 +219,22 @@ Category categoryFor(const QString& file, const QString& key)
             return category;
     }
     return it->everything;
+}
+
+bool followsPlayer(const QString& file, const QString& key)
+{
+    if (file != Files::Options && file != Files::OptiFine)
+        return false;
+    // A touchscreen, how the mouse is read, and the blur the graphics card has to draw belong to the PC.
+    static const QSet<QString> ofThePc = { QStringLiteral("touchscreen"), QStringLiteral("rawMouseInput"), QStringLiteral("menuBackgroundBlurriness") };
+    const Categories travels = Category::Controls | Category::Audio | Category::Accessibility | Category::Chat;
+    const Category category = categoryFor(file, key);
+    return category != Category::None && travels.testFlag(category) && !ofThePc.contains(key);
+}
+
+bool canStandInFile(const QString& value)
+{
+    return value.size() <= 2000 && std::none_of(value.cbegin(), value.cend(), [](QChar c) { return c.unicode() < 0x20 || c.unicode() == 0x7f; });
 }
 
 Categories categoriesOfFile(const QString& file)

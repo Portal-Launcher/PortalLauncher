@@ -178,6 +178,16 @@ struct StoredValue {
     QDateTime updatedAt;
 };
 
+/** A shared value on its way to or from the other PCs of the player's account. */
+struct SharedValue {
+    QString file;
+    QString key;
+    StoredValue value;
+};
+
+/** Stands where an instance's id does for what another PC of the account set. No folder can be called that. */
+inline const QString AccountSource = QStringLiteral("/account");
+
 /**
  * The launcher's servers.dat helper, seen from here. servers.dat is NBT and
  * every entry carries an icon, so the engine never reads it: it only moves the

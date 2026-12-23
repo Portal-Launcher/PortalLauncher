@@ -57,16 +57,21 @@ QString loaderTitle(const QString& loader)
 
 Game Game::read(const QJsonObject& from)
 {
-    return { text(from, "name"), text(from, "minecraft"), text(from, "loader"), text(from, "loaderVersion"), text(from, "pack") };
+    return { text(from, "name"), text(from, "minecraft"), text(from, "loader"), text(from, "loaderVersion"), text(from, "pack"), text(from, "mark"), text(from, "server") };
 }
 
 QJsonObject Game::json() const
 {
-    return { { QStringLiteral("name"), name },
-             { QStringLiteral("minecraft"), minecraft },
-             { QStringLiteral("loader"), loader },
-             { QStringLiteral("loaderVersion"), loaderVersion },
-             { QStringLiteral("pack"), pack } };
+    QJsonObject out{ { QStringLiteral("name"), name },
+                     { QStringLiteral("minecraft"), minecraft },
+                     { QStringLiteral("loader"), loader },
+                     { QStringLiteral("loaderVersion"), loaderVersion },
+                     { QStringLiteral("pack"), pack } };
+    if (!mark.isEmpty())
+        out.insert(QStringLiteral("mark"), mark);
+    if (!server.isEmpty())
+        out.insert(QStringLiteral("server"), server);
+    return out;
 }
 
 void Person::readPresence(const QJsonObject& from)
@@ -83,6 +88,9 @@ void Person::readPresence(const QJsonObject& from)
            : may == QLatin1String("open")         ? Join::Open
            : may == QLatin1String("ask")          ? Join::Ask
                                                   : Join::No;
+    const QJsonObject room = join == Join::No ? QJsonObject() : from.value(QStringLiteral("world")).toObject();
+    world = join == Join::Open ? text(room, "name").left(80) : QString();
+    inside = std::clamp(room.value(QStringLiteral("inside")).toInt(), 0, 100);
     const QJsonObject up = state == State::Offline ? QJsonObject() : from.value(QStringLiteral("up")).toObject();
     upUntil = number(up, "until");
     upGame = Game::read(up.value(QStringLiteral("game")).toObject());

@@ -15,6 +15,7 @@ Dialog {
     // { title, detail, undo } once the player has decided, for the page's message with Undo.
     signal finished(var said)
     signal updateRequested(var mod)
+    signal reviewRequested(var mod)
 
     readonly property var hunt: health ? health.hunt : null
     readonly property string state: hunt === null || hunt.state === "paused" ? "intro" : hunt.state
@@ -23,6 +24,9 @@ Dialog {
     readonly property int modsOn: content ? content.enabledCount : 0
     readonly property var culprits: hunt && hunt.culprits ? hunt.culprits : []
     readonly property bool shared: instance !== null && (instance.shareRole === "member" || instance.shareRole === "owner")
+    // The copy of the worlds that is made before the first test: "", "copying", "done", "failed" or "without".
+    readonly property var copies: hunt && hunt.worlds ? hunt.worlds : null
+    readonly property string copy: copies ? copies.state : ""
 
     function suspectsLeft() {
         return hunt ? InstanceWords.count(hunt.suspects) : ""
@@ -74,6 +78,14 @@ Dialog {
         Label {
             width: parent.width
             text: qsTr("A mod is never switched off without the mods that need it. When the search ends, every mod is back the way it is now, even if Portal is closed halfway, and only the change you choose is made.")
+            color: Theme.textMuted
+            wrapMode: Text.WordWrap
+            elide: Text.ElideNone
+            lineHeight: 1.3
+        }
+        Label {
+            width: parent.width
+            text: qsTr("Your worlds are copied before the first test, in case a crash damages one.")
             color: Theme.textMuted
             wrapMode: Text.WordWrap
             elide: Text.ElideNone
@@ -169,6 +181,28 @@ Dialog {
             color: Theme.textDim
             wrapMode: Text.WordWrap
             maximumLineCount: 2
+        }
+
+        // The copy of the worlds, in one line; when it failed, the choice is in the buttons below.
+        Label {
+            objectName: "huntCopy"
+            visible: text.length > 0 && dialog.state === "ready"
+            width: parent.width
+            text: {
+                switch (dialog.copy) {
+                case "copying":
+                    return dialog.copies.of > 1 ? qsTr("Copying your worlds first, %1 of %2.").arg(dialog.copies.at).arg(dialog.copies.of) : qsTr("Copying your worlds first.")
+                case "done": return qsTr("Your worlds are copied. The copies are with each world's backups.")
+                case "failed": return qsTr("Your worlds could not be copied. %1").arg(dialog.copies.problem)
+                case "without": return qsTr("There is no fresh copy of your worlds. Test in a new world if you can.")
+                default: return ""
+                }
+            }
+            role: "small"
+            color: dialog.copy === "failed" || dialog.copy === "without" ? Theme.warning : Theme.textDim
+            wrapMode: Text.WordWrap
+            Accessible.role: Accessible.StaticText
+            Accessible.name: text
         }
 
         // Something the last test taught: a mod that needs another, or a start that did not happen.
@@ -374,6 +408,23 @@ Dialog {
             onClicked: dialog.health.copyNote()
         },
         Button {
+            objectName: "huntReview"
+            readonly property var mod: dialog.culprits.length === 1 && dialog.content ? dialog.content.byId(dialog.culprits[0].fileId || "") : null
+            // Only where the review can be written: a mod from a site, played long enough.
+            visible: dialog.state === "found" && mod !== null && String(mod.favoriteKey || "").length > 0 && Reviews.available && Reviews.revision >= 0
+                     && Reviews.played({ id: mod.favoriteKey, type: "mod" }).left === 0
+            variant: "ghost"
+            iconName: "star"
+            text: qsTr("Write a review")
+            tip: qsTr("Opens your review of it, filled in. Nothing is sent before you save it. Every mod stays on.")
+            onClicked: {
+                const m = mod
+                dialog.health.finishHunt("")
+                dialog.close()
+                dialog.reviewRequested(m)
+            }
+        },
+        Button {
             objectName: "huntUpdate"
             readonly property var mod: dialog.culprits.length === 1 && dialog.content ? dialog.content.byId(dialog.culprits[0].fileId || "") : null
             visible: dialog.state === "found" && mod !== null && String(mod.updateVersion || "").length > 0
@@ -400,11 +451,27 @@ Dialog {
             onClicked: dialog.health.startHunt()
         },
         Button {
+            objectName: "huntCopyAgain"
+            visible: dialog.state === "ready" && dialog.copy === "failed"
+            variant: "ghost"
+            text: qsTr("Try again")
+            onClicked: dialog.health.copyHuntWorlds()
+        },
+        Button {
+            objectName: "huntWithoutCopy"
+            visible: dialog.state === "ready" && dialog.copy === "failed"
+            variant: "primary"
+            text: qsTr("Go on without a copy")
+            onClicked: dialog.health.huntWithoutCopy()
+        },
+        Button {
             objectName: "huntPlay"
-            visible: dialog.state === "ready"
+            visible: dialog.state === "ready" && dialog.copy !== "failed"
             variant: "primary"
             iconName: "play"
-            text: qsTr("Play")
+            text: dialog.copy === "copying" ? qsTr("Copying your worlds") : qsTr("Play")
+            busy: dialog.copy === "copying"
+            enabled: dialog.copy !== "copying"
             onClicked: dialog.health.playHunt()
         },
         Button {

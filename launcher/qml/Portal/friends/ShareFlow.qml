@@ -10,7 +10,8 @@ QtObject {
     signal shareRequested(var instance, string view)
     // The member side: what an owner's update changes, before it is applied.
     signal updateRequested(var pack)
-    // A world friends keep going together: its sheet, one that is to become one ({ folder, name, size }), and what the
+    // A world friends keep going together: its sheet, one that is to become one ({ folder, name, size, and `people`, the
+    // ids of friends who are picked from the start }), and what the
     // button on its card does.
     signal worldRequested(string id)
     signal newWorldRequested(string instanceId, var world)

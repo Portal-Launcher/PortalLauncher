@@ -14,7 +14,9 @@ Dialog {
     property var modNames: ({})
     property string filter: ""
 
-    readonly property var answer: Stats.list
+    // Whose numbers: see StatsGame.
+    property var stats: Stats
+    readonly property var answer: stats.list
     readonly property bool mine: answer.kind === kind && answer.place === placeKey && answer.instanceId === instanceId
     readonly property bool loading: !mine || answer.state !== "ready"
     readonly property var all: mine && answer.items ? answer.items : []
@@ -33,7 +35,7 @@ Dialog {
         modNames = names || ({})
         filter = ""
         field.text = ""
-        Stats.wantList(id, place, which)
+        stats.wantList(id, place, which)
         open()
         field.forceActiveFocus()
     }

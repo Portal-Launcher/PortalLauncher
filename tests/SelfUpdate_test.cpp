@@ -23,6 +23,7 @@
 #include "updater/SelfUpdateLab.h"
 #include "updater/SelfUpdatePort.h"
 #include "updater/UpdateSettings.h"
+#include "updater/WhatsNew.h"
 
 #ifdef Q_OS_WIN
 #include <windows.h>
@@ -1352,6 +1353,99 @@ class SelfUpdateTest : public QObject {
     }
 
     // ---- the shared switch
+
+    void releaseNotesAreReadAsWords()
+    {
+        const Notes notes = readNotes(QStringLiteral("Biggest update so far. You get a *profile*.\r\n\r\n## Added\r\n\r\n- **Profiles** with your skin\r\n  and hours. <!-- go:friends -->\r\n"
+                                                     "- A [link](https://example.com/a) and `code`.\r\n- Space. <!-- go:settings/storage -->\r\n\r\n## Fixed\r\n\r\n- One.\r\n\r\nI haven't tested the Mac.\r\n\r\n"
+                                                     "<!--\r\n  Release notes go above this comment\r\n-->\r\n\r\n## Download and install\r\n\r\nPick one.\r\n\r\n<!--\r\nsha256 a b\r\n-->\r\n"));
+        QCOMPARE(notes.intro, QStringLiteral("Biggest update so far. You get a profile."));
+        QCOMPARE(notes.sections.size(), 2);
+        QCOMPARE(notes.sections.at(0).title, QStringLiteral("Added"));
+        const QList<NoteLine>& added = notes.sections.at(0).lines;
+        QCOMPARE(added.size(), 3);
+        QCOMPARE(added.at(0).lead, QStringLiteral("Profiles"));
+        QCOMPARE(added.at(0).text, QStringLiteral("with your skin and hours."));
+        QCOMPARE(added.at(0).go, QStringLiteral("friends"));
+        QVERIFY(added.at(0).item);
+        QCOMPARE(added.at(1).text, QStringLiteral("A link and code."));
+        QVERIFY(added.at(1).go.isEmpty());
+        QCOMPARE(added.at(2).go, QStringLiteral("settings/storage"));
+        QCOMPARE(notes.sections.at(1).lines.size(), 2);
+        QVERIFY(!notes.sections.at(1).lines.at(1).item);
+        QVERIFY(readNotes(QStringLiteral("## Download and install\n\nPick one.")).empty());
+        QVERIFY(readNotes(QString()).empty());
+    }
+
+    void whatsNewCoversEveryVersionSkipped()
+    {
+        QTemporaryDir dir;
+        const QString file = dir.filePath(QStringLiteral("whatsnew.json"));
+        const auto release = [](const char* version, const char* words, bool prerelease = false) {
+            Release r;
+            r.version = QString::fromLatin1(version);
+            r.notes = QString::fromLatin1(words);
+            r.prerelease = prerelease;
+            return r;
+        };
+        const auto versions = [](const QList<KeptNotes>& all) {
+            QStringList out;
+            for (const KeptNotes& one : all)
+                out.append(one.version);
+            return out.join(QLatin1Char(' '));
+        };
+        {
+            WhatsNew kept(file);
+            // The very first start says nothing.
+            kept.ran(QStringLiteral("2.1.0"), true);
+            QVERIFY(!kept.waiting(QStringLiteral("2.1.0")));
+            kept.learn({ release("2.1.0", "one"), release("2.3.0", "four"), release("2.2.0", "two"), release("2.2.1", "three"), release("2.4.0-beta1", "five", true), release("2.0.0", "zero"), release("2.0.1", "") }, false);
+            QCOMPARE(versions(kept.between(QStringLiteral("2.1.0"), QStringLiteral("2.3.0"))), QStringLiteral("2.3.0 2.2.1 2.2.0"));
+            QVERIFY(kept.between(QStringLiteral("2.1.0"), QStringLiteral("2.5.0")).isEmpty());
+            QCOMPARE(versions(kept.upTo(QStringLiteral("2.1.0"))), QStringLiteral("2.1.0 2.0.0"));
+        }
+        {
+            // Another start, now on the new version.
+            WhatsNew kept(file);
+            kept.ran(QStringLiteral("2.3.0"), true);
+            QVERIFY(kept.waiting(QStringLiteral("2.3.0")));
+            QCOMPARE(kept.from(), QStringLiteral("2.1.0"));
+            QCOMPARE(versions(kept.since(QStringLiteral("2.3.0"))), QStringLiteral("2.3.0 2.2.1 2.2.0"));
+            kept.said();
+        }
+        {
+            WhatsNew kept(file);
+            kept.ran(QStringLiteral("2.3.0"), true);
+            QVERIFY(!kept.waiting(QStringLiteral("2.3.0")));
+            QCOMPARE(kept.since(QStringLiteral("2.3.0")).size(), 3);
+            // Going back is no news, and what the newer one brought is out of the way.
+            kept.ran(QStringLiteral("2.2.0"), true);
+            QVERIFY(!kept.waiting(QStringLiteral("2.2.0")));
+            QVERIFY(kept.since(QStringLiteral("2.2.0")).isEmpty());
+        }
+        {
+            // An update whose notes are not known yet waits for them.
+            WhatsNew kept(dir.filePath(QStringLiteral("other.json")));
+            kept.went(QStringLiteral("2.3.0"), QStringLiteral("2.4.0"));
+            QVERIFY(!kept.waiting(QStringLiteral("2.4.0")));
+            kept.learn({ release("2.4.0", "six") }, false);
+            QVERIFY(kept.waiting(QStringLiteral("2.4.0")));
+        }
+        {
+            // A file from a newer Portal is read and left alone.
+            const QString newerFile = dir.filePath(QStringLiteral("newer.json"));
+            const QByteArray bytes(R"({"v":2,"ran":"2.3.0","notes":[{"version":"2.3.0","notes":"x"}],"more":1})");
+            QFile out(newerFile);
+            QVERIFY(out.open(QIODevice::WriteOnly));
+            out.write(bytes);
+            out.close();
+            WhatsNew kept(newerFile);
+            QCOMPARE(kept.upTo(QStringLiteral("2.3.0")).size(), 1);
+            kept.learn({ release("2.4.0", "six") }, false);
+            QVERIFY(out.open(QIODevice::ReadOnly));
+            QCOMPARE(out.readAll(), bytes);
+        }
+    }
 
     void theOldSwitchMovesOnce()
     {

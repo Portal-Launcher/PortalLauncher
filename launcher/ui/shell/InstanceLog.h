@@ -4,11 +4,15 @@
 #include <array>
 
 #include <QAbstractListModel>
+#include <QHash>
 #include <QObject>
+#include <QPair>
 #include <QPointer>
 #include <QStringList>
 #include <QTimer>
 #include <QVariantList>
+
+#include "crashfix/LogRuns.h"
 
 class LaunchTask;
 class LogModel;
@@ -73,6 +77,9 @@ class InstanceLog : public QObject {
     Q_PROPERTY(int errorCount READ errorCount NOTIFY countsChanged)
     Q_PROPERTY(bool live READ live NOTIFY liveChanged)
     Q_PROPERTY(int crashLine READ crashLine NOTIFY crashLineChanged)
+    // Why the game in this log stopped: [{ line, title }], the likeliest first. Filled in a moment after the lines, for the
+    // console once the game is over and for every file that is opened.
+    Q_PROPERTY(QVariantList causes READ causes NOTIFY causesChanged)
     Q_PROPERTY(int hitCount READ hitCount NOTIFY hitsChanged)
     Q_PROPERTY(bool reading READ reading NOTIFY readingChanged)
     Q_PROPERTY(int maxLines READ maxLines CONSTANT)
@@ -90,6 +97,12 @@ class InstanceLog : public QObject {
     // Nothing is read until the page says the console is on screen, and it is let go again when it is not.
     Q_PROPERTY(bool active READ active WRITE setActive NOTIFY activeChanged)
     Q_PROPERTY(QVariantList logs READ logs NOTIFY logsChanged)
+    // What the log on screen says that the last good game before it did not: { lines, than }, the lines where such a warning
+    // or error first stands and when that game was ("yesterday 21:02"). Empty until compare() was asked.
+    Q_PROPERTY(QVariant news READ news NOTIFY newsChanged)
+    // There is a good game to compare it with.
+    Q_PROPERTY(bool comparable READ comparable NOTIFY logsChanged)
+    Q_PROPERTY(bool comparing READ comparing NOTIFY newsChanged)
     Q_PROPERTY(QString selectedLog READ selectedLog WRITE setSelectedLog NOTIFY selectedLogChanged)
 
    public:
@@ -102,6 +115,7 @@ class InstanceLog : public QObject {
     int errorCount() const { return m_errors; }
     bool live() const;
     int crashLine() const { return m_crashLine; }
+    QVariantList causes() const { return m_causes; }
     int maxLines() const;
     double droppedLines() const { return static_cast<double>(m_dropped); }
     bool dumping() const { return m_dumping; }
@@ -116,7 +130,13 @@ class InstanceLog : public QObject {
     QVariantList logs() const { return m_logs; }
     QString selectedLog() const { return m_selectedLog; }
     void setSelectedLog(const QString& id);
+    // Every log there is: [{ id, name, end }]. The games come first, the newest on top, each named by when it was played
+    // and how it ended with its crash report under it; the rest goes by its file name.
     Q_INVOKABLE void refreshLogs();
+    Q_INVOKABLE void compare();
+    QVariant news() const { return m_news; }
+    bool comparing() const { return m_comparing; }
+    bool comparable() const { return !goodBefore().isEmpty(); }
     Q_INVOKABLE void clear();
     // Looks for the text in every line, off this thread; searched() says when the answer is in. Lines that come
     // later are looked at as they arrive, so nothing is searched twice.
@@ -152,6 +172,7 @@ class InstanceLog : public QObject {
     void countsChanged();
     void liveChanged();
     void crashLineChanged();
+    void causesChanged();
     void trimmed(int removed);
     void hitsChanged();
     // Lines left the front, and this many hits went with them.
@@ -164,6 +185,7 @@ class InstanceLog : public QObject {
     void dumped(int first, int last);
     void activeChanged();
     void logsChanged();
+    void newsChanged();
     void selectedLogChanged();
     void uploadChanged();
 
@@ -181,12 +203,20 @@ class InstanceLog : public QObject {
     QString whole() const;
     void writeDump(const QStringList& lines);
     void recompute();
+    void findCauses();
+    // The log of the last good game before the one on screen, by its id, or empty.
+    QString goodBefore() const;
+    void dropNews();
+    void nameLogs();
+    void setCauses(const QVariantList& causes);
 
     QPointer<InstanceItem> m_item;
     LogLines* m_lines;
     int m_warnings = 0;
     int m_errors = 0;
     int m_crashLine = -1;
+    QVariantList m_causes;
+    QTimer m_causesSoon;
     int m_generation = 0;
     // The search: what is looked for, the lines that have it in rising order, and what tells a late answer apart.
     QString m_query;
@@ -199,6 +229,13 @@ class InstanceLog : public QObject {
     bool m_previousFrame = false;
     bool m_active = false;
     QVariantList m_logs;
+    // What is known of the files by their id, and the time each had when it was read.
+    QHash<QString, QPair<double, LogRuns::Run>> m_runs;
+    int m_runsRound = 0;
+    QTimer m_logsSoon;
+    QVariant m_news;
+    bool m_comparing = false;
+    int m_newsRound = 0;
     QString m_selectedLog;
     QPointer<LogModel> m_source;
     QList<QMetaObject::Connection> m_links;

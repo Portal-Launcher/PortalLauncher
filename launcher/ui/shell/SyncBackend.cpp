@@ -8,6 +8,7 @@
 #include <algorithm>
 
 #include "InstanceItem.h"
+#include "OptionsFollow.h"
 #include "ShellApp.h"
 #include "ShellLibrary.h"
 #include "minecraft/sync/SyncDisplay.h"
@@ -289,12 +290,19 @@ QString SettingsSyncBackend::firstSource() const
     return m_service->options().firstSource;
 }
 
+bool SettingsSyncBackend::fromOtherPc() const
+{
+    return m_service->options().firstSource == Sync::AccountSource;
+}
+
 // The instance the next copy comes from, under the current rule.
 QObject* SettingsSyncBackend::source() const
 {
     if (!m_library)
         return nullptr;
     const Sync::Options options = m_service->options();
+    if (options.firstSource == Sync::AccountSource)
+        return nullptr;
     if (!options.firstSource.isEmpty())
         return m_library->itemFor(options.firstSource);
     if (options.rule == QLatin1String("fixed") && !options.fixedSource.isEmpty())
@@ -346,6 +354,16 @@ void SettingsSyncBackend::enable(const QString& sourceInstanceId)
         o.firstSource = sourceInstanceId;
     });
     check();
+}
+
+bool SettingsSyncBackend::enableFromAccount()
+{
+    if (!OptionsFollow::get()->prepare())
+        return false;
+    if (!enabled())
+        changeOptions([](Sync::Options& o) { o.rule = QStringLiteral("lastPlayed"); });
+    enable(Sync::AccountSource);
+    return true;
 }
 
 void SettingsSyncBackend::disable()
@@ -562,9 +580,11 @@ void SettingsSyncBackend::finishCheck()
         return;
     }
     // The instance to start from cannot be used. Sync goes back to off, so another one can be picked.
-    tellProblems(tr("Sync was not turned on"), review.problems);
-    changeOptions([](Sync::Options& o) {
-        o.enabled = false;
+    tellProblems(fromOtherPc() && !m_service->offerAlone() ? tr("Nothing was copied from your other PC") : tr("Sync was not turned on"), review.problems);
+    changeOptions([this](Sync::Options& o) {
+        // A PC where sync was on already goes on as it was.
+        if (o.firstSource != Sync::AccountSource || m_service->offerAlone())
+            o.enabled = false;
         o.firstSource.clear();
     });
     m_problems.clear();
@@ -611,6 +631,7 @@ void SettingsSyncBackend::startSync(bool quiet, const QStringList& leaveOut)
     if (m_state == QLatin1String("syncing"))
         return;
     m_quiet = quiet;
+    m_fromOtherPc = fromOtherPc();
     m_quietPartly = !leaveOut.isEmpty();
     m_checkTimer.stop();
     setProgress(0);
@@ -661,7 +682,7 @@ void SettingsSyncBackend::finishSync()
     if (!outcome.syncId.isEmpty() && !m_history.isEmpty() && !m_quiet)
         emit synced(outcome.changes, outcome.instances);
     if (m_quiet && outcome.firstDone && outcome.problems.isEmpty() && m_app)
-        m_app->toast(QStringLiteral("success"), tr("Sync is on"),
+        m_app->toast(QStringLiteral("success"), m_service->offerAlone() || !m_fromOtherPc ? tr("Sync is on") : tr("Both PCs have the same settings now"),
                      m_quietPartly ? tr("Nothing was copied.") : tr("Your instances already had the same settings, so nothing was copied."));
     m_quiet = false;
     if (!outcome.problems.isEmpty())

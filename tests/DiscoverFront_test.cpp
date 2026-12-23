@@ -6,6 +6,8 @@
 
 #include "discover/FrontPicks.h"
 #include "discover/FrontPlan.h"
+#include "discover/InstallsLeft.h"
+#include "discover/PlayedRecord.h"
 #include "discover/ReviewWords.h"
 
 using namespace Discovery;
@@ -314,18 +316,111 @@ class DiscoverFrontTest : public QObject {
         QCOMPARE(keyFromReview("elsewhere:1"), QString());
     }
 
-    // Both sites' answers are one rating, weighed by how many gave them.
+    // A number for every project, one for the two sites where they are known to be the same, and rounded as the service does.
     void ratings()
     {
-        const QJsonObject ratings = json(R"({"modrinth:AANobbMI":[300,9],"curseforge:394468":[100,5],"modrinth:moved123":[50,8,5],"modrinth:steady12":[50,8,8]})");
-        const QVariantMap both = ratingOf(ratings, { "modrinth:AANobbMI", "curseforge:394468" });
-        QCOMPARE(both.value("about").toInt(), 400);
-        QCOMPARE(both.value("of10").toInt(), 8);
-        QVERIFY(!both.contains("lately"));
-        QCOMPARE(ratingOf(ratings, { "modrinth:moved123" }).value("lately").toInt(), 5);
-        QVERIFY(!ratingOf(ratings, { "modrinth:steady12" }).contains("lately"));
-        QVERIFY(ratingOf(ratings, { "modrinth:nobody12" }).isEmpty());
-        QVERIFY(ratingOf({}, {}).isEmpty());
+        const RatingList list(json(R"({"v":1,"made":5000,"r":{"modrinth:AANobbMI":[300,400],"curseforge:394468":[1,3],"curseforge:77":[2,2],"modrinth:moved123":[80,100,55],"modrinth:broken12":[9,4]},
+            "twins":{"curseforge:394468":"modrinth:AANobbMI"},"best":{"mod":["modrinth:AANobbMI"]}})"));
+        QVERIFY(RatingList::fits(list.json()));
+        QVERIFY(!RatingList::fits({}));
+        QCOMPARE(list.made(), 5000);
+        QCOMPARE(list.under({ "curseforge:394468", "modrinth:AANobbMI" }), QStringList{ "modrinth:AANobbMI" });
+        QCOMPARE(list.under({ "curseforge:77", "modrinth:moved123" }).size(), 2);
+        QCOMPARE(list.tally("modrinth:AANobbMI"), (Tally{ 300, 400 }));
+        QCOMPARE(list.tally("modrinth:nobody12"), Tally{});
+        QCOMPARE(list.tally("modrinth:broken12"), (Tally{ 4, 4 }));
+        QCOMPARE(list.lately("modrinth:moved123"), 55);
+        QCOMPARE(list.lately("modrinth:AANobbMI"), -1);
+        QCOMPARE(list.best("mod").size(), 1);
+        QVERIFY(list.best("shader").isEmpty());
+        QVERIFY(ratingOf(Tally{}).isEmpty());
+        QCOMPARE(ratingOf({ 80, 100 }, 55).value("lately").toInt(), 55);
+        QVERIFY(!ratingOf({ 80, 100 }, 80).contains("lately"));
+        QCOMPARE(percentOf({ 999, 1000 }), 99);
+        QCOMPARE(percentOf({ 1, 1000 }), 1);
+        QCOMPARE(percentOf({ 2, 3 }), 67);
+        QCOMPARE(percentOf({ 5, 5 }), 100);
+        QCOMPARE(percentOf({ 0, 5 }), 0);
+    }
+
+    // What was there while it was played, and for how long: kept when it is gone, and not claimed by what came later.
+    // What was asked for and is not in yet outlives Portal, and is only asked for again where it still makes sense.
+    void installsThatWereLeft()
+    {
+        constexpr qint64 now = 1'800'000'000'000;
+        InstallLeft one;
+        one.key = "AANobbMI";
+        one.instance = "fabric";
+        one.version = "v7";
+        one.title = "Sodium";
+        one.hits = { { { "id", "AANobbMI" }, { "title", "Sodium" }, { "type", "mod" }, { "loaders", QStringList{ "fabric" } } } };
+        one.since = now - 1000;
+        InstallLeft pack = one;
+        pack.key = "pack";
+        pack.instance.clear();
+        InstallLeft many = one;
+        many.key = "many:fabric:3";
+        many.many = { "AANobbMI", "gvQqBUqZ" };
+        InstallLeft old = one;
+        old.key = "old";
+        old.since = now - kInstallsLeftFor - 1;
+        InstallLeft nameless = one;
+        nameless.key = "nameless";
+        nameless.hits.clear();
+
+        const QList<InstallLeft> back = readLeft(writeLeft({ one, pack, many, old, nameless }), now);
+        QCOMPARE(back.size(), 3);
+        QVERIFY(back.at(0).sameAs(one));
+        QCOMPARE(back.at(0).version, QStringLiteral("v7"));
+        QCOMPARE(back.at(0).hits.first().value("loaders").toStringList(), QStringList{ "fabric" });
+        QCOMPARE(back.at(2).many, many.many);
+
+        const auto nothing = [](const QString&, const QString&) { return false; };
+        const auto sodium = [](const QString& key, const QString& instance) { return key == QLatin1String("AANobbMI") && !instance.isEmpty(); };
+        const auto anywhere = [](const QString&) { return true; };
+        const auto nowhere = [](const QString&) { return false; };
+        QCOMPARE(stillWanted(back, nothing, anywhere).size(), 3);
+        // Sodium went in after all: only the pack and the other half of the two are left.
+        const QList<InstallLeft> rest = stillWanted(back, sodium, anywhere);
+        QCOMPARE(rest.size(), 2);
+        QCOMPARE(rest.last().many, QStringList{ "gvQqBUqZ" });
+        // The instance has gone: the pack becomes one of its own.
+        QCOMPARE(stillWanted(back, nothing, nowhere).size(), 1);
+        QCOMPARE(together({ one }, { one, pack }).size(), 2);
+        QVERIFY(readLeft({}, now).isEmpty());
+    }
+
+    void playedWith()
+    {
+        PlayedRecord record;
+        record.add("AANobbMI", 1200, "0.6", "1.21.1", 1000);
+        record.add("AANobbMI", 600, "0.7", "1.21.4", 3000);
+        record.add("AANobbMI", 60, "0.5", "1.20", 2000);
+        record.add("cf:238222", 0, "1", "1.21", 1);
+        QCOMPARE(record.of("AANobbMI"), (PlayedRecord::One{ 1860, "0.7", "1.21.4", 3000 }));
+        QCOMPARE(record.size(), 1);
+        record.begin({ { "AANobbMI", { 7200, "0.4", "1.19", 500 } }, { "cf:238222", { 90, "1", "1.21", 4 } } });
+        QCOMPARE(record.of("AANobbMI"), (PlayedRecord::One{ 7200, "0.7", "1.21.4", 3000 }));
+        // Only once: what an instance played since is written down game by game.
+        record.begin({ { "cf:238222", { 9000, "2", "1.21", 9 } } });
+        QCOMPARE(record.of("cf:238222").seconds, 90);
+        const PlayedRecord again(record.json());
+        QVERIFY(again.begun() && again.writable());
+        QCOMPARE(again.of("AANobbMI"), record.of("AANobbMI"));
+        // A newer Portal's file is read and left alone.
+        QVERIFY(!PlayedRecord(json(R"({"v":2,"projects":{"AANobbMI":{"s":60}}})")).writable());
+        QVERIFY(PlayedRecord(QJsonObject()).writable());
+    }
+
+    // The player's own press is in the number at once, and in it only once when the service has counted it too.
+    void ratingsWithMine()
+    {
+        QCOMPARE(withAnswer({ 2, 3 }, 0, 3), (Tally{ 3, 4 }));
+        QCOMPARE(withAnswer({ 2, 3 }, 3, 3), (Tally{ 2, 3 }));
+        QCOMPARE(withAnswer({ 2, 3 }, 3, 1), (Tally{ 1, 3 }));
+        QCOMPARE(withAnswer({ 2, 3 }, 1, 0), (Tally{ 2, 2 }));
+        QCOMPARE(withAnswer({ 2, 3 }, 2, 3), (Tally{ 2, 3 }));
+        QCOMPARE(withAnswer({}, 3, 0), Tally{});
     }
 };
 

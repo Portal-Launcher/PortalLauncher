@@ -204,7 +204,7 @@ Item {
                     Label {
                         id: detailLabel
                         width: parent.width
-                        text: card.kind === "in" ? (Together.hosting ? qsTr("Your world is open to them.") : qsTr("They are invited as soon as you open your world to friends."))
+                        text: card.kind === "in" ? (Together.hosting ? qsTr("You can invite them into your world on the Friends page.") : qsTr("Once you play, you can ask them into your world on the Friends page."))
                             : card.kind !== "invite" ? (card.friend ? card.friend.playing + (card.friend.server.length > 0 ? qsTr(", on %1").arg(card.friend.server) : "") : "")
                             : card.invite ? (card.installing ? card.invite.stage : card.installed ? (card.invite.from.length > 0 ? qsTr("From %1. It is in your library.").arg(card.invite.from) : qsTr("It is in your library."))
                                 : card.invite.pack) : ""

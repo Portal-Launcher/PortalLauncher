@@ -263,7 +263,9 @@ Item {
                     color: Theme.textDim
                     text: {
                         const v = entry.version
-                        const bits = [Util.versionRange(v.gameVersions)]
+                        const here = entry.pack && Friends.packsRevision >= 0 ? Friends.inPack(versions.hit.id).filter(f => f.version === v.id) : []
+                        const bits = here.length === 0 ? [] : ["<font color=\"" + Theme.accentText + "\">" + (here.length === 1 ? qsTr("%1 plays this one") : qsTr("%1 play this one")).arg(Util.plain(here.map(f => f.name).join(", "))) + "</font>"]
+                        bits.push(Util.versionRange(v.gameVersions))
                         for (const l of v.loaders)
                             bits.push("<font color=\"" + Theme.loaderColor(l) + "\">" + Discover.loaderLabel(l) + "</font>")
                         bits.push(Format.ago(v.published))

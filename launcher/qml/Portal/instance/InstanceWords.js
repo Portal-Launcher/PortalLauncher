@@ -65,8 +65,19 @@ function backupReason(reason) {
     case "update": return qsTr("Before an update")
     case "deleted": return qsTr("You deleted this world")
     case "restore": return qsTr("Before you restored another one")
+    case "hunt": return qsTr("Before the search for a broken mod")
     default: return qsTr("Before launch")
     }
+}
+
+// How long something took: "40 seconds", "12 min", "1 h 40 min".
+function span(seconds) {
+    if (seconds < 90)
+        return qsTr("%Ln seconds", "", Math.max(1, Math.round(seconds)))
+    const minutes = Math.round(seconds / 60)
+    if (minutes < 60)
+        return qsTr("%1 min").arg(minutes)
+    return minutes % 60 === 0 ? qsTr("%1 h").arg(Math.floor(minutes / 60)) : qsTr("%1 h %2 min").arg(Math.floor(minutes / 60)).arg(minutes % 60)
 }
 
 function count(n) {
@@ -97,9 +108,35 @@ function channel(name) {
 
 // "Iris Shaders to 1.8.6, Jade to 15.8.2 and 4 more", for one line of a banner.
 function diffSummary(diff, max) {
-    const parts = diff.slice(0, max).map(d => d.kind === "version" ? qsTr("%1 to %2").arg(d.name).arg(d.to) : d.kind === "on" ? qsTr("%1 on").arg(d.name) : qsTr("%1 off").arg(d.name))
+    const parts = diff.slice(0, max).map(d => d.kind === "setting" ? d.name : d.kind === "version" ? qsTr("%1 to %2").arg(d.name).arg(d.to) : d.kind === "on" ? qsTr("%1 on").arg(d.name) : qsTr("%1 off").arg(d.name))
     const rest = diff.length - parts.length
     return parts.join(", ") + (rest > 0 ? qsTr(" and %1 more").arg(rest) : "")
+}
+
+// "Sodium 0.6.1 to 0.6.2, Memory 6 GB to 8 GB and 2 more", for what happened since a set.
+function sinceSummary(diff, max) {
+    const parts = diff.slice(0, max).map(d => d.said)
+    const rest = diff.length - parts.length
+    return parts.join(", ") + (rest > 0 ? qsTr(" and %1 more").arg(rest) : "")
+}
+
+// "today", "yesterday", "on Thursday", to follow a verb.
+function dayAfterVerb(when) {
+    const start = new Date()
+    start.setHours(0, 0, 0, 0)
+    const days = Math.round((start.getTime() - new Date(when).setHours(0, 0, 0, 0)) / 86400000)
+    if (days <= 0)
+        return qsTr("today")
+    if (days === 1)
+        return qsTr("yesterday")
+    if (days < 7)
+        return qsTr("on %1").arg(Qt.locale().dayName(new Date(when).getDay(), 0))
+    return qsTr("on %1").arg(Qt.locale().toString(new Date(when), "d MMM"))
+}
+
+// "Worked yesterday for 1 h 12 min."
+function worked(snapshot) {
+    return snapshot.seconds > 0 ? qsTr("Worked %1 for %2").arg(dayAfterVerb(snapshot.when)).arg(span(snapshot.seconds)) : qsTr("Closed cleanly %1").arg(dayAfterVerb(snapshot.when))
 }
 
 // How bright a colour reads, as WCAG defines it.

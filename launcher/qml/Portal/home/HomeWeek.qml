@@ -173,6 +173,21 @@ FocusScope {
                     week.picked++
             }
 
+            // A day that was played opens under the chart.
+            function press(index) {
+                const one = week.days[index]
+                if (!one || one.seconds < 60)
+                    return
+                const from = new Date(one.day)
+                const to = new Date(one.day)
+                to.setDate(to.getDate() + 1)
+                dayPanel.show(week.dayTitle(index), from.getTime(), to.getTime(), one.seconds, chart)
+            }
+            Keys.onReturnPressed: press(week.picked)
+            Keys.onEnterPressed: press(week.picked)
+            Keys.onSpacePressed: press(week.picked)
+            Accessible.onPressAction: press(week.shown)
+
             Rectangle {
                 y: chart.floorY
                 width: parent.width
@@ -184,7 +199,7 @@ FocusScope {
                 model: week.days
 
                 Item {
-                    id: day
+                    id: dayBar
 
                     required property var modelData
                     required property int index
@@ -197,16 +212,18 @@ FocusScope {
                     width: chart.slot
                     height: chart.height
 
+                    TapHandler { onTapped: chart.press(dayBar.index) }
                     HoverHandler {
+                        cursorShape: dayBar.empty ? Qt.ArrowCursor : Qt.PointingHandCursor
                         onHoveredChanged: {
                             if (hovered)
-                                week.hovered = day.index
-                            else if (week.hovered === day.index)
+                                week.hovered = dayBar.index
+                            else if (week.hovered === dayBar.index)
                                 week.hovered = -1
                         }
                     }
 
-                    // The column under the pointer.
+                    // The dayBar under the pointer.
                     Rectangle {
                         anchors.horizontalCenter: parent.horizontalCenter
                         y: 0
@@ -214,7 +231,7 @@ FocusScope {
                         height: chart.floorY + 26
                         radius: Theme.radiusSm
                         color: Theme.raised
-                        opacity: day.marked ? 1 : 0
+                        opacity: dayBar.marked ? 1 : 0
 
                         Behavior on opacity {
                             NumberAnimation { duration: Theme.fast }
@@ -226,13 +243,13 @@ FocusScope {
                         anchors.horizontalCenter: parent.horizontalCenter
                         y: chart.floorY - height
                         width: chart.barWidth
-                        height: day.barHeight
+                        height: dayBar.barHeight
                         topLeftRadius: 4
                         topRightRadius: 4
-                        opacity: day.empty || day.today || day.marked ? 1 : 0.62
+                        opacity: dayBar.empty || dayBar.today || dayBar.marked ? 1 : 0.62
                         gradient: Gradient {
-                            GradientStop { position: 0; color: day.empty ? Theme.lineStrong : Theme.accentText }
-                            GradientStop { position: 1; color: day.empty ? Theme.lineStrong : Theme.mix(Theme.window, Theme.accent, 0.5) }
+                            GradientStop { position: 0; color: dayBar.empty ? Theme.lineStrong : Theme.accentText }
+                            GradientStop { position: 1; color: dayBar.empty ? Theme.lineStrong : Theme.mix(Theme.window, Theme.accent, 0.5) }
                         }
 
                         Behavior on height {
@@ -246,9 +263,9 @@ FocusScope {
                     Label {
                         anchors.horizontalCenter: parent.horizontalCenter
                         y: chart.floorY + 10
-                        text: day.today ? qsTr("Today") : week.dayName(day.modelData.day, Locale.ShortFormat)
+                        text: dayBar.today ? qsTr("Today") : week.dayName(dayBar.modelData.day, Locale.ShortFormat)
                         role: "meta"
-                        color: day.today ? Theme.accentText : day.marked ? Theme.text : Theme.textDim
+                        color: dayBar.today ? Theme.accentText : dayBar.marked ? Theme.text : Theme.textDim
                     }
                 }
             }
@@ -371,6 +388,12 @@ FocusScope {
             }
         }
 
+        Item { width: 1; height: dayPanel.shown ? 10 : 0 }
+        StatsDay {
+            id: dayPanel
+            objectName: "homeWeekDay"
+            width: parent.width
+        }
         Item { width: 1; height: 14 }
 
         HomeRow {

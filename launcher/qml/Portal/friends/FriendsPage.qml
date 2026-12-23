@@ -1885,9 +1885,12 @@ Item {
                                     const known = Friends.all.find(f => f.minecraftUuid === modelData.uuid || f.name.toLowerCase() === modelData.name.toLowerCase())
                                     if (known) {
                                         page.openProfile(known.userId, false)
+                                    } else if (modelData.uuid) {
+                                        // Who they are, with the button to add them there.
+                                        People.open(modelData.uuid, modelData.name)
                                     } else {
                                         addPopup.open()
-                                        addPopup.fill(modelData.name, modelData.uuid || "")
+                                        addPopup.fill(modelData.name, "")
                                     }
                                     return
                                 }

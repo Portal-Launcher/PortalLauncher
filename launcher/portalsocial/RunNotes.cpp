@@ -24,8 +24,11 @@ constexpr qint64 SettleMs = 60000;
 constexpr qint64 WorldMs = 30000;
 // A line a second for longer than anybody plays in one go.
 constexpr qint64 MostLines = 16 * 1024 * 1024;
-// Enough to say something, and all from about the same time.
-constexpr int Together = 5;
+// Fewer games than this on one side of a change, or shorter ones, say nothing about it.
+constexpr int EnoughGames = 3;
+constexpr int EnoughSeconds = 180;
+// Names of what changed that are kept with a game.
+constexpr int MostNamed = 6;
 
 int held(const QJsonValue& value, int most)
 {
@@ -43,7 +46,8 @@ QString notesPath(const QString& instanceRoot)
 QJsonObject Run::toJson() const
 {
     return { { QStringLiteral("at"), static_cast<double>(at) }, { QStringLiteral("measured"), measured }, { QStringLiteral("fps"), fps }, { QStringLiteral("lowFps"), lowFps },
-             { QStringLiteral("pauses"), pauses }, { QStringLiteral("memoryPauses"), memoryPauses }, { QStringLiteral("longestMs"), longestMs } };
+             { QStringLiteral("pauses"), pauses }, { QStringLiteral("memoryPauses"), memoryPauses }, { QStringLiteral("longestMs"), longestMs },
+             { QStringLiteral("changed"), QJsonArray::fromStringList(changed) }, { QStringLiteral("changes"), changes } };
 }
 
 bool Run::fromJson(const QJsonObject& json, Run& run)
@@ -54,6 +58,11 @@ bool Run::fromJson(const QJsonObject& json, Run& run)
         return false;
     run = Run();
     run.at = static_cast<qint64>(at);
+    for (const QJsonValue& one : json.value(QStringLiteral("changed")).toArray()) {
+        if (run.changed.size() < MostNamed && !one.toString().isEmpty())
+            run.changed.append(one.toString().left(120));
+    }
+    run.changes = std::max(static_cast<int>(run.changed.size()), held(json.value(QStringLiteral("changes")), 100000));
     run.measured = held(json.value(QStringLiteral("measured")), 7 * 24 * 3600);
     if (run.measured == 0)
         return true;
@@ -147,7 +156,11 @@ RunNotes::RunNotes(const QString& instanceRoot) : m_root(instanceRoot)
     QFile file(notesPath(m_root));
     if (!file.open(QIODevice::ReadOnly) || file.size() > 256 * 1024)
         return;
-    for (const QJsonValue& one : QJsonDocument::fromJson(file.readAll()).object().value(QStringLiteral("runs")).toArray()) {
+    const QJsonObject all = QJsonDocument::fromJson(file.readAll()).object();
+    const QJsonObject with = all.value(QStringLiteral("with")).toObject();
+    for (auto it = with.constBegin(); it != with.constEnd(); ++it)
+        m_with.insert(it.key(), it.value().toString());
+    for (const QJsonValue& one : all.value(QStringLiteral("runs")).toArray()) {
         Run run;
         if (Run::fromJson(one.toObject(), run))
             m_runs.append(run);
@@ -165,7 +178,7 @@ void RunNotes::forget(const QString& instanceRoot)
     (void)QFile::remove(framesPath(instanceRoot));
 }
 
-void RunNotes::gather(bool running)
+void RunNotes::gather(bool running, const RunWith& with)
 {
     const QString path = framesPath(m_root);
     QFile file(path);
@@ -175,8 +188,25 @@ void RunNotes::gather(bool running)
     file.close();
     Run checked;
     const bool counts = run.measured > 0 && Run::fromJson(run.toJson(), checked);
-    if (counts && std::none_of(m_runs.cbegin(), m_runs.cend(), [&](const Run& one) { return one.at == checked.at; }))
+    if (counts && std::none_of(m_runs.cbegin(), m_runs.cend(), [&](const Run& one) { return one.at == checked.at; })) {
+        if (!running) {
+            if (!with.isEmpty() && !m_with.isEmpty()) {
+                QStringList keys = with.keys() + m_with.keys();
+                keys.removeDuplicates();
+                for (const QString& key : std::as_const(keys)) {
+                    if (with.value(key) == m_with.value(key))
+                        continue;
+                    checked.changes++;
+                    if (checked.changed.size() < MostNamed)
+                        checked.changed.append(key);
+                }
+            }
+            if (!m_runs.isEmpty() && (with.isEmpty() || m_with.isEmpty()))
+                checked.changes = 1;
+            m_with = with;
+        }
         m_runs.append(checked);
+    }
     if (m_runs.size() > Kept)
         m_runs = m_runs.last(Kept);
     if (running)
@@ -185,8 +215,11 @@ void RunNotes::gather(bool running)
         QJsonArray list;
         for (const Run& one : std::as_const(m_runs))
             list.append(one.toJson());
+        QJsonObject kept;
+        for (auto it = m_with.cbegin(); it != m_with.cend(); ++it)
+            kept.insert(it.key(), it.value());
         QSaveFile notes(notesPath(m_root));
-        const QByteArray bytes = QJsonDocument(QJsonObject{ { QStringLiteral("runs"), list } }).toJson(QJsonDocument::Compact);
+        const QByteArray bytes = QJsonDocument(QJsonObject{ { QStringLiteral("runs"), list }, { QStringLiteral("with"), kept } }).toJson(QJsonDocument::Compact);
         // Not written down: the lines stay for the next time.
         if (!notes.open(QIODevice::WriteOnly) || notes.write(bytes) != bytes.size() || !notes.commit())
             return;
@@ -198,7 +231,7 @@ RunSum lastRuns(const QList<Run>& runs)
 {
     RunSum sum;
     double seconds = 0, fps = 0, low = 0;
-    for (const Run& run : runs.mid(std::max<qsizetype>(0, runs.size() - Together))) {
+    for (const Run& run : runs.mid(std::max<qsizetype>(0, runs.size() - kTogether))) {
         seconds += run.measured;
         fps += static_cast<double>(run.fps) * run.measured;
         low += static_cast<double>(run.lowFps) * run.measured;
@@ -212,6 +245,46 @@ RunSum lastRuns(const QList<Run>& runs)
     sum.fps = static_cast<int>(std::lround(fps / seconds));
     sum.lowFps = static_cast<int>(std::lround(low / seconds));
     return sum;
+}
+
+std::optional<RunShift> shiftIn(const QList<Run>& runs)
+{
+    QList<Run> games;
+    // A change of a game too short to count still happened: it goes to the next one that does.
+    QStringList names;
+    int changes = 0;
+    for (const Run& run : runs) {
+        for (const QString& name : run.changed) {
+            if (!names.contains(name) && names.size() < MostNamed)
+                names.append(name);
+        }
+        changes += run.changes;
+        if (run.measured < EnoughSeconds)
+            continue;
+        Run one = run;
+        one.changed = names;
+        one.changes = changes;
+        names.clear();
+        changes = 0;
+        games.append(one);
+    }
+    // Something was changed in a short game after all of them: nothing is known about how it runs since.
+    if (changes > 0)
+        return std::nullopt;
+    qsizetype at = games.size() - 1;
+    while (at > 0 && games.at(at).changes == 0)
+        at--;
+    qsizetype from = at - 1;
+    while (from > 0 && games.at(from).changes == 0)
+        from--;
+    if (at <= 0 || games.at(at).changed.isEmpty() || games.size() - at < EnoughGames || at - from < EnoughGames)
+        return std::nullopt;
+    const int before = lastRuns(games.mid(from, at - from)).fps;
+    const int after = lastRuns(games.mid(at)).fps;
+    // A fifth, and enough of them to be seen.
+    if (before <= 0 || after <= 0 || std::abs(after - before) * 5 < std::max(before, after) || std::abs(after - before) < 10)
+        return std::nullopt;
+    return RunShift{ games.at(at).at, before, after, games.at(at).changed, games.at(at).changes };
 }
 
 }  // namespace PortalSocial

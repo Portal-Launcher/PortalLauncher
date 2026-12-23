@@ -574,8 +574,14 @@ void Request::downloadReadyRead()
             return;
         }
     }
-#endif
+    const qint64 taken = readSome(std::numeric_limits<qint64>::max());
+    // What comes in when nothing holds it back says how fast the line is.
+    if (taken > 0 && thread() == QCoreApplication::instance()->thread() && Net::SpeedLimit::get()->inForce() == 0) {
+        Net::SpeedLimit::get()->passed(taken);
+    }
+#else
     readSome(std::numeric_limits<qint64>::max());
+#endif
 }
 
 qint64 Request::takeTurn(qint64 most)

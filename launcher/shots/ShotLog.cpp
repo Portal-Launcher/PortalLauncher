@@ -17,17 +17,16 @@ constexpr qint64 kMost = 64ll * 1024 * 1024;
 // A line longer than this says nothing we look for.
 constexpr qsizetype kLongestLine = 4096;
 
-// The time of day a line begins with, in ms: "[14:31:52]", or "[22Dec2026 14:31:52.123]" with some loaders. -1 without one.
-qint64 timeOf(QStringView who)
+}  // namespace
+
+qint64 timeOf(QStringView line)
 {
     static const QRegularExpression clock(QStringLiteral("^\\[(?:[^\\]\\s]+ )?(\\d{2}):(\\d{2}):(\\d{2})"));
-    const auto match = clock.matchView(who);
+    const auto match = clock.matchView(line);
     if (!match.hasMatch())
         return -1;
     return (match.capturedView(1).toInt() * 3600ll + match.capturedView(2).toInt() * 60ll + match.capturedView(3).toInt()) * 1000;
 }
-
-}  // namespace
 
 void LogReader::leave()
 {
@@ -141,14 +140,11 @@ QHash<QString, Place> LogReader::finish()
     return std::exchange(m_found, {});
 }
 
-QHash<QString, Place> readLog(const QString& path, bool* ok)
+bool eachLine(const QString& path, const std::function<void(const QString& line)>& each)
 {
-    if (ok)
-        *ok = false;
     QFile file(path);
     if (!file.open(QIODevice::ReadOnly))
-        return {};
-    LogReader reader;
+        return false;
     QByteArray rest;
     qint64 seen = 0;
     bool skipping = false;
@@ -158,7 +154,7 @@ QHash<QString, Place> readLog(const QString& path, bool* ok)
         qsizetype from = 0;
         for (qsizetype end; (end = rest.indexOf('\n', from)) >= 0; from = end + 1) {
             if (!skipping && end - from <= kLongestLine)
-                reader.line(QString::fromUtf8(rest.constData() + from, end - from).trimmed());
+                each(QString::fromUtf8(rest.constData() + from, end - from).trimmed());
             skipping = false;
         }
         rest.remove(0, from);
@@ -173,7 +169,7 @@ QHash<QString, Place> readLog(const QString& path, bool* ok)
         const QString error = GZip::readGzFileByBlocks(&file, take);
         // One that was cut off still says what it says up to there.
         if (!error.isEmpty() && seen == 0)
-            return {};
+            return false;
     } else {
         while (!file.atEnd()) {
             const QByteArray piece = file.read(1024 * 1024);
@@ -182,9 +178,16 @@ QHash<QString, Place> readLog(const QString& path, bool* ok)
         }
     }
     if (!skipping && !rest.isEmpty())
-        reader.line(QString::fromUtf8(rest).trimmed());
+        each(QString::fromUtf8(rest).trimmed());
+    return true;
+}
+
+QHash<QString, Place> readLog(const QString& path, bool* ok)
+{
+    LogReader reader;
+    const bool read = eachLine(path, [&reader](const QString& line) { reader.line(line); });
     if (ok)
-        *ok = true;
+        *ok = read;
     return reader.finish();
 }
 

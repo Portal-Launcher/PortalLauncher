@@ -31,6 +31,8 @@ struct GpuAdapter {
     bool software = false;
     /** Windows' own number for it, which changes with every start of the PC: to match what a process draws on. */
     quint64 luid = 0;
+    /** The driver, the way its maker writes it ("560.94" for NVIDIA). Empty when Windows does not say. */
+    QString driver;
 };
 
 class AdapterEnumerator {
@@ -38,6 +40,9 @@ class AdapterEnumerator {
     virtual ~AdapterEnumerator() = default;
     virtual QList<GpuAdapter> adapters() = 0;
 };
+
+/** Windows' number for a driver as the maker of the card writes it: 32.0.15.6094 is NVIDIA's 560.94. */
+QString driverName(quint32 vendorId, const QString& version);
 
 /** A fixed list. */
 class StaticAdapters : public AdapterEnumerator {

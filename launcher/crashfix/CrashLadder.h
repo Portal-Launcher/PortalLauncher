@@ -30,6 +30,8 @@ struct Facts {
     // would satisfy the request.
     bool dependencyMissing = false;
     bool dependencyUpdateFits = false;
+    // Portal knows what is missing and can put all of it right in one go.
+    bool canMendAll = false;
 
     // Memory the row could set: raised for a heap that ran out, lowered when Java had none of its own left.
     bool memoryCanChange = false;
@@ -39,13 +41,21 @@ struct Facts {
     // Mods switched on, for the search; a search left half way on this instance.
     int modsOn = 0;
     bool searchPaused = false;
+    // Portal starts this game with its own boost, the crash came before the title screen and nothing names a cause; and
+    // it is the first since the boost was switched on or Portal was updated.
+    bool boostOn = false;
+    bool boostIsNew = false;
     // A shared pack this player joined: the files are the owner's.
     bool member = false;
 };
 
-// Keys, best first: resume, memory, java, getJava, getDependency, updateDependency, undo, update,
+// Keys, best first: resume, memory, java, getJava, getAll, getDependency, updateDependency, noBoost, undo, update,
 // look, goBack, fix, hunt, note.
 QStringList order(const Facts& facts);
+
+// The same list after what is known from earlier crashes: a way that ended this very crash before comes first, and one
+// that was tried in vain goes to the end. It stays on offer.
+QStringList arrange(const QStringList& order, const QStringList& inVain, const QString& cure);
 
 // The heap a crash that ran out of it should get: the larger of two more gigabytes and the
 // recommendation, snapped to 512 MB and never past the ceiling. 0 when it cannot go higher.

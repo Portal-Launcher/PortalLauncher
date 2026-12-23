@@ -14,6 +14,8 @@
 #include "home/HomeSessions.h"
 #include "stats/GameStats.h"
 #include "stats/PlayHistory.h"
+#include "shots/ShotBook.h"
+#include "ui/shell/Stake.h"
 
 using namespace Portal;
 
@@ -568,6 +570,43 @@ class GameStatsTest : public QObject {
         QTemporaryDir root;
         QVERIFY(GameStats::gameNames(QDir(root.path()).filePath("nowhere/minecraft-1.21.4-client.jar"))->isEmpty());
         QVERIFY(GameStats::namesFromLang("not json").isEmpty());
+    }
+
+    // What is asked about before an instance goes: evenings and favorites, never an ordinary try-out.
+    void whatAnInstanceWouldBeMissedFor()
+    {
+        QTemporaryDir root;
+        const QDir game(QDir(root.path()).filePath("minecraft"));
+        const auto world = [&](const char* folder, double hours, const QString& who, const char* where) {
+            const QDir dir(game.filePath(QStringLiteral("saves/%1").arg(QLatin1String(folder))));
+            write(dir.filePath("level.dat"), "x");
+            QJsonObject stats;
+            stats.insert("minecraft:custom", counts({ { "minecraft:play_time", hours * 3600 * 20 } }));
+            writeJson(dir.filePath(QStringLiteral("%1/%2.json").arg(QLatin1String(where), who)), QJsonObject{ { "stats", stats }, { "DataVersion", 4000 } });
+        };
+        QVERIFY(Stake::look(root.path(), game.path()).nothing());
+        world("Tryout", 2, kMe, "stats");
+        QVERIFY(Stake::look(root.path(), game.path()).nothing());
+        QVERIFY(Stake::said({}).isEmpty());
+
+        world("Riverside", 40, kMe, "stats");
+        world("Newer", 12, kAlt, "players/stats");
+        // A friend who came along: the same evenings, not more of them.
+        world("Riverside", 30, kSomebody, "stats");
+        write(game.filePath("screenshots/a.png"), "x");
+        Shots::Book book(root.path());
+        book.load();
+        book.star({ "a.png", "gone.png" }, true);
+        QCOMPARE(book.save(), QString());
+
+        const Stake::Inside inside = Stake::look(root.path(), game.path());
+        QCOMPARE(inside.worlds.size(), 2);
+        QCOMPARE(inside.worlds.first().name, QStringLiteral("Riverside"));
+        QCOMPARE(inside.worlds.first().hours, 40);
+        QCOMPARE(inside.worlds.last().hours, 12);
+        QCOMPARE(inside.pictures, 1);
+        const QString said = Stake::said(inside);
+        QVERIFY(said.contains("Riverside") && said.contains("Newer") && !said.contains("Tryout"));
     }
 };
 

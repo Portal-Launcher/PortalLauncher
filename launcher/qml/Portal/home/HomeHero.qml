@@ -417,6 +417,16 @@ FocusScope {
             }
         }
 
+        // After an evening with others: who, and the pictures.
+        Item { width: 1; height: evening.visible ? 6 : 0 }
+        EveningLine {
+            id: evening
+            width: parent.width
+            inst: hero.instance
+            onArt: true
+            quiet: hero.launch.phase === "failed"
+        }
+
         Item { width: 1; height: 22 }
 
         Row {

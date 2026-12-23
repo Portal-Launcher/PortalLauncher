@@ -18,6 +18,7 @@ Item {
     readonly property string state_: page.state || "off"
     readonly property var rows: page.reviews || []
     readonly property int answer: page.answer || 0
+    readonly property bool narrowed: answer > 0 || (page.tag || "") !== ""
     readonly property var mine: page.mine && page.mine.id !== undefined ? page.mine : hit && Reviews.revision >= 0 ? Reviews.mine(hit) : ({})
     readonly property real span: Math.min(width - gutter * 2, 860)
     property var reported: null
@@ -71,7 +72,9 @@ Item {
 
                 ReviewSummary {
                     width: parent.width
-                    rating: tab.hit && Reviews.revision >= 0 ? Reviews.rating(tab.hit) : ({})
+                    hit: tab.hit
+                    page: tab.page
+                    onTagPicked: tag => Reviews.showTag(tag)
                 }
                 ReviewWrite {
                     visible: Reviews.available
@@ -82,7 +85,7 @@ Item {
                 }
                 Segmented {
                     objectName: "reviewFilter"
-                    visible: Reviews.available && (tab.rows.length > 1 || tab.answer > 0)
+                    visible: Reviews.available && (tab.rows.length > 1 || tab.narrowed)
                     value: tab.answer
                     options: [{ value: 0, label: qsTr("All") }, { value: 3, label: Words.answer(3).label }, { value: 1, label: Words.answer(1).label }]
                     onPicked: v => {
@@ -112,10 +115,10 @@ Item {
                         iconName: tab.state_ === "off" ? "message-square" : "wifi-off"
                         title: tab.state_ === "off" ? qsTr("Reviews are part of Portal's accounts")
                             : tab.state_ === "offline" || tab.state_ === "failed" ? qsTr("Can't load the reviews")
-                            : tab.state_ === "ready" && tab.rows.length === 0 ? (tab.answer > 0 ? qsTr("Nobody you can read said that") : qsTr("No reviews to read yet")) : ""
+                            : tab.state_ === "ready" && tab.rows.length === 0 ? (tab.narrowed ? qsTr("Nobody you can read said that") : qsTr("No reviews to read yet")) : ""
                         detail: tab.state_ === "off" ? qsTr("Sign in to read what players say and to rate what you have played. Your account is the Minecraft one you already use.")
                             : tab.state_ === "offline" || tab.state_ === "failed" ? tab.page.message || ""
-                            : tab.answer > 0 ? "" : qsTr("Words from players show up here. Yours can be the first.")
+                            : tab.narrowed ? "" : qsTr("Words from players show up here. Yours can be the first.")
 
                         Button {
                             visible: tab.state_ === "off"

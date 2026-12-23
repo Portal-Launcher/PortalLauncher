@@ -106,9 +106,6 @@ FocusScope {
         if (!isFriend)
             return ""
         const said = []
-        const met = player.met.length > 0 ? player.met[0] : null
-        if (met)
-            said.push(met.instance ? qsTr("Last played together %1, in %2.").arg(PeopleWords.dayAgo(met.last)).arg(met.instance) : qsTr("Last played together %1.").arg(PeopleWords.dayAgo(met.last)))
         if (shared.length === 1)
             said.push(qsTr("You share %1.").arg(shared[0].name))
         else if (shared.length > 1)
@@ -683,6 +680,11 @@ FocusScope {
                             width: Math.min(implicitWidth, 180)
                         }
                     }
+                }
+                ProfileTogether {
+                    visible: !page.own && count > 0
+                    width: Math.min(parent.width, 760)
+                    personId: page.personId
                 }
 
                 ProfileNotice {

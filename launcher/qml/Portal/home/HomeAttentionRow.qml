@@ -1,13 +1,9 @@
 import QtQuick
 import Portal
 import Portal.Backend
-import "../Format.js" as Format
-import "../instance/InstanceWords.js" as InstanceWords
 
-// One thing that wants a decision, with the one action that settles it.
-// item.kind: crash, crashes, invite, invites, updates (mod updates), update and
-// updatePacks (a modpack has a newer version), disk, account (Play cannot start until somebody signs in),
-// portalCrash (Portal itself closed unexpectedly last time).
+// One thing that waits for the player, as the bell has it (Notices.asking), with the one press that settles it.
+// Several alike are one row (item.type is "group", with what is inside in item.keys).
 HomeRow {
     id: row
 
@@ -15,135 +11,58 @@ HomeRow {
 
     signal acted()
 
-    readonly property string kind: item ? item.kind : ""
-    readonly property var invite: kind === "invite" ? item.invite : null
-    readonly property var instance: kind === "crash" || kind === "update" ? Library.byId(item.instanceId) : null
+    // Mod updates go in from here, all of them at once.
+    readonly property bool updates: item !== null && item.act === "update" && item.weight === "quiet" && item.fold === "updates"
+    readonly property string kind: item === null ? "" : updates ? "updates" : String(item.key).startsWith("crash") || String(item.key).startsWith("group.crash") ? "crash" : item.act
     readonly property bool working: {
-        if (kind !== "updates")
-            return (invite !== null && invite.state === "installing") || javaWorking
         const r = Updates.revision
-        return item.ids.some(id => Updates.runFor(id) !== null)
+        return updates && item.keys.some(key => Updates.runFor(key.slice("updates.".length)) !== null)
     }
-    readonly property real progress: kind === "updates" ? 0 : invite ? invite.progress : javaWorking ? Math.max(0, java.progress) : 0
+    readonly property string person: item ? String(item.person || "") : ""
+    readonly property string picture: item ? String(item.image || "") : ""
+    readonly property string iconName: item && String(item.icon || "").length > 0 ? item.icon : kind === "crash" || kind === "fix" ? "triangle-alert" : kind === "answer" ? "mail" : "arrow-up"
+    readonly property color tone: kind === "crash" ? Theme.danger : kind === "fix" ? Theme.warning : Theme.textMuted
 
-    // A crash: the same reading of it as the instance's Overview, and the same first way out (CrashLadder).
-    // The page keeps one reader per crashed instance, so a row made again does not read the files again.
-    property var health: null
-    readonly property var crash: health ? health.crash : null
-    readonly property var way: health && crash !== null && health.crashActions.length > 0 ? health.crashActions[0] : null
-    readonly property var java: way !== null && way.key === "getJava" ? health.javaFetch : ({})
-    readonly property bool javaWorking: InstanceWords.javaFetching(java)
-    readonly property bool javaFailed: java.state === "failed"
-
-    function gigabytes(bytes) {
-        return qsTr("%1 GB").arg((bytes / 1e9).toLocaleString(Qt.locale(), "f", 1))
-    }
-
-    readonly property string iconName: {
-        switch (kind) {
-        case "crash":
-        case "crashes":
-        case "portalCrash": return "triangle-alert"
-        case "invites": return "mail"
-        case "updates":
-        case "update":
-        case "updatePacks": return "arrow-up"
-        case "disk": return "hard-drive"
-        case "account": return "log-in"
-        default: return "mail"
-        }
-    }
-    readonly property color tone: kind === "crash" || kind === "crashes" || kind === "portalCrash" ? Theme.danger : kind === "disk" || kind === "account" ? Theme.warning : Theme.textMuted
-
-    readonly property string title: {
-        switch (kind) {
-        // The name leads, so a long one is cut at its own end and the red mark says what happened.
-        case "crash": return instance ? instance.name : ""
-        case "crashes": return qsTr("%1 instances crashed last time").arg(item.count)
-        case "portalCrash": return qsTr("Portal closed unexpectedly")
-        case "invite":
-            if (invite.state === "installed")
-                return qsTr("%1 is ready").arg(invite.pack)
-            if (invite.state === "failed")
-                return qsTr("%1 could not be set up").arg(invite.pack)
-            // Modrinth does not always say who sent an invite.
-            return String(invite.from || "").length > 0 ? qsTr("%1 invited you to %2").arg(invite.from).arg(invite.pack)
-                                                       : qsTr("You are invited to %1").arg(invite.pack)
-        case "invites": return qsTr("%1 pack invites waiting").arg(item.count)
-        case "updates": return item.instances === 1
-                ? qsTr("%Ln mod updates", "", item.updates)
-                : qsTr("%1 in %2 instances").arg(qsTr("%Ln updates", "", item.updates)).arg(item.instances)
-        case "update": return instance ? qsTr("%1 has a pack update").arg(instance.name) : ""
-        case "updatePacks": return qsTr("%1 packs have an update").arg(item.count)
-        case "disk": return qsTr("%1 left on %2").arg(gigabytes(item.freeBytes)).arg(item.drive)
-        case "account": return item.block.title
-        default: return ""
-        }
-    }
-    readonly property string detail: {
-        switch (kind) {
-        case "crash":
-            if (javaWorking || javaFailed)
-                return InstanceWords.javaFetchLine(java)
-            // When, and what the log says once it has been read.
-            return crash !== null && String(crash.cause || "").length > 0 ? qsTr("Crashed %1. %2").arg(Format.agoInside(item.when)).arg(crash.cause)
-                                                                         : qsTr("Crashed %1").arg(Format.agoInside(item.when))
-        case "crashes": return item.names
-        // When, and the reading of it in a few words.
-        case "portalCrash": return String(item.crash.cause || "").length > 0 ? qsTr("%1. %2").arg(Format.ago(item.when)).arg(item.crash.cause)
-                                                                           : Format.ago(item.when)
-        case "invite":
-            if (invite.state === "installing")
-                return invite.stage
-            if (invite.state === "installed")
-                return qsTr("It is in your library now.")
-            if (invite.state === "failed")
-                return invite.error.length > 0 ? invite.error : qsTr("The install stopped before it finished.")
-            // An invite can arrive before the pack has been read, so only what is known is said.
-            const known = []
-            const game = [String(invite.loader || ""), String(invite.mcVersion || "")].filter(part => part.length > 0).join(" ")
-            if (game.length > 0)
-                known.push(game)
-            if (invite.modCount > 0)
-                known.push(qsTr("%Ln mods", "", invite.modCount))
-            return known.length > 0 ? known.join(", ") : qsTr("A shared pack")
-        case "invites": return item.names
-        case "updates": return working ? qsTr("Updating now; the queue has each file") : (item.names || "")
-        case "update": return item.version ? qsTr("Version %1 is ready.").arg(item.version) : qsTr("A newer version of the pack is out.")
-        case "updatePacks": return item.names
-        case "disk":
-            // How much could be given back is only known when something measured it.
-            return item.reclaimableBytes > 0 ? qsTr("Old logs, crash reports and unused game versions take %1.").arg(gigabytes(item.reclaimableBytes))
-                                             : qsTr("Find mods and packs stored twice and make room.")
-        case "account": return item.block.detail
-        default: return ""
-        }
-    }
-    readonly property string action: {
-        switch (kind) {
-        case "crash": return javaWorking ? qsTr("Cancel") : javaFailed ? qsTr("Try again") : way !== null ? way.label : qsTr("See what went wrong")
-        case "portalCrash": return qsTr("See what happened")
-        case "crashes":
-        case "updatePacks":
-        case "invites": return qsTr("Review")
-        case "invite": return invite.state === "installed" ? qsTr("Open") : invite.state === "failed" ? qsTr("Try again") : qsTr("Join pack")
-        case "update": return qsTr("Update")
-        case "updates": return qsTr("Update all")
-        case "disk": return qsTr("Free up space")
-        case "account": return item.block.fixLabel
-        default: return ""
-        }
-    }
+    readonly property string title: item ? item.title : ""
+    readonly property string detail: working ? qsTr("Updating now; the queue has each file") : item ? String(item.detail || "") : ""
+    readonly property string action: !item ? "" : !updates ? item.button : item.keys.length > 1 ? qsTr("Update all") : qsTr("Update")
+    readonly property string other: item && item.type !== "group" ? String(item.other || "") : ""
+    // A question without a "Not now" is answered where it leads, not waved away.
+    readonly property bool canPutAway: item !== null && other.length === 0 && item.act !== "answer" && !working
+    // Which answer Enter gives; the arrows go from one to the other.
+    property bool onOther: false
+    onCurrentChanged: if (!current) onOther = false
 
     // The keyboard's press. It waits, as the button does, while the row is working.
     function press() {
-        if (button.enabled)
+        if (onOther)
+            refuse()
+        else if (button.enabled)
             row.acted()
     }
+    function refuse() {
+        Notices.refuse(item.key)
+    }
+    // Away here is away in the bell, until there is something new about it.
+    function putAway() {
+        if (other.length > 0)
+            refuse()
+        else if (canPutAway)
+            Notices.putAwayAll(item.keys)
+    }
+    function turn(event, there) {
+        event.accepted = other.length > 0 && onOther !== there
+        if (!event.accepted)
+            return
+        onOther = there
+        row.Accessible.announce(there ? other : action)
+    }
+    Keys.onRightPressed: event => turn(event, true)
+    Keys.onLeftPressed: event => turn(event, false)
 
     // Portal's own sentences are read whole, on a second line where one is not enough; names of mods and packs are
     // a list, and a list is cut.
-    readonly property bool sentence: kind === "account" || kind === "disk"
+    readonly property bool sentence: item !== null && item.type !== "group" && item.act !== "update"
     readonly property bool tall: sentence && detailText.lineCount > 1
 
     implicitHeight: tall ? 78 : 60
@@ -161,14 +80,14 @@ HomeRow {
         anchors.verticalCenter: parent.verticalCenter
         width: 36
         height: 36
-        sourceComponent: row.invite && String(row.invite.from || "").length > 0 ? face : tile
+        sourceComponent: row.person.length > 0 ? face : tile
 
         Component {
             id: face
             HomeFace {
                 size: 36
-                name: row.invite ? row.invite.from : ""
-                image: row.invite && row.invite.fromAvatar ? row.invite.fromAvatar : ""
+                name: row.person
+                image: row.picture
             }
         }
         Component {
@@ -181,9 +100,19 @@ HomeRow {
 
                 Icon {
                     anchors.centerIn: parent
+                    visible: row.picture.length === 0
                     name: row.iconName
                     size: 17
                     color: row.tone
+                }
+                Image {
+                    visible: row.picture.length > 0
+                    anchors.fill: parent
+                    anchors.margins: 4
+                    source: row.picture
+                    sourceSize: Qt.size(64, 64)
+                    fillMode: Image.PreserveAspectFit
+                    asynchronous: true
                 }
             }
         }
@@ -194,7 +123,7 @@ HomeRow {
         x: 58
         // With the list's rows all as tall as the tallest, the words stay in the middle of theirs.
         y: Math.round((row.height - 21 - detailText.height) / 2) - 2
-        width: Math.max(40, button.x - 14 - x)
+        width: Math.max(40, buttons.x - 14 - x)
         text: row.title
         role: "strong"
     }
@@ -202,7 +131,7 @@ HomeRow {
         id: detailText
         x: 58
         y: titleText.y + 21
-        width: Math.max(40, button.x - 14 - x)
+        width: Math.max(40, buttons.x - 14 - x)
         text: row.detail
         role: "small"
         tabular: true
@@ -216,28 +145,71 @@ HomeRow {
         x: 58
         anchors.bottom: parent.bottom
         anchors.bottomMargin: 3
-        width: Math.max(40, button.x - 14 - x)
+        width: Math.max(40, buttons.x - 14 - x)
         height: 3
-        indeterminate: row.javaWorking && !(row.java.progress >= 0)
-        value: row.progress
+        indeterminate: true
     }
 
-    Button {
-        id: button
-        objectName: "homeAttention-" + row.kind
+    Row {
+        id: buttons
         anchors.right: parent.right
         anchors.rightMargin: 10
         anchors.verticalCenter: parent.verticalCenter
-        size: "sm"
-        // A fix names a mod, which can be long; the words beside it keep at least half the row.
-        width: Math.min(implicitWidth, Math.round(row.width * 0.46))
-        variant: row.javaWorking ? "ghost" : "secondary"
-        text: row.action
-        busy: row.working && !row.javaWorking
-        // A Java on its way can be stopped from the row.
-        enabled: !row.working || row.javaWorking
-        focusPolicy: Qt.NoFocus
-        onClicked: row.acted()
-        Accessible.onPressAction: clicked()
+        spacing: 4
+
+        IconButton {
+            id: away
+            objectName: "homePutAway"
+            // It keeps its place, so the words beside it do not jump when the pointer comes.
+            visible: row.canPutAway
+            opacity: row.hot || row.current ? 1 : 0
+            anchors.verticalCenter: parent.verticalCenter
+            focusPolicy: Qt.NoFocus
+            extent: 28
+            iconName: "x"
+            iconSize: 13
+            tip: qsTr("Put away")
+            onClicked: row.putAway()
+
+            Behavior on opacity {
+                NumberAnimation { duration: Theme.fast }
+            }
+        }
+        Button {
+            id: otherButton
+            objectName: "homeAttentionOther"
+            visible: row.other.length > 0
+            anchors.verticalCenter: parent.verticalCenter
+            size: "sm"
+            variant: "ghost"
+            text: row.other
+            focusPolicy: Qt.NoFocus
+            Accessible.name: qsTr("%1: %2").arg(text).arg(row.title)
+            onClicked: row.refuse()
+            Accessible.onPressAction: clicked()
+
+            FocusRing {
+                visible: row.current && row.onOther
+            }
+        }
+        Button {
+            id: button
+            objectName: "homeAttention-" + row.kind
+            anchors.verticalCenter: parent.verticalCenter
+            size: "sm"
+            // A button can name a mod, which can be long; the words beside it keep at least half the row.
+            width: Math.min(implicitWidth, Math.round(row.width * 0.46))
+            text: row.action
+            busy: row.working
+            enabled: !row.working
+            focusPolicy: Qt.NoFocus
+            Accessible.name: qsTr("%1: %2").arg(text).arg(row.title)
+            onClicked: row.acted()
+            Accessible.onPressAction: clicked()
+
+            FocusRing {
+                visible: row.current && row.other.length > 0 && !row.onOther
+            }
+        }
     }
 }

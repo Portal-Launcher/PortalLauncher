@@ -63,7 +63,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * user can read, and the agent reads that file once and deletes it.
  *
  * Lines to the launcher: "hello TOKEN", "world open", "port N", "failed REASON", "allowed N", "refused N",
- * "closed", "world closed". Lines from the launcher: "open", "allow N", "close".
+ * "can", "cannot REASON", "closed", "world closed". Lines from the launcher: "could", "open", "allow N", "close".
  *
  * The reasons: "no-world", "not-opened" (the game did not open it), "not-checked" (the look at the
  * listener went wrong), "not-local" (it listened beyond this PC and was closed again), "exposed" (it
@@ -185,12 +185,56 @@ public final class World implements Runnable {
             } else {
                 wanted = true;
             }
+        } else if (line.equals("could")) {
+            String problem = wouldFail();
+            send(problem == null ? "can" : "cannot " + problem);
         } else if (line.startsWith("allow ")) {
             allow(line.substring(6).trim());
         } else if (line.equals("close")) {
             closeNow(true);
         }
         // anything else is ignored so the launcher can grow the protocol
+    }
+
+    /**
+     * Whether "open" has no chance, looked at without asking the game for anything: nothing is opened, called or
+     * changed. Null when there is nothing against it, which includes everything that can only be seen by trying.
+     */
+    private String wouldFail() {
+        Object world = server;
+        if (world == null) {
+            return "no-world";
+        }
+        if (broken != null) {
+            return broken;
+        }
+        if (port > 0) {
+            return null;
+        }
+        if (lanPort > 0) {
+            return "lan-open";
+        }
+        try {
+            Class.forName("io.netty.channel.Channel", false, world.getClass().getClassLoader());
+            return opener(world.getClass()) != null && hasListener(world.getClass()) ? null : "no-way";
+        } catch (ClassNotFoundException e) {
+            return "no-way";
+        } catch (Throwable t) {
+            // could not be looked at: the opening says what is what
+            return null;
+        }
+    }
+
+    /** Whether the world hands out something listeners() would find, going by types alone. */
+    private static boolean hasListener(Class<?> world) {
+        for (Method method : world.getMethods()) {
+            Class<?> type = method.getReturnType();
+            if (method.getParameterTypes().length == 0 && !Modifier.isStatic(method.getModifiers()) && isObject(type) && !type.isInterface()
+                    && !type.isEnum() && listens(type)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** The launcher is about to connect from this port on 127.0.0.1. Only then does the door open, and once. */

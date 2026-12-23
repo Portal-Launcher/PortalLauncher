@@ -47,6 +47,8 @@ class SettingsSyncBackend : public QObject {
     Q_PROPERTY(QString fixedSource READ fixedSource WRITE setFixedSource NOTIFY optionsChanged)
     Q_PROPERTY(QString firstSource READ firstSource NOTIFY optionsChanged)
     Q_PROPERTY(QObject* source READ source NOTIFY sourceChanged)
+    // The first copy comes from another PC of the account, and `source` is null.
+    Q_PROPERTY(bool fromOtherPc READ fromOtherPc NOTIFY optionsChanged)
 
     Q_PROPERTY(QString state READ state NOTIFY stateChanged)
     Q_PROPERTY(double progress READ progress NOTIFY progressChanged)
@@ -105,6 +107,7 @@ class SettingsSyncBackend : public QObject {
     void setFixedSource(const QString& id);
     QString firstSource() const;
     QObject* source() const;
+    bool fromOtherPc() const;
 
     QString state() const { return m_state; }
     double progress() const { return m_progress; }
@@ -136,6 +139,8 @@ class SettingsSyncBackend : public QObject {
 
     // Turns sync on. Nothing is copied yet; `pending` fills in with what a first copy from this instance would change.
     Q_INVOKABLE void enable(const QString& sourceInstanceId);
+    // The same, with what another PC of the account has (OptionsFollow) in the place of an instance.
+    Q_INVOKABLE bool enableFromAccount();
     Q_INVOKABLE void disable();
     // Looks at the files again and rebuilds `pending`.
     Q_INVOKABLE void check();
@@ -199,6 +204,7 @@ class SettingsSyncBackend : public QObject {
     // The source the page was last told about; a library change that leaves it alone says nothing.
     QPointer<QObject> m_sourceSeen;
     QSet<QString> m_ticked;  // declined changes the person ticked again, so a new look does not untick them
+    bool m_fromOtherPc = false;
     bool m_quietPartly = false;  // and some instances could not be looked at before it
     bool m_quiet = false;    // the copy is the empty first one: no list to look through, no undo to offer
 

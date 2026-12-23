@@ -120,6 +120,10 @@ class Library : public ItemSource {
     // kept with the rest of what the interface remembers.
     Q_INVOKABLE QVariant pref(const QString& key, const QVariant& fallback = QVariant()) const;
     Q_INVOKABLE void setPref(const QString& key, const QVariant& value);
+    // Portal asks one thing an evening, and nothing while a game runs. Whoever wants to ask looks here first and says when
+    // they did; the same one may go on with its question. An evening ends at five in the morning.
+    Q_INVOKABLE bool mayAsk(const QString& what) const;
+    Q_INVOKABLE void asked(const QString& what);
     Q_INVOKABLE QObject* byId(const QString& id) const;
     // The instance played most recently, or the first one when none has been played.
     Q_INVOKABLE QObject* lastPlayedItem() const;
@@ -138,7 +142,12 @@ class Library : public ItemSource {
     Q_INVOKABLE void togglePinned(QObject* instance);
     // To the recycle bin, so it can be undone. When the bin will not take it nothing
     // is deleted: `removeBlocked` asks the person, and removeForGood is the answer.
+    // One with worlds or favorite screenshots the player would miss is asked about first: `muchInside`, answered with
+    // removeSure().
     Q_INVOKABLE void remove(QObject* instance);
+    Q_INVOKABLE void removeSure(const QStringList& ids);
+    // For a window that asks anyway: `lookedInside` says what the instance holds.
+    Q_INVOKABLE void lookInside(const QString& instanceId);
     // Deletes for good. Only for after the person has been asked.
     Q_INVOKABLE void removeForGood(QObject* instance);
     // After `worldsAtStake`: the player knows what is lost with it.
@@ -214,6 +223,10 @@ class Library : public ItemSource {
     // It holds the only copy of the newest evening in these worlds friends keep going together, so nothing was done yet.
     // removeAnyway() is the answer to it.
     void worldsAtStake(const QString& instanceId, const QString& name, const QStringList& worlds, bool forGood);
+    // Nothing was done yet: `said` is what is in them, in a sentence.
+    void muchInside(const QStringList& ids, const QString& name, const QString& said);
+    // `said` is empty when there is nothing to miss.
+    void lookedInside(const QString& instanceId, const QString& said);
     // The recycle bin would not take the instance, so it is still there.
     void removeBlocked(const QString& instanceId, const QString& name);
     void removeFailed(const QString& name);
@@ -241,6 +254,7 @@ class Library : public ItemSource {
     void rebuild();
     void rowsArrived();
     void takeAway(InstanceItem* item, bool forGood, int batch = 0);
+    void askFirst(const QList<InstanceItem*>& items);
     QStringList groupOrder() const;
     void leavingDone(const Leaving& job, bool ok, const QString& trashPath, const QList<QPair<QString, QString>>& shortcuts);
     void touch();
@@ -309,6 +323,8 @@ class Library : public ItemSource {
     // the move itself runs on another thread and the list hears about it afterwards.
     QSet<QString> m_leaving;
     QSet<QString> m_sureOf;
+    // Being looked into before they go; a second press waits for the first.
+    QSet<QString> m_lookingInto;
     // While the instances come in after the window opened, the library fills in a few times a second.
     QTimer m_fillTimer;
     QVariantMap m_scriptedLaunch;

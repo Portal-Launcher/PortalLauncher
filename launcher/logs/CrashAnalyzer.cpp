@@ -11,6 +11,7 @@
 #include <iterator>
 
 #include "Version.h"
+#include "crashfix/CrashTrace.h"
 
 namespace CrashAnalyzer {
 
@@ -63,6 +64,8 @@ struct Need {
     bool refuses = false;
     // The piece of Fabric API it asked for, when that is all it named.
     QString part;
+    // The line that says so.
+    qsizetype at = -1;
 };
 
 // The versions a loader names, whichever words or brackets it puts them in.
@@ -317,7 +320,13 @@ QList<Need> needsIn(const QString& logText)
     QList<Need> needs;
     QHash<QString, QString> oldForgeHas;
     qsizetype at = 0;
+    qsizetype begun = 0;
+    const auto add = [&needs, &begun](Need need) {
+        need.at = begun;
+        addNeed(needs, need);
+    };
     while (at < whole.size()) {
+        begun = at;
         const QStringView raw = rawLine(at);
         if (std::none_of(hints.begin(), hints.end(), [raw](const QString& hint) { return raw.contains(hint); }))
             continue;
@@ -347,13 +356,13 @@ QList<Need> needsIn(const QString& logText)
             // "which is disabled for this environment" and "which can't be loaded due to other constraints"
             need.absent = rest.contains(QLatin1String("missing"));
             need.there = rest.contains(QLatin1String("disabled")) || rest.contains(QLatin1String("be loaded"));
-            addNeed(needs, need);
+            add(need);
         } else if (is(oldFabricRe)) {
             Need need;
             need.ask.requesterName = need.ask.requesterId = m.captured(1);
             need.ask.id = m.captured(2);
             need.range = m.captured(3);
-            addNeed(needs, need);
+            add(need);
         } else if (is(forgeLogRe)) {
             Need need;
             need.ask.id = m.captured(1);
@@ -361,7 +370,7 @@ QList<Need> needsIn(const QString& logText)
             need.range = m.captured(3);
             need.ask.present = versionThere(m.captured(4));
             need.absent = need.ask.present.isEmpty() && !m.captured(4).isEmpty();
-            addNeed(needs, need);
+            add(need);
         } else if (is(forgeLogClashRe)) {
             Need need;
             need.refuses = true;
@@ -370,7 +379,7 @@ QList<Need> needsIn(const QString& logText)
             need.ask.id = m.captured(2);
             need.range = m.captured(3);
             need.ask.present = versionThere(m.captured(4));
-            addNeed(needs, need);
+            add(need);
         } else if (is(featureRe)) {
             const auto java = javaFeatureRe.match(next);
             if (!java.hasMatch())
@@ -381,7 +390,7 @@ QList<Need> needsIn(const QString& logText)
             need.ask.id = QStringLiteral("java");
             need.range = java.captured(1);
             need.ask.present = java.captured(2);
-            addNeed(needs, need);
+            add(need);
         } else if (is(oldForgeRe)) {
             auto items = oldForgeItemRe.globalMatch(m.captured(4));
             while (items.hasNext()) {
@@ -393,7 +402,7 @@ QList<Need> needsIn(const QString& logText)
                 need.range = item.captured(2);
                 // Forge up to 1.11 has these words for a mod that is there and "requires mods" for one that is not.
                 need.there = m.captured(3) == QLatin1String("mod versions ");
-                addNeed(needs, need);
+                add(need);
             }
         } else if (is(oldForgeHaveRe)) {
             oldForgeHas.insert(m.captured(1).toLower(), versionThere(m.captured(2)));
@@ -402,7 +411,7 @@ QList<Need> needsIn(const QString& logText)
             need.ask.requesterName = need.ask.requesterId = m.captured(1).isEmpty() ? m.captured(3) : m.captured(1);
             need.ask.id = QStringLiteral("minecraft");
             need.ask.present = m.captured(2);
-            addNeed(needs, need);
+            add(need);
         } else if (is(providerRe)) {
             Need need;
             need.ask.requesterName = need.ask.requesterId =
@@ -414,7 +423,7 @@ QList<Need> needsIn(const QString& logText)
             need.ask.id = own ? QStringLiteral("javafmllanguage") : provider;
             need.range = m.captured(3);
             need.ask.present = versionThere(foundRe.match(next).captured(1));
-            addNeed(needs, need);
+            add(need);
         } else if (is(forgeRe) && (!m.captured(1).isEmpty() || said())) {
             // Only the loader's own message: a mod's remark about another has neither.
             Need need;
@@ -426,7 +435,7 @@ QList<Need> needsIn(const QString& logText)
             need.absent = said() && need.ask.present.isEmpty();
             // These two are only ever said about a mod that is there.
             need.there = m.captured(3) != QLatin1String("requires");
-            addNeed(needs, need);
+            add(need);
         } else if (line.contains(QLatin1String(", which is ")) || line.contains(QLatin1String(", but "))) {
             const bool wants = is(quiltNeedsRe);
             if (!wants && !is(quiltBreaksRe))
@@ -457,7 +466,7 @@ QList<Need> needsIn(const QString& logText)
             qsizetype below = at;
             for (int i = 0; i < 3 && need.there && need.ask.present.isEmpty() && below < whole.size(); ++i)
                 need.ask.present = listedRe.match(plain(rawLine(below))).captured(1);
-            addNeed(needs, need);
+            add(need);
         }
     }
     for (Need& need : needs) {
@@ -467,6 +476,45 @@ QList<Need> needsIn(const QString& logText)
         }
     }
     return needs;
+}
+
+// Notes where a finding was read, so the log can be opened at that line.
+void place(Finding& finding, const QString& text, qsizetype at)
+{
+    if (at < 0 || at >= text.size())
+        return;
+    const qsizetype start = at == 0 ? 0 : text.lastIndexOf(QLatin1Char('\n'), at - 1) + 1;
+    qsizetype end = text.indexOf(QLatin1Char('\n'), at);
+    if (end < 0)
+        end = text.size();
+    finding.at = start;
+    // A line can be as long as somebody's whole chat history; the start of it is enough to find it by.
+    finding.line = text.mid(start, std::min<qsizetype>(end - start, 400)).trimmed();
+}
+
+// The first of these that is in the text.
+qsizetype firstOf(const QString& text, const QStringList& words)
+{
+    qsizetype first = -1;
+    for (const QString& word : words) {
+        const qsizetype at = text.indexOf(word);
+        if (at >= 0 && (first < 0 || at < first))
+            first = at;
+    }
+    return first;
+}
+
+// How much a finding is worth, the best first: what the loader or Java says itself, a mod the report names, where
+// it happened, and last what fits any number of crashes. A general one never stands before one that names a mod.
+int rankOf(const Finding& f)
+{
+    if (f.kind == QLatin1String("inside"))
+        return f.namedCause ? 1 : 2;
+    if (f.kind == QLatin1String("exception"))
+        return 3;
+    if (f.kind == QLatin1String("mixin") || f.kind == QLatin1String("mismatch"))
+        return f.culprits.isEmpty() ? 3 : f.namedCause ? 0 : 1;
+    return 0;
 }
 
 // A few names in full, the rest as a number: a pack can miss dozens.
@@ -647,6 +695,11 @@ Finding clash(const QList<Need>& needs)
 
 }  // namespace
 
+bool saysWhy(const Finding& finding)
+{
+    return rankOf(finding) == 0;
+}
+
 QList<Finding> analyzeFatalError(const QString& text)
 {
     QList<Finding> findings;
@@ -708,9 +761,20 @@ bool endsInError(const QString& logText)
     return error >= 0 && error > stopped;
 }
 
-QList<Finding> analyze(const QString& logText)
+QList<Finding> analyze(const QString& logText, const QList<::Runtime::ModFile>& folder)
 {
     QList<Finding> findings;
+    const CrashTrace::Owners owners(folder);
+    const QList<CrashTrace::Trace> crash = CrashTrace::crashIn(logText);
+    // A log names mods by id; the mod's own title is what the player knows.
+    const auto called = [&owners](const QString& id) {
+        const QString file = owners.ofName(id);
+        return file.isEmpty() ? id : owners.nameOf(file);
+    };
+    const auto idOrFile = [&owners](const QString& file) {
+        const QString id = owners.idOf(file);
+        return id.isEmpty() ? file : id;
+    };
 
     // --- Out of memory -----------------------------------------------------
     if (logText.contains(QLatin1String("java.lang.OutOfMemoryError"))) {
@@ -721,8 +785,9 @@ QList<Finding> analyze(const QString& logText)
             "Java hit its memory limit and the game could not continue. Big modpacks and high render distances need "
             "more memory than the default.");
         f.suggestion = QObject::tr(
-            "Raise the maximum memory in Settings > Java > Memory (or this instance's Settings > Java). 6-8 GB is a "
-            "good range for large packs; avoid giving Java more than half your RAM.");
+            "Give the game more memory in this instance's settings. 6 to 8 GB suits large packs. Keep it under half of what "
+            "the PC has.");
+        place(f, logText, logText.lastIndexOf(QLatin1String("java.lang.OutOfMemoryError")));
         findings.append(f);
     }
 
@@ -735,6 +800,7 @@ QList<Finding> analyze(const QString& logText)
         f.title = QObject::tr("This pack needs Java 8");
         f.explanation = QObject::tr("Its loader was written for Java 8 and cannot start on a newer Java, which is what this instance used.");
         f.suggestion = QObject::tr("Run this instance on Java 8.");
+        place(f, logText, logText.indexOf(QLatin1String("java.net.URLClassLoader")));
         findings.append(f);
     }
 
@@ -754,17 +820,14 @@ QList<Finding> analyze(const QString& logText)
                     QObject::tr("Something in this instance was built for Java %1, but the instance launched with an "
                                 "older Java, so the game refused to start.")
                         .arg(needed);
-                f.suggestion = QObject::tr(
-                    "Install Java %1 (Settings > Java > Management > Download) and select it for this instance, or "
-                    "turn auto-detection back on so the launcher picks the right one.")
-                                   .arg(needed);
+                f.suggestion = QObject::tr("Run this instance on Java %1. Portal can fetch it and picks it by itself when Java is set to automatic.").arg(needed);
             } else {
                 f.explanation = QObject::tr(
                     "Something in this instance was built for a newer Java than the one it launched with, so the game "
                     "refused to start.");
-                f.suggestion = QObject::tr(
-                    "Install a newer Java (Settings > Java > Management > Download) and select it for this instance.");
+                f.suggestion = QObject::tr("Pick a newer Java for this instance in its Java settings.");
             }
+            place(f, logText, match.hasMatch() ? match.capturedStart() : logText.indexOf(QLatin1String("UnsupportedClassVersionError")));
             findings.append(f);
         }
     }
@@ -777,24 +840,31 @@ QList<Finding> analyze(const QString& logText)
             QStringLiteral("(?:MixinApplyError|MixinTransformerError|InvalidMixinException)[^\\n]{0,300}?([A-Za-z0-9_\\-]+)\\.mixins?\\.json"));
         Finding f;
         f.kind = QStringLiteral("mixin");
+        const auto addFrom = [&f, &logText](const QRegularExpressionMatch& match) {
+            if (f.at < 0)
+                place(f, logText, match.capturedStart());
+            addCulprit(f, match.captured(1));
+        };
         auto it = mixinFromModRe.globalMatch(logText);
         while (it.hasNext())
-            addCulprit(f, it.next().captured(1));
+            addFrom(it.next());
         auto configIt = mixinConfigRe.globalMatch(logText);
         while (configIt.hasNext())
-            addCulprit(f, configIt.next().captured(1));
+            addFrom(configIt.next());
         if (!f.culprits.isEmpty() || logText.contains(QLatin1String("MixinApplyError")) ||
             logText.contains(QLatin1String("MixinTransformerError"))) {
             f.title = f.culprits.isEmpty()
                           ? QObject::tr("A mod's mixin failed to apply")
-                          : QObject::tr("A mixin from %1 failed to apply").arg(f.culprits.first());
+                          : QObject::tr("A mixin from %1 failed to apply").arg(called(f.culprits.first()));
             f.explanation = QObject::tr(
                 "A mod tried to patch the game's code and the patch no longer fits, which usually means the mod is "
                 "incompatible with your Minecraft version or with another installed mod.");
             f.suggestion = f.culprits.isEmpty()
                                ? QObject::tr("Update your mods, then disable recently added ones until the crash stops.")
                                : QObject::tr("Update %1 first; if there is no update, disable it and try again.")
-                                     .arg(f.culprits.first());
+                                     .arg(called(f.culprits.first()));
+            if (f.at < 0)
+                place(f, logText, firstOf(logText, { QStringLiteral("MixinApplyError"), QStringLiteral("MixinTransformerError") }));
             findings.append(f);
         }
     }
@@ -813,18 +883,22 @@ QList<Finding> analyze(const QString& logText)
         const auto isLoader = [](const Need& n) { return !loaderName(n.ask.id).isEmpty(); };
         const auto isMod = [&](const Need& n) { return !isGame(n) && !isJava(n) && !isLoader(n); };
 
+        const auto append = [&findings, &logText](Finding f, const QList<Need>& from) {
+            place(f, logText, from.first().at);
+            findings.append(f);
+        };
         if (const auto mods = pick([&](const Need& n) { return isMod(n) && !n.refuses; }); !mods.isEmpty())
-            findings.append(missingMods(mods));
+            append(missingMods(mods), mods);
         if (const auto game = pick(isGame); !game.isEmpty())
-            findings.append(wrongGame(game));
+            append(wrongGame(game), game);
         if (const auto loader = pick(isLoader); !loader.isEmpty())
-            findings.append(wrongLoader(loader));
+            append(wrongLoader(loader), loader);
         const bool javaSaid =
             std::any_of(findings.begin(), findings.end(), [](const Finding& f) { return f.kind == QLatin1String("java"); });
         if (const auto java = pick(isJava); !java.isEmpty() && !javaSaid)
-            findings.append(wrongJava(java));
+            append(wrongJava(java), java);
         if (const auto clashes = pick([&](const Need& n) { return isMod(n) && n.refuses; }); !clashes.isEmpty())
-            findings.append(clash(clashes));
+            append(clash(clashes), clashes);
 
         // Libraries mods carry inside them, which Forge and NeoForge load once for all.
         static const QRegularExpression bundledRe(QStringLiteral(
@@ -843,6 +917,7 @@ QList<Finding> analyze(const QString& logText)
                                 ? QObject::tr("They carry it inside them, and no version suits them all.")
                                 : QObject::tr("These carry it inside them, and no version suits them all: %1.").arg(listed(f.culprits));
             f.suggestion = QObject::tr("Update these mods. If that does not help, play without one of them.");
+            place(f, logText, bundledAt);
             findings.append(f);
         }
 
@@ -855,7 +930,8 @@ QList<Finding> analyze(const QString& logText)
             f.kind = QStringLiteral("dependency");
             f.title = QObject::tr("Some mods are missing required dependencies");
             f.explanation = QObject::tr("The mod loader refused to start because one or more mods need other mods that are not installed.");
-            f.suggestion = QObject::tr("Scroll the log for the words \"requires\" or \"depends\" to see which ones.");
+            f.suggestion = QObject::tr("The log names them next to the words \"requires\" or \"depends\".");
+            place(f, logText, firstOf(logText, headings));
             findings.append(f);
         }
     }
@@ -875,8 +951,8 @@ QList<Finding> analyze(const QString& logText)
             f.explanation = QObject::tr(
                 "Two copies of one mod (usually an old version next to a new one) are in the mods folder, and the "
                 "loader refuses to pick one.");
-            f.suggestion =
-                QObject::tr("Use Find Duplicates on the Mods page to clean this up in one click.");
+            f.suggestion = QObject::tr("Keep the newer of the two and remove the other.");
+            place(f, logText, firstOf(logText, { QStringLiteral("DuplicateModsFoundException"), QStringLiteral("uplicate mod") }));
             findings.append(f);
         }
     }
@@ -897,79 +973,153 @@ QList<Finding> analyze(const QString& logText)
             "Update your graphics driver from the GPU maker's site (NVIDIA/AMD/Intel), then reboot. On laptops, also "
             "make sure Java runs on the dedicated GPU in Windows graphics settings.")
                                  : QObject::tr("Install your system's updates, which bring the graphics driver, then restart the computer.");
+        place(f, logText, firstOf(logText, { QStringLiteral("Pixel format not accelerated"), QStringLiteral("WGL: The driver does not appear"),
+                                             QStringLiteral("Failed to create display"), QStringLiteral("GLFW error 65542") }));
         findings.append(f);
     }
 
-    // --- NoSuchMethod / NoClassDef (generic version mismatch) ---------------
+    // --- One piece of code asks for another that is not there ---------------
     {
-        static const QRegularExpression missingRefRe(
-            QStringLiteral("java\\.lang\\.(?:NoSuchMethodError|NoClassDefFoundError|NoSuchFieldError): ([\\w.$/]+)"));
-        const auto match = missingRefRe.match(logText);
-        if (match.hasMatch()) {
+        // Mods try things out at the start and log it when they are not there. With a crash to read, only what it says counts.
+        CrashTrace::Missing missing = CrashTrace::missingIn(crash, owners);
+        if (!missing.found && crash.isEmpty()) {
+            static const QRegularExpression missingRefRe(
+                QStringLiteral("(java\\.lang\\.(?:NoSuchMethodError|NoClassDefFoundError|NoSuchFieldError|AbstractMethodError)): ([^\\n]{1,600})"));
+            auto it = missingRefRe.globalMatch(logText);
+            while (it.hasNext() && !missing.found) {
+                const auto match = it.next();
+                missing.what = CrashTrace::missingName(match.captured(1), match.captured(2).trimmed());
+                missing.found = !missing.what.isEmpty();
+                missing.at = match.capturedStart();
+            }
+        }
+        if (missing.found) {
             Finding f;
             f.kind = QStringLiteral("mismatch");
-            f.title = QObject::tr("Two mods (or a mod and the game) do not fit together");
-            f.explanation = QObject::tr(
-                "A mod called code that does not exist in this setup (%1). That almost always means one mod was built "
-                "against a different version of another mod, of the loader, or of Minecraft.")
-                                .arg(match.captured(1));
-            f.suggestion = QObject::tr(
-                "Update all mods to versions for this exact Minecraft and loader version. If it started after adding "
-                "or updating one mod, put that one back.");
+            const QString& asks = missing.askedByName;
+            const QString& has = missing.askedOfName;
+            if (!asks.isEmpty())
+                addCulprit(f, missing.askedBy.isEmpty() ? asks : idOrFile(missing.askedBy));
+            if (!has.isEmpty())
+                addCulprit(f, idOrFile(missing.askedOf));
+            f.culpritFile = missing.askedBy.isEmpty() ? missing.askedOf : missing.askedBy;
+            // Which of two that do not fit is the wrong one, the log cannot say.
+            f.namedCause = false;
+            if (!asks.isEmpty() && !has.isEmpty()) {
+                f.title = QObject::tr("%1 and %2 do not fit together").arg(asks, has);
+                f.explanation = QObject::tr("%1 calls something that this %2 does not have. One of the two is too old or too new for the other.").arg(asks, has);
+                f.suggestion = QObject::tr("Update both. If it started after one of them was updated, put that one back.");
+            } else if (!asks.isEmpty() && missing.ofGame) {
+                f.title = QObject::tr("%1 does not fit this Minecraft version").arg(asks);
+                f.explanation = QObject::tr("%1 calls something that this Minecraft does not have, so it was probably made for another version.").arg(asks);
+                f.suggestion = QObject::tr("Get the version of %1 made for this instance's Minecraft, or play without it.").arg(asks);
+            } else if (!asks.isEmpty() && missing.ofLoader) {
+                f.title = QObject::tr("%1 does not fit this mod loader").arg(asks);
+                f.explanation = QObject::tr("%1 calls something that this version of the mod loader does not have.").arg(asks);
+                f.suggestion = QObject::tr("Update %1, or change the loader version this instance uses.").arg(asks);
+            } else if (!asks.isEmpty()) {
+                f.title = QObject::tr("%1 needs something that is not here").arg(asks);
+                f.explanation = QObject::tr("It asked for code that no mod in this instance has (%1). It may need another mod, or another version of one that is here.").arg(missing.what);
+                f.suggestion = QObject::tr("Update %1 first. Its page on Modrinth or CurseForge lists what it needs.").arg(asks);
+            } else if (!has.isEmpty()) {
+                f.title = QObject::tr("Something does not fit this version of %1").arg(has);
+                f.explanation = QObject::tr("The game was asked for a part of %1 that this version of it does not have.").arg(has);
+                f.suggestion = QObject::tr("Update the mods that work with %1. If it started after %1 was updated, put it back.").arg(has);
+            } else {
+                f.title = QObject::tr("Two mods (or a mod and the game) do not fit together");
+                f.explanation = QObject::tr(
+                    "A mod called code that does not exist in this setup (%1). That almost always means one mod was built "
+                    "against a different version of another mod, of the loader, or of Minecraft.")
+                                    .arg(missing.what);
+                f.suggestion = QObject::tr(
+                    "Update all mods to versions for this exact Minecraft and loader version. If it started after adding "
+                    "or updating one mod, put that one back.");
+            }
+            place(f, logText, missing.at);
             findings.append(f);
         }
     }
 
-    // --- A mod that failed while the loader built it (Forge/NeoForge) --------
+    // --- A mod that failed while the loader built it -------------------------
     {
-        static const QRegularExpression failedRe(QStringLiteral("Failed to create mod instance\\. ModID: ([a-z0-9_\\-]+)"));
+        // Forge and NeoForge, then Fabric and Quilt.
+        static const QRegularExpression failedRe(QStringLiteral(
+            "(?:Failed to create mod instance\\. ModID: |Could not execute entrypoint stage '[^'\\n]*' due to errors, provided by ')([a-z0-9_\\-]+)"));
         const auto match = failedRe.match(logText);
         if (match.hasMatch() && !isPlatform(match.captured(1))) {
             Finding f;
             f.kind = QStringLiteral("mixin");
             addCulprit(f, match.captured(1));
-            f.title = QObject::tr("%1 failed while the game loaded it").arg(match.captured(1));
+            f.title = QObject::tr("%1 failed while the game loaded it").arg(called(match.captured(1)));
             f.explanation = QObject::tr("The loader could not start this mod, so it stopped the game before the title screen.");
-            f.suggestion = QObject::tr("Update %1 first; if there is no update, try without it.").arg(match.captured(1));
+            f.suggestion = QObject::tr("Update %1 first; if there is no update, try without it.").arg(called(match.captured(1)));
+            place(f, logText, match.capturedStart());
             findings.append(f);
         }
     }
 
-    // --- Where it happened, when nothing above named a mod -------------------
-    const bool named = std::any_of(findings.begin(), findings.end(), [](const Finding& f) { return !f.culprits.isEmpty(); });
-    if (!named) {
+    // --- A mod the report suspects, and where it happened --------------------
+    {
         // Forge 1.19 and later write who it suspects; the line is the mod's own name and id.
         static const QRegularExpression suspectedRe(QStringLiteral("Suspected Mods?:\\s*\\n?\\s*([^\\n(]{1,80}?) \\(([a-z0-9_\\-]+)\\)"));
         // NeoForge frames carry the mod and its jar: "at TRANSFORMER/supplementaries@4.5.20/net.meh... ~[supplementaries-....jar%23412!/".
         static const QRegularExpression frameRe(QStringLiteral("\\tat TRANSFORMER/([a-z0-9_\\-]+)@[^/\\s]+/[^\\n]*?~\\[([^\\]%!]+\\.jar)"));
-        Finding f;
-        f.kind = QStringLiteral("inside");
-        f.namedCause = false;
+        // Two names for one mod ("iris" and iris-1.8.jar) are one mod.
+        const auto fileOf = [&owners](const Finding& f) { return !f.culpritFile.isEmpty() ? f.culpritFile : f.culprits.isEmpty() ? QString() : owners.ofName(f.culprits.first()); };
+        const auto toldOf = [&](const QString& mod, const QString& file) {
+            return std::any_of(findings.cbegin(), findings.cend(), [&](const Finding& f) { return f.culprits.contains(mod) || (!file.isEmpty() && fileOf(f) == file); });
+        };
+        // When the loader or Java says why the game stopped, whose code was running at that moment says nothing.
+        const bool plain = std::any_of(findings.cbegin(), findings.cend(), [](const Finding& f) {
+            return f.kind != QLatin1String("mixin") && (f.kind != QLatin1String("mismatch") || f.namedCause);
+        });
         const auto suspected = suspectedRe.match(logText);
-        if (suspected.hasMatch() && !isPlatform(suspected.captured(2))) {
+        const bool suspects = suspected.hasMatch() && !isPlatform(suspected.captured(2));
+        if (!plain && suspects && !toldOf(suspected.captured(2), owners.ofName(suspected.captured(2)))) {
+            Finding f;
+            f.kind = QStringLiteral("inside");
             addCulprit(f, suspected.captured(2));
-            f.namedCause = true;
-        } else {
-            // Only the first trace counts: what comes later is usually the same crash told again.
+            f.title = QObject::tr("Minecraft names %1 as the cause").arg(called(suspected.captured(2)));
+            f.explanation = QObject::tr("The crash report lists it as the suspect.");
+            f.suggestion = QObject::tr("Update %1 if there is a newer version; if not, try without it.").arg(called(suspected.captured(2)));
+            place(f, logText, suspected.capturedStart(2));
+            findings.append(f);
+        }
+        CrashTrace::Place where = CrashTrace::placeOf(crash, owners);
+        const bool named = std::any_of(findings.cbegin(), findings.cend(), [](const Finding& f) { return !f.culprits.isEmpty(); });
+        if (where.mod.isEmpty() && crash.isEmpty() && !named) {
+            // Not a crash report, but lines that carry their mods: only the first error counts, what comes later is usually
+            // the same crash told again.
             const qsizetype first = logText.indexOf(QLatin1String("\tat "));
-            const QString trace = first < 0 ? QString() : logText.mid(first, 40000);
-            auto it = frameRe.globalMatch(trace);
+            auto it = frameRe.globalMatch(first < 0 ? QString() : logText.mid(first, 40000));
             while (it.hasNext()) {
                 const auto match = it.next();
                 if (isPlatform(match.captured(1)))
                     continue;
-                addCulprit(f, match.captured(1));
-                f.culpritFile = match.captured(2).trimmed();
+                const QString file = owners.ofName(match.captured(1));
+                where = { file.isEmpty() ? match.captured(2).trimmed() : file, file.isEmpty() ? match.captured(1) : owners.nameOf(file), first + match.capturedStart(1) };
                 break;
             }
         }
-        if (!f.culprits.isEmpty()) {
-            f.title = f.namedCause ? QObject::tr("Minecraft names %1 as the cause").arg(f.culprits.first())
-                                   : QObject::tr("The crash happened inside %1").arg(f.culprits.first());
-            f.explanation = f.namedCause ? QObject::tr("The crash report lists it as the suspect.")
-                                         : QObject::tr("It is the first mod in the error's trail, which is where the trouble showed, not always where it began.");
-            f.suggestion = QObject::tr("Update %1 if there is a newer version; if not, try without it.").arg(f.culprits.first());
-            findings.append(f);
+        const QString id = where.file.isEmpty() ? where.mod : owners.isEmpty() ? where.mod : idOrFile(where.file);
+        if (!plain && !where.mod.isEmpty() && !isPlatform(id) && !toldOf(id, where.file)) {
+            Finding f;
+            f.kind = QStringLiteral("inside");
+            f.namedCause = false;
+            addCulprit(f, id);
+            if (!f.culprits.isEmpty()) {
+                f.culpritFile = where.file;
+                f.title = QObject::tr("The crash happened inside %1").arg(where.mod);
+                f.explanation = QObject::tr("It is the first mod in the error's trail, which is where the trouble showed, not always where it began.");
+                f.suggestion = QObject::tr("Update %1 if there is a newer version; if not, try without it.").arg(where.mod);
+                place(f, logText, where.at);
+                findings.append(f);
+            }
+        }
+        // One lookup for all of them, so the row, the button and the note mean the same file.
+        if (!owners.isEmpty()) {
+            for (Finding& f : findings)
+                f.culpritFile = fileOf(f);
         }
     }
 
@@ -984,9 +1134,11 @@ QList<Finding> analyze(const QString& logText)
         f.explanation = match.hasMatch() ? QObject::tr("The last thing it said was: %1").arg(match.captured(1).trimmed())
                                          : QObject::tr("The log ends in an error and nothing after it.");
         f.suggestion = QObject::tr("Nothing in the log names a mod, so the way to find one is to switch mods off until it stops.");
+        place(f, logText, match.hasMatch() ? match.capturedStart(1) : at >= 0 ? at : logText.lastIndexOf(QLatin1String("/FATAL]")));
         findings.append(f);
     }
 
+    std::stable_sort(findings.begin(), findings.end(), [](const Finding& a, const Finding& b) { return rankOf(a) < rankOf(b); });
     return findings;
 }
 

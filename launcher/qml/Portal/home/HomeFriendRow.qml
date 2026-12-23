@@ -104,7 +104,7 @@ HomeRow {
         // As wide as its longest word here, so the row does not shift while the words change.
         width: Math.max(implicitWidth, row.world === "ask" ? 96 : 84)
         focusPolicy: Qt.NoFocus
-        tip: !row.friend ? "" : row.steppedOut ? qsTr("Copies the address of %1's world for Direct Connection in Multiplayer").arg(row.friend.name) : row.step === "failed" ? (Together.visit.problem || qsTr("That did not work. Try again."))
+        tip: !row.friend ? "" : row.steppedOut ? (Together.visit.listed === true ? qsTr("In Minecraft, open Multiplayer and choose %1's world").arg(row.friend.name) : qsTr("Copies the address of %1's world for Direct Connection in Multiplayer").arg(row.friend.name)) : row.step === "failed" ? (Together.visit.problem || qsTr("That did not work. Try again."))
            : row.step === "waiting" ? qsTr("%1 has been asked. They answer in their Portal.").arg(row.friend.name)
            : row.world === "open" ? qsTr("%1's world is open to friends").arg(row.friend.name)
            : row.world === "ask" ? qsTr("Asks %1 to let you into their world").arg(row.friend.name)

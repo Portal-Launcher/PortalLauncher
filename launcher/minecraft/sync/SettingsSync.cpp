@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "minecraft/sync/SettingsSync.h"
 
+#include <QCryptographicHash>
 #include <QDir>
+#include <QFile>
 #include <QFileInfo>
 
 #include <algorithm>
@@ -67,6 +69,46 @@ HarvestResult SettingsSync::startFrom(const Participant& instance)
     if (result.outcome != Outcome::Ok)
         m_store.setValues(before);
     return result;
+}
+
+bool SettingsSync::takeFrom(const QList<SharedValue>& values, bool alone, QString* error)
+{
+    if (!m_store.ready(error))
+        return false;
+    const SyncStore::Values before = m_store.values();
+    if (alone)
+        m_store.setValues({});
+    for (const SharedValue& one : values)
+        m_store.put(one.file, one.key, one.value);
+    if (m_store.save(error))
+        return true;
+    m_store.setValues(before);
+    return false;
+}
+
+bool SettingsSync::takeServers(const QList<ServersDat::Entry>& servers, const StoredValue& from, QString* error)
+{
+    if (!m_store.ready(error))
+        return false;
+    const QString path = m_store.blobPath(Files::Servers);
+    QDir().mkpath(QFileInfo(path).absolutePath());
+    const int added = ServersDat::mergeAppend(path, servers);
+    if (added <= 0) {
+        if (added < 0 && error)
+            *error = QObject::tr("The server list could not be read or written.");
+        return added == 0;
+    }
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly))
+        return false;
+    const SyncStore::Values before = m_store.values();
+    StoredValue value = from;
+    value.value = QString::fromLatin1(QCryptographicHash::hash(file.readAll(), QCryptographicHash::Sha1).toHex());
+    m_store.put(Files::Servers, WholeFileKey, value);
+    if (m_store.save(error))
+        return true;
+    m_store.setValues(before);
+    return false;
 }
 
 Plan SettingsSync::plan(const Participant& instance) const

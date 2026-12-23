@@ -23,13 +23,30 @@ T.Popup {
     property var longest: ({})
     readonly property bool reading: space.progress < 1
 
-    function show(inst, world) {
+    // It opens as the map, on where the player stood, or as what takes up the space.
+    property bool asMap: false
+    property bool finding: false
+    function show(inst, world, forSize) {
         instance = inst
+        asMap = forSize !== true
+        finding = asMap
         folder = world.folder
         worldName = world.name
         dimension = 0
-        layer = "land"
+        layer = asMap ? "land" : "size"
         open()
+        findPlayer()
+    }
+    function findPlayer() {
+        if (!finding || space.state !== "ready")
+            return
+        finding = false
+        const there = space.dimensions.findIndex(d => d.player === true)
+        if (there < 0)
+            return
+        dimension = there
+        // After the map has put itself on the land it was given.
+        Qt.callLater(() => map.goToPlayer())
     }
     function lab(c) {
         if (c.layer !== undefined) layer = c.layer
@@ -131,6 +148,7 @@ T.Popup {
         onChanged: {
             if (space.state === "ready" && sheet.dimension >= space.dimensions.length)
                 sheet.dimension = 0
+            sheet.findPlayer()
         }
     }
     onDimensionChanged: {
@@ -141,7 +159,7 @@ T.Popup {
     contentItem: Item {
         objectName: "worldSpace"
         Accessible.role: Accessible.Dialog
-        Accessible.name: qsTr("What takes up space in %1").arg(sheet.worldName)
+        Accessible.name: sheet.asMap ? qsTr("Map of %1").arg(sheet.worldName) : qsTr("What takes up space in %1").arg(sheet.worldName)
 
         Item {
             id: stage
@@ -305,6 +323,7 @@ T.Popup {
 
                 Repeater {
                     model: [
+                        { icon: "user", tip: qsTr("Where you stood last"), act: () => map.goToPlayer(), off: !map.stoodHere },
                         { icon: "house", tip: map.homeName, act: () => map.home() },
                         { icon: "maximize", tip: qsTr("All of it"), act: () => map.whole(false) },
                         { icon: "plus", tip: qsTr("Closer"), act: () => map.zoomBy(2, map.midX, map.midY) },
@@ -312,6 +331,7 @@ T.Popup {
                     ]
                     Rectangle {
                         required property var modelData
+                        visible: modelData.off !== true
                         width: 34
                         height: 34
                         radius: Theme.radius
@@ -414,6 +434,17 @@ T.Popup {
                             text: space.minecraft.length > 0 ? qsTr("Last played in Minecraft %1").arg(space.minecraft) : ""
                             role: "small"
                             color: Theme.textMuted
+                        }
+                        // Not a live map.
+                        Label {
+                            objectName: "worldMapAsOf"
+                            width: parent.width
+                            visible: space.state === "ready" && map.visible
+                            text: qsTr("The map is as of your last evening in it.")
+                            role: "small"
+                            color: Theme.textMuted
+                            wrapMode: Text.WordWrap
+                            elide: Text.ElideNone
                         }
                     }
                     IconButton {

@@ -78,6 +78,8 @@ class Accounts : public QObject {
     bool modrinthSigningIn() const { return m_modrinthTask != nullptr; }
 
     Q_INVOKABLE void setDefault(const QString& accountId);
+    // How many instances always start with this account, whichever is the default.
+    Q_INVOKABLE int instancesOf(const QString& accountId) const;
     // No default account: every start asks which one to use.
     Q_INVOKABLE void clearDefault();
     // One place up (-1) or down (1) in the list. The order is the order they are offered in.

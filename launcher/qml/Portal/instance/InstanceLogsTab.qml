@@ -31,17 +31,61 @@ FocusScope {
             out.push({
                 key: a.key,
                 icon: a.icon,
-                label: a.key === "goBack" && lastGood ? qsTr("Go back to %1").arg(InstanceWords.workingSetName(lastGood.when)) : a.label,
+                label: a.key === "goBack" && lastGood && !a.inVain ? qsTr("Go back to %1").arg(InstanceWords.workingSetName(lastGood.when)) : a.label,
                 detail: a.detail || "",
                 enabled: true
             })
         }
-        if (log.crashLine >= 0)
+        if (log.crashLine >= 0 || reportId.length > 0)
             out.push({ key: "log", icon: "scroll-text", label: out.length === 0 ? qsTr("Show in the log") : qsTr("Show it in the log"), detail: "", enabled: true })
-        else if (out.length === 0)
-            out.push({ key: "folder", icon: "folder-open", label: qsTr("Open the logs folder"), detail: "", enabled: true })
+        out.push({ key: "post", icon: "message-square", label: qsTr("Write a post about it"), detail: "", enabled: true })
+        // Something was changed since: only a game can say more, so the next way out waits under the others.
+        if (crash.waiting === true && (log.crashLine >= 0 || reportId.length > 0))
+            out.unshift(out.splice(out.findIndex(w => w.key === "log"), 1)[0])
+        if (out[0].key === "post")
+            out.unshift({ key: "folder", icon: "folder-open", label: qsTr("Open the logs folder"), detail: "", enabled: true })
         return out
     }
+    // The crash report in the list of logs, when that is where the reason stands and not in the console.
+    readonly property string reportId: {
+        if (crash === null || crash.inReport !== true)
+            return ""
+        const file = String(crash.file || "")
+        const there = log.logs.find(l => l.id.length > 0 && file.endsWith("/" + l.id))
+        return there ? there.id : ""
+    }
+    // Asked to show the reason in a file that is still being read.
+    property string causeWanted: ""
+
+    // Why the game in the log on screen stopped, line by line. The banner says the first of them already.
+    readonly property var causes: log.causes
+    readonly property bool explains: causes.length > (crash === null ? 0 : 1)
+    readonly property int causeAt: causes.findIndex(c => c.line === levelCursor)
+
+    function stepCause(delta) {
+        const n = causes.length
+        if (n === 0)
+            return
+        const next = causeAt < 0 ? 0 : (causeAt + delta + n) % n
+        levelCursor = causes[next].line
+        reveal(levelCursor)
+        causeText.Accessible.announce(causes[next].title)
+    }
+
+    // What the last good game did not say, asked for with the button beside the list of logs.
+    readonly property var news: log.news && log.news.lines ? log.news : null
+    readonly property bool compared: news !== null
+    readonly property int newsAt: compared ? news.lines.indexOf(levelCursor) : -1
+
+    function stepNews(delta) {
+        const n = compared ? news.lines.length : 0
+        if (n === 0)
+            return
+        levelCursor = news.lines[newsAt < 0 ? 0 : (newsAt + delta + n) % n]
+        reveal(levelCursor)
+        newsText.Accessible.announce(newsText.text)
+    }
+
     // The one the banner offers as its main action; the rest sit under "Other ways".
     readonly property var recommended: ways.length > 0 ? ways[0] : { key: "", icon: "", label: "", detail: "", enabled: false }
     readonly property var otherWays: ways.slice(1)
@@ -56,8 +100,18 @@ FocusScope {
             showCrash()
         else if (key === "folder")
             log.openFolder()
+        else if (key === "post")
+            showPost()
         else
             host.runCrashAction(key)
+    }
+
+    // The crash written up for others, shown before it is copied.
+    function showPost() {
+        if (crash === null)
+            return
+        postDialog.active = true
+        postDialog.item.open()
     }
 
     // The first upload to a service asks; after a yes, Upload just sends.
@@ -109,7 +163,7 @@ FocusScope {
     readonly property real numberWidth: Math.ceil(Math.max(3, String(lastNumber).length) * 7.3) + 16
 
     readonly property int toolHeight: 108
-    readonly property int barHeight: toolHeight + (crash ? banner.height + 14 : 0)
+    readonly property int barHeight: toolHeight + (crash ? banner.height + 14 : 0) + (explains ? causeRow.height : 0) + (compared ? newsRow.height : 0)
     readonly property int lineHeight: 18
 
     function toEnd() {
@@ -201,6 +255,13 @@ FocusScope {
     }
 
     function showCrash() {
+        // The console does not have the reason; the report does. It is opened, and said.
+        if (reportId.length > 0) {
+            causeWanted = reportId
+            log.selectedLog = reportId
+            App.toast("info", qsTr("The reason is in the crash report"), qsTr("It is open now. The console is the first in the list above the log."))
+            return
+        }
         if (log.crashLine >= 0) {
             levelCursor = log.crashLine
             reveal(log.crashLine)
@@ -240,6 +301,13 @@ FocusScope {
     }
     Connections {
         target: tab.log
+        function onCausesChanged() {
+            if (tab.causeWanted.length > 0 && tab.causeWanted === tab.log.selectedLog && tab.causes.length > 0) {
+                tab.causeWanted = ""
+                tab.levelCursor = -1
+                tab.stepCause(1)
+            }
+        }
         function onTrimmed(removed) {
             tab.levelCursor = -1
             if (tab.pickLast >= removed)
@@ -405,6 +473,7 @@ FocusScope {
             required property int index
 
             readonly property bool matched: tab.hitRound >= 0 && tab.log.hitCount > 0 && tab.log.isHit(index)
+            readonly property bool cause: tab.causes.length > 0 && tab.causes.some(c => c.line === index)
             readonly property bool picked: tab.pickFrom >= 0 && index >= tab.pickFirst && index <= tab.pickLast
             readonly property bool focusLine: (tab.matchCursor >= 0 && tab.hitRound >= 0 && tab.log.hitAt(tab.matchCursor) === index) || tab.levelCursor === index
 
@@ -415,6 +484,11 @@ FocusScope {
                 visible: line.picked
                 anchors.fill: parent
                 color: Theme.alpha(Theme.accent, 0.18)
+            }
+            Rectangle {
+                visible: line.cause && !line.matched && !line.focusLine
+                anchors.fill: parent
+                color: Theme.alpha(Theme.danger, 0.14)
             }
             Rectangle {
                 visible: line.matched || line.focusLine
@@ -625,18 +699,29 @@ FocusScope {
 
                 Label {
                     width: parent.width
-                    text: tab.crash ? (tab.crash.afterSeconds >= 0 ? qsTr("Crashed %1, %2 seconds after launch").arg(Format.agoInside(tab.crash.when)).arg(tab.crash.afterSeconds)
+                    text: tab.crash ? (tab.crash.afterSeconds >= 0 ? qsTr("Crashed %1, after %2").arg(Format.agoInside(tab.crash.when)).arg(InstanceWords.span(tab.crash.afterSeconds))
                                                                     : qsTr("Crashed %1").arg(Format.agoInside(tab.crash.when))) : ""
                     role: "title"
                 }
                 Label {
                     width: parent.width
                     // The advice is the main button when there is one; written out only when nothing here can do it.
-                    text: tab.crash ? [tab.crash.cause, tab.crash.suspectNote || "", tab.health.crashActions.length > 0 ? "" : tab.crash.trigger].filter(t => t.length > 0).join(" ") : ""
+                    text: tab.crash ? [tab.crash.cause, tab.crash.suspectNote || "", tab.crash.story || "", tab.health.crashActions.length > 0 ? "" : tab.crash.trigger].filter(t => t.length > 0).join(" ") : ""
                     color: Theme.textMuted
                     wrapMode: Text.WordWrap
                     elide: Text.ElideNone
                     lineHeight: 1.3
+                }
+                // What else the log says, when it leads to another mod: the first cause is the likely one, not the only one.
+                Label {
+                    objectName: "crashOthers"
+                    visible: text.length > 0
+                    width: parent.width
+                    text: tab.crash && (tab.crash.others || []).length > 0 ? qsTr("Also in the log: %1").arg(tab.crash.others.map(o => o.title).join(". ")) : ""
+                    role: "small"
+                    color: Theme.textMuted
+                    wrapMode: Text.WordWrap
+                    elide: Text.ElideNone
                 }
                 Flow {
                     width: parent.width
@@ -653,7 +738,7 @@ FocusScope {
                         Label {
                             id: suspectLabel
                             anchors.centerIn: parent
-                            text: tab.crash ? qsTr("Suspect: %1 %2").arg(tab.crash.suspect).arg(tab.crash.suspectVersion) : ""
+                            text: tab.crash ? (tab.crash.namedCause === false ? qsTr("Happened in %1 %2") : qsTr("Suspect: %1 %2")).arg(tab.crash.suspect).arg(tab.crash.suspectVersion).trim() : ""
                             role: "caption"
                             color: Theme.danger
                         }
@@ -738,11 +823,11 @@ FocusScope {
 
         Row {
             x: tab.host.gutter
-            y: bar.height - tab.toolHeight + 8
+            y: bar.height - tab.toolHeight - (tab.explains ? causeRow.height : 0) - (tab.compared ? newsRow.height : 0) + 8
             spacing: 8
             Select {
                 objectName: "instanceLogPicker"
-                width: Math.min(440, tab.width - tab.host.gutter * 2 - 50)
+                width: Math.min(440, tab.width - tab.host.gutter * 2 - 50 - (compareButton.visible ? compareButton.width + 8 : 0))
                 searchable: true
                 model: tab.log.logs.map(l => l.name)
                 // A new list puts the control on its first row, so this is asked again after one.
@@ -751,6 +836,7 @@ FocusScope {
                     return tab.log.logs.findIndex(l => l.id === tab.log.selectedLog)
                 }
                 onActivated: index => {
+                    tab.causeWanted = ""
                     tab.matchCursor = -1
                     tab.levelCursor = -1
                     tab.pick(-1, -1)
@@ -763,6 +849,134 @@ FocusScope {
                 iconName: "refresh-cw"
                 tip: qsTr("Refresh available logs")
                 onClicked: tab.log.refreshLogs()
+            }
+            Button {
+                id: compareButton
+                objectName: "logCompare"
+                anchors.verticalCenter: parent.verticalCenter
+                visible: tab.log.comparable && !tab.compared && !tab.log.reading
+                variant: "ghost"
+                size: "sm"
+                busy: tab.log.comparing
+                text: qsTr("Compare with the last good game")
+                tip: qsTr("Shows the warnings and errors that one did not have")
+                onClicked: tab.log.compare()
+            }
+        }
+
+        Item {
+            id: newsRow
+            objectName: "logNews"
+            visible: tab.compared
+            x: tab.host.gutter
+            y: bar.height - tools.height - (tab.explains ? causeRow.height : 0) - height
+            width: parent.width - tab.host.gutter * 2
+            height: 36
+
+            Label {
+                id: newsText
+                objectName: "logNewsText"
+                anchors.verticalCenter: parent.verticalCenter
+                width: parent.width - newsSteps.width - 12
+                text: {
+                    if (!tab.compared)
+                        return ""
+                    const n = tab.news.lines.length
+                    if (n === 0)
+                        return qsTr("Nothing here that the good game from %1 did not say too.").arg(tab.news.than)
+                    const all = qsTr("%Ln warnings and errors that the good game from %1 did not have", "", n).arg(tab.news.than)
+                    return tab.newsAt < 0 ? all : qsTr("%1 of %2: %3").arg(tab.newsAt + 1).arg(n).arg(all)
+                }
+                color: Theme.text
+                onTextChanged: if (tab.compared && tab.newsAt < 0) Accessible.announce(text)
+            }
+            Row {
+                id: newsSteps
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 4
+
+                IconButton {
+                    objectName: "logPreviousNew"
+                    visible: tab.compared && tab.news.lines.length > 0
+                    iconName: "chevron-up"
+                    tip: qsTr("Previous new line")
+                    onClicked: tab.stepNews(-1)
+                }
+                IconButton {
+                    objectName: "logNextNew"
+                    visible: tab.compared && tab.news.lines.length > 0
+                    iconName: "chevron-down"
+                    tip: qsTr("Next new line")
+                    onClicked: tab.stepNews(1)
+                }
+            }
+        }
+
+        // The reason, beside the lines it is read from.
+        Item {
+            id: causeRow
+            objectName: "logCauses"
+            visible: tab.explains
+            x: tab.host.gutter
+            y: bar.height - tools.height - height
+            width: parent.width - tab.host.gutter * 2
+            height: 36
+
+            Icon {
+                id: causeIcon
+                anchors.verticalCenter: parent.verticalCenter
+                name: "circle-alert"
+                size: 16
+                color: Theme.danger
+            }
+            Label {
+                id: causeText
+                objectName: "logCauseText"
+                x: 26
+                anchors.verticalCenter: parent.verticalCenter
+                width: parent.width - x - causeSteps.width - 12
+                text: {
+                    if (tab.causes.length === 0)
+                        return ""
+                    const at = Math.max(0, tab.causeAt)
+                    const title = tab.causes[at].title
+                    return tab.causes.length > 1 ? qsTr("%1 of %2: %3").arg(at + 1).arg(tab.causes.length).arg(title) : title
+                }
+                color: Theme.text
+            }
+            Row {
+                id: causeSteps
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 4
+
+                Button {
+                    objectName: "logShowCause"
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: tab.causes.length === 1 || tab.causeAt < 0
+                    variant: "ghost"
+                    size: "sm"
+                    text: qsTr("Show the line")
+                    onClicked: {
+                        tab.levelCursor = -1
+                        tab.stepCause(1)
+                    }
+                }
+                IconButton {
+                    objectName: "logPreviousCause"
+                    visible: tab.causes.length > 1 && tab.causeAt >= 0
+                    iconName: "chevron-up"
+                    tip: qsTr("Previous reason")
+                    onClicked: tab.stepCause(-1)
+                }
+                IconButton {
+                    objectName: "logNextCause"
+                    visible: tab.causes.length > 1 && tab.causeAt >= 0
+                    iconName: "chevron-down"
+                    tip: qsTr("Next reason")
+                    onClicked: tab.stepCause(1)
+                }
             }
         }
 
@@ -965,6 +1179,16 @@ FocusScope {
     }
 
     // Asked once per service: what leaves the PC, where it goes, and who can read it there.
+    Loader {
+        id: postDialog
+        active: false
+        sourceComponent: InstancePostDialog {
+            health: tab.health
+            log: tab.log
+            onUploadRequested: tab.upload()
+        }
+    }
+
     Dialog {
         id: uploadAsk
         objectName: "uploadAsk"
@@ -984,7 +1208,7 @@ FocusScope {
             text: {
                 const picked = tab.log.logs.find(l => l.id === tab.log.selectedLog)
                 const lines = qsTr("%Ln lines", "", tab.log.lines.count)
-                return picked && tab.log.selectedLog.length > 0 ? qsTr("What is sent: %1 of %2.").arg(lines).arg(picked.name) : qsTr("What is sent: %1, the log on screen.").arg(lines)
+                return picked && tab.log.selectedLog.length > 0 ? qsTr("What is sent: %1 of %2.").arg(lines).arg(picked.id) : qsTr("What is sent: %1, the log on screen.").arg(lines)
             }
             role: "small"
             color: Theme.textDim

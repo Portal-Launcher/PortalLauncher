@@ -17,7 +17,9 @@ Popover {
 
     // Why it is slow or why it failed, when that is known: said once, not on every job.
     readonly property bool lineDown: Connection.offline || Connection.troubled
-    readonly property bool lineNote: hasJobs && (lineDown ? Activity.failed + Activity.busy > 0 : Connection.limit.length > 0 && Activity.busy > 0)
+    readonly property bool lineNote: hasJobs && (lineDown ? Activity.failed + Activity.busy > 0 : (making || Connection.limit.length > 0) && Activity.busy > 0)
+    // Nobody set a speed: they go slower for the game, and can be let go until it closes.
+    readonly property bool making: Connection.makingWay && (Connection.fullSpeed || Connection.limit.length > 0)
 
     Item {
         id: line
@@ -37,7 +39,8 @@ Popover {
             x: 38
             anchors.verticalCenter: parent.verticalCenter
             width: parent.width - x - lineAct.width - 26
-            text: Connection.offline ? qsTr("No internet connection") : pop.lineDown ? qsTr("The servers do not answer") : qsTr("Held to %1").arg(Connection.limit)
+            text: Connection.offline ? qsTr("No internet connection") : pop.lineDown ? qsTr("The servers do not answer")
+                : !pop.making ? qsTr("Held to %1").arg(Connection.limit) : Connection.fullSpeed ? qsTr("Full speed this time") : qsTr("Slower while you play")
             role: "small"
             color: pop.lineDown ? Theme.text : Theme.textMuted
             elide: Text.ElideRight
@@ -50,8 +53,12 @@ Popover {
             anchors.verticalCenter: parent.verticalCenter
             size: "sm"
             variant: pop.lineDown ? "secondary" : "ghost"
-            text: pop.lineDown ? qsTr("Find out why") : qsTr("Change")
+            text: pop.lineDown ? qsTr("Find out why") : !pop.making ? qsTr("Change") : Connection.fullSpeed ? qsTr("Slow down again") : qsTr("Full speed this time")
             onClicked: {
+                if (!pop.lineDown && pop.making) {
+                    Connection.fullSpeed = !Connection.fullSpeed
+                    return
+                }
                 pop.close()
                 if (pop.lineDown)
                     Connection.check()

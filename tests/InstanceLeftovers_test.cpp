@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
+#include <QDir>
+#include <QJsonArray>
+#include <QJsonObject>
 #include <QTemporaryDir>
 #include <QTest>
 
@@ -270,6 +273,92 @@ class InstanceLeftoversTest : public QObject {
         QVERIFY(!QDir(GoodSets::rootFor(root) + "/1000").exists());
     }
 
+    void aSetThatWasPlayedLongStays()
+    {
+        const auto set = [](const char* id, int longest) {
+            GoodSets::Set one;
+            one.id = QLatin1String(id);
+            one.longest = longest;
+            return one;
+        };
+        // Newest first. The short ones make room before the proven one, however old it is.
+        QCOMPARE(GoodSets::tooMany({ set("5", 320), set("4", 400), set("3", 310), set("2", 900) }, 3), QStringList({ "3" }));
+        // Nothing but proven ones: the newest, short one gets a place of its own, and the next one takes it.
+        QVERIFY(GoodSets::tooMany({ set("5", 320), set("4", 4000), set("3", 700), set("2", 900) }, 3).isEmpty());
+        QCOMPARE(GoodSets::tooMany({ set("6", 320), set("5", 320), set("4", 4000), set("3", 700), set("2", 900) }, 3), QStringList({ "5" }));
+        QCOMPARE(GoodSets::tooMany({ set("5", 3200), set("4", 4000), set("3", 700), set("2", 900) }, 3), QStringList({ "2" }));
+        QVERIFY(GoodSets::tooMany({ set("5", 0) }, 3).isEmpty());
+    }
+
+    void whatElseChangedSinceItWorked()
+    {
+        QTemporaryDir dir;
+        const QString root = dir.path();
+        const QString game = root + "/minecraft";
+        write(game + "/mods/sodium.jar", "sodium");
+        write(game + "/options.txt", "version:3955\r\nresourcePacks:[\"vanilla\",\"fabric\"]\r\nfov:0.0\r\n");
+        write(game + "/config/iris.properties", "#This file stores configuration options for Iris\nenableShaders=false\nshaderPack=ComplementaryReimagined_r5.3.zip\n");
+        write(game + "/config/sodium-options.json", "{\"quality\":1}");
+        write(game + "/config/create/client.toml", "ponder = true");
+        write(game + "/config/session.json", "1");
+
+        GoodSets::Set set;
+        set.when = 1000;
+        set.seconds = 4320;
+        set.mods = { mod("sodium", "0.6.1", "sodium.jar") };
+        set.setup.known = true;
+        set.setup.minecraft = "1.21.1";
+        set.setup.memory = 6144;
+        set.setup.javaVersion = "21.0.4";
+        QVERIFY(GoodSets::capture(root, game + "/mods", game + "/mods/.index", set, 3, game, 1));
+        const GoodSets::Set saved = GoodSets::list(root).first();
+        QCOMPARE(saved.seconds, 4320);
+        const QString store = GoodSets::storedConfig(root, saved.id);
+        const QSet<QString> kept = PlaySetup::keptFiles(store);
+        QVERIFY(kept.contains("config/create/client.toml"));
+
+        PlaySetup::Setup now = saved.setup;
+        PlaySetup::readFiles(game, now, saved.setup);
+        QVERIFY(PlaySetup::since(saved.setup, now, kept).isEmpty());
+
+        write(game + "/options.txt", "version:3955\r\nresourcePacks:[\"vanilla\",\"fabric\",\"file/Faithful 32x.zip\"]\r\nfov:0.0\r\n");
+        write(game + "/config/iris.properties", "enableShaders=true\nshaderPack=ComplementaryReimagined_r5.3.zip\n");
+        write(game + "/config/create/client.toml", "ponder = false, and more");
+        QVERIFY(QFile::remove(game + "/config/sodium-options.json"));
+        write(game + "/config/new-mod.json", "{}");
+        now.memory = 8192;
+        now.javaVersion = "21.0.7";
+        PlaySetup::readFiles(game, now, saved.setup);
+        QHash<QString, PlaySetup::Line> lines;
+        for (const PlaySetup::Line& line : PlaySetup::since(saved.setup, now, kept))
+            lines.insert(line.key, line);
+        QCOMPARE(lines.size(), 5);
+        QCOMPARE(lines.value("memory").from, QStringLiteral("6 GB"));
+        QCOMPARE(lines.value("java").to, QStringLiteral("21.0.7"));
+        QVERIFY(!lines.value("java").back);
+        QCOMPARE(lines.value("packs").to, QStringLiteral("Faithful 32x.zip"));
+        QCOMPARE(lines.value("shaders").from, QStringLiteral("off"));
+        // Changed or gone, and nothing about a file that is new.
+        QCOMPARE(lines.value("files").files, QStringList({ "config/create/client.toml", "config/sodium-options.json" }));
+        QVERIFY(lines.value("files").back);
+
+        // The game wrote this one itself while it ran, and it went well: a change in it says nothing.
+        PlaySetup::Setup next = now;
+        next.files["config/session.json"] = { 2, 5000, "other" };
+        PlaySetup::learnRestless(next, saved.setup, 4000);
+        QVERIFY(next.restless.contains("config/session.json"));
+
+        // Only the one line is touched, and the line ends stay as they were.
+        const QByteArray options = "version:3955\r\nresourcePacks:[\"vanilla\"]\r\nfov:0.0\r\n";
+        QCOMPARE(PlaySetup::withValue(options, "resourcePacks", "[]"), QByteArray("version:3955\r\nresourcePacks:[]\r\nfov:0.0\r\n"));
+        QCOMPARE(PlaySetup::withValue(options, "shaderPack", "x"), options);
+
+        // A set somebody wrote by hand names nothing outside the game.
+        QJsonObject odd = PlaySetup::toJson(saved.setup);
+        odd.insert("files", QJsonObject{ { "config/../../../a.txt", QJsonArray{ 1, 1, "x" } }, { "mods/a.jar", QJsonArray{ 1, 1, "x" } } });
+        QVERIFY(PlaySetup::fromJson(odd).files.isEmpty());
+    }
+
     // ---- version and loader
 
     void changingVersionTouchesOnlyWhatDiffers()
@@ -408,6 +497,39 @@ class InstanceLeftoversTest : public QObject {
         };
         // Nothing timed, nothing shown.
         QCOMPARE(InstancePerformance::factsFrom({}), InstancePerformance::Facts());
+        // How the last games ran, in words: with what was changed when it got slower, and never as its cause.
+        {
+            const auto game = [](int day, int fps, int pauses, int memoryPauses, const QStringList& changed = {}) {
+                PortalSocial::Run one;
+                one.at = QDateTime(QDate(2026, 12, day), QTime(20, 0)).toMSecsSinceEpoch();
+                one.measured = 1800;
+                one.fps = fps;
+                one.lowFps = fps / 2;
+                one.pauses = pauses;
+                one.memoryPauses = memoryPauses;
+                one.longestMs = pauses > 0 ? 900 : 0;
+                one.changed = changed;
+                one.changes = static_cast<int>(changed.size());
+                return one;
+            };
+            const QList<PortalSocial::Run> games{ game(1, 120, 0, 0), game(2, 120, 0, 0), game(3, 120, 0, 0), game(4, 80, 9, 8, { QStringLiteral("mod:Distant Horizons") }), game(5, 80, 9, 8), game(6, 80, 9, 8) };
+            const QDateTime now(QDate(2026, 12, 7), QTime(12, 0));
+            InstancePerformance::Facts ran;
+            InstancePerformance::addRuns(ran, games, { { QStringLiteral("memory"), QStringLiteral("4096") } }, 4096, 32768, now);
+            QCOMPARE(ran.games, 5);
+            QCOMPARE(ran.freezes, 27);
+            QCOMPARE(ran.runs.size(), 6);
+            QVERIFY(ran.shift.startsWith(QStringLiteral("Slower since ")));
+            QVERIFY(ran.shift.contains(QStringLiteral("Distant Horizons")));
+            QCOMPARE(ran.advice.value(QStringLiteral("to")).toInt(), 6144);
+            // Another amount since: the games before say nothing about it.
+            InstancePerformance::Facts later;
+            InstancePerformance::addRuns(later, games, { { QStringLiteral("memory"), QStringLiteral("4096") } }, 6144, 32768, now);
+            QVERIFY(later.advice.isEmpty());
+            InstancePerformance::Facts none;
+            InstancePerformance::addRuns(none, {}, {}, 4096, 32768, now);
+            QCOMPARE(none, InstancePerformance::Facts());
+        }
         QCOMPARE(InstancePerformance::factsFrom({ launch(9000, false, 5) }).startupSeconds, 0);
 
         // One launch: its time, and nothing to call usual yet.

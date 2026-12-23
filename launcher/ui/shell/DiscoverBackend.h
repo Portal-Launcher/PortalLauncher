@@ -25,6 +25,7 @@
 #include "discover/DiscoverPrompts.h"
 #include "discover/DiscoverQuery.h"
 #include "discover/DiscoverStages.h"
+#include "discover/InstallsLeft.h"
 #include "modplatform/ModIndex.h"
 #include "tasks/Task.h"
 
@@ -264,6 +265,15 @@ class Discover : public QObject, public Discovery::Prompts {
     void know(const QVariantMap& hit);
     bool loadsShaders(const QString& instanceId);
     bool contentReady(const QString& instanceId);
+    // What an instance has, as last read (PlayedWith.cpp).
+    QList<Discovery::Installed> contentOf(const QString& instanceId) const;
+    // The same project on the other site, when a search has shown the two together.
+    QString twinOf(const QString& key) const { return m_hits.value(key).value(QStringLiteral("alsoId")).toString(); }
+    // For what is left over when Portal closes (QueueLeft.cpp): the installs the player asked for that are not in yet,
+    // whether a project is in an instance (without one: whether there is an instance of that pack), and one of them again.
+    QList<Discovery::InstallLeft> installsLeft() const;
+    bool hasIn(const QString& key, const QString& instanceId) const;
+    void takeUp(const Discovery::InstallLeft& one);
     // For the front page (StorefrontBackend.cpp): the Modrinth mods an instance has, by ID.
     QStringList modsOf(const QString& instanceId) const;
     // For reviews (ReviewsBackend.cpp): a project's own ID, also when it was opened by the word in its address and its
@@ -476,6 +486,8 @@ class Discover : public QObject, public Discovery::Prompts {
     void resolveSettled(const std::shared_ptr<Run>& run);
     void startFiles(const std::shared_ptr<Run>& run);
     void placeFound(const std::shared_ptr<Run>& run);
+    // What the version that is there brought, for a pack that came from another launcher; then `then`.
+    void completeRecord(const std::shared_ptr<Run>& run, std::function<void()> then);
     void runPackTask(const std::shared_ptr<Run>& run, const Resolved& resolved);
     void failJob(DiscoverJob* job, const QString& reason);
     void finishJob(DiscoverJob* job, const QString& stage);

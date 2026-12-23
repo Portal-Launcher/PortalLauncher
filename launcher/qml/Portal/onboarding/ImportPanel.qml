@@ -47,6 +47,21 @@ Item {
     readonly property var outcome: backend.importResult
     readonly property int chosen: backend.selectedCount
     readonly property bool stacked: compact || width < 640
+    // What the chosen ones bring besides their files.
+    readonly property var brings: {
+        const said = { packs: 0, seconds: 0 }
+        if (chosen === 0)
+            return said
+        for (const launcher of backend.launchers) {
+            for (const one of launcher.instances) {
+                if (!one.selected)
+                    continue
+                said.packs += one.pack ? 1 : 0
+                said.seconds += one.playedSeconds
+            }
+        }
+        return said
+    }
     readonly property var rows: {
         const out = []
         for (const l of backend.launchers) {
@@ -695,6 +710,35 @@ Item {
                     text: (panel.chosen > 0 ? qsTr("Takes about %1 here.").arg(Units.bytes(panel.backend.copyBytes)) + " " : "")
                         + (panel.backend.linkShared ? qsTr("Worlds and settings are copied. Mods, resource packs and shader packs on the same drive are linked to the files already there, so they are not stored twice.")
                                                     : qsTr("Everything is copied: worlds, settings, mods and packs."))
+                    role: "small"
+                    color: Theme.textMuted
+                    wrapMode: Text.WordWrap
+                    elide: Text.ElideNone
+                    lineHeight: 1.3
+                }
+            }
+            Row {
+                visible: panel.phase !== "done" && (panel.brings.packs > 0 || panel.brings.seconds >= 3600)
+                width: parent.width
+                spacing: 10
+
+                Icon {
+                    y: 2
+                    name: "package"
+                    size: 15
+                    color: Theme.textDim
+                }
+                Label {
+                    objectName: "importBrings"
+                    width: parent.width - 25
+                    text: {
+                        const said = []
+                        if (panel.brings.packs > 0)
+                            said.push(qsTr("%Ln of them are modpacks. Portal offers their updates from now on.", "", panel.brings.packs))
+                        if (panel.brings.seconds >= 3600)
+                            said.push(qsTr("The %1 you played in them count here too.").arg(Format.hours(panel.brings.seconds)))
+                        return said.join(" ")
+                    }
                     role: "small"
                     color: Theme.textMuted
                     wrapMode: Text.WordWrap

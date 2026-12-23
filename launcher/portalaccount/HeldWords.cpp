@@ -51,6 +51,12 @@ QString listName(const QString& key)
         return tr("notes about friends");
     if (key == QLatin1String("packs"))
         return tr("instances");
+    if (key == QLatin1String("options"))
+        return tr("keys, sound, language and chat of Minecraft");
+    if (key == QLatin1String("servers"))
+        return tr("your server list");
+    if (key == QLatin1String("wardrobe"))
+        return tr("skins and outfits");
     if (key == QLatin1String("hosting"))
         return tr("hosting");
     // One a newer Portal keeps: named as the service names it, never left out.
@@ -85,7 +91,7 @@ QVariantList heldWords(const QJsonObject& me, const QJsonObject& friends, const 
     QStringList lists;
     for (const auto& doc : sync.value(QStringLiteral("documents")).toArray())
         lists.append(listName(doc.toObject().value(QStringLiteral("key")).toString()));
-    QString kept = joined({ joined(lists), several(number(sync.value(QStringLiteral("files")).toObject(), "files"), tr("1 config file"), tr("%1 config files")) });
+    QString kept = joined({ joined(lists), several(number(sync.value(QStringLiteral("files")).toObject(), "files"), tr("1 small file"), tr("%1 small files")) });
     if (!kept.isEmpty())
         kept[0] = kept.at(0).toUpper();
     add(tr("Kept for your other PCs"), kept);

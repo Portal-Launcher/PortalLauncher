@@ -151,39 +151,6 @@ void emptyFolder(const QString& path, const QStringList& keep = {})
 
 // Instances this page asked the library to remove, until the library says they have gone (or were refused).
 constexpr const char* kBinning = "portalBinning";
-// Archives and restores under way, by instance or archive id, against their line on the activity list.
-constexpr const char* kLedger = "portalLedger";
-
-void ledgerAdd(QObject* owner, const QString& id, const QString& title, Activity::Hooks hooks)
-{
-    Activity* activity = Activity::current();
-    if (!activity)
-        return;
-    QVariantMap jobs = owner->property(kLedger).toMap();
-    jobs.insert(id, activity->add(QStringLiteral("archive"), title, {}, std::move(hooks)));
-    owner->setProperty(kLedger, jobs);
-}
-
-void ledgerProgress(QObject* owner, const QString& id, double progress)
-{
-    if (Activity* activity = Activity::current())
-        activity->setProgress(owner->property(kLedger).toMap().value(id).toString(), progress);
-}
-
-// Done when reason is empty.
-void ledgerEnd(QObject* owner, const QString& id, const QString& reason = {})
-{
-    QVariantMap jobs = owner->property(kLedger).toMap();
-    const QString job = jobs.take(id).toString();
-    owner->setProperty(kLedger, jobs);
-    Activity* activity = Activity::current();
-    if (!activity || job.isEmpty())
-        return;
-    if (reason.isEmpty())
-        activity->succeed(job);
-    else
-        activity->fail(job, reason);
-}
 
 QUrl iconUrl(const QString& key)
 {
@@ -196,8 +163,11 @@ QUrl iconUrl(const QString& key)
 
 }  // namespace
 
+Storage* Storage::s_active = nullptr;
+
 Storage::Storage(App* app, Library* library, QObject* parent) : QObject(parent), m_app(app), m_library(library)
 {
+    s_active = this;
     m_cancel = std::make_shared<std::atomic_bool>(false);
     m_rebuildTimer.setSingleShot(true);
     m_rebuildTimer.setInterval(150);
@@ -221,6 +191,7 @@ Storage::Storage(App* app, Library* library, QObject* parent) : QObject(parent),
         entry.root = asked.value(QStringLiteral("root")).toString();
         m_recycled.append(entry);
         m_sizes.remove(id);
+        m_binned += entry.bytes;
         scheduleRebuild();
         emit movedToRecycleBin(entry.id, entry.name, entry.bytes);
     });
@@ -230,8 +201,31 @@ Storage::Storage(App* app, Library* library, QObject* parent) : QObject(parent),
         binning.remove(id);
         setProperty(kBinning, binning);
     });
+    // The player is asked first. Whatever they answer, the library says the rest itself.
+    const auto letGo = [this](const QStringList& ids) {
+        QVariantMap binning = property(kBinning).toMap();
+        for (const QString& id : ids)
+            binning.remove(id);
+        setProperty(kBinning, binning);
+    };
+    connect(m_library, &Library::muchInside, this, [letGo](const QStringList& ids) { letGo(ids); });
+    connect(m_library, &Library::worldsAtStake, this, [letGo](const QString& id) { letGo({ id }); });
     reloadArchives();
     rebuildRows();
+    // Not at once: a start has better things to do than to look for mods that were missing yesterday as well.
+    m_missingTimer.setSingleShot(true);
+    m_missingTimer.setInterval(30 * 1000);
+    connect(&m_missingTimer, &QTimer::timeout, this, &Storage::lookForMissing);
+    connect(m_library, &Library::loadedChanged, &m_missingTimer, qOverload<>(&QTimer::start));
+    if (m_library->loaded())
+        m_missingTimer.start();
+    connect(Net::Online::get(), &Net::Online::cameBack, this, [this] {
+        for (const QString& id : m_missing.keys())
+            searchMissing(id, true);
+        waysChanged();
+    });
+    // Nothing is put into the folder of an instance that is going.
+    connect(m_library, &Library::leaving, this, &Storage::stopFetch);
 
     // The shared mod store looks after itself from the start, whether or not this page is ever opened.
     m_keeper = new StoreKeeper(APPLICATION->instances(), this);
@@ -255,6 +249,10 @@ Storage::Storage(App* app, Library* library, QObject* parent) : QObject(parent),
         measureKept();
     });
     connect(m_keeper, &StoreKeeper::deleteMeasured, this, &Storage::deleteMeasured);
+    connect(m_keeper, &StoreKeeper::deleteMeasured, this, [this](const QString& id, double frees) {
+        for (const auto& waiting : m_waitingForCost.take(id))
+            waiting(static_cast<qint64>(frees));
+    });
     // From the start, because the bell still has what an earlier Portal said.
     connect(NoticeCentre::get(), &NoticeCentre::acted, this, [this](const QString& action, const QString&) {
         if (action == QLatin1String("keptFiles"))
@@ -272,6 +270,9 @@ Storage::Storage(App* app, Library* library, QObject* parent) : QObject(parent),
 
 Storage::~Storage()
 {
+    if (s_active == this)
+        s_active = nullptr;
+    dropPlan();
     // The workers only hold plain values, a shared stop flag and a guarded pointer, so they are told to
     // stop and not waited for: waiting here held the window on screen for seconds after it was closed.
     // An archive being written is a job the window asks about before it closes (Activity).
@@ -314,8 +315,10 @@ double Storage::instancesBytes() const
 double Storage::archivesBytes() const
 {
     double total = 0;
-    for (const auto& info : m_archives)
-        total += static_cast<double>(info.bytes);
+    for (const auto& info : m_archives) {
+        if (!info.away)
+            total += static_cast<double>(info.bytes);
+    }
     return total;
 }
 
@@ -436,6 +439,7 @@ void Storage::rebuildRows()
     m_longestIdle = longest;
     emit instancesChanged();
     emit measured();
+    waysChanged();
 }
 
 // ---- Measuring
@@ -570,6 +574,7 @@ void Storage::take(int scanId, const Found& found)
         m_backupCount = found.count;
     }
     emit measured();
+    waysChanged();
 }
 
 void Storage::finishScan()
@@ -582,6 +587,8 @@ void Storage::finishScan()
     emit scanningChanged();
     if (m_scanAgain)
         rescan();
+    else if (m_wantsRoom)
+        measureNextStale();
 }
 
 // Measures the caches again, after something cleared them.
@@ -605,6 +612,7 @@ void Storage::measureCaches()
                 self->m_metadata = metadata;
                 self->m_logs = logs;
                 emit self->measured();
+                self->waysChanged();
             },
             Qt::QueuedConnection);
     });
@@ -816,24 +824,6 @@ void Storage::measureDelete(const QString& instanceId)
 
 // ---- Archives
 
-void Storage::reloadArchives()
-{
-    m_archives = PortalSettings::listArchives(PortalSettings::archiveFolder(APPLICATION->dataRoot()), APPLICATION->instances()->primaryDir());
-    // A restore that was cut off leaves gigabytes nobody would find.
-    QSet<QString> folders;
-    for (const auto& info : std::as_const(m_archives))
-        folders.insert(info.instancesDir);
-    folders.remove(QString());
-    if (!folders.isEmpty()) {
-        (void)QtConcurrent::run([folders] {
-            for (const QString& folder : folders)
-                MMCZip::Staging::settle(folder);
-        });
-    }
-    emit archivesChanged();
-    emit measured();
-}
-
 QVariantList Storage::archives() const
 {
     QVariantList list;
@@ -846,6 +836,9 @@ QVariantList Storage::archives() const
                                  { "bytes", static_cast<double>(info.bytes) },
                                  { "originalBytes", static_cast<double>(info.originalBytes) },
                                  { "archivedAt", static_cast<double>(info.archivedAtMs) },
+                                 { "elsewhere", static_cast<int>(info.elsewhere.size()) },
+                                 { "away", info.away },
+                                 { "drive", OnWindows ? info.zipPath.section(QLatin1Char('/'), 0, 0) : QFileInfo(info.zipPath).absolutePath() },
                                  { "path", QDir::toNativeSeparators(info.zipPath) } });
     }
     return list;
@@ -857,222 +850,14 @@ bool Storage::isArchive(const QString& id) const
            std::any_of(m_recycled.begin(), m_recycled.end(), [&id](const Recycled& entry) { return entry.archive && entry.id == id; });
 }
 
-void Storage::setWorking(const QString& id, double progress)
-{
-    m_working.insert(id, progress);
-    ledgerProgress(this, id, progress > 0 ? progress : -1);
-    emit workingChanged();
-}
-
-void Storage::finishWork(const QString& id)
-{
-    m_working.remove(id);
-    emit workingChanged();
-}
-
-void Storage::archive(const QString& instanceId)
-{
-    if (m_working.contains(instanceId))
-        return;
-    InstanceItem* item = m_library->itemFor(instanceId);
-    if (!item || !item->instance())
-        return;
-    if (item->running() || item->launching()) {
-        m_app->toast(QStringLiteral("info"), tr("Close the game first"), tr("An instance that is running cannot be archived."));
-        return;
-    }
-    const QString root = item->instance()->instanceRoot();
-    if (FolderSwap::beingRead(root)) {
-        m_app->toast(QStringLiteral("info"), tr("%1 was not archived").arg(item->name()), tr("It is being copied or exported right now. Try again when that is done."));
-        return;
-    }
-    // The files are read one after the other. A game started meanwhile would leave a world that is half old and half new.
-    if (!FolderSwap::claim(root, tr("It is being archived right now. Stop that first to play it."))) {
-        m_app->toast(QStringLiteral("info"), tr("%1 was not archived").arg(item->name()), FolderSwap::settle(root));
-        return;
-    }
-    PortalSettings::ArchiveInfo info;
-    const QString folder = PortalSettings::archiveFolder(APPLICATION->dataRoot());
-    const QDateTime now = QDateTime::currentDateTime();
-    info.archiveId = PortalSettings::newArchiveId(folder, instanceId, now);
-    info.name = item->name();
-    info.iconKey = item->iconKey();
-    info.loader = item->loader();
-    info.mcVersion = item->mcVersion();
-    info.group = item->group();
-    info.folderName = QFileInfo(root).fileName();
-    info.instancesDir = QFileInfo(root).absolutePath();
-    info.archivedAtMs = now.toMSecsSinceEpoch();
-    info.zipPath = PortalSettings::zipPathFor(folder, info.archiveId);
-    setWorking(instanceId, 0);
-
-    // Its own flag, so stopping this archive leaves the rest of the page's work alone. Closing the
-    // window stops it too, and the window waits for that before it goes.
-    const auto cancel = std::make_shared<std::atomic_bool>(false);
-    const auto pageGone = m_cancel;
-    const QPointer<Storage> self(this);
-    Activity::Hooks hooks;
-    hooks.cancel = [cancel] { cancel->store(true); };
-    hooks.retry = [self, instanceId] {
-        if (self)
-            self->archive(instanceId);
-    };
-    ledgerAdd(this, instanceId, tr("Archiving %1").arg(info.name), std::move(hooks));
-    connect(this, &QObject::destroyed, qApp, [cancel] { cancel->store(true); });
-    (void)QtConcurrent::run([self, info, root, instanceId, cancel, pageGone]() mutable {
-        if (pageGone->load())
-            cancel->store(true);
-        QString error;
-        qint64 total = 0;
-        QElapsedTimer since;
-        since.start();
-        bool ok = PortalSettings::writeArchive(
-            root, info.zipPath,
-            [self, instanceId, &total, &since](qint64 done, qint64 all) {
-                total = all;
-                // A few times a second is plenty for a progress bar.
-                if (since.elapsed() < 120)
-                    return;
-                since.restart();
-                const double fraction = all > 0 ? static_cast<double>(done) / static_cast<double>(all) : 0;
-                QMetaObject::invokeMethod(
-                    qApp,
-                    [self, instanceId, fraction] {
-                        if (self && self->m_working.contains(instanceId))
-                            self->setWorking(instanceId, fraction);
-                    },
-                    Qt::QueuedConnection);
-            },
-            cancel.get(), &error);
-        // The instance only leaves once its archive is safe, with the description that brings it back.
-        if (ok) {
-            info.originalBytes = total;
-            info.bytes = QFileInfo(info.zipPath).size();
-            ok = !cancel->load() && PortalSettings::saveInfo(info, &error);
-        }
-        // Straight to the recycle bin, not through the library's own undo: taking an archive back
-        // is Restore, and the library's undo must keep meaning the instance removed last.
-        // Whatever the bin says: once the instance is not there anymore, the archive is what is left of it.
-        if (ok && (cancel->load() || (!Bin::toBin(root, nullptr) && QFileInfo::exists(root + QStringLiteral("/instance.cfg"))))) {
-            ok = false;
-            error = (OnWindows ? tr("The instance could not be moved to the recycle bin, so nothing was changed.") : tr("The instance could not be moved to the trash, so nothing was changed."));
-        }
-        // Stopped or broken half way: no part of an archive is left behind, even with the page gone.
-        if (!ok) {
-            for (const QString& path : PortalSettings::filesOfArchive(info))
-                QFile::remove(path);
-        }
-        // An empty reason is how a stop is told apart from a failure.
-        if (!ok && cancel->load())
-            error.clear();
-        QMetaObject::invokeMethod(
-            qApp,
-            [self, info, root, ok, error, instanceId] {
-                FolderSwap::release(root);
-                if (ok)
-                    Care::Housekeeper::forget(root);
-                if (auto* sync = Sync::Service::instance(); ok && sync)
-                    sync->forget(instanceId);
-                if (self)
-                    self->finishArchive(instanceId, info, root, ok, error);
-            },
-            Qt::QueuedConnection);
-    });
-}
-
-// Back on the GUI thread with the archive made and the instance gone, or neither.
-void Storage::finishArchive(const QString& instanceId, const PortalSettings::ArchiveInfo& info, const QString& root, bool ok, const QString& error)
-{
-    if (!ok) {
-        // Stopped from the activity list or by closing: nothing to report, the instance is as it was.
-        if (error.isEmpty()) {
-            finishWork(instanceId);
-            QVariantMap jobs = property(kLedger).toMap();
-            const QString job = jobs.take(instanceId).toString();
-            setProperty(kLedger, jobs);
-            if (Activity* activity = Activity::current())
-                activity->drop(job);
-            return;
-        }
-        finishWork(instanceId);
-        ledgerEnd(this, instanceId, error);
-        m_app->toast(QStringLiteral("error"), tr("%1 was not archived").arg(info.name), error);
-        return;
-    }
-    m_sizes.remove(instanceId);
-    // The launcher watches its folders, but asking makes it certain and quick.
-    APPLICATION->instances()->loadList();
-    reloadArchives();
-    finishWork(instanceId);
-    ledgerEnd(this, instanceId);
-    scheduleRebuild();
-    emit archived(instanceId, info.name, static_cast<double>(std::max<qint64>(0, info.originalBytes - info.bytes)));
-}
-
-void Storage::restore(const QString& asked)
-{
-    auto at = std::find_if(m_archives.begin(), m_archives.end(), [&asked](const auto& info) { return info.archiveId == asked; });
-    // The page's Undo names an archive by "ar-" and the instance id; archives are dated now, and the
-    // newest of that instance is the one just made (the list is newest first).
-    if (at == m_archives.end())
-        at = std::find_if(m_archives.begin(), m_archives.end(), [&asked](const auto& info) { return PortalSettings::isArchiveOf(info.archiveId, asked); });
-    if (at == m_archives.end() || m_working.contains(at->archiveId))
-        return;
-    const PortalSettings::ArchiveInfo info = *at;
-    const QString archiveId = info.archiveId;
-    // Unpacking has no steps to count, so the bar only says that it is busy.
-    setWorking(archiveId, 0);
-    const QPointer<Storage> self(this);
-    // Unpacking half way and stopping would leave half an instance, so a restore is waited for, not stopped.
-    Activity::Hooks hooks;
-    hooks.retry = [self, archiveId] {
-        if (self)
-            self->restore(archiveId);
-    };
-    ledgerAdd(this, archiveId, tr("Restoring %1").arg(info.name), std::move(hooks));
-    (void)QtConcurrent::run([self, info, archiveId] {
-        QString error;
-        const bool ok = PortalSettings::restoreArchive(info, &error);
-        // Unpacked and checked, the archive has done its work. The recycle bin keeps it a while longer.
-        if (ok) {
-            for (const QString& path : PortalSettings::filesOfArchive(info)) {
-                if (!Bin::toBin(path))
-                    QFile::remove(path);
-            }
-        }
-        QMetaObject::invokeMethod(
-            qApp,
-            [self, info, archiveId, ok, error] {
-                if (!self)
-                    return;
-                self->finishWork(archiveId);
-                ledgerEnd(self, archiveId, ok ? QString() : (error.isEmpty() ? tr("It did not finish.") : error));
-                if (!ok) {
-                    self->m_app->toast(QStringLiteral("error"), tr("%1 was not restored").arg(info.name), error);
-                    return;
-                }
-                APPLICATION->instances()->loadList();
-                // The group it was in is still written down under its folder name, unless it was the only one in it.
-                if (!info.group.isEmpty() && APPLICATION->instances()->getInstanceById(info.folderName))
-                    APPLICATION->instances()->setInstanceGroup(info.folderName, info.group);
-                self->reloadArchives();
-                self->scheduleRebuild();
-                emit self->restored(info.name);
-                // The instance is back on disk and has no size yet.
-                if (self->m_everScanned)
-                    self->rescan();
-            },
-            Qt::QueuedConnection);
-    });
-}
-
 // ---- Recycle bin
 
 void Storage::moveToRecycleBin(const QString& id)
 {
     const auto at = std::find_if(m_archives.begin(), m_archives.end(), [&id](const auto& info) { return info.archiveId == id; });
     if (at != m_archives.end()) {
-        if (m_working.contains(id))
+        // The description alone must not go: without it nobody finds the file again when the drive is back.
+        if (m_working.contains(id) || at->away)
             return;
         Recycled entry;
         entry.id = id;
@@ -1082,19 +867,26 @@ void Storage::moveToRecycleBin(const QString& id)
         entry.info = *at;
         const QStringList original = PortalSettings::filesOfArchive(*at);
         for (const QString& path : original) {
+            // A zip can be there without its description.
+            if (path != at->zipPath && !QFileInfo::exists(path)) {
+                entry.trashed.append(QString());
+                continue;
+            }
             QString where;
             if (!Bin::toBin(path, &where)) {
                 // Put back what already went, so an archive is never left without its description.
-                for (int i = 0; i < entry.trashed.size(); i++)
-                    FS::move(entry.trashed.at(i), original.at(i));
+                for (int i = 0; i < entry.trashed.size(); i++) {
+                    if (!entry.trashed.at(i).isEmpty())
+                        FS::move(entry.trashed.at(i), original.at(i));
+                }
                 m_app->toast(QStringLiteral("warning"), tr("%1 was not moved").arg(at->name), (OnWindows ? tr("The recycle bin would not take it.") : tr("The trash would not take it.")));
                 return;
             }
             entry.trashed.append(where);
         }
         m_recycled.append(entry);
-        reloadArchives();
-        emit movedToRecycleBin(id, entry.name, entry.bytes);
+        m_binned += entry.bytes;
+        reloadArchives([this, id, entry] { emit movedToRecycleBin(id, entry.name, entry.bytes); });
         return;
     }
 
@@ -1132,7 +924,7 @@ void Storage::undoMove(const QString& id)
         const QStringList original = PortalSettings::filesOfArchive(entry.info);
         bool back = true;
         for (int i = 0; i < entry.trashed.size() && i < original.size(); i++)
-            back = FS::move(entry.trashed.at(i), original.at(i)) && back;
+            back = (entry.trashed.at(i).isEmpty() || FS::move(entry.trashed.at(i), original.at(i))) && back;
         reloadArchives();
         if (!back) {
             m_app->toast(QStringLiteral("warning"), tr("%1 could not be taken back").arg(entry.name), (OnWindows ? tr("Look for it in the recycle bin.") : tr("Look for it in the trash.")));
@@ -1145,6 +937,8 @@ void Storage::undoMove(const QString& id)
         if (!back && !QDir(entry.root).exists())
             return;
     }
+    m_binned = std::max(0.0, m_binned - entry.bytes);
+    waysChanged();
     emit movedBack(entry.id, entry.name, entry.bytes);
 }
 

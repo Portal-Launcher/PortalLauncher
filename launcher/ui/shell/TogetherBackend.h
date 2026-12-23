@@ -6,6 +6,8 @@
 #include <QPointer>
 #include <QSet>
 #include <QString>
+#include <QStringList>
+#include <QTimer>
 #include <QVariantList>
 #include <QVariantMap>
 
@@ -19,7 +21,6 @@
 namespace Portal {
 
 class App;
-class DesktopNote;
 class InstanceItem;
 class Library;
 class Window;
@@ -75,12 +76,20 @@ class Together : public QObject {
     // [{ kind, what }], and "", "looking", "failed" or "known".
     Q_PROPERTY(QVariantList held READ held NOTIFY heldChanged)
     Q_PROPERTY(QString heldState READ heldState NOTIFY heldChanged)
+    // "Download everything": under way, and the file it went to in this run.
+    Q_PROPERTY(bool copying READ copying NOTIFY copyChanged)
+    Q_PROPERTY(QString copyFile READ copyFile NOTIFY copyChanged)
     // Launcher settings that are about you, not this PC, are kept with the account.
     Q_PROPERTY(bool keepSettings READ keepSettings WRITE setKeepSettings NOTIFY accountChanged)
     // Your own instances kept with the account, to fetch on another PC:
     // [{ key, name, minecraft, loaderName, mods, left: [file names that are only on the PC it came from], at, device, instanceId }]
     // instanceId is set when this PC is where it was saved from.
     Q_PROPERTY(QVariantList packs READ packs NOTIFY packsChanged)
+    // Of those, the ones from another PC that this one doesn't have, for the library and the setup:
+    // { key, name, minecraft, loaderName, mods, left, device, picture, played, state: "", "waiting" or "making" }
+    Q_PROPERTY(QVariantList otherPacks READ otherPacks NOTIFY otherPacksChanged)
+    // The account had no room for another list.
+    Q_PROPERTY(bool packsFull READ packsFull NOTIFY packsChanged)
     // The instance being saved, or the key of the pack being fetched; empty when neither.
     Q_PROPERTY(QString packBusy READ packBusy NOTIFY packsChanged)
     // { name, imported } of the Modrinth account that is kept with this one, or empty.
@@ -91,18 +100,36 @@ class Together : public QObject {
     // "modrinth" or "minecraft" while friends are being brought over.
     Q_PROPERTY(QString bringing READ bringing NOTIFY bringingChanged)
 
-    // "off", "ask" or "friends"
+    // "off", "ask" or "friends": for your worlds in general
     Q_PROPERTY(QString audience READ audience WRITE setAudience NOTIFY worldChanged)
+    // The world being played: { here, instance, known, shared, who, own, people }. `who` is "off", "ask", "list" or
+    // "friends", `own` whether that was chosen for this world, `known` whether Portal can tell which world it is, and
+    // `people` everybody it could be: [{ id, name, uuid, chosen }].
+    Q_PROPERTY(QVariantMap world READ world NOTIFY worldChanged)
     Q_PROPERTY(bool hosting READ hosting NOTIFY worldChanged)
     Q_PROPERTY(QString hostingInstance READ hostingInstance NOTIFY worldChanged)
     // Portal's part for opening a world to friends was left out of the last game: its file is missing or not the right one.
     Q_PROPERTY(bool worldsShut READ worldsShut NOTIFY worldChanged)
     // { id, name, uuid, here }
     Q_PROPERTY(QVariantList guests READ guests NOTIFY worldChanged)
+    // Asked into this world and not in it: { id, name, uuid, is }, `is` "sent", "busy" (in a game of their own, so they
+    // see it afterwards), "coming", "no" or "silent"
+    Q_PROPERTY(QVariantList invited READ invited NOTIFY worldChanged)
+    // The game went down with friends in this world, and it is played again: who can be asked back in, { id, name }.
+    Q_PROPERTY(QVariantList again READ again NOTIFY worldChanged)
+    // Who said "I'm in" for the game that is played now and can be asked into this world with a press, { id, name, uuid }.
+    Q_PROPERTY(QVariantList promised READ promised NOTIFY worldChanged)
+    // What that game is called.
+    Q_PROPERTY(QString promisedFor READ promisedFor NOTIFY worldChanged)
+    // A world friends were in on a second evening, to be kept going together: { instance, folder, name, people: [{ id, name }] }.
+    // Empty when there is nothing to ask, which is nearly always: once for a world, and never beside a game.
+    Q_PROPERTY(QVariantMap keepGoing READ keepGoing NOTIFY worldChanged)
     // { id, who, name, uuid, at }
     Q_PROPERTY(QVariantList knocks READ knocks NOTIFY worldChanged)
 
-    // { step, host, name, uuid, game, instanceId, address, byHand, problem }; step is "" when there is none.
+    // { step, host, name, uuid, game, instanceId, address, byHand, problem }; step is "" when there is none. `listed`: the
+    // world is in the game's own server list. Waiting: `waitsUntil`. Over: `spent` in ms, `why` "closed", "crashed" or
+    // "lost", `goesBack` while Portal goes in again by itself, and `open` when the world can be joined now.
     Q_PROPERTY(QVariantMap visit READ visit NOTIFY visitChanged)
     // Invites to worlds, servers and packs: { id, from, name, uuid, kind, game, expires }
     Q_PROPERTY(QVariantList invites READ invites NOTIFY peopleChanged)
@@ -118,6 +145,8 @@ class Together : public QObject {
     static void keep(const PortalAccount::AccountSync::Source& source);
     // What it reads has changed.
     static void kept(const QString& key);
+    // What it reads is how this PC was found: see AccountSync::asFound().
+    static void asFound(const QString& key);
 
     bool available() const;
     static bool canJoinWorlds();
@@ -126,6 +155,8 @@ class Together : public QObject {
     bool keepSettings() const;
     QVariantList packs() const;
     QString packBusy() const { return m_packBusy; }
+    QVariantList otherPacks() const { return m_others; }
+    bool packsFull() const;
     void setKeepSettings(bool keep);
     QString state() const;
     bool signedIn() const;
@@ -152,6 +183,8 @@ class Together : public QObject {
     Q_INVOKABLE void helpTold();
     QVariantList held() const { return m_held; }
     QString heldState() const { return m_heldState; }
+    bool copying() const { return m_copying; }
+    QString copyFile() const { return m_copyFile; }
     QVariantMap modrinth() const;
     QVariantList waitingFor() const;
     QVariantList blocked() const;
@@ -159,10 +192,31 @@ class Together : public QObject {
 
     QString audience() const;
     void setAudience(const QString& audience);
+    QVariantMap world() const;
+    // Who may come into this world, now and whenever it is played.
+    Q_INVOKABLE void chooseWorld(const QString& who);
+    // With "list": whether this friend is on it.
+    Q_INVOKABLE void pickForWorld(const QString& userId, bool on);
     bool hosting() const;
     bool worldsShut() const;
     QString hostingInstance() const;
     QVariantList guests() const;
+    QVariantList invited() const;
+    Q_INVOKABLE void takeInviteBack(const QString& userId);
+    QVariantList again() const;
+    QVariantList promised() const;
+    QString promisedFor() const;
+    // The host's yes to everybody promised() names: they are invited into this world.
+    Q_INVOKABLE void askThemIn();
+    Q_INVOKABLE void unpromise(const QString& userId);
+    QVariantMap keepGoing() const;
+    // It was answered, whichever way.
+    Q_INVOKABLE void keepGoingDone();
+    // The host's yes to all of them at once: they are invited.
+    Q_INVOKABLE void openAgain();
+    Q_INVOKABLE void notAgain();
+    // Once, when the world the last visit was in can be joined again.
+    Q_INVOKABLE void tellWhenOpen();
     QVariantList knocks() const;
     QVariantMap visit() const;
     QVariantList invites() const;
@@ -179,6 +233,8 @@ class Together : public QObject {
     // Whether a search box going from `before` to `now` is a new search, and if so counts it.
     Q_INVOKABLE void searched(const QString& before, const QString& now);
     Q_INVOKABLE void signOutOthers();
+    // Saves everything Portal keeps about this account in the Downloads folder, the file the website gives too.
+    Q_INVOKABLE void downloadEverything();
     // Deletes the account and everything kept with it. `typed` is the name, typed by hand.
     Q_INVOKABLE void deleteAccount(const QString& typed);
     // Opens portallauncher.com signed in as this account.
@@ -193,6 +249,10 @@ class Together : public QObject {
     Q_INVOKABLE void forgetPack(const QString& key);
     // Fetches the note and hands it to the New instance window as a pack file (packFetched).
     Q_INVOKABLE void getPack(const QString& key);
+    // Fetches it and makes the instance, with nothing more to answer. Several go one after another.
+    Q_INVOKABLE void bringPack(const QString& key);
+    // Whether this instance was made that way.
+    Q_INVOKABLE bool broughtPack(const QString& instanceId) const;
     // Removes the play statistics kept with the account. The switch stays as it is.
     Q_INVOKABLE void forgetStats();
 
@@ -230,8 +290,6 @@ class Together : public QObject {
     // The launcher's Minecraft account this Portal account goes by, for starting a game as nobody else. Empty when it is
     // not in the launcher any more.
     static QString minecraftAccount();
-    // A message from the tray while Portal is not in front; during a game only when somebody waits.
-    void tray(const QString& title, const QString& detail, bool alsoWhilePlaying) { notice(title, detail, alsoWhilePlaying); }
     // The page of the pack somebody plays, when it is one from Modrinth or CurseForge.
     Q_INVOKABLE bool openPack(const QVariantMap& game);
 
@@ -239,6 +297,7 @@ class Together : public QObject {
     void accountChanged();
     void shownChanged();
     void heldChanged();
+    void copyChanged();
     void peopleChanged();
     void worldChanged();
     void visitChanged();
@@ -254,6 +313,7 @@ class Together : public QObject {
     // Asked for once, before the first join or the first friend let in.
     void tellDirect();
     void packsChanged();
+    void otherPacksChanged();
     void packFetched(const QString& file, const QString& name);
 
    private:
@@ -261,8 +321,10 @@ class Together : public QObject {
 
     bool mine() const;
     void toast(const QString& kind, const QString& title, const QString& detail = {});
-    // A notice of the system, for somebody who has the game in front.
-    void notice(const QString& title, const QString& detail, bool alsoWhilePlaying = false);
+    // Both reach somebody who has the game in front.
+    void noticeKnock(const QString& knockId, const QString& who);
+    void noticeJoin(const QString& title, const QString& detail);
+    void answered(const QString& action, const QString& key);
     void startGame(const QString& instanceId, const QString& address);
     void compareMods(const PortalAccount::WorldMods& world);
     // Whose world is being compared with what is here.
@@ -271,14 +333,24 @@ class Together : public QObject {
     std::function<void()> m_afterTold;
     void keepWithAccount();
     // `account`: who the save was started for.
-    void packRead(const QString& instanceId, const QString& account, const QByteArray& index, QStringList left);
+    void fetchPack(const QString& key, const std::function<void(const QString& file, const QString& name)>& then);
+    void nextWanted();
+    void lookAtOthers();
     void setPackBusy(const QString& what);
     void setHeld(const QString& state, const QVariantList& held = {});
     QVariantList m_held;
     QString m_heldState;
+    bool m_copying = false;
+    QString m_copyFile;
     // Which look is the newest: an answer to an older one, or for another account, is let go.
     int m_heldTurn = 0;
     QString m_packBusy;
+    QVariantList m_others;
+    QTimer m_otherSoon;
+    QStringList m_wanted;
+    QString m_making;
+    // The library is making that one now, and not something else.
+    bool m_madeByLibrary = false;
     // Saved packs taken off the account a moment ago, with the account they belong to: held back until Undo runs out.
     QHash<QString, QString> m_forgetting;
     void finishForget(const QString& key);
@@ -298,7 +370,8 @@ class Together : public QObject {
     QSet<QString> m_autoLinkTried;
     bool m_watchingPacks = false;
     App* m_app;
-    DesktopNote* m_note = nullptr;
+    // Whose world the visit is on the way to: their invite is not shown meanwhile.
+    QString m_wayTo;
     QPointer<InstanceItem> m_started;
     QMetaObject::Connection m_startWatch;
     QString m_bringing;

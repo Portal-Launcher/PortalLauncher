@@ -8,6 +8,7 @@
 #include <algorithm>
 
 #include "minecraft/ServersDat.h"
+#include "minecraft/VisitServers.h"
 #include "minecraft/World.h"
 
 namespace Portal::Home {
@@ -44,6 +45,9 @@ QList<ServerEntry> readServers(const QString& serversDatPath)
 {
     QList<ServerEntry> out;
     for (const ServersDat::Entry& server : ServersDat::read(serversDatPath)) {
+        // the way into a friend's world, there for the visit only
+        if (VisitServers::get().is(server.address))
+            continue;
         ServerEntry entry;
         entry.address = server.address.trimmed();
         entry.name = server.name.trimmed().isEmpty() ? entry.address : server.name.trimmed();

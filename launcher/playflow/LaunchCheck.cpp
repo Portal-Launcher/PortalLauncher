@@ -107,6 +107,11 @@ Stop firstStop(const Facts& facts, const QSet<QString>& answered)
                    tr("The version of this instance changed, and mods its worlds are built with did not come along. A world you open now loses what it has from them."),
                    QStringLiteral("worldMods"), tr("Bring them"));
 
+    if (facts.filesMissing > 0 && !answered.contains(QStringLiteral("missingFiles")))
+        return ask(QStringLiteral("missingFiles"), QCoreApplication::translate("PlayFlow", "%Ln files of this instance are still missing", nullptr, facts.filesMissing),
+                   tr("It came back from its archive without them. A world you open now loses what it has from them."),
+                   QStringLiteral("missingFiles"), tr("Look for them again"));
+
     if (facts.warnLowMemory && lowMemory(facts.maxMemory, facts.availableMemory) && !answered.contains(QStringLiteral("memory")))
         return ask(QStringLiteral("memory"), tr("Not enough free memory"),
                    tr("This instance may take up to %1 GB and %2 GB of %3 GB is free right now. The game can stutter or close; "

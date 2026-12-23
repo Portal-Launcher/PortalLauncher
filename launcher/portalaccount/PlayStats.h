@@ -160,6 +160,9 @@ class PlayStats : public QObject {
    signals:
     // What helpAnswer() says may have changed.
     void helpChanged();
+    // The game went to a public server, by its name, or to somewhere that is nobody's business: then `address` is empty.
+    // Said whether or not statistics are on, and only on this PC. Service decides whether friends hear it.
+    void onServer(const QString& instanceId, const QString& address);
 
    public slots:
     // From the instance: the game itself is up (or down again).
@@ -231,6 +234,9 @@ class PlayStats : public QObject {
         qint64 realmsAt = -1;
         // Server names asked about, so the same one is not asked twice.
         QSet<QString> asked;
+        // Those of them that are public, and where the game went last, with its port when that is not the usual one.
+        QSet<QString> open;
+        QString last;
         // The graphics card it runs on, once that is known, and the name its start goes by.
         QString card;
         QString startId;

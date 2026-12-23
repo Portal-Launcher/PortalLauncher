@@ -42,6 +42,7 @@ InstanceDetail::InstanceDetail(QObject* parent)
     , m_options(new InstanceOptions(this))
     , m_game(new InstanceGame(this))
 {
+    m_content->setSettings(m_settings);
     m_health->setContent(m_content);
     m_health->setSettings(m_settings);
     m_health->setSharing(m_sharing);

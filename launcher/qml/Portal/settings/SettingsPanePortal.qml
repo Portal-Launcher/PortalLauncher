@@ -80,6 +80,16 @@ SettingsSection {
             placeholderText: qsTr("Your Minecraft name")
             maximumLength: 16
         }
+        SettingsNote {
+            objectName: "deleteAccountCopy"
+            busy: Together.copying
+            tone: Together.copyFile.length > 0 ? "good" : "plain"
+            iconName: Together.copyFile.length > 0 ? "check" : "download"
+            text: Together.copying ? qsTr("Saving a copy to your Downloads folder.")
+                : Together.copyFile.length > 0 ? qsTr("A copy is in your Downloads folder.") : qsTr("You can keep a copy of everything first.")
+            actionText: Together.copying || Together.copyFile.length > 0 ? "" : qsTr("Download everything")
+            onTriggered: Together.downloadEverything()
+        }
         actions: [
             Button {
                 text: qsTr("Cancel")
@@ -150,6 +160,8 @@ SettingsSection {
 
                 readonly property bool expired: modelData.status === "expired"
                 readonly property bool renewing: pane.waiting && Accounts.signInAccount === modelData.accountId
+                // Instances that start with this one whichever is the default.
+                readonly property int always: Library.revision >= 0 && Accounts.count > 1 ? Accounts.instancesOf(modelData.accountId) : 0
 
                 label: modelData.name
                 // Each row is named for its account; a search finds them all under one name.
@@ -157,6 +169,7 @@ SettingsSection {
                 description: renewing ? qsTr("Signing in again. The code is just below.")
                            : modelData.checking ? qsTr("Checking the sign-in with Microsoft.")
                            : expired ? qsTr("Sign in again before you can play with this account.")
+                           : always > 0 ? qsTr("%1 account, always used by %Ln instances", "", always).arg(modelData.kind)
                            : qsTr("%1 account").arg(modelData.kind)
                 keywords: "account microsoft minecraft sign in out default order move up down refresh check " + modelData.kind
                 answers: qsTr("sign out; log out; remove an account; switch account")
@@ -204,7 +217,8 @@ SettingsSection {
                     variant: "ghost"
                     size: "sm"
                     text: qsTr("Sign out")
-                    tip: qsTr("Forget this account on this PC")
+                    tip: accountRow.always > 0 ? qsTr("Forget this account on this PC. Its %Ln instances then start with the default account.", "", accountRow.always)
+                                               : qsTr("Forget this account on this PC")
                     onClicked: {
                         const account = accountRow.modelData
                         const at = accountRow.index
@@ -280,6 +294,14 @@ SettingsSection {
                 objectName: "signInRetry"
                 text: qsTr("Try again")
                 onClicked: Accounts.beginSignIn(Accounts.signInAccount)
+            }
+            Button {
+                objectName: "signInGuide"
+                visible: pane.failed
+                variant: "ghost"
+                text: qsTr("What to try")
+                Accessible.name: qsTr("What to try when signing in fails, opens in your browser")
+                onClicked: Guides.open("sign-in-trouble")
             }
             Button {
                 objectName: "signInCancel"
@@ -915,14 +937,22 @@ SettingsSection {
 
         SettingsToggleRow {
             present: Together.available
-            label: qsTr("Keep my launcher settings with my account")
-            answers: qsTr("sync settings between computers; new pc; restore my settings; cloud settings")
-            description: qsTr("The settings that are about you travel with the account: language, theme and accent, how the library looks, what friends and Discord see. Sign in on another PC and they are there. Folders, memory, Java and window size stay with each PC. When two PCs change different settings, both changes are kept.")
-            keywords: "sync cloud settings another pc computer new restore backup account follow"
+            label: qsTr("Keep my setup with my account")
+            answers: qsTr("sync settings between computers; new pc; restore my settings; cloud settings; does portal back up my worlds; get my instances back; my keys on another computer")
+            description: qsTr("What you made here is there when you sign in on another PC: Portal's settings, Minecraft's keys, sound, language and chat, your skins and outfits, and the instances you play, as lists of what to download. That is the list, not your worlds. Folders, memory, Java and graphics stay with each PC.")
+            keywords: "sync cloud settings another pc computer new restore backup account follow keys controls sound language chat skins outfits instances"
             switchName: "portalKeepSettings"
             dim: !pane.on
             checked: Together.keepSettings
             onFlipped: on => Together.keepSettings = on
+
+            notes: SettingsNote {
+                objectName: "portalWardrobeNote"
+                visible: pane.on && Together.keepSettings && (WardrobeFollow.full || WardrobeFollow.left > 0)
+                tone: WardrobeFollow.full ? "warning" : "plain"
+                text: WardrobeFollow.full ? qsTr("There is no room for more skins on your account. The ones that are there stay, and new ones are on this PC only.")
+                                          : qsTr("The newest 500 skins and all your favorites go along. %n older skin(s) are on this PC only.", "", WardrobeFollow.left)
+            }
         }
 
         SettingRow {
@@ -932,9 +962,10 @@ SettingsSection {
             property string chosen: ""
             readonly property var chosenInstance: chosen.length > 0 ? Library.byId(chosen) : null
 
-            label: qsTr("Your instances on your other PCs")
+            label: qsTr("Your instances on your account")
             answers: qsTr("move my modpack to another computer; same instance on laptop; copy pack to new pc")
-            description: qsTr("Save an instance to your account and fetch it on another PC. Portal saves the list of what to download, not the files, so worlds and configs stay on this PC.")
+            description: Together.keepSettings ? qsTr("Those you play are saved by themselves, up to 20 of them, at most once a day each. You can save any other here. It is the list, not your worlds: worlds, configs and files of your own stay on this PC.")
+                                               : qsTr("Save an instance to your account and fetch it on another PC. It is the list, not your worlds: worlds, configs and files of your own stay on this PC.")
             keywords: "packs instances other pc computer laptop cloud copy move transfer modpack"
             dim: !pane.on
 
@@ -964,6 +995,13 @@ SettingsSection {
                 text: qsTr("Save")
                 tip: qsTr("Looks up each file, which takes a moment for a big instance")
                 onClicked: Together.savePack(packsRow.chosen)
+            }
+
+            notes: SettingsNote {
+                objectName: "portalPacksFull"
+                visible: Together.packsFull
+                tone: "warning"
+                text: qsTr("There is no room for more lists on your account. The ones that are there stay. Remove one you no longer need and the next can be saved.")
             }
 
             below: Column {
@@ -1011,6 +1049,8 @@ SettingsSection {
                                         parts.push(qsTr("%Ln more only on the PC it came from", "", kept.leftOut))
                                     if (kept.here)
                                         parts.push(qsTr("saved from this PC"))
+                                    else if (kept.modelData.device)
+                                        parts.push(qsTr("from a PC with %1").arg(kept.modelData.device))
                                     return parts.join(", ")
                                 }
                             }
@@ -1178,11 +1218,11 @@ SettingsSection {
 
         SettingsChoiceRow {
             present: Together.available
-            label: qsTr("Who can join the world you are playing")
+            label: qsTr("Who can join your worlds")
             answers: qsTr("let friends join my singleplayer world; stop friends joining; world hosting; open to lan")
-            description: Together.audience === "off" ? qsTr("Nobody. Friends see what you play and nothing about joining.")
-                       : Together.audience === "friends" ? qsTr("Friends come in without asking. The world opens for the first one who does, and only they can reach it.")
-                       : qsTr("Friends can ask, and you answer in Portal. A yes counts until you leave that world. Until you let someone in, it is not open at all.")
+            description: Together.audience === "off" ? qsTr("Nobody, in any world. Friends see what you play and nothing about joining.")
+                       : Together.audience === "friends" ? qsTr("In worlds you keep going together, the friends in them come in without asking. In your other worlds friends ask, until you choose more for one on its card on the Friends page.")
+                       : qsTr("Friends can ask, and you answer in Portal. A yes counts until you leave that world. Until you let someone in, it is not open at all. Each world can have its own choice, on its card on the Friends page.")
             keywords: "world hosting join singleplayer friends ask lan open private"
             choiceName: "portalWorldAudience"
             dim: !pane.on
@@ -1335,7 +1375,26 @@ SettingsSection {
     }
 
     SettingsGroup {
-        title: qsTr("Leaving")
+        title: qsTr("Your data")
+
+        SettingRow {
+            present: Together.available
+            label: qsTr("Download everything")
+            answers: qsTr("get my data; export my account; copy of what portal knows about me")
+            description: qsTr("Saves one file with everything Portal keeps about you to your Downloads folder. It is the same file the website gives you.")
+            keywords: "download export data gdpr copy backup account json"
+            dim: !pane.on
+
+            Button {
+                objectName: "portalDownload"
+                enabled: pane.on
+                busy: Together.copying
+                iconName: "download"
+                text: qsTr("Download")
+                Accessible.name: qsTr("Download everything")
+                onClicked: Together.downloadEverything()
+            }
+        }
 
         SettingRow {
             present: Together.available

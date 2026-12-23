@@ -11,6 +11,7 @@
 
 #include "Application.h"
 #include "BaseInstance.h"
+#include "CrashWatch.h"
 #include "HardwareInfo.h"
 #include "InstanceComponents.h"
 #include "InstanceItem.h"
@@ -102,6 +103,11 @@ InstanceSettings::InstanceSettings(QObject* parent) : QObject(parent), m_compone
     // A default changed in Settings: every row that follows it reads differently now.
     connect(APPLICATION->settings(), &SettingsObject::SettingChanged, this, [this](const Setting& setting, const QVariant&) {
         if (inheritedIds().contains(setting.id()))
+            touch();
+    });
+    // The boost can be left off after a crash while this page is open.
+    connect(CrashWatch::get(), &CrashWatch::changed, this, [this](const QString& id) {
+        if (m_item && m_item->instanceId() == id)
             touch();
     });
     connect(APPLICATION->settings(), &SettingsObject::settingReset, this, [this](const Setting& setting) {
@@ -669,6 +675,17 @@ void InstanceSettings::setBoost(bool on)
     // The instance takes the runtime's switches over as they stand, then changes the one.
     PortalSettings::setOwn(store(), kRuntimeGate, kRuntimeKeys, QStringLiteral("RuntimeBoost"), on);
     touch();
+}
+
+void InstanceSettings::leaveBoostOff(BaseInstance* instance)
+{
+    SettingsObject* mine = instance->settings();
+    SettingsObject* launcher = APPLICATION->settings();
+    const PortalSettings::InheritStore s{ [mine](const QString& id) { return mine->contains(id) ? mine->get(id) : QVariant(); },
+                                          [launcher](const QString& id) { return launcher->contains(id) ? launcher->get(id) : QVariant(); },
+                                          [mine](const QString& id, const QVariant& value) { mine->set(id, value); },
+                                          [mine](const QString& id) { mine->reset(id); } };
+    PortalSettings::setOwn(s, kRuntimeGate, kRuntimeKeys, QStringLiteral("RuntimeBoost"), false);
 }
 
 bool InstanceSettings::useFastChip()

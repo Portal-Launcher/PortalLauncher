@@ -88,11 +88,11 @@ if ($Launchers) {
 
     $curse = Join-Path $Launchers 'curseforge'
     foreach ($inst in @(
-            @{ id = 'All the Mods 10'; mc = '1.21.1'; loader = 'neoforge-21.1.65'; kb = 5200 },
-            @{ id = 'RLCraft'; mc = '1.12.2'; loader = 'forge-14.23.5.2860'; kb = 1800 })) {
+            @{ id = 'All the Mods 10'; mc = '1.21.1'; loader = 'neoforge-21.1.65'; kb = 5200; project = 925200; file = 5900000 },
+            @{ id = 'RLCraft'; mc = '1.12.2'; loader = 'forge-14.23.5.2860'; kb = 1800; project = 0; file = 0 })) {
         $n++
         $dir = Join-Path $curse ('minecraft\Instances\' + $inst.id)
-        $meta = [ordered]@{ name = $inst.id; gameVersion = $inst.mc; baseModLoader = [ordered]@{ name = $inst.loader; minecraftVersion = $inst.mc } }
+        $meta = [ordered]@{ name = $inst.id; projectID = $inst.project; fileID = $inst.file; gameVersion = $inst.mc; baseModLoader = [ordered]@{ name = $inst.loader; minecraftVersion = $inst.mc } }
         Write-Text (Join-Path $dir 'minecraftinstance.json') (($meta | ConvertTo-Json -Depth 6) + "`n")
         Write-GameFiles $dir (100 * $n) $inst.kb
     }

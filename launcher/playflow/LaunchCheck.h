@@ -33,6 +33,9 @@ struct Facts {
     // It went to another version, and the mods its worlds were tried with are not there yet.
     bool modsMissing = false;
 
+    // It came back from its archive without this many of its files, because no site had them that moment.
+    int filesMissing = 0;
+
     // Java: only checked when the launcher will not find or fetch one itself.
     bool javaChosenByHand = false;
     bool javaFound = true;
@@ -60,7 +63,7 @@ struct Stop {
     };
     Kind kind = Kind::Go;
     // block: running, cantLaunch, signIn, signInAgain, chooseAccount, noGame, java
-    // ask:   worldMods, memory, packUpdate
+    // ask:   worldMods, missingFiles, memory, packUpdate
     QString what;
     // What the button says while this is so ("Sign in to play"), and the sentence under it.
     QString word;

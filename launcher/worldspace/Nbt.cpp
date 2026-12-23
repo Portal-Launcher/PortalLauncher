@@ -4,6 +4,7 @@
 #include <zlib.h>
 
 #include <algorithm>
+#include <cmath>
 #include <cstring>
 
 #include <QFile>
@@ -187,7 +188,55 @@ qint64 seedIn(Nbt& nbt)
     return seed;
 }
 
+// The compound of a player: where they stood, and in which dimension.
+void playerIn(Nbt& nbt, LevelFacts* out)
+{
+    QString dimension;
+    bool placed = false;
+    double x = 0;
+    double z = 0;
+    Nbt::Type type;
+    QByteArrayView name;
+    while (nbt.next(&type, &name)) {
+        if (name == "Pos" && type == Nbt::List) {
+            Nbt::Type of = Nbt::End;
+            const qint32 count = nbt.list(&of);
+            for (qint32 i = 0; i < count && nbt.ok(); i++) {
+                const double value = nbt.real(of);
+                if (i == 0)
+                    x = value;
+                else if (i == 2)
+                    z = value;
+            }
+            placed = count == 3 && std::isfinite(x) && std::isfinite(z);
+        } else if (name == "Dimension" && type == Nbt::String) {
+            dimension = QString::fromUtf8(nbt.text());
+        } else if (name == "Dimension" && type != Nbt::Compound && type != Nbt::List) {
+            // A number before 1.16; the ones of mods are not known here.
+            const qint64 number = nbt.whole(type);
+            dimension = number == 0 ? QStringLiteral("minecraft:overworld") : number == -1 ? QStringLiteral("minecraft:the_nether") : number == 1 ? QStringLiteral("minecraft:the_end") : QString();
+        } else {
+            nbt.skip(type);
+        }
+    }
+    if (!nbt.ok() || !placed || dimension.isEmpty())
+        return;
+    out->playerDimension = dimension;
+    out->playerX = x;
+    out->playerZ = z;
+}
+
 }  // namespace
+
+void playerFrom(QByteArrayView file, LevelFacts* out)
+{
+    const auto bytes = unpackDat(file);
+    if (!bytes)
+        return;
+    Nbt nbt(*bytes);
+    if (nbt.enterRoot())
+        playerIn(nbt, out);
+}
 
 LevelFacts levelFrom(QByteArrayView level, QByteArrayView gen)
 {
@@ -239,6 +288,12 @@ LevelFacts levelFrom(QByteArrayView level, QByteArrayView gen)
                         nbt.skip(type);
                     }
                 }
+            } else if (name == "Player" && type == Nbt::Compound) {
+                playerIn(nbt, &out);
+            } else if (name == "singleplayer_uuid" && type == Nbt::IntArray) {
+                const Nbt::Ints id = nbt.ints();
+                if (id.count == 4)
+                    out.player = QUuid::fromRfc4122(QByteArrayView(id.data, 16));
             } else if (name == "Version" && type == Nbt::Compound) {
                 while (nbt.next(&type, &name)) {
                     if (name == "Name" && type == Nbt::String)
@@ -290,9 +345,18 @@ LevelFacts readLevel(const QString& worldFolder)
         const auto level = fileBytes(worldFolder + QLatin1String(name));
         if (!level)
             continue;
-        const LevelFacts facts = levelFrom(*level, gen.value_or(QByteArray()));
-        if (facts.valid)
-            return facts;
+        LevelFacts facts = levelFrom(*level, gen.value_or(QByteArray()));
+        if (!facts.valid)
+            continue;
+        if (facts.playerDimension.isEmpty() && !facts.player.isNull()) {
+            for (const char* folder : { "/players/data/", "/playerdata/" }) {
+                if (const auto file = fileBytes(worldFolder + QLatin1String(folder) + facts.player.toString(QUuid::WithoutBraces) + QStringLiteral(".dat"))) {
+                    playerFrom(*file, &facts);
+                    break;
+                }
+            }
+        }
+        return facts;
     }
     return {};
 }

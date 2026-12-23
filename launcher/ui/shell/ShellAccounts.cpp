@@ -10,7 +10,9 @@
 #include <memory>
 
 #include "Application.h"
+#include "InstanceList.h"
 #include "ShellApp.h"
+#include "minecraft/MinecraftInstance.h"
 #include "minecraft/auth/AccountList.h"
 #include "minecraft/auth/MinecraftAccount.h"
 #include "modplatform/modrinth/shared/ModrinthSharedApi.h"
@@ -231,6 +233,20 @@ QString portalId(const MinecraftAccountPtr& account)
     return account->profileId().remove(QLatin1Char('-')).toLower();
 }
 }  // namespace
+
+int Accounts::instancesOf(const QString& accountId) const
+{
+    const MinecraftAccountPtr account = byId(accountId);
+    if (!account || account->profileId().isEmpty() || !APPLICATION->instances())
+        return 0;
+    int out = 0;
+    for (int i = 0; i < APPLICATION->instances()->count(); ++i) {
+        const auto* instance = APPLICATION->instances()->at(i);
+        if (instance && instance->settings()->get("InstanceAccountId").toString() == account->profileId())
+            out++;
+    }
+    return out;
+}
 
 void Accounts::signOut(const QString& accountId)
 {

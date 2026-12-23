@@ -5,6 +5,7 @@
 #include "FileSystem.h"
 #include "Filter.h"
 #include "NullInstance.h"
+#include "crashfix/CrashBook.h"
 #include "crashfix/ModHold.h"
 #include "minecraft/InstanceReady.h"
 #include "modplatform/modrinth/shared/ModrinthSharedAttachment.h"
@@ -201,6 +202,7 @@ void InstanceCopyTask::copyFinished()
     QFile::remove(ModHold::journalOf(m_stagingPath));
     // How the original ran says nothing about the copy.
     PortalSocial::RunNotes::forget(m_stagingPath);
+    CrashBook::forget(m_stagingPath);
     // And what a friend changed there is undone there.
     PortalSocial::HelpNotes::forget(m_stagingPath);
 

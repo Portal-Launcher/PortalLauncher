@@ -24,8 +24,8 @@ class SessionRecorder;
 }
 
 // What Home shows, gathered from what the launcher already knows: the instances
-// played lately, the worlds and servers to jump into, what is waiting on the
-// person, and how long they played this week. Slow reading (world files, server
+// played lately, the worlds and servers to jump into, and how long they played
+// this week. What waits for them is the bell's list (NoticesBackend). Slow reading (world files, server
 // lists, the disk) happens on a worker thread and comes back here; nothing on
 // this object blocks the window.
 class Feed : public QObject {
@@ -39,7 +39,6 @@ class Feed : public QObject {
     Q_PROPERTY(bool scanned READ scanned NOTIFY scannedChanged)
     // Nothing is known about what Play has to download or sync first, so this is always empty.
     Q_PROPERTY(QVariantMap pending READ pending CONSTANT)
-    Q_PROPERTY(QVariantList attention READ attention NOTIFY attentionChanged)
     Q_PROPERTY(QVariantList week READ week NOTIFY weekChanged)
     Q_PROPERTY(int weekTotal READ weekTotal NOTIFY weekChanged)
     Q_PROPERTY(int lastWeekTotal READ lastWeekTotal NOTIFY weekChanged)
@@ -55,7 +54,6 @@ class Feed : public QObject {
     int quickPlayLimit() const { return 6; }
     bool scanned() const { return m_scanned; }
     QVariantMap pending() const { return {}; }
-    QVariantList attention() const { return m_attention; }
     QVariantList week() const { return m_week; }
     int weekTotal() const { return m_weekTotal; }
     int lastWeekTotal() const { return m_lastWeekTotal; }
@@ -67,14 +65,11 @@ class Feed : public QObject {
     Q_INVOKABLE void play(const QVariantMap& entry);
     // Home is on screen: look again at what may have changed and ask the servers how they are.
     Q_INVOKABLE void refresh();
-    // Takes an item out of the list once it has been dealt with or looked at.
-    Q_INVOKABLE void dismiss(const QString& itemId);
 
    signals:
     void recentChanged();
     void quickPlayChanged();
     void scannedChanged();
-    void attentionChanged();
     void weekChanged();
 
    private:
@@ -104,7 +99,8 @@ class Feed : public QObject {
     void runningChanged();
     void rebuildRecent();
     void syncRecent();
-    void rebuildAttention();
+    void tellDisk();
+    void tidyNotices(const QSet<QString>& gone);
     void rebuildWeek();
     void armMidnight();
 
@@ -137,6 +133,7 @@ class Feed : public QObject {
     QStringList m_queue;
     QTimer m_scanTimer;
     Disk m_disk;
+    bool m_diskFull = false;
     bool m_scanBusy = false;
     bool m_diskWanted = true;
     bool m_scanned = false;
@@ -151,9 +148,6 @@ class Feed : public QObject {
     QTimer m_publishTimer;
 
     QSet<QString> m_running;
-    QSet<QString> m_dismissed;
-    QHash<QString, qint64> m_crashSeen;
-    QVariantList m_attention;
 
     QVariantList m_week;
     int m_weekTotal = 0;

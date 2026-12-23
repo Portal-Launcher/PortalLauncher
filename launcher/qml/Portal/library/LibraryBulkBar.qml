@@ -123,6 +123,15 @@ Item {
             onClicked: Library.setPinnedMany(bar.picked(), !bar.allPinned)
         }
         Button {
+            objectName: "bulkArchive"
+            variant: "ghost"
+            iconName: "archive"
+            text: qsTr("Archive")
+            enabled: !bar.anyBusy
+            tip: bar.anyBusy ? qsTr("Stop the ones that are running first") : qsTr("Pack each into one file and take it out of your library")
+            onClicked: LibraryFlow.archiveMany(bar.picked().map(i => i.instanceId))
+        }
+        Button {
             objectName: "bulkDelete"
             variant: "ghost"
             iconName: "trash-2"

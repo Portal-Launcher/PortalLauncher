@@ -43,6 +43,15 @@ Dialog {
         rows = mods
         open()
     }
+    // What was played most, from every instance.
+    function beginPlayed(list) {
+        pack = null
+        typed = ""
+        helpersToo = false
+        field.clear()
+        rows = list
+        open()
+    }
     readonly property var shown: {
         const want = typed.trim().toLowerCase()
         return want.length === 0 ? (helpersToo ? rows : rows.filter(r => !r.helper)) : rows.filter(r => r.name.toLowerCase().includes(want))

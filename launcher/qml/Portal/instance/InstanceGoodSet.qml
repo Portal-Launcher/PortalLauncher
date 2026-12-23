@@ -1,21 +1,28 @@
 import QtQuick
 import Portal
 import Portal.Backend
-import "../Format.js" as Format
 import "InstanceWords.js" as InstanceWords
 
-// After a crash: the last set of mods that closed the game cleanly, and what
-// going back to it would change. The files are put back, and History can undo it.
+// After a crash: when the instance last ran well, and what is different since. All of it can be put back at once or
+// line by line, and History can undo it.
 Rectangle {
     id: card
 
     property var snapshot: null
     property var diff: []
+    // Something is being changed already, or the game is running.
+    property bool busy: false
 
     signal goBack()
+    signal putBack(var line)
 
     readonly property int shown: 3
-    readonly property string setName: snapshot ? InstanceWords.workingSetName(snapshot.when) : ""
+    property bool all: false
+    readonly property var lines: all ? diff : diff.slice(0, shown)
+    readonly property int canPutBack: diff.filter(d => d.back).length
+    readonly property string worked: snapshot ? InstanceWords.worked(snapshot) : ""
+
+    onSnapshotChanged: all = false
 
     implicitHeight: body.height + 28
     radius: Theme.radius
@@ -24,7 +31,8 @@ Rectangle {
     border.color: Theme.line
 
     Accessible.role: Accessible.Grouping
-    Accessible.name: qsTr("Go back to %1").arg(setName)
+    Accessible.name: worked
+    Accessible.description: qsTr("Different since then: %1").arg(InstanceWords.sinceSummary(diff, diff.length))
 
     Icon {
         x: 14
@@ -46,17 +54,18 @@ Rectangle {
             spacing: 12
 
             Column {
-                width: parent.width - goButton.width - parent.spacing
+                width: parent.width - (goButton.visible ? goButton.width + parent.spacing : 0)
                 spacing: 2
 
                 Label {
+                    objectName: "goodSetWorked"
                     width: parent.width
-                    text: qsTr("Go back to %1").arg(card.setName)
+                    text: card.worked
                     role: "strong"
                 }
                 Label {
                     width: parent.width
-                    text: card.snapshot ? qsTr("Saved when the game last closed cleanly, %1. It changes %2.").arg(Qt.locale().toString(new Date(card.snapshot.when), "ddd d MMM, HH:mm")).arg(qsTr("%Ln mods", "", card.diff.length)) : ""
+                    text: qsTr("This is different since then. It need not be the cause.")
                     role: "small"
                     color: Theme.textMuted
                     wrapMode: Text.WordWrap
@@ -67,7 +76,9 @@ Rectangle {
             Button {
                 id: goButton
                 objectName: "goBack"
-                text: qsTr("Go back")
+                visible: card.canPutBack > 1
+                enabled: !card.busy
+                text: qsTr("Put it all back")
                 onClicked: card.goBack()
             }
         }
@@ -77,56 +88,53 @@ Rectangle {
             spacing: 2
 
             Repeater {
-                model: card.diff.slice(0, card.shown)
+                model: card.lines
 
                 Item {
                     id: change
 
                     required property var modelData
+                    required property int index
 
                     width: parent.width
-                    height: 22
+                    height: 28
 
+                    HoverHandler {
+                        id: changeHover
+                    }
+                    Tip {
+                        text: change.modelData.files && change.modelData.files.length > 0 ? change.modelData.files.slice(0, 12).join("\n") : what.truncated ? what.text : ""
+                        shown: changeHover.hovered || back.visualFocus
+                    }
                     Label {
+                        id: what
                         anchors.verticalCenter: parent.verticalCenter
-                        width: parent.width - versions.width - 12
-                        text: change.modelData.name
+                        width: parent.width - (back.visible ? back.width + 12 : 0)
+                        text: change.modelData.said
                         role: "small"
                     }
-                    Row {
-                        id: versions
+                    Button {
+                        id: back
+                        objectName: "putBack-" + change.index
                         anchors.right: parent.right
                         anchors.verticalCenter: parent.verticalCenter
-                        spacing: 6
-
-                        Label {
-                            visible: change.modelData.kind === "version"
-                            text: change.modelData.from
-                            role: "meta"
-                            color: Theme.textDim
-                            anchors.verticalCenter: parent.verticalCenter
-                        }
-                        Icon {
-                            visible: change.modelData.kind === "version"
-                            name: "arrow-right"
-                            size: 11
-                            color: Theme.textDim
-                            anchors.verticalCenter: parent.verticalCenter
-                        }
-                        Label {
-                            text: change.modelData.kind === "version" ? change.modelData.to : change.modelData.kind === "on" ? qsTr("Turned on") : qsTr("Turned off")
-                            role: "meta"
-                            color: Theme.text
-                            anchors.verticalCenter: parent.verticalCenter
-                        }
+                        visible: change.modelData.back
+                        enabled: !card.busy
+                        size: "sm"
+                        variant: "ghost"
+                        text: qsTr("Put back")
+                        Accessible.name: qsTr("Put back: %1").arg(change.modelData.said)
+                        onClicked: card.putBack(change.modelData)
                     }
                 }
             }
-            Label {
+            Button {
+                objectName: "goodSetMore"
                 visible: card.diff.length > card.shown
-                text: qsTr("and %1 more").arg(card.diff.length - card.shown)
-                role: "small"
-                color: Theme.textDim
+                size: "sm"
+                variant: "ghost"
+                text: card.all ? qsTr("Show less") : qsTr("Show %1 more").arg(card.diff.length - card.shown)
+                onClicked: card.all = !card.all
             }
         }
     }

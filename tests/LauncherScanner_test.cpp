@@ -1,11 +1,23 @@
 // SPDX-License-Identifier: GPL-3.0-only
+#include <QDateTime>
 #include <QDir>
 #include <QScopeGuard>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QTimeZone>
+#ifdef LAUNCHER_HAS_QTSQL
+#include <QSqlDatabase>
+#include <QSqlError>
+#include <QSqlQuery>
+#endif
 
 #include "FileSystem.h"
+#include "archive/ArchiveWriter.h"
+#include "minecraft/PlayersFiles.h"
+#include "modplatform/PackRecord.h"
+#include "modplatform/helpers/OverrideUtils.h"
 #include "modplatform/import_launchers/LauncherScanner.h"
+#include "ui/shell/PackLinks.h"
 
 using namespace LauncherImport;
 
@@ -75,6 +87,198 @@ class LauncherScannerTest : public QObject {
         QCOMPARE(inst.loaderVersion, QString("47.2.20"));
         QCOMPARE(inst.gameDir, dir.path());
         QVERIFY(inst.excludes.contains("minecraftinstance.json"));
+    }
+
+    void test_curseforgePack()
+    {
+        QTemporaryDir dir;
+        QVERIFY(writeFile(FS::PathCombine(dir.path(), "minecraftinstance.json"),
+                          R"({"name":"My ATM9","projectID":715572,"fileID":5142600,"gameVersion":"1.20.1","lastPlayed":"2026-03-04T18:22:10.1234567Z"})"));
+        QVERIFY(writeFile(FS::PathCombine(dir.path(), "manifest.json"),
+                          R"({"manifestType":"minecraftModpack","manifestVersion":1,"name":"All the Mods 9","version":"0.2.34","files":[]})"));
+        const auto inst = parseCurseForgeInstance(dir.path());
+        QVERIFY(inst.hasPack());
+        QCOMPARE(inst.packType, QString("flame"));
+        QCOMPARE(inst.packId, QString("715572"));
+        QCOMPARE(inst.packVersionId, QString("5142600"));
+        QCOMPARE(inst.packName, QString("All the Mods 9"));
+        QCOMPARE(inst.packVersion, QString("0.2.34"));
+        QCOMPARE(inst.name, QString("My ATM9"));
+        QVERIFY(inst.excludes.contains("manifest.json"));
+        QCOMPARE(QDateTime::fromMSecsSinceEpoch(inst.lastPlayed, QTimeZone::UTC).date(), QDate(2026, 3, 4));
+
+        // One the player put together there: the app writes 0 for no pack, and year 1 for never.
+        QVERIFY(writeFile(FS::PathCombine(dir.path(), "minecraftinstance.json"),
+                          R"({"name":"Own","projectID":0,"fileID":0,"gameVersion":"1.20.1","lastPlayed":"0001-01-01T00:00:00"})"));
+        const auto own = parseCurseForgeInstance(dir.path());
+        QVERIFY(own.isValid());
+        QVERIFY(!own.hasPack());
+        QCOMPARE(own.lastPlayed, 0);
+        QVERIFY(!own.excludes.contains("manifest.json"));
+    }
+
+    void test_packsOfOtherLaunchers()
+    {
+        QTemporaryDir at;
+        QVERIFY(writeFile(FS::PathCombine(at.path(), "instance.json"),
+                          R"({"id":"1.20.1","launcher":{"name":"Mine","pack":"Fabulously Optimized","modrinthVersion":{"id":"abcd1234","project_id":"1KVo5zza","version_number":"5.4.1"}}})"));
+        const auto modrinth = parseATLauncherInstance(at.path());
+        QCOMPARE(modrinth.packType, QString("modrinth"));
+        QCOMPARE(modrinth.packId, QString("1KVo5zza"));
+        QCOMPARE(modrinth.packVersionId, QString("abcd1234"));
+        QCOMPARE(modrinth.packVersion, QString("5.4.1"));
+        QVERIFY(writeFile(FS::PathCombine(at.path(), "instance.json"),
+                          R"({"id":"1.20.1","launcher":{"name":"Mine","pack":"RLCraft","curseForgeProject":{"id":285109},"curseForgeFile":{"id":4612979},"curseForgeManifest":{"version":"2.9.3"}}})"));
+        const auto curse = parseATLauncherInstance(at.path());
+        QCOMPARE(curse.packType, QString("flame"));
+        QCOMPARE(curse.packId, QString("285109"));
+        QCOMPARE(curse.packVersionId, QString("4612979"));
+        QCOMPARE(curse.packVersion, QString("2.9.3"));
+
+        QTemporaryDir gd;
+        QVERIFY(QDir(gd.path()).mkpath("instance"));
+        QVERIFY(writeFile(FS::PathCombine(gd.path(), "instance.json"),
+                          R"({"name":"Cobblemon","seconds_played":7300,"last_played":"2026-05-01T10:00:00Z",
+                              "modpack":{"platform":"Modrinth","project_id":"5FFgwNNP","version_id":"v1","locked":true},
+                              "game_configuration":{"version":{"release":"1.21.1","modloaders":[]}}})"));
+        const auto gdl = parseGDLauncherInstance(gd.path());
+        QCOMPARE(gdl.packType, QString("modrinth"));
+        QCOMPARE(gdl.packId, QString("5FFgwNNP"));
+        QCOMPARE(gdl.playedSeconds, 7300);
+        QVERIFY(gdl.lastPlayed > 0);
+    }
+
+#ifdef LAUNCHER_HAS_QTSQL
+    // The three ways the Modrinth App has kept its instances, by its own published tables.
+    void test_modrinthAppPacks()
+    {
+        const auto make = [](const QString& root, const QStringList& statements) {
+            QDir().mkpath(root + "/profiles/fo");
+            {
+                QSqlDatabase db = QSqlDatabase::addDatabase("QSQLITE", "make");
+                db.setDatabaseName(root + "/app.db");
+                if (!db.open())
+                    return false;
+                QSqlQuery query(db);
+                for (const QString& one : statements) {
+                    if (!query.exec(one)) {
+                        qWarning() << query.lastError().text();
+                        return false;
+                    }
+                }
+                db.close();
+            }
+            QSqlDatabase::removeDatabase("make");
+            return true;
+        };
+        const QStringList now{ "CREATE TABLE instances (id TEXT, path TEXT, applied_content_set_id TEXT, name TEXT, icon_path TEXT, last_played INTEGER, "
+                               "submitted_time_played INTEGER, recent_time_played INTEGER)",
+                               "CREATE TABLE instance_content_sets (id TEXT, game_version TEXT, loader TEXT, loader_version TEXT)",
+                               "INSERT INTO instances VALUES ('i', 'fo', 's', 'FO', NULL, 1780000000, 3000, 600)",
+                               "INSERT INTO instance_content_sets VALUES ('s', '1.21.1', 'fabric', '0.16.10')" };
+        const QStringList links{ "CREATE TABLE instance_links (instance_id TEXT, link_kind TEXT, modrinth_project_id TEXT, modrinth_version_id TEXT)",
+                                 "INSERT INTO instance_links VALUES ('i', 'modrinth_modpack', '1KVo5zza', 'abcd1234')" };
+        QTemporaryDir linked;
+        QVERIFY(make(linked.path(), now + links));
+        auto found = parseModrinthAppRoot(linked.path());
+        QCOMPARE(found.size(), 1);
+        QCOMPARE(found.first().packId, QString("1KVo5zza"));
+        QCOMPARE(found.first().packVersionId, QString("abcd1234"));
+        QCOMPARE(found.first().playedSeconds, 3600);
+        QCOMPARE(found.first().lastPlayed, Q_INT64_C(1780000000000));
+        QCOMPARE(found.first().loaderVersion, QString("0.16.10"));
+
+        // Without the table the pack is in, the instance is still found.
+        QTemporaryDir bare;
+        QVERIFY(make(bare.path(), now));
+        found = parseModrinthAppRoot(bare.path());
+        QCOMPARE(found.size(), 1);
+        QVERIFY(!found.first().hasPack());
+
+        QTemporaryDir old;
+        QVERIFY(make(old.path(), { "CREATE TABLE profiles (path TEXT, name TEXT, icon_path TEXT, game_version TEXT, mod_loader TEXT, mod_loader_version TEXT, "
+                                   "linked_project_id TEXT, linked_version_id TEXT, last_played INTEGER, submitted_time_played INTEGER, recent_time_played INTEGER)",
+                                   "INSERT INTO profiles VALUES ('fo', 'FO', NULL, '1.20.1', 'vanilla', NULL, NULL, NULL, NULL, 0, 0)" }));
+        found = parseModrinthAppRoot(old.path());
+        QCOMPARE(found.size(), 1);
+        QVERIFY(!found.first().hasPack());
+        QCOMPARE(found.first().lastPlayed, 0);
+    }
+#endif
+
+    // Brought over before Portal took the pack along: connected only where there is no doubt which one it was.
+    void test_earlierImportsFindTheirPack()
+    {
+        QTemporaryDir dir;
+        const auto mods = [&](const QString& at, int count, int from = 0) {
+            for (int i = from; i < from + count; i++)
+                writeFile(dir.filePath(at + "/mods/mod" + QString::number(i) + ".jar"), "x");
+        };
+        const auto other = [&](const QString& name, const QString& at) {
+            FoundInstance one;
+            one.source = Source::CurseForge;
+            one.name = name;
+            one.gameDir = dir.filePath(at);
+            one.mcVersion = "1.20.1";
+            one.packType = "flame";
+            one.packId = "1";
+            one.packVersionId = "2";
+            return one;
+        };
+        mods("theirs", 20);
+        mods("moved on", 20, 10);
+        mods("ours", 19);
+        QVERIFY(writeFile(dir.filePath("ours/mods/mod19.jar.disabled"), "x"));
+        QVERIFY(writeFile(dir.filePath("ours/mods/added.jar"), "x"));
+        const QList<Portal::PackLinks::Mine> mine{ { "a", "atm9", "1.20.1", dir.filePath("ours/mods") }, { "b", "ATM9", "1.19.2", dir.filePath("ours/mods") } };
+
+        QCOMPARE(Portal::PackLinks::match(mine, { other("ATM9", "theirs") }).keys(), QStringList{ "a" });
+        // It has another version of the pack by now, there are two of them, or it has no mods to go by.
+        QVERIFY(Portal::PackLinks::match(mine, { other("ATM9", "moved on") }).isEmpty());
+        QVERIFY(Portal::PackLinks::match(mine, { other("ATM9", "theirs"), other("ATM9", "theirs") }).isEmpty());
+        QVERIFY(Portal::PackLinks::match(mine, { other("ATM9", "nowhere") }).isEmpty());
+    }
+
+    // What an update goes by, for a pack that did not come in through Portal.
+    void test_theListOfAPackIsReadFromItsFile()
+    {
+        QTemporaryDir dir;
+        const QString root = dir.filePath("instance");
+        QVERIFY(!PackRecord::whole(root, "modrinth"));
+        QVERIFY(PackRecord::whole(root, "atlauncher"));
+        const QString pack = dir.filePath("pack.mrpack");
+        {
+            MMCZip::ArchiveWriter zip(pack);
+            QVERIFY(zip.open().has_value());
+            QVERIFY(zip.addFile("modrinth.index.json", QByteArray(R"({"formatVersion":1,"files":[]})")).has_value());
+            QVERIFY(zip.addFile("overrides/config/a.toml", QByteArray("a = 1")).has_value());
+            QVERIFY(zip.addFile("client-overrides/config/a.toml", QByteArray("a = 2")).has_value());
+            QVERIFY(zip.addFile("client-overrides/mods/own.jar", QByteArray("jar")).has_value());
+            QVERIFY(zip.close().has_value());
+        }
+        QVERIFY(PackRecord::takeArchive(pack, root, "modrinth"));
+        QVERIFY(PackRecord::whole(root, "modrinth"));
+        QCOMPARE(Override::readOverrides("overrides", root + "/mrpack").first(), QString("config/a.toml"));
+        QVERIFY(Override::readOverrides("client-overrides", root + "/mrpack").contains("mods/own.jar"));
+
+        // The player's own change is told from what the pack brought, which is what the game's own files had on top.
+        QVERIFY(writeFile(root + "/minecraft/config/a.toml", "a = 2"));
+        QVERIFY(writeFile(dir.filePath("staged/minecraft/config/a.toml"), "a = 3"));
+        QVERIFY(PlayersFiles::decide(root, dir.filePath("staged"), "minecraft", {}).keepOld.isEmpty());
+        QVERIFY(writeFile(root + "/minecraft/config/a.toml", "a = 7"));
+        QCOMPARE(PlayersFiles::decide(root, dir.filePath("staged"), "minecraft", {}).keepOld, QStringList{ "minecraft/config/a.toml" });
+
+        // CurseForge's own manifest is half of it, until the file has been read or an update has gone in.
+        const QString curse = dir.filePath("curse");
+        QVERIFY(writeFile(dir.filePath("manifest.json"), R"({"manifestType":"minecraftModpack","files":[]})"));
+        QVERIFY(PackRecord::takeManifest(dir.filePath("manifest.json"), curse));
+        QVERIFY(QFileInfo::exists(curse + "/flame/manifest.json"));
+        QVERIFY(!PackRecord::whole(curse, "flame"));
+        PackRecord::settled(curse, "flame");
+        QVERIFY(PackRecord::whole(curse, "flame"));
+        // Something else by that name is not one.
+        QVERIFY(writeFile(dir.filePath("manifest.json"), R"({"name":"app"})"));
+        QVERIFY(!PackRecord::takeManifest(dir.filePath("manifest.json"), dir.filePath("other")));
     }
 
     void test_curseforgeVanilla()

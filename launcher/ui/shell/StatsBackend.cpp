@@ -20,6 +20,7 @@
 #include "InstanceItem.h"
 #include "ShellLibrary.h"
 #include "ShellWindow.h"
+#include "evenings/EveningKeeper.h"
 #include "home/HomeRecorder.h"
 #include "minecraft/Library.h"
 #include "minecraft/LaunchProfile.h"
@@ -130,7 +131,7 @@ int earned(const QList<GameStats::Advancement>& list, qint64 since = 0)
 
 }  // namespace
 
-StatsBackend::StatsBackend(Library* library, QObject* parent) : QObject(parent), m_library(library)
+StatsBackend::StatsBackend(Library* library, QObject* parent, const QString& player) : QObject(parent), m_library(library), m_player(player)
 {
     // One place at a time, so the disk is never asked for two instances at once and the open one goes first.
     m_pool.setMaxThreadCount(1);
@@ -149,6 +150,9 @@ StatsBackend::StatsBackend(Library* library, QObject* parent) : QObject(parent),
         connect(m_library, &Library::changed, this, &StatsBackend::bumpSoon);
         connect(m_library, &Library::loadedChanged, this, &StatsBackend::bumpSoon);
     }
+    // Who played is noted beside the history, a moment later.
+    if (!m_player.isEmpty())
+        connect(Evenings::EveningKeeper::get(), &Evenings::EveningKeeper::changed, this, &StatsBackend::bumpSoon);
     m_midnight.setSingleShot(true);
     connect(&m_midnight, &QTimer::timeout, this, [this] {
         bump();
@@ -170,6 +174,18 @@ StatsBackend* StatsBackend::of(Window* window)
     if (auto* there = window->findChild<StatsBackend*>(QString(), Qt::FindDirectChildrenOnly))
         return there;
     return new StatsBackend(window->library(), window);
+}
+
+QObject* StatsBackend::forPlayer(const QString& player)
+{
+    const QString id = QString(player).remove(QLatin1Char('-')).toLower();
+    if (id.isEmpty() || id == m_player)
+        return this;
+    for (StatsBackend* one : findChildren<StatsBackend*>(QString(), Qt::FindDirectChildrenOnly)) {
+        if (one->m_player == id)
+            return one;
+    }
+    return new StatsBackend(m_library, this, id);
 }
 
 Home::SessionRecorder* StatsBackend::recorder() const
@@ -208,6 +224,8 @@ void StatsBackend::bumpSoon()
 
 QStringList StatsBackend::ownPlayers() const
 {
+    if (!m_player.isEmpty())
+        return { GameStats::dashedUuid(m_player) };
     // Every Minecraft account of this launcher is the player: a world played on two of them counts both.
     QStringList out;
     AccountList* accounts = APPLICATION->accounts();
@@ -224,6 +242,16 @@ QStringList StatsBackend::ownPlayers() const
 
 // ---- the play history
 
+QList<Home::Session> StatsBackend::sessions() const
+{
+    QList<Home::Session> all = recorder()->log().sessions();
+    if (m_player.isEmpty())
+        return all;
+    const QHash<QString, QString> who = Evenings::EveningKeeper::get()->players();
+    all.removeIf([this, &who](const Home::Session& one) { return who.value(one.instanceId + QLatin1Char('@') + QString::number(one.start)) != m_player; });
+    return all;
+}
+
 QVariantMap StatsBackend::play(const QString& instanceId) const
 {
     const auto memo = m_playMemo.constFind(instanceId);
@@ -232,7 +260,7 @@ QVariantMap StatsBackend::play(const QString& instanceId) const
 
     const Library* library = m_library;
     const QLocale locale;
-    const PlayHistory::Report r = PlayHistory::report(recorder()->log().sessions(), QDateTime::currentMSecsSinceEpoch(), QTimeZone::systemTimeZone(),
+    const PlayHistory::Report r = PlayHistory::report(sessions(), QDateTime::currentMSecsSinceEpoch(), QTimeZone::systemTimeZone(),
                                                       instanceId, locale.firstDayOfWeek());
 
     // What the instances' own counters hold beyond the history: play from before Portal kept it. Worked out
@@ -240,7 +268,11 @@ QVariantMap StatsBackend::play(const QString& instanceId) const
     // reset takes nothing from the others; the total is the history and that.
     qint64 before = 0;
     bool recording = true;
-    if (library) {
+    // The counters add everybody up, so for one player there is only the history.
+    if (library && !m_player.isEmpty()) {
+        const QVariant setting = APPLICATION->settings()->get("RecordGameTime");
+        recording = !setting.isValid() || setting.toBool();
+    } else if (library) {
         if (instanceId.isEmpty()) {
             for (const InstanceItem* item : library->instances())
                 before += std::max<qint64>(0, item->playtime() - r.byInstance.value(item->id()));
@@ -328,7 +360,7 @@ QVariantList StatsBackend::recentDays(const QString& instanceId, int days) const
 {
     days = std::clamp(days, 1, 120);
     if (m_recentRevision != m_revision || m_recentDays != days) {
-        m_recent = PlayHistory::recentDays(recorder()->log().sessions(), QDateTime::currentMSecsSinceEpoch(), QTimeZone::systemTimeZone(), days);
+        m_recent = PlayHistory::recentDays(sessions(), QDateTime::currentMSecsSinceEpoch(), QTimeZone::systemTimeZone(), days);
         m_recentRevision = m_revision;
         m_recentDays = days;
     }
@@ -780,6 +812,31 @@ QVariantMap StatsBackend::life(const QString& instanceId) const
         return {};
     return { { "launches", there->launches }, { "usualLaunch", there->usualLaunch }, { "changes", there->changes },
              { "modNames", there->modNames } };
+}
+
+QVariantList StatsBackend::earnedIn(const QString& instanceId, qint64 from, qint64 to) const
+{
+    const auto there = m_read.constFind(instanceId);
+    if (there == m_read.constEnd())
+        return {};
+    QList<GameStats::Advancement> earned;
+    for (const GameStats::Place& place : there->places) {
+        for (const GameStats::Advancement& one : place.advancements) {
+            if (one.at >= from && one.at < to && !GameStats::rootAdvancement(one.id))
+                earned.append(one);
+        }
+    }
+    std::stable_sort(earned.begin(), earned.end(), [](const GameStats::Advancement& a, const GameStats::Advancement& b) { return a.at < b.at; });
+    const auto names = namesFor(instanceId);
+    QVariantList out;
+    QSet<QString> seen;
+    for (const GameStats::Advancement& one : std::as_const(earned)) {
+        if (seen.contains(one.id))
+            continue;
+        seen.insert(one.id);
+        out.append(QVariantMap{ { "id", one.id }, { "name", GameStats::nameOf(names.get(), one.id, QStringLiteral("advancement")) }, { "at", num(one.at) } });
+    }
+    return out;
 }
 
 QString StatsBackend::nameOf(const QString& id) const

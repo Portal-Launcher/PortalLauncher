@@ -461,6 +461,29 @@ class UpdatesTest : public QObject {
         QCOMPARE(pinKey("AANobbMI"), QStringLiteral("modrinth:AANobbMI"));
     }
 
+    void aVersionThatCrashedStaysOut()
+    {
+        const WentOut sodium{ "AANobbMI", "s2", "mc1.21.1-0.6.2-fabric", "sodium-fabric-0.6.2+mc1.21.1.jar", 100 };
+        const WentOut iris{ "YL57xq9U", "i2", "1.8.1+1.21.1-fabric", "iris-fabric-1.8.1+mc1.21.1.jar", 100 };
+        const WentOut later{ "P7dR8mSH", "f9", "0.116.1+1.21.1", "fabric-api-0.116.1+1.21.1.jar", 900 };
+        const WentOut byHand{ "", "", "2.0", "my-own-2.0.jar", 0 };
+
+        // The mod the crash names is the only one that is left out.
+        Choices named;
+        QCOMPARE(leaveOutAfterCrash(named, { sodium, iris, later, byHand }, "sodium-fabric-0.6.2+mc1.21.1.jar", 500), 1);
+        QCOMPARE(named.skips.value(pinKey("AANobbMI")), QStringLiteral("s2"));
+        QVERIFY(!named.skips.contains(pinKey("YL57xq9U")));
+        QCOMPARE(named.crashes.value(pinKey("AANobbMI")).of, 1);
+
+        // Nobody is named: all that were there are, and each says it is one of them.
+        Choices unnamed;
+        QCOMPARE(leaveOutAfterCrash(unnamed, { sodium, iris, later, byHand }, QString(), 500), 2);
+        QCOMPARE(unnamed.crashes.value(pinKey("YL57xq9U")).of, 2);
+        QVERIFY(!unnamed.skips.contains(pinKey("P7dR8mSH")));
+        QCOMPARE(Choices::parse(unnamed.write()).crashes, unnamed.crashes);
+        QVERIFY(!Choices().write().contains("crashes"));
+    }
+
     // ---- putting files in place ----
 
     void aRunPutsEveryModInPlace()

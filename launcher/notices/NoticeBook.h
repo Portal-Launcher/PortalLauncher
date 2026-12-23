@@ -6,6 +6,7 @@
 #include <QJsonObject>
 #include <QList>
 #include <QMap>
+#include <QSet>
 #include <QString>
 #include <QVariantMap>
 
@@ -46,11 +47,18 @@ struct Notice {
     QString image;
     QString icon;
 
-    // The one button, and where it leads: a page of the window, or `action`, which comes back through Notices::acted().
+    // The one button, and where it leads: a page of the window, or `action`, which comes back through Notices::acted(). With
+    // another answer beside it the button only does its action, and `page` is where the row itself leads, to look first.
     QString button;
     QString page;
     QVariantMap args;
     QString action;
+    // The other answer, where there is one ("Not now"), handled the same way. `otherSaid` is what the player reads after it
+    // ("Mia's request is declined"), with an undo, and only then does it go out. Without it the answer goes out at once,
+    // for somebody who stands at the door.
+    QString other;
+    QString otherAction;
+    QString otherSaid;
 
     // Rows with the same `fold` become one once there are more than three: `folded` says how many ("%1 instances have
     // updates"). It opens in place, or leads to `foldedPage`.
@@ -62,6 +70,12 @@ struct Notice {
     // It has a card or a row of its own elsewhere, so here it only counts, or is only summed up after a game.
     bool ownCard = false;
     bool ownRow = false;
+    // Said during a game as well: somebody at the door, or the answer to what the player is on the way to.
+    bool evenPlaying = false;
+    // "Yes" can be said in the desktop's own message, because nothing in the window has to be read first.
+    bool answerable = false;
+    // Only true for as long as Portal runs (a world that is open right now), so it is not kept for the next start.
+    bool passing = false;
 
     qint64 at = 0;     // when it happened, ms since the epoch; the book fills in when it heard of it
     qint64 until = 0;  // over by itself after this; 0 is never
@@ -81,6 +95,9 @@ struct Saying {
     QString button;
     QString key;  // the notice it is about; empty for several, and then the button opens the bell's list
     int count = 1;
+    // Answers for the message itself, on desktops that have buttons in theirs.
+    QString yes;
+    QString no;
 };
 
 class Book {
@@ -97,6 +114,10 @@ class Book {
     bool settleAll(const QString& prefix);
     // The player does not want to see this one again, unless there is something new about it.
     bool putAway(const QString& key);
+    // Everything that is only good to know.
+    bool putAwayKnown();
+    // Out of sight while its "Not now" can still be taken back.
+    bool hold(const QString& key, bool held);
     // The list was opened.
     bool see();
     // Takes out what is over.
@@ -106,8 +127,9 @@ class Book {
     void setPlaying(bool playing);
     bool playing() const { return m_playing; }
 
-    // What to say now, and from then on it has been said. Nothing while a game runs.
-    std::optional<Saying> say(qint64 now);
+    // What to say now, and from then on it has been said. While a game runs only what cannot wait for its end. A notice
+    // with a card of its own is left to the card when the window is in `front`; behind others nobody saw it.
+    std::optional<Saying> say(qint64 now, bool front = true);
 
     // How many have not been seen yet. The quiet ones do not count.
     int unseen() const;
@@ -116,6 +138,10 @@ class Book {
     std::optional<Notice> find(const QString& key) const;
     // The list, in the order it is shown: { type: "head" | "row" | "fold", ... }. `open` names the folds that are open.
     QVariantList rows(const QStringList& open) const;
+    // What asks something of the player, for Home, the most pressing first: the sign-in, a crash, a person who waits, a
+    // turn that is theirs, what else needs a look, updates, a full disk. Alike ones are one row, { type: "row" | "group",
+    // keys, many, names, ... }. What is only good to know is not among them.
+    QVariantList asking() const;
     // When the next one is over; 0 for none.
     qint64 nextEnd() const;
 
@@ -124,6 +150,11 @@ class Book {
     bool fromJson(const QJsonObject& json);
 
     static QString heading(Act act);
+
+    // Keys with a place of their own on Home.
+    static constexpr const char* ACCOUNT = "account";
+    static constexpr const char* CRASH = "crash";  // and what follows: which instance, or Portal itself
+    static constexpr const char* DISK = "disk";
 
    private:
     struct Entry {
@@ -148,6 +179,7 @@ class Book {
 
     QMap<QString, Entry> m_entries;
     QHash<QString, Past> m_past;
+    QSet<QString> m_held;
     bool m_playing = false;
 };
 

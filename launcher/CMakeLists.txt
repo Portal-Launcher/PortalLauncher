@@ -182,6 +182,8 @@ set(NET_SOURCES
     net/Online.h
     net/LineCheck.cpp
     net/LineCheck.h
+    net/MakeWay.cpp
+    net/MakeWay.h
     net/SpeedLimit.cpp
     net/SpeedLimit.h
     net/Request.cpp
@@ -378,6 +380,8 @@ set(MINECRAFT_SOURCES
     minecraft/NbtText.cpp
     minecraft/ServersDat.h
     minecraft/ServersDat.cpp
+    minecraft/VisitServers.h
+    minecraft/VisitServers.cpp
     minecraft/World.h
     minecraft/World.cpp
     minecraft/WorldFiles.h
@@ -668,6 +672,8 @@ set(FTB_SOURCES
     modplatform/import_ftb/PackHelpers.h
     modplatform/import_ftb/PackHelpers.cpp
 
+    modplatform/PackRecord.h
+    modplatform/PackRecord.cpp
     modplatform/import_launchers/LauncherScanner.h
     modplatform/import_launchers/LauncherScanner.cpp
     modplatform/import_launchers/LauncherImportTask.h
@@ -741,6 +747,8 @@ set(MODRINTH_SOURCES
     updater/SelfUpdateLab.h
     updater/SelfUpdateService.cpp
     updater/SelfUpdateService.h
+    updater/WhatsNew.cpp
+    updater/WhatsNew.h
     updater/UpdateSettings.cpp
     updater/UpdateSettings.h
 )
@@ -962,6 +970,8 @@ endif()
 # settings sync: the engine (minecraft/sync, the files up to SyncValues) and the launcher's side of it
 set(SYNC_SOURCES
     minecraft/sync/OptionsDocument.cpp
+    minecraft/sync/SyncAccount.cpp
+    minecraft/sync/SyncAccount.h
     minecraft/sync/OptionsDocument.h
     minecraft/sync/SettingsSync.cpp
     minecraft/sync/SettingsSync.h
@@ -982,6 +992,16 @@ set(SYNC_SOURCES
     minecraft/sync/SyncServerList.h
     minecraft/sync/SyncService.cpp
     minecraft/sync/SyncService.h
+    ui/shell/GameWay.cpp
+    ui/shell/GameWay.h
+    ui/shell/OptionsFollow.cpp
+    ui/shell/OptionsFollow.h
+    ui/shell/OnlyHere.cpp
+    ui/shell/OnlyHere.h
+    ui/shell/PackShelf.cpp
+    ui/shell/PackShelf.h
+    ui/shell/WardrobeFollow.cpp
+    ui/shell/WardrobeFollow.h
     ui/shell/SyncBackend.cpp
     ui/shell/SyncBackend.h
 )
@@ -1187,8 +1207,16 @@ SET(LAUNCHER_SOURCES
     portalaccount/AccountStore.h
     portalaccount/Later.cpp
     portalaccount/Later.h
+    portalaccount/GuestLists.cpp
+    portalaccount/GuestLists.h
+    portalaccount/Promises.cpp
+    portalaccount/Promises.h
+    portalaccount/StayAwake.cpp
+    portalaccount/StayAwake.h
     portalaccount/WorldDoor.cpp
     portalaccount/WorldDoor.h
+    portalaccount/WorldNights.cpp
+    portalaccount/WorldNights.h
     portalaccount/Worlds.cpp
     portalaccount/Account.h
     portalaccount/Account.cpp
@@ -1198,6 +1226,8 @@ SET(LAUNCHER_SOURCES
     portalaccount/PlayStats.cpp
     portalaccount/HeldWords.h
     portalaccount/HeldWords.cpp
+    portalaccount/SavedPacks.h
+    portalaccount/SavedPacks.cpp
     portalaccount/InstallChoice.h
     portalaccount/InstallChoice.cpp
     portalaccount/PlaySession.h
@@ -1466,6 +1496,8 @@ SET(LAUNCHER_SOURCES
     ui/shell/ShellCatalog.h
     ui/shell/ShellLibrary.cpp
     ui/shell/ShellLibrary.h
+    ui/shell/Stake.cpp
+    ui/shell/Stake.h
     ui/shell/ShellSetup.cpp
     ui/shell/ShellSetup.h
     ui/shell/ShellStore.cpp
@@ -1603,6 +1635,12 @@ SET(LAUNCHER_SOURCES
     stats/GameStats.h
     stats/PlayHistory.cpp
     stats/PlayHistory.h
+    evenings/Evening.cpp
+    evenings/Evening.h
+    evenings/EveningKeeper.cpp
+    evenings/EveningKeeper.h
+    evenings/YearBook.cpp
+    evenings/YearBook.h
     # Everything ever played, once: the ledger, what the worlds add to it, hands on and off, and what keeps it
     lifetime/Hands.cpp
     lifetime/Hands.h
@@ -1615,6 +1653,10 @@ SET(LAUNCHER_SOURCES
     # People: what players show of themselves
     ui/shell/PeopleBackend.cpp
     ui/shell/PeopleBackend.h
+    ui/shell/EveningsBackend.cpp
+    ui/shell/EveningsBackend.h
+    ui/shell/YearBackend.cpp
+    ui/shell/YearBackend.h
     ui/shell/StatsBackend.cpp
     ui/shell/StatsBackend.h
     # Wardrobe: the 3D skin viewer and editor document, then the backend and the code under it
@@ -1656,6 +1698,8 @@ SET(LAUNCHER_SOURCES
     wardrobe/SkinImports.h
     wardrobe/SkinNotes.cpp
     wardrobe/SkinNotes.h
+    wardrobe/WardrobeKept.cpp
+    wardrobe/WardrobeKept.h
     wardrobe/SkinDrafts.cpp
     wardrobe/SkinDrafts.h
     wardrobe/LaunchOutfit.cpp
@@ -1677,8 +1721,12 @@ SET(LAUNCHER_SOURCES
     portalsettings/CreditsParser.h
     portalsettings/DiskScan.cpp
     portalsettings/DiskScan.h
+    portalsettings/HelpIndex.cpp
+    portalsettings/HelpIndex.h
     portalsettings/HelpPages.cpp
     portalsettings/HelpPages.h
+    portalsettings/ArchiveSources.cpp
+    portalsettings/ArchiveSources.h
     portalsettings/InstanceArchive.cpp
     portalsettings/InstanceArchive.h
     portalsettings/MemoryAdvice.cpp
@@ -1690,6 +1738,7 @@ SET(LAUNCHER_SOURCES
     ui/shell/SettingsBackend.cpp
     ui/shell/SettingsBackend.h
     ui/shell/SettingsRuntime.h
+    ui/shell/SettingsArchives.cpp
     ui/shell/SettingsStorage.cpp
     ui/shell/SettingsStorage.h
     # Discover: the queries, parsing and installs under the page, then its backend
@@ -1877,6 +1926,8 @@ set(LAUNCHER_SOURCES
     palette/PaletteIndex.h
     ui/shell/LibraryJobs.cpp
     ui/shell/LibraryJobs.h
+    ui/shell/GuidesBackend.cpp
+    ui/shell/GuidesBackend.h
     ui/shell/ShellPalette.cpp
     ui/shell/ShellPalette.h
 )
@@ -1995,6 +2046,7 @@ set(LAUNCHER_SOURCES
     ui/shell/UpdatesBackend.h
     notices/NoticeBook.cpp
     notices/NoticeBook.h
+    notices/OnceAWhile.h
     ui/shell/DesktopNote.cpp
     ui/shell/DesktopNote.h
     ui/shell/NoticesBackend.cpp
@@ -2061,16 +2113,28 @@ set(LAUNCHER_SOURCES
 # off, and logs that can leave the PC without the person in them.
 set(LAUNCHER_SOURCES
     ${LAUNCHER_SOURCES}
+    crashfix/CrashBook.cpp
+    crashfix/CrashBook.h
+    crashfix/CrashCase.cpp
+    crashfix/CrashCase.h
     crashfix/CrashHunt.cpp
     crashfix/CrashHunt.h
     crashfix/CrashLadder.cpp
     crashfix/CrashLadder.h
+    crashfix/CrashPost.cpp
+    crashfix/CrashPost.h
+    crashfix/CrashTrace.cpp
+    crashfix/CrashTrace.h
     crashfix/SecretShapes.cpp
     crashfix/SecretShapes.h
+    crashfix/LogRuns.cpp
+    crashfix/LogRuns.h
     crashfix/LogScrub.cpp
     crashfix/LogScrub.h
     crashfix/ModHold.cpp
     crashfix/ModHold.h
+    crashfix/PlaySetup.cpp
+    crashfix/PlaySetup.h
     crashfix/RunStage.cpp
     crashfix/RunStage.h
     # Portal's own crashes: the handler that writes a report as Portal goes down, reading it in plain
@@ -2083,6 +2147,10 @@ set(LAUNCHER_SOURCES
     ui/shell/ConnectionBackend.h
     ui/shell/DiagnosticsBackend.cpp
     ui/shell/DiagnosticsBackend.h
+    ui/shell/CrashWatch.cpp
+    ui/shell/CrashWatch.h
+    ui/shell/HuntWorlds.cpp
+    ui/shell/HuntWorlds.h
     ui/shell/InstanceHunt.cpp
     ui/shell/InstanceHunt.h
     ui/shell/InstanceLogText.cpp
@@ -2123,9 +2191,20 @@ set(LAUNCHER_SOURCES
     discover/FrontPlan.h
     discover/ReviewWords.cpp
     discover/ReviewWords.h
+    discover/PlayedRecord.cpp
+    discover/PlayedRecord.h
+    discover/InstallsLeft.cpp
+    discover/InstallsLeft.h
     ui/shell/CreatorsBackend.cpp
     ui/shell/CreatorsBackend.h
+    ui/shell/PlayedWith.cpp
+    ui/shell/PlayedWith.h
+    ui/shell/QueueLeft.cpp
+    ui/shell/QueueLeft.h
     ui/shell/ReviewsBackend.cpp
+    ui/shell/PackLinks.cpp
+    ui/shell/PackLinks.h
+    ui/shell/ReviewsPlayed.cpp
     ui/shell/ReviewsBackend.h
     ui/shell/StorefrontBackend.cpp
     ui/shell/StorefrontBackend.h

@@ -36,7 +36,7 @@ QString newestWhole(const QString& instanceRoot, const QString& worldFolderName)
 /** Nothing is pruned. */
 constexpr int KeepAll = -1;
 
-/** Zip one world now (even if unchanged) and prune to 'keep'. `reason` (manual, deleted, restore) goes into the
+/** Zip one world now (even if unchanged) and prune to 'keep'. `reason` (manual, deleted, restore, hunt) goes into the
  *  name from the start; a backup with a reason is never pruned and does not count. */
 bool backupOneWorld(const QString& instanceRoot, const QString& worldDir, int keep, QString* error = nullptr, const QString& reason = {});
 
@@ -47,6 +47,19 @@ bool zipTo(const QString& worldDir, const QString& zipPath, QString* error = nul
 /** Zip every world under worldsDir that changed since its newest backup.
  *  Runs fine off the GUI thread; touches only the paths given. */
 Result backupChangedWorlds(const QString& instanceRoot, const QString& worldsDir, int keep);
+
+/** Every world as it is now, before a search for a broken mod asks the player to play in one of them. A world whose newest
+ *  backup already has it is not zipped again; an automatic one is kept from the pruning that the test runs bring with them.
+ *  Of these copies the newest `HuntCopies` of each world stay. `next` hears which of how many worlds is about to be copied;
+ *  answering false stops there. The error is why nothing was begun, or why a world could not be copied. */
+constexpr int HuntCopies = 3;
+struct HuntResult {
+    int worlds = 0;  // worlds there are
+    int copied = 0;
+    bool stopped = false;
+    QString error;
+};
+HuntResult backupForHunt(const QString& instanceRoot, const QString& worldsDir, const std::function<bool(int at, int of)>& next = {});
 
 /** Restore a backup zip over the world it came from. The current state is
  *  zipped first (if it changed), so a restore is itself undoable. The backup is

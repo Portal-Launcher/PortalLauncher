@@ -5,6 +5,7 @@ import Portal.Backend
 import "../Format.js" as Format
 import "InstanceWords.js" as InstanceWords
 import "../discover/reviews"
+import "../discover/reviews/ReviewWords.js" as ReviewWords
 
 // One mod, resource pack, shader pack or data pack in the content list: what
 // it is, where it came from and whether it is on, with its details underneath
@@ -51,6 +52,8 @@ Item {
     readonly property bool picking: row.selected || row.selecting || tileHover.hovered
     readonly property int tileSize: compact ? 22 : 44
     readonly property real textX: compact ? 44 : 70
+    // "Stopped the game on Friday with 6.2", when a crash on this PC led to it. It says so while it is off, too: that is why.
+    property string stopped: ""
     // What the second line says: what is wrong when something is, else what the file is.
     readonly property string note: {
         const it = row.item
@@ -58,13 +61,20 @@ Item {
             return ""
         if (!row.off && it.troubleText.length > 0)
             return it.troubleText
+        if (row.stopped.length > 0)
+            return row.stopped
         if (it.issue.length > 0)
             return it.issue
         if (it.description.length > 0)
             return it.description
         return it.author.length > 0 ? qsTr("By %1").arg(it.author) : it.fileName
     }
-    readonly property color noteColor: row.off ? Theme.textDisabled : row.wrong ? Theme.danger : row.look === "warning" ? Theme.warning : Theme.textDim
+    // Whether that line has to stand: it says what is wrong, or something about the file itself.
+    readonly property bool telling: item !== null && (!row.off && item.troubleText.length > 0 || item.issue.length > 0 || row.stopped.length > 0)
+    // Where it has not, a friend who recommends it has the line.
+    readonly property string friendly: Reviews.thumbs && !row.telling && !row.off && !row.compact && item !== null && item.favoriteKey.length > 0 && Reviews.revision >= 0
+                                       ? ReviewWords.friends(Reviews.friendsSay({ id: item.favoriteKey, type: item.kind === "shaderpack" ? "shader" : item.kind })) : ""
+    readonly property color noteColor: row.off ? Theme.textDisabled : row.wrong ? Theme.danger : row.look === "warning" || row.stopped.length > 0 ? Theme.warning : Theme.textDim
     // How many other instances use the one stored copy of this file. Read again whenever the store says who uses what changed.
     readonly property int sharedWith: item && Storage.storeRevision >= 0 ? Storage.alsoIn(item.filePath) : 0
     readonly property string metricText: {
@@ -82,7 +92,7 @@ Item {
 
     Accessible.role: Accessible.ListItem
     Accessible.name: item ? item.name : ""
-    Accessible.description: item ? (row.note.length > 0 ? row.note + ". " : "") + qsTr("Version %1").arg(item.version) : ""
+    Accessible.description: item ? (row.friendly.length > 0 ? row.friendly + ". " : row.note.length > 0 ? row.note + ". " : "") + qsTr("Version %1").arg(item.version) : ""
     Accessible.selected: selected
 
     // A small word beside a name. `lifted` is for a row that is hovered or open, so the mark stays a step above it.
@@ -340,8 +350,9 @@ Item {
         active: !row.compact
         sourceComponent: Label {
             role: "body"
-            color: row.noteColor
-            text: row.note
+            objectName: "contentNote"
+            color: row.friendly.length > 0 ? Theme.accentText : row.noteColor
+            text: row.friendly.length > 0 ? row.friendly : row.note
         }
     }
 

@@ -98,6 +98,46 @@ class ShellPaletteTest : public QObject {
         QCOMPARE(Palette::scanInstance(root, &marked).items.at(1).name, QStringLiteral("kept"));
     }
 
+    void packsAreFoundToo()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString root = dir.path();
+        touch(root + "/resourcepacks/Faithful 32x - 1.21.zip");
+        touch(root + "/resourcepacks/My own/pack.mcmeta");
+        touch(root + "/resourcepacks/.index/faithful.pw.toml", "name = \"Faithful\"\nfilename = \"Faithful 32x - 1.21.zip\"\n");
+        touch(root + "/shaderpacks/ComplementaryReimagined_r5.4.zip");
+        const Palette::InstanceScan scan = Palette::scanInstance(root);
+        QCOMPARE(scan.items.size(), 3);
+        QCOMPARE(scan.items.at(0).kind, Palette::Item::ResourcePack);
+        QCOMPARE(scan.items.at(0).name, QStringLiteral("Faithful"));
+        QCOMPARE(scan.items.at(1).name, QStringLiteral("My own"));
+        QCOMPARE(scan.items.at(2).kind, Palette::Item::ShaderPack);
+    }
+
+    void theSameModIsOneAnswer()
+    {
+        QCOMPARE(Palette::withoutVersion(QStringLiteral("sodium-fabric-0.6.0+mc1.21")), QStringLiteral("sodium fabric"));
+        QCOMPARE(Palette::withoutVersion(QStringLiteral("BSL_v8.4")), QStringLiteral("bsl"));
+        QCOMPARE(Palette::withoutVersion(QStringLiteral("3dskinlayers-fabric-1.7")), QStringLiteral("3dskinlayers fabric"));
+        const auto mod = [](const QString& name, const QString& file) {
+            Palette::Item item = made(Palette::Item::Mod, name, file);
+            item.same = Palette::withoutVersion(name);
+            return item;
+        };
+        QHash<QString, Palette::InstanceScan> scans;
+        scans["new"].items = { mod("Sodium", "sodium-0.7.jar"), mod("Sodium", "sodium-0.6.jar"), mod("Sodium Extra", "extra.jar") };
+        scans["old"].items = { mod("Sodium", "sodium-0.5.jar") };
+        scans["older"].items = { mod("Sodium", "sodium-0.4.jar") };
+        const QList<Palette::Hit> found = Palette::find({ "new", "old", "older" }, scans, Palette::Item::Mod, { "sodium" }, 5);
+        QCOMPARE(found.size(), 2);
+        QCOMPARE(found.at(0).instanceId, QStringLiteral("new"));
+        QCOMPARE(found.at(0).index, 0);
+        // Two files of it in one instance are one instance.
+        QCOMPARE(found.at(0).instances, 3);
+        QCOMPARE(found.at(1).instances, 1);
+    }
+
     void anEmptyInstanceHasNothing()
     {
         QTemporaryDir dir;

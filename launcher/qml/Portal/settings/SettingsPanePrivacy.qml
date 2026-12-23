@@ -261,9 +261,19 @@ SettingsSection {
         }
 
         SettingsToggleRow {
+            visible: Together.available
+            label: qsTr("Friends can follow me to servers")
+            description: qsTr("Your friends on Portal see the name of the public server you are on, and Join takes them there. A server without a public name, a Realm and a server you keep private are never shown.")
+            keywords: "friends server address follow join multiplayer public"
+            store: Settings
+            settingKey: "followServers"
+            dim: !Settings.showOnline || !Settings.showPlaying
+        }
+
+        SettingsToggleRow {
             visible: Together.available && Together.canJoinWorlds
             label: qsTr("Which mods my world runs")
-            description: qsTr("Only for a friend you let into your world: their Portal compares its mods with theirs and can get the missing ones. It sees each mod's file name and version. Off, they have to find out what is missing themselves.")
+            description: qsTr("Only for a friend you let into your world: their Portal compares its mods with theirs and can get the missing ones. It sees each mod's file name and version, and which version of the pack it is. Off, they have to find out what is missing themselves.")
             keywords: "friends world join mods list file names compare same share missing"
             store: Settings
             settingKey: "tellWorldMods"

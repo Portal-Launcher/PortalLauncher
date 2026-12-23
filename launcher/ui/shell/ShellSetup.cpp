@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "ShellSetup.h"
 
+#include <QDateTime>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -18,6 +19,7 @@
 #include "InstanceList.h"
 #include "OnboardingImport.h"
 #include "ShellAccounts.h"
+#include "NoticesBackend.h"
 #include "ShellApp.h"
 #include "ShellCatalog.h"
 #include "ShellLibrary.h"
@@ -116,8 +118,18 @@ void Setup::wire()
 
     connect(m_importer, &OnboardingImport::imported, this, [this](int count) {
         // The flow lets you move on while instances are still coming in; say when they are here.
-        if (!m_needed)
-            m_window->app()->toast(QStringLiteral("success"), tr("%n instance(s) imported from other launchers", nullptr, count));
+        if (m_needed)
+            return;
+        Notices::Notice n;
+        n.key = QStringLiteral("imported");
+        n.act = Notices::Act::See;
+        n.weight = Notices::Weight::Now;
+        n.icon = QStringLiteral("package-check");
+        n.title = tr("%n instance(s) imported from other launchers", nullptr, count);
+        n.button = tr("Show");
+        n.page = QStringLiteral("library");
+        n.until = QDateTime::currentMSecsSinceEpoch() + 7 * 24 * 3600 * 1000LL;
+        NoticeCentre::outcome(m_importer->startedAt(), QStringLiteral("success"), n);
     });
 }
 

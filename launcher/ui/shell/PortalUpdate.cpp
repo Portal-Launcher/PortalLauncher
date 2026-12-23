@@ -1,26 +1,58 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "PortalUpdate.h"
 
+#include <QDateTime>
 #include <QDesktopServices>
+#include <QLocale>
 #include <QUrl>
 #include <algorithm>
 
 #include "ActivityLedger.h"
+#include "NoticesBackend.h"
 #include "ShellApp.h"
 #include "ShellWindow.h"
 #include "updater/SelfUpdate.h"
 #include "updater/SelfUpdateService.h"
 #include "updater/UpdateSettings.h"
+#include "updater/WhatsNew.h"
 
 namespace Portal {
 
 using SelfUpdate::Flow;
+
+namespace {
+
+QVariantList readable(const QList<SelfUpdate::KeptNotes>& all)
+{
+    QVariantList out;
+    for (const SelfUpdate::KeptNotes& one : all) {
+        const SelfUpdate::Notes notes = SelfUpdate::readNotes(one.notes);
+        if (notes.empty())
+            continue;
+        QVariantList sections;
+        for (const SelfUpdate::NoteSection& section : notes.sections) {
+            QVariantList lines;
+            for (const SelfUpdate::NoteLine& line : section.lines)
+                lines.append(QVariantMap{ { "lead", line.lead }, { "text", line.text }, { "go", line.go }, { "item", line.item } });
+            sections.append(QVariantMap{ { "title", section.title }, { "lines", lines } });
+        }
+        const QDateTime published = QDateTime::fromString(one.published, Qt::ISODate);
+        out.append(QVariantMap{ { "version", one.version },
+                                { "date", published.isValid() ? QLocale().toString(published.toLocalTime().date(), QLocale::LongFormat) : QString() },
+                                { "intro", notes.intro },
+                                { "sections", sections } });
+    }
+    return out;
+}
+
+}  // namespace
 
 PortalUpdate::PortalUpdate(QObject* parent) : QObject(parent)
 {
     SelfUpdate::Service* updates = SelfUpdate::Service::get();
     connect(updates, &SelfUpdate::Service::changed, this, &PortalUpdate::changed);
     connect(updates, &SelfUpdate::Service::changed, this, &PortalUpdate::sayHeld);
+    connect(updates, &SelfUpdate::Service::changed, this, &PortalUpdate::tellNews);
     connect(updates, &SelfUpdate::Service::announce, this, &PortalUpdate::announce);
     // The rule AppWindow's onClosing asks by.
     updates->setCloseWaits([] {
@@ -34,7 +66,9 @@ PortalUpdate::PortalUpdate(QObject* parent) : QObject(parent)
             } else if (key == QLatin1String("portal.update.get")) {
                 update();
             } else if (key == QLatin1String("portal.update.notes")) {
-                if (const QString url = service()->notesUrl(running()); !url.isEmpty())
+                if (!service()->flow()->whatsNew().since(running()).isEmpty())
+                    showNews();
+                else if (const QString url = service()->notesUrl(running()); !url.isEmpty())
                     QDesktopServices::openUrl(QUrl(url));
             }
         });
@@ -142,6 +176,45 @@ QString PortalUpdate::summary() const
 QString PortalUpdate::notesUrl() const
 {
     return service()->notesUrl(version());
+}
+
+QVariantList PortalUpdate::news() const
+{
+    return readable(service()->flow()->whatsNew().since(running()));
+}
+
+QVariantList PortalUpdate::nextNews() const
+{
+    return version().isEmpty() || goingBack() ? QVariantList() : readable(service()->flow()->whatsNew().between(running(), version()));
+}
+
+QVariantList PortalUpdate::history() const
+{
+    return readable(service()->flow()->whatsNew().upTo(running()));
+}
+
+// One quiet line under the bell after an update, once the notes are there: at once when the check before the update
+// kept them, or after the first check of the new version.
+void PortalUpdate::tellNews()
+{
+    SelfUpdate::WhatsNew& kept = service()->flow()->whatsNew();
+    if (!kept.waiting(running()))
+        return;
+    const QList<SelfUpdate::KeptNotes> since = kept.since(running());
+    kept.said();
+    Notices::Notice notice;
+    notice.key = QStringLiteral("portal.new");
+    notice.stamp = running();
+    notice.act = Notices::Act::See;
+    notice.weight = Notices::Weight::Quiet;
+    notice.icon = QStringLiteral("sparkles");
+    notice.title = tr("What's new in Portal %1").arg(running());
+    const QString line = SelfUpdate::summaryOf(since.first().notes);
+    notice.detail = since.size() > 1 ? tr("And in the %n versions before it that you skipped.", nullptr, static_cast<int>(since.size()) - 1) : line.left(160);
+    notice.button = tr("See what's new");
+    notice.action = QStringLiteral("portal.new");
+    notice.until = QDateTime::currentMSecsSinceEpoch() + 14LL * 24 * 3600 * 1000;
+    NoticeCentre::tell(notice);
 }
 
 double PortalUpdate::progress() const

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "ShellWindow.h"
 
+#include <QDateTime>
 #include <QDir>
 #include <QFileInfo>
 #include <QFontDatabase>
@@ -37,8 +38,14 @@
 #include "ShellSetup.h"
 #include "ShellStore.h"
 #include "WardrobeBackend.h"
+#include "WardrobeFollow.h"
+#include "GameWay.h"
+#include "OnlyHere.h"
+#include "OptionsFollow.h"
+#include "PackShelf.h"
 #include "SyncBackend.h"
 #include "Gamepad.h"
+#include "GuidesBackend.h"
 #include "WindowFrame.h"
 #include "WindowPlace.h"
 #include "HomeFeed.h"
@@ -71,10 +78,15 @@
 #include "WorldMove.h"
 #include "FavoritesBackend.h"
 #include "CreatorsBackend.h"
+#include "PlayedWith.h"
+#include "QueueLeft.h"
+#include "PackLinks.h"
 #include "ReviewsBackend.h"
 #include "StorefrontBackend.h"
 #include "PeopleBackend.h"
 #include "StatsBackend.h"
+#include "EveningsBackend.h"
+#include "YearBackend.h"
 #ifdef LAUNCHER_UI_DRIVER
 #include "UiDriver.h"
 #endif
@@ -153,6 +165,7 @@ void registerBackend()
     qmlRegisterUncreatableType<DiscoverJob>(uri, 1, 0, "DiscoverJob", QStringLiteral("Jobs come from Discover"));
     qmlRegisterUncreatableType<DiscoverList>(uri, 1, 0, "DiscoverList", QStringLiteral("The results come from Discover"));
     qmlRegisterSingletonType<PaletteBackend>(uri, 1, 0, "Palette", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Window::active() ? Window::active()->palette() : nullptr); });
+    qmlRegisterSingletonType<Guides>(uri, 1, 0, "Guides", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Guides::of(Window::active())); });
     qmlRegisterSingletonType<LibraryJobs>(uri, 1, 0, "LibraryJobs", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Window::active() ? Window::active()->jobs() : nullptr); });
     // Two small things the settings page asks for, each made when the page first names it.
     qmlRegisterSingletonType<JavaGet>(uri, 1, 0, "JavaGet", [](QQmlEngine*, QJSEngine*) -> QObject* {
@@ -172,6 +185,9 @@ void registerBackend()
     qmlRegisterSingletonType<Diagnostics>(uri, 1, 0, "Diagnostics", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Diagnostics::of(Window::active())); });
     qmlRegisterSingletonType<UpdatesBackend>(uri, 1, 0, "Updates", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(UpdatesBackend::of(Window::active())); });
     qmlRegisterSingletonType<JoinMods>(uri, 1, 0, "JoinMods", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(JoinMods::of(Window::active())); });
+    qmlRegisterSingletonType<OnlyHere>(uri, 1, 0, "OnlyHere", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(OnlyHere::get()); });
+    qmlRegisterSingletonType<WardrobeFollow>(uri, 1, 0, "WardrobeFollow", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(WardrobeFollow::get()); });
+    qmlRegisterSingletonType<OptionsFollow>(uri, 1, 0, "OptionsFollow", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(OptionsFollow::get()); });
     qmlRegisterSingletonType<Together>(uri, 1, 0, "Together", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Together::of(Window::active())); });
     qmlRegisterSingletonType<HelpDesk>(uri, 1, 0, "HelpDesk", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(HelpDesk::of(Window::active())); });
     qmlRegisterSingletonType<PackCrew>(uri, 1, 0, "Crew", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(PackCrew::of(Window::active())); });
@@ -187,6 +203,8 @@ void registerBackend()
     });
     qmlRegisterSingletonType<PeopleBackend>(uri, 1, 0, "People", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(PeopleBackend::of(Window::active())); });
     qmlRegisterSingletonType<StatsBackend>(uri, 1, 0, "Stats", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(StatsBackend::of(Window::active())); });
+    qmlRegisterSingletonType<EveningsBackend>(uri, 1, 0, "Evenings", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(EveningsBackend::of(Window::active())); });
+    qmlRegisterSingletonType<YearBackend>(uri, 1, 0, "Year", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(YearBackend::of(Window::active())); });
     qmlRegisterUncreatableType<FavoritesModel>(uri, 1, 0, "FavoritesModel", QStringLiteral("The list comes from Favorites"));
     qmlRegisterSingletonType<NoticeCentre>(uri, 1, 0, "Notices", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(NoticeCentre::get()); });
     qmlRegisterSingletonType<Gamepad>(uri, 1, 0, "Gamepad", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Gamepad::of(Window::active())); });
@@ -245,6 +263,12 @@ bool Window::load()
     m_settings->setFolderBytes([storage = m_storage](const QString& path) { return storage->bytesIn(path); });
     connect(m_storage, &Storage::instancesChanged, m_settings, &Settings::foldersChanged);
     m_sync = new SettingsSyncBackend(m_library, m_app, Sync::Service::instance(), this);
+    // Keys, sound, language and chat of the other PCs, from the start and not from a visit to its page.
+    OptionsFollow::start();
+    // Downloads leave the line to whoever plays.
+    GameWay::start();
+    PackShelf::start();
+    WardrobeFollow::start();
     // Portal's own updates, from the start: what the last start fetched, and the first check.
     PortalUpdate::of(this);
     // Saves the mods of an instance each time its game closes cleanly, for "go back to the last working set".
@@ -264,7 +288,12 @@ bool Window::load()
     CreatorsBackend::startFor(this);
     // A friend who asks to compare is on the bell, whether or not a page about people was opened.
     PeopleBackend::of(this);
+    // Notes from the first game on what was played with, for whoever rates it later.
+    PlayedWith::of(this);
+    // Installs that were waiting when Portal last closed are offered again.
+    QueueLeft::of(this);
     ReviewsBackend::startFor(this);
+    PackLinks::startFor(this);
     // An outfit tied to an instance goes on as it starts, whether or not the wardrobe was opened.
     connect(m_library, &Library::launchStarting, this, [this](const QString& instanceId, const QString& accountId, bool offline) {
         if (WardrobeBackend* wardrobe = this->wardrobe())
@@ -419,8 +448,18 @@ void Window::handleSceneError(const QString& reason)
 void Window::deliverNotices()
 {
     auto show = [this] {
-        for (const Store::Notice& notice : m_store->takeNotices())
-            m_app->toast(notice.kind, notice.title, notice.detail);
+        // In the bell: most of it was found out before there was a window, by nobody's press.
+        for (const Store::Notice& notice : m_store->takeNotices()) {
+            Notices::Notice n;
+            n.key = QStringLiteral("store.") + notice.title;
+            n.stamp = notice.detail;
+            n.act = Notices::Act::See;
+            n.weight = Notices::Weight::Now;
+            n.icon = QStringLiteral("triangle-alert");
+            n.title = notice.title;
+            n.detail = notice.detail;
+            NoticeCentre::tell(n);
+        }
         // The launcher's own settings files, damaged and copied aside (see SetAside).
         for (const SetAside::Kept& kept : SetAside::take()) {
             const QFileInfo file(kept.file);
@@ -430,16 +469,29 @@ void Window::deliverNotices()
                                   : kept.what == SetAside::Kept::What::NotSaved ? tr("%1 cannot be saved")
                                   : kept.what == SetAside::Kept::What::Newer    ? tr("%1 is from a newer Portal")
                                                                                 : tr("%1 was damaged");
-            m_app->toastAction(QStringLiteral("warning"), title.arg(file.fileName()), detail,
-                               tr("Open the folder"),
-                               QStringLiteral("setaside.folder:") + file.absolutePath());
+            Notices::Notice n;
+            n.key = QStringLiteral("setaside.") + file.absoluteFilePath();
+            n.stamp = QString::number(static_cast<int>(kept.what)) + QLatin1Char('|') + (kept.copy.isEmpty() ? QDate::currentDate().toString(Qt::ISODate) : kept.copy);
+            n.act = Notices::Act::Fix;
+            n.weight = Notices::Weight::Now;
+            n.icon = QStringLiteral("triangle-alert");
+            n.title = title.arg(file.fileName());
+            n.detail = detail;
+            n.button = tr("Open the folder");
+            n.action = QStringLiteral("setaside.folder");
+            // Said again by the next start when it is still so.
+            n.passing = kept.copy.isEmpty();
+            NoticeCentre::tell(n);
         }
     };
     connect(m_store, &Store::noticesChanged, this, show);
     connect(SetAside::notifier(), &SetAside::Notifier::kept, this, show);
-    connect(m_app, &App::toastActionTriggered, this, [this](const QString& key) {
-        if (key.startsWith(QLatin1String("setaside.folder:")))
-            m_app->openFolder(key.mid(int(qstrlen("setaside.folder:"))));
+    connect(NoticeCentre::get(), &NoticeCentre::acted, this, [this](const QString& action, const QString& key) {
+        if (action != QLatin1String("setaside.folder") || active() != this)
+            return;
+        m_app->openFolder(QFileInfo(key.mid(int(qstrlen("setaside.")))).absolutePath());
+        // Seen where it lies, there is no more to do about it here.
+        NoticeCentre::settle(key);
     });
     QTimer::singleShot(900, this, show);
 }

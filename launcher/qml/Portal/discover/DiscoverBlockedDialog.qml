@@ -274,6 +274,14 @@ Dialog {
 
     actions: [
         Button {
+            objectName: "blockedGuide"
+            visible: !dialog.resumed
+            variant: "ghost"
+            text: qsTr("How this works")
+            Accessible.name: qsTr("How downloading by hand works, opens in your browser")
+            onClicked: Guides.open("download-by-hand")
+        },
+        Button {
             objectName: "blockedCancel"
             visible: !dialog.resumed
             text: qsTr("Cancel the install")

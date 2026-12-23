@@ -26,6 +26,14 @@ inline const QString Sodium = QStringLiteral("config/sodium-options.json");
 inline const QString Servers = QStringLiteral("servers.dat");
 }  // namespace Files
 
+/**
+ * Whether a setting is about the player and not about the PC, so that it may follow them to their other PCs: keys, sound,
+ * language and chat. Never graphics, and never anything that names a server.
+ */
+bool followsPlayer(const QString& file, const QString& key);
+/** Whether a value from another PC can stand in a settings file at all: one line, and no longer than a setting ever is. */
+bool canStandInFile(const QString& value);
+
 /** A whole-file item has exactly one entry in the store, under this key. */
 inline const QString WholeFileKey = QStringLiteral("*");
 

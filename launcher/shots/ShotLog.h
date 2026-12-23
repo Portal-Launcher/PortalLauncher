@@ -5,6 +5,8 @@
 #include <QString>
 #include <QStringList>
 
+#include <functional>
+
 // Where a screenshot was taken, as the game's own log says it. The game writes the name of the file into its chat when
 // it saves one, and the log also says when it opens a world or connects to a server. Only what the log makes certain is
 // answered: a picture taken on the title screen, or by a mod that says nothing, has no place.
@@ -46,6 +48,10 @@ class LogReader {
     QHash<QString, Place> m_found;
 };
 
+// The time of day a line begins with, in ms: "[14:31:52]", or "[22Dec2026 14:31:52.123]" with some loaders. -1 without one.
+qint64 timeOf(QStringView line);
+// Gives every line of latest.log or a packed .log.gz, a piece of the file at a time. False when it cannot be read. Any thread.
+bool eachLine(const QString& path, const std::function<void(const QString& line)>& take);
 // Reads latest.log or a packed .log.gz, a piece at a time. Nothing when it cannot be read. Any thread.
 QHash<QString, Place> readLog(const QString& path, bool* ok = nullptr);
 

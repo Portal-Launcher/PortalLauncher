@@ -237,7 +237,7 @@ SettingsSection {
         title: qsTr("What is new")
 
         Repeater {
-            model: Settings.releaseNotes
+            model: PortalUpdate.history.slice(0, 6)
 
             SettingRow {
                 id: release
@@ -246,10 +246,9 @@ SettingsSection {
                 required property int index
 
                 label: qsTr("Version %1").arg(modelData.version)
+                description: modelData.date
                 searchName: qsTr("What is new")
-                keywords: "changelog release notes new " + modelData.notes.join(" ")
-
-                present: Settings.has.releaseNotes === true
+                keywords: "changelog release notes new " + modelData.sections.map(s => s.lines.map(l => l.lead + " " + l.text).join(" ")).join(" ")
 
                 badges: SettingsTag {
                     visible: release.modelData.version === App.version
@@ -258,46 +257,11 @@ SettingsSection {
                     filled: true
                 }
 
-                Label {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: release.modelData.date
-                    role: "small"
-                    color: Theme.textDim
-                }
-
-                below: Column {
-                    width: parent.width
-                    spacing: 7
-
-                    Repeater {
-                        model: release.modelData.notes
-
-                        Item {
-                            required property string modelData
-
-                            width: parent.width
-                            height: line.height
-
-                            Rectangle {
-                                x: 2
-                                y: 7
-                                width: 4
-                                height: 4
-                                radius: 2
-                                color: Theme.textDim
-                            }
-                            Label {
-                                id: line
-                                x: 16
-                                width: parent.width - x
-                                text: parent.modelData
-                                color: Theme.textMuted
-                                wrapMode: Text.WordWrap
-                                elide: Text.ElideNone
-                                lineHeight: 1.3
-                            }
-                        }
-                    }
+                Button {
+                    objectName: "releaseNotes-" + release.index
+                    text: qsTr("What's new")
+                    Accessible.name: qsTr("What's new in Portal %1").arg(release.modelData.version)
+                    onClicked: PortalUpdate.showNews(release.modelData.version)
                 }
             }
         }

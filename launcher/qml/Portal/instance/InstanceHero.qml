@@ -463,6 +463,13 @@ Item {
                 MenuSeparator {}
 
                 MenuItem {
+                    objectName: "instanceArchive"
+                    enabled: hero.instance !== null && !hero.instance.running && !hero.instance.launching
+                    text: qsTr("Archive")
+                    iconName: "archive"
+                    onTriggered: LibraryFlow.archive(hero.instance.instanceId)
+                }
+                MenuItem {
                     text: qsTr("Delete")
                     iconName: "trash-2"
                     destructive: true

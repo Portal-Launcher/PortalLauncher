@@ -100,6 +100,14 @@ class InstanceScreenshots : public QObject {
     // A world of this instance goes by another name from now on.
     void worldRenamed(const QString& root, const QString& folder, const QString& formerName);
 
+    // Every picture in the folder of a game, newest first. Reads the disk: for a worker.
+    struct Found {
+        QString id;
+        QString path;
+        qint64 taken = 0;
+    };
+    static QList<Found> found(const QString& gameRoot);
+
     // "2026-10-02_14.31.52.png" is when it was taken; anything else falls back to the file's time.
     static double takenFromName(const QString& fileName, double fallback);
 

@@ -12,7 +12,7 @@ namespace Portal {
 
 class Library;
 
-// What the command palette finds inside the instances: worlds, servers and mods
+// What the command palette finds inside the instances: worlds, servers, mods and packs
 // across the whole library. The files are read on a worker thread when the
 // palette opens (and again only for instances whose folders changed), and a
 // search is a walk over what is in memory.
@@ -31,9 +31,9 @@ class PaletteBackend : public QObject {
 
     // Reads the instances again where their folders changed. Cheap to call often.
     Q_INVOKABLE void refresh();
-    // Up to `perKind` worlds, then servers, then mods that match every word of `text`:
-    // [{ kind: "world" | "server" | "mod", instanceId, instanceName, name, key, off }]
-    // `key` is the save folder, the server address or the mod's file name.
+    // Up to `perKind` worlds, then servers, mods, resource packs and shaders that match every word of `text`:
+    // [{ kind: "world" | "server" | "mod" | "resourcepack" | "shaderpack", instanceId, instanceName, name, key, off, instances }]
+    // `key` is the save folder, the server address or the file's name; a mod or pack comes once, with how many have it.
     Q_INVOKABLE QVariantList find(const QString& text, int perKind) const;
 
    signals:

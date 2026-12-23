@@ -81,6 +81,9 @@ class Service : public Account {
     // The service said with its first word that it has packs friends look after together, and calls for help.
     // It stays said while the line is away for a moment.
     bool looksAfterPacks() const { return m_looksAfterPacks; }
+    // It keeps a question at the door for longer than a minute, and tells who may come in what a world is called and how
+    // many are in it.
+    bool tellsRooms() const { return m_tellsRooms; }
     // The service knows one-press answers, skins and guest books on profiles, and "up for a game". What it said last holds
     // until it says otherwise: without it none of that is offered.
     bool social() const;
@@ -111,6 +114,8 @@ class Service : public Account {
     // A call to the service. `path` starts with a slash. The answer never comes once `ctx` is gone.
     void call(QObject* ctx, const QByteArray& verb, const QString& path, const QJsonObject& body, const Callback& then) override;
     void send(QObject* ctx, const QByteArray& verb, const QString& path, const QByteArray& type, const QByteArray& body, const Callback& then);
+    // Reads something that is kept as it came: the bytes are handed on and not taken apart. `bytes` is empty unless it worked.
+    void fetch(QObject* ctx, const QString& path, const std::function<void(const Reply& reply, const QByteArray& bytes)>& then);
     // A message on the live line that wants an answer. Fails at once when the line is down.
     void ask(QObject* ctx, QJsonObject message, const Callback& then = {});
 
@@ -127,6 +132,8 @@ class Service : public Account {
     // What the person is doing, for friends. Playing beats everything else.
     void startedPlaying(const QString& instanceId, const Game& game);
     void stoppedPlaying(const QString& instanceId);
+    // The public server the game is on, empty for none. Friends hear of it only with "Friends can follow me to servers" on.
+    void onServer(const QString& instanceId, const QString& address);
     // Nobody has touched the launcher for a while, and no game runs.
     bool away() const { return m_idle; }
     Game playing() const { return m_playing.isEmpty() ? Game() : m_playing.constLast().second; }
@@ -245,6 +252,7 @@ class Service : public Account {
     bool m_lineReady = false;
     bool m_keepsWorlds = false;
     bool m_looksAfterPacks = false;
+    bool m_tellsRooms = false;
     int m_lineFailures = 0;
     // Times in a row this PC was the one put off the line for another PC of the same account, and since when
     // the line has been up. The way back grows with it, so many PCs of one account do not push each other out for ever.
@@ -264,6 +272,7 @@ class Service : public Account {
     int m_ref = 0;
 
     QList<std::pair<QString, Game>> m_playing;
+    QHash<QString, QString> m_servers;
     QElapsedTimer m_touched;
     bool m_idle = false;
     QJsonObject m_said;

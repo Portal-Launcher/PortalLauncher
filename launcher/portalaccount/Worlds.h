@@ -1,23 +1,30 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #pragma once
 
+#include <QElapsedTimer>
 #include <QHash>
 #include <QJsonObject>
 #include <QList>
 #include <QObject>
 #include <QPointer>
+#include <QSet>
 #include <QString>
 #include <QStringList>
 #include <QTimer>
 
+#include <functional>
 #include <memory>
 #include <optional>
 
+#include "GuestLists.h"
 #include "InstanceMatch.h"
 #include "PeerLink.h"
+#include "Promises.h"
 #include "People.h"
 #include "Service.h"
+#include "StayAwake.h"
 #include "WorldDoor.h"
+#include "WorldNights.h"
 #include "WorldTalk.h"
 
 class AgentWorld;
@@ -39,9 +46,10 @@ class Worlds : public QObject {
     Q_OBJECT
 
    public:
-    // Who may come in: "off" nobody and nobody hears of it, "ask" friends who ask, and a yes counts until this world is
-    // left, "friends" any friend who was added, accepted or let in on this PC; the others ask, once.
-    // Each account on this PC chooses for itself: what one person wants for their friends is not what another wants.
+    // Who may come in, for this account's worlds in general: "off" nobody and nobody hears of it, "ask" friends who ask,
+    // and a yes counts until this world is left, "friends" any friend who was added, accepted or let in on this PC; the
+    // others ask, once. Each account on this PC chooses for itself: what one person wants for their friends is not what
+    // another wants. A world has a choice of its own on top, see chooseHere(); "off" takes all of those back.
     static QString audience();
     static void setAudience(const QString& audience);
     // Whether the person was told what a direct line between two PCs means. Each account hears it itself.
@@ -60,7 +68,10 @@ class Worlds : public QObject {
     bool canOpen() const { return m_canOpen; }
     void setCanOpen(bool can);
     void attach(const QString& instanceId, AgentWorld* world);
-    void gameStopped(const QString& instanceId);
+    void gameStopped(const QString& instanceId, bool crashed);
+    // Before this instance starts: the way into a friend's world that is still in its server list goes, unless this start
+    // is the way in.
+    void gameStarting(BaseInstance* instance);
 
     // ---- the world here
     struct Guest {
@@ -76,6 +87,7 @@ class Worlds : public QObject {
         bool looking = false;  // has the list of mods in front of them and has not said go yet
         bool playing = false;  // their game goes through the link right now
         bool been = false;     // and has before
+        QElapsedTimer since;   // of `playing`
         Line line;
     };
     struct Knock {
@@ -93,11 +105,56 @@ class Worlds : public QObject {
     // A world is being played and friends can come in, as the audience allows.
     bool hosting() const { return m_shown; }
     QString hostingInstance() const { return m_shown ? m_here : QString(); }
+    // The world that is being played, and who may come into it.
+    struct Here {
+        bool playing = false;
+        QString instance;
+        WorldKey key;
+        GuestLists::Choice choice;
+        // The person chose that for this very world.
+        bool own = false;
+        // Why nobody could get into it whatever is chosen, in AgentWorld's words. Friends are not offered it then.
+        QString cannot = {};
+        // What it is called, once that is known.
+        QString title = {};
+    };
+    Here here();
+    // For this world and every time it is played: "off", "ask", "list" (`people`, who then come in without asking, and
+    // nobody else can ask) or "friends". While Portal can't tell which world is open it is kept until it can, and until
+    // then nobody comes in without a question.
+    void chooseHere(const QString& who, const QSet<QString>& people = {});
     const QList<Guest>& guests() const { return m_guests; }
     const QList<Knock>& knocks() const { return m_knocks; }
     void answerKnock(const QString& knockId, bool yes);
     void sendAway(const QString& friendId);
     void invite(const QString& friendId);
+    // Who was asked into this world and is not in it: kept until the world is left.
+    struct Invited {
+        QString id;  // the invite, once the service took it
+        QString who;
+        QString name;
+        qint64 at = 0;
+        enum class Is { Sent, Coming, Declined, Silent } is = Is::Sent;
+    };
+    const QList<Invited>& invited() const { return m_invited; }
+    void takeInviteBack(const QString& friendId);
+    // The game went down with friends in this very world, not longer than an hour ago, and the world is played again: who
+    // they were. Nobody of them comes back in by that alone; openAgain() is the host's yes, and invites them.
+    QStringList again() const;
+    void openAgain();
+    void notAgain();
+    // A friend said "I'm in" when the player was up for `game`. Kept for that evening, also over a restart, and nothing more:
+    // nobody is invited until askThemIn(), which is the host's own press with their names on it.
+    void promise(const QString& friendId, const QString& name, qint64 until, const Game& game);
+    void unpromise(const QString& friendId);
+    void forgetPromises();
+    // Who is in for the game being played now, and is not in the world, on the way or asked already.
+    QList<Promises::One> promised();
+    void askThemIn();
+    // An ordinary world friends were in for a while, on a second evening: whether they keep it going together from now on
+    // can be asked, tonight and never again. Nothing happens by itself.
+    std::optional<WorldNights::Offer> keepGoing();
+    void keepGoingDone();
     // The person at this PC added or accepted a friend, or took one off the list. Taken off counts at once, before the
     // service is told, and ends their visit. True when they came in without asking until then, for an Undo.
     void met(const QString& id);
@@ -107,7 +164,8 @@ class Worlds : public QObject {
     // ---- a friend's world
     struct Visit {
         // Matching: the way is open, and what the world runs is compared with what is here before the game starts.
-        enum class Step { None, Asking, Waiting, Connecting, Matching, Starting, There, Failed } step = Step::None;
+        // Over: they were in, and the line ended from the other side.
+        enum class Step { None, Asking, Waiting, Connecting, Matching, Starting, There, Over, Failed } step = Step::None;
         QString host;
         QString name;
         Game game;
@@ -124,10 +182,27 @@ class Worlds : public QObject {
         bool left = false;
         Line line;
         QString problem;
+        // Waiting: when the question is over, in ms since the epoch, on both PCs.
+        qint64 waitsUntil = 0;
+        // Since when they are in, and once it is over how long that was, in ms.
+        qint64 entered = 0;
+        qint64 spent = 0;
+        // Closed: the host closed the world, left it or sent them away. Which of these is not told. Crashed: the host's
+        // game went down. Lost: the line broke.
+        enum class Why { Closed, Crashed, Lost } why = Why::Closed;
+        // Portal goes back in by itself, once, when the world can be joined again: until then, else 0.
+        qint64 backUntil = 0;
+        // The world is in the game's own server list under Multiplayer, so there is no address to paste.
+        bool listed = false;
     };
     const Visit& visit() const { return m_visit; }
-    // Asking, waiting, connecting, starting or in: anything but not started and failed.
-    bool onTheWayTo(const QString& hostId) const { return m_visit.host == hostId && m_visit.step != Visit::Step::None && m_visit.step != Visit::Step::Failed; }
+    // Asking, waiting, connecting, starting or in: anything but not started, over and failed.
+    bool onTheWayTo(const QString& hostId) const
+    {
+        return m_visit.host == hostId && m_visit.step != Visit::Step::None && m_visit.step != Visit::Step::Over && m_visit.step != Visit::Step::Failed;
+    }
+    // Says it once (opensAgain) when that friend's world can be joined the next time. Forgotten with the evening.
+    void tellWhenOpen();
     // The instances here that run the friend's version, best first is matchInstance()'s answer.
     static QList<Candidate> instances();
     // `sure`: goes in with that one also when the friend's launcher does not say what the world runs. Without it the
@@ -147,7 +222,7 @@ class Worlds : public QObject {
    signals:
     void hostingChanged();
     void visitChanged();
-    void knocked(const QString& who, const QString& name);
+    void knocked(const QString& knockId, const QString& name);
     void guestCame(const QString& name);
     void guestLeft(const QString& name);
     // The game has to be started and sent to this address.
@@ -158,6 +233,12 @@ class Worlds : public QObject {
     void chooseInstance();
     // Something that went wrong and has no place of its own on the page.
     void trouble(const QString& title, const QString& detail);
+    // A knock was answered, taken back or ran out.
+    void knockOver(const QString& knockId);
+    // What tellWhenOpen() was asked for.
+    void opensAgain(const QString& who, const QString& name);
+    // Somebody is in for the game the player is up for; `first`: nobody was before them.
+    void promisedBy(const QString& name, bool first);
 
    private:
     explicit Worlds(QObject* parent);
@@ -172,12 +253,20 @@ class Worlds : public QObject {
     void worldFailed(const QString& instanceId, const QString& reason);
     void show();
     void letIn(const QString& pass, const QString& who);
-    void dropGuest(const QString& pass, bool tellThem);
+    // `lost`: the line to them broke, nobody sent them away. Their launcher may come back by itself.
+    void dropGuest(const QString& pass, bool tellThem, bool lost = false);
     Guest* guest(const QString& pass);
     void startVisit(const QString& hostId, const QString& instanceId, bool sure);
     void enter(const QString& pass);
     void visitFailed(const QString& problem);
     void visitEnded();
+    void visitOver(Visit::Why why, bool settled);
+    // What friends are doing changed: a world somebody waits for may be open again.
+    void hostsChanged();
+    void askAgain();
+    void askToJoin(qint64 wait);
+    // The world's entry in the game's server list. True when it is in there.
+    bool listVisit(const BaseInstance* instance);
     void setStep(Visit::Step step);
     void match(PeerLink* link);
     void begin();
@@ -206,9 +295,32 @@ class Worlds : public QObject {
     std::optional<QList<MeetingPoint>> m_hostPoints;
     QList<Guest> m_guests;
     QList<Knock> m_knocks;
+    QList<Invited> m_invited;
+    void inviteIs(const QString& inviteId, Invited::Is is);
+    void knockGone(const QString& id);
+    // Takes the questions `over` says yes to off the page, answered or not.
+    void dropKnocks(const std::function<bool(const Knock&)>& over);
     // Who comes in without a question. Read when it is first asked for, for the account that is signed in then.
     std::optional<WorldDoor> m_door;
     WorldDoor& door();
+    // Who may come into which world, for the account that is signed in.
+    std::optional<GuestLists> m_lists;
+    GuestLists& lists();
+    void keepLists();
+    // How long each friend was in this world, in ms, and the evenings they were.
+    QHash<QString, qint64> m_wereIn;
+    void countIn(const Guest& guest);
+    std::optional<WorldNights> m_nights;
+    WorldNights& nights();
+    void keepNights();
+    // Who is in for tonight, for the account that is signed in.
+    std::optional<Promises> m_promises;
+    Promises& promises();
+    void keepPromises();
+    WorldKey keyHere() const;
+    GuestLists::Choice choiceHere();
+    // Chosen while it was not known which world is open.
+    std::optional<GuestLists::Choice> m_blind;
     // The people of the shared world that is open here; nothing for any other world. Nobody at all while it isn't known
     // which world it is.
     std::optional<QSet<QString>> onlyHere() const;
@@ -230,7 +342,39 @@ class Worlds : public QObject {
     // The running games whose person was told that nobody hears of their world.
     QStringList m_toldSharing;
 
+    // This PC doesn't fall asleep under a friend who is in the world, or while an evening is on its way to one.
+    StayAwake* m_awake;
+    void stayAwake();
+    // How many friends are in, told to the others a moment after it changed.
+    QTimer m_counting;
+    int m_inside = 0;
+
+    // Who was in the world when the game went down, in memory only: not a word of it outlives Portal or that hour.
+    struct Fell {
+        WorldKey key;
+        QStringList people;
+        qint64 until = 0;
+    };
+    std::optional<Fell> m_fell;
+
     Visit m_visit;
+    // The port the game knew for this friend's world. The next line there takes it again.
+    QString m_portHost;
+    quint16 m_port = 0;
+    // The host's world blinked while the question was out: it is asked again once the world is back.
+    bool m_askAgain = false;
+    // After a line that broke, whether the host still has a word on it. Then until when Portal would go back in.
+    QTimer m_back;
+    bool m_settled = false;
+    qint64 backUntil() const;
+    QString m_listedIn;
+    struct Tell {
+        QString host;
+        QString name;
+        bool open = false;
+        qint64 until = 0;
+    };
+    std::optional<Tell> m_tell;
     QPointer<PeerLink> m_link;
     QPointer<GuestTalk> m_talk;
     Stuck m_stuck = Stuck::No;

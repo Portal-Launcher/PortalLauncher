@@ -4,6 +4,9 @@
 #include <QJsonArray>
 #include <QRegularExpression>
 
+#include <algorithm>
+#include <cmath>
+
 namespace Discovery {
 
 QString reviewKey(const QString& key)
@@ -22,29 +25,66 @@ QString keyFromReview(const QString& project)
     return project.startsWith(QLatin1String("modrinth:")) ? project.mid(9) : QString();
 }
 
-QVariantMap ratingOf(const QJsonObject& ratings, const QStringList& projects)
+int percentOf(const Tally& tally)
 {
-    double all = 0;
-    double good = 0;
-    double lately = 0;
-    bool moved = false;
-    for (const QString& project : projects) {
-        const QJsonArray one = ratings.value(project).toArray();
-        const double about = one.at(0).toDouble();
-        if (one.size() < 2 || about <= 0)
-            continue;
-        const double tenths = qBound(0.0, one.at(1).toDouble(), 10.0);
-        all += about;
-        good += about * tenths;
-        lately += about * (one.size() > 2 ? qBound(0.0, one.at(2).toDouble(), 10.0) : tenths);
-        moved = moved || one.size() > 2;
-    }
-    if (all <= 0)
+    if (tally.yes >= tally.all)
+        return 100;
+    return tally.yes <= 0 ? 0 : std::clamp(static_cast<int>(std::lround(100.0 * tally.yes / tally.all)), 1, 99);
+}
+
+QVariantMap ratingOf(const Tally& tally, int lately)
+{
+    if (tally.all <= 0)
         return {};
-    QVariantMap out{ { QStringLiteral("about"), qRound(all) }, { QStringLiteral("of10"), qRound(good / all) } };
-    if (moved && qRound(lately / all) != qRound(good / all))
-        out.insert(QStringLiteral("lately"), qRound(lately / all));
+    QVariantMap out{ { QStringLiteral("percent"), percentOf(tally) }, { QStringLiteral("yes"), tally.yes }, { QStringLiteral("all"), tally.all } };
+    if (lately >= 0 && lately != percentOf(tally))
+        out.insert(QStringLiteral("lately"), lately);
     return out;
+}
+
+QStringList RatingList::under(const QStringList& projects) const
+{
+    const QJsonObject twins = m_list.value(QLatin1String("twins")).toObject();
+    QStringList out;
+    for (const QString& project : projects) {
+        const QString one = twins.value(project).toString(project);
+        if (!out.contains(one))
+            out.append(one);
+    }
+    return out;
+}
+
+Tally RatingList::tally(const QString& project) const
+{
+    const QJsonArray one = m_list.value(QLatin1String("r")).toObject().value(project).toArray();
+    const int all = std::max(0, one.at(1).toInt());
+    return { std::clamp(one.at(0).toInt(), 0, all), all };
+}
+
+int RatingList::lately(const QString& project) const
+{
+    return std::min(100, m_list.value(QLatin1String("r")).toObject().value(project).toArray().at(2).toInt(-1));
+}
+
+QStringList RatingList::best(const QString& kind) const
+{
+    QStringList out;
+    for (const QJsonValue& one : m_list.value(QLatin1String("best")).toObject().value(kind).toArray())
+        out.append(one.toString());
+    return out;
+}
+
+Tally withAnswer(Tally tally, int counted, int now)
+{
+    if (counted > 0) {
+        tally.all = std::max(0, tally.all - 1);
+        tally.yes = std::clamp(tally.yes - (counted > 1 ? 1 : 0), 0, tally.all);
+    }
+    if (now > 0) {
+        tally.all++;
+        tally.yes += now > 1 ? 1 : 0;
+    }
+    return tally;
 }
 
 }  // namespace Discovery

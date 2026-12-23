@@ -21,7 +21,29 @@ Item {
     implicitHeight: column.implicitHeight
     implicitWidth: 120
 
-    Accessible.role: Accessible.StaticText
+    Accessible.role: pressable ? Accessible.Button : Accessible.StaticText
+    // A figure that opens what it stands for.
+    property bool pressable: false
+    signal pressed()
+    activeFocusOnTab: pressable
+    Keys.onReturnPressed: event => { event.accepted = pressable; if (pressable) pressed() }
+    Keys.onEnterPressed: event => { event.accepted = pressable; if (pressable) pressed() }
+    Keys.onSpacePressed: event => { event.accepted = pressable; if (pressable) pressed() }
+    Accessible.onPressAction: if (pressable) pressed()
+    TapHandler {
+        enabled: tile.pressable
+        onTapped: tile.pressed()
+    }
+    HoverHandler {
+        id: over
+        enabled: tile.pressable
+        cursorShape: Qt.PointingHandCursor
+    }
+    FocusRing {
+        visible: tile.activeFocus
+        anchors.margins: -10
+    }
+
     // What it says aloud, also read by a group of figures that is one stop (StatsWords.figuresSaid).
     readonly property string spoken: waiting ? label : [label, unit.length > 0 ? value + " " + unit : value, detail].filter(t => t.length > 0).join(", ")
     Accessible.name: spoken
@@ -101,7 +123,7 @@ Item {
                 width: parent.width - (tile.detailIcon.length > 0 ? 16 : 0)
                 text: tile.detail
                 role: "small"
-                color: tile.detailTone
+                color: over.hovered && tile.pressable ? Theme.text : tile.detailTone
                 elide: Text.ElideRight
                 anchors.verticalCenter: parent.verticalCenter
             }

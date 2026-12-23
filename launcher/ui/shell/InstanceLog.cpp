@@ -4,18 +4,23 @@
 #include <algorithm>
 
 #include <QClipboard>
+#include <QDateTime>
 #include <QDir>
+#include <QFile>
 #include <QFileInfo>
 #include <QGuiApplication>
 #include <QRegularExpression>
+#include <QSet>
 #include <QTime>
 #include <QtConcurrentRun>
 #include <utility>
 
 #include "Application.h"
 #include "BaseInstance.h"
+#include "CrashWatch.h"
 #include "DesktopServices.h"
 #include "FileSystem.h"
+#include "GZip.h"
 #include "InstanceItem.h"
 #include "InstanceLogText.h"
 #include "InstanceLogUpload.h"
@@ -29,6 +34,7 @@
 #include "java/ThreadDump.h"
 #include "launch/LogModel.h"
 #include "minecraft/MinecraftInstance.h"
+#include "minecraft/runtime/ModCheck.h"
 
 namespace Portal {
 
@@ -114,6 +120,13 @@ InstanceLog::InstanceLog(QObject* parent) : QObject(parent), m_lines(new LogLine
     m_flush.setSingleShot(true);
     m_flush.setInterval(50);
     connect(&m_flush, &QTimer::timeout, this, &InstanceLog::flushPending);
+    m_causesSoon.setSingleShot(true);
+    m_causesSoon.setInterval(300);
+    connect(&m_causesSoon, &QTimer::timeout, this, &InstanceLog::findCauses);
+    // The game writes its last lines and its crash report after it is gone.
+    m_logsSoon.setSingleShot(true);
+    m_logsSoon.setInterval(1500);
+    connect(&m_logsSoon, &QTimer::timeout, this, &InstanceLog::refreshLogs);
 }
 
 QObject* InstanceLog::instance() const
@@ -179,7 +192,11 @@ void InstanceLog::setInstance(QObject* instance)
     m_uploadLink.clear();
     m_uploadError.clear();
     emit uploadChanged();
-    refreshLogs();
+    // The files are read once somebody looks at them.
+    m_logsSoon.stop();
+    m_runs.clear();
+    ++m_runsRound;
+    nameLogs();
     emit selectedLogChanged();
     ++m_generation;
     emit instanceChanged();
@@ -195,6 +212,10 @@ void InstanceLog::setInstance(QObject* instance)
     });
     connect(m_item, &InstanceItem::activityChanged, this, [this] {
         emit liveChanged();
+        if (m_active && !live())
+            m_causesSoon.start();
+        if (m_active)
+            m_logsSoon.start();
         // The first moment of a launch starts a fresh console.
         if (m_active && m_selectedLog.isEmpty() && m_item && m_item->launching() && !m_source)
             clear();
@@ -203,24 +224,217 @@ void InstanceLog::setInstance(QObject* instance)
         start();
 }
 
-void InstanceLog::refreshLogs()
+namespace {
+
+// Games older than these go by the name of their file until somebody opens one. Reading a log takes a moment.
+constexpr int kNamedRuns = 20;
+
+double changedAt(const QFileInfo& file)
 {
-    QVariantList logs{ QVariantMap{ { "id", QString() }, { "name", tr("Current console / latest.log") } } };
-    if (m_item && m_item->instance()) {
-        const QString root = m_item->instance()->gameRoot();
-        for (const QString& folder : { QStringLiteral("logs"), QStringLiteral("crash-reports") }) {
-            const QDir dir(FS::PathCombine(root, folder));
-            const auto files = dir.entryInfoList({ QStringLiteral("*.log"), QStringLiteral("*.log.gz"), QStringLiteral("*.txt") }, QDir::Files, QDir::Time);
-            for (const QFileInfo& file : files) {
-                if (file.isSymLink())
-                    continue;
-                logs.append(QVariantMap{ { "id", folder + QLatin1Char('/') + file.fileName() },
-                                         { "name", folder + QLatin1Char('/') + file.fileName() } });
-            }
+    return static_cast<double>(file.lastModified().toMSecsSinceEpoch());
+}
+
+LogRuns::Run readRun(const QString& path, double changed)
+{
+    LogRuns::Reader reader;
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly))
+        return {};
+    if (path.endsWith(QLatin1String(".gz"))) {
+        const QString error = GZip::readGzFileByBlocks(&file, [&reader](const QByteArray& block) {
+            reader.feed(block);
+            return true;
+        });
+        if (!error.isEmpty())
+            return {};
+    } else {
+        while (!file.atEnd()) {
+            const QByteArray block = file.read(1024 * 1024);
+            if (block.isEmpty())
+                break;
+            reader.feed(block);
         }
     }
+    return reader.finish(QFileInfo(path).fileName(), changed);
+}
+
+}  // namespace
+
+void InstanceLog::refreshLogs()
+{
+    nameLogs();
+    if (!m_item || !m_item->instance())
+        return;
+    // Then the ones nobody has read yet, off this thread.
+    const QString root = m_item->instance()->gameRoot();
+    const bool playing = m_item->running() || m_item->launching();
+    const int round = ++m_runsRound;
+    QPointer<InstanceLog> self(this);
+    (void)QtConcurrent::run([self, root, round, playing, known = m_runs] {
+        const QDir dir(FS::PathCombine(root, QStringLiteral("logs")));
+        QHash<QString, QPair<double, LogRuns::Run>> runs;
+        for (const QFileInfo& file : dir.entryInfoList({ QStringLiteral("*.log"), QStringLiteral("*.log.gz") }, QDir::Files, QDir::Time)) {
+            if (file.isSymLink() || !LogRuns::isGameLog(file.fileName()) || (playing && file.fileName() == QLatin1String("latest.log")))
+                continue;
+            if (runs.size() >= kNamedRuns)
+                break;
+            const QString id = QStringLiteral("logs/") + file.fileName();
+            const double changed = changedAt(file);
+            const auto was = known.constFind(id);
+            runs.insert(id, was != known.constEnd() && was->first == changed ? *was : qMakePair(changed, readRun(file.absoluteFilePath(), changed)));
+        }
+        QMetaObject::invokeMethod(
+            qApp,
+            [self, runs, round] {
+                if (!self || round != self->m_runsRound || runs == self->m_runs)
+                    return;
+                self->m_runs = runs;
+                self->nameLogs();
+            },
+            Qt::QueuedConnection);
+    });
+}
+
+void InstanceLog::nameLogs()
+{
+    const bool playing = m_item && (m_item->running() || m_item->launching());
+    QVariantList logs{ QVariantMap{ { "id", QString() }, { "name", tr("Current console / latest.log") }, { "end", QString() } } };
+    if (m_item && m_item->instance()) {
+        const QString root = m_item->instance()->gameRoot();
+        const QDateTime now = QDateTime::currentDateTime();
+        const auto filesIn = [&root](const QString& folder) {
+            const QDir dir(FS::PathCombine(root, folder));
+            QFileInfoList files = dir.entryInfoList({ QStringLiteral("*.log"), QStringLiteral("*.log.gz"), QStringLiteral("*.txt") }, QDir::Files, QDir::Time);
+            files.removeIf([](const QFileInfo& file) { return file.isSymLink(); });
+            return files;
+        };
+        QFileInfoList reports = filesIn(QStringLiteral("crash-reports"));
+        struct Named {
+            QString id;
+            LogRuns::Run run;
+            QStringList reports;
+        };
+        QList<Named> games;
+        QVariantList rest;
+        for (const QFileInfo& file : filesIn(QStringLiteral("logs"))) {
+            const QString id = QStringLiteral("logs/") + file.fileName();
+            const auto known = m_runs.constFind(id);
+            if (known == m_runs.constEnd() || known->first != changedAt(file) || known->second.start <= 0) {
+                rest.append(QVariantMap{ { "id", id }, { "name", id }, { "end", QString() } });
+                continue;
+            }
+            Named game{ id, known->second, {} };
+            for (const QFileInfo& report : std::as_const(reports)) {
+                if (LogRuns::within(game.run, LogRuns::timeOfReport(report.fileName(), changedAt(report))))
+                    game.reports.append(report.fileName());
+            }
+            if (!game.reports.isEmpty())
+                game.run.end = LogRuns::End::Crashed;
+            reports.removeIf([&game](const QFileInfo& report) { return game.reports.contains(report.fileName()); });
+            games.append(game);
+        }
+        std::stable_sort(games.begin(), games.end(), [](const Named& a, const Named& b) { return a.run.start > b.run.start; });
+        for (const Named& game : std::as_const(games)) {
+            const QString end = game.run.end == LogRuns::End::Crashed ? QStringLiteral("crashed") : game.run.end == LogRuns::End::Fine ? QStringLiteral("fine") : QString();
+            // The first row reads this very file.
+            if (game.id == QLatin1String("logs/latest.log") && !playing) {
+                QVariantMap first = logs.first().toMap();
+                first.insert(QStringLiteral("name"), LogRuns::nameOf(game.run, now));
+                first.insert(QStringLiteral("end"), end);
+                first.insert(QStringLiteral("start"), game.run.start);
+                logs.first() = first;
+            } else {
+                logs.append(QVariantMap{ { "id", game.id }, { "name", LogRuns::nameOf(game.run, now) }, { "end", end }, { "start", game.run.start } });
+            }
+            for (const QString& report : game.reports) {
+                const double when = LogRuns::timeOfReport(report, game.run.start);
+                logs.append(QVariantMap{ { "id", QStringLiteral("crash-reports/") + report }, { "name", tr("Crash report from %1").arg(LogRuns::whenOf(when, now, false)) }, { "end", QString() } });
+            }
+        }
+        logs += rest;
+        for (const QFileInfo& report : std::as_const(reports))
+            logs.append(QVariantMap{ { "id", QStringLiteral("crash-reports/") + report.fileName() }, { "name", QStringLiteral("crash-reports/") + report.fileName() }, { "end", QString() } });
+    }
+    if (logs == m_logs)
+        return;
     m_logs = logs;
     emit logsChanged();
+}
+
+QString InstanceLog::goodBefore() const
+{
+    if (live())
+        return {};
+    double before = 0;
+    for (const QVariant& one : m_logs) {
+        const QVariantMap log = one.toMap();
+        if (log.value(QStringLiteral("id")).toString() != m_selectedLog)
+            continue;
+        // A game that went well has nothing to explain, and one without a time has no before.
+        if (log.value(QStringLiteral("end")).toString() == QLatin1String("fine"))
+            return {};
+        before = log.value(QStringLiteral("start")).toDouble();
+    }
+    // The newest comes first.
+    for (const QVariant& one : m_logs) {
+        const QVariantMap log = one.toMap();
+        if (log.value(QStringLiteral("end")).toString() == QLatin1String("fine") && log.value(QStringLiteral("start")).toDouble() < before)
+            return log.value(QStringLiteral("id")).toString();
+    }
+    return {};
+}
+
+void InstanceLog::compare()
+{
+    const QString good = goodBefore();
+    if (m_comparing || good.isEmpty() || !m_item || !m_item->instance())
+        return;
+    m_comparing = true;
+    emit newsChanged();
+    double when = 0;
+    for (const QVariant& one : std::as_const(m_logs)) {
+        if (one.toMap().value(QStringLiteral("id")).toString() == good)
+            when = one.toMap().value(QStringLiteral("start")).toDouble();
+    }
+    QList<int> marked;
+    for (int i = 0; i < m_lines->count(); i++) {
+        if (m_lines->headAt(i) && m_lines->levelAt(i) > 0)
+            marked.append(i);
+    }
+    const QString path = FS::PathCombine(m_item->instance()->gameRoot(), good);
+    QPointer<InstanceLog> self(this);
+    (void)QtConcurrent::run([self, path, marked, when, lines = m_lines->all(), generation = m_generation, trims = m_trimRound, asked = ++m_newsRound, known = LogUpload::known()] {
+        const LogText::Chunk before = LogText::readTail(path, known);
+        QSet<QString> kinds;
+        for (qsizetype i = 0; i < before.text.size(); i++) {
+            if (before.heads.at(i) && before.levels.at(i) > 0)
+                kinds.insert(LogRuns::kindOf(before.text.at(i)));
+        }
+        QVariantList found;
+        for (const int line : LogRuns::newKinds(lines, marked, kinds))
+            found.append(line);
+        QMetaObject::invokeMethod(
+            qApp,
+            [self, found, when, generation, trims, asked, readable = !before.text.isEmpty()] {
+                if (!self || asked != self->m_newsRound)
+                    return;
+                self->m_comparing = false;
+                if (readable && generation == self->m_generation && trims == self->m_trimRound)
+                    self->m_news = QVariantMap{ { "lines", found }, { "than", LogRuns::whenOf(when, QDateTime::currentDateTime(), false) } };
+                emit self->newsChanged();
+            },
+            Qt::QueuedConnection);
+    });
+}
+
+void InstanceLog::dropNews()
+{
+    if (m_news.isNull() && !m_comparing)
+        return;
+    m_news = {};
+    m_comparing = false;
+    ++m_newsRound;
+    emit newsChanged();
 }
 
 void InstanceLog::setSelectedLog(const QString& id)
@@ -268,6 +482,7 @@ void InstanceLog::setActive(bool on)
     m_active = on;
     emit activeChanged();
     if (on) {
+        refreshLogs();
         start();
     } else {
         // A long log is a lot of strings; nobody is looking at it.
@@ -395,7 +610,12 @@ void InstanceLog::push(const QStringList& lines, const QList<int>& levels, const
         }
         emit trimmed(cut);
         recompute();
+        setCauses({});
+        dropNews();
     }
+    // While it runs there is nothing to explain yet; what comes after the end is waited for.
+    if (!live())
+        m_causesSoon.start();
     if (!m_dumpMark.isEmpty()) {
         const int at = static_cast<int>(m_lines->all().lastIndexOf(m_dumpMark));
         if (at >= 0) {
@@ -459,8 +679,54 @@ void InstanceLog::loadFromDisk()
     });
 }
 
+void InstanceLog::findCauses()
+{
+    if (!m_item || !m_item->instance() || live() || m_lines->count() == 0)
+        return;
+    // The list is shared, not copied.
+    const QStringList lines = m_lines->all();
+    const QString mods = m_item->instance()->modsRoot();
+    QPointer<InstanceLog> self(this);
+    (void)QtConcurrent::run([self, lines, mods, generation = m_generation, trims = m_trimRound] {
+        QList<LogText::Cause> found = LogText::causesIn(lines, {});
+        // Whose code a line is from is asked of the jars, and only when there is something to ask.
+        if (!found.isEmpty())
+            found = LogText::causesIn(lines, ::Runtime::readModFolder(mods));
+        QVariantList causes;
+        for (const LogText::Cause& one : std::as_const(found))
+            causes.append(QVariantMap{ { "line", one.line }, { "title", one.title } });
+        QMetaObject::invokeMethod(
+            qApp,
+            [self, causes, generation, trims] {
+                if (self && generation == self->m_generation && trims == self->m_trimRound)
+                    self->setCauses(causes);
+            },
+            Qt::QueuedConnection);
+    });
+}
+
+void InstanceLog::setCauses(const QVariantList& causes)
+{
+    if (causes != m_causes) {
+        m_causes = causes;
+        emit causesChanged();
+    }
+    // The line that says it is a better place to look than the start of the last errors.
+    const int line = causes.isEmpty() ? m_crashLine : causes.first().toMap().value(QStringLiteral("line")).toInt();
+    if (line != m_crashLine) {
+        m_crashLine = line;
+        emit crashLineChanged();
+    }
+}
+
 void InstanceLog::clear()
 {
+    m_causesSoon.stop();
+    dropNews();
+    if (!m_causes.isEmpty()) {
+        m_causes.clear();
+        emit causesChanged();
+    }
     // A read from disk that is still on its way belongs to what was shown before: it must not land in the empty log.
     ++m_generation;
     setReading(false);
@@ -633,6 +899,9 @@ void InstanceLog::upload(bool agree)
             }
             emit uploadChanged();
             if (!link.isEmpty()) {
+                // Kept with the crash it is about, so the link can be found again.
+                if (const CrashBook::Entry* crash = CrashBook::newest(CrashWatch::get()->book(m_uploadFor)); crash && !crash->solved && !live() && (m_uploadLog.isEmpty() || crash->identity.contains(QLatin1Char('/') + m_uploadLog + QLatin1Char('|'))))
+                    CrashWatch::get()->uploaded(m_uploadFor, link);
                 QGuiApplication::clipboard()->setText(link);
                 say(QStringLiteral("success"), tr("Log uploaded"), tr("The link %1 is on your clipboard.").arg(link));
             } else {

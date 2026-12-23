@@ -37,6 +37,21 @@ class LogConsoleTest : public QObject {
     static QString line(const LogModel& model, int row) { return model.data(model.index(row), Qt::DisplayRole).toString(); }
 
    private slots:
+    void theReasonIsOnItsLine()
+    {
+        const QStringList log{ QStringLiteral("[20:14:03] [main/INFO]: Loading Minecraft 1.21.1 with Fabric Loader 0.16.9"),
+                               QStringLiteral("[20:14:04] [main/ERROR]: Incompatible mods found!"),
+                               QStringLiteral("net.fabricmc.loader.impl.FormattedException: Some of your mods are incompatible with the game or each other!"),
+                               QStringLiteral("\t - Mod 'Zoomify' (zoomify) 2.14.0+1.21.1 requires version 3.6.1 or later of mod 'YetAnotherConfigLib' (yet_another_config_lib_v3), which is missing!") };
+        const auto causes = LogText::causesIn(log, {});
+        QCOMPARE(causes.size(), 1);
+        QVERIFY(causes.first().line >= 1 && causes.first().line <= 3);
+        QVERIFY(!causes.first().title.isEmpty());
+        // A game that was closed is not explained, whatever its log mentions on the way.
+        QVERIFY(LogText::causesIn({ QStringLiteral("[20:14:04] [main/ERROR]: java.lang.OutOfMemoryError: Java heap space"), QStringLiteral("[20:20:00] [Render thread/INFO]: Stopping!") }, {}).isEmpty());
+        QVERIFY(LogText::causesIn({}, {}).isEmpty());
+    }
+
     void linesMakeRoom()
     {
         LogModel model;

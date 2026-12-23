@@ -32,7 +32,10 @@ Dialog {
     readonly property bool onlyInstance: coming === 0 && JoinMods.notListed === 0 && JoinMods.unknown === 0
     readonly property bool loaderMoves: JoinMods.loaderNow.length > 0
     readonly property string loaderWords: loaderMoves ? " " + qsTr("%1 becomes %2 there.").arg(JoinMods.loaderNow).arg(JoinMods.loaderThen) : ""
-    readonly property bool canGoAsIs: JoinMods.chosen.length > 0 && (shownPhase === "offer" || shownPhase === "failed" || shownPhase === "asking")
+    // About the pack as a whole, before any of its mods: another version of it, or files somebody changed by hand.
+    readonly property bool aboutPack: shownPhase === "version" || shownPhase === "update" || shownPhase === "rules"
+    readonly property bool bothNamed: JoinMods.theirVersion.length > 0 && JoinMods.myVersion.length > 0 && JoinMods.theirVersion !== JoinMods.myVersion
+    readonly property bool canGoAsIs: JoinMods.chosen.length > 0 && (shownPhase === "offer" || shownPhase === "failed" || shownPhase === "asking" || shownPhase === "version" || shownPhase === "rules")
     readonly property bool listed: (phase === "offer" || phase === "byHand") && rows.length > 0
     // The words stay up while the window fades out, when there is nothing behind it any more.
     property string shownPhase: ""
@@ -75,6 +78,10 @@ Dialog {
          : shownPhase === "getting" ? qsTr("Getting ready for %1").arg(place)
          : shownPhase === "byHand" ? qsTr("%Ln mods have to be downloaded by you", "", toFetch)
          : shownPhase === "failed" ? qsTr("The mods are not all here yet")
+         : shownPhase === "version" ? (bothNamed ? qsTr("%1 plays version %2 of this pack, you have %3").arg(friendName).arg(JoinMods.theirVersion).arg(JoinMods.myVersion)
+                                                 : qsTr("%1 plays another version of this pack").arg(friendName))
+         : shownPhase === "update" ? qsTr("%1 has a newer version of your pack").arg(friendName)
+         : shownPhase === "rules" ? qsTr("%1 changed something in this pack").arg(place)
          : coming > 0 ? qsTr("%1 runs mods you don't have").arg(place)
          : JoinMods.unknown > 0 ? qsTr("The mod sites could not be asked")
          : JoinMods.notListed === 1 ? qsTr("Portal can't get a mod of %1").arg(place)
@@ -86,6 +93,9 @@ Dialog {
             : shownPhase === "byHand" && toFetch === 1 ? qsTr("Its author only allows downloads from CurseForge itself. Open its page and download the file; Portal finds it in your Downloads folder and goes on by itself.")
             : shownPhase === "byHand" ? qsTr("Their authors only allow downloads from CurseForge itself. Open each page and download the file; Portal finds it in your Downloads folder and goes on by itself.")
             : shownPhase === "failed" ? JoinMods.problem
+            : shownPhase === "version" ? qsTr("Portal can get you the same version as an instance of its own. The one you have stays as it is.")
+            : shownPhase === "update" ? (JoinMods.problem.length > 0 ? JoinMods.problem : qsTr("You left its last update out. Take it now, and Portal goes on to %1 by itself.").arg(place))
+            : shownPhase === "rules" ? qsTr("The mods are the same, but some recipes or quests may be different from yours. You can still get in.")
             : coming > 0 ? (JoinMods.targetNew ? qsTr("It runs %1. Portal can put the same mods into an instance of its own, \"%2\". Your other instances stay as they are.").arg(JoinMods.game).arg(JoinMods.target)
                                                : qsTr("It runs %1, and something changed since you last played there. Portal brings \"%2\" up to date.").arg(JoinMods.game).arg(JoinMods.target) + loaderWords + " " + qsTr("Your other instances stay as they are."))
             : JoinMods.unknown > 0 ? qsTr("Modrinth or CurseForge did not answer, so Portal can't say where these mods come from.")
@@ -164,7 +174,7 @@ Dialog {
 
         // The way in that is always there, with what it means.
         Label {
-            visible: dialog.canGoAsIs && dialog.shownPhase !== "asking" && !dialog.onlyInstance
+            visible: dialog.canGoAsIs && dialog.shownPhase !== "asking" && !dialog.onlyInstance && !dialog.aboutPack
             width: parent.width
             text: dialog.carried ? qsTr("Playing without them in \"%1\" changes the world for everybody: what those mods added to it is gone.").arg(JoinMods.chosen)
                                  : qsTr("Joining without them uses \"%1\" as it is, and the world may turn you away.").arg(JoinMods.chosen)
@@ -329,7 +339,8 @@ Dialog {
         Button {
             objectName: "joinModsAsIs"
             visible: dialog.canGoAsIs
-            text: dialog.carried ? (dialog.onlyInstance ? qsTr("Play as it is") : qsTr("Play without them")) : dialog.onlyInstance ? qsTr("Join as it is") : qsTr("Join without them")
+            variant: dialog.shownPhase === "rules" ? "primary" : "secondary"
+            text: dialog.aboutPack ? qsTr("Join as it is") : dialog.carried ? (dialog.onlyInstance ? qsTr("Play as it is") : qsTr("Play without them")) : dialog.onlyInstance ? qsTr("Join as it is") : qsTr("Join without them")
             tip: qsTr("With \"%1\" as it is now").arg(JoinMods.chosen)
             onClicked: JoinMods.goAnyway()
         },
@@ -346,6 +357,29 @@ Dialog {
                 JoinMods.turnBack()
                 dialog.packRequested(wait)
             }
+        },
+        Button {
+            objectName: "joinModsVersion"
+            visible: dialog.shownPhase === "version"
+            variant: "primary"
+            iconName: "download"
+            text: JoinMods.theirVersion.length > 0 ? qsTr("Get %1 for %2").arg(JoinMods.theirVersion).arg(dialog.place) : qsTr("Get it for %1").arg(dialog.place)
+            tip: qsTr("Opens this version of the pack. Portal asks about %1 again once it is installed.").arg(dialog.place)
+            onClicked: {
+                const wait = { userId: Together.visit.host, friendName: dialog.friendName, game: Together.visit.game, inviteId: "", pack: true, exact: true }
+                if (!Together.openPack({ pack: JoinMods.packWanted }))
+                    return
+                JoinMods.turnBack()
+                dialog.packRequested(wait)
+            }
+        },
+        Button {
+            objectName: "joinModsUpdate"
+            visible: dialog.shownPhase === "update"
+            variant: "primary"
+            iconName: "download"
+            text: qsTr("Update and join")
+            onClicked: JoinMods.get()
         },
         Button {
             objectName: "joinModsAgain"

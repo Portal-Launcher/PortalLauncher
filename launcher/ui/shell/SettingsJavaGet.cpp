@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "SettingsJavaGet.h"
 
+#include <QDateTime>
 #include <QDir>
 #include <QFileInfo>
 #include <QRegularExpression>
@@ -9,6 +10,7 @@
 
 #include "Application.h"
 #include "FileSystem.h"
+#include "NoticesBackend.h"
 #include "ShellApp.h"
 #include "SysInfo.h"
 #include "java/JavaCare.h"
@@ -39,7 +41,7 @@ QString withoutStop(const QString& reason)
 
 }  // namespace
 
-JavaGet::JavaGet(App* app, QObject* parent) : QObject(parent), m_app(app), m_vendor(temurin) {}
+JavaGet::JavaGet(QObject* parent) : QObject(parent), m_vendor(temurin) {}
 
 JavaGet::~JavaGet()
 {
@@ -56,7 +58,7 @@ JavaGet* JavaGet::of(QObject* window, App* app)
         return nullptr;
     if (auto* there = window->findChild<JavaGet*>(QString(), Qt::FindDirectChildrenOnly))
         return there;
-    return new JavaGet(app, window);
+    return new JavaGet(window);
 }
 
 // The launcher's own automatic download uses Mojang's builds, so those are not
@@ -225,6 +227,8 @@ void JavaGet::download()
             setState(QStringLiteral("failed"), tr("This build is packed in a way Portal does not know how to unpack."));
             return;
     }
+    m_since = QDateTime::currentMSecsSinceEpoch();
+    NoticeCentre::settle(QStringLiteral("java.get"));
     m_step = tr("Downloading");
     m_progress = -1;
     emit progressChanged();
@@ -273,14 +277,41 @@ void JavaGet::finish(bool ok, const QString& reason)
     if (ok) {
         setState(QStringLiteral("done"));
         emit installed(name);
-        // Said as a message too: a download takes a while, and the page may not be open any more.
-        m_app->toast(QStringLiteral("success"), tr("%1 is ready").arg(name), tr("It is in the list under \"Use this Java instead\"."));
+        // Said as well: a download takes a while, and the page may not be open any more.
+        Notices::Notice n = notice();
+        n.act = Notices::Act::See;
+        n.title = tr("%1 is ready").arg(name);
+        n.detail = tr("It is in the list under \"Use this Java instead\".");
+        n.button = tr("Show");
+        NoticeCentre::outcome(m_since, QStringLiteral("success"), n);
         return;
     }
-    if (reason.isEmpty())
+    if (reason.isEmpty()) {
         setState(QStringLiteral("ready"));
-    else
-        setState(QStringLiteral("failed"), tr("The download did not finish: %1. Try again to go on where it stopped, or pick another maker.").arg(withoutStop(reason)));
+        return;
+    }
+    setState(QStringLiteral("failed"), tr("The download did not finish: %1. Try again to go on where it stopped, or pick another maker.").arg(withoutStop(reason)));
+    // The page says so itself to whoever is still there.
+    if (NoticeCentre::quick(m_since))
+        return;
+    Notices::Notice n = notice();
+    n.act = Notices::Act::Fix;
+    n.title = tr("%1 did not download").arg(name);
+    n.detail = withoutStop(reason) + QLatin1Char('.');
+    n.button = tr("Show");
+    NoticeCentre::outcome(m_since, QStringLiteral("error"), n);
+}
+
+Notices::Notice JavaGet::notice() const
+{
+    Notices::Notice n;
+    n.key = QStringLiteral("java.get");
+    n.weight = Notices::Weight::Now;
+    n.icon = QStringLiteral("coffee");
+    n.page = QStringLiteral("settings");
+    n.args = { { "section", "minecraft" } };
+    n.until = QDateTime::currentMSecsSinceEpoch() + 7 * 24 * 3600 * 1000LL;
+    return n;
 }
 
 void JavaGet::cancel()

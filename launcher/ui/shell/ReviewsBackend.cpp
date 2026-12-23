@@ -2,7 +2,12 @@
 #include "ReviewsBackend.h"
 
 #include <QDateTime>
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
 #include <QJsonArray>
+#include <QJsonDocument>
+#include <QSaveFile>
 #include <QTimer>
 #include <QUrl>
 #include <QUrlQuery>
@@ -11,15 +16,20 @@
 #include <memory>
 #include <utility>
 
+#include "Application.h"
 #include "DiscoverBackend.h"
+#include "FileSystem.h"
 #include "InstanceItem.h"
 #include "NoticesBackend.h"
 #include "PeopleBackend.h"
+#include "PlayedWith.h"
 #include "ShellLibrary.h"
 #include "ShellWindow.h"
 #include "StorefrontBackend.h"
+#include "discover/DiscoverFetch.h"
 #include "discover/DiscoverMatch.h"
 #include "discover/ReviewWords.h"
+#include "net/Online.h"
 #include "portalaccount/AccountStore.h"
 #include "portalaccount/Service.h"
 
@@ -31,8 +41,10 @@ constexpr qint64 kMinute = 60 * 1000;
 constexpr qint64 kDay = 24 * 60 * kMinute;
 constexpr qint64 kPageFresh = 5 * kMinute;
 constexpr qint64 kPersonFresh = 10 * kMinute;
+constexpr qint64 kFriendsFresh = 60 * kMinute;
 constexpr qint64 kCircleFresh = 6 * 60 * kMinute;
 constexpr int kPeopleKept = 100;
+constexpr qint64 kRatingsFresh = 60 * kMinute;
 // Kept with the account on this PC: that there is a review to hear about, and which answers were told of.
 const QString kWrote = QStringLiteral("reviews.wrote");
 const QString kAsked = QStringLiteral("reviews.asked");
@@ -44,9 +56,19 @@ qint64 now()
     return QDateTime::currentMSecsSinceEpoch();
 }
 
+QString ratingsFile()
+{
+    return FS::PathCombine(APPLICATION->dataRoot(), QStringLiteral("cache"), QStringLiteral("discover"), QStringLiteral("ratings.json"));
+}
+
 PortalAccount::Service* service()
 {
     return PortalAccount::Service::get();
+}
+
+QString mineFile()
+{
+    return FS::PathCombine(APPLICATION->dataRoot(), QStringLiteral("cache"), QStringLiteral("discover"), QStringLiteral("mine.json"));
 }
 
 QString str(const QVariantMap& map, const char* key)
@@ -76,7 +98,7 @@ QStringList circleNow()
 }  // namespace
 
 ReviewsBackend::ReviewsBackend(Library* library, Discover* discover, StorefrontBackend* store, QObject* parent)
-    : QObject(parent), m_library(library), m_discover(discover), m_store(store)
+    : QObject(parent), m_library(library), m_discover(discover), m_store(store), m_played(PlayedWith::of(qobject_cast<Window*>(parent)))
 {
     m_page.insert(QStringLiteral("state"), QStringLiteral("off"));
     m_saidSoon.setSingleShot(true);
@@ -85,11 +107,21 @@ ReviewsBackend::ReviewsBackend(Library* library, Discover* discover, StorefrontB
     m_friendlySoon.setSingleShot(true);
     m_friendlySoon.setInterval(60);
     connect(&m_friendlySoon, &QTimer::timeout, this, &ReviewsBackend::askFriends);
+    connect(m_played, &PlayedWith::changed, this, &ReviewsBackend::bump);
+    readRatings();
     startOver();
     connect(service(), &PortalAccount::Service::socialChanged, this, [this] {
         emit accountChanged();
         bump();
         takeUpSaid();
+    });
+    connect(Net::Online::get(), &Net::Online::cameBack, this, [this] {
+        m_ratingsAsked = 0;
+        if (!m_said.isEmpty())
+            m_saidSoon.start(1500);
+        else
+            takeUpSaid();
+        bump();
     });
     connect(service(), &PortalAccount::Service::stateChanged, this, [this] {
         if (service()->signedIn() != m_signedIn || service()->id() != m_account)
@@ -128,7 +160,7 @@ ReviewsBackend::ReviewsBackend(Library* library, Discover* discover, StorefrontB
         shelf.most = 12;
         shelf.each = 4;
         if (!m_signedIn)
-            return QList<Discovery::Front::Shelf>{ shelf };
+            return QList<Discovery::Front::Shelf>{ shelf, bestRated(type) };
         loadCircle(type);
 
         QHash<QString, int> at;
@@ -173,7 +205,7 @@ ReviewsBackend::ReviewsBackend(Library* library, Discover* discover, StorefrontB
                                                         : (others == 0 ? tr("%1 loved it").arg(first) : others == 1 ? tr("%1 and 1 other loved it").arg(first) : tr("%1 and %2 others loved it").arg(first).arg(others)));
             value = entry;
         }
-        return QList<Discovery::Front::Shelf>{ shelf };
+        return QList<Discovery::Front::Shelf>{ shelf, bestRated(type) };
     });
 }
 
@@ -197,6 +229,20 @@ void ReviewsBackend::startFor(Window* window)
         if (service()->signedIn() && service()->box().note(service()->id(), kWrote).toBool())
             of(window);
     });
+    // Tried a few times: what was played and what was answered have to be read first.
+    auto* tries = new QTimer(window);
+    tries->setProperty("left", 6);
+    connect(tries, &QTimer::timeout, window, [window, tries] {
+        const int left = tries->property("left").toInt() - 1;
+        tries->setProperty("left", left);
+        if (left <= 0)
+            tries->deleteLater();
+        if (service()->signedIn() && !service()->box().note(service()->id(), QStringLiteral("reviews.played.done")).toBool()) {
+            if (ReviewsBackend* there = of(window))
+                there->askAboutPlayed();
+        }
+    });
+    tries->start(90 * 1000);
 }
 
 // ---- whose ----
@@ -211,11 +257,14 @@ void ReviewsBackend::startOver()
     m_round++;
     m_sending = false;
     m_mine.clear();
+    m_known.clear();
+    m_fresh.clear();
     m_mineKnown = false;
     m_mineAsking = false;
     m_kept.clear();
     m_people.clear();
     m_drafts.clear();
+    readToRate();
     m_said.clear();
     m_saidBefore.clear();
     m_sayingNow = false;
@@ -228,7 +277,12 @@ void ReviewsBackend::startOver()
     m_store->liveChanged();
     emit accountChanged();
     bump();
-    if (available() && service()->box().note(m_account, kWrote).toBool())
+    // Also the first time on this PC: what was rated on another one is not known here yet.
+    if (m_account.isEmpty())
+        QFile::remove(mineFile());
+    else
+        readMine();
+    if (available() && (service()->box().note(m_account, kWrote).toBool() || service()->box().note(m_account, kAsked).toDouble() <= 0))
         loadMine();
     takeUpSaid();
     if (!m_hit.isEmpty())
@@ -259,7 +313,11 @@ void ReviewsBackend::bump()
 QStringList ReviewsBackend::keysOf(const QVariantMap& hit) const
 {
     QStringList out;
-    for (const QString& key : { m_discover->idOf(str(hit, "id")), str(hit, "alsoId") }) {
+    // The same project on the other site: as the row says, or as Discover has found it since.
+    QString also = str(hit, "alsoId");
+    if (also.isEmpty())
+        also = m_discover->twinOf(str(hit, "id"));
+    for (const QString& key : { m_discover->idOf(str(hit, "id")), also }) {
         const QString named = Discovery::reviewKey(key);
         if (!named.isEmpty() && !out.contains(named))
             out.append(named);
@@ -279,15 +337,133 @@ void ReviewsBackend::refuse(const PortalAccount::Reply& reply)
 
 // ---- what is known without asking ----
 
-QVariantMap ReviewsBackend::rating(const QVariantMap& hit) const
+QStringList ReviewsBackend::filedUnder(const QVariantMap& hit) const
 {
-    return Discovery::ratingOf(m_store->document().value(QStringLiteral("ratings")).toObject(), keysOf(hit));
+    QStringList named = keysOf(hit);
+    for (QString& one : named)
+        one = m_filed.value(one, one);
+    return m_ratings.under(named);
+}
+
+QVariantMap ReviewsBackend::rating(const QVariantMap& hit)
+{
+    if (!m_ratingsAsking && now() - m_ratingsAsked > kRatingsFresh) {
+        // Reached from a binding.
+        m_ratingsAsking = true;
+        QMetaObject::invokeMethod(this, &ReviewsBackend::askRatings, Qt::QueuedConnection);
+    }
+    Discovery::Tally all;
+    int counted = 0;
+    int lately = -1;
+    const QStringList names = filedUnder(hit);
+    for (const QString& name : names) {
+        const auto fresh = m_fresh.constFind(name);
+        const bool newer = fresh != m_fresh.constEnd() && fresh->at >= m_ratings.made();
+        const Discovery::Tally one = newer ? fresh->tally : m_ratings.tally(name);
+        all.yes += one.yes;
+        all.all += one.all;
+        lately = std::max(lately, m_ratings.lately(name));
+        const auto known = m_known.constFind(name);
+        if (known == m_known.constEnd() || known->value(QStringLiteral("answer")).toInt() == 0)
+            continue;
+        // One for nobody joins overnight, and only among others: whether it has is not known here, so it changes nothing.
+        const bool in = newer ? fresh->mine : str(*known, "audience") == QLatin1String("nobody") || known->value(QStringLiteral("changed")).toDouble() < static_cast<double>(m_ratings.made());
+        if (in)
+            counted = known->value(QStringLiteral("answer")).toInt();
+    }
+    return Discovery::ratingOf(Discovery::withAnswer(all, counted, mine(hit).value(QStringLiteral("answer")).toInt()), names.size() == 1 ? lately : -1);
+}
+
+// The last list is there from the start, read beside everything else: it may be long.
+void ReviewsBackend::readRatings()
+{
+    Discovery::offThread<QJsonObject>(
+        this,
+        [path = ratingsFile()] {
+            QFile kept(path);
+            return kept.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(kept.readAll()).object() : QJsonObject();
+        },
+        [this](const QJsonObject& kept) {
+            const QJsonObject list = kept.value(QStringLiteral("list")).toObject();
+            // Something newer may have come while this was read.
+            if (m_ratings.made() > 0 || !Discovery::RatingList::fits(list))
+                return;
+            m_ratingsTag = kept.value(QStringLiteral("tag")).toString().toLatin1();
+            takeRatings(list);
+        });
+}
+
+void ReviewsBackend::askRatings()
+{
+    const QString base = PortalAccount::Service::address();
+    m_ratingsAsking = !base.isEmpty();
+    m_ratingsAsked = now();
+    if (base.isEmpty())
+        return;
+    Discovery::fetchNewer(this, QUrl(base + QStringLiteral("/ratings")), m_ratingsTag, [this](const Discovery::Reply& reply) {
+        m_ratingsAsking = false;
+        if (!reply.ok) {
+            m_ratingsAsked = now() - kRatingsFresh + (reply.problem == QLatin1String("offline") ? kMinute : 10 * kMinute);
+            return;
+        }
+        if (reply.status == 304)
+            return;
+        Discovery::offThread<QJsonObject>(
+            this,
+            [body = reply.body, tag = reply.tag, path = ratingsFile()] {
+                const QJsonObject list = QJsonDocument::fromJson(body).object();
+                if (!Discovery::RatingList::fits(list))
+                    return QJsonObject();
+                QDir().mkpath(QFileInfo(path).absolutePath());
+                QSaveFile file(path);
+                if (file.open(QIODevice::WriteOnly)) {
+                    file.write(QJsonDocument(QJsonObject{ { "tag", QString::fromLatin1(tag) }, { "list", list } }).toJson(QJsonDocument::Compact));
+                    file.commit();
+                }
+                return list;
+            },
+            [this, tag = reply.tag](const QJsonObject& list) {
+                if (list.isEmpty())
+                    return;
+                m_ratingsTag = tag;
+                takeRatings(list);
+            });
+    });
+}
+
+void ReviewsBackend::takeRatings(const QJsonObject& list)
+{
+    m_ratings = Discovery::RatingList(list);
+    m_fresh.removeIf([this](QHash<QString, Fresh>::iterator one) { return one->at < m_ratings.made(); });
+    m_store->liveChanged();
+    bump();
+}
+
+// What the service says of a project after an answer, or with its reviews: newer than the list everybody has.
+void ReviewsBackend::takeTotals(const QJsonObject& body)
+{
+    const qint64 at = static_cast<qint64>(body.value(QStringLiteral("at")).toDouble());
+    const QJsonObject totals = body.value(QStringLiteral("totals")).toObject();
+    for (auto it = totals.constBegin(); it != totals.constEnd(); ++it) {
+        const QJsonArray one = it.value().toArray();
+        m_fresh.insert(it.key(), { { one.at(0).toInt(), one.at(1).toInt() }, one.at(2).toBool(), at });
+    }
+    const QJsonObject under = body.value(QStringLiteral("under")).toObject();
+    for (auto it = under.constBegin(); it != under.constEnd(); ++it)
+        m_filed.insert(it.key(), it.value().toString());
+}
+
+void ReviewsBackend::know(const QVariantMap& review)
+{
+    if (!project(review).isEmpty())
+        m_known.insert(project(review), review);
 }
 
 QVariantMap ReviewsBackend::played(const QVariantMap& hit) const
 {
     const QString key = m_discover->idOf(str(hit, "id"));
-    const QStringList either{ key, str(hit, "alsoId") };
+    const QString also = str(hit, "alsoId");
+    const QStringList either{ key, also.isEmpty() ? m_discover->twinOf(key) : also };
     double seconds = 0;
     int count = 0;
     double last = -1;
@@ -331,6 +507,26 @@ QVariantMap ReviewsBackend::played(const QVariantMap& hit) const
             }
         }
     }
+    // From the day it is written down what was in each game, that is what counts: an instance's hours are not those of a
+    // mod that came yesterday. The time before is taken over once, from the instances as they stood.
+    const Discovery::PlayedRecord& record = m_played->record();
+    if (!record.begun())
+        m_played->beginSoon(m_discover);
+    Discovery::PlayedRecord::One with;
+    for (const QString& one : either) {
+        const Discovery::PlayedRecord::One there = one.isEmpty() ? Discovery::PlayedRecord::One() : record.of(one);
+        with.seconds += there.seconds;
+        if (there.last > with.last) {
+            with.last = there.last;
+            with.version = there.version;
+            with.game = there.game;
+        }
+    }
+    seconds = record.begun() ? static_cast<double>(with.seconds) : std::max(seconds, static_cast<double>(with.seconds));
+    if (with.last > 0) {
+        version = with.version;
+        game = with.game;
+    }
     const int minutes = static_cast<int>(seconds / 60);
     return { { QStringLiteral("minutes"), minutes },
              { QStringLiteral("left"), std::max(0, kLeastMinutes - minutes) },
@@ -341,7 +537,7 @@ QVariantMap ReviewsBackend::played(const QVariantMap& hit) const
 
 QVariantMap ReviewsBackend::mine(const QVariantMap& hit) const
 {
-    for (const QString& key : keysOf(hit)) {
+    for (const QString& key : keysOf(hit) + filedUnder(hit)) {
         if (const auto there = m_mine.constFind(key); there != m_mine.constEnd())
             return there.value();
     }
@@ -358,16 +554,29 @@ void ReviewsBackend::setDraft(const QString& key, const QVariantMap& draft)
 
 // ---- a project's reviews ----
 
+QString ReviewsBackend::keptAs(const QString& key) const
+{
+    return key + QLatin1Char('|') + QString::number(m_page.value(QStringLiteral("answer")).toInt()) + QLatin1Char('|') + str(m_page, "tag");
+}
+
 void ReviewsBackend::open(const QVariantMap& hit)
 {
     m_hit = hit;
     m_round++;
     const QStringList keys = keysOf(hit);
     const QString key = keys.value(0);
-    const int answer = str(m_page, "key") == key ? m_page.value(QStringLiteral("answer")).toInt() : 0;
-    const auto kept = m_kept.constFind(key + QLatin1Char('|') + QString::number(answer));
+    const bool again = str(m_page, "key") == key;
+    if (!again)
+        m_page = { { QStringLiteral("key"), key } };
+    const auto kept = m_kept.constFind(keptAs(key));
     const auto start = [&](const QString& state) {
-        m_page = { { QStringLiteral("key"), key }, { QStringLiteral("state"), state }, { QStringLiteral("answer"), answer }, { QStringLiteral("mine"), mine(hit) }, { QStringLiteral("reviews"), QVariantList() } };
+        // Narrowed to an answer or a word, what is said of the project itself stays.
+        QVariantMap page{ { QStringLiteral("key"), key }, { QStringLiteral("state"), state }, { QStringLiteral("mine"), mine(hit) }, { QStringLiteral("reviews"), QVariantList() } };
+        for (const char* stays : { "answer", "tag", "words", "versions", "rush", "makes" }) {
+            if (const auto there = m_page.constFind(QLatin1String(stays)); there != m_page.constEnd())
+                page.insert(there.key(), there.value());
+        }
+        m_page = page;
     };
     if (!available()) {
         start(QStringLiteral("off"));
@@ -409,6 +618,14 @@ void ReviewsBackend::show(int answer)
     open(m_hit);
 }
 
+void ReviewsBackend::showTag(const QString& tag)
+{
+    if (m_hit.isEmpty())
+        return;
+    m_page.insert(QStringLiteral("tag"), tag == str(m_page, "tag") ? QString() : tag);
+    open(m_hit);
+}
+
 void ReviewsBackend::more()
 {
     if (m_page.value(QStringLiteral("next")).toInt() > 0 && !m_page.value(QStringLiteral("loadingMore")).toBool())
@@ -426,13 +643,15 @@ void ReviewsBackend::fetch(bool more)
         query.addQueryItem(QStringLiteral("project"), key);
     if (answer > 0)
         query.addQueryItem(QStringLiteral("answer"), answer == 1 ? QStringLiteral("no") : QStringLiteral("yes"));
+    if (!str(m_page, "tag").isEmpty())
+        query.addQueryItem(QStringLiteral("tag"), str(m_page, "tag"));
     if (more) {
         query.addQueryItem(QStringLiteral("from"), m_page.value(QStringLiteral("next")).toString());
         m_page.insert(QStringLiteral("loadingMore"), true);
         emit pageChanged();
     }
     const int round = m_round;
-    service()->call(this, "GET", QStringLiteral("/reviews?") + query.toString(QUrl::FullyEncoded), {}, [this, round, more, answer, key = keys.first()](const PortalAccount::Reply& reply) {
+    service()->call(this, "GET", QStringLiteral("/reviews?") + query.toString(QUrl::FullyEncoded), {}, [this, round, more, key = keys.first()](const PortalAccount::Reply& reply) {
         if (round != m_round)
             return;
         m_page.insert(QStringLiteral("loadingMore"), false);
@@ -466,9 +685,19 @@ void ReviewsBackend::fetch(bool more)
         m_page.insert(QStringLiteral("next"), reply.body.value(QStringLiteral("next")).toInt());
         m_page.insert(QStringLiteral("more"), reply.body.value(QStringLiteral("next")).isDouble());
         m_page.insert(QStringLiteral("mine"), own);
-        m_kept.insert(key + QLatin1Char('|') + QString::number(answer), { m_page, now() });
-        if (!own.isEmpty())
+        if (!more) {
+            for (const char* about : { "words", "versions", "rush" })
+                m_page.insert(QLatin1String(about), reply.body.value(QLatin1String(about)).toVariant());
+            takeTotals(reply.body);
+        }
+        m_kept.insert(keptAs(key), { m_page, now() });
+        know(own);
+        // One that is pressed and on its way is newer than what the service has.
+        const bool pressed = std::any_of(m_said.keyBegin(), m_said.keyEnd(), [this](const QString& one) { return keysOf(m_hit).contains(one); }) || m_sayingNow;
+        if (!own.isEmpty() && !pressed)
             setMine(own);
+        else
+            bump();
         emit pageChanged();
         if (!more)
             askMaker();
@@ -491,7 +720,7 @@ void ReviewsBackend::askMaker()
         if (!reply.ok || str(m_page, "key") != key)
             return;
         m_page.insert(QStringLiteral("makes"), reply.body.value(QStringLiteral("makes")).toArray().toVariantList());
-        const QString kept = key + QLatin1Char('|') + QString::number(m_page.value(QStringLiteral("answer")).toInt());
+        const QString kept = keptAs(key);
         if (m_kept.contains(kept))
             m_kept[kept].page = m_page;
         emit pageChanged();
@@ -516,6 +745,17 @@ void ReviewsBackend::putInPage(const QVariantMap& review)
 
 void ReviewsBackend::say(const QVariantMap& hit, int answer)
 {
+    sayWith(hit, answer, nullptr);
+}
+
+void ReviewsBackend::describe(const QVariantMap& hit, const QStringList& tags)
+{
+    if (const int answer = mine(hit).value(QStringLiteral("answer")).toInt(); answer > 0)
+        sayWith(hit, answer > 1 ? 3 : 1, &tags);
+}
+
+void ReviewsBackend::sayWith(const QVariantMap& hit, int answer, const QStringList* tags)
+{
     const QStringList keys = keysOf(hit);
     if (keys.isEmpty() || !available())
         return;
@@ -527,20 +767,30 @@ void ReviewsBackend::say(const QVariantMap& hit, int answer)
     QJsonObject body{ { "project", key }, { "kind", str(hit, "type") }, { "answer", answer }, { "minutes", minutes }, { "version", str(time, "version") }, { "game", str(time, "game") } };
     if (keys.size() > 1)
         body.insert(QStringLiteral("twin"), keys.at(1));
+    // Words pressed a moment ago go along with a thumb that is pressed after them.
+    if (tags)
+        body.insert(QStringLiteral("tags"), QJsonArray::fromStringList(*tags));
+    else if (const QJsonValue chosen = m_said.value(key).value(QStringLiteral("tags")); answer > 0 && chosen.isArray())
+        body.insert(QStringLiteral("tags"), chosen);
     if (!m_said.contains(key))
         m_saidBefore.insert(key, before);
     m_said.insert(key, body);
     keepSaid();
+    m_saidSoon.setInterval(1500);
     QVariantMap shown = before;
     if (answer == 0 && str(before, "words").isEmpty()) {
-        for (const QString& one : keys)
+        for (const QString& one : keys + filedUnder(hit))
             m_mine.remove(one);
         bump();
     } else {
-        shown.insert(QStringLiteral("project"), key);
+        // Rated before under another name, it stays there.
+        if (project(before).isEmpty())
+            shown.insert(QStringLiteral("project"), key);
         shown.insert(QStringLiteral("kind"), str(hit, "type"));
         if (answer > 0)
             shown.insert(QStringLiteral("answer"), answer);
+        if (tags)
+            shown.insert(QStringLiteral("tags"), *tags);
         setMine(shown);
     }
     m_saidSoon.start();
@@ -584,7 +834,7 @@ void ReviewsBackend::sendSaid()
     }
     m_sayingNow = true;
     m_sayingWhat = answers;
-    service()->call(this, "PUT", QStringLiteral("/reviews/answers"), { { "answers", answers } }, [this, before, account = m_account](const PortalAccount::Reply& reply) {
+    service()->call(this, "PUT", QStringLiteral("/reviews/answers"), { { "answers", answers } }, [this, before, sent = answers, account = m_account](const PortalAccount::Reply& reply) {
         if (account != m_account)
             return;
         m_sayingNow = false;
@@ -598,21 +848,37 @@ void ReviewsBackend::sendSaid()
             if (const QVariantMap was = before.value(key); !was.isEmpty())
                 m_mine.insert(project(was), was);
         };
+        if (!reply.ok && (reply.status == 0 || reply.status == 429 || reply.status >= 500)) {
+            sayLater(sent, before, reply.retryAfter);
+            return;
+        }
         if (!reply.ok) {
             for (auto it = before.keyBegin(); it != before.keyEnd(); ++it)
                 putBack(*it);
             bump();
             refuse(reply);
         } else {
+            takeTotals(reply.body);
+            // Each stands under the name the service has it by; the one it was pressed under goes.
+            QHash<QString, QString> sentAs;
+            for (auto it = before.keyBegin(); it != before.keyEnd(); ++it) {
+                const QString name = m_filed.value(*it, *it);
+                sentAs.insert(name, *it);
+                m_known.remove(name);
+                if (name != *it && !m_said.contains(*it))
+                    m_mine.remove(*it);
+            }
             for (const QJsonValue& one : reply.body.value(QStringLiteral("reviews")).toArray()) {
                 const QVariantMap review = one.toObject().toVariantMap();
-                if (!m_said.contains(project(review)))
+                know(review);
+                if (!m_said.contains(sentAs.value(project(review), project(review))))
                     m_mine.insert(project(review), review);
             }
             bool own = false;
             const QJsonArray refused_ = reply.body.value(QStringLiteral("refused")).toArray();
             for (const QJsonValue& one : refused_) {
-                putBack(one.toObject().value(QStringLiteral("project")).toString());
+                const QString name = one.toObject().value(QStringLiteral("project")).toString();
+                putBack(sentAs.value(name, name));
                 own = own || one.toObject().value(QStringLiteral("why")).toString() == QLatin1String("own");
             }
             if (!refused_.isEmpty())
@@ -620,6 +886,7 @@ void ReviewsBackend::sendSaid()
             service()->box().setNote(m_account, kWrote, true);
             m_people.remove(m_account);
             m_kept.clear();
+            keepMine();
             if (const QVariantMap now_ = mine(m_hit); !m_hit.isEmpty() && before.contains(str(m_page, "key"))) {
                 m_page.insert(QStringLiteral("mine"), now_);
                 emit pageChanged();
@@ -627,8 +894,50 @@ void ReviewsBackend::sendSaid()
             bump();
         }
         if (!m_said.isEmpty())
-            m_saidSoon.start();
+            m_saidSoon.start(1500);
     });
+}
+
+void ReviewsBackend::sayLater(const QJsonArray& answers, const QHash<QString, QVariantMap>& before, int seconds)
+{
+    for (const QJsonValue& one : answers) {
+        const QString key = one.toObject().value(QStringLiteral("project")).toString();
+        // Pressed again since: that one goes, and what was there before is still the same.
+        if (!m_said.contains(key))
+            m_said.insert(key, one.toObject());
+        m_saidBefore.insert(key, before.value(key));
+    }
+    keepSaid();
+    m_saidSoon.start(std::clamp(seconds, 5 * 60, 6 * 60 * 60) * 1000);
+}
+
+void ReviewsBackend::keepMine() const
+{
+    QVariantList all;
+    for (const QVariantMap& review : m_known)
+        all.append(review);
+    const QJsonObject kept{ { "v", 1 }, { "account", m_account }, { "reviews", QJsonArray::fromVariantList(all) } };
+    QDir().mkpath(QFileInfo(mineFile()).absolutePath());
+    QSaveFile file(mineFile());
+    if (file.open(QIODevice::WriteOnly)) {
+        file.write(QJsonDocument(kept).toJson(QJsonDocument::Compact));
+        file.commit();
+    }
+}
+
+void ReviewsBackend::readMine()
+{
+    QFile file(mineFile());
+    if (!file.open(QIODevice::ReadOnly))
+        return;
+    const QJsonObject kept = QJsonDocument::fromJson(file.readAll()).object();
+    if (kept.value(QStringLiteral("v")).toInt() != 1 || kept.value(QStringLiteral("account")).toString() != m_account)
+        return;
+    for (const QJsonValue& one : kept.value(QStringLiteral("reviews")).toArray()) {
+        const QVariantMap review = one.toObject().toVariantMap();
+        know(review);
+        m_mine.insert(project(review), review);
+    }
 }
 
 QVariantMap ReviewsBackend::friendsSay(const QVariantMap& hit)
@@ -638,7 +947,7 @@ QVariantMap ReviewsBackend::friendsSay(const QVariantMap& hit)
     QVariantMap out;
     for (const QString& key : keysOf(hit)) {
         const auto known = m_friendly.constFind(key);
-        if (known == m_friendly.cend() || now() - known->at > kPersonFresh) {
+        if (known == m_friendly.cend() || now() - known->at > kFriendsFresh) {
             m_friendlyWanted.insert(key);
             // Reached from a binding.
             QMetaObject::invokeMethod(&m_friendlySoon, qOverload<>(&QTimer::start), Qt::QueuedConnection);
@@ -657,7 +966,7 @@ void ReviewsBackend::askFriends()
     const QStringList some = m_friendlyWanted.values().first(std::min<qsizetype>(kAtOnce, m_friendlyWanted.size()));
     for (const QString& key : some) {
         m_friendlyWanted.remove(key);
-        // Asked is as good as known for ten minutes: a service that does not answer is not asked by every row.
+        // Asked is as good as known for an hour: a service that does not answer is not asked by every row.
         m_friendly[key].at = now();
     }
     service()->call(this, "POST", QStringLiteral("/reviews/friends"), { { "projects", QJsonArray::fromStringList(some) } }, [this, some, account = m_account](const PortalAccount::Reply& reply) {
@@ -714,6 +1023,11 @@ void ReviewsBackend::write(const QVariantMap& hit, const QVariantMap& review)
         for (const QString& key : keys)
             m_mine.remove(key);
         m_drafts.remove(keys.first());
+        if (project(kept) != keys.first())
+            m_filed.insert(keys.first(), project(kept));
+        takeTotals(reply.body);
+        know(kept);
+        keepMine();
         setMine(kept);
         service()->box().setNote(m_account, kWrote, true);
         m_people.remove(m_account);
@@ -733,6 +1047,9 @@ void ReviewsBackend::remove(const QVariantMap& review)
             return;
         }
         m_mine.remove(project(review));
+        m_known.remove(project(review));
+        keepMine();
+        takeTotals(reply.body);
         m_people.remove(m_account);
         m_kept.clear();
         if (m_page.value(QStringLiteral("mine")).toMap().value(QStringLiteral("id")) == review.value(QStringLiteral("id")))
@@ -824,10 +1141,27 @@ void ReviewsBackend::loadMine(bool force)
 void ReviewsBackend::takeMine(const QVariantList& reviews)
 {
     m_mine.clear();
-    for (const QVariant& one : reviews)
+    m_known.clear();
+    for (const QVariant& one : reviews) {
+        know(one.toMap());
         m_mine.insert(project(one.toMap()), one.toMap());
+    }
+    // Pressed and not sent yet: that is what stands here.
+    for (auto it = m_said.cbegin(); it != m_said.cend(); ++it) {
+        const QString name = m_filed.value(it.key(), it.key());
+        const int answer = it.value().value(QStringLiteral("answer")).toInt();
+        if (answer == 0) {
+            m_mine.remove(name);
+            continue;
+        }
+        QVariantMap& shown = m_mine[name];
+        shown.insert(QStringLiteral("project"), name);
+        shown.insert(QStringLiteral("kind"), it.value().value(QStringLiteral("kind")).toString());
+        shown.insert(QStringLiteral("answer"), answer);
+    }
     if (!m_mine.isEmpty())
         service()->box().setNote(m_account, kWrote, true);
+    keepMine();
     bump();
     sayAnswers();
 }
@@ -880,6 +1214,39 @@ void ReviewsBackend::sayAnswers()
 }
 
 // ---- what the people somebody knows say ----
+
+// The service has a list only where there are enough ratings to speak of a best. Its order weighs how many answered.
+Discovery::Front::Shelf ReviewsBackend::bestRated(const QString& type)
+{
+    Discovery::Front::Shelf shelf;
+    shelf.key = QStringLiteral("rated");
+    shelf.form = QStringLiteral("row");
+    shelf.title = tr("Best rated by players");
+    shelf.least = 5;
+    shelf.most = 12;
+    QStringList missing;
+    for (const QString& name : m_ratings.best(type).mid(0, 30)) {
+        const QString key = Discovery::keyFromReview(name);
+        const auto hit = m_hits.constFind(key);
+        if (hit == m_hits.constEnd()) {
+            if (!key.isEmpty() && !m_projectsAsked.contains(key))
+                missing.append(key);
+            continue;
+        }
+        const Discovery::Tally tally = m_ratings.tally(name);
+        shelf.entries.append(QVariantMap{ { "hit", hit.value() }, { "why", tr("%1% of %2 players recommend it").arg(Discovery::percentOf(tally)).arg(QLocale().toString(tally.all)) } });
+    }
+    if (!missing.isEmpty()) {
+        m_projectsAsked.unite(QSet<QString>(missing.cbegin(), missing.cend()));
+        m_store->resolve(this, missing, type, [this](const QHash<QString, QVariantMap>& hits) {
+            if (hits.isEmpty())
+                return;
+            m_hits.insert(hits);
+            m_store->liveChanged();
+        });
+    }
+    return shelf;
+}
 
 void ReviewsBackend::loadCircle(const QString& type)
 {

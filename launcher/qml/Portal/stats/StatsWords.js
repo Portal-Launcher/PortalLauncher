@@ -507,6 +507,21 @@ function serverReach(inst, agentOff, account, counts) {
                                   : qsTr("Servers are counted by Portal's helper in the versions of Minecraft it was tested with. An instance says so where they are not. Realms are not counted yet."), action: "" }
 }
 
+// "Mia", "Mia and Juniper", "Mia, Juniper and 3 more".
+function named(names, others) {
+    const list = names.slice(0, names.length + (others || 0) > 3 ? 2 : 3)
+    const more = names.length - list.length + (others || 0)
+    if (more > 0)
+        return qsTr("%1 and %2 more").arg(list.join(", ")).arg(whole(more))
+    return list.length < 2 ? list.join("") : qsTr("%1 and %2").arg(list.slice(0, -1).join(", ")).arg(list[list.length - 1])
+}
+
+// "11 evenings", or "at least 11 evenings" where Portal may have kept fewer than there were.
+function evenings(n, atLeast) {
+    const said = qsTr("%Ln evenings", "", n)
+    return atLeast ? qsTr("at least %1").arg(said) : said
+}
+
 // What a row of figures says to a screen reader from its one focus stop: each figure's own words, from the
 // `spoken` each one keeps (an attached Accessible name cannot be read from here).
 function figuresSaid(items) {

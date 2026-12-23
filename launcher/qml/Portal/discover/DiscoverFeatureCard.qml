@@ -274,6 +274,13 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
             }
         }
+        RatingMark {
+            objectName: "coverRating"
+            hit: feature.hit
+            glyph: 12
+            ink: feature.inkSoft
+            inkSoft: feature.inkSoft
+        }
     }
 
     Button {

@@ -95,7 +95,8 @@ QVariantList PaletteBackend::find(const QString& text, int perKind) const
     static const struct {
         Palette::Item::Kind kind;
         const char* name;
-    } kinds[] = { { Palette::Item::World, "world" }, { Palette::Item::Server, "server" }, { Palette::Item::Mod, "mod" } };
+    } kinds[] = { { Palette::Item::World, "world" }, { Palette::Item::Server, "server" }, { Palette::Item::Mod, "mod" },
+                  { Palette::Item::ResourcePack, "resourcepack" }, { Palette::Item::ShaderPack, "shaderpack" } };
     for (const auto& kind : kinds) {
         for (const Palette::Hit& hit : Palette::find(order, m_scans, kind.kind, words, perKind)) {
             const InstanceItem* owner = m_library->itemFor(hit.instanceId);
@@ -107,7 +108,8 @@ QVariantList PaletteBackend::find(const QString& text, int perKind) const
                                     { "instanceName", owner->name() },
                                     { "name", item.name },
                                     { "key", item.key },
-                                    { "off", item.off } });
+                                    { "off", item.off },
+                                    { "instances", hit.instances } });
         }
     }
     return out;

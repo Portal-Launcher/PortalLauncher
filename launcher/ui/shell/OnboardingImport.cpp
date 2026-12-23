@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "OnboardingImport.h"
 
+#include <QDateTime>
 #include <QDir>
 #include <QFileDialog>
 #include <QFileIconProvider>
@@ -385,6 +386,7 @@ void OnboardingImport::importSelected()
     }
     if (m_queue.isEmpty())
         return;
+    m_startedAt = QDateTime::currentMSecsSinceEpoch();
     m_at = 0;
     m_doneBytes = 0;
     m_stored = 0;

@@ -2,6 +2,7 @@
 #include "SyncedFolders.h"
 
 #include <QCoreApplication>
+#include <QDateTime>
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFileDialog>
@@ -18,6 +19,7 @@
 #include "Application.h"
 #include "InstanceList.h"
 #include "Json.h"
+#include "NoticesBackend.h"
 #include "ShellApp.h"
 #include "ShellLibrary.h"
 #include "ShellStore.h"
@@ -42,6 +44,19 @@ bool scripted()
 #else
     return false;
 #endif
+}
+
+// Moving instances takes as long as it takes, so how it ended is a message only to somebody who is still there.
+void said(qint64 asked, const QString& kind, const QString& title, const QString& detail)
+{
+    Notices::Notice n;
+    n.key = QStringLiteral("folders.moved");
+    n.act = Notices::Act::See;
+    n.weight = Notices::Weight::Now;
+    n.icon = kind == QLatin1String("warning") ? QStringLiteral("triangle-alert") : QStringLiteral("folder-open");
+    n.title = title;
+    n.detail = detail;
+    NoticeCentre::outcome(asked, kind, n);
 }
 
 bool samePath(const QString& a, const QString& b)
@@ -422,21 +437,21 @@ void SyncedFolders::undo()
     m_undoing = true;
     emit changed();
     QPointer<SyncedFolders> self(this);
-    (void)QtConcurrent::run([self, notes = notes()] {
+    (void)QtConcurrent::run([self, notes = notes(), asked = QDateTime::currentMSecsSinceEpoch()] {
         const bool gone = FolderMove::undo(notes);
         QMetaObject::invokeMethod(
             qApp,
-            [self, gone] {
+            [self, gone, asked] {
                 if (!self)
                     return;
                 self->m_undoing = false;
                 const QString part = QDir::toNativeSeparators(FolderMove::partOf(self->m_to));
                 self->set(QString());
                 if (gone)
-                    self->m_app->toast(QStringLiteral("info"), tr("Nothing was moved"), tr("Your instances are where they were."));
+                    said(asked, QStringLiteral("info"), tr("Nothing was moved"), tr("Your instances are where they were."));
                 else
-                    self->m_app->toast(QStringLiteral("warning"), tr("Your instances are where they were"),
-                                       tr("Part of the copy is still in %1. Portal asks about it at the next start.").arg(part));
+                    said(asked, QStringLiteral("warning"), tr("Your instances are where they were"),
+                         tr("Part of the copy is still in %1. Portal asks about it at the next start.").arg(part));
             },
             Qt::QueuedConnection);
     });
@@ -464,7 +479,7 @@ void SyncedFolders::removeOld()
     }
     set(QStringLiteral("removing"));
     onWorker([notes = notes()](const FolderMove::Report& report) { return FolderMove::removeOld(notes, report); },
-             [this](const FolderMove::Outcome& outcome) {
+             [this, asked = QDateTime::currentMSecsSinceEpoch()](const FolderMove::Outcome& outcome) {
                  if (outcome.stopped) {
                      set(QStringLiteral("moved"));
                      return;
@@ -473,17 +488,17 @@ void SyncedFolders::removeOld()
                  // instead of being left in the synced folder with nothing pointing at it.
                  if (!outcome.ok) {
                      set(QStringLiteral("moved"));
-                     m_app->toast(QStringLiteral("warning"), tr("The old copy is still there"), outcome.error);
+                     said(asked, QStringLiteral("warning"), tr("The old copy is still there"), outcome.error);
                      return;
                  }
                  const QString from = shownFrom();
                  FolderMove::forget(notes());
                  set(QString());
                  if (outcome.left > 0)
-                     m_app->toast(QStringLiteral("info"), tr("The old copy is removed"),
-                                  tr("%n files stayed in %1, because they changed since or are in use.", nullptr, outcome.left).arg(from));
+                     said(asked, QStringLiteral("info"), tr("The old copy is removed"),
+                          tr("%n files stayed in %1, because they changed since or are in use.", nullptr, outcome.left).arg(from));
                  else
-                     m_app->toast(QStringLiteral("success"), tr("The old copy is removed"), tr("Your instances are in %1.").arg(shownTo()));
+                     said(asked, QStringLiteral("success"), tr("The old copy is removed"), tr("Your instances are in %1.").arg(shownTo()));
                  look();
              });
 }

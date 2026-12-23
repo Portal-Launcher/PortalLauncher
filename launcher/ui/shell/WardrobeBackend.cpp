@@ -14,6 +14,7 @@
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
 #include <QNetworkRequest>
+#include <QSaveFile>
 #include <QStandardPaths>
 #include <QtConcurrentRun>
 
@@ -664,6 +665,8 @@ QVariant WardrobeBackend::keep(const QString& wantedName, const std::function<bo
     model.setURL(url);
     m_list->updateSkin(&model);
     m_store->setOrigin(name, origin);
+    if (m_inOneGo)
+        return QVariantMap{ { "skinId", name } };
     refreshSkins();
     refreshOutfits();
     refreshCurrent();
@@ -827,6 +830,7 @@ QVariant WardrobeBackend::rename(const QString& skinId, const QString& name)
     m_store->skinRenamed(skinId, wanted);
     m_notes->skinRenamed(skinId, wanted);
     m_drafts->skinRenamed(skinId, wanted);
+    emit skinRenamed(skinId, wanted);
     if (m_editSkin == skinId) {
         m_editSkin = wanted;
         m_editName = wanted;
@@ -887,16 +891,117 @@ void WardrobeBackend::remove(const QString& skinId)
         note(QStringLiteral("warning"), tr("%1 is being put on your account").arg(skinId), tr("Wait for it to finish, then try again."));
         return;
     }
-    // The recycle bin is the first choice, like the older dialog. A scripted run only ever has throwaway files.
-    const bool gone = scripted() ? m_list->deleteSkin(skinId, false) : (m_list->deleteSkin(skinId, true) || m_list->deleteSkin(skinId, false));
-    if (!gone) {
+    if (!drop(skinId)) {
         note(QStringLiteral("error"), tr("%1 was not deleted").arg(skinId), tr("The file could not be removed. Another program may have it open."));
         return;
     }
+    refreshAll();
+    emit skinsGone({ skinId });
+}
+
+bool WardrobeBackend::drop(const QString& skinId)
+{
+    // The recycle bin is the first choice, like the older dialog. A scripted run only ever has throwaway files.
+    const bool gone = scripted() ? m_list->deleteSkin(skinId, false) : (m_list->deleteSkin(skinId, true) || m_list->deleteSkin(skinId, false));
+    if (!gone)
+        return false;
     m_store->skinRemoved(skinId);
     m_notes->take(skinId);
     m_drafts->take(skinId);
+    return true;
+}
+
+// ---- the wardrobe on the other PCs
+
+bool WardrobeBackend::settled() const
+{
+    return !m_reading && m_list && m_list->isAdopted();
+}
+
+QList<WardrobeBackend::Saved> WardrobeBackend::saved() const
+{
+    QList<Saved> out;
+    if (!settled())
+        return out;
+    for (const QVariant& value : m_skins) {
+        const QVariantMap map = value.toMap();
+        const QString name = map.value("skinId").toString();
+        out.append({ name, pathOf(name), map.value("slim").toBool(), map.value("capeId").toString(), map.value("favorite").toBool(), static_cast<qint64>(map.value("added").toDouble()) });
+    }
+    return out;
+}
+
+void WardrobeBackend::inOneGo(const std::function<void()>& work)
+{
+    m_inOneGo = true;
+    work();
+    m_inOneGo = false;
     refreshAll();
+}
+
+QString WardrobeBackend::bringIn(const QString& name, const QByteArray& png, bool slim, const QString& capeId, bool favourite)
+{
+    if (!settled() || !Wardrobe::checkData(png).ok)
+        return {};
+    const QString wanted = name.trimmed();
+    QString problem;
+    m_keepQuiet = true;
+    const QVariant skin = keep(
+        Wardrobe::nameProblem(wanted).isEmpty() ? wanted : tr("Skin"),
+        [&png](const QString& target) {
+            QFile out(target);
+            return out.open(QIODevice::WriteOnly) && out.write(png) == png.size();
+        },
+        slim, capeId, QString(), QString(), &problem);
+    m_keepQuiet = false;
+    if (isNone(skin))
+        return {};
+    const QString here = skin.toMap().value("skinId").toString();
+    if (favourite)
+        m_notes->setFavourite(here, true);
+    return here;
+}
+
+bool WardrobeBackend::repaint(const QString& skinId, const QByteArray& png)
+{
+    SkinModel* model = m_list ? m_list->skin(skinId) : nullptr;
+    if (!model || m_editSkin == skinId || m_applyingSkin == skinId || m_current.value("skinId").toString() == skinId || !Wardrobe::checkData(png).ok)
+        return false;
+    QSaveFile file(model->getPath());
+    if (!file.open(QIODevice::WriteOnly) || file.write(png) != png.size() || !file.commit())
+        return false;
+    // It is not the picture any account wears under this address any more.
+    model->setURL(QString());
+    model->refresh();
+    m_list->updateSkin(model);
+    return true;
+}
+
+bool WardrobeBackend::takeOut(const QString& skinId)
+{
+    if (!m_list || !m_list->skin(skinId) || m_editSkin == skinId || (m_applying && m_applyingSkin == skinId) || m_current.value("skinId").toString() == skinId)
+        return false;
+    return drop(skinId);
+}
+
+QString WardrobeBackend::nameIt(const QString& skinId, const QString& name)
+{
+    const QString asked = name.trimmed();
+    if (asked == skinId || (m_applying && m_applyingSkin == skinId) || !Wardrobe::nameProblem(asked).isEmpty() || asked.compare(skinId, Qt::CaseInsensitive) == 0)
+        return skinId;
+    const QString wanted = freeName(asked);
+    const int row = m_list ? m_list->getSkinIndex(skinId) : -1;
+    if (row < 0 || !m_list->setData(m_list->index(row), wanted, Qt::EditRole))
+        return skinId;
+    m_store->skinRenamed(skinId, wanted);
+    m_notes->skinRenamed(skinId, wanted);
+    m_drafts->skinRenamed(skinId, wanted);
+    if (m_editSkin == skinId) {
+        m_editSkin = wanted;
+        m_editName = wanted;
+        emit editingChanged();
+    }
+    return wanted;
 }
 
 void WardrobeBackend::setFavorite(const QString& skinId, bool on)
@@ -956,6 +1061,7 @@ int WardrobeBackend::removeMany(const QStringList& skinIds)
     // Only the last few can be brought back; older ones are in the recycle bin.
     m_removed.remove(token - 3);
     refreshAll();
+    emit skinsGone(names);
     emit skinsRemoved(token, names);
     return int(names.size());
 }

@@ -350,7 +350,10 @@ void WorldSpaceView::takeList()
                                          { "maxX", maxX + 1 },
                                          { "maxZ", maxZ + 1 },
                                          { "spawnX", end ? 0 : nether ? facts.spawnX / 8 : facts.spawnX },
-                                         { "spawnZ", end ? 0 : nether ? facts.spawnZ / 8 : facts.spawnZ } });
+                                         { "spawnZ", end ? 0 : nether ? facts.spawnZ / 8 : facts.spawnZ },
+                                         { "player", !facts.playerDimension.isEmpty() && facts.playerDimension == one.id },
+                                         { "playerX", facts.playerX },
+                                         { "playerZ", facts.playerZ } });
     }
     for (int k = 0; k < KINDS; k++) {
         const qint64 size = content.kinds[static_cast<size_t>(k)];

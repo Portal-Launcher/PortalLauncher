@@ -13,6 +13,7 @@
 
 namespace Portal {
 
+class HuntWorlds;
 class InstanceItem;
 class InstanceContent;
 class Library;
@@ -50,6 +51,9 @@ class InstanceHunt : public QObject {
     void play();
     void answer(bool crashed);
     void takeBack();
+    // The copy of the worlds that is made before the first test: it failed, and the player tries it again or goes on without.
+    void copyWorldsAgain();
+    void goWithoutCopy();
     // Ends the search: the instance goes back to how it was, then `offFile` (if any) is switched off
     // through the Content backend so that one change is in History. Returns { title, detail, undo }.
     QVariantMap finish(const QString& offFile);
@@ -87,11 +91,13 @@ class InstanceHunt : public QObject {
     void peek();
     void endChanged(const QString& what);
     void goLive(const CrashHunt::State& state);
+    void copyWorlds();
     void leave(bool keepJournal);
     QStringList namesOf(const QStringList& files, int most) const;
 
     QPointer<InstanceItem> m_item;
     QPointer<InstanceContent> m_content;
+    HuntWorlds* m_worlds;
     QVariantMap m_crash;
     CrashHunt::State m_state;
     bool m_live = false;

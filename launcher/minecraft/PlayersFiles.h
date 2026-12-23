@@ -2,6 +2,7 @@
 #pragma once
 
 #include <QByteArray>
+#include <QHash>
 #include <QSet>
 #include <QString>
 #include <QStringList>
@@ -32,6 +33,10 @@ extern const char* const OldFolder;
 // Writes down what the pack in `root` brings, before anything else is put in or the game has run. `game` is the game
 // folder's name in it.
 void record(const QString& root, const QString& game);
+// The same for a pack that is there already, from the files inside the version's own archive: path in the game folder and
+// contents. `counts` says which are worth reading. A list that is there stays as it is.
+bool counts(const QString& path, qint64 size);
+void recordLate(const QString& root, const QHash<QString, QByteArray>& files);
 
 struct Decision {
     // Paths relative to the instance folder: the new version's file does not go in, and the one that is here stays.

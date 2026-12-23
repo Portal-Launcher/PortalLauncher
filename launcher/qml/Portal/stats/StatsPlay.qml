@@ -16,6 +16,9 @@ Column {
     property var tinter: null
     // The color of one instance's bars: the one it has on the page of every instance.
     property color tone: Theme.series[0]
+    // Whose numbers these are, for what a bar opens; empty for one instance or for everybody.
+    property string instanceId: ""
+    property string player: ""
 
     // Kept between visits, the same for every view.
     property string chosen: String(Library.pref("statsRange", "days"))
@@ -59,6 +62,7 @@ Column {
             ]
             onPicked: value => {
                 section.chosen = value
+                barDay.clear()
                 Library.setPref("statsRange", value)
             }
             Accessible.name: qsTr("Time span")
@@ -109,6 +113,7 @@ Column {
         Item { width: 1; height: 6 }
 
         StatsBars {
+            id: bars
             width: parent.width
             buckets: section.buckets
             kind: section.range
@@ -117,6 +122,14 @@ Column {
             tone: section.tone
             emptyText: section.range === "days" ? qsTr("Nothing played in the last 30 days")
                      : section.range === "weeks" ? qsTr("Nothing played in the last 12 weeks") : qsTr("Nothing played in the last 12 months")
+            onOpened: (title, from, to, seconds) => barDay.show(title, from, to, seconds, bars)
+        }
+        StatsDay {
+            id: barDay
+            objectName: "statsBarDay"
+            width: parent.width
+            instanceId: section.instanceId
+            player: section.player
         }
 
         // Which color is which instance, for the whole library.
@@ -170,12 +183,14 @@ Column {
             spacing: 12
 
             StatsCalendar {
+                id: calendar
                 width: parent.width
                 start: section.play.calendarStart || 0
                 days: section.play.calendar || []
                 firstDay: section.play.firstDay || 1
                 since: section.play.first || 0
                 tone: section.tone
+                onOpened: (title, from, to, seconds) => pressedDay.show(title, from, to, seconds, calendar)
             }
         }
 
@@ -188,11 +203,21 @@ Column {
             spacing: 12
 
             StatsHeat {
+                id: heat
                 width: parent.width
                 hours: section.play.hours || []
                 firstDay: section.play.firstDay || 1
                 tone: section.tone
+                onOpened: (title, slot) => pressedDay.showHour(title, slot, heat)
             }
+        }
+        // Under both of them, as wide as the page: one day at a time.
+        StatsDay {
+            id: pressedDay
+            objectName: "statsPressedDay"
+            width: section.width
+            instanceId: section.instanceId
+            player: section.player
         }
     }
 }

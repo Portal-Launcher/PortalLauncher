@@ -16,6 +16,8 @@ Column {
     // unread, reading or ready
     property string readState: "ready"
     property var modNames: ({})
+    // Everybody's numbers, or Stats.forPlayer() for one of them.
+    property var stats: Stats
     property real gap: 16
     // The play time Portal kept for the same scope, to say why the game's own clock can be ahead of it.
     property real keptSeconds: -1
@@ -26,9 +28,12 @@ Column {
     property var instance: null
     property bool agentOff: false
     // The worlds and servers list opens an instance's statistics from the page of every instance.
-    signal openInstance(string instanceId)
+    signal openInstance(string instanceId, string place)
     // The way to have servers counted: "agent" (the instance's setting) or "account" (Settings).
     signal reachRequested(string what)
+    // The pictures taken in the place that is picked (a key of the screenshots' places), and its card among the worlds.
+    signal picturesRequested(string key)
+    signal worldRequested(string folder)
     // A world picked in the list changes every figure above it: the view that holds this goes up to them.
     signal revealRequested(Item item)
 
@@ -36,10 +41,18 @@ Column {
     readonly property var counted: places.filter(p => p.state === "ok")
     readonly property var unreadable: places.filter(p => p.state === "unreadable" || p.state === "tooBig")
     readonly property var scoped: scope.length > 0 ? places.find(p => p.key === scope) : null
+    // The instance's InstanceScreenshots, for the pictures taken in the place that is picked.
+    property var shots: null
+    readonly property var scopedShots: {
+        if (!shots || !scoped || (scoped.kind !== "world" && !(scoped.kind === "server" && scoped.name.length > 0)))
+            return null
+        const key = scoped.kind === "world" ? shots.worldKey(scoped.folder) : shots.serverKey(scoped.name)
+        return shots.places.find(p => p.key === key) || null
+    }
     // The breakdown of the scope; worked out once per change by the backend.
     readonly property var all: {
-        Stats.revision
-        return Stats.breakdown(instanceId, instanceId.length > 0 ? scope : "")
+        stats.revision
+        return stats.breakdown(instanceId, instanceId.length > 0 ? scope : "")
     }
     readonly property bool hasNumbers: all.state === "ok"
     readonly property bool waiting: readState !== "ready" && places.length === 0
@@ -49,6 +62,18 @@ Column {
     readonly property int columns: width >= 900 ? 4 : width >= 520 ? 2 : 1
     readonly property real weekAgo: Date.now() - 7 * 86400000
     readonly property int recentAdvancements: (all.advancements || []).filter(a => a.at >= weekAgo).length
+
+    // One of the places, from the list or from elsewhere: every figure above the list is then about it.
+    function pick(key) {
+        scope = key
+        revealRequested(head)
+        // The picker shows only with more than one readable place.
+        const sayer = scopeSelect.visible ? scopeSelect : head
+        if (scopeSelect.visible)
+            scopeSelect.forceActiveFocus()
+        Qt.callLater(() => sayer.Accessible.announce(
+            qsTr("Figures for %1").arg(game.scoped ? Words.placeName(game.scoped) : qsTr("every world and server"))))
+    }
 
     // A scope that is gone (the world was deleted) goes back to all of them.
     onPlacesChanged: {
@@ -211,6 +236,7 @@ Column {
 
         // The world or server picked, said plainly.
         Label {
+            id: scopedSaid
             visible: game.hasNumbers && game.scoped !== null && game.scoped !== undefined
             width: parent.width
             text: game.scoped ? [Words.placeName(game.scoped), Words.modeLabel(game.scoped.mode, game.scoped.hardcore),
@@ -218,6 +244,48 @@ Column {
             role: "small"
             color: Theme.textMuted
             elide: Text.ElideRight
+        }
+        // The numbers and the world are one thing: into it, to its card, and to what was photographed there.
+        Flow {
+            objectName: "statsPlaceWays"
+            visible: scopedSaid.visible && game.instance !== null && (placePlay.visible || placeCard.visible || placeShots.visible)
+            x: -8
+            width: parent.width + 8
+            spacing: 4
+
+            Button {
+                id: placePlay
+                objectName: "statsPlacePlay"
+                readonly property bool world: game.scoped ? game.scoped.kind === "world" : false
+                visible: game.scoped ? world || (game.scoped.kind === "server" && game.scoped.name.length > 0) : false
+                size: "sm"
+                variant: "ghost"
+                iconName: "play"
+                text: qsTr("Play")
+                Accessible.name: game.scoped ? qsTr("Play %1").arg(Words.placeName(game.scoped)) : text
+                enabled: game.instance !== null && !game.instance.running
+                onClicked: Library.launch(game.instance, world ? { world: game.scoped.folder } : { server: game.scoped.name })
+            }
+            Button {
+                id: placeCard
+                objectName: "statsPlaceWorld"
+                visible: placePlay.world
+                size: "sm"
+                variant: "ghost"
+                iconName: "globe"
+                text: qsTr("Show in Worlds")
+                onClicked: game.worldRequested(game.scoped.folder)
+            }
+            Button {
+                id: placeShots
+                objectName: "statsPlaceShots"
+                visible: game.scopedShots !== null
+                size: "sm"
+                variant: "ghost"
+                iconName: "images"
+                text: game.scopedShots ? qsTr("%Ln screenshots", "", game.scopedShots.count) : ""
+                onClicked: game.picturesRequested(game.scopedShots.key)
+            }
         }
     }
 
@@ -478,18 +546,9 @@ Column {
                 showInstance: game.instanceId.length === 0
                 onPicked: {
                     if (game.instanceId.length === 0)
-                        game.openInstance(modelData.instanceId)
-                    else {
-                        game.scope = game.scope === modelData.key ? "" : modelData.key
-                        // To the figures it changed, with the keyboard on the picker that now names it.
-                        game.revealRequested(head)
-                        // The picker shows only with more than one readable place; otherwise the keyboard stays on the row.
-                        const sayer = scopeSelect.visible ? scopeSelect : head
-                        if (scopeSelect.visible)
-                            scopeSelect.forceActiveFocus()
-                        Qt.callLater(() => sayer.Accessible.announce(
-                            qsTr("Figures for %1").arg(game.scoped ? Words.placeName(game.scoped) : qsTr("every world and server"))))
-                    }
+                        game.openInstance(modelData.instanceId, modelData.key)
+                    else
+                        game.pick(game.scope === modelData.key ? "" : modelData.key)
                 }
             }
         }

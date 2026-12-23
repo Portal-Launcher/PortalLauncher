@@ -193,6 +193,25 @@ SetupStep {
         }
 
         Item {
+            visible: options.visible
+            width: 1
+            height: 10
+        }
+        OptionsOffer {
+            id: options
+        }
+        Label {
+            visible: Together.otherPacks.length > 0
+            width: parent.width
+            topPadding: 10
+            text: qsTr("%n instance(s) from your other PCs wait in your library, under On your account.", "", Together.otherPacks.length)
+            role: "small"
+            color: Theme.textMuted
+            wrapMode: Text.WordWrap
+            elide: Text.ElideNone
+        }
+
+        Item {
             width: 1
             height: step.compact ? 16 : 24
         }

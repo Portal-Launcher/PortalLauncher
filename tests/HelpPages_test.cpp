@@ -5,6 +5,7 @@
 #include <QSet>
 #include <QTest>
 
+#include "portalsettings/HelpIndex.h"
 #include "portalsettings/HelpPages.h"
 
 using namespace PortalSettings;
@@ -82,6 +83,54 @@ class HelpPagesTest : public QObject {
             }
         }
         QVERIFY(seen > 30);
+    }
+
+    void aQuestionFindsItsGuide()
+    {
+        QFile file(QStringLiteral(LAUNCHER_SOURCE_DIR "/resources/documents/help.json"));
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        const HelpIndex index = readHelpIndex(file.readAll());
+        QVERIFY(index.guides.size() >= 30);
+        // Whatever the launcher links to is in the list it comes with.
+        for (const QString& slug : helpArticles())
+            QVERIFY2(index.guide(slug), qPrintable(slug));
+        const auto first = [&index](const char* typed) {
+            const QList<GuideHit> hits = index.find(QString::fromLatin1(typed), 3);
+            return hits.isEmpty() ? QString() : index.guides.at(hits.first().index).slug;
+        };
+        QCOMPARE(first("my game won't start"), QStringLiteral("fix-a-crash"));
+        QCOMPARE(first("minecraft crashes"), QStringLiteral("fix-a-crash"));
+        QCOMPARE(first("move from prism launcher"), QStringLiteral("move-in"));
+        QCOMPARE(first("keyboard shortcuts"), QStringLiteral("find-your-way"));
+        QCOMPARE(first("more memory for java"), QStringLiteral("memory-and-java"));
+        QVERIFY(index.find(QStringLiteral("zzqqxy"), 3).isEmpty());
+        QVERIFY(index.find(QString(), 3).isEmpty());
+        QVERIFY(index.find(QStringLiteral("mods"), 2).size() <= 2);
+    }
+
+    void aGuidesPartIsFoundInAnyLanguage()
+    {
+        const HelpIndex index = readHelpIndex(QByteArrayLiteral(
+            R"({"v":1,"version":"2.3.0","articles":[)"
+            R"({"slug":"worlds-and-backups","title":"\u4e16\u754c\u3068\u30d0\u30c3\u30af\u30a2\u30c3\u30d7","answer":"a","words":"","heads":[["\u4e16\u754c\u3092\u623b\u3059","back"],["Bad","x\" y"]]},)"
+            R"({"slug":"../evil","title":"no"},{"slug":"add-mods","title":"Add mods","answer":"b","l":"en","more":1}]})"));
+        QCOMPARE(index.guides.size(), 2);
+        QCOMPARE(index.guides.at(0).headings.size(), 1);
+        QVERIFY(index.guide(QStringLiteral("add-mods"))->english);
+        const QList<GuideHit> hits = index.find(QStringLiteral("\u4e16\u754c\u3092\u623b\u3059"), 3);
+        QCOMPARE(hits.size(), 1);
+        QCOMPARE(hits.first().at, QStringLiteral("back"));
+        QVERIFY(readHelpIndex(QByteArrayLiteral(R"({"v":2,"articles":[{"slug":"a","title":"b"}]})")).empty());
+        QVERIFY(readHelpIndex(QByteArrayLiteral("<html>")).empty());
+    }
+
+    void aGuidesAddressSaysWhichPortalAsks()
+    {
+        QCOMPARE(guideUrl(kPage, QString(), QStringLiteral("fix-a-crash"), QStringLiteral("2.2.0"), QStringLiteral("windows"), QString()),
+                 QStringLiteral("https://portallauncher.com/help/fix-a-crash#v=2.2.0&os=windows"));
+        QCOMPARE(guideUrl(kPage, QStringLiteral("pt-br"), QStringLiteral("add-mods"), QStringLiteral("2.2.0"), QStringLiteral("linux"), QStringLiteral("links")),
+                 QStringLiteral("https://portallauncher.com/pt-br/help/add-mods#v=2.2.0&os=linux&at=links"));
+        QCOMPARE(guideUrl(kPage, QString(), QStringLiteral("add-mods"), QString(), QString(), QString()), QStringLiteral("https://portallauncher.com/help/add-mods"));
     }
 
     void noPrismWikiLeft()

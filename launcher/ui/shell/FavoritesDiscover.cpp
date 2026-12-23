@@ -69,4 +69,10 @@ bool Discover::contentReady(const QString& instanceId)
     return content != m_content.constEnd() && content->ready;
 }
 
+QList<Discovery::Installed> Discover::contentOf(const QString& instanceId) const
+{
+    const auto content = m_content.constFind(instanceId);
+    return content == m_content.constEnd() ? QList<Discovery::Installed>() : content->set.all();
+}
+
 }  // namespace Portal

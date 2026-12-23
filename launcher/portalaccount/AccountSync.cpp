@@ -19,6 +19,8 @@ QString thisPc()
     return QStringLiteral("this-pc");
 }
 
+constexpr qint64 kUnknownFor = 24LL * 60 * 60 * 1000;
+
 }  // namespace
 
 Kept Kept::read(const QJsonObject& body)
@@ -109,7 +111,10 @@ void AccountSync::add(const Source& source)
     if (m_service->signedIn() && wanted(m_states[source.key])) {
         m_account = m_service->id();
         load(m_states[source.key]);
-        pull(source.key);
+        if (m_service->settled())
+            settleOne(source.key);
+        else
+            pull(source.key);
     }
 }
 
@@ -167,22 +172,25 @@ void AccountSync::settle()
 {
     if (m_account.isEmpty() || m_account != m_service->id())
         return;
-    const bool known = m_service->revsKnown();
-    for (auto it = m_states.begin(); it != m_states.end(); ++it) {
-        State& state = it.value();
-        if (!wanted(state) || state.busy)
-            continue;
-        if (!known || m_service->revs().value(it.key()).toInt() != state.rev) {
-            pull(it.key());
-            continue;
-        }
-        if (state.known)
-            continue;
-        state.known = true;
-        if (state.unsent && !m_waiting.contains(it.key())) {
-            m_waiting.append(it.key());
-            m_soon.start();
-        }
+    for (const QString& key : m_states.keys())
+        settleOne(key);
+}
+
+void AccountSync::settleOne(const QString& key)
+{
+    State& state = m_states[key];
+    if (!wanted(state) || state.busy || quiet(state))
+        return;
+    if (!m_service->revsKnown() || m_service->revs().value(key).toInt() != state.rev) {
+        pull(key);
+        return;
+    }
+    if (state.known)
+        return;
+    state.known = true;
+    if (state.unsent && !m_waiting.contains(key)) {
+        m_waiting.append(key);
+        m_soon.start();
     }
 }
 
@@ -193,6 +201,7 @@ void AccountSync::load(State& state)
     state.unsent = note.value(QStringLiteral("unsent")).toBool();
     state.here = Kept::read(note);
     state.held = note.value(QStringLiteral("held")).toObject();
+    state.quietUntil = static_cast<qint64>(note.value(QStringLiteral("quiet")).toDouble());
     state.known = false;
     state.busy = false;
     state.again = false;
@@ -237,7 +246,7 @@ void AccountSync::load(State& state)
         return;
     }
     // How things stand before the account's copy is read: a change made while that is on its way is then a change.
-    if (look(state)) {
+    if (!quiet(state) && look(state)) {
         state.unsent = true;
         save(state);
     }
@@ -252,7 +261,30 @@ void AccountSync::save(const State& state)
         note.insert(QStringLiteral("unsent"), true);
     if (!state.held.isEmpty())
         note.insert(QStringLiteral("held"), state.held);
+    if (quiet(state))
+        note.insert(QStringLiteral("quiet"), static_cast<double>(state.quietUntil));
     m_service->box().setNote(m_account, QStringLiteral("sync:") + state.source.key, note);
+}
+
+bool AccountSync::quiet(const State& state)
+{
+    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    // One far ahead was written by a clock that was wrong.
+    return state.quietUntil > now && state.quietUntil <= now + kUnknownFor;
+}
+
+bool AccountSync::unknownThere(State& state, const Reply& reply)
+{
+    if (reply.status != 404 || reply.error != QLatin1String("no_document"))
+        return false;
+    state.here = {};
+    state.held = {};
+    state.rev = 0;
+    state.unsent = false;
+    state.again = false;
+    state.quietUntil = QDateTime::currentMSecsSinceEpoch() + kUnknownFor;
+    save(state);
+    return true;
 }
 
 bool AccountSync::look(State& state)
@@ -273,7 +305,7 @@ void AccountSync::touched(const QString& key)
 {
     const auto found = m_states.find(key);
     // While values from the account are being put in place, the source reports each of them: none is a change made here.
-    if (m_applying || found == m_states.end() || !wanted(found.value()) || !m_service->signedIn() || m_account != m_service->id())
+    if (m_applying || found == m_states.end() || !wanted(found.value()) || !m_service->signedIn() || m_account != m_service->id() || quiet(found.value()))
         return;
     if (!look(found.value()))
         return;
@@ -291,6 +323,21 @@ void AccountSync::applyHere(State& state, const QJsonObject& changed)
     state.source.apply(changed);
     m_applying = before;
     // A source may round or refuse a value. The account keeps what was chosen elsewhere, and this PC what it has.
+    holdWhatDiffers(state);
+}
+
+void AccountSync::asFound(const QString& key)
+{
+    const auto found = m_states.find(key);
+    if (found == m_states.end() || !wanted(found.value()) || !m_service->signedIn() || m_account != m_service->id() || quiet(found.value()))
+        return;
+    holdWhatDiffers(found.value());
+    save(found.value());
+    touched(key);  // what only this PC has is still to go
+}
+
+void AccountSync::holdWhatDiffers(State& state)
+{
     const QJsonObject now = state.source.read();
     for (auto it = now.begin(); it != now.end(); ++it) {
         if (!state.here.values.contains(it.key()) || state.here.values.value(it.key()) == it.value())
@@ -330,16 +377,23 @@ void AccountSync::take(State& state, int rev, const Kept& there)
         m_waiting.append(state.source.key);
         m_soon.start();
     } else if (!merged.sendThere) {
-        emit sent(state.source.key, false);
+        said(state, false);
     }
     if (state.source.heard)
         state.source.heard();
 }
 
+void AccountSync::said(State& state, bool changed)
+{
+    if (state.source.sent)
+        state.source.sent(changed);
+    emit sent(state.source.key, changed);
+}
+
 void AccountSync::pull(const QString& key)
 {
     State& state = m_states[key];
-    if (state.busy)
+    if (state.busy || quiet(state))
         return;
     state.busy = true;
     const QString account = m_account;
@@ -351,6 +405,8 @@ void AccountSync::pull(const QString& key)
         now.busy = false;
         // Switched off, or nothing to apply it to, while the answer was on its way.
         if (!wanted(now))
+            return;
+        if (unknownThere(now, reply))
             return;
         if (reply.ok)
             take(now, reply.body.value(QStringLiteral("rev")).toInt(), Kept::read(reply.body.value(QStringLiteral("body")).toObject()));
@@ -366,6 +422,8 @@ void AccountSync::push(const QString& key)
     if (found == m_states.end() || !wanted(found.value()) || !m_service->signedIn() || m_account != m_service->id())
         return;
     State& state = found.value();
+    if (quiet(state))
+        return;
     if (!state.known) {
         // Never send over a copy that has not been read: it could undo another PC's changes.
         pull(key);
@@ -393,7 +451,9 @@ void AccountSync::push(const QString& key)
             now.unsent = now.again || m_waiting.contains(key);
             save(now);
             if (!now.unsent)
-                emit sent(key, true);
+                said(now, true);
+        } else if (unknownThere(now, reply)) {
+            return;
         } else if (reply.status == 409 && now.tries < 3 && wanted(now)) {
             // Another PC was first. Its copy and this one are put together and sent again.
             ++now.tries;

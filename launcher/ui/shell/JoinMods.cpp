@@ -32,6 +32,8 @@
 #include "minecraft/PackProfile.h"
 #include "minecraft/VanillaInstanceCreationTask.h"
 #include "modplatform/modrinth/shared/ModrinthSharedAttachment.h"
+#include "portalaccount/SharedWorld.h"
+#include "portalaccount/Worlds.h"
 #include "tasks/Task.h"
 
 namespace Portal {
@@ -166,7 +168,7 @@ QString JoinMods::chosen() const
     if (!m_way.worldName.isEmpty() && !m_way.anyway)
         return {};
     // One for another Minecraft version or another loader is no way in at all.
-    const InstanceItem* item = m_chosen.id.isEmpty() || !sameGame(m_chosen.of) ? nullptr : m_library->itemFor(m_chosen.id);
+    const InstanceItem* item = m_chosen.id.isEmpty() || (m_phase != QLatin1String("rules") && !sameGame(m_chosen.of)) ? nullptr : m_library->itemFor(m_chosen.id);
     return item ? item->name() : QString();
 }
 
@@ -250,6 +252,7 @@ void JoinMods::look(const Way& way, const PortalAccount::WorldMods& world)
 
     QList<Here> all;
     QHash<QString, QStringList> put;
+    QHash<QString, QString> folders;
     InstanceList* list = APPLICATION->instances();
     for (int i = 0; i < list->count(); i++) {
         BaseInstance* instance = list->at(i);
@@ -271,9 +274,19 @@ void JoinMods::look(const Way& way, const PortalAccount::WorldMods& world)
         if (here.ours)
             put.insert(here.id, note.sums);
         here.shared = !world.shared.isEmpty() && PortalAccount::sharedMark(here.of.sharedPack, world.salt) == world.shared;
+        if (picked && !here.shared && !world.shared.isEmpty()) {
+            const auto attachment = ModrinthShared::Attachment::load(instance->instanceRoot());
+            here.leftOut = attachment && !attachment->ended && attachment->isMember() && attachment->declinedVersion >= 0 &&
+                           PortalAccount::sharedMark(attachment->id, world.salt) == world.shared;
+        }
+        here.pack = PortalAccount::gameOf(instance).pack;
+        here.packVersion = here.pack.isEmpty() ? QString() : instance->getManagedPackVersionName();
         // Any other is the player's own business, and there can be a hundred of them to read.
-        if (!picked && !here.ours && !here.shared)
+        const bool same = !world.pack.isEmpty() && here.pack == world.pack;
+        if (!picked && !here.ours && !here.shared && !same)
             continue;
+        if (!world.rules.isEmpty())
+            folders.insert(here.id, instance->gameRoot());
         if (picked && way.sure && way.worldName.isEmpty() && instance->isRunning()) {
             // The game is up already, and the player chose it; its mods are what they are.
             go(here.id);
@@ -284,8 +297,13 @@ void JoinMods::look(const Way& way, const PortalAccount::WorldMods& world)
     const int turn = m_turn;
     Discovery::offThread<QList<Here>>(
         this,
-        [all, put, theirs = world.mods]() mutable {
+        [all, put, folders, theirs = world.mods]() mutable {
             for (Here& here : all) {
+                if (const QString folder = folders.value(here.id); !folder.isEmpty()) {
+                    here.rules = PortalAccount::rulesOf(folder);
+                    if (here.rules.isEmpty())
+                        here.rules = PortalAccount::kNoRules;
+                }
                 here.apart = PortalAccount::compareMods(theirs, WorldModList::readForComparing(here.of));
                 const QStringList sums = put.value(here.id);
                 here.leftOver = static_cast<int>(std::count_if(here.apart.extra.begin(), here.apart.extra.end(), [&sums](const WorldMod& mod) { return sums.contains(mod.sha1); }));
@@ -296,6 +314,38 @@ void JoinMods::look(const Way& way, const PortalAccount::WorldMods& world)
             if (turn == m_turn)
                 compared(read);
         });
+}
+
+// Recipes, quests and scripts somebody changed by hand. A shared pack brings its own up to date on the way to the start.
+bool JoinMods::rulesApart(const Here& here) const
+{
+    return !here.shared && !m_world.mods.isEmpty() && !m_world.rules.isEmpty() && !here.rules.isEmpty() && here.rules != m_world.rules &&
+           !m_rulesFine.contains(m_way.friendId + m_world.rules + here.rules);
+}
+
+void JoinMods::ask(const QString& phase)
+{
+    setPhase(phase);
+    if (m_way.asks)
+        m_way.asks(false);
+}
+
+// The version that was left out is taken after all, in the one press that also joins: the start fetches it, and asks
+// what it always asks about files nobody has checked.
+void JoinMods::updateShared()
+{
+    const BaseInstance* instance = APPLICATION->instances()->getInstanceById(m_chosen.id);
+    auto attachment = instance ? ModrinthShared::Attachment::load(instance->instanceRoot()) : std::nullopt;
+    if (attachment) {
+        attachment->declinedVersion = -1;
+        attachment->declinedLive.clear();
+        if (attachment->save(instance->instanceRoot()))
+            return go(m_chosen.id);
+    }
+    // The question stays, with what went wrong under it: the same press tries again.
+    m_problem = attachment ? tr("Portal could not write to %1. Check that the drive has room, then try again.").arg(instance->name())
+                           : tr("The instance is no longer in your library.");
+    emit changed();
 }
 
 void JoinMods::compared(QList<Here> all)
@@ -312,9 +362,22 @@ void JoinMods::compared(QList<Here> all)
         if (here.id == m_way.instanceId) {
             m_chosen = here;
             // Its own pack brings it up to date by itself on the way to the start.
-            if (good(here) || (here.shared && !exact))
+            if ((good(here) || (here.shared && !exact)) && (exact || !rulesApart(here)))
                 return go(here.id);
         }
+    }
+    // The pack itself is asked about first: its settings and quests come with a version, and mods alone are half of one.
+    if (!exact && !m_chosen.id.isEmpty()) {
+        for (const Here& here : std::as_const(all)) {
+            if (here.id != m_chosen.id && !m_world.pack.isEmpty() && here.pack == m_world.pack && good(here) && !rulesApart(here))
+                return go(here.id);
+        }
+        if (m_chosen.leftOut)
+            return ask(QStringLiteral("update"));
+        if (PortalAccount::samePack(m_world.pack, m_chosen.pack) && m_world.pack != m_chosen.pack)
+            return ask(QStringLiteral("version"));
+        if (good(m_chosen))
+            return ask(QStringLiteral("rules"));
     }
     for (const Here& here : std::as_const(all)) {
         if (exact ? here.shared && good(here) : here.shared)
@@ -481,6 +544,8 @@ void JoinMods::openPage(const QString& address)
 
 void JoinMods::get()
 {
+    if (m_phase == QLatin1String("update"))
+        return updateShared();
     if (m_phase != QLatin1String("offer") && m_phase != QLatin1String("failed"))
         return;
     m_problem.clear();
@@ -685,8 +750,11 @@ void JoinMods::go(const QString& instanceId)
 
 void JoinMods::goAnyway()
 {
-    if (m_chosen.id.isEmpty() || (m_phase != QLatin1String("offer") && m_phase != QLatin1String("failed") && m_phase != QLatin1String("asking")))
+    static const QStringList open{ QStringLiteral("offer"), QStringLiteral("failed"), QStringLiteral("asking"), QStringLiteral("version"), QStringLiteral("update"), QStringLiteral("rules") };
+    if (m_chosen.id.isEmpty() || !open.contains(m_phase))
         return;
+    if (m_phase == QLatin1String("rules"))
+        m_rulesFine.append(m_way.friendId + m_world.rules + m_chosen.rules);
     if (!m_way.worldName.isEmpty()) {
         if (!m_way.anyway)
             return;
@@ -742,6 +810,8 @@ void JoinMods::lab(const QVariantMap& command)
     m_chosen.id = command.value(QStringLiteral("instance")).toString();
     m_chosen.of.minecraft = m_world.minecraft;
     m_chosen.of.loader = ::Runtime::Loader::Fabric;
+    m_world.packVersion = command.value(QStringLiteral("theirVersion")).toString();
+    m_chosen.packVersion = command.value(QStringLiteral("myVersion")).toString();
     m_targetName = command.value(QStringLiteral("target"), placeName()).toString();
     m_into.of.loaderVersion = command.value(QStringLiteral("loaderNow")).toString();
     m_world.loaderVersion = command.value(QStringLiteral("loaderThen")).toString();

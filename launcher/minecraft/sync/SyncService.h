@@ -27,8 +27,10 @@
 #include <atomic>
 #include <functional>
 #include <memory>
+#include <optional>
 
 #include "KeptFile.h"
+#include "minecraft/ServersDat.h"
 #include "minecraft/sync/SettingsSync.h"
 #include "minecraft/sync/SyncServerList.h"
 #include "minecraft/sync/SyncTypes.h"
@@ -185,6 +187,29 @@ class Service : public QObject {
     /** Puts the files of one copy back, and remembers that the person does not want those values there. */
     UndoOutcome undo(const QString& syncId, bool force = false);
 
+    // ---- the player's other PCs, on the GUI thread; none of these waits -------
+    /** The shared values that may follow the player to another PC (followsPlayer), as they were after the last job. */
+    QList<SharedValue> travelling() const;
+    /** Values another PC set. They count here at once and are written by the worker; until then `takingIn` is true. */
+    void takeIn(const QList<SharedValue>& values);
+    bool takingIn() const { return m_taking > 0; }
+    /**
+     * What a first copy copies when Options::firstSource is AccountSource. `alone`: sync was off until now, so what was
+     * shared before is not mixed in. Kept here only: whoever offers it says it again after a start.
+     */
+    void setOffer(const QList<SharedValue>& values, bool alone);
+    /** Whether the offer goes to a PC where sync was off. */
+    bool offerAlone() const;
+    /** What taking the offer would change here, whatever the options say now. For a worker thread. */
+    Review lookAtOffer(const QList<Facts>& instances);
+    /**
+     * The shared server list without the servers that are kept private. Nothing until it has been asked for with `on`
+     * and read, and while it cannot be read: "no servers" and "not known" are not the same.
+     */
+    void followServers(bool on);
+    std::optional<QList<ServersDat::Entry>> sharedServers() const;
+    void takeServers(const QList<ServersDat::Entry>& servers, const QString& from);
+
     /** Newest first. Cheap: kept up to date by whatever changes it. */
     QList<Batch> batches() const;
     bool isHeld(const QString& instanceId, const Change& change) const;
@@ -200,6 +225,10 @@ class Service : public QObject {
     void optionsChanged();
     /** A hook or an operation changed what is stored; a page should look again. */
     void activity();
+    /** travelling() or sharedServers() says something else now. */
+    void sharedChanged();
+    /** A first copy from the account is over: its values are the shared ones here. */
+    void offerTaken();
 
    private:
     Config configFor(const Options& options) const;
@@ -210,6 +239,7 @@ class Service : public QObject {
     void later(std::function<bool()> job);
     bool sourceGone(const Options& options) const;
     void settle(const QString& instanceId, QList<Change>& planned, const QSet<QString>& declined, bool honourHolds);
+    void publish();
     void loadBatches();
     void saveBatches();
     bool takeInBatches(const QByteArray& data);
@@ -238,6 +268,13 @@ class Service : public QObject {
     QHash<QString, QList<Hold>> m_holds;  // by instance id
     KeptFile m_holdFile;
     std::function<bool(const QString&)> m_exists;
+    mutable QMutex m_sharedLock;
+    QList<SharedValue> m_travelling;
+    std::optional<QList<ServersDat::Entry>> m_servers;
+    QList<SharedValue> m_offer;
+    bool m_offerAlone = false;
+    std::atomic_bool m_followServers = false;
+    std::atomic_int m_taking = 0;  // values that count here already and are not in the file yet
     mutable QMutex m_useLock;
     QSet<QString> m_inUse;
     // What is to be done with the store before anybody uses it again.

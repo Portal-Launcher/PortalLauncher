@@ -33,41 +33,15 @@ Item {
         }
     }
 
-    // Up for a game: whoever said "I'm in" is invited as soon as the world is open to friends. Playing ends "up for a
-    // game" itself, so who was in is kept here until then, and no longer than that evening. Taking it back forgets them.
-    property var promised: []
-    function keepPromise() {
-        if (!Together.hosting || Together.audience !== "friends" || promised.length === 0)
-            return
-        const people = promised.filter(p => p.until > Date.now())
-        promised = []
-        for (const one of people)
-            Together.inviteToWorld(one.id, one.name)
-    }
-    function promise(userId, name) {
-        promised = promised.filter(p => p.id !== userId).concat([{ id: userId, name: name, until: Friends.myUp.until || Date.now() + 12 * 3600 * 1000 }])
-    }
+    // Playing ends being up for a game. Who said "I'm in" is kept by Portal for the evening, and the host is offered to
+    // ask them in; nobody is invited by that alone.
     Connections {
         target: Friends
-        function onWantsIn(userId, name) {
-            overlay.promise(userId, name)
-            overlay.keepPromise()
-        }
-        // Who was in before Portal was closed is in still.
-        function onMyUpChanged() {
-            for (const one of Friends.myUp.wanted || [])
-                overlay.promise(one.id, one.name)
-            overlay.endUp()
-        }
-        function onUpTakenBack() { overlay.promised = [] }
+        function onMyUpChanged() { overlay.endUp() }
     }
     function endUp() {
         if (Library.running.length > 0 && (Friends.myUp.until || 0) > Date.now())
             Friends.sayUp(false)
-    }
-    Connections {
-        target: Together
-        function onWorldChanged() { overlay.keepPromise() }
     }
     Connections {
         target: Library
@@ -403,7 +377,7 @@ Item {
             const wait = overlay.pendingJoin
             const here = wait ? Together.choices(wait.game) : []
             // One of the same Minecraft version may have been there all along; it is the pack that is waited for.
-            if (here.length === 0 || (wait.pack && !here.some(o => o.fit === "pack")))
+            if (here.length === 0 || (wait.pack && !here.some(o => wait.exact ? o.exact : o.fit === "pack")))
                 return
             overlay.pendingJoin = null
             if (wait.account !== Together.uuid || !Friends.byId(wait.userId))

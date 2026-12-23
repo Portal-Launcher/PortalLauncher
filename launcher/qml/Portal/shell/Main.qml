@@ -1,6 +1,7 @@
 import QtQuick
 import Portal
 import Portal.Backend
+import "../settings/SettingsText.js" as SettingsText
 import "LayoutProbe.js" as LayoutProbe
 
 // The whole window: sidebar, top bar, and the page that is open.
@@ -180,7 +181,7 @@ Item {
 
     // What a page can be told to do as it opens. An order is carried out once: the history keeps the
     // place without it, so Back never gives it again, and the same one given twice is carried out twice.
-    readonly property var orders: ["update", "thenPlay", "playTarget", "pick", "pickVersion", "addFavorites", "add", "invite", "crashAction", "changeGame", "onlyUpdates"]
+    readonly property var orders: ["update", "thenPlay", "playTarget", "pick", "pickVersion", "addFavorites", "add", "invite", "crashAction", "changeGame", "onlyUpdates", "find", "place", "shots", "shot", "withPlayer"]
     function placeOf(args) {
         const place = Object.assign({}, args || {})
         for (const order of orders)
@@ -777,6 +778,12 @@ Item {
         function onToastActionTriggered(actionKey) {
             if (actionKey.startsWith("library.undoRemove:"))
                 Library.undoRemove(Number(actionKey.slice(19)))
+            else if (actionKey.startsWith("library.unarchive:"))
+                Storage.restore("ar-" + actionKey.slice(18))
+            else if (actionKey === "library.unarchiveAll")
+                puttingAway.last.forEach(id => Storage.restore("ar-" + id))
+            else if (actionKey.startsWith("library.getMissing:"))
+                Storage.getMissing(actionKey.slice(19))
             else if (actionKey === "portal.source.get")
                 SourceUpdate.rebuild()
             else if (actionKey.startsWith("library.reveal:"))
@@ -800,6 +807,52 @@ Item {
         }
         function onExportRequested(instance) {
             shell.exportInstance(instance)
+        }
+        function onArchiveRequested(instanceIds) {
+            archiving.ask(instanceIds)
+        }
+    }
+    // Several go one after the other and are said together, once the last is through.
+    Connections {
+        id: puttingAway
+        property var done: []
+        // What one Undo brings back.
+        property var last: []
+        target: Storage
+
+        function room(bytes, inBin) {
+            if (!(bytes >= 1e6))
+                return ""
+            const much = SettingsText.bytes(bytes)
+            if (!inBin)
+                return qsTr("That freed %1.").arg(much)
+            return Qt.platform.os === "windows" ? qsTr("Emptying the recycle bin frees %1.").arg(much) : qsTr("Emptying the trash frees %1.").arg(much)
+        }
+
+        function onArchived(instanceId, name, freed, inBin) {
+            if (!LibraryFlow.archivesSaid)
+                done = done.concat([{ id: instanceId, name: name, freed: freed, inBin: inBin }])
+        }
+        function onArchivingOver() {
+            if (done.length === 0)
+                return
+            const all = done
+            done = []
+            last = all.map(it => it.id)
+            const frees = room(all.reduce((sum, it) => sum + it.freed, 0), all[0].inBin)
+            App.toastAction("success", all.length === 1 ? qsTr("%1 is archived").arg(all[0].name) : qsTr("%Ln instances are archived", "", all.length),
+                            (frees + " " + qsTr("Restore is in Settings, under Storage.")).trim(),
+                            qsTr("Undo"), all.length === 1 ? "library.unarchive:" + last[0] : "library.unarchiveAll")
+        }
+        function onRestored(name, instanceId, missing) {
+            if (missing > 0) {
+                const names = Storage.missingFiles[instanceId] || []
+                App.toastAction("warning", qsTr("%1 is back, but %Ln files are missing", "", missing).arg(name),
+                                qsTr("Portal could not get them: %1").arg(names.slice(0, 3).join(", ")) + (names.length > 3 ? " " + qsTr("and %1 more").arg(names.length - 3) : ""),
+                                qsTr("Try again"), "library.getMissing:" + instanceId)
+            } else if (!LibraryFlow.archivesSaid) {
+                App.toastAction("success", qsTr("%1 is back").arg(name), qsTr("It is in your library again."), qsTr("Open"), "library.openCopy:" + instanceId)
+            }
         }
     }
     // An export can outlive its dialog (Stop is the only way to end it early), so the
@@ -874,10 +927,45 @@ Item {
         onNavigate: (name, args) => shell.go(name, args)
     }
     // What waits for the player, for the bell.
-    NoticeSources {}
+    NoticeSources {
+        viewed: shell.page === "instance" ? String(shell.pageArgs.id || "") : ""
+    }
+    NoticeActions {}
     Connections {
         target: Notices
         function onListWanted() { topBar.showNotifications() }
+        function onActed(action, key) {
+            if (action === "portal.new") {
+                Notices.done(key)
+                PortalUpdate.showNews()
+                return
+            }
+            if (action !== "rate.played")
+                return
+            Notices.done(key)
+            if (Reviews.toRate.length === 0)
+                return
+            ratePlayed.active = true
+            ratePlayed.item.beginPlayed(Reviews.toRate)
+            Reviews.ratedPlayed()
+        }
+    }
+    Loader {
+        id: ratePlayed
+        active: false
+        sourceComponent: RateModsDialog {}
+    }
+    Connections {
+        target: PortalUpdate
+        function onNewsWanted(which) {
+            whatsNew.active = true
+            whatsNew.item.begin(which)
+        }
+    }
+    Loader {
+        id: whatsNew
+        active: false
+        sourceComponent: WhatsNewDialog {}
     }
 
     // The page sits on a panel with one rounded corner, tucked under the chrome.
@@ -1071,6 +1159,14 @@ Item {
                             // Home's crash row: the way out it offered is taken here, as the Overview would.
                             if (args.crashAction !== undefined && it.takeCrashAction !== undefined)
                                 it.takeCrashAction(args.crashAction, args)
+                            // One file of it, from the search or from a notice about it.
+                            if (args.find !== undefined && it.findContent !== undefined)
+                                it.findContent(args.find, args)
+                            // One world or server of its statistics, and the pictures of a day.
+                            if (args.place !== undefined && it.takePlace !== undefined)
+                                it.takePlace(args.place, args)
+                            if ((args.shots !== undefined || args.withPlayer !== undefined) && it.takeShots !== undefined)
+                                it.takeShots(args)
                             if (args.changeGame === true && inst !== null && it.askChangeGame !== undefined)
                                 it.askChangeGame()
                         } else if (it.args !== undefined) {
@@ -1366,6 +1462,44 @@ Item {
         onLoaded: item.ask(asked.id, asked.name)
     }
 
+    // What an archive takes and frees, asked before one is made.
+    Loader {
+        id: archiving
+        property var asked: []
+
+        function ask(instanceIds) {
+            if (item) {
+                item.ask(instanceIds)
+            } else {
+                asked = instanceIds
+                active = true
+            }
+        }
+
+        active: false
+        source: active ? "ArchiveDialog.qml" : ""
+        onLoaded: item.ask(asked)
+    }
+
+    // Worlds and favorite screenshots the player would miss: asked before anything is moved.
+    Loader {
+        id: missed
+        active: false
+        sourceComponent: InstanceConfirm {
+            objectName: "muchInside"
+        }
+    }
+    Connections {
+        target: Library
+        function onMuchInside(ids, name, said) {
+            missed.active = true
+            const undo = Qt.platform.os === "windows" ? qsTr("Deleting moves them to the recycle bin with everything else.") : qsTr("Deleting moves them to the trash with everything else.")
+            missed.item.ask(ids.length === 1 ? qsTr("Delete \"%1\"?").arg(name) : qsTr("Delete %Ln instances?", "", ids.length),
+                            said + " " + undo, qsTr("Delete"), () => Library.removeSure(ids),
+                            ids.length === 1 ? qsTr("Archive it instead") : "", ids.length === 1 ? () => LibraryFlow.archive(ids[0]) : null)
+        }
+    }
+
     // Instances in a folder that a cloud client keeps in sync.
     Loader {
         id: synced
@@ -1398,7 +1532,9 @@ Item {
             if (library)
                 library.selected = instance
             // Its own page, whichever one was open: another instance's page would look like the new one.
-            shell.openInstance(instance)
+            // One of several fetched from the account lands in the library without a word more than the note.
+            if (!Together.broughtPack(instance.instanceId))
+                shell.openInstance(instance)
             const leftOut = instance.leftOut ? instance.leftOut() : ""
             App.toast("success", qsTr("%1 is ready").arg(instance.name),
                       leftOut.length > 0 ? qsTr("Left out of the zip, to keep your PC safe: %1. Set them yourself in the instance's settings if you trust where it came from.").arg(leftOut)

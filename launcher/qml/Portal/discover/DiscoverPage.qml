@@ -1078,15 +1078,6 @@ FocusScope {
         }
     }
 
-    // The button on the message an install ends with.
-    Connections {
-        target: App
-        function onToastActionTriggered(actionKey) {
-            if (actionKey.indexOf("discover.open:") === 0)
-                page.openInstance(Library.byId(actionKey.slice(14)))
-        }
-    }
-
     Connections {
         target: page.frontView
         function onOpened(hit, origin) { page.showProject(hit, origin) }

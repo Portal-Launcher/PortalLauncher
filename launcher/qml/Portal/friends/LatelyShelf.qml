@@ -170,10 +170,29 @@ Column {
                     }
                     Label {
                         anchors.verticalCenter: parent.verticalCenter
-                        width: parent.width - 38
+                        width: parent.width - 38 - (get.visible ? get.width + 10 : 0)
                         text: news.review ? Words.time(news.review.minutes, news.review.kind) : ""
                         role: "small"
                         color: Theme.textMuted
+                    }
+                    // What a friend recommends is one press away, or says that it is here already.
+                    Button {
+                        id: get
+                        objectName: "latelyGet-" + news.index
+                        readonly property var have: Discover.revision >= 0 && news.what === "review" && news.named ? Discover.status(news.hit.id, "") : null
+                        readonly property bool pack: news.what === "review" && news.review.kind === "modpack"
+                        readonly property bool here: have !== null && (pack ? have.state !== "available" && have.state !== "incompatible" : (have.count || 0) > 0)
+                        visible: news.what === "review" && news.review.answer > 1 && have !== null
+                        anchors.verticalCenter: parent.verticalCenter
+                        size: "sm"
+                        variant: "secondary"
+                        text: here ? (pack ? qsTr("Open") : qsTr("In %Ln instances", "", have.count)) : pack ? qsTr("Get it") : qsTr("Add to instance")
+                        onClicked: {
+                            if (here && pack)
+                                shelf.navigate("instance", { id: have.instanceId })
+                            else
+                                shelf.navigate("discover", { projectId: news.hit.id, type: news.hit.type, pick: !here })
+                        }
                     }
                 }
             }

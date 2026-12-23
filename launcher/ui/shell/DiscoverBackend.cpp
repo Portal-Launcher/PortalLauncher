@@ -20,6 +20,7 @@
 #include "FileSystem.h"
 #include "InstanceList.h"
 #include "InstanceItem.h"
+#include "NoticesBackend.h"
 #include "ShellApp.h"
 #include "ShellLibrary.h"
 #include "discover/DiscoverFetch.h"
@@ -30,6 +31,7 @@
 #include "modplatform/flame/FlameModIndex.h"
 #include "modplatform/modrinth/ModrinthPackIndex.h"
 #include "net/Online.h"
+#include "net/SpeedLimit.h"
 #include "portalaccount/PlayLedger.h"
 
 namespace Portal {
@@ -99,16 +101,23 @@ Discover::Discover(Library* library, App* app, QObject* parent) : QObject(parent
         pump();
     });
 
-    // The Try again button of a failure's message.
-    connect(m_app, &App::toastActionTriggered, this, [this](const QString& key) {
-        if (!key.startsWith(QLatin1String("discover.retry:")))
+    connect(this, &QObject::destroyed, Net::SpeedLimit::get(), [] { Net::SpeedLimit::get()->setWaited(false); });
+
+    // The Try again button of a failure, in its message or in the bell.
+    connect(NoticeCentre::get(), &NoticeCentre::acted, this, [this](const QString& action, const QString& key) {
+        if (action != QLatin1String("discover.retry"))
             return;
         for (DiscoverJob* job : std::as_const(m_queue)) {
-            if (job->jobId() == key.mid(15)) {
+            if (job->phase() == QLatin1String("failed") && job->noticeKey() == key) {
                 retry(job);
                 return;
             }
         }
+        // Portal was closed in between: the project's page is where it is asked for again.
+        NoticeCentre::settle(key);
+        const QString project = key.mid(8, key.lastIndexOf(QLatin1Char('@')) - 8);
+        const bool known = !project.startsWith(QLatin1String("many:")) && !project.startsWith(QLatin1String("given:"));
+        emit m_app->navigateRequested(QStringLiteral("discover"), known ? QVariantMap{ { "projectId", project } } : QVariantMap());
     });
 
     // The list announces a freshly made instance by id, which is how a modpack

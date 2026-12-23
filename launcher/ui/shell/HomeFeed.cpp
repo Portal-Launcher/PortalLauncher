@@ -4,6 +4,7 @@
 #include <QCoreApplication>
 #include <QDateTime>
 #include <QDir>
+#include <QLocale>
 #include <QPointer>
 #include <QStorageInfo>
 #include <QTimeZone>
@@ -15,8 +16,10 @@
 
 #include "Application.h"
 #include "BaseInstance.h"
+#include "CrashWatch.h"
 #include "InstanceItem.h"
 #include "InstanceList.h"
+#include "NoticesBackend.h"
 #include "ShellApp.h"
 #include "ShellLibrary.h"
 #include "home/HomeRecorder.h"
@@ -29,8 +32,9 @@ namespace Portal {
 
 namespace {
 
-// Under this much room left on the drive the instances are on, Home says so.
-constexpr qint64 lowDisk = 10'000'000'000;
+// Under this much room left on the drive the instances are on, it is said, and once more when it gets really tight.
+constexpr qint64 lowDisk = 5'000'000'000;
+constexpr qint64 fullDisk = 1'000'000'000;
 // Instances read per round on the worker thread; the most recently played go first.
 constexpr int scanChunk = 24;
 // Without a full look this often, Home reads every instance again when it opens.
@@ -40,6 +44,8 @@ constexpr qint64 pingEvery = 20'000;
 constexpr int pingGiveUp = 5'000;
 // Latency differences below this are not worth redrawing a row for.
 constexpr int pingJitter = 10;
+// A crash of an instance nobody has touched for this long is no longer worth a row.
+constexpr qint64 kCrashDays = 14;
 
 qint64 nowMs()
 {
@@ -95,7 +101,7 @@ Feed::~Feed() = default;
 // Scripted runs only: the states a hidden run cannot reach by itself, because they
 // need the game to crash, a pack to publish an update, the drive to fill up or a
 // session to be played. PORTAL_HOME_TEST is a list separated by semicolons:
-//   crash=<instance id>             the instance's own crash flag
+//   crash=<instance id>             the instance's own crash flag, and its last log read as after a game
 //   update=<instance id>:<version>  the instance's own update flag
 //   disk=<bytes free>               what the drive holding the instances reports
 //   session=<instance id>           nine seconds in, the game coming up and going down
@@ -123,6 +129,7 @@ void Feed::applyTestStates()
         BaseInstance* instance = item->instance();
         if (kind == QLatin1String("crash")) {
             instance->setCrashed(true);
+            CrashWatch::get()->lab(instance);
         } else if (kind == QLatin1String("update")) {
             instance->setUpdateAvailableVersion(value.section(QLatin1Char(':'), 1));
             instance->setUpdateAvailable(true);
@@ -212,6 +219,7 @@ void Feed::libraryChanged()
         present.insert(item->instanceId());
 
     bool membership = false;
+    QSet<QString> gone;
     for (const QString& id : std::as_const(present)) {
         if (!m_known.contains(id)) {
             membership = true;
@@ -221,6 +229,7 @@ void Feed::libraryChanged()
     for (const QString& id : std::as_const(m_known)) {
         if (!present.contains(id)) {
             membership = true;
+            gone.insert(id);
             m_scans.remove(id);
             m_queue.removeAll(id);
         }
@@ -231,10 +240,10 @@ void Feed::libraryChanged()
         rebuildRecent();
         rebuildJumps();
         publish();
+        tidyNotices(gone);
     } else {
         syncRecent();
     }
-    rebuildAttention();
 }
 
 // A game that has just ended left new worlds and a new play time behind.
@@ -341,7 +350,7 @@ void Feed::scanFinished(const ScanResult& result)
     rebuildJumps();
     publish();
     ensurePings(false);
-    rebuildAttention();
+    tellDisk();
 
     if (!m_queue.isEmpty() || m_diskWanted) {
         m_scanTimer.start();
@@ -593,84 +602,45 @@ void Feed::refresh()
 
 // ---- what needs attention
 
-void Feed::dismiss(const QString& itemId)
+// Home's list of it is the bell's (Notices.asking). What Home itself finds out is that the drive is filling up.
+void Feed::tellDisk()
 {
-    m_dismissed.insert(itemId);
-    rebuildAttention();
+    if (!m_disk.known)
+        return;
+    // Not back and forth around the line: it is only over with some room to spare.
+    const bool full = m_disk.free < (m_diskFull ? fullDisk * 3 / 2 : fullDisk);
+    m_diskFull = full;
+    if (m_library->count() == 0 || m_disk.free >= lowDisk) {
+        NoticeCentre::settle(QLatin1String(Notices::Book::DISK));
+        return;
+    }
+    Notices::Notice n;
+    n.key = QLatin1String(Notices::Book::DISK);
+    // Put away it stays away, until there is a good deal less left.
+    n.stamp = m_disk.drive + (full ? QLatin1String("|1") : QLatin1String("|5"));
+    n.act = Notices::Act::Fix;
+    n.weight = full ? Notices::Weight::Now : Notices::Weight::Soon;
+    n.icon = QStringLiteral("hard-drive");
+    n.title = tr("%1 GB left on %2").arg(QLocale().toString(static_cast<double>(m_disk.free) / 1e9, 'f', 1), m_disk.drive);
+    n.detail = full ? tr("Games and downloads may stop. Find mods and packs stored twice and make room.") : tr("Find mods and packs stored twice and make room.");
+    n.button = tr("Free up space");
+    n.page = QStringLiteral("settings");
+    n.args = { { "section", "storage" } };
+    NoticeCentre::tell(n);
 }
 
-void Feed::rebuildAttention()
+// What the bell still has about an instance that is gone, or that nobody went back to after it crashed.
+void Feed::tidyNotices(const QSet<QString>& gone)
 {
-    struct Crash {
-        QString id;
-        qint64 when;
-    };
-    QList<Crash> crashes;
-    QList<const InstanceItem*> updates;
-    QSet<QString> crashed;
-
+    for (const QString& id : gone) {
+        NoticeCentre::settle(CrashWatch::noticeKey(id));
+        NoticeCentre::settle(QStringLiteral("ready.") + id);
+    }
+    const qint64 old = nowMs() - kCrashDays * 24 * 3600 * 1000;
     for (const InstanceItem* item : m_library->instances()) {
-        const BaseInstance* instance = item->instance();
-        if (!instance)
-            continue;
-        if (instance->hasCrashed()) {
-            const QString id = item->instanceId();
-            crashed.insert(id);
-            // The flag only lives while the launcher does, so the moment it is first
-            // seen is close to when the game went down.
-            if (!m_crashSeen.contains(id))
-                m_crashSeen.insert(id, nowMs());
-            crashes.append({ id, m_crashSeen.value(id) });
-        }
-        if (item->updateCount() > 0)
-            updates.append(item);
+        if (item->instance() && item->instance()->lastLaunch() > 0 && item->instance()->lastLaunch() < old)
+            NoticeCentre::settle(CrashWatch::noticeKey(item->instanceId()));
     }
-    // Starting the instance again clears the flag, and a new crash then shows up again.
-    for (auto it = m_crashSeen.begin(); it != m_crashSeen.end();) {
-        if (crashed.contains(it.key())) {
-            ++it;
-        } else {
-            m_dismissed.remove(QStringLiteral("crash-") + it.key());
-            it = m_crashSeen.erase(it);
-        }
-    }
-
-    std::sort(crashes.begin(), crashes.end(), [](const Crash& a, const Crash& b) { return a.when != b.when ? a.when > b.when : a.id < b.id; });
-    std::sort(updates.begin(), updates.end(), [](const InstanceItem* a, const InstanceItem* b) {
-        return a->lastPlayed() != b->lastPlayed() ? a->lastPlayed() > b->lastPlayed() : a->instanceId() < b->instanceId();
-    });
-
-    QVariantList out;
-    for (const Crash& crash : std::as_const(crashes)) {
-        // The launcher keeps no account of why the game went down, so there is no summary.
-        out.append(QVariantMap{ { "itemId", QStringLiteral("crash-") + crash.id },
-                                { "kind", QStringLiteral("crash") },
-                                { "instanceId", crash.id },
-                                { "when", static_cast<double>(crash.when) },
-                                { "summary", QString() } });
-    }
-    for (const InstanceItem* item : std::as_const(updates)) {
-        out.append(QVariantMap{ { "itemId", QStringLiteral("update-") + item->instanceId() },
-                                { "kind", QStringLiteral("update") },
-                                { "instanceId", item->instanceId() },
-                                { "version", item->instance()->updateAvailableVersion() } });
-    }
-    if (m_library->count() > 0 && m_disk.known && m_disk.free < lowDisk) {
-        out.append(QVariantMap{ { "itemId", QStringLiteral("disk") },
-                                { "kind", QStringLiteral("disk") },
-                                { "drive", m_disk.drive },
-                                { "freeBytes", static_cast<double>(m_disk.free) } });
-    }
-
-    QVariantList shown;
-    for (const QVariant& item : std::as_const(out)) {
-        if (!m_dismissed.contains(item.toMap().value(QStringLiteral("itemId")).toString()))
-            shown.append(item);
-    }
-    if (shown == m_attention)
-        return;
-    m_attention = shown;
-    emit attentionChanged();
 }
 
 // ---- your week

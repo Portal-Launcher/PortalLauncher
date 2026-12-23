@@ -13,6 +13,9 @@ namespace Notices {
 namespace {
 
 constexpr int FOLD_ABOVE = 3;
+// Home has room for three rows, so there two updates are one row already, and three of anything else.
+constexpr int HOME_FOLD_ABOVE = 2;
+constexpr int HOME_UPDATES_ABOVE = 1;
 constexpr qint64 DAY = 24LL * 3600 * 1000;
 // A key nobody has mentioned for this long is forgotten.
 constexpr qint64 FORGET_AFTER = 90 * DAY;
@@ -55,6 +58,35 @@ Weight weightFrom(const QString& name)
     return name == QLatin1String("now") ? Weight::Now : name == QLatin1String("quiet") ? Weight::Quiet : Weight::Soon;
 }
 
+bool isCrash(const Notice& n)
+{
+    return n.act == Act::Fix && n.key.startsWith(QLatin1String(Book::CRASH));
+}
+
+// Where a notice stands on Home; -1 for one that has no business there.
+int placeOnHome(const Notice& n)
+{
+    if (n.ownRow || (n.weight == Weight::Quiet && n.act != Act::Update))
+        return -1;
+    switch (n.act) {
+        case Act::Answer:
+            // A person before a turn that has come round, and a question of Portal's own can wait in the bell.
+            return n.weight != Weight::Now ? -1 : !n.person.isEmpty() ? 2 : 3;
+        case Act::Fix:
+            if (n.key == QLatin1String(Book::ACCOUNT))
+                return 0;
+            if (isCrash(n))
+                return 1;
+            return n.key == QLatin1String(Book::DISK) ? 7 : 4;
+        case Act::Update:
+            // A new version of a pack before a few mods.
+            return n.weight == Weight::Quiet ? 6 : 5;
+        case Act::See:
+            break;
+    }
+    return -1;
+}
+
 }  // namespace
 
 QVariantMap Notice::toMap() const
@@ -64,7 +96,8 @@ QVariantMap Notice::toMap() const
              { "icon", icon },     { "button", button },       { "page", page },               { "args", args },
              { "action", action }, { "fold", fold },           { "folded", folded },           { "foldedPage", foldedPage },
              { "foldedArgs", foldedArgs }, { "ownCard", ownCard }, { "ownRow", ownRow },       { "at", at },
-             { "until", until } };
+             { "until", until },   { "other", other },         { "otherAction", otherAction }, { "otherSaid", otherSaid },
+             { "evenPlaying", evenPlaying }, { "answerable", answerable }, { "passing", passing } };
 }
 
 Notice Notice::fromMap(const QVariantMap& map)
@@ -84,12 +117,18 @@ Notice Notice::fromMap(const QVariantMap& map)
     n.page = text("page");
     n.args = map.value(QStringLiteral("args")).toMap();
     n.action = text("action");
+    n.other = text("other");
+    n.otherAction = text("otherAction");
+    n.otherSaid = text("otherSaid");
     n.fold = text("fold");
     n.folded = text("folded");
     n.foldedPage = text("foldedPage");
     n.foldedArgs = map.value(QStringLiteral("foldedArgs")).toMap();
     n.ownCard = map.value(QStringLiteral("ownCard")).toBool();
     n.ownRow = map.value(QStringLiteral("ownRow")).toBool();
+    n.evenPlaying = map.value(QStringLiteral("evenPlaying")).toBool();
+    n.answerable = map.value(QStringLiteral("answerable")).toBool();
+    n.passing = map.value(QStringLiteral("passing")).toBool();
     n.at = static_cast<qint64>(map.value(QStringLiteral("at")).toDouble());
     n.until = static_cast<qint64>(map.value(QStringLiteral("until")).toDouble());
     return n;
@@ -205,9 +244,31 @@ bool Book::putAway(const QString& key)
     return true;
 }
 
+bool Book::putAwayKnown()
+{
+    QStringList known;
+    for (const Entry& entry : std::as_const(m_entries)) {
+        if (entry.notice.act == Act::See && !entry.notice.ownRow && shown(entry))
+            known.append(entry.notice.key);
+    }
+    for (const QString& key : std::as_const(known))
+        putAway(key);
+    return !known.isEmpty();
+}
+
+bool Book::hold(const QString& key, bool held)
+{
+    if (!held)
+        return m_held.remove(key);
+    if (!m_entries.contains(key) || m_held.contains(key))
+        return false;
+    m_held.insert(key);
+    return true;
+}
+
 bool Book::shown(const Entry& entry) const
 {
-    return !m_past.value(entry.notice.key).away;
+    return !m_held.contains(entry.notice.key) && !m_past.value(entry.notice.key).away;
 }
 
 bool Book::see()
@@ -246,14 +307,14 @@ void Book::setPlaying(bool playing)
     m_playing = playing;
 }
 
-std::optional<Saying> Book::say(qint64 now)
+std::optional<Saying> Book::say(qint64 now, bool front)
 {
-    if (m_playing)
-        return {};
     tidy(now);
     QList<const Entry*> fresh;
     bool played = false;
     for (const Entry* entry : inOrder()) {
+        if (m_playing && !entry->notice.evenPlaying)
+            continue;
         Past& past = m_past[entry->notice.key];
         if (past.said || entry->notice.weight != Weight::Now)
             continue;
@@ -261,8 +322,8 @@ std::optional<Saying> Book::say(qint64 now)
         // It was read in the list before there was a moment to say it.
         if (past.seen)
             continue;
-        // Its own card came up when it happened. During a game no card does.
-        if (entry->notice.ownCard && !entry->whilePlaying)
+        // Its own card came up when it happened. During a game no card does, but for what cannot wait.
+        if (entry->notice.ownCard && front && (!entry->whilePlaying || entry->notice.evenPlaying))
             continue;
         played |= entry->whilePlaying;
         fresh.append(entry);
@@ -273,7 +334,9 @@ std::optional<Saying> Book::say(qint64 now)
     const auto kindOf = [](Act act) { return act == Act::Fix ? QStringLiteral("warning") : QStringLiteral("info"); };
     if (fresh.size() == 1) {
         const Notice& n = fresh.first()->notice;
-        return Saying{ kindOf(n.act), n.title, n.detail, n.button, n.key, 1 };
+        // A message with answers stays on the desktop until it has one, so only somebody at the door gets that.
+        const bool ask = n.evenPlaying && !n.otherAction.isEmpty();
+        return Saying{ kindOf(n.act), n.title, n.detail, n.button, n.key, 1, ask && n.answerable ? n.button : QString(), ask ? n.other : QString() };
     }
 
     // By what there is to do, the way the list is.
@@ -300,14 +363,14 @@ std::optional<Saying> Book::say(qint64 now)
         }
     }
     const int count = static_cast<int>(fresh.size());
-    return Saying{ kindOf(fix ? Act::Fix : Act::See), played ? tr("While you played") : tr("%Ln things came in", "", count),
-                   parts.join(QStringLiteral(", ")), tr("Show"), {}, count };
+    return Saying{ kindOf(fix ? Act::Fix : Act::See), played && !m_playing ? tr("While you played") : tr("%Ln things came in", "", count),
+                   parts.join(QStringLiteral(", ")), tr("Show"), {}, count, {}, {} };
 }
 
 int Book::unseen() const
 {
     return static_cast<int>(std::count_if(m_entries.cbegin(), m_entries.cend(), [this](const Entry& entry) {
-        return entry.notice.weight != Weight::Quiet && !m_past.value(entry.notice.key).seen;
+        return entry.notice.weight != Weight::Quiet && !m_held.contains(entry.notice.key) && !m_past.value(entry.notice.key).seen;
     }));
 }
 
@@ -346,6 +409,8 @@ QVariantList Book::rows(const QStringList& open) const
 
     QHash<QString, int> alike;
     QSet<Act> acts;
+    // What is only good to know piles up; its heading then has the one press for all of it.
+    const int known = static_cast<int>(std::count_if(all.cbegin(), all.cend(), [](const Entry* entry) { return entry->notice.act == Act::See; }));
     for (const Entry* entry : std::as_const(all)) {
         acts.insert(entry->notice.act);
         if (!entry->notice.fold.isEmpty())
@@ -366,8 +431,9 @@ QVariantList Book::rows(const QStringList& open) const
     for (const Entry* entry : std::as_const(all)) {
         const Notice& n = entry->notice;
         // One kind of thing needs no headings.
-        if (acts.size() > 1 && under != n.act)
-            out.append(QVariantMap{ { "type", "head" }, { "key", "head." + nameOf(n.act) }, { "title", heading(n.act) } });
+        const bool clears = n.act == Act::See && known > FOLD_ABOVE;
+        if ((acts.size() > 1 || clears) && under != n.act)
+            out.append(QVariantMap{ { "type", "head" }, { "key", "head." + nameOf(n.act) }, { "title", heading(n.act) }, { "clears", clears } });
         under = n.act;
 
         const int many = n.fold.isEmpty() || n.folded.isEmpty() ? 0 : alike.value(n.fold);
@@ -405,8 +471,72 @@ QVariantList Book::rows(const QStringList& open) const
     return out;
 }
 
+QVariantList Book::asking() const
+{
+    QList<std::pair<int, const Entry*>> all;
+    for (const Entry* entry : inOrder()) {
+        if (const int place = placeOnHome(entry->notice); place >= 0)
+            all.append({ place, entry });
+    }
+    std::stable_sort(all.begin(), all.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
+
+    // Alike here is the same kind of thing at the same place: a pack's new version is not lost among a few mods.
+    const auto groupOf = [](const std::pair<int, const Entry*>& one) {
+        const Notice& n = one.second->notice;
+        if (isCrash(n))
+            return QString(QLatin1String(CRASH));
+        return n.fold.isEmpty() || n.folded.isEmpty() ? QString() : n.fold + QLatin1Char('/') + QString::number(one.first);
+    };
+    QHash<QString, QList<const Notice*>> alike;
+    for (const auto& one : std::as_const(all)) {
+        if (const QString group = groupOf(one); !group.isEmpty())
+            alike[group].append(&one.second->notice);
+    }
+
+    QVariantList out;
+    QSet<QString> done;
+    for (const auto& one : std::as_const(all)) {
+        const Notice& n = one.second->notice;
+        const QString group = groupOf(one);
+        const QList<const Notice*> inside = alike.value(group);
+        QVariantMap row = n.toMap();
+        if (inside.size() <= (n.act == Act::Update ? HOME_UPDATES_ABOVE : HOME_FOLD_ABOVE)) {
+            row.insert(QStringLiteral("type"), QStringLiteral("row"));
+            row.insert(QStringLiteral("keys"), QStringList{ n.key });
+            row.insert(QStringLiteral("many"), 1);
+            out.append(row);
+            continue;
+        }
+        if (done.contains(group))
+            continue;
+        done.insert(group);
+        QStringList keys;
+        QStringList names;
+        for (const Notice* other : inside) {
+            keys.append(other->key);
+            names.append(other->title);
+        }
+        const int many = static_cast<int>(inside.size());
+        const QString some = names.mid(0, FOLD_ABOVE).join(QStringLiteral(", "));
+        row.insert(QStringLiteral("type"), QStringLiteral("group"));
+        row.insert(QStringLiteral("key"), QString(QStringLiteral("group.") + group));
+        row.insert(QStringLiteral("keys"), keys);
+        row.insert(QStringLiteral("many"), many);
+        row.insert(QStringLiteral("title"), isCrash(n) ? tr("%1 crashes to look at").arg(many) : n.folded.arg(many));
+        row.insert(QStringLiteral("detail"), many > FOLD_ABOVE ? tr("%1 and %Ln more", "", many - FOLD_ABOVE).arg(some) : some);
+        row.insert(QStringLiteral("person"), QString());
+        row.insert(QStringLiteral("image"), QString());
+        row.insert(QStringLiteral("button"), tr("Show"));
+        out.append(row);
+    }
+    return out;
+}
+
 void Book::forgetOld(qint64 now)
 {
+    // What settled while its answer could still be taken back.
+    m_held.removeIf([this](const QString& key) { return !m_entries.contains(key); });
+
     m_past.removeIf([this, now](const QHash<QString, Past>::iterator it) { return now - it->last > FORGET_AFTER && !m_entries.contains(it.key()); });
     if (m_past.size() <= MOST_PAST)
         return;
@@ -433,7 +563,7 @@ QJsonObject Book::toJson() const
     }
     QJsonArray told;
     for (const Entry& entry : m_entries) {
-        if (entry.source.isEmpty())
+        if (entry.source.isEmpty() && !entry.notice.passing)
             told.append(entry.notice.toJson());
     }
     return { { "version", 1 }, { "past", past }, { "told", told } };

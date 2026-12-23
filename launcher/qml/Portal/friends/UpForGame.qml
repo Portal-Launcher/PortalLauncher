@@ -8,7 +8,17 @@ Column {
     id: up
 
     readonly property bool mine: (Friends.myUp.until || 0) > clock.now
-    readonly property var others: Friends.all.filter(f => (f.upUntil || 0) > clock.now && f.presence !== "offline" && f.presence !== "playing")
+    // Whoever is up for the same game as you comes first.
+    readonly property var others: {
+        const all = Friends.all.filter(f => (f.upUntil || 0) > clock.now && f.presence !== "offline" && f.presence !== "playing")
+        return mine ? all.filter(f => sameGame(f)).concat(all.filter(f => !sameGame(f))) : all
+    }
+    function sameGame(friend) {
+        const own = Friends.myUp.game || {}
+        const theirs = friend.upWant || {}
+        const pack = p => String(p || "").split(":").slice(0, 2).join(":")
+        return pack(own.pack).length > 0 ? pack(own.pack) === pack(theirs.pack) : (Friends.myUp.name || "").length > 0 && Friends.myUp.name === friend.upGame
+    }
     readonly property var wanted: Friends.myUp.wanted || []
 
     function clockTime(ms) { return Qt.formatTime(new Date(ms), Qt.locale().timeFormat(Locale.ShortFormat)) }
@@ -42,7 +52,7 @@ Column {
         tone: "accent"
         title: up.wanted.length === 1 ? qsTr("%1 is in").arg(up.wanted[0].name) : up.wanted.length > 1 ? qsTr("%1 are in").arg(up.names(up.wanted))
              : Friends.myUp.name ? qsTr("You are up for %1").arg(Friends.myUp.name) : qsTr("You are up for a game")
-        detail: up.wanted.length > 0 ? qsTr("They are invited by themselves as soon as you open your world to friends.") : qsTr("Your friends see it here until %1.").arg(up.clockTime(Friends.myUp.until || 0))
+        detail: up.wanted.length > 0 ? qsTr("Play, and once you are in your world you can invite them here with one press.") : qsTr("Your friends see it here until %1.").arg(up.clockTime(Friends.myUp.until || 0))
 
         Button {
             objectName: "upTakeBack"
@@ -58,12 +68,19 @@ Column {
             id: theirs
             required property var modelData
             readonly property bool said: Friends.told[modelData.userId] === modelData.upUntil
+            // Once you are in: whether your own copy of it is here, so the evening doesn't begin with a download.
+            readonly property var game: modelData.upWant || {}
+            readonly property bool named: String(game.minecraft || "").length > 0
+            readonly property var fits: said && named && Library.revision >= 0 ? Together.choices(game).filter(o => o.sure) : []
+            readonly property bool canGet: said && named && fits.length === 0 && String(game.pack || "").length > 0
             objectName: "up-" + modelData.userId
             width: up.width
             who: modelData.name
             uuid: modelData.minecraftUuid || modelData.userId
             title: modelData.upGame ? qsTr("%1 is up for %2").arg(modelData.name).arg(modelData.upGame) : qsTr("%1 is up for a game").arg(modelData.name)
-            detail: said ? qsTr("They know you are in. Their invite shows up here.") : qsTr("Until %1").arg(up.clockTime(modelData.upUntil))
+            detail: said ? (fits.length > 0 ? qsTr("You're ready, with %1. Their invite shows up here.").arg(fits[0].name)
+                            : canGet ? qsTr("They know you are in. You don't have this pack yet.")
+                            : qsTr("They know you are in. Their invite shows up here.")) : qsTr("Until %1").arg(up.clockTime(modelData.upUntil))
 
             Button {
                 visible: !theirs.said
@@ -72,6 +89,16 @@ Column {
                 iconName: "hand"
                 text: qsTr("I'm in")
                 onClicked: Friends.sayIn(theirs.modelData.userId)
+            }
+            Button {
+                objectName: "getReady-" + theirs.modelData.userId
+                visible: theirs.canGet
+                size: "sm"
+                variant: "primary"
+                iconName: "download"
+                text: qsTr("Get it ready")
+                tip: qsTr("Opens the pack, so you have it before %1 plays").arg(theirs.modelData.name)
+                onClicked: Together.openPack(theirs.game)
             }
         }
     }

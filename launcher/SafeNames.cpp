@@ -140,6 +140,8 @@ QStringList ownWorkFiles()
         QStringLiteral("portal-help-undo.json"),  // what a friend's help changed, and what was there before
         QStringLiteral("portal-runs.json"),       // how the last games ran on this PC
         QStringLiteral("portal-frames.txt"),      // and the one before they were counted
+        QStringLiteral("portal-crashes.json"),    // what crashed it on this PC, and what was tried
+        QStringLiteral("portal-missing.json"),    // files it came back from its archive without, and where to look for them
         QStringLiteral("friend-world.json"),      // whose world it was made for, and which files came from there
     };
 }

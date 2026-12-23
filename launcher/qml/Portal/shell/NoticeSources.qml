@@ -2,6 +2,7 @@ import QtQuick
 import Portal
 import Portal.Backend
 import "../people/PeopleWords.js" as PeopleWords
+import "../instance/InstanceWords.js" as InstanceWords
 
 // What the older parts of Portal have waiting, handed to the bell each time it changes: a new
 // Portal, invites, friend requests and instances with updates. Newer parts tell the bell
@@ -9,29 +10,76 @@ import "../people/PeopleWords.js" as PeopleWords
 QtObject {
     id: sources
 
+    // The instance whose page is open. That it is ready is no news once somebody has been there.
+    property string viewed: ""
+    property string before: ""
+    onViewedChanged: {
+        for (const id of [before, viewed]) {
+            if (id.length > 0)
+                Notices.done("ready." + id)
+        }
+        before = viewed
+    }
+    readonly property Connections played: Connections {
+        target: Library
+        function onRunningChanged() {
+            for (const instance of Library.running)
+                Notices.done("ready." + instance.instanceId)
+        }
+    }
+
+    // Nothing starts until somebody signs in: no account yet, or a sign-in that ran out, as soon as Microsoft refuses it.
+    readonly property var account: {
+        const block = Library.playBlock
+        if (Setup.needed || !block || !block.word)
+            return []
+        const again = block.fix === "signInAgain"
+        return [{ key: "account", stamp: block.what + "/" + (block.accountId || ""), act: "fix", weight: again ? "now" : "soon", title: block.title, detail: block.detail,
+                  icon: "log-in", button: block.fixLabel, action: "account.signIn" }]
+    }
+    onAccountChanged: Notices.publish("account", account)
+
+    // Portal itself went down last time, until its report has been looked at.
+    readonly property var crash: {
+        const last = Diagnostics.lastCrash
+        return !last || !last.id ? [] : [{ key: "crash:portal", stamp: String(last.id), act: "fix", weight: "soon", title: qsTr("Portal closed unexpectedly"), detail: last.cause || "",
+                                            icon: "triangle-alert", at: last.when || 0, button: qsTr("See what happened"), action: "portal.report" }]
+    }
+    onCrashChanged: Notices.publish("crash", crash)
+
     readonly property bool friendsOn: App.pages.indexOf("friends") >= 0 && Friends.signedIn
 
-    // Invites to play together, from Portal: their card comes up by itself, and the Friends page has them.
+    // Invites to play together, from Portal: their card comes up by itself, and the Friends page has them. A world is
+    // joined right from the line; a pack installs something, so its line opens the invite itself.
     readonly property var together: !Together.signedIn ? [] : Together.invites.map(invite => {
         const pack = invite.kind === "pack"
         const sent = (invite.expires || 0) - (pack ? 7 * 24 * 3600 * 1000 : 30 * 60 * 1000)
         return { key: "together." + invite.id, act: "answer", weight: "now", ownCard: true,
+                 detail: invite.game && invite.game.name ? invite.game.name : "",
                  title: pack ? qsTr("%1 invites you to a pack").arg(invite.name) : qsTr("%1 invites you to their world").arg(invite.name),
                  person: invite.name, icon: pack ? "package" : "door-open", at: sent > 0 ? sent : 0, until: invite.expires || 0,
-                 button: qsTr("Answer"), page: "friends" }
+                 button: pack ? qsTr("Take a look") : qsTr("Join"), action: pack ? "invite.look" : "together.accept", page: pack ? "" : "friends",
+                 other: qsTr("Not now"), otherAction: "together.decline", otherSaid: qsTr("%1's invite is declined").arg(invite.name) }
     })
     readonly property var invites: !friendsOn ? [] : Friends.invites.filter(v => v.state !== "installing" && v.state !== "installed").map(invite => {
         // Modrinth does not always say who sent it.
         const from = String(invite.from || "")
+        // Said yes to, and it did not arrive.
+        if (invite.state === "failed")
+            return { key: "invite." + invite.inviteId, stamp: "failed", act: "fix", weight: "now", title: qsTr("%1 could not be set up").arg(invite.pack),
+                     detail: String(invite.error || "").length > 0 ? invite.error : qsTr("The install stopped before it finished."), icon: "package",
+                     button: qsTr("Try again"), action: "friends.acceptInvite" }
         return { key: "invite." + invite.inviteId, act: "answer", weight: "now", ownCard: true,
                  title: invite.pack, detail: from.length > 0 ? qsTr("%1 invited you").arg(from) : qsTr("Pack invite"),
                  person: from, image: invite.fromAvatar || "", icon: "package", at: invite.sentAt || 0,
-                 button: qsTr("Answer"), page: "friends" }
+                 button: qsTr("Take a look"), action: "invite.look",
+                 other: qsTr("Not now"), otherAction: "friends.declineInvite", otherSaid: qsTr("The invite to %1 is declined").arg(invite.pack) }
     })
     readonly property var requests: !friendsOn ? [] : Friends.requests.map(request => ({
-        key: "request." + request.userId, act: "answer", weight: "soon",
+        key: "request." + request.userId, act: "answer", weight: "now",
         title: request.name, detail: qsTr("Wants to be friends"), person: request.name, image: request.avatar || "",
-        at: request.sentAt || 0, button: qsTr("Answer"), page: "friends",
+        at: request.sentAt || 0, button: qsTr("Accept"), action: "friends.accept", page: "friends",
+        other: qsTr("Not now"), otherAction: "friends.decline", otherSaid: qsTr("%1's request is declined").arg(request.name),
         fold: "requests", folded: qsTr("%1 people want to be friends"), foldedPage: "friends"
     }))
     // The same counts as the library and the instance's own pages, from the updates backend.
@@ -42,13 +90,16 @@ QtObject {
             const mods = s.count || 0
             const pack = (s.packUpdate || "").length > 0
             const more = qsTr("%Ln mod updates", "", mods)
+            // A new version of the pack is looked at on its own page: what changes, what is kept, and the way back.
+            const project = pack ? InstanceWords.packProjectKey(instance.pack) : ""
             return { key: "updates." + instance.instanceId,
                      // One more mod in a pack of two hundred is not news again; a new version of the pack is.
                      stamp: pack ? String(s.packUpdate) : "mods",
                      act: "update", weight: pack ? "soon" : "quiet", title: instance.name, image: instance.icon,
                      detail: pack && mods > 0 ? qsTr("%1 %2 is out, and %3").arg(s.packName).arg(s.packUpdate).arg(more)
                            : pack ? qsTr("%1 %2 is out").arg(s.packName).arg(s.packUpdate) : more,
-                     button: qsTr("Open"), page: "instance", args: { id: instance.instanceId },
+                     button: project.length > 0 ? qsTr("Update") : qsTr("Open"), page: project.length > 0 ? "discover" : "instance",
+                     args: project.length > 0 ? { projectId: project, type: "modpack", projectTab: "versions", packInstanceId: instance.instanceId, update: true } : { id: instance.instanceId },
                      fold: "updates", folded: qsTr("%1 instances have updates"), foldedPage: "library", foldedArgs: { onlyUpdates: true } }
         })
     }

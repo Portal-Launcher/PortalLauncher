@@ -4,6 +4,7 @@
 #include <QHash>
 #include <QObject>
 #include <QPointer>
+#include <QSet>
 #include <QString>
 #include <QTimer>
 #include <QVariant>
@@ -11,10 +12,14 @@
 #include <QVariantMap>
 
 #include <atomic>
+#include <functional>
 #include <memory>
+#include <optional>
 
+#include "QObjectPtr.h"
 #include "portalsettings/InstanceArchive.h"
 
+class NetJob;
 class StoreKeeper;
 namespace Care {
 class Housekeeper;
@@ -61,11 +66,32 @@ class Storage : public QObject {
     // The instance nobody has started for the longest time, or null.
     Q_PROPERTY(QVariant longestIdle READ longestIdle NOTIFY instancesChanged)
 
-    // Instances packed into one file each. [{ archiveId, name, icon, loader, mcVersion, bytes, originalBytes, archivedAt, path }]
+    // Instances packed into one file each. [{ archiveId, name, icon, loader, mcVersion, bytes, originalBytes, archivedAt, path,
+    //   elsewhere (how many files the site still has instead), away (on a drive that is not connected), drive }]
     Q_PROPERTY(QVariantList archives READ archives NOTIFY archivesChanged)
     Q_PROPERTY(QString archiveFolder READ archiveFolder CONSTANT)
     // Work in progress by instance id or archive id: 0..1.
     Q_PROPERTY(QVariantMap working READ working NOTIFY workingChanged)
+    // Files instances came back from their archives without, because nobody had them: { instance id: [names] }.
+    Q_PROPERTY(QVariantMap missingFiles READ missingFiles NOTIFY missingFilesChanged)
+
+    // The quickest ways to more room on the drive Portal is on, at most three and the best first. What comes back by itself
+    // stands before what would cost the player something; within that the largest real gain is first.
+    // [{ key, bytes, count, ids, title, detail, button }], key: caches, backups or archive. title and detail are ready to show.
+    Q_PROPERTY(QVariantList roomWays READ roomWays NOTIFY roomWaysChanged)
+    // The first of them, or an empty map when nothing is worth it. For whoever says that the drive is nearly full.
+    Q_PROPERTY(QVariantMap bestRoomWay READ bestRoomWay NOTIFY roomWaysChanged)
+    // Still being worked out; what is there already is right.
+    Q_PROPERTY(bool findingRoom READ findingRoom NOTIFY roomWaysChanged)
+    // The drive Portal's folder is on: { drive, freeBytes, totalBytes }, empty until measured.
+    Q_PROPERTY(QVariantMap drive READ drive NOTIFY roomWaysChanged)
+    // What Portal has put into the recycle bin since it was opened. It takes room until the player empties the bin.
+    Q_PROPERTY(double binnedBytes READ binnedBytes NOTIFY roomWaysChanged)
+
+    // Copies of worlds, after listBackups(). [{ instanceId, instance, world, bytes, copies: [{ path, bytes, at, reason }] }],
+    // the world with the most first, its newest copy first. reason: as in InstanceWorlds::reasonOf().
+    Q_PROPERTY(QVariantList backups READ backups NOTIFY backupsListed)
+    Q_PROPERTY(bool backupsKnown READ backupsKnown NOTIFY backupsListed)
 
     // What can be cleared and comes back by itself. [{ key, bytes }]: downloads, metadata, logs
     Q_PROPERTY(QVariantList caches READ caches NOTIFY measured)
@@ -88,6 +114,8 @@ class Storage : public QObject {
    public:
     Storage(App* app, Library* library, QObject* parent = nullptr);
     ~Storage() override;
+    // Nothing without a window.
+    static Storage* active() { return s_active; }
 
     bool scanning() const { return m_scanning; }
     double scannedAt() const { return m_scannedAt; }
@@ -112,6 +140,14 @@ class Storage : public QObject {
     QVariantList archives() const;
     QString archiveFolder() const;
     QVariantMap working() const { return m_working; }
+    QVariantMap missingFiles() const;
+    QVariantList roomWays() const { return m_ways; }
+    QVariantMap bestRoomWay() const { return m_ways.isEmpty() ? QVariantMap() : m_ways.first().toMap(); }
+    bool findingRoom() const { return m_wantsRoom && (m_scanning || m_measuringStale); }
+    QVariantMap drive() const { return m_drive; }
+    double binnedBytes() const { return m_binned; }
+    QVariantList backups() const { return m_backupList; }
+    bool backupsKnown() const { return m_backupsKnown; }
     QVariantList caches() const;
 
     QString storeState() const;
@@ -131,14 +167,35 @@ class Storage : public QObject {
 
     // Packs the instance into a single file, then moves the instance to the recycle bin.
     Q_INVOKABLE void archive(const QString& instanceId);
+    // The same for several, one after the other, into `folder` (empty: Portal's own). `freeNow` deletes each for good once
+    // its archive has been read back whole; only after the player said so.
+    Q_INVOKABLE void archiveAll(const QStringList& instanceIds, const QString& folder, bool freeNow);
+    // What archiving these would take and give, answered by archivePlanned. Asks the sites which mods they still have.
+    Q_INVOKABLE void planArchive(const QStringList& instanceIds, const QString& folder);
+    // Nobody is waiting for that any more.
+    Q_INVOKABLE void dropPlan();
+    // Asks for a folder for archives; empty when none was chosen.
+    Q_INVOKABLE QString pickArchiveFolder(const QString& now);
     // Unpacks an archive back into the library.
     Q_INVOKABLE void restore(const QString& archiveId);
+    // Looks once more for what an instance came back without.
+    Q_INVOKABLE void getMissing(const QString& instanceId);
+    // The player does without them.
+    Q_INVOKABLE void forgetMissing(const QString& instanceId);
+    int missingIn(const QString& instanceId) const { return static_cast<int>(m_missing.value(instanceId).size()); }
     // Sends an instance (by instance id) or an archive file (by archive id) to the recycle bin.
     // An instance goes the library's way, so the window offers the same Undo as anywhere else.
     Q_INVOKABLE void moveToRecycleBin(const QString& id);
     // Takes one back out of the recycle bin: the one with this id, or the latest when none is given.
     Q_INVOKABLE void undoMove(const QString& id = QString());
     Q_INVOKABLE bool isArchive(const QString& id) const;
+
+    // Works out roomWays, measuring first when nothing has been measured yet. Cheap to call again.
+    Q_INVOKABLE void findRoom();
+    Q_INVOKABLE void listBackups();
+    // One copy of a world, by its path from `backups`, to the recycle bin. undoBackup() brings back the last one.
+    Q_INVOKABLE void binBackup(const QString& path);
+    Q_INVOKABLE void undoBackup();
 
     Q_INVOKABLE void clearCache(const QString& key);
     Q_INVOKABLE void clearAllCaches();
@@ -167,8 +224,19 @@ class Storage : public QObject {
     // frees: bytes that leave the disk with it (once out of the recycle bin); sharedBytes: its stored files
     // other instances use too, which stay; otherInstances: how many instances those are shared with.
     void deleteMeasured(const QString& instanceId, double frees, double sharedBytes, int sharedFiles, int otherInstances);
-    void archived(const QString& instanceId, const QString& name, double freedBytes);
-    void restored(const QString& name);
+    // freedBytes: what it really gives back. inBin: only once the recycle bin has been emptied.
+    void archived(const QString& instanceId, const QString& name, double freedBytes, bool inBin);
+    // None is waiting to be archived any more.
+    void archivingOver();
+    // missing: how many of its files nobody had. They are looked for again.
+    void restored(const QString& name, const QString& instanceId, int missing);
+    // { ids, folder, drive, freeBytes, needs (at most), room, roomOneByOne (when each original is deleted at once), frees (at
+    //   least), originalBytes, leftOut, leftOutBytes, asked, sameDrive, refused: [{ name, why }] }
+    void archivePlanned(const QVariantMap& plan);
+    void missingFilesChanged();
+    void roomWaysChanged();
+    void backupsListed();
+    void backupBinned(const QString& world, double bytes);
     void movedToRecycleBin(const QString& id, const QString& name, double freedBytes);
     void movedBack(const QString& id, const QString& name, double bytes);
     // key is empty when every cache was cleared in one go.
@@ -203,14 +271,50 @@ class Storage : public QObject {
     void clearCaches(const QStringList& keys, const QString& announce);
     void setWorking(const QString& id, double progress);
     void finishWork(const QString& id);
-    void finishArchive(const QString& instanceId, const PortalSettings::ArchiveInfo& info, const QString& root, bool ok, const QString& error);
     void reloadArchives();
+    void finishRestore(const std::shared_ptr<PortalSettings::ArchiveRestore>& restore, const std::shared_ptr<std::atomic_bool>& cancel);
+    void endRestore(const PortalSettings::ArchiveInfo& info, const QList<PortalSettings::ElsewhereFile>& missing, bool ok, const QString& error);
+
+    // What archiving one instance comes to.
+    struct Prepared {
+        QList<PortalSettings::ElsewhereFile> elsewhere;  // the ones a site has
+        QStringList links;
+        qint64 originalBytes = 0;
+        qint64 frees = 0;
+        bool asked = false;  // the sites answered, or there was nothing to ask
+        qint64 at = 0;
+        qint64 leftOut() const;
+    };
+    struct Order {
+        QString id;
+        QString folder;
+        bool freeNow = false;
+        std::shared_ptr<std::atomic_bool> cancel;
+    };
+    void prepare(const QString& instanceId, const std::shared_ptr<std::atomic_bool>& cancel, std::function<void(const Prepared&)> done);
+    void askSites(const QList<PortalSettings::ElsewhereFile>& files, std::function<void(const QList<PortalSettings::ElsewhereFile>&, bool)> done);
+    // From the sites to where each belongs; what has arrived is whole. `work` is what it is stopped by.
+    void fetchFiles(const QString& work, const QList<QPair<PortalSettings::ElsewhereFile, QString>>& files, bool askAgain, std::function<void()> done);
+    void stopFetch(const QString& work);
+    void planNext();
+    void archiveNext();
+    void runArchive(const Order& order, const PortalSettings::ArchiveInfo& info, const QString& root, qint64 frees);
+    void finishArchive(const Order& order, const PortalSettings::ArchiveInfo& info, qint64 frees, bool ok, const QString& error);
+    void endOrder(const QString& instanceId);
+    void lookForMissing();
+    void searchMissing(const QString& instanceId, bool quiet);
+    void waysChanged();
+    void measureNextStale();
+    // The archives again, on a worker; `then` afterwards.
+    void reloadArchives(std::function<void()> then);
+
     QStringList instanceRoots() const;
     QList<QPair<QString, QString>> instancePairs() const;
     qint64 ownStoredTotal() const;
     // Its own bytes: what was measured, and the stored files only it uses.
     qint64 ownBytesOf(const QString& instanceId) const;
 
+    static Storage* s_active;
     App* m_app;
     Library* m_library;
 
@@ -252,6 +356,41 @@ class Storage : public QObject {
     QHash<QString, qint64> m_ownStored;
     QHash<QString, qint64> m_sharedStored;
     qint64 m_storeEntriesBytes = 0;
+
+    QHash<QString, Prepared> m_prepared;
+    QHash<QString, QList<std::function<void(qint64)>>> m_waitingForCost;
+    // Instances still to be archived, the one being archived first.
+    QList<Order> m_orders;
+    bool m_archiving = false;
+
+    struct Plan {
+        QStringList ids;
+        QString folder;
+        int at = 0;
+        std::shared_ptr<std::atomic_bool> cancel;
+    };
+    std::optional<Plan> m_plan;
+
+    // Downloads for a restore or for missing files, by instance or archive id.
+    QHash<QString, shared_qobject_ptr<NetJob>> m_fetches;
+    QSet<QString> m_stoppedFetches;
+    QHash<QString, QList<PortalSettings::ElsewhereFile>> m_missing;
+    QTimer m_missingTimer;
+    bool m_lookingForMissing = false;
+
+    QVariantList m_ways;
+    QVariantMap m_drive;
+    bool m_wantsRoom = false;
+    bool m_measuringStale = false;
+
+    QVariantList m_backupList;
+    bool m_backupsKnown = false;
+    struct BinnedBackup {
+        QString path;
+        QString where;
+    };
+    QList<BinnedBackup> m_binnedBackups;
+    double m_binned = 0;
 };
 
 }  // namespace Portal
