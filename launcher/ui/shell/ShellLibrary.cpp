@@ -1189,16 +1189,23 @@ void Library::openFolder(QObject* object)
 
 void Library::create(const QVariantMap& spec)
 {
+    // What is said about one that did not start would reach whoever waits for the one under way.
+    const bool busy = m_creating;
+    if (const QString why = begin(spec); !why.isEmpty() && !busy)
+        emit createFailed(why);
+}
+
+QString Library::begin(const QVariantMap& spec)
+{
     if (m_creating)
-        return;
+        return tr("Another instance is being created. Try again when it is done.");
 
     const QString from = spec.value("from").toString();
     // A name is one line, and one of only spaces is no name.
     QString name = spec.value("name").toString().simplified();
     // A pack brings its own name; everything else needs one.
     if (name.isEmpty() && from != QLatin1String("file")) {
-        emit createFailed(tr("The instance needs a name."));
-        return;
+        return tr("The instance needs a name.");
     }
 
     InstanceTask* task = nullptr;
@@ -1207,12 +1214,10 @@ void Library::create(const QVariantMap& spec)
     if (from == QLatin1String("instance")) {
         InstanceItem* source = m_byId.value(spec.value("sourceId").toString());
         if (!source || !source->instance()) {
-            emit createFailed(tr("The instance to copy is no longer in the library."));
-            return;
+            return tr("The instance to copy is no longer in the library.");
         }
         if (source->running() || source->launching()) {
-            emit createFailed(tr("%1 is running. Stop it before copying it.").arg(source->name()));
-            return;
+            return tr("%1 is running. Stop it before copying it.").arg(source->name());
         }
         InstanceCopyPrefs prefs;
         prefs.copySaves = spec.value("copyWorlds", true).toBool();
@@ -1240,13 +1245,11 @@ void Library::create(const QVariantMap& spec)
         } else if (!file.isEmpty() && QFileInfo::exists(file)) {
             source = QUrl::fromLocalFile(file);
         } else {
-            emit createFailed(file.contains(QStringLiteral("://")) ? tr("That link is not a pack Portal can create an instance from.") : tr("The file could not be found."));
-            return;
+            return file.contains(QStringLiteral("://")) ? tr("That link is not a pack Portal can create an instance from.") : tr("The file could not be found.");
         }
         // Only one install at a time can have its questions answered in the window.
         if (Discovery::Prompts::active()) {
-            emit createFailed(tr("Another pack is being installed. Try again when it is done."));
-            return;
+            return tr("Another pack is being installed. Try again when it is done.");
         }
         // Without a name of its own it is called what the file is called.
         if (name.isEmpty())
@@ -1260,8 +1263,7 @@ void Library::create(const QVariantMap& spec)
         const Meta::VersionList::Ptr games = index->get(QStringLiteral("net.minecraft"));
         // getVersion() would invent an empty entry for a version nobody has heard of.
         if (!games->hasVersion(mcId)) {
-            emit createFailed(tr("Minecraft %1 is not in the version list. Wait for the list to load and try again.").arg(mcId));
-            return;
+            return tr("Minecraft %1 is not in the version list. Wait for the list to load and try again.").arg(mcId);
         }
         const BaseVersion::Ptr game = games->getVersion(mcId);
 
@@ -1272,9 +1274,7 @@ void Library::create(const QVariantMap& spec)
             const Meta::VersionList::Ptr loaders = index->get(loaderUid);
             const QString loaderVersion = spec.value("loaderVersion").toString();
             if (!loaders->hasVersion(loaderVersion)) {
-                emit createFailed(tr("%1 %2 is not in the version list. Wait for the list to load and try again.")
-                                      .arg(spec.value("loader").toString(), loaderVersion));
-                return;
+                return tr("%1 %2 is not in the version list. Wait for the list to load and try again.").arg(spec.value("loader").toString(), loaderVersion);
             }
             task = new VanillaCreationTask(game, loaderUid, loaders->getVersion(loaderVersion));
         }
@@ -1361,13 +1361,11 @@ void Library::create(const QVariantMap& spec)
                                                                 : tr("Creating %1").arg(name);
         QPointer<Library> self(this);
         Activity::Hooks hooks;
-        hooks.retry = [self, spec] {
-            if (self)
-                self->create(spec);
-        };
+        hooks.again = [self, spec] { return self ? self->begin(spec) : QString(); };
         activity->track(staged, from == QLatin1String("file") ? QStringLiteral("pack") : QStringLiteral("create"), title, {}, std::move(hooks));
     }
     staged->start();
+    return {};
 }
 
 // What the dialog's advanced part asked for that only an instance that exists can take.

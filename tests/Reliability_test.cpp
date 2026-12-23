@@ -12,6 +12,7 @@
 #include "SetAside.h"
 #include "portalsettings/InstanceArchive.h"
 #include "settings/INIFile.h"
+#include "ui/shell/ActivityLedger.h"
 #include "ui/shell/InstanceWorlds.h"
 
 class ReliabilityTest : public QObject {
@@ -140,6 +141,33 @@ class ReliabilityTest : public QObject {
         QVERIFY2(!said.contains(QStringLiteral("C:/")), qPrintable(said));
         QVERIFY2(said.contains(QStringLiteral("New World")), qPrintable(said));
         QVERIFY2(said.contains(QStringLiteral("Access is denied")), qPrintable(said));
+    }
+
+    // "Try again" while another pack is being installed: what failed stays in the list and says why it cannot start yet.
+    void aRetryThatCannotStartKeepsItsEntry()
+    {
+        Portal::Activity list;
+        QString refused = QStringLiteral("Another pack is being installed.");
+        int started = 0;
+        Portal::Activity::Hooks hooks;
+        hooks.again = [&refused, &started] {
+            if (refused.isEmpty())
+                started++;
+            return refused;
+        };
+        const QString id = list.add(QStringLiteral("pack"), QStringLiteral("Importing Moss"), {}, hooks);
+        list.fail(id, QStringLiteral("The connection was lost."));
+        QVERIFY(list.data(list.index(0), Portal::Activity::CanRetryRole).toBool());
+
+        list.retry(id);
+        QCOMPARE(list.count(), 1);
+        QCOMPARE(list.failed(), 1);
+        QCOMPARE(list.data(list.index(0), Portal::Activity::DetailRole).toString(), refused);
+
+        refused.clear();
+        list.retry(id);
+        QCOMPARE(started, 1);
+        QCOMPARE(list.count(), 0);
     }
 };
 

@@ -61,7 +61,7 @@ QVariant Activity::data(const QModelIndex& index, int role) const
         case CanCancelRole:
             return isBusy(job.state) && static_cast<bool>(job.hooks.cancel);
         case CanRetryRole:
-            return job.state == QLatin1String("failed") && static_cast<bool>(job.hooks.retry);
+            return job.state == QLatin1String("failed") && (job.hooks.retry || job.hooks.again);
         case CanOpenRole:
             return job.state == QLatin1String("done") && !job.instanceId.isEmpty();
         case InstanceIdRole:
@@ -265,7 +265,17 @@ void Activity::cancel(const QString& id)
 void Activity::retry(const QString& id)
 {
     const int row = rowOf(id);
-    if (row < 0 || m_jobs.at(row).state != QLatin1String("failed") || !m_jobs.at(row).hooks.retry)
+    if (row < 0 || m_jobs.at(row).state != QLatin1String("failed"))
+        return;
+    if (const std::function<QString()> again = m_jobs.at(row).hooks.again) {
+        // It stays, with the reason, when nothing took its place: it is all there is to try again with.
+        if (const QString why = again(); why.isEmpty())
+            drop(id);
+        else
+            fail(id, why);
+        return;
+    }
+    if (!m_jobs.at(row).hooks.retry)
         return;
     const std::function<void()> hook = m_jobs.at(row).hooks.retry;
     // A retry that starts a job of its own shows up as that one.

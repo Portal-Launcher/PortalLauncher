@@ -252,6 +252,8 @@ class Library : public ItemSource {
     void announce();
     // How long to wait before the next announcement, at least `least` ms.
     int breather(int least) const;
+    // Starts what create() was asked for. Says why when it cannot, or nothing once it is under way.
+    QString begin(const QVariantMap& spec);
     void finishCreating();
     void applyAfterCreate(InstanceItem* item);
     InstanceItem* cast(QObject* object) const;
