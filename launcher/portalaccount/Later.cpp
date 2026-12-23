@@ -18,6 +18,9 @@ namespace PortalAccount {
 namespace {
 
 const QString kSentNote = QStringLiteral("later:sent");
+// When a round is due because a game ended, and when the last few games did.
+const QString kGameNote = QStringLiteral("later:game");
+const QString kGamesNote = QStringLiteral("later:games");
 
 bool nothing(const QJsonValue& value)
 {
@@ -101,6 +104,39 @@ void Later::hearPace(const QJsonObject& pace)
     }
 }
 
+void Later::gameEnded(const QString& account, bool crashed)
+{
+    if (account.isEmpty())
+        return;
+    const qint64 now = m_now();
+    QJsonArray games;
+    for (const auto& value : m_account->box().note(account, kGamesNote).toArray()) {
+        const auto at = static_cast<qint64>(value.toDouble());
+        if (at > now - kManyWithin && at <= now)
+            games.append(value);
+    }
+    games.append(static_cast<double>(now));
+    while (games.size() > kManyGames)
+        games.removeFirst();
+    m_account->box().setNote(account, kGamesNote, games);
+    if (games.size() < kManyGames) {
+        qint64 due = now + (crashed ? 0 : kAfterGame);
+        // A crash hurries the game before it along, and a game does not put off the crash before it. The round that is
+        // out does not have this one in it any more.
+        const auto before = static_cast<qint64>(m_account->box().note(account, kGameNote).toDouble());
+        if (before > 0 && !m_sending)
+            due = std::min(due, before);
+        m_account->box().setNote(account, kGameNote, static_cast<double>(due));
+    }
+    nudge();
+}
+
+void Later::reading(bool on)
+{
+    m_reading = std::max(0, m_reading + (on ? 1 : -1));
+    nudge();
+}
+
 bool Later::waiting(const QString& account) const
 {
     return std::any_of(m_sections.cbegin(), m_sections.cend(), [&](const Section& section) { return !nothing(section.take(account)); });
@@ -123,6 +159,12 @@ qint64 Later::nextAt(const QString& account) const
         if (last > 0 && last <= now)
             at = std::max(at, last + (busy ? kEverySlow : kEvery));
     }
+    // A game ended: sooner than that, once what it left behind is read. Not while the service is busy.
+    if (!busy && m_reading == 0) {
+        // (one that seems further off than it can be was noted before the PC's clock was set back)
+        if (const auto due = static_cast<qint64>(m_account->box().note(account, kGameNote).toDouble()); due > 0)
+            at = std::min(at, std::clamp(due, now, now + kAfterGame));
+    }
     if (m_failedAt > 0)
         at = std::max(at, m_failedAt + kAfterFailure);
     return at;
@@ -136,10 +178,11 @@ void Later::plan(qint64 at)
         return;
     }
     const qint64 now = m_now();
-    // A round that is due now waits a little all the same, a different little on every PC: a service that was
-    // updated sees every launcher come back at once, and their rounds should not.
+    // Every round waits a little longer than planned, a different little on every PC: a service that was updated sees
+    // every launcher come back at once, and one that held them names all of them the same moment. Their rounds should
+    // not come together.
     const qint64 spread = m_spreadTo > m_spreadFrom ? QRandomGenerator::global()->bounded(m_spreadFrom, m_spreadTo + 1) : m_spreadFrom;
-    const qint64 wait = std::max<qint64>(at - now, spread);
+    const qint64 wait = std::max<qint64>(at - now, 0) + spread;
     // A timer counts in int milliseconds: a plan days ahead is made again when the day comes, or at the next nudge.
     m_timer.start(static_cast<int>(std::min<qint64>(wait, 24LL * 60 * 60 * 1000)));
 }
@@ -186,7 +229,8 @@ void Later::sendNow()
     body.insert(QStringLiteral("clock"), static_cast<double>(QDateTime::currentMSecsSinceEpoch()));
     m_sending = true;
     m_timer.stop();
-    m_account->call(this, "POST", QStringLiteral("/me/later"), body, [this, account, body, more](const Reply& reply) {
+    const QJsonValue game = m_account->box().note(account, kGameNote);
+    m_account->call(this, "POST", QStringLiteral("/me/later"), body, [this, account, body, more, game](const Reply& reply) {
         m_sending = false;
         // Not reached, or the service could not take it now (too much at once included): everything stays, and goes
         // with a later round.
@@ -207,6 +251,9 @@ void Later::sendNow()
             return;
         }
         m_failedAt = 0;
+        // The games up to this round were in it. One that ended while it was out has its own time.
+        if (m_account->box().note(account, kGameNote) == game)
+            m_account->box().setNote(account, kGameNote, QJsonValue());
         // Taken, or refused as a whole for good (a bad request): each section hears which, so the refused do not
         // come back with every round.
         const QJsonObject refused{ { QStringLiteral("error"), reply.error.isEmpty() ? QStringLiteral("refused") : reply.error },
