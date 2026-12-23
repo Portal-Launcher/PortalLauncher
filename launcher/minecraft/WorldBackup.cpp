@@ -21,6 +21,7 @@
 #include "archive/ArchiveWriter.h"
 #include "archive/Staging.h"
 #include "archive/Unpack.h"
+#include "worldspace/PackTighter.h"
 
 namespace WorldBackup {
 
@@ -169,8 +170,21 @@ bool zipWorld(const QString& worldDir, const QString& zipPath, QString* error, c
             return false;
         }
     }
-    if (QFile finished(tempPath); !begun.isValid() || !finished.open(QIODevice::ReadWrite) || !finished.setFileTime(begun, QFileDevice::FileModificationTime))
-        qWarning() << "The backup" << zipPath << "is dated by its end";
+    {
+        QFile finished(tempPath);
+        const bool opened = finished.open(QIODevice::ReadWrite);
+        if (!opened || !begun.isValid() || !finished.setFileTime(begun, QFileDevice::FileModificationTime))
+            qWarning() << "The backup" << zipPath << "is dated by its end";
+        // The world may be deleted or replaced as soon as this is there, and a zip that is only on its way to the disk can
+        // be empty after a power cut.
+        if (!opened || !WorldSpace::toDisk(finished)) {
+            if (error)
+                *error = QObject::tr("Could not finish writing %1").arg(tempPath);
+            finished.close();
+            QFile::remove(tempPath);
+            return false;
+        }
+    }
     if (const QString why = last ? last() : QString(); !why.isEmpty()) {
         if (error)
             *error = why;
@@ -184,6 +198,9 @@ bool zipWorld(const QString& worldDir, const QString& zipPath, QString* error, c
         QFile::remove(tempPath);
         return false;
     }
+    // And its name with it, since the world can lie on another drive.
+    if (QFile named(zipPath); !named.open(QIODevice::ReadWrite) || !WorldSpace::toDisk(named))
+        qWarning() << "The name of the backup" << zipPath << "may not be on the disk yet";
     return true;
 }
 
@@ -399,6 +416,14 @@ bool restoreBackup(const QString& instanceRoot, const QString& worldsDir, const 
         staying.removeIf(isAutomatic);
         if (!isHeld(staying, now) && !backupOneWorld(instanceRoot, worldDir, KeepAll, error, QStringLiteral("restore")))
             return false;
+    }
+    // What is only on its way to the disk can be empty after a power cut, and the world it replaces would be gone.
+    for (const auto& [file, within] : filesOf(QDir(work.fresh()).filePath(from))) {
+        QFile made(file.absoluteFilePath());
+        if (!made.open(QIODevice::ReadWrite) || !WorldSpace::toDisk(made)) {
+            qWarning() << "Could not write" << within << "of the backup" << zipPath << "to the disk:" << made.errorString();
+            return failed(QObject::tr("The backup could not be restored."));
+        }
     }
     // A big world took minutes until here. A game that has opened it since goes on writing into the folder that would be
     // taken away, and what was played would go with it.

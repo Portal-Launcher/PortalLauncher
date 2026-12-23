@@ -7,6 +7,8 @@
 #include <atomic>
 #include <functional>
 
+class QFile;
+
 // Closes the gaps in region files. Minecraft puts a chunk that has grown at the end and leaves a hole where it was, and
 // never makes a file smaller. The chunks themselves stay byte for byte what they were: they only move together.
 namespace WorldSpace {
@@ -31,6 +33,9 @@ class WorldHold {
     int m_file = -1;
 #endif
 };
+
+// Everything written to a file that is open for writing is on the disk when this comes back, and not only on its way there.
+bool toDisk(QFile& file);
 
 // Less than this is not worth writing a file anew.
 constexpr qint64 WORTH_PACKING = 64LL * 1024;

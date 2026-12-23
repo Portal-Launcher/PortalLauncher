@@ -46,22 +46,6 @@ QString keyOf(const QString& world)
     return real.isEmpty() ? QDir::cleanPath(world) : real;
 }
 
-bool toDisk(QFile& file)
-{
-    if (!file.flush())
-        return false;
-#ifdef Q_OS_WIN
-    return FlushFileBuffers(reinterpret_cast<HANDLE>(_get_osfhandle(file.handle()))) != 0;
-#else
-#ifdef F_FULLFSYNC
-    // On a Mac fsync only hands it to the drive, which may still write the new name before the bytes.
-    if (::fcntl(file.handle(), F_FULLFSYNC) != -1)
-        return true;
-#endif
-    return ::fsync(file.handle()) == 0;
-#endif
-}
-
 struct Piece {
     int index = 0;
     RegionHead::Slot slot;
@@ -127,6 +111,22 @@ bool changesNamesInOneStep(const QString& path)
 {
     static const QSet<QByteArray> known{ "ntfs", "ntfs3", "refs", "ext3", "ext4", "btrfs", "xfs", "zfs", "f2fs", "bcachefs", "apfs", "hfs" };
     return known.contains(QStorageInfo(path).fileSystemType().toLower());
+}
+
+bool toDisk(QFile& file)
+{
+    if (!file.flush())
+        return false;
+#ifdef Q_OS_WIN
+    return FlushFileBuffers(reinterpret_cast<HANDLE>(_get_osfhandle(file.handle()))) != 0;
+#else
+#ifdef F_FULLFSYNC
+    // On a Mac fsync only hands it to the drive, which may still write the new name before the bytes.
+    if (::fcntl(file.handle(), F_FULLFSYNC) != -1)
+        return true;
+#endif
+    return ::fsync(file.handle()) == 0;
+#endif
 }
 
 bool heldByPortal(const QString& world)
