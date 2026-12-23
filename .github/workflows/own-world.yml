@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       games:
-        description: Real games to play, as loader version; empty for the usual ones
+        description: Real games to play, as "loader version" or "loader version none" for one without the helpers; empty for the usual ones
         type: string
         default: ''
   push:
@@ -92,8 +92,9 @@ jobs:
         env:
           GAME: ${{ matrix.game }}
         run: |
+          read -r loader version helpers <<< "$GAME"
           xvfb-run -a -s "-screen 0 1280x720x24 +extension RANDR" bash -c 'openbox & sleep 1; exec "$@"' play \
-            python3 tools/platform/own_world.py --loader "${GAME% *}" --version "${GAME#* }" --with both --jars "$RUNNER_TEMP/jars" \
+            python3 tools/platform/own_world.py --loader "$loader" --version "$version" --with "${helpers:-both}" --jars "$RUNNER_TEMP/jars" \
             --javas "8=$JAVA_HOME_8_X64/bin/java,17=$JAVA_HOME_17_X64/bin/java,21=$JAVA_HOME_21_X64/bin/java,25=$JAVA_HOME_25_X64/bin/java" --work "$RUNNER_TEMP/w"
       - uses: actions/upload-artifact@v7.0.2
         if: always()
