@@ -196,13 +196,29 @@ Item {
         menu.popup(item, x, y)
     }
 
+    // Where the keyboard goes on from once these are gone: the next card after the one it is on, else the one before.
+    function neighbourOf(going) {
+        const at = lib.flatIndexOf(page.selected)
+        if (at < 0)
+            return null
+        for (let i = at + 1; i < lib.matchCount; i++) {
+            if (going.indexOf(lib.flatAt(i)) < 0)
+                return lib.flatAt(i)
+        }
+        for (let i = at - 1; i >= 0; i--) {
+            if (going.indexOf(lib.flatAt(i)) < 0)
+                return lib.flatAt(i)
+        }
+        return null
+    }
+
     // To the recycle bin; the toast that follows can undo it. When the bin will not
     // take it the shell asks before anything is deleted for good.
     function removeInstance(instance) {
         if (!instance)
             return
         if (page.selected === instance && !instance.running && !instance.launching)
-            page.selected = null
+            page.selected = neighbourOf([instance])
         menu.remove(instance)
     }
 
@@ -216,7 +232,7 @@ Item {
             return
         }
         if (page.selected !== null && going.indexOf(page.selected) >= 0)
-            page.selected = null
+            page.selected = neighbourOf(going)
         lib.clearSelection()
         Library.removeMany(going)
     }
@@ -791,6 +807,9 @@ Item {
             else
                 page.openInstance(page.target)
         } else if (event.key === Qt.Key_Delete && (page.target || lib.selectedCount > 0)) {
+            // Held down it would take one card after the other.
+            if (event.isAutoRepeat)
+                return
             if (lib.selectedCount > 1)
                 page.removeMany(lib.selectedItems())
             else
