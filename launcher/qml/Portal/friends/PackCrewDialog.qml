@@ -33,7 +33,8 @@ Dialog {
 
     signal navigate(string page, var args)
 
-    readonly property var pack: share.length > 0 && Crew.revision >= 0 ? Crew.of(share) : ({ waiting: [], history: [], tests: [], people: [], clashes: [], already: [], owner: {} })
+    // Library.revision: a test that was left, or brought back with Undo, is an instance that went or came.
+    readonly property var pack: share.length > 0 && Crew.revision >= 0 && Library.revision >= 0 ? Crew.of(share) : ({ waiting: [], history: [], tests: [], people: [], clashes: [], already: [], owner: {} })
     readonly property var shared: share.length > 0 ? Sharing.byId(share) : null
     readonly property string instanceId: shared ? shared.instanceId : ""
     readonly property bool owner: pack.mine === true
