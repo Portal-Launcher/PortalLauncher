@@ -312,15 +312,25 @@ void RuntimePrepare::prepareAgent()
     const auto& sw = m_runtime->switches();
     const Runtime::AgentJar::State state = m_agentCheck.result();
     const bool shipped = state == Runtime::AgentJar::State::Shipped;
+    const int java = m_parent->instance()->getJavaVersion().major();
+    const bool fits = RuntimeLaunch::javaTakesAgent(java);
     const bool worlds = PortalAccount::Worlds::wanted();
     if (worlds)
-        PortalAccount::Worlds::get()->setCanOpen(shipped);
+        PortalAccount::Worlds::get()->setCanOpen(shipped && fits);
     if (!shipped) {
         say(QStringLiteral("Portal Runtime: the agent (portal-agent.jar) %1, so the game starts without it: there is no launch timeline%2%3. "
                            "Installing Portal again brings it back.")
                 .arg(state == Runtime::AgentJar::State::Missing ? QStringLiteral("could not be found")
                                                                 : QStringLiteral("is not the one this Portal came with"),
                      m_runtime->warm() ? QStringLiteral(", the game cannot be held") : QString(),
+                     worlds ? QStringLiteral(", and friends cannot be let into its worlds") : QString()),
+            MessageLevel::Warning);
+        return;
+    }
+    if (!fits) {
+        say(QStringLiteral("Portal Runtime: the agent needs Java 8 or newer and this game runs on Java %1, so it starts without it: there is "
+                           "no launch timeline%2%3.")
+                .arg(QString::number(java), m_runtime->warm() ? QStringLiteral(", the game cannot be held") : QString(),
                      worlds ? QStringLiteral(", and friends cannot be let into its worlds") : QString()),
             MessageLevel::Warning);
         return;
