@@ -133,6 +133,7 @@ class UpdatesBackend : public QObject {
         ::Updates::Build build;
         QString title;
         QString slug;
+        QString type;
         QString folder;
         QString indexDir;
         QString fileName;  // the one there now, without .disabled

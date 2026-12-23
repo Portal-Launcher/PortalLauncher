@@ -93,6 +93,24 @@ QStringList loadersThatRun(const QString& loader, const QString& mcVersion)
     return out;
 }
 
+QString filePage(const Build& build, const QString& type, const QString& folder, const QString& slug)
+{
+    const QString kind = type.isEmpty() ? folder.section(QLatin1Char('/'), -1, -1, QString::SectionSkipEmpty) : type;
+    const bool resources = kind.startsWith(QLatin1String("resourcepack"));
+    const bool shaders = kind.startsWith(QLatin1String("shader"));
+    const bool data = kind.startsWith(QLatin1String("datapack"));
+    const QString id = Discovery::rawIdOfKey(build.key);
+    const bool named = !slug.isEmpty() && slug != build.key;
+    if (build.site == QLatin1String("curseforge")) {
+        if (!named)
+            return QStringLiteral("https://www.curseforge.com/projects/%1").arg(id);
+        const QString section = resources ? QStringLiteral("texture-packs") : shaders ? QStringLiteral("shaders") : data ? QStringLiteral("data-packs") : QStringLiteral("mc-mods");
+        return QStringLiteral("https://www.curseforge.com/minecraft/%1/%2/files/%3").arg(section, slug, build.id);
+    }
+    const QString section = resources ? QStringLiteral("resourcepack") : shaders ? QStringLiteral("shader") : data ? QStringLiteral("datapack") : QStringLiteral("mod");
+    return QStringLiteral("https://modrinth.com/%1/%2/version/%3").arg(section, named ? slug : id, build.id);
+}
+
 QString flameVersionNumber(const QString& displayName, const QStringList& gameVersions)
 {
     // CurseForge files are often named the way their jar is: "create-forge-1.20.1-0.5.1.j".

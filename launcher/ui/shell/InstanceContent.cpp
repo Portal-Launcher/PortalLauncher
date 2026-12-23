@@ -2328,6 +2328,7 @@ void InstanceContent::pinTo(QObject* object, const QString& version)
     pick.build = *wanted;
     pick.title = name;
     pick.slug = m_versions->slug;
+    pick.type = item->kind();
     pick.folder = model->dir().absolutePath();
     pick.indexDir = model->indexDir().absolutePath();
     pick.fileName = item->fileName();

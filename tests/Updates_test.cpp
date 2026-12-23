@@ -301,6 +301,24 @@ class UpdatesTest : public QObject {
         QVERIFY(blocked.listed());
     }
 
+    void aBrowserOnlyFilesPageIsTheOneItsKindHas()
+    {
+        const Build flame = flameBuild(QJsonObject{ { "id", 9 }, { "modId", 4 }, { "displayName", "s.zip" }, { "fileName", "s.zip" }, { "downloadUrl", QJsonValue() } });
+        const QString site = QStringLiteral("https://www.curseforge.com/minecraft/");
+        QCOMPARE(filePage(flame, "mod", {}, "jei"), site + "mc-mods/jei/files/9");
+        QCOMPARE(filePage(flame, "resourcepack", {}, "faithful-32x"), site + "texture-packs/faithful-32x/files/9");
+        // The updates call a shader one thing and the instance's page another.
+        QCOMPARE(filePage(flame, "shader", {}, "bsl"), site + "shaders/bsl/files/9");
+        QCOMPARE(filePage(flame, "shaderpack", {}, "bsl"), site + "shaders/bsl/files/9");
+        QCOMPARE(filePage(flame, "datapack", {}, "terralith"), site + "data-packs/terralith/files/9");
+        // A run from before the kind was written down has the folder to tell it by.
+        QCOMPARE(filePage(flame, {}, "C:/x/minecraft/shaderpacks", "bsl"), site + "shaders/bsl/files/9");
+        QCOMPARE(filePage(flame, {}, "C:/x/minecraft/mods", "jei"), site + "mc-mods/jei/files/9");
+        // A library nobody has named yet: its number leads there too.
+        QCOMPARE(filePage(flame, "mod", {}, "cf:4"), QStringLiteral("https://www.curseforge.com/projects/4"));
+        QCOMPARE(filePage(modrinthBuild(modrinthVersion("AANobbMI", "v1", "1", "h")), "mod", {}, {}), QStringLiteral("https://modrinth.com/mod/AANobbMI/version/v1"));
+    }
+
     void theCacheRoundTripsAndKnowsWhenFilesChanged()
     {
         QList<Have> haves{ have(QStringLiteral("sodium"), QStringLiteral("a1"), QStringLiteral("0.6.0"), QStringLiteral("aaa")) };

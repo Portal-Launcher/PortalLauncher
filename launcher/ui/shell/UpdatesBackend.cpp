@@ -1361,6 +1361,7 @@ QObject* UpdatesBackend::start(const QString& instanceId, const QStringList& key
         step.toVersion = said.to;
         step.install = { { "site", offer->to.site },
                          { "raw", offer->to.raw },
+                         { "type", offer->have.type },
                          { "slug", offer->have.slug },
                          { "name", offer->have.title },
                          { "addonId", Discovery::rawIdOfKey(offer->have.key) },
@@ -1450,6 +1451,7 @@ void UpdatesBackend::changeTo(const QString& instanceId, const HandPick& pick, s
     step.toVersion = said.to;
     step.install = { { "site", pick.build.site },
                      { "raw", pick.build.raw },
+                     { "type", pick.type },
                      { "slug", pick.slug },
                      { "name", pick.title },
                      { "addonId", Discovery::rawIdOfKey(pick.key) },
@@ -1518,6 +1520,7 @@ void UpdatesBackend::bringAlong(const QString& instanceId, const QJsonArray& tak
         step.toVersion = said.to;
         step.install = { { "site", one.value(QStringLiteral("site")) },
                          { "raw", one.value(QStringLiteral("raw")) },
+                         { "type", QStringLiteral("mod") },
                          { "slug", one.value(QStringLiteral("slug")) },
                          { "name", step.title },
                          { "addonId", Discovery::rawIdOfKey(step.key) },

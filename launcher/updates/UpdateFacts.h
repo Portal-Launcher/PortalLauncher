@@ -80,6 +80,10 @@ QString flameVersionNumber(const QString& displayName, const QStringList& gameVe
 // for Minecraft 1.20.1, which was still Forge under another name then. Empty for an instance with none.
 QStringList loadersThatRun(const QString& loader, const QString& mcVersion);
 
+// Where a person gets a build's file by hand. `type` is what kind of content it is, or empty with `folder` the folder it
+// lies in, for a run written down before the kind was. Without a `slug` it is the project's own page.
+QString filePage(const Build& build, const QString& type, const QString& folder, const QString& slug);
+
 // The release channels a person accepts, from the launcher's ModUpdateReleaseTypes
 // setting (a JSON list; empty means every kind).
 QStringList channelsFrom(const QString& setting);

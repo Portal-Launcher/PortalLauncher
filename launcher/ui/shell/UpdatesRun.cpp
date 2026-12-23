@@ -200,11 +200,7 @@ QString UpdateRun::urlOf(int at) const
 QString UpdateRun::pageOf(int at) const
 {
     const Updates::SwapStep& step = m_journal.steps.at(at);
-    const Updates::Build build = buildOf(step);
-    const QString slug = step.install.value(QStringLiteral("slug")).toString();
-    if (build.site == QLatin1String("curseforge"))
-        return QStringLiteral("https://www.curseforge.com/minecraft/mc-mods/%1/files/%2").arg(slug, build.id);
-    return QStringLiteral("https://modrinth.com/mod/%1/version/%2").arg(slug, build.id);
+    return Updates::filePage(buildOf(step), step.install.value(QStringLiteral("type")).toString(), step.folder, step.install.value(QStringLiteral("slug")).toString());
 }
 
 void UpdateRun::addStep(const Updates::SwapStep& step)
