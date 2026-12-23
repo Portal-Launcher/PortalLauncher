@@ -55748,6 +55748,10 @@ Are you sure?</source>
         <translation>Pequeños conjuntos que van juntos, cada uno reunido a mano.</translation>
     </message>
     <message>
+        <source>From the last eight weeks</source>
+        <translation>De las últimas ocho semanas</translation>
+    </message>
+    <message>
         <source>New releases show up on Discover&apos;s front page and in your notifications. Only you can see who is here.</source>
         <translation>Las novedades aparecen en la portada de Descubrir y en tus notificaciones. Solo tú puedes ver quién está aquí.</translation>
     </message>
@@ -55816,6 +55820,14 @@ Are you sure?</source>
         <translation>Portada</translation>
     </message>
     <message>
+        <source>This week</source>
+        <translation type="unfinished">Esta semana</translation>
+    </message>
+    <message>
+        <source>Earlier weeks</source>
+        <translation>Semanas anteriores</translation>
+    </message>
+    <message>
         <source>Best known</source>
         <translation>Más conocidos</translation>
     </message>
@@ -55850,6 +55862,10 @@ Are you sure?</source>
     <message>
         <source>You follow nobody yet</source>
         <translation>Aún no sigues a nadie</translation>
+    </message>
+    <message>
+        <source>Nothing from earlier weeks yet</source>
+        <translation>Todavía no hay nada de semanas anteriores</translation>
     </message>
     <message>
         <source>Nothing published yet</source>

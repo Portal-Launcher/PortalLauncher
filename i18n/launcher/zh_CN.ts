@@ -55335,6 +55335,10 @@ Are you sure?</source>
         <translation>搭配得当的小合集，每一个都由人工挑选。</translation>
     </message>
     <message>
+        <source>From the last eight weeks</source>
+        <translation>最近八周的合集</translation>
+    </message>
+    <message>
         <source>New releases show up on Discover&apos;s front page and in your notifications. Only you can see who is here.</source>
         <translation>新发布会显示在“发现”的首页和你的通知中。只有你能看到这里有谁。</translation>
     </message>
@@ -55403,6 +55407,14 @@ Are you sure?</source>
         <translation>发现首页</translation>
     </message>
     <message>
+        <source>This week</source>
+        <translation type="unfinished">本周</translation>
+    </message>
+    <message>
+        <source>Earlier weeks</source>
+        <translation>往期</translation>
+    </message>
+    <message>
         <source>Best known</source>
         <translation>最知名</translation>
     </message>
@@ -55437,6 +55449,10 @@ Are you sure?</source>
     <message>
         <source>You follow nobody yet</source>
         <translation>你还没有关注任何人</translation>
+    </message>
+    <message>
+        <source>Nothing from earlier weeks yet</source>
+        <translation>还没有往期合集</translation>
     </message>
     <message>
         <source>Nothing published yet</source>

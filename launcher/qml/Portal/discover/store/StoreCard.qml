@@ -50,6 +50,7 @@ StoreItem {
             card: card.state_
             hot: card.hot
             inset: 10
+            anywhere: card.noted
         }
         StoreAction {
             id: action

@@ -95,13 +95,16 @@ class StorefrontBackend : public QObject {
     void resolve(QObject* context, const QHash<QString, QStringList>& keys, const std::function<void(const QHash<QString, QVariantMap>&)>& done, const std::shared_ptr<bool>& missed = {});
 
     // What somebody has published: { state, items }, each like one of a "collections" section. Asked for the first time it
-    // is read. An entry has only the first of what is in it, and `count` for all.
+    // is read. An entry has only the first of what is in it, `rest` for the keys of the others, and `count` for all.
     Q_INVOKABLE QVariantMap collectionsOf(const QString& person, const QString& name);
+    // What Discover had in the last weeks of this kind and does not have now, in the same form.
+    Q_INVOKABLE QVariantMap earlierCollections(const QString& type);
     // One collection by its ID, whether or not this week has it: { state, items } with that one. `state` is "loading",
     // "ready", "gone", "offline" or "failed".
     Q_INVOKABLE QVariantMap collection(const QString& id);
     // Asks again at once for one that could not be had.
     Q_INVOKABLE void retryCollection(const QString& id);
+    Q_INVOKABLE void retryEarlier(const QString& type);
 
     // Says that something is wrong with a collection. `why` is rude, sexual, spam, pretending or other.
     Q_INVOKABLE void reportCollection(const QString& id, const QString& why);
@@ -175,6 +178,7 @@ class StorefrontBackend : public QObject {
     int m_collected = 0;
     QHash<QString, Asked> m_madeBy;
     QHash<QString, Asked> m_opened;
+    QHash<QString, Asked> m_earlier;
     QString m_type;
     QString m_problem;
     QHash<QString, Page> m_pages;

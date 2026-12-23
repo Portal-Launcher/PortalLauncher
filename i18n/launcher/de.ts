@@ -55748,6 +55748,10 @@ Bist du dir sicher?</translation>
         <translation>Kleine Sammlungen, die zusammengehören, jede von Hand zusammengestellt.</translation>
     </message>
     <message>
+        <source>From the last eight weeks</source>
+        <translation>Aus den letzten acht Wochen</translation>
+    </message>
+    <message>
         <source>New releases show up on Discover&apos;s front page and in your notifications. Only you can see who is here.</source>
         <translation>Neue Veröffentlichungen erscheinen auf der Titelseite von „Entdecken“ und in deinen Benachrichtigungen. Nur du siehst, wer hier steht.</translation>
     </message>
@@ -55816,6 +55820,14 @@ Bist du dir sicher?</translation>
         <translation>Titelseite</translation>
     </message>
     <message>
+        <source>This week</source>
+        <translation type="unfinished">Diese Woche</translation>
+    </message>
+    <message>
+        <source>Earlier weeks</source>
+        <translation>Frühere Wochen</translation>
+    </message>
+    <message>
         <source>Best known</source>
         <translation>Am bekanntesten</translation>
     </message>
@@ -55850,6 +55862,10 @@ Bist du dir sicher?</translation>
     <message>
         <source>You follow nobody yet</source>
         <translation>Du folgst noch niemandem</translation>
+    </message>
+    <message>
+        <source>Nothing from earlier weeks yet</source>
+        <translation>Noch nichts aus früheren Wochen</translation>
     </message>
     <message>
         <source>Nothing published yet</source>

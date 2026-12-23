@@ -56160,6 +56160,10 @@ Are you sure?</source>
         <translation>Небольшие наборы из того, что подходит друг другу. Каждый собран вручную.</translation>
     </message>
     <message>
+        <source>From the last eight weeks</source>
+        <translation>За последние восемь недель</translation>
+    </message>
+    <message>
         <source>New releases show up on Discover&apos;s front page and in your notifications. Only you can see who is here.</source>
         <translation>Новинки появляются на витрине каталога и в уведомлениях. Кто здесь, видите только вы.</translation>
     </message>
@@ -56228,6 +56232,14 @@ Are you sure?</source>
         <translation>Витрина</translation>
     </message>
     <message>
+        <source>This week</source>
+        <translation type="unfinished">На этой неделе</translation>
+    </message>
+    <message>
+        <source>Earlier weeks</source>
+        <translation>Прошлые недели</translation>
+    </message>
+    <message>
         <source>Best known</source>
         <translation>Самые известные</translation>
     </message>
@@ -56262,6 +56274,10 @@ Are you sure?</source>
     <message>
         <source>You follow nobody yet</source>
         <translation>Вы пока ни на кого не подписаны</translation>
+    </message>
+    <message>
+        <source>Nothing from earlier weeks yet</source>
+        <translation>Пока ничего за прошлые недели</translation>
     </message>
     <message>
         <source>Nothing published yet</source>
