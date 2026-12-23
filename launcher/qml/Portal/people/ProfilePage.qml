@@ -500,24 +500,27 @@ FocusScope {
                     onCopyRequested: text => player.copy(text)
                 }
 
-                // What the two of you have together, before anything they have alone.
-                Label {
-                    objectName: "personBetween"
-                    visible: page.between.length > 0
-                    width: Math.min(parent.width, 760)
-                    text: page.between
-                    font.pixelSize: 14
-                    color: Theme.textMuted
-                    wrapMode: Text.WordWrap
-                    elide: Text.ElideNone
-                    lineHeight: 1.3
-                }
+                // What the two of you have together, before anything they have alone: your friends, then your days.
                 Flow {
-                    visible: !page.own && page.mutual.length > 0
+                    visible: page.between.length > 0 || (!page.own && page.mutual.length > 0)
                     width: parent.width
                     spacing: 18
 
                     Label {
+                        objectName: "personBetween"
+                        visible: page.between.length > 0
+                        width: Math.min(parent.width, 760, Math.ceil(implicitWidth))
+                        height: Math.max(32, implicitHeight)
+                        verticalAlignment: Text.AlignVCenter
+                        text: page.between
+                        font.pixelSize: 14
+                        color: Theme.textMuted
+                        wrapMode: Text.WordWrap
+                        elide: Text.ElideNone
+                        lineHeight: 1.3
+                    }
+                    Label {
+                        visible: !page.own && page.mutual.length > 0
                         height: 32
                         verticalAlignment: Text.AlignVCenter
                         text: page.mutual.length === 1 ? qsTr("One friend in common") : qsTr("%1 friends in common").arg(page.mutual.length)
@@ -525,7 +528,7 @@ FocusScope {
                         color: Theme.textMuted
                     }
                     Repeater {
-                        model: page.mutual.slice(0, 12)
+                        model: page.own ? [] : page.mutual.slice(0, 12)
 
                         PersonCard {
                             required property var modelData
@@ -994,8 +997,10 @@ FocusScope {
             x: body.x
             anchors.verticalCenter: parent.verticalCenter
             width: parent.width - 2 * body.x - saveButtons.width - 16
-            text: page.finishing ? qsTr("Saving") : editor.item && editor.item.wrong.length > 0 ? editor.item.wrong : saveBar.dirty ? qsTr("Not saved yet") : ""
-            color: editor.item && editor.item.wrong.length > 0 ? Theme.danger : Theme.textMuted
+            text: page.finishing ? qsTr("Saving") : editor.item && editor.item.wrong.length > 0 ? editor.item.wrong : editor.item && editor.item.warning.length > 0 ? editor.item.warning : saveBar.dirty ? qsTr("Not saved yet") : ""
+            wrapMode: Text.WordWrap
+            maximumLineCount: 2
+            color: editor.item && (editor.item.wrong.length > 0 || editor.item.warning.length > 0) ? Theme.danger : Theme.textMuted
         }
         Row {
             id: saveButtons
