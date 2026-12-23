@@ -204,6 +204,11 @@ void Flow::wasOpened()
         m_sayNotIn = false;
         emit announce(QStringLiteral("notin"));
     }
+    if (m_sayReady) {
+        m_sayReady = false;
+        if (m_state == State::Ready)
+            tell(QStringLiteral("ready"));
+    }
     if (m_restartArmed && m_game == Game::None)
         armedGo();
 }
@@ -341,7 +346,10 @@ void Flow::begin()
         watchOpen();
     readCache();
     if (readStaged()) {
+        // It waits since an earlier start: said again, unless this start already says why it didn't go in.
         set(State::Ready);
+        m_sayReady = !m_sayNotIn;
+        watchOpen();
         return;
     }
     // Chosen on purpose: said at once. The check still runs, to say whether something newer is out.
@@ -349,7 +357,8 @@ void Flow::begin()
         set(State::Pinned);
     const qint64 now = m_port->now();
     const qint64 last = m_settings->lastCheck();
-    if (now - last >= kInterval || last > now) {
+    // Every start looks, so a version that came out since the last look is not missed until hours later.
+    if (now - last >= kJustChecked || last > now) {
         schedule(m_places.startDelayMs / 1000);
         return;
     }
@@ -1016,13 +1025,9 @@ void Flow::writeCache()
 void Flow::tell(const QString& what)
 {
     const QString key = what + QLatin1Char(':') + m_release.version;
-    if (!m_places.cacheFile.isEmpty()) {
-        QSettings cache(m_places.cacheFile, QSettings::IniFormat);
-        cache.beginGroup(QStringLiteral("portal"));
-        if (cache.value(QStringLiteral("told")).toString() == key)
-            return;
-        cache.setValue(QStringLiteral("told"), key);
-    }
+    if (m_told == key)
+        return;
+    m_told = key;
     emit announce(what);
 }
 

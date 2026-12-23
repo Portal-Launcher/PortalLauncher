@@ -277,14 +277,20 @@ class SelfUpdateTest : public QObject {
         QCOMPARE(said.count(), 1);
         QCOMPARE(said.at(0).at(0).toString(), QStringLiteral("out"));
 
-        // Said once per version, also on the next start.
+        // Said once in a start, however often it looks.
+        flow.check(true);
+        w.port.answer({ release(QStringLiteral("2.2.1")) });
+        QCOMPARE(said.count(), 1);
+
+        // The next start says it again: it is still not in.
         Flow again(&w.settings, &w.port, w.places);
         QSignalSpy saidAgain(&again, &Flow::announce);
         again.begin();
         again.check(true);
         w.port.answer({ release(QStringLiteral("2.2.1")) });
         QCOMPARE(again.state(), Flow::State::Out);
-        QCOMPARE(saidAgain.count(), 0);
+        QCOMPARE(saidAgain.count(), 1);
+        QCOMPARE(saidAgain.at(0).at(0).toString(), QStringLiteral("out"));
 
         flow.fetch();
         QCOMPARE(w.port.stages, 1);
@@ -1220,11 +1226,11 @@ class SelfUpdateTest : public QObject {
         QCOMPARE(flow.state(), Flow::State::Idle);
     }
 
-    // LastCheck is shared: just after the installer looked, Portal does not look again.
+    // LastCheck is shared: right after the installer looked, Portal does not look again.
     void aRecentCheckByTheInstallerIsTrusted()
     {
         World w;
-        w.settings.setLastCheck(w.port.clock - 3600);
+        w.settings.setLastCheck(w.port.clock - 300);
         Flow flow(&w.settings, &w.port, w.places);
         flow.begin();
         QCOMPARE(flow.state(), Flow::State::Current);
@@ -1232,10 +1238,11 @@ class SelfUpdateTest : public QObject {
         QCOMPARE(w.port.asked, 0);
     }
 
-    void anOldCheckLooksAgainAtStart()
+    // 2.3.0 came out half an hour after a look, and Portal opened again without noticing it.
+    void everyStartLooksAgain()
     {
         World w;
-        w.settings.setLastCheck(w.port.clock - 7 * 3600);
+        w.settings.setLastCheck(w.port.clock - 1800);
         Flow flow(&w.settings, &w.port, w.places);
         flow.begin();
         QTRY_COMPARE_WITH_TIMEOUT(w.port.asked, 1, 3000);
@@ -1252,12 +1259,34 @@ class SelfUpdateTest : public QObject {
             w.port.answer({ release(QStringLiteral("2.2.1")) });
             QCOMPARE(first.state(), Flow::State::Out);
         }
-        w.port.clock += 600;
+        w.port.clock += 300;
         Flow second(&w.settings, &w.port, w.places);
         second.begin();
         QCOMPARE(second.state(), Flow::State::Out);
         QCOMPARE(second.release().version, QStringLiteral("2.2.1"));
         QCOMPARE(w.port.asked, 1);
+    }
+
+    // Fetched in an earlier start that ended without putting it in, as when Windows shut down.
+    void whatWaitsIsSaidAtStart()
+    {
+        World w;
+        {
+            Flow first(&w.settings, &w.port, w.places);
+            first.begin();
+            first.check(false);
+            w.port.answer({ release(QStringLiteral("2.2.1")) });
+            w.port.finishStage();
+        }
+        Flow next(&w.settings, &w.port, w.places);
+        QSignalSpy said(&next, &Flow::announce);
+        w.port.startState = QStringLiteral("starting");
+        next.begin();
+        QCOMPARE(next.state(), Flow::State::Ready);
+        QCOMPARE(said.count(), 0);
+        w.port.startState = QStringLiteral("open");
+        QTRY_COMPARE_WITH_TIMEOUT(said.count(), 1, 3000);
+        QCOMPARE(said.at(0).at(0).toString(), QStringLiteral("ready"));
     }
 
     void stableNeverTakesAPreview()
