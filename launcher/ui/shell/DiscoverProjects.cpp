@@ -1298,7 +1298,7 @@ QPair<QString, QString> Discover::latestFor(const QString& key, const QString& i
     if (at < 0)
         return {};
     if (const Discovery::Installed* have = content != m_content.constEnd() ? installedOf(content.value(), key) : nullptr)
-        at = Discovery::notOlder(rows, have->versionId, at);
+        at = Discovery::notOlder(rows, have->versionId, at, typeOf(key), targetOf(item));
     const QVariantMap row = rows.at(at).toMap();
     return { row.value(QStringLiteral("id")).toString(), row.value(QStringLiteral("number")).toString() };
 }
@@ -1329,7 +1329,7 @@ QVariantMap Discover::status(const QString& projectId, const QString& instanceId
                     at = static_cast<int>(rows.size()) - 1;
             }
             if (!rows.isEmpty()) {
-                const QVariantMap row = rows.at(Discovery::notOlder(rows, instance->getManagedPackVersionID(), std::max(at, 0))).toMap();
+                const QVariantMap row = rows.at(Discovery::notOlder(rows, instance->getManagedPackVersionID(), std::max(at, 0), type, Discovery::Target())).toMap();
                 latestId = row.value(QStringLiteral("id")).toString();
                 latest = row.value(QStringLiteral("number")).toString();
             }
