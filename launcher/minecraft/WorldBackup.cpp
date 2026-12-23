@@ -76,13 +76,9 @@ State stateOf(const QString& worldDir)
 
 /** Whether a backup has the world as it is now: the same files, each as big and as old as the zip says. The date of the
  *  zip alone does not tell, since the clock can have been wrong, and a world that came in under the folder name of
- *  another brings its old dates along. The backup carries the time at which it was begun, so what changed while it was
- *  being written counts as changed since. */
+ *  another brings its old dates along. */
 bool holds(const QFileInfo& backup, const State& world)
 {
-    const QDateTime begun = backup.lastModified();
-    if (world.isEmpty() || std::any_of(world.cbegin(), world.cend(), [&begun](const auto& file) { return file.second >= begun; }))
-        return false;
     qsizetype seen = 0;
     bool same = true;
     MMCZip::ArchiveReader reader(backup.absoluteFilePath());
@@ -94,6 +90,17 @@ bool holds(const QFileInfo& backup, const State& world)
         return !same;
     });
     return read && same && seen == world.size();
+}
+
+/** Whether any of these backups has the world as it is now. After a restore that is an older one. A backup carries the
+ *  time at which it was begun, so what changed while it was being written counts as changed since, and most of the zips
+ *  need not be opened. */
+bool isHeld(const QFileInfoList& backups, const State& world)
+{
+    if (world.isEmpty())
+        return false;
+    const QDateTime newest = std::max_element(world.cbegin(), world.cend(), [](const auto& a, const auto& b) { return a.second < b.second; })->second;
+    return std::any_of(backups.begin(), backups.end(), [&world, &newest](const QFileInfo& zip) { return zip.lastModified() > newest && holds(zip, world); });
 }
 
 /** Whether a backup makes room for newer ones. The shell names the backups somebody asked for, and the ones made when a
@@ -257,8 +264,7 @@ Result backupChangedWorlds(const QString& instanceRoot, const QString& worldsDir
         // and probably not a world at all.
         if (!QFile::exists(FS::PathCombine(info.absoluteFilePath(), "level.dat")))
             continue;
-        const auto backups = listBackups(instanceRoot, info.fileName());
-        if (!backups.isEmpty() && holds(backups.first(), stateOf(info.absoluteFilePath()))) {
+        if (const auto backups = listBackups(instanceRoot, info.fileName()); !backups.isEmpty() && isHeld(backups, stateOf(info.absoluteFilePath()))) {
             result.skipped++;
             continue;
         }
@@ -383,9 +389,9 @@ bool restoreBackup(const QString& instanceRoot, const QString& worldsDir, const 
     // The whole of the backup is there. Now the current state is zipped, so restoring is never a one-way door. Only a
     // backup that has exactly this state and stays for good is as good as that.
     if (const State now = stateOf(worldDir); !now.isEmpty()) {
-        const auto backups = listBackups(instanceRoot, worldFolderName);
-        const bool kept = std::any_of(backups.begin(), backups.end(), [&now](const QFileInfo& zip) { return !isAutomatic(zip) && holds(zip, now); });
-        if (!kept && !backupOneWorld(instanceRoot, worldDir, KeepAll, error, QStringLiteral("restore")))
+        QFileInfoList staying = listBackups(instanceRoot, worldFolderName);
+        staying.removeIf(isAutomatic);
+        if (!isHeld(staying, now) && !backupOneWorld(instanceRoot, worldDir, KeepAll, error, QStringLiteral("restore")))
             return false;
     }
     // A big world took minutes until here. A game that has opened it since goes on writing into the folder that would be

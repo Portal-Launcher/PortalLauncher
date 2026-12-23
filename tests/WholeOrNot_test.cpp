@@ -13,6 +13,7 @@
 #include <QTest>
 
 #include <algorithm>
+#include <utility>
 
 #include "FileSystem.h"
 #include "GZip.h"
@@ -204,6 +205,31 @@ class WholeOrNotTest : public QObject {
         put(m_saves + "/Home!/region/r.0.0.mca", "played on");
         QVERIFY2(WorldBackup::restoreBackup(m_root, m_saves, "Home!", zip, &error), qPrintable(error));
         QCOMPARE(restoreCopies(), 1);
+    }
+
+    // The newest backup is then the one of the state before the restore. A copy of what the oldest has would cost a place.
+    void aRestoredWorldTakesNoPlaceFromTheOthers()
+    {
+        QString error;
+        const QString world = m_saves + "/Home!";
+        QStringList days;
+        for (int day = 1; day <= 3; day++) {
+            put(world + "/level.dat", noise(500 + day, day));
+            QTest::qSleep(100);
+            QVERIFY(WorldBackup::backupOneWorld(m_root, world, 3, &error));
+            for (const QFileInfo& zip : WorldBackup::listBackups(m_root, "Home!")) {
+                if (!days.contains(zip.absoluteFilePath()))
+                    days.append(zip.absoluteFilePath());
+            }
+        }
+        QCOMPARE(days.size(), 3);
+        QVERIFY2(WorldBackup::restoreBackup(m_root, m_saves, "Home!", days.first(), &error), qPrintable(error));
+        QCOMPARE(restoreCopies(), 1);
+        const auto result = WorldBackup::backupChangedWorlds(m_root, m_saves, 3);
+        QCOMPARE(result.skipped, 1);
+        QCOMPARE(result.backedUp, 0);
+        for (const QString& zip : std::as_const(days))
+            QVERIFY(QFileInfo::exists(zip));
     }
 
     // Another world came in under the name of a deleted one, and its files are older than that backup.
