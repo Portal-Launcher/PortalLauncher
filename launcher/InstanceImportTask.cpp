@@ -41,6 +41,7 @@
 #include "InstanceCfgRules.h"
 #include "NullInstance.h"
 #include "PlayStats.h"
+#include "lifetime/Ledger.h"
 
 #include "QObjectPtr.h"
 #include "SafeNames.h"
@@ -276,7 +277,7 @@ void InstanceImportTask::extractFinished()
 
     // The launcher's own notes of something half done in an instance name files to move and to delete. They mean nothing
     // in a new one, and nobody's zip gets to say it.
-    for (const char* note : { ".portal-swap", ".portal-hunt.json" }) {
+    for (const char* note : { ".portal-swap", ".portal-hunt.json", "portal-runs.json", "portal-frames.txt", "portal-help-undo.json" }) {
         const QString path = FS::PathCombine(m_stagingPath, QLatin1String(note));
         if (const QFileInfo info(path); (info.exists() || info.isSymLink()) && !FS::deletePath(path)) {
             emitFailed(tr("This pack carries notes of another launcher that could not be taken out, so nothing was imported."));
@@ -437,12 +438,20 @@ void InstanceImportTask::processMultiMC()
 
     // reset time played on import... because packs.
     instance.resetTimePlayed();
+    // Nor is it anybody's past because a file says so.
+    for (const char* key : { "LifetimeOrigin", "LifetimeUndated", "LifetimeOwner" })
+        instance.settings()->reset(key);
     // Unless it was exported with its play time on purpose: that is somebody's own instance on the move.
     if (const auto stats = PlayStats::take(m_stagingPath, QDateTime::currentMSecsSinceEpoch())) {
         instance.settings()->set("totalTimePlayed", stats->totalSeconds);
         instance.settings()->set("lastTimePlayed", stats->lastSeconds);
         if (stats->lastLaunch > 0)
             instance.settings()->set("lastLaunchTime", stats->lastLaunch);
+        instance.settings()->set("LifetimeOrigin", stats->origin.isEmpty() ? Portal::Lifetime::kUnknownOrigin : stats->origin);
+        if (!stats->origin.isEmpty()) {
+            instance.settings()->set("LifetimeUndated", stats->undated);
+            instance.settings()->set("LifetimeOwner", stats->owner);
+        }
     }
 
     // UUID is carried over on export, but this is a distinct instance, so give it its own

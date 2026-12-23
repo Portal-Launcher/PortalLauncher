@@ -133,7 +133,7 @@ Item {
         }
         Label {
             width: parent.width
-            text: (card.skin ? card.skin.name : qsTr("Skin was deleted")) + (card.capeName.length > 0 ? "  /  " + card.capeName : "")
+            text: (card.skin ? card.skin.name : qsTr("Skin was deleted")) + (card.capeName.length > 0 ? ", " + card.capeName : "")
             role: "small"
             color: Theme.textMuted
         }

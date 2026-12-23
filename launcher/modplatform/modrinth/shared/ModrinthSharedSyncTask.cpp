@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "ModrinthSharedSyncTask.h"
 
+#include <QRegularExpression>
 #include <QTimer>
 #include <QApplication>
 #include <QCryptographicHash>
@@ -36,6 +37,8 @@
 #include "net/ChecksumValidator.h"
 #include "net/ContentCache.h"
 #include "net/Request.h"
+#include "portalaccount/Service.h"
+#include "portalsocial/PackLive.h"
 #include "store/StoreFiles.h"
 
 namespace {
@@ -153,7 +156,7 @@ void ModrinthSharedSyncTask::executeTask()
 
 QString ModrinthSharedSyncTask::halfWayText()
 {
-    return tr("A change to this instance's files stopped half way, and a file that has to go back is held by another program. Close what may be using it and "
+    return tr("A change to this instance's files stopped halfway, and a file that has to go back is held by another program. Close what may be using it and "
               "try again: the files are put right first.");
 }
 
@@ -220,7 +223,22 @@ void ModrinthSharedSyncTask::askLatest(bool again)
         if (res.ok) {
             if (std::exchange(m_attachment.ended, false))
                 (void)m_attachment.save(m_instance->instanceRoot());
-            onLatestVersion(res.json.object());
+            PortalSocial::withLive(this, m_attachment, res.json.object(), [this](const QJsonObject& version, const QString& problem) {
+                if (bailIfAborted())
+                    return;
+                if (version.isEmpty())
+                    return softOrFail(problem);
+                // On Play a world opened next would be missing what friends put in. Updated by hand, the window has shown
+                // that they go.
+                if (m_soft && version.value("portal_unsure").toBool()) {
+                    m_newer = true;
+                    softOrFail(PortalAccount::Service::available() && !PortalAccount::Service::get()->signedIn()
+                                   ? tr("There is a newer version of this pack. Friends changed mods in the one you have, and only somebody signed in to Portal finds out whether those stay. Sign in, or update by hand.")
+                                   : tr("There is a newer version of this pack, but Portal did not say in time whether the mods friends changed stay in it. It is tried again the next time you play."));
+                    return;
+                }
+                onLatestVersion(version);
+            });
             return;
         }
         if (res.status == 403 || res.status == 404 || res.status == 410) {
@@ -277,7 +295,8 @@ void ModrinthSharedSyncTask::onLatestVersion(const QJsonObject& version)
         softOrFail(tr("The owner's latest push is still uploading - keeping the current version."), true);
         return;
     }
-    if (remote == m_attachment.appliedVersion) {
+    const QString live = version.value("portal_live").toString();
+    if (remote == m_attachment.appliedVersion && live == PortalSocial::liveMark(m_attachment.live)) {
         // Content unchanged - still mirror an owner icon change, but only
         // once a day. The icon is cosmetic and not worth two extra network
         // round-trips on every single launch.
@@ -301,8 +320,12 @@ void ModrinthSharedSyncTask::onLatestVersion(const QJsonObject& version)
         softOrFail(tr("The owner sent version %1 while you were looking at version %2. Have a look at the new one first.").arg(remote).arg(m_confirmedVersion), true);
         return;
     }
+    if (m_confirmedLive && *m_confirmedLive != live) {
+        softOrFail(tr("The pack changed again while you were looking. Have a look at what is new first."), true);
+        return;
+    }
     // Asked by hand it is offered again; Play leaves a version alone that was already turned down.
-    if (m_soft && m_attachment.appliedVersion >= 0 && m_attachment.declinedVersion == remote) {
+    if (m_soft && m_attachment.appliedVersion >= 0 && m_attachment.declinedVersion == remote && m_attachment.declinedLive == live) {
         m_declined = true;
         softOrFail(tr("Version %1 was left out, as you chose.").arg(remote), true);
         return;
@@ -380,6 +403,7 @@ void ModrinthSharedSyncTask::fetchShareMeta()
     m_optionalFiles.clear();
     m_uploadHashes.clear();
     m_metaServers.clear();
+    m_crew.clear();
     for (const auto& value : m_remoteVersion.value("external_files").toArray()) {
         const auto ext = value.toObject();
         if (ext.value("file_name").toString() == QLatin1String(ModrinthShared::SHARE_META_FILE_NAME))
@@ -405,6 +429,9 @@ void ModrinthSharedSyncTask::fetchShareMeta()
                 return;
             }
             m_uploadHashes = ModrinthShared::uploadHashes(res.body);
+            static const QRegularExpression list(QStringLiteral("^[A-Za-z0-9_-]{16,64}$"));
+            const QString crew = root.value("crew").toString();
+            m_crew = list.match(crew).hasMatch() ? crew : QString();
             const auto optional = root.value("optional").toObject();
             for (const auto& value : optional.value("projects").toArray())
                 m_optionalProjects.insert(value.toString());
@@ -899,6 +926,7 @@ void ModrinthSharedSyncTask::askFirst(const ModrinthShared::PackQuestion& questi
     const auto declined = [this] {
         m_declined = true;
         m_attachment.declinedVersion = m_remoteVersion.value("version").toInt(-1);
+        m_attachment.declinedLive = m_remoteVersion.value("portal_live").toString();
         (void)m_attachment.save(m_instance->instanceRoot());
         softOrFail(m_attachment.appliedVersion < 0 ? tr("The pack was not installed.") : tr("Update skipped - the shared pack was left at version %1.").arg(m_attachment.appliedVersion),
                    true);
@@ -1089,8 +1117,8 @@ void ModrinthSharedSyncTask::swapIn()
     for (const QString& rel : std::as_const(m_settled.own))
         m_yours.append(tr("%1 is the owner's now; yours is in this instance's backups folder").arg(QFileInfo(rel).fileName()));
     if (!m_settled.refused.isEmpty())
-        m_yours.append(m_settled.refused.size() == 1 ? tr("Left out: %1, which is not a settings file").arg(m_settled.refused.first())
-                                                     : tr("Left out: %Ln files among the settings that are not settings", "", m_settled.refused.size()));
+        m_yours.append(m_settled.refused.size() == 1 ? tr("Left out: %1, which is not a config file").arg(m_settled.refused.first())
+                                                     : tr("Left out: %Ln files that are not config files", "", m_settled.refused.size()));
     for (const auto& own : std::as_const(m_settled.doubles))
         m_yours.append(tr("Switched off your own copy of %1, because the pack has it too").arg(own.name));
     finish();
@@ -1190,6 +1218,9 @@ void ModrinthSharedSyncTask::finish()
         m_attachment.sharedServers.clear();
     }
 
+    m_attachment.crew = m_crew;
+    m_attachment.packLoader = m_remoteVersion.value("loader").toString() + '/' + m_remoteVersion.value("loader_version").toString();
+
     // Update Minecraft / loader versions if the owner changed them.
     const QString gameVersion = m_remoteVersion.value("game_version").toString();
     const QString loader = m_remoteVersion.value("loader").toString();
@@ -1241,6 +1272,8 @@ void ModrinthSharedSyncTask::finish()
     m_changeLog = m_yours + m_changeLog;
     m_attachment.appliedVersion = m_remoteVersion.value("version").toInt(-1);
     m_attachment.declinedVersion = -1;
+    m_attachment.declinedLive.clear();
+    m_attachment.live = m_remoteVersion.value("portal_live_items").toArray();
     if (!m_changeLog.isEmpty()) {
         m_attachment.lastChangeLog = m_changeLog;
         m_attachment.lastChangeVersion = m_attachment.appliedVersion;

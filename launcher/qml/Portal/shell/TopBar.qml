@@ -21,14 +21,14 @@ Item {
     readonly property real laneX: 122 + searchWidth + 12
     readonly property real laneWidth: Math.max(0, bar.width - controls.width - 12 - laneX)
 
-    // A new Portal, instances with a pack update waiting, and what friends are waiting on:
-    // the bell's dot and its list come from these. A version kept on purpose is in the list
-    // but is not waiting on anybody, so it lights no dot.
-    readonly property var pending: Library.updates
-    readonly property bool friendsOn: App.pages.indexOf("friends") >= 0 && Friends.signedIn
-    // More than three of them are one row in the list (see NotificationsPopover), and count as one.
-    readonly property int waiting: (pending.length > 3 ? 1 : pending.length) + (friendsOn ? Friends.requests.length + Friends.invites.filter(v => v.state !== "installing" && v.state !== "installed").length : 0)
-                                   + (Together.signedIn ? Together.invites.length : 0) + (PortalUpdate.waiting ? 1 : 0)
+    // What the bell has that has not been looked at yet: its dot. The list keeps the rest.
+    readonly property int waiting: Notices.unseen
+
+    // The bell's list, from somewhere else: a message about several things opens it.
+    function showNotifications() {
+        if (!notificationsPopover.showing)
+            notificationsPopover.toggle()
+    }
 
     signal navigate(string page, var args)
     // The bell's list came up.
@@ -96,6 +96,9 @@ Item {
         height: Theme.controlHeight
         hoverEnabled: true
         focusPolicy: Qt.StrongFocus
+        // Qt presses a button on Space alone.
+        Keys.onReturnPressed: event => { if (!event.isAutoRepeat) click() }
+        Keys.onEnterPressed: event => { if (!event.isAutoRepeat) click() }
         onClicked: bar.paletteRequested()
 
         Accessible.role: Accessible.Button
@@ -160,15 +163,16 @@ Item {
                 anchors.centerIn: parent
                 spacing: 2
 
-                // Only while there is no connection. What it means for the person, and the way to find out why.
+                // Only while nothing gets through. What it means for the person, and the way to find out why.
                 IconButton {
                     id: offlineMark
                     objectName: "offlineMark"
-                    visible: Connection.offline
+                    readonly property string words: Connection.offline ? qsTr("No internet") : Connection.signInPage ? qsTr("This network wants you to sign in first") : qsTr("The internet does not answer")
+                    visible: Connection.offline || Connection.troubled
                     iconName: "wifi-off"
                     iconColor: Theme.warning
-                    tip: qsTr("No internet. What is installed still plays.")
-                    Accessible.name: qsTr("No internet connection")
+                    tip: qsTr("%1. What is installed still plays.").arg(words)
+                    Accessible.name: words
                     Accessible.description: qsTr("What is installed still plays. Opens the connection check.")
                     onClicked: {
                         Connection.check()
@@ -179,6 +183,7 @@ Item {
                     id: activityButton
                     objectName: "activityButton"
                     iconName: Library.running.length > 0 || Activity.busy > 0 ? "activity" : "download"
+                    iconColor: Activity.failed > 0 ? Theme.danger : Activity.busy > 0 ? Theme.accentText : hovered ? Theme.text : Theme.textMuted
                     tip: qsTr("Activity")
                     showTip: !activityPopover.showing
                     Accessible.description: Activity.failed > 0 ? qsTr("%Ln jobs failed", "", Activity.failed)
@@ -186,39 +191,9 @@ Item {
                                           : Library.running.length > 0 ? qsTr("A game is running") : qsTr("Nothing running")
                     onClicked: activityPopover.toggle()
 
-                    // Jobs under way: how many, on a small accent badge. Red when one failed.
-                    Rectangle {
-                        visible: Activity.busy > 0 || Activity.failed > 0
-                        x: 17
-                        y: 4
-                        width: Math.max(14, jobCount.implicitWidth + 6)
-                        height: 14
-                        radius: 7
-                        color: Activity.failed > 0 ? Theme.danger : Theme.accent
-                        border.width: 1.5
-                        border.color: Theme.sunken
-
-                        Text {
-                            id: jobCount
-                            anchors.centerIn: parent
-                            text: Activity.failed > 0 ? "!" : String(Activity.busy)
-                            textFormat: Text.PlainText
-                            color: Activity.failed > 0 ? Theme.dangerInk : Theme.accentInk
-                            font.pixelSize: 9
-                            font.weight: Font.Bold
-                        }
-                    }
-                    // Green means a game is running, here as everywhere else.
-                    Rectangle {
-                        visible: Library.running.length > 0 && Activity.busy === 0 && Activity.failed === 0
-                        x: 21
-                        y: 8
-                        width: 7
-                        height: 7
-                        radius: 3.5
-                        color: Theme.positive
-                        border.width: 1.5
-                        border.color: Theme.sunken
+                    IconCount {
+                        count: Activity.failed > 0 ? Activity.failed : Activity.busy
+                        color: Activity.failed > 0 ? Theme.danger : Theme.accentText
                     }
 
                     PopoverSlot {
@@ -235,22 +210,14 @@ Item {
                     id: notificationsButton
                     objectName: "notificationsButton"
                     iconName: "bell"
+                    iconColor: bar.waiting > 0 ? Theme.accentText : hovered ? Theme.text : Theme.textMuted
                     tip: qsTr("Notifications")
                     showTip: !notificationsPopover.showing
-                    Accessible.description: bar.waiting > 0 ? qsTr("%Ln things waiting", "", bar.waiting) : qsTr("Nothing waiting")
+                    Accessible.description: bar.waiting > 0 ? qsTr("%Ln new", "", bar.waiting) : Notices.count > 0 ? qsTr("%Ln things waiting", "", Notices.count) : qsTr("Nothing waiting")
                     onClicked: notificationsPopover.toggle()
 
-                    // Only there when something is waiting.
-                    Rectangle {
-                        visible: bar.waiting > 0
-                        x: 20
-                        y: 7
-                        width: 7
-                        height: 7
-                        radius: 3.5
-                        color: Theme.magenta
-                        border.width: 1.5
-                        border.color: Theme.sunken
+                    IconCount {
+                        count: bar.waiting
                     }
 
                     PopoverSlot {
@@ -258,9 +225,6 @@ Item {
                         file: "NotificationsPopover.qml"
                         onLoaded: {
                             item.objectName = "notificationsPopover"
-                            item.updates = Qt.binding(() => bar.pending)
-                            item.openInstance.connect(bar.openInstance)
-                            item.navigate.connect(bar.navigate)
                             item.aboutToShow.connect(bar.notificationsShown)
                         }
                     }

@@ -115,6 +115,8 @@ FocusScope {
             Label {
                 required property int index
                 y: heat.headroom + index * (heat.cellHeight + heat.gap) + (heat.cellHeight - height) / 2
+                // Rows too low for seven names have every other one, as the days beside them.
+                visible: heat.cellHeight + heat.gap >= height + 2 || index % 2 === 1
                 text: heat.dayName(heat.dayOfRow(index), Locale.ShortFormat)
                 role: "meta"
                 color: Theme.textDim

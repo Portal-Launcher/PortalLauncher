@@ -3,75 +3,71 @@ import Portal
 import Portal.Backend
 import "../Format.js" as Format
 
-// What is waiting for you: a new Portal, invites to a friend's pack, friend requests,
-// and instances with a pack update. Each row says what it is and opens the place
-// where it is answered; Portal's own update is answered right here.
+// What waits for you, by what you would do about it: answer, fix, update, or just know.
+// More than three alike are one row that opens in place. Each row says what it is and leads
+// to where it is dealt with; Portal's own update is dealt with right here.
 Popover {
     id: pop
 
-    // Instances with an update available
-    property var updates: []
-
-    signal openInstance(var instance)
-    signal navigate(string page, var args)
-
     readonly property bool friendsOn: App.pages.indexOf("friends") >= 0 && Friends.signedIn
-    // One list, the things somebody else is waiting on first.
-    readonly property var notices: {
-        const out = []
-        // Invites to play together, from Portal: the Friends page has them in place.
-        if (Together.signedIn) {
-            for (const invite of Together.invites) {
-                const pack = invite.kind === "pack"
-                const sent = (invite.expires || 0) - (pack ? 7 * 24 * 3600 * 1000 : 30 * 60 * 1000)
-                out.push({ kind: "together", key: "together-" + invite.id,
-                           title: pack ? qsTr("%1 invites you to a pack").arg(invite.name) : qsTr("%1 invites you to their world").arg(invite.name),
-                           detail: qsTr("Invited %1").arg(Format.ago(sent).toLowerCase()),
-                           image: "", name: invite.name, icon: pack ? "package" : "door-open", target: null })
-            }
-        }
-        if (friendsOn) {
-            for (const invite of Friends.invites) {
-                if (invite.state === "installing" || invite.state === "installed")
-                    continue
-                // Modrinth does not always say who sent it.
-                const from = String(invite.from || "")
-                out.push({ kind: "invite", key: "invite-" + invite.inviteId, title: invite.pack,
-                           detail: from.length > 0 ? qsTr("%1 invited you, %2").arg(from).arg(Format.ago(invite.sentAt).toLowerCase())
-                                                   : qsTr("Pack invite, %1").arg(Format.ago(invite.sentAt).toLowerCase()),
-                           image: invite.fromAvatar || "", name: from, icon: "package", target: null })
-            }
-            for (const request of Friends.requests) {
-                out.push({ kind: "request", key: "request-" + request.userId, title: request.name,
-                           detail: qsTr("Wants to be friends, %1").arg(Format.ago(request.sentAt).toLowerCase()),
-                           image: request.avatar || "", name: request.name, icon: "", target: null })
-            }
-        }
-        // The same counts as the library and the instance's own pages, from the updates backend.
-        const r = Updates.revision
-        if (updates.length > 3) {
-            // A long library would fill the list with the same line over and over, below what people sent.
-            const names = updates.slice(0, 3).map(i => i.name).join(", ")
-            out.push({ kind: "updates", key: "updates", title: Format.count(updates.length, qsTr("1 instance has updates"), qsTr("%1 instances have updates")),
-                       detail: qsTr("%1 and %2 more").arg(names).arg(updates.length - 3), image: "", name: "", icon: "refresh-cw", target: null })
-            return out
-        }
-        for (const instance of updates) {
-            const s = Updates.stateFor(instance.instanceId)
-            const mods = s.count || 0
-            const pack = (s.packUpdate || "").length > 0
-            const detail = pack && mods > 0 ? qsTr("%2 %3 is out, and %Ln mod updates", "", mods).arg(s.packName).arg(s.packUpdate)
-                         : pack ? qsTr("%1 %2 is out").arg(s.packName).arg(s.packUpdate)
-                         : qsTr("%Ln mod updates waiting", "", mods)
-            out.push({ kind: "update", key: "update-" + instance.instanceId, title: instance.name,
-                       detail: detail, image: instance.icon, name: "", icon: "", target: instance })
-        }
-        return out
-    }
-    readonly property int count: notices.length
+    // The rows by key. The list holds only the keys, so a row that stays keeps its place, its
+    // focus and its hover while others come and go around it.
+    property var byKey: ({})
 
     title: qsTr("Notifications")
-    width: 372
+    width: 384
+
+    function sync() {
+        const rows = Notices.rows
+        const next = {}
+        for (const row of rows)
+            next[row.key] = row
+        // Rows on their way out are still drawn from what they said last.
+        byKey = Object.assign({}, byKey, next)
+        for (let i = keys.count - 1; i >= 0; i--) {
+            if (next[keys.get(i).key] === undefined)
+                keys.remove(i)
+        }
+        for (let i = 0; i < rows.length; i++) {
+            if (i < keys.count && keys.get(i).key === rows[i].key)
+                continue
+            let from = -1
+            for (let j = i + 1; j < keys.count; j++) {
+                if (keys.get(j).key === rows[i].key) {
+                    from = j
+                    break
+                }
+            }
+            if (from >= 0)
+                keys.move(from, i, 1)
+            else
+                keys.insert(i, { key: rows[i].key })
+        }
+    }
+
+    onAboutToShow: {
+        keys.clear()
+        byKey = {}
+        sync()
+        list.positionViewAtBeginning()
+    }
+    // Seen once it is there to be read; the marks beside the new ones stay for as long as it is open.
+    onOpened: Notices.see()
+    onClosed: keys.clear()
+
+    ListModel {
+        id: keys
+    }
+    Connections {
+        target: Notices
+        enabled: pop.visible
+        function onChanged() {
+            pop.sync()
+            // What comes in while the list is open is read there, and not said on a card as well.
+            if (pop.opened && Notices.unseen > 0 && Qt.application.state === Qt.ApplicationActive)
+                Notices.see()
+        }
+    }
 
     Column {
         width: parent.width
@@ -94,124 +90,258 @@ Popover {
 
         ListView {
             id: list
+            objectName: "notificationsList"
             visible: count > 0
             width: parent.width
-            height: Math.min(contentHeight + topMargin + bottomMargin, 336)
+            height: Math.min(contentHeight + topMargin + bottomMargin, 420)
             topMargin: 4
-            bottomMargin: 4
+            bottomMargin: 6
             clip: true
             interactive: contentHeight + topMargin + bottomMargin > height
-            // Only built while the popover is open.
-            model: pop.visible ? pop.notices : []
+            model: keys
+            activeFocusOnTab: true
+            keyNavigationEnabled: true
+            // The first thing that can be pressed, not a heading.
+            onActiveFocusChanged: if (activeFocus && currentItem && currentItem.heading) incrementCurrentIndex()
 
             ScrollBar.vertical: ScrollBar {}
+
+            add: Transition {
+                // Not for what is there from the start: rows are not moved while they fade in, and end up on each other.
+                enabled: pop.opened
+                NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.normal }
+            }
+            remove: Transition {
+                NumberAnimation { property: "opacity"; to: 0; duration: Theme.fast }
+            }
+            displaced: Transition {
+                NumberAnimation { property: "y"; duration: Theme.normal; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
+                NumberAnimation { property: "opacity"; to: 1; duration: Theme.fast }
+            }
 
             delegate: Item {
                 id: row
 
-                required property var modelData
+                required property string key
+                required property int index
+                readonly property var notice: pop.byKey[key] || ({})
+                readonly property bool heading: notice.type === "head"
+                readonly property bool fold: notice.type === "fold"
+                readonly property bool inside: notice.inside === true
+                // New when the list came up; it does not go out under the reader's eyes.
+                property bool fresh: false
+                readonly property bool canPutAway: !heading && !fold && notice.act !== "answer"
+                readonly property bool current: ListView.isCurrentItem && list.activeFocus
+                readonly property string when: notice.at > 0 && !fold && notice.act !== "update" ? Format.ago(notice.at) : ""
 
-                function open() {
+                function press() {
+                    if (heading)
+                        return
+                    if (fold && notice.foldedPage.length === 0) {
+                        Notices.unfold(notice.fold)
+                        return
+                    }
                     pop.close()
-                    if (modelData.kind === "update")
-                        pop.openInstance(modelData.target)
-                    else if (modelData.kind === "updates")
-                        pop.navigate("library", { onlyUpdates: true })
+                    if (fold)
+                        App.navigateRequested(notice.foldedPage, notice.foldedArgs)
                     else
-                        pop.navigate("friends", {})
+                        Notices.open(key)
                 }
+                function putAway() {
+                    if (canPutAway)
+                        Notices.putAway(key)
+                }
+
+                Component.onCompleted: fresh = notice.fresh === true
 
                 width: list.width
-                height: 56
+                height: heading ? 38 : Math.max(56, words.implicitHeight + 22)
 
-                Accessible.role: Accessible.ListItem
-                Accessible.name: qsTr("%1, %2").arg(modelData.title).arg(modelData.detail)
+                Keys.onReturnPressed: press()
+                Keys.onEnterPressed: press()
+                Keys.onSpacePressed: fold ? Notices.unfold(notice.fold) : press()
+                Keys.onDeletePressed: putAway()
 
-                HoverHandler {
-                    id: hover
-                }
+                Accessible.role: heading ? Accessible.Heading : Accessible.ListItem
+                Accessible.name: heading ? notice.title : [notice.title, notice.detail, when, fresh ? qsTr("New") : ""].filter(t => String(t).length > 0).join(", ")
+                Accessible.onPressAction: press()
 
-                Rectangle {
-                    x: 6
-                    width: parent.width - 12
-                    height: parent.height
-                    radius: Theme.radius
-                    color: hover.hovered ? Theme.hover : "transparent"
-                }
-                // An instance shows its icon; a person their face, or their initial.
-                Loader {
+                Label {
+                    visible: row.heading
                     x: 16
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: 32
-                    height: 32
-                    sourceComponent: row.modelData.kind === "update" ? instanceMark : row.modelData.name.length > 0 ? personMark : plainMark
+                    anchors.bottom: parent.bottom
+                    anchors.bottomMargin: 6
+                    width: parent.width - 32
+                    text: row.heading ? row.notice.title : ""
+                    role: "group"
+                    color: Theme.textDim
+                }
 
-                    Component {
-                        id: instanceMark
-                        Rectangle {
-                            radius: 8
-                            color: Theme.sunken
+                Item {
+                    visible: !row.heading
+                    anchors.fill: parent
+                    anchors.leftMargin: row.inside ? 18 : 0
 
-                            Image {
-                                anchors.fill: parent
-                                anchors.margins: 4
-                                source: row.modelData.image
-                                sourceSize: Qt.size(64, 64)
-                                fillMode: Image.PreserveAspectFit
-                                asynchronous: true
+                    HoverHandler {
+                        id: hover
+                    }
+                    TapHandler {
+                        onTapped: row.press()
+                    }
+
+                    Rectangle {
+                        x: 6
+                        width: parent.width - 12
+                        height: parent.height
+                        radius: Theme.radius
+                        color: hover.hovered ? Theme.hover : "transparent"
+
+                        FocusRing {
+                            visible: row.current
+                            anchors.margins: -1
+                        }
+                    }
+                    // A person their face or their initial, an instance its picture, the rest a sign.
+                    Loader {
+                        x: 18
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 32
+                        height: 32
+                        active: !row.heading
+                        sourceComponent: String(row.notice.person || "").length > 0 ? personMark : String(row.notice.image || "").length > 0 ? pictureMark : plainMark
+
+                        Component {
+                            id: pictureMark
+                            Rectangle {
+                                radius: 8
+                                color: Theme.sunken
+
+                                Image {
+                                    anchors.fill: parent
+                                    anchors.margins: 4
+                                    source: row.notice.image
+                                    sourceSize: Qt.size(64, 64)
+                                    fillMode: Image.PreserveAspectFit
+                                    asynchronous: true
+                                }
+                            }
+                        }
+                        Component {
+                            id: plainMark
+                            Rectangle {
+                                readonly property bool fix: row.notice.act === "fix"
+                                radius: 8
+                                color: fix ? Qt.rgba(Theme.warning.r, Theme.warning.g, Theme.warning.b, 0.14) : Theme.accentWash
+
+                                Icon {
+                                    anchors.centerIn: parent
+                                    name: String(row.notice.icon || "").length > 0 ? row.notice.icon : row.notice.act === "update" ? "refresh-cw" : parent.fix ? "triangle-alert" : "info"
+                                    size: 16
+                                    color: parent.fix ? Theme.warning : Theme.accentText
+                                }
+                            }
+                        }
+                        Component {
+                            id: personMark
+                            Avatar {
+                                name: row.notice.person
+                                image: row.notice.image || ""
+                                size: 32
                             }
                         }
                     }
-                    Component {
-                        id: plainMark
-                        Rectangle {
-                            radius: 8
-                            color: Theme.accentWash
+                    Column {
+                        id: words
+                        x: 62
+                        anchors.verticalCenter: parent.verticalCenter
+                        // From the buttons themselves: where their row stands is only known after the list has laid itself out.
+                        width: parent.width - x - 10 - buttons.anchors.rightMargin - (away.visible ? away.extent : 0) - (away.visible && lead.visible ? buttons.spacing : 0) - (lead.visible ? lead.implicitWidth : 0) - (more.visible ? more.extent + buttons.spacing : 0)
+                        spacing: 2
 
-                            Icon {
-                                anchors.centerIn: parent
-                                name: row.modelData.icon
-                                size: 16
-                                color: Theme.accentText
+                        Label {
+                            width: parent.width
+                            text: row.heading ? "" : row.notice.title || ""
+                            role: "strong"
+                            // What came since the list was last open stands out; what was seen steps back.
+                            font.weight: row.fresh ? Font.DemiBold : Font.Medium
+                            color: row.fresh ? Theme.text : Theme.textMuted
+                            elide: Text.ElideRight
+                            // What it says is often the whole answer. Only a list of names is cut short.
+                            wrapMode: row.fold ? Text.NoWrap : Text.WordWrap
+                            maximumLineCount: row.fold ? 1 : 2
+                        }
+                        Label {
+                            visible: text.length > 0
+                            width: parent.width
+                            text: String(row.notice.detail || "")
+                            role: "small"
+                            color: Theme.textMuted
+                            elide: Text.ElideRight
+                            wrapMode: row.fold ? Text.NoWrap : Text.WordWrap
+                            maximumLineCount: row.fold ? 1 : 5
+                        }
+                        // On a line of its own: behind a sentence it read as part of it.
+                        Label {
+                            visible: text.length > 0
+                            width: parent.width
+                            text: row.when
+                            role: "small"
+                            color: Theme.textDim
+                            elide: Text.ElideRight
+                        }
+                    }
+                    Row {
+                        id: buttons
+                        anchors.right: parent.right
+                        anchors.rightMargin: 12
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: 2
+
+                        IconButton {
+                            id: away
+                            objectName: "notificationPutAway"
+                            // It keeps its place, so the words beside it do not jump when the pointer comes.
+                            visible: row.canPutAway
+                            opacity: hover.hovered || row.current || activeFocus ? 1 : 0
+                            focusPolicy: Qt.NoFocus
+                            extent: 28
+                            iconName: "x"
+                            iconSize: 13
+                            tip: qsTr("Put away")
+                            onClicked: row.putAway()
+
+                            Behavior on opacity {
+                                NumberAnimation { duration: Theme.fast }
+                            }
+                        }
+                        Button {
+                            id: lead
+                            objectName: "notificationOpen"
+                            visible: text.length > 0
+                            focusPolicy: Qt.NoFocus
+                            size: "sm"
+                            text: row.fold ? qsTr("Show") : row.notice.button || ""
+                            Accessible.name: qsTr("%1: %2").arg(text).arg(row.notice.title || "")
+                            onClicked: row.press()
+                        }
+                        // The ones inside, right here.
+                        IconButton {
+                            id: more
+                            objectName: "notificationUnfold"
+                            visible: row.fold
+                            focusPolicy: Qt.NoFocus
+                            extent: 28
+                            iconName: "chevron-down"
+                            iconSize: 14
+                            rotation: row.notice.open === true ? 180 : 0
+                            tip: row.notice.open === true ? qsTr("Show less") : qsTr("Show all")
+                            onClicked: Notices.unfold(row.notice.fold)
+
+                            Behavior on rotation {
+                                NumberAnimation { duration: Theme.normal; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
                             }
                         }
                     }
-                    Component {
-                        id: personMark
-                        Avatar {
-                            name: row.modelData.name
-                            image: row.modelData.image
-                            size: 32
-                        }
-                    }
-                }
-                Column {
-                    x: 60
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: parent.width - x - 84
-                    spacing: 2
-
-                    Label {
-                        width: parent.width
-                        text: row.modelData.title
-                        role: "strong"
-                    }
-                    Label {
-                        width: parent.width
-                        text: row.modelData.detail
-                        role: "small"
-                        color: Theme.textMuted
-                    }
-                }
-                Button {
-                    objectName: "notificationOpen"
-                    anchors.right: parent.right
-                    anchors.rightMargin: 14
-                    anchors.verticalCenter: parent.verticalCenter
-                    size: "sm"
-                    text: row.modelData.kind === "update" ? qsTr("Open") : row.modelData.kind === "updates" ? qsTr("Show") : qsTr("Answer")
-                    Accessible.name: qsTr("%1: %2").arg(text).arg(row.modelData.title)
-                    onClicked: row.open()
                 }
             }
         }
@@ -230,7 +360,7 @@ Popover {
             Label {
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: 50
-                text: pop.friendsOn ? qsTr("Invites, friend requests and updates show up here.") : qsTr("New versions of Portal, mods and packs show up here.")
+                text: pop.friendsOn ? qsTr("Invites, updates and what needs a look show up here.") : qsTr("Updates and what needs a look show up here.")
                 role: "small"
                 color: Theme.textDim
             }

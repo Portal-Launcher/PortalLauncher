@@ -5,17 +5,20 @@ import Portal
 T.TextField {
     id: field
 
-    implicitHeight: Theme.controlHeight
+    // The field a page is worked from, beside its title: one size up.
+    property bool large: false
+
+    implicitHeight: large ? 44 : Theme.controlHeight
     implicitWidth: 260
-    leftPadding: 34
-    rightPadding: clearButton.visible ? 30 : 12
+    leftPadding: large ? 44 : 34
+    rightPadding: clearButton.visible ? (large ? 40 : 30) : 12
     verticalAlignment: TextInput.AlignVCenter
     color: enabled ? Theme.text : Theme.textDisabled
     selectionColor: Theme.alpha(Theme.accent, 0.4)
     selectedTextColor: Theme.text
     placeholderTextColor: Theme.textDim
     font.family: Theme.fontUi
-    font.pixelSize: 13
+    font.pixelSize: large ? 15 : 13
     selectByMouse: true
     hoverEnabled: true
 
@@ -23,7 +26,7 @@ T.TextField {
     Accessible.name: placeholderText
 
     background: Rectangle {
-        radius: Theme.radius
+        radius: field.large ? 10 : Theme.radius
         color: !field.enabled ? Theme.window : field.activeFocus ? Theme.surface : field.hovered ? Theme.hover : Theme.raised
         border.width: 1
         border.color: field.activeFocus ? Theme.accentLine : Theme.line
@@ -37,10 +40,10 @@ T.TextField {
     }
 
     Icon {
-        x: 11
+        x: field.large ? 15 : 11
         anchors.verticalCenter: parent.verticalCenter
         name: "search"
-        size: 15
+        size: field.large ? 18 : 15
         color: field.activeFocus ? Theme.text : Theme.textDim
     }
 
@@ -50,6 +53,7 @@ T.TextField {
         width: field.width - field.leftPadding - field.rightPadding
         anchors.verticalCenter: parent.verticalCenter
         text: field.placeholderText
+        font.pixelSize: field.font.pixelSize
         color: Theme.textDim
     }
 
@@ -57,7 +61,7 @@ T.TextField {
         id: clearButton
         visible: field.text.length > 0
         anchors.right: parent.right
-        anchors.rightMargin: 4
+        anchors.rightMargin: field.large ? 8 : 4
         anchors.verticalCenter: parent.verticalCenter
         extent: 26
         iconName: "x"

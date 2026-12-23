@@ -5,9 +5,10 @@ import Portal
 // and a body. A step that needs more than Continue adds primary() and
 // secondary() functions; the flow calls them for the footer buttons and Enter.
 //
-// The heading and body are one block, centered between the top strip and the
-// footer. A step reports how tall its body wants to be in bodyNatural; the
-// block is centered on that, and bodyMax says how much there is to use. When
+// The heading and body are one block. Its title stands on the same line in every
+// step, so going on changes the words and not where to look; a block too tall for
+// that moves up as far as it has to. A step reports how tall its body wants to be in
+// bodyNatural, and bodyMax says how much there is to use. When
 // the block is taller than the room the whole step scrolls, and focus moving
 // to a control that is out of view scrolls it in.
 FocusScope {
@@ -45,7 +46,9 @@ FocusScope {
     readonly property real blockHeight: headHeight + bodyHeight
     readonly property bool scrolls: !bare && blockHeight > bandBottom - bandTop
     // Where the block starts in the scrolling strip, and in this step.
-    readonly property real blockTop: Math.round(edge + Math.max(0, (bandBottom - bandTop - blockHeight) / 2))
+    // Higher in a small window, where the tallest step has no more room than that above it.
+    readonly property real titleLine: (bandBottom - bandTop) * (bandBottom - bandTop < 640 ? 0.05 : 0.12)
+    readonly property real blockTop: Math.round(edge + Math.max(0, Math.min(title.length > 0 ? titleLine : Infinity, (bandBottom - bandTop - blockHeight) / 2)))
     // Where the body starts in this step, for a body that may grow past its
     // natural height and needs to know how far down it can go.
     readonly property real bodyTop: stripTop + blockTop + body.y
@@ -103,7 +106,8 @@ FocusScope {
                 id: leadLabel
                 visible: step.lead.length > 0
                 y: titleLabel.visible ? titleLabel.y + titleLabel.height + (step.compact ? 2 : 4) : 0
-                width: Math.min(parent.width, 660)
+                // Not so wide that its end reaches the bright side of the picture.
+                width: Math.min(parent.width, 540)
                 text: step.lead
                 role: "title"
                 font.weight: Font.Normal

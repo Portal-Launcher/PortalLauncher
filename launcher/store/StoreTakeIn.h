@@ -42,6 +42,8 @@ class Journal {
     // Reads what is there and cleans up after a pass that did not finish. Returns the swaps removed.
     int open();
     QString knownSha1(const PortalSettings::FileKey& key, qint64 size, qint64 modified) const;
+    // True when the file was read before and is not what it was then.
+    bool changed(const PortalSettings::FileKey& key, qint64 size, qint64 modified) const;
     void hashed(const PortalSettings::FileKey& key, qint64 size, qint64 modified, const QString& sha1);
     void swapStarting(const QString& swap);
     void swapDone(const QString& swap);
@@ -80,6 +82,8 @@ struct Report {
     int kept = 0;     // stay copies of their own
     int busy = 0;     // held open; tried again later
     int damaged = 0;  // a stored copy had gone bad and was replaced
+    // SHA-1 names of stored files that somebody wrote into, from before that was refused.
+    QSet<QString> edited;
     qint64 bytesFreed = 0;
     qint64 bytesAdded = 0;
     // Instances skipped because their game was running.
@@ -174,6 +178,16 @@ struct Check {
     // Of those, the ones put right, and the ones that could not be.
     QStringList repaired;
     QStringList lost;
+    // Nobody could be asked for these, because there was no connection. They are not lost: a later check fetches them.
+    QStringList waiting;
+    // And the ones somebody was writing into, which are left alone.
+    QStringList busy;
+    // Somebody had changed the file. With one instance using it, it is that instance's own now. With more, the others get
+    // the original back and the changed one is kept: its name in the instances, and where it is.
+    QStringList released;
+    QList<QPair<QString, QString>> kept;
+    // The same for files that went bad by themselves and were put right. Nobody can be sure of that, so they are kept too.
+    QList<QPair<QString, QString>> spoilt;
     // Instance file paths that had a damaged copy, by SHA-1.
     QHash<QString, QStringList> where;
     bool stopped = false;
@@ -181,8 +195,12 @@ struct Check {
 
 // Reads every entry. For a damaged one, `fetch(sha1, names, into)` is asked for good
 // bytes; when it brings them, every name of the damaged copy in the instances
-// is replaced by a name of the good one.
+// is replaced by a name of the good one. Whatever is replaced in an instance is copied into
+// `keepIn` first, and is left alone when anybody touched it meanwhile. `only` are the ones whose date
+// says that somebody wrote into them.
+// `only` reads just the entries with these SHA-1 names.
 Check check(const QList<Instance>& instances, const std::atomic_bool* stop, const std::function<void(int, int)>& progress,
-            const std::function<bool(const QString& sha1, const QStringList& names, const QString& into)>& fetch);
+            const std::function<bool(const QString& sha1, const QStringList& names, const QString& into)>& fetch, const QString& keepIn = {},
+            const QSet<QString>& only = {});
 
 }  // namespace StoreTakeIn

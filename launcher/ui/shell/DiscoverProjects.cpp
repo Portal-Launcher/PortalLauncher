@@ -501,6 +501,11 @@ void Discover::applyDetail(const QString& key, const Discovery::ProjectAnswer& a
             if (hit.value(QLatin1String(held)).toString().isEmpty() && before.contains(QLatin1String(held)))
                 hit.insert(QLatin1String(held), before.value(QLatin1String(held)));
         }
+        // Only a search names both.
+        if (hit.value(QStringLiteral("authorId")).toString().isEmpty() && before.contains(QStringLiteral("authorId"))) {
+            hit.insert(QStringLiteral("authorId"), before.value(QStringLiteral("authorId")));
+            hit.insert(QStringLiteral("group"), before.value(QStringLiteral("group")));
+        }
     }
     // What a search said a moment ago is newer than a copy kept from another day.
     if (!saved || before.isEmpty())
@@ -916,6 +921,12 @@ void Discover::publishOpen(int what)
             const QString owner = data.detail.value(QStringLiteral("owner")).toString();
             if (project.value(QStringLiteral("author")).toString().isEmpty() && !owner.isEmpty()) {
                 project.insert(QStringLiteral("author"), owner);
+                if (project.value(QStringLiteral("authorId")).toString().isEmpty()) {
+                    for (const QVariant& member : data.detail.value(QStringLiteral("members")).toList()) {
+                        if (member.toMap().value(QStringLiteral("name")).toString() == owner)
+                            project.insert(QStringLiteral("authorId"), member.toMap().value(QStringLiteral("id")));
+                    }
+                }
                 remember(project);
             }
             for (auto it = data.detail.constBegin(); it != data.detail.constEnd(); ++it)
@@ -978,7 +989,7 @@ QVariantMap Discover::changelog(const QString& projectId, const QString& version
     const QString version = QString::fromLatin1(QUrl::toPercentEncoding(versionId));
     const QString url = flame ? Discovery::curseforgeBase() + QStringLiteral("/mods/") + Discovery::rawIdOfKey(projectId) + QStringLiteral("/files/") + version + QStringLiteral("/changelog")
                               : Discovery::modrinthBase() + QStringLiteral("/version/") + version;
-    Discovery::fetch(this, apiUrl(url), [this, id, flame](const Discovery::Reply& reply) {
+    Discovery::fetchKept(this, apiUrl(url), [this, id, flame](const Discovery::Reply& reply) {
         Changelog entry;
         entry.state = reply.ok ? QStringLiteral("ready") : QStringLiteral("error");
         if (reply.ok) {
@@ -1387,7 +1398,7 @@ QVariantList Discover::targets(const QString& projectId, const QString& versionI
         if (fit.ok && !picked.isEmpty() &&
             !Discovery::versionFits(typeOf(projectId), picked.value(QStringLiteral("gameVersions")).toStringList(), picked.value(QStringLiteral("loaders")).toStringList(), targetOf(item))) {
             fit.ok = false;
-            fit.reason = tr("Not this version");
+            fit.reason = tr("Doesn't fit this instance");
             fit.detail = tr("%1 is made for another Minecraft version or loader.").arg(picked.value(QStringLiteral("number")).toString());
         }
         const auto content = m_content.constFind(item->instanceId());

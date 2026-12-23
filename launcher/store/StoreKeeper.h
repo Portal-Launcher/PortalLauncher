@@ -63,7 +63,10 @@ class StoreKeeper : public QObject {
     void wantUsage();
     // Let go of what nothing uses, soon.
     void sweepSoon();
-    void checkFiles();
+    // Reads the stored files again, all of them or the ones with these SHA-1 names, and puts right what is wrong.
+    void checkFiles(const QSet<QString>& only = {});
+    // Where a changed file goes when the others get the original back.
+    static QString keptFolder();
     // Works out on the side what deleting this instance would free; answered by deleteMeasured.
     void measureDelete(const QString& instanceId);
 
@@ -89,11 +92,14 @@ class StoreKeeper : public QObject {
     void runPass();
     void finishPass(const StoreTakeIn::Report& report, const StoreTakeIn::Usage& usage, const QHash<QString, quint64>& prints);
     QList<StoreTakeIn::Instance> instancesFor(const QSet<QString>& ids) const;
+    void tellKept(const StoreTakeIn::Check& check);
     void setState(const QString& state, double progress);
 
     QPointer<InstanceList> m_instances;
     QThreadPool m_pool;
     std::shared_ptr<std::atomic_bool> m_stop;
+    // There is no connection. The worker cannot ask that itself.
+    std::shared_ptr<std::atomic_bool> m_silent = std::make_shared<std::atomic_bool>(false);
     std::shared_ptr<Running> m_running;
     QSet<BaseInstance*> m_connected;
     QTimer m_firstTimer;
@@ -116,6 +122,8 @@ class StoreKeeper : public QObject {
     bool m_usagePending = false;
     bool m_busy = false;
     bool m_checkPending = false;
+    QSet<QString> m_edited;  // stored files somebody wrote into, for a check of just those
+    QSet<QString> m_editedWaiting;  // of those, the ones whose original has to wait for a connection
     // The last pass stopped to leave the disk to a game; it carries on once no game runs.
     bool m_yielded = false;
 

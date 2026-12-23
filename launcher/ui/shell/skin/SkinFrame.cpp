@@ -20,6 +20,7 @@
 #include <QPainter>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 
 namespace SkinKit {
@@ -33,11 +34,14 @@ float placeCamera(SkinFrame& frame, const Camera& camera, const QSizeF& size)
 
     // The figure is fitted into what the insets leave, and centred there.
     const float open = std::max(h * 0.25f, h - camera.top - camera.bottom);
-    const float distance = std::max(camera.tall / 2 / tanHalf * (h / open), camera.wide / 2 / (tanHalf * aspect)) / camera.zoom;
+    const float across = std::max(w * 0.25f, w - camera.left - camera.right);
+    const float distance = std::max(camera.tall / 2 / tanHalf * (h / open), camera.wide / 2 / (tanHalf * aspect) * (w / across)) / camera.zoom;
     const float unitsPerPixel = 2.0f * distance * tanHalf / h;
     const float lower = (camera.top - camera.bottom) / 2 * unitsPerPixel;
 
     frame.projection.setToIdentity();
+    // To the side the picture is shifted and not turned, so a figure off the middle is seen as straight as one in it.
+    frame.projection.translate((camera.left - camera.right) / w, 0, 0);
     frame.projection.perspective(FieldOfView, aspect, std::max(1.0f, distance - 64.0f), distance + 128.0f);
 
     frame.view.setToIdentity();
@@ -62,7 +66,8 @@ Stand standOf(const Camera& camera, const QSizeF& size)
     const float h = std::max(1.0f, float(size.height()));
     const float tanHalf = std::tan(qDegreesToRadians(FieldOfView / 2));
     const float open = std::max(h * 0.25f, h - camera.top - camera.bottom);
-    const float distance = std::max(camera.tall / 2 / tanHalf * (h / open), camera.wide / 2 / (tanHalf * (w / h))) / camera.zoom;
+    const float across = std::max(w * 0.25f, w - camera.left - camera.right);
+    const float distance = std::max(camera.tall / 2 / tanHalf * (h / open), camera.wide / 2 / (tanHalf * (w / h)) * (w / across)) / camera.zoom;
     return { distance, (camera.top - camera.bottom) / 2 * (2.0f * distance * tanHalf / h) };
 }
 
@@ -101,20 +106,46 @@ QImage plainWings(const QColor& tone)
     out.fill(Qt::transparent);
     QPainter p(&out);
     p.setCompositionMode(QPainter::CompositionMode_Source);
-    // The whole unwrapped wing box: 10 wide, 20 tall, 2 deep, at 22, 0.
-    p.fillRect(QRect(22, 0, 24, 22), tone.darker(118));
-    // Its two broad faces, lighter toward the leading edge the way a real pair is banded.
-    for (const int left : { 24, 36 }) {
-        p.fillRect(QRect(left, 2, 10, 20), tone);
-        // A pale leading edge and shoulder, the way the plain pair in the game is banded.
-        p.fillRect(QRect(left, 2, 10, 2), tone.lighter(122));
-        p.fillRect(QRect(left, 4, 1, 14), tone.lighter(112));
-        // Ribs running down toward the trailing edge, and a dark hem cut into feather tips.
-        for (int rib = 0; rib < 3; rib++)
-            p.fillRect(QRect(left + 2 + rib * 3, 7 + rib, 1, 11 - rib), tone.darker(112));
-        for (int x = 0; x < 10; x++) {
-            const int tip = 2 + (x % 3 == 1 ? 1 : 0) + (x > 6 ? 1 : 0);
-            p.fillRect(QRect(left + x, 22 - tip, 1, tip), tone.darker(132));
+    const auto toward = [](const QColor& from, const QColor& to, qreal much) {
+        return QColor::fromRgbF(from.redF() + (to.redF() - from.redF()) * much, from.greenF() + (to.greenF() - from.greenF()) * much,
+                                from.blueF() + (to.blueF() - from.blueF()) * much);
+    };
+    // Between the feathers: the same colour, fuller, darker and a little bluer, as on the wings among a player's firsts.
+    const QColor deep = QColor::fromHsvF(std::fmod(std::max(0.0F, tone.hsvHueF()) + 0.96F, 1.0F), std::min(1.0F, tone.hsvSaturationF() * 2.1F), tone.valueF() * 0.79F);
+    // How far each line of pixels reaches, from the leading edge to the trailing one: three feathers, each a step shorter.
+    constexpr std::array<int, 10> reach{ 20, 20, 19, 17, 18, 17, 15, 16, 15, 13 };
+    // One pixel of a wing: u from the leading edge, y from the shoulder to the tip.
+    const auto cell = [&](int u, int y) {
+        const int end = reach[static_cast<size_t>(u)];
+        if (y >= end)
+            return QColor(Qt::transparent);
+        // Pale along the leading edge, and nowhere else.
+        if (u == 0)
+            return toward(tone, Qt::white, 0.72);
+        if (y >= 7 && (u == 3 || u == 6))
+            return toward(tone, deep, 0.62);
+        const int feather = (u - 1) / 3;
+        QColor out = toward(tone, Qt::white, 0.34 - 0.09 * feather);
+        if (u == 1)
+            out = toward(out, Qt::white, 0.22);
+        // Two rows of short feathers on the arm.
+        if (y == (u % 3 ? 3 : 2) || y == (u % 3 == 2 ? 6 : 5))
+            out = toward(out, deep, 0.2);
+        if (y >= end - 2)
+            out = toward(out, deep, 0.14);
+        // Pixels of one colour are never quite one colour.
+        const int grain = (u * 7 + y * 13 + u * y * 3) % 5 - 2;
+        return toward(out, grain > 0 ? QColor(Qt::white) : QColor(Qt::black), std::abs(grain) * 0.012);
+    };
+    // The unwrapped wing box: 10 wide, 20 tall, 2 deep, at 22, 0. Its front, its back turned round, the leading edge
+    // between them, the trailing one before them, and the shoulder on top. Nothing at the tip, which is cut in steps.
+    p.fillRect(QRect(24, 0, 10, 2), toward(tone, Qt::white, 0.4));
+    p.fillRect(QRect(22, 2, 2, reach.back()), toward(tone, deep, 0.3));
+    p.fillRect(QRect(34, 2, 2, 20), toward(tone, Qt::white, 0.6));
+    for (int y = 0; y < 20; y++) {
+        for (int u = 0; u < 10; u++) {
+            p.fillRect(QRect(24 + 9 - u, 2 + y, 1, 1), cell(u, y));
+            p.fillRect(QRect(36 + u, 2 + y, 1, 1), cell(u, y));
         }
     }
     p.end();

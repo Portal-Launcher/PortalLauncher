@@ -258,7 +258,7 @@ class JobTask : public Task {
     {
         m_job = qobject_cast<DiscoverJob*>(m_make());
         if (!m_job)
-            return end(Words::tr("It could not be added to the install list."));
+            return end(Words::tr("It could not be added to the install queue."));
         connect(m_job, &DiscoverJob::changed, this, &JobTask::look);
         connect(m_job, &QObject::destroyed, this, [this] { end(Words::tr("The install was taken off the list.")); });
         look();
@@ -278,7 +278,7 @@ class JobTask : public Task {
             m_over = true;
             emitAborted();
         } else if (phase == QLatin1String("blocked")) {
-            end(Words::tr("One of the files has to be fetched by hand, because its author allows downloads only from the site. It waits in the install list."));
+            end(Words::tr("One of the files has to be fetched by hand, because its author allows downloads only from the site. It waits in the install queue."));
         } else {
             setStatus(m_job->stage().isEmpty() ? Words::tr("Getting the mods ready") : m_job->stage());
             setProgress(static_cast<qint64>(m_job->progress() * 1000), 1000);
@@ -379,7 +379,7 @@ void describe(const ModStop& stop, const QString& minecraft, QString* title, QSt
             break;
         case ModStop::Kind::SwitchedOff:
             *title = Words::tr("%1 is switched off").arg(stop.what);
-            *detail = (many ? Words::tr("%1 cannot run without it.") : Words::tr("%1 cannot run without it.")).arg(by);
+            *detail = (many ? Words::tr("%1 cannot run without it.", "several mods") : Words::tr("%1 cannot run without it.")).arg(by);
             break;
         case ModStop::Kind::WrongVersion:
             *title = Words::tr("%1 is the wrong version").arg(stop.what);
@@ -387,7 +387,7 @@ void describe(const ModStop& stop, const QString& minecraft, QString* title, QSt
                                            : (many ? Words::tr("%1 need %2 or newer, and %3 is here.") : Words::tr("%1 needs %2 or newer, and %3 is here.")).arg(by, stop.least, stop.have);
             break;
         case ModStop::Kind::Refuses:
-            *title = many ? Words::tr("%1 can't run here").arg(by) : Words::tr("%1 can't run here").arg(by);
+            *title = many ? Words::tr("%1 can't run here", "several mods").arg(by) : Words::tr("%1 can't run here").arg(by);
             if (stop.id == QLatin1String("Minecraft"))
                 *detail = (many ? Words::tr("They are made for another Minecraft version. This instance runs %1.") : Words::tr("It is made for another Minecraft version. This instance runs %1.")).arg(minecraft);
             else
@@ -404,11 +404,15 @@ void describe(const ModStop& stop, const QString& minecraft, QString* title, QSt
 QString inOneLine(const ModStop& stop, const QString& minecraft)
 {
     const QString by = namesOf(stop.by);
+    const bool many = stop.by.size() > 1;
     switch (stop.kind) {
         case ModStop::Kind::Missing: return Words::tr("%1 is missing, for %2").arg(stop.what, by);
-        case ModStop::Kind::SwitchedOff: return Words::tr("%1 is switched off, and %2 can't run without it").arg(stop.what, by);
+        case ModStop::Kind::SwitchedOff: return (many ? Words::tr("%1 is switched off, and %2 can't run without it", "several mods") : Words::tr("%1 is switched off, and %2 can't run without it")).arg(stop.what, by);
         case ModStop::Kind::WrongVersion: return stop.least.isEmpty() ? Words::tr("%1 %2 is the wrong version for %3").arg(stop.what, stop.have, by) : Words::tr("%1 %2 is too old for %3").arg(stop.what, stop.have, by);
-        case ModStop::Kind::Refuses: return stop.id == QLatin1String("Minecraft") ? Words::tr("%1 is not made for Minecraft %2").arg(by, minecraft) : Words::tr("%1 needs another version of %2").arg(by, stop.what);
+        case ModStop::Kind::Refuses:
+            if (stop.id == QLatin1String("Minecraft"))
+                return (many ? Words::tr("%1 are not made for Minecraft %2") : Words::tr("%1 is not made for Minecraft %2")).arg(by, minecraft);
+            return (many ? Words::tr("%1 need another version of %2") : Words::tr("%1 needs another version of %2")).arg(by, stop.what);
         case ModStop::Kind::Clash: return Words::tr("%1 and %2 don't run together").arg(by, stop.what);
     }
     return {};
@@ -497,7 +501,7 @@ PlayFlow::PlayRun::Mods hooksFor(Library* library, InstanceItem* item, const QSt
                 QStringList titles;
                 for (const Fix& fix : std::as_const(fixes))
                     titles.append(fix.title);
-                question.detail += QLatin1Char(' ') + Words::tr("Its page asks for %1.").arg(namesOf(titles));
+                question.detail += QLatin1Char(' ') + Words::tr("The mod's page asks for %1.").arg(namesOf(titles));
             }
         } else {
             question.title = Words::tr("%Ln things would stop the game before it opens", "", look.stops.size());

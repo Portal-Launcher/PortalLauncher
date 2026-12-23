@@ -133,6 +133,10 @@ BaseInstance::BaseInstance(SettingsObject* globalSettings, std::unique_ptr<Setti
         m_settings->reset("totalTimePlayed");
     }
     m_settings->registerSetting("lastTimePlayed", 0);
+    // Which instance's time the counter holds, through every copy of it (lifetime/Ledger.h).
+    m_settings->registerSetting("LifetimeOrigin", QString());
+    m_settings->registerSetting("LifetimeUndated", -1);
+    m_settings->registerSetting("LifetimeOwner", QString());
     // The start of the last stretch of play that is in the total, so that none is added twice.
     m_settings->registerSetting("countedSession", 0);
 

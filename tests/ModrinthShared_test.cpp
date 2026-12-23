@@ -249,15 +249,15 @@ class ModrinthSharedTest : public QObject {
         QVERIFY(question.nothing());
         question.settings = 2;
         QVERIFY(!question.nothing());
-        QVERIFY(question.title().contains("settings"));
-        QVERIFY(question.detail().contains("2 settings files"));
+        QVERIFY(question.title().contains("config files"));
+        QVERIFY(question.detail().contains("2 config files"));
         question.ownSettings = 1;
         QVERIFY(question.detail().contains("backups"));
         question.files = { "secret.jar" };
         question.own = { "mine.jar" };
         question.doubles = { "Sodium" };
         QVERIFY(question.title().contains("1 file"));
-        QVERIFY(question.detail().contains("settings"));
+        QVERIFY(question.detail().contains("config files"));
         QCOMPARE(question.rows().size(), 3);
         QCOMPARE(question.lines().first(), QStringLiteral("secret.jar"));
         for (const QStringList& one : { QStringList{ "mine.jar" }, QStringList{ "other.jar" } }) {

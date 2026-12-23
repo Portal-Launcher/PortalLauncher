@@ -45,6 +45,8 @@ Item {
     readonly property int wordsX: wide ? 152 : 68
     readonly property int wordsY: Math.round((height - (whoText.length > 0 ? 58 : 38)) / 2)
     readonly property string status: server ? server.status : ""
+    // No answer while this PC has no internet says nothing about the server.
+    readonly property bool awayOurselves: Connection.offline || Connection.troubled
     readonly property bool keptPrivate: server !== null && server.keptPrivate
     // The game calls every server "Minecraft Server" until someone names it, so one with that name goes by its address.
     readonly property bool unnamed: server !== null && (String(server.name).trim().length === 0 || String(server.name).trim() === "Minecraft Server")
@@ -249,13 +251,13 @@ Item {
         x: row.wordsX
         y: row.wordsY + 22
         width: Math.min(implicitWidth, side.x - x - 16)
-        text: row.status === "online" ? row.server.motd : qsTr("No answer")
+        text: row.status === "online" ? row.server.motd : row.awayOurselves ? qsTr("Asked again once you are back online.") : qsTr("No answer")
         role: "small"
         color: Theme.textMuted
 
         HoverHandler {
             id: silentHover
-            enabled: row.status === "unreachable"
+            enabled: row.status === "unreachable" && !row.awayOurselves
         }
         Tip {
             text: qsTr("The server may be offline, or the address may be wrong.")

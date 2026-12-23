@@ -73,7 +73,7 @@ Dialog {
         }
         Label {
             width: parent.width
-            text: qsTr("A mod is never switched off without the mods that need it. When the search ends, every mod is back the way it is now, even if Portal is closed half way, and only the change you choose is made.")
+            text: qsTr("A mod is never switched off without the mods that need it. When the search ends, every mod is back the way it is now, even if Portal is closed halfway, and only the change you choose is made.")
             color: Theme.textMuted
             wrapMode: Text.WordWrap
             elide: Text.ElideNone
@@ -109,7 +109,7 @@ Dialog {
 
             Icon {
                 anchors.verticalCenter: parent.verticalCenter
-                name: dialog.hunt && dialog.hunt.last === "crashed" ? "circle-alert" : "circle-check"
+                name: dialog.hunt && dialog.hunt.last === "crashed" ? "circle-alert" : "check"
                 size: 15
                 color: dialog.hunt && dialog.hunt.last === "crashed" ? Theme.danger : Theme.positive
             }
@@ -238,7 +238,7 @@ Dialog {
                 objectName: "huntWorks"
                 size: dialog.state === "ask" ? "md" : "sm"
                 variant: dialog.state === "ask" ? "secondary" : "ghost"
-                iconName: "circle-check"
+                iconName: "check"
                 text: qsTr("It worked")
                 onClicked: dialog.health.answerHunt(false)
             }

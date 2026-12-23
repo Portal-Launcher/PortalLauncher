@@ -10,6 +10,15 @@ QtObject {
     signal shareRequested(var instance, string view)
     // The member side: what an owner's update changes, before it is applied.
     signal updateRequested(var pack)
+    // A world friends keep going together: its sheet, one that is to become one ({ folder, name, size }), and what the
+    // button on its card does.
+    signal worldRequested(string id)
+    signal newWorldRequested(string instanceId, var world)
+    signal worldActed(string id, string key)
+    // A shared pack that is looked after together, by its id. tab: changes, tests or people.
+    signal crewRequested(string share, string tab)
+    // Help from a friend with an instance.
+    signal helpRequested(string instanceId)
 
     // True while the Friends page is showing. Notices about friends are
     // held back then, because the page already shows what happened.
@@ -29,6 +38,26 @@ QtObject {
 
     function share(instance, view) {
         shareRequested(instance || null, view || "")
+    }
+
+    function showWorld(id) {
+        worldRequested(id)
+    }
+
+    function keepGoing(instanceId, world) {
+        newWorldRequested(instanceId, world)
+    }
+
+    function actOnWorld(id, key) {
+        worldActed(id, key)
+    }
+
+    function askForHelp(instanceId) {
+        helpRequested(instanceId)
+    }
+
+    function showCrew(share, tab) {
+        crewRequested(share, tab || "changes")
     }
 
     function showUpdate(pack) {

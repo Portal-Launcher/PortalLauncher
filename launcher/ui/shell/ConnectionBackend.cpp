@@ -73,6 +73,11 @@ bool Connection::troubled() const
     return m_attending && Net::Online::get()->troubled();
 }
 
+bool Connection::signInPage() const
+{
+    return troubled() && Net::Online::get()->signInPage();
+}
+
 QString Connection::limit() const
 {
     const qint64 rate = m_attending ? Net::SpeedLimit::get()->inForce() : 0;

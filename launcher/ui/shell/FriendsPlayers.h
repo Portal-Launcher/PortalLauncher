@@ -94,6 +94,8 @@ class PlayerWatch : public QObject {
     QString nameOf(const QString& uuid) const;
     const PortalSocial::PlayerRecord* record(const QString& uuid) const;
     QString texturePath(const QString& key) const;
+    // The picture of a cape by the name Mojang's texture host gave it. `done` gets its file, empty when there is none.
+    void wantCape(const QString& textureHash, QObject* ctx, std::function<void(const QString& file)> done);
     // "idle", "queued", "asking", "offline", "limited", "missing" or "failed".
     QString status(const QString& uuid) const;
     // When Mojang may be asked again after it said to slow down, or after no answer; 0 when now.

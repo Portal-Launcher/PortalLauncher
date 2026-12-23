@@ -13,17 +13,17 @@ function ago(ms) {
         return qsTr("%1 min ago").arg(Math.round(m))
     const h = m / 60
     if (h < 24)
-        return Math.round(h) === 1 ? qsTr("1 hour ago") : qsTr("%1 hours ago").arg(Math.round(h))
+        return qsTr("%Ln hours ago", "", Math.round(h))
     const d = h / 24
     if (d < 2)
         return qsTr("Yesterday")
     if (d < 14)
-        return qsTr("%1 days ago").arg(Math.round(d))
+        return qsTr("%Ln days ago", "", Math.round(d))
     if (d < 60)
-        return qsTr("%1 weeks ago").arg(Math.round(d / 7))
+        return qsTr("%Ln weeks ago", "", Math.round(d / 7))
     if (d < 365)
-        return qsTr("%1 months ago").arg(Math.round(d / 30))
-    return Math.round(d / 365) === 1 ? qsTr("1 year ago") : qsTr("%1 years ago").arg(Math.round(d / 365))
+        return qsTr("%Ln months ago", "", Math.round(d / 30))
+    return qsTr("%Ln years ago", "", Math.round(d / 365))
 }
 
 // The same inside a sentence: "Played 3 hours ago". Only its first letter changes: other languages have capitals of

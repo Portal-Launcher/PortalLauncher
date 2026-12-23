@@ -24,6 +24,9 @@ A key reaches a build in one of three ways. The first one that has a value wins.
    | `PORTAL_MSA_CLIENT_ID` | `Launcher_MSA_CLIENT_ID` |
    | `PORTAL_CURSEFORGE_API_KEY` | `Launcher_CURSEFORGE_API_KEY` |
    | `PORTAL_IMGUR_CLIENT_ID` | `Launcher_IMGUR_CLIENT_ID` |
+   | `PORTAL_GOOGLE_DRIVE_CLIENT_ID` | `Launcher_GOOGLE_DRIVE_CLIENT_ID` |
+   | `PORTAL_GOOGLE_DRIVE_CLIENT_SECRET` | `Launcher_GOOGLE_DRIVE_CLIENT_SECRET` |
+   | `PORTAL_GOOGLE_DRIVE_API_KEY` | `Launcher_GOOGLE_DRIVE_API_KEY` |
 
    Add them at **Settings > Secrets and variables > Actions > New repository secret** in your repository. Paste the
    value exactly, with nothing before or after it. GitHub hides secrets in the build log, and pull requests from forks
@@ -44,6 +47,22 @@ A key reaches a build in one of three ways. The first one that has a value wins.
 The launcher's own **Settings > Network** also has "Microsoft application ID" and "CurseForge API key". They change
 the key on that one computer only, which is the easy way to try a new key before you build it in. Changing the
 Microsoft one means signing in again.
+
+## Google Drive
+
+Lets players keep the worlds they share with friends in their own Google Drive. Without these three values a build
+simply doesn't offer it. It costs nothing, and the project needs no billing account.
+
+1. Go to <https://console.cloud.google.com> and make a project named after your launcher.
+2. Under **APIs & Services > Library**, turn on the **Google Drive API**.
+3. Under **Google Auth Platform**, fill in the app's name and your address, choose **External**, and under
+   **Data access** add the one scope `https://www.googleapis.com/auth/drive.file`. It only covers files the launcher
+   made itself, and needs no review by Google.
+4. Under **Audience**, press **Publish app** until it says **In production**. While it says **Testing**, everybody is
+   signed out again after seven days.
+5. Under **Clients**, create one of the type **Desktop app**. Its client ID and client secret are the first two values.
+6. Under **APIs & Services > Credentials**, create an **API key**, and limit it to the **Google Drive API**. That is the
+   third value.
 
 ## Microsoft sign-in
 

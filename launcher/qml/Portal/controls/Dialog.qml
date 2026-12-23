@@ -10,6 +10,8 @@ T.Popup {
     property string subtitle
     property alias actions: actionRow.data
     default property alias body: bodyColumn.data
+    // What one has to know before pressing a button. It stays above them while the body scrolls.
+    property alias foot: footColumn.data
     property bool dismissable: true
 
     // The window's room. A dialog is made before it has a window, and for that moment there is no parent to ask.
@@ -56,7 +58,7 @@ T.Popup {
             radius: Theme.radiusXl
             color: Theme.surface
             border.width: 1
-            border.color: Theme.lineStrong
+            border.color: Theme.line
         }
     }
 
@@ -100,11 +102,11 @@ T.Popup {
         Column {
             id: layout
             width: parent.width
-            topPadding: 22
-            bottomPadding: 18
+            topPadding: 28
+            bottomPadding: 24
 
             // The room the body has once the title and the buttons are in place.
-            readonly property real bodyRoom: Math.max(120, dialog.roomHigh - 48 - topPadding - bottomPadding - titleBlock.height - bodyGap.height - actionGap.height - actionRow.height)
+            readonly property real bodyRoom: Math.max(120, dialog.roomHigh - 48 - topPadding - bottomPadding - titleBlock.height - bodyGap.height - footBlock.height - actionGap.height - actionRow.height)
 
             Item {
                 id: titleBlock
@@ -113,14 +115,16 @@ T.Popup {
 
                 Column {
                     id: titleColumn
-                    x: 24
-                    width: parent.width - 48 - (dialog.dismissable ? 28 : 0)
-                    spacing: 4
+                    x: 28
+                    width: parent.width - 56 - (dialog.dismissable ? 28 : 0)
+                    spacing: 6
 
+                    // In sentence case, as it often carries a name; as large as a small window lets it be.
                     Label {
                         width: parent.width
                         text: dialog.title
                         role: "heading"
+                        font.pixelSize: dialog.width >= 420 ? 24 : 20
                         wrapMode: Text.WordWrap
                         elide: Text.ElideNone
                     }
@@ -137,8 +141,8 @@ T.Popup {
                 IconButton {
                     visible: dialog.dismissable
                     anchors.right: parent.right
-                    anchors.rightMargin: 14
-                    y: -6
+                    anchors.rightMargin: 16
+                    y: -10
                     iconName: "x"
                     tip: qsTr("Close")
                     onClicked: dialog.close()
@@ -148,12 +152,13 @@ T.Popup {
             Item {
                 id: bodyGap
                 width: 1
-                height: bodyColumn.height > 0 ? 18 : 0
+                height: bodyColumn.height > 0 ? 20 : 0
             }
 
             // A body taller than the window scrolls; the title and the buttons stay put.
             Flickable {
                 id: bodyFlick
+                readonly property bool more: contentY + height < contentHeight - 1
                 width: parent.width
                 height: Math.min(bodyColumn.height, layout.bodyRoom)
                 contentWidth: width
@@ -169,9 +174,52 @@ T.Popup {
 
                 Column {
                     id: bodyColumn
-                    x: 24
-                    width: bodyFlick.width - 48
+                    x: 28
+                    width: bodyFlick.width - 56
                     spacing: 12
+                }
+                // The last line goes out softly where more comes below it, so half a sentence does not look like all of it.
+                Rectangle {
+                    parent: bodyFlick
+                    z: 1
+                    anchors.bottom: parent.bottom
+                    x: 1
+                    width: parent.width - 2
+                    height: 44
+                    opacity: bodyFlick.more ? 1 : 0
+                    visible: opacity > 0
+                    gradient: Gradient {
+                        GradientStop { position: 0; color: Theme.alpha(Theme.surface, 0) }
+                        GradientStop { position: 1; color: Theme.surface }
+                    }
+
+                    Behavior on opacity {
+                        NumberAnimation { duration: Theme.fast }
+                    }
+                }
+            }
+
+            Item {
+                id: footBlock
+                readonly property bool used: footColumn.visibleChildren.length > 0
+                width: parent.width
+                height: used ? footColumn.height + 28 : 0
+
+                // Also says that the body goes on below.
+                Rectangle {
+                    visible: footBlock.used || bodyFlick.more
+                    x: 28
+                    y: footBlock.used ? 14 : 0
+                    width: parent.width - 56
+                    height: 1
+                    color: Theme.line
+                }
+                Column {
+                    id: footColumn
+                    x: 28
+                    y: 28
+                    width: parent.width - 56
+                    spacing: 8
                 }
             }
 
@@ -191,8 +239,8 @@ T.Popup {
                     return wide
                 }
                 anchors.right: parent.right
-                anchors.rightMargin: 24
-                width: Math.min(Math.ceil(oneLine), parent.width - 48)
+                anchors.rightMargin: 28
+                width: Math.min(Math.ceil(oneLine), parent.width - 56)
                 spacing: 8
             }
         }

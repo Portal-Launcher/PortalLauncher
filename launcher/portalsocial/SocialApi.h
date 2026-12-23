@@ -59,6 +59,8 @@ class SocialApi {
     virtual void addMembers(QObject* ctx, const QString& packId, const QStringList& userIds, Callback cb) = 0;
     virtual void removeMembers(QObject* ctx, const QString& packId, const QStringList& userIds, Callback cb) = 0;
     virtual void latestVersion(QObject* ctx, const QString& packId, Callback cb) = 0;
+    // An earlier one, with everything that was in it.
+    virtual void packVersion(QObject* ctx, const QString& packId, int number, Callback cb) = 0;
     virtual void instanceInfo(QObject* ctx, const QString& packId, Callback cb) = 0;
     // The file Portal sends along with a version, from the address the version gives for it.
     virtual void shareMeta(QObject* ctx, const QString& url, Callback cb) = 0;

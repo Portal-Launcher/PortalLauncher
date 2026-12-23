@@ -48,6 +48,7 @@
 #include <QProcess>
 #include <QSettings>
 #include <QStandardPaths>
+#include <QTimer>
 
 bool isSchemeHandlerRegistered()
 {
@@ -114,6 +115,7 @@ class LoggingOAuthHttpServerReplyHandler final : public QOAuthHttpServerReplyHan
 MSAStep::MSAStep(AccountData* data, bool silent) : AuthStep(data), m_silent(silent)
 {
     m_clientId = APPLICATION->getMSAClientID();
+    connect(this, &AuthStep::finished, this, [this] { m_answered = true; });
     // Always the localhost redirect. The Microsoft app Portal signs in with
     // accepts that one for any build, but not a portallauncher:// redirect. To
     // use the URL-scheme route again (CustomOAuthOobReplyHandler, when
@@ -207,6 +209,13 @@ void MSAStep::perform()
             return;
         }
         m_oauth2.setRefreshToken(m_data->msaToken.refresh_token);
+        // Microsoft's part has no time limit of its own, and Play waits for it.
+        QTimer::singleShot(15000, this, [this] {
+            if (m_answered)
+                return;
+            m_oauth2.disconnect(this);
+            emit finished(AccountTaskState::STATE_OFFLINE, tr("Microsoft did not answer."));
+        });
         m_oauth2.refreshAccessToken();
     } else {
         m_oauth2.setModifyParametersFunction(

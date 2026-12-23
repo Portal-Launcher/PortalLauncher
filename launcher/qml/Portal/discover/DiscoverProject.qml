@@ -2,6 +2,7 @@ import QtQuick
 import Portal
 import Portal.Backend
 import "../Format.js" as Format
+import "reviews"
 import "DiscoverUtil.js" as Util
 
 // One project, as the sheet that rises over the results: who made it, what it
@@ -85,6 +86,8 @@ FocusScope {
             out.push({ key: "gallery", label: qsTr("Gallery"), icon: "images", count: galleryCount > 0 ? galleryCount : undefined })
         out.push({ key: "versions", label: qsTr("Versions"), icon: "tag", count: versionCount >= 0 ? versionCount : undefined })
         out.push({ key: "changelog", label: qsTr("Changelog"), icon: "scroll-text" })
+        if (Reviews.offered)
+            out.push({ key: "reviews", label: qsTr("Reviews"), icon: "message-square" })
         // In a narrow window the facts beside the description get a tab of their own.
         if (narrow)
             out.push({ key: "details", label: qsTr("Details"), icon: "info" })
@@ -104,7 +107,7 @@ FocusScope {
                 stepIn.restart()
             }
         }
-        tab = host.args.projectTab === "versions" ? "versions" : "description"
+        tab = host.args.projectTab === "versions" || host.args.projectTab === "reviews" ? host.args.projectTab : "description"
         load()
     }
 
@@ -518,9 +521,32 @@ FocusScope {
             }
 
             Label {
+                id: byLine
+                readonly property var maker: view.hit !== null ? Creators.makerOf(view.project !== null && !view.hit.authorId ? view.project : view.hit) : ({})
+                readonly property bool opens: maker.key !== undefined
+                function openMaker() { view.host.openCreator(maker) }
+
                 anchors.verticalCenter: parent.verticalCenter
                 text: view.hit ? qsTr("by %1").arg(view.hit.author) : ""
                 color: identity.inkSoft
+                font.underline: makerHover.hovered || activeFocus
+                activeFocusOnTab: opens
+
+                Accessible.role: opens ? Accessible.Link : Accessible.StaticText
+                Accessible.name: text
+                Accessible.onPressAction: if (opens) openMaker()
+                Keys.onReturnPressed: openMaker()
+                Keys.onSpacePressed: openMaker()
+
+                HoverHandler {
+                    id: makerHover
+                    enabled: byLine.opens
+                    cursorShape: Qt.PointingHandCursor
+                }
+                TapHandler {
+                    enabled: byLine.opens
+                    onTapped: byLine.openMaker()
+                }
             }
             DiscoverSourceMark {
                 anchors.verticalCenter: parent.verticalCenter
@@ -571,7 +597,24 @@ FocusScope {
                 spacing: 5
                 anchors.verticalCenter: parent.verticalCenter
                 Icon { name: "history"; size: 13; color: identity.inkSoft; anchors.verticalCenter: parent.verticalCenter }
-                Label { text: view.hit ? qsTr("Updated %1").arg(Format.ago(view.hit.updated).toLowerCase()) : ""; role: "meta"; color: identity.inkSoft; anchors.verticalCenter: parent.verticalCenter }
+                Label { text: view.hit ? qsTr("Updated %1").arg(Format.agoInside(view.hit.updated)) : ""; role: "meta"; color: identity.inkSoft; anchors.verticalCenter: parent.verticalCenter }
+            }
+            // What players on Portal think, once enough of them have said so. Leads to the reviews.
+            Row {
+                id: ratingMark
+                readonly property var rating: view.hit !== null && Reviews.revision >= 0 ? Reviews.rating(view.hit) : ({})
+                visible: rating.of10 !== undefined
+                spacing: 5
+                anchors.verticalCenter: parent.verticalCenter
+                Icon { name: "thumbs-up"; size: 13; color: identity.inkSoft; anchors.verticalCenter: parent.verticalCenter }
+                Label { text: ratingMark.visible ? qsTr("%1 in 10 recommend it").arg(ratingMark.rating.of10) : ""; role: "meta"; color: identity.inkSoft; anchors.verticalCenter: parent.verticalCenter }
+
+                HoverHandler {
+                    cursorShape: Qt.PointingHandCursor
+                }
+                TapHandler {
+                    onTapped: view.tab = "reviews"
+                }
             }
             Row {
                 visible: view.contents.count > 0
@@ -716,6 +759,7 @@ FocusScope {
         opacity: wanted ? 1 : 0
         enabled: wanted
         Accessible.ignored: !wanted
+        host: view.host
         hit: view.hit
         project: view.project
         partState: view.descriptionState
@@ -735,7 +779,7 @@ FocusScope {
         asynchronous: true
         visible: !view.failed && view.shownTab !== "description"
         sourceComponent: view.shownTab === "gallery" ? galleryTab : view.shownTab === "versions" ? versionsTab : view.shownTab === "changelog" ? changelogTab
-            : view.shownTab === "contents" ? contentsTab : view.shownTab === "details" ? detailsTab : null
+            : view.shownTab === "reviews" ? reviewsTab : view.shownTab === "contents" ? contentsTab : view.shownTab === "details" ? detailsTab : null
     }
 
     Component {
@@ -777,6 +821,16 @@ FocusScope {
             problem: view.mine ? view.parts.versionsError : ""
             gutter: view.gutter
             onRetryRequested: view.load()
+        }
+    }
+    Component {
+        id: reviewsTab
+        ReviewsTab {
+            host: view.host
+            // Its page says which project it is when it was opened by the word in its address.
+            hit: view.project !== null ? view.project : view.hit
+            versions: view.versions
+            gutter: view.gutter
         }
     }
     Component {

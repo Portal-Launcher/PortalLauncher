@@ -1,6 +1,7 @@
 import QtQuick
 import Portal
 import Portal.Backend
+import "../Format.js" as Format
 
 // Your week: the total in the display face, a bar for each of the last seven
 // days with today marked, and what you played most. Point at a day, or use the
@@ -74,10 +75,10 @@ FocusScope {
 
     readonly property string comparison: {
         if (previous <= 0)
-            return total < 60 ? qsTr("Nothing played this week yet") : qsTr("Played over the last seven days")
+            return total < 60 ? qsTr("Nothing played in the last seven days") : qsTr("Played over the last seven days")
         if (!notable)
-            return qsTr("About the same as the week before")
-        return change > 0 ? qsTr("%1 more than the week before").arg(span(change)) : qsTr("%1 less than the week before").arg(span(-change))
+            return qsTr("About the same as the seven before")
+        return change > 0 ? qsTr("%1 more than the seven before").arg(span(change)) : qsTr("%1 less than the seven before").arg(span(-change))
     }
 
     implicitHeight: column.height
@@ -89,7 +90,7 @@ FocusScope {
 
         HomeSection {
             width: parent.width
-            title: qsTr("Your week")
+            title: qsTr("Your last seven days")
 
             // The week is the first page of the whole story.
             Button {
@@ -98,7 +99,7 @@ FocusScope {
                 size: "sm"
                 variant: "ghost"
                 text: qsTr("All statistics")
-                trailingIconName: "chevron-right"
+                trailingIconName: "arrow-right"
                 onClicked: week.statsRequested()
                 Keys.onReturnPressed: clicked()
                 Keys.onEnterPressed: clicked()
@@ -106,15 +107,17 @@ FocusScope {
             }
         }
 
-        Item { width: 1; height: 4 }
-
         // The large figure is for a week that has one. An empty week is one quiet line.
         Label {
             visible: week.total >= 60
             text: week.span(week.total)
-            role: "display"
+            role: "hero"
+            font.pixelSize: 44
+            color: Theme.text
+            lineHeightMode: Text.FixedHeight
+            lineHeight: 50
         }
-        Item { width: 1; height: 4 }
+        Item { width: 1; height: 6 }
         Row {
             spacing: 6
 
@@ -154,7 +157,7 @@ FocusScope {
             readonly property bool padArrows: true
 
             Accessible.role: Accessible.Chart
-            Accessible.name: qsTr("Playtime by day, %1 this week").arg(week.span(week.total))
+            Accessible.name: qsTr("Playtime by day, %1 in the last seven days").arg(week.span(week.total))
             Accessible.description: week.dayText.length > 0 ? week.dayText : week.comparison
 
             onActiveFocusChanged: week.picked = activeFocus ? week.days.length - 1 : -1
@@ -226,15 +229,17 @@ FocusScope {
                         height: day.barHeight
                         topLeftRadius: 4
                         topRightRadius: 4
-                        color: day.empty ? Theme.lineStrong
-                             : day.today ? chart.ink
-                             : Theme.alpha(chart.ink, day.marked ? 0.78 : 0.4)
+                        opacity: day.empty || day.today || day.marked ? 1 : 0.62
+                        gradient: Gradient {
+                            GradientStop { position: 0; color: day.empty ? Theme.lineStrong : Theme.accentText }
+                            GradientStop { position: 1; color: day.empty ? Theme.lineStrong : Theme.mix(Theme.window, Theme.accent, 0.5) }
+                        }
 
                         Behavior on height {
                             NumberAnimation { duration: Theme.normal; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
                         }
-                        Behavior on color {
-                            ColorAnimation { duration: Theme.fast }
+                        Behavior on opacity {
+                            NumberAnimation { duration: Theme.fast }
                         }
                     }
 
@@ -406,7 +411,7 @@ FocusScope {
                 x: 86
                 y: 31
                 width: parent.width - x - 12
-                text: week.favorite ? qsTr("Most played, %1 this week").arg(week.span(week.favorite.seconds)) : ""
+                text: week.favorite ? qsTr("Most played, %1 in the last seven days").arg(Format.playtime(week.favorite.seconds)) : ""
                 role: "small"
                 color: Theme.textMuted
             }

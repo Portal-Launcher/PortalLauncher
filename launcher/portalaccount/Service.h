@@ -45,6 +45,9 @@ class Service : public Account {
     static Service* get();
     // Whether there is a service to talk to at all.
     static bool available();
+    // Where it is, with its version: https://api.portallauncher.com/v1. Empty when there is none. For what is
+    // the same for everybody and needs no sign-in; everything else goes through call().
+    static QString address();
     // Whether a page is on the website that belongs to this build's service. Only such a page is opened signed in.
     static bool ownSite(const QUrl& url);
     // The service's own part of what can wait: the day's check-in. Later::get() calls it once.
@@ -73,6 +76,11 @@ class Service : public Account {
     QString name() const { return m_name; }
     // The live line is up. While it is down nobody is called online.
     bool online() const { return m_lineReady; }
+    // The service said with its first word that it has worlds friends carry on for each other.
+    bool keepsWorlds() const { return m_lineReady && m_keepsWorlds; }
+    // The service said with its first word that it has packs friends look after together, and calls for help.
+    // It stays said while the line is away for a moment.
+    bool looksAfterPacks() const { return m_looksAfterPacks; }
     // The live line was tried and did not open. It is tried again by itself.
     bool unreached() const { return signedIn() && !m_lineReady && m_lineFailures > 0; }
     // What GET /me says: prefs, links, admin, session. Empty until it has answered.
@@ -96,6 +104,8 @@ class Service : public Account {
     // Asks for the whole list again. The line keeps it current; this is for after a change made here.
     void refreshPeople();
     void inviteAnswered(const QString& inviteId);
+    // What a call about comparing answered; the line tells only the other person.
+    void comparingAnswered(const QString& id, const QString& name, const QString& state) { m_people.setComparing({ id, name, state }); }
 
     // A call to the service. `path` starts with a slash. The answer never comes once `ctx` is gone.
     void call(QObject* ctx, const QByteArray& verb, const QString& path, const QJsonObject& body, const Callback& then) override;
@@ -113,6 +123,8 @@ class Service : public Account {
     // What the person is doing, for friends. Playing beats everything else.
     void startedPlaying(const QString& instanceId, const Game& game);
     void stoppedPlaying(const QString& instanceId);
+    // Nobody has touched the launcher for a while, and no game runs.
+    bool away() const { return m_idle; }
     Game playing() const { return m_playing.isEmpty() ? Game() : m_playing.constLast().second; }
     QString playingInstance() const { return m_playing.isEmpty() ? QString() : m_playing.constLast().first; }
     // The "show friends what I play" switch moved.
@@ -131,8 +143,12 @@ class Service : public Account {
     // `list`: people came or went, not only what they do.
     void peopleChanged(bool list);
     void lineChanged();
+    // That account is not on this PC any more, and nothing here speaks for it.
+    void accountDropped(const QString& id);
     // It would not open, or closed before it was up.
     void lineFailed();
+    // What friends see of the person may be another thing now.
+    void shownChanged();
     // "Show friends what I play" was switched, and the service has been told.
     void sharingSaid();
     // The account was deleted somewhere else. It is switched off here and not made again by itself.
@@ -222,6 +238,8 @@ class Service : public Account {
 
     QWebSocket* m_line = nullptr;
     bool m_lineReady = false;
+    bool m_keepsWorlds = false;
+    bool m_looksAfterPacks = false;
     int m_lineFailures = 0;
     // Times in a row this PC was the one put off the line for another PC of the same account, and since when
     // the line has been up. The way back grows with it, so many PCs of one account do not push each other out for ever.

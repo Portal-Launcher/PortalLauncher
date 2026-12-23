@@ -4,7 +4,8 @@ import Portal.Backend
 import "../Format.js" as Format
 
 // Everything about the skin on the stage: its name, arm style, cape, which
-// layers show, and the button that puts it on the account.
+// layers show, and the button that puts it on the account. It stands on the page
+// itself: the stage beside it is the one framed thing.
 Item {
     id: details
 
@@ -29,8 +30,7 @@ Item {
     readonly property bool loading: wearState === "loading"
     // Nothing on the stage that arms, a cape or layers could apply to.
     readonly property bool bare: skin === null && !loading && wearState !== "unsaved"
-    readonly property int pad: 16
-    readonly property int labelWidth: 62
+    readonly property int labelWidth: Math.max(62, Math.ceil(Math.max(armsLabel.implicitWidth, capeLabel.implicitWidth, showLabel.implicitWidth)) + 14)
     readonly property string heading: {
         if (skin)
             return skin.name
@@ -52,7 +52,7 @@ Item {
                 "history": qsTr("From your skin history")
             })[skin.origin] || ""
             const when = skin.worn > 0 ? qsTr("Worn %1").arg(Format.ago(skin.worn)) : qsTr("Added %1").arg(Format.ago(skin.added))
-            return from.length > 0 ? from + "  /  " + when : when
+            return from.length > 0 ? from + ", " + when : when
         }
         if (wearState === "unsaved")
             return qsTr("On your account, not in your wardrobe")
@@ -64,28 +64,18 @@ Item {
     readonly property bool canPickCape: !loading && Wardrobe.signedIn && skin !== null && Wardrobe.capes.length > 0
     readonly property alias capes: capeList
 
-    implicitHeight: column.implicitHeight + pad * 2
-
-    Rectangle {
-        anchors.fill: parent
-        radius: Theme.radiusLg
-        color: Theme.surface
-        border.width: 1
-        border.color: Theme.line
-    }
+    implicitHeight: column.implicitHeight
 
     Column {
         id: column
-        x: details.pad
-        y: details.pad
-        width: parent.width - details.pad * 2
-        spacing: details.compact ? 8 : 10
+        width: parent.width
+        spacing: details.compact ? 8 : 12
 
         // The name is the loudest thing beside the stage, in the display face. What it is and
         // when it was worn sits under it across the whole width, so it never has to be cut.
         Item {
             width: parent.width
-            height: details.compact ? 32 : 38
+            height: details.compact ? 32 : 48
 
             Label {
                 id: nameLabel
@@ -101,7 +91,7 @@ Item {
                 readonly property bool named: details.skin !== null || details.wearState === "unsaved"
                 role: named ? "display" : "title"
                 color: named ? Theme.text : Theme.textMuted
-                font.pixelSize: named ? (details.compact ? 22 : 27) : 15
+                font.pixelSize: named ? (details.compact ? 24 : 40) : 15
                 // A long name steps down a size before it is cut.
                 fontSizeMode: Text.HorizontalFit
                 minimumPixelSize: 18
@@ -124,7 +114,7 @@ Item {
                     objectName: "detailsFavorite"
                     iconName: "star"
                     active: details.skin ? details.skin.favorite === true : false
-                    tip: active ? qsTr("Remove from favourites") : qsTr("Add to favourites")
+                    tip: active ? qsTr("Remove from favorites") : qsTr("Add to favorites")
                     onClicked: details.favoriteToggled()
                 }
                 Button {
@@ -162,11 +152,11 @@ Item {
             height: 10
         }
 
-        Rectangle {
-            width: parent.width
-            height: 1
-            visible: !details.bare
-            color: Theme.line
+        // Air between what it is and what can be changed about it.
+        Item {
+            width: 1
+            height: 4
+            visible: !details.bare && !details.compact
         }
 
         Item {
@@ -175,6 +165,7 @@ Item {
             height: Theme.controlHeight
 
             Label {
+                id: armsLabel
                 anchors.verticalCenter: parent.verticalCenter
                 text: qsTr("Arms")
                 color: Theme.textMuted
@@ -183,6 +174,7 @@ Item {
                 id: arms
                 objectName: "armStyle"
                 x: details.labelWidth
+                visible: details.skin !== null || details.loading
                 enabled: details.skin !== null
                 opacity: enabled ? 1 : 0.5
                 value: details.slim
@@ -195,6 +187,14 @@ Item {
                     value = Qt.binding(() => details.slim)
                 }
             }
+            // What a skin that is not saved has is said, not offered.
+            Label {
+                x: details.labelWidth
+                width: parent.width - x
+                anchors.verticalCenter: parent.verticalCenter
+                visible: !arms.visible
+                text: details.slim ? qsTr("Slim") : qsTr("Classic")
+            }
         }
 
         Item {
@@ -203,6 +203,7 @@ Item {
             height: details.canPickCape ? capeList.height : Theme.controlHeight
 
             Label {
+                id: capeLabel
                 y: details.canPickCape ? 18 : 8
                 text: qsTr("Cape")
                 color: Theme.textMuted
@@ -231,7 +232,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 // An account with no capes has its own line above, so this one keeps quiet for it.
                 visible: !details.loading && (!Wardrobe.signedIn || details.skin === null)
-                text: !Wardrobe.signedIn ? qsTr("Sign in to pick a cape.") : qsTr("Save this skin to pick a cape for it.")
+                text: !Wardrobe.signedIn ? qsTr("Sign in to pick a cape.") : qsTr("Save this skin to pick its arms and a cape.")
                 role: "small"
                 color: Theme.textDim
                 wrapMode: Text.WordWrap
@@ -245,6 +246,7 @@ Item {
             visible: details.stage !== null && !details.compact && !details.bare
 
             Label {
+                id: showLabel
                 anchors.verticalCenter: parent.verticalCenter
                 text: qsTr("Show")
                 color: Theme.textMuted
@@ -274,6 +276,12 @@ Item {
                     }
                 }
             }
+        }
+
+        Item {
+            width: 1
+            height: 2
+            visible: slot.visible && !details.compact
         }
 
         // One slot, always the same height, so nothing under it jumps.

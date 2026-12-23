@@ -65,7 +65,7 @@ SettingsSection {
                 SettingsNote {
                     objectName: "instantPlayStatus"
                     visible: Runtime.instantPlay
-                    iconName: Runtime.readyCount > 0 ? "circle-check" : "timer"
+                    iconName: Runtime.readyCount > 0 ? "check" : "timer"
                     tone: Runtime.readyCount > 0 && Runtime.warmingCount === 0 ? "good" : "plain"
                     text: {
                         if (Runtime.keptIds.length === 0)
@@ -338,7 +338,7 @@ SettingsSection {
                 SettingsNote {
                     visible: !pane.measuring && pane.result !== null
                     iconName: "ruler"
-                    text: pane.result && pane.example ? qsTr("Measured on this PC %1, with %2. Other packs and other PCs will give other numbers.").arg(Format.ago(pane.result.at).toLowerCase()).arg(pane.example.name) : ""
+                    text: pane.result && pane.example ? qsTr("Measured on this PC %1, with %2. Other packs and other PCs will give other numbers.").arg(Format.agoInside(pane.result.at)).arg(pane.example.name) : ""
                 },
                 SettingsCompareBars {
                     visible: !pane.measuring && pane.result !== null

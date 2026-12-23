@@ -194,6 +194,15 @@ Item {
             fixLaunch("signInAgain", "", (Accounts.active && Accounts.active.accountId) || "")
             return
         }
+        // Not a page either: somebody's profile lies over the page that is open.
+        if (name === "person") {
+            showPerson(args.id, args.name || "", args)
+            return
+        }
+        // Gone from a profile to something on it: the way back leads to the profile again.
+        if (person !== null && trailIndex >= 0)
+            trail[trailIndex].person = person
+        closePerson()
         if (!available(name)) {
             if (name === "settings")
                 App.openLegacy("settings")
@@ -222,6 +231,55 @@ Item {
         show(name, args)
     }
 
+    // ---- a profile over the page
+
+    property var person: null          // { id, name, byKey, compare }
+    // Where the keyboard was, to give it back.
+    property var personFrom: null
+
+    function showPerson(id, name, how) {
+        if (!id)
+            return
+        const there = personHost.item
+        if (person === null)
+            personFrom = Window.window ? Window.window.activeFocusItem : null
+        person = { id: id === "me" ? People.myId : String(id).replace(/-/g, "").toLowerCase(), name: name, byKey: Pad.active, compare: !!how && how.compare === true, edit: !!how && how.edit === true }
+        // The page is open already, on them or on somebody else, and only what it is opened for is new.
+        if (there)
+            opened(there, false)
+    }
+    // What it was opened for is asked for once: coming back to it later is only coming back.
+    function opened(there, byKey) {
+        const { compare, edit } = person
+        person.compare = false
+        person.edit = false
+        there.arrive(byKey, compare, edit)
+    }
+    function closePerson() {
+        if (person === null)
+            return
+        const from = personFrom
+        person = null
+        personFrom = null
+        Qt.callLater(() => {
+            if (shell.person !== null)
+                return
+            if (from && from.visible && from.enabled)
+                from.forceActiveFocus(Qt.BacktabFocusReason)
+            else
+                pages.focusPage(shell.page)
+        })
+    }
+    Connections {
+        target: People
+        function onOpenRequested(id, name) { shell.showPerson(id, name, null) }
+    }
+
+    // What the page area shows: the page, or the profile over it.
+    function frontPage() {
+        return personHost.item || pages.itemFor(page)
+    }
+
     // Changes where the current step of the trail points, for a page that moves between its
     // own things (Discover stepping from one result to the next): Back still leaves them all.
     function replace(name, args) {
@@ -236,15 +294,24 @@ Item {
     }
 
     function back() {
+        if (person !== null) {
+            // From the comparison to the profile it was opened on, and from there to the page.
+            if (!personHost.item || !personHost.item.leaveCompare())
+                closePerson()
+            return
+        }
         if (trailIndex <= 0)
             return
         trailIndex--
         show(trail[trailIndex].page, trail[trailIndex].args)
+        if (trail[trailIndex].person)
+            person = trail[trailIndex].person
     }
 
     function forward() {
         if (trailIndex >= trail.length - 1)
             return
+        closePerson()
         trailIndex++
         show(trail[trailIndex].page, trail[trailIndex].args)
     }
@@ -369,7 +436,7 @@ Item {
     }
 
     function pageOrder() {
-        const root = pages.itemFor(page)
+        const root = frontPage()
         if (!root)
             return []
         const docked = []
@@ -388,7 +455,7 @@ Item {
     }
 
     function regionOf(item) {
-        const root = pages.itemFor(page)
+        const root = frontPage()
         for (let p = item; p; p = p.parent) {
             if (p === root)
                 return "page"
@@ -507,7 +574,7 @@ Item {
     }
 
     function currentPage() {
-        return pages.itemFor(page)
+        return frontPage()
     }
 
     function summonPalette() {
@@ -584,7 +651,7 @@ Item {
         onActivated: {
             // A page with its own search field takes the shortcut while it is open.
             const here = pages.itemFor(shell.page)
-            if (here && here.focusSearch) {
+            if (shell.person === null && here && here.focusSearch) {
                 here.focusSearch()
                 return
             }
@@ -612,6 +679,14 @@ Item {
     // Removing an instance sends it to the recycle bin; the toast takes it back.
     Connections {
         target: Library
+        // The page of an instance keeps watching its folders, and Windows moves no folder that is being watched.
+        function onLeaving(instanceId) {
+            if (shell.page === "instance" && shell.pageArgs.id === instanceId)
+                shell.go("library", {})
+            const it = pages.itemFor("instance")
+            if (it && it.instance && it.instance.instanceId === instanceId)
+                it.instance = null
+        }
         function onRemoved(name, removal) {
             if (removal > 0)
                 App.toastAction("success", (Qt.platform.os === "windows" ? qsTr("%1 moved to the recycle bin") : qsTr("%1 moved to the trash")).arg(name), "", qsTr("Undo"), "library.undoRemove:" + removal)
@@ -716,6 +791,7 @@ Item {
         onNavigate: name => shell.go(name)
         onOpenInstance: instance => shell.openInstance(instance)
         onAccountRequested: shell.showAccounts()
+        onProfileRequested: People.open(People.myId, People.myName)
         onSignInRequested: accountId => shell.fixLaunch(accountId.length > 0 ? "signInAgain" : "signIn", "", accountId)
     }
 
@@ -726,7 +802,7 @@ Item {
         anchors.left: parent.left
         anchors.leftMargin: sidebar.targetWidth
         anchors.right: parent.right
-        canGoBack: shell.trailIndex > 0
+        canGoBack: shell.trailIndex > 0 || shell.person !== null
         canGoForward: shell.trailIndex < shell.trail.length - 1
         sidebarCompact: shell.compactSidebar
         onBack: shell.back()
@@ -735,6 +811,12 @@ Item {
         onSidebarToggled: shell.sidebarPinnedOpen = !shell.sidebarPinnedOpen
         onOpenInstance: instance => shell.openInstance(instance)
         onNavigate: (name, args) => shell.go(name, args)
+    }
+    // What waits for the player, for the bell.
+    NoticeSources {}
+    Connections {
+        target: Notices
+        function onListWanted() { topBar.showNotifications() }
     }
 
     // The page sits on a panel with one rounded corner, tucked under the chrome.
@@ -777,6 +859,9 @@ Item {
                 const next = slotFor(shell.page)
                 if (!next || next.ready)
                     return
+                // It could not be loaded the last time, or while it was built ahead: tried afresh.
+                if (next.broken)
+                    next.again()
                 if (showing === "") {
                     // The window has just opened: the first frame already has the page's shape.
                     late = true
@@ -857,7 +942,7 @@ Item {
                 id: repeater
                 model: shell.pageNames
 
-                Loader {
+                PageLoader {
                     id: slot
 
                     required property string modelData
@@ -887,22 +972,13 @@ Item {
                         restoreMode: Binding.RestoreNone
                     }
 
-                    enabled: current
+                    enabled: current && shell.person === null
                     asynchronous: true
                     // Never while it is being built: a page put together over several frames
                     // would show its parts arriving.
                     visible: shown || held
                     z: current ? 1 : 0
-                    property bool dropped: false
-                    source: shell.visited[name] === true && !dropped ? shell.sources[name] : ""
-                    onStatusChanged: if (status === Loader.Error) console.warn("The page", name, "could not be loaded")
-
-                    function again() {
-                        dropped = true
-                        Qt.callLater(() => dropped = false)
-                        if (current)
-                            Qt.callLater(pages.turn)
-                    }
+                    page: shell.visited[name] === true ? shell.sources[name] : ""
                     // Every page comes in the same way, whether it was kept or just built.
                     onShownChanged: {
                         if (!shown)
@@ -928,6 +1004,9 @@ Item {
                             // A caller can ask for a tab, as Home does when it opens the logs after a crash.
                             if (args.tab !== undefined && it.tab !== undefined)
                                 it.tab = args.tab
+                            // The bell's row about a world that was tried on another version.
+                            if (args.trial !== undefined && it.takeTrial !== undefined)
+                                it.takeTrial(args.trial, args)
                             // Home's crash row: the way out it offered is taken here, as the Overview would.
                             if (args.crashAction !== undefined && it.takeCrashAction !== undefined)
                                 it.takeCrashAction(args.crashAction, args)
@@ -945,7 +1024,6 @@ Item {
                     }
 
                     onLoaded: {
-                        pages.tries = 0
                         if (item.openInstance)
                             item.openInstance.connect(shell.openInstance)
                         if (item.createRequested)
@@ -958,7 +1036,7 @@ Item {
                             item.backRequested.connect(shell.back)
                         // A page that declares `active` is told when it may draw and tick.
                         if (item.active !== undefined)
-                            item.active = Qt.binding(() => slot.current && !shell.asleep)
+                            item.active = Qt.binding(() => slot.current && !shell.asleep && shell.person === null)
                         if (current) {
                             deliver()
                             shell.giveFocus()
@@ -982,28 +1060,27 @@ Item {
                 }
             }
 
-            // The page asked for cannot be loaded.
-            readonly property bool broken: {
+            // The page asked for, when it cannot be loaded.
+            readonly property PageLoader broken: {
                 for (let i = 0; i < repeater.count; i++) {
                     const loader = repeater.itemAt(i)
                     if (loader && loader.current)
-                        return loader.status === Loader.Error
+                        return loader.broken ? loader : null
                 }
-                return false
+                return null
             }
             onBrokenChanged: if (broken) { lateTimer.stop(); holding = "" }
-            // How often a page was asked for anew without one coming.
-            property int tries: 0
             // Made from what the window already has, and not from a file: a file could fail to load just as the page did.
             Loader {
                 anchors.fill: parent
                 z: 2
-                active: pages.broken
+                active: pages.broken !== null
                 sourceComponent: PageTrouble {
-                    again: pages.tries > 0
+                    again: pages.broken !== null && pages.broken.misses > 2
                     onAgainRequested: {
-                        pages.tries++
-                        pages.slotFor(shell.page).again()
+                        // Its shape is up while it is tried, not the page before it.
+                        pages.late = true
+                        pages.broken.again()
                     }
                 }
                 onLoaded: item.takeFocus()
@@ -1031,6 +1108,38 @@ Item {
                     pages.turn()
                 }
             }
+        }
+
+        // A profile, over the page it was opened from. Made when it opens and gone when it closes.
+        PageLoader {
+            id: personHost
+            objectName: "personHost"
+            anchors.fill: parent
+            anchors.leftMargin: 1
+            anchors.topMargin: 1
+            z: 2
+            active: shell.person !== null
+            page: active ? "../people/ProfilePage.qml" : ""
+            // Closed and opened again is asked for afresh.
+            onActiveChanged: if (!active) misses = 0
+            onLoaded: {
+                item.personId = Qt.binding(() => shell.person ? shell.person.id : "")
+                item.personName = Qt.binding(() => shell.person ? shell.person.name : "")
+                item.closeRequested.connect(shell.closePerson)
+                item.navigate.connect((name, args) => shell.go(name, args))
+                shell.opened(item, shell.person.byKey)
+            }
+        }
+        // Without this a profile that cannot be loaded would leave the page under it dead and nothing said.
+        Loader {
+            anchors.fill: personHost
+            z: 3
+            active: personHost.broken
+            sourceComponent: PageTrouble {
+                again: personHost.misses > 2
+                onAgainRequested: personHost.again()
+            }
+            onLoaded: item.takeFocus()
         }
     }
 
@@ -1529,6 +1638,10 @@ Item {
         case "undoRemove": Library.undoRemove(c.removal || 0); break
         case "copyNow": Library.create({ from: "instance", sourceId: c.id, name: c.name, copyWorlds: true }); break
         case "activity": return JSON.stringify({ busy: Activity.busy, failed: Activity.failed, idle: Activity.busy === 0, jobs: Activity.snapshot() })
+        case "notice": Notices.post(c.notice); break
+        case "notices": return JSON.stringify(Notices.rows)
+        case "noticesPublish": Notices.publish(c.source, c.all); break
+        case "noticesLab": Notices.lab(c); break
         case "toasts": return JSON.stringify(App.toastLog())
         // Portal's own update: what the notice and Settings read, and the presses they offer.
         // The state is also a key of its own ("is_ready": true), for an until step.
@@ -1555,7 +1668,7 @@ Item {
             // "@popups": each open dialog, popover and menu on its own.
             if (c.object === "@popups")
                 return JSON.stringify(LayoutProbe.popups(Window.window.contentItem, c.limit || 40))
-            const root = c.object ? LayoutProbe.find(Window.window.contentItem, c.object) : pages.itemFor(page)
+            const root = c.object ? LayoutProbe.find(Window.window.contentItem, c.object) : frontPage()
             return JSON.stringify(root ? LayoutProbe.probe(root, c.limit || 40) : [{ kind: "missing", what: c.object || page }])
         }
         // Whether an item is on screen, for a script's `until`: friends, search results and pages come when they come.
@@ -1579,7 +1692,7 @@ Item {
             })
         }
         case "focusOrder": {
-            const root = pages.itemFor(page)
+            const root = frontPage()
             return JSON.stringify(pageOrder().map(i => {
                 const at = readingPlace(i, root)
                 return (i.objectName || String(i).split("(")[0]) + " " + Math.round(at.x) + "," + Math.round(at.y)
@@ -1587,7 +1700,7 @@ Item {
         }
         // tookMs: from the click to the page standing there whole. warm: the pages and the
         // palette that are built ahead in quiet moments are all built.
-        case "where": return JSON.stringify({ page: page, pages: App.pages, tookMs: pages.tookMs, warm: warmedUp, marks: marks })
+        case "where": return JSON.stringify({ page: page, there: pages.itemFor(page) !== null, broken: pages.broken !== null, pages: App.pages, tookMs: pages.tookMs, warm: warmedUp, marks: marks })
         case "resize": Window.window.width = c.w; Window.window.height = c.h; break
         case "lastLaunch": return JSON.stringify(Library.lastLaunch())
         case "warm": warmPages = c.on; break
@@ -1610,7 +1723,7 @@ Item {
             break
         }
         case "motion": Theme.reduceMotion = !c.on; break
-        case "friends": case "sharing": case "share": case "packUpdate": case "joinMods":
+        case "friends": case "sharing": case "share": case "packUpdate": case "joinMods": case "worlds": case "crew": case "help":
             if (social.item) {
                 social.item.lab(c)
             } else {

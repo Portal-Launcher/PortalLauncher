@@ -9,6 +9,7 @@
 #include <QLocale>
 #include <QPointer>
 #include <QtConcurrentRun>
+#include <algorithm>
 #include <utility>
 
 #include "BaseInstance.h"
@@ -40,6 +41,9 @@ std::optional<QHash<QString, QByteArray>> InstanceExportFiles::statsFiles(BaseIn
         stats.totalSeconds = instance->settings()->get("totalTimePlayed").toLongLong();
         stats.lastSeconds = instance->settings()->get("lastTimePlayed").toLongLong();
         stats.lastLaunch = instance->lastLaunch();
+        stats.origin = instance->settings()->get("LifetimeOrigin").toString();
+        stats.undated = std::max<qint64>(0, instance->settings()->get("LifetimeUndated").toLongLong());
+        stats.owner = instance->settings()->get("LifetimeOwner").toString();
         if (!stats.isEmpty())
             out.insert(PlayStats::FileName, stats.toJson());
     }

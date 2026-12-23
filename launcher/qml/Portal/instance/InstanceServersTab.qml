@@ -34,6 +34,13 @@ FocusScope {
     onAskingChanged: servers.active = asking
     Component.onCompleted: servers.active = asking
     Component.onDestruction: servers.active = false
+    Connections {
+        target: Connection
+        function onCameBack() {
+            if (tab.asking)
+                tab.servers.refresh()
+        }
+    }
 
     function edit(server) {
         editor.server = server

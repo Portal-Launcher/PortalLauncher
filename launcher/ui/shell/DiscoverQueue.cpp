@@ -37,6 +37,7 @@
 #include "minecraft/InstanceReady.h"
 #include "modplatform/modrinth/shared/ModrinthSharedSyncTask.h"
 #include "modplatform/modrinth/shared/ModrinthSharedTurn.h"
+#include "net/Online.h"
 #include "ui/dialogs/BlockedModsDialog.h"
 #include "portalaccount/PlayLedger.h"
 
@@ -103,6 +104,8 @@ struct Discover::Run {
     int pending = 0;
     QString failure;
     bool cancelled = false;
+    // It failed while a server was silent, and whether that is the connection is being found out.
+    bool doubted = false;
 
     QList<Discovery::InstallStep> steps;
     // Steps whose file has to be fetched by hand, with where it was found once it has been.
@@ -441,6 +444,12 @@ void Discover::pump()
         // when it is done.
         if (job->type() == QLatin1String("modpack") && Discovery::Prompts::active() && Discovery::Prompts::active() != this)
             continue;
+        // It would only fail. It keeps its place and starts by itself once the connection is back.
+        if (Discovery::pointless()) {
+            job->setWaitingFor(QStringLiteral("internet"));
+            continue;
+        }
+        job->setWaitingFor(QString());
         startJob(job);
         return;
     }
@@ -475,6 +484,30 @@ void Discover::startJob(DiscoverJob* job)
 
 void Discover::failJob(DiscoverJob* job, const QString& reason)
 {
+    const std::shared_ptr<Run> lost = runOf(job);
+    // Something did not answer a moment ago. Whether that was the connection is known in a few seconds, and until
+    // then this is no failure.
+    if (lost && !lost->cancelled && !lost->external.start && Net::Online::get()->doubtful() && !lost->doubted) {
+        lost->doubted = true;
+        QTimer::singleShot(Net::Online::HELLO_MS + 500, this, [this, guard = QPointer<DiscoverJob>(job), reason] {
+            const std::shared_ptr<Run> run = guard ? runOf(guard) : nullptr;
+            if (!run || run->cancelled || guard->phase() != QLatin1String("working"))
+                return;
+            failJob(guard, reason);
+            run->doubted = false;
+        });
+        return;
+    }
+    if (lost && !lost->cancelled && !lost->external.start && Net::Online::silent()) {
+        lost->failure.clear();
+        job->setProgress(0);
+        job->setStage(tr("Queued"));
+        job->setWaitingFor(QStringLiteral("internet"));
+        job->setPhase(QStringLiteral("queued"));
+        changed();
+        pump();
+        return;
+    }
     job->setError(reason);
     job->setStage(tr("Failed"));
     job->setPhase(QStringLiteral("failed"));

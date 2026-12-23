@@ -12,6 +12,11 @@ struct PlayStats {
     qint64 lastSeconds = 0;
     // When it was started last, in milliseconds since 1970; 0 for never.
     qint64 lastLaunch = 0;
+    // Which instance's time this is wherever a copy of it goes, how much of it no history has, and whose it is
+    // (lifetime/Ledger.h). So that hours moved to another PC are counted once, and somebody else's never.
+    QString origin;
+    qint64 undated = 0;
+    QString owner;
 
     static const QString FileName;
 

@@ -196,6 +196,11 @@ void ModrinthSharedPublishTask::executeTask()
 
 void ModrinthSharedPublishTask::begin()
 {
+    // A test version is for trying things out, and stays one also when it is copied.
+    if (ModrinthShared::isTestVersion(m_instance->instanceRoot())) {
+        emitFailed(tr("This is a test version of a pack. Put what you like about it into the pack, and share that."));
+        return;
+    }
     // Asked again: this may have waited for an update that was cut off. Held from here and not before, as what this
     // waited for would have waited for this.
     if (const QString held = InstanceReady::unsettled(m_instance); !held.isEmpty()) {
@@ -273,6 +278,9 @@ void ModrinthSharedPublishTask::begin()
     const QString serversStamp = m_sharedServers.isEmpty() ? QString() : QString::fromLatin1(servers.result().toHex());
     m_environment = m_gameVersion + '/' + m_loader + '/' + m_loaderVersion + '|' + configSpec + '|' +
                     optionalListsFingerprint() + '|' + serversStamp;
+    // The list of changes, once friends look after the pack too: members have to hear which one it is.
+    if (!m_attachment.crew.isEmpty())
+        m_environment += '|' + m_attachment.crew;
     m_letGo = PortalSocial::ShareNotes::load(m_instance->instanceRoot()).letGo;
     // Only when there is something to say, so packs without it are not sent again for nothing.
     if (!m_letGo.isEmpty())
@@ -582,7 +590,7 @@ void ModrinthSharedPublishTask::createRemoteVersion()
         obj["file_type"] = "configs";
         externalData.append(obj);
     }
-    if (!m_attachment.optionalProjects.isEmpty() || !m_attachment.optionalFiles.isEmpty() || !m_sharedServers.isEmpty() || !m_externalFiles.isEmpty()) {
+    if (!m_attachment.optionalProjects.isEmpty() || !m_attachment.optionalFiles.isEmpty() || !m_sharedServers.isEmpty() || !m_externalFiles.isEmpty() || !m_attachment.crew.isEmpty()) {
         QJsonObject obj;
         obj["file_name"] = ModrinthShared::SHARE_META_FILE_NAME;
         obj["file_type"] = "mod";
@@ -754,6 +762,8 @@ bool ModrinthSharedPublishTask::save()
 {
     if (const auto now = ModrinthShared::Attachment::load(m_instance->instanceRoot()); now && now->id == m_attachment.id) {
         m_attachment.lastInviteLink = now->lastInviteLink;
+        // Friends can have been let in while it uploaded. That list goes out with the next version.
+        m_attachment.crew = now->crew;
         m_attachment.autoPush = now->autoPush;
     }
     return m_attachment.save(m_instance->instanceRoot());
@@ -776,6 +786,7 @@ void ModrinthSharedPublishTask::noteSent()
 void ModrinthSharedPublishTask::finish(int version)
 {
     m_attachment.appliedVersion = version;
+    m_attachment.crewSent = m_attachment.crew;  // what this version named; save() may read a newer one
     m_attachment.lastPushSignature = m_signature;
     m_attachment.quickFingerprint = m_fingerprint;
     m_attachment.lastPushEnvironment = m_environment;
@@ -800,7 +811,7 @@ QStringList ModrinthSharedPublishTask::leftOut() const
     if (m_unpacked > 0)
         out.append(tr("%Ln resource packs or shaders that are folders, not zip files", "", m_unpacked));
     if (m_configsLeft > 0)
-        out.append(tr("%Ln config files that are too big or not settings files", "", m_configsLeft));
+        out.append(tr("%Ln files that are too big or not config files", "", m_configsLeft));
     return out;
 }
 
@@ -825,6 +836,8 @@ QString ModrinthSharedPublishTask::computeSignature() const
         servers.append(server.address.trimmed().toLower() + ':' + server.name);
     servers.sort();
     parts << "srv:" + servers.join(',');
+    if (!m_attachment.crew.isEmpty())
+        parts << "crew:" + m_attachment.crew;
     return QString::fromLatin1(
         QCryptographicHash::hash(parts.join('\n').toUtf8(), QCryptographicHash::Sha256).toHex());
 }
@@ -865,6 +878,8 @@ QByteArray ModrinthSharedPublishTask::buildShareMetaBytes() const
             hashes[file.type + '/' + file.fileName] = file.sha1;
     }
     root["hashes"] = hashes;
+    if (!m_attachment.crew.isEmpty())
+        root["crew"] = m_attachment.crew;
     return QJsonDocument(root).toJson(QJsonDocument::Compact);
 }
 

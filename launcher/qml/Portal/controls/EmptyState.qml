@@ -91,8 +91,12 @@ Item {
         }
         Item { width: 1; height: empty.quiet ? 4 : 8 }
         Label {
+            // A sentence a little too long for one line breaks near its middle, not before its last word.
+            readonly property bool twoLines: implicitWidth > parent.width && implicitWidth < parent.width * 1.6
+
             visible: text.length > 0
-            width: parent.width
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: twoLines ? Math.min(parent.width, Math.ceil(implicitWidth * 0.58)) : parent.width
             horizontalAlignment: Text.AlignHCenter
             text: empty.detail
             color: empty.quiet ? Theme.textDim : Theme.textMuted

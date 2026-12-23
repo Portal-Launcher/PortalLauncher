@@ -182,7 +182,7 @@ Item {
                     case "done": return versions + "  /  " + (f.fromPool ? qsTr("In place, copied from this PC") : qsTr("In place"))
                     case "cancelled": return versions + "  /  " + qsTr("Let go, left as it was")
                     case "browser":
-                    case "failed": return f.problemText + ". " + f.fix + (f.retryIn > 0 ? " " + qsTr("(in %1 s)").arg(f.retryIn) : "")
+                    case "failed": return f.problem === "offline" && f.retryIn > 0 ? versions + "  /  " + qsTr("Waits for the internet") : f.problemText + ". " + f.fix + (f.retryIn > 0 ? " " + qsTr("(in %1 s)").arg(f.retryIn) : "")
                     }
                     return versions
                 }

@@ -1,0 +1,409 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#pragma once
+
+#include <QElapsedTimer>
+#include <QHash>
+#include <QJsonObject>
+#include <QList>
+#include <QObject>
+#include <QPointer>
+#include <QSet>
+#include <QString>
+#include <QStringList>
+#include <QThreadPool>
+#include <QTimer>
+
+#include <atomic>
+#include <functional>
+#include <memory>
+#include <optional>
+#include <utility>
+
+#include "Account.h"
+#include "PeerLink.h"
+#include "SharedWorld.h"
+#include "Shelf.h"
+#include "worldkeep/KeptWorld.h"
+#include "worldkeep/WorldSave.h"
+
+namespace PortalAccount {
+
+class GoogleDrive;
+class KeepLink;
+
+// What the Keeper needs of the launcher around it. The real one is KeeperHost.cpp; a test brings its own, so that two
+// PCs, a service and a power cut fit into one program.
+class KeeperHost : public QObject {
+    Q_OBJECT
+   public:
+    using QObject::QObject;
+    using Callback = Account::Callback;
+    struct Instance {
+        QString id;
+        QString root;
+        QString game;  // the game's folder, which holds "saves"
+        bool running = false;
+    };
+    // Who is signed in, empty for nobody, and the name of this PC to the service.
+    virtual QString account() const = 0;
+    virtual QString device() const = 0;
+    virtual bool online() const = 0;
+    // Whether the service has shared worlds at all. One that doesn't say so is asked nothing about them.
+    virtual bool offered() const { return true; }
+    virtual void ask(QObject* ctx, const QJsonObject& message, const Callback& then) = 0;
+    // A folder for this account's notes about shared worlds.
+    virtual QString notes() const = 0;
+    virtual QList<Instance> instances() const = 0;
+    virtual Game gameOf(const QString& instanceId) const = 0;
+    // Runs on a worker.
+    virtual std::function<WorldNeeds()> needsOf(const QString& instanceId) const = 0;
+    // Any game at all is running on this PC.
+    virtual bool playing() const = 0;
+    // This player's own Google Drive, nothing when this build has none to offer. It is the account's before
+    // accountChanged() is said.
+    virtual GoogleDrive* drive() const { return nullptr; }
+    // Whether a game, and not Portal itself, is seen to have a world open. Runs on a worker.
+    virtual std::function<bool(const QString& world)> opened() const;
+
+   signals:
+    // Signed in as somebody else or not at all; the line came or went.
+    void accountChanged();
+    void lineChanged();
+    void heard(const QJsonObject& message);
+};
+
+// Worlds that friends keep going together, on this PC: which are here, whose turn it is, and getting them from PC to PC.
+//
+// It never trusts a plan it made earlier. Whenever something happened it looks at what is really on the drive and at
+// what the service says, and takes the one next step that is safe. So a power cut, a lost answer or a line that broke
+// are nothing special: it looks again. The rules it keeps:
+//
+// - A world goes to the game only when the service said it is this PC's turn, or its owner chose to play unseen.
+// - An evening is told to the service only when it is complete on the drive, and nothing of it is removed here before
+//   the service has it.
+// - What the others went on without becomes a world of the player's own. Nothing is ever thrown away for them.
+class Keeper : public QObject {
+    Q_OBJECT
+
+   public:
+    explicit Keeper(KeeperHost* host, QObject* parent = nullptr);
+    ~Keeper() override;
+    // The launcher's own.
+    static Keeper* get();
+    // Portal is closing. What is being written is finished, nothing new begins.
+    void stop();
+
+    struct Shown {
+        SharedWorld world;
+        WorldHere here;
+        WorldCard card;
+        QString instanceId;
+        // 0 to 1 while something is saved, checked or fetched; -1 when it can't be said.
+        double progress = -1;
+        qint64 secondsLeft = -1;
+        // To these it is on its way from here right now, how far the slowest is, and how long that takes.
+        QStringList givingTo;
+        double givingProgress = -1;
+        qint64 givingLeft = -1;
+        // The folder among Minecraft's worlds while it is there, and the picture the game made of it.
+        QString folder;
+        QString picture;
+        // A sentence about what went wrong last, until it works.
+        QString problem;
+        // With a question: what is not right about that evening.
+        QStringList damage;
+        // The newest evening on its way to this player's Google Drive, or what keeps it from there.
+        Shelf::Status shelf;
+        // It lies there, or in a friend's, and the others can have it without this PC.
+        bool shelved = false;
+        // Nobody can put it anywhere yet, because its owner has not connected a Google Drive.
+        bool shelfless = false;
+        // This player appears offline, so no friend's PC was asked for the newest evening.
+        bool unasked = false;
+        bool operator==(const Shown& other) const = default;
+    };
+    QList<Shown> worlds() const;
+    std::optional<Shown> world(const QString& id) const;
+    // How the service calls this PC, to tell it from another one of the same player.
+    QString device() const { return m_host->device(); }
+    // Nothing when this build has none to offer.
+    GoogleDrive* drive() const { return m_shelf ? m_drive : nullptr; }
+    // The service knows shared worlds at all.
+    bool available() const { return m_available; }
+    // Shared worlds that live in this instance, for whoever wants to delete or change it.
+    QList<Shown> in(const QString& instanceId) const;
+    // Something is on its way to a friend, or an evening is being kept: Portal should not close yet.
+    bool working() const;
+    // Every evening that was played here is kept, and told to the others as far as that can be done now.
+    bool settled() const;
+    // The friends who are fetching it from here right now get it another time.
+    void stopGiving(const QString& world);
+
+    // ---- for the door of an open world
+    struct Open {
+        // False while nobody new may come in: it isn't known which world the game has open, or, with `world` set, the
+        // service hasn't confirmed that this shared one is still this PC's.
+        bool known = true;
+        QString world;  // empty: one that isn't shared, or not known yet
+    };
+    Open openIn(const QString& instanceId) const;
+    bool lets(const QString& world, const QString& account) const;
+
+    // ---- what the player does. `then` hears an empty sentence when it worked.
+    using Told = std::function<void(const QString& problem)>;
+    // Shares a world of an instance here, and says under which ID. Nobody is in it yet.
+    QString share(const QString& instanceId, const QString& folder, const QString& name, const Told& then);
+    void let(const QString& world, const QString& who, bool carries, const Told& then);
+    void unlet(const QString& world, const QString& who, const Told& then);
+    void agree(const QString& world, bool yes, bool carries, const Told& then);
+    void rename(const QString& world, const QString& name, const Told& then);
+    void end(const QString& world, const Told& then);
+    // In which instance it is played here. Moves what is here of it when that is possible.
+    void setPlace(const QString& world, const QString& instanceId, const Told& then);
+    // `other`: the owner plays with another game or other mods than it had, and knows it.
+    void play(const QString& world, bool other = false);
+    // The owner, without the service to say whether somebody else has it.
+    void playUnseen(const QString& world);
+    void goOnWithout(const QString& world, const Told& then);
+    // The owner puts back what somebody went on without. What was played since is kept beside it in the same way.
+    void bringBack(const QString& world, int batch, const Told& then);
+    // How much of shared worlds this PC has in the player's Google Drive.
+    struct Shelved {
+        int worlds = 0;
+        qint64 bytes = 0;
+    };
+    Shelved shelved() const;
+    // What this PC put there goes too, with `files`. `then` hears whether all of it is gone; if not, it stays connected.
+    void leaveDrive(bool files, const std::function<void(bool)>& then);
+    // Minecraft stopped in the middle: this evening counts, or it goes back to before it.
+    void useEvening(const QString& world);
+    void leaveEvening(const QString& world);
+    // The owner makes an earlier state the newest.
+    void goBack(const QString& world, const QByteArray& mark);
+    // The states that are here, newest first.
+    struct Past {
+        int number = 0;
+        QByteArray mark;
+        QString byName;
+        qint64 at = 0;
+    };
+    void past(const QString& world, QObject* ctx, const std::function<void(const QList<Past>&)>& then);
+    // It is no longer shared: what is here becomes a world of the player's own, or goes.
+    void keepAsOwn(const QString& world);
+    void forget(const QString& world);
+    void again(const QString& world);
+    // The folder of an evening is gone. The world goes on from what was put away before it.
+    void letGo(const QString& world);
+
+    // ---- what the game does
+    void worldEntered(const QString& instanceId);
+    void worldLeft(const QString& instanceId);
+    void gameStopped(const QString& instanceId, bool crashed);
+    // start() could not be followed.
+    void startFailed(const QString& world, const QString& why);
+    // This player is in a friend's world, or was until now.
+    void visiting(const QString& hostId);
+
+   signals:
+    void changed();
+    // Which world is open in an instance is known now, or is another. Empty: look at all of them.
+    void openChanged(const QString& instanceId);
+    // A world has been open for a while and it can't be seen which: nobody comes in until it can. Portal goes on looking.
+    void cannotTell(const QString& instanceId);
+    // The world lies in this instance and can be opened. `running`: that game is up, so the player opens it there.
+    void start(const QString& world, const QString& instanceId, const QString& folder, bool running);
+    // What the world runs isn't what is in this instance. `owner` may go on all the same.
+    void differs(const QString& world, const PortalAccount::WorldNeeds& needs, bool rulesOnly);
+    // Something for the player to know. `kind`: "own" (an evening became a world of their own, `detail` is its name),
+    // "arrived", "handOn" (`detail` is who had to go), "gone", "ended", "taken" (somebody was faster), "problem".
+    void news(const QString& kind, const QString& world, const QString& detail);
+
+   private:
+    void tellApart(const QString& instanceId, int pause);
+    // What a worker found on the drive.
+    struct Drive {
+        bool found = false;       // the instance, and in it this very copy
+        bool readable = true;
+        QString instanceId;
+        WorldKeep::KeptWorld::Where where = WorldKeep::KeptWorld::Where::Home;
+        std::optional<WorldKeep::KeptWorld::Taken> taken;
+        QString folder;           // where the game has it
+        QString picture;
+        bool untouched = false;
+        bool lost = false;        // the folder is nowhere any more
+        QList<QByteArray> waiting;
+        QList<QByteArray> marks;  // of what is complete here, newest first
+        // The newest of those that count, and the one that is waiting to.
+        std::shared_ptr<const WorldKeep::Kept> newest;
+        std::shared_ptr<const WorldKeep::Kept> evening;
+        QHash<QByteArray, int> numbers;
+    };
+    struct Giving {
+        QPointer<KeepLink> link;
+        QString who;
+        qint64 done = 0;
+        qint64 total = 0;
+        qint64 pace = 0;
+        // Since the first piece moved, and how much was there already.
+        QElapsedTimer since;
+        qint64 before = 0;
+    };
+    enum class Wish { None, Play, Unseen, Back };
+
+    struct Room {
+        QString id;
+        // As the service said it last. Kept on this PC, for when there is no line.
+        QJsonObject told;
+        std::optional<SharedWorld> seen;
+        bool fresh = false;  // said on this line
+        QString instanceId;
+        QString key;  // is also in the folder: a copied or renamed instance is told apart by it
+        // A taking that was asked for: with its number the service can be told it was for nothing.
+        QByteArray asking;
+        // The folder among Minecraft's worlds it is made from, until the service has it.
+        QString sharing;
+        // The evening somebody has to decide about, and what is wrong with it.
+        QByteArray question;
+        QStringList damage;
+        bool over = false;
+
+        std::optional<Drive> drive;
+        // What was found is out of date. It stays until Portal has looked again, so a card doesn't jump in between.
+        bool looking = false;
+        bool busy = false;
+        WorldHere::Doing doing = WorldHere::Doing::Nothing;
+        double progress = -1;
+        QElapsedTimer since;
+        QString problem;
+        Wish wish = Wish::None;
+        qint64 wishedAt = 0;
+        bool other = false;
+        QByteArray back;
+        // What the game does with it.
+        bool starting = false;
+        bool open = false;
+        bool stopped = false;  // the game ended, and this is how
+        bool crashed = false;
+        bool clean = false;    // it was closed while Portal was watching
+        // Said on this line already.
+        bool saidHere = false;
+        QByteArray saidHave;
+        QByteArray saidWant;
+        QByteArray tidied;
+        QByteArray arrivedFrom;
+        qint64 notBefore = 0;
+        int failures = 0;
+        qint64 wasWith = 0;
+        QString wasWithName;
+        QByteArray offered;
+        QPointer<KeepLink> getting;
+        QString gettingLink;
+        QString gettingFrom;
+        qint64 gettingPace = 0;
+        QStringList triedLines;
+        // Said while this PC was busy with it: who has the newest state, and on which line.
+        QList<std::pair<QString, QString>> offers;
+        QHash<QString, Giving> giving;
+        qint64 givesFrom = 0;  // nobody gets it from here before this
+        // ---- where else it lies
+        bool keying = false;       // looking for the key, or saying which it is
+        bool lookedForKey = false;
+        bool saidWantKey = false;
+        QHash<QString, qint64> keyTried;  // by line
+        qint64 keyless = 0;        // the owner has it nowhere, since then
+        QByteArray madeHere;       // this evening was played on this PC
+        QByteArray sinceMark;      // complete here since then
+        qint64 completeSince = 0;
+        QByteArray wakeFor;
+        bool placing = false;
+        qint64 placeFrom = 0;
+        bool fetching = false;
+        qint64 wantedAt = 0;
+        bool unasked = false;      // nobody's PC was asked, as this player appears offline
+        qint64 fetchFrom = 0;
+        int fetchFailures = 0;
+        QByteArray lost;
+        // Left the line and can come back. The player has a world of their own from each already.
+        QList<QByteArray> aside;
+        Told sharedTold;
+    };
+    using RoomPtr = std::shared_ptr<Room>;
+    using Callback = Account::Callback;
+
+    void accountChanged();
+    void lineChanged();
+    void heard(const QJsonObject& message);
+    void listed(const Reply& reply);
+    void take(const QJsonObject& world);
+    void gone(const QString& id, const QString& why);
+    RoomPtr room(const QString& id) const;
+    void settle(const RoomPtr& room);
+    void settleSoon();
+    void look(const RoomPtr& room);
+    bool settleTaken(const RoomPtr& room);
+    void settleFree(const RoomPtr& room);
+    void putAway(const RoomPtr& room);
+    void sendEvening(const RoomPtr& room);
+    void ownEvening(const RoomPtr& room, const QString& why);
+    void takeOut(const RoomPtr& room);
+    void takeAfterAll(const RoomPtr& room);
+    void openIt(const RoomPtr& room, const WorldKeep::KeptWorld::Taken& taken);
+    void doGoBack(const RoomPtr& room, const WorldKeep::KeptWorld::Taken& taken);
+    void giveBack(const RoomPtr& room, const QByteArray& random);
+    void tidy(const RoomPtr& room);
+    void sayHave(const RoomPtr& room);
+    void want(const RoomPtr& room);
+    void call(const RoomPtr& room, const QString& who, const QString& line);
+    void answer(const RoomPtr& room, const QString& who, const QString& line, const QString& link, const QString& note);
+    void signalTo(const RoomPtr& room, const QString& who, const QString& line, const QString& link, const QString& data);
+    void got(const RoomPtr& room, const QByteArray& list);
+    bool rightKey(const Room& room) const;
+    void settleKey(const RoomPtr& room, bool complete);
+    void sayKey(const RoomPtr& room, const QByteArray& instead);
+    void settleShelf(const RoomPtr& room);
+    void fetch(const RoomPtr& room);
+    void missed(const RoomPtr& room, const QByteArray& mark, Shelf::Miss why, qint64 roomMissing);
+    void settleIn(qint64 ms);
+    void hangUp(const RoomPtr& room);
+    void setPaces();
+    void later(const RoomPtr& room, const QString& problem, int seconds = 0);
+    void write(const RoomPtr& room);
+    void remove(const RoomPtr& room);
+    void drop(const RoomPtr& room);
+    QString noteOf(const QString& id) const;
+    QString placeOf(const QString& id) const;
+    // For the worker: the world as it is on the drive. Null when its instance isn't there.
+    std::function<std::unique_ptr<WorldKeep::KeptWorld>()> opener(const RoomPtr& room) const;
+    WorldKeep::Watch watch(const RoomPtr& room);
+    WorldHere hereOf(const Room& room) const;
+    Shown shown(const Room& room) const;
+    void say(const QJsonObject& message, const Callback& then = {});
+    // One after the other, off the window's thread. The room stays busy until `then` has run.
+    template <typename Work, typename Then>
+    void work(const RoomPtr& room, WorldHere::Doing doing, Work job, Then then);
+    void touched();
+
+    KeeperHost* m_host;
+    GoogleDrive* m_drive = nullptr;
+    Shelf* m_shelf = nullptr;
+    bool m_leavingDrive = false;
+    QThreadPool m_pool;
+    std::shared_ptr<std::atomic_bool> m_stop;
+    QString m_account;
+    bool m_available = false;
+    bool m_listed = false;
+    // Every line has a number, so an answer from the one before is known as that.
+    int m_line = 0;
+    QHash<QString, RoomPtr> m_rooms;
+    QList<MeetingPoint> m_points;
+    // Instances with a world open that hasn't been told apart yet.
+    QSet<QString> m_unknownOpen;
+    QHash<QString, int> m_openRound;
+    // Every instance that has some world open right now.
+    QSet<QString> m_entered;
+    QTimer m_soon;
+    QTimer m_again;
+    bool m_touched = false;
+};
+
+}  // namespace PortalAccount

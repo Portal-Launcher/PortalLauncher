@@ -61,7 +61,7 @@ Item {
         onTriggered: {
             Together.mentioned()
             App.toastAction("info", qsTr("You're on Portal as %1").arg(Together.name),
-                            qsTr("Your Portal account is your Minecraft account. Friends add you by your Minecraft name, and you add them by theirs. Settings, Portal account, switches it off."),
+                            qsTr("Your Portal account is your Minecraft account. Friends add you by your Minecraft name, and you add them by theirs. You can switch it off in Settings, under Account."),
                             qsTr("Find friends"), "together.look")
         }
     }
@@ -179,7 +179,7 @@ Item {
             elide: Text.ElideNone
             color: Theme.textMuted
             lineHeight: 1.3
-            text: Friends.signingIn ? qsTr("Finish signing in in your browser. Portal goes on by itself.")
+            text: Friends.signingIn ? qsTr("Finish the sign-in in your browser. Portal goes on by itself.")
                                     : qsTr("Your friends list and joining each other's worlds do not need it.")
         }
 
@@ -210,6 +210,87 @@ Item {
         ]
     }
 
+    SharedWorldSheets {}
+
+    Loader {
+        id: helpSheet
+        active: false
+        sourceComponent: HelpDialog {}
+    }
+    Connections {
+        target: ShareFlow
+        function onHelpRequested(instanceId) {
+            helpSheet.active = true
+            helpSheet.item.askFor(instanceId, "")
+        }
+    }
+    Connections {
+        target: HelpDesk
+        function onShowWanted(id) {
+            helpSheet.active = true
+            helpSheet.item.show(id)
+        }
+        function onChangesWanted(instanceId) {
+            helpSheet.active = true
+            helpSheet.item.showChanges(instanceId)
+        }
+        function onPackWanted(share) {
+            const pack = Sharing.byId(share)
+            if (helpSheet.item)
+                helpSheet.item.close()
+            if (pack)
+                ShareFlow.showUpdate(pack)
+        }
+        function onTold(what, problem) {
+            if (problem.length > 0 && !(helpSheet.item && helpSheet.item.opened))
+                App.toast("error", qsTr("That didn't work"), problem)
+            else if (what === "compare" && problem.length === 0)
+                App.toast("success", qsTr("Asked"), qsTr("You hear about it when they show you how it runs."))
+            else if (what === "ask" && problem.length === 0)
+                App.toast("success", qsTr("Asked"), qsTr("You hear about it when they show you how it runs."))
+        }
+    }
+
+    Loader {
+        id: testNews
+        active: false
+        sourceComponent: TestNewsDialog {}
+    }
+    Loader {
+        id: crewSheet
+        active: false
+        sourceComponent: PackCrewDialog {
+            onNavigate: (page, args) => overlay.navigate(page, args)
+        }
+
+        function show(share, tab) {
+            active = true
+            item.show(share, tab)
+        }
+    }
+    Connections {
+        target: ShareFlow
+        function onCrewRequested(share, tab) { crewSheet.show(share, tab) }
+    }
+    Connections {
+        target: Crew
+        function onShowWanted(share) { crewSheet.show(share, "changes") }
+        function onInstanceWanted(instanceId) {
+            if (crewSheet.item)
+                crewSheet.item.close()
+            overlay.navigate("instance", { id: instanceId })
+        }
+        function onNewsWanted(instanceId) {
+            testNews.active = true
+            testNews.item.look(instanceId)
+        }
+        function onTold(share, what, problem) {
+            // Its own window says it, when that is open.
+            if (problem.length > 0 && !(crewSheet.item && crewSheet.item.opened))
+                App.toast("error", qsTr("That didn't work"), problem)
+        }
+    }
+
     PackUpdateDialog {
         id: updateDialog
         onNavigate: (page, args) => overlay.navigate(page, args)
@@ -220,7 +301,8 @@ Item {
         anchors.right: parent.right
         anchors.rightMargin: 20
         y: 64
-        quiet: ShareFlow.friendsVisible
+        // During a game no card comes up where nobody looks; the bell sums it up afterwards.
+        quiet: ShareFlow.friendsVisible || Notices.holding
         onOpenRequested: id => overlay.navigate("instance", { id: id })
     }
 
@@ -309,7 +391,7 @@ Item {
             // one note for a new account: this one, not the later "You're on Portal" too
             Together.mentioned()
             App.toast("success", qsTr("You are on Portal as %1").arg(Together.name),
-                      qsTr("Friends add you by your Minecraft name. Your play statistics are kept too, and Portal's admin can see them. What friends see, and whether statistics are kept, is yours to choose in Settings, under Portal account."))
+                      qsTr("Friends add you by your Minecraft name. Your play statistics are kept too, and Portal's admin can see them. What friends see, and whether statistics are kept, is yours to choose in Settings, under Account."))
         }
     }
 
@@ -356,6 +438,32 @@ Item {
             break
         case "sharing": Sharing.lab(c); break
         case "joinMods": JoinMods.lab(c); break
+        case "worlds":
+            if (c.worlds)
+                SharedWorlds.lab(c)
+            if (c.show)
+                ShareFlow.showWorld(c.show)
+            if (c.act)
+                ShareFlow.actOnWorld(c.id, c.act)
+            if (c.make)
+                ShareFlow.keepGoing(c.make, c.world)
+            break
+        case "help":
+            HelpDesk.lab(c)
+            if (c.showNewest)
+                HelpDesk.showWanted(HelpDesk.letters()[0].id)
+            else if (c.show)
+                HelpDesk.showWanted(c.show)
+            else if (c.ask)
+                ShareFlow.askForHelp(c.ask)
+            else if (c.changes)
+                HelpDesk.showChanges(c.changes)
+            break
+        case "crew":
+            Crew.lab(c)
+            if (c.show)
+                ShareFlow.showCrew(c.show, c.tab || "changes")
+            break
         case "share": {
             const inst = c.id ? Library.byId(c.id) : c.index !== undefined ? Library.all[c.index] : null
             if (c.close)

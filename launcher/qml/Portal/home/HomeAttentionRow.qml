@@ -86,8 +86,8 @@ HomeRow {
             if (javaWorking || javaFailed)
                 return InstanceWords.javaFetchLine(java)
             // When, and what the log says once it has been read.
-            return crash !== null && String(crash.cause || "").length > 0 ? qsTr("Crashed %1. %2").arg(Format.ago(item.when).toLowerCase()).arg(crash.cause)
-                                                                         : qsTr("Crashed %1").arg(Format.ago(item.when).toLowerCase())
+            return crash !== null && String(crash.cause || "").length > 0 ? qsTr("Crashed %1. %2").arg(Format.agoInside(item.when)).arg(crash.cause)
+                                                                         : qsTr("Crashed %1").arg(Format.agoInside(item.when))
         case "crashes": return item.names
         // When, and the reading of it in a few words.
         case "portalCrash": return String(item.crash.cause || "").length > 0 ? qsTr("%1. %2").arg(Format.ago(item.when)).arg(item.crash.cause)
@@ -141,7 +141,12 @@ HomeRow {
             row.acted()
     }
 
-    implicitHeight: 60
+    // Portal's own sentences are read whole, on a second line where one is not enough; names of mods and packs are
+    // a list, and a list is cut.
+    readonly property bool sentence: kind === "account" || kind === "disk"
+    readonly property bool tall: sentence && detailText.lineCount > 1
+
+    implicitHeight: tall ? 78 : 60
     // The row does not take clicks, its button does; assistive tools press the row.
     clickable: false
     inner: button
@@ -185,20 +190,25 @@ HomeRow {
     }
 
     Label {
+        id: titleText
         x: 58
-        y: 11
+        // With the list's rows all as tall as the tallest, the words stay in the middle of theirs.
+        y: Math.round((row.height - 21 - detailText.height) / 2) - 2
         width: Math.max(40, button.x - 14 - x)
         text: row.title
         role: "strong"
     }
     Label {
+        id: detailText
         x: 58
-        y: 32
+        y: titleText.y + 21
         width: Math.max(40, button.x - 14 - x)
         text: row.detail
         role: "small"
         tabular: true
         color: Theme.textMuted
+        wrapMode: row.sentence ? Text.WordWrap : Text.NoWrap
+        maximumLineCount: row.sentence ? 2 : 1
     }
 
     ProgressBar {

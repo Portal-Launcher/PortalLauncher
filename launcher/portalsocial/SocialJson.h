@@ -83,6 +83,10 @@ struct RemoteVersion {
     // Modrinth version ids of the mods that are referenced instead of uploaded.
     QStringList modrinthIds;
     QList<ExternalFile> externalFiles;
+    // Which changes of friends are laid over the owner's version (PackLive), empty when there are none.
+    QString live;
+    // Who changed something in it that the owner has made no version of yet.
+    QStringList liveBy;
     // ms since epoch when the service says when it was pushed, else 0.
     double pushedAt = 0;
 };
@@ -98,6 +102,9 @@ struct VersionFacts {
     QString title;
     QString fileName;
     QString sha1;
+    // What its author says it runs on.
+    QStringList gameVersions;
+    QStringList loaders;
 };
 QHash<QString, VersionFacts> parseVersions(const QJsonDocument& doc);
 // Project ids to their titles, from GET /projects?ids=.

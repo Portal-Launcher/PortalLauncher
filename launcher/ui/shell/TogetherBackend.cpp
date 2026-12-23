@@ -24,13 +24,13 @@
 #include <QNetworkReply>
 #include <QNetworkRequest>
 #include <QQmlEngine>
-#include <QSystemTrayIcon>
 #include <QTimer>
 #include <QUrl>
 
 #include <algorithm>
 
 #include "Application.h"
+#include "DesktopNote.h"
 #include "FriendsBackend.h"
 #include "InstanceItem.h"
 #include "JoinMods.h"
@@ -185,6 +185,8 @@ Together::Together(Library* library, App* app, Window* window) : QObject(window)
     connect(service, &Service::stateChanged, this, &Together::accountChanged);
     connect(service, &Service::lineChanged, this, &Together::accountChanged);
     connect(service, &Service::meChanged, this, &Together::accountChanged);
+    connect(service, &Service::shownChanged, this, &Together::shownChanged);
+    connect(this, &Together::accountChanged, this, &Together::shownChanged);
     connect(PortalAccount::PlayStats::get(), &PortalAccount::PlayStats::helpChanged, this, &Together::accountChanged);
     // What was looked up is of the account that asked, and as it was then.
     connect(service, &Service::stateChanged, this, [this] {
@@ -237,12 +239,12 @@ Together::Together(Library* library, App* app, Window* window) : QObject(window)
         if (!mine())
             return;
         const Worlds::Visit& visit = Worlds::get()->visit();
-        notice(tr("%1's world is open to you").arg(visit.name), tr("Portal needs to know which instance to start."));
+        notice(tr("%1's world is open to you").arg(visit.name), tr("Portal needs to know which instance to start."), true);
         emit chooseInstance(visit.host, visit.name, gameMap(visit.game), QString());
     });
     connect(worlds, &Worlds::knocked, this, [this](const QString&, const QString& who) {
         if (mine())
-            notice(tr("%1 asks to join your world").arg(who), tr("Open Portal to let them in. They can't come in until you do."));
+            notice(tr("%1 asks to join your world").arg(who), tr("Open Portal to let them in. They can't come in until you do."), true);
     });
     connect(worlds, &Worlds::guestCame, this, [this](const QString& who) {
         if (mine())
@@ -274,27 +276,24 @@ void Together::toast(const QString& kind, const QString& title, const QString& d
         m_app->toast(kind, title, detail);
 }
 
-void Together::notice(const QString& title, const QString& detail)
+void Together::notice(const QString& title, const QString& detail, bool alsoWhilePlaying)
 {
-    // While the launcher is in front its own notices are enough.
-    if (QGuiApplication::applicationState() == Qt::ApplicationActive || !QSystemTrayIcon::isSystemTrayAvailable() || !QSystemTrayIcon::supportsMessages())
+    // During a game only somebody at the door is worth it, or the answer at a door one waits at; the bell sums the rest up.
+    if (!alsoWhilePlaying && !APPLICATION->updatesAreAllowed())
         return;
-    if (!m_tray) {
-        m_tray = new QSystemTrayIcon(QGuiApplication::windowIcon(), this);
-        connect(m_tray, &QSystemTrayIcon::messageClicked, this, [this] {
+    // While the launcher is in front its own notices are enough.
+    if (QGuiApplication::applicationState() == Qt::ApplicationActive)
+        return;
+    if (!m_note) {
+        m_note = new DesktopNote(this);
+        connect(m_note, &DesktopNote::pressed, this, [this] {
             if (m_window)
                 m_window->raise();
             if (m_app)
                 emit m_app->navigateRequested(str("friends"), {});
         });
-        // The icon is only there for as long as its message.
-        connect(qGuiApp, &QGuiApplication::applicationStateChanged, m_tray, [this](Qt::ApplicationState state) {
-            if (state == Qt::ApplicationActive)
-                m_tray->hide();
-        });
     }
-    m_tray->show();
-    m_tray->showMessage(title, detail, QGuiApplication::windowIcon(), 20 * 1000);
+    m_note->show(title, detail);
 }
 
 // ---------------------------------------------------------------------------
@@ -395,6 +394,17 @@ QString Together::name() const
 QString Together::uuid() const
 {
     return available() ? PortalSocial::dashedUuid(Service::get()->id()) : QString();
+}
+
+QVariantMap Together::shown() const
+{
+    if (!online() || prefs().value(str("presence")).toString() == QLatin1String("nobody"))
+        return { { str("state"), str("offline") } };
+    const Service* service = Service::get();
+    const PortalAccount::Game game = service->playing();
+    if (game.valid() && APPLICATION->settings()->get("ShowWhatIPlay").toBool())
+        return { { str("state"), str("playing") }, { str("playing"), game.name } };
+    return { { str("state"), service->away() ? str("away") : str("online") } };
 }
 
 bool Together::online() const
@@ -539,22 +549,33 @@ void Together::startKeeping()
 
         // With every window closed (the game runs, the launcher waits behind it) somebody at the door is still said.
         connect(Worlds::get(), &Worlds::knocked, Service::get(), [](const QString&, const QString& who) {
-            if (!keeping().windows.isEmpty() || !QSystemTrayIcon::isSystemTrayAvailable() || !QSystemTrayIcon::supportsMessages())
+            if (!keeping().windows.isEmpty())
                 return;
-            static QSystemTrayIcon* bell = nullptr;
-            if (!bell) {
-                bell = new QSystemTrayIcon(QGuiApplication::windowIcon(), Service::get());
-                connect(bell, &QSystemTrayIcon::messageClicked, Service::get(), [] {
-                    bell->hide();
+            static DesktopNote* note = nullptr;
+            if (!note) {
+                note = new DesktopNote(Service::get());
+                connect(note, &DesktopNote::pressed, Service::get(), [] {
+                    note->takeBack();
                     APPLICATION->showMainWindow();
                 });
             }
-            bell->show();
-            bell->showMessage(tr("%1 asks to join your world").arg(who), tr("Open Portal to let them in. They can't come in until you do."), QGuiApplication::windowIcon(),
-                              20 * 1000);
-            QTimer::singleShot(60 * 1000, bell, [] { bell->hide(); });
+            note->show(tr("%1 asks to join your world").arg(who), tr("Open Portal to let them in. They can't come in until you do."));
+            QTimer::singleShot(60 * 1000, note, [] { note->takeBack(); });
         });
     }
+}
+
+void Together::keep(const PortalAccount::AccountSync::Source& source)
+{
+    startKeeping();
+    if (keeping().sync)
+        keeping().sync->add(source);
+}
+
+void Together::kept(const QString& key)
+{
+    if (keeping().sync)
+        keeping().sync->touched(key);
 }
 
 void Together::keepWithAccount()
@@ -730,7 +751,7 @@ void Together::packRead(const QString& instanceId, const QString& startedFor, co
         const int leftOut = static_cast<int>(entry.value(str("left")).toArray().size());
         toast(str("success"), tr("%1 is with your account").arg(entry.value(str("name")).toString()),
               leftOut > 0 ? tr("%n file(s) come from no site and stay on this PC. Everything else can be fetched on another PC.", nullptr, leftOut)
-                          : tr("Fetch it on another PC from Settings, under Portal account."));
+                          : tr("Fetch it on another PC from Settings, under Account."));
     });
 }
 
@@ -1644,11 +1665,22 @@ void Together::compareMods(const PortalAccount::WorldMods& world)
     way.sure = visit.sure;
     way.asks = [this, name = visit.name](bool mods) {
         if (mods)
-            notice(tr("%1's world runs mods you don't have").arg(name), tr("Open Portal to see them and get them."));
+            notice(tr("%1's world runs mods you don't have").arg(name), tr("Open Portal to see them and get them."), true);
         else
-            notice(tr("One question before you join %1").arg(name), tr("Open Portal to answer it."));
+            notice(tr("One question before you join %1").arg(name), tr("Open Portal to answer it."), true);
     };
     mods->look(way, world);
+}
+
+QString Together::minecraftAccount()
+{
+    const AccountList* accounts = APPLICATION->accounts();
+    for (int i = 0; accounts && i < accounts->count(); i++) {
+        const MinecraftAccountPtr account = accounts->at(i);
+        if (account && account->profileId().remove(QLatin1Char('-')).toLower() == Service::get()->id())
+            return account->internalId();
+    }
+    return {};
 }
 
 // The link to the friend is up and waits on this PC; the game goes there as to any server.
@@ -1663,16 +1695,7 @@ void Together::startGame(const QString& instanceId, const QString& address)
     }
     // The friend's side lets in the Minecraft name this Portal account goes by and nobody else. The game is
     // started as that account, whatever the instance would use by itself.
-    QString accountId;
-    if (AccountList* accounts = APPLICATION->accounts()) {
-        for (int i = 0; i < accounts->count(); i++) {
-            const MinecraftAccountPtr account = accounts->at(i);
-            if (account && account->profileId().remove(QLatin1Char('-')).toLower() == Service::get()->id()) {
-                accountId = account->internalId();
-                break;
-            }
-        }
-    }
+    const QString accountId = minecraftAccount();
     if (accountId.isEmpty()) {
         Worlds::get()->startFailed(instanceId, tr("The Minecraft account you are on Portal with is not in the launcher any more. Add it again in Settings, then join."));
         return;

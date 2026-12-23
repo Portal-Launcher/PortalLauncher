@@ -9,6 +9,7 @@
 
 #include <functional>
 
+#include "care/TidyFiles.h"
 #include "java/JavaCare.h"
 
 namespace Java {
@@ -20,6 +21,9 @@ inline void placeJava(QObject* context, const QString& staged, const QString& fi
     QPointer<QObject> guard(context);
     (void)QtConcurrent::run([guard, staged, finalPath, done = std::move(done)] {
         const QString error = JavaCare::putInPlace(staged, finalPath);
+        // So housekeeping can tell a Java Portal fetched from one a person put there.
+        if (error.isEmpty())
+            Care::markJava(finalPath);
         JavaCare::tidyStaging(QFileInfo(finalPath).path());
         QMetaObject::invokeMethod(
             qApp,

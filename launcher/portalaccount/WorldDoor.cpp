@@ -133,7 +133,7 @@ void WorldDoor::setAudience(const QString& audience)
 
 bool WorldDoor::straightIn(const QString& id) const
 {
-    if (m_audience == QLatin1String("off") || m_away.contains(id))
+    if (m_audience == QLatin1String("off") || m_away.contains(id) || !allows(id))
         return false;
     return m_welcome.contains(id) || (m_audience == QLatin1String("friends") && m_known.contains(id) && !m_unconfirmed.contains(id));
 }
@@ -143,7 +143,8 @@ QString WorldDoor::told(const People& people) const
     if (m_audience != QLatin1String("friends"))
         return m_audience;
     const auto& friends = people.friends();
-    const bool all = std::all_of(friends.begin(), friends.end(), [&](const Person& one) { return one.confirmed && straightIn(one.id); });
+    // Whoever may not be in this world at all doesn't knock either.
+    const bool all = std::all_of(friends.begin(), friends.end(), [&](const Person& one) { return !allows(one.id) || (one.confirmed && straightIn(one.id)); });
     return all ? m_audience : QStringLiteral("ask");
 }
 

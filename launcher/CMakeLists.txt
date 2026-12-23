@@ -1155,6 +1155,18 @@ SET(LAUNCHER_SOURCES
     # The Portal account: friends by Minecraft name, joining each other's worlds, sync
     portalaccount/InstanceMatch.cpp
     portalaccount/InstanceMatch.h
+    portalaccount/Keeper.cpp
+    portalaccount/Keeper.h
+    portalaccount/KeeperHost.cpp
+    portalaccount/KeeperHost.h
+    portalaccount/SharedWorld.cpp
+    portalaccount/SharedWorld.h
+    portalaccount/GoogleDrive.cpp
+    portalaccount/GoogleDrive.h
+    portalaccount/Shelf.cpp
+    portalaccount/Shelf.h
+    portalaccount/KeepLink.cpp
+    portalaccount/KeepLink.h
     portalaccount/PeerLink.cpp
     portalaccount/PeerLink.h
     portalaccount/People.cpp
@@ -1591,6 +1603,18 @@ SET(LAUNCHER_SOURCES
     stats/GameStats.h
     stats/PlayHistory.cpp
     stats/PlayHistory.h
+    # Everything ever played, once: the ledger, what the worlds add to it, hands on and off, and what keeps it
+    lifetime/Hands.cpp
+    lifetime/Hands.h
+    lifetime/Ledger.cpp
+    lifetime/Ledger.h
+    lifetime/LifeKeeper.cpp
+    lifetime/LifeKeeper.h
+    lifetime/Traits.cpp
+    lifetime/Traits.h
+    # People: what players show of themselves
+    ui/shell/PeopleBackend.cpp
+    ui/shell/PeopleBackend.h
     ui/shell/StatsBackend.cpp
     ui/shell/StatsBackend.h
     # Wardrobe: the 3D skin viewer and editor document, then the backend and the code under it
@@ -1745,6 +1769,14 @@ SET(LAUNCHER_SOURCES
     store/FolderMove.h
     store/StoreFiles.cpp
     store/StoreFiles.h
+    care/GameLedger.cpp
+    care/GameLedger.h
+    care/Housekeeper.cpp
+    care/Housekeeper.h
+    care/TidyFiles.cpp
+    care/TidyFiles.h
+    store/StoreGuard.cpp
+    store/StoreGuard.h
     store/StoreTakeIn.cpp
     store/StoreTakeIn.h
     store/StoreKeeper.cpp
@@ -1777,6 +1809,16 @@ set(LAUNCHER_SOURCES
     ${LAUNCHER_SOURCES}
     portalsocial/ManifestScan.cpp
     portalsocial/ManifestScan.h
+    portalsocial/HelpReport.cpp
+    portalsocial/HelpReport.h
+    portalsocial/PackChanges.cpp
+    portalsocial/PackChanges.h
+    portalsocial/PackLive.cpp
+    portalsocial/PackLive.h
+    portalsocial/HelpNotes.cpp
+    portalsocial/HelpNotes.h
+    portalsocial/RunNotes.cpp
+    portalsocial/RunNotes.h
     portalsocial/PackState.cpp
     portalsocial/PackState.h
     portalsocial/ShareNotes.cpp
@@ -1791,6 +1833,12 @@ set(LAUNCHER_SOURCES
     ui/shell/FriendsBackend.h
     ui/shell/TogetherBackend.cpp
     ui/shell/TogetherBackend.h
+    ui/shell/HelpDesk.cpp
+    ui/shell/HelpDesk.h
+    ui/shell/PackCrew.cpp
+    ui/shell/PackCrew.h
+    ui/shell/SharedWorlds.cpp
+    ui/shell/SharedWorlds.h
     ui/shell/FriendsJoin.cpp
     ui/shell/FriendsJoin.h
     ui/shell/FriendsLinks.cpp
@@ -1945,6 +1993,64 @@ set(LAUNCHER_SOURCES
     ui/shell/ThemeShare.h
     ui/shell/UpdatesBackend.cpp
     ui/shell/UpdatesBackend.h
+    notices/NoticeBook.cpp
+    notices/NoticeBook.h
+    ui/shell/DesktopNote.cpp
+    ui/shell/DesktopNote.h
+    ui/shell/NoticesBackend.cpp
+    ui/shell/NoticesBackend.h
+    # A world that friends carry on for each other
+    worldkeep/HostPlayer.cpp
+    worldkeep/HostPlayer.h
+    worldkeep/KeepTalk.cpp
+    worldkeep/KeepTalk.h
+    worldkeep/KeptWorld.cpp
+    worldkeep/KeptWorld.h
+    worldkeep/Vault.cpp
+    worldkeep/Vault.h
+    worldkeep/WorldSave.cpp
+    worldkeep/WorldSave.h
+    # What takes up space in a world, and its map
+    worldspace/BlockTextures.cpp
+    worldspace/BlockTextures.h
+    worldspace/Blocks.cpp
+    worldspace/Blocks.h
+    worldspace/ChunkLook.cpp
+    worldspace/ChunkLook.h
+    worldspace/MapBook.cpp
+    worldspace/MapBook.h
+    worldspace/Nbt.cpp
+    worldspace/Nbt.h
+    worldspace/HeavyPlaces.cpp
+    worldspace/HeavyPlaces.h
+    worldspace/PackTighter.cpp
+    worldspace/PackTighter.h
+    worldspace/Region.cpp
+    worldspace/Region.h
+    worldspace/WorldFiles.cpp
+    worldspace/WorldFiles.h
+    worldspace/WorldIds.cpp
+    worldspace/WorldIds.h
+    worldspace/WorldScan.cpp
+    worldspace/WorldScan.h
+    worldtest/TrialFiles.cpp
+    worldtest/TrialFiles.h
+    worldtest/TrialLog.cpp
+    worldtest/TrialLog.h
+    worldtest/TrialMods.cpp
+    worldtest/TrialMods.h
+    worldtest/TrialVerdict.cpp
+    worldtest/TrialVerdict.h
+    worldtest/WorldTrial.cpp
+    worldtest/WorldTrial.h
+    ui/shell/WorldMove.cpp
+    ui/shell/WorldMove.h
+    ui/shell/WorldMapImages.cpp
+    ui/shell/WorldMapImages.h
+    ui/shell/WorldSpaceBackend.cpp
+    ui/shell/WorldSpaceBackend.h
+    ui/shell/WorldTrialBackend.cpp
+    ui/shell/WorldTrialBackend.h
     ui/shell/UpdatesRun.cpp
     ui/shell/UpdatesRun.h
     discover/DiscoverHide.cpp
@@ -2006,6 +2112,23 @@ set(LAUNCHER_SOURCES
     ui/shell/FavoritesBackend.cpp
     ui/shell/FavoritesBackend.h
     ui/shell/FavoritesDiscover.cpp
+)
+
+# Discover's front page: what is on it, and what was picked by hand.
+set(LAUNCHER_SOURCES
+    ${LAUNCHER_SOURCES}
+    discover/FrontPicks.cpp
+    discover/FrontPicks.h
+    discover/FrontPlan.cpp
+    discover/FrontPlan.h
+    discover/ReviewWords.cpp
+    discover/ReviewWords.h
+    ui/shell/CreatorsBackend.cpp
+    ui/shell/CreatorsBackend.h
+    ui/shell/ReviewsBackend.cpp
+    ui/shell/ReviewsBackend.h
+    ui/shell/StorefrontBackend.cpp
+    ui/shell/StorefrontBackend.h
 )
 
 # The tail of round nine: the Java a crash asks for, fetched from the crash row, and the project a file with no record is, found by its bytes.
@@ -2338,6 +2461,7 @@ if(APPLE)
         "-framework Carbon"
         "-framework Foundation"
         "-framework ApplicationServices"
+        "-framework IOKit"
     )
     if(Launcher_ENABLE_UPDATER)
         target_link_libraries(Launcher_logic ${SPARKLE_FRAMEWORK})
@@ -2401,6 +2525,8 @@ if(Launcher_BUILD_UPDATER)
     # Updater
     add_library(prism_updater_logic STATIC ${PRISMUPDATER_SOURCES} ${TASKS_SOURCES})
     target_include_directories(prism_updater_logic PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+    # The updater never writes into an instance, so it does without the store and its file rights.
+    target_compile_definitions(prism_updater_logic PUBLIC LAUNCHER_NO_STORE)
 
     if(${Launcher_USE_PCH})
         target_precompile_headers(prism_updater_logic PRIVATE ${PRECOMPILED_HEADERS})

@@ -29,6 +29,7 @@
 #include "minecraft/MinecraftInstance.h"
 #include "modplatform/flame/FlameModIndex.h"
 #include "modplatform/modrinth/ModrinthPackIndex.h"
+#include "net/Online.h"
 #include "portalaccount/PlayLedger.h"
 
 namespace Portal {
@@ -83,6 +84,20 @@ Discover::Discover(Library* library, App* app, QObject* parent) : QObject(parent
 
     m_downloadsTimer.setInterval(1500);
     connect(&m_downloadsTimer, &QTimer::timeout, this, &Discover::checkDownloads);
+
+    // Back online: what stands empty for want of a connection fills in, and what waited goes on.
+    connect(Net::Online::get(), &Net::Online::cameBack, this, [this] {
+        if (m_searchState == QLatin1String("error") && m_searchError == QLatin1String("offline") && m_lastFilters.contains(QStringLiteral("type")))
+            retrySearch();
+        // Only the parts that are missing or were kept from earlier are asked for.
+        if (!m_openKey.isEmpty())
+            openProject(QString(m_openKey), QString(m_openInstance));
+        if (m_changelogs.removeIf([](QHash<QString, Changelog>::iterator it) { return it.value().state == QLatin1String("error"); }) > 0) {
+            m_changelogRevision++;
+            emit changelogChanged();
+        }
+        pump();
+    });
 
     // The Try again button of a failure's message.
     connect(m_app, &App::toastActionTriggered, this, [this](const QString& key) {
@@ -423,7 +438,7 @@ void Discover::fetchPage()
                              ? Discovery::modrinthSearchUrl(Discovery::modrinthBase(), s.query, s.filters, stream.offset, kPageSize)
                              : Discovery::curseforgeSearchUrl(Discovery::curseforgeBase(), s.query, s.filters, stream.gameVersion, stream.offset, kPageSize);
         s.pending++;
-        s.replies.append(Discovery::fetch(this, url, [this, serial, i](const Discovery::Reply& reply) { pageArrived(serial, i, reply); }));
+        s.replies.append(Discovery::fetchKept(this, url, [this, serial, i](const Discovery::Reply& reply) { pageArrived(serial, i, reply); }));
     }
     if (s.pending == 0)
         finishPage();

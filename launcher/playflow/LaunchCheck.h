@@ -30,6 +30,9 @@ struct Facts {
     bool cantLaunch = false;
     QString cantLaunchWhy;
 
+    // It went to another version, and the mods its worlds were tried with are not there yet.
+    bool modsMissing = false;
+
     // Java: only checked when the launcher will not find or fetch one itself.
     bool javaChosenByHand = false;
     bool javaFound = true;
@@ -57,7 +60,7 @@ struct Stop {
     };
     Kind kind = Kind::Go;
     // block: running, cantLaunch, signIn, signInAgain, chooseAccount, noGame, java
-    // ask:   memory, packUpdate
+    // ask:   worldMods, memory, packUpdate
     QString what;
     // What the button says while this is so ("Sign in to play"), and the sentence under it.
     QString word;

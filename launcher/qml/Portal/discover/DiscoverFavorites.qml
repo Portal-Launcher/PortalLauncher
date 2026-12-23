@@ -197,7 +197,7 @@ FocusScope {
         property int cursor: 0
         // The switch and New list are stops too, as are the lists offered while there are none:
         // the arrows reach everything in the column, a controller's pad included.
-        readonly property var stops: (place.aimed ? ["hide:"] : []).concat(place.kinds.map(k => "kind:" + k.key)).concat(["new:", "list:"]).concat(place.lists.map(l => "list:" + l.id)).concat(place.lists.length === 0 ? place.offeredLists.map(n => "make:" + n) : [])
+        readonly property var stops: (place.aimed ? ["hide:"] : []).concat(place.kinds.map(k => "kind:" + k.key)).concat(["new:", "list:"]).concat(place.lists.map(l => "list:" + l.id)).concat(place.lists.length === 0 ? place.offeredLists.map(n => "make:" + n) : []).concat(Creators.count > 0 ? ["creators:"] : [])
         readonly property string at: activeFocus ? (stops[cursor] || "") : ""
         // A controller's Up and Down come here rather than going past the column.
         readonly property bool padArrows: true
@@ -218,6 +218,8 @@ FocusScope {
                 return hideRow
             if (stop === "new:")
                 return newList
+            if (stop === "creators:")
+                return creatorsPick
             if (stop === "list:")
                 return allPick
             const list = stop.indexOf("list:") === 0 ? place.lists.findIndex(l => "list:" + l.id === stop) : -1
@@ -269,6 +271,8 @@ FocusScope {
                     place.host.setHideInstalled(!place.host.hideInstalled)
                 else if (stop === "new:")
                     naming.ask("", "")
+                else if (stop === "creators:")
+                    creatorsPick.clicked()
                 else if (stop.indexOf("make:") === 0)
                     sideColumn.make(stop.slice(5))
                 else
@@ -453,6 +457,23 @@ FocusScope {
                     Accessible.name: qsTr("Make a list called %1").arg(modelData)
                 }
             }
+            // The other thing somebody keeps here: whose work they do not want to miss.
+            Item {
+                visible: creatorsPick.visible
+                width: 1
+                height: 14
+            }
+            Pick {
+                id: creatorsPick
+                objectName: "favoritesCreators"
+                visible: Creators.count > 0
+                text: qsTr("Creators you follow")
+                count: Creators.count
+                keyed: sideColumn.at === "creators:"
+                Accessible.role: Accessible.Button
+                Accessible.checkable: false
+                onClicked: place.host.openPlace({ kind: "creators", from: "favorites" })
+            }
         }
     }
 
@@ -543,6 +564,12 @@ FocusScope {
                         id: moreMenu
                         width: 240
                         MenuItem {
+                            visible: !place.side && Creators.count > 0
+                            text: qsTr("Creators you follow")
+                            iconName: "users"
+                            onTriggered: place.host.openPlace({ kind: "creators", from: "favorites" })
+                        }
+                        MenuItem {
                             text: qsTr("Open a list from a file")
                             iconName: "file-up"
                             onTriggered: place.importList()
@@ -607,7 +634,7 @@ FocusScope {
                 iconName: "file-warning"
                 tone: Theme.warning
                 text: Favorites.fileState === "restored"
-                    ? qsTr("Your favorites file was damaged. Showing the copy from %1.").arg(Format.ago(Favorites.restoredFrom).toLowerCase())
+                    ? qsTr("Your favorites file was damaged. Showing the copy from %1.").arg(Format.agoInside(Favorites.restoredFrom))
                     : qsTr("Your favorites file could not be read. It is kept as %1.").arg(Favorites.setAside.split(/[\\/]/).pop())
                 Button {
                     size: "sm"

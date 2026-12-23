@@ -22,7 +22,7 @@ Item {
     implicitHeight: size
 
     Accessible.role: Accessible.StaticText
-    Accessible.name: qsTr("%1 members").arg(total)
+    Accessible.name: qsTr("%Ln members", "", total)
 
     Repeater {
         model: stack.shownCount

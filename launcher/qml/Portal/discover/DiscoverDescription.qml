@@ -7,6 +7,7 @@ import Portal.Backend
 // description with Qt's text renderer.
 Loader {
     id: view
+    property Item host: null
     property var hit: null
     property var project: null
     // Where the description itself stands: "loading", "ready" or "error", and the kind of failure.
@@ -32,6 +33,7 @@ Loader {
         }
     }
     onLoaded: {
+        item.host = Qt.binding(() => view.host)
         item.hit = Qt.binding(() => view.hit)
         item.project = Qt.binding(() => view.project)
         item.partState = Qt.binding(() => view.partState)

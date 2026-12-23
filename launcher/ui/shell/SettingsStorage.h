@@ -16,6 +16,9 @@
 #include "portalsettings/InstanceArchive.h"
 
 class StoreKeeper;
+namespace Care {
+class Housekeeper;
+}
 
 namespace Portal {
 
@@ -43,6 +46,9 @@ class Storage : public QObject {
     Q_PROPERTY(double backupsBytes READ backupsBytes NOTIFY measured)
     Q_PROPERTY(double archivesBytes READ archivesBytes NOTIFY archivesChanged)
     Q_PROPERTY(int backupCount READ backupCount NOTIFY measured)
+    // Files of the player's that Portal put aside when it repaired a shared one. Nothing but the player removes them.
+    Q_PROPERTY(int keptCount READ keptCount NOTIFY measured)
+    Q_PROPERTY(double keptBytes READ keptBytes NOTIFY measured)
 
     // Instances, biggest first. [{ instanceId, name, icon, loader, mcVersion, bytes, sharedBytes, pending, lastPlayed, idleDays, stale }]
     // lastPlayed is milliseconds since the epoch, 0 for one that was never started. pending is true until its size is known.
@@ -63,6 +69,8 @@ class Storage : public QObject {
 
     // What can be cleared and comes back by itself. [{ key, bytes }]: downloads, metadata, logs
     Q_PROPERTY(QVariantList caches READ caches NOTIFY measured)
+    // What tidies up by itself, see Care::Housekeeper::about().
+    Q_PROPERTY(QVariantMap housekeeping READ housekeeping NOTIFY housekeepingChanged)
 
     // The shared mod store keeps every mod, resource pack and shader pack once, whatever number of
     // instances have it, and takes in what arrives by itself. storeState: waiting (its first look
@@ -72,7 +80,7 @@ class Storage : public QObject {
     // { known, entries, storeBytes, sharedFiles, sharedBytes, savedBytes, heldBytes, heldByBackups, heldElsewhere,
     //   unusedBytes, linked, freed, apart: [{ folder, why }], waitingOnGames }. known is false until it has looked once.
     Q_PROPERTY(QVariantMap sharing READ sharing NOTIFY storeChanged)
-    // The last "check files": { done, entries, bytes, damaged, repaired, lost: [file names] }.
+    // The last "check files": { done, entries, bytes, damaged, repaired, lost: [file names], waiting: [those for a connection] }.
     Q_PROPERTY(QVariantMap fileCheck READ fileCheck NOTIFY storeChanged)
     // Goes up whenever who uses what changes, so a binding on alsoIn() reads it again.
     Q_PROPERTY(int storeRevision READ storeRevision NOTIFY storeChanged)
@@ -92,6 +100,8 @@ class Storage : public QObject {
     double backupsBytes() const { return static_cast<double>(m_backups); }
     double archivesBytes() const;
     int backupCount() const { return m_backupCount; }
+    int keptCount() const { return m_keptCount; }
+    double keptBytes() const { return static_cast<double>(m_kept); }
 
     QVariantList instances() const { return m_rows; }
     QVariantList staleInstances() const { return m_stale; }
@@ -108,6 +118,7 @@ class Storage : public QObject {
     double storeProgress() const;
     QVariantMap sharing() const;
     QVariantMap fileCheck() const;
+    QVariantMap housekeeping() const;
     int storeRevision() const { return m_storeRevision; }
 
     // Bytes of the instances that sit directly in this folder, as far as measured.
@@ -131,11 +142,14 @@ class Storage : public QObject {
 
     Q_INVOKABLE void clearCache(const QString& key);
     Q_INVOKABLE void clearAllCaches();
+    Q_INVOKABLE void setHousekeeping(bool on);
 
     // Every instance through the store again, now, rather than when files arrive.
     Q_INVOKABLE void shareNow();
     // Reads every stored file against the hash it is named for, and fetches a good copy of a damaged one.
     Q_INVOKABLE void checkFiles();
+    // The folder with files somebody had changed while several instances shared them.
+    Q_INVOKABLE void showKept();
     // How many other instances use the stored copy behind this file (0 when it is its own).
     Q_INVOKABLE int alsoIn(const QString& filePath) const;
     // What deleting the instance would free; the answer comes back as deleteMeasured.
@@ -148,6 +162,7 @@ class Storage : public QObject {
     void archivesChanged();
     void workingChanged();
     void storeChanged();
+    void housekeepingChanged();
     void filesChecked();
     // frees: bytes that leave the disk with it (once out of the recycle bin); sharedBytes: its stored files
     // other instances use too, which stay; otherInstances: how many instances those are shared with.
@@ -184,10 +199,11 @@ class Storage : public QObject {
     void workerDone(int scanId);
     void finishScan();
     void measureCaches();
+    void measureKept();
     void clearCaches(const QStringList& keys, const QString& announce);
     void setWorking(const QString& id, double progress);
     void finishWork(const QString& id);
-    void finishArchive(const QString& instanceId, const PortalSettings::ArchiveInfo& info, bool ok, const QString& error);
+    void finishArchive(const QString& instanceId, const PortalSettings::ArchiveInfo& info, const QString& root, bool ok, const QString& error);
     void reloadArchives();
     QStringList instanceRoots() const;
     QList<QPair<QString, QString>> instancePairs() const;
@@ -211,6 +227,8 @@ class Storage : public QObject {
     qint64 m_java = 0;
     qint64 m_backups = 0;
     int m_backupCount = 0;
+    qint64 m_kept = 0;
+    int m_keptCount = 0;
     qint64 m_downloads = 0;
     qint64 m_metadata = 0;
     qint64 m_logs = 0;
@@ -227,6 +245,7 @@ class Storage : public QObject {
     QList<Recycled> m_recycled;
 
     StoreKeeper* m_keeper = nullptr;
+    Care::Housekeeper* m_housekeeper = nullptr;
     int m_storeRevision = 0;
     // Bytes of stored files that only one instance uses, by instance, as the keeper last counted them.
     // They are shown with that instance rather than with the shared files.

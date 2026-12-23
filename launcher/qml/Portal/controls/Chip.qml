@@ -27,6 +27,10 @@ T.AbstractButton {
         NumberAnimation { duration: Theme.instant; easing.type: Easing.OutCubic }
     }
 
+    // Qt presses a button on Space alone.
+    Keys.onReturnPressed: event => { if (!event.isAutoRepeat) click() }
+    Keys.onEnterPressed: event => { if (!event.isAutoRepeat) click() }
+
     Accessible.role: Accessible.CheckBox
     Accessible.name: text
     Accessible.checked: checked

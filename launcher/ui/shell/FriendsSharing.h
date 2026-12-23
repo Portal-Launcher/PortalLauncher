@@ -17,6 +17,7 @@
 
 #include "FriendsManifest.h"
 #include "modplatform/modrinth/shared/ModrinthSharedAttachment.h"
+#include "portalsocial/PackChanges.h"
 #include "portalsocial/PackState.h"
 #include "portalsocial/ShareNotes.h"
 #include "portalsocial/SocialApi.h"
@@ -101,7 +102,11 @@ class SharedPack : public QObject {
     QString packId() const { return m_packId; }
     QString instanceId() const { return m_instanceId; }
     QString name() const { return m_name; }
+    // What everybody who has the pack knows it by, whatever it is called on this PC.
+    QString sharedName() const { return m_remoteName.isEmpty() ? m_name : m_remoteName; }
     QString role() const { return m_attachment.role; }
+    // The list of who looks after it, as the pack itself names it.
+    QString crew() const { return m_attachment.crew; }
     QString ownerId() const { return m_ownerId; }
     QString ownerName() const { return m_ownerName; }
     QUrl ownerAvatar() const { return m_ownerAvatar; }
@@ -123,7 +128,7 @@ class SharedPack : public QObject {
     QVariantList held() const;
     QVariant update() const;
     bool updateAvailable() const { return !m_update.isEmpty(); }
-    bool declined() const { return updateAvailable() && m_attachment.declinedVersion >= 0 && m_attachment.declinedVersion == m_update.value(QStringLiteral("version"), -1).toInt(); }
+    bool declined() const { return updateAvailable() && m_attachment.declinedVersion >= 0 && m_attachment.declinedVersion == m_update.value(QStringLiteral("version"), -1).toInt() && m_attachment.declinedLive == m_update.value(QStringLiteral("live")).toString(); }
     bool ownerUploading() const { return m_ownerUploading; }
     bool ended() const { return m_ended || m_attachment.ended; }
     bool unchecked() const { return m_unchecked; }
@@ -176,6 +181,7 @@ class SharedPack : public QObject {
     bool m_ended = false;
     bool m_unchecked = false;
     int m_remoteAsked = -1;
+    QString m_liveAsked;
     QVariantList m_optionalMods;
     QString m_busy;
     double m_progress = 0;
@@ -352,6 +358,9 @@ class Sharing : public QObject {
     void changed();
     void linkCopied(QObject* pack);
     void memberJoined(QObject* pack, const QString& name);
+    void pushEnded(const QString& packId, bool went);
+    // What friends get now, once it is known for sure. It can come a moment after the push. `before` is what the last one held, when that was written down.
+    void sentOut(const QString& packId, int version, bool beforeKnown, const PortalSocial::PackNow& before, const PortalSocial::PackNow& after);
     // Its update waits for a yes; see SharedPack::question.
     void asked(QObject* pack);
 
@@ -377,10 +386,12 @@ class Sharing : public QObject {
     void inviteThroughPortal(SharedPack* pack, const QString& friendId);
     void applyMembers(SharedPack* pack, const QStringList& ids, const QString& ownerId);
     void askVersion(SharedPack* pack);
+    void tellVersion(SharedPack* pack, bool ended, const std::optional<PortalSocial::RemoteVersion>& remote);
     void describeUpdate(SharedPack* pack, const PortalSocial::RemoteVersion& remote);
     void describeUpdate(SharedPack* pack, const PortalSocial::RemoteVersion& remote, const QHash<QString, QString>& hashes);
     void describeOptional(SharedPack* pack);
     void scanChanges(SharedPack* pack);
+    void writeDown(SharedPack* pack, const ModrinthShared::Attachment& attachment, bool beforeKnown, const PortalSocial::PackNow& before, const PortalSocial::PackNow& after);
     void finishShare(const QString& instanceId);
     void mintLink(const QString& instanceId, int days, int maxUses, std::function<void(bool)> done);
     void abandonShare(const QString& instanceId);

@@ -12,6 +12,7 @@
 #include <QStringList>
 #include <QTimer>
 
+#include <functional>
 #include <memory>
 
 class QTcpServer;
@@ -165,6 +166,8 @@ class PeerLink : public QObject {
     // The program is ending: every link there still is hangs up and is destroyed on the links' thread,
     // and then that thread stops. Waits for it. A link made after this does nothing.
     static void endAll();
+    // For other connections that use the same library: `stop` runs when the links end, before the library does.
+    static void beforeEnd(std::function<void()> stop);
     ~PeerLink() override;
 
    public slots:

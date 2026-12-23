@@ -111,7 +111,7 @@ class CrashJava : public QObject {
     void apply(Fetch& fetch, const QString& program);
     void showJob(Fetch& fetch);
     void undo(const QString& key);
-    void replace(const QString& key);
+    void replace(const QString& action, const QString& key);
     void stopAll();
     // The runtime the game version itself names ("java-runtime-delta"), for the first instance that waits.
     QString wantedName(const Fetch& fetch) const;

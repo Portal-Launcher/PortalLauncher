@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Templates as T
 import Portal
 import Portal.Backend
+import "../friends"
 import "../Format.js" as Format
 
 // The banner at the top of the instance page: cover art, identity, Play and
@@ -24,6 +25,7 @@ Item {
     signal shareRequested(string view)
     signal deleteRequested()
     signal packVersionsRequested()
+    signal reviewRequested()
 
     readonly property real c: Math.max(0, Math.min(1, collapse))
     readonly property bool onArt: banner.ready
@@ -32,7 +34,9 @@ Item {
     readonly property LaunchState launch: LaunchState {
         instance: hero.instance
     }
-    readonly property real tileSize: mix(64, 36)
+    readonly property real tileSize: mix(roomy ? 72 : 64, 36)
+    // The name as large as Discover sets a project's, while the banner is tall and wide enough for it.
+    readonly property bool roomy: width >= 900
     readonly property real tileX: mix(28, 58)
     readonly property real tileY: height - mix(22, 14) - tileSize
 
@@ -52,6 +56,9 @@ Item {
         implicitWidth: text.length > 0 ? content.implicitWidth + 24 : Theme.controlHeight
         hoverEnabled: true
         focusPolicy: Qt.StrongFocus
+        // Qt presses a button on Space alone.
+        Keys.onReturnPressed: event => { if (!event.isAutoRepeat) click() }
+        Keys.onEnterPressed: event => { if (!event.isAutoRepeat) click() }
         scale: down ? Theme.pressScale : 1
 
         Accessible.role: Accessible.Button
@@ -159,13 +166,12 @@ Item {
         anchors.fill: parent
         instance: hero.instance
         layout: "banner"
-        quiet: hero.c
         topLeftRadius: 13
         topRightRadius: 0
         bottomRadius: 0
         decodeSize: Qt.size(1536, 1024)
         // In the dark look the picture ends in the page itself, so the banner has no bottom edge.
-        scrim: Theme.dark ? 1.0 : 0.92
+        scrim: Theme.dark ? 1.0 : 0.985
         scrimTone: Theme.dark ? Theme.window : "black"
         // Full strength by the line the name stands on, so nothing in the picture reads through the small print under it.
         scrimFrom: 0.14
@@ -184,57 +190,51 @@ Item {
         onClicked: hero.back()
     }
 
-    Rectangle {
+    PackIcon {
         id: tile
         x: hero.tileX
         y: hero.tileY
         width: hero.tileSize
         height: hero.tileSize
-        radius: hero.mix(14, 9)
-        color: Theme.sunken
-
-        Image {
-            anchors.fill: parent
-            anchors.margins: Math.round(hero.mix(9, 5))
-            source: hero.instance ? hero.instance.icon : ""
-            sourceSize: Qt.size(128, 128)
-            fillMode: Image.PreserveAspectFit
-            asynchronous: true
-        }
+        source: hero.instance ? hero.instance.icon : ""
+        decodeSize: Qt.size(144, 144)
     }
 
     Label {
         id: nameLabel
         objectName: "instanceName"
         x: tile.x + tile.width + hero.mix(16, 12)
-        y: hero.tileY + hero.mix(32, 16) - baselineOffset
+        y: hero.tileY + hero.mix(hero.roomy ? 42 : 32, 16) - baselineOffset
         width: Math.max(80, actions.x - x - 24)
         text: hero.instance ? hero.instance.name : ""
         role: "display"
-        font.pixelSize: hero.mix(32, 20)
+        font.pixelSize: hero.mix(hero.roomy ? 46 : 32, 20)
+        // A long name is set smaller before any of it is cut.
+        fontSizeMode: Text.HorizontalFit
+        minimumPixelSize: Math.round(hero.mix(hero.roomy ? 28 : 22, 16))
         color: hero.ink
     }
 
     Row {
         id: meta
         x: nameLabel.x
-        y: hero.tileY + hero.mix(43, 24)
-        spacing: 8
+        y: hero.tileY + hero.mix(hero.roomy ? 54 : 43, 24)
+        spacing: 10
 
-        StatusPill {
+        Label {
             visible: hero.instance !== null && hero.instance.running
             anchors.verticalCenter: parent.verticalCenter
-            text: qsTr("Playing")
-            tone: Theme.positive
-            pulsing: true
+            text: qsTr("Playing now")
+            role: "meta"
+            font.weight: Font.DemiBold
+            color: hero.ink
         }
         StatusPill {
             visible: hero.launch.phase === "starting" || hero.launch.phase === "failed"
             anchors.verticalCenter: parent.verticalCenter
             text: hero.launch.word
             tone: hero.launch.tone
-            iconName: hero.launch.phase === "failed" ? "circle-alert" : ""
-            pulsing: hero.launch.phase === "starting"
+            iconName: hero.launch.phase === "failed" ? "triangle-alert" : ""
         }
         StatusPill {
             visible: hero.instance !== null && hero.instance.fetching
@@ -281,6 +281,8 @@ Item {
             implicitWidth: freshRow.implicitWidth
             implicitHeight: 20
             focusPolicy: Qt.TabFocus
+            Keys.onReturnPressed: event => { if (!event.isAutoRepeat) click() }
+            Keys.onEnterPressed: event => { if (!event.isAutoRepeat) click() }
             hoverEnabled: true
             Accessible.role: Accessible.Link
             Accessible.name: freshLabel.text
@@ -289,16 +291,10 @@ Item {
             contentItem: Row {
                 id: freshRow
                 spacing: 5
-                Label {
-                    text: "/ "
-                    role: "meta"
-                    color: hero.inkMuted
-                    anchors.verticalCenter: parent.verticalCenter
-                }
                 Icon {
                     name: "trophy"
                     size: 11
-                    color: Theme.positive
+                    color: hero.ink
                     anchors.verticalCenter: parent.verticalCenter
                 }
                 Label {
@@ -333,18 +329,19 @@ Item {
         if (!inst)
             return []
         const parts = []
-        if (inst.loader !== "Vanilla" || inst.modCount > 0)
+        // Nothing until they are counted: a pack that is only being read has no "0 mods".
+        if (inst.modCount > 0)
             parts.push(qsTr("%Ln mods", "", inst.modCount))
-        parts.push(inst.playtime >= 60 ? qsTr("%1 played").arg(Format.playtime(inst.playtime)) : qsTr("Not played yet"))
+        parts.push(inst.playtime >= 60 ? qsTr("%1 played").arg(Format.playtime(inst.playtime)) : parts.length > 0 ? qsTr("not played yet") : qsTr("Not played yet"))
         if (inst.lastPlayed > 0 && !inst.running)
-            parts.push(qsTr("Last played %1").arg(Format.ago(inst.lastPlayed)))
+            parts.push(qsTr("last played %1").arg(Format.agoInside(inst.lastPlayed)))
         return parts
     }
 
     // Same type as the visible line, only there to be measured.
-    Label { id: tailFull; visible: false; role: "meta"; text: "/  " + hero.facts.join("  /  ") }
-    Label { id: tailTwo; visible: false; role: "meta"; text: "/  " + hero.facts.slice(0, 2).join("  /  ") }
-    Label { id: tailOne; visible: false; role: "meta"; text: "/  " + hero.facts.slice(0, 1).join("  /  ") }
+    Label { id: tailFull; visible: false; role: "meta"; text: hero.facts.join(", ") }
+    Label { id: tailTwo; visible: false; role: "meta"; text: hero.facts.slice(0, 2).join(", ") }
+    Label { id: tailOne; visible: false; role: "meta"; text: hero.facts.slice(0, 1).join(", ") }
 
     // The launch along the bottom edge of the banner, as on a card.
     LaunchLine {
@@ -415,6 +412,14 @@ Item {
                     iconName: hero.instance && hero.instance.pinned ? "pin-off" : "pin"
                     onTriggered: Library.togglePinned(hero.instance)
                 }
+                // Only a pack that has a page to say it on; the page says so when it is too early.
+                MenuItem {
+                    objectName: "instanceReview"
+                    visible: hero.instance !== null && !!hero.instance.pack.project && Reviews.available
+                    text: qsTr("What did you think of it?")
+                    iconName: "message-square"
+                    onTriggered: hero.reviewRequested()
+                }
                 MenuItem {
                     objectName: "instanceChangeGame"
                     text: qsTr("Change version or loader")
@@ -436,6 +441,13 @@ Item {
                     onTriggered: Library.repairGameFiles(hero.instance)
                 }
                 MenuSeparator {}
+                MenuItem {
+                    objectName: "instanceHelp"
+                    visible: HelpDesk.available
+                    text: qsTr("Ask a friend for help")
+                    iconName: "life-buoy"
+                    onTriggered: ShareFlow.askForHelp(hero.instance.instanceId)
+                }
                 MenuItem {
                     objectName: "instanceDuplicate"
                     text: qsTr("Duplicate")

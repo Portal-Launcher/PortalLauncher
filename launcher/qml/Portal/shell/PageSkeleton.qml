@@ -1,5 +1,6 @@
 import QtQuick
 import Portal
+import "../settings/SettingsLayout.js" as SettingsLayout
 
 // Flat blocks where a page's title, tools and first cards will be, shown while
 // the page itself is still being built. Each page has its own shape, so what
@@ -14,7 +15,8 @@ Item {
     readonly property int gap: 16
     readonly property int columns: Math.max(1, Math.floor((width - gutter * 2 + gap) / (232 + gap)))
     readonly property real cardWidth: Math.floor((width - gutter * 2 - (columns - 1) * gap) / columns)
-    readonly property real cardHeight: Math.round(cardWidth * 9 / 16) + 64
+    readonly property real coverHeight: Math.round(cardWidth * 9 / 16)
+    readonly property real cardHeight: coverHeight + 56
 
     component Block: Rectangle {
         radius: Theme.radius
@@ -27,46 +29,102 @@ Item {
         border.color: Theme.line
     }
 
-    // The page title most pages start with. Home starts with its hero instead.
+    // An instance's card: its picture, and its icon and two lines of words on the page below.
+    component Card: Item {
+        id: shape
+
+        property int nth: 0
+
+        Panel {
+            width: parent.width
+            height: Math.round(parent.width * 9 / 16)
+        }
+        Block {
+            x: 2
+            y: parent.height - 42
+            width: 34
+            height: 34
+        }
+        Block {
+            x: 47
+            y: parent.height - 42
+            width: Math.min(parent.width - 60, 92 + (shape.nth * 47) % 70)
+            height: 13
+            radius: Theme.radiusSm
+        }
+        Block {
+            x: 47
+            y: parent.height - 22
+            width: 74
+            height: 11
+            radius: Theme.radiusSm
+        }
+    }
+
+    // The page title most pages start with. Home starts with its hero instead, the Wardrobe with its stage.
     Block {
-        visible: skeleton.page !== "instance" && skeleton.page !== "home"
+        visible: skeleton.page !== "instance" && skeleton.page !== "home" && skeleton.page !== "wardrobe"
         x: skeleton.gutter
-        y: 34
-        width: 124
+        y: skeleton.page === "library" || skeleton.page === "stats" ? 29 : 34
+        width: skeleton.page === "library" ? 98 : 124
         height: 30
         radius: Theme.radiusSm
     }
 
-    // Library: a search field, chips and cards.
-    Block {
-        visible: skeleton.page === "library"
+    // Statistics: the picture it opens on, and the three figures under it.
+    Panel {
+        visible: skeleton.page === "stats"
         x: skeleton.gutter
         y: 86
-        width: 250
-        height: Theme.controlHeight
+        width: skeleton.width - skeleton.gutter * 2
+        height: width >= 720 ? 260 : 220
     }
     Repeater {
-        model: skeleton.page === "library" ? 4 : 0
+        model: skeleton.page === "stats" && skeleton.width >= 616 ? 3 : 0
 
         Block {
             required property int index
-
-            x: skeleton.gutter + 266 + index * 84
-            y: 89
-            width: 72
-            height: 28
-            radius: 14
-            visible: x + width < skeleton.width - skeleton.gutter - 120
+            x: skeleton.gutter + index * ((skeleton.width - skeleton.gutter * 2 - 64) / 3 + 32)
+            y: 86 + (skeleton.width - skeleton.gutter * 2 >= 720 ? 260 : 220) + 44 + 20
+            width: 120
+            height: 26
+            radius: Theme.radiusSm
         }
     }
-    Repeater {
-        model: skeleton.page === "library" ? skeleton.columns * 2 : 0
 
-        Panel {
+    // Library: the search field beside the title, the count and tools under them, and cards.
+    Block {
+        visible: skeleton.page === "library"
+        x: skeleton.gutter + 120
+        y: 22
+        width: Math.max(120, skeleton.width - x - skeleton.gutter - 174)
+        height: 44
+        radius: 10
+    }
+    Block {
+        visible: skeleton.page === "library"
+        x: skeleton.width - skeleton.gutter - 160
+        y: 23
+        width: 160
+        height: 42
+    }
+    Block {
+        visible: skeleton.page === "library"
+        x: skeleton.gutter
+        y: 95
+        width: 88
+        height: 14
+        radius: Theme.radiusSm
+    }
+    Repeater {
+        model: skeleton.page === "library" ? skeleton.columns * 3 : 0
+
+        Card {
             required property int index
 
+            nth: index
             x: skeleton.gutter + (index % skeleton.columns) * (skeleton.cardWidth + skeleton.gap)
-            y: 150 + Math.floor(index / skeleton.columns) * (skeleton.cardHeight + skeleton.gap)
+            y: 144 + Math.floor(index / skeleton.columns) * (skeleton.cardHeight + 22)
             width: skeleton.cardWidth
             height: skeleton.cardHeight
             visible: y < skeleton.height
@@ -143,7 +201,9 @@ Item {
     }
 
     // Home: the hero, then the row of cards under its heading.
-    readonly property real heroHeight: Math.round(Math.max(280, Math.min(400, height * 0.42)))
+    readonly property real heroHeight: Math.round(Math.max(320, Math.min(500, height * 0.44, (width - gutter * 2) * 0.38)))
+    // The shelf's own arithmetic, one card more than fits at the edge.
+    readonly property real shelfWidth: Math.floor((width - gutter * 2 - (columns - 1) * gap - 36) / columns)
 
     Panel {
         visible: skeleton.page === "home"
@@ -155,59 +215,104 @@ Item {
     Block {
         visible: skeleton.page === "home"
         x: skeleton.gutter
-        y: 24 + skeleton.heroHeight + 34
+        y: 24 + skeleton.heroHeight + 35
         width: 132
         height: 22
         radius: Theme.radiusSm
     }
     Repeater {
-        model: skeleton.page === "home" ? Math.ceil(skeleton.width / 241) : 0
+        model: skeleton.page === "home" ? skeleton.columns + 1 : 0
 
-        Panel {
+        Card {
             required property int index
 
-            x: skeleton.gutter + index * 241
-            y: 24 + skeleton.heroHeight + 75
-            width: 225
-            height: 190
+            nth: index
+            x: skeleton.gutter + index * (skeleton.shelfWidth + skeleton.gap)
+            y: 24 + skeleton.heroHeight + 74
+            width: skeleton.shelfWidth
+            height: Math.round(skeleton.shelfWidth * 9 / 16) + 56
             visible: y < skeleton.height
         }
     }
 
-    // Wardrobe: the figure on the left, skins on the right.
+    // Wardrobe: the stage on the left, the skin's name and choices beside it, and the shelf under them.
+    readonly property bool tight: height < 660
+    readonly property int stageGutter: tight ? 18 : gutter
+    readonly property real sideWidth: Math.round(Math.max(316, Math.min(640, (width - stageGutter * 2 - (tight ? 20 : 32)) * 0.43)))
+    readonly property real sideX: width - stageGutter - sideWidth
+    readonly property int shelfColumns: Math.max(1, Math.floor((sideWidth + 12) / 140))
+    readonly property real skinWidth: Math.floor((sideWidth - (shelfColumns - 1) * 12) / shelfColumns)
+    readonly property real skinHeight: Math.round(skinWidth * 1.26) + 50
+
     Panel {
         visible: skeleton.page === "wardrobe"
-        x: skeleton.gutter
-        y: 84
-        width: Math.min(360, skeleton.width * 0.3)
-        height: Math.max(200, skeleton.height - 84 - skeleton.gutter)
-        radius: Theme.radiusXl
+        x: skeleton.stageGutter
+        y: skeleton.stageGutter
+        width: skeleton.sideX - x - (skeleton.tight ? 20 : 32)
+        height: skeleton.height - skeleton.stageGutter * 2
+    }
+    Block {
+        visible: skeleton.page === "wardrobe"
+        x: skeleton.sideX
+        y: skeleton.stageGutter + (skeleton.tight ? 3 : 7)
+        width: skeleton.sideWidth * 0.56
+        height: skeleton.tight ? 26 : 34
+        radius: Theme.radiusSm
     }
     Repeater {
-        model: skeleton.page === "wardrobe" ? 8 : 0
+        model: skeleton.page === "wardrobe" ? 3 : 0
+
+        Block {
+            required property int index
+
+            x: skeleton.sideX
+            y: skeleton.stageGutter + (skeleton.tight ? 78 : 110) + index * 44
+            width: 190 + (index * 67) % 100
+            height: 14
+            radius: Theme.radiusSm
+        }
+    }
+    Block {
+        visible: skeleton.page === "wardrobe"
+        x: skeleton.sideX
+        y: skeleton.stageGutter + (skeleton.tight ? 208 : 245)
+        width: skeleton.sideWidth
+        height: 44
+    }
+    Repeater {
+        model: skeleton.page === "wardrobe" ? skeleton.shelfColumns * 3 : 0
 
         Panel {
             required property int index
-            readonly property real startX: skeleton.gutter + Math.min(360, skeleton.width * 0.3) + skeleton.gap
-            readonly property int perRow: Math.max(1, Math.floor((skeleton.width - startX - skeleton.gutter + skeleton.gap) / 156))
 
-            x: startX + (index % perRow) * 156
-            y: 84 + Math.floor(index / perRow) * 196
-            width: 140
-            height: 180
+            x: skeleton.sideX + (index % skeleton.shelfColumns) * (skeleton.skinWidth + 12)
+            y: skeleton.stageGutter + (skeleton.tight ? 316 : 367) + Math.floor(index / skeleton.shelfColumns) * (skeleton.skinHeight + 12)
+            width: skeleton.skinWidth
+            height: skeleton.skinHeight
             visible: y < skeleton.height
         }
     }
 
-    // Friends: the filter field, people down the left, packs on the right.
-    readonly property real friendsRail: Math.round(Math.max(288, Math.min(400, (width - gutter * 2) * 0.36)))
+    // Friends: the filter, who is playing as a wide picture, the people under it, packs on the right.
+    readonly property real friendsBase: Math.round(Math.max(288, Math.min(400, (width - gutter * 2) * 0.36)))
+    readonly property real friendsList: Math.min(width - gutter * 2 - friendsBase - 28, 940)
+    readonly property real friendsRail: Math.min(600, width - gutter * 2 - friendsList - 28)
+    readonly property bool friendsWide: friendsList >= 540
+    readonly property real friendsTop: friendsWide && height >= 560 ? 140 + 48 + 212 + 48 : 188
 
     Block {
         visible: skeleton.page === "friends"
-        x: skeleton.gutter
-        y: 86
-        width: 280
+        x: skeleton.gutter + (skeleton.friendsWide ? 120 : 0)
+        y: 80
+        width: 260
         height: Theme.controlHeight
+    }
+    Panel {
+        visible: skeleton.page === "friends" && skeleton.friendsTop > 200
+        x: skeleton.gutter
+        y: 192
+        width: skeleton.friendsList
+        height: 204
     }
     Repeater {
         model: skeleton.page === "friends" ? 8 : 0
@@ -216,26 +321,26 @@ Item {
             required property int index
 
             x: skeleton.gutter
-            y: 152 + index * 56
-            width: skeleton.width - skeleton.gutter * 3 - skeleton.friendsRail
-            height: 56
+            y: skeleton.friendsTop + index * 62
+            width: skeleton.friendsList
+            height: 62
             visible: y < skeleton.height
 
             Block {
                 y: 10
-                width: 36
-                height: 36
+                width: 42
+                height: 42
             }
             Block {
-                x: 48
-                y: 12
+                x: 56
+                y: 15
                 width: 96 + (index * 53) % 70
                 height: 13
                 radius: Theme.radiusSm
             }
             Block {
-                x: 48
-                y: 32
+                x: 56
+                y: 36
                 width: 150 + (index * 31) % 90
                 height: 11
                 radius: Theme.radiusSm
@@ -248,74 +353,120 @@ Item {
         Panel {
             required property int index
 
-            x: skeleton.width - skeleton.gutter - skeleton.friendsRail
-            y: 138 + index * 118
+            x: skeleton.gutter + skeleton.friendsList + 28
+            y: 188 + index * 134
             width: skeleton.friendsRail
-            height: 104
+            height: 118
         }
     }
 
-    // Settings: a column of sections and the first rows of one.
+    // Settings: the search field, the sections under it, and the section that opens.
+    Block {
+        visible: skeleton.page === "settings"
+        x: SettingsLayout.gutter
+        y: 86
+        width: SettingsLayout.railWidth(skeleton.width)
+        height: Theme.controlHeight
+    }
     Repeater {
-        model: skeleton.page === "settings" ? 7 : 0
+        model: skeleton.page === "settings" ? 10 : 0
 
         Block {
             required property int index
 
-            x: skeleton.gutter + 8
-            y: 138 + index * 34
-            width: 196
-            height: 26
-        }
-    }
-    Repeater {
-        model: skeleton.page === "settings" ? 5 : 0
-
-        Panel {
-            required property int index
-
-            x: skeleton.gutter + 256
-            y: 88 + index * 96
-            width: Math.max(200, skeleton.width - skeleton.gutter * 2 - 256)
-            height: 84
+            x: SettingsLayout.gutter + 18
+            y: 147 + index * 34
+            width: 70 + (index * 29) % 60
+            height: 12
+            radius: Theme.radiusSm
             visible: y < skeleton.height
         }
     }
+    Rectangle {
+        visible: skeleton.page === "settings"
+        x: SettingsLayout.columnX(skeleton.width)
+        y: 96
+        width: SettingsLayout.columnWidth(skeleton.width)
+        height: Math.max(0, skeleton.height - y - skeleton.gutter)
+        radius: Theme.radius
+        color: Theme.surface
+    }
 
-    // Instance: a banner across the top, a row of tabs, two columns.
-    Panel {
+    // Instance: the banner across the top with the name on it, the tabs, then the overview's two columns.
+    readonly property real bannerHeight: height < 620 ? 148 : height < 760 ? 232 : 300
+    readonly property bool twoColumns: width - gutter * 2 >= 780
+    readonly property real mainWidth: twoColumns ? Math.round((width - gutter * 2 - 48) * 0.62) : width - gutter * 2
+
+    Rectangle {
         visible: skeleton.page === "instance"
-        x: 0
-        y: 0
         width: skeleton.width
-        height: 210
-        radius: 0
+        height: skeleton.bannerHeight
+        color: Theme.surface
+
+        Block {
+            x: skeleton.gutter
+            y: parent.height - 84
+            width: Math.min(420, parent.width * 0.4)
+            height: 36
+            radius: Theme.radiusSm
+        }
+        Block {
+            x: skeleton.gutter
+            y: parent.height - 38
+            width: 210
+            height: 12
+            radius: Theme.radiusSm
+        }
     }
     Repeater {
-        model: skeleton.page === "instance" ? 5 : 0
+        model: skeleton.page === "instance" ? 6 : 0
 
         Block {
             required property int index
 
-            x: skeleton.gutter + index * 96
-            y: 232
-            width: 84
-            height: 30
-            radius: 15
+            x: skeleton.gutter + index * 92
+            y: skeleton.bannerHeight + 16
+            width: 60
+            height: 13
+            radius: Theme.radiusSm
+            visible: x + width < skeleton.width - skeleton.gutter
         }
     }
-    Panel {
+    Block {
         visible: skeleton.page === "instance"
         x: skeleton.gutter
-        y: 284
-        width: Math.max(200, (skeleton.width - skeleton.gutter * 2 - skeleton.gap) * 0.62)
-        height: Math.max(120, skeleton.height - 284 - skeleton.gutter)
+        y: skeleton.bannerHeight + 148
+        width: 84
+        height: 20
+        radius: Theme.radiusSm
     }
-    Panel {
+    Block {
         visible: skeleton.page === "instance"
-        x: skeleton.gutter + Math.max(200, (skeleton.width - skeleton.gutter * 2 - skeleton.gap) * 0.62) + skeleton.gap
-        y: 284
-        width: Math.max(120, (skeleton.width - skeleton.gutter * 2 - skeleton.gap) * 0.38)
-        height: Math.max(120, skeleton.height - 284 - skeleton.gutter)
+        x: skeleton.gutter
+        y: skeleton.bannerHeight + 192
+        width: 88
+        height: 88
+        radius: 14
+    }
+    Block {
+        visible: skeleton.page === "instance"
+        x: skeleton.gutter + 108
+        y: skeleton.bannerHeight + 216
+        width: Math.min(220, skeleton.mainWidth - 140)
+        height: 16
+        radius: Theme.radiusSm
+    }
+    Repeater {
+        model: skeleton.page === "instance" && skeleton.twoColumns ? 5 : 0
+
+        Block {
+            required property int index
+
+            x: skeleton.gutter + skeleton.mainWidth + 48
+            y: skeleton.bannerHeight + 72 + index * 46
+            width: 150 + (index * 59) % 110
+            height: 13
+            radius: Theme.radiusSm
+        }
     }
 }

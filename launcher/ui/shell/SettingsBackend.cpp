@@ -49,6 +49,7 @@
 #include "SettingsMore.h"
 #include "ShellApp.h"
 #include "ShellLibrary.h"
+#include "SharedWorlds.h"
 #include "java/JavaInstall.h"
 #include "java/JavaInstallList.h"
 #include "portalsettings/AppearanceValues.h"
@@ -1595,10 +1596,18 @@ const QList<Settings::IndexRow>& Settings::searchIndex(const QVariantList& secti
     return m_searchIndex;
 }
 
+// Whether the row is on its page now: a result that leads to nothing is none.
+bool Settings::canFind(const PortalSettings::SearchRow& row)
+{
+    return row.needs != QLatin1String("drive") || SharedWorlds::driveOffered();
+}
+
 QVariantList Settings::searchRows(const QVariantList& sections) const
 {
     QVariantList out;
     for (const IndexRow& one : searchIndex(sections)) {
+        if (!canFind(one.row))
+            continue;
         out.append(QVariantMap{ { "answers", one.row.answers },
                                 { "label", one.row.label },
                                 { "description", one.row.description },
@@ -1634,6 +1643,8 @@ QVariantMap Settings::searchRank(const QVariantList& sections, const QString& qu
     double best = 0;
     const IndexRow* top = nullptr;
     for (const IndexRow& one : searchIndex(sections)) {
+        if (!canFind(one.row))
+            continue;
         const auto& row = one.row;
         const double score = PortalSettings::rankScore({ row.answers, row.label, row.keywords, row.group, row.description }, asked);
         if (score > scores.value(one.sectionKey).toDouble())
@@ -1654,6 +1665,8 @@ QVariantMap Settings::searchRank(const QVariantList& sections, const QString& qu
     const IndexRow* nearest = nullptr;
     double nearestScore = 0;
     for (const IndexRow& one : m_searchIndex) {
+        if (!canFind(one.row))
+            continue;
         const auto& row = one.row;
         double score = 0;
         for (const QString& word : asked.words) {

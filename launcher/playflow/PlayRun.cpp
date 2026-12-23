@@ -104,6 +104,22 @@ void PlayRun::next()
             });
             return;
         }
+        if (what == QLatin1String("worldMods")) {
+            choices.append(choice(QStringLiteral("go"), tr("Play anyway"), QStringLiteral("secondary")));
+            choices.append(choice(stop.fix, stop.fixLabel, QStringLiteral("primary")));
+            ask(what, stop.title, stop.detail, {}, choices, [this](const QString& key) {
+                if (key == QLatin1String("worldMods")) {
+                    finish(QStringLiteral("cancelled"));
+                    emit worldModsWanted();
+                    return;
+                }
+                if (key != QLatin1String("go"))
+                    return finish(QStringLiteral("cancelled"));
+                m_answered.insert(QStringLiteral("worldMods"));
+                next();
+            });
+            return;
+        }
         if (what == QLatin1String("memory")) {
             choices.append(choice(stop.fix, stop.fixLabel, QStringLiteral("secondary"), true));
             choices.append(choice(QStringLiteral("go"), tr("Play anyway"), QStringLiteral("primary")));
@@ -215,7 +231,7 @@ void PlayRun::runShared()
         const Phase was = m_phase;
         QString detail = question.detail() + QLatin1Char(' ') + tr("If you say no, Portal will not ask about this version again. It stays on the Friends page.");
         if (question.changes.size() > 1)
-            detail += QLatin1Char(' ') + tr("The update changes %1 things in all.").arg(question.changes.size());
+            detail += QLatin1Char(' ') + tr("The update changes %Ln things in all.", "", question.changes.size());
         ask(QStringLiteral("unverified"), question.title(), detail,
             question.lines(), choices, [this, was, reply](const QString& key) {
                 setPhase(was);
@@ -318,7 +334,7 @@ void PlayRun::runPush()
     watch(push, [this, task = QPointer<Task>(push)] {
         if (m_cancelled)
             return finish(QStringLiteral("cancelled"));
-        if (task && task->getState() == Task::State::Failed)
+        if (task && task->getState() == Task::State::Failed && !m_lineLost)
             emit pushTrouble(task->failReason());
         next();
     });
@@ -335,7 +351,7 @@ void PlayRun::runSignIn()
     watch(check, [this, task = QPointer<Task>(check)] {
         if (m_cancelled)
             return finish(QStringLiteral("cancelled"));
-        if (task && task->getState() == Task::State::AbortedByUser)
+        if (task && task->getState() == Task::State::AbortedByUser && !m_lineLost)
             return finish(QStringLiteral("cancelled"));
         // The account says how it went; the checks read it again.
         next();
@@ -381,6 +397,23 @@ void PlayRun::gameCameUp()
         return;
     m_up = true;
     setPhase(Phase::Up);
+}
+
+void PlayRun::lineLost()
+{
+    if (m_over || m_cancelled || !waitsForServer())
+        return;
+    m_lineLost = true;
+    Task* task = m_task;
+    if (!task || !task->isRunning())
+        return;
+    // Stopped the way Cancel stops it, and then the start goes on. One that cannot stop is left to finish by itself,
+    // but not a pack update: it is at the step that puts files in place, and the game must not start in the middle of it.
+    if (task->abort() || m_phase == Phase::Updating)
+        return;
+    task->disconnect(this);
+    m_task = nullptr;
+    next();
 }
 
 void PlayRun::cancel()

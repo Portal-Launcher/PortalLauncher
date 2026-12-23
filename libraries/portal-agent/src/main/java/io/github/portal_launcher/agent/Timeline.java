@@ -20,7 +20,7 @@ public final class Timeline {
     };
     private static final long START_WAIT_MILLIS = 2000;
 
-    /** Hears every marker that is printed, with the number printed on the line. */
+    /** Hears every marker that is printed, with the number printed on the line, and those a silenced timeline does not print. */
     interface Listener {
         void marker(String name, long millis);
     }
@@ -33,6 +33,7 @@ public final class Timeline {
     private boolean abandoned;       // guarded by this
     private volatile long jvmStartMillis;
     private Listener listener;                       // guarded by this
+    private volatile boolean listening;
     private final java.util.List<String> history = new java.util.ArrayList<String>();  // guarded by this, "name millis"
 
     /** The JVM start time is read right here, which tests rely on. jvm-start is not printed. */
@@ -144,10 +145,14 @@ public final class Timeline {
         return (fired.get() & (1 << event)) != 0;
     }
 
-    /** Prints the event the first time it is reported, does nothing afterwards or when disabled. */
+    /** Prints the event the first time it is reported. When disabled only a listener, the frame meter, is told. */
     public void event(int event) {
-        if (enabled && markFired(event)) {
-            print(NAMES[event]);
+        if (enabled) {
+            if (markFired(event)) {
+                print(NAMES[event]);
+            }
+        } else if (listening && markFired(event)) {
+            heard(NAMES[event], now());
         }
     }
 
@@ -172,5 +177,6 @@ public final class Timeline {
             newListener.marker(entry.substring(0, space), Long.parseLong(entry.substring(space + 1)));
         }
         listener = newListener;
+        listening = true;
     }
 }

@@ -250,7 +250,7 @@ class ExportFilesTest : public QObject {
         ExportInstanceDialog::leaveOut(&proxy, "minecraft");
         const auto classicSkips = proxy.filter();
         for (const char* note : { "shared-instance.json", "portal-share.json", "portal-shots.json", ".portal-hunt.json", "friend-world.json",
-                                  "portal-pack-back.json", ".portal-updates" }) {
+                                  "portal-pack-back.json", ".portal-updates", "portal-test.json", "shared-worlds" }) {
             for (const char* ending : { "", ".bad", ".20261222-101500.bad", ".20261222-101500-1.bad" }) {
                 const QString path = QString::fromLatin1(note) + QLatin1String(ending);
                 QVERIFY2(zipSkips(path), qPrintable(path));
@@ -263,6 +263,8 @@ class ExportFilesTest : public QObject {
             QVERIFY2(!classicSkips(QFileInfo(root.filePath(path))), path);
         }
         QVERIFY(zipSkips(".portal-updates/run.json"));
+        QVERIFY(zipSkips("shared-worlds/skyhold.json"));
+        QVERIFY(classicSkips(QFileInfo(root.filePath("shared-worlds/skyhold.json"))));
         QVERIFY(classicSkips(QFileInfo(root.filePath(".portal-updates/run.json"))));
         QVERIFY(classicSkips(QFileInfo(root.filePath("minecraft/logs/latest.log"))));
         QVERIFY(classicSkips(QFileInfo(root.filePath("backups/servers/servers-1.dat"))));

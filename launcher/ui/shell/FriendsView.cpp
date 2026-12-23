@@ -173,6 +173,15 @@ void FriendsView::setSearch(const QString& search)
     rebuild(false);
 }
 
+void FriendsView::setLead(const QString& userId)
+{
+    if (userId == m_lead)
+        return;
+    m_lead = userId;
+    emit leadChanged();
+    rebuild(true);
+}
+
 void FriendsView::setLabel(const QString& label)
 {
     if (label == m_label)
@@ -298,10 +307,17 @@ QList<FriendsView::Row> FriendsView::wanted()
         }
         if (folded)
             continue;
-        if (name == QLatin1String("playing"))
-            out.append(sessionRows(people));
-        else
+        if (name == QLatin1String("playing")) {
+            QList<Row> sessions = sessionRows(people);
+            // The one most worth joining leads; the others keep their order behind it.
+            std::stable_partition(sessions.begin(), sessions.end(), [this](const Row& session) {
+                return std::any_of(session.members.cbegin(), session.members.cend(),
+                                   [this](const QVariant& member) { return member.toMap().value(QStringLiteral("userId")).toString() == m_lead; });
+            });
+            out.append(sessions);
+        } else {
             out.append(people);
+        }
     }
     m_lastPresence = seen;
     return out;

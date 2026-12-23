@@ -10,11 +10,16 @@
 #include <QFileInfo>
 #include <QMutexLocker>
 #include <QSaveFile>
+#include <QtEndian>
+
+#include <algorithm>
 
 #include "FileSystem.h"
+#include "archive/ArchiveReader.h"
 #include "modplatform/helpers/HashUtils.h"
 #include "net/ContentCache.h"
 #include "store/StoreFiles.h"
+#include "store/StoreGuard.h"
 
 #ifdef Q_OS_WIN
 #include <windows.h>
@@ -93,7 +98,16 @@ struct Entry {
     QString kind;
     QString hash;
     qint64 size = 0;
+    qint64 modified = 0;
     PortalSettings::FileIdentity id;
+
+    // Still the file that was listed, and nobody wrote into it since.
+    bool still() const
+    {
+        const QFileInfo now(path);
+        const auto again = StoreFiles::identity(path);
+        return again && again->key == id.key && now.size() == size && now.lastModified().toMSecsSinceEpoch() == modified;
+    }
 };
 
 // Every entry of every store folder, with who it is on disk.
@@ -112,12 +126,63 @@ QList<Entry> listEntries(const std::atomic_bool* stop)
             if (!id)
                 continue;
             entry.path = info.absoluteFilePath();
-            entry.size = info.size();
+            // Windows keeps the listing up to date only for the name a file was written through, so it is asked by itself.
+            const QFileInfo now(entry.path);
+            entry.size = now.size();
+            entry.modified = now.lastModified().toMSecsSinceEpoch();
             entry.id = *id;
             out.append(entry);
         }
     }
     return out;
+}
+
+// A file written into this long after it was made was not just downloaded.
+constexpr qint64 WRITTEN_LATER_MS = 10 * 60 * 1000;
+
+// Every part of the archive can be unpacked and is what its own checksum says, and there are as many as its list has.
+bool wholeArchive(const QString& path)
+{
+    int listed = -1;
+    {
+        QFile file(path);
+        if (!file.open(QIODevice::ReadOnly))
+            return false;
+        // The list's end: 22 bytes and a comment of up to 64 KB.
+        file.seek(std::max<qint64>(0, file.size() - 22 - 65535));
+        const QByteArray tail = file.readAll();
+        const qsizetype at = tail.lastIndexOf("PK\x05\x06");
+        if (at >= 0 && at + 22 <= tail.size())
+            listed = qFromLittleEndian<quint16>(tail.constData() + at + 10);
+    }
+    int parts = 0;
+    MMCZip::ArchiveReader reader(path);
+    const auto read = reader.parse([&parts](MMCZip::ArchiveReader::File* file) -> Result<bool> {
+        if (const auto bytes = file->readAll(); !bytes)
+            return std::unexpected{ bytes.error() };
+        parts++;
+        return false;
+    });
+    return read && parts > 0 && parts == listed;
+}
+
+// A copy that is on the disk, whole, under a name nothing had yet. Empty when there is none.
+QString keepCopy(const QString& path, const QString& folder, const QString& name)
+{
+    if (!FS::ensureFolderPathExists(folder))
+        return {};
+    const QFileInfo parts(name);
+    QString target;
+    for (int n = 1; n < 1000; n++) {
+        target = QDir(folder).filePath(n == 1 ? name : QStringLiteral("%1 (%2).%3").arg(parts.completeBaseName()).arg(n).arg(parts.suffix()));
+        if (!QFileInfo::exists(target))
+            break;
+        if (StoreFiles::sameBytes(path, target))
+            return target;
+    }
+    if (QFileInfo::exists(target) || !StoreFiles::copyInto(path, target) || !StoreFiles::sameBytes(path, target))
+        return {};
+    return target;
 }
 
 // A name an undo keeps: a last working set, a snapshot from before a mod update, or the file an
@@ -236,6 +301,12 @@ QString Journal::knownSha1(const FileKey& key, qint64 size, qint64 modified) con
     return it->sha1;
 }
 
+bool Journal::changed(const FileKey& key, qint64 size, qint64 modified) const
+{
+    const auto it = m_known.constFind(key);
+    return it != m_known.constEnd() && (it->size != size || it->modified != modified);
+}
+
 void Journal::append(const QByteArray& line)
 {
     if (auto* file = static_cast<QFile*>(m_file))
@@ -335,11 +406,25 @@ Report takeIn(const QList<Instance>& instances, const Options& options)
     // Who is in the store already. Only SHA-1 entries count: a file that is still a name of an
     // old entry under another hash is moved over to the SHA-1 one.
     QSet<FileKey> stored;
-    for (const Entry& entry : listEntries(options.stop)) {
-        if (entry.kind == QLatin1String("sha1"))
-            stored.insert(entry.id.key);
-    }
     QSet<FileKey> seenKeys;
+    for (const Entry& entry : listEntries(options.stop)) {
+        if (entry.kind != QLatin1String("sha1"))
+            continue;
+        stored.insert(entry.id.key);
+        seenKeys.insert(entry.id.key);
+        // Written into since it was stored? From the dates alone; whoever finds one reads it to be sure.
+        const QFileInfo info(entry.path);
+        const qint64 modified = info.lastModified().toMSecsSinceEpoch();
+        if (journal.changed(entry.id.key, entry.size, modified)) {
+            report.edited.insert(entry.hash.toLower());
+        } else if (journal.knownSha1(entry.id.key, entry.size, modified).isEmpty()) {
+            const QDateTime born = info.birthTime();
+            if (born.isValid() && born.msecsTo(info.lastModified()) > WRITTEN_LATER_MS)
+                report.edited.insert(entry.hash.toLower());
+            else
+                journal.hashed(entry.id.key, entry.size, modified, entry.hash.toLower());
+        }
+    }
 
     int done = 0;
     for (const Instance& instance : instances) {
@@ -393,6 +478,15 @@ Report takeIn(const QList<Instance>& instances, const Options& options)
             report.files++;
             seenKeys.insert(id->key);
             if (stored.contains(id->key)) {
+                // Used in more than one place and not to be kept from being written into: then it is not shared.
+                if (id->links > 2 && !StoreGuard::settle(path)) {
+                    QMutexLocker locker(&StoreFiles::lock());
+                    if (StoreFiles::copyInto(path, path)) {
+                        report.kept++;
+                        report.apart.insert(root, StoreFiles::code(StoreFiles::Link::Unguarded));
+                        continue;
+                    }
+                }
                 report.shared++;
                 continue;
             }
@@ -417,7 +511,7 @@ Report takeIn(const QList<Instance>& instances, const Options& options)
                     break;
                 case ContentCache::Adoption::Linked:
                     report.linked++;
-                    report.bytesFreed += result.bytes;
+                    report.bytesFreed += result.freed;
                     break;
                 case ContentCache::Adoption::Added:
                     report.added++;
@@ -463,6 +557,9 @@ Sweep sweep(const std::atomic_bool* stop, qint64 graceMs)
         if (stopped(stop))
             return out;
         if (entry.id.links > 1 || ContentCache::rememberedWithin(entry.path, graceMs)) {
+            // Shared since before that was refused, or down to one user again.
+            if (entry.id.links > 1)
+                StoreGuard::settle(entry.path);
             if (entry.kind == QLatin1String("sha1"))
                 present.insert(entry.hash.toLower());
             continue;
@@ -630,13 +727,14 @@ DeleteCost deleteCost(const Instance& instance, const QList<Instance>& others, c
 // ---- Checking
 
 Check check(const QList<Instance>& instances, const std::atomic_bool* stop, const std::function<void(int, int)>& progress,
-            const std::function<bool(const QString& sha1, const QStringList& names, const QString& into)>& fetch)
+            const std::function<bool(const QString& sha1, const QStringList& names, const QString& into)>& fetch, const QString& keepIn,
+            const QSet<QString>& only)
 {
     Background background(true);
     Check out;
     const QList<Entry> entries = listEntries(stop);
     QHash<FileKey, QString> damagedKeys;  // key -> sha1 it should have
-    QHash<QString, QString> damagedPaths;  // sha1 -> entry path
+    QHash<QString, Entry> damagedEntries;  // sha1 -> what was read
     int done = 0;
     for (const Entry& entry : entries) {
         if (stopped(stop)) {
@@ -645,6 +743,8 @@ Check check(const QList<Instance>& instances, const std::atomic_bool* stop, cons
         }
         if (progress)
             progress(done++, static_cast<int>(entries.size()));
+        if (!only.isEmpty() && !only.contains(entry.hash.toLower()))
+            continue;
         out.entries++;
         out.bytes += entry.size;
         const QString computed = Hashing::hash(entry.path, Hashing::algorithmFromString(entry.kind));
@@ -652,9 +752,12 @@ Check check(const QList<Instance>& instances, const std::atomic_bool* stop, cons
             continue;
         if (entry.kind != QLatin1String("sha1"))
             continue;  // an old entry under another hash: never handed out, and the sweep takes it
+        // Written into while it was read: somebody is still at it, and what was read says nothing. The next pass sees it.
+        if (!entry.still())
+            continue;
         out.damaged.append(entry.hash.toLower());
         damagedKeys.insert(entry.id.key, entry.hash.toLower());
-        damagedPaths.insert(entry.hash.toLower(), entry.path);
+        damagedEntries.insert(entry.hash.toLower(), entry);
     }
     if (progress)
         progress(done, static_cast<int>(entries.size()));
@@ -662,18 +765,38 @@ Check check(const QList<Instance>& instances, const std::atomic_bool* stop, cons
         return out;
 
     // Where the damaged copies are named in instances: each of those is bad too.
+    QHash<QString, QSet<QString>> users;
     for (const Instance& instance : instances) {
         for (const QString& path : contentFiles(instance.root)) {
             const auto id = StoreFiles::identity(path);
-            if (id && damagedKeys.contains(id->key))
-                out.where[damagedKeys.value(id->key)].append(path);
+            if (!id || !damagedKeys.contains(id->key))
+                continue;
+            const QString sha1 = damagedKeys.value(id->key);
+            out.where[sha1].append(path);
+            users[sha1].insert(instance.id);
         }
     }
 
     for (const QString& sha1 : std::as_const(out.damaged)) {
         if (stopped(stop))
             break;
-        const QString entryPath = damagedPaths.value(sha1);
+        const Entry entry = damagedEntries.value(sha1);
+        const QString entryPath = entry.path;
+        const QStringList names = out.where.value(sha1);
+        // Bytes that go bad by themselves leave the date alone and no longer make a whole archive. With a new date, or
+        // still an archive, somebody changed the file.
+        const bool changed = !names.isEmpty() && (only.contains(sha1) || wholeArchive(entryPath));
+        if (changed && users.value(sha1).size() == 1) {
+            // Nobody else has it: it stays exactly as it is and stops being the store's.
+            QMutexLocker locker(&StoreFiles::lock());
+            if (entry.still() && QFile::remove(entryPath)) {
+                StoreGuard::settle(names.first(), 1);
+                out.released.append(QFileInfo(names.first()).fileName());
+            } else {
+                out.lost.append(sha1);
+            }
+            continue;
+        }
         const QString fresh = entryPath + QStringLiteral(".fresh");
         QFile::remove(fresh);
         const bool fetched = fetch && fetch(sha1, out.where.value(sha1), fresh) && StoreFiles::sha1Of(fresh) == sha1;
@@ -682,7 +805,25 @@ Check check(const QList<Instance>& instances, const std::atomic_bool* stop, cons
             out.lost.append(sha1);
             continue;
         }
+        if (!names.isEmpty()) {
+            // What is in a player's folder comes before what was downloaded, whatever is thought to have happened to it:
+            // without a copy of it nothing is replaced.
+            const QString name = QFileInfo(names.first()).fileName();
+            const QString kept = keepIn.isEmpty() ? QString() : keepCopy(entryPath, keepIn, name);
+            if (kept.isEmpty()) {
+                QFile::remove(fresh);
+                out.lost.append(sha1);
+                continue;
+            }
+            (changed ? out.kept : out.spoilt).append({ name, kept });
+        }
         QMutexLocker locker(&StoreFiles::lock());
+        // The download took its time. Whoever wrote into the file meanwhile is not done with it.
+        if (!entry.still()) {
+            QFile::remove(fresh);
+            out.busy.append(sha1);
+            continue;
+        }
         // The good bytes take the entry's name, then every instance name of the bad copy moves over.
         if (!StoreFiles::replace(fresh, entryPath)) {
             QFile::remove(fresh);
@@ -690,7 +831,11 @@ Check check(const QList<Instance>& instances, const std::atomic_bool* stop, cons
             continue;
         }
         bool all = true;
-        for (const QString& path : out.where.value(sha1)) {
+        for (const QString& path : names) {
+            // Deleted since, or another file by now: then it is not this one any more.
+            const auto id = StoreFiles::identity(path);
+            if (!id || !(id->key == entry.id.key))
+                continue;
             bool copied = false;
             if (StoreFiles::placeLinked(entryPath, path, true, &copied) != StoreFiles::Link::Made && !copied)
                 all = false;

@@ -5,15 +5,24 @@
 #include <QJsonDocument>
 #include <QNetworkAccessManager>
 #include <QNetworkRequest>
+#include <QTimer>
+
+#include <memory>
 
 #include "Application.h"
 #include "BuildConfig.h"
+#include "DiscoverProjectCache.h"
+#include "FileSystem.h"
+#include "net/Online.h"
 
 namespace Discovery {
 
 namespace {
 
 bool s_pretendOffline = false;
+
+constexpr int LONG_MS = 4000;      // longer than an answer usually takes to begin
+constexpr int GIVE_UP_MS = 20000;  // silent for this long, it is not coming
 
 QString classify(QNetworkReply* reply, int status, int* retryAfter)
 {
@@ -56,7 +65,8 @@ QNetworkRequest requestFor(const QUrl& url)
     request.setHeader(QNetworkRequest::UserAgentHeader, APPLICATION->getUserAgent().toUtf8());
     request.setRawHeader("Accept", "application/json");
     request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
-    request.setTransferTimeout(20000);
+    // Its own clock is in finish(): the network's cannot be told from a request stopped on purpose.
+    request.setTransferTimeout(0);
     const QString host = url.host();
     if (host == QUrl(BuildConfig.FLAME_BASE_URL).host()) {
         request.setRawHeader("x-api-key", APPLICATION->getFlameAPIKey().toUtf8());
@@ -84,14 +94,40 @@ QPointer<QNetworkReply> refuse(QObject* owner, std::function<void(const Reply&)>
 
 QPointer<QNetworkReply> finish(QObject* owner, QNetworkReply* reply, std::function<void(const Reply&)> done)
 {
-    QObject::connect(reply, &QNetworkReply::finished, owner, [reply, done = std::move(done)] {
+    // Given up here, because nothing came, and not by whoever asked.
+    const auto given = std::make_shared<bool>(false);
+    const auto giveUp = [reply, given] {
+        if (*given || reply->isFinished())
+            return;
+        *given = true;
+        reply->abort();
+    };
+    auto* quiet = new QTimer(reply);
+    quiet->setSingleShot(true);
+    QObject::connect(quiet, &QTimer::timeout, reply, [reply, giveUp] {
+        if (reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() <= 0)
+            Net::Online::get()->silence(reply->url().host());
+        giveUp();
+    });
+    QObject::connect(reply, &QNetworkReply::downloadProgress, quiet, [quiet] { quiet->start(GIVE_UP_MS); });
+    quiet->start(GIVE_UP_MS);
+    QTimer::singleShot(LONG_MS, reply, [reply] {
+        if (reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() <= 0)
+            Net::Online::get()->wonder();
+    });
+    // As soon as it is known that nothing gets through, nobody waits for the clock.
+    QObject::connect(Net::Online::get(), &Net::Online::changed, reply, [reply, giveUp] {
+        if (Net::Online::silent() && reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() <= 0)
+            giveUp();
+    });
+    QObject::connect(reply, &QNetworkReply::finished, owner, [reply, given, done = std::move(done)] {
         Reply out;
         out.status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
         out.body = reply->readAll();
-        out.problem = classify(reply, out.status, &out.retryAfter);
+        out.problem = *given ? QStringLiteral("offline") : classify(reply, out.status, &out.retryAfter);
         out.ok = out.problem.isEmpty();
         out.text = reply->errorString();
-        const bool aborted = reply->error() == QNetworkReply::OperationCanceledError;
+        const bool aborted = reply->error() == QNetworkReply::OperationCanceledError && !*given;
         reply->deleteLater();
         // A request that was cancelled on purpose says nothing to anybody.
         if (!aborted)
@@ -100,11 +136,31 @@ QPointer<QNetworkReply> finish(QObject* owner, QNetworkReply* reply, std::functi
     return reply;
 }
 
+constexpr qint64 KEPT_CAP = 24LL * 1024 * 1024;
+const QString ANSWER = QStringLiteral("answer");
+
+ProjectCache lastAnswers()
+{
+    return ProjectCache(FS::PathCombine(APPLICATION->dataRoot(), QStringLiteral("cache"), QStringLiteral("discover"), QStringLiteral("answers")), KEPT_CAP);
+}
+
 }  // namespace
 
 void setPretendOffline(bool on)
 {
     s_pretendOffline = on;
+    Net::Online::get()->pretend(on);
+}
+
+// Nobody waits for a server that cannot be reached. Asked anyway, the line is looked at once more.
+bool pointless()
+{
+    if (s_pretendOffline)
+        return true;
+    if (!Net::Online::silent() || !standInBase().isEmpty())
+        return false;
+    Net::Online::get()->wonder();
+    return true;
 }
 
 bool pretendOffline()
@@ -151,14 +207,61 @@ QString apiBase(const QString& source)
 
 QPointer<QNetworkReply> fetch(QObject* owner, const QUrl& url, std::function<void(const Reply&)> done)
 {
-    if (s_pretendOffline)
+    if (pointless())
         return refuse(owner, std::move(done));
     return finish(owner, APPLICATION->network()->get(requestFor(url)), std::move(done));
 }
 
+QPointer<QNetworkReply> fetchKept(QObject* owner, const QUrl& url, std::function<void(const Reply&)> done)
+{
+    const QString key = url.toString(QUrl::FullyEncoded);
+    return fetch(owner, url, [owner, key, done = std::move(done)](const Reply& reply) {
+        const ProjectCache kept = lastAnswers();
+        if (reply.ok) {
+            static int stored = 0;
+            const bool full = stored++ % 40 == 0;
+            // Nobody waits for the keeping, and it does not matter who asked is gone by then.
+            static_cast<void>(QtConcurrent::run([kept, key, full, body = reply.body] {
+                kept.store(key, ANSWER, body);
+                if (full)
+                    kept.trim();
+            }));
+            done(reply);
+            return;
+        }
+        // "There is no such thing" and "ask later" are answers.
+        if (reply.problem != QLatin1String("offline") && reply.problem != QLatin1String("server")) {
+            done(reply);
+            return;
+        }
+        struct Found {
+            QByteArray body;
+            qint64 when = 0;
+        };
+        offThread<Found>(
+            owner,
+            [kept, key] {
+                Found found;
+                found.body = kept.read(key, ANSWER, &found.when);
+                return found;
+            },
+            [reply, done](const Found& found) {
+                Reply out = reply;
+                if (!found.body.isEmpty()) {
+                    out.ok = true;
+                    out.problem.clear();
+                    out.status = 200;
+                    out.body = found.body;
+                    out.savedAt = found.when;
+                }
+                done(out);
+            });
+    });
+}
+
 QPointer<QNetworkReply> fetchPost(QObject* owner, const QUrl& url, const QByteArray& json, std::function<void(const Reply&)> done)
 {
-    if (s_pretendOffline)
+    if (pointless())
         return refuse(owner, std::move(done));
     QNetworkRequest request = requestFor(url);
     request.setHeader(QNetworkRequest::ContentTypeHeader, QStringLiteral("application/json"));

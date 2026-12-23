@@ -62,7 +62,7 @@ function day(ms) {
 function backupReason(reason) {
     switch (reason) {
     case "manual": return qsTr("You made this one")
-    case "update": return qsTr("Before a mod update")
+    case "update": return qsTr("Before an update")
     case "deleted": return qsTr("You deleted this world")
     case "restore": return qsTr("Before you restored another one")
     default: return qsTr("Before launch")
@@ -125,6 +125,26 @@ function tint(cover, dark, window, fallback) {
     const lightness = dark ? 0.66 : 0.4
     const lifted = Qt.hsla(cover.hslHue, saturation, lightness, 1)
     return contrast(lifted, window) >= 3 ? lifted : fallback
+}
+
+// An instance as a screen reader says it after its name, the same in every view of the Library and on Home.
+function spoken(inst) {
+    if (!inst)
+        return ""
+    const said = [inst.versionKnown ? qsTr("Minecraft %1, %2").arg(inst.mcVersion).arg(inst.loader) : qsTr("Version unknown")]
+    if (inst.running)
+        said.push(qsTr("Playing now"))
+    if (inst.needsAttention)
+        said.push(qsTr("Needs attention"))
+    if (inst.updateCount > 0)
+        said.push(qsTr("%Ln updates", "", inst.updateCount))
+    if (inst.pinned)
+        said.push(qsTr("Pinned"))
+    if (inst.shareRole === "owner")
+        said.push(qsTr("Shared by you"))
+    else if (inst.shareRole !== "")
+        said.push(qsTr("Shared with you"))
+    return said.join(". ")
 }
 
 // Which scene each place gets ({ id: number }), all different while there are enough of them. In the order of the ids

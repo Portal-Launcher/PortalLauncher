@@ -52,7 +52,7 @@ FocusScope {
     // Its size has not been measured yet.
     readonly property bool pending: !archived && row !== null && row.pending === true
     readonly property bool idleForLong: !archived && row !== null && row.stale === true
-    readonly property string when: archived ? qsTr("Archived %1").arg(Format.ago(row.archivedAt).toLowerCase())
+    readonly property string when: archived ? qsTr("Archived %1").arg(Format.agoInside(row.archivedAt))
                                             : Format.ago(row.lastPlayed)
     readonly property string meta: {
         let text = row.mcVersion + " " + row.loader
@@ -93,24 +93,14 @@ FocusScope {
         }
     }
 
-    Rectangle {
+    PackIcon {
         id: plate
         x: 16
         anchors.verticalCenter: parent.verticalCenter
         width: 32
         height: 32
-        radius: 8
-        color: Theme.sunken
+        source: line.row ? line.row.icon : ""
         opacity: line.archived ? 0.7 : 1
-
-        Image {
-            anchors.fill: parent
-            anchors.margins: 4
-            source: line.row ? line.row.icon : ""
-            sourceSize: Qt.size(64, 64)
-            fillMode: Image.PreserveAspectFit
-            asynchronous: true
-        }
     }
 
     // Right edge first: what you can do, then the size, then the date.
@@ -221,7 +211,7 @@ FocusScope {
         anchors.right: sizeColumn.left
         anchors.rightMargin: 14
         anchors.verticalCenter: parent.verticalCenter
-        width: 118
+        width: Math.max(118, Math.min(170, Math.ceil(implicitWidth)))
         horizontalAlignment: Text.AlignRight
         text: line.when
         role: "small"

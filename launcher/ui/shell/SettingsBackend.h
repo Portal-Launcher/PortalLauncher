@@ -342,6 +342,7 @@ class Settings : public QObject {
         PortalSettings::SearchRow row;
     };
     const QList<IndexRow>& searchIndex(const QVariantList& sections) const;
+    static bool canFind(const PortalSettings::SearchRow& row);
     const PortalSettings::RankQuery& rankQueryFor(const QString& query) const;
     mutable QList<IndexRow> m_searchIndex;
     mutable QStringList m_searchUrls;
