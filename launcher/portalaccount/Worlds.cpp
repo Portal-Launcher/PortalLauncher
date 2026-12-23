@@ -1093,7 +1093,7 @@ void Worlds::acceptInvite(const Invite& invite, const QString& instanceId, bool 
     }
     setStep(Visit::Step::Asking);
     Service::get()->ask(this, message("invite.accept", { { QStringLiteral("id"), invite.id } }), [this, invite, turn = m_visitTurn](const Reply& reply) {
-        Service::get()->inviteAnswered(invite.id);
+        Service::get()->inviteAnswered(invite.id, reply);
         if (m_visit.step != Visit::Step::Asking || turn != m_visitTurn) {
             giveBack(reply.body.value(QStringLiteral("pass")).toString());
             return;

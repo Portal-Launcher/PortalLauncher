@@ -1137,8 +1137,11 @@ void Service::moreRequests(const QJsonValue& before, int page)
     });
 }
 
-void Service::inviteAnswered(const QString& inviteId)
+void Service::inviteAnswered(const QString& inviteId, const Reply& reply)
 {
+    // Nothing was decided: the invite still stands at the service. After any other answer it is used up or gone.
+    if (reply.error == QLatin1String("offline") || reply.error == QLatin1String("timeout") || reply.error == QLatin1String("slow_down"))
+        return;
     if (m_people.apply({ { QStringLiteral("t"), QStringLiteral("invite.done") }, { QStringLiteral("id"), inviteId } }) != People::Change::None)
         emit peopleChanged(true);
 }

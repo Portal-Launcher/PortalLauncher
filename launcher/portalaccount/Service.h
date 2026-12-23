@@ -103,7 +103,8 @@ class Service : public Account {
     const People& people() const { return m_people; }
     // Asks for the whole list again. The line keeps it current; this is for after a change made here.
     void refreshPeople();
-    void inviteAnswered(const QString& inviteId);
+    // `reply`: what the service said to the answer. An invite it did not get to stays.
+    void inviteAnswered(const QString& inviteId, const Reply& reply);
 
     // A call to the service. `path` starts with a slash. The answer never comes once `ctx` is gone.
     void call(QObject* ctx, const QByteArray& verb, const QString& path, const QJsonObject& body, const Callback& then) override;

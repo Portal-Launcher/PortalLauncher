@@ -1626,7 +1626,7 @@ void Together::acceptInvite(const QString& inviteId, const QString& instanceId)
         return;
     }
     Service::get()->ask(this, { { str("t"), str("invite.accept") }, { str("id"), invite.id } }, [this, invite](const Reply& reply) {
-        Service::get()->inviteAnswered(invite.id);
+        Service::get()->inviteAnswered(invite.id, reply);
         const QString pack = reply.body.value(str("game")).toObject().value(str("pack")).toString();
         if (reply.ok && pack.startsWith(QLatin1String("share:")))
             emit packInviteAccepted(pack.mid(6));
@@ -1639,8 +1639,13 @@ void Together::declineInvite(const QString& inviteId)
 {
     if (!signedIn())
         return;
-    Service::get()->ask(this, { { str("t"), str("invite.decline") }, { str("id"), inviteId } });
-    Service::get()->inviteAnswered(inviteId);
+    Service::get()->ask(this, { { str("t"), str("invite.decline") }, { str("id"), inviteId } }, [this, inviteId](const Reply& reply) {
+        Service::get()->inviteAnswered(inviteId, reply);
+        // Still on the list: they hear why. Gone from it, there is nothing left to say.
+        const QList<PortalAccount::Invite> left = Service::get()->people().invites(QDateTime::currentMSecsSinceEpoch());
+        if (!reply.ok && std::any_of(left.begin(), left.end(), [&](const PortalAccount::Invite& one) { return one.id == inviteId; }))
+            toast(str("error"), tr("Could not decline the invite"), reply.message);
+    });
 }
 
 // The way into the friend's world is open and this is what it runs.
