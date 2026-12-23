@@ -114,7 +114,7 @@ ProfileSection {
                         Label {
                             anchors.verticalCenter: parent.verticalCenter
                             width: parent.width - send.width - 12
-                            text: book.problem.length > 0 ? book.problem : parent.letters > book.most ? qsTr("%1 letters too many").arg(parent.letters - book.most) : qsTr("Whoever sees this page can read it, with your name.")
+                            text: book.problem.length > 0 ? book.problem : parent.letters > book.most ? qsTr("Too long by %1").arg(parent.letters - book.most) : qsTr("Whoever sees this page can read it, with your name.")
                             role: "small"
                             color: book.problem.length > 0 || parent.letters > book.most ? Theme.warning : Theme.textDim
                         }

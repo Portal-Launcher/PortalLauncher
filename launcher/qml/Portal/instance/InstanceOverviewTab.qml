@@ -300,7 +300,8 @@ Item {
             InstanceAskMods {
                 width: parent.width
                 inst: tab.inst
-                items: tab.detail.content.loading ? [] : tab.detail.content.items
+                reading: tab.detail.ready.content !== true || tab.detail.content.loading
+                items: reading ? [] : tab.detail.content.items
                 playing: tab.gameOpen || tab.fetching
             }
 

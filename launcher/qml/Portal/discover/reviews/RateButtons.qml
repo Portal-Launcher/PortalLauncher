@@ -21,7 +21,8 @@ Row {
 
     readonly property var mine: hit && Reviews.revision >= 0 ? Reviews.mine(hit) : ({})
     readonly property int answer: mine.answer > 1 ? 3 : mine.answer || 0
-    readonly property var played: hit && !resting && Reviews.revision >= 0 ? Reviews.played(hit) : ({ left: 0, instances: 1 })
+    // How long it was played follows from which instances have it, and those are read bit by bit after the start.
+    readonly property var played: hit && !resting && Reviews.revision >= 0 && Discover.revision >= 0 ? Reviews.played(hit) : ({ left: 0, instances: 1 })
     readonly property bool ready: answer > 0 || played.left === 0
     readonly property string wait: ready ? "" : played.instances === 0 ? qsTr("Play it for half an hour and you can rate it.")
         : played.left === 1 ? qsTr("Play 1 more minute to rate it.") : qsTr("Play %1 more minutes to rate it.").arg(played.left)
@@ -122,6 +123,8 @@ Row {
                 }
             }
             Tip {
+                // Above: the row below has the same buttons in the same place.
+                side: "top"
                 text: thumb.on ? qsTr("Press again to take it back") : rate.roomy ? "" : thumb.words.label
                 shown: thumb.hovered && text.length > 0 && !rate.resting
             }

@@ -27,7 +27,7 @@ Column {
     Timer {
         interval: 30000
         repeat: true
-        running: shelf.visible && Window.active && (shelf.said.state === "failed" || shelf.said.state === "offline")
+        running: shelf.visible && shelf.Window.active && (shelf.said.state === "failed" || shelf.said.state === "offline")
         onTriggered: shelf.load()
     }
     Connections {

@@ -9880,6 +9880,14 @@ Are you sure you want to do this?</source>
         <translation>已删除的 Modrinth 账户</translation>
     </message>
     <message>
+        <source>Up for %1</source>
+        <translation>找人玩 %1</translation>
+    </message>
+    <message>
+        <source>Up for a game</source>
+        <translation>找人一起玩</translation>
+    </message>
+    <message>
         <source>Away</source>
         <translation>离开</translation>
     </message>
@@ -9921,6 +9929,61 @@ Are you sure you want to do this?</source>
     <message>
         <source>Expanded</source>
         <translation>已展开</translation>
+    </message>
+</context>
+<context>
+    <name>FriendTile</name>
+    <message>
+        <source>Deleted account</source>
+        <translation>已删除的账户</translation>
+    </message>
+    <message>
+        <source>Account deleted</source>
+        <translation>账户已删除</translation>
+    </message>
+    <message>
+        <source>Deleted Modrinth account</source>
+        <translation>已删除的 Modrinth 账户</translation>
+    </message>
+    <message>
+        <source>Up for %1</source>
+        <translation>找人玩 %1</translation>
+    </message>
+    <message>
+        <source>Up for a game</source>
+        <translation>找人一起玩</translation>
+    </message>
+    <message>
+        <source>Away</source>
+        <translation>离开</translation>
+    </message>
+    <message>
+        <source>Online</source>
+        <translation>在线</translation>
+    </message>
+    <message>
+        <source>Last online %1</source>
+        <translation>上次在线：%1</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1，%2</translation>
+    </message>
+    <message>
+        <source>Offline</source>
+        <translation>离线</translation>
+    </message>
+    <message>
+        <source>Favorite. %1</source>
+        <translation>收藏。%1</translation>
+    </message>
+    <message>
+        <source>More</source>
+        <translation>更多</translation>
+    </message>
+    <message>
+        <source>Invite to a pack</source>
+        <translation>邀请加入整合包</translation>
     </message>
 </context>
 <context>
@@ -10245,12 +10308,38 @@ Are you sure you want to do this?</source>
         <translation>退出 Modrinth 登录</translation>
     </message>
     <message>
+        <source>Up for a game?</source>
+        <translation>找人一起玩</translation>
+    </message>
+    <message>
+        <source>Your friends see it until you play, or for 12 hours</source>
+        <translation>好友会一直看到，直到你开始游戏，最长 12 小时</translation>
+    </message>
+    <message>
+        <source>Any game</source>
+        <translation>玩什么都行</translation>
+    </message>
+    <message>
         <source>Add friend</source>
         <translation>添加好友</translation>
     </message>
     <message>
-        <source>Filter friends</source>
-        <translation>筛选好友</translation>
+        <source>Show friends as people</source>
+        <translation>以人物显示好友</translation>
+    </message>
+    <message>
+        <source>Show friends in lines</source>
+        <translation>以列表显示好友</translation>
+    </message>
+    <message numerus="yes">
+        <source>Find one of %Ln friends, or anybody</source>
+        <translation>
+            <numerusform>在 %Ln 位好友中查找，或查找任何人</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Find a friend, or anybody</source>
+        <translation>查找好友或任何人</translation>
     </message>
     <message>
         <source>Nobody matches &quot;%1&quot;</source>
@@ -10267,6 +10356,18 @@ Are you sure you want to do this?</source>
     <message>
         <source>Check the spelling, or search by the pack someone is playing.</source>
         <translation>检查一下拼写，或按对方正在玩的整合包搜索。</translation>
+    </message>
+    <message>
+        <source>Not one of your friends. Is that somebody&apos;s Minecraft name?</source>
+        <translation>好友里没有。这是某个人的 Minecraft 名称吗？</translation>
+    </message>
+    <message>
+        <source>Open %1&apos;s profile</source>
+        <translation>打开 %1 的个人资料</translation>
+    </message>
+    <message>
+        <source>Add as a friend</source>
+        <translation>添加为好友</translation>
     </message>
     <message>
         <source>Loading your friends</source>
@@ -10291,6 +10392,14 @@ Are you sure you want to do this?</source>
     <message>
         <source>Add someone by their Modrinth username. You will see when they are online and what they are playing.</source>
         <translation>通过 Modrinth 用户名添加好友。你能看到对方何时在线、正在玩什么。</translation>
+    </message>
+    <message>
+        <source>Lately</source>
+        <translation>最近动态</translation>
+    </message>
+    <message>
+        <source>Shared with friends</source>
+        <translation>与好友分享</translation>
     </message>
     <message>
         <source>Worlds you keep going</source>
@@ -10471,12 +10580,6 @@ Are you sure you want to do this?</source>
     <message>
         <source>Account settings</source>
         <translation>账户设置</translation>
-    </message>
-    <message numerus="yes">
-        <source>Filter %Ln friends</source>
-        <translation>
-            <numerusform>筛选 %Ln 位好友</numerusform>
-        </translation>
     </message>
     <message>
         <source>Favorites</source>
@@ -13253,6 +13356,25 @@ What would you like to do with %2?</source>
     </message>
 </context>
 <context>
+    <name>InstanceAskMods</name>
+    <message>
+        <source>Would you tell a friend to try it?</source>
+        <translation>你会叫好友也试试吗？</translation>
+    </message>
+    <message>
+        <source>Thank you. Your friends see it beside the mod.</source>
+        <translation>谢谢。好友会在这个 Mod 旁边看到它。</translation>
+    </message>
+    <message>
+        <source>One press each. Friends see your answer beside the mod and on your profile.</source>
+        <translation>每个只需点一下。好友会在 Mod 旁边和你的个人资料上看到你的回答。</translation>
+    </message>
+    <message>
+        <source>Not now</source>
+        <translation>以后再说</translation>
+    </message>
+</context>
+<context>
     <name>InstanceBulkBar</name>
     <message>
         <source>Clear selection</source>
@@ -14077,6 +14199,18 @@ What would you like to do with %2?</source>
         <translation>
             <numerusform>已移除 %Ln 个文件</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Rate mods</source>
+        <translation>给 Mod 评分</translation>
+    </message>
+    <message>
+        <source>Say which mods you recommend</source>
+        <translation>说说你推荐哪些 Mod</translation>
+    </message>
+    <message>
+        <source>That did not work</source>
+        <translation>出了点问题</translation>
     </message>
     <message>
         <source>Browse Modrinth and CurseForge for this instance</source>
@@ -20040,6 +20174,37 @@ You can change the Java version in the settings later.
     </message>
 </context>
 <context>
+    <name>LatelyShelf</name>
+    <message>
+        <source>Portal can&apos;t be reached right now. This fills in by itself when it answers.</source>
+        <translation>目前无法连接到 Portal。恢复连接后，这里会自动显示内容。</translation>
+    </message>
+    <message>
+        <source>Nothing new. When a friend wears a new skin or recommends something, it shows up here.</source>
+        <translation>还没有新动态。好友换上新皮肤或推荐了什么，就会显示在这里。</translation>
+    </message>
+    <message>
+        <source>%1 has a new skin</source>
+        <translation>%1 换了新皮肤</translation>
+    </message>
+    <message>
+        <source>%1 recommends %2</source>
+        <translation>%1 推荐 %2</translation>
+    </message>
+    <message>
+        <source>%1 doesn&apos;t recommend %2</source>
+        <translation>%1 不推荐 %2</translation>
+    </message>
+    <message>
+        <source>%1 wrote in your guest book</source>
+        <translation>%1 在你的留言簿里留了言</translation>
+    </message>
+    <message>
+        <source>Show more</source>
+        <translation>显示更多</translation>
+    </message>
+</context>
+<context>
     <name>LaunchAsk</name>
     <message>
         <source>Portal can fix this</source>
@@ -21895,6 +22060,40 @@ Reason:
     </message>
 </context>
 <context>
+    <name>LookTile</name>
+    <message>
+        <source>Skin, %1</source>
+        <translation>皮肤，%1</translation>
+    </message>
+</context>
+<context>
+    <name>Looks</name>
+    <message>
+        <source>Now</source>
+        <translation>现在</translation>
+    </message>
+    <message>
+        <source>Until %1</source>
+        <translation>穿到%1</translation>
+    </message>
+    <message>
+        <source>Earlier</source>
+        <translation>以前</translation>
+    </message>
+    <message>
+        <source>Until lately</source>
+        <translation>穿到不久前</translation>
+    </message>
+    <message>
+        <source>From earlier</source>
+        <translation>以前穿过</translation>
+    </message>
+    <message>
+        <source>%1 to %2</source>
+        <translation>%1 至 %2</translation>
+    </message>
+</context>
+<context>
     <name>MMCZip::ExportToZipTask</name>
     <message>
         <source>Adding files...</source>
@@ -22134,6 +22333,14 @@ Reason:
     <message>
         <source>Show in folder</source>
         <translation>在文件夹中显示</translation>
+    </message>
+    <message>
+        <source>The skin is on your profile</source>
+        <translation>皮肤已放到你的个人资料上</translation>
+    </message>
+    <message>
+        <source>%1 skins are on your profile</source>
+        <translation>%1 款皮肤已放到你的个人资料上</translation>
     </message>
     <message>
         <source>%1 is ready</source>
@@ -26162,6 +26369,30 @@ Your own files are never modified.</source>
         <source>You have a new badge: %1</source>
         <translation>你获得了新徽章：%1</translation>
     </message>
+    <message>
+        <source>A new line in your guest book</source>
+        <translation>你的留言簿里有一条新留言</translation>
+    </message>
+    <message>
+        <source>%1 new lines in your guest book</source>
+        <translation>你的留言簿里有 %1 条新留言</translation>
+    </message>
+    <message>
+        <source>Read</source>
+        <translation>查看</translation>
+    </message>
+    <message>
+        <source>Friends can now see the skins you wear, and write in your guest book</source>
+        <translation>现在，好友能看到你穿的皮肤，还能在你的留言簿里留言</translation>
+    </message>
+    <message>
+        <source>Portal notes each skin you put on from today, for your profile. You can turn either off in Settings.</source>
+        <translation>从今天起，Portal 会把你换上的每款皮肤记到个人资料上。这两项都可以在“设置”中单独关闭。</translation>
+    </message>
+    <message>
+        <source>Settings</source>
+        <translation>设置</translation>
+    </message>
 </context>
 <context>
     <name>Notices</name>
@@ -26274,6 +26505,33 @@ Your own files are never modified.</source>
     <message>
         <source>Unknown instance type</source>
         <translation>未知实例类型</translation>
+    </message>
+</context>
+<context>
+    <name>OlderSkinsDialog</name>
+    <message>
+        <source>Add older skins to your profile</source>
+        <translation>把以前的皮肤添加到个人资料</translation>
+    </message>
+    <message>
+        <source>Portal remembers these on this PC. Pick the ones you want on your profile; they go there without a date. The rest stays here.</source>
+        <translation>这些是 Portal 在这台电脑上记住的皮肤。选出想放到个人资料上的，它们不会带日期。其余的只留在这里。</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>取消</translation>
+    </message>
+    <message>
+        <source>Add to my profile</source>
+        <translation>添加到我的个人资料</translation>
+    </message>
+    <message>
+        <source>Add 1 skin</source>
+        <translation>添加 1 款皮肤</translation>
+    </message>
+    <message>
+        <source>Add %1 skins</source>
+        <translation>添加 %1 款皮肤</translation>
     </message>
 </context>
 <context>
@@ -28505,6 +28763,13 @@ Are you sure?</source>
     </message>
 </context>
 <context>
+    <name>PersonRecommends</name>
+    <message>
+        <source>Recommends</source>
+        <translation>推荐的内容</translation>
+    </message>
+</context>
+<context>
     <name>PersonReviews</name>
     <message>
         <source>Reviews</source>
@@ -30190,6 +30455,22 @@ Are you sure?</source>
     <message>
         <source>Showing the last list. Check your connection.</source>
         <translation>显示的是上次的列表。检查网络连接。</translation>
+    </message>
+    <message>
+        <source>Your friends were not told</source>
+        <translation>没能告诉你的好友</translation>
+    </message>
+    <message>
+        <source>%1 knows you are in</source>
+        <translation>已告诉 %1 算你一个</translation>
+    </message>
+    <message>
+        <source>Their invite shows up here.</source>
+        <translation>对方的邀请会显示在这里。</translation>
+    </message>
+    <message>
+        <source>%1 was not told</source>
+        <translation>没能告诉 %1</translation>
     </message>
     <message>
         <source>Could not accept %1</source>
@@ -32984,6 +33265,30 @@ Are you sure?</source>
         <translation>Portal 没有响应。正在重新读取你的选择。</translation>
     </message>
     <message>
+        <source>Those skins were not added</source>
+        <translation>这些皮肤没有添加</translation>
+    </message>
+    <message>
+        <source>That skin is still on your profile</source>
+        <translation>那款皮肤还在你的个人资料上</translation>
+    </message>
+    <message>
+        <source>Portal could not be reached. Your line was not sent.</source>
+        <translation>无法连接到 Portal。你的留言没有发送。</translation>
+    </message>
+    <message>
+        <source>That line is still there</source>
+        <translation>那条留言还在</translation>
+    </message>
+    <message>
+        <source>The line is off your page, and somebody at Portal looks at it. Whoever wrote it is not told.</source>
+        <translation>留言已从你的页面上移除，Portal 的工作人员会查看。写留言的人不会收到通知。</translation>
+    </message>
+    <message>
+        <source>Somebody at Portal looks at it. Whoever wrote it is not told.</source>
+        <translation>Portal 的工作人员会查看。写留言的人不会收到通知。</translation>
+    </message>
+    <message>
         <source>Portal did not answer. Whether your friends see your page is read again as soon as it does.</source>
         <translation>Portal 没有响应。恢复响应后，会重新读取好友能否看到你的页面。</translation>
     </message>
@@ -33366,6 +33671,14 @@ Are you sure?</source>
     <message>
         <source>Portal could not do that just now. Try again in a moment.</source>
         <translation>Portal 暂时无法完成此操作。稍后重试。</translation>
+    </message>
+    <message>
+        <source>You make this one. Players rate it.</source>
+        <translation>这是你自己的作品，由玩家来评分。</translation>
+    </message>
+    <message>
+        <source>Play it for half an hour first.</source>
+        <translation>先玩满半小时。</translation>
     </message>
     <message>
         <source>The maker of %1 answered your review</source>
@@ -35413,12 +35726,20 @@ Are you sure?</source>
         <translation>无法将文件写入 %1。</translation>
     </message>
     <message>
+        <source>Skin</source>
+        <translation>皮肤</translation>
+    </message>
+    <message>
         <source>Export skin</source>
         <translation>导出皮肤</translation>
     </message>
     <message>
         <source>PNG images (*.png)</source>
         <translation>PNG 图片 (*.png)</translation>
+    </message>
+    <message>
+        <source>%1 is saved</source>
+        <translation>已保存 %1</translation>
     </message>
     <message>
         <source>%1 was not exported</source>
@@ -37915,10 +38236,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
 <context>
     <name>ProfileBanner</name>
     <message>
-        <source>As they look now</source>
-        <translation>对方现在的样子</translation>
-    </message>
-    <message>
         <source>In %1, %2</source>
         <translation>在 %1 中，%2</translation>
     </message>
@@ -38093,8 +38410,12 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>你身后的背景图</translation>
     </message>
     <message>
-        <source>From the packs you play most.</source>
-        <translation>来自你玩得最多的整合包。</translation>
+        <source>A pack you play most, or one of Portal&apos;s own places.</source>
+        <translation>你玩得最多的整合包，或 Portal 自己画的场景。</translation>
+    </message>
+    <message>
+        <source>One of Portal&apos;s own places. Packs you play join them.</source>
+        <translation>Portal 自己画的场景。你玩的整合包也会加进来。</translation>
     </message>
     <message>
         <source>A pack</source>
@@ -38269,9 +38590,60 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <source>Left and Right turn the figure.</source>
         <translation>用左右方向键转动角色。</translation>
     </message>
+</context>
+<context>
+    <name>ProfileGuests</name>
     <message>
-        <source>Worn until %1</source>
-        <translation>穿到%1</translation>
+        <source>Guest book</source>
+        <translation>留言簿</translation>
+    </message>
+    <message>
+        <source>Leave a line for %1</source>
+        <translation>给 %1 留句话</translation>
+    </message>
+    <message>
+        <source>Too long by %1</source>
+        <translation>超出 %1 个字</translation>
+    </message>
+    <message>
+        <source>Whoever sees this page can read it, with your name.</source>
+        <translation>能看到这个页面的人都能看到这条留言和你的名字。</translation>
+    </message>
+    <message>
+        <source>Write it</source>
+        <translation>留言</translation>
+    </message>
+    <message>
+        <source>Nobody has written yet. Friends can leave you a line here when they visit.</source>
+        <translation>还没有人留言。好友来看你时，可以在这里留句话。</translation>
+    </message>
+    <message>
+        <source>Write back</source>
+        <translation>回复</translation>
+    </message>
+    <message>
+        <source>More</source>
+        <translation>更多</translation>
+    </message>
+    <message>
+        <source>Show more</source>
+        <translation>显示更多</translation>
+    </message>
+    <message>
+        <source>Take my line back</source>
+        <translation>撤回我的留言</translation>
+    </message>
+    <message>
+        <source>Remove this line</source>
+        <translation>移除这条留言</translation>
+    </message>
+    <message>
+        <source>Report this line...</source>
+        <translation>举报这条留言…</translation>
+    </message>
+    <message>
+        <source>Report this line?</source>
+        <translation>举报这条留言？</translation>
     </message>
 </context>
 <context>
@@ -38500,12 +38872,48 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>你屏蔽了对方</translation>
     </message>
     <message>
+        <source>Now</source>
+        <translation>现在</translation>
+    </message>
+    <message>
+        <source>Overview</source>
+        <translation>概览</translation>
+    </message>
+    <message>
+        <source>Wardrobe</source>
+        <translation>衣橱</translation>
+    </message>
+    <message>
+        <source>Played</source>
+        <translation>游戏记录</translation>
+    </message>
+    <message>
+        <source>Reviews</source>
+        <translation>评价</translation>
+    </message>
+    <message>
+        <source>Copied the link to this profile</source>
+        <translation>已复制这份个人资料的链接</translation>
+    </message>
+    <message>
+        <source>Whoever opens it signs in, and sees only what this profile shows them.</source>
+        <translation>打开链接的人需要登录，并且只能看到对其开放的内容。</translation>
+    </message>
+    <message>
         <source>Playing %1</source>
         <translation>正在玩 %1</translation>
     </message>
     <message>
         <source>In game</source>
         <translation>游戏中</translation>
+    </message>
+    <message>
+        <source>Up for %1</source>
+        <translation>找人玩 %1</translation>
+    </message>
+    <message>
+        <source>Up for a game</source>
+        <translation>找人一起玩</translation>
     </message>
     <message>
         <source>Away</source>
@@ -38530,6 +38938,10 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>You follow them</source>
         <translation>你关注了对方</translation>
+    </message>
+    <message>
+        <source>I&apos;m in</source>
+        <translation>算我一个</translation>
     </message>
     <message>
         <source>Accept</source>
@@ -38570,6 +38982,14 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>More</source>
         <translation>更多</translation>
+    </message>
+    <message>
+        <source>Somebody who is not your friend sees no more than this. What is open to whom is in Settings, under Your profile.</source>
+        <translation>不是你好友的人只能看到这些。什么内容对谁开放，可以在“设置”的“你的个人资料”中选择。</translation>
+    </message>
+    <message>
+        <source>Your friends see no more than this. What is open to whom is in Settings, under Your profile.</source>
+        <translation>你的好友只能看到这些。什么内容对谁开放，可以在“设置”的“你的个人资料”中选择。</translation>
     </message>
     <message>
         <source>One friend in common</source>
@@ -38640,6 +39060,18 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>这里还没有对好友展示的内容</translation>
     </message>
     <message>
+        <source>Recommends %1</source>
+        <translation>推荐 %1 个</translation>
+    </message>
+    <message>
+        <source>Doesn&apos;t recommend %1</source>
+        <translation>不推荐 %1 个</translation>
+    </message>
+    <message>
+        <source>Recommends %1, doesn&apos;t recommend %2</source>
+        <translation>推荐 %1 个，不推荐 %2 个</translation>
+    </message>
+    <message>
         <source>A life in Minecraft</source>
         <translation>Minecraft 人生</translation>
     </message>
@@ -38664,6 +39096,30 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>你可能还有更多时长</translation>
     </message>
     <message>
+        <source>What you wore before</source>
+        <translation>你以前穿过的</translation>
+    </message>
+    <message>
+        <source>What they wore before</source>
+        <translation>对方以前穿过的</translation>
+    </message>
+    <message>
+        <source>See the wardrobe</source>
+        <translation>查看衣橱</translation>
+    </message>
+    <message>
+        <source>All reviews</source>
+        <translation>全部评价</translation>
+    </message>
+    <message>
+        <source>Everything you play</source>
+        <translation>你玩的全部内容</translation>
+    </message>
+    <message>
+        <source>Everything they play</source>
+        <translation>对方玩的全部内容</translation>
+    </message>
+    <message>
         <source>What you are known for</source>
         <translation>你的拿手之处</translation>
     </message>
@@ -38672,20 +39128,12 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>拿手之处</translation>
     </message>
     <message>
-        <source>Capes</source>
-        <translation>披风</translation>
+        <source>You stop seeing each other online, and comparing ends. Packs you share with them stay shared. Lines you wrote in each other&apos;s guest books go for good. Undo on the message takes it back; after that, adding them again sends a request they have to accept.</source>
+        <translation>你们将不再看到彼此在线，对比也会结束。你们共享的整合包会继续共享。你们在彼此留言簿里写的留言会永久消失。点提示中的“撤销”可以反悔；之后再添加对方，就需要对方接受请求。</translation>
     </message>
     <message>
-        <source>A cape</source>
-        <translation>一件披风</translation>
-    </message>
-    <message>
-        <source>Skins you have seen on them</source>
-        <translation>你见过对方穿的皮肤</translation>
-    </message>
-    <message>
-        <source>Kept on this PC only, from the day Portal first saw them.</source>
-        <translation>仅保存在这台电脑上，从 Portal 第一次看到它们那天起。</translation>
+        <source>They come off your friends list. They can no longer send you requests, follow you, compare with you, see your profile or read your reviews, and you do not see theirs. Lines you wrote in each other&apos;s guest books go for good. They are not told.</source>
+        <translation>对方会从你的好友列表中移除，不能再向你发送请求、关注你、和你对比、查看你的个人资料或阅读你的评价，你也看不到对方的。你们在彼此留言簿里写的留言会永久消失。对方不会收到通知。</translation>
     </message>
     <message>
         <source>Last brought up to date %1</source>
@@ -38708,14 +39156,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>已复制 UUID</translation>
     </message>
     <message>
-        <source>Save this skin to your wardrobe</source>
-        <translation>将此皮肤保存到你的衣橱</translation>
-    </message>
-    <message>
-        <source>Save their skin to your wardrobe</source>
-        <translation>将对方的皮肤保存到你的衣橱</translation>
-    </message>
-    <message>
         <source>Look up on NameMC</source>
         <translation>在 NameMC 上查看</translation>
     </message>
@@ -38734,14 +39174,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>Remove friend...</source>
         <translation>删除好友…</translation>
-    </message>
-    <message>
-        <source>Saved %1&apos;s skin to your wardrobe</source>
-        <translation>已将 %1 的皮肤保存到你的衣橱</translation>
-    </message>
-    <message>
-        <source>It is called %1 there, so it stays clear whose design it is.</source>
-        <translation>它在那里的名称是 %1，这样就能清楚知道这是谁的设计。</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -38812,14 +39244,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>对方在玩什么</translation>
     </message>
     <message>
-        <source>Your capes</source>
-        <translation>你的披风</translation>
-    </message>
-    <message>
-        <source>Wear a cape once and it joins your profile.</source>
-        <translation>披风只要穿过一次，就会加入你的个人资料。</translation>
-    </message>
-    <message>
         <source>Not saved yet</source>
         <translation>尚未保存</translation>
     </message>
@@ -38840,8 +39264,16 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>谁能看到你的个人资料</translation>
     </message>
     <message>
+        <source>Copy link to your profile</source>
+        <translation>复制你的个人资料链接</translation>
+    </message>
+    <message>
         <source>Followers and following</source>
         <translation>关注者和已关注</translation>
+    </message>
+    <message>
+        <source>Copy link to this profile</source>
+        <translation>复制这份个人资料的链接</translation>
     </message>
     <message>
         <source>Report what %1 wrote</source>
@@ -38888,20 +39320,12 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>将 %1 从好友中删除？</translation>
     </message>
     <message>
-        <source>You stop seeing each other online, and comparing ends. Packs you share with them stay shared. Undo on the message takes it back; after that, adding them again sends a request they have to accept.</source>
-        <translation>你们不再能看到对方是否在线，对比也会结束。已共享的整合包会继续共享。点击消息中的“撤销”可以恢复；之后再添加对方，就需要对方接受请求。</translation>
-    </message>
-    <message>
         <source>Remove</source>
         <translation>移除</translation>
     </message>
     <message>
         <source>Block %1?</source>
         <translation>屏蔽 %1？</translation>
-    </message>
-    <message>
-        <source>They come off your friends list. They can no longer send you requests, follow you, compare with you, see your profile or read your reviews, and you do not see theirs. They are not told.</source>
-        <translation>对方会从你的好友列表中移除，不能再向你发送请求、关注你、与你对比、查看你的个人资料或阅读你的评价，你也看不到对方的。对方不会收到通知。</translation>
     </message>
     <message>
         <source>Parts of your profile are open to everyone, so somebody with a second account could still read those.</source>
@@ -39002,6 +39426,169 @@ HTTP 状态码：%2</translation>
     <message>
         <source>The server responded with the following error:</source>
         <translation>服务器响应了以下错误：</translation>
+    </message>
+</context>
+<context>
+    <name>ProfileWardrobe</name>
+    <message>
+        <source>My older skin</source>
+        <translation>我以前的皮肤</translation>
+    </message>
+    <message>
+        <source>From %1</source>
+        <translation>%1 的皮肤</translation>
+    </message>
+    <message>
+        <source>It is in your wardrobe already</source>
+        <translation>已在你的衣橱中</translation>
+    </message>
+    <message>
+        <source>Kept in your wardrobe</source>
+        <translation>已收进你的衣橱</translation>
+    </message>
+    <message>
+        <source>It is called %1 there.</source>
+        <translation>它在衣橱里叫“%1”。</translation>
+    </message>
+    <message>
+        <source>That skin was not put on</source>
+        <translation>这款皮肤没有穿上</translation>
+    </message>
+    <message>
+        <source>You, wearing it</source>
+        <translation>穿着它的你</translation>
+    </message>
+    <message>
+        <source>What you wear now</source>
+        <translation>你现在穿的皮肤</translation>
+    </message>
+    <message>
+        <source>What %1 wears now</source>
+        <translation>%1 现在穿的皮肤</translation>
+    </message>
+    <message>
+        <source>You wear it now. Minecraft shows it the next time you join a world.</source>
+        <translation>你已经穿上了。下次进入世界时，Minecraft 里就会显示。</translation>
+    </message>
+    <message>
+        <source>You have this one too. Put it on in your wardrobe.</source>
+        <translation>你也有这件。去衣橱里穿上吧。</translation>
+    </message>
+    <message>
+        <source>Only to look at: a cape can&apos;t be copied to your account.</source>
+        <translation>只能看看：披风无法复制到你的账户。</translation>
+    </message>
+    <message>
+        <source>Only you see this one here.</source>
+        <translation>这一款在这里只有你能看到。</translation>
+    </message>
+    <message>
+        <source>Seen on this PC.</source>
+        <translation>在这台电脑上见过。</translation>
+    </message>
+    <message>
+        <source>Wear it</source>
+        <translation>穿上</translation>
+    </message>
+    <message>
+        <source>Sign in with your Minecraft account first.</source>
+        <translation>先登录你的 Minecraft 账户。</translation>
+    </message>
+    <message>
+        <source>Put mine back on</source>
+        <translation>换回我的皮肤</translation>
+    </message>
+    <message>
+        <source>Keep it</source>
+        <translation>收进衣橱</translation>
+    </message>
+    <message>
+        <source>Puts a copy in your wardrobe</source>
+        <translation>在你的衣橱里存一份副本</translation>
+    </message>
+    <message>
+        <source>Take the cape off</source>
+        <translation>脱下披风</translation>
+    </message>
+    <message>
+        <source>Only %1</source>
+        <translation>只看 %1</translation>
+    </message>
+    <message>
+        <source>Try it on</source>
+        <translation>试穿</translation>
+    </message>
+    <message>
+        <source>More</source>
+        <translation>更多</translation>
+    </message>
+    <message>
+        <source>A cape</source>
+        <translation>一件披风</translation>
+    </message>
+    <message>
+        <source>Skins</source>
+        <translation>皮肤</translation>
+    </message>
+    <message>
+        <source>Portal does not note your skins now. You can turn that on in Settings, under Your profile.</source>
+        <translation>Portal 现在不记录你的皮肤。可以在“设置”的“你的个人资料”中开启。</translation>
+    </message>
+    <message>
+        <source>Each new skin you put on joins this list. You can take any of them off.</source>
+        <translation>你每换上一款新皮肤，都会加进这个列表。其中任何一款都可以移除。</translation>
+    </message>
+    <message>
+        <source>The skins %1 was seen in since Portal began to note them, not every one they ever had.</source>
+        <translation>这些是 Portal 开始记录以来见 %1 穿过的皮肤，并不是对方有过的全部皮肤。</translation>
+    </message>
+    <message>
+        <source>Add my older skins</source>
+        <translation>添加我以前的皮肤</translation>
+    </message>
+    <message>
+        <source>Your capes</source>
+        <translation>你的披风</translation>
+    </message>
+    <message>
+        <source>Capes seen on them</source>
+        <translation>见对方穿过的披风</translation>
+    </message>
+    <message>
+        <source>Save as a picture...</source>
+        <translation>保存为图片…</translation>
+    </message>
+    <message>
+        <source>Take it off my profile</source>
+        <translation>从我的个人资料中移除</translation>
+    </message>
+    <message>
+        <source>Report this skin...</source>
+        <translation>举报这款皮肤…</translation>
+    </message>
+    <message>
+        <source>Wear this skin again?</source>
+        <translation>再次穿上这款皮肤？</translation>
+    </message>
+    <message>
+        <source>Wear this skin of %1&apos;s?</source>
+        <translation>穿上 %1 的这款皮肤？</translation>
+    </message>
+    <message>
+        <source>It goes on your Minecraft account, so everybody sees you in it. A copy stays in your wardrobe, and the skin you wear now can be put back on.</source>
+        <translation>它会应用到你的 Minecraft 账户，所有人都会看到你穿着它。衣橱里会留一份副本，你现在穿的皮肤也可以随时换回来。</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>取消</translation>
+    </message>
+    <message>
+        <source>Report this skin?</source>
+        <translation>举报这款皮肤？</translation>
+    </message>
+    <message>
+        <source>Somebody at Portal looks at it. The player is not told who reported them.</source>
+        <translation>Portal 的工作人员会查看。对方不会知道是谁举报的。</translation>
     </message>
 </context>
 <context>
@@ -41471,6 +42058,80 @@ Update now?</source>
     </message>
 </context>
 <context>
+    <name>RateButtons</name>
+    <message>
+        <source>Play it for half an hour and you can rate it.</source>
+        <translation>玩满半小时即可评分。</translation>
+    </message>
+    <message>
+        <source>Play 1 more minute to rate it.</source>
+        <translation>再玩 1 分钟即可评分。</translation>
+    </message>
+    <message>
+        <source>Play %1 more minutes to rate it.</source>
+        <translation>再玩 %1 分钟即可评分。</translation>
+    </message>
+    <message>
+        <source>Remove your review?</source>
+        <translation>移除你的评价？</translation>
+    </message>
+    <message>
+        <source>You wrote something with this answer. Taking it back removes both, for good.</source>
+        <translation>你在这个回答里还写了文字。撤回后，两者都会永久删除。</translation>
+    </message>
+    <message>
+        <source>Keep it</source>
+        <translation>保留</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>移除</translation>
+    </message>
+    <message>
+        <source>Press again to take it back</source>
+        <translation>再点一次即可撤回</translation>
+    </message>
+</context>
+<context>
+    <name>RateModsDialog</name>
+    <message>
+        <source>What would you recommend?</source>
+        <translation>你会推荐哪些？</translation>
+    </message>
+    <message>
+        <source>Friends see your answers on your profile and beside the mod. Nobody sees which instance it was.</source>
+        <translation>好友会在你的个人资料上和 Mod 旁边看到你的回答。没有人能看到是哪个实例。</translation>
+    </message>
+    <message>
+        <source>The pack itself</source>
+        <translation>整合包本身</translation>
+    </message>
+    <message>
+        <source>Find a mod</source>
+        <translation>查找 Mod</translation>
+    </message>
+    <message>
+        <source>1 of %1 rated</source>
+        <translation>已评分 1 个，共 %1 个</translation>
+    </message>
+    <message>
+        <source>%1 of %2 rated</source>
+        <translation>已评分 %1 个，共 %2 个</translation>
+    </message>
+    <message>
+        <source>Show the one that is only there for other mods</source>
+        <translation>显示 1 个只是其他 Mod 需要的 Mod</translation>
+    </message>
+    <message>
+        <source>Show %1 that are only there for other mods</source>
+        <translation>显示 %1 个只是其他 Mod 需要的 Mod</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>完成</translation>
+    </message>
+</context>
+<context>
     <name>RecentPlayerTile</name>
     <message>
         <source>Linked to %1</source>
@@ -41493,6 +42154,33 @@ Update now?</source>
     <message>
         <source>Seen in %1, %2. Select to link them to a friend.</source>
         <translation>%2在 %1 中见过。选择以将其关联到好友。</translation>
+    </message>
+</context>
+<context>
+    <name>ReportDialog</name>
+    <message>
+        <source>It is mean or hateful</source>
+        <translation>刻薄或含有仇恨</translation>
+    </message>
+    <message>
+        <source>It is sexual</source>
+        <translation>涉及色情</translation>
+    </message>
+    <message>
+        <source>It gives away something private</source>
+        <translation>泄露了隐私</translation>
+    </message>
+    <message>
+        <source>Something else</source>
+        <translation>其他</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>取消</translation>
+    </message>
+    <message>
+        <source>Report</source>
+        <translation>举报</translation>
     </message>
 </context>
 <context>
@@ -42427,16 +43115,40 @@ Do you want to look up the missing dependencies and add them to this update?</so
 <context>
     <name>ReviewWords</name>
     <message>
-        <source>Loved it</source>
-        <translation>非常喜欢</translation>
+        <source>Recommended</source>
+        <translation>推荐</translation>
     </message>
     <message>
-        <source>Liked it</source>
-        <translation>喜欢</translation>
+        <source>Not recommended</source>
+        <translation>不推荐</translation>
     </message>
     <message>
-        <source>Not for me</source>
-        <translation>不适合我</translation>
+        <source>Recommend</source>
+        <translation>推荐</translation>
+    </message>
+    <message>
+        <source>Don&apos;t recommend</source>
+        <translation>不推荐</translation>
+    </message>
+    <message>
+        <source>%1 recommends it</source>
+        <translation>%1 推荐</translation>
+    </message>
+    <message>
+        <source>%1 and %2 recommend it</source>
+        <translation>%1 和 %2 推荐</translation>
+    </message>
+    <message>
+        <source>%1 and %2 other friends recommend it</source>
+        <translation>%1 和另外 %2 位好友推荐</translation>
+    </message>
+    <message>
+        <source>%1 doesn&apos;t recommend it</source>
+        <translation>%1 不推荐</translation>
+    </message>
+    <message>
+        <source>%1 friends don&apos;t recommend it</source>
+        <translation>%1 位好友不推荐</translation>
     </message>
     <message>
         <source>Exploration</source>
@@ -42611,8 +43323,8 @@ Do you want to look up the missing dependencies and add them to this update?</so
         <translation>游玩：%1</translation>
     </message>
     <message>
-        <source>%1 in instances with it</source>
-        <translation>在包含它的实例中玩了 %1</translation>
+        <source>%1 in packs that have it</source>
+        <translation>在包含它的整合包中玩了 %1</translation>
     </message>
     <message>
         <source>Under an hour</source>
@@ -42670,8 +43382,8 @@ Do you want to look up the missing dependencies and add them to this update?</so
         <translation>更改你的评价</translation>
     </message>
     <message>
-        <source>What did you think of it?</source>
-        <translation>你觉得怎么样？</translation>
+        <source>Would you recommend it?</source>
+        <translation>你会推荐它吗？</translation>
     </message>
     <message>
         <source>Up to three words for it</source>
@@ -42775,6 +43487,69 @@ Do you want to look up the missing dependencies and add them to this update?</so
     <message>
         <source>Try again</source>
         <translation>重试</translation>
+    </message>
+</context>
+<context>
+    <name>Scenes</name>
+    <message>
+        <source>A river at dusk</source>
+        <translation>黄昏的河流</translation>
+    </message>
+    <message>
+        <source>A meadow at noon</source>
+        <translation>正午的草甸</translation>
+    </message>
+    <message>
+        <source>An amethyst cave</source>
+        <translation>紫水晶洞穴</translation>
+    </message>
+    <message>
+        <source>A red canyon</source>
+        <translation>红色峡谷</translation>
+    </message>
+    <message>
+        <source>Snowy peaks</source>
+        <translation>积雪的山峰</translation>
+    </message>
+    <message>
+        <source>An autumn morning</source>
+        <translation>秋天的早晨</translation>
+    </message>
+    <message>
+        <source>A glowing reef</source>
+        <translation>发光的珊瑚礁</translation>
+    </message>
+    <message>
+        <source>A village in the evening</source>
+        <translation>傍晚的村庄</translation>
+    </message>
+    <message>
+        <source>A hall in the Nether</source>
+        <translation>下界大厅</translation>
+    </message>
+    <message>
+        <source>Cherry trees in spring</source>
+        <translation>春天的樱花树</translation>
+    </message>
+    <message>
+        <source>A desert at night</source>
+        <translation>夜晚的沙漠</translation>
+    </message>
+    <message>
+        <source>A blue fungus forest</source>
+        <translation>蓝色菌林</translation>
+    </message>
+    <message>
+        <source>A brass workshop</source>
+        <translation>黄铜工坊</translation>
+    </message>
+    <message>
+        <source>Dark woods</source>
+        <translation>幽暗的树林</translation>
+    </message>
+    <message>
+        <source>A place</source>
+        <translation>一处场景</translation>
     </message>
 </context>
 <context>
@@ -46988,6 +47763,22 @@ Are you sure?</source>
     <message>
         <source>Your most played ones. Only packs from Modrinth and CurseForge, never your own.</source>
         <translation>你玩得最多的整合包。只包括来自 Modrinth 和 CurseForge 的，绝不包括你自己做的。</translation>
+    </message>
+    <message>
+        <source>Skins</source>
+        <translation>皮肤</translation>
+    </message>
+    <message>
+        <source>Each skin you put on is noted with its day, and people can wear it or keep a copy. Only you turns the noting off.</source>
+        <translation>你换上的每款皮肤都会连同日期记下来，能看到的人可以穿上它或存一份副本。选“仅自己”就不再记录。</translation>
+    </message>
+    <message>
+        <source>Guest book</source>
+        <translation>留言簿</translation>
+    </message>
+    <message>
+        <source>Friends can leave you a line, and you can take any of them away. Only you closes the book.</source>
+        <translation>好友可以给你留言，你可以移除任何一条。选“仅自己”就会关闭留言簿。</translation>
     </message>
     <message>
         <source>Capes</source>
@@ -51349,8 +52140,16 @@ Are you sure?</source>
         <translation>未登录</translation>
     </message>
     <message>
+        <source>Opens your profile</source>
+        <translation>打开你的个人资料</translation>
+    </message>
+    <message>
         <source>Online</source>
         <translation>在线</translation>
+    </message>
+    <message>
+        <source>Accounts</source>
+        <translation>账户</translation>
     </message>
     <message>
         <source>Your profile</source>
@@ -52066,8 +52865,8 @@ Are you sure?</source>
         <translation>%1 穿过的皮肤</translation>
     </message>
     <message>
-        <source>Kept on this PC only. Portal adds a skin each time it sees %1 wearing one, and nothing is sent anywhere to build this.</source>
-        <translation>只保存在这台电脑上。Portal 每次看到 %1 穿上一款皮肤，都会把它加进来，不会为此发送任何内容。</translation>
+        <source>This list stays on this PC. Portal adds a skin each time it sees %1 wearing one. The skins on your profile are a list of their own.</source>
+        <translation>这个列表只留在这台电脑上。Portal 每次看到 %1 穿着一款皮肤，就会把它加进来。你个人资料上的皮肤是另一个单独的列表。</translation>
     </message>
     <message>
         <source>Skins from before Portal kept this</source>
@@ -52134,8 +52933,8 @@ Are you sure?</source>
         <translation>从现在起，Portal 每次看到 %1 穿上一款皮肤，都会把它加到这里。之前的皮肤可以从这台电脑找回：Portal 的皮肤文件夹和其他启动器里可能有。</translation>
     </message>
     <message>
-        <source>Portal keeps the skins your Microsoft account wears, on this PC only.</source>
-        <translation>Portal 会保存你的 Microsoft 账户穿过的皮肤，只保存在这台电脑上。</translation>
+        <source>Portal keeps the skins your Microsoft account wears, in a list that stays on this PC.</source>
+        <translation>Portal 会把你的 Microsoft 账户穿过的皮肤记在一个列表里，这个列表只留在这台电脑上。</translation>
     </message>
     <message>
         <source>Sign in</source>
@@ -52702,6 +53501,10 @@ Are you sure?</source>
         <translation>%1 的世界已对你开放</translation>
     </message>
     <message>
+        <source>%1 is in</source>
+        <translation>%1 要一起玩</translation>
+    </message>
+    <message>
         <source>%1 started playing</source>
         <translation>%1 开始游戏了</translation>
     </message>
@@ -52716,6 +53519,14 @@ Are you sure?</source>
     <message>
         <source>You are invited to a pack</source>
         <translation>你被邀请加入一个整合包</translation>
+    </message>
+    <message>
+        <source>Your world is open to them.</source>
+        <translation>对方现在可以进入你的世界。</translation>
+    </message>
+    <message>
+        <source>They are invited as soon as you open your world to friends.</source>
+        <translation>你一对好友开放世界，对方就会收到邀请。</translation>
     </message>
     <message>
         <source>, on %1</source>
@@ -52742,8 +53553,16 @@ Are you sure?</source>
         <translation>打开</translation>
     </message>
     <message>
+        <source>See who is in</source>
+        <translation>看看谁要一起玩</translation>
+    </message>
+    <message>
         <source>Not now</source>
         <translation>以后再说</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>关闭</translation>
     </message>
     <message>
         <source>Dismiss</source>
@@ -56206,6 +57025,65 @@ Are you sure?</source>
     <message>
         <source>I trust this modpack and wish to proceed regardless</source>
         <translation>我信任这个整合包，无论如何都要继续</translation>
+    </message>
+</context>
+<context>
+    <name>UpForGame</name>
+    <message>
+        <source>%1 and %2</source>
+        <translation>%1 和 %2</translation>
+    </message>
+    <message>
+        <source>%1 and %2 others</source>
+        <translation>%1 和另外 %2 人</translation>
+    </message>
+    <message>
+        <source>%1 is in</source>
+        <translation>%1 要一起玩</translation>
+    </message>
+    <message>
+        <source>%1 are in</source>
+        <translation>%1 要一起玩</translation>
+    </message>
+    <message>
+        <source>You are up for %1</source>
+        <translation>你在找人玩 %1</translation>
+    </message>
+    <message>
+        <source>You are up for a game</source>
+        <translation>你在找人一起玩</translation>
+    </message>
+    <message>
+        <source>They are invited by themselves as soon as you open your world to friends.</source>
+        <translation>你一对好友开放世界，就会自动邀请对方。</translation>
+    </message>
+    <message>
+        <source>Your friends see it here until %1.</source>
+        <translation>在 %1 之前，好友都能在这里看到。</translation>
+    </message>
+    <message>
+        <source>Take it back</source>
+        <translation>撤回</translation>
+    </message>
+    <message>
+        <source>%1 is up for %2</source>
+        <translation>%1 在找人玩 %2</translation>
+    </message>
+    <message>
+        <source>%1 is up for a game</source>
+        <translation>%1 在找人一起玩</translation>
+    </message>
+    <message>
+        <source>They know you are in. Their invite shows up here.</source>
+        <translation>对方知道算你一个了。对方的邀请会显示在这里。</translation>
+    </message>
+    <message>
+        <source>Until %1</source>
+        <translation>到 %1 为止</translation>
+    </message>
+    <message>
+        <source>I&apos;m in</source>
+        <translation>算我一个</translation>
     </message>
 </context>
 <context>

@@ -447,10 +447,10 @@ Are you sure?</numerusform>
 <context>
     <name>FriendsPage</name>
     <message numerus="yes">
-        <source>Filter %Ln friends</source>
-        <translation>
-            <numerusform>Filter %Ln friend</numerusform>
-            <numerusform>Filter %Ln friends</numerusform>
+        <source>Find one of %Ln friends, or anybody</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
         </translation>
     </message>
 </context>
