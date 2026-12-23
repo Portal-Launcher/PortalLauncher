@@ -50,16 +50,19 @@ bool nothing(const QVariantMap&)
 // What the service says about a week: whose collections they are, which one is highlighted, and what comes after.
 QJsonObject weeks()
 {
-    return json(R"({
-        "kinds":{"mod":{"collections":[{"id":"old-way","title":"For older launchers","items":[{"site":"modrinth","id":"OLDWAY11"}]}]}},
-        "week":{"from":"2026-12-21","title":"Snow week","text":"Everything cold","star":"packs01","collections":[
-            {"id":"mods0001","kind":"mod","title":"Quiet mods","text":"Small ones","by":{"id":"acc-1","name":"Marlow"},"cover":"/covers/abc.webp",
-             "items":[{"site":"modrinth","id":"AAAAAAAA","kind":"mod","line":"Start here"},{"site":"curseforge","id":"77","kind":"shader"},{"site":"modrinth","id":"AAAAAAAA","kind":"mod"}]},
-            {"id":"packs01","kind":"modpack","title":"Packs","by":{"id":"acc-2","name":"Ann"},"items":[{"site":"modrinth","id":"BBBBBBBB","kind":"modpack"}]},
-            {"id":"shade01","kind":"shader","title":"Shaders","by":{"id":"acc-2","name":"Ann"},"items":[{"site":"modrinth","id":"CCCCCCCC","kind":"shader"}]},
-            {"id":"slow-days","kind":"mod","title":"Slow days","cover":"https://cdn.modrinth.com/data/a/images/b.png","items":[{"site":"modrinth","id":"DDDDDDDD","kind":"mod"}]}]},
-        "next":{"from":"2026-12-28","title":"","text":"","collections":[
-            {"id":"mods0002","kind":"mod","title":"Next ones","by":{"id":"acc-1","name":"Marlow"},"items":[{"site":"modrinth","id":"EEEEEEEE","kind":"mod"}]}]}})");
+    // Not as a raw string: in front of the class, one makes moc miss the Q_OBJECT below.
+    QByteArray said(
+        "{"
+        "'kinds':{'mod':{'collections':[{'id':'old-way','title':'For older launchers','items':[{'site':'modrinth','id':'OLDWAY11'}]}]}},"
+        "'week':{'from':'2026-12-21','title':'Snow week','text':'Everything cold','star':'packs01','collections':["
+        "{'id':'mods0001','kind':'mod','title':'Quiet mods','text':'Small ones','by':{'id':'acc-1','name':'Marlow'},'cover':'/covers/abc.webp',"
+        "'items':[{'site':'modrinth','id':'AAAAAAAA','kind':'mod','line':'Start here'},{'site':'curseforge','id':'77','kind':'shader'},{'site':'modrinth','id':'AAAAAAAA','kind':'mod'}]},"
+        "{'id':'packs01','kind':'modpack','title':'Packs','by':{'id':'acc-2','name':'Ann'},'items':[{'site':'modrinth','id':'BBBBBBBB','kind':'modpack'}]},"
+        "{'id':'shade01','kind':'shader','title':'Shaders','by':{'id':'acc-2','name':'Ann'},'items':[{'site':'modrinth','id':'CCCCCCCC','kind':'shader'}]},"
+        "{'id':'slow-days','kind':'mod','title':'Slow days','cover':'https://cdn.modrinth.com/data/a/images/b.png','items':[{'site':'modrinth','id':'DDDDDDDD','kind':'mod'}]}]},"
+        "'next':{'from':'2026-12-28','title':'','text':'','collections':["
+        "{'id':'mods0002','kind':'mod','title':'Next ones','by':{'id':'acc-1','name':'Marlow'},'items':[{'site':'modrinth','id':'EEEEEEEE','kind':'mod'}]}]}}");
+    return json(said.replace('\'', '"').constData());
 }
 
 }  // namespace
