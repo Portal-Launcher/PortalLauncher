@@ -85,7 +85,7 @@ Dialog {
         working = false
         mineNow = null
         leftOut = []
-        filter = ""
+        friendSearch.text = ""
         clash = []
         mineCounts = []
         backVersion = 0
@@ -1043,6 +1043,7 @@ Dialog {
             spacing: 10
 
             SearchField {
+                id: friendSearch
                 visible: dialog.owner && (dialog.filter.length > 0 || dialog.people.length > 8)
                 width: parent.width
                 placeholderText: qsTr("Find a friend")
