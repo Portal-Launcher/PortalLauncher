@@ -124,11 +124,17 @@ void Later::gameEnded(const QString& account, bool crashed)
         // A crash hurries the game before it along, and a game does not put off the crash before it. The round that is
         // out does not have this one in it any more.
         const auto before = static_cast<qint64>(m_account->box().note(account, kGameNote).toDouble());
-        if (before > 0 && !m_sending)
+        if (before > 0 && !(m_sending && before == m_gameOut))
             due = std::min(due, before);
         m_account->box().setNote(account, kGameNote, static_cast<double>(due));
     }
     nudge();
+}
+
+void Later::forgetGames(const QString& account)
+{
+    m_account->box().setNote(account, kGameNote, QJsonValue());
+    m_account->box().setNote(account, kGamesNote, QJsonValue());
 }
 
 void Later::reading(bool on)
@@ -172,19 +178,23 @@ qint64 Later::nextAt(const QString& account) const
 
 void Later::plan(qint64 at)
 {
+    const qint64 now = m_now();
+    // Due already, and about to go: what else happens in between does not put it off again.
+    const bool leaving = m_plannedAt >= 0 && m_plannedAt <= now && m_timer.isActive() && m_timer.remainingTime() <= m_spreadTo;
     m_plannedAt = at;
     if (at < 0) {
         m_timer.stop();
         return;
     }
-    const qint64 now = m_now();
+    if (leaving && at <= now)
+        return;
     // Every round waits a little longer than planned, a different little on every PC: a service that was updated sees
     // every launcher come back at once, and one that held them names all of them the same moment. Their rounds should
     // not come together.
     const qint64 spread = m_spreadTo > m_spreadFrom ? QRandomGenerator::global()->bounded(m_spreadFrom, m_spreadTo + 1) : m_spreadFrom;
-    const qint64 wait = std::max<qint64>(at - now, 0) + spread;
     // A timer counts in int milliseconds: a plan days ahead is made again when the day comes, or at the next nudge.
-    m_timer.start(static_cast<int>(std::min<qint64>(wait, 24LL * 60 * 60 * 1000)));
+    const qint64 wait = std::clamp<qint64>(at - now, 0, 24LL * 60 * 60 * 1000) + spread;
+    m_timer.start(static_cast<int>(wait));
 }
 
 void Later::nudge()
@@ -229,8 +239,8 @@ void Later::sendNow()
     body.insert(QStringLiteral("clock"), static_cast<double>(QDateTime::currentMSecsSinceEpoch()));
     m_sending = true;
     m_timer.stop();
-    const QJsonValue game = m_account->box().note(account, kGameNote);
-    m_account->call(this, "POST", QStringLiteral("/me/later"), body, [this, account, body, more, game](const Reply& reply) {
+    m_gameOut = static_cast<qint64>(m_account->box().note(account, kGameNote).toDouble());
+    m_account->call(this, "POST", QStringLiteral("/me/later"), body, [this, account, body, more](const Reply& reply) {
         m_sending = false;
         // Not reached, or the service could not take it now (too much at once included): everything stays, and goes
         // with a later round.
@@ -251,8 +261,8 @@ void Later::sendNow()
             return;
         }
         m_failedAt = 0;
-        // The games up to this round were in it. One that ended while it was out has its own time.
-        if (m_account->box().note(account, kGameNote) == game)
+        // The games up to this round were in it, or are in the rest of it. One that ended while it was out has its own time.
+        if (!(more && reply.ok) && static_cast<qint64>(m_account->box().note(account, kGameNote).toDouble()) == m_gameOut)
             m_account->box().setNote(account, kGameNote, QJsonValue());
         // Taken, or refused as a whole for good (a bad request): each section hears which, so the refused do not
         // come back with every round.
