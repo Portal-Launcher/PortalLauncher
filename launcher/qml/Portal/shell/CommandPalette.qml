@@ -23,6 +23,7 @@ T.Popup {
 
     property var results: []
     property real listHeight: 0
+    property bool pasted: false        // what is written came in one piece, and was not typed
 
     // The library, read once per opening: lower-cased text to match against and
     // the order of the last time each was played. Typing only filters it.
@@ -455,19 +456,23 @@ T.Popup {
         const out = []
         // A pasted link, file or code: what it is for comes first, before anything it happens to match.
         const offers = typed ? WayIn.offers(text) : []
-        for (const o of offers) {
-            out.push({ s: 1000, section: qsTr("Pasted"), title: o.title, hint: o.hint, icon: o.icon, image: "", keys: "", verb: verbRun, altVerb: "",
-                       run: () => WayIn.act(text, o.key), alt: null })
-        }
+        const offered = offers.map(o => ({ s: 1000, section: pasted ? qsTr("Pasted") : qsTr("Import"), title: o.title, hint: o.hint, icon: o.icon, image: "", keys: "", verb: verbRun, altVerb: "",
+                       run: () => WayIn.act(text, o.key), alt: null }))
+        // One word that could be a player's name: found when it is chosen, never while it is typed. "Basalt_Bee" is also
+        // what a share code looks like, so both are offered, and what comes first is how it got here: codes are pasted.
+        const player = typed && /^[A-Za-z0-9_]{3,16}$/.test(text.trim()) && !Friends.all.some(f => f.name.toLowerCase() === text.trim().toLowerCase())
+        const wayInLast = player && !pasted
+        if (!wayInLast)
+            offered.forEach(o => out.push(o))
         for (const g of groups) {
             for (const r of g.rows)
                 out.push(r)
         }
 
-        // One word that could be a player's name: found when it is chosen, never while it is typed. "Basalt_Bee" is also
-        // what a share code looks like, so both are offered.
-        if (typed && /^[A-Za-z0-9_]{3,16}$/.test(text.trim()) && !Friends.all.some(f => f.name.toLowerCase() === text.trim().toLowerCase()))
+        if (player)
             out.push({ s: 0, section: qsTr("Players"), title: qsTr("Find the player %1").arg(text.trim()), hint: qsTr("In all of Minecraft"), icon: "user-round", image: "", keys: "", verb: verbSearch, altVerb: "", run: () => People.lookUp(text.trim()), alt: null })
+        if (wayInLast)
+            offered.forEach(o => out.push(o))
 
         // Always last, whatever else matched: the same words, looked for among what can be installed.
         if (typed && available("discover") && offers.length === 0) {
@@ -596,7 +601,7 @@ T.Popup {
     y: top
     width: Math.min(620, parent.width - 48)
     // Never taller than the room under it, however many results there are.
-    implicitHeight: Math.max(160, Math.min(63 + listHeight + 41, parent.height - top - 24))
+    implicitHeight: Math.max(160, Math.min(63 + listHeight + 8, parent.height - top - 24))
     modal: !warming
     focus: !warming
     padding: 0
@@ -675,6 +680,14 @@ T.Popup {
             font.pixelSize: 16
             clip: true
             onTextEdited: commander.refresh()
+            property int before: 0
+            onTextChanged: {
+                if (length > before + 2)
+                    commander.pasted = true
+                else if (length <= 2)
+                    commander.pasted = false
+                before = length
+            }
 
             Accessible.role: Accessible.EditableText
             Accessible.name: qsTr("Search or run a command")

@@ -10,6 +10,7 @@ Column {
     id: facts
 
     property var profile: ({})
+    property real friendsSince: 0      // the two of you
     property bool own: false           // the counts of followers open the lists
 
     signal listRequested(bool followers)
@@ -105,6 +106,8 @@ Column {
                     out.push({ key: "minecraft", icon: "calendar", text: since.minecraft })
                 if (since.portal.length > 0)
                     out.push({ key: "joined", icon: since.minecraft.length > 0 ? "" : "calendar", text: since.portal })
+                if (facts.friendsSince > 0)
+                    out.push({ key: "since", icon: "users", text: qsTr("Friends since %1").arg(PeopleWords.month(facts.friendsSince)) })
                 const likes = PeopleLinks.likesLine(p.likes)
                 if (likes.length > 0)
                     out.push({ key: "likes", icon: "pickaxe", text: likes })

@@ -36,6 +36,8 @@ Dialog {
     }
 
     width: Math.min(460, roomWide - 48)
+    // Its upper edge stays where it is when it has something to say.
+    y: Math.round(roomHigh * 0.3)
     title: qsTr("Find a player")
     subtitle: qsTr("By their Minecraft name, whether they use Portal or not.")
 
