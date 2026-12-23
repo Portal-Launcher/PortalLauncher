@@ -177,15 +177,32 @@ Item {
             spacing: 8
 
             Button {
+                objectName: "reviewLike"
                 visible: !card.own && (card.review.words || "") !== ""
                 size: "sm"
                 variant: card.review.marked ? "secondary" : "ghost"
                 iconName: "thumbs-up"
-                text: card.review.helpful > 0 ? qsTr("Helpful, %1").arg(card.review.helpful) : qsTr("Helpful")
-                tip: card.review.marked ? qsTr("You found this helpful. Press to take it back") : ""
+                text: card.review.helpful > 0 ? card.review.helpful.toLocaleString(Qt.locale(), "f", 0) : ""
+                tip: card.review.marked ? qsTr("You like this review. Press to take it back") : qsTr("Like this review")
+                Accessible.name: qsTr("Like this review")
+                Accessible.description: Format.count(card.review.helpful || 0, qsTr("1 like"), qsTr("%1 likes"))
                 Accessible.checkable: true
                 Accessible.checked: card.review.marked === true
-                onClicked: Reviews.helpful(card.review, card.review.marked !== true)
+                onClicked: Reviews.vote(card.review, card.review.marked === true ? 0 : 1)
+            }
+            Button {
+                objectName: "reviewDislike"
+                visible: !card.own && (card.review.words || "") !== ""
+                size: "sm"
+                variant: card.review.disliked ? "secondary" : "ghost"
+                iconName: "thumbs-down"
+                text: card.review.nays > 0 ? card.review.nays.toLocaleString(Qt.locale(), "f", 0) : ""
+                tip: card.review.disliked ? qsTr("You dislike this review. Press to take it back") : qsTr("Dislike this review")
+                Accessible.name: qsTr("Dislike this review")
+                Accessible.description: Format.count(card.review.nays || 0, qsTr("1 dislike"), qsTr("%1 dislikes"))
+                Accessible.checkable: true
+                Accessible.checked: card.review.disliked === true
+                onClicked: Reviews.vote(card.review, card.review.disliked === true ? 0 : -1)
             }
             Button {
                 visible: card.maker && card.review.by !== undefined && !card.own

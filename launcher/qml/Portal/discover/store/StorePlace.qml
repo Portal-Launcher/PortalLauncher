@@ -2,6 +2,7 @@ import QtQuick
 import Portal
 import Portal.Backend
 import ".."
+import "../../people"
 import "../../Format.js" as Format
 import "../DiscoverUtil.js" as Util
 import "StoreCovers.js" as Covers
@@ -29,6 +30,13 @@ FocusScope {
     }
     readonly property var collection: kind === "collection" ? collections.find(one => one.id === place.id) || null : null
     readonly property bool ofCollection: collection !== null
+    // The week it stands in: a special one has a name and a line of its own.
+    readonly property var week: {
+        const section = Storefront.revision >= 0 ? Storefront.page(type).sections.find(s => s.form === "collections") : undefined
+        return section && section.weekly === true ? section : null
+    }
+    // What of it can go into an instance. A modpack makes its own.
+    readonly property var addable: ofCollection ? hits.filter(h => h.type !== "modpack") : []
     readonly property bool coverLost: ofCollection && collection.cover ? Storefront.looks >= 0 && Storefront.look(collection.cover).w < 0 : false
     readonly property var whole: kind === "section" && Storefront.revision >= 0 ? Storefront.whole(type, place.key) : ({})
     readonly property var followed: kind === "creators" ? Creators.list : []
@@ -54,8 +62,8 @@ FocusScope {
     readonly property var hits: items.map(e => e.hit)
     // Each of these is a page of its own, not of projects.
     readonly property var panels: kind === "collections" ? collections : []
-    readonly property string title: kind === "collections" ? qsTr("Collections") : ofCreator ? maker.name || "" : kind === "collection" ? (collection ? collection.title : "") : kind === "section" ? whole.title || "" : qsTr("Creators you follow")
-    readonly property string about: kind === "collections" ? qsTr("Small sets that belong together, each put together by hand.") : ofCreator ? maker.about || "" : kind === "collection" ? (collection ? collection.text : "") : kind === "section" ? whole.text || ""
+    readonly property string title: kind === "collections" ? (week ? week.title : qsTr("Collections")) : ofCreator ? maker.name || "" : kind === "collection" ? (collection ? collection.title : "") : kind === "section" ? whole.title || "" : qsTr("Creators you follow")
+    readonly property string about: kind === "collections" ? (week ? week.reason : qsTr("Small sets that belong together, each put together by hand.")) : ofCreator ? maker.about || "" : kind === "collection" ? (collection ? collection.text : "") : kind === "section" ? whole.text || ""
         : qsTr("New releases show up on Discover's front page and in your notifications. Only you can see who is here.")
     readonly property string state_: {
         if (ofCreator)
@@ -234,11 +242,9 @@ FocusScope {
                                 maximumLineCount: 4
                                 lineHeight: 1.3
                             }
-                            Label {
-                                visible: view.kind === "collection" && text !== ""
-                                text: view.collection && view.collection.by ? qsTr("Picked by %1").arg(view.collection.by) : ""
-                                role: "small"
-                                color: Theme.onArtMuted
+                            StoreMaker {
+                                collection: view.collection
+                                role: "body"
                             }
                             Item {
                                 visible: view.ofCollection
@@ -250,15 +256,14 @@ FocusScope {
                                 width: parent.width
                                 spacing: 10
 
-                                // A modpack makes its own instance, so there is nothing to add it to.
                                 Button {
                                     id: addAll
                                     objectName: "collectionAdd"
-                                    visible: view.type !== "modpack"
+                                    visible: view.addable.length > 0
                                     variant: "primary"
                                     iconName: "plus"
                                     text: qsTr("Add to an instance")
-                                    onClicked: view.host.withPopup("favoritesAdd", "FavoritesAddDialog.qml", d => d.openWith(view.hits, view.title, view.host.contextId))
+                                    onClicked: view.host.withPopup("favoritesAdd", "FavoritesAddDialog.qml", d => d.openWith(view.addable, view.title, view.host.contextId))
                                     Keys.onDownPressed: view.focusFirst()
                                     Keys.onRightPressed: (starAll.enabled ? starAll : back).forceActiveFocus(Qt.TabFocusReason)
                                 }
@@ -278,6 +283,16 @@ FocusScope {
                                     Keys.onDownPressed: view.focusFirst()
                                     Keys.onRightPressed: back.forceActiveFocus(Qt.TabFocusReason)
                                     Keys.onLeftPressed: if (addAll.visible) addAll.forceActiveFocus(Qt.TabFocusReason)
+                                }
+                                // Somebody wrote its words and chose its cover.
+                                IconButton {
+                                    id: more
+                                    objectName: "collectionMore"
+                                    visible: view.ofCollection && (view.collection.byId || "") !== "" && view.collection.byId !== People.myId && People.available
+                                    extent: Theme.controlHeight
+                                    iconName: "ellipsis"
+                                    tip: qsTr("More")
+                                    onClicked: menu.popup(more, 0, more.height + 4)
                                 }
                             }
                         }
@@ -400,6 +415,36 @@ FocusScope {
                     radius: Theme.radiusLg
                 }
             }
+        }
+    }
+
+    LazyMenu {
+        id: menu
+        prebuild: false
+        menu: Menu {
+            MenuItem {
+                text: qsTr("Report this collection...")
+                iconName: "flag"
+                onTriggered: reportAsk.build().ask()
+            }
+        }
+    }
+    LazyDialog {
+        id: reportAsk
+        dialog: ReportDialog {
+            title: qsTr("Report this collection?")
+            subtitle: qsTr("Portal's team looks at its name, its words and its cover. Whoever made it is not told who reported it.")
+            whys: ["rude", "sexual", "spam", "pretending", "other"]
+            onReported: why => Storefront.reportCollection(view.collection.id, why)
+        }
+    }
+    Connections {
+        target: Storefront
+        function onCollectionReported(message) {
+            if (message === "")
+                App.toast("success", qsTr("Thank you. It will be looked at"), "")
+            else
+                App.toast("error", qsTr("That did not work"), message)
         }
     }
 

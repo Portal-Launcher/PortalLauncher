@@ -322,6 +322,7 @@ void StorefrontBackend::show(const QString& type, const Page& page)
     }
     for (const QVariant& section : now)
         sections.insert(at++, section);
+    sections = Discovery::Front::without(sections, m_hidden);
     rememberAll(sections);
     m_pages.insert(type, page);
     // Gone back to and still the same: what stands there is not built a second time.
@@ -333,6 +334,7 @@ void StorefrontBackend::show(const QString& type, const Page& page)
 
 void StorefrontBackend::hide(const QSet<QString>& people)
 {
+    m_hidden = people;
     bool moved = false;
     for (auto it = m_shown.begin(); it != m_shown.end(); ++it) {
         const QVariantList left = Discovery::Front::without(it.value(), people);
@@ -1104,9 +1106,15 @@ void StorefrontBackend::finish(const RunPtr& run)
     maker.most = 3;
 
     // What is only known by its ID: the owner's picks and what is in the collections.
-    const Discovery::Front::Picks picks = Discovery::Front::picksFor(type, m_document, QDate::currentDate());
+    const Discovery::Front::Picks picks = Discovery::Front::picksFor(type, m_document, QDate::currentDate(), PortalAccount::Service::address());
+    if (picks.weekly) {
+        // A special week has a name of its own, and says what it is about.
+        collections.title = picks.weekTitle.isEmpty() ? collections.title : picks.weekTitle;
+        collections.reason = !picks.weekText.isEmpty() ? picks.weekText : picks.weekTitle.isEmpty() ? tr("New ones every Monday") : QString();
+        collections.extra.insert(QStringLiteral("weekly"), true);
+    }
     const auto missed = std::make_shared<bool>(false);
-    resolve(this, picks.keys(), type, [this, run, now, owned, type, picks, before, held, missed, rising, because, fresh, quiet, followed, downloads, kinds, collections, maker](const QHash<QString, QVariantMap>& known) mutable {
+    resolve(this, picks.keys(type), [this, run, now, owned, type, picks, before, held, missed, rising, because, fresh, quiet, followed, downloads, kinds, collections, maker](const QHash<QString, QVariantMap>& known) mutable {
         QVariantList chosen;
         for (const Discovery::Front::Pick& pick : picks.lead) {
             if (known.contains(pick.key))
@@ -1114,13 +1122,23 @@ void StorefrontBackend::finish(const RunPtr& run)
         }
         for (const Discovery::Front::Collection& one : picks.collections) {
             QVariantList items;
+            QSet<QString> of;
             for (const Discovery::Front::Pick& pick : one.items) {
-                if (known.contains(pick.key))
-                    items.append(entry(known.value(pick.key), pick.line));
+                if (!known.contains(pick.key))
+                    continue;
+                items.append(entry(known.value(pick.key), pick.line));
+                of.insert(known.value(pick.key).value(QStringLiteral("type")).toString());
             }
             // Fewer than three left is not a collection any more.
-            if (items.size() >= 3)
-                collections.entries.append(QVariantMap{ { "id", one.id }, { "title", one.title }, { "text", one.text }, { "by", one.by }, { "cover", one.cover }, { "type", type }, { "count", items.size() }, { "items", items } });
+            if (items.size() < 3)
+                continue;
+            QVariantMap made{ { "id", one.id }, { "title", one.title }, { "text", one.text }, { "by", one.by }, { "byId", one.byId }, { "cover", one.cover }, { "count", items.size() }, { "items", items } };
+            // What all of it is, or nothing when it is more than one kind of thing.
+            made.insert(QStringLiteral("type"), of.size() == 1 ? *of.cbegin() : QString());
+            // It goes when its maker is somebody the player has blocked.
+            if (!one.byId.isEmpty())
+                made.insert(QStringLiteral("people"), QVariantList{ QVariantMap{ { "id", one.byId }, { "name", one.by } } });
+            collections.entries.append(made);
         }
         for (const QString& key : picks.makerKeys) {
             if (known.contains(key))
@@ -1303,6 +1321,28 @@ void StorefrontBackend::publish(const RunPtr& run, const Page& settled)
     }
     m_revision++;
     emit changed();
+}
+
+void StorefrontBackend::resolve(QObject* context, const QHash<QString, QStringList>& keys, const std::function<void(const QHash<QString, QVariantMap>&)>& done, const std::shared_ptr<bool>& missed)
+{
+    auto found = std::make_shared<QHash<QString, QVariantMap>>();
+    auto left = std::make_shared<qsizetype>(keys.size());
+    if (keys.isEmpty())
+        return done(*found);
+    for (auto it = keys.cbegin(); it != keys.cend(); ++it) {
+        resolve(context, it.value(), it.key(), [found, left, done](const QHash<QString, QVariantMap>& some) {
+            found->insert(some);
+            if (--(*left) == 0)
+                done(*found);
+        }, missed);
+    }
+}
+
+void StorefrontBackend::reportCollection(const QString& id, const QString& why)
+{
+    PortalAccount::Service::get()->call(this, "POST", QStringLiteral("/collections/%1/report").arg(QString::fromLatin1(QUrl::toPercentEncoding(id))), { { "why", why } }, [this](const PortalAccount::Reply& reply) {
+        emit collectionReported(reply.ok ? QString() : reply.message.isEmpty() ? tr("Try again in a while.") : reply.message);
+    });
 }
 
 void StorefrontBackend::resolve(QObject* context, const QStringList& keys, const QString& type, const std::function<void(const QHash<QString, QVariantMap>&)>& done, const std::shared_ptr<bool>& missed)
