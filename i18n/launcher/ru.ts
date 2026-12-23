@@ -45663,7 +45663,7 @@ Are you sure?</source>
         <translation>Цвет акцента</translation>
     </message>
     <message>
-        <source>The color of buttons, selection and focus. Buttons can be a little deeper.</source>
+        <source>The color of buttons, selection and focus. Buttons can be a little darker.</source>
         <translation>Цвет кнопок, выделения и фокуса. Кнопки могут быть немного темнее.</translation>
     </message>
     <message>

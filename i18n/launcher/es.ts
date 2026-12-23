@@ -45351,7 +45351,7 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
         <translation>Color de énfasis</translation>
     </message>
     <message>
-        <source>The color of buttons, selection and focus. Buttons can be a little deeper.</source>
+        <source>The color of buttons, selection and focus. Buttons can be a little darker.</source>
         <translation>El color de los botones, la selección y el foco. Los botones pueden ser un poco más oscuros.</translation>
     </message>
     <message>

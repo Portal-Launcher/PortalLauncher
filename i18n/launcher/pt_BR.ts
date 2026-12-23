@@ -45351,7 +45351,7 @@ Tem certeza?</numerusform>
         <translation>Cor de destaque</translation>
     </message>
     <message>
-        <source>The color of buttons, selection and focus. Buttons can be a little deeper.</source>
+        <source>The color of buttons, selection and focus. Buttons can be a little darker.</source>
         <translation>A cor dos botões, da seleção e do foco. Os botões podem ficar um pouco mais escuros.</translation>
     </message>
     <message>

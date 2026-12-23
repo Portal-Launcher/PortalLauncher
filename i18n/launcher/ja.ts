@@ -45039,7 +45039,7 @@ Are you sure?</source>
         <translation>アクセントカラー</translation>
     </message>
     <message>
-        <source>The color of buttons, selection and focus. Buttons can be a little deeper.</source>
+        <source>The color of buttons, selection and focus. Buttons can be a little darker.</source>
         <translation>ボタン、選択、フォーカスの色です。ボタンは少し濃くなることがあります。</translation>
     </message>
     <message>
