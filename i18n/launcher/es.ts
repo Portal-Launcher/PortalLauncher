@@ -46104,7 +46104,7 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
         <translation>Versiones anticipadas</translation>
     </message>
     <message>
-        <source>beta updates; get new versions early; preview builds; test portal</source>
+        <source>update channel; beta updates; get new versions early; preview builds; test portal</source>
         <translation>actualizaciones beta; recibir versiones nuevas antes; versiones preliminares; probar portal; canal de actualización</translation>
     </message>
     <message>

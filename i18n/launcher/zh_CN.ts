@@ -45791,7 +45791,7 @@ Are you sure?</source>
         <translation>抢先版本</translation>
     </message>
     <message>
-        <source>beta updates; get new versions early; preview builds; test portal</source>
+        <source>update channel; beta updates; get new versions early; preview builds; test portal</source>
         <translation>测试版更新; 提前获取新版本; 预览版; 测试 portal; 更新通道</translation>
     </message>
     <message>

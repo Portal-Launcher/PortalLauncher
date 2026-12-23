@@ -46104,7 +46104,7 @@ Tem certeza?</numerusform>
         <translation>Versões antecipadas</translation>
     </message>
     <message>
-        <source>beta updates; get new versions early; preview builds; test portal</source>
+        <source>update channel; beta updates; get new versions early; preview builds; test portal</source>
         <translation>atualizações beta; receber versões novas antes; versões de prévia; testar o portal; canal de atualização</translation>
     </message>
     <message>

@@ -46104,7 +46104,7 @@ Cette opération est irréversible&#xa0;: les serveurs disparaîtront définitiv
         <translation>Versions en avance</translation>
     </message>
     <message>
-        <source>beta updates; get new versions early; preview builds; test portal</source>
+        <source>update channel; beta updates; get new versions early; preview builds; test portal</source>
         <translation>mises à jour bêta; recevoir les nouvelles versions plus tôt; préversions; tester portal; canal de mise à jour</translation>
     </message>
     <message>

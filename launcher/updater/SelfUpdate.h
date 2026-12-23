@@ -256,6 +256,8 @@ class Flow : public QObject {
     QString track() const;
     // Whether a staged or found release is the one Portal wants: newer, or the pinned one it goes back to.
     bool wanted(const Release& release) const;
+    // Whether it comes after the version that runs, pinned or not: a pinned Portal still says what is out.
+    bool ahead(const Release& release) const;
 
     UpdateSettings* m_settings;
     Port* m_port;

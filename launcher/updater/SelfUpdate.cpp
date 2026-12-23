@@ -196,6 +196,11 @@ bool Flow::wanted(const Release& release) const
 {
     if (!m_settings->pinned().isEmpty())
         return goingBack() && bare(release.version) == bare(m_settings->pinned());
+    return ahead(release);
+}
+
+bool Flow::ahead(const Release& release) const
+{
     if (!besideEachOther(release.version, m_places.running))
         return newer(release.version, m_places.running);
     // Over to another test: the one that runs is no longer followed, or the other came out after it.
@@ -437,7 +442,7 @@ void Flow::begin()
     }
     // Checked a moment ago, here or by the installer: what was found then still holds. The
     // installer checks as it installs, so after it there is nothing newer than what runs.
-    if (m_cacheCheckedAt >= last - 60 && m_release.valid() && wanted(m_release)) {
+    if (m_cacheCheckedAt >= last - 60 && m_release.valid() && ahead(m_release)) {
         decide();
     } else {
         m_release = {};
@@ -529,7 +534,7 @@ void Flow::found(const QList<Release>& releases, const QString& error)
         // one that GitHub calls early without a test's name goes with every early version
         if (!taken(r.version) || (r.prerelease && !early()))
             continue;
-        if (wanted(r) && (!best.valid() || later(r, best)))
+        if (ahead(r) && (!best.valid() || later(r, best)))
             best = r;
     }
     // A newer release than the one staged replaces it only once that one went in.
@@ -1110,7 +1115,7 @@ void Flow::readCache()
     release.archiveUrl = cache.value(QStringLiteral("archive_url")).toString();
     release.archiveSha256 = cache.value(QStringLiteral("archive_sha256")).toString();
     release.archiveSize = cache.value(QStringLiteral("archive_size")).toLongLong();
-    if (release.valid() && taken(release.version) && wanted(release))
+    if (release.valid() && taken(release.version) && ahead(release))
         m_release = release;
 }
 

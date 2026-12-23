@@ -45792,7 +45792,7 @@ Are you sure?</source>
         <translation>미리 보기 버전</translation>
     </message>
     <message>
-        <source>beta updates; get new versions early; preview builds; test portal</source>
+        <source>update channel; beta updates; get new versions early; preview builds; test portal</source>
         <translation>베타 업데이트; 새 버전 먼저 받기; 프리뷰 빌드; portal 테스트; 업데이트 채널</translation>
     </message>
     <message>
