@@ -717,19 +717,17 @@ void InstanceWorlds::importFrom(const QVariantList& files)
         // Worlds that could not be unpacked, with why.
         QList<QPair<QString, QString>> failed;
         for (const QString& path : paths) {
-            World world{ QFileInfo(path) };
-            // The name and where the world sits inside a zip are only known once it has been read.
-            world.loadMetadata();
-            if (!world.isValid()) {
+            QList<World> worlds = World::worldsIn(QFileInfo(path));
+            if (worlds.isEmpty())
                 refused.append(QFileInfo(path).fileName());
-                continue;
+            for (World& world : worlds) {
+                const QString name = world.name().isEmpty() ? QFileInfo(path).completeBaseName() : world.name();
+                QString why;
+                if (world.install(saves, {}, &why))
+                    done.append(name);
+                else
+                    failed.append({ name, why });
             }
-            const QString name = world.name().isEmpty() ? QFileInfo(path).completeBaseName() : world.name();
-            QString why;
-            if (world.install(saves, {}, &why))
-                done.append(name);
-            else
-                failed.append({ name, why });
         }
         QMetaObject::invokeMethod(
             qApp,

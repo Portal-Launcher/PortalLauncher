@@ -39,38 +39,63 @@ void InstallWorldTask::executeTask()
     auto args = m_args;
 
     QThreadPool::globalInstance()->start([self, args]() mutable {
-        World world(args.sourceFile);
-        world.loadMetadata();
+        const QList<World> worlds = World::worldsIn(args.sourceFile);
 
-        invokeOnMainThread([self, args, world]() {
+        invokeOnMainThread([self, worlds]() {
             if (!self) {
                 return;
             }
 
-            auto finalPath = FS::PathCombine(args.targetDir, FS::DirNameFromString(world.name(), { args.targetDir }));
-            if (!world.isValid() || !FS::ensureFolderPathExists(finalPath)) {
+            if (worlds.isEmpty()) {
                 self->emitFailed(tr("Failed to import world."));
                 return;
             }
-
-            self->m_extractTask =
-                makeShared<MMCZip::ExtractZipTask>(args.sourceFile.absoluteFilePath(), QDir(finalPath), world.containerOffsetPath(),
-                                                   ArchiveRules::Source::Stranger);
-            connect(self->m_extractTask.get(), &Task::progress, self, &InstallWorldTask::setProgress);
-            connect(self->m_extractTask.get(), &Task::failed, self, [self, finalPath](const QString& reason) {
-                // only the empty folder that kept the name
-                QDir().rmdir(finalPath);
-                self->emitFailed(reason);
-            });
-            connect(self->m_extractTask.get(), &Task::succeeded, self, [self, worlds = args.worlds]() {
-                if (worlds) {
-                    worlds->update();
-                }
-                self->emitSucceeded();
-            });
-            self->m_extractTask->start();
+            self->m_left = worlds;
+            self->m_several = worlds.size() > 1;
+            self->installNext();
         });
     });
+}
+
+void InstallWorldTask::installNext()
+{
+    if (m_left.isEmpty()) {
+        if (m_args.worlds) {
+            m_args.worlds->update();
+        }
+        if (m_problems.isEmpty()) {
+            emitSucceeded();
+        } else {
+            emitFailed(m_problems.join('\n'));
+        }
+        return;
+    }
+
+    const World world = m_left.takeFirst();
+    const auto failed = [this, name = world.name()](const QString& reason) {
+        m_problems.append(m_several ? QString("%1: %2").arg(name, reason) : reason);
+        installNext();
+    };
+    const auto finalPath = FS::PathCombine(m_args.targetDir, FS::DirNameFromString(world.name(), { m_args.targetDir }));
+    if (!FS::ensureFolderPathExists(finalPath)) {
+        failed(tr("Failed to import world."));
+        return;
+    }
+
+    m_extractTask = makeShared<MMCZip::ExtractZipTask>(m_args.sourceFile.absoluteFilePath(), QDir(finalPath), world.containerOffsetPath(),
+                                                       ArchiveRules::Source::Stranger);
+    connect(m_extractTask.get(), &Task::progress, this, &InstallWorldTask::setProgress);
+    // Queued, because the next one takes the place of the task that is telling this.
+    connect(
+        m_extractTask.get(), &Task::failed, this,
+        [finalPath, failed](const QString& reason) {
+            // only the empty folder that kept the name
+            QDir().rmdir(finalPath);
+            failed(reason);
+        },
+        Qt::QueuedConnection);
+    connect(m_extractTask.get(), &Task::succeeded, this, &InstallWorldTask::installNext, Qt::QueuedConnection);
+    m_extractTask->start();
 }
 
 CopyWorldTask::CopyWorldTask(Args args) : m_args(std::move(args)) {}

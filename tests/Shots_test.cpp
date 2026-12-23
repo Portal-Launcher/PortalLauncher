@@ -17,6 +17,7 @@
 #include <tag_string.h>
 
 #include "GZip.h"
+#include "archive/ArchiveWriter.h"
 #include "minecraft/NbtText.h"
 #include "minecraft/World.h"
 #include "minecraft/WorldBackup.h"
@@ -484,6 +485,38 @@ class ShotsTest : public QObject {
         dropped.loadMetadata();
         QVERIFY(dropped.install(other));
         QCOMPARE(there(), (QStringList{ "Home", "New World" }));
+    }
+
+    // ".ZIP" is what Windows and older programs call it.
+    void everyWorldInAZipIsFound()
+    {
+        QTemporaryDir dir;
+        QVERIFY(makeWorld(dir.filePath("one"), "First"));
+        QVERIFY(makeWorld(dir.filePath("two"), "Second"));
+        QVERIFY(makeWorld(dir.filePath("old"), "Backup a mod keeps"));
+        const QString file = dir.filePath("Both.ZIP");
+        {
+            MMCZip::ArchiveWriter zip(file);
+            QVERIFY(zip.open().has_value());
+            QVERIFY(zip.addFile("saves/a/backups/old/level.dat", bytesOf(dir.filePath("old/level.dat"))).has_value());
+            QVERIFY(zip.addFile("saves/a/level.dat", bytesOf(dir.filePath("one/level.dat"))).has_value());
+            QVERIFY(zip.addFile("saves/a/region/r.0.0.mca", QByteArray("land of the first")).has_value());
+            QVERIFY(zip.addFile("saves/b/level.dat", bytesOf(dir.filePath("two/level.dat"))).has_value());
+            QVERIFY(zip.addFile("saves/b/region/r.0.0.mca", QByteArray("land of the second")).has_value());
+            QVERIFY(zip.close().has_value());
+        }
+        QList<World> worlds = World::worldsIn(QFileInfo(file));
+        QCOMPARE(worlds.size(), 2);
+        const QString saves = dir.filePath("saves");
+        for (World& world : worlds)
+            QVERIFY(world.install(saves));
+        QCOMPARE(bytesOf(saves + "/First/region/r.0.0.mca"), QByteArray("land of the first"));
+        QCOMPARE(bytesOf(saves + "/Second/region/r.0.0.mca"), QByteArray("land of the second"));
+        QCOMPARE(QDir(saves).entryList(QDir::Dirs | QDir::NoDotAndDotDot).size(), 2);
+
+        QVERIFY(put(dir.filePath("none.zip"), "not a zip"));
+        QVERIFY(World::worldsIn(QFileInfo(dir.filePath("none.zip"))).isEmpty());
+        QCOMPARE(World::worldsIn(QFileInfo(dir.filePath("two"))).size(), 1);
     }
 
     void aWorldGoesWholeOrStaysWhole()
