@@ -866,13 +866,21 @@ Item {
             width: createButton.x - x - 14
             placeholderText: qsTr("Filter instances")
             // With nothing to move to the arrow stays here, so Esc still clears the text.
-            Keys.onDownPressed: event => {
-                if (lib.matchCount === 0) {
-                    event.accepted = true
+            function intoList() {
+                if (lib.matchCount === 0)
                     return
-                }
                 list.forceActiveFocus()
                 page.moveSelection(0)
+            }
+            Keys.onDownPressed: intoList()
+            // Taken here: the page would start the card it is on, which need not be the one looked for.
+            Keys.onReturnPressed: event => {
+                if (!event.isAutoRepeat)
+                    intoList()
+            }
+            Keys.onEnterPressed: event => {
+                if (!event.isAutoRepeat)
+                    intoList()
             }
         }
 
