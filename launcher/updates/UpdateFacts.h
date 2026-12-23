@@ -68,7 +68,8 @@ struct Build {
     bool valid() const { return !key.isEmpty() && !id.isEmpty(); }
     bool listed() const { return status == QLatin1String("listed"); }
     bool browserOnly() const { return url.isEmpty(); }
-    QStringList requiredKeys() const;
+    // As `loader` needs them, see needOn; as the build says without one.
+    QStringList requiredKeys(const QString& loader = {}) const;
 };
 
 Build modrinthBuild(const QJsonObject& version);
@@ -79,6 +80,15 @@ QString flameVersionNumber(const QString& displayName, const QStringList& gameVe
 // The loaders whose builds an instance on `loader` runs, its own first: Fabric's too on Quilt, and Forge's too on NeoForge
 // for Minecraft 1.20.1, which was still Forge under another name then. Empty for an instance with none.
 QStringList loadersThatRun(const QString& loader, const QString& mcVersion);
+
+// What a build that needs the project `key` needs on this loader: on Quilt a few Fabric libraries have a twin that takes
+// their place, and the same the other way round on Fabric.
+QString needOn(const QString& key, const QString& loader);
+
+// The build of a needed library to take out of what its site has for the instance's game: the one asked for by id, else
+// the newest release, else the newest of the channels a person accepts, else the newest there is, since the mod does not
+// start without it. Not valid when none is for one of these loaders.
+Build buildForNeed(const QList<Build>& builds, const QString& versionId, const QStringList& loaders, const QStringList& channels);
 
 // Where a person gets a build's file by hand. `type` is what kind of content it is, or empty with `folder` the folder it
 // lies in, for a run written down before the kind was. Without a `slug` it is the project's own page.

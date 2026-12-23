@@ -13,6 +13,7 @@
 
 #include "SafeNames.h"
 #include "discover/DiscoverQuery.h"
+#include "modplatform/ModIndex.h"
 
 namespace Updates {
 
@@ -136,14 +137,47 @@ QString flameVersionNumber(const QString& displayName, const QStringList& gameVe
     return displayName;
 }
 
-QStringList Build::requiredKeys() const
+QStringList Build::requiredKeys(const QString& loader) const
 {
     QStringList out;
     for (const Need& need : needs) {
-        if (need.kind == QLatin1String("required") && !need.key.isEmpty() && !out.contains(need.key))
-            out.append(need.key);
+        const QString key = needOn(need.key, loader);
+        if (need.kind == QLatin1String("required") && !key.isEmpty() && !out.contains(key))
+            out.append(key);
     }
     return out;
+}
+
+QString needOn(const QString& key, const QString& loader)
+{
+    const bool quilt = loader == QLatin1String("quilt");
+    if (key.isEmpty() || (!quilt && loader != QLatin1String("fabric")))
+        return key;
+    const QString site = Discovery::sourceOfKey(key);
+    const auto provider = site == QLatin1String("curseforge") ? ModPlatform::ResourceProvider::FLAME : ModPlatform::ResourceProvider::MODRINTH;
+    const QString raw = Discovery::rawIdOfKey(key);
+    for (const ModPlatform::OverrideDep& over : ModPlatform::getOverrideDeps()) {
+        if (over.provider == provider && raw == (quilt ? over.fabric : over.quilt))
+            return Discovery::projectKey(site, quilt ? over.quilt : over.fabric);
+    }
+    return key;
+}
+
+Build buildForNeed(const QList<Build>& builds, const QString& versionId, const QStringList& loaders, const QStringList& channels)
+{
+    const auto rank = [&channels](const Build& build) { return build.channel == QLatin1String("release") ? 2 : accepts(channels, build.channel) ? 1 : 0; };
+    Build best;
+    for (const Build& build : builds) {
+        if (!build.valid() || !build.listed() || build.fileName.isEmpty())
+            continue;
+        if (!build.loaders.isEmpty() && std::none_of(loaders.cbegin(), loaders.cend(), [&build](const QString& loader) { return build.loaders.contains(loader); }))
+            continue;
+        if (!versionId.isEmpty() && build.id == versionId)
+            return build;
+        if (!best.valid() || rank(build) > rank(best) || (rank(build) == rank(best) && build.published > best.published))
+            best = build;
+    }
+    return best;
 }
 
 Build modrinthBuild(const QJsonObject& version)
@@ -827,7 +861,7 @@ Plan plan(const PlanInput& input)
             if (have.key == except || have.key == wanted)
                 continue;
             for (const Build::Need& need : needsAfter(have.key)) {
-                if (need.key == wanted && need.kind == QLatin1String("required"))
+                if (need.kind == QLatin1String("required") && needOn(need.key, input.target.loader) == wanted)
                     return true;
             }
         }
@@ -850,12 +884,12 @@ Plan plan(const PlanInput& input)
         row.changelogHtml = offer.to.changelogHtml;
         row.browserOnly = offer.to.browserOnly();
 
-        const QStringList newNeeds = offer.to.requiredKeys();
+        const QStringList newNeeds = offer.to.requiredKeys(input.target.loader);
         for (const QString& need : newNeeds) {
             if (!haves.contains(need) && !row.adds.contains(need))
                 row.adds.append(need);
         }
-        for (const QString& old : input.current.value(key).requiredKeys()) {
+        for (const QString& old : input.current.value(key).requiredKeys(input.target.loader)) {
             if (newNeeds.contains(old) || !haves.contains(old) || chosen.contains(old))
                 continue;
             if (!neededByOthers(old, key))

@@ -4,6 +4,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QHash>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QRegularExpression>
@@ -12,6 +13,7 @@
 #include <algorithm>
 
 #include "SafeNames.h"
+#include "Version.h"
 
 #ifdef Q_OS_WIN32
 #include <windows.h>
@@ -486,6 +488,126 @@ FileProblem swapOne(Journal& journal, int at, const FileOps& ops)
     step.problem.clear();
     journal.save();
     return FileProblem::None;
+}
+
+QStringList SwapStep::needs() const
+{
+    QStringList out;
+    for (const QJsonValue& key : install.value(QStringLiteral("needs")).toArray())
+        out.append(key.toString());
+    return out;
+}
+
+QList<int> placeable(const Journal& journal, const QList<int>& staged, const QStringList& letGo)
+{
+    QHash<QString, int> places;
+    for (int at = 0; at < journal.steps.size(); at++)
+        places.insert(journal.steps.at(at).key, at);
+    // What a step still waits for: nothing that is in, let go, or no part of this run any more.
+    const auto waitsFor = [&](int at) {
+        QList<int> out;
+        for (const QString& key : journal.steps.at(at).needs()) {
+            const int place = places.value(key, -1);
+            if (place >= 0 && place != at && !journal.steps.at(place).finished() && !letGo.contains(key))
+                out.append(place);
+        }
+        return out;
+    };
+    QList<int> left = staged;
+    for (bool fewer = true; fewer;) {
+        const QList<int> before = left;
+        left.clear();
+        for (const int at : before) {
+            const QList<int> waits = waitsFor(at);
+            if (std::all_of(waits.cbegin(), waits.cend(), [&before](int one) { return before.contains(one); }))
+                left.append(at);
+        }
+        fewer = left.size() < before.size();
+    }
+    // What is added comes after what is replaced, where nothing else decides: it may be the twin of one of those.
+    std::stable_partition(left.begin(), left.end(), [&journal](int at) { return !journal.steps.at(at).oldName.isEmpty(); });
+    QList<int> out;
+    while (!left.isEmpty()) {
+        qsizetype next = 0;
+        for (qsizetype i = 0; i < left.size(); i++) {
+            const QList<int> waits = waitsFor(left.at(i));
+            if (std::none_of(waits.cbegin(), waits.cend(), [&left](int one) { return left.contains(one); })) {
+                next = i;
+                break;
+            }
+        }
+        out.append(left.takeAt(next));
+    }
+    return out;
+}
+
+std::optional<Twin> twinOf(const QList<Runtime::ModFile>& there,
+                           const QString& addedName,
+                           const Runtime::JarSays& added,
+                           const QList<Runtime::JarSays>& askers,
+                           const QString& loader)
+{
+    const bool maven = loader == QLatin1String("forge") || loader == QLatin1String("neoforge");
+    const auto modsOf = [&loader, maven](const Runtime::JarSays& jar) {
+        const QString neo = QStringLiteral("META-INF/neoforge.mods.toml");
+        if (!maven)
+            return jar.mods.value(QStringLiteral("fabric.mod.json"));
+        return jar.mods.value(loader == QLatin1String("neoforge") && jar.mods.contains(neo) ? neo : QStringLiteral("META-INF/mods.toml"));
+    };
+    std::optional<Twin> off;
+    for (const Runtime::ModFile& file : there) {
+        const bool same = Runtime::sameMod(file.says, added, loader);
+        if (!same && file.fileName != plainName(addedName))
+            continue;
+        Twin twin;
+        twin.fileName = file.on ? file.fileName : file.fileName + QStringLiteral(".disabled");
+        twin.enough = true;
+        for (const Runtime::ModSays& mod : modsOf(file.says)) {
+            for (const Runtime::ModSays& mine : modsOf(added)) {
+                if (mod.id != mine.id)
+                    continue;
+                twin.version = mod.version;
+                // One that is as new as what would come in is never the worse of the two.
+                if (Version(mod.version) >= Version(mine.version))
+                    continue;
+                for (const Runtime::JarSays& asker : askers) {
+                    for (const Runtime::ModSays& asking : modsOf(asker)) {
+                        for (const Runtime::LoaderNeeds::Need& need : asking.needs)
+                            twin.enough = twin.enough && (need.id != mod.id || Runtime::allows(maven, need.anyOf, mod.version));
+                    }
+                }
+            }
+        }
+        if (file.on)
+            return twin;
+        twin.enough = false;
+        if (!off)
+            off = twin;
+    }
+    return off;
+}
+
+bool alreadyThere(Journal& journal, int at, const QString& loader)
+{
+    SwapStep& step = journal.steps[at];
+    if (!step.oldName.isEmpty() || loader.isEmpty())
+        return false;
+    // Only what comes along for others is asked about; what a person chose goes in.
+    QList<Runtime::JarSays> askers;
+    for (const SwapStep& other : std::as_const(journal.steps)) {
+        if (other.needs().contains(step.key))
+            askers.append(Runtime::readJar(other.finished() ? QDir(other.folder).filePath(other.newName) : other.staged));
+    }
+    if (askers.isEmpty())
+        return false;
+    const std::optional<Twin> twin = twinOf(Runtime::readModFolder(step.folder), step.newName, Runtime::readJar(step.staged), askers, loader);
+    if (!twin)
+        return false;
+    if (twin->enough)
+        return true;
+    step.oldName = twin->fileName;
+    step.fromVersion = twin->version;
+    return false;
 }
 
 int repair(Journal& journal, const FileOps& ops)

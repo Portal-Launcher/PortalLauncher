@@ -218,7 +218,16 @@ class UpdatesBackend : public QObject {
     void nameKeys(const QStringList& keys, const std::function<void()>& then);
     QObject* enqueue(const QString& instanceId, const ::Updates::Journal& journal, bool resolveNeeds);
     void setPin(const QString& instanceId, const QString& key, bool on, const QString& version);
-    void prepare(UpdateRun* run, std::function<void()> then);
+    // What is known so far while the needs of a run are looked up.
+    struct Search {
+        QSet<QString> asked;
+        // Needed and not to be had, or not to be fetched.
+        QStringList missing;
+        std::function<void()> then;
+    };
+    void prepare(UpdateRun* run, const std::function<void()>& then);
+    void lookForNeeds(UpdateRun* run, const std::shared_ptr<Search>& search);
+    void askForNeed(UpdateRun* run, const QString& key, const QString& versionId, const std::shared_ptr<Search>& search, const std::function<void()>& then);
     void runFinished(UpdateRun* run);
     UpdateRun* runOf(QObject* job) const;
 

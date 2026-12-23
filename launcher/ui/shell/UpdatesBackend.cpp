@@ -1074,9 +1074,11 @@ void UpdatesBackend::nameUnknown(const QString& instanceId)
     QSet<QString> have;
     for (const ::Updates::Have& h : watch.haves)
         have.insert(h.key);
+    const InstanceItem* item = m_library->itemFor(instanceId);
+    const QString loader = item ? targetOf(item).loader : QString();
     QStringList missing;
     for (const ::Updates::Offer& offer : watch.saved.found.offers) {
-        for (const QString& key : offer.to.requiredKeys()) {
+        for (const QString& key : offer.to.requiredKeys(loader)) {
             if (!have.contains(key) && !missing.contains(key))
                 missing.append(key);
         }
@@ -1648,10 +1650,7 @@ QObject* UpdatesBackend::enqueue(const QString& instanceId, const ::Updates::Jou
                 if (!guard)
                     return;
                 if (resolveNeeds)
-                    prepare(guard, [guard] {
-                        if (guard)
-                            guard->begin();
-                    });
+                    prepare(guard, [guard] { guard->begin(); });
                 else
                     guard->begin();
             },
@@ -1693,90 +1692,182 @@ QObject* UpdatesBackend::enqueue(const QString& instanceId, const ::Updates::Jou
     return job;
 }
 
-// Finds a build of each library the new versions need that the instance does not have,
-// and adds it to the run as a file of its own.
-void UpdatesBackend::prepare(UpdateRun* run, std::function<void()> then)
+// Sees to it that the instance has what the new versions need: a library that is not there comes along as a file of its
+// own, one that is switched off is switched on, and what those need themselves is looked at the same way.
+void UpdatesBackend::prepare(UpdateRun* run, const std::function<void()>& then)
 {
-    const QString instanceId = run->instanceId();
-    const Watch& watch = watchFor(instanceId);
-    QSet<QString> have;
-    for (const ::Updates::Have& h : watch.haves)
-        have.insert(h.key);
-    QStringList missing;
-    for (const ::Updates::SwapStep& step : run->journal().steps) {
-        const auto offer = watch.saved.found.offers.constFind(step.key);
-        if (offer == watch.saved.found.offers.constEnd())
-            continue;
-        for (const QString& key : offer->to.requiredKeys()) {
-            if (!have.contains(key) && !missing.contains(key))
-                missing.append(key);
-        }
-    }
-    const InstanceItem* item = m_library->itemFor(instanceId);
-    auto* instance = item ? dynamic_cast<MinecraftInstance*>(item->instance()) : nullptr;
-    if (missing.isEmpty() || !instance || keptFromSites()) {
+    if (run->job())
+        run->job()->setMissing({});
+    if (keptFromSites()) {
         then();
+        return;
+    }
+    const auto search = std::make_shared<Search>();
+    search->then = then;
+    lookForNeeds(run, search);
+}
+
+// One round: what the steps of the run need, as far as they are known. What it finds can need more, so there is another
+// round until nothing new comes up. Each project is asked about once.
+void UpdatesBackend::lookForNeeds(UpdateRun* run, const std::shared_ptr<Search>& search)
+{
+    const InstanceItem* item = m_library->itemFor(run->instanceId());
+    const auto* instance = item ? dynamic_cast<const MinecraftInstance*>(item->instance()) : nullptr;
+    if (!instance) {
+        search->then();
+        return;
+    }
+    const Discovery::Target target = targetOf(item);
+    const QDir mods(instance->modsRoot());
+    QHash<QString, ::Updates::Have> haves;
+    for (const ::Updates::Have& have : watchFor(run->instanceId()).haves)
+        haves.insert(have.key, have);
+    const QList<::Updates::SwapStep> steps = run->journal().steps;
+    QHash<QString, bool> inRun;  // key -> whether there is a file for it
+    for (const ::Updates::SwapStep& step : steps)
+        inRun.insert(step.key, UpdateRun::hasFile(step));
+    QStringList wanted;
+    QHash<QString, QString> versions;  // key -> the build asked for by id
+    for (const ::Updates::SwapStep& step : steps) {
+        // A mod that is switched off itself does not need anything switched on.
+        const bool off = step.newName.endsWith(QLatin1String(".disabled"));
+        QStringList needs;
+        for (const ::Updates::Build::Need& need : UpdateRun::buildOf(step).needs) {
+            const QString key = ::Updates::needOn(need.key, target.loader);
+            if (need.kind != QLatin1String("required") || key.isEmpty() || key == step.key || needs.contains(key))
+                continue;
+            const auto have = haves.constFind(key);
+            const bool there = have != haves.constEnd() && (off || !have->disabled || have->type != QLatin1String("mod"));
+            if (inRun.contains(key)) {
+                needs.append(key);
+                if (have != haves.constEnd() && !there)
+                    run->switchOn(key);
+                if (!inRun.value(key) && !search->asked.contains(key) && !wanted.contains(key))
+                    wanted.append(key);
+                continue;
+            }
+            if (there || search->asked.contains(key))
+                continue;
+            if (have != haves.constEnd()) {
+                ::Updates::SwapStep wake;
+                wake.key = key;
+                wake.title = have->title.isEmpty() ? have->fileName : have->title;
+                wake.folder = mods.path();
+                wake.indexDir = mods.filePath(QStringLiteral(".index"));
+                wake.oldName = have->fileName + QStringLiteral(".disabled");
+                wake.newName = have->fileName;
+                wake.toVersion = have->versionNumber;
+                wake.install = { { "wake", true }, { "type", "mod" } };
+                run->addStep(wake);
+                inRun.insert(key, true);
+                needs.append(key);
+                continue;
+            }
+            if (!wanted.contains(key))
+                wanted.append(key);
+            if (key == need.key && !need.versionId.isEmpty())
+                versions.insert(key, need.versionId);
+        }
+        run->setNeeds(step.key, needs);
+    }
+
+    const QPointer<UpdateRun> guard(run);
+    if (wanted.isEmpty()) {
+        const auto finish = [this, guard, search] {
+            if (!guard || guard->ended())
+                return;
+            QStringList names;
+            for (const QString& key : std::as_const(search->missing))
+                names.append(m_titles.value(key, tr("A library it needs")));
+            if (guard->job() && !names.isEmpty())
+                guard->job()->setMissing(names);
+            search->then();
+        };
+        nameKeys(search->missing, finish);
         return;
     }
     if (run->job())
         run->job()->setStage(tr("Finding what the new versions need"));
-    const Discovery::Target target = targetOf(item);
-    const QStringList channels = ::Updates::channelsFrom(APPLICATION->settings()->get("ModUpdateReleaseTypes").toString());
-    auto pending = std::make_shared<int>(static_cast<int>(missing.size()));
-    QPointer<UpdateRun> guard(run);
-    const QString mods = instance->modsRoot();
-    for (const QString& key : std::as_const(missing)) {
-        const bool flame = Discovery::sourceOfKey(key) == QLatin1String("curseforge");
-        QString url;
-        if (flame) {
-            url = Discovery::curseforgeBase() + QStringLiteral("/mods/%1/files?pageSize=50&gameVersion=%2").arg(Discovery::rawIdOfKey(key), target.mcVersion);
-            if (const int loader = Discovery::curseforgeLoaderId(target.loader); loader > 0)
-                url += QStringLiteral("&modLoaderType=%1").arg(loader);
-        } else {
-            QStringList loaders{ target.loader };
-            if (target.loader == QLatin1String("quilt"))
-                loaders.append(QStringLiteral("fabric"));
-            url = Discovery::modrinthBase() + QStringLiteral("/project/%1/version?game_versions=%2&loaders=%3")
-                                                  .arg(key, QString::fromLatin1(QUrl::toPercentEncoding(QStringLiteral("[\"%1\"]").arg(target.mcVersion))),
-                                                       QString::fromLatin1(QUrl::toPercentEncoding(QStringLiteral("[\"%1\"]").arg(loaders.join(QStringLiteral("\",\""))))));
+    // By name first: one that cannot be had is said by its name.
+    nameKeys(wanted, [this, guard, search, wanted, versions] {
+        if (!guard || guard->ended())
+            return;
+        const auto pending = std::make_shared<qsizetype>(wanted.size());
+        for (const QString& key : wanted) {
+            search->asked.insert(key);
+            askForNeed(guard, key, versions.value(key), search, [this, guard, search, pending] {
+                if (--*pending == 0 && guard && !guard->ended())
+                    lookForNeeds(guard, search);
+            });
         }
-        Discovery::fetch(this, apiUrl(url), [this, guard, key, flame, channels, pending, then, mods](const Discovery::Reply& reply) {
-            if (guard && reply.ok) {
-                const QJsonDocument document = QJsonDocument::fromJson(reply.body);
-                const QJsonArray list = flame ? document.object().value(QStringLiteral("data")).toArray() : document.array();
-                ::Updates::Build best;
-                for (const QJsonValue& value : list) {
-                    const ::Updates::Build build = flame ? ::Updates::flameBuild(value.toObject()) : ::Updates::modrinthBuild(value.toObject());
-                    if (!build.valid() || !build.listed() || !::Updates::accepts(channels, build.channel))
-                        continue;
-                    // Releases before betas, then the newest.
-                    const bool better = !best.valid() || (build.channel == QLatin1String("release") && best.channel != QLatin1String("release"))
-                                        || (build.channel == best.channel && build.published > best.published);
-                    if (better)
-                        best = build;
-                }
-                if (best.valid()) {
-                    ::Updates::SwapStep step;
-                    step.key = key;
-                    step.title = m_titles.value(key, best.fileName);
-                    step.folder = mods;
-                    step.indexDir = QDir(mods).filePath(QStringLiteral(".index"));
-                    step.newName = best.fileName;
-                    step.toVersion = best.number;
-                    step.install = { { "site", best.site },
-                                     { "raw", best.raw },
-                                     // Never the key itself: the file of a "cf:123" cannot be written on Windows.
-                                     { "slug", m_slugs.value(key, Discovery::rawIdOfKey(key)) },
-                                     { "name", m_titles.value(key, best.fileName) },
-                                     { "addonId", Discovery::rawIdOfKey(key) },
-                                     { "origin", QStringLiteral("added") } };
-                    guard->addStep(step);
-                }
-            }
-            if (--*pending == 0)
-                then();
-        });
+    });
+}
+
+void UpdatesBackend::askForNeed(UpdateRun* run, const QString& key, const QString& versionId, const std::shared_ptr<Search>& search, const std::function<void()>& then)
+{
+    const InstanceItem* item = m_library->itemFor(run->instanceId());
+    const auto* instance = item ? dynamic_cast<const MinecraftInstance*>(item->instance()) : nullptr;
+    const Discovery::Target target = targetOf(item);
+    const QStringList loaders = ::Updates::loadersThatRun(target.loader, target.mcVersion);
+    if (!instance || loaders.isEmpty()) {
+        // Nothing here loads a mod.
+        search->missing.append(key);
+        run->dropStep(key);
+        then();
+        return;
     }
+    ::Updates::SwapStep step;
+    step.key = key;
+    step.title = m_titles.value(key, tr("A library it needs"));
+    step.folder = instance->modsRoot();
+    step.indexDir = QDir(step.folder).filePath(QStringLiteral(".index"));
+    step.install = { { "site", Discovery::sourceOfKey(key) },
+                     { "type", QStringLiteral("mod") },
+                     // Never the key itself: the file of a "cf:123" cannot be written on Windows.
+                     { "slug", m_slugs.value(key, Discovery::rawIdOfKey(key)) },
+                     { "name", step.title },
+                     { "addonId", Discovery::rawIdOfKey(key) },
+                     { "origin", QStringLiteral("added") } };
+    const bool flame = Discovery::sourceOfKey(key) == QLatin1String("curseforge");
+    const Discovery::VersionScope scope{ target.mcVersion, loaders };
+    const QUrl url = flame ? Discovery::curseforgeFilesUrl(Discovery::curseforgeBase(), Discovery::rawIdOfKey(key), scope)
+                           : Discovery::modrinthVersionsUrl(Discovery::modrinthBase(), Discovery::rawIdOfKey(key), scope);
+    const QPointer<UpdateRun> guard(run);
+    Discovery::fetch(this, url, [this, guard, step, flame, versionId, loaders, search, then](const Discovery::Reply& reply) {
+        if (!guard || guard->ended())
+            return;
+        if (!reply.ok && reply.problem != QLatin1String("notFound")) {
+            // It may well be there. What needs it waits for it, and the next try asks again.
+            guard->addStep(step, reply.problem == QLatin1String("offline") || reply.problem == QLatin1String("rateLimited") ? reply.problem : QStringLiteral("server"));
+            then();
+            return;
+        }
+        const QJsonDocument document = QJsonDocument::fromJson(reply.body);
+        const QJsonArray list = flame ? document.object().value(QStringLiteral("data")).toArray() : document.array();
+        QList<::Updates::Build> builds;
+        for (const QJsonValue& value : list)
+            builds.append(flame ? ::Updates::flameBuild(value.toObject()) : ::Updates::modrinthBuild(value.toObject()));
+        const QStringList channels = ::Updates::channelsFrom(APPLICATION->settings()->get("ModUpdateReleaseTypes").toString());
+        const ::Updates::Build best = ::Updates::buildForNeed(reply.ok ? builds : QList<::Updates::Build>(), versionId, loaders, channels);
+        if (!best.valid()) {
+            // There is no build of it to be had. Makers get their needs wrong, so the update goes in, and it is said what is missing.
+            search->missing.append(step.key);
+            guard->dropStep(step.key);
+            then();
+            return;
+        }
+        ::Updates::SwapStep found = step;
+        if (!m_titles.contains(found.key)) {
+            found.title = best.fileName;
+            found.install.insert(QStringLiteral("name"), best.fileName);
+        }
+        found.newName = best.fileName;
+        found.toVersion = best.number;
+        found.install.insert(QStringLiteral("site"), best.site);
+        found.install.insert(QStringLiteral("raw"), best.raw);
+        guard->addStep(found);
+        then();
+    });
 }
 
 void UpdatesBackend::runFinished(UpdateRun* run)
@@ -1788,9 +1879,14 @@ void UpdatesBackend::runFinished(UpdateRun* run)
     int added = 0;
     bool picked = false;
     QString single;
+    QStringList woken;
     for (const ::Updates::SwapStep& step : journal.steps) {
         if (!step.finished())
             continue;
+        if (step.woken()) {
+            woken.append(step.title);
+            continue;
+        }
         (step.oldName.isEmpty() ? added : updated)++;
         picked = step.install.value(QStringLiteral("picked")).toBool();
         single = step.oldName.isEmpty() ? tr("%1 added").arg(step.title)
@@ -1817,16 +1913,22 @@ void UpdatesBackend::runFinished(UpdateRun* run)
         else
             discover->externalFinished(job, failed == 0, failed == 0 ? tr("Updated") : job->error());
     }
-    if (done > 0) {
-        QString heading = single;
+    if (done > 0 || !woken.isEmpty()) {
+        QString heading = done > 0 ? single : tr("Nothing was updated in %1").arg(where);
         if (done > 1)
             heading = added == 0 ? tr("%1 mods updated in %2").arg(updated).arg(where)
                                  : tr("%1 updated and %2 added in %3").arg(updated).arg(added).arg(where);
-        const QString detail = failed > 0 ? (tr("%Ln did not; the queue says why. Undo puts the rest back.", "", failed))
+        QString detail = failed > 0 ? (tr("%Ln did not; the queue says why. Undo puts the rest back.", "", failed))
                                           : done == 1 && picked ? tr("It stays on this version until you unpin it. Undo puts the old file back.")
                                           : done == 1 ? tr("In %1. Undo puts it back.").arg(where)
                                                       : tr("Undo puts every one of them back.");
-        m_app->toastAction(failed > 0 ? QStringLiteral("warning") : QStringLiteral("success"), heading, detail, tr("Undo"),
+        const QStringList missing = job ? job->missing() : QStringList();
+        const QString comma = QStringLiteral(", ");
+        if (!missing.isEmpty())
+            detail = tr("Still needs %1.").arg(missing.join(comma)) + QLatin1Char(' ') + detail;
+        if (!woken.isEmpty())
+            detail = (done == 1 ? tr("Switched on %1, which it needs.") : tr("Switched on %1, which they need.")).arg(woken.join(comma)) + QLatin1Char(' ') + detail;
+        m_app->toastAction(failed > 0 || !missing.isEmpty() ? QStringLiteral("warning") : QStringLiteral("success"), heading, detail, tr("Undo"),
                            QStringLiteral("updates.undo:") + instanceId + QLatin1Char('|') + journal.id);
     } else if (journal.state == QLatin1String("cancelled")) {
         // Stopped on purpose before anything went in: nothing to retry, nothing to undo.
@@ -1995,7 +2097,7 @@ QVariantList UpdatesBackend::runs(const QString& instanceId) const
             continue;
         QStringList names;
         for (const ::Updates::SwapStep& step : journal.steps) {
-            if (step.finished())
+            if (step.finished() && !step.woken())
                 names.append(step.title);
         }
         const int count = static_cast<int>(names.size());
