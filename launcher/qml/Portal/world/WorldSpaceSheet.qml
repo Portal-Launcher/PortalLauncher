@@ -34,6 +34,8 @@ T.Popup {
         worldName = world.name
         dimension = 0
         layer = "land"
+        // A place that was picked in the world before is none of this one.
+        map.lit = -1
         open()
     }
     function lab(c) {
