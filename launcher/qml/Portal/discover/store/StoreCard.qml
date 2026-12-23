@@ -9,6 +9,9 @@ import "../DiscoverUtil.js" as Util
 StoreItem {
     id: card
 
+    // Said beside the name where different kinds stand side by side.
+    property string kind: ""
+    readonly property var kinds: ({ modpack: qsTr("Modpack"), mod: qsTr("Mod"), shader: qsTr("Shader"), resourcepack: qsTr("Resource pack"), datapack: qsTr("Data pack") })
     readonly property var people: entry && entry.people ? entry.people : []
     readonly property real artHeight: Math.round(width * 9 / 16)
     // Also asked before any card exists, so the row knows its height from the start.
@@ -70,9 +73,19 @@ StoreItem {
         id: title
         x: card.inset
         y: card.artHeight + 11
-        width: parent.width - x
+        width: Math.min(implicitWidth, parent.width - x - (sort.visible ? sort.width + 8 : 0))
         text: card.hit ? card.hit.title : ""
         role: "title"
+    }
+    Label {
+        id: sort
+        visible: text !== ""
+        anchors.left: title.right
+        anchors.leftMargin: 8
+        anchors.baseline: title.baseline
+        text: card.kinds[card.kind] || ""
+        role: "small"
+        color: Theme.textMuted
     }
     // Who loved it or plays it, when it is here because of them.
     Row {

@@ -1,6 +1,7 @@
 import QtQuick
 import Portal
 import Portal.Backend
+import "../../friends"
 
 // Who made a collection. A curator's name opens their profile; Portal's own is only said.
 Row {
@@ -8,6 +9,8 @@ Row {
 
     required property var collection
     property string role: "small"
+    // Where there is room for it, their face comes first.
+    property bool face: false
 
     readonly property string by: collection ? collection.by || "" : ""
     readonly property bool open: collection !== null && (collection.byId || "") !== "" && People.available
@@ -16,8 +19,18 @@ Row {
 
     visible: by !== ""
 
+    FriendAvatar {
+        visible: maker.face && maker.open
+        anchors.verticalCenter: parent.verticalCenter
+        size: 26
+        onArt: true
+        name: maker.by
+        minecraftUuid: maker.open ? maker.collection.byId : ""
+    }
+    Item { visible: maker.face && maker.open; width: 9; height: 1 }
     Label {
         visible: text !== ""
+        anchors.verticalCenter: parent.verticalCenter
         text: maker.parts[0]
         role: maker.role
         color: Theme.onArtMuted
@@ -26,6 +39,7 @@ Row {
     Label {
         id: name
         objectName: "collectionMaker"
+        anchors.verticalCenter: parent.verticalCenter
         width: Math.min(implicitWidth, 320)
         text: maker.by
         role: maker.role
@@ -57,6 +71,7 @@ Row {
     }
     Label {
         visible: text !== ""
+        anchors.verticalCenter: parent.verticalCenter
         text: maker.parts[1] || ""
         role: maker.role
         color: Theme.onArtMuted

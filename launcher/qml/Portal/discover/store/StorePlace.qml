@@ -245,6 +245,7 @@ FocusScope {
                             StoreMaker {
                                 collection: view.collection
                                 role: "body"
+                                face: true
                             }
                             Item {
                                 visible: view.ofCollection
@@ -375,6 +376,8 @@ FocusScope {
                 StoreCard {
                     id: card
                     entry: cell.entry
+                    // More than one kind of thing in it: each says what it is.
+                    kind: view.ofCollection && view.collection.type === "" && hit ? hit.type : ""
                     focus: true
                     onOpened: view.host.showProject(hit, card)
                     onInstallRequested: anchor => view.host.install(hit, anchor)

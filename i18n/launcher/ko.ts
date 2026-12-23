@@ -55129,6 +55129,29 @@ Are you sure?</source>
     </message>
 </context>
 <context>
+    <name>StoreCard</name>
+    <message>
+        <source>Modpack</source>
+        <translation>모드 팩</translation>
+    </message>
+    <message>
+        <source>Mod</source>
+        <translation>모드</translation>
+    </message>
+    <message>
+        <source>Shader</source>
+        <translation>셰이더</translation>
+    </message>
+    <message>
+        <source>Resource pack</source>
+        <translation>리소스 팩</translation>
+    </message>
+    <message>
+        <source>Data pack</source>
+        <translation>데이터 팩</translation>
+    </message>
+</context>
+<context>
     <name>StoreCollection</name>
     <message>
         <source>%1 modpacks</source>

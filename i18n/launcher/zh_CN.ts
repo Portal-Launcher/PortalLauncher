@@ -55128,6 +55128,29 @@ Are you sure?</source>
     </message>
 </context>
 <context>
+    <name>StoreCard</name>
+    <message>
+        <source>Modpack</source>
+        <translation>整合包</translation>
+    </message>
+    <message>
+        <source>Mod</source>
+        <translation>Mod</translation>
+    </message>
+    <message>
+        <source>Shader</source>
+        <translation>光影</translation>
+    </message>
+    <message>
+        <source>Resource pack</source>
+        <translation>资源包</translation>
+    </message>
+    <message>
+        <source>Data pack</source>
+        <translation>数据包</translation>
+    </message>
+</context>
+<context>
     <name>StoreCollection</name>
     <message>
         <source>%1 modpacks</source>
