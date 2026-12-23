@@ -180,6 +180,14 @@ bool SharedWorlds::available() const
     return !m_lab.isEmpty() || (Service::available() && Keeper::get()->available());
 }
 
+bool SharedWorlds::untold() const
+{
+    if (!m_lab.isEmpty() || !available())
+        return false;
+    const QList<Keeper::Shown> all = Keeper::get()->worlds();
+    return std::any_of(all.cbegin(), all.cend(), [](const Keeper::Shown& one) { return one.untold; });
+}
+
 // For whoever is signed in to Portal: without that there is nobody to share a world with.
 bool SharedWorlds::driveOffered()
 {
@@ -410,6 +418,7 @@ QVariantMap SharedWorlds::mapOf(const Keeper::Shown& one) const
         { str("alone"), one.card.alone },
         { str("sealed"), one.card.sealed },
         { str("unasked"), one.unasked },
+        { str("untold"), one.untold },
         { str("shelf"), str(one.shelf.is == PortalAccount::Shelf::Is::Going     ? "going"
                             : one.shelf.is == PortalAccount::Shelf::Is::Full    ? "full"
                             : one.shelf.is == PortalAccount::Shelf::Is::Refused ? "refused"
@@ -519,6 +528,19 @@ void SharedWorlds::share(const QString& instanceId, const QString& folder, const
         emit told({}, str("share"), tr("This instance is a test version of a pack. Keep a world going from the pack itself."));
         return;
     }
+    // Whoever carries it on gets its evenings from this PC, and this one gets theirs.
+    const bool carried = std::any_of(people.cbegin(), people.cend(), [](const QVariant& one) { return one.toMap().value(str("carries")).toBool(); });
+    const QPointer<SharedWorlds> page(this);
+    const auto then = [page, instanceId, folder, name, people] {
+        if (page)
+            page->share(instanceId, folder, name, people);
+    };
+    const auto later = [page] {
+        if (page)
+            emit page->told({}, str("share"), tr("Nothing is shared yet."));
+    };
+    if (carried && !Together::of(m_window)->toldDirect(then, later))
+        return;
     const auto id = std::make_shared<QString>();
     *id = Keeper::get()->share(instanceId, folder, name, [self = QPointer<SharedWorlds>(this), id, people](const QString& problem) {
         if (!self)
@@ -535,6 +557,12 @@ void SharedWorlds::share(const QString& instanceId, const QString& folder, const
 
 void SharedWorlds::let(const QString& id, const QString& who, bool carries)
 {
+    const auto then = [self = QPointer<SharedWorlds>(this), id, who] {
+        if (self)
+            self->let(id, who, true);
+    };
+    if (carries && !Together::of(m_window)->toldDirect(then))
+        return;
     Keeper::get()->let(id, who, carries, teller(id, str("let")));
 }
 
@@ -545,6 +573,12 @@ void SharedWorlds::unlet(const QString& id, const QString& who)
 
 void SharedWorlds::agree(const QString& id, bool yes, bool carries)
 {
+    const auto then = [self = QPointer<SharedWorlds>(this), id] {
+        if (self)
+            self->agree(id, true, true);
+    };
+    if (yes && carries && !Together::of(m_window)->toldDirect(then))
+        return;
     Keeper::get()->agree(id, yes, carries, teller(id, yes ? str("agree") : str("decline")));
 }
 
@@ -809,7 +843,7 @@ void SharedWorlds::lab(const QVariantMap& command)
                              { str("game"), QVariantMap() }, { str("instanceId"), QString() }, { str("instanceName"), QString() }, { str("placeGone"), false }, { str("who"), QString() }, { str("whoId"), QString() },
                              { str("whoUuid"), QString() }, { str("whoIsFriend"), true }, { str("without"), false }, { str("withoutFrom"), 0.0 }, { str("alone"), false }, { str("progress"), -1.0 },
                              { str("left"), QString() }, { str("givingTo"), QString() }, { str("givingProgress"), -1.0 }, { str("givingLeft"), QString() }, { str("problem"), QString() }, { str("gone"), false },
-                             { str("sealed"), false }, { str("unasked"), false }, { str("shelf"), QString() }, { str("shelfLeft"), QString() }, { str("shelved"), false }, { str("shelfless"), false }, { str("aside"), QVariantList() },
+                             { str("sealed"), false }, { str("unasked"), false }, { str("untold"), false }, { str("shelf"), QString() }, { str("shelfLeft"), QString() }, { str("shelved"), false }, { str("shelfless"), false }, { str("aside"), QVariantList() },
                              { str("damage"), QStringList() }, { str("number"), 1 }, { str("here"), 1 }, { str("lastBy"), QString() }, { str("lastMine"), false }, { str("lastAt"), 0.0 },
                              { str("bytes"), 0.0 }, { str("onlyHere"), false }, { str("picture"), QUrl() }, { str("folder"), QString() }, { str("people"), QVariantList() } };
     for (const QVariant& value : command.value(str("worlds")).toList()) {

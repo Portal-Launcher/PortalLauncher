@@ -153,7 +153,7 @@ Dialog {
 
             Repeater {
                 model: !dialog.offered ? [] : dialog.world.offered === "carry" ? [
-                    { icon: "globe", title: qsTr("Carry it on"), text: dialog.world.bytes > 0 ? qsTr("You get a copy of the world. It takes about %1 here.").arg(Social.bytes(dialog.world.bytes * 2)) : qsTr("You get a copy of the world. It takes about twice its size here.") },
+                    { icon: "globe", title: qsTr("Carry it on"), text: dialog.world.bytes > 0 ? qsTr("You get a copy of the world, from a friend's PC or Google Drive. It takes about %1 here.").arg(Social.bytes(dialog.world.bytes * 2)) : qsTr("You get a copy of the world, from a friend's PC or Google Drive. It takes about twice its size here.") },
                     { icon: "door-open", title: qsTr("Only come in"), text: qsTr("Nothing is kept on this PC. You join whoever has it open.") }
                 ] : [{ icon: "door-open", title: qsTr("Come in"), text: qsTr("Nothing is kept on this PC. You join whoever has it open.") }]
 

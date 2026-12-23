@@ -607,7 +607,7 @@ void Keeper::heard(const QJsonObject& message)
     else if (kind == QLatin1String("keep.wanted")) {
         // Only what counts. An evening the service doesn't have yet is nobody's business.
         const bool newest = one->drive && one->drive->newest && one->seen && one->seen->save && one->drive->newest->mark == one->seen->save->mark;
-        if ((newest || (message.value(QStringLiteral("key")).toBool() && rightKey(*one))) && one->giving.size() < kMostGiving)
+        if ((newest || (message.value(QStringLiteral("key")).toBool() && rightKey(*one))) && one->giving.size() < kMostGiving && mayLink(who))
             signalTo(one, who, line, word(freshRandom()), kHere);
     } else if (kind == QLatin1String("keep.signal"))
         answer(one, who, line, message.value(QStringLiteral("link")).toString(), message.value(QStringLiteral("data")).toString());
@@ -1687,6 +1687,8 @@ void Keeper::call(const RoomPtr& room, const QString& who, const QString& line)
     }
     if (room->getting || room->fetching || !room->seen || !room->seen->save || !room->seen->carries() || !room->drive->found || !room->drive->readable)
         return;
+    if (!mayLink(who))
+        return;
     const bool keyless = m_shelf && m_shelf->ready() && !room->seen->print.isEmpty() && !rightKey(*room);
     const bool here = room->drive->marks.contains(room->seen->save->mark);
     if (here) {
@@ -1834,7 +1836,7 @@ void Keeper::answer(const RoomPtr& room, const QString& who, const QString& line
         return;
     const bool may = who == m_account || who == room->seen->ownerId
                      || std::any_of(room->seen->people.cbegin(), room->seen->people.cend(), [&](const SharedWorld::Member& one) { return one.id == who && one.carries && one.agreed; });
-    if (!may)
+    if (!may || !mayLink(who))
         return;
     KeepLink* made = KeepLink::make(KeepLink::Side::Called, m_points, std::make_unique<WorldKeep::KeepGiver>(newest ? QList<WorldKeep::Kept>{ *room->drive->newest } : QList<WorldKeep::Kept>(), key));
     Giving giving;
@@ -2598,6 +2600,18 @@ void Keeper::letGo(const QString& world)
         });
 }
 
+void Keeper::toldDirect()
+{
+    for (const RoomPtr& one : std::as_const(m_rooms)) {
+        one->saidWant.clear();
+        one->triedLines.clear();
+        // Said again, so whoever waits for it asks now.
+        one->saidHave.clear();
+    }
+    touched();
+    settleSoon();
+}
+
 void Keeper::again(const QString& world)
 {
     if (const RoomPtr one = room(world)) {
@@ -2693,6 +2707,11 @@ Keeper::Shown Keeper::shown(const Room& room) const
         out.shelfless = room.seen->print.isEmpty();
     }
     out.unasked = room.unasked;
+    if (room.seen && room.seen->carries() && !room.over && !m_host->told()) {
+        const auto& people = room.seen->people;
+        out.untold = room.seen->ownerId != m_account
+                     || std::any_of(people.cbegin(), people.cend(), [&](const SharedWorld::Member& one) { return one.id != m_account && one.carries && one.agreed; });
+    }
     return out;
 }
 

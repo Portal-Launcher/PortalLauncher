@@ -32,6 +32,8 @@ class SharedWorlds : public QObject {
     // This player's own Google Drive: { offered, state: none|connecting|connected|lost, address, problem, worlds, bytes,
     // leaving }. The last three are about what this PC put there.
     Q_PROPERTY(QVariantMap drive READ drive NOTIFY driveChanged)
+    // Some world here is carried on by others too, and the player was not told yet what a direct line to their PCs means.
+    Q_PROPERTY(bool untold READ untold NOTIFY changed)
 
    public:
     static SharedWorlds* of(Window* window);
@@ -46,6 +48,7 @@ class SharedWorlds : public QObject {
     QStringList ids() const { return m_ids; }
     int revision() const { return m_revision; }
     QVariantMap drive() const { return m_drive; }
+    bool untold() const;
 
     Q_INVOKABLE QVariantMap world(const QString& id) const;
     Q_INVOKABLE QStringList inInstance(const QString& instanceId) const;

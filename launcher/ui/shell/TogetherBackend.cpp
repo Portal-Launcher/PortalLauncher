@@ -1417,11 +1417,12 @@ QVariantList Together::knocks() const
 }
 
 // Before the first direct line between two PCs it is said once what that means; then what was asked for goes on.
-bool Together::toldDirect(std::function<void()> then)
+bool Together::toldDirect(std::function<void()> then, std::function<void()> later)
 {
     if (Worlds::toldDirect())
         return true;
     m_afterTold = std::move(then);
+    m_ifLater = std::move(later);
     emit tellDirect();
     return false;
 }
@@ -1429,8 +1430,22 @@ bool Together::toldDirect(std::function<void()> then)
 void Together::directUnderstood()
 {
     Worlds::setToldDirect();
+    m_ifLater = {};
     if (const auto then = std::exchange(m_afterTold, {}))
         then();
+}
+
+void Together::directLater()
+{
+    m_afterTold = {};
+    if (const auto later = std::exchange(m_ifLater, {}))
+        later();
+}
+
+void Together::askDirect()
+{
+    if (available())
+        toldDirect({});
 }
 
 void Together::letIn(const QString& knockId)

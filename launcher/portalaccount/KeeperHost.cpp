@@ -164,6 +164,11 @@ bool LauncherHost::playing() const
     return !Service::get()->playingInstance().isEmpty();
 }
 
+bool LauncherHost::told() const
+{
+    return Worlds::toldDirect();
+}
+
 Keeper* Keeper::get()
 {
     static Keeper* one = [] {

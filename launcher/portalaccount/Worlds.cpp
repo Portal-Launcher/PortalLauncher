@@ -123,6 +123,7 @@ bool Worlds::toldDirect()
 void Worlds::setToldDirect()
 {
     Service::get()->box().setNote(Service::get()->id(), kDirectNote, true);
+    Keeper::get()->toldDirect();
 }
 
 // Up to 2.2.0 there was one choice for the PC. With one account on it that was this person's, and it stays theirs. With

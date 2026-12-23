@@ -10034,8 +10034,8 @@ Are you sure you want to do this?</source>
         <translation>一緒にプレイすると、2台のPCが接続されます</translation>
     </message>
     <message>
-        <source>When you play in a friend&apos;s world, or a friend plays in yours, the game goes straight from one PC to the other. It is encrypted and does not pass through Portal.</source>
-        <translation>フレンドのワールドで遊ぶとき、またはフレンドが自分のワールドで遊ぶとき、ゲームのデータはPC間で直接やり取りされます。暗号化されており、Portalを経由しません。</translation>
+        <source>When you play in a friend&apos;s world, or a friend plays in yours, the game goes straight from one PC to the other. In a world you keep going together, the newest copy travels the same way whenever both PCs are on. All of it is encrypted, and none of it passes through Portal.</source>
+        <translation>フレンドのワールドで遊ぶとき、またはフレンドが自分のワールドで遊ぶとき、ゲームのデータはPC間で直接やり取りされます。みんなで続けているワールドの最新のコピーも、両方のPCがついているときに同じ方法で届きます。すべて暗号化されており、Portalを経由しません。</translation>
     </message>
     <message>
         <source>On a direct connection each of you can see the other&apos;s internet address, the way it is on any game server you join. Play this way with people you know. Nobody gets into a world unless its owner lets them in, and Minecraft still checks that they own the game.</source>
@@ -33887,6 +33887,10 @@ Are you sure?</source>
         <translation>この起動構成はパックのテスト版です。ワールドをみんなで続けるには、パック本体から始めてください。</translation>
     </message>
     <message>
+        <source>Nothing is shared yet.</source>
+        <translation>まだ何も共有されていません。</translation>
+    </message>
+    <message>
         <source>This instance is a test version of a pack. A world you keep going with friends belongs in the pack itself.</source>
         <translation>この起動構成はパックのテスト版です。フレンドと続けるワールドは、パック本体に置いてください。</translation>
     </message>
@@ -51081,12 +51085,12 @@ Are you sure?</source>
         <translation>続きをプレイする</translation>
     </message>
     <message>
-        <source>You get a copy of the world. It takes about %1 here.</source>
-        <translation>ワールドのコピーを受け取ります。ここでは約%1を使用します。</translation>
+        <source>You get a copy of the world, from a friend&apos;s PC or Google Drive. It takes about %1 here.</source>
+        <translation>フレンドのPCかGoogle Driveから、ワールドのコピーを受け取ります。ここでは約%1を使用します。</translation>
     </message>
     <message>
-        <source>You get a copy of the world. It takes about twice its size here.</source>
-        <translation>ワールドのコピーを受け取ります。ここではワールドの約2倍の容量を使用します。</translation>
+        <source>You get a copy of the world, from a friend&apos;s PC or Google Drive. It takes about twice its size here.</source>
+        <translation>フレンドのPCかGoogle Driveから、ワールドのコピーを受け取ります。ここではワールドの約2倍の容量を使用します。</translation>
     </message>
     <message>
         <source>Only come in</source>
@@ -59312,6 +59316,10 @@ Do you wish to proceed?</source>
         <translation>%1から、待たずに続けられます</translation>
     </message>
     <message>
+        <source>It comes once you say yes to connecting your PCs</source>
+        <translation>PC同士の接続に同意すると届きます</translation>
+    </message>
+    <message>
         <source>Your PC gets the key once a friend who has it is online with you</source>
         <translation>鍵を持つフレンドと同時にオンラインになると、このPCに鍵が届きます</translation>
     </message>
@@ -59326,6 +59334,10 @@ Do you wish to proceed?</source>
     <message>
         <source>It comes by itself once you&apos;re both online</source>
         <translation>両方がオンラインになると、自動で届きます</translation>
+    </message>
+    <message>
+        <source>Your friends get the last evening once you say yes to connecting your PCs</source>
+        <translation>PC同士の接続に同意すると、最後のプレイ分がフレンドに届きます</translation>
     </message>
     <message>
         <source>The last evening is only on this PC so far</source>

@@ -20,6 +20,7 @@ class LauncherHost : public KeeperHost {
     Game gameOf(const QString& instanceId) const override;
     std::function<WorldNeeds()> needsOf(const QString& instanceId) const override;
     bool playing() const override;
+    bool told() const override;
     GoogleDrive* drive() const override { return m_drive; }
 
    private:

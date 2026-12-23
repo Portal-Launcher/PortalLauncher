@@ -10034,8 +10034,8 @@ Are you sure you want to do this?</source>
         <translation>一起玩会直接连接你们的两台电脑</translation>
     </message>
     <message>
-        <source>When you play in a friend&apos;s world, or a friend plays in yours, the game goes straight from one PC to the other. It is encrypted and does not pass through Portal.</source>
-        <translation>当你在好友的世界中游玩，或好友在你的世界中游玩时，游戏数据会直接在两台电脑之间传输。数据经过加密，不会经过 Portal。</translation>
+        <source>When you play in a friend&apos;s world, or a friend plays in yours, the game goes straight from one PC to the other. In a world you keep going together, the newest copy travels the same way whenever both PCs are on. All of it is encrypted, and none of it passes through Portal.</source>
+        <translation>当你在好友的世界中游玩，或好友在你的世界中游玩时，游戏数据会直接在两台电脑之间传输。你们共享的世界的最新副本，也会在两台电脑都开着时以同样的方式传输。所有数据都经过加密，不会经过 Portal。</translation>
     </message>
     <message>
         <source>On a direct connection each of you can see the other&apos;s internet address, the way it is on any game server you join. Play this way with people you know. Nobody gets into a world unless its owner lets them in, and Minecraft still checks that they own the game.</source>
@@ -33886,6 +33886,10 @@ Are you sure?</source>
         <translation>此实例是整合包的测试版。要共享世界，在正式的整合包里进行。</translation>
     </message>
     <message>
+        <source>Nothing is shared yet.</source>
+        <translation>还没有共享任何内容。</translation>
+    </message>
+    <message>
         <source>This instance is a test version of a pack. A world you keep going with friends belongs in the pack itself.</source>
         <translation>此实例是整合包的测试版。与好友共享的世界应该放在正式的整合包里。</translation>
     </message>
@@ -51080,12 +51084,12 @@ Are you sure?</source>
         <translation>一起接着玩</translation>
     </message>
     <message>
-        <source>You get a copy of the world. It takes about %1 here.</source>
-        <translation>你会得到一份世界副本。它在这里大约占用 %1。</translation>
+        <source>You get a copy of the world, from a friend&apos;s PC or Google Drive. It takes about %1 here.</source>
+        <translation>你会从好友的电脑或 Google Drive 得到一份世界副本。它在这里大约占用 %1。</translation>
     </message>
     <message>
-        <source>You get a copy of the world. It takes about twice its size here.</source>
-        <translation>你会得到一份世界副本。它在这里占用的空间大约是世界大小的两倍。</translation>
+        <source>You get a copy of the world, from a friend&apos;s PC or Google Drive. It takes about twice its size here.</source>
+        <translation>你会从好友的电脑或 Google Drive 得到一份世界副本。它在这里占用的空间大约是世界大小的两倍。</translation>
     </message>
     <message>
         <source>Only come in</source>
@@ -59311,6 +59315,10 @@ Do you wish to proceed?</source>
         <translation>%1 起可以直接接着玩</translation>
     </message>
     <message>
+        <source>It comes once you say yes to connecting your PCs</source>
+        <translation>你同意连接双方的电脑后就会传过来</translation>
+    </message>
+    <message>
         <source>Your PC gets the key once a friend who has it is online with you</source>
         <translation>拥有密钥的好友与你同时在线时，你的电脑就会得到密钥</translation>
     </message>
@@ -59325,6 +59333,10 @@ Do you wish to proceed?</source>
     <message>
         <source>It comes by itself once you&apos;re both online</source>
         <translation>你们都在线时会自动传过来</translation>
+    </message>
+    <message>
+        <source>Your friends get the last evening once you say yes to connecting your PCs</source>
+        <translation>你同意连接双方的电脑后，好友就会得到最新进度</translation>
     </message>
     <message>
         <source>The last evening is only on this PC so far</source>

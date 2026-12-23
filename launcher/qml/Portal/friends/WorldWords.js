@@ -77,6 +77,8 @@ function detail(w, now, agoInside) {
         return qsTr("You and %1 aren't friends on Portal yet").arg(w.who)
     if ((w.state === "missing" || w.state === "left") && w.without && now < w.withoutFrom)
         return qsTr("You can go on without it from %1").arg(from(w.withoutFrom))
+    if (w.state === "missing" && w.untold)
+        return qsTr("It comes once you say yes to connecting your PCs")
     if (w.state === "missing" && w.sealed)
         return qsTr("Your PC gets the key once a friend who has it is online with you")
     if (w.state === "missing" && w.unasked)
@@ -87,6 +89,8 @@ function detail(w, now, agoInside) {
         return qsTr("It comes by itself once you're both online")
     if (w.state === "offered" || w.state === "over")
         return ""
+    if (w.onlyHere && w.untold)
+        return qsTr("Your friends get the last evening once you say yes to connecting your PCs")
     if (w.onlyHere && w.people.length > 1 && w.people.some(p => !p.me && p.carries && p.agreed))
         return qsTr("The last evening is only on this PC so far")
     if (!w.lastAt)
@@ -103,6 +107,9 @@ function action(w, now) {
     case "free": return { key: "play", text: qsTr("Play"), icon: "play" }
     case "played": return !w.who ? (w.without ? { key: "without", text: qsTr("Go on without it"), icon: "play" } : null) : w.whoIsFriend ? { key: "join", text: qsTr("Join"), icon: "door-open" } : { key: "add", text: qsTr("Add %1").arg(w.who), icon: "user-plus" }
     case "missing":
+        if (w.untold)
+            return { key: "direct", text: qsTr("Take a look"), icon: "arrow-right" }
+        // fallthrough
     case "left": return mayGoOn(w, now) ? { key: "without", text: qsTr("Go on without it"), icon: "play" }
                       : w.state === "missing" && w.who && !w.whoIsFriend ? { key: "add", text: qsTr("Add %1").arg(w.who), icon: "user-plus" } : null
     case "offline": return w.alone ? { key: "alone", text: qsTr("Play anyway"), icon: "play" } : null

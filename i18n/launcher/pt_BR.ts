@@ -10088,8 +10088,8 @@ Tem certeza de que quer fazer isso?</translation>
         <translation>Jogar junto conecta os seus dois PCs</translation>
     </message>
     <message>
-        <source>When you play in a friend&apos;s world, or a friend plays in yours, the game goes straight from one PC to the other. It is encrypted and does not pass through Portal.</source>
-        <translation>Quando você joga no mundo de um amigo, ou um amigo joga no seu, o jogo vai direto de um PC para o outro. É criptografado e não passa pelo Portal.</translation>
+        <source>When you play in a friend&apos;s world, or a friend plays in yours, the game goes straight from one PC to the other. In a world you keep going together, the newest copy travels the same way whenever both PCs are on. All of it is encrypted, and none of it passes through Portal.</source>
+        <translation>Quando você joga no mundo de um amigo, ou um amigo joga no seu, o jogo vai direto de um PC para o outro. Em um mundo que vocês mantêm juntos, a cópia mais recente vai pelo mesmo caminho quando os dois PCs estão ligados. Tudo é criptografado, e nada passa pelo Portal.</translation>
     </message>
     <message>
         <source>On a direct connection each of you can see the other&apos;s internet address, the way it is on any game server you join. Play this way with people you know. Nobody gets into a world unless its owner lets them in, and Minecraft still checks that they own the game.</source>
@@ -34141,6 +34141,10 @@ Tem certeza?</translation>
         <translation>Esta instância é uma versão de teste de um pack. Mantenha um mundo com amigos a partir do próprio pack.</translation>
     </message>
     <message>
+        <source>Nothing is shared yet.</source>
+        <translation>Nada foi compartilhado ainda.</translation>
+    </message>
+    <message>
         <source>This instance is a test version of a pack. A world you keep going with friends belongs in the pack itself.</source>
         <translation>Esta instância é uma versão de teste de um pack. Um mundo que você mantém com amigos deve ficar no próprio pack.</translation>
     </message>
@@ -51446,12 +51450,12 @@ Tem certeza?</numerusform>
         <translation>Continuar</translation>
     </message>
     <message>
-        <source>You get a copy of the world. It takes about %1 here.</source>
-        <translation>Você recebe uma cópia do mundo. Ela ocupa cerca de %1 aqui.</translation>
+        <source>You get a copy of the world, from a friend&apos;s PC or Google Drive. It takes about %1 here.</source>
+        <translation>Você recebe uma cópia do mundo, do PC de um amigo ou do Google Drive. Ela ocupa cerca de %1 aqui.</translation>
     </message>
     <message>
-        <source>You get a copy of the world. It takes about twice its size here.</source>
-        <translation>Você recebe uma cópia do mundo. Ela ocupa cerca do dobro do tamanho dele aqui.</translation>
+        <source>You get a copy of the world, from a friend&apos;s PC or Google Drive. It takes about twice its size here.</source>
+        <translation>Você recebe uma cópia do mundo, do PC de um amigo ou do Google Drive. Ela ocupa cerca do dobro do tamanho dele aqui.</translation>
     </message>
     <message>
         <source>Only come in</source>
@@ -59755,6 +59759,10 @@ Quer continuar?</translation>
         <translation>Você pode continuar sem ela a partir de %1</translation>
     </message>
     <message>
+        <source>It comes once you say yes to connecting your PCs</source>
+        <translation>Chega quando você aceitar conectar os PCs</translation>
+    </message>
+    <message>
         <source>Your PC gets the key once a friend who has it is online with you</source>
         <translation>Seu PC recebe a chave quando um amigo que a tem estiver online com você</translation>
     </message>
@@ -59769,6 +59777,10 @@ Quer continuar?</translation>
     <message>
         <source>It comes by itself once you&apos;re both online</source>
         <translation>Chega sozinha quando vocês dois estiverem online</translation>
+    </message>
+    <message>
+        <source>Your friends get the last evening once you say yes to connecting your PCs</source>
+        <translation>Seus amigos recebem a última partida quando você aceitar conectar os PCs</translation>
     </message>
     <message>
         <source>The last evening is only on this PC so far</source>

@@ -33,6 +33,7 @@ Item {
         case "join": SharedWorlds.join(id); break
         case "again": SharedWorlds.again(id); break
         case "letGo": SharedWorlds.letGo(id); break
+        case "direct": Together.askDirect(); break
         case "add": {
             const world = SharedWorlds.world(id)
             Friends.add(world.who, world.whoId)

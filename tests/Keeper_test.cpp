@@ -74,6 +74,8 @@ class FakeService {
     // Questions that never arrive.
     QStringList unheard;
     QStringList asked;
+    // Who sent another PC what it takes to link to it.
+    QStringList linking;
     int nextLine = 1;
 
     bool connected(const QString& account, const QString& device) const
@@ -295,6 +297,8 @@ class FakeService {
             }
             return yes({ { "newest", true }, { "hidden", false } });
         } else if (t == "keep.signal") {
+            if (m["data"].toString() != "here")
+                linking.append(me);
             for (const Line& one : QList<Line>(lines)) {
                 if (one.id == m["line"].toString() && one.account == m["to"].toString() && one.id != line->id) {
                     one.tell({ { "t", "keep.signal" }, { "world", id }, { "who", me }, { "line", line->id }, { "link", m["link"] }, { "data", m["data"] } });
@@ -352,6 +356,7 @@ class Host : public KeeperHost {
         return [needs] { return needs; };
     }
     bool playing() const override { return running; }
+    bool told() const override { return knows; }
     // The game of these tests is this program itself.
     std::function<bool(const QString& world)> opened() const override
     {
@@ -377,6 +382,8 @@ class Host : public KeeperHost {
     bool running = false;
     // What the service says it has.
     bool has = true;
+    // This player was told what a direct line between two PCs means.
+    bool knows = true;
     QString rules;
     QString name = "pack";
     QString data = "data";
@@ -1209,6 +1216,42 @@ class KeeperTest : public QObject {
         QTRY_COMPARE_WITH_TIMEOUT(ann.started->size(), 1, kWait);
         QCOMPARE(get(ann.played() + "/data/built.txt"), QByteArray("a hut\na mill\n"));
         QCOMPARE(worldsWith(mia, "a mill"), 1);
+    }
+
+    // Two PCs that are linked see each other's internet address: nothing goes between them before both players know.
+    void nobodyIsLinkedToUnasked()
+    {
+        FakeService service;
+        Pc ann(&service, kAnn);
+        Pc mia(&service, kMia);
+        mia.host->knows = false;
+        const QString id = shared(service, ann, { &mia });
+        QVERIFY(!id.isEmpty());
+        QTRY_VERIFY_WITH_TIMEOUT(service.asked.contains("keep.want"), kWait);
+        QVERIFY(mia.card(id).untold);
+        QVERIFY(!ann.card(id).untold);
+        QTest::qWait(1500);
+        QVERIFY(mia.is(id) != Is::Free);
+        QCOMPARE(service.linking, QStringList());
+
+        // Now it is Ann who was not told, and Mia's PC may ask as often as it likes.
+        ann.host->knows = false;
+        mia.host->knows = true;
+        mia.keeper->toldDirect();
+        QVERIFY(ann.card(id).untold);
+        QTest::qWait(1500);
+        emit ann.host->heard({ { "t", "keep.signal" }, { "world", id }, { "who", kMia }, { "line", "1" }, { "link", "abcdef" }, { "data", "{\"type\":\"offer\",\"sdp\":\"x\"}" } });
+        QTest::qWait(500);
+        QVERIFY(!service.linking.contains(kAnn));
+        QVERIFY(mia.is(id) != Is::Free);
+        QVERIFY(ann.card(id).givingTo.isEmpty());
+
+        // Both know: it arrives by itself.
+        ann.host->knows = true;
+        ann.keeper->toldDirect();
+        QTRY_COMPARE_WITH_TIMEOUT(mia.is(id), Is::Free, kWait);
+        QVERIFY(!ann.card(id).untold);
+        QVERIFY(!mia.card(id).untold);
     }
 
     void carryingItOnTakesADrive()

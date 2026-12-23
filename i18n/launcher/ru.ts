@@ -10142,8 +10142,8 @@ Are you sure you want to do this?</source>
         <translation>Совместная игра соединяет ваши два ПК</translation>
     </message>
     <message>
-        <source>When you play in a friend&apos;s world, or a friend plays in yours, the game goes straight from one PC to the other. It is encrypted and does not pass through Portal.</source>
-        <translation>Когда вы играете в мире друга или друг — в вашем, игра идёт напрямую с одного ПК на другой. Соединение зашифровано и не проходит через Portal.</translation>
+        <source>When you play in a friend&apos;s world, or a friend plays in yours, the game goes straight from one PC to the other. In a world you keep going together, the newest copy travels the same way whenever both PCs are on. All of it is encrypted, and none of it passes through Portal.</source>
+        <translation>Когда вы играете в мире друга или друг — в вашем, игра идёт напрямую с одного ПК на другой. Новейшая копия мира, который вы ведёте вместе, передаётся так же, когда оба ПК включены. Всё зашифровано и не проходит через Portal.</translation>
     </message>
     <message>
         <source>On a direct connection each of you can see the other&apos;s internet address, the way it is on any game server you join. Play this way with people you know. Nobody gets into a world unless its owner lets them in, and Minecraft still checks that they own the game.</source>
@@ -34395,6 +34395,10 @@ Are you sure?</source>
         <translation>Этот экземпляр — тестовая версия сборки. Вести мир вместе можно из самой сборки.</translation>
     </message>
     <message>
+        <source>Nothing is shared yet.</source>
+        <translation>Пока ничего не отправлено друзьям.</translation>
+    </message>
+    <message>
         <source>This instance is a test version of a pack. A world you keep going with friends belongs in the pack itself.</source>
         <translation>Этот экземпляр — тестовая версия сборки. Миру, который вы ведёте с друзьями, место в самой сборке.</translation>
     </message>
@@ -51811,12 +51815,12 @@ Are you sure?</source>
         <translation>Продолжать мир</translation>
     </message>
     <message>
-        <source>You get a copy of the world. It takes about %1 here.</source>
-        <translation>Вы получите копию мира. Здесь она займёт примерно %1.</translation>
+        <source>You get a copy of the world, from a friend&apos;s PC or Google Drive. It takes about %1 here.</source>
+        <translation>Вы получите копию мира с ПК друга или из Google Drive. Здесь она займёт примерно %1.</translation>
     </message>
     <message>
-        <source>You get a copy of the world. It takes about twice its size here.</source>
-        <translation>Вы получите копию мира. Здесь она займёт примерно вдвое больше его размера.</translation>
+        <source>You get a copy of the world, from a friend&apos;s PC or Google Drive. It takes about twice its size here.</source>
+        <translation>Вы получите копию мира с ПК друга или из Google Drive. Здесь она займёт примерно вдвое больше его размера.</translation>
     </message>
     <message>
         <source>Only come in</source>
@@ -60198,6 +60202,10 @@ Do you wish to proceed?</source>
         <translation>Продолжить без него можно будет %1</translation>
     </message>
     <message>
+        <source>It comes once you say yes to connecting your PCs</source>
+        <translation>Он придёт, когда вы согласитесь соединить ваши ПК</translation>
+    </message>
+    <message>
         <source>Your PC gets the key once a friend who has it is online with you</source>
         <translation>Ваш ПК получит ключ, когда с вами в сети будет друг, у которого он есть</translation>
     </message>
@@ -60212,6 +60220,10 @@ Do you wish to proceed?</source>
     <message>
         <source>It comes by itself once you&apos;re both online</source>
         <translation>Он придёт сам, когда вы оба будете в сети</translation>
+    </message>
+    <message>
+        <source>Your friends get the last evening once you say yes to connecting your PCs</source>
+        <translation>Друзья получат последний сеанс, когда вы согласитесь соединить ваши ПК</translation>
     </message>
     <message>
         <source>The last evening is only on this PC so far</source>

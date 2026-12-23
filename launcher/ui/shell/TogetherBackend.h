@@ -212,6 +212,10 @@ class Together : public QObject {
     Q_INVOKABLE void letIn(const QString& knockId);
     // The person read what a direct line between two PCs means; what they had asked for goes on.
     Q_INVOKABLE void directUnderstood();
+    // Closed without a yes.
+    Q_INVOKABLE void directLater();
+    // Asks for it on its own, for a shared world that waits for it.
+    Q_INVOKABLE void askDirect();
     Q_INVOKABLE void turnAway(const QString& knockId);
     Q_INVOKABLE void sendAway(const QString& userId);
     Q_INVOKABLE void inviteToWorld(const QString& userId, const QString& name);
@@ -232,6 +236,9 @@ class Together : public QObject {
     static QString minecraftAccount();
     // A message from the tray while Portal is not in front; during a game only when somebody waits.
     void tray(const QString& title, const QString& detail, bool alsoWhilePlaying) { notice(title, detail, alsoWhilePlaying); }
+    // Whether the player was told what a direct line between two PCs means. If not they are told now, and `then` runs
+    // when they go on, `later` when they don't.
+    bool toldDirect(std::function<void()> then, std::function<void()> later = {});
     // The page of the pack somebody plays, when it is one from Modrinth or CurseForge.
     Q_INVOKABLE bool openPack(const QVariantMap& game);
 
@@ -251,7 +258,7 @@ class Together : public QObject {
     void packInviteAccepted(const QString& link);
     void accountDeleted();
     void webCodeAnswered(bool ok);
-    // Asked for once, before the first join or the first friend let in.
+    // Asked for once, before the first join, the first friend let in or the first world somebody else carries on too.
     void tellDirect();
     void packsChanged();
     void packFetched(const QString& file, const QString& name);
@@ -267,8 +274,8 @@ class Together : public QObject {
     void compareMods(const PortalAccount::WorldMods& world);
     // Whose world is being compared with what is here.
     QString m_comparingFor;
-    bool toldDirect(std::function<void()> then);
     std::function<void()> m_afterTold;
+    std::function<void()> m_ifLater;
     void keepWithAccount();
     // `account`: who the save was started for.
     void packRead(const QString& instanceId, const QString& account, const QByteArray& index, QStringList left);

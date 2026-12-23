@@ -10034,8 +10034,8 @@ Are you sure you want to do this?</source>
         <translation>함께 플레이하면 두 PC가 연결돼요</translation>
     </message>
     <message>
-        <source>When you play in a friend&apos;s world, or a friend plays in yours, the game goes straight from one PC to the other. It is encrypted and does not pass through Portal.</source>
-        <translation>친구 세계에서 플레이하거나 친구가 내 세계에서 플레이하면, 게임 데이터가 한 PC에서 다른 PC로 바로 전달돼요. 암호화되어 있고 Portal을 거치지 않아요.</translation>
+        <source>When you play in a friend&apos;s world, or a friend plays in yours, the game goes straight from one PC to the other. In a world you keep going together, the newest copy travels the same way whenever both PCs are on. All of it is encrypted, and none of it passes through Portal.</source>
+        <translation>친구 세계에서 플레이하거나 친구가 내 세계에서 플레이하면, 게임 데이터가 한 PC에서 다른 PC로 바로 전달돼요. 함께 이어 가는 세계의 최신 사본도 두 PC가 켜져 있을 때 같은 방식으로 전달돼요. 모두 암호화되어 있고 Portal을 거치지 않아요.</translation>
     </message>
     <message>
         <source>On a direct connection each of you can see the other&apos;s internet address, the way it is on any game server you join. Play this way with people you know. Nobody gets into a world unless its owner lets them in, and Minecraft still checks that they own the game.</source>
@@ -33887,6 +33887,10 @@ Are you sure?</source>
         <translation>이 인스턴스는 팩의 테스트 버전이에요. 세계를 함께 이어 가려면 원래 팩에서 하세요.</translation>
     </message>
     <message>
+        <source>Nothing is shared yet.</source>
+        <translation>아직 아무것도 공유되지 않았어요.</translation>
+    </message>
+    <message>
         <source>This instance is a test version of a pack. A world you keep going with friends belongs in the pack itself.</source>
         <translation>이 인스턴스는 팩의 테스트 버전이에요. 친구와 함께 이어 가는 세계는 팩에 있어야 해요.</translation>
     </message>
@@ -51081,12 +51085,12 @@ Are you sure?</source>
         <translation>이어서 플레이</translation>
     </message>
     <message>
-        <source>You get a copy of the world. It takes about %1 here.</source>
-        <translation>세계의 사본을 받아요. 여기서 약 %1을(를) 차지해요.</translation>
+        <source>You get a copy of the world, from a friend&apos;s PC or Google Drive. It takes about %1 here.</source>
+        <translation>친구의 PC나 Google Drive에서 세계의 사본을 받아요. 여기서 약 %1을(를) 차지해요.</translation>
     </message>
     <message>
-        <source>You get a copy of the world. It takes about twice its size here.</source>
-        <translation>세계의 사본을 받아요. 여기서 세계 크기의 약 두 배를 차지해요.</translation>
+        <source>You get a copy of the world, from a friend&apos;s PC or Google Drive. It takes about twice its size here.</source>
+        <translation>친구의 PC나 Google Drive에서 세계의 사본을 받아요. 여기서 세계 크기의 약 두 배를 차지해요.</translation>
     </message>
     <message>
         <source>Only come in</source>
@@ -59312,6 +59316,10 @@ Do you wish to proceed?</source>
         <translation>%1부터 그 플레이를 빼고 계속할 수 있어요</translation>
     </message>
     <message>
+        <source>It comes once you say yes to connecting your PCs</source>
+        <translation>PC를 서로 연결하는 데 동의하면 받아요</translation>
+    </message>
+    <message>
         <source>Your PC gets the key once a friend who has it is online with you</source>
         <translation>열쇠를 가진 친구가 나와 함께 온라인이 되면 내 PC가 열쇠를 받아요</translation>
     </message>
@@ -59326,6 +59334,10 @@ Do you wish to proceed?</source>
     <message>
         <source>It comes by itself once you&apos;re both online</source>
         <translation>둘 다 온라인이 되면 저절로 받아요</translation>
+    </message>
+    <message>
+        <source>Your friends get the last evening once you say yes to connecting your PCs</source>
+        <translation>PC를 서로 연결하는 데 동의하면 친구들이 마지막 플레이를 받아요</translation>
     </message>
     <message>
         <source>The last evening is only on this PC so far</source>

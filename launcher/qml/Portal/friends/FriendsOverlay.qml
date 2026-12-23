@@ -54,6 +54,18 @@ Item {
                             qsTr("Take a look"), "together.look")
         }
     }
+    // Carries a world on with friends and was never told what that means for their PCs: until then nothing travels
+    // between them. Asked once a start.
+    Timer {
+        id: untoldWorlds
+        property bool asked: false
+        interval: 3000
+        running: SharedWorlds.untold && !asked && !Setup.needed
+        onTriggered: {
+            asked = true
+            Together.askDirect()
+        }
+    }
     // Signed in for the first time, on by itself with the Minecraft account: said once, with the way out.
     Timer {
         interval: 4000
@@ -401,7 +413,13 @@ Item {
         id: directNote
         objectName: "directLineDialog"
         title: qsTr("Playing together connects your two PCs")
-        subtitle: qsTr("When you play in a friend's world, or a friend plays in yours, the game goes straight from one PC to the other. It is encrypted and does not pass through Portal.")
+        subtitle: qsTr("When you play in a friend's world, or a friend plays in yours, the game goes straight from one PC to the other. In a world you keep going together, the newest copy travels the same way whenever both PCs are on. All of it is encrypted, and none of it passes through Portal.")
+        property bool understood: false
+        onAboutToShow: understood = false
+        onClosed: {
+            if (!understood)
+                Together.directLater()
+        }
 
         Label {
             width: parent ? parent.width : 0
@@ -423,6 +441,7 @@ Item {
                 variant: "primary"
                 text: qsTr("Continue")
                 onClicked: {
+                    directNote.understood = true
                     directNote.close()
                     Together.directUnderstood()
                 }

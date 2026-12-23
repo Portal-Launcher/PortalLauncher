@@ -59,6 +59,9 @@ class KeeperHost : public QObject {
     virtual std::function<WorldNeeds()> needsOf(const QString& instanceId) const = 0;
     // Any game at all is running on this PC.
     virtual bool playing() const = 0;
+    // This player was told that two PCs with a direct line between them see each other's internet address. Until then
+    // there is none between this PC and somebody else's.
+    virtual bool told() const { return true; }
     // This player's own Google Drive, nothing when this build has none to offer. It is the account's before
     // accountChanged() is said.
     virtual GoogleDrive* drive() const { return nullptr; }
@@ -120,6 +123,8 @@ class Keeper : public QObject {
         bool shelfless = false;
         // This player appears offline, so no friend's PC was asked for the newest evening.
         bool unasked = false;
+        // Others carry it on too, and this player was not told yet what a direct line to their PCs means (told()).
+        bool untold = false;
         bool operator==(const Shown& other) const = default;
     };
     QList<Shown> worlds() const;
@@ -201,6 +206,8 @@ class Keeper : public QObject {
     void gameStopped(const QString& instanceId, bool crashed);
     // start() could not be followed.
     void startFailed(const QString& world, const QString& why);
+    // KeeperHost::told() is true from now on: what waited for it goes on.
+    void toldDirect();
     // This player is in a friend's world, or was until now.
     void visiting(const QString& hostId);
 
@@ -364,6 +371,7 @@ class Keeper : public QObject {
     void fetch(const RoomPtr& room);
     void missed(const RoomPtr& room, const QByteArray& mark, Shelf::Miss why, qint64 roomMissing);
     void settleIn(qint64 ms);
+    bool mayLink(const QString& who) const { return who == m_account || m_host->told(); }
     void hangUp(const RoomPtr& room);
     void setPaces();
     void later(const RoomPtr& room, const QString& problem, int seconds = 0);
