@@ -304,11 +304,11 @@ class DiscoverFrontTest : public QObject {
         QVERIFY(picks.weekly);
         QCOMPARE(picks.weekTitle, QString("Snow week"));
         QCOMPARE(picks.weekText, QString("Everything cold"));
-        QStringList ids;
+        QStringList found;
         for (const Collection& one : picks.collections)
-            ids.append(one.id);
+            found.append(one.id);
         // The highlighted one leads on every page; the shaders stay on theirs, and nothing is added from the launcher.
-        QCOMPARE(ids, QStringList({ "packs01", "mods0001", "slow-days" }));
+        QCOMPARE(found, QStringList({ "packs01", "mods0001", "slow-days" }));
         const Collection& quiet = picks.collections.at(1);
         QCOMPARE(quiet.by, QString("Marlow"));
         QCOMPARE(quiet.byId, QString("acc-1"));
