@@ -265,6 +265,7 @@ void InstanceLog::start()
         return;
     refreshLogs();
     clear();
+    m_cleared = 0;
     if (LaunchTask* task = m_item->instance()->getLaunchTask(); task && m_selectedLog.isEmpty())
         follow(task);
     else
@@ -299,6 +300,7 @@ void InstanceLog::follow(LaunchTask* task)
     if (!task)
         return;
     clear();
+    m_cleared = 0;
     ++m_generation;
     auto model = task->getLogModel();
     if (!model)
@@ -356,6 +358,7 @@ void InstanceLog::flushPending()
     const QList<int> floors = std::exchange(m_pendingLevel, {});
     m_pendingChars = 0;
     m_preparing = true;
+    m_inWork = text.size();
     const int generation = m_generation;
     QPointer<InstanceLog> self(this);
     (void)QtConcurrent::run([self, text, floors, generation, previous = m_previous, afterFrame = m_previousFrame, known = LogUpload::known()] {
@@ -366,6 +369,7 @@ void InstanceLog::flushPending()
                 if (!self)
                     return;
                 self->m_preparing = false;
+                self->m_inWork = 0;
                 if (generation == self->m_generation) {
                     self->m_previous = chunk.last;
                     self->m_previousFrame = chunk.lastFrame;
@@ -440,7 +444,7 @@ bool InstanceLog::hasEnd() const
 
 qint64 InstanceLog::seenLines() const
 {
-    return std::max<qint64>(m_dropped, 0) + m_lines->count();
+    return m_cleared + std::max<qint64>(m_dropped, 0) + m_lines->count();
 }
 
 void InstanceLog::checkUpload()
@@ -519,6 +523,8 @@ void InstanceLog::clear()
     // A read from disk that is still on its way belongs to what was shown before: it must not land in the empty log.
     ++m_generation;
     setReading(false);
+    // The lines go from the screen, not from the log: an upload from before is still behind by all that came since.
+    m_cleared = seenLines() + m_pendingText.size() + std::exchange(m_inWork, 0);
     m_lines->clear();
     m_trimRound++;
     if (!m_hits.isEmpty()) {
