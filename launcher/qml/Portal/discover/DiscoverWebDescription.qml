@@ -128,8 +128,10 @@ Item {
                 + "requestAnimationFrame(() => requestAnimationFrame(ready)); setTimeout(ready, 150);"
                 + "const fit = img => { if (img.naturalWidth > 0 && img.getBoundingClientRect().width > img.naturalWidth) { img.style.width = img.naturalWidth + 'px'; img.style.height = 'auto'; } };"
                 + "article.querySelectorAll('img').forEach(img => { if (img.complete) fit(img); else img.addEventListener('load', () => fit(img)); });"
+                // Numbered, since a title that stays the same is not told again: the same picture pressed twice.
+                + "let press = 0;"
                 + "article.addEventListener('click', event => { const img = event.target.closest('img');"
-                + "if(img && !img.closest('a')) { event.preventDefault(); document.title = 'portal-image:' + img.currentSrc; } }); }"
+                + "if(img && !img.closest('a')) { event.preventDefault(); document.title = 'portal-image:' + (++press) + ':' + img.currentSrc; } }); }"
         }]
         settings.localContentCanAccessFileUrls: false
         settings.localContentCanAccessRemoteUrls: false
@@ -179,7 +181,7 @@ Item {
         }
         onTitleChanged: {
             if (title.startsWith("portal-image:"))
-                desc.imageClicked(title.slice(13))
+                desc.imageClicked(title.slice(title.indexOf(":", 13) + 1))
             else if (title.startsWith("portal-ready:"))
                 arrived(decodeURIComponent(title.slice(13)))
         }
