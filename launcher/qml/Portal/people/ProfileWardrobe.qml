@@ -75,8 +75,8 @@ Item {
         // Beside a long list it stays in view, so a cape picked at the bottom is seen on them.
         y: place.wide ? Math.max(0, Math.min(place.scrolled + Math.min(84, place.roomHigh - height - 24), lists.height - height)) : 0
         width: place.wide ? Math.round(Math.min(440, place.width * 0.38)) : place.width
-        // In a small window the buttons under them must be there without scrolling far.
-        height: place.wide ? 600 : Math.max(360, Math.min(460, place.roomHigh * 0.55))
+        // In a small window all of it fits under the head and the tabs, buttons included.
+        height: place.wide ? 600 : Math.max(280, Math.min(460, place.roomHigh - 272))
 
         // Calm: their own picture, far out of focus and dark, so nothing competes with the clothes.
         Item {

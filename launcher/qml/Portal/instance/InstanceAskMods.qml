@@ -6,7 +6,7 @@ import "../discover/reviews"
 import "../discover"
 
 // After an evening of playing, about two things and never the whole list: the pack, and mods they chose themselves and
-// have not rated. It leaves by itself when both are answered, and "Not now" keeps it away until the game was played on
+// have not rated. It leaves by itself when both are answered. The first answer or "Not now" keeps it away until the game was played on
 // another day, a week later at the earliest.
 Panel {
     id: ask
@@ -52,8 +52,9 @@ Panel {
         rows = out
         put = true
     }
+    function rest() { Library.setPref("asked." + inst.instanceId, Date.now()) }
     function away() {
-        Library.setPref("asked." + inst.instanceId, Date.now())
+        rest()
         put = false
         rows = []
     }
@@ -130,6 +131,7 @@ Panel {
                     anchors.verticalCenter: parent.verticalCenter
                     hit: line.modelData.hit
                     roomy: body.width >= 560
+                    onSaid: ask.rest()
                 }
             }
         }

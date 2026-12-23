@@ -64,7 +64,9 @@ class OutfitStore : public QObject {
         QString before;
     };
     const WayBack& wayBack() const { return m_wayBack; }
-    void setWayBack(const QString& skin, const QString& before);
+    // `skin` was put on. `before` is what was on when it came from somebody's profile, empty when it did not: another skin
+    // of their own ends the way back, and another cape on the same skin leaves it.
+    void wore(const QString& skin, const QString& before);
 
     // Writes now if there is anything to write. False when the write failed (it is tried again later).
     bool flush();
