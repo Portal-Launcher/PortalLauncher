@@ -44668,8 +44668,8 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
         <translation>Seis letras o dígitos, como 5ccbf5.</translation>
     </message>
     <message>
-        <source>This is dark for an accent. Text on buttons may be hard to read; a lighter shade works better.</source>
-        <translation>Es oscuro para un color de énfasis. El texto de los botones puede costar de leer; un tono más claro funciona mejor.</translation>
+        <source>This is dark for an accent. A lighter shade is easier to see.</source>
+        <translation>Es oscuro para un color de énfasis. Un tono más claro se ve mejor.</translation>
     </message>
     <message>
         <source>Type a hex color. It applies as soon as it is complete.</source>

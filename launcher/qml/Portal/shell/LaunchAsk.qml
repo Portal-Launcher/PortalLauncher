@@ -101,7 +101,7 @@ Dialog {
         Icon {
             id: askIcon
             anchors.verticalCenter: parent.verticalCenter
-            name: dialog.question && dialog.question.blocked ? "circle-alert" : dialog.question && dialog.question.what === "stopGame" ? "square" : "play"
+            name: dialog.question && dialog.question.blocked ? "circle-alert" : dialog.question && dialog.question.what === "stopGame" ? "stop" : "play"
             size: 14
             color: dialog.question && dialog.question.blocked ? Theme.danger : dialog.question && dialog.question.what === "stopGame" ? Theme.warning : Theme.accentText
         }
@@ -244,7 +244,7 @@ Dialog {
                 variant: modelData.tone === "primary" ? "primary" : modelData.tone === "danger" ? "danger" : "secondary"
                 iconName: modelData.key === "signIn" || modelData.key === "signInAgain" ? "log-in"
                         : modelData.key === "update" ? "arrow-up"
-                        : modelData.key === "stop" ? "square"
+                        : modelData.key === "stop" ? "stop"
                         : modelData.key === "java" ? "coffee"
                         : modelData.key === "mods" ? "package"
                         : ""

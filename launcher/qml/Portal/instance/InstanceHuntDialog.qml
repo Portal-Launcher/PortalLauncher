@@ -411,7 +411,7 @@ Dialog {
             objectName: "huntStopGame"
             visible: dialog.state === "testing" && !dialog.hunt.reading
             variant: "ghost"
-            iconName: "square"
+            iconName: "stop"
             text: qsTr("Stop the game")
             onClicked: Library.stop(dialog.instance)
         },

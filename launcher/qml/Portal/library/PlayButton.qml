@@ -41,9 +41,9 @@ T.Button {
         radius: width / 2
         // A dark disc on artwork, a plate that shows on the page elsewhere.
         readonly property color idle: control.onArt ? Theme.artTag : Theme.pressed
-        color: control.running ? (control.hovered ? Theme.danger : idle)
+        color: control.running ? (control.hovered ? Theme.dangerButton : idle)
              : control.launching || (control.failed && !control.hovered) ? idle
-             : control.down ? Theme.accentPressed : control.hovered ? Theme.accentHover : Theme.accent
+             : control.down ? Theme.buttonPressed : control.hovered ? Theme.buttonHover : Theme.button
         border.width: control.failed && !control.hovered ? 1.5 : 0
         border.color: Theme.danger
 
@@ -70,7 +70,7 @@ T.Button {
             size: control.running || control.launching || control.failed ? 14 : 17
             color: control.launching ? (control.onArt || Theme.dark ? Theme.onArt : Theme.text)
                  : control.failed && !control.hovered ? Theme.danger
-                 : Theme.accentInk
+                 : Theme.buttonInk
         }
 
         Shape {

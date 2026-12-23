@@ -115,7 +115,7 @@ Item {
             width: Math.round(24 * mini.unit)
             height: Math.round(9 * mini.unit)
             radius: 2.5 * mini.unit
-            color: mini.accent
+            color: Theme.deepened(mini.accent)
         }
     }
     Row {

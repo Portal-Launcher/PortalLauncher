@@ -44979,8 +44979,8 @@ Are you sure?</source>
         <translation>Шесть букв или цифр, например 5ccbf5.</translation>
     </message>
     <message>
-        <source>This is dark for an accent. Text on buttons may be hard to read; a lighter shade works better.</source>
-        <translation>Это тёмный цвет для акцента. Текст на кнопках может плохо читаться; светлый оттенок подойдёт лучше.</translation>
+        <source>This is dark for an accent. A lighter shade is easier to see.</source>
+        <translation>Это тёмный цвет для акцента. Более светлый оттенок лучше виден.</translation>
     </message>
     <message>
         <source>Type a hex color. It applies as soon as it is complete.</source>

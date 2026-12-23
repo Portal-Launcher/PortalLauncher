@@ -65,14 +65,14 @@ T.Button {
         if (!enabled)
             return variant === "ghost" ? "transparent" : Theme.raised
         if (variant === "primary")
-            return down ? Theme.accentPressed : hovered ? Theme.accentHover : Theme.accent
+            return down ? Theme.buttonPressed : hovered ? Theme.buttonHover : Theme.button
         if (variant === "danger")
-            return down ? Qt.darker(Theme.danger, 1.15) : hovered ? Qt.lighter(Theme.danger, 1.08) : Theme.danger
+            return down ? Qt.darker(Theme.dangerButton, 1.2) : hovered ? Qt.darker(Theme.dangerButton, 1.07) : Theme.dangerButton
         if (variant === "ghost")
             return down ? Theme.pressed : hovered ? Theme.hover : "transparent"
         return down ? Theme.pressed : hovered ? Theme.hover : Theme.raised
     }
-    readonly property color ink: !enabled ? Theme.textDisabled : variant === "primary" ? Theme.accentInk : variant === "danger" ? Theme.dangerInk : variant === "dangerQuiet" ? Theme.danger : onArt ? Theme.onArt : Theme.text
+    readonly property color ink: !enabled ? Theme.textDisabled : variant === "primary" ? Theme.buttonInk : variant === "danger" ? Theme.dangerInk : variant === "dangerQuiet" ? Theme.danger : onArt ? Theme.onArt : Theme.text
 
     // The icon may say more than the words beside it, such as that it is on.
     property color iconInk: ink

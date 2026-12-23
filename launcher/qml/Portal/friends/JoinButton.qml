@@ -30,7 +30,7 @@ T.Button {
     readonly property string step: toWorld && Together.visit.host === friendId ? (Together.visit.step || "") : ""
     readonly property bool reaching: step === "asking" || step === "waiting" || step === "connecting" || step === "matching" || step === "starting"
 
-    readonly property color ink: primary ? Theme.accentInk : Theme.text
+    readonly property color ink: primary ? Theme.buttonInk : Theme.text
     readonly property bool installing: invite !== null && invite.state === "installing"
     readonly property LaunchState launch: LaunchState {
         instance: button.instance
@@ -119,7 +119,7 @@ T.Button {
     background: Rectangle {
         radius: Theme.radius
         color: button.running || button.working || button.failed ? Theme.raised
-             : button.primary ? (button.down ? Theme.accentPressed : button.hovered ? Theme.accentHover : Theme.accent)
+             : button.primary ? (button.down ? Theme.buttonPressed : button.hovered ? Theme.buttonHover : Theme.button)
              : (button.down ? Theme.pressed : button.hovered ? Theme.hover : Theme.raised)
         border.width: button.working || button.failed || !button.primary ? 1 : 0
         border.color: button.failed ? Theme.danger : Theme.line
