@@ -220,6 +220,9 @@ void InstanceCopyTask::copyFinished()
     if (!m_keepPlaytime) {
         inst->resetTimePlayed();
     }
+    // Nobody played a test yet, whenever the pack itself was played last.
+    if (!m_testNote.isEmpty())
+        inst->setLastLaunch(0);
     if (m_useLinks) {
         inst->addLinkedInstanceId(m_origId);
         auto allowedSymlinksFile = QFileInfo(FS::PathCombine(inst->gameRoot(), "allowed_symlinks.txt"));
