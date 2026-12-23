@@ -76,7 +76,7 @@ struct Outcome {
 Outcome readOutcome(const QString& game, double since, bool flagged)
 {
     Outcome out;
-    const QString log = tailOf(QDir(game).filePath(QStringLiteral("logs/latest.log")), 1536 * 1024);
+    const QString log = CrashAnalyzer::withoutChat(tailOf(QDir(game).filePath(QStringLiteral("logs/latest.log")), 1536 * 1024));
     out.stage = RunStage::reached(log);
     QString report;
     const QFileInfoList reports = QDir(QDir(game).filePath(QStringLiteral("crash-reports"))).entryInfoList({ QStringLiteral("crash-*.txt") }, QDir::Files, QDir::Time);

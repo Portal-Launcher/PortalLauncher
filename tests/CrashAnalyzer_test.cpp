@@ -310,6 +310,15 @@ class CrashAnalyzerTest : public QObject {
         QVERIFY(CrashAnalyzer::endsInError("[14:31:52] [Render thread/FATAL]: " + error + "\n[14:31:52] [Render thread/INFO]: [CHAT] <Sam> Stopping!"));
     }
 
+    void test_onlyTheGameSaysGoodbye()
+    {
+        const auto left = [](const QString& line) { return CrashAnalyzer::withoutChat(line).contains("Stopping!"); };
+        QVERIFY(left("[14:31:52] [Render thread/INFO]: Stopping!\n"));
+        QVERIFY(left("[14:31:52] [Render thread/INFO] (Minecraft) Stopping!\r\n"));
+        QVERIFY(!left("[14:31:52] [Render thread/INFO]: [CHAT] <Sam> Stopping!\n"));
+        QVERIFY(!left("[14:31:52] [Render thread/INFO] (Minecraft) [CHAT] <Sam> Stopping!\r\n"));
+    }
+
     void test_versionsAreToldInPlainWords_data()
     {
         QTest::addColumn<QString>("range");

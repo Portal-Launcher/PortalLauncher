@@ -21,6 +21,7 @@
 #include "GoogleDrive.h"
 #include "KeepLink.h"
 #include "KeptFile.h"
+#include "logs/CrashAnalyzer.h"
 #include "worldkeep/KeepTalk.h"
 #include "worldspace/Nbt.h"
 #include "worldspace/WorldFiles.h"
@@ -116,7 +117,7 @@ bool endedWell(const QString& game, const QString& world)
     if (!info.exists() || info.lastModified().addSecs(10) < QFileInfo(world + QStringLiteral("/level.dat")).lastModified() || !log.open(QIODevice::ReadOnly))
         return false;
     log.seek(std::max<qint64>(0, log.size() - 8192));
-    return log.readAll().contains("Stopping!");
+    return CrashAnalyzer::withoutChat(QString::fromUtf8(log.readAll())).contains(QLatin1String("Stopping!"));
 }
 
 // Everybody who may have the world on their PC, always in the same order.
