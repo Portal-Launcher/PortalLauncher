@@ -531,26 +531,44 @@ class WorldKeepTest : public QObject {
     {
         Pc pc;
         const QString world = pc.worlds + "/Skyhold";
+        // Without a seed: a Minecraft that keeps it in a file of its own.
+        const auto levelOf = [](qint64 seed) {
+            Writer w;
+            w.tag(Nbt::Compound, "Data");
+            w.string("LevelName", "Skyhold");
+            w.integer("DataVersion", 3955);
+            if (seed != 0) {
+                w.tag(Nbt::Long, "RandomSeed");
+                w.big<qint64>(seed);
+            }
+            w.end();
+            w.end();
+            return w.out;
+        };
         makeWorld(world);
+        putPacked(world + "/level.dat", levelOf(7));
         KeptWorld kept = pc.kept();
         const auto one = kept.first(world, about());
         QVERIFY(one);
         QCOMPARE(kept.source("Skyhold"), KeptWorld::Source::There);
+        // Its copy can't be read for a moment, so nothing is said about it, and it isn't removed.
+        const QByteArray list = get(one->save.folder + "/list");
+        put(one->save.folder + "/list", "x");
+        QCOMPARE(kept.source("Skyhold"), KeptWorld::Source::Unclear);
+        QVERIFY(!kept.callOff("Skyhold", "Skyhold").problem.isEmpty());
+        put(one->save.folder + "/list", list);
+        QVERIFY(kept.save(one->save.mark));
         // Played since, it is still that world.
         put(world + "/region/r.1.0.mca", region(5, 'n'));
         QCOMPARE(kept.source("Skyhold"), KeptWorld::Source::There);
         QVERIFY(QDir(world).removeRecursively());
         QCOMPARE(kept.source("Skyhold"), KeptWorld::Source::Gone);
         QVERIFY(!kept.begin(world, one->save.mark).problem.isEmpty());
-        Writer w;
-        w.tag(Nbt::Compound, "Data");
-        w.string("LevelName", "Skyhold");
-        w.integer("DataVersion", 3955);
-        w.tag(Nbt::Long, "RandomSeed");
-        w.big<qint64>(9);
-        w.end();
-        w.end();
-        putPacked(world + "/level.dat", w.out);
+        // Only one of the two seeds is known.
+        putPacked(world + "/level.dat", levelOf(0));
+        QCOMPARE(kept.source("Skyhold"), KeptWorld::Source::Unclear);
+        const QByteArray other = levelOf(9);
+        putPacked(world + "/level.dat", other);
         QCOMPARE(kept.source("Skyhold"), KeptWorld::Source::Other);
         QVERIFY(!kept.begin(world, one->save.mark).problem.isEmpty());
         // Its copy is the last one there is, so that stays when the sharing is called off.
@@ -558,7 +576,7 @@ class WorldKeepTest : public QObject {
         QCOMPARE(off.problem, QString());
         QVERIFY(off.kept);
         QCOMPARE(get(pc.worlds + "/Skyhold (2)/region/r.1.0.mca"), region(3, 'b'));
-        QCOMPARE(getPacked(world + "/level.dat"), w.out);
+        QCOMPARE(getPacked(world + "/level.dat"), other);
     }
 
     void begunTwiceItIsPutAwayOnce()
@@ -577,9 +595,10 @@ class WorldKeepTest : public QObject {
         QCOMPARE(after.begin(world, one->save.mark).problem, QString());
         QVERIFY(QFileInfo::exists(world + "/level.dat"));
         QVERIFY(QFileInfo::exists(pc.home + "/played/level.dat"));
-        // Called off at that point, the world itself goes back.
-        QCOMPARE(after.callOff("Skyhold", "Skyhold").problem, QString());
-        QVERIFY(QFileInfo::exists(pc.worlds + "/Skyhold (2)/level.dat"));
+        // Called off at that point, the world itself goes back as it was, whatever it was going to be called.
+        const QByteArray before = get(pc.home + "/played/level.dat");
+        QCOMPARE(after.callOff("Skyhold", "Our hill").problem, QString());
+        QCOMPARE(get(pc.worlds + "/Skyhold (2)/level.dat"), before);
         QVERIFY(!QFileInfo::exists(pc.home + "/played"));
     }
 

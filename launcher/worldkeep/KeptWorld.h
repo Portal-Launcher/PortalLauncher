@@ -59,6 +59,8 @@ class KeptWorld {
     QString incoming() const { return m_home + QStringLiteral("/incoming"); }
     QList<Kept> all() const { return savesIn(saves()); }
     std::optional<Kept> save(const QByteArray& mark) const;
+    // Something lies among the saves, and not one of them can be read. That is no reason to remove it.
+    bool unread() const;
     // Made during this taking and not in the line yet, the last one last.
     const QList<QByteArray>& waiting() const { return m_waiting; }
 

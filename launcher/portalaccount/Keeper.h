@@ -125,6 +125,9 @@ class Keeper : public QObject {
         bool unasked = false;
         // It is only about to be shared. Until it is, that can be called off at any time.
         bool sharing = false;
+        // There can be more of it here than is seen: its instance or its copy can't be found or read right now, or a sharing
+        // that was called off isn't cleared away yet.
+        bool unsure = false;
         bool operator==(const Shown& other) const = default;
     };
     QList<Shown> worlds() const;
@@ -137,6 +140,11 @@ class Keeper : public QObject {
     bool available() const { return m_available; }
     // Shared worlds that live in this instance, for whoever wants to delete or change it.
     QList<Shown> in(const QString& instanceId) const;
+    // A world that is here, and what Portal wrote down about it can't be read right now. The others leave it out, and it isn't
+    // gone for that.
+    bool unread(const QString& id) const { return m_unread.contains(id); }
+    // Of those in this instance, every name the folder of each had among Minecraft's worlds, the last one last.
+    QList<QStringList> unreadIn(const QString& instanceId) const;
     // Something is on its way to a friend, or an evening is being kept: Portal should not close yet.
     bool working() const;
     // Every evening that was played here is kept, and told to the others as far as that can be done now.
@@ -244,6 +252,7 @@ class Keeper : public QObject {
         QString picture;
         bool untouched = false;
         bool lost = false;        // the folder is nowhere any more
+        bool unread = false;      // copies lie here, and not one can be read
         WorldKeep::KeptWorld::Source source = WorldKeep::KeptWorld::Source::There;  // while it is about to be shared
         QList<QByteArray> waiting;
         QList<QByteArray> marks;  // of what is complete here, newest first
@@ -427,8 +436,8 @@ class Keeper : public QObject {
     // Every line has a number, so an answer from the one before is known as that.
     int m_line = 0;
     QHash<QString, RoomPtr> m_rooms;
-    // Worlds that are here, and what Portal wrote down about them can't be read right now.
-    QSet<QString> m_unread;
+    // Worlds that are here, and what Portal wrote down about them can't be read right now. With the names their folders had.
+    QHash<QString, QStringList> m_unread;
     QList<MeetingPoint> m_points;
     // Instances with a world open that hasn't been told apart yet.
     QSet<QString> m_unknownOpen;

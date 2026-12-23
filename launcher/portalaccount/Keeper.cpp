@@ -81,7 +81,7 @@ QByteArray unword(const QJsonValue& value)
 // What Portal wrote down about the shared worlds on this PC, by world.
 struct Notes {
     QHash<QString, QJsonObject> read;
-    QSet<QString> unreadable;  // there, but not to be read right now
+    QHash<QString, QStringList> unreadable;  // there, but not to be read right now; what their folders were called is in another
 };
 // `only`: just these. Empty: all of them.
 Notes notesIn(const QString& folder, const QSet<QString>& only)
@@ -101,7 +101,7 @@ Notes notesIn(const QString& folder, const QSet<QString>& only)
             out.read.insert(id, json);
         // One that makes no sense is kept beside the new one. Until that worked nothing is written over it.
         else if (!bytes || !SetAside::moveAside(file.filePath(), {}))
-            out.unreadable.insert(id);
+            out.unreadable.insert(id, KeptWorld(folder + QLatin1Char('/') + id + QStringLiteral(".json"), QString(), QString()).folders());
     }
     return out;
 }
@@ -506,7 +506,8 @@ void Keeper::readAgain()
             tellApart(one, 0);
         emit openChanged({});
     });
-    watcher->setFuture(QtConcurrent::run(&m_pool, [folder = m_host->notes(), only = m_unread] { return notesIn(folder, only); }));
+    const QStringList ids = m_unread.keys();
+    watcher->setFuture(QtConcurrent::run(&m_pool, [folder = m_host->notes(), only = QSet<QString>(ids.begin(), ids.end())] { return notesIn(folder, only); }));
 }
 
 void Keeper::lineChanged()
@@ -769,11 +770,8 @@ void Keeper::settleSharing(const RoomPtr& room)
 {
     using Source = KeptWorld::Source;
     const Drive& drive = *room->drive;
-    if (drive.source == Source::Unclear) {
-        room->looking = true;
-        room->notBefore = nowMs() + 60'000;
-        return settleSoon();
-    }
+    if (drive.source == Source::Unclear)
+        return later(room, QCoreApplication::translate("WorldKeep", "The folder of this world isn't where Portal left it."), 60);
     // Put away already, and the service has it: only the note about it is behind.
     if (drive.source == Source::Begun && room->seen)
         return beginShared(room, drive.evening ? drive.evening->mark : QByteArray());
@@ -787,8 +785,9 @@ void Keeper::settleSharing(const RoomPtr& room)
     if (!drive.evening)
         return later(room, QCoreApplication::translate("WorldKeep", "The first copy of the world isn't complete."), 60);
     if (!m_host->online() || !m_available) {
-        if (room->problem.isEmpty()) {
-            room->problem = tr("Portal can't be reached right now. This world is shared as soon as it can.");
+        // Also instead of what was in the way before.
+        if (const QString waits = tr("Portal can't be reached right now. This world is shared as soon as it can."); room->problem != waits) {
+            room->problem = waits;
             touched();
         }
         return;
@@ -837,14 +836,15 @@ void Keeper::beginShared(const RoomPtr& room, const QByteArray& mark)
         [this, room](const QString& problem) {
             if (!problem.isEmpty())
                 return later(room, problem);
-            room->sharing.clear();
             room->problem.clear();
             room->failures = 0;
             room->looking = true;
+            // Called off too late to stop it: the world itself goes back to where it was.
+            if (room->calledOff)
+                return;
+            room->sharing.clear();
             write(room);
-            // Called off too late to stop it: it is shared, and ends like any other.
-            if (!room->calledOff)
-                tellShared(room, {});
+            tellShared(room, {});
         });
 }
 
@@ -868,19 +868,22 @@ void Keeper::callOff(const RoomPtr& room)
         return;
     }
     room->over = true;
+    // What is cleared away now isn't called off as well.
+    room->halt = std::make_shared<std::atomic_bool>(false);
     if (room->sharing.isEmpty()) {
         room->calledOff = false;
         write(room);
         return keepAsOwn(room->id);
     }
-    // What is cleared away now isn't called off as well.
-    room->halt = std::make_shared<std::atomic_bool>(false);
     const QString name = room->told.value(QStringLiteral("name")).toString();
     work(
         room, WorldHere::Doing::Saving,
-        [open = opener(room), folder = room->sharing, name = name.isEmpty() ? tr("World") : name, look = watch(room)] {
+        [open = opener(room), note = noteOf(room->id), folder = room->sharing, name = name.isEmpty() ? tr("World") : name, look = watch(room)] {
             const auto kept = open();
-            return kept ? kept->callOff(folder, name, look) : KeptWorld::CalledOff{};
+            if (kept)
+                return kept->callOff(folder, name, look);
+            // With that note the world itself was put away in there, and nothing else says where it is.
+            return QFileInfo::exists(note) ? KeptWorld::CalledOff{ tr("The instance isn't there any more.") } : KeptWorld::CalledOff{};
         },
         [this, room](const KeptWorld::CalledOff& done) {
             if (!done.problem.isEmpty())
@@ -979,6 +982,7 @@ void Keeper::look(const RoomPtr& room)
                 if (!out.waiting.contains(one.mark) && !sharing && (one.mark == wanted || (one.list.number <= number && !out.newest && !aside.contains(one.mark))))
                     out.newest = std::make_shared<WorldKeep::Kept>(one);
             }
+            out.unread = out.marks.isEmpty() && kept->unread();
             if (const auto& has = out.newest ? out.newest : out.evening) {
                 const QString picture = has->world() + QStringLiteral("/icon.png");
                 if (QFileInfo::exists(picture))
@@ -2792,11 +2796,23 @@ void Keeper::keepAsOwn(const QString& world)
     const RoomPtr one = room(world);
     if (!one || !one->over)
         return;
+    // A sharing that was called off sees to that itself, and tries it now.
+    if (one->calledOff) {
+        one->notBefore = 0;
+        return settleSoon();
+    }
     if (one->busy || one->looking || !one->drive || one->drive->taken) {
         // What is under way is finished first; then this is asked again.
         QTimer::singleShot(one->open ? 5000 : 400, this, [this, world] { keepAsOwn(world); });
         settleSoon();
         return;
+    }
+    // Not to be seen right now is not the same as nothing.
+    if (!one->drive->found || (!one->drive->newest && one->drive->unread)) {
+        one->problem = one->drive->found ? QCoreApplication::translate("WorldKeep", "That state of the world isn't on this PC.") : tr("The instance isn't there any more.");
+        one->looking = true;
+        touched();
+        return settleSoon();
     }
     if (!one->drive->newest)
         return remove(one);
@@ -2826,6 +2842,9 @@ void Keeper::forget(const QString& world)
     const RoomPtr one = room(world);
     if (!one || !one->over)
         return;
+    // Nothing looks at it any more, so there is nothing to wait for.
+    if (one->calledOff && !one->busy)
+        return remove(one);
     if (one->busy || one->looking || one->open || (one->drive && one->drive->taken)) {
         // What is under way is finished first; then this is asked again.
         QTimer::singleShot(one->open ? 5000 : 400, this, [this, world] { forget(world); });
@@ -2961,6 +2980,7 @@ Keeper::Shown Keeper::shown(const Room& room) const
     }
     out.unasked = room.unasked;
     out.sharing = !room.sharing.isEmpty();
+    out.unsure = !room.instanceId.isEmpty() && (!room.drive || !room.drive->found || room.drive->unread || (room.over && out.sharing));
     return out;
 }
 
@@ -2993,6 +3013,23 @@ QList<Keeper::Shown> Keeper::in(const QString& instanceId) const
     for (const RoomPtr& one : std::as_const(m_rooms)) {
         if (one->instanceId == instanceId)
             out.append(shown(*one));
+    }
+    return out;
+}
+
+QList<QStringList> Keeper::unreadIn(const QString& instanceId) const
+{
+    QList<QStringList> out;
+    if (m_unread.isEmpty())
+        return out;
+    const auto all = m_host->instances();
+    const auto at = std::find_if(all.cbegin(), all.cend(), [&](const KeeperHost::Instance& one) { return one.id == instanceId; });
+    if (at == all.cend())
+        return out;
+    // Which instance it is in stands in the note as well, so its folder is looked for.
+    for (auto it = m_unread.cbegin(); it != m_unread.cend(); ++it) {
+        if (QFileInfo::exists(homeIn(at->root, it.key())))
+            out.append(it.value());
     }
     return out;
 }
