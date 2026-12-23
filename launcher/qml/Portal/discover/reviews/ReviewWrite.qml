@@ -2,6 +2,7 @@ import QtQuick
 import Portal
 import Portal.Backend
 import "../../friends"
+import "../../Format.js" as Format
 import "ReviewWords.js" as Words
 
 // The player's own answer about a project: two to choose from, then as much more as they like. What was begun stays
@@ -173,6 +174,20 @@ Item {
                             const out = (write.mine.tags || []).map(t => Words.tag(t)).filter(t => t !== "")
                             const who = write.mine.audience === "everyone" ? qsTr("Everyone can read it") : write.mine.audience === "nobody" ? qsTr("Only you see it") : qsTr("Your friends can read it")
                             return out.concat([who]).join("   ")
+                        }
+                        role: "small"
+                        color: Theme.textMuted
+                        wrapMode: Text.WordWrap
+                    }
+                    Label {
+                        objectName: "reviewSeen"
+                        visible: text !== ""
+                        width: parent.width
+                        text: {
+                            if (!write.has || write.mine.seen === undefined)
+                                return ""
+                            return [Format.count(write.mine.seen, qsTr("1 view"), qsTr("%1 views")), Format.count(write.mine.helpful || 0, qsTr("1 like"), qsTr("%1 likes")),
+                                Format.count(write.mine.nays || 0, qsTr("1 dislike"), qsTr("%1 dislikes"))].join("   ")
                         }
                         role: "small"
                         color: Theme.textMuted

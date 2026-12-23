@@ -27,7 +27,7 @@ Item {
     activeFocusOnTab: true
     Accessible.role: Accessible.Button
     Accessible.name: entry ? entry.title : ""
-    Accessible.description: entry ? [entry.text, countOf(entry)].join(" ") : ""
+    Accessible.description: entry ? [entry.text, entry.by ? qsTr("Picked by %1").arg(entry.by) : "", countOf(entry)].filter(t => t !== "").join(". ") : ""
     Accessible.onPressAction: opened()
     Keys.onReturnPressed: opened()
     Keys.onEnterPressed: opened()
@@ -38,7 +38,10 @@ Item {
         cursorShape: Qt.PointingHandCursor
     }
     TapHandler {
-        onTapped: panel.opened()
+        onTapped: point => {
+            if (!maker.holds(point.scenePosition))
+                panel.opened()
+        }
     }
     StoreArt {
         anchors.fill: parent
@@ -83,6 +86,12 @@ Item {
             wrapMode: Text.WordWrap
             maximumLineCount: 3
             lineHeight: 1.25
+        }
+        Item { visible: maker.visible; width: 1; height: 6 }
+        StoreMaker {
+            id: maker
+            collection: panel.entry
+            role: panel.large ? "body" : "small"
         }
         Item { width: 1; height: 14 }
         Row {

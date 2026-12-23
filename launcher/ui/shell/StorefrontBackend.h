@@ -88,6 +88,11 @@ class StorefrontBackend : public QObject {
     // Projects by key from both sites, as entries' hits. For lists that only hold IDs. `missed` is set when a site
     // could not answer, which is another thing than a project that is no longer there.
     void resolve(QObject* context, const QStringList& keys, const QString& type, const std::function<void(const QHash<QString, QVariantMap>&)>& done, const std::shared_ptr<bool>& missed = {});
+    // The same for more than one kind of thing at once.
+    void resolve(QObject* context, const QHash<QString, QStringList>& keys, const std::function<void(const QHash<QString, QVariantMap>&)>& done, const std::shared_ptr<bool>& missed = {});
+
+    // Says that something is wrong with a collection. `why` is rude, sexual, spam, pretending or other.
+    Q_INVOKABLE void reportCollection(const QString& id, const QString& why);
 
    signals:
     void changed();
@@ -95,6 +100,8 @@ class StorefrontBackend : public QObject {
     void relatedChanged(const QString& id);
     void looksChanged();
     void documentChanged();
+    // `message` is the service's own sentence when it could not be taken, else empty.
+    void collectionReported(const QString& message);
 
    private:
     struct Page {
@@ -145,6 +152,8 @@ class StorefrontBackend : public QObject {
     QString m_problem;
     QHash<QString, Page> m_pages;
     QHash<QString, QVariantList> m_shown;
+    // People whose collections are left out: the player blocked them.
+    QSet<QString> m_hidden;
     QHash<QString, int> m_stamps;
     int m_lastStamp = 0;
     QHash<QString, Page> m_next;
