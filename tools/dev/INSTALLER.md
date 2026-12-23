@@ -232,6 +232,11 @@ installer's documented codes; 3 means it was stopped while waiting, and the upda
   Portal's agent jars, so its window says **Waiting for Minecraft to close**: Minecraft for a game, else the
   program's own name (`FileDescription`), else *another program*. **Cancel** (or Alt+F4) stops and keeps the
   update staged. After two minutes the line asks for it to be closed and the taskbar button flashes once.
+- Portal itself, opened again from this install, is not waited for: after five seconds it stops with 3. The update stays
+  staged, and that Portal hands it over again when it closes.
+- One run at a time for each install. A newer run takes over from one that still waits (which stops with 3), and waits
+  for one that swaps files already. A run whose version is in by then has nothing left to do: 0, and it opens Portal
+  when asked to.
 - Started as administrator with UAC on, `PortalUpdate.exe` and the installer run again as the person, with the
   desktop shell's token: an elevated engine changes only a folder no one but an administrator may change
   (`install.unsafe`). A folder under Program Files keeps the rights it needs.

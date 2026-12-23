@@ -577,8 +577,9 @@ if (Test-Path -LiteralPath $resultFile) {
     Check (-not (Test-Path -LiteralPath "$resultFile.part")) 'written whole: no part file left'
     Remove-Item -LiteralPath $resultFile
 }
-$code = Run $box '--apply', $staging, '--pid', "$($fake.Id)" -program $helper
-Check ($code -ne 0) "with nothing staged it fails (exit $code)"
+Same (Run $box '--apply', $staging, '--pid', "$($fake.Id)" -program $helper) 0 'the same update again, which is in already: nothing to do, and no failure'
+$code = Run $box '--apply', (Join-Path $dir '.portal-update\2.1.0'), '--pid', "$($fake.Id)" -program $helper
+Check ($code -ne 0) "with another version and nothing staged it fails (exit $code)"
 Test-Files $dir $v3
 Same (Run $box '--apply', 'relative\.portal-update\2.0.0', '--pid', '4' -program $helper) 2 'a relative folder exits 2'
 Same (Run $box '--apply', $staging -program $helper) 2 'no --pid exits 2'
@@ -604,6 +605,15 @@ $null = [TestWindow]::PostMessageW($w, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero)  
 Check ($p.WaitForExit(15000)) 'it ended once closed'
 if ($p.HasExited) { Same $p.ExitCode 3 'closed while waiting exits 3' } else { $p.Kill() }
 Same (Get-FileHash -LiteralPath (Join-Path $dir 'portallauncher.exe')).Hash (Expected $v3)['portallauncher.exe'] 'nothing was changed'
+Stop-Fakes $dir
+
+Section 'Portal opened again while its update waits'
+# The Portal that is open again has the update as ready, and hands it over when it closes: this run steps back.
+$again = Start-Process -FilePath (Join-Path $dir 'portallauncher.exe') -PassThru
+Same (Run $box '--apply', $staging, '--pid', "$($fake.Id)" -program $helper -timeout 40) 3 'it steps back (3) instead of waiting for Portal to close'
+Check (-not $again.HasExited) 'Portal stays open'
+Same (Get-FileHash -LiteralPath (Join-Path $dir 'portallauncher.exe')).Hash (Expected $v3)['portallauncher.exe'] 'nothing was changed'
+Check (Test-Path -LiteralPath (Join-Path $staging 'stage.json')) 'and the update is still staged'
 Stop-Fakes $dir
 
 Section 'a game holding Portal''s files'
@@ -645,6 +655,13 @@ Check (Test-Path -LiteralPath (Join-Path $staging 'stage.json')) 'and the update
 $p = Run $box '--apply', $staging, '--pid', "$($fake.Id)" -program $helper -NoWait
 $seen = Wait-GameLine $p
 Check ($seen.window -ne [IntPtr]::Zero) 'waiting for the game again'
+# Portal opened and closed once more: a second run. Two that wait at once would wait for each other for ever.
+$second = Run $box '--apply', $staging, '--pid', "$($fake.Id)" -program $helper -NoWait
+Check ($p.WaitForExit(15000)) 'a newer run takes over from the one that waits'
+if ($p.HasExited) { Same $p.ExitCode 3 'which exits 3' } else { $p.Kill() }
+Start-Sleep -Seconds 2
+Check (-not $second.HasExited) 'and waits for the game in its place'
+$p = $second
 $game.Kill()
 Check ($p.WaitForExit(30000)) 'once the game ends, it goes on'
 if ($p.HasExited) { Same $p.ExitCode 0 'and exits 0' } else { $p.Kill() }

@@ -856,7 +856,18 @@ void running()
     TerminateProcess(process.get(), 0);
     WaitForSingleObject(process.get(), 10000);
     CHECK(!engine.running());
+
+    // Another PortalUpdate.exe of the install waits for its turn, and is no Portal to wait for
+    const fs::path updater = w.install / "PortalUpdate.exe";
+    fs::copy_file(sleeper, updater, fs::copy_options::overwrite_existing);
+    std::wstring waiting = L"\"" + updater.native() + L"\" 60000";
+    PROCESS_INFORMATION other{};
+    CHECK(CreateProcessW(updater.c_str(), waiting.data(), nullptr, nullptr, FALSE, CREATE_NO_WINDOW, nullptr, nullptr, &si, &other));
+    win::Handle otherProcess(other.hProcess), otherThread(other.hThread);
+    CHECK(!engine.running());
     OK(engine.apply(engine.stagingFor(plan), {}));
+    TerminateProcess(otherProcess.get(), 0);
+    WaitForSingleObject(otherProcess.get(), 10000);
     w.expectInstalled(b);
 }
 
