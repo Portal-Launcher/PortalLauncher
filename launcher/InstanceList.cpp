@@ -1564,7 +1564,12 @@ class InstanceStaging : public Task {
         connect(child, &Task::succeeded, this, &InstanceStaging::childSucceeded);
         connect(child, &Task::failed, this, &InstanceStaging::childFailed);
         connect(child, &Task::aborted, this, &InstanceStaging::childAborted);
-        connect(child, &Task::abortStatusChanged, this, &InstanceStaging::setAbortable);
+        connect(child, &Task::abortStatusChanged, this, [this](bool can) {
+            setAbortable(can);
+            // A stop asked for at a step that could not end. Not from inside the step that says this: it goes on after it.
+            if (can && m_cancelled)
+                QMetaObject::invokeMethod(this, &InstanceStaging::stopNow, Qt::QueuedConnection);
+        });
         connect(child, &Task::abortButtonTextChanged, this, &InstanceStaging::setAbortButtonText);
         connect(child, &Task::status, this, &InstanceStaging::setStatus);
         connect(child, &Task::details, this, &InstanceStaging::setDetails);
@@ -1632,6 +1637,11 @@ class InstanceStaging : public Task {
     QStringList warnings() const override { return m_child->warnings() + m_Warnings; }
 
    private slots:
+    void stopNow()
+    {
+        if (m_cancelled && isRunning() && canAbort())
+            abort();
+    }
     void childSucceeded()
     {
         // A scripted run of the new window can ask for new instances to wait here, whole but not yet in

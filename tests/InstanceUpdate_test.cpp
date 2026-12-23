@@ -61,9 +61,18 @@ class Install : public InstanceTask {
     void done() { emitSucceeded(); }
 
     std::function<void()> work;
-    bool canAbort() const override { return true; }
+    bool canAbort() const override { return !busy; }
+    // At a step that has to finish.
+    void setBusy(bool on)
+    {
+        busy = on;
+        setAbortable(!on);
+    }
+    bool busy = false;
     bool abort() override
     {
+        if (busy)
+            return false;
         // The step that takes "stop" as "skip this", and goes on.
         if (skips)
             emitSucceeded();
@@ -334,6 +343,25 @@ class InstanceUpdateTest : public QObject {
         QVERIFY(!task->wasSuccessful());
         QCOMPARE(folders(), QStringList{ "pack" });
         QTRY_VERIFY_WITH_TIMEOUT(staged().isEmpty(), 10000);
+    }
+
+    // Cancel at a step that has to finish: refused then, and done as soon as the step is over.
+    void aStopThatHasToWaitIsNotForgotten()
+    {
+        auto* install = new Install("Fresh");
+        install->work = [install] {
+            put(install->staging() + "/instance.cfg", "[General]\nname=Fresh\n");
+            install->setBusy(true);
+        };
+        std::unique_ptr<Task> task(m_list->wrapInstanceTask(install));
+        QSignalSpy ended(task.get(), &Task::finished);
+        task->start();
+        QVERIFY(!m_list->cancelInstanceTask(task.get()));
+        QCOMPARE(ended.size(), 0);
+        install->setBusy(false);
+        QTRY_COMPARE(ended.size(), 1);
+        QVERIFY(!task->wasSuccessful());
+        QCOMPARE(folders(), QStringList{ "pack" });
     }
 
     // The game has the world open, and on Windows nobody else can read the lock then.
