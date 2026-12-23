@@ -44531,6 +44531,10 @@ Currently installed version: %1</source>
         <source>Close the game first: its files are in use while you play.</source>
         <translation>Сначала закройте игру: пока вы играете, её файлы заняты.</translation>
     </message>
+    <message>
+        <source>Let the downloads finish first: Portal closes for the repair.</source>
+        <translation>Сначала дождитесь конца загрузок: на время восстановления Portal закроется.</translation>
+    </message>
 </context>
 <context>
     <name>SequentialTask</name>

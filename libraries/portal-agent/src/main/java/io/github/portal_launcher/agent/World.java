@@ -234,7 +234,10 @@ public final class World implements Runnable {
         }
     }
 
-    /** The end of the world's constructor, on the thread that also draws the frames. */
+    /**
+     * In the world's constructor, right after MinecraftServer's, on the thread that also draws the frames. The world is
+     * not whole yet: it is only kept here, and first used in frame(), which that same thread comes to later.
+     */
     public void made(final Object world) {
         final boolean another;
         synchronized (this) {
@@ -563,9 +566,9 @@ public final class World implements Runnable {
             Class<?> handlerType = netty(channel, "ChannelHandler");
             Class<?> inbound = netty(channel, "ChannelInboundHandler");
             Class<?> context = netty(channel, "ChannelHandlerContext");
-            Object pipeline = channelType.getMethod("pipeline").invoke(channel);
+            Object pipeline = method(channelType, "pipeline").invoke(channel);
             Object door = Proxy.newProxyInstance(inbound.getClassLoader(), new Class<?>[] {inbound}, new Door(channelType, context));
-            pipelineType.getMethod("addFirst", String.class, handlerType).invoke(pipeline, DOOR, door);
+            method(pipelineType, "addFirst", String.class, handlerType).invoke(pipeline, DOOR, door);
             return hasDoor(channel);
         } catch (Throwable t) {
             Console.warn("the door could not be put in front of the world's listener: " + t);
@@ -575,8 +578,8 @@ public final class World implements Runnable {
 
     private static boolean hasDoor(Object channel) {
         try {
-            Object pipeline = netty(channel, "Channel").getMethod("pipeline").invoke(channel);
-            return netty(channel, "ChannelPipeline").getMethod("get", String.class).invoke(pipeline, DOOR) != null;
+            Object pipeline = method(netty(channel, "Channel"), "pipeline").invoke(channel);
+            return method(netty(channel, "ChannelPipeline"), "get", String.class).invoke(pipeline, DOOR) != null;
         } catch (Throwable t) {
             return false;
         }
@@ -612,7 +615,7 @@ public final class World implements Runnable {
                         field.setAccessible(true);
                         Object child = field.get(item);
                         if (child != null && fromNetwork(channelType, child) && !admitted.contains(child)) {
-                            channelType.getMethod("close").invoke(child);
+                            method(channelType, "close").invoke(child);
                         }
                     } catch (Throwable t) {
                         return false;
@@ -626,7 +629,7 @@ public final class World implements Runnable {
     /** Lets in what the launcher announced, once, and closes everything else at once. */
     private boolean admit(Class<?> channelType, Object child) {
         try {
-            Object remote = channelType.getMethod("remoteAddress").invoke(child);
+            Object remote = method(channelType, "remoteAddress").invoke(child);
             if (remote instanceof InetSocketAddress) {
                 InetSocketAddress from = (InetSocketAddress) remote;
                 if (from.getAddress() != null && from.getAddress().isLoopbackAddress() && allowed.remove(Integer.valueOf(from.getPort()))) {
@@ -650,7 +653,7 @@ public final class World implements Runnable {
             if (admitted.size() >= 32) {
                 for (Object one : new ArrayList<Object>(admitted)) {
                     try {
-                        if (!Boolean.TRUE.equals(channelType.getMethod("isOpen").invoke(one))) {
+                        if (!Boolean.TRUE.equals(method(channelType, "isOpen").invoke(one))) {
                             admitted.remove(one);
                         }
                     } catch (Throwable t) {
@@ -665,15 +668,15 @@ public final class World implements Runnable {
     /** A connection that is not registered yet: netty's own acceptor closes one like this, forcibly. */
     private static void refuse(Class<?> channelType, Object child) {
         try {
-            Object unsafe = channelType.getMethod("unsafe").invoke(child);
+            Object unsafe = method(channelType, "unsafe").invoke(child);
             Class<?> unsafeType = Class.forName("io.netty.channel.Channel$Unsafe", false, channelType.getClassLoader());
-            unsafeType.getMethod("closeForcibly").invoke(unsafe);
+            method(unsafeType, "closeForcibly").invoke(unsafe);
             return;
         } catch (Throwable t) {
             // the ordinary way, then
         }
         try {
-            channelType.getMethod("close").invoke(child);
+            method(channelType, "close").invoke(child);
         } catch (Throwable t) {
             // nothing more can be done from here
         }
@@ -687,7 +690,7 @@ public final class World implements Runnable {
         }
         for (Object child : all) {
             try {
-                netty(child, "Channel").getMethod("close").invoke(child);
+                method(netty(child, "Channel"), "close").invoke(child);
             } catch (Throwable t) {
                 // closed already, or not to be reached
             }
@@ -808,11 +811,23 @@ public final class World implements Runnable {
         return Class.forName("io.netty.channel." + name, false, of.getClass().getClassLoader());
     }
 
+    /**
+     * One of netty's methods. The first netty 4 (Minecraft 1.7.10) declares some of a channel's in an interface that is
+     * not public, and calling those needs to be asked for.
+     */
+    private static Method method(Class<?> of, String name, Class<?>... takes) throws NoSuchMethodException {
+        Method found = of.getMethod(name, takes);
+        if (!java.lang.reflect.Modifier.isPublic(found.getDeclaringClass().getModifiers())) {
+            found.setAccessible(true);
+        }
+        return found;
+    }
+
     /** The channel of one of netty's listeners as the game keeps them (a ChannelFuture), null for anything else. */
     private static Object serverChannel(Object item) {
         try {
             Class<?> future = netty(item, "ChannelFuture");
-            return future.isInstance(item) ? future.getMethod("channel").invoke(item) : null;
+            return future.isInstance(item) ? method(future, "channel").invoke(item) : null;
         } catch (Throwable t) {
             return null;
         }
@@ -820,7 +835,7 @@ public final class World implements Runnable {
 
     private static boolean loopbackAt(Object channel, int at) {
         try {
-            Object address = netty(channel, "Channel").getMethod("localAddress").invoke(channel);
+            Object address = method(netty(channel, "Channel"), "localAddress").invoke(channel);
             if (!(address instanceof InetSocketAddress)) {
                 return false;
             }
@@ -834,7 +849,7 @@ public final class World implements Runnable {
     private static boolean fromNetwork(Class<?> channelType, Object child) {
         try {
             // the player's own connection to the world is in the same list, and has no address of this kind
-            return channelType.getMethod("remoteAddress").invoke(child) instanceof InetSocketAddress;
+            return method(channelType, "remoteAddress").invoke(child) instanceof InetSocketAddress;
         } catch (Throwable t) {
             return true;
         }
@@ -1010,7 +1025,7 @@ public final class World implements Runnable {
         if (channel == null) {
             return false;
         }
-        Object address = netty(channel, "Channel").getMethod("localAddress").invoke(channel);
+        Object address = method(netty(channel, "Channel"), "localAddress").invoke(channel);
         // the player's own connection to the world is in the same list, and has no address of this kind
         if (!(address instanceof InetSocketAddress)) {
             return false;
@@ -1024,9 +1039,9 @@ public final class World implements Runnable {
     }
 
     private static void closeAndWait(Object item, Object channel) throws Exception {
-        Object closing = netty(channel, "Channel").getMethod("close").invoke(channel);
+        Object closing = method(netty(channel, "Channel"), "close").invoke(channel);
         try {
-            netty(item, "ChannelFuture").getMethod("awaitUninterruptibly", long.class).invoke(closing, Long.valueOf(2000));
+            method(netty(item, "ChannelFuture"), "awaitUninterruptibly", long.class).invoke(closing, Long.valueOf(2000));
         } catch (Throwable t) {
             // it closes without being waited for
         }
