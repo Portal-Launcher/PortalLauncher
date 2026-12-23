@@ -542,16 +542,15 @@ QString Settings::appliedLanguage() const
 // (HKCU\Software\PortalLauncher\Update): one truth, read where it is kept.
 QString Settings::updateChannel() const
 {
-    return SelfUpdate::Service::get()->settings()->channel();
+    return SelfUpdate::Service::get()->following();
 }
 
 void Settings::setUpdateChannel(const QString& channel)
 {
-    const bool beta = channel == QLatin1String("beta");
-    // From another PC of theirs, or by hand: which of the tests is chosen in PortalUpdate alone.
     SelfUpdate::Service* updates = SelfUpdate::Service::get();
-    if (beta != (updates->settings()->channel() == QLatin1String("beta")))
-        updates->follow(beta ? QStringLiteral("beta") : QStringLiteral("stable"));
+    if (channel != updates->following())
+        updates->follow(channel);
+    const bool beta = updates->following() != QLatin1String("stable");
     put("UpdaterBetaChannel", beta);
     if (ExternalUpdater* updater = APPLICATION->updater())
         updater->setBetaAllowed(beta && updates->flow()->tester());

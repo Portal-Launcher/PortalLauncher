@@ -433,7 +433,7 @@ bool widens(const QByteArray& name, const QVariant& now, const QVariant& wanted)
     if (name == "discordDetail")
         return wanted.toString() == QLatin1String("pack") && now.toString() == QLatin1String("minecraft");
     if (name == "updateChannel")
-        return wanted.toString() == QLatin1String("beta") && now.toString() != QLatin1String("beta");
+        return wanted != now && wanted.toString() != QLatin1String("stable") && now.toString() != QLatin1String("beta");
     return false;
 }
 

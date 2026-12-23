@@ -286,20 +286,24 @@ beside it. Tag it, let `release.yml` build it, and leave **Set as a pre-release*
 notes is what testers read about it in Settings.
 
 The launcher offers them only to somebody whose Portal account has the **Tester** badge, which is given on the
-website's admin page (`tester` in the service's `GET /me`). They choose under Settings > General > **Early versions**:
-finished versions only (how everybody starts), every early version, or one test. The rules are in
-`launcher/updater/SelfUpdate.cpp` (`taken`, `wanted`, `findTests`):
+website's admin page (`tester` in the service's `GET /me`). Under Settings > General > **Early versions**
+they have a switch for every early version and one for each test that is running, all off to start with. The rules are
+in `launcher/updater/SelfUpdate.cpp` (`taken`, `wanted`, `findTests`):
 
 - a newer finished version always comes, also to somebody in a test, and ends that test;
-- moving to another test of the same version works in both directions; a finished version is never replaced by an
-  older one;
+- Portal runs one version at a time. Of several tests of the same version, the one that came out last comes: their
+  names say nothing about which is newer, the release's date does;
+- turning a test off and another on moves over at once, also to one that came out earlier; a finished version is never
+  replaced by an older one;
 - without the badge, or once it is removed, only finished versions come, whatever `Channel` says. An early version
   that was fetched and not put in yet is dropped.
 
 GitHub shows pre-releases to anybody, and the installer can be told to show them. So this decides who is offered a test,
 and is not a lock: nothing secret belongs in one.
 
-For a scripted run, `PORTAL_UPDATE_TESTER=1` stands in for the badge.
+Who tests is remembered for the next start (`PortalTester`), which has no answer from the account at first. For a
+scripted run, `PORTAL_UPDATE_TESTER=1` stands in for the badge; to see that memory work, run without it, with a made-up
+player who has the badge.
 
 ## Play statistics, shared by the installer and the launcher
 

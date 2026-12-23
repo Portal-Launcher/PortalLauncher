@@ -38265,32 +38265,40 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>%1の連携を解除しますか？</translation>
     </message>
     <message>
-        <source>%1 goes from your profile at once. To show it again, you sign in there again.</source>
-        <translation>%1はプロフィールからすぐに消えます。また表示するには、もう一度サインインが必要です。</translation>
+        <source>This removes %1 from your profile.</source>
+        <translation>%1がプロフィールから消えます。</translation>
+    </message>
+    <message>
+        <source>Finish in your browser.</source>
+        <translation>ブラウザーで完了してください。</translation>
     </message>
     <message>
         <source>Disconnect</source>
         <translation>連携解除</translation>
     </message>
     <message>
+        <source>Look for new accounts on %1</source>
+        <translation>%1で新しいアカウントを探す</translation>
+    </message>
+    <message>
+        <source>Also brings %1, if you connected them there.</source>
+        <translation>そこで連携していれば、%1も一緒に追加されます。</translation>
+    </message>
+    <message>
+        <source>Look</source>
+        <translation>探す</translation>
+    </message>
+    <message>
+        <source>Connect</source>
+        <translation>連携</translation>
+    </message>
+    <message>
         <source>Connect %1</source>
         <translation>%1を連携</translation>
     </message>
     <message>
-        <source>Check %1 again</source>
-        <translation>%1をもう一度確認</translation>
-    </message>
-    <message>
         <source>Opens in your browser</source>
         <translation>ブラウザーで開きます</translation>
-    </message>
-    <message>
-        <source>Also brings the %1 accounts you connected to %2.</source>
-        <translation>%2に連携している%1のアカウントも追加されます。</translation>
-    </message>
-    <message>
-        <source>Go on in your browser. When you are done there, the account shows up here by itself.</source>
-        <translation>ブラウザーで続けてください。終わると、アカウントがここに自動で表示されます。</translation>
     </message>
     <message>
         <source>There is nothing to connect at the moment.</source>
@@ -38764,12 +38772,16 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>%2の%1</translation>
     </message>
     <message>
+        <source>%1, checked: its owner signed in there.</source>
+        <translation>%1、確認済み：持ち主がサインインしました。</translation>
+    </message>
+    <message>
         <source>Copy the name</source>
         <translation>名前をコピー</translation>
     </message>
     <message>
-        <source>Checked: its owner signed in there.</source>
-        <translation>確認済み：持ち主がサインインしました。</translation>
+        <source>This is the channel&apos;s title. Others can use the same one.</source>
+        <translation>これはチャンネルのタイトルです。ほかの人も同じものを使えます。</translation>
     </message>
 </context>
 <context>
@@ -45788,20 +45800,12 @@ Are you sure?</source>
         <translation>Portalのテスターなので、早く受け取るものを選べます。先行バージョンには不具合がありえます。大切なワールドはバックアップしておきましょう。</translation>
     </message>
     <message>
-        <source>Finished versions only</source>
-        <translation>完成したバージョンのみ</translation>
-    </message>
-    <message>
         <source>Every early version</source>
         <translation>すべての先行バージョン</translation>
     </message>
     <message>
         <source>Nothing new of this test is out. When the finished version comes, you get it.</source>
         <translation>このテストの新しいものはまだありません。完成したバージョンが出ると届きます。</translation>
-    </message>
-    <message>
-        <source>You&apos;re on %1, an early version, and stay on it until a newer finished one is out. To leave it now, choose another version below.</source>
-        <translation>今は先行バージョンの%1です。より新しい完成版が出るまで、このまま使います。すぐにやめるには、下で別のバージョンを選びます。</translation>
     </message>
     <message>
         <source>Choose another version</source>
@@ -45838,6 +45842,26 @@ Are you sure?</source>
     <message>
         <source>Close Minecraft first: a repair closes Portal.</source>
         <translation>先にMinecraftを閉じてください。修復するとPortalが終了します。</translation>
+    </message>
+    <message>
+        <source>Whatever came out last, from any test.</source>
+        <translation>どのテストでも、いちばん新しく出たもの。</translation>
+    </message>
+    <message>
+        <source>No test is running right now.</source>
+        <translation>今行われているテストはありません。</translation>
+    </message>
+    <message>
+        <source>Portal runs one version at a time: of the tests you pick, the one that came out last.</source>
+        <translation>Portalで使えるバージョンは一度に1つです。選んだテストのうち、最後に出たものになります。</translation>
+    </message>
+    <message>
+        <source>You&apos;re on %1, an early version, and stay on it until a newer finished one is out. To leave it now, choose another version above.</source>
+        <translation>今は先行バージョンの%1です。より新しい完成版が出るまで、このまま使います。すぐにやめるには、上で別のバージョンを選びます。</translation>
+    </message>
+    <message>
+        <source>Tests of Portal</source>
+        <translation>Portalのテスト</translation>
     </message>
     <message>
         <source>Opening and playing</source>

@@ -52,6 +52,9 @@ Column {
 
     spacing: 16
 
+    // Back here without a new account, there is nothing to finish: one that comes later shows by itself.
+    readonly property bool here: Window.active
+    onHereChanged: if (here) waiting = ""
     onConnectedChanged: if (waiting.length > 0 && connected.some(c => c.site === waiting)) waiting = ""
 
     Connections {
@@ -176,8 +179,17 @@ Column {
                 function take() { grip.forceActiveFocus(Qt.TabFocusReason) }
                 function takeSwitch() { shows.forceActiveFocus(Qt.OtherFocusReason) }
 
+                SiteMark {
+                    id: brand
+                    x: accounts.on > 1 ? 34 : 0
+                    anchors.verticalCenter: parent.verticalCenter
+                    site: line.site
+                    size: 22
+                    color: line.isOn ? Theme.text : Theme.textMuted
+                    opacity: line.isOn ? 1 : 0.6
+                }
                 Column {
-                    x: accounts.on > 1 ? 32 : 0
+                    x: brand.x + brand.width + 14
                     width: parent.width - x - tools.width - 16
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 2
@@ -210,7 +222,7 @@ Column {
                         onClicked: {
                             const site = line.site
                             sure.build().ask(qsTr("Disconnect %1?").arg(PeopleLinks.siteName(site)),
-                                             qsTr("%1 goes from your profile at once. To show it again, you sign in there again.").arg(line.modelData.name),
+                                             qsTr("This removes %1 from your profile.").arg(line.modelData.name),
                                              qsTr("Disconnect"), () => People.disconnectSite(site))
                         }
                     }
@@ -219,47 +231,87 @@ Column {
         }
     }
 
-    Repeater {
-        model: accounts.ways
+    // Where another can come from: each a row like those above, with what it brings in the words.
+    Column {
+        width: parent.width
+        visible: accounts.ways.length > 0
 
-        Column {
-            id: way
-            required property var modelData
-            readonly property bool again: accounts.connected.some(c => c.site === modelData.at)
-            readonly property var also: modelData.gives.filter(site => site !== modelData.at && !accounts.connected.some(c => c.site === site))
-            width: accounts.width
-            spacing: 8
+        Repeater {
+            model: accounts.ways
 
-            Button {
-                objectName: "accountConnect-" + way.modelData.at
-                busy: People.connecting === way.modelData.at
-                enabled: People.connecting.length === 0
+            Item {
+                id: way
+                required property var modelData
+                required property int index
+                readonly property string site: PeopleLinks.siteName(modelData.at)
                 // Already connected, and it can bring what was added there since.
-                text: (way.again ? qsTr("Check %1 again") : qsTr("Connect %1")).arg(PeopleLinks.siteName(way.modelData.at))
-                trailingIconName: "arrow-up-right"
-                Accessible.description: qsTr("Opens in your browser")
-                onClicked: {
-                    accounts.problem = ""
-                    accounts.waiting = ""
-                    People.connectSite(way.modelData.at)
+                readonly property bool again: accounts.connected.some(c => c.site === modelData.at)
+                readonly property var also: modelData.gives.filter(site => site !== modelData.at && !accounts.connected.some(c => c.site === site))
+                width: accounts.width
+                height: Math.max(list.step, about.height + 20)
+
+                Rectangle {
+                    visible: way.index > 0 || accounts.rows.length > 0
+                    width: parent.width
+                    height: 1
+                    color: Theme.line
                 }
-            }
-            Label {
-                visible: way.also.length > 0
-                width: parent.width
-                text: qsTr("Also brings the %1 accounts you connected to %2.").arg(accounts.names(way.also)).arg(PeopleLinks.siteName(way.modelData.at))
-                role: "small"
-                color: Theme.textMuted
-                wrapMode: Text.WordWrap
-                elide: Text.ElideNone
-                lineHeight: 1.2
+                SiteMark {
+                    id: from
+                    // Under the marks of the accounts above.
+                    x: accounts.on > 1 ? 34 : 0
+                    anchors.verticalCenter: parent.verticalCenter
+                    site: way.modelData.at
+                    size: 22
+                }
+                Column {
+                    id: about
+                    x: from.x + from.width + 14
+                    width: parent.width - x - go.width - 16
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 2
+                    Label {
+                        width: parent.width
+                        text: way.again ? qsTr("Look for new accounts on %1").arg(way.site) : way.site
+                        role: "strong"
+                        wrapMode: Text.WordWrap
+                        elide: Text.ElideNone
+                    }
+                    Label {
+                        visible: way.also.length > 0
+                        width: parent.width
+                        text: qsTr("Also brings %1, if you connected them there.").arg(accounts.names(way.also))
+                        role: "small"
+                        color: Theme.textMuted
+                        wrapMode: Text.WordWrap
+                        elide: Text.ElideNone
+                        lineHeight: 1.2
+                    }
+                }
+                Button {
+                    id: go
+                    objectName: "accountConnect-" + way.modelData.at
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    busy: People.connecting === way.modelData.at
+                    enabled: People.connecting.length === 0
+                    text: way.again ? qsTr("Look") : qsTr("Connect")
+                    trailingIconName: "arrow-up-right"
+                    Accessible.name: way.again ? qsTr("Look for new accounts on %1").arg(way.site) : qsTr("Connect %1").arg(way.site)
+                    Accessible.description: qsTr("Opens in your browser")
+                    onClicked: {
+                        accounts.problem = ""
+                        accounts.waiting = ""
+                        People.connectSite(way.modelData.at)
+                    }
+                }
             }
         }
     }
     Label {
         visible: accounts.waiting.length > 0 || accounts.problem.length > 0
         width: parent.width
-        text: accounts.problem.length > 0 ? accounts.problem : qsTr("Go on in your browser. When you are done there, the account shows up here by itself.")
+        text: accounts.problem.length > 0 ? accounts.problem : qsTr("Finish in your browser.")
         color: accounts.problem.length > 0 ? Theme.danger : Theme.text
         wrapMode: Text.WordWrap
         elide: Text.ElideNone

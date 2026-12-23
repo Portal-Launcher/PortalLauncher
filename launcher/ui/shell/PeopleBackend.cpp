@@ -124,6 +124,9 @@ PeopleBackend::PeopleBackend(App* app, QObject* parent) : QObject(parent), m_app
         // A badge was given, or an account was connected in the browser.
         if (kind == QLatin1String("badge") || kind == QLatin1String("links"))
             loadMine();
+        // The account says what a badge brings: with Tester, early versions of Portal.
+        if (kind == QLatin1String("badge"))
+            PortalAccount::Service::get()->refreshMe();
         if (kind == QLatin1String("guest")) {
             m_guests.remove(m_account);
             m_latelyAt = 0;

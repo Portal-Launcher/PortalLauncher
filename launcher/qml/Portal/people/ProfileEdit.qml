@@ -53,13 +53,16 @@ FocusScope {
             return
         const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
         const is = fresh()
+        // One that was turned on here and disconnected before Save is nobody's to show.
+        const there = draft.links.filter(site => (page.mine.connections || []).some(c => c.site === site))
+        if (there.length < draft.links.length)
+            set("links", there)
         if (same(is, was))
             return
         const next = Object.assign({}, is)
         // An account that was connected or taken off meanwhile changes nothing you chose: a new one comes on at the end.
         const links = draft.links.filter(site => is.links.indexOf(site) >= 0 || was.links.indexOf(site) < 0)
                            .concat(is.links.filter(site => was.links.indexOf(site) < 0 && draft.links.indexOf(site) < 0))
-                           .filter(site => (page.mine.connections || []).some(c => c.site === site))
         const both = clash.filter(key => !same(draft[key], is[key]))
         for (const key of Object.keys(was)) {
             if (same(draft[key], was[key]))
