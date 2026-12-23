@@ -3,6 +3,9 @@
 #include <QDir>
 #include <QDirIterator>
 #include <QFile>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QPointer>
 #include <QSignalSpy>
 #include <QTemporaryDir>
@@ -18,6 +21,13 @@
 #include "worldkeep/WorldSave.h"
 #include "worldspace/Nbt.h"
 #include "worldspace/PackTighter.h"
+
+#ifdef PORTAL_PEER_LINK
+#include <rtc/rtc.hpp>
+
+#include <atomic>
+#include <memory>
+#endif
 
 using namespace WorldKeep;
 using WorldSpace::Nbt;
@@ -923,6 +933,77 @@ class WorldKeepTest : public QObject {
         gives->deleteLater();
         takes->deleteLater();
         QTRY_VERIFY(!gives && !takes);
+    }
+
+    // The one who gives need not be Portal. A program that opens channels of its own is heard on none of them.
+    void whoeverGivesOpensNoChannel()
+    {
+#ifndef PORTAL_PEER_LINK
+        QSKIP("built without the connection library");
+#else
+        using PortalAccount::KeepLink;
+        Pc mia;
+        Pc ann;
+        makeWorld(ann.worlds + "/Skyhold");
+        const auto one = ann.kept().first(ann.worlds + "/Skyhold", about());
+        QVERIFY(one);
+        const QPointer<KeepLink> takes = KeepLink::make(KeepLink::Side::Caller, {}, std::make_unique<KeepTaker>(askFor(one->save, mia.kept())));
+        QSignalSpy took(takes, &KeepLink::ended);
+        auto giver = std::make_unique<rtc::PeerConnection>(rtc::Configuration{});
+        const auto tell = [takes](const QJsonObject& note) {
+            const QString text = QString::fromUtf8(QJsonDocument(note).toJson(QJsonDocument::Compact));
+            QMetaObject::invokeMethod(takes.data(), [takes, text] { takes->hear(text); }, Qt::QueuedConnection);
+        };
+        giver->onLocalDescription([tell](const rtc::Description& description) {
+            tell({ { "type", QString::fromStdString(description.typeString()) }, { "sdp", QString::fromStdString(std::string(description)) } });
+        });
+        giver->onLocalCandidate([tell](const rtc::Candidate& candidate) {
+            const QJsonObject at{ { "at", QString::fromStdString(candidate.candidate()) }, { "mid", QString::fromStdString(candidate.mid()) } };
+            tell({ { "candidates", QJsonArray{ at } } });
+        });
+        // It takes the channel it is asked on, and opens more beside it, each full of what nobody asked for.
+        QList<std::shared_ptr<rtc::DataChannel>> channels;
+        std::atomic<int> asked = 0;
+        giver->onDataChannel([&](const std::shared_ptr<rtc::DataChannel>& channel) {
+            ++asked;
+            channels.append(channel);
+            for (int i = 0; i < 8; i++) {
+                const auto extra = giver->createDataChannel("world");
+                channels.append(extra);
+                extra->onOpen([weak = std::weak_ptr(extra)] {
+                    try {
+                        for (int n = 0; n < 50; n++) {
+                            if (const auto open = weak.lock())
+                                open->send(rtc::binary(16 * 1024, std::byte{ 1 }));
+                        }
+                    } catch (const std::exception&) {
+                        // The other side has hung up already.
+                    }
+                });
+            }
+        });
+        connect(takes, &KeepLink::say, this, [&giver](const QString& text) {
+            const QJsonObject note = QJsonDocument::fromJson(text.toUtf8()).object();
+            if (note.contains("sdp"))
+                giver->setRemoteDescription(rtc::Description(note.value("sdp").toString().toStdString(), note.value("type").toString().toStdString()));
+            for (const auto& value : note.value("candidates").toArray())
+                giver->addRemoteCandidate(rtc::Candidate(value.toObject().value("at").toString().toStdString(), value.toObject().value("mid").toString().toStdString()));
+        });
+        QMetaObject::invokeMethod(takes, &KeepLink::start, Qt::QueuedConnection);
+        QTRY_COMPARE_WITH_TIMEOUT(took.size(), 1, 30000);
+        QCOMPARE(took.first().first().toString(), QString("nonsense"));
+        QCOMPARE(asked.load(), 1);
+        QCOMPARE(static_cast<KeepTaker*>(takes->talk())->done(), 0);
+        takes->disconnect(this);
+        // First the stranger, whose library could still have a note for the link.
+        giver->resetCallbacks();
+        giver->close();
+        for (const auto& channel : std::as_const(channels))
+            channel->resetCallbacks();
+        giver.reset();
+        takes->deleteLater();
+        QTRY_VERIFY(!takes);
+#endif
     }
 };
 

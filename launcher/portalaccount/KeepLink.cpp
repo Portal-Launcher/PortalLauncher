@@ -254,6 +254,19 @@ void KeepLink::start()
             });
             return;
         }
+        // The one who gives opens none. One that comes all the same is somebody else's program, and what it sends would be
+        // kept by the library unread: it is closed right here, on the library's thread, and the link is over.
+        m_peer->onDataChannel([this](const std::shared_ptr<rtc::DataChannel>& channel) {
+            channel->onMessage([](const rtc::message_variant&) {});
+            channel->close();
+            QMetaObject::invokeMethod(
+                this,
+                [this] {
+                    qCWarning(keepLog) << "the giver opened a channel, which no launcher does";
+                    end(QStringLiteral("nonsense"));
+                },
+                Qt::QueuedConnection);
+        });
         m_channel = m_peer->createDataChannel("world");
         take(m_channel);
         m_channel->onOpen([this] { QMetaObject::invokeMethod(this, &KeepLink::up, Qt::QueuedConnection); });
