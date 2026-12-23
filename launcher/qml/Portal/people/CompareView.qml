@@ -70,9 +70,10 @@ FocusScope {
     // What the figures do for it. Not for ever: a walk that never ends is not looked at, and costs.
     property string act: ""
     function play() {
-        const next = duel ? duel.act || "" : ""
+        // Who sits down is out of the picture.
+        const next = duel && duel.act !== "sit" ? duel.act || "" : ""
         const moves = next === "walk" || next === "jump"
-        // Sitting and wings are how somebody is, and stay as long as their number does.
+        // Wings are how somebody is, and stay as long as their number does.
         act = moves && Theme.reduceMotion ? "" : next
         if (moves)
             enough.restart()
@@ -123,12 +124,60 @@ FocusScope {
         onWheel: wheel => wheel.accepted = true
     }
 
+    // ---- Top bar
+
+    Button {
+        id: back
+        objectName: "compareBack"
+        x: stage.x - 12
+        y: 12
+        variant: "ghost"
+        iconName: "arrow-left"
+        text: qsTr("Back")
+        onClicked: view.closeRequested()
+    }
+    Row {
+        x: view.small ? stage.x : Math.round((view.width - width) / 2)
+        y: view.small ? 54 : 12
+        spacing: 8
+
+        Select {
+            objectName: "comparePack"
+            visible: view.packs.length > 1
+            width: view.small ? 176 : 212
+            popupWidth: 280
+            model: view.packs
+            textRole: "title"
+            currentIndex: Math.max(0, view.packs.findIndex(p => p.key === view.pack))
+            Accessible.name: qsTr("What to compare")
+            onActivated: index => view.pack = view.packs[index].key
+        }
+        Segmented {
+            objectName: "compareEach"
+            visible: view.fair && view.mineThere && view.theirsThere
+            value: view.each ? "each" : "all"
+            options: [
+                { value: "all", label: qsTr("In total") },
+                { value: "each", label: qsTr("For every hour") }
+            ]
+            onPicked: v => view.each = v === "each"
+        }
+    }
+    Button {
+        objectName: "compareStop"
+        x: stage.x + stage.width - width + 12
+        y: 12
+        variant: "ghost"
+        text: qsTr("Stop comparing")
+        onClicked: view.page.askStop()
+    }
+
     // ---- Every number, under the two
 
     Flickable {
         id: list
         objectName: "compareList"
-        y: stage.y + stage.height
+        y: stage.y + stage.height + 8
         width: view.width
         height: Math.max(0, view.height - y)
         contentHeight: tape.height + 48
@@ -150,7 +199,7 @@ FocusScope {
             objectName: "compareTape"
             x: Math.round((view.width - width) / 2)
             width: view.across
-            topPadding: 22
+            topPadding: 16
             spacing: 30
             activeFocusOnTab: true
             readonly property bool padArrows: true
@@ -289,6 +338,18 @@ FocusScope {
         }
     }
 
+    // The tiles go out softly under the picture.
+    Rectangle {
+        y: list.y
+        width: parent.width - 12
+        height: 16
+        visible: list.contentY > 0
+        gradient: Gradient {
+            GradientStop { position: 0; color: Theme.window }
+            GradientStop { position: 1; color: Theme.alpha(Theme.window, 0) }
+        }
+    }
+
     // ---- The two
 
     Item {
@@ -313,7 +374,7 @@ FocusScope {
 
         // One picture where they play the same, and each their own otherwise.
         Item {
-            id: back2
+            id: backdrop
             y: view.over
             width: parent.width
             height: parent.height - y
@@ -357,8 +418,9 @@ FocusScope {
         }
         CompareFigure {
             id: mineFigure
-            x: Math.round(stage.width * 0.015)
-            width: stage.side
+            // To the very edge of the picture: open wings reach that far.
+            x: 1
+            width: stage.side + 2 * Math.round(stage.width * 0.015) - 2
             height: stage.height - 1
             uuid: People.myId
             name: People.myName
@@ -368,14 +430,32 @@ FocusScope {
             id: theirFigure
             first: false
             x: stage.width - width - mineFigure.x
-            width: stage.side
+            width: mineFigure.width
             height: stage.height - 1
             uuid: view.page ? view.page.personId : ""
             name: view.them
             act: view.act
         }
+        // Open wings reach into the lower corners, which are round.
+        Item {
+            width: parent.width
+            height: Theme.radiusXl
+            y: parent.height - height
+            visible: view.act === "wings"
+            clip: true
+            Rectangle {
+                x: -border.width
+                y: parent.height - height + border.width
+                width: parent.width + 2 * border.width
+                height: 120
+                radius: Theme.radiusXl + border.width
+                color: "transparent"
+                border.width: 30
+                border.color: Theme.window
+            }
+        }
         Rectangle {
-            anchors.fill: back2
+            anchors.fill: backdrop
             radius: Theme.radiusXl
             gradient: Gradient {
                 GradientStop { position: 0; color: Theme.alpha(Theme.obsidian, 0) }
@@ -481,15 +561,20 @@ FocusScope {
                     role: "hero"
                     font.capitalization: Font.MixedCase
                 }
+                // With one side only there is one number, in the middle.
                 Large {
-                    horizontalAlignment: Text.AlignRight
+                    visible: numbers.mine.length > 0
+                    width: numbers.theirs.length > 0 ? numbers.room : numbers.width
+                    horizontalAlignment: numbers.theirs.length > 0 ? Text.AlignRight : Text.AlignHCenter
                     text: numbers.mine
                     font.pixelSize: Math.max(15, Math.floor(numbers.mineAt * numbers.fit))
                     color: numbers.lead === "them" ? Theme.alpha(Theme.onArt, 0.56) : Theme.onArt
                 }
                 Large {
+                    visible: numbers.theirs.length > 0
+                    width: numbers.mine.length > 0 ? numbers.room : numbers.width
                     x: numbers.width - width
-                    horizontalAlignment: Text.AlignLeft
+                    horizontalAlignment: numbers.mine.length > 0 ? Text.AlignLeft : Text.AlignHCenter
                     text: numbers.theirs
                     font.pixelSize: Math.max(15, Math.floor(numbers.theirAt * numbers.fit))
                     color: numbers.lead === "me" ? Theme.alpha(Theme.onArt, 0.56) : Theme.onArt
@@ -498,7 +583,8 @@ FocusScope {
             Label {
                 id: saying
                 readonly property string says: Compare.sentence(view.duel, view.them)
-                width: parent.width
+                x: Math.round((parent.width - width) / 2)
+                width: Math.min(parent.width, stage.middle - 28)
                 horizontalAlignment: Text.AlignHCenter
                 visible: text.length > 0
                 text: says || view.missing
@@ -571,53 +657,5 @@ FocusScope {
             wrapMode: Text.WordWrap
             elide: Text.ElideNone
         }
-    }
-
-    // ---- Top bar
-
-    Button {
-        id: back
-        objectName: "compareBack"
-        x: stage.x - 12
-        y: 12
-        variant: "ghost"
-        iconName: "arrow-left"
-        text: qsTr("Back")
-        onClicked: view.closeRequested()
-    }
-    Row {
-        x: view.small ? stage.x : Math.round((view.width - width) / 2)
-        y: view.small ? 54 : 12
-        spacing: 8
-
-        Select {
-            objectName: "comparePack"
-            visible: view.packs.length > 1
-            width: view.small ? 176 : 212
-            popupWidth: 280
-            model: view.packs
-            textRole: "title"
-            currentIndex: Math.max(0, view.packs.findIndex(p => p.key === view.pack))
-            Accessible.name: qsTr("What to compare")
-            onActivated: index => view.pack = view.packs[index].key
-        }
-        Segmented {
-            objectName: "compareEach"
-            visible: view.fair && view.mineThere && view.theirsThere
-            value: view.each ? "each" : "all"
-            options: [
-                { value: "all", label: qsTr("In total") },
-                { value: "each", label: qsTr("For every hour") }
-            ]
-            onPicked: v => view.each = v === "each"
-        }
-    }
-    Button {
-        objectName: "compareStop"
-        x: stage.x + stage.width - width + 12
-        y: 12
-        variant: "ghost"
-        text: qsTr("Stop comparing")
-        onClicked: view.page.askStop()
     }
 }

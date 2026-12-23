@@ -1020,6 +1020,7 @@ Item {
                             if (args.section !== undefined || args.query !== undefined) {
                                 it.section = ""
                                 it.query = args.query || ""
+                                it.row = args.row || ""
                                 it.section = args.section || ""
                             }
                         }

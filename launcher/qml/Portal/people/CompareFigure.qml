@@ -31,7 +31,7 @@ Item {
         showElytra: figure.wings
         elytraSpread: figure.wings
         // Half open, both wings are in the picture and look like wings.
-        wingReach: 0.27
+        wingReach: 0.16
         wingColor: Theme.mix(Theme.accent, Theme.inkPale, 0.8)
         turntable: false
         interactive: false

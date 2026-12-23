@@ -11,9 +11,17 @@ SettingsSection {
     intro: Together.available ? qsTr("Who you play as, who your friends see, and what follows you to another PC. A Portal account is the Minecraft account you play on, with no extra password.")
                               : qsTr("Who you play as, and the Modrinth account your friends see you under.")
 
+    // To another page of the launcher.
+    signal navigate(string page, var args)
+
     // Not called state: every item already has one of those.
     readonly property string step: Together.state
     readonly property bool on: Together.signedIn
+
+    // The rows other pages lead to, by name.
+    function rowOf(name) {
+        return name === "profile" ? whoRow : null
+    }
     // Portal's account is in use here, also while it is still signing in or Portal is down: what it is for stays true.
     readonly property bool uses: Together.available && Together.enabled
     readonly property var modrinth: Together.modrinth
@@ -760,6 +768,7 @@ SettingsSection {
         Component.onCompleted: if (Together.available && !People.mine.state) Qt.callLater(People.loadMine)
 
         SettingsChoiceRow {
+            id: whoRow
             present: Together.available
             label: qsTr("Who sees your profile")
             answers: qsTr("profile privacy; make my profile private; hide my profile; who can see my hours")
