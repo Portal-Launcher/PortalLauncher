@@ -135,7 +135,7 @@ Portal handles your Minecraft account, so here is exactly what it does with it.
 - **Every download is built in public from this source.** Each release is built by GitHub Actions from a specific commit and carries a signed build provenance attestation. Check one with the [GitHub CLI](https://cli.github.com):
 
   ```
-  gh attestation verify PortalLauncher-Setup-2.2.0.exe --repo Portal-Launcher/PortalLauncher
+  gh attestation verify PortalLauncher-Setup-2.3.0.exe --repo Portal-Launcher/PortalLauncher
   ```
 
   Use the name of the file you downloaded, such as the macOS disk image or the Linux AppImage.
