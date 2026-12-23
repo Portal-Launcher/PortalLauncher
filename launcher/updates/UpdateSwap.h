@@ -41,6 +41,9 @@ struct SwapStep {
     QStringList indexAfter;
     // What the index entry for the new file is written from.
     QJsonObject install;
+    // The number of the folder its old file is kept in, which stays its own when steps before it are let go.
+    // -1 until something is kept, and in a run written before this was noted.
+    int slot = -1;
 
     bool finished() const { return state == QLatin1String("done"); }
 };

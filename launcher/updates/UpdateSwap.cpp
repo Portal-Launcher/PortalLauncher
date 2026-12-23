@@ -26,10 +26,35 @@ QString plainName(const QString& name)
     return name.endsWith(QLatin1String(".disabled")) ? name.chopped(9) : name;
 }
 
-// Each step keeps what it set aside in a folder of its own, so two steps never collide.
-QString keptFor(const Journal& journal, int step)
+// The number of the folder a step keeps its old file in. A run that did not note it used the step's place in the list,
+// and steps before it may have been let go since: then it is the folder that has the file.
+int slotOf(const Journal& journal, int at)
 {
-    return QDir(journal.keptDir()).filePath(QString::number(step));
+    const SwapStep& step = journal.steps.at(at);
+    if (step.slot >= 0)
+        return step.slot;
+    const QDir kept(journal.keptDir());
+    if (step.oldName.isEmpty() || QFileInfo::exists(kept.filePath(QString::number(at) + QLatin1Char('/') + step.oldName)))
+        return at;
+    for (const QString& name : kept.entryList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name)) {
+        bool number = false;
+        const int slot = name.toInt(&number);
+        if (number && QFileInfo::exists(kept.filePath(name + QLatin1Char('/') + step.oldName)))
+            return slot;
+    }
+    return at;
+}
+
+// Each step keeps what it set aside in a folder of its own, so two steps never collide.
+QString keptFor(const Journal& journal, int at)
+{
+    return QDir(journal.keptDir()).filePath(QString::number(slotOf(journal, at)));
+}
+
+// Where the copy of one of its index entries lies.
+QString indexFor(const Journal& journal, int at, const QString& name)
+{
+    return QDir(journal.indexDir()).filePath(QString::number(slotOf(journal, at)) + QLatin1Char('-') + name);
 }
 
 #ifdef Q_OS_WIN32
@@ -115,7 +140,8 @@ QJsonObject saveStep(const SwapStep& step)
              { "problem", step.problem },
              { "indexBefore", QJsonArray::fromStringList(step.indexBefore) },
              { "indexAfter", QJsonArray::fromStringList(step.indexAfter) },
-             { "install", step.install } };
+             { "install", step.install },
+             { "slot", step.slot } };
 }
 
 QStringList listOf(const QJsonValue& value)
@@ -143,6 +169,7 @@ SwapStep loadStep(const QJsonObject& object)
     step.indexBefore = listOf(object.value(QStringLiteral("indexBefore")));
     step.indexAfter = listOf(object.value(QStringLiteral("indexAfter")));
     step.install = object.value(QStringLiteral("install")).toObject();
+    step.slot = std::max(-1, object.value(QStringLiteral("slot")).toInt(-1));
     return step;
 }
 
@@ -216,7 +243,7 @@ void restoreIndex(const Journal& journal, int at, const SwapStep& step, const Fi
     for (const QString& name : step.indexBefore) {
         const QString target = QDir(step.indexDir).filePath(name);
         ops.remove(target);
-        ops.copy(QDir(journal.indexDir()).filePath(QString::number(at) + QLatin1Char('-') + name), target);
+        ops.copy(indexFor(journal, at, name), target);
     }
 }
 
@@ -371,6 +398,12 @@ FileProblem swapOne(Journal& journal, int at, const FileOps& ops)
         return FileProblem::Other;
     }
     const QDir folder(step.folder);
+    if (step.slot < 0) {
+        int slot = at;
+        while (std::any_of(journal.steps.cbegin(), journal.steps.cend(), [slot](const SwapStep& other) { return other.slot == slot; }))
+            slot++;
+        step.slot = slot;
+    }
     const QString kept = QDir(keptFor(journal, at)).filePath(step.oldName);
     auto fail = [&](FileProblem problem) {
         step.problem = problemWord(problem);
@@ -381,7 +414,7 @@ FileProblem swapOne(Journal& journal, int at, const FileOps& ops)
     // The old index entries are copied first: copying changes nothing that is in use.
     step.indexBefore = step.oldName.isEmpty() ? QStringList() : entriesNaming(step.indexDir, plainName(step.oldName));
     for (const QString& name : std::as_const(step.indexBefore)) {
-        const FileProblem copied = ops.copy(QDir(step.indexDir).filePath(name), QDir(journal.indexDir()).filePath(QString::number(at) + QLatin1Char('-') + name));
+        const FileProblem copied = ops.copy(QDir(step.indexDir).filePath(name), indexFor(journal, at, name));
         if (copied != FileProblem::None)
             return fail(copied);
     }
@@ -467,6 +500,8 @@ Journal carryUnfinished(Journal& journal)
         }
         if (step.state != QLatin1String("staged") || !QFileInfo::exists(step.staged))
             step.state = QStringLiteral("pending");
+        // It keeps its old files in the new run's own folder.
+        step.slot = -1;
     }
     next.save();
     journal.steps.erase(std::remove_if(journal.steps.begin(), journal.steps.end(), [](const SwapStep& step) { return !step.finished(); }),

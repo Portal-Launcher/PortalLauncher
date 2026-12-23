@@ -911,6 +911,37 @@ class UpdatesTest : public QObject {
         QCOMPARE(old->doneCount(), 1);
     }
 
+    void aRunThatWasFinishedLaterIsStillUndone_data()
+    {
+        QTest::addColumn<bool>("noted");
+        QTest::newRow("as it is written now") << true;
+        QTest::newRow("as 2.3.0 wrote it, with only the place in the list to go by") << false;
+    }
+
+    // The first mod did not go in, so finishing the rest later takes it out of the list, and the others move up.
+    void aRunThatWasFinishedLaterIsStillUndone()
+    {
+        QFETCH(bool, noted);
+        Bench bench;
+        const auto before = snapshot(bench.mods);
+        const FileOps ops = FileOps::real(Bench::index);
+        QCOMPARE(swapOne(bench.journal, 1, ops), FileProblem::None);
+        QCOMPARE(bench.journal.steps.at(1).slot, 1);
+        if (!noted)
+            bench.journal.steps[1].slot = -1;
+        Journal next = carryUnfinished(bench.journal);
+        QCOMPARE(swapOne(next, 0, ops), FileProblem::None);
+
+        std::optional<Journal> later = Journal::load(next.dir, bench.home());
+        std::optional<Journal> first = Journal::load(bench.journal.dir, bench.home());
+        QVERIFY(later.has_value() && first.has_value());
+        QStringList problems;
+        QVERIFY(undo(*later, ops, &problems));
+        QVERIFY(undo(*first, ops, &problems));
+        QVERIFY(problems.isEmpty());
+        QCOMPARE(snapshot(bench.mods), before);
+    }
+
     void somethingNewIsAddedAndUndoneAsWell()
     {
         Bench bench;
