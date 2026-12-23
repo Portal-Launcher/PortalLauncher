@@ -540,6 +540,20 @@ void Service::askForProfile(const QJsonObject& certificate, const QString& chall
     });
 }
 
+void Service::signedProfile(QObject* ctx, std::function<void(const QJsonObject& profile)> then)
+{
+    if (!labAccount().isEmpty()) {
+        then({});
+        return;
+    }
+    const QUrl address(QStringLiteral("https://sessionserver.mojang.com/session/minecraft/profile/%1?unsigned=false").arg(m_id));
+    QNetworkReply* reply = APPLICATION->network()->get(requestTo(address));
+    connect(reply, &QNetworkReply::finished, reply, &QObject::deleteLater);
+    connect(reply, &QNetworkReply::finished, ctx, [reply, then] {
+        then(reply->error() == QNetworkReply::NoError ? signedPart(QJsonDocument::fromJson(reply->readAll()).object()) : QJsonObject());
+    });
+}
+
 void Service::finishSignIn(const QJsonObject& answer, const QJsonObject& profile, const QString& challenge)
 {
     const auto certificate = readCertificate(answer);
@@ -663,24 +677,20 @@ void Service::rememberNames(const QJsonObject& byId)
 
 // Once a day, so the daily totals know how many people use which version. No names are kept with it.
 // The profile Mojang signed goes along: it is how a changed Minecraft name reaches Portal on a day nobody signs in anew.
-void Service::checkIn(const QJsonObject& signedProfile)
+void Service::checkIn(const QJsonObject& known)
 {
     const QString today = QDateTime::currentDateTimeUtc().date().toString(Qt::ISODate);
     if (m_box.note(m_id, QStringLiteral("checkedIn")).toString() == today)
         return;
     // (a made-up player has no profile at Mojang to ask for)
-    if (!signedProfile.isEmpty() || !labAccount().isEmpty()) {
-        sendCheckIn(signedProfile, today);
+    if (!known.isEmpty() || !labAccount().isEmpty()) {
+        sendCheckIn(known, today);
         return;
     }
-    const QUrl address(QStringLiteral("https://sessionserver.mojang.com/session/minecraft/profile/%1?unsigned=false").arg(m_id));
-    QNetworkReply* reply = APPLICATION->network()->get(requestTo(address));
-    connect(reply, &QNetworkReply::finished, this, [this, reply, round = m_round, today] {
-        reply->deleteLater();
-        if (round != m_round || !signedIn())
-            return;
+    signedProfile(this, [this, round = m_round, today](const QJsonObject& profile) {
         // Without it the day is still counted; the name waits for tomorrow.
-        sendCheckIn(reply->error() == QNetworkReply::NoError ? signedPart(QJsonDocument::fromJson(reply->readAll()).object()) : QJsonObject(), today);
+        if (round == m_round && signedIn())
+            sendCheckIn(profile, today);
     });
 }
 
@@ -1068,6 +1078,10 @@ void Service::lineMessage(const QString& text)
         StatsAgent::hear(*this, message);
         m_keepsWorlds = message.value(QStringLiteral("keeps")).toBool();
         m_looksAfterPacks = message.value(QStringLiteral("packs")).toBool();
+        if (const bool social = message.value(QStringLiteral("social")).toBool(); social != this->social()) {
+            m_box.setNote(m_id, QStringLiteral("social"), social ? QJsonValue(true) : QJsonValue());
+            emit socialChanged();
+        }
         m_lineReady = true;
         m_lineFailures = 0;
         m_lineSince.start();
@@ -1089,6 +1103,11 @@ void Service::lineMessage(const QString& text)
     if (change != People::Change::None)
         emit peopleChanged(change == People::Change::List);
     emit heard(message);
+}
+
+bool Service::social() const
+{
+    return m_box.note(m_id, QStringLiteral("social")).toBool();
 }
 
 void Service::ask(QObject* ctx, QJsonObject message, const Callback& then)

@@ -4,9 +4,29 @@
 // one wrote it) is left out.
 
 function answer(value) {
-    return value === 3 ? { label: qsTr("Loved it"), icon: "heart" }
-         : value === 2 ? { label: qsTr("Liked it"), icon: "thumbs-up" }
-         : { label: qsTr("Not for me"), icon: "circle-minus" }
+    return value > 1 ? { label: qsTr("Recommended"), icon: "thumbs-up" }
+         : { label: qsTr("Not recommended"), icon: "thumbs-down" }
+}
+
+// The same as something to press.
+function choice(value) {
+    return value > 1 ? { label: qsTr("Recommend"), icon: "thumbs-up" }
+         : { label: qsTr("Don't recommend"), icon: "thumbs-down" }
+}
+
+// What friends say about a project, in a few words: a friend's name says more than a number.
+function friends(said) {
+    const yes = (said && said.yes) || []
+    const no = (said && said.no) || []
+    if (yes.length === 1)
+        return qsTr("%1 recommends it").arg(yes[0].name)
+    if (yes.length === 2)
+        return qsTr("%1 and %2 recommend it").arg(yes[0].name).arg(yes[1].name)
+    if (yes.length > 2)
+        return qsTr("%1 and %2 other friends recommend it").arg(yes[0].name).arg(yes.length - 1)
+    if (no.length === 1)
+        return qsTr("%1 doesn't recommend it").arg(no[0].name)
+    return no.length > 1 ? qsTr("%1 friends don't recommend it").arg(no.length) : ""
 }
 
 function tag(key) {
@@ -75,5 +95,5 @@ function time(minutes, type) {
         return qsTr("Played enough to rate it")
     const h = Math.floor(minutes / 60)
     const said = h < 1 ? qsTr("under an hour") : h === 1 ? qsTr("1 hour") : qsTr("%1 hours").arg(h.toLocaleString(Qt.locale(), "f", 0))
-    return type === "modpack" ? qsTr("Played %1").arg(said) : qsTr("%1 in instances with it").arg(h < 1 ? qsTr("Under an hour") : said)
+    return type === "modpack" ? qsTr("Played %1").arg(said) : qsTr("%1 in packs that have it").arg(h < 1 ? qsTr("Under an hour") : said)
 }

@@ -75,7 +75,8 @@ QHash<int, QByteArray> WardrobeHistory::roleNames() const
     return { { KeyRole, "key" },       { FileRole, "file" },       { SlimRole, "slim" },       { CapeRole, "capeId" },
              { LegacyRole, "legacy" }, { NameRole, "name" },       { TitleRole, "title" },     { DetailRole, "detail" },
              { WearingRole, "wearing" }, { DatedRole, "dated" },   { SpellsRole, "spells" },   { LastSeenRole, "lastSeen" },
-             { SourcesRole, "sources" }, { GroupRole, "group" },   { ShelfRole, "shelfSkinId" } };
+             { SourcesRole, "sources" }, { GroupRole, "group" },   { ShelfRole, "shelfSkinId" },
+             { TextureRole, "texture" } };
 }
 
 QVariant WardrobeHistory::data(const QModelIndex& index, int role) const
@@ -114,6 +115,8 @@ QVariant WardrobeHistory::data(const QModelIndex& index, int role) const
             return group(e);
         case ShelfRole:
             return m_shelf.value(e.key);
+        case TextureRole:
+            return e.textureHash;
     }
     return {};
 }

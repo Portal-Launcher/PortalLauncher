@@ -19,14 +19,13 @@ Item {
     property string standing: ""       // what they do now, or how the two of you stand
     property bool playing: false
     property var pack: null            // { key, seconds? }
+    property string scene: ""          // one of Portal's places they chose instead
     property color tone: Theme.accent
     property alias figure: figure
     property alias actions: actionSlot.data
     property bool own: false           // your own page, as you see it: the badges lead to choosing them
-    property bool aside: false         // they show an older skin or a cape: there is a way back
 
     signal packOpened()
-    signal figureBack()
 
     readonly property bool narrow: width < 620
     readonly property int pad: narrow ? 20 : width < 900 ? 26 : 34
@@ -36,7 +35,7 @@ Item {
 
     readonly property var about: pack && pack.key && People.revision >= 0 ? People.pack(pack.key) : ({})
     readonly property bool known: about.state === "ready"
-    readonly property string picture: known && String(about.picture || "").length > 0 ? String(about.picture)
+    readonly property string picture: scene.length > 0 && Scenes.names.indexOf(scene) >= 0 ? Scenes.picture(Scenes.names.indexOf(scene)) : known && String(about.picture || "").length > 0 ? String(about.picture)
         : Scenes.picture(Scenes.suited(known ? pack.key : uuid, known ? about.title || "" : ""))
 
     // How far the dark reaches: to the end of the badges, which are dark things themselves.
@@ -101,18 +100,6 @@ Item {
             GradientStop { position: 1; color: Theme.alpha(Theme.obsidian, 0.8) }
         }
     }
-    Button {
-        objectName: "personFigureBack"
-        visible: banner.aside
-        x: figure.x + Math.round((figure.width - width) / 2)
-        y: figure.height - height - 14
-        onArt: true
-        size: "sm"
-        iconName: "rotate-ccw"
-        text: qsTr("As they look now")
-        onClicked: banner.figureBack()
-    }
-
     Column {
         id: block
         x: banner.pad
@@ -124,7 +111,7 @@ Item {
         Label {
             id: packLine
             objectName: "personBannerPack"
-            visible: banner.known
+            visible: banner.known && banner.scene.length === 0
             height: visible ? 24 : 0
             width: Math.min(implicitWidth, parent.width)
             text: !banner.known ? "" : banner.pack.seconds > 0 ? qsTr("In %1, %2").arg(banner.about.title).arg(PeopleWords.hoursLong(banner.pack.seconds)) : qsTr("In %1").arg(banner.about.title)

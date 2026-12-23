@@ -74,6 +74,7 @@ Item {
                 required property var modelData
                 required property int index
                 readonly property bool selected: bar.currentIndex === index
+                objectName: bar.objectName.length > 0 ? bar.objectName + "-" + modelData.key : ""
 
                 height: row.height
                 implicitWidth: content.implicitWidth + 24

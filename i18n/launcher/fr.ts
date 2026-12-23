@@ -9934,6 +9934,14 @@ Are you sure you want to do this?</source>
         <translation>Compte Modrinth supprimé</translation>
     </message>
     <message>
+        <source>Up for %1</source>
+        <translation>Envie de jouer à %1</translation>
+    </message>
+    <message>
+        <source>Up for a game</source>
+        <translation>Envie de jouer</translation>
+    </message>
+    <message>
         <source>Away</source>
         <translation>Absent</translation>
     </message>
@@ -9975,6 +9983,61 @@ Are you sure you want to do this?</source>
     <message>
         <source>Expanded</source>
         <translation>Déplié</translation>
+    </message>
+</context>
+<context>
+    <name>FriendTile</name>
+    <message>
+        <source>Deleted account</source>
+        <translation>Compte supprimé</translation>
+    </message>
+    <message>
+        <source>Account deleted</source>
+        <translation>Compte supprimé</translation>
+    </message>
+    <message>
+        <source>Deleted Modrinth account</source>
+        <translation>Compte Modrinth supprimé</translation>
+    </message>
+    <message>
+        <source>Up for %1</source>
+        <translation>Envie de jouer à %1</translation>
+    </message>
+    <message>
+        <source>Up for a game</source>
+        <translation>Envie de jouer</translation>
+    </message>
+    <message>
+        <source>Away</source>
+        <translation>Absent</translation>
+    </message>
+    <message>
+        <source>Online</source>
+        <translation>En ligne</translation>
+    </message>
+    <message>
+        <source>Last online %1</source>
+        <translation>Vu en ligne %1</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1, %2</translation>
+    </message>
+    <message>
+        <source>Offline</source>
+        <translation>Hors ligne</translation>
+    </message>
+    <message>
+        <source>Favorite. %1</source>
+        <translation>Favori. %1</translation>
+    </message>
+    <message>
+        <source>More</source>
+        <translation>Plus</translation>
+    </message>
+    <message>
+        <source>Invite to a pack</source>
+        <translation>Inviter dans un pack</translation>
     </message>
 </context>
 <context>
@@ -10299,12 +10362,39 @@ Are you sure you want to do this?</source>
         <translation>Se déconnecter de Modrinth</translation>
     </message>
     <message>
+        <source>Up for a game?</source>
+        <translation>Envie de jouer&#xa0;?</translation>
+    </message>
+    <message>
+        <source>Your friends see it until you play, or for 12 hours</source>
+        <translation>Vos amis le voient jusqu’à ce que vous jouiez, ou pendant 12 heures</translation>
+    </message>
+    <message>
+        <source>Any game</source>
+        <translation>Peu importe le jeu</translation>
+    </message>
+    <message>
         <source>Add friend</source>
         <translation>Ajouter un ami</translation>
     </message>
     <message>
-        <source>Filter friends</source>
-        <translation>Filtrer les amis</translation>
+        <source>Show friends as people</source>
+        <translation>Afficher les amis en personnages</translation>
+    </message>
+    <message>
+        <source>Show friends in lines</source>
+        <translation>Afficher les amis en liste</translation>
+    </message>
+    <message numerus="yes">
+        <source>Find one of %Ln friends, or anybody</source>
+        <translation>
+            <numerusform>Chercher parmi %Ln ami, ou n’importe qui</numerusform>
+            <numerusform>Chercher parmi %Ln amis, ou n’importe qui</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Find a friend, or anybody</source>
+        <translation>Chercher un ami, ou n’importe qui</translation>
     </message>
     <message>
         <source>Nobody matches &quot;%1&quot;</source>
@@ -10321,6 +10411,18 @@ Are you sure you want to do this?</source>
     <message>
         <source>Check the spelling, or search by the pack someone is playing.</source>
         <translation>Vérifiez l’orthographe, ou cherchez par le pack auquel quelqu’un joue.</translation>
+    </message>
+    <message>
+        <source>Not one of your friends. Is that somebody&apos;s Minecraft name?</source>
+        <translation>Personne de ce nom parmi vos amis. Est-ce le pseudo Minecraft de quelqu’un&#xa0;?</translation>
+    </message>
+    <message>
+        <source>Open %1&apos;s profile</source>
+        <translation>Ouvrir le profil de %1</translation>
+    </message>
+    <message>
+        <source>Add as a friend</source>
+        <translation>Ajouter en ami</translation>
     </message>
     <message>
         <source>Loading your friends</source>
@@ -10345,6 +10447,14 @@ Are you sure you want to do this?</source>
     <message>
         <source>Add someone by their Modrinth username. You will see when they are online and what they are playing.</source>
         <translation>Ajoutez quelqu’un par son nom d’utilisateur Modrinth. Vous verrez quand cette personne est en ligne et à quoi elle joue.</translation>
+    </message>
+    <message>
+        <source>Lately</source>
+        <translation>Dernièrement</translation>
+    </message>
+    <message>
+        <source>Shared with friends</source>
+        <translation>Partagé avec vos amis</translation>
     </message>
     <message>
         <source>Worlds you keep going</source>
@@ -10525,13 +10635,6 @@ Are you sure you want to do this?</source>
     <message>
         <source>Account settings</source>
         <translation>Paramètres du compte</translation>
-    </message>
-    <message numerus="yes">
-        <source>Filter %Ln friends</source>
-        <translation>
-            <numerusform>Filtrer %Ln ami</numerusform>
-            <numerusform>Filtrer %Ln amis</numerusform>
-        </translation>
     </message>
     <message>
         <source>Favorites</source>
@@ -13335,6 +13438,25 @@ Que souhaitez-vous faire avec %2&#x202f;?</translation>
     </message>
 </context>
 <context>
+    <name>InstanceAskMods</name>
+    <message>
+        <source>Would you tell a friend to try it?</source>
+        <translation>Conseilleriez-vous à un ami de l’essayer&#xa0;?</translation>
+    </message>
+    <message>
+        <source>Thank you. Your friends see it beside the mod.</source>
+        <translation>Merci. Vos amis le voient à côté du mod.</translation>
+    </message>
+    <message>
+        <source>One press each. Friends see your answer beside the mod and on your profile.</source>
+        <translation>Un clic pour chacun. Vos amis voient votre réponse à côté du mod et sur votre profil.</translation>
+    </message>
+    <message>
+        <source>Not now</source>
+        <translation>Pas maintenant</translation>
+    </message>
+</context>
+<context>
     <name>InstanceBulkBar</name>
     <message>
         <source>Clear selection</source>
@@ -14167,6 +14289,18 @@ Que souhaitez-vous faire avec %2&#x202f;?</translation>
             <numerusform>%Ln fichier supprimé</numerusform>
             <numerusform>%Ln fichiers supprimés</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Rate mods</source>
+        <translation>Évaluer les mods</translation>
+    </message>
+    <message>
+        <source>Say which mods you recommend</source>
+        <translation>Dites quels mods vous recommandez</translation>
+    </message>
+    <message>
+        <source>That did not work</source>
+        <translation>Ça n’a pas marché</translation>
     </message>
     <message>
         <source>Browse Modrinth and CurseForge for this instance</source>
@@ -20198,6 +20332,37 @@ Vous pourrez changer la version de Java dans les paramètres plus tard.
     </message>
 </context>
 <context>
+    <name>LatelyShelf</name>
+    <message>
+        <source>Portal can&apos;t be reached right now. This fills in by itself when it answers.</source>
+        <translation>Portal est injoignable pour le moment. Tout s’affichera ici automatiquement dès qu’il répondra.</translation>
+    </message>
+    <message>
+        <source>Nothing new. When a friend wears a new skin or recommends something, it shows up here.</source>
+        <translation>Rien de neuf. Quand un ami porte un nouveau skin ou recommande quelque chose, cela apparaît ici.</translation>
+    </message>
+    <message>
+        <source>%1 has a new skin</source>
+        <translation>%1 a un nouveau skin</translation>
+    </message>
+    <message>
+        <source>%1 recommends %2</source>
+        <translation>%1 recommande %2</translation>
+    </message>
+    <message>
+        <source>%1 doesn&apos;t recommend %2</source>
+        <translation>%1 ne recommande pas %2</translation>
+    </message>
+    <message>
+        <source>%1 wrote in your guest book</source>
+        <translation>%1 a écrit dans votre livre d’or</translation>
+    </message>
+    <message>
+        <source>Show more</source>
+        <translation>Afficher plus</translation>
+    </message>
+</context>
+<context>
     <name>LaunchAsk</name>
     <message>
         <source>Portal can fix this</source>
@@ -22060,6 +22225,40 @@ Raison&#xa0;:
     </message>
 </context>
 <context>
+    <name>LookTile</name>
+    <message>
+        <source>Skin, %1</source>
+        <translation>Skin, %1</translation>
+    </message>
+</context>
+<context>
+    <name>Looks</name>
+    <message>
+        <source>Now</source>
+        <translation>Maintenant</translation>
+    </message>
+    <message>
+        <source>Until %1</source>
+        <translation>Jusqu’au %1</translation>
+    </message>
+    <message>
+        <source>Earlier</source>
+        <translation>Avant</translation>
+    </message>
+    <message>
+        <source>Until lately</source>
+        <translation>Jusqu’à récemment</translation>
+    </message>
+    <message>
+        <source>From earlier</source>
+        <translation>Plus ancien</translation>
+    </message>
+    <message>
+        <source>%1 to %2</source>
+        <translation>%1 à %2</translation>
+    </message>
+</context>
+<context>
     <name>MMCZip::ExportToZipTask</name>
     <message>
         <source>Adding files...</source>
@@ -22299,6 +22498,14 @@ Raison&#xa0;:
     <message>
         <source>Show in folder</source>
         <translation>Afficher dans le dossier</translation>
+    </message>
+    <message>
+        <source>The skin is on your profile</source>
+        <translation>Le skin est sur votre profil</translation>
+    </message>
+    <message>
+        <source>%1 skins are on your profile</source>
+        <translation>%1 skins sont sur votre profil</translation>
     </message>
     <message>
         <source>%1 is ready</source>
@@ -26361,6 +26568,30 @@ Vos propres fichiers ne sont jamais modifiés.</translation>
         <source>You have a new badge: %1</source>
         <translation>Vous avez un nouveau badge&#xa0;: %1</translation>
     </message>
+    <message>
+        <source>A new line in your guest book</source>
+        <translation>Un nouveau message dans votre livre d’or</translation>
+    </message>
+    <message>
+        <source>%1 new lines in your guest book</source>
+        <translation>%1 nouveaux messages dans votre livre d’or</translation>
+    </message>
+    <message>
+        <source>Read</source>
+        <translation>Lire</translation>
+    </message>
+    <message>
+        <source>Friends can now see the skins you wear, and write in your guest book</source>
+        <translation>Vos amis peuvent maintenant voir les skins que vous portez et écrire dans votre livre d’or</translation>
+    </message>
+    <message>
+        <source>Portal notes each skin you put on from today, for your profile. You can turn either off in Settings.</source>
+        <translation>À partir d’aujourd’hui, Portal note chaque skin que vous mettez, pour votre profil. Vous pouvez désactiver l’un ou l’autre dans les Paramètres.</translation>
+    </message>
+    <message>
+        <source>Settings</source>
+        <translation>Paramètres</translation>
+    </message>
 </context>
 <context>
     <name>Notices</name>
@@ -26479,6 +26710,33 @@ Vos propres fichiers ne sont jamais modifiés.</translation>
     <message>
         <source>Unknown instance type</source>
         <translation>Type d’instance inconnu</translation>
+    </message>
+</context>
+<context>
+    <name>OlderSkinsDialog</name>
+    <message>
+        <source>Add older skins to your profile</source>
+        <translation>Ajouter d’anciens skins à votre profil</translation>
+    </message>
+    <message>
+        <source>Portal remembers these on this PC. Pick the ones you want on your profile; they go there without a date. The rest stays here.</source>
+        <translation>Portal a retenu ces skins sur ce PC. Choisissez ceux que vous voulez sur votre profil&#xa0;; ils y apparaîtront sans date. Les autres restent ici.</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Annuler</translation>
+    </message>
+    <message>
+        <source>Add to my profile</source>
+        <translation>Ajouter à mon profil</translation>
+    </message>
+    <message>
+        <source>Add 1 skin</source>
+        <translation>Ajouter 1 skin</translation>
+    </message>
+    <message>
+        <source>Add %1 skins</source>
+        <translation>Ajouter %1 skins</translation>
     </message>
 </context>
 <context>
@@ -28721,6 +28979,13 @@ Ce journal sera envoyé vers votre %2 si possible&#x202f;; dans le cas contraire
     </message>
 </context>
 <context>
+    <name>PersonRecommends</name>
+    <message>
+        <source>Recommends</source>
+        <translation>Recommandations</translation>
+    </message>
+</context>
+<context>
     <name>PersonReviews</name>
     <message>
         <source>Reviews</source>
@@ -30416,6 +30681,22 @@ Ce journal sera envoyé vers votre %2 si possible&#x202f;; dans le cas contraire
     <message>
         <source>Showing the last list. Check your connection.</source>
         <translation>Affichage de la dernière liste. Vérifiez votre connexion.</translation>
+    </message>
+    <message>
+        <source>Your friends were not told</source>
+        <translation>Vos amis n’ont pas été prévenus</translation>
+    </message>
+    <message>
+        <source>%1 knows you are in</source>
+        <translation>%1 sait que vous venez</translation>
+    </message>
+    <message>
+        <source>Their invite shows up here.</source>
+        <translation>Son invitation apparaîtra ici.</translation>
+    </message>
+    <message>
+        <source>%1 was not told</source>
+        <translation>Impossible de prévenir %1</translation>
     </message>
     <message>
         <source>Could not accept %1</source>
@@ -33230,6 +33511,30 @@ Ce journal sera envoyé vers votre %2 si possible&#x202f;; dans le cas contraire
         <translation>Portal n’a pas répondu. Vos choix sont en train d’être relus.</translation>
     </message>
     <message>
+        <source>Those skins were not added</source>
+        <translation>Ces skins n’ont pas été ajoutés</translation>
+    </message>
+    <message>
+        <source>That skin is still on your profile</source>
+        <translation>Ce skin est toujours sur votre profil</translation>
+    </message>
+    <message>
+        <source>Portal could not be reached. Your line was not sent.</source>
+        <translation>Portal est injoignable. Votre message n’a pas été envoyé.</translation>
+    </message>
+    <message>
+        <source>That line is still there</source>
+        <translation>Ce message est toujours là</translation>
+    </message>
+    <message>
+        <source>The line is off your page, and somebody at Portal looks at it. Whoever wrote it is not told.</source>
+        <translation>Le message n’est plus sur votre page, et quelqu’un chez Portal va regarder. La personne qui l’a écrit n’en est pas informée.</translation>
+    </message>
+    <message>
+        <source>Somebody at Portal looks at it. Whoever wrote it is not told.</source>
+        <translation>Quelqu’un chez Portal va regarder. La personne qui l’a écrit n’en est pas informée.</translation>
+    </message>
+    <message>
         <source>Portal did not answer. Whether your friends see your page is read again as soon as it does.</source>
         <translation>Portal n’a pas répondu. Il vérifiera si vos amis voient votre page dès qu’il répondra.</translation>
     </message>
@@ -33614,6 +33919,14 @@ Ce journal sera envoyé vers votre %2 si possible&#x202f;; dans le cas contraire
     <message>
         <source>Portal could not do that just now. Try again in a moment.</source>
         <translation>Portal n’a pas pu le faire à l’instant. Réessayez dans un moment.</translation>
+    </message>
+    <message>
+        <source>You make this one. Players rate it.</source>
+        <translation>C’est vous qui le faites. Ce sont les joueurs qui l’évaluent.</translation>
+    </message>
+    <message>
+        <source>Play it for half an hour first.</source>
+        <translation>Jouez-y d’abord une demi-heure.</translation>
     </message>
     <message>
         <source>The maker of %1 answered your review</source>
@@ -35675,12 +35988,20 @@ Ce journal sera envoyé vers votre %2 si possible&#x202f;; dans le cas contraire
         <translation>Impossible d’écrire le fichier dans %1.</translation>
     </message>
     <message>
+        <source>Skin</source>
+        <translation>Skin</translation>
+    </message>
+    <message>
         <source>Export skin</source>
         <translation>Exporter le skin</translation>
     </message>
     <message>
         <source>PNG images (*.png)</source>
         <translation>Images PNG (*.png)</translation>
+    </message>
+    <message>
+        <source>%1 is saved</source>
+        <translation>%1 est enregistré</translation>
     </message>
     <message>
         <source>%1 was not exported</source>
@@ -38195,10 +38516,6 @@ Pour passer outre ce verrou et poursuivre quand même cette mise à jour, choisi
 <context>
     <name>ProfileBanner</name>
     <message>
-        <source>As they look now</source>
-        <translation>Apparence actuelle</translation>
-    </message>
-    <message>
         <source>In %1, %2</source>
         <translation>Dans %1, %2</translation>
     </message>
@@ -38373,8 +38690,12 @@ Pour passer outre ce verrou et poursuivre quand même cette mise à jour, choisi
         <translation>L’image derrière vous</translation>
     </message>
     <message>
-        <source>From the packs you play most.</source>
-        <translation>Tirée des packs auxquels vous jouez le plus.</translation>
+        <source>A pack you play most, or one of Portal&apos;s own places.</source>
+        <translation>L’un des packs auxquels vous jouez le plus, ou l’un des lieux de Portal.</translation>
+    </message>
+    <message>
+        <source>One of Portal&apos;s own places. Packs you play join them.</source>
+        <translation>L’un des lieux de Portal. Les packs auxquels vous jouez s’y ajoutent.</translation>
     </message>
     <message>
         <source>A pack</source>
@@ -38549,9 +38870,60 @@ Pour passer outre ce verrou et poursuivre quand même cette mise à jour, choisi
         <source>Left and Right turn the figure.</source>
         <translation>Gauche et Droite font tourner le personnage.</translation>
     </message>
+</context>
+<context>
+    <name>ProfileGuests</name>
     <message>
-        <source>Worn until %1</source>
-        <translation>Porté jusqu’au %1</translation>
+        <source>Guest book</source>
+        <translation>Livre d’or</translation>
+    </message>
+    <message>
+        <source>Leave a line for %1</source>
+        <translation>Laisser un message à %1</translation>
+    </message>
+    <message>
+        <source>Too long by %1</source>
+        <translation>%1 caractères de trop</translation>
+    </message>
+    <message>
+        <source>Whoever sees this page can read it, with your name.</source>
+        <translation>Toute personne qui voit cette page peut le lire, avec votre nom.</translation>
+    </message>
+    <message>
+        <source>Write it</source>
+        <translation>Écrire</translation>
+    </message>
+    <message>
+        <source>Nobody has written yet. Friends can leave you a line here when they visit.</source>
+        <translation>Personne n’a encore écrit. Vos amis peuvent vous laisser un message ici quand ils passent.</translation>
+    </message>
+    <message>
+        <source>Write back</source>
+        <translation>Répondre</translation>
+    </message>
+    <message>
+        <source>More</source>
+        <translation>Plus</translation>
+    </message>
+    <message>
+        <source>Show more</source>
+        <translation>Afficher plus</translation>
+    </message>
+    <message>
+        <source>Take my line back</source>
+        <translation>Retirer mon message</translation>
+    </message>
+    <message>
+        <source>Remove this line</source>
+        <translation>Supprimer ce message</translation>
+    </message>
+    <message>
+        <source>Report this line...</source>
+        <translation>Signaler ce message...</translation>
+    </message>
+    <message>
+        <source>Report this line?</source>
+        <translation>Signaler ce message&#xa0;?</translation>
     </message>
 </context>
 <context>
@@ -38780,12 +39152,48 @@ Pour passer outre ce verrou et poursuivre quand même cette mise à jour, choisi
         <translation>Vous avez bloqué cette personne</translation>
     </message>
     <message>
+        <source>Now</source>
+        <translation>Maintenant</translation>
+    </message>
+    <message>
+        <source>Overview</source>
+        <translation>Aperçu</translation>
+    </message>
+    <message>
+        <source>Wardrobe</source>
+        <translation>Garde-robe</translation>
+    </message>
+    <message>
+        <source>Played</source>
+        <translation>Parties</translation>
+    </message>
+    <message>
+        <source>Reviews</source>
+        <translation>Avis</translation>
+    </message>
+    <message>
+        <source>Copied the link to this profile</source>
+        <translation>Lien vers ce profil copié</translation>
+    </message>
+    <message>
+        <source>Whoever opens it signs in, and sees only what this profile shows them.</source>
+        <translation>Pour l’ouvrir, il faut se connecter. Chacun y voit ce qu’il verrait ici, dans Portal.</translation>
+    </message>
+    <message>
         <source>Playing %1</source>
         <translation>Joue à %1</translation>
     </message>
     <message>
         <source>In game</source>
         <translation>En jeu</translation>
+    </message>
+    <message>
+        <source>Up for %1</source>
+        <translation>Envie de jouer à %1</translation>
+    </message>
+    <message>
+        <source>Up for a game</source>
+        <translation>Envie de jouer</translation>
     </message>
     <message>
         <source>Away</source>
@@ -38810,6 +39218,10 @@ Pour passer outre ce verrou et poursuivre quand même cette mise à jour, choisi
     <message>
         <source>You follow them</source>
         <translation>Vous suivez cette personne</translation>
+    </message>
+    <message>
+        <source>I&apos;m in</source>
+        <translation>Je viens</translation>
     </message>
     <message>
         <source>Accept</source>
@@ -38850,6 +39262,14 @@ Pour passer outre ce verrou et poursuivre quand même cette mise à jour, choisi
     <message>
         <source>More</source>
         <translation>Plus</translation>
+    </message>
+    <message>
+        <source>Somebody who is not your friend sees no more than this. What is open to whom is in Settings, under Your profile.</source>
+        <translation>Les personnes qui ne sont pas vos amis ne voient rien de plus. Vous choisissez qui voit quoi dans les Paramètres, sous «&#xa0;Votre profil&#xa0;».</translation>
+    </message>
+    <message>
+        <source>Your friends see no more than this. What is open to whom is in Settings, under Your profile.</source>
+        <translation>Vos amis ne voient rien de plus. Vous choisissez qui voit quoi dans les Paramètres, sous «&#xa0;Votre profil&#xa0;».</translation>
     </message>
     <message>
         <source>One friend in common</source>
@@ -38920,6 +39340,18 @@ Pour passer outre ce verrou et poursuivre quand même cette mise à jour, choisi
         <translation>Rien ici pour les amis pour l’instant</translation>
     </message>
     <message>
+        <source>Recommends %1</source>
+        <translation>Recommandés&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>Doesn&apos;t recommend %1</source>
+        <translation>Non recommandés&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>Recommends %1, doesn&apos;t recommend %2</source>
+        <translation>Recommandés&#xa0;: %1, non recommandés&#xa0;: %2</translation>
+    </message>
+    <message>
         <source>A life in Minecraft</source>
         <translation>Une vie dans Minecraft</translation>
     </message>
@@ -38944,6 +39376,30 @@ Pour passer outre ce verrou et poursuivre quand même cette mise à jour, choisi
         <translation>D’autres heures sont peut-être à vous</translation>
     </message>
     <message>
+        <source>What you wore before</source>
+        <translation>Vos anciens skins</translation>
+    </message>
+    <message>
+        <source>What they wore before</source>
+        <translation>Ses anciens skins</translation>
+    </message>
+    <message>
+        <source>See the wardrobe</source>
+        <translation>Voir la garde-robe</translation>
+    </message>
+    <message>
+        <source>All reviews</source>
+        <translation>Tous les avis</translation>
+    </message>
+    <message>
+        <source>Everything you play</source>
+        <translation>Toutes vos parties</translation>
+    </message>
+    <message>
+        <source>Everything they play</source>
+        <translation>Toutes ses parties</translation>
+    </message>
+    <message>
         <source>What you are known for</source>
         <translation>Vos points forts</translation>
     </message>
@@ -38952,20 +39408,12 @@ Pour passer outre ce verrou et poursuivre quand même cette mise à jour, choisi
         <translation>Points forts</translation>
     </message>
     <message>
-        <source>Capes</source>
-        <translation>Capes</translation>
+        <source>You stop seeing each other online, and comparing ends. Packs you share with them stay shared. Lines you wrote in each other&apos;s guest books go for good. Undo on the message takes it back; after that, adding them again sends a request they have to accept.</source>
+        <translation>Vous ne vous voyez plus en ligne, et la comparaison prend fin. Les packs que vous partagez avec cette personne restent partagés. Les messages que chacun a laissés dans le livre d’or de l’autre disparaissent définitivement. «&#xa0;Annuler&#xa0;», sur le message, revient en arrière&#xa0;; ensuite, l’ajouter à nouveau envoie une demande qu’elle devra accepter.</translation>
     </message>
     <message>
-        <source>A cape</source>
-        <translation>Une cape</translation>
-    </message>
-    <message>
-        <source>Skins you have seen on them</source>
-        <translation>Skins que vous lui avez vus</translation>
-    </message>
-    <message>
-        <source>Kept on this PC only, from the day Portal first saw them.</source>
-        <translation>Gardé sur ce PC uniquement, depuis le jour où Portal les a vus pour la première fois.</translation>
+        <source>They come off your friends list. They can no longer send you requests, follow you, compare with you, see your profile or read your reviews, and you do not see theirs. Lines you wrote in each other&apos;s guest books go for good. They are not told.</source>
+        <translation>Cette personne disparaît de votre liste d’amis. Elle ne peut plus vous envoyer de demandes, vous suivre, se comparer à vous, voir votre profil ni lire vos avis, et vous ne voyez plus les siens. Les messages que chacun a laissés dans le livre d’or de l’autre disparaissent définitivement. Elle n’en est pas informée.</translation>
     </message>
     <message>
         <source>Last brought up to date %1</source>
@@ -38988,14 +39436,6 @@ Pour passer outre ce verrou et poursuivre quand même cette mise à jour, choisi
         <translation>UUID copié</translation>
     </message>
     <message>
-        <source>Save this skin to your wardrobe</source>
-        <translation>Enregistrer ce skin dans votre garde-robe</translation>
-    </message>
-    <message>
-        <source>Save their skin to your wardrobe</source>
-        <translation>Enregistrer son skin dans votre garde-robe</translation>
-    </message>
-    <message>
         <source>Look up on NameMC</source>
         <translation>Chercher sur NameMC</translation>
     </message>
@@ -39014,14 +39454,6 @@ Pour passer outre ce verrou et poursuivre quand même cette mise à jour, choisi
     <message>
         <source>Remove friend...</source>
         <translation>Retirer l’ami...</translation>
-    </message>
-    <message>
-        <source>Saved %1&apos;s skin to your wardrobe</source>
-        <translation>Skin de %1 enregistré dans votre garde-robe</translation>
-    </message>
-    <message>
-        <source>It is called %1 there, so it stays clear whose design it is.</source>
-        <translation>Il y porte le nom %1, pour qu’on sache bien à qui est ce design.</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -39092,14 +39524,6 @@ Pour passer outre ce verrou et poursuivre quand même cette mise à jour, choisi
         <translation>À quoi joue cette personne</translation>
     </message>
     <message>
-        <source>Your capes</source>
-        <translation>Vos capes</translation>
-    </message>
-    <message>
-        <source>Wear a cape once and it joins your profile.</source>
-        <translation>Portez une cape une fois et elle rejoint votre profil.</translation>
-    </message>
-    <message>
         <source>Not saved yet</source>
         <translation>Pas encore enregistré</translation>
     </message>
@@ -39120,8 +39544,16 @@ Pour passer outre ce verrou et poursuivre quand même cette mise à jour, choisi
         <translation>Qui voit votre profil</translation>
     </message>
     <message>
+        <source>Copy link to your profile</source>
+        <translation>Copier le lien vers votre profil</translation>
+    </message>
+    <message>
         <source>Followers and following</source>
         <translation>Abonnés et suivi</translation>
+    </message>
+    <message>
+        <source>Copy link to this profile</source>
+        <translation>Copier le lien vers ce profil</translation>
     </message>
     <message>
         <source>Report what %1 wrote</source>
@@ -39168,20 +39600,12 @@ Pour passer outre ce verrou et poursuivre quand même cette mise à jour, choisi
         <translation>Retirer %1 de vos amis&#xa0;?</translation>
     </message>
     <message>
-        <source>You stop seeing each other online, and comparing ends. Packs you share with them stay shared. Undo on the message takes it back; after that, adding them again sends a request they have to accept.</source>
-        <translation>Vous ne vous voyez plus en ligne, et la comparaison prend fin. Les packs que vous partagez restent partagés. «&#xa0;Annuler&#xa0;» dans le message revient en arrière&#xa0;; après cela, ajouter à nouveau cette personne envoie une demande qu’elle doit accepter.</translation>
-    </message>
-    <message>
         <source>Remove</source>
         <translation>Retirer</translation>
     </message>
     <message>
         <source>Block %1?</source>
         <translation>Bloquer %1&#xa0;?</translation>
-    </message>
-    <message>
-        <source>They come off your friends list. They can no longer send you requests, follow you, compare with you, see your profile or read your reviews, and you do not see theirs. They are not told.</source>
-        <translation>Cette personne disparaît de votre liste d’amis. Elle ne peut plus vous envoyer de demandes, vous suivre, se comparer à vous, voir votre profil ni lire vos avis, et vous ne voyez pas les siens. Elle n’en est pas informée.</translation>
     </message>
     <message>
         <source>Parts of your profile are open to everyone, so somebody with a second account could still read those.</source>
@@ -39282,6 +39706,169 @@ Status HTTP&#xa0;: %2</translation>
     <message>
         <source>The server responded with the following error:</source>
         <translation>Le serveur a répondu avec l’erreur suivante&#xa0;:</translation>
+    </message>
+</context>
+<context>
+    <name>ProfileWardrobe</name>
+    <message>
+        <source>My older skin</source>
+        <translation>Mon ancien skin</translation>
+    </message>
+    <message>
+        <source>From %1</source>
+        <translation>De %1</translation>
+    </message>
+    <message>
+        <source>It is in your wardrobe already</source>
+        <translation>Il est déjà dans votre garde-robe</translation>
+    </message>
+    <message>
+        <source>Kept in your wardrobe</source>
+        <translation>Gardé dans votre garde-robe</translation>
+    </message>
+    <message>
+        <source>It is called %1 there.</source>
+        <translation>Il s’y appelle %1.</translation>
+    </message>
+    <message>
+        <source>That skin was not put on</source>
+        <translation>Ce skin n’a pas été mis</translation>
+    </message>
+    <message>
+        <source>You, wearing it</source>
+        <translation>Vous, avec ce skin</translation>
+    </message>
+    <message>
+        <source>What you wear now</source>
+        <translation>Ce que vous portez maintenant</translation>
+    </message>
+    <message>
+        <source>What %1 wears now</source>
+        <translation>Ce que %1 porte maintenant</translation>
+    </message>
+    <message>
+        <source>You wear it now. Minecraft shows it the next time you join a world.</source>
+        <translation>Vous le portez maintenant. Minecraft l’affichera la prochaine fois que vous rejoindrez un monde.</translation>
+    </message>
+    <message>
+        <source>You have this one too. Put it on in your wardrobe.</source>
+        <translation>Vous l’avez aussi. Vous pouvez la mettre depuis votre garde-robe.</translation>
+    </message>
+    <message>
+        <source>Only to look at: a cape can&apos;t be copied to your account.</source>
+        <translation>Pour regarder seulement&#xa0;: une cape ne peut pas être copiée sur votre compte.</translation>
+    </message>
+    <message>
+        <source>Only you see this one here.</source>
+        <translation>Personne d’autre que vous ne voit celui-ci.</translation>
+    </message>
+    <message>
+        <source>Seen on this PC.</source>
+        <translation>Vu sur ce PC.</translation>
+    </message>
+    <message>
+        <source>Wear it</source>
+        <translation>Le porter</translation>
+    </message>
+    <message>
+        <source>Sign in with your Minecraft account first.</source>
+        <translation>Connectez-vous d’abord avec votre compte Minecraft.</translation>
+    </message>
+    <message>
+        <source>Put mine back on</source>
+        <translation>Remettre le mien</translation>
+    </message>
+    <message>
+        <source>Keep it</source>
+        <translation>Le garder</translation>
+    </message>
+    <message>
+        <source>Puts a copy in your wardrobe</source>
+        <translation>En met une copie dans votre garde-robe</translation>
+    </message>
+    <message>
+        <source>Take the cape off</source>
+        <translation>Retirer la cape</translation>
+    </message>
+    <message>
+        <source>Only %1</source>
+        <translation>Seulement %1</translation>
+    </message>
+    <message>
+        <source>Try it on</source>
+        <translation>L’essayer</translation>
+    </message>
+    <message>
+        <source>More</source>
+        <translation>Plus</translation>
+    </message>
+    <message>
+        <source>A cape</source>
+        <translation>Une cape</translation>
+    </message>
+    <message>
+        <source>Skins</source>
+        <translation>Skins</translation>
+    </message>
+    <message>
+        <source>Portal does not note your skins now. You can turn that on in Settings, under Your profile.</source>
+        <translation>Portal ne note pas vos skins en ce moment. Vous pouvez activer cela dans les Paramètres, sous «&#xa0;Votre profil&#xa0;».</translation>
+    </message>
+    <message>
+        <source>Each new skin you put on joins this list. You can take any of them off.</source>
+        <translation>Chaque nouveau skin que vous mettez rejoint cette liste. Vous pouvez en retirer n’importe lequel.</translation>
+    </message>
+    <message>
+        <source>The skins %1 was seen in since Portal began to note them, not every one they ever had.</source>
+        <translation>Les skins que Portal a vus sur %1 depuis qu’il les note, et non tous ceux portés auparavant.</translation>
+    </message>
+    <message>
+        <source>Add my older skins</source>
+        <translation>Ajouter mes anciens skins</translation>
+    </message>
+    <message>
+        <source>Your capes</source>
+        <translation>Vos capes</translation>
+    </message>
+    <message>
+        <source>Capes seen on them</source>
+        <translation>Capes déjà vues</translation>
+    </message>
+    <message>
+        <source>Save as a picture...</source>
+        <translation>Enregistrer en image...</translation>
+    </message>
+    <message>
+        <source>Take it off my profile</source>
+        <translation>Retirer de mon profil</translation>
+    </message>
+    <message>
+        <source>Report this skin...</source>
+        <translation>Signaler ce skin...</translation>
+    </message>
+    <message>
+        <source>Wear this skin again?</source>
+        <translation>Remettre ce skin&#xa0;?</translation>
+    </message>
+    <message>
+        <source>Wear this skin of %1&apos;s?</source>
+        <translation>Porter ce skin de %1&#xa0;?</translation>
+    </message>
+    <message>
+        <source>It goes on your Minecraft account, so everybody sees you in it. A copy stays in your wardrobe, and the skin you wear now can be put back on.</source>
+        <translation>Il va sur votre compte Minecraft, tout le monde vous voit donc avec. Une copie reste dans votre garde-robe, et vous pourrez remettre le skin que vous portez maintenant.</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Annuler</translation>
+    </message>
+    <message>
+        <source>Report this skin?</source>
+        <translation>Signaler ce skin&#xa0;?</translation>
+    </message>
+    <message>
+        <source>Somebody at Portal looks at it. The player is not told who reported them.</source>
+        <translation>Quelqu’un chez Portal va regarder. Le joueur ne saura pas qui l’a signalé.</translation>
     </message>
 </context>
 <context>
@@ -41762,6 +42349,80 @@ Mettre à jour maintenant&#xa0;?</translation>
     </message>
 </context>
 <context>
+    <name>RateButtons</name>
+    <message>
+        <source>Play it for half an hour and you can rate it.</source>
+        <translation>Jouez-y une demi-heure pour pouvoir donner votre avis.</translation>
+    </message>
+    <message>
+        <source>Play 1 more minute to rate it.</source>
+        <translation>Jouez encore 1 minute pour donner votre avis.</translation>
+    </message>
+    <message>
+        <source>Play %1 more minutes to rate it.</source>
+        <translation>Jouez encore %1 minutes pour donner votre avis.</translation>
+    </message>
+    <message>
+        <source>Remove your review?</source>
+        <translation>Supprimer votre avis&#xa0;?</translation>
+    </message>
+    <message>
+        <source>You wrote something with this answer. Taking it back removes both, for good.</source>
+        <translation>Vous avez écrit quelque chose avec cette réponse. La retirer supprime les deux, définitivement.</translation>
+    </message>
+    <message>
+        <source>Keep it</source>
+        <translation>Le conserver</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Retirer</translation>
+    </message>
+    <message>
+        <source>Press again to take it back</source>
+        <translation>Appuyez à nouveau pour annuler</translation>
+    </message>
+</context>
+<context>
+    <name>RateModsDialog</name>
+    <message>
+        <source>What would you recommend?</source>
+        <translation>Que recommanderiez-vous&#xa0;?</translation>
+    </message>
+    <message>
+        <source>Friends see your answers on your profile and beside the mod. Nobody sees which instance it was.</source>
+        <translation>Vos amis voient vos réponses sur votre profil et à côté du mod. Personne ne voit de quelle instance il s’agissait.</translation>
+    </message>
+    <message>
+        <source>The pack itself</source>
+        <translation>Le pack lui-même</translation>
+    </message>
+    <message>
+        <source>Find a mod</source>
+        <translation>Chercher un mod</translation>
+    </message>
+    <message>
+        <source>1 of %1 rated</source>
+        <translation>1 sur %1 évalué</translation>
+    </message>
+    <message>
+        <source>%1 of %2 rated</source>
+        <translation>%1 sur %2 évalués</translation>
+    </message>
+    <message>
+        <source>Show the one that is only there for other mods</source>
+        <translation>Afficher celui qui n’est là que pour d’autres mods</translation>
+    </message>
+    <message>
+        <source>Show %1 that are only there for other mods</source>
+        <translation>Afficher les %1 qui ne sont là que pour d’autres mods</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>Terminé</translation>
+    </message>
+</context>
+<context>
     <name>RecentPlayerTile</name>
     <message>
         <source>Linked to %1</source>
@@ -41785,6 +42446,33 @@ Mettre à jour maintenant&#xa0;?</translation>
     <message>
         <source>Seen in %1, %2. Select to link them to a friend.</source>
         <translation>Vu dans %1, %2. Sélectionnez pour lier ce joueur à un ami.</translation>
+    </message>
+</context>
+<context>
+    <name>ReportDialog</name>
+    <message>
+        <source>It is mean or hateful</source>
+        <translation>C’est méchant ou haineux</translation>
+    </message>
+    <message>
+        <source>It is sexual</source>
+        <translation>C’est à caractère sexuel</translation>
+    </message>
+    <message>
+        <source>It gives away something private</source>
+        <translation>Cela révèle quelque chose de privé</translation>
+    </message>
+    <message>
+        <source>Something else</source>
+        <translation>Autre chose</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Annuler</translation>
+    </message>
+    <message>
+        <source>Report</source>
+        <translation>Signaler</translation>
     </message>
 </context>
 <context>
@@ -42725,16 +43413,40 @@ Voulez-vous rechercher les dépendances manquantes et les ajouter à cette mise 
 <context>
     <name>ReviewWords</name>
     <message>
-        <source>Loved it</source>
-        <translation>J’ai adoré</translation>
+        <source>Recommended</source>
+        <translation>Recommandé</translation>
     </message>
     <message>
-        <source>Liked it</source>
-        <translation>J’ai aimé</translation>
+        <source>Not recommended</source>
+        <translation>Non recommandé</translation>
     </message>
     <message>
-        <source>Not for me</source>
-        <translation>Pas pour moi</translation>
+        <source>Recommend</source>
+        <translation>Je recommande</translation>
+    </message>
+    <message>
+        <source>Don&apos;t recommend</source>
+        <translation>Je ne recommande pas</translation>
+    </message>
+    <message>
+        <source>%1 recommends it</source>
+        <translation>%1 le recommande</translation>
+    </message>
+    <message>
+        <source>%1 and %2 recommend it</source>
+        <translation>%1 et %2 le recommandent</translation>
+    </message>
+    <message>
+        <source>%1 and %2 other friends recommend it</source>
+        <translation>%1 et %2 autres amis le recommandent</translation>
+    </message>
+    <message>
+        <source>%1 doesn&apos;t recommend it</source>
+        <translation>%1 ne le recommande pas</translation>
+    </message>
+    <message>
+        <source>%1 friends don&apos;t recommend it</source>
+        <translation>%1 amis ne le recommandent pas</translation>
     </message>
     <message>
         <source>Exploration</source>
@@ -42909,8 +43621,8 @@ Voulez-vous rechercher les dépendances manquantes et les ajouter à cette mise 
         <translation>Joué %1</translation>
     </message>
     <message>
-        <source>%1 in instances with it</source>
-        <translation>%1 dans des instances qui l’ont</translation>
+        <source>%1 in packs that have it</source>
+        <translation>%1 dans des packs qui l’ont</translation>
     </message>
     <message>
         <source>Under an hour</source>
@@ -42968,8 +43680,8 @@ Voulez-vous rechercher les dépendances manquantes et les ajouter à cette mise 
         <translation>Modifier ce que vous avez dit</translation>
     </message>
     <message>
-        <source>What did you think of it?</source>
-        <translation>Qu’en avez-vous pensé&#xa0;?</translation>
+        <source>Would you recommend it?</source>
+        <translation>Le recommanderiez-vous&#xa0;?</translation>
     </message>
     <message>
         <source>Up to three words for it</source>
@@ -43073,6 +43785,69 @@ Voulez-vous rechercher les dépendances manquantes et les ajouter à cette mise 
     <message>
         <source>Try again</source>
         <translation>Réessayer</translation>
+    </message>
+</context>
+<context>
+    <name>Scenes</name>
+    <message>
+        <source>A river at dusk</source>
+        <translation>Une rivière au crépuscule</translation>
+    </message>
+    <message>
+        <source>A meadow at noon</source>
+        <translation>Une prairie à midi</translation>
+    </message>
+    <message>
+        <source>An amethyst cave</source>
+        <translation>Une grotte d’améthyste</translation>
+    </message>
+    <message>
+        <source>A red canyon</source>
+        <translation>Un canyon rouge</translation>
+    </message>
+    <message>
+        <source>Snowy peaks</source>
+        <translation>Des sommets enneigés</translation>
+    </message>
+    <message>
+        <source>An autumn morning</source>
+        <translation>Un matin d’automne</translation>
+    </message>
+    <message>
+        <source>A glowing reef</source>
+        <translation>Un récif lumineux</translation>
+    </message>
+    <message>
+        <source>A village in the evening</source>
+        <translation>Un village le soir</translation>
+    </message>
+    <message>
+        <source>A hall in the Nether</source>
+        <translation>Une salle dans le Nether</translation>
+    </message>
+    <message>
+        <source>Cherry trees in spring</source>
+        <translation>Des cerisiers au printemps</translation>
+    </message>
+    <message>
+        <source>A desert at night</source>
+        <translation>Un désert la nuit</translation>
+    </message>
+    <message>
+        <source>A blue fungus forest</source>
+        <translation>Une forêt de champignons bleus</translation>
+    </message>
+    <message>
+        <source>A brass workshop</source>
+        <translation>Un atelier en laiton</translation>
+    </message>
+    <message>
+        <source>Dark woods</source>
+        <translation>Une forêt sombre</translation>
+    </message>
+    <message>
+        <source>A place</source>
+        <translation>Un lieu</translation>
     </message>
 </context>
 <context>
@@ -47306,6 +48081,22 @@ Cette opération est irréversible&#xa0;: les serveurs disparaîtront définitiv
     <message>
         <source>Your most played ones. Only packs from Modrinth and CurseForge, never your own.</source>
         <translation>Ceux auxquels vous jouez le plus. Seulement des packs de Modrinth et CurseForge, jamais les vôtres.</translation>
+    </message>
+    <message>
+        <source>Skins</source>
+        <translation>Skins</translation>
+    </message>
+    <message>
+        <source>Each skin you put on is noted with its day, and people can wear it or keep a copy. Only you turns the noting off.</source>
+        <translation>Chaque skin que vous mettez est noté avec sa date, et les autres peuvent le porter ou en garder une copie. Sur «&#xa0;Vous uniquement&#xa0;», plus rien n’est noté.</translation>
+    </message>
+    <message>
+        <source>Guest book</source>
+        <translation>Livre d’or</translation>
+    </message>
+    <message>
+        <source>Friends can leave you a line, and you can take any of them away. Only you closes the book.</source>
+        <translation>Vos amis peuvent vous laisser un message, et vous pouvez supprimer n’importe lequel. Sur «&#xa0;Vous uniquement&#xa0;», le livre est fermé.</translation>
     </message>
     <message>
         <source>Capes</source>
@@ -51721,8 +52512,16 @@ Are you sure?</source>
         <translation>non connecté</translation>
     </message>
     <message>
+        <source>Opens your profile</source>
+        <translation>Ouvre votre profil</translation>
+    </message>
+    <message>
         <source>Online</source>
         <translation>En ligne</translation>
+    </message>
+    <message>
+        <source>Accounts</source>
+        <translation>Comptes</translation>
     </message>
     <message>
         <source>Your profile</source>
@@ -52439,8 +53238,8 @@ Are you sure?</source>
         <translation>Skins portés par %1</translation>
     </message>
     <message>
-        <source>Kept on this PC only. Portal adds a skin each time it sees %1 wearing one, and nothing is sent anywhere to build this.</source>
-        <translation>Conservé sur ce PC uniquement. Portal ajoute un skin chaque fois qu’il voit %1 en porter un, et rien n’est envoyé nulle part pour cela.</translation>
+        <source>This list stays on this PC. Portal adds a skin each time it sees %1 wearing one. The skins on your profile are a list of their own.</source>
+        <translation>Cette liste reste sur ce PC. Portal y ajoute un skin chaque fois qu’il voit %1 en porter un. Les skins de votre profil forment une liste à part.</translation>
     </message>
     <message>
         <source>Skins from before Portal kept this</source>
@@ -52507,8 +53306,8 @@ Are you sure?</source>
         <translation>Désormais, Portal ajoute un skin ici chaque fois qu’il voit %1 en porter un. Les skins d’avant peuvent venir de ce PC&#xa0;: le dossier de skins de Portal et d’autres launchers en ont peut-être.</translation>
     </message>
     <message>
-        <source>Portal keeps the skins your Microsoft account wears, on this PC only.</source>
-        <translation>Portal garde les skins portés par votre compte Microsoft, sur ce PC uniquement.</translation>
+        <source>Portal keeps the skins your Microsoft account wears, in a list that stays on this PC.</source>
+        <translation>Portal garde les skins que porte votre compte Microsoft, dans une liste qui reste sur ce PC.</translation>
     </message>
     <message>
         <source>Sign in</source>
@@ -53088,6 +53887,10 @@ Are you sure?</source>
         <translation>Le monde de %1 vous est ouvert</translation>
     </message>
     <message>
+        <source>%1 is in</source>
+        <translation>%1 vient jouer</translation>
+    </message>
+    <message>
         <source>%1 started playing</source>
         <translation>%1 a commencé à jouer</translation>
     </message>
@@ -53102,6 +53905,14 @@ Are you sure?</source>
     <message>
         <source>You are invited to a pack</source>
         <translation>Vous êtes invité dans un pack</translation>
+    </message>
+    <message>
+        <source>Your world is open to them.</source>
+        <translation>Votre monde lui est ouvert.</translation>
+    </message>
+    <message>
+        <source>They are invited as soon as you open your world to friends.</source>
+        <translation>L’invitation part dès que vous ouvrez votre monde à vos amis.</translation>
     </message>
     <message>
         <source>, on %1</source>
@@ -53128,8 +53939,16 @@ Are you sure?</source>
         <translation>Ouvrir</translation>
     </message>
     <message>
+        <source>See who is in</source>
+        <translation>Voir qui vient</translation>
+    </message>
+    <message>
         <source>Not now</source>
         <translation>Pas maintenant</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Fermer</translation>
     </message>
     <message>
         <source>Dismiss</source>
@@ -56623,6 +57442,65 @@ Are you sure?</source>
     <message>
         <source>I trust this modpack and wish to proceed regardless</source>
         <translation>Je fais confiance à ce pack de mods et je souhaite poursuivre malgré tout</translation>
+    </message>
+</context>
+<context>
+    <name>UpForGame</name>
+    <message>
+        <source>%1 and %2</source>
+        <translation>%1 et %2</translation>
+    </message>
+    <message>
+        <source>%1 and %2 others</source>
+        <translation>%1 et %2 autres</translation>
+    </message>
+    <message>
+        <source>%1 is in</source>
+        <translation>%1 vient jouer</translation>
+    </message>
+    <message>
+        <source>%1 are in</source>
+        <translation>%1 viennent jouer</translation>
+    </message>
+    <message>
+        <source>You are up for %1</source>
+        <translation>Vous avez envie de jouer à %1</translation>
+    </message>
+    <message>
+        <source>You are up for a game</source>
+        <translation>Vous avez envie de jouer</translation>
+    </message>
+    <message>
+        <source>They are invited by themselves as soon as you open your world to friends.</source>
+        <translation>L’invitation part toute seule dès que vous ouvrez votre monde à vos amis.</translation>
+    </message>
+    <message>
+        <source>Your friends see it here until %1.</source>
+        <translation>Vos amis le voient ici jusqu’à %1.</translation>
+    </message>
+    <message>
+        <source>Take it back</source>
+        <translation>Retirer</translation>
+    </message>
+    <message>
+        <source>%1 is up for %2</source>
+        <translation>%1 a envie de jouer à %2</translation>
+    </message>
+    <message>
+        <source>%1 is up for a game</source>
+        <translation>%1 a envie de jouer</translation>
+    </message>
+    <message>
+        <source>They know you are in. Their invite shows up here.</source>
+        <translation>Votre réponse est arrivée. L’invitation apparaîtra ici.</translation>
+    </message>
+    <message>
+        <source>Until %1</source>
+        <translation>Jusqu’à %1</translation>
+    </message>
+    <message>
+        <source>I&apos;m in</source>
+        <translation>Je viens</translation>
     </message>
 </context>
 <context>

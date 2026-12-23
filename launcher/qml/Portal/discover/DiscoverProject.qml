@@ -4,6 +4,7 @@ import Portal.Backend
 import "../Format.js" as Format
 import "reviews"
 import "DiscoverUtil.js" as Util
+import "reviews/ReviewWords.js" as ReviewWords
 
 // One project, as the sheet that rises over the results: who made it, what it
 // does, what installing it will do, and its pictures, versions and changelog.
@@ -608,6 +609,23 @@ FocusScope {
                 anchors.verticalCenter: parent.verticalCenter
                 Icon { name: "thumbs-up"; size: 13; color: identity.inkSoft; anchors.verticalCenter: parent.verticalCenter }
                 Label { text: ratingMark.visible ? qsTr("%1 in 10 recommend it").arg(ratingMark.rating.of10) : ""; role: "meta"; color: identity.inkSoft; anchors.verticalCenter: parent.verticalCenter }
+
+                HoverHandler {
+                    cursorShape: Qt.PointingHandCursor
+                }
+                TapHandler {
+                    onTapped: view.tab = "reviews"
+                }
+            }
+            // A friend's name says more than a number.
+            Row {
+                objectName: "friendsSay"
+                readonly property string said: view.hit !== null && Reviews.revision >= 0 ? ReviewWords.friends(Reviews.friendsSay(view.hit)) : ""
+                visible: said.length > 0
+                spacing: 5
+                anchors.verticalCenter: parent.verticalCenter
+                Icon { name: "users"; size: 13; color: identity.inkSoft; anchors.verticalCenter: parent.verticalCenter }
+                Label { text: parent.said; role: "meta"; color: identity.inkSoft; anchors.verticalCenter: parent.verticalCenter }
 
                 HoverHandler {
                     cursorShape: Qt.PointingHandCursor

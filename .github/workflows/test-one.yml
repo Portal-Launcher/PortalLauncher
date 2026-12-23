@@ -93,7 +93,11 @@ jobs:
 
       - name: Configure project
         run: |
-          cmake --preset "$CMAKE_PRESET" -D VCPKG_HOST_TRIPLET="$VCPKG_TRIPLET" -D VCPKG_TARGET_TRIPLET="$VCPKG_TRIPLET" -D ENABLE_LTO=OFF
+          # Each test program links the whole launcher. Four at once in a Debug build, which pull requests make, take more memory
+          # than a Linux machine has, and it is shut down in the middle.
+          links=()
+          if [ "$RUNNER_OS" = Linux ]; then links=(-D CMAKE_JOB_POOLS=link=2 -D CMAKE_JOB_POOL_LINK=link); fi
+          cmake --preset "$CMAKE_PRESET" -D VCPKG_HOST_TRIPLET="$VCPKG_TRIPLET" -D VCPKG_TARGET_TRIPLET="$VCPKG_TRIPLET" -D ENABLE_LTO=OFF "${links[@]}"
 
       - name: Build
         id: build

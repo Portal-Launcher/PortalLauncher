@@ -43,7 +43,7 @@ Item {
                 readonly property bool hot: near.hovered || activeFocus
 
                 width: column.width
-                height: Math.max(60, words.height + 24)
+                height: Math.max(76, words.height + 32)
                 activeFocusOnTab: true
 
                 Accessible.role: Accessible.Button
@@ -69,17 +69,17 @@ Item {
                     border.color: Theme.line
                 }
                 DiscoverIcon {
-                    x: 12
-                    y: 12
-                    size: 36
+                    x: 16
+                    y: 16
+                    size: 44
                     source: row.modelData.hit.icon
                     name: row.modelData.hit.title
                 }
                 Column {
                     id: words
-                    x: 60
-                    y: 12
-                    width: parent.width - x - 14
+                    x: 76
+                    y: 16
+                    width: parent.width - x - 18
                     spacing: 3
 
                     Row {
@@ -113,12 +113,14 @@ Item {
                     }
                     Label {
                         visible: text !== ""
-                        width: parent.width
-                        text: row.modelData.words || ""
+                        // As wide as a line is easy to read, and in one piece: the whole of it is on the project's page.
+                        width: Math.min(parent.width, 760)
+                        topPadding: 5
+                        text: (row.modelData.words || "").replace(/\s+/g, " ").trim()
                         wrapMode: Text.Wrap
+                        elide: Text.ElideRight
                         maximumLineCount: 3
                         lineHeight: 1.35
-                        color: Theme.textMuted
                     }
                 }
                 FocusRing {
