@@ -201,6 +201,9 @@ class LogScrubTest : public QObject {
         row("a list of addresses", "[203.0.113.7, 203.0.113.8] (203.0.113.9)", "[<ip>, <ip>] (<ip>)");
         row("the same numbers as an address", "mekanism-1.20.1-10.4.6.20.jar\nConnecting to 10.4.6.20:25565, x/10.4.6.20 and 10.4.6.20, 25565",
             "mekanism-1.20.1-10.4.6.20.jar\nConnecting to <ip>:25565, x/<ip> and <ip>, 25565");
+        row("said in the chat", "[12:00:00] [Render thread/INFO]: [System] [CHAT] <Ann> my server version 203.0.113.7\nlooking up 203.0.113.7",
+            "[12:00:00] [Render thread/INFO]: [System] [CHAT] <Ann> my server version <ip>\nlooking up <ip>");
+        row("a file said in the chat", "[CHAT] get pack-203.0.113.7.jar\nmy friend 203.0.113.7", "[CHAT] get pack-203.0.113.7.jar\nmy friend <ip>");
         row("ip version", "ip version 203.0.113.7", "ip version <ip>");
     }
     void uploadsKeepVersions()

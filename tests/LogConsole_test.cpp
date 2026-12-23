@@ -29,7 +29,7 @@ bool put(const QString& path, const QByteArray& bytes = "x")
 // A run of the game, as far as a link has to know it.
 class BareRun : public LaunchTask {
    public:
-    BareRun() : LaunchTask(nullptr) {}
+    BareRun() : LaunchTask(nullptr) { m_logModel.reset(new LogModel()); }
 };
 
 #ifdef Q_OS_WIN
@@ -237,6 +237,19 @@ class LogConsoleTest : public QObject {
         QVERIFY(ThreadDump::linesOf("com.sun.tools.attach.AttachNotSupportedException").isEmpty());
     }
 
+    // Lines that were held back as the start of an event are let go of together, each with the level it has itself.
+    void linesLetGoOfKeepTheirLevels()
+    {
+        BareRun run;
+        run.onLogLines({ "<log4j:Event logger=\"x\">", "[12:00:00] [main/ERROR]: bad", "[12:00:01] [main/INFO]: fine", "salt & pepper" }, MessageLevel::StdOut);
+        const auto model = run.getLogModel();
+        QCOMPARE(model->rowCount(), 4);
+        const auto level = [&model](int row) { return model->data(model->index(row), LogModel::LevelRole).toInt(); };
+        QCOMPARE(level(1), static_cast<int>(MessageLevel::Error));
+        QCOMPARE(level(2), static_cast<int>(MessageLevel::Info));
+        QCOMPARE(line(*model, 3), QStringLiteral("salt & pepper"));
+    }
+
     // The link of an upload is for one log of one run: the next run, and another log, have none.
     void aLinkIsForItsOwnLog()
     {
@@ -252,6 +265,14 @@ class LogConsoleTest : public QObject {
         QCOMPARE(LogUpload::linkOf(QStringLiteral("pack"), console, run.get()).lines, qint64(12));
         QVERIFY(LogUpload::linkOf(QStringLiteral("pack"), old, run.get()).address.isEmpty());
         QVERIFY(LogUpload::linkOf(QStringLiteral("other"), console, run.get()).address.isEmpty());
+
+        // It was uploaded while the game ran, so a note about the crash has to do without it.
+        QVERIFY(LogUpload::linkOfEnd(QStringLiteral("pack"), run.get()).isEmpty());
+        link.over = true;
+        LogUpload::keep(QStringLiteral("pack"), old, link);
+        QVERIFY(LogUpload::linkOfEnd(QStringLiteral("pack"), run.get()).isEmpty());
+        LogUpload::keep(QStringLiteral("pack"), QStringLiteral("logs/latest.log"), link);
+        QCOMPARE(LogUpload::linkOfEnd(QStringLiteral("pack"), run.get()), link.address);
 
         // The next run takes the place of this one.
         auto next = std::make_unique<BareRun>();

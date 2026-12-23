@@ -48,6 +48,9 @@ MSADeviceCodeStep::MSADeviceCodeStep(AccountData* data) : AuthStep(data)
     m_clientId = APPLICATION->getMSAClientID();
     connect(&m_expiration_timer, &QTimer::timeout, this, &MSADeviceCodeStep::expirationReached);
     connect(&m_pool_timer, &QTimer::timeout, this, &MSADeviceCodeStep::authenticateUser);
+    m_last_answer_timer.setSingleShot(true);
+    m_last_answer_timer.setInterval(30 * 1000);
+    connect(&m_last_answer_timer, &QTimer::timeout, this, &MSADeviceCodeStep::noLastAnswer);
 }
 
 QString MSADeviceCodeStep::describe()
@@ -154,6 +157,7 @@ void MSADeviceCodeStep::abort()
     m_is_aborted = true;
     m_expiration_timer.stop();
     m_pool_timer.stop();
+    m_last_answer_timer.stop();
     if (m_request) {
         m_request->abort();
     }
@@ -162,10 +166,20 @@ void MSADeviceCodeStep::abort()
 void MSADeviceCodeStep::expirationReached()
 {
     // Somebody may have finished on the page just now: the question on its way, or one last one, decides.
+    // It is not waited for without an end: the settings allow requests that have no time limit.
     if (m_pool_timer.isActive()) {
         m_pool_timer.stop();
+        m_last_answer_timer.start();
         authenticateUser();
+    } else if (m_request && m_request->isRunning()) {
+        m_last_answer_timer.start();
     }
+}
+
+void MSADeviceCodeStep::noLastAnswer()
+{
+    abort();
+    codeRanOut();
 }
 
 // No new code by itself: it would change while somebody types the old one, and open the page again with nobody there.
@@ -245,6 +259,7 @@ void MSADeviceCodeStep::authenticationFinished(QByteArray* response)
     if (m_is_aborted) {
         return;
     }
+    m_last_answer_timer.stop();
     if (m_request->error() == QNetworkReply::TimeoutError) {
         // rfc8628#section-3.5
         // "On encountering a connection timeout, clients MUST unilaterally

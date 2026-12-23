@@ -187,7 +187,9 @@ class InstanceLog : public QObject {
     void recompute();
     // Where the run that is over went wrong, once its last lines are here.
     void findCrash();
-    // All lines this log has had, also those that made room.
+    // Whether the end of the run is among the lines.
+    bool hasEnd() const;
+    // All lines this log has had, also those that made room or were cleared away.
     qint64 seenLines() const;
     void checkUpload();
     // Another log is on screen, or a new run began: its upload is another one.
@@ -218,8 +220,10 @@ class InstanceLog : public QObject {
     QList<int> m_pendingLevel;
     qsizetype m_pendingChars = 0;
     bool m_preparing = false;
+    qsizetype m_inWork = 0;  // how many lines that batch has
     QTimer m_flush;
     qint64 m_dropped = 0;
+    qint64 m_cleared = 0;
     ThreadDump* m_dump = nullptr;
     QPointer<LaunchTask> m_dumpTask;
     bool m_dumping = false;
@@ -229,6 +233,8 @@ class InstanceLog : public QObject {
     LogUpload* m_upload = nullptr;
     QString m_uploadError;
     bool m_uploadBehind = false;
+    // The log on screen was read from disk after the run it is of had ended.
+    bool m_readAfter = false;
     // The instance, log and run the upload under way was made from.
     QString m_uploadFor;
     QString m_uploadLog;

@@ -159,9 +159,12 @@ LaunchDecision LaunchController::decideLaunchMode()
 
     const auto* accounts = APPLICATION->accounts();
     MinecraftAccountPtr accountToCheck = nullptr;
+    // Without the game as far as is known, which Minecraft may not have said itself.
+    bool unsure = false;
 
     if (m_accountToUse->accountType() != AccountType::Offline) {
-        accountToCheck = m_accountToUse->ownsMinecraft() ? m_accountToUse : nullptr;
+        unsure = !m_accountToUse->ownsMinecraft() && m_accountToUse->shouldRefresh();
+        accountToCheck = m_accountToUse->ownsMinecraft() || unsure ? m_accountToUse : nullptr;
     } else if (const auto defaultAccount = accounts->defaultAccount(); defaultAccount && defaultAccount->ownsMinecraft()) {
         accountToCheck = defaultAccount;
     } else {
@@ -202,6 +205,11 @@ LaunchDecision LaunchController::decideLaunchMode()
         }
 
         state = accountToCheck->accountState();
+    }
+
+    if (unsure && !accountToCheck->ownsMinecraft()) {
+        m_actualLaunchMode = LaunchMode::Demo;
+        return LaunchDecision::Continue;
     }
 
     QString reauthReason;

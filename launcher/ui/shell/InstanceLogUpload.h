@@ -33,15 +33,18 @@ class LogUpload : public QObject {
         QString address;
         QPointer<LaunchTask> run;
         qint64 lines = 0;
+        bool over = false;  // the run had ended when the log was read, so its end is in there
     };
     // The link of one log of an instance (its place under the game's folder, empty for the console), or an empty one.
     // A new run writes a new log, so a link only counts while `run` is still the one it was made in. Null is the time
     // before the first run in this session.
     static Link linkOf(const QString& instanceId, const QString& log, LaunchTask* run);
     static void keep(const QString& instanceId, const QString& log, const Link& link);
+    // The address of a whole log of this run, for a note about how it ended.
+    static QString linkOfEnd(const QString& instanceId, LaunchTask* run);
 
     bool busy() const { return m_running; }
-    void start(const QString& text, const QString& instanceId, const QString& log = {}, LaunchTask* run = nullptr, qint64 lines = 0);
+    void start(const QString& text, const QString& instanceId, const QString& log = {}, LaunchTask* run = nullptr, qint64 lines = 0, bool over = false);
 
    signals:
     void finished(const QString& link, const QString& error);

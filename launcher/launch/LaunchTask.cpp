@@ -304,7 +304,7 @@ bool LaunchTask::parseXmlLogs(const QString& line, MessageLevel level)
             MessageLevel newLevel = MessageLevel::takeFromLine(msg);
 
             if (newLevel == MessageLevel::Unknown)
-                newLevel = LogParser::guessLevel(line, model->previousLevel());
+                newLevel = LogParser::guessLevel(msg, model->previousLevel());
 
             msg = censorPrivateInfo(msg);
 
