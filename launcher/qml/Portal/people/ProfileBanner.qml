@@ -39,6 +39,10 @@ Item {
     readonly property string picture: known && String(about.picture || "").length > 0 ? String(about.picture)
         : Scenes.picture(Scenes.suited(known ? pack.key : uuid, known ? about.title || "" : ""))
 
+    // How far the dark reaches: to the end of the badges, which are dark things themselves.
+    readonly property real darkTo: narrow || badgeRow.width <= 0 || width <= 0 ? 0.34
+        : Math.max(0.34, Math.min(0.62, (pad + (hero.under ? 0 : badgeRow.x) + badgeRow.width) / width))
+
     implicitHeight: over + Math.max(narrow ? 440 : Math.min(400, Math.max(330, width * 0.34)), block.height + pad * 2 + (narrow ? 200 : 20))
 
     HomeArt {
@@ -60,8 +64,8 @@ Item {
         gradient: Gradient {
             orientation: Gradient.Horizontal
             GradientStop { position: 0; color: Theme.alpha(Theme.obsidian, banner.narrow ? 0.3 : 0.86) }
-            GradientStop { position: 0.34; color: Theme.alpha(Theme.obsidian, banner.narrow ? 0.2 : 0.62) }
-            GradientStop { position: 0.66; color: Theme.alpha(Theme.obsidian, 0.1) }
+            GradientStop { position: banner.darkTo; color: Theme.alpha(Theme.obsidian, banner.narrow ? 0.2 : 0.7) }
+            GradientStop { position: banner.darkTo + 0.26; color: Theme.alpha(Theme.obsidian, 0.1) }
             GradientStop { position: 1; color: Theme.alpha(Theme.obsidian, 0) }
         }
     }
@@ -149,7 +153,7 @@ Item {
             readonly property int foot: Math.round(most * 1.0)
             readonly property int line: Math.round(most * 1.2)
             width: parent.width
-            height: line + (under ? 62 : 0)
+            height: line + (under ? 70 : 0)
 
             Label {
                 id: heroName
@@ -176,7 +180,7 @@ Item {
                 x: hero.under ? -4 : heroName.width + 16
                 y: hero.under ? hero.line + 4 : Math.round(hero.foot - hero.most * 0.42 - height / 2)
                 badges: banner.badges
-                size: 56
+                size: 64
                 tone: banner.tone
                 own: banner.own
                 onArt: true
