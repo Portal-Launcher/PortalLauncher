@@ -256,8 +256,10 @@ void Later::sendNow()
         m_sending = false;
         // Not reached, or the service could not take it now (too much at once included): everything stays, and goes
         // with a later round. A school's or a company's network may answer in its place, with a page of its own and any
-        // status it likes, so only the service's own words count: what it took, or its code for a round it cannot read.
-        const bool taken = reply.ok && !reply.body.contains(QStringLiteral("raw"));
+        // status it likes, so only the service's own words count: what it says of a section it was sent, or its code for a
+        // round it cannot read.
+        const bool taken = reply.ok && std::any_of(m_sections.cbegin(), m_sections.cend(),
+                                                   [&body, &reply](const Section& one) { return body.contains(one.name) && reply.body.contains(one.name); });
         const bool unreadable = !reply.ok && reply.status == 400 && !reply.error.isEmpty();
         if (!taken && !unreadable) {
             if (reply.status == 503 && reply.error == QLatin1String("later")) {

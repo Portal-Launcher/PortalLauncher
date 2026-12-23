@@ -175,7 +175,7 @@ FocusScope {
             delete next.projectId
         else if (args.projectTab !== undefined)
             next.projectTab = args.projectTab
-        const kept = { words: searchText }
+        const kept = { type: type, words: searchText }
         for (const part of browseParts)
             kept[part] = page[part]
         next.browse = kept
@@ -637,6 +637,7 @@ FocusScope {
             compatOnly = true
         }
         // The instance page names what to add by its own word for it.
+        const was = type
         const wanted = a.type || ({ mod: "mod", resourcepack: "resourcepack", shaderpack: "shader", datapack: "datapack" })[a.kind] || ""
         if (wanted && wanted !== type)
             type = wanted
@@ -644,7 +645,11 @@ FocusScope {
             type = known.type
         if (contextId !== "" && type === "modpack")
             type = "mod"
-        if (a.browse)
+        // Another kind empties the filters, so what was written down counts again. It is for the kind it was made with:
+        // a mod opened out of a pack lies over mods.
+        if (type !== was)
+            browseKept = ""
+        if (a.browse && a.browse.type === type)
             bringBack(a.browse)
         if (a.query !== undefined && a.query !== searchText) {
             setSearch(a.query)

@@ -577,8 +577,8 @@ FileProblem swapOne(Journal& journal, int at, const FileOps& ops)
 QStringList SwapStep::needs() const
 {
     QStringList out;
-    for (const QJsonValue& key : install.value(QStringLiteral("needs")).toArray())
-        out.append(key.toString());
+    for (const QJsonValue& needed : install.value(QStringLiteral("needs")).toArray())
+        out.append(needed.toString());
     return out;
 }
 

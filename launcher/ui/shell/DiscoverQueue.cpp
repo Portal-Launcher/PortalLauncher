@@ -1303,9 +1303,25 @@ QList<Discovery::HandFolder> Discover::handFolders() const
     if (!m_labDownloads.isEmpty())
         return { { m_labDownloads, false, false } };
     SettingsObject* settings = APPLICATION->settings();
-    return { { downloadsFolder(), settings->get("DownloadsDirWatchRecursive").toBool(), false },
-             { QStandardPaths::writableLocation(QStandardPaths::DownloadLocation), false, false },
+    // Files are only ever taken out of the folder named in Settings, not out of the one that stands in for it.
+    const QString chosen = settings->get("DownloadsDir").toString();
+    return { { chosen, settings->get("DownloadsDirWatchRecursive").toBool(), false },
+             { QStandardPaths::writableLocation(QStandardPaths::DownloadLocation), false, true },
              { settings->get("CentralModsDir").toString(), true, true } };
+}
+
+QStringList Discover::foldersInUse() const
+{
+    const InstanceList* instances = APPLICATION->instances();
+    QStringList out = instances->instanceDirs();
+    // An instance can be linked in from somewhere else, and its game can be in a folder of its own.
+    for (int i = 0; i < instances->count(); i++)
+        out << instances->at(i)->instanceRoot() << instances->at(i)->gameRoot();
+    out.append(APPLICATION->dataRoot());
+    out.append(APPLICATION->settings()->get("CentralModsDir").toString());
+    // An empty one would stand for the folder Portal runs in.
+    out.removeAll(QString());
+    return out;
 }
 
 void Discover::checkDownloads()
@@ -1360,7 +1376,7 @@ void Discover::checkDownloads()
                     file.insert(QStringLiteral("state"), QStringLiteral("found"));
                     entry = file;
                     run->blocked.insert(match.id.toInt(), match.path);
-                    if (take && !match.shared) {
+                    if (take && !match.keep) {
                         const BlockedMod mod = run->blockedMods ? run->blockedMods->value(match.id.toInt()) : BlockedMod();
                         run->pickedUp.insert(match.path, run->blockedMods ? mod.targetFolder + QLatin1Char('/') + mod.name : QString());
                     }
@@ -1370,7 +1386,7 @@ void Discover::checkDownloads()
             changed();
             resumeIfReady(run);
         });
-        watcher->setFuture(QtConcurrent::run([wanted, folders = handFolders(), sums = run->sums] { return Discovery::findByHand(wanted, folders, sums); }));
+        watcher->setFuture(QtConcurrent::run([wanted, folders = handFolders(), inUse = foldersInUse(), sums = run->sums] { return Discovery::findByHand(wanted, folders, inUse, sums); }));
     }
     if (!any)
         m_downloadsTimer.stop();

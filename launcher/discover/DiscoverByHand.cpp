@@ -10,7 +10,10 @@
 #include <QRegularExpression>
 #include <QSet>
 
+#include <algorithm>
 #include <utility>
+
+#include "SafeNames.h"
 
 namespace Discovery {
 
@@ -49,7 +52,7 @@ bool mightBe(const HandFile& file, const QString& plain, const QFileInfo& info)
 
 }  // namespace
 
-HandLook findByHand(const QList<HandFile>& wanted, const QList<HandFolder>& folders, QHash<QString, HandSum> sums)
+HandLook findByHand(const QList<HandFile>& wanted, const QList<HandFolder>& folders, const QStringList& inUse, QHash<QString, HandSum> sums)
 {
     HandLook look;
     look.sums = std::move(sums);
@@ -88,7 +91,8 @@ HandLook findByHand(const QList<HandFile>& wanted, const QList<HandFolder>& fold
                         continue;
                 }
                 done.insert(file.id);
-                look.found.append({ file.id, path, folder.shared });
+                const bool used = std::any_of(inUse.cbegin(), inUse.cend(), [&path](const QString& root) { return SafeNames::isInside(QFileInfo(root).absoluteFilePath(), path); });
+                look.found.append({ file.id, path, folder.keep || used });
             }
         }
     }

@@ -157,9 +157,9 @@ QStringList Build::requiredKeys(const QString& loader) const
 {
     QStringList out;
     for (const Need& need : needs) {
-        const QString key = needOn(need.key, loader);
-        if (need.kind == QLatin1String("required") && !key.isEmpty() && !out.contains(key))
-            out.append(key);
+        const QString wanted = needOn(need.key, loader);
+        if (need.kind == QLatin1String("required") && !wanted.isEmpty() && !out.contains(wanted))
+            out.append(wanted);
     }
     return out;
 }

@@ -271,6 +271,7 @@ class UpdatesTest : public QObject {
             return version;
         };
         const QStringList game{ "1.21.1" };
+        const PackRuns here{ "1.21.1", { ModLoaderType::Fabric } };
         const QVector<ModPlatform::IndexedVersion> versions{
             build("60", "6.0-beta", IndexedVersionTypeValue::Beta, "2026-05-01", game),
             build("59", "5.9", IndexedVersionTypeValue::Release, "2026-04-01", game),
@@ -278,19 +279,57 @@ class UpdatesTest : public QObject {
             build("50", "5.0-beta", IndexedVersionTypeValue::Beta, "2026-02-01", game),
         };
         // A release does not go to a beta, and a beta does not go back to the release before it.
-        QCOMPARE(PackUpdateChecker::newerVersion(versions, "modrinth", "59", "5.9"), -1);
-        QCOMPARE(PackUpdateChecker::newerVersion(versions, "modrinth", "60", "6.0-beta"), -1);
-        QCOMPARE(PackUpdateChecker::newerVersion(versions, "modrinth", "58", "5.8"), 1);
-        QCOMPARE(PackUpdateChecker::newerVersion(versions, "modrinth", "50", "5.0-beta"), 0);
+        QCOMPARE(PackUpdateChecker::newerVersion(versions, "modrinth", "59", "5.9", here), -1);
+        QCOMPARE(PackUpdateChecker::newerVersion(versions, "modrinth", "60", "6.0-beta", here), -1);
+        QCOMPARE(PackUpdateChecker::newerVersion(versions, "modrinth", "58", "5.8", here), 1);
+        QCOMPARE(PackUpdateChecker::newerVersion(versions, "modrinth", "50", "5.0-beta", here), 0);
         // Without its id a Modrinth pack is known by its name or its number; what is not listed is left alone.
-        QCOMPARE(PackUpdateChecker::newerVersion(versions, "modrinth", QString(), "Pack 5.8"), 1);
-        QCOMPARE(PackUpdateChecker::newerVersion(versions, "modrinth", "wrong", "5.8"), 1);
-        QCOMPARE(PackUpdateChecker::newerVersion(versions, "modrinth", "wrong", "mine"), -1);
-        QCOMPARE(PackUpdateChecker::newerVersion(versions, "modrinth", QString(), QString()), -1);
-        QCOMPARE(PackUpdateChecker::newerVersion({}, "modrinth", "59", "5.9"), -1);
+        QCOMPARE(PackUpdateChecker::newerVersion(versions, "modrinth", QString(), "Pack 5.8", here), 1);
+        QCOMPARE(PackUpdateChecker::newerVersion(versions, "modrinth", "wrong", "5.8", here), 1);
+        QCOMPARE(PackUpdateChecker::newerVersion(versions, "modrinth", "wrong", "mine", here), -1);
+        QCOMPARE(PackUpdateChecker::newerVersion(versions, "modrinth", QString(), QString(), here), -1);
+        QCOMPARE(PackUpdateChecker::newerVersion({}, "modrinth", "59", "5.9", here), -1);
         // CurseForge lists only its newest files: a lower number than all of them is an older one.
-        QCOMPARE(PackUpdateChecker::newerVersion(versions, "flame", "12", "1.2"), 1);
-        QCOMPARE(PackUpdateChecker::newerVersion(versions, "flame", "55", "5.5"), -1);
+        QCOMPARE(PackUpdateChecker::newerVersion(versions, "flame", "12", "1.2", here), 1);
+        QCOMPARE(PackUpdateChecker::newerVersion(versions, "flame", "55", "5.5", here), -1);
+        // Then only the instance says what it runs, and without that nothing is offered.
+        QCOMPARE(PackUpdateChecker::newerVersion(versions, "flame", "12", "1.2", {}), -1);
+        QCOMPARE(PackUpdateChecker::newerVersion(versions, "flame", "12", "1.2", { "1.21.10", { ModLoaderType::Fabric } }), -1);
+        QCOMPARE(PackUpdateChecker::newerVersion(versions, "flame", "12", "1.2", { "1.20.1", { ModLoaderType::Fabric } }), 1);
+    }
+
+    // One pack often comes for several loaders, each as a version of its own.
+    void aPackStaysOnItsLoader()
+    {
+        auto build = [](const QString& id, const QString& day, const QSet<ModLoaderType>& loaders) {
+            ModPlatform::IndexedVersion version;
+            version.fileId = id;
+            version.version = id;
+            version.versionType = ModPlatform::IndexedVersionTypeValue::Release;
+            version.date = day + QStringLiteral("T12:00:00Z");
+            version.mcVersion = QStringList{ "1.21.11" };
+            version.loaders = loaders;
+            return version;
+        };
+        const PackRuns neoforge{ "1.21.11", { ModLoaderType::NeoForge } };
+        const PackRuns fabric{ "1.21.11", { ModLoaderType::Fabric } };
+        const QVector<ModPlatform::IndexedVersion> versions{
+            build("90", "2026-06-01", { ModLoaderType::Fabric }),
+            build("80", "2026-05-01", { ModLoaderType::NeoForge }),
+            build("70", "2026-04-01", { ModLoaderType::NeoForge }),
+            build("60", "2026-03-01", { ModLoaderType::Fabric, ModLoaderType::NeoForge }),
+            build("50", "2026-02-01", {}),
+        };
+        QCOMPARE(PackUpdateChecker::newerVersion(versions, "modrinth", "80", QString(), neoforge), -1);
+        QCOMPARE(PackUpdateChecker::newerVersion(versions, "modrinth", "70", QString(), neoforge), 1);
+        // Not known from the instance either way: the version says it.
+        QCOMPARE(PackUpdateChecker::newerVersion(versions, "modrinth", "70", QString(), {}), 1);
+        // Where the version is for both, or does not say, the instance does.
+        QCOMPARE(PackUpdateChecker::newerVersion(versions, "modrinth", "60", QString(), neoforge), 1);
+        QCOMPARE(PackUpdateChecker::newerVersion(versions, "modrinth", "60", QString(), fabric), 0);
+        QCOMPARE(PackUpdateChecker::newerVersion(versions, "modrinth", "50", QString(), neoforge), 1);
+        QCOMPARE(PackUpdateChecker::newerVersion(versions, "flame", "12", QString(), neoforge), 1);
+        QCOMPARE(PackUpdateChecker::newerVersion(versions, "flame", "12", QString(), fabric), 0);
     }
 
     void aPackStaysOnItsMinecraftWhereItCan()
@@ -305,15 +344,16 @@ class UpdatesTest : public QObject {
             version.mcVersion = games;
             return version;
         };
+        const PackRuns here{ "1.21.1", { ModLoaderType::Fabric } };
         const QVector<ModPlatform::IndexedVersion> versions{
             build("fix for the old one", "2026-05-01", { "1.20.1" }),
             build("new game", "2026-04-01", { "1.21.10" }),
             build("newest here", "2026-03-01", { "1.21.1" }),
             build("first here", "2026-02-01", { "1.21", "1.21.1" }),
         };
-        QCOMPARE(PackUpdateChecker::newerVersion(versions, "modrinth", "first here", QString()), 2);
-        QCOMPARE(PackUpdateChecker::newerVersion(versions, "modrinth", "newest here", QString()), 1);
-        QCOMPARE(PackUpdateChecker::newerVersion(versions, "modrinth", "new game", QString()), -1);
+        QCOMPARE(PackUpdateChecker::newerVersion(versions, "modrinth", "first here", QString(), here), 2);
+        QCOMPARE(PackUpdateChecker::newerVersion(versions, "modrinth", "newest here", QString(), here), 1);
+        QCOMPARE(PackUpdateChecker::newerVersion(versions, "modrinth", "new game", QString(), here), -1);
     }
 
     // NeoForge for 1.20.1 was still Forge under another name, and most mods for it are only marked for Forge.
