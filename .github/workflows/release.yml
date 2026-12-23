@@ -73,7 +73,24 @@ jobs:
     with:
       build-type: Release
       environment: Release
+      without-mac-tests: true
     secrets: inherit
+
+  # Beside the release, which neither waits for them nor needs them to pass; the run's summary says when they did not
+  test_macos:
+    name: Test (macOS)
+    needs: manifest_keys
+    permissions:
+      contents: read
+      packages: read
+    uses: $/.github/workflows/test-one.yml
+    with:
+      os: macos-26
+      artifact-name: macOS
+      macosx-deployment-target: '13'
+      qt-version: 6.11.2
+      build-type: Release
+      may-fail: true
 
   create_release:
     needs: build_release

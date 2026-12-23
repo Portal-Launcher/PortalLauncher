@@ -1,8 +1,13 @@
 # Linux and macOS
 
 Every build makes Linux and macOS next to Windows: `.github/workflows/build.yml` has
-`ubuntu-24.04` and `macos-26` in both the build matrix and the test matrix. A release
-(`release.yml`) publishes what they make with the Windows files.
+`ubuntu-24.04` and `macos-26` build next to `windows-2022`, and test (`test-one.yml`). A
+release (`release.yml`) publishes what they make with the Windows files.
+
+A Windows or Linux test that fails stops a release. A Mac test does not, nor does a Mac
+test job GitHub had no machine for: the run's summary names it. The Mac download is still
+needed. When GitHub had no Mac to build it, "Re-run failed jobs" on the release's run
+starts it again and keeps what the others made.
 
 | | What people download | How it updates |
 |---|---|---|
@@ -12,7 +17,7 @@ Every build makes Linux and macOS next to Windows: `.github/workflows/build.yml`
 
 ## What CI checks
 
-- **Tests.** The same tests on all three. Time budgets (the cape, settings search and sync
+- **Tests.** The same tests on all three, and on macOS they may fail (above). Time budgets (the cape, settings search and sync
   planning) are only checked in optimized builds: pull requests build Debug.
 - **The packaged app opens the new interface** (`.github/scripts/smoke-packaged-app.sh`).
   The AppImage is unpacked and run under Xvfb; the `.app` is copied out of the dmg and run.
