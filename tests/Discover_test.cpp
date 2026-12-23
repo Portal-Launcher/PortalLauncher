@@ -84,6 +84,9 @@ class DiscoverTest : public QObject {
         f.fitLoader = "neoforge";
         QCOMPARE(f.versionsWanted(), QStringList({ "1.21.1" }));
         QCOMPARE(f.loadersWanted(), QStringList({ "neoforge" }));
+        // In 1.20.1 NeoForge still runs what is made for Forge.
+        f.fitVersion = "1.20.1";
+        QCOMPARE(f.loadersWanted(), QStringList({ "neoforge", "forge" }));
     }
 
     void curseforgeIsLeftOutWhenItCannotAnswer()
@@ -129,6 +132,11 @@ class DiscoverTest : public QObject {
         // Quilt loads Fabric mods, Fabric does not load Quilt mods.
         QVERIFY(versionFits("mod", { "1.21.1" }, { "fabric" }, Target{ "1.21.1", "quilt" }));
         QVERIFY(!versionFits("mod", { "1.21.1" }, { "quilt" }, fabric));
+        // NeoForge loads Forge mods in 1.20.1 and in no later version, and never the other way round.
+        QVERIFY(versionFits("mod", { "1.20.1" }, { "forge" }, Target{ "1.20.1", "neoforge" }));
+        QVERIFY(!versionFits("mod", { "1.21.1" }, { "forge" }, Target{ "1.21.1", "neoforge" }));
+        QVERIFY(!versionFits("mod", { "1.20.1" }, { "neoforge" }, Target{ "1.20.1", "forge" }));
+        QVERIFY(projectFits("mod", { "1.20.1" }, { "forge" }, Target{ "1.20.1", "neoforge" }).ok);
         // Vanilla loads no mods, but takes resource packs.
         QVERIFY(!versionFits("mod", { "1.21.1" }, { "fabric" }, Target{ "1.21.1", "" }));
         QVERIFY(versionFits("resourcepack", { "1.21.1" }, {}, Target{ "1.21.1", "" }));
@@ -872,6 +880,8 @@ class DiscoverTest : public QObject {
         const QUrlQuery quilt(curseforgeFilesUrl(base, "238222", versionScope("mod", "1.21.1", "quilt")));
         QCOMPARE(quilt.queryItemValue("gameVersion"), QString("1.21.1"));
         QVERIFY(!quilt.hasQueryItem("modLoaderType"));
+        // The same for NeoForge in 1.20.1, which runs Forge's builds too.
+        QVERIFY(!QUrlQuery(curseforgeFilesUrl(base, "238222", versionScope("mod", "1.20.1", "neoforge"))).hasQueryItem("modLoaderType"));
 
         const QUrlQuery shader(curseforgeFilesUrl(base, "238222", versionScope("shader", "1.20.1", "fabric")));
         QCOMPARE(shader.queryItemValue("gameVersion"), QString("1.20.1"));

@@ -40,14 +40,6 @@ bool usesLoader(const QString& type)
     return type == QLatin1String("mod") || type == QLatin1String("modpack");
 }
 
-// Quilt loads Fabric mods as well.
-QStringList usableLoaders(const QString& loader)
-{
-    if (loader == QLatin1String("quilt"))
-        return { QStringLiteral("quilt"), QStringLiteral("fabric") };
-    return { loader };
-}
-
 bool sameProject(const QVariantMap& earlier, const QVariantMap& later)
 {
     if (earlier.value(QStringLiteral("type")) != later.value(QStringLiteral("type")))
@@ -116,6 +108,15 @@ const Installed* InstalledSet::findByHash(const QString& hash) const
     return it == m_keyByHash.constEnd() ? nullptr : find(it.value());
 }
 
+QStringList usableLoaders(const QString& loader, const QString& mcVersion)
+{
+    if (loader == QLatin1String("quilt"))
+        return { loader, QStringLiteral("fabric") };
+    if (loader == QLatin1String("neoforge") && mcVersion == QLatin1String("1.20.1"))
+        return { loader, QStringLiteral("forge") };
+    return { loader };
+}
+
 bool versionFits(const QString& type, const QStringList& gameVersions, const QStringList& loaders, const Target& target)
 {
     if (type == QLatin1String("modpack"))
@@ -128,7 +129,7 @@ bool versionFits(const QString& type, const QStringList& gameVersions, const QSt
         return false;
     if (loaders.isEmpty())
         return true;
-    for (const QString& usable : usableLoaders(target.loader)) {
+    for (const QString& usable : usableLoaders(target.loader, target.mcVersion)) {
         if (loaders.contains(usable))
             return true;
     }
@@ -159,7 +160,7 @@ Fit projectFits(const QString& type, const QStringList& gameVersions, const QStr
         fit.detail = say(QT_TRANSLATE_NOOP("Discover", "Add a mod loader to the instance first"));
         return fit;
     }
-    const QStringList usable = usableLoaders(target.loader);
+    const QStringList usable = usableLoaders(target.loader, target.mcVersion);
     bool onLoader = loaders.isEmpty();
     for (const QString& loader : usable)
         onLoader = onLoader || loaders.contains(loader);
