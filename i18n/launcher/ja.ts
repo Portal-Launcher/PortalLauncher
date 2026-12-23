@@ -35090,6 +35090,26 @@ Are you sure?</source>
         <translation>参加を許可したフレンドへの、ワールドで使っているModの公開</translation>
     </message>
     <message>
+        <source>Test %1 here too?</source>
+        <translation>ここでも%1をテストする？</translation>
+    </message>
+    <message>
+        <source>Test the same versions here?</source>
+        <translation>ここでも同じバージョンをテストする？</translation>
+    </message>
+    <message>
+        <source>Get early versions here too?</source>
+        <translation>ここでも先行バージョンを使う？</translation>
+    </message>
+    <message>
+        <source>Turn on</source>
+        <translation>オンにする</translation>
+    </message>
+    <message>
+        <source>Your other PC does already.</source>
+        <translation>もう1台のPCではもうオンです。</translation>
+    </message>
+    <message>
         <source>This PC shares less than your account does</source>
         <translation>このPCはアカウントより共有範囲が狭くなっています</translation>
     </message>
@@ -35100,14 +35120,6 @@ Are you sure?</source>
     <message>
         <source>Do the same here</source>
         <translation>このPCでも同じにする</translation>
-    </message>
-    <message>
-        <source>You turned on early versions of Portal on another PC</source>
-        <translation>別のPCでPortalの先行バージョンをオンにしました</translation>
-    </message>
-    <message>
-        <source>This PC keeps its own choice unless you say otherwise.</source>
-        <translation>変更しないかぎり、このPCの設定はそのままです。</translation>
     </message>
     <message>
         <source>The website could not be opened</source>
@@ -38263,6 +38275,14 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>Check for new accounts</source>
         <translation>新しいアカウントを確認</translation>
+    </message>
+    <message>
+        <source>Show your @name</source>
+        <translation>@名を表示</translation>
+    </message>
+    <message>
+        <source>Sign in to YouTube, and your profile shows your @name with a check mark. Others can use the same title.</source>
+        <translation>YouTubeにサインインすると、プロフィールに@名がチェックマーク付きで表示されます。同じタイトルは他の人も使えます。</translation>
     </message>
     <message>
         <source>Finds %1, if you connected them on %2.</source>
