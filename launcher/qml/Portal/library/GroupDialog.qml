@@ -12,6 +12,20 @@ Dialog {
     property bool creating: false
     // The instances a new group is made for, so it can say which go in.
     property var joining: []
+    // Without any the dialog asks, because a group is only kept while something is in it: the ids ticked so far.
+    property bool choosing: false
+    property var chosen: []
+    property string filter: ""
+    readonly property var offered: {
+        if (!choosing)
+            return []
+        const word = filter.trim().toLowerCase()
+        return Library.all.filter(i => word.length === 0 || i.name.toLowerCase().indexOf(word) >= 0).sort((a, b) => a.name.localeCompare(b.name))
+    }
+    function toggle(instance) {
+        if (instance)
+            chosen = chosen.indexOf(instance.instanceId) >= 0 ? chosen.filter(id => id !== instance.instanceId) : chosen.concat([instance.instanceId])
+    }
 
     signal created(string name)
 
@@ -33,6 +47,8 @@ Dialog {
     title: creating ? qsTr("New group") : qsTr("Edit group")
     // Who goes in, by name: two named, the rest counted.
     subtitle: {
+        if (creating && choosing)
+            return qsTr("A group needs at least one instance in it.")
         if (!creating || joining.length === 0)
             return ""
         const names = joining.slice(0, 2).map(i => i.name)
@@ -46,6 +62,7 @@ Dialog {
 
     function edit(group) {
         creating = false
+        choosing = false
         joining = []
         original = group.name
         icon = group.icon
@@ -56,6 +73,9 @@ Dialog {
 
     function create() {
         creating = true
+        choosing = joining.length === 0
+        chosen = []
+        instanceSearch.text = ""
         original = ""
         icon = "folder"
         color = ""
@@ -65,11 +85,13 @@ Dialog {
 
     readonly property string cleanName: nameField.text.trim()
     readonly property bool taken: cleanName !== original && Library.groups.some(g => g.name !== original && g.name.toLowerCase() === cleanName.toLowerCase())
-    readonly property bool valid: cleanName.length > 0 && !taken
+    readonly property bool valid: cleanName.length > 0 && !taken && (!choosing || chosen.length > 0)
 
     function submit() {
         if (!valid)
             return
+        if (choosing)
+            joining = chosen.map(id => Library.byId(id)).filter(i => i !== null)
         if (!creating && cleanName !== original)
             Library.renameGroup(original, cleanName)
         Library.setGroupStyle(cleanName, icon, color)
@@ -105,6 +127,126 @@ Dialog {
             text: qsTr("There is already a group with that name.")
             role: "small"
             color: Theme.danger
+        }
+    }
+
+    Column {
+        visible: dialog.choosing
+        width: parent.width
+        spacing: 6
+
+        Label {
+            text: qsTr("Instances")
+            role: "caption"
+            color: Theme.textMuted
+        }
+        SearchField {
+            id: instanceSearch
+            visible: dialog.choosing && Library.count > 8
+            width: parent.width
+            placeholderText: qsTr("Find an instance")
+            onTextChanged: dialog.filter = text
+        }
+        Label {
+            visible: dialog.choosing && dialog.offered.length === 0
+            width: parent.width
+            text: qsTr("No instance matches \"%1\"").arg(dialog.filter.trim())
+            color: Theme.textDim
+        }
+        ListView {
+            id: instanceList
+            objectName: "groupInstances"
+            visible: count > 0
+            width: parent.width
+            height: Math.min(count, 5) * 38
+            clip: true
+            model: dialog.offered
+            interactive: count > 5
+            boundsBehavior: Flickable.StopAtBounds
+            activeFocusOnTab: true
+            keyNavigationEnabled: true
+            highlightMoveDuration: 0
+
+            Accessible.role: Accessible.List
+            Accessible.name: qsTr("Instances")
+
+            Keys.onSpacePressed: dialog.toggle(dialog.offered[currentIndex])
+            Keys.onReturnPressed: dialog.toggle(dialog.offered[currentIndex])
+            Keys.onEnterPressed: dialog.toggle(dialog.offered[currentIndex])
+
+            SmoothWheel {
+                flickable: instanceList
+                enabled: instanceList.interactive
+            }
+            ScrollBar.vertical: ScrollBar {}
+
+            delegate: Item {
+                id: entry
+
+                required property var modelData
+                required property int index
+                readonly property bool ticked: dialog.chosen.indexOf(modelData.instanceId) >= 0
+
+                width: instanceList.width
+                height: 38
+
+                Accessible.role: Accessible.CheckBox
+                Accessible.name: modelData.name
+                Accessible.checkable: true
+                Accessible.checked: ticked
+                Accessible.onPressAction: dialog.toggle(entry.modelData)
+                Accessible.onToggleAction: dialog.toggle(entry.modelData)
+
+                HoverHandler {
+                    id: entryHover
+                    cursorShape: Qt.PointingHandCursor
+                }
+                TapHandler {
+                    gesturePolicy: TapHandler.ReleaseWithinBounds
+                    onTapped: {
+                        instanceList.currentIndex = entry.index
+                        dialog.toggle(entry.modelData)
+                    }
+                }
+                FocusRing {
+                    visible: entry.ListView.isCurrentItem && instanceList.activeFocus
+                    anchors.margins: 1
+                    ringRadius: Theme.radiusSm
+                    z: 3
+                }
+                Rectangle {
+                    anchors.fill: parent
+                    anchors.topMargin: 1
+                    anchors.bottomMargin: 1
+                    radius: Theme.radiusSm
+                    color: entryHover.hovered ? Theme.raised : "transparent"
+                }
+                CheckBox {
+                    x: 8
+                    anchors.verticalCenter: parent.verticalCenter
+                    checked: entry.ticked
+                    focusPolicy: Qt.NoFocus
+                    Accessible.ignored: true
+                    onClicked: {
+                        dialog.toggle(entry.modelData)
+                        checked = Qt.binding(() => entry.ticked)
+                    }
+                }
+                PackIcon {
+                    x: 36
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 24
+                    height: 24
+                    source: entry.modelData.icon
+                }
+                Label {
+                    x: 70
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: parent.width - x - 14
+                    text: entry.modelData.name
+                    color: entry.ticked ? Theme.text : Theme.textMuted
+                }
+            }
         }
     }
 

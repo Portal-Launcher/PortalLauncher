@@ -646,6 +646,8 @@ Item {
                 Library.setGroupMany(pending, name)
             else if (pending)
                 Library.setGroup(pending, name)
+            else
+                Library.setGroupMany(joining, name)
             pending = null
         }
     }
