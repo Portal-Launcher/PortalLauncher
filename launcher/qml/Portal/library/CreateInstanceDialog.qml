@@ -16,6 +16,9 @@ Dialog {
     // True from pressing Create until the library answers.
     property bool waiting: false
     property string error: ""
+    // Cancel was pressed while it was being made, and what to say when that has to wait.
+    property bool cancelled: false
+    property string held: ""
 
     // The advanced part.
     property bool advanced: false
@@ -164,6 +167,8 @@ Dialog {
         nameEdited = false
         waiting = false
         error = ""
+        cancelled = false
+        held = ""
         wanted = null
         loader = "Vanilla"
         icon = Catalog.icons[0].url
@@ -213,6 +218,8 @@ Dialog {
         }
         const groups = Library.groups.filter(g => g.name.length > 0)
         error = ""
+        cancelled = false
+        held = ""
         waiting = true
         const spec = {
             name: nameField.text.trim().length > 0 ? nameField.text.trim() : suggestedName,
@@ -233,6 +240,12 @@ Dialog {
         Library.create(spec)
     }
 
+    // Stops the one being made. What was chosen stays, to change it or to try again.
+    function stop() {
+        cancelled = true
+        held = !Library.cancelCreate() && waiting ? qsTr("It is at a step that has to finish. Try again in a moment.") : ""
+    }
+
     Connections {
         target: Library
         enabled: dialog.waiting
@@ -244,7 +257,8 @@ Dialog {
         }
         function onCreateFailed(reason) {
             dialog.waiting = false
-            dialog.error = reason
+            // Stopped by whoever reads this: that is no fault.
+            dialog.error = dialog.cancelled ? "" : reason
         }
     }
 
@@ -655,6 +669,23 @@ Dialog {
                 }
             }
 
+            Column {
+                visible: dialog.waiting
+                width: parent.width
+                spacing: 7
+
+                Label {
+                    width: parent.width
+                    text: dialog.held.length > 0 ? dialog.held : Library.createStage.length > 0 ? Library.createStage : qsTr("Creating the instance")
+                    role: "small"
+                    color: Theme.textMuted
+                }
+                ProgressBar {
+                    width: parent.width
+                    value: Library.createProgress
+                    indeterminate: Library.createProgress <= 0
+                }
+            }
             Label {
                 visible: dialog.error.length > 0
                 width: parent.width
@@ -670,8 +701,12 @@ Dialog {
     actions: [
         Button {
             text: qsTr("Cancel")
-            enabled: !dialog.waiting
-            onClicked: dialog.close()
+            onClicked: {
+                if (dialog.waiting)
+                    dialog.stop()
+                else
+                    dialog.close()
+            }
         },
         Button {
             objectName: "createConfirm"

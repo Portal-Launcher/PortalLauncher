@@ -1351,7 +1351,19 @@ QString Library::begin(const QVariantMap& spec)
             emit createFailed(tr("Creating the instance was cancelled."));
     });
     connect(staged, &Task::finished, staged, &QObject::deleteLater);
+    connect(staged, &Task::progress, this, [this](qint64 current, qint64 total) {
+        m_createProgress = total > 0 ? static_cast<double>(current) / static_cast<double>(total) : 0;
+        emit createProgressChanged();
+    });
+    connect(staged, &Task::status, this, [this](const QString& status) {
+        m_createStage = status;
+        emit createProgressChanged();
+    });
 
+    m_creation = staged;
+    m_createProgress = 0;
+    m_createStage.clear();
+    emit createProgressChanged();
     m_creating = true;
     m_createdId.clear();
     emit creatingChanged();
@@ -1361,6 +1373,10 @@ QString Library::begin(const QVariantMap& spec)
                                                                 : tr("Creating %1").arg(name);
         QPointer<Library> self(this);
         Activity::Hooks hooks;
+        hooks.cancel = [self, guard = QPointer<Task>(staged)] {
+            if (self && guard && self->m_creation == guard)
+                self->cancelCreate();
+        };
         hooks.again = [self, spec] { return self ? self->begin(spec) : QString(); };
         activity->track(staged, from == QLatin1String("file") ? QStringLiteral("pack") : QStringLiteral("create"), title, {}, std::move(hooks));
     }
@@ -1379,6 +1395,12 @@ void Library::applyAfterCreate(InstanceItem* item)
     // The least it starts with never sits above the most it may take.
     if (settings->get("MinMemAlloc").toInt() > m_createMemoryMb)
         settings->set("MinMemAlloc", m_createMemoryMb);
+}
+
+bool Library::cancelCreate()
+{
+    // For good: a plain abort can mean "skip" to the step it reaches.
+    return m_creation && APPLICATION->instances()->cancelInstanceTask(m_creation);
 }
 
 void Library::finishCreating()
