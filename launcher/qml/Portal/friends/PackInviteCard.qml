@@ -123,9 +123,10 @@ Item {
 
         Item { width: 1; height: 14 }
 
-        // Waiting for an answer
-        Row {
+        // Waiting for an answer. A second line where the words are long and the window is narrow.
+        Flow {
             visible: card.phase === "pending" || card.phase === "failed"
+            width: parent.width
             spacing: 8
 
             Button {

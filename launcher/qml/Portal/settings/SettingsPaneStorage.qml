@@ -249,7 +249,7 @@ SettingsSection {
                 SettingsNote {
                     visible: shareGroup.known && shareGroup.sharing.paused !== true && shareGroup.sharing.waitingOnGames > 0
                     iconName: "gamepad-2"
-                    text: qsTr("%1 running. Its files are shared when the game closes.").arg(qsTr("%Ln instances have their games", "", shareGroup.sharing.waitingOnGames))
+                    text: qsTr("%1 running. Its files are shared when the game closes.").arg(qsTr("%Ln instances have their games", "", shareGroup.sharing.waitingOnGames ?? 0))
                 },
                 Repeater {
                     model: shareGroup.known ? shareGroup.sharing.apart : []
