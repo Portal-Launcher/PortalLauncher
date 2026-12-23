@@ -1216,7 +1216,7 @@ Item {
         id: followsLists
         dialog: FollowsDialog {
             id: followsDialog
-            onChooseRequested: page.navigate("settings", { section: "portal", query: qsTr("Who sees your profile") })
+            onChooseRequested: page.navigate("settings", { section: "portal", row: "profile" })
         }
     }
 

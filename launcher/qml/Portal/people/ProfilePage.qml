@@ -182,7 +182,7 @@ FocusScope {
         }
     }
     function openPrivacy() {
-        page.navigate("settings", { section: "portal", query: qsTr("Who sees your profile") })
+        page.navigate("settings", { section: "portal", row: "profile" })
     }
     // What is put on the figure is looked at up there.
     function lookUp() {

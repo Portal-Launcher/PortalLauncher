@@ -21,7 +21,7 @@ Item {
     signal pointed()
     signal pressed()
 
-    implicitHeight: wide ? 112 : first ? 132 : 138
+    implicitHeight: wide ? (both ? 102 : 88) : !both ? (first ? 112 : 104) : first ? 132 : 138
 
     Accessible.role: Accessible.StaticText
     Accessible.name: qsTr("%1. You: %2. %3: %4.").arg(about.name).arg(about.mineFull || qsTr("not shown")).arg(them).arg(about.theirsFull || qsTr("not shown"))
@@ -51,11 +51,13 @@ Item {
         property bool mine: true
         readonly property bool leads: tile.about.lead === (mine ? "me" : "them")
         readonly property string says: (mine ? tile.about.mine : tile.about.theirs) || ""
+        // Both sides of a tile write on the same two lines, whatever stands there.
+        readonly property int line: tile.wide ? 38 : 21
         height: tile.wide ? 44 : 25
 
         Label {
             id: whose
-            y: amount.y + amount.baselineOffset - baselineOffset
+            y: side.line - baselineOffset
             x: !side.mine && tile.wide ? side.width - width : 0
             width: Math.min(implicitWidth, side.width * 0.42)
             text: side.mine ? qsTr("You") : tile.them
@@ -64,6 +66,7 @@ Item {
         Label {
             id: amount
             readonly property real room: side.width - whose.width - 10
+            y: side.line - baselineOffset
             width: Math.min(implicitWidth, room)
             x: tile.wide ? (side.mine ? whose.width + 12 : side.width - whose.width - 12 - width) : side.width - width
             text: side.says.length > 0 ? side.says : qsTr("Not shown")

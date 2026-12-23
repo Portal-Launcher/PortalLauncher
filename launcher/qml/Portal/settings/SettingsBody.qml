@@ -592,6 +592,29 @@ FocusScope {
             wantedSection = ""
             if (index >= 0)
                 jumpTo(index, false)
+            rowWait.at = host.row.length > 0 ? index : -1
+            rowWait.tries = 0
+        }
+    }
+
+    // A row can be shown once its section is built and nothing near it is being built any more.
+    Timer {
+        id: rowWait
+        property int at: -1
+        property int tries: 0
+        interval: 60
+        repeat: true
+        running: at >= 0
+        onTriggered: {
+            const slot = page.panes[at]
+            if (++tries < 60 && !(slot && slot.built && page.buildIdle))
+                return
+            const row = slot && slot.built && slot.item.rowOf ? slot.item.rowOf(page.host.row) : null
+            at = -1
+            if (!row)
+                return
+            page.rowToShow = row
+            page.scrollToRow()
         }
     }
 
@@ -933,8 +956,11 @@ FocusScope {
                     visible: wanted
 
                     onBuiltChanged: {
-                        if (built)
+                        if (built) {
                             page.builtCount++
+                            if (item.navigate)
+                                item.navigate.connect(page.navigate)
+                        }
                         // LB or RB asked for this section before it was built.
                         if (built && page.padWants === index)
                             Qt.callLater(page.focusSection, index)
