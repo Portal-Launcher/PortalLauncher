@@ -99,3 +99,8 @@ function blocks(html) {
         out.push({ kind: "text", html: rest })
     return out
 }
+
+// Whether a project is in some instance, or a modpack is one, by what Discover.status(id, "") says of it.
+function isHere(status) {
+    return status.count > 0 || status.state === "installed" || status.state === "update"
+}

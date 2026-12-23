@@ -41,6 +41,8 @@ class StorefrontBackend : public QObject {
     Q_PROPERTY(bool waiting READ waiting NOTIFY changed)
     // Moves when the size of a picture somebody asked look() about is known.
     Q_PROPERTY(int looks READ looks NOTIFY looksChanged)
+    // Moves when collectionsOf() or collection() has something new to say.
+    Q_PROPERTY(int collected READ collected NOTIFY collectedChanged)
 
    public:
     StorefrontBackend(Library* library, Discover* discover, QObject* parent = nullptr);
@@ -48,6 +50,7 @@ class StorefrontBackend : public QObject {
 
     int revision() const { return m_revision; }
     int looks() const { return m_looks; }
+    int collected() const { return m_collected; }
     QString state() const;
     QString problem() const { return m_problem; }
     bool saved() const;
@@ -88,13 +91,33 @@ class StorefrontBackend : public QObject {
     // Projects by key from both sites, as entries' hits. For lists that only hold IDs. `missed` is set when a site
     // could not answer, which is another thing than a project that is no longer there.
     void resolve(QObject* context, const QStringList& keys, const QString& type, const std::function<void(const QHash<QString, QVariantMap>&)>& done, const std::shared_ptr<bool>& missed = {});
+    // The same for more than one kind of thing at once.
+    void resolve(QObject* context, const QHash<QString, QStringList>& keys, const std::function<void(const QHash<QString, QVariantMap>&)>& done, const std::shared_ptr<bool>& missed = {});
+
+    // What somebody has published: { state, items }, each like one of a "collections" section. Asked for the first time it
+    // is read. An entry has only the first of what is in it, `rest` for the keys of the others, and `count` for all.
+    Q_INVOKABLE QVariantMap collectionsOf(const QString& person, const QString& name);
+    // What Discover had in the last weeks of this kind and does not have now, in the same form.
+    Q_INVOKABLE QVariantMap earlierCollections(const QString& type);
+    // One collection by its ID, whether or not this week has it: { state, items } with that one. `state` is "loading",
+    // "ready", "gone", "offline" or "failed".
+    Q_INVOKABLE QVariantMap collection(const QString& id);
+    // Asks again at once for one that could not be had.
+    Q_INVOKABLE void retryCollection(const QString& id);
+    Q_INVOKABLE void retryEarlier(const QString& type);
+
+    // Says that something is wrong with a collection. `why` is rude, sexual, spam, pretending or other.
+    Q_INVOKABLE void reportCollection(const QString& id, const QString& why);
 
    signals:
     void changed();
     // related() has an answer for this project.
     void relatedChanged(const QString& id);
     void looksChanged();
+    void collectedChanged();
     void documentChanged();
+    // `message` is the service's own sentence when it could not be taken, else empty.
+    void collectionReported(const QString& message);
 
    private:
     struct Page {
@@ -104,6 +127,14 @@ class StorefrontBackend : public QObject {
         QString about;  // the instance "Because you play" is about, and what it had then
         QVariantList sections;
         QVariantMap wholes;
+    };
+    // Collections asked for on their own.
+    struct Asked {
+        QString state = QStringLiteral("loading");
+        qint64 at = 0;
+        QVariantList items;
+        // Of somebody's: whether they have the Curator badge now.
+        bool curator = false;
     };
     struct Run;
     using RunPtr = std::shared_ptr<Run>;
@@ -118,6 +149,9 @@ class StorefrontBackend : public QObject {
     bool due(const QString& type) const;
     void build(const QString& type);
     void fetchLook(const QString& picture);
+    // The full-size picture of these projects, by key. `missed` when the site could not say.
+    void askPictures(QStringList keys, const std::function<void(const QHash<QString, QString>&, bool missed)>& done);
+    void askCollections(QHash<QString, Asked> StorefrontBackend::*where, const QString& key, const QString& path, const QJsonObject& by);
     void lookAgain(bool now);
     void ask(const RunPtr& run, const QString& list, const QUrl& url, bool flame);
     void askDocument(const RunPtr& run);
@@ -141,10 +175,16 @@ class StorefrontBackend : public QObject {
     Discover* m_discover;
     int m_revision = 0;
     int m_looks = 0;
+    int m_collected = 0;
+    QHash<QString, Asked> m_madeBy;
+    QHash<QString, Asked> m_opened;
+    QHash<QString, Asked> m_earlier;
     QString m_type;
     QString m_problem;
     QHash<QString, Page> m_pages;
     QHash<QString, QVariantList> m_shown;
+    // People whose collections are left out: the player blocked them.
+    QSet<QString> m_hidden;
     QHash<QString, int> m_stamps;
     int m_lastStamp = 0;
     QHash<QString, Page> m_next;
