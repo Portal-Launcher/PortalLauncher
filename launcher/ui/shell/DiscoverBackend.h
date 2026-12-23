@@ -16,6 +16,7 @@
 #include <memory>
 
 #include "ShellNull.h"
+#include "discover/DiscoverByHand.h"
 #include "discover/DiscoverContent.h"
 #include "discover/DiscoverFetch.h"
 #include "discover/DiscoverInstall.h"
@@ -148,7 +149,8 @@ class Discover : public QObject, public Discovery::Prompts {
     int failedCount() const;
     int doneCount() const;
     QObject* workingJob() const;
-    QString downloadsFolder() const { return m_downloadsFolder; }
+    // The folder the player's browser saves to: the one from Settings, or the system's when that is not there.
+    QString downloadsFolder() const;
 
     Q_INVOKABLE QVariantList loadersFor(const QString& type) const;
     Q_INVOKABLE QVariantList categoriesFor(const QString& type) const;
@@ -489,6 +491,10 @@ class Discover : public QObject, public Discovery::Prompts {
     void finishJob(DiscoverJob* job, const QString& stage);
     void blockJob(const std::shared_ptr<Run>& run);
     void checkDownloads();
+    // Every folder a file downloaded by hand can be picked up from.
+    QList<Discovery::HandFolder> handFolders() const;
+    // Takes what was picked up out of the browser's folder, for who asked for that in Settings.
+    void clearPickedUp(const std::shared_ptr<Run>& run, const QString& gameRoot);
     void resumeIfReady(const std::shared_ptr<Run>& run);
     void changed();
     std::shared_ptr<Run> runOf(QObject* job) const;
@@ -582,7 +588,8 @@ class Discover : public QObject, public Discovery::Prompts {
     QString m_labFailInstall;
     QString m_createdId;
     QTimer m_downloadsTimer;
-    QString m_downloadsFolder;
+    // A script's own folder, in place of all the others.
+    QString m_labDownloads;
 
     static Discover* s_active;
 };

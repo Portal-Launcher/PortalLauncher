@@ -4,7 +4,6 @@
 // goes through the launcher's own tasks.
 #include "DiscoverBackend.h"
 
-#include <QCryptographicHash>
 #include <QDateTime>
 #include <QDir>
 #include <QEventLoop>
@@ -15,6 +14,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QSet>
+#include <QStandardPaths>
 #include <QtConcurrent>
 
 #include <utility>
@@ -39,6 +39,7 @@
 #include "modplatform/modrinth/shared/ModrinthSharedSyncTask.h"
 #include "modplatform/modrinth/shared/ModrinthSharedTurn.h"
 #include "net/Online.h"
+#include "settings/SettingsObject.h"
 #include "ui/dialogs/BlockedModsDialog.h"
 #include "portalaccount/PlayLedger.h"
 
@@ -78,17 +79,6 @@ QString filePage(const QString& source, const QString& type, const QString& slug
     return QStringLiteral("https://modrinth.com/%1/%2/version/%3").arg(type, slug, versionId);
 }
 
-QString fileHash(const QString& path, const QString& type)
-{
-    QFile file(path);
-    if (!file.open(QIODevice::ReadOnly))
-        return {};
-    QCryptographicHash hash(type == QLatin1String("sha512") ? QCryptographicHash::Sha512 : type == QLatin1String("md5") ? QCryptographicHash::Md5 : QCryptographicHash::Sha1);
-    if (!hash.addData(&file))
-        return {};
-    return QString::fromLatin1(hash.result().toHex());
-}
-
 }  // namespace
 
 struct Discover::Run {
@@ -112,6 +102,10 @@ struct Discover::Run {
     // Steps whose file has to be fetched by hand, with where it was found once it has been.
     QHash<int, QString> blocked;
     bool hashing = false;
+    QHash<QString, Discovery::HandSum> sums;
+    // Files picked up from the browser's folder, which leave it once they are in the instance: where
+    // each was, and where in the game folder a pack put it.
+    QHash<QString, QString> pickedUp;
     bool resume = false;
     shared_qobject_ptr<Discovery::FilesTask> files;
 
@@ -1131,6 +1125,9 @@ void Discover::startFiles(const std::shared_ptr<Run>& run)
                 also.removeOne(title);
             job->setAlsoInstalls(also);
         }
+        // A file the instance did not take, as it had the mod already, is still the player's.
+        if (run->files && run->files->alreadyThere().isEmpty())
+            clearPickedUp(run, QString());
         ensureContent(run->instanceId, true);
         // What the instance has changed; the counts of waiting updates follow without asking the sites again.
         if (UpdatesBackend* updates = UpdatesBackend::active())
@@ -1258,10 +1255,29 @@ void Discover::blockJob(const std::shared_ptr<Run>& run)
     pump();
 }
 
+QString Discover::downloadsFolder() const
+{
+    if (!m_labDownloads.isEmpty())
+        return m_labDownloads;
+    // A settings file from another PC or launcher can name a folder that is not here.
+    const QString chosen = APPLICATION->settings()->get("DownloadsDir").toString();
+    const bool there = !chosen.isEmpty() && QFileInfo(chosen).isDir();
+    return QDir::toNativeSeparators(there ? chosen : QStandardPaths::writableLocation(QStandardPaths::DownloadLocation));
+}
+
+QList<Discovery::HandFolder> Discover::handFolders() const
+{
+    if (!m_labDownloads.isEmpty())
+        return { { m_labDownloads, false, false } };
+    SettingsObject* settings = APPLICATION->settings();
+    return { { downloadsFolder(), settings->get("DownloadsDirWatchRecursive").toBool(), false },
+             { QStandardPaths::writableLocation(QStandardPaths::DownloadLocation), false, false },
+             { settings->get("CentralModsDir").toString(), true, true } };
+}
+
 void Discover::checkDownloads()
 {
     bool any = false;
-    const QDir folder(m_downloadsFolder);
     for (DiscoverJob* job : std::as_const(m_queue)) {
         if (job->phase() != QLatin1String("blocked"))
             continue;
@@ -1270,23 +1286,14 @@ void Discover::checkDownloads()
         // A run of updates watches the folder for its own files.
         if (!run || run->hashing || run->external.start)
             continue;
-        // name -> { path, hash type, hash wanted, id }
-        struct Wanted {
-            QString id;
-            QString path;
-            QString hashType;
-            QString hash;
-        };
-        QList<Wanted> wanted;
+        QList<Discovery::HandFile> wanted;
         for (const QVariant& entry : job->manual()) {
             const QVariantMap file = entry.toMap();
             if (file.value(QStringLiteral("state")).toString() != QLatin1String("needed"))
                 continue;
-            const QString path = folder.filePath(file.value(QStringLiteral("name")).toString());
-            if (!QFileInfo(path).isFile())
-                continue;
             const int at = file.value(QStringLiteral("id")).toInt();
-            Wanted want{ file.value(QStringLiteral("id")).toString(), path, QStringLiteral("sha1"), QString() };
+            Discovery::HandFile want{ file.value(QStringLiteral("id")).toString(), file.value(QStringLiteral("name")).toString(), file.value(QStringLiteral("size")).toLongLong(),
+                                      QStringLiteral("sha1"), QString() };
             if (run->blockedMods) {
                 want.hashType = run->hashType;
                 want.hash = run->blockedMods->value(at).hash;
@@ -1298,44 +1305,54 @@ void Discover::checkDownloads()
         }
         if (wanted.isEmpty())
             continue;
-        // A browser writes a download in pieces; a file whose sum is not right yet is looked at again next time.
         run->hashing = true;
-        auto* watcher = new QFutureWatcher<QStringList>(this);
-        connect(watcher, &QFutureWatcher<QStringList>::finished, this, [this, watcher, run, job, wanted] {
+        auto* watcher = new QFutureWatcher<Discovery::HandLook>(this);
+        connect(watcher, &QFutureWatcher<Discovery::HandLook>::finished, this, [this, watcher, run, job] {
             watcher->deleteLater();
             run->hashing = false;
             if (run->cancelled || job->phase() != QLatin1String("blocked"))
                 return;
-            const QStringList good = watcher->result();
-            if (good.isEmpty())
+            const Discovery::HandLook look = watcher->result();
+            run->sums = look.sums;
+            if (look.found.isEmpty())
                 return;
+            const bool take = APPLICATION->settings()->get("MoveModsFromDownloadsDir").toBool();
             QVariantList manual = job->manual();
             for (QVariant& entry : manual) {
                 QVariantMap file = entry.toMap();
-                if (!good.contains(file.value(QStringLiteral("id")).toString()))
-                    continue;
-                file.insert(QStringLiteral("state"), QStringLiteral("found"));
-                entry = file;
-                for (const Wanted& want : wanted) {
-                    if (want.id == file.value(QStringLiteral("id")).toString())
-                        run->blocked.insert(want.id.toInt(), want.path);
+                for (const Discovery::HandMatch& match : look.found) {
+                    // One that was skipped while the folder was read stays skipped.
+                    if (match.id != file.value(QStringLiteral("id")).toString() || file.value(QStringLiteral("state")).toString() != QLatin1String("needed"))
+                        continue;
+                    file.insert(QStringLiteral("state"), QStringLiteral("found"));
+                    entry = file;
+                    run->blocked.insert(match.id.toInt(), match.path);
+                    if (take && !match.shared) {
+                        const BlockedMod mod = run->blockedMods ? run->blockedMods->value(match.id.toInt()) : BlockedMod();
+                        run->pickedUp.insert(match.path, run->blockedMods ? mod.targetFolder + QLatin1Char('/') + mod.name : QString());
+                    }
                 }
             }
             job->setManual(manual);
             changed();
             resumeIfReady(run);
         });
-        watcher->setFuture(QtConcurrent::run([wanted] {
-            QStringList good;
-            for (const Wanted& want : wanted) {
-                if (want.hash.isEmpty() || fileHash(want.path, want.hashType).compare(want.hash, Qt::CaseInsensitive) == 0)
-                    good.append(want.id);
-            }
-            return good;
-        }));
+        watcher->setFuture(QtConcurrent::run([wanted, folders = handFolders(), sums = run->sums] { return Discovery::findByHand(wanted, folders, sums); }));
     }
     if (!any)
         m_downloadsTimer.stop();
+}
+
+void Discover::clearPickedUp(const std::shared_ptr<Run>& run, const QString& gameRoot)
+{
+    for (auto it = run->pickedUp.constBegin(); it != run->pickedUp.constEnd(); ++it) {
+        // A pack goes on without a file it could not copy; the player's own is then the only one there is.
+        const QString put = it.value().isEmpty() ? QString() : FS::PathCombine(gameRoot, it.value());
+        const qint64 size = QFileInfo(it.key()).size();
+        if (put.isEmpty() || QFileInfo(put).size() == size || QFileInfo(put + QStringLiteral(".disabled")).size() == size)
+            QFile::remove(it.key());
+    }
+    run->pickedUp.clear();
 }
 
 void Discover::skipFile(QObject* object, const QString& fileId)
@@ -1541,6 +1558,7 @@ void Discover::runPackTask(const std::shared_ptr<Run>& run, const Resolved& reso
             // Only the way back is lost if this cannot be written; the update itself went through.
             TRY_OR_LOG(FS::write(backFile, QJsonDocument(back).toJson(QJsonDocument::Compact)))
         }
+        clearPickedUp(run, made ? made->gameRoot() : QString());
         finishJob(job, update ? tr("Updated") : tr("Installed"));
         // What the instance is offered was found for the version it no longer has.
         if (UpdatesBackend* updates = UpdatesBackend::active(); updates && update)
@@ -1677,6 +1695,7 @@ void Discover::retry(QObject* object)
     run->cancelled = false;
     run->resume = false;
     run->blocked.clear();
+    run->pickedUp.clear();
     if (run->external.retry)
         run->external.retry();
     job->setError(QString());
@@ -1738,7 +1757,7 @@ void Discover::lab(const QVariantMap& command)
     } else if (op == QLatin1String("block")) {
         m_labBlock = true;
     } else if (op == QLatin1String("downloads")) {
-        m_downloadsFolder = QDir::toNativeSeparators(command.value(QStringLiteral("path")).toString());
+        m_labDownloads = QDir::toNativeSeparators(command.value(QStringLiteral("path")).toString());
         emit downloadsFolderChanged();
     } else if (op == QLatin1String("offline")) {
         Discovery::setPretendOffline(command.value(QStringLiteral("on")).toBool());
