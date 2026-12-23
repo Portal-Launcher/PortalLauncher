@@ -225,6 +225,11 @@ Item {
     // Many at once go together: one message, one Undo for all of them.
     function removeMany(instances) {
         const going = instances.filter(i => !i.running && !i.launching)
+        const busy = instances.filter(i => i.running || i.launching)
+        if (busy.length === 1)
+            menu.remove(busy[0])
+        else if (busy.length > 1)
+            App.toast("warning", qsTr("%Ln instances are running", "", busy.length), qsTr("Stop them before deleting them."))
         if (going.length === 0)
             return
         if (going.length === 1) {
