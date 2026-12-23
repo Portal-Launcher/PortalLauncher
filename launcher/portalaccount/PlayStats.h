@@ -27,12 +27,15 @@ class PlayLedger;
 // One play session, as the account's statistics take it.
 QJsonObject playRecord(const QString& id, qint64 startMs, qint64 endMs, int minutesEastOfUtc, const Game& game, bool crashed);
 
-// A name for a world that says nothing about it: the same world gives the same name on this
-// PC every time, and nobody can read the folder or the instance out of it.
-QString worldKey(const QString& accountId, const QString& instanceId, const QString& folder);
+// A name for a world that says nothing about it: the same world gives the same name every time, and nobody can read
+// the folder, the instance or the seed out of it. The seed tells two worlds in folders of the same name apart: on two
+// PCs with an instance of the same name, and one made after another was deleted. Without one it is the name launchers
+// up to 2.3.0 gave a world.
+QString worldKey(const QString& accountId, const QString& instanceId, const QString& folder, const QString& seed = {});
 
 // The statistics files Minecraft wrote for this player in the worlds played since `sinceMs`:
-// [{ folder, stats, fresh, advancements, mode, hardcore }], where fresh says the world was made in that time,
+// [{ folder, stats, fresh, advancements, mode, hardcore, seed }], where fresh says the world was made in that time (a
+// backup put back in it is not), seed is for its key alone and goes nowhere,
 // stats is in the shape Minecraft has written since 1.13 (older files are turned into it), advancements is
 // {id: doneAt} for the ones completed, and mode and hardcore come from level.dat. A world with any file that cannot
 // be read whole is left out this time: nothing is ever sent half. Reads files: never on the window's thread.
@@ -47,6 +50,9 @@ QJsonArray serversPlayed(const QString& gameRoot, const QString& dashedUuid, qin
 // ({"minecraft:mined": {"minecraft:stone": 12}}), with the numbers up to 1.7.10 counts by named from `ids` (OldStats).
 // What has no counterpart is left out.
 QJsonObject modernStats(const QJsonObject& flat, const QHash<int, QString>& ids = {});
+// What a file of the statistics agent counted, in that same shape: up to 1.12.2 it keeps the game's own old names, in
+// `flat`, and those are read as a world's are.
+QJsonObject agentStats(const QJsonObject& file);
 // The advancements of a player's advancements file that are done, recipes left out: {id: when it was done, in ms},
 // the time of its last criterion. Empty with `ok` false when the file is not one.
 QJsonObject advancementsDone(const QJsonObject& file, bool* ok = nullptr);
@@ -154,7 +160,8 @@ class PlayStats : public QObject {
     void setAgentAllowed(std::function<bool(const Game&)> allowed) { m_agentAllowed = std::move(allowed); }
 
     // Whether this account has statistics switched on. Asked of the service when it has answered, and
-    // remembered on this PC, so a session played with no connection is kept for later like any other.
+    // remembered on this PC, so a session played with no connection is kept for later like any other, and so is one
+    // that ends after another account was chosen.
     bool wanted(const QString& account) const;
 
    signals:
@@ -190,6 +197,8 @@ class PlayStats : public QObject {
     void turnOffForInstall();
     void addSections();
     void recover(const QString& account);
+    // What was done in the worlds of a session that is recovered, once it is read: `files` is where its mark says.
+    void lookForWorlds(const QString& account, const Session& session, const QJsonObject& files);
     // The starts the last run of the launcher left open, each counted once.
     void recoverStarts(const QString& account);
     // What waits of the player's year, and of helping make Portal better.

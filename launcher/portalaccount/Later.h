@@ -94,6 +94,8 @@ class Later : public QObject {
    private:
     qint64 nextAt(const QString& account) const;
     bool waiting(const QString& account) const;
+    // Whether the service says to hold right now.
+    bool held(qint64 now) const;
     void plan(qint64 at);
 
     Account* m_account;
@@ -102,6 +104,8 @@ class Later : public QObject {
     bool m_sending = false;
     Pace m_pace = Pace::Normal;
     qint64 m_until = 0;
+    // When it said so.
+    qint64 m_heardAt = 0;
     qint64 m_failedAt = 0;
     // The last round was split because it was too big: the rest is due at once, not in a few hours.
     bool m_rest = false;

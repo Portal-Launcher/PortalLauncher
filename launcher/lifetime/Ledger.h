@@ -240,6 +240,12 @@ class Ledger {
     // A session from the history. The same one twice is once. False when nothing changed.
     bool add(Session session);
     bool has(const QString& instance, qint64 start) const { return m_known.contains(keyOf(instance, start)); }
+    // An instance whose time is not to be counted has this session. Remembered, because once the instance is deleted nobody
+    // can be asked any more, and the history has the session for another year. False when that was known.
+    bool passOver(const QString& instance, const QString& uuid, qint64 start);
+    // Whether a session is of such an instance. `uuid`: of the instance that is in its place now, empty for none. The same
+    // one says itself whether it counts.
+    bool passedOver(const QString& instance, const QString& uuid, qint64 start) const;
     // Worlds, those of every folder that was read together: a world that lies in two of them is one, whichever comes first.
     void look(const QList<Folder>& folders, qint64 now);
     // Something dated in a player's worlds: a first of its kind, or (without one) only a day they played.
@@ -286,6 +292,13 @@ class Ledger {
         bool operator==(const Place&) const = default;
     };
 
+    // An instance that is not counted, and when the last session it was passed over with began.
+    struct Uncounted {
+        QString uuid;
+        qint64 until = 0;
+        bool operator==(const Uncounted&) const = default;
+    };
+
     QString m_pc;
     QString m_machine;
     // The names before this one, in order, each with when the last session that is its own began. By time and not by
@@ -296,6 +309,7 @@ class Ledger {
     QStringList m_everyone;
     QHash<QString, Origin> m_origins;
     QHash<QString, Place> m_places;  // by instance
+    QHash<QString, Uncounted> m_uncounted;  // by instance
     QList<Session> m_sessions;
     QSet<QString> m_known;
     QHash<QString, QHash<QString, World>> m_worlds;  // player -> lineage

@@ -702,6 +702,21 @@ bool Ledger::add(Session session)
     return true;
 }
 
+bool Ledger::passOver(const QString& instance, const QString& uuid, qint64 start)
+{
+    Uncounted& one = m_uncounted[instance];
+    const Uncounted before = one;
+    one.uuid = uuid;
+    one.until = std::max(one.until, start);
+    return !(one == before);
+}
+
+bool Ledger::passedOver(const QString& instance, const QString& uuid, qint64 start) const
+{
+    const auto one = m_uncounted.constFind(instance);
+    return one != m_uncounted.cend() && start <= one->until && (uuid.isEmpty() || uuid != one->uuid);
+}
+
 void Ledger::look(const QList<Folder>& folders, qint64 now)
 {
     // One world that was not known, and every folder it lies in.
@@ -1018,11 +1033,13 @@ QHash<QString, Share> Ledger::shares(const QString& player, bool told) const
 
 QByteArray Ledger::toBytes() const
 {
-    QJsonObject origins, places, worlds, explained, firsts, forgotten, revs;
+    QJsonObject origins, places, uncounted, worlds, explained, firsts, forgotten, revs;
     for (auto it = m_origins.cbegin(); it != m_origins.cend(); ++it)
         origins.insert(it.key(), QJsonArray{ it->undated, it->counter, it->owner, it->name, it->pack, it->seen, it->foreign ? 1 : 0, it->beyond });
     for (auto it = m_places.cbegin(); it != m_places.cend(); ++it)
         places.insert(it.key(), QJsonArray{ it->origin, it->uuid });
+    for (auto it = m_uncounted.cbegin(); it != m_uncounted.cend(); ++it)
+        uncounted.insert(it.key(), QJsonArray{ it->uuid, it->until });
     for (auto who = m_worlds.cbegin(); who != m_worlds.cend(); ++who) {
         QJsonObject own;
         for (auto it = who->cbegin(); it != who->cend(); ++it)
@@ -1066,6 +1083,7 @@ QByteArray Ledger::toBytes() const
                                       { QStringLiteral("everyone"), QJsonArray::fromStringList(m_everyone) },
                                       { QStringLiteral("origins"), origins },
                                       { QStringLiteral("places"), places },
+                                      { QStringLiteral("uncounted"), uncounted },
                                       { QStringLiteral("worlds"), worlds },
                                       { QStringLiteral("explained"), explained },
                                       { QStringLiteral("firsts"), firsts },
@@ -1112,6 +1130,9 @@ bool Ledger::read(const QByteArray& data)
     const QJsonObject places = object.value(QLatin1String("places")).toObject();
     for (auto it = places.constBegin(); it != places.constEnd(); ++it)
         out.m_places.insert(it.key(), { it.value().toArray().at(0).toString(), it.value().toArray().at(1).toString() });
+    const QJsonObject uncounted = object.value(QLatin1String("uncounted")).toObject();
+    for (auto it = uncounted.constBegin(); it != uncounted.constEnd(); ++it)
+        out.m_uncounted.insert(it.key(), { it.value().toArray().at(0).toString(), whole(it.value().toArray().at(1)) });
     const QJsonObject worlds = object.value(QLatin1String("worlds")).toObject();
     for (auto who = worlds.constBegin(); who != worlds.constEnd(); ++who) {
         const QJsonObject own = who.value().toObject();

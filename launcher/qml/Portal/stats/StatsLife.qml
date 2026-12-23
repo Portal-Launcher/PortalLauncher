@@ -60,9 +60,10 @@ InstancePanel {
     }
 
     function seconds(s) {
-        if (s < 60)
-            return qsTr("%1 s").arg(Math.round(s))
-        return qsTr("%1 min %2 s").arg(Math.floor(s / 60)).arg(Math.round(s % 60))
+        const whole = Math.round(s)
+        if (whole < 60)
+            return qsTr("%1 s").arg(whole)
+        return qsTr("%1 min %2 s").arg(Math.floor(whole / 60)).arg(whole % 60)
     }
 
     visible: launches.length > 0 || noted > 0 || changes.length > 0

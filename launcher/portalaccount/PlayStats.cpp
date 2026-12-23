@@ -69,6 +69,8 @@ const qint64 kStatsFileAtMost = 500 * 1024;
 // What the service takes in the statistics of one world, and the advancements kept for one.
 constexpr int kStatsEntriesAtMost = 20000;
 constexpr int kAdvancementsAtMost = 2000;
+// How much longer than the time since the game started a world made in it may have been played, by its own clock.
+constexpr double kPlayedSlack = 10 * 60 * 1000;
 // A clock that is off by more than this was set; less is drift, or the system keeping time.
 constexpr qint64 kClockSet = 5 * 60 * 1000;
 
@@ -78,6 +80,7 @@ QString waitingNote()
 }
 
 // What the game counted in each world played, by the world's key: the newest reading of a world replaces the one before.
+// The last one of an earlier year stays beside it, by the key and that year, until that year has it.
 QString worldsNote()
 {
     return QStringLiteral("stats:worlds");
@@ -91,7 +94,8 @@ QString worldsSentNote()
     return QStringLiteral("stats:worldsSent");
 }
 
-// Games that are up, by session, as last written down: the session's record so far, its game and the last moment seen.
+// Games that are up, by session, as last written down: the session's record so far, its game and the last moment seen,
+// and where its worlds are looked for if it goes down with the launcher (`files`: { root, instance }).
 QString openNote()
 {
     return QStringLiteral("stats:open");
@@ -183,6 +187,19 @@ QString worldPrint(const QJsonObject& world)
     if (world.contains(QStringLiteral("achievements")))
         what.insert(QStringLiteral("achievements"), world.value(QStringLiteral("achievements")));
     return shortHash(what);
+}
+
+// Whether a waiting world is on its way to a key of its own (see sendWorlds). A server's `from` is older than that.
+bool changesKey(const QJsonObject& world)
+{
+    return world.contains(QStringLiteral("from")) && !world.contains(QStringLiteral("kind"));
+}
+
+// That world as a launcher up to 2.3.0 sends it, for a service that cannot move it yet.
+QJsonObject underOldKey(QJsonObject world)
+{
+    world.insert(QStringLiteral("key"), world.take(QStringLiteral("from")));
+    return world;
 }
 
 double newestAdvancement(const QJsonObject& advancements)
@@ -325,6 +342,22 @@ Afterwards lookAfterwards(const QString& root, const QString& player, qint64 sta
         }
         out.cause = causeOf(Portal::InstanceHealth::lastCrashOf(root, static_cast<double>(start), ids), mods);
     }
+    return out;
+}
+
+// The worlds and servers of a game that went down with the launcher, each as of when it was last written: that may be
+// well after the last mark.
+QJsonArray leftBehind(const QString& root, const QString& player, qint64 start)
+{
+    QJsonArray out;
+    for (const auto& value : worldsPlayed(root, dashed(player), start)) {
+        QJsonObject world = value.toObject();
+        const QString folder = QDir(root).filePath(QStringLiteral("saves/") + world.value(QStringLiteral("folder")).toString());
+        world.insert(QStringLiteral("at"), static_cast<double>(QFileInfo(WorldFiles::stats(folder, dashed(player))).lastModified().toMSecsSinceEpoch()));
+        out.append(world);
+    }
+    for (const auto& server : serversPlayed(root, dashed(player), start))
+        out.append(server);
     return out;
 }
 
@@ -501,7 +534,7 @@ QJsonObject playRecord(const QString& id, qint64 startMs, qint64 endMs, int minu
     return out;
 }
 
-QString worldKey(const QString& accountId, const QString& instanceId, const QString& folder)
+QString worldKey(const QString& accountId, const QString& instanceId, const QString& folder, const QString& seed)
 {
     QCryptographicHash hash(QCryptographicHash::Sha256);
     hash.addData(accountId.toUtf8());
@@ -509,6 +542,10 @@ QString worldKey(const QString& accountId, const QString& instanceId, const QStr
     hash.addData(instanceId.toUtf8());
     hash.addData(QByteArrayView("\n"));
     hash.addData(folder.toUtf8());
+    if (!seed.isEmpty()) {
+        hash.addData(QByteArrayView("\n"));
+        hash.addData(seed.toUtf8());
+    }
     return QString::fromLatin1(hash.result().toHex().left(40));
 }
 
@@ -552,6 +589,12 @@ QJsonObject modernStats(const QJsonObject& flatFile, const QHash<int, QString>& 
         out.insert(kind.key(), items);
     }
     return out;
+}
+
+QJsonObject agentStats(const QJsonObject& file)
+{
+    const QJsonObject flat = file.value(QStringLiteral("flat")).toObject();
+    return flat.isEmpty() ? file.value(QStringLiteral("stats")).toObject() : modernStats(flat, OldStats::idsFor(flat));
 }
 
 QJsonObject advancementsDone(const QJsonObject& file, bool* ok)
@@ -651,10 +694,21 @@ QJsonArray worldsPlayed(const QString& gameRoot, const QString& dashedUuid, qint
             if (!mode.isEmpty())
                 entry.insert(QStringLiteral("mode"), mode);
             entry.insert(QStringLiteral("hardcore"), level.hardcore());
+            // Since 26.1 the seed is in a file of its own. One that cannot be opened leaves the world out this time, or
+            // it would go as another world.
+            QFile seeds(folder.filePath(QStringLiteral("data/minecraft/world_gen_settings.dat")));
+            if (level.seed() != 0)
+                entry.insert(QStringLiteral("seed"), QString::number(static_cast<qlonglong>(level.seed())));
+            else if (seeds.exists() && !seeds.open(QIODevice::ReadOnly))
+                continue;
         }
 
+        // Made while the game ran, and not a backup that was put back: that one has more on its clock.
         const QDateTime made = world.birthTime();
-        entry.insert(QStringLiteral("fresh"), made.isValid() && made >= since);
+        const QJsonObject custom = stats.value(QStringLiteral("minecraft:custom")).toObject();
+        const double ticks = custom.value(QStringLiteral("minecraft:play_time")).toDouble(custom.value(QStringLiteral("minecraft:play_one_minute")).toDouble());
+        const bool fits = ticks * 50 <= static_cast<double>(since.msecsTo(statsFile.lastModified())) + kPlayedSlack;
+        entry.insert(QStringLiteral("fresh"), made.isValid() && made >= since && fits);
         out.append(entry);
     }
     return out;
@@ -681,9 +735,8 @@ QJsonArray serversPlayed(const QString& gameRoot, const QString& dashedUuid, qin
         if (kept.value(QStringLiteral("v")).toInt() != 1 || kept.value(QStringLiteral("kind")).toString() != parts.captured(1) ||
             plain(kept.value(QStringLiteral("uuid")).toString()) != player || !kept.value(QStringLiteral("stats")).isObject())
             continue;
-        // Up to 1.12.2 the agent keeps the game's own old names, and they are read as those of a world are.
         const QJsonObject flat = kept.value(QStringLiteral("flat")).toObject();
-        const QJsonObject stats = flat.isEmpty() ? kept.value(QStringLiteral("stats")).toObject() : modernStats(flat, OldStats::idsFor(flat));
+        const QJsonObject stats = agentStats(kept);
         bool fine = !stats.isEmpty() && entriesIn(stats) <= kStatsEntriesAtMost;
         for (auto it = stats.constBegin(); fine && it != stats.constEnd(); ++it)
             fine = it.value().isObject();
@@ -1124,11 +1177,15 @@ void PlayStats::turnOffForInstall()
 
 bool PlayStats::wanted(const QString& account) const
 {
-    if (account.isEmpty() || account != m_service->id())
+    // With accounts switched off nothing is kept for anybody.
+    if (account.isEmpty() || m_service->id().isEmpty())
         return false;
     // An off chosen while installing holds until the account has said it is off.
     if (m_installOffSent || InstallChoice::offPending())
         return false;
+    // Another account was chosen since: what this one said last counts. One that was removed has nothing noted.
+    if (account != m_service->id())
+        return m_service->box().note(account, QStringLiteral("stats:on")).toBool();
     if (m_service->signedIn() && !m_service->me().isEmpty()) {
         const QJsonValue stats = m_service->me().value(QStringLiteral("prefs")).toObject().value(QStringLiteral("stats"));
         return !stats.isBool() || stats.toBool();
@@ -1508,7 +1565,11 @@ void PlayStats::mark()
         Session now = run.session;
         now.end = run.start + std::clamp<qint64>(m_clock() - run.upAt, 0, kLongest);
         // What it ran with is not even written down on this PC without a yes.
-        open.insert(run.id, helps(run.account) ? now.mark() : withoutHelp(now.mark()));
+        QJsonObject one = helps(run.account) ? now.mark() : withoutHelp(now.mark());
+        // Only the account's own player has worlds to look for (see stopped).
+        if (!run.launch.player.isEmpty() && plain(run.launch.player) == plain(run.account))
+            one.insert(QStringLiteral("files"), QJsonObject{ { QStringLiteral("root"), run.root }, { QStringLiteral("instance"), run.instanceId } });
+        open.insert(run.id, one);
     }
     for (auto it = byAccount.cbegin(); it != byAccount.cend(); ++it)
         m_service->box().setNote(it.key(), openNote(), it.value());
@@ -1562,6 +1623,7 @@ void PlayStats::recover(const QString& account)
         if (session.start > 0 && session.end - session.start >= 5000 && wanted(account)) {
             waiting.append(helps(account) ? session.record() : withoutHelp(session.record()));
             kept = true;
+            lookForWorlds(account, session, left.value(QStringLiteral("files")).toObject());
         }
     }
     while (waiting.size() > kWaitingAtMost)
@@ -1572,6 +1634,26 @@ void PlayStats::recover(const QString& account)
     // Ended while Portal was closed, or with it. However many did, they are one reason for a round.
     if (kept)
         m_later->gameEnded(account, false);
+}
+
+void PlayStats::lookForWorlds(const QString& account, const Session& session, const QJsonObject& files)
+{
+    const QString root = files.value(QStringLiteral("root")).toString();
+    if (root.isEmpty())
+        return;
+    Running run;
+    run.game = session.game;
+    const int year = QDateTime::fromMSecsSinceEpoch(session.start).date().year();
+    const QString instanceId = files.value(QStringLiteral("instance")).toString();
+    m_later->reading(true);
+    auto* reading = new QFutureWatcher<QJsonArray>(this);
+    connect(reading, &QFutureWatcher<QJsonArray>::finished, this, [this, reading, run, account, year, instanceId] {
+        reading->deleteLater();
+        if (wanted(account))
+            sendWorlds(reading->result(), run, account, year, instanceId, m_wall());
+        m_later->reading(false);
+    });
+    reading->setFuture(QtConcurrent::run(leftBehind, root, account, session.start));
 }
 
 void PlayStats::forget()
@@ -1665,7 +1747,8 @@ void PlayStats::stopped(const QString& instanceId, bool crashed, const QString& 
         m_service->box().setNote(run.account, openStartsNote(), starts.isEmpty() ? QJsonValue() : QJsonValue(starts));
     }
     // A start that never reached the game (it failed while downloading, or was cancelled) is not a session.
-    // Another account was switched to while the game ran: the session is nobody's to keep.
+    // Another account was switched to while the game ran: the session waits for the one it was played as, without what
+    // only helps make Portal better.
     const QString account = run.account;
     const bool year = wanted(account);
     const bool help = helps(account);
@@ -1804,15 +1887,27 @@ void PlayStats::sendWorlds(const QJsonArray& worlds, const Running& run, const Q
     // a key each, what one of them added would count again when the next one reads it. A launcher from before that gave
     // each instance its own: the first reading of the shared one names it (`from`), and the service, which knows whether
     // another PC moved it already, counts what came between the two once.
+    // A world was known by the names of its instance and folder alone up to 2.3.0. Its seed is in the key now, and the
+    // first reading under it names the old one the same way, unless the world is new: then the old one was another's.
     QJsonArray keyed;
     for (const auto& value : worlds) {
         QJsonObject world = value.toObject();
         const QString folder = world.value(QStringLiteral("folder")).toString();
         const QString own = worldKey(account, instanceId, folder);
         const bool shared = world.contains(QStringLiteral("kind"));
-        const QString key = shared ? worldKey(account, QString(), folder) : own;
+        const QString key = shared ? worldKey(account, QString(), folder) : worldKey(account, instanceId, folder, world.value(QStringLiteral("seed")).toString());
         if (shared && !sent.contains(key) && (sent.contains(own) || kept.contains(own)))
             world.insert(QStringLiteral("from"), own);
+        if (!shared && key != own && !world.value(QStringLiteral("fresh")).toBool() && !sent.contains(key) && !kept.contains(key)) {
+            if (sent.contains(own))
+                world.insert(QStringLiteral("from"), own);
+            // A reading from before the update still waits: this one is newer, and takes over that the world is new.
+            if (kept.contains(own)) {
+                QJsonObject waits = kept.take(own).toObject();
+                waits.insert(QStringLiteral("key"), key);
+                kept.insert(key, waits);
+            }
+        }
         world.insert(QStringLiteral("key"), key);
         keyed.append(world);
     }
@@ -1859,6 +1954,15 @@ void PlayStats::sendWorlds(const QJsonArray& worlds, const Running& run, const Q
         // Nothing new since the service last took this world: it does not go again.
         if (before.value(QStringLiteral("h")).toString() == worldPrint(entry) && advancements.isEmpty())
             continue;
+        // The same for one the service has under its old key: it moves once there is something new in it.
+        const QJsonObject old = sent.value(world.value(QStringLiteral("from")).toString()).toObject();
+        if (changesKey(world) && old.value(QStringLiteral("h")).toString() == worldPrint(entry) && old.value(QStringLiteral("n")).toInt(-1) == all.size() &&
+            newestAdvancement(all) <= old.value(QStringLiteral("a")).toDouble())
+            continue;
+        // What waits is of last year: that year ends with it, and this one begins from there.
+        const QJsonObject last = kept.value(key).toObject();
+        if (const int lastYear = last.value(QStringLiteral("year")).toInt(); lastYear > 0 && lastYear < year)
+            kept.insert(key + QLatin1Char('|') + QString::number(lastYear), last);
         kept.insert(key, entry);
         changed = true;
     }
@@ -1922,19 +2026,40 @@ void PlayStats::addSections()
         const QJsonObject kept = worldsWithoutPrivate(waiting, PrivateServers::Store::get());
         if (kept.size() != waiting.size())
             m_service->box().setNote(account, worldsNote(), kept);
+        // A year of a world begins with what the year before ended with, so the older reading goes first, and with none
+        // of the older ones the newer one waits too.
+        QStringList names = kept.keys();
+        const auto yearOf = [&kept](const QString& name) { return kept.value(name).toObject().value(QStringLiteral("year")).toInt(); };
+        std::stable_sort(names.begin(), names.end(), [&yearOf](const QString& a, const QString& b) { return yearOf(a) < yearOf(b); });
+        QSet<QString> heldBack;
         QJsonArray now;
         // The service takes 4 MB in one round; a world's numbers can be large, so a round carries up to 2 MB of them.
         // A world too big for what is left waits for the next round, and the smaller ones after it still go.
         qsizetype bytes = 0;
-        for (auto it = kept.constBegin(); it != kept.constEnd() && now.size() < kWorldsAtOnce; ++it) {
+        for (const QString& name : std::as_const(names)) {
+            if (now.size() >= kWorldsAtOnce)
+                break;
             // One from a better reader goes only to a service that does not take what it newly names for new: it waits.
-            if (it.value().toObject().contains(QStringLiteral("reader")) && m_service->me().value(QStringLiteral("reads")).toInt() < 2)
+            const int reads = m_service->me().value(QStringLiteral("reads")).toInt();
+            QJsonObject world = kept.value(name).toObject();
+            const QString key = world.value(QStringLiteral("key")).toString();
+            if (heldBack.contains(key))
                 continue;
-            const qsizetype size = QJsonDocument(it.value().toObject()).toJson(QJsonDocument::Compact).size();
-            if (!now.isEmpty() && bytes + size > kWorldBytesAtOnce)
+            if (world.contains(QStringLiteral("reader")) && reads < 2) {
+                heldBack.insert(key);
                 continue;
+            }
+            // A service from before 3 would take a move for a world that started over, when another PC's was under the
+            // old key too. Until then the world goes on under that one.
+            if (changesKey(world) && reads < 3)
+                world = underOldKey(world);
+            const qsizetype size = QJsonDocument(world).toJson(QJsonDocument::Compact).size();
+            if (!now.isEmpty() && bytes + size > kWorldBytesAtOnce) {
+                heldBack.insert(key);
+                continue;
+            }
             bytes += size;
-            now.append(it.value());
+            now.append(world);
         }
         return now;
     };
@@ -1957,14 +2082,20 @@ void PlayStats::addSections()
             if (later.contains(key))
                 continue;
             // A world read again while the round was out keeps its newer reading for the next one.
-            if (kept.value(key) == one)
-                kept.remove(key);
+            for (const QString& name : kept.keys()) {
+                const QJsonObject waits = kept.value(name).toObject();
+                if (waits == one || (changesKey(waits) && underOldKey(waits) == one))
+                    kept.remove(name);
+            }
             // What the service has of it now, so the next reading sends only what changed. Refused, alone or as a whole
             // (off, say): the service has nothing new.
             if (error.isEmpty() && !refused.contains(key)) {
                 const double newest = std::max(taken.value(key).toObject().value(QStringLiteral("a")).toDouble(),
                                                newestAdvancement(one.value(QStringLiteral("advancements")).toObject()));
                 taken.insert(key, QJsonObject{ { QStringLiteral("h"), worldPrint(one) }, { QStringLiteral("a"), newest }, { QStringLiteral("n"), one.value(QStringLiteral("earned")).toInt() } });
+                // It has moved: what is under the old key from here on is not this world.
+                if (changesKey(one))
+                    taken.remove(one.value(QStringLiteral("from")).toString());
             }
         }
         while (taken.size() > kWorldsRemembered)

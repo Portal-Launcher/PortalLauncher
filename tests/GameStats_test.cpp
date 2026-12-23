@@ -9,6 +9,7 @@
 #include <QTest>
 #include <QTimeZone>
 
+#include <algorithm>
 #include <climits>
 
 #include "home/HomeSessions.h"
@@ -310,6 +311,39 @@ class GameStatsTest : public QObject {
         QCOMPARE(server.totals.value("mined"), 64.0);
         QCOMPARE(server.advancements.size(), 1);
         QCOMPARE(GameStats::playedSeconds(server.custom), 120.0);
+
+        // Read before for this player: given back as it is. For somebody else who plays here it is not theirs, however
+        // it was read before: an account that was removed takes its servers along.
+        QHash<QString, GameStats::Place> cached{ { server.key, server } };
+        cached[server.key].name = "as it was";
+        const auto named = [&](const QStringList& players) {
+            const QList<GameStats::Place> read = GameStats::readServers(root.path(), players, cached);
+            const auto found = std::find_if(read.cbegin(), read.cend(), [&](const GameStats::Place& place) { return place.key == server.key; });
+            return found == read.cend() ? QStringLiteral("not there") : found->name;
+        };
+        QCOMPARE(named({ kMe }), QStringLiteral("as it was"));
+        QCOMPARE(named({ kAlt }), QStringLiteral("not there"));
+        QCOMPARE(named({ kAlt, kMe }), QStringLiteral("play.example.net"));
+    }
+
+    // Up to 1.12.2 the agent writes the names the game had then, and leaves `stats` empty.
+    void serversOfOldGamesAreReadToo()
+    {
+        QTemporaryDir root;
+        writeJson(root.filePath(".portal/stats/server-0ld.json"),
+                  QJsonObject{ { "v", 1 }, { "kind", "server" }, { "uuid", kMe }, { "host", "old.example.net" }, { "stats", QJsonObject() },
+                               { "flat", counts({ { "stat.mineBlock.minecraft.stone", 12 }, { "stat.playOneMinute", 2400 } }) } });
+        const QList<GameStats::Place> servers = GameStats::readServers(root.path(), { kMe });
+        QCOMPARE(servers.size(), 1);
+        QCOMPARE(servers.first().state, QStringLiteral("ok"));
+        QCOMPARE(servers.first().totals.value("mined"), 12.0);
+        QCOMPARE(GameStats::playedSeconds(servers.first().custom), 120.0);
+
+        // Read by a launcher that saw nothing in it, and not played on since: it is read once more.
+        GameStats::Place empty = servers.first();
+        empty.signature = empty.signature.section(QLatin1Char('|'), 0, 0);
+        empty.totals.clear();
+        QCOMPARE(GameStats::readServers(root.path(), { kMe }, { { empty.key, empty } }).first().totals.value("mined"), 12.0);
     }
 
     void placesAddUp()

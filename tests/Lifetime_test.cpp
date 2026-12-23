@@ -912,6 +912,7 @@ class LifetimeTest : public QObject {
         read(ledger, ledger.originOf("a"), { { "w", kSister, kHour, kThen - kDay, kThen, { { "walked", 1e8 } }, {} } }, kThen);
         ledger.dated(kMe, kThen - 700 * kDay, "nether");
         ledger.forget(kSister, kThen);
+        ledger.passOver("c", "uuid-c", kThen);
         Ledger again;
         QVERIFY(again.read(ledger.toBytes()));
         QVERIFY(again == ledger);
@@ -922,6 +923,24 @@ class LifetimeTest : public QObject {
         }
         const Share share = ledger.shares(kMe, true).value(ledger.pc());
         QCOMPARE(Share::fromJson(share.toJson()), share);
+    }
+
+    // Hours that were not to count do not come back when the instance they are from is deleted.
+    void notCountedStaysNotCounted()
+    {
+        Ledger ledger = fresh();
+        QVERIFY(!ledger.passedOver("a", {}, kThen));
+        QVERIFY(ledger.passOver("a", "uuid-a", kThen - kDay));
+        QVERIFY(ledger.passOver("a", "uuid-a", kThen));
+        QVERIFY(!ledger.passOver("a", "uuid-a", kThen - kDay));
+        // Deleted, and with another instance in its folder: what was played in it still does not count.
+        QVERIFY(ledger.passedOver("a", {}, kThen));
+        QVERIFY(ledger.passedOver("a", "uuid-new", kThen - kDay));
+        // What is played in that other one does.
+        QVERIFY(!ledger.passedOver("a", "uuid-new", kThen + kDay));
+        QVERIFY(!ledger.passedOver("b", {}, kThen));
+        // Still there and switched on again, it says itself that its hours count.
+        QVERIFY(!ledger.passedOver("a", "uuid-a", kThen));
     }
 
     void yearsAndFirsts()
