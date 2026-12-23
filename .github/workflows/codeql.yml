@@ -53,6 +53,9 @@ jobs:
           cmake --build --preset ci --config Debug -- -k 0
 
       - name: Run tests
+        env:
+          # No display here: anything a test shows is drawn off screen, as in test-one.yml
+          QT_QPA_PLATFORM: offscreen
         run: |
           ctest --preset ci --build-config Debug --extra-verbose --output-on-failure
 
