@@ -1744,14 +1744,18 @@ QVariant Discover::updatePlan(const QString& projectId, const QString& versionId
         const qint64 fromNumber = fromId.toLongLong();
         // A CurseForge file that is not listed any more still has its number, and those only go up.
         older = Discovery::sourceOfKey(projectId) == QLatin1String("curseforge") && fromNumber > toId.toLongLong();
+        QVariantMap from;
         for (const Discovery::ParsedVersion& version : data.value().versions) {
-            const bool same = version.row.value(QStringLiteral("id")).toString() == fromId ||
-                              (!fromName.isEmpty() && (version.indexed.version == fromName || version.indexed.versionNumber == fromName));
-            if (!same)
-                continue;
-            older = to.value(QStringLiteral("published")).toDouble() < version.row.value(QStringLiteral("published")).toDouble();
-            break;
+            if (version.row.value(QStringLiteral("id")).toString() == fromId) {
+                from = version.row;
+                break;
+            }
+            // Its name counts where the id is not listed; a pack for several loaders can have the same one twice.
+            if (from.isEmpty() && !fromName.isEmpty() && (version.indexed.version == fromName || version.indexed.versionNumber == fromName))
+                from = version.row;
         }
+        if (!from.isEmpty())
+            older = to.value(QStringLiteral("published")).toDouble() < from.value(QStringLiteral("published")).toDouble();
     }
     const QString planKey = projectId + QLatin1Char('|') + fromId + QLatin1Char('|') + toId;
     // Modrinth lists what is inside each pack version, so the two lists can be compared. CurseForge does not.
