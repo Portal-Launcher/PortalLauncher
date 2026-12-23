@@ -11,7 +11,7 @@ import "StoreCovers.js" as Covers
 // creators somebody follows. All are a heading and a grid; what differs is who says what is in it.
 //
 // `place` is { kind: "creator", creator: { key, name, face } }, { kind: "collection", id }, { kind: "section", key } or
-// { kind: "collections", earlier } or { kind: "creators" }. It only holds names and words, so the back button can bring it up again.
+// { kind: "collections", earlier } or { kind: "creators" }. It holds names, and for a collection what its poster knew (`known`), so the back button can bring it up again.
 FocusScope {
     id: view
 
@@ -34,11 +34,14 @@ FocusScope {
     readonly property bool earlier: kind === "collections" && place.earlier === true
     readonly property var before: earlier && Storefront.collected >= 0 ? Storefront.earlierCollections(type) : ({ state: "loading", items: [] })
     readonly property var asked: kind === "collection" && inWeek === null && Storefront.collected >= 0 ? Storefront.collection(place.id || "") : null
-    readonly property var collection: inWeek ? inWeek : asked && asked.items.length > 0 ? asked.items[0] : null
+    readonly property var got: inWeek ? inWeek : asked && asked.items.length > 0 ? asked.items[0] : null
+    // While it is asked for, the poster it was opened from says what is known already: all of the header.
+    readonly property bool comes: kind === "collection" && got === null && (Storefront.state === "loading" || asked !== null && asked.state === "loading")
+    readonly property var collection: got ? got : comes && place.known ? place.known : null
     readonly property bool ofCollection: collection !== null
-    readonly property bool comes: kind === "collection" && !ofCollection && state_ === "loading"
     // How many of them are in an instance already.
-    readonly property int have: ofCollection && Discover.revision >= 0 ? hits.filter(h => Util.isHere(Discover.status(h.id, ""))).length : 0
+    readonly property var rest: ofCollection && collection.rest ? collection.rest : []
+    readonly property int have: ofCollection && Discover.revision >= 0 ? hits.filter(h => Util.isHere(Discover.status(h.id, ""))).length + (rest.length > 0 ? Discover.held(rest) : 0) : 0
     // The week it stands in: a special one has a name and a line of its own.
     readonly property var week: {
         const section = Storefront.revision >= 0 ? Storefront.page(type).sections.find(s => s.form === "collections") : undefined
@@ -72,10 +75,12 @@ FocusScope {
     readonly property var hits: items.map(e => e.hit)
     // Each of these is a page of its own, not of projects.
     readonly property var panels: earlier ? before.items : kind === "collections" ? collections : []
-    readonly property string title: kind === "collections" ? (week && !earlier ? week.title : qsTr("Collections")) : ofCreator ? maker.name || "" : kind === "collection" ? (collection ? collection.title : comes ? place.title || "" : "") : kind === "section" ? whole.title || "" : qsTr("Creators you follow")
-    readonly property string about: earlier ? qsTr("From the last eight weeks") : kind === "collections" ? (week ? week.reason : qsTr("Small sets that belong together, each put together by hand.")) : ofCreator ? maker.about || "" : kind === "collection" ? (collection ? collection.text : comes ? place.text || "" : "") : kind === "section" ? whole.text || ""
+    readonly property string title: kind === "collections" ? (week && !earlier ? week.title : qsTr("Collections")) : ofCreator ? maker.name || "" : kind === "collection" ? (collection ? collection.title : "") : kind === "section" ? whole.title || "" : qsTr("Creators you follow")
+    readonly property string about: earlier ? qsTr("From the last eight weeks") : kind === "collections" ? (week ? week.reason : qsTr("Small sets that belong together, each put together by hand.")) : ofCreator ? maker.about || "" : kind === "collection" ? (collection ? collection.text : "") : kind === "section" ? whole.text || ""
         : qsTr("New releases show up on Discover's front page and in your notifications. Only you can see who is here.")
     readonly property string state_: {
+        if (comes)
+            return "loading"
         if (ofCreator)
             return maker.state || "loading"
         if (kind === "creators")
@@ -193,13 +198,13 @@ FocusScope {
                     width: parent.width
                     // Its room is kept while it is asked for, so nothing jumps when it is here.
                     readonly property bool pictured: view.ofCollection || view.comes
-                    height: pictured ? Math.max(340, crown.height + 64 + (view.comes ? Theme.controlHeight + 60 : 0)) : crown.height
+                    height: pictured ? Math.max(340, crown.height + 64) : crown.height
 
                     // A picture shown whole stands on the right, and the words end before it.
                     readonly property real wordsEnd: coverArt.item && coverArt.item.framed ? Math.max(280, width * 0.56 - 32 - 24) : width
 
                     Skeleton {
-                        visible: view.comes
+                        visible: view.comes && !view.ofCollection
                         anchors.fill: parent
                         radius: Theme.radiusLg
                     }
@@ -221,7 +226,7 @@ FocusScope {
                     Row {
                         id: crown
                         x: parent.pictured ? 32 : 0
-                        y: view.comes ? 32 : parent.pictured ? parent.height - height - 32 : 0
+                        y: parent.pictured ? parent.height - height - 32 : 0
                         width: parent.width - x * 2
                         spacing: 18
 
@@ -246,7 +251,7 @@ FocusScope {
                                 font.pixelSize: 40
                                 color: view.ofCollection ? Theme.onArt : Theme.text
                                 wrapMode: Text.WordWrap
-                                maximumLineCount: view.kind === "collection" ? 4 : 2
+                                maximumLineCount: view.ofCollection ? 4 : 2
                                 lineHeightMode: Text.FixedHeight
                                 lineHeight: 46
                                 Accessible.role: Accessible.Heading
@@ -277,14 +282,14 @@ FocusScope {
                             }
                             Label {
                                 visible: text !== ""
-                                width: Math.min(parent.width, view.kind === "collection" ? Math.min(520, crown.parent.wordsEnd - crown.x) : 720)
+                                width: Math.min(parent.width, view.ofCollection ? Math.min(520, crown.parent.wordsEnd - crown.x) : 720)
                                 text: view.about
-                                role: view.kind === "collection" ? "title" : "body"
+                                role: view.ofCollection ? "title" : "body"
                                 font.weight: Font.Normal
                                 color: view.ofCollection ? Theme.onArtMuted : Theme.textMuted
                                 wrapMode: Text.WordWrap
                                 // What a curator wrote is said whole.
-                                maximumLineCount: view.kind === "collection" ? 1000 : 4
+                                maximumLineCount: view.ofCollection ? 1000 : 4
                                 lineHeight: 1.3
                             }
                             StoreMaker {
@@ -294,7 +299,7 @@ FocusScope {
                             }
                             Label {
                                 visible: view.have > 0
-                                text: qsTr("You have %1 of %2").arg(view.have).arg(view.hits.length)
+                                text: qsTr("You have %1 of %2").arg(view.have).arg(view.hits.length + view.rest.length)
                                 color: Theme.onArtMuted
                             }
                             Item {
@@ -310,6 +315,8 @@ FocusScope {
                                 Button {
                                     id: addAll
                                     objectName: "collectionAdd"
+                                    // Not with only the first of them.
+                                    enabled: !view.comes
                                     visible: view.addable.length > 0
                                     variant: view.addsSome ? "secondary" : "primary"
                                     iconName: "plus"
@@ -322,7 +329,7 @@ FocusScope {
                                 Button {
                                     id: starAll
                                     objectName: "collectionStar"
-                                    enabled: !view.starred
+                                    enabled: !view.starred && !view.comes
                                     iconName: view.starred ? "check" : "star"
                                     text: view.starred ? qsTr("In your favorites") : qsTr("Add all to favorites")
                                     tip: view.starred ? "" : qsTr("They become a list called %1").arg(view.listName)
@@ -454,7 +461,7 @@ FocusScope {
                 StoreCollection {
                     entry: cell.panel
                     focus: true
-                    onOpened: view.host.openPlace({ kind: "collection", id: entry.id, title: entry.title, text: entry.text })
+                    onOpened: view.host.openPlace({ kind: "collection", id: entry.id, known: entry })
                 }
             }
             Component {
