@@ -150,6 +150,8 @@ class InstanceUpdateTest : public QObject {
     {
         put(root("pack") + "/minecraft/config/a.toml", "a, by hand");
         QSignalSpy kept(m_list.get(), &InstanceList::settingsKept);
+        m_list->getInstanceById("pack")->setUpdateAvailableVersion("2");
+        m_list->getInstanceById("pack")->setUpdateAvailable(true);
         auto* update = new Install("Pack 2");
         update->updates("pack", { root("pack") + "/minecraft/mods/old.jar" });
         update->work = [this, update] {
@@ -177,6 +179,9 @@ class InstanceUpdateTest : public QObject {
         QCOMPARE(instance->notes(), QStringLiteral("mine"));
         QCOMPARE(instance->settings()->get("totalTimePlayed").toLongLong(), qint64{ 7200 });
         QCOMPARE(instance->settings()->get("ManagedPackVersionID").toString(), QStringLiteral("v2"));
+        // It has the update, so none is waiting any more.
+        QVERIFY(!instance->hasUpdateAvailable());
+        QVERIFY(instance->updateAvailableVersion().isEmpty());
         // Nothing of the swap is left, and the folder is free for the next one.
         QVERIFY(!QFileInfo::exists(root("pack") + '/' + FolderSwap::Folder));
         QVERIFY(!FolderSwap::underWay(root("pack")));

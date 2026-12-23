@@ -262,6 +262,8 @@ void BaseInstance::setManagedPack(const QString& type,
                                   const QString& versionId,
                                   const QString& version)
 {
+    // What was found for the version before says nothing about this one.
+    const bool another = id != getManagedPackID() || versionId != getManagedPackVersionID() || version != getManagedPackVersionName();
     m_settings->set("ManagedPack", true);
     m_settings->set("ManagedPackType", type);
     m_settings->set("ManagedPackID", id);
@@ -273,6 +275,10 @@ void BaseInstance::setManagedPack(const QString& type,
         m_settings->get("OverrideJavaLocation").toBool()) {
         m_settings->set("OverrideJavaLocation", false);
         m_settings->set("JavaPath", "");
+    }
+    if (another) {
+        setUpdateAvailableVersion(QString());
+        setUpdateAvailable(false);
     }
 }
 

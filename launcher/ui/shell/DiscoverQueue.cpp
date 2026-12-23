@@ -1542,6 +1542,9 @@ void Discover::runPackTask(const std::shared_ptr<Run>& run, const Resolved& reso
             TRY_OR_LOG(FS::write(backFile, QJsonDocument(back).toJson(QJsonDocument::Compact)))
         }
         finishJob(job, update ? tr("Updated") : tr("Installed"));
+        // What the instance is offered was found for the version it no longer has.
+        if (UpdatesBackend* updates = UpdatesBackend::active(); updates && update)
+            updates->check(id);
     });
     connect(staged, &Task::failed, this, [this, run, job](QString reason) {
         if (run->cancelled)
