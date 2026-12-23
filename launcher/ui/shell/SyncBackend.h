@@ -47,6 +47,8 @@ class SettingsSyncBackend : public QObject {
     Q_PROPERTY(QString fixedSource READ fixedSource WRITE setFixedSource NOTIFY optionsChanged)
     Q_PROPERTY(QString firstSource READ firstSource NOTIFY optionsChanged)
     Q_PROPERTY(QObject* source READ source NOTIFY sourceChanged)
+    // The names of the kinds switched on lately that are not copied by themselves yet, as of the last look
+    Q_PROPERTY(QStringList unseen READ unseen NOTIFY unseenChanged)
 
     Q_PROPERTY(QString state READ state NOTIFY stateChanged)
     Q_PROPERTY(double progress READ progress NOTIFY progressChanged)
@@ -105,6 +107,7 @@ class SettingsSyncBackend : public QObject {
     void setFixedSource(const QString& id);
     QString firstSource() const;
     QObject* source() const;
+    QStringList unseen() const { return m_unseen; }
 
     QString state() const { return m_state; }
     double progress() const { return m_progress; }
@@ -155,6 +158,7 @@ class SettingsSyncBackend : public QObject {
     void memberCountChanged();
     void switchesChanged();
     void sourceChanged();
+    void unseenChanged();
     void stateChanged();
     void progressChanged();
     void pendingChanged();
@@ -180,6 +184,7 @@ class SettingsSyncBackend : public QObject {
     void refreshHistory();
     void startSync(bool quiet, const QStringList& leaveOut = {});
     void finishCheck();
+    void refreshUnseen();
     void finishSync();
     void finishUndo();
     void tellProblems(const QString& title, const QStringList& problems, const QString& kind = QStringLiteral("warning"));
@@ -197,6 +202,7 @@ class SettingsSyncBackend : public QObject {
     QStringList m_pendingIds;
     QVariantMap m_skipped;
     QStringList m_problems;
+    QStringList m_unseen;
     QVariantList m_history;
     QTimer m_checkTimer;
     bool m_recheck = false;

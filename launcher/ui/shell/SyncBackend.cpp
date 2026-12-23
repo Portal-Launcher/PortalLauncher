@@ -606,6 +606,7 @@ void SettingsSyncBackend::finishCheck()
         }
         if (done.toInt() != 0)
             changeOptions([done](Sync::Options& o) { o.unseen = o.unseen & ~done; });
+        refreshUnseen();
     }
     if (!review.first || !review.groups.isEmpty())
         return;
@@ -625,6 +626,22 @@ void SettingsSyncBackend::finishCheck()
     });
     m_problems.clear();
     emit pendingChanged();
+}
+
+// Told after a look only: most kinds switched on differ nowhere, and are not worth a line that is gone again at once.
+void SettingsSyncBackend::refreshUnseen()
+{
+    const Sync::Categories kinds = m_service->options().unseen;
+    QStringList names;
+    for (const QVariant& entry : std::as_const(m_categories)) {
+        const QVariantMap map = entry.toMap();
+        if (kinds.testFlag(categoryOfKey(map.value(QStringLiteral("key")).toString())))
+            names.append(map.value(QStringLiteral("title")).toString());
+    }
+    if (names == m_unseen)
+        return;
+    m_unseen = names;
+    emit unseenChanged();
 }
 
 int SettingsSyncBackend::selectedCount() const
