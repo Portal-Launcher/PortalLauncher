@@ -88,7 +88,8 @@ bool FlameCreationTask::abort()
     if (m_store && m_store->isRunning()) {
         return m_store->abort();
     }
-    if (m_processUpdateFileInfoJob) {
+    // One that has ended would say so a second time.
+    if (m_processUpdateFileInfoJob && m_processUpdateFileInfoJob->isRunning()) {
         m_processUpdateFileInfoJob->abort();
     }
     if (m_filesJob) {
@@ -279,6 +280,7 @@ void FlameCreationTask::executeTask()
                         return;
                     }
 
+                    setAbortable(false);
                     createInst();
                 });
         connect(job.get(), &Task::aborted, this, &FlameCreationTask::emitAborted);
@@ -289,6 +291,7 @@ void FlameCreationTask::executeTask()
         });
 
         m_processUpdateFileInfoJob = job;
+        setAbortable(true);
         job->start();
         return;
     }
@@ -410,6 +413,9 @@ void FlameCreationTask::createInstance()
         emitAborted();
         return;
     }
+
+    // Never while a question is open: stopped then, this would be gone when the answer comes.
+    setAbortable(true);
 
     ModLoaderType selectedLoader{};
     QString loaderVersion;
@@ -607,6 +613,7 @@ bool FlameCreationTask::arrivesOff(const Flame::File& file) const
 
 void FlameCreationTask::idResolverSucceeded()
 {
+    setAbortable(false);
     auto results = m_modIdResolver->getResults().files;
 
     QStringList optionalFiles;
@@ -682,6 +689,7 @@ void FlameCreationTask::idResolverSucceeded()
 
 void FlameCreationTask::setupDownloadJob()
 {
+    setAbortable(true);
     struct Download {
         QString url;
         ContentCache::Wanted file;
