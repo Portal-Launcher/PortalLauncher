@@ -61,6 +61,7 @@ class MSADeviceCodeStep : public AuthStep {
     void deviceAuthorizationFinished(QByteArray* response);
     void startPoolTimer();
     void expirationReached();
+    void noLastAnswer();
     void authenticateUser();
     void authenticationFinished(QByteArray* response);
 
@@ -74,6 +75,8 @@ class MSADeviceCodeStep : public AuthStep {
 
     QTimer m_pool_timer;
     QTimer m_expiration_timer;
+    // Runs from the end of the code until the last question about it is answered.
+    QTimer m_last_answer_timer;
 
     Net::Request::Ptr m_request;
     NetJob::Ptr m_task;
