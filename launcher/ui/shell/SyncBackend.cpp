@@ -96,6 +96,7 @@ SettingsSyncBackend::SettingsSyncBackend(Library* library, App* app, Sync::Servi
     connect(&m_checkTimer, &QTimer::timeout, this, &SettingsSyncBackend::check);
     connect(m_service, &Sync::Service::optionsChanged, this, [this] {
         emit optionsChanged();
+        emit memberCountChanged();
         emit switchesChanged();
         emit sourceChanged();
         scheduleCheck();
@@ -122,6 +123,7 @@ SettingsSyncBackend::SettingsSyncBackend(Library* library, App* app, Sync::Servi
             if (now == m_idsSeen)
                 return;
             m_idsSeen = now;
+            emit memberCountChanged();
             scheduleCheck();
         });
     }
@@ -248,8 +250,16 @@ void SettingsSyncBackend::setChosen(const QStringList& ids)
 
 int SettingsSyncBackend::memberCount() const
 {
+    if (!m_library)
+        return 0;
+    // One that was deleted stays in the list for when that is undone, and is not counted.
     const Sync::Options options = m_service->options();
-    return options.scope == QLatin1String("chosen") ? int(options.chosen.size()) : (m_library ? m_library->count() : 0);
+    int count = 0;
+    for (InstanceItem* item : m_library->instances()) {
+        if (options.takesPart(item->instanceId()))
+            ++count;
+    }
+    return count;
 }
 
 bool SettingsSyncBackend::isMember(const QString& instanceId) const

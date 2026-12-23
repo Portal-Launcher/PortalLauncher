@@ -40,7 +40,7 @@ class SettingsSyncBackend : public QObject {
 
     Q_PROPERTY(QString scope READ scope NOTIFY optionsChanged)
     Q_PROPERTY(QStringList chosen READ chosen WRITE setChosen NOTIFY optionsChanged)
-    Q_PROPERTY(int memberCount READ memberCount NOTIFY optionsChanged)
+    Q_PROPERTY(int memberCount READ memberCount NOTIFY memberCountChanged)
 
     Q_PROPERTY(bool automatic READ automatic WRITE setAutomatic NOTIFY optionsChanged)
     Q_PROPERTY(QString rule READ rule WRITE setRule NOTIFY optionsChanged)
@@ -152,6 +152,7 @@ class SettingsSyncBackend : public QObject {
 
    signals:
     void optionsChanged();
+    void memberCountChanged();
     void switchesChanged();
     void sourceChanged();
     void stateChanged();

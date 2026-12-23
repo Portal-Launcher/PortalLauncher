@@ -459,11 +459,20 @@ void Service::forget(const QString& instanceId)
     later([this, instanceId] { return m_sync->forget(instanceId); });
 }
 
+void Service::made(const QString& instanceId)
+{
+    Options options = this->options();
+    options.chosen.removeAll(instanceId);
+    options.optOuts.remove(instanceId);
+    setOptions(options);
+}
+
 void Service::renamed(const QString& oldId, const QString& newId, const QString& oldRoot, const QString& newRoot)
 {
     if (oldId == newId)
         return;
     Options options = this->options();
+    options.chosen.removeAll(newId);
     for (QString& id : options.chosen) {
         if (id == oldId)
             id = newId;

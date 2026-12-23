@@ -177,6 +177,8 @@ class Service : public QObject {
     // ---- what happens to an instance, on the GUI thread; none of these waits --
     /** It was deleted or archived. What the person chose about it stays, for when that is undone. */
     void forget(const QString& instanceId);
+    /** A new one was made. What was chosen for another of that name, which is gone, is not about it. */
+    void made(const QString& instanceId);
     /** Its folder has a new name, and with it a new id. */
     void renamed(const QString& oldId, const QString& newId, const QString& oldRoot, const QString& newRoot);
     /** An update of its pack was finished after an interruption. */

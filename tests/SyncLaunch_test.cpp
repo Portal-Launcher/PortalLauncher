@@ -302,6 +302,27 @@ class SyncLaunchTest : public QObject {
         QCOMPARE(Testing::valueOf(Rig::read(a, QStringLiteral("options.txt")), QStringLiteral("fov")), QStringLiteral("0.5"));
     }
 
+    void whatWasChosenForADeletedInstanceIsNotAboutANewOneOfItsName()
+    {
+        Fixture f;
+        f.turnOn([](Options& o) {
+            o.scope = QStringLiteral("chosen");
+            o.chosen = { QStringLiteral("a"), QStringLiteral("b") };
+            o.optOuts.insert(QStringLiteral("b"), Category::Chat);
+        });
+        // deleted, which can still be undone
+        f.service->forget(QStringLiteral("b"));
+        QVERIFY(f.service->options().takesPart(QStringLiteral("b")));
+        f.service->made(QStringLiteral("b"));
+        QCOMPARE(f.service->options().chosen, QStringList{ QStringLiteral("a") });
+        QVERIFY(!f.service->options().optOuts.contains(QStringLiteral("b")));
+
+        // the same for one that takes over the name
+        f.turnOn([](Options& o) { o.chosen = { QStringLiteral("a"), QStringLiteral("gone") }; });
+        f.service->renamed(QStringLiteral("c"), QStringLiteral("gone"), f.rig.dir.filePath(QStringLiteral("c")), f.rig.dir.filePath(QStringLiteral("gone")));
+        QCOMPARE(f.service->options().chosen, QStringList{ QStringLiteral("a") });
+    }
+
     void theInstanceToCopyFromStaysTheOneWhenItIsRenamed()
     {
         Fixture f;

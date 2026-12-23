@@ -1759,6 +1759,8 @@ bool InstanceList::commitStagedInstance(const QString& path, const InstanceTask&
         increaseGroupCount(groupName);
         m_instanceRootDirMap[instID] = targetDir;
         m_instanceSet.insert(instID);
+        if (auto* sync = Sync::Service::instance())
+            sync->made(instID);
 
         emit instancesChanged();
         emit instanceSelectRequest(instID);
