@@ -18,15 +18,11 @@
 #include <tag_string.h>
 #include <sstream>
 
-#ifdef Q_OS_UNIX
-#include <fcntl.h>
-#include <unistd.h>
-#endif
-
 #include "FileSystem.h"
 #include "GZip.h"
 #include "KeptFile.h"
 #include "NbtText.h"
+#include "worldspace/WorldFiles.h"
 
 namespace WorldEdit {
 
@@ -39,22 +35,9 @@ constexpr int kPicture = 64;
 
 bool inUse(const QString& worldDir)
 {
-    const QString path = QDir(worldDir).filePath(QStringLiteral("session.lock"));
-    const QFileInfo info(path);
-    if (!info.exists() || info.size() == 0)
-        return false;
-    QFile file(path);
-#ifdef Q_OS_UNIX
-    if (!file.open(QIODevice::ReadWrite))
-        return false;
-    struct flock lock = {};
-    lock.l_type = F_WRLCK;
-    lock.l_whence = SEEK_SET;
-    return fcntl(file.handle(), F_GETLK, &lock) == 0 && lock.l_type != F_UNLCK;
-#else
-    // Windows keeps others from reading what somebody locked.
-    return !file.open(QIODevice::ReadOnly) || file.read(1).isEmpty();
-#endif
+    // The one place that asks, because it knows of Portal's own lock too: on Linux and macOS that would be let go of by
+    // opening and closing the file here. What cannot be told is not taken for open, or nothing could be done on such a drive.
+    return WorldSpace::lockOf(worldDir) == WorldSpace::Lock::Held;
 }
 
 Before::Before(const QString& worldDir) : m_world(worldDir), m_look(look(worldDir)) {}

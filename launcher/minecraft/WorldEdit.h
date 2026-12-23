@@ -9,8 +9,8 @@
 // else why not. Any thread; the caller sees to it that nothing else works on the same world.
 namespace WorldEdit {
 
-// Whether a game has the world open, this launcher's or any other. The game holds session.lock for as long as it does
-// (since 1.16.2; an older game cannot be seen this way).
+// Whether a game has the world open, this launcher's or any other, or Portal itself is packing it. The game holds
+// session.lock for as long as it does (since 1.16.2; an older game cannot be seen this way).
 bool inUse(const QString& worldDir);
 
 // A look at a world before a copy of it is made. Afterwards `touched` says whether the game has been in it meanwhile:

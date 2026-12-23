@@ -16,6 +16,7 @@
 #include <filesystem>
 #include <memory>
 
+#include "minecraft/WorldEdit.h"
 #include "worldspace/ChunkLook.h"
 #include "worldspace/MapBook.h"
 #include "worldspace/HeavyPlaces.h"
@@ -356,9 +357,12 @@ class WorldSpaceTest : public QObject {
             const WorldHold mine(world);
             QVERIFY(mine.held());
             QCOMPARE(lockOf(world), Lock::Held);
+            // Whoever wants to rename or copy it asks this way, and is told the same.
+            QVERIFY(WorldEdit::inUse(world));
             QCOMPARE(packWorld(world, go).end, Packed::End::WorldOpen);
             QVERIFY(!WorldHold(world).held());
         }
+        QVERIFY(!WorldEdit::inUse(world));
         QCOMPARE(packWorld(world, go).leftAlone, 1);
         QCOMPARE(all(world).value(path), wrong);
         // Told to stop, it does nothing.
