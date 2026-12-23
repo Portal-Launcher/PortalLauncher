@@ -116,61 +116,6 @@ QVariantMap entry(const QVariantMap& hit, const QString& why)
     return { { QStringLiteral("hit"), hit }, { QStringLiteral("why"), why } };
 }
 
-// A collection with what is known of the projects in it.
-QVariantMap collectionEntry(const Discovery::Front::Collection& one, const QHash<QString, QVariantMap>& known)
-{
-    QVariantList items;
-    QSet<QString> of;
-    for (const Discovery::Front::Pick& pick : one.items) {
-        if (!known.contains(pick.key))
-            continue;
-        items.append(entry(known.value(pick.key), pick.line));
-        of.insert(known.value(pick.key).value(QStringLiteral("type")).toString());
-    }
-    QVariantMap made{ { "id", one.id }, { "kind", one.kind }, { "title", one.title }, { "text", one.text }, { "by", one.by }, { "byId", one.byId }, { "cover", one.cover }, { "count", items.size() }, { "items", items } };
-    // What all of it is, or nothing when it is more than one kind of thing.
-    made.insert(QStringLiteral("type"), of.size() == 1 ? *of.cbegin() : QString());
-    // It goes when its maker is somebody the player has blocked.
-    if (!one.byId.isEmpty())
-        made.insert(QStringLiteral("people"), QVariantList{ QVariantMap{ { "id", one.byId }, { "name", one.by } } });
-    return made;
-}
-
-// Whose picture stands for a collection without a cover: the first in it that has one, as StoreCovers.js chooses.
-QString standInOf(const QVariantMap& collection)
-{
-    if (!collection.value(QStringLiteral("cover")).toString().isEmpty())
-        return {};
-    for (const QVariant& item : collection.value(QStringLiteral("items")).toList()) {
-        const QVariantMap hit = item.toMap().value(QStringLiteral("hit")).toMap();
-        if (!hit.value(QStringLiteral("cover")).toString().isEmpty())
-            return hit.value(QStringLiteral("id")).toString();
-    }
-    return {};
-}
-
-// The full-size pictures put into the entries they are of, also inside of collections.
-void putPictures(QVariantList* items, const QHash<QString, QString>& pictures)
-{
-    for (QVariant& item : *items) {
-        QVariantMap map = item.toMap();
-        if (map.contains(QStringLiteral("items"))) {
-            QVariantList inside = map.value(QStringLiteral("items")).toList();
-            putPictures(&inside, pictures);
-            map.insert(QStringLiteral("items"), inside);
-            item = map;
-            continue;
-        }
-        QVariantMap hit = map.value(QStringLiteral("hit")).toMap();
-        const QString picture = pictures.value(hit.value(QStringLiteral("id")).toString());
-        if (picture.isEmpty())
-            continue;
-        hit.insert(QStringLiteral("picture"), picture);
-        map.insert(QStringLiteral("hit"), hit);
-        item = map;
-    }
-}
-
 // The site was not there to ask, or asked to be left alone: the same question may have an answer later.
 bool passing(const Discovery::Reply& reply)
 {
@@ -377,7 +322,6 @@ void StorefrontBackend::show(const QString& type, const Page& page)
     }
     for (const QVariant& section : now)
         sections.insert(at++, section);
-    sections = Discovery::Front::without(sections, m_hidden);
     rememberAll(sections);
     m_pages.insert(type, page);
     // Gone back to and still the same: what stands there is not built a second time.
@@ -389,14 +333,6 @@ void StorefrontBackend::show(const QString& type, const Page& page)
 
 void StorefrontBackend::hide(const QSet<QString>& people)
 {
-    if (people != m_hidden) {
-        m_hidden = people;
-        // Read again: without them, or with somebody who is no longer blocked.
-        m_madeBy.clear();
-        m_opened.clear();
-        m_collected++;
-        emit collectedChanged();
-    }
     bool moved = false;
     for (auto it = m_shown.begin(); it != m_shown.end(); ++it) {
         const QVariantList left = Discovery::Front::without(it.value(), people);
@@ -1168,26 +1104,23 @@ void StorefrontBackend::finish(const RunPtr& run)
     maker.most = 3;
 
     // What is only known by its ID: the owner's picks and what is in the collections.
-    const Discovery::Front::Picks picks = Discovery::Front::picksFor(type, m_document, QDate::currentDate(), PortalAccount::Service::address());
-    if (picks.weekly) {
-        // A special week has a name of its own, and says what it is about.
-        collections.title = picks.weekTitle.isEmpty() ? collections.title : tr("Collections: %1").arg(picks.weekTitle);
-        collections.reason = !picks.weekText.isEmpty() ? picks.weekText : picks.weekTitle.isEmpty() ? tr("New ones every Monday") : QString();
-        collections.extra.insert(QStringLiteral("weekly"), true);
-    }
+    const Discovery::Front::Picks picks = Discovery::Front::picksFor(type, m_document, QDate::currentDate());
     const auto missed = std::make_shared<bool>(false);
-    resolve(this, picks.keys(type), [this, run, now, owned, type, picks, before, held, missed, rising, because, fresh, quiet, followed, downloads, kinds, collections, maker](const QHash<QString, QVariantMap>& known) mutable {
+    resolve(this, picks.keys(), type, [this, run, now, owned, type, picks, before, held, missed, rising, because, fresh, quiet, followed, downloads, kinds, collections, maker](const QHash<QString, QVariantMap>& known) mutable {
         QVariantList chosen;
         for (const Discovery::Front::Pick& pick : picks.lead) {
             if (known.contains(pick.key))
                 chosen.append(entry(known.value(pick.key), pick.line.isEmpty() ? tr("Picked for this week") : pick.line));
         }
         for (const Discovery::Front::Collection& one : picks.collections) {
-            const QVariantMap made = collectionEntry(one, known);
+            QVariantList items;
+            for (const Discovery::Front::Pick& pick : one.items) {
+                if (known.contains(pick.key))
+                    items.append(entry(known.value(pick.key), pick.line));
+            }
             // Fewer than three left is not a collection any more.
-            if (made.value(QStringLiteral("count")).toInt() < 3)
-                continue;
-            collections.entries.append(made);
+            if (items.size() >= 3)
+                collections.entries.append(QVariantMap{ { "id", one.id }, { "title", one.title }, { "text", one.text }, { "by", one.by }, { "cover", one.cover }, { "type", type }, { "count", items.size() }, { "items", items } });
         }
         for (const QString& key : picks.makerKeys) {
             if (known.contains(key))
@@ -1235,59 +1168,39 @@ void StorefrontBackend::finish(const RunPtr& run)
 // The full-size picture for what is shown large. A search only gives a small one.
 void StorefrontBackend::finishPictures(const RunPtr& run, Page page, QVariantList wanted)
 {
-    QStringList keys;
     for (const QVariant& value : std::as_const(page.sections)) {
         const QVariantMap section = value.toMap();
-        const QString form = section.value(QStringLiteral("form")).toString();
-        const QVariantList items = section.value(QStringLiteral("items")).toList();
-        if (form == QLatin1String("tiles"))
-            wanted.append(items.value(0));
-        else if (form == QLatin1String("collections"))
-            for (const QVariant& one : items)
-                keys.append(standInOf(one.toMap()));
+        if (section.value(QStringLiteral("form")).toString() == QLatin1String("tiles"))
+            wanted.append(section.value(QStringLiteral("items")).toList().value(0));
     }
-    for (const QVariant& one : std::as_const(wanted))
-        keys.append(one.toMap().value(QStringLiteral("hit")).toMap().value(QStringLiteral("id")).toString());
-    askPictures(keys, [this, run, page](QHash<QString, QString> pictures, bool missed) mutable {
-        if (missed) {
-            run->missed.insert(QStringLiteral("pictures"));
-            // The ones that were large yesterday can still be.
-            const Page before = m_next.contains(run->type) ? m_next.value(run->type) : m_pages.value(run->type);
-            std::function<void(const QVariantList&)> keep;
-            keep = [&pictures, &keep](const QVariantList& items) {
-                for (const QVariant& item : items) {
-                    const QVariantMap map = item.toMap(), hit = map.value(QStringLiteral("hit")).toMap();
-                    keep(map.value(QStringLiteral("items")).toList());
-                    if (const QString picture = hit.value(QStringLiteral("picture")).toString(); !picture.isEmpty())
-                        pictures.insert(hit.value(QStringLiteral("id")).toString(), picture);
-                }
-            };
-            for (const QVariant& section : before.sections)
-                keep(section.toMap().value(QStringLiteral("items")).toList());
-        }
-        for (QVariant& value : page.sections) {
-            QVariantMap section = value.toMap();
-            QVariantList items = section.value(QStringLiteral("items")).toList();
-            putPictures(&items, pictures);
-            section.insert(QStringLiteral("items"), items);
-            value = section;
-        }
+    QStringList keys;
+    for (const QVariant& one : std::as_const(wanted)) {
+        const QString key = one.toMap().value(QStringLiteral("hit")).toMap().value(QStringLiteral("id")).toString();
+        if (!key.isEmpty() && Discovery::sourceOfKey(key) == QLatin1String("modrinth"))
+            keys.append(key);
+    }
+    if (keys.isEmpty()) {
         firstInFrame(run, page);
-    });
-}
-
-void StorefrontBackend::askPictures(QStringList keys, const std::function<void(const QHash<QString, QString>&, bool)>& done)
-{
-    keys.removeDuplicates();
-    keys.removeIf([](const QString& key) { return key.isEmpty() || Discovery::sourceOfKey(key) != QLatin1String("modrinth"); });
-    if (keys.isEmpty())
-        return done({}, false);
+        return;
+    }
     QUrl url(Discovery::modrinthBase() + QStringLiteral("/projects"));
     QUrlQuery query;
     query.addQueryItem(QStringLiteral("ids"), QString::fromLatin1(QUrl::toPercentEncoding(QString::fromUtf8(QJsonDocument(QJsonArray::fromStringList(keys)).toJson(QJsonDocument::Compact)))));
     url.setQuery(query);
-    Discovery::fetch(this, url, [done](const Discovery::Reply& reply) {
+    Discovery::fetch(this, url, [this, run, page](const Discovery::Reply& reply) mutable {
         QHash<QString, QString> pictures;
+        if (passing(reply)) {
+            run->missed.insert(QStringLiteral("pictures"));
+            // The ones that were large yesterday can still be.
+            const Page before = m_next.contains(run->type) ? m_next.value(run->type) : m_pages.value(run->type);
+            for (const QVariant& section : before.sections) {
+                for (const QVariant& item : section.toMap().value(QStringLiteral("items")).toList()) {
+                    const QVariantMap hit = item.toMap().value(QStringLiteral("hit")).toMap();
+                    if (const QString picture = hit.value(QStringLiteral("picture")).toString(); !picture.isEmpty())
+                        pictures.insert(hit.value(QStringLiteral("id")).toString(), picture);
+                }
+            }
+        }
         for (const QJsonValue& value : reply.ok ? QJsonDocument::fromJson(reply.body).array() : QJsonArray()) {
             const QJsonObject project = value.toObject();
             // The one the maker put forward, else the first that is of the game and not of its menus.
@@ -1303,7 +1216,23 @@ void StorefrontBackend::askPictures(QStringList keys, const std::function<void(c
             if (!raw.isEmpty())
                 pictures.insert(project.value(QStringLiteral("id")).toString(), Discovery::imageUrl(raw));
         }
-        done(pictures, passing(reply));
+        for (QVariant& value : page.sections) {
+            QVariantMap section = value.toMap();
+            QVariantList items = section.value(QStringLiteral("items")).toList();
+            for (QVariant& item : items) {
+                QVariantMap map = item.toMap();
+                QVariantMap hit = map.value(QStringLiteral("hit")).toMap();
+                const QString picture = pictures.value(hit.value(QStringLiteral("id")).toString());
+                if (picture.isEmpty())
+                    continue;
+                hit.insert(QStringLiteral("picture"), picture);
+                map.insert(QStringLiteral("hit"), hit);
+                item = map;
+            }
+            section.insert(QStringLiteral("items"), items);
+            value = section;
+        }
+        firstInFrame(run, page);
     });
 }
 
@@ -1374,160 +1303,6 @@ void StorefrontBackend::publish(const RunPtr& run, const Page& settled)
     }
     m_revision++;
     emit changed();
-}
-
-void StorefrontBackend::resolve(QObject* context, const QHash<QString, QStringList>& keys, const std::function<void(const QHash<QString, QVariantMap>&)>& done, const std::shared_ptr<bool>& missed)
-{
-    auto found = std::make_shared<QHash<QString, QVariantMap>>();
-    auto left = std::make_shared<qsizetype>(keys.size());
-    if (keys.isEmpty())
-        return done(*found);
-    for (auto it = keys.cbegin(); it != keys.cend(); ++it) {
-        resolve(context, it.value(), it.key(), [found, left, done](const QHash<QString, QVariantMap>& some) {
-            found->insert(some);
-            if (--(*left) == 0)
-                done(*found);
-        }, missed);
-    }
-}
-
-QVariantMap StorefrontBackend::collectionsOf(const QString& person, const QString& name)
-{
-    if (person.isEmpty() || m_hidden.contains(person))
-        return { { QStringLiteral("state"), QStringLiteral("ready") }, { QStringLiteral("items"), QVariantList() } };
-    askCollections(&StorefrontBackend::m_madeBy, person, QStringLiteral("/people/%1/collections").arg(QString::fromLatin1(QUrl::toPercentEncoding(person))), { { "id", person }, { "name", name } });
-    const Asked asked = m_madeBy.value(person);
-    return { { QStringLiteral("state"), asked.state }, { QStringLiteral("items"), asked.items }, { QStringLiteral("curator"), asked.curator } };
-}
-
-QVariantMap StorefrontBackend::earlierCollections(const QString& type)
-{
-    askCollections(&StorefrontBackend::m_earlier, type, QStringLiteral("/collections/earlier/%1").arg(type), {});
-    const Asked asked = m_earlier.value(type);
-    QVariantList items;
-    for (const QVariant& one : asked.items) {
-        if (!m_hidden.contains(one.toMap().value(QStringLiteral("byId")).toString()))
-            items.append(one);
-    }
-    return { { QStringLiteral("state"), asked.state }, { QStringLiteral("items"), items } };
-}
-
-QVariantMap StorefrontBackend::collection(const QString& id)
-{
-    if (id.isEmpty())
-        return { { QStringLiteral("state"), QStringLiteral("gone") }, { QStringLiteral("items"), QVariantList() } };
-    askCollections(&StorefrontBackend::m_opened, id, QStringLiteral("/collections/%1").arg(QString::fromLatin1(QUrl::toPercentEncoding(id))), {});
-    const Asked asked = m_opened.value(id);
-    if (m_hidden.contains(asked.items.value(0).toMap().value(QStringLiteral("byId")).toString()))
-        return { { QStringLiteral("state"), QStringLiteral("gone") }, { QStringLiteral("items"), QVariantList() } };
-    return { { QStringLiteral("state"), asked.state }, { QStringLiteral("items"), asked.items } };
-}
-
-void StorefrontBackend::retryCollection(const QString& id)
-{
-    if (m_opened.remove(id)) {
-        m_collected++;
-        emit collectedChanged();
-    }
-}
-
-void StorefrontBackend::retryEarlier(const QString& type)
-{
-    if (m_earlier.remove(type)) {
-        m_collected++;
-        emit collectedChanged();
-    }
-}
-
-// Read from a binding, so nothing is said before the answer is here.
-void StorefrontBackend::askCollections(QHash<QString, Asked> StorefrontBackend::*where, const QString& key, const QString& path, const QJsonObject& by)
-{
-    constexpr qint64 fresh = 10 * 60 * 1000;
-    const qint64 now = QDateTime::currentMSecsSinceEpoch();
-    if ((this->*where).contains(key) && now - (this->*where).value(key).at < fresh)
-        return;
-    (this->*where)[key].at = now;
-    const auto settle = [this, where, key](const QString& state, const QVariantList& items) {
-        Asked& asked = (this->*where)[key];
-        asked.state = state;
-        asked.items = items;
-        m_collected++;
-        emit collectedChanged();
-    };
-    PortalAccount::Service::get()->call(this, "GET", path, {}, [this, where, key, by, settle](const PortalAccount::Reply& reply) {
-        if (!reply.ok) {
-            Asked& asked = (this->*where)[key];
-            // Taken back by its maker is as good as gone.
-            const bool gone = reply.status == 404 || reply.status == 403;
-            // Tried again soon. What was here is still worth reading.
-            if (!gone)
-                asked.at -= fresh - 30 * 1000;
-            if (gone || asked.items.isEmpty())
-                settle(gone ? QStringLiteral("gone") : reply.status == 0 ? QStringLiteral("offline") : QStringLiteral("failed"), {});
-            return;
-        }
-        (this->*where)[key].curator = reply.body.value(QStringLiteral("curator")).toBool();
-        QList<Discovery::Front::Collection> found;
-        QHash<QString, int> counts;
-        QSet<QString> mixed;
-        QHash<QString, QStringList> rest;
-        QHash<QString, QStringList> keys;
-        const QJsonArray all = reply.body.contains(QStringLiteral("collection")) ? QJsonArray{ reply.body.value(QStringLiteral("collection")) } : reply.body.value(QStringLiteral("collections")).toArray();
-        for (const QJsonValue& value : all) {
-            QJsonObject object = value.toObject();
-            if (!by.isEmpty())
-                object.insert(QStringLiteral("by"), by);
-            // A list has only the first of what is in each.
-            if (object.contains(QStringLiteral("first")))
-                object.insert(QStringLiteral("items"), object.value(QStringLiteral("first")));
-            const Discovery::Front::Collection one = Discovery::Front::collectionFrom(object, PortalAccount::Service::address());
-            if (one.id.isEmpty() || one.title.isEmpty())
-                continue;
-            if (object.contains(QStringLiteral("count")))
-                counts.insert(one.id, object.value(QStringLiteral("count")).toInt());
-            if (object.value(QStringLiteral("mixed")).toBool())
-                mixed.insert(one.id);
-            // The others by key alone: enough to say how many of them are in an instance.
-            QJsonObject others = object;
-            others.insert(QStringLiteral("items"), object.value(QStringLiteral("rest")));
-            for (const Discovery::Front::Pick& pick : Discovery::Front::collectionFrom(others, {}).items)
-                rest[one.id].append(pick.key);
-            for (const Discovery::Front::Pick& pick : one.items)
-                keys[pick.kind.isEmpty() ? one.kind : pick.kind].append(pick.key);
-            found.append(one);
-        }
-        for (QStringList& some : keys)
-            some.removeDuplicates();
-        const auto missed = std::make_shared<bool>(false);
-        resolve(this, keys, [this, found, counts, mixed, rest, missed, settle](const QHash<QString, QVariantMap>& known) {
-            QVariantList items;
-            QStringList standIns;
-            for (const Discovery::Front::Collection& one : found) {
-                QVariantMap made = collectionEntry(one, known);
-                if (made.value(QStringLiteral("items")).toList().isEmpty())
-                    continue;
-                made.insert(QStringLiteral("count"), counts.value(one.id, made.value(QStringLiteral("count")).toInt()));
-                // Said by the service: of these only the first are known here.
-                made.insert(QStringLiteral("mixed"), mixed.contains(one.id));
-                made.insert(QStringLiteral("rest"), rest.value(one.id));
-                standIns.append(standInOf(made));
-                items.append(made);
-            }
-            for (const QVariantMap& hit : known)
-                m_discover->know(hit);
-            askPictures(standIns, [items, found, missed, settle](const QHash<QString, QString>& pictures, bool) mutable {
-                putPictures(&items, pictures);
-                settle(items.isEmpty() && !found.isEmpty() ? (*missed ? QStringLiteral("offline") : QStringLiteral("gone")) : QStringLiteral("ready"), items);
-            });
-        }, missed);
-    });
-}
-
-void StorefrontBackend::reportCollection(const QString& id, const QString& why)
-{
-    PortalAccount::Service::get()->call(this, "POST", QStringLiteral("/collections/%1/report").arg(QString::fromLatin1(QUrl::toPercentEncoding(id))), { { "why", why } }, [this](const PortalAccount::Reply& reply) {
-        emit collectionReported(reply.ok ? QString() : reply.message.isEmpty() ? tr("Try again in a while.") : reply.message);
-    });
 }
 
 void StorefrontBackend::resolve(QObject* context, const QStringList& keys, const QString& type, const std::function<void(const QHash<QString, QVariantMap>&)>& done, const std::shared_ptr<bool>& missed)

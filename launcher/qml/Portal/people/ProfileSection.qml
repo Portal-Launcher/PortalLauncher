@@ -7,8 +7,6 @@ Column {
 
     property string title
     property string note: ""
-    // The badge this part is about, beside its name.
-    property string badge: ""
     // The way to all of it, at the right of the name.
     property string action: ""
     signal acted()
@@ -33,17 +31,8 @@ Column {
             font.pixelSize: 21
             Accessible.role: Accessible.Heading
         }
-        BadgeMark {
-            id: sign
-            visible: section.badge !== ""
-            badge: section.badge
-            size: 20
-            anchors.left: heading.right
-            anchors.leftMargin: 9
-            anchors.verticalCenter: heading.verticalCenter
-        }
         Label {
-            anchors.left: sign.visible ? sign.right : heading.right
+            anchors.left: heading.right
             anchors.leftMargin: 12
             anchors.right: way.visible ? way.left : parent.right
             anchors.baseline: heading.baseline

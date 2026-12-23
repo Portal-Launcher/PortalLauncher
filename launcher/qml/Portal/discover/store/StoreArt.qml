@@ -21,8 +21,6 @@ Item {
     // How far across the words go, 0 to 1: many of these pictures carry a title of their own, and the shade holds
     // for as long as there is something to read on it.
     property real wordsTo: 0.5
-    // Kept free below a picture shown whole, for buttons that stand there.
-    property real footRoom: 0
     property size decodeSize: Qt.size(640, 360)
 
     // Chosen by hand to stand here: it fills the frame, and what sticks out is cut.
@@ -101,12 +99,12 @@ Item {
     Loader {
         active: art.framed
         readonly property real room: art.sideScrim ? art.width * 0.44 : art.width - 32
-        readonly property real most: art.wordsBelow ? art.height * 0.52 : art.height - art.footRoom - (art.sideScrim ? 56 : 24)
+        readonly property real most: art.wordsBelow ? art.height * 0.52 : art.height - (art.sideScrim ? 56 : 24)
         readonly property real fit: art.fact.w > 0 ? Math.min(1, room / art.fact.w, most / art.fact.h) : 0
         width: Math.round(art.fact.w * fit)
         height: Math.round(art.fact.h * fit)
-        x: Math.round(art.sideScrim ? art.width - width - 32 : (art.width - width) / 2)
-        y: Math.round(art.wordsBelow ? 18 : (art.height - art.footRoom - height) / 2)
+        x: Math.round(art.sideScrim ? art.width - width - 40 : (art.width - width) / 2)
+        y: Math.round(art.wordsBelow ? 18 : (art.height - height) / 2)
         sourceComponent: Cover {
             source: art.source
             radius: Theme.radius

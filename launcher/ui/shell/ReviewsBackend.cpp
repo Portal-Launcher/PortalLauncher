@@ -59,14 +59,6 @@ QString project(const QVariantMap& review)
     return str(review, "project");
 }
 
-QSet<QString> blockedNow()
-{
-    QSet<QString> out;
-    for (const PortalAccount::Request& one : service()->people().blocked())
-        out.insert(one.id);
-    return out;
-}
-
 // Friends and blocked people, in an order that only changes when they do.
 QStringList circleNow()
 {
@@ -93,9 +85,6 @@ ReviewsBackend::ReviewsBackend(Library* library, Discover* discover, StorefrontB
     m_friendlySoon.setSingleShot(true);
     m_friendlySoon.setInterval(60);
     connect(&m_friendlySoon, &QTimer::timeout, this, &ReviewsBackend::askFriends);
-    m_seenSoon.setSingleShot(true);
-    m_seenSoon.setInterval(15000);
-    connect(&m_seenSoon, &QTimer::timeout, this, &ReviewsBackend::sendSeen);
     startOver();
     connect(service(), &PortalAccount::Service::socialChanged, this, [this] {
         emit accountChanged();
@@ -120,7 +109,10 @@ ReviewsBackend::ReviewsBackend(Library* library, Discover* discover, StorefrontB
         if (circle == m_circle)
             return;
         m_circle = std::move(circle);
-        m_store->hide(blockedNow());
+        QSet<QString> blocked;
+        for (const PortalAccount::Request& one : service()->people().blocked())
+            blocked.insert(one.id);
+        m_store->hide(blocked);
         othersMoved();
     });
     if (PeopleBackend* people = PeopleBackend::of(qobject_cast<Window*>(parent)))
@@ -233,9 +225,6 @@ void ReviewsBackend::startOver()
     m_loved.clear();
     m_circleAt.clear();
     m_circle = circleNow();
-    m_seenToday.clear();
-    m_seenToTell.clear();
-    m_store->hide(blockedNow());
     m_store->liveChanged();
     emit accountChanged();
     bump();
@@ -754,57 +743,23 @@ void ReviewsBackend::remove(const QVariantMap& review)
     });
 }
 
-void ReviewsBackend::vote(const QVariantMap& review, int way)
+void ReviewsBackend::helpful(const QVariantMap& review, bool on)
 {
-    const int was = review.value(QStringLiteral("marked")).toBool() ? 1 : review.value(QStringLiteral("disliked")).toBool() ? -1 : 0;
-    if (way == was)
-        return;
-    const auto count = [&review](const char* key, int more) { return std::max(0, review.value(QLatin1String(key)).toInt() + more); };
     // Shown at once, and put back when the service says no.
-    QVariantMap voted = review;
-    voted.insert(QStringLiteral("marked"), way > 0);
-    voted.insert(QStringLiteral("disliked"), way < 0);
-    voted.insert(QStringLiteral("helpful"), count("helpful", (way > 0) - (was > 0)));
-    voted.insert(QStringLiteral("nays"), count("nays", (way < 0) - (was < 0)));
-    putInPage(voted);
-    const QString path = QStringLiteral("/reviews/%1/%2").arg(review.value(QStringLiteral("id")).toInt()).arg(way < 0 || (way == 0 && was < 0) ? QStringLiteral("disliked") : QStringLiteral("helpful"));
-    service()->call(this, way == 0 ? "DELETE" : "PUT", path, {}, [this, review, voted](const PortalAccount::Reply& reply) {
+    QVariantMap marked = review;
+    marked.insert(QStringLiteral("marked"), on);
+    marked.insert(QStringLiteral("helpful"), std::max(0, review.value(QStringLiteral("helpful")).toInt() + (on ? 1 : -1)));
+    putInPage(marked);
+    service()->call(this, on ? "PUT" : "DELETE", QStringLiteral("/reviews/%1/helpful").arg(review.value(QStringLiteral("id")).toInt()), {}, [this, review, marked](const PortalAccount::Reply& reply) {
         if (!reply.ok) {
             putInPage(review);
             refuse(reply);
             return;
         }
-        QVariantMap said = voted;
+        QVariantMap said = marked;
         said.insert(QStringLiteral("helpful"), reply.body.value(QStringLiteral("helpful")).toInt());
-        said.insert(QStringLiteral("nays"), reply.body.value(QStringLiteral("nays")).toInt());
         putInPage(said);
     });
-}
-
-void ReviewsBackend::saw(const QVariantMap& review)
-{
-    const int id = review.value(QStringLiteral("id")).toInt();
-    if (id <= 0 || !available() || m_seenToday.contains(id))
-        return;
-    m_seenToday.insert(id);
-    m_seenToTell.insert(id);
-    if (!m_seenSoon.isActive())
-        m_seenSoon.start();
-}
-
-void ReviewsBackend::sendSeen()
-{
-    // As many as the service takes at once.
-    constexpr int kAtOnce = 50;
-    if (m_seenToTell.isEmpty() || !available())
-        return;
-    QJsonArray ids;
-    for (auto it = m_seenToTell.begin(); it != m_seenToTell.end() && ids.size() < kAtOnce; it = m_seenToTell.erase(it))
-        ids.append(*it);
-    // One that does not arrive is a number too few and nothing else.
-    service()->call(this, "POST", QStringLiteral("/reviews/seen"), { { "ids", ids } }, [](const PortalAccount::Reply&) {});
-    if (!m_seenToTell.isEmpty())
-        m_seenSoon.start();
 }
 
 void ReviewsBackend::report(const QVariantMap& review, const QString& why, const QString& what)
