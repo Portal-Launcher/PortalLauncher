@@ -76,7 +76,7 @@ struct Outcome {
 Outcome readOutcome(const QString& game, double since, bool flagged)
 {
     Outcome out;
-    const QString log = tailOf(QDir(game).filePath(QStringLiteral("logs/latest.log")), 1536 * 1024);
+    const QString log = RunStage::logSince(QDir(game).filePath(QStringLiteral("logs/latest.log")), since, 1536 * 1024);
     out.stage = RunStage::reached(log);
     QString report;
     const QFileInfoList reports = QDir(QDir(game).filePath(QStringLiteral("crash-reports"))).entryInfoList({ QStringLiteral("crash-*.txt") }, QDir::Files, QDir::Time);
@@ -545,8 +545,8 @@ void InstanceHunt::peek()
     const QString log = QDir(m_item->instance()->gameRoot()).filePath(QStringLiteral("logs/latest.log"));
     const int run = ++m_peekRun;
     QPointer<InstanceHunt> self(this);
-    (void)QtConcurrent::run([self, log, run] {
-        const int stage = RunStage::reached(tailOf(log, 1536 * 1024));
+    (void)QtConcurrent::run([self, log, run, since = m_testStarted] {
+        const int stage = RunStage::reached(RunStage::logSince(log, since, 1536 * 1024));
         QMetaObject::invokeMethod(
             qApp,
             [self, stage, run] {

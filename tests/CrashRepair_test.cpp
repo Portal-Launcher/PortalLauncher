@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include <QDir>
+#include <QDateTime>
 #include <QFile>
+#include <QFileInfo>
 #include <QJsonDocument>
 #include <QRandomGenerator>
 #include <QSet>
@@ -417,6 +419,22 @@ class CrashRepairTest : public QObject {
         QVERIFY(!RunStage::past(RunStage::Started, RunStage::Window));
         QVERIFY(!RunStage::past(RunStage::World, RunStage::World));
         QVERIFY(RunStage::past(RunStage::Title, RunStage::World));
+    }
+
+    void theLogOfTheRunBeforeSaysNothingOfThisOne()
+    {
+        QTemporaryDir game;
+        const QString path = game.filePath(QStringLiteral("latest.log"));
+        QFile file(path);
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        file.write("[Render thread/INFO]: Sound engine started\n");
+        file.close();
+        const double written = static_cast<double>(QFileInfo(path).lastModified().toMSecsSinceEpoch());
+        QCOMPARE(RunStage::reached(RunStage::logSince(path, written - 1000, 4096)), int(RunStage::Frame));
+        // A test that began after it: the game has not opened its own log yet.
+        QVERIFY(RunStage::logSince(path, written + 1000, 4096).isEmpty());
+        QCOMPARE(RunStage::logSince(path, written, 8), QStringLiteral("started\n"));
+        QVERIFY(RunStage::logSince(game.filePath(QStringLiteral("none.log")), 1, 4096).isEmpty());
     }
 
     // ---- What leaves the PC -------------------------------------------------
