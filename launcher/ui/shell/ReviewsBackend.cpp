@@ -198,8 +198,9 @@ void ReviewsBackend::startFor(Window* window)
 void ReviewsBackend::startOver()
 {
     m_signedIn = service()->signedIn();
-    // What it works out each night comes from the same service as the reviews: one that has the first has them too.
-    m_offered = !m_store->document().isEmpty();
+    // Whoever is signed in has them at once: a profile, or a pack's list of mods, may be the first page they open.
+    // Without an account, what the service works out each night says that it is there.
+    m_offered = m_signedIn || !m_store->document().isEmpty();
     m_account = service()->id();
     m_round++;
     m_sending = false;

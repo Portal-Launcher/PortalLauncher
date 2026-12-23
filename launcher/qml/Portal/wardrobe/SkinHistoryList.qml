@@ -171,7 +171,7 @@ Item {
             Label {
                 x: 8
                 width: parent.width - 16
-                text: qsTr("Kept on this PC only. Portal adds a skin each time it sees %1 wearing one, and nothing is sent anywhere to build this.").arg(panel.who)
+                text: qsTr("This list stays on this PC. Portal adds a skin each time it sees %1 wearing one. The skins on your profile are a list of their own.").arg(panel.who)
                 role: "small"
                 color: Theme.textDim
                 wrapMode: Text.WordWrap
@@ -477,7 +477,7 @@ Item {
                : qsTr("Sign in to keep a history of your skins")
         detail: panel.phase === "offline" ? qsTr("An offline account has no skin on Minecraft's servers, so there is nothing to keep. Switch to a Microsoft account to see the skins it wore.")
                 : panel.phase === "ready" ? qsTr("From now on Portal adds a skin here each time it sees %1 wearing one. Skins from before can come from this PC: Portal's skins folder and other launchers may have some.").arg(panel.who)
-                : qsTr("Portal keeps the skins your Microsoft account wears, on this PC only.")
+                : qsTr("Portal keeps the skins your Microsoft account wears, in a list that stays on this PC.")
 
         Button {
             objectName: "historyEmptyAction"

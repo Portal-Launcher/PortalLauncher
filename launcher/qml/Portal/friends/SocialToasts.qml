@@ -14,6 +14,7 @@ Item {
     property bool quiet: false
 
     signal openRequested(string instanceId)
+    signal friendsRequested()
 
     width: 372
     height: stack.height
@@ -61,6 +62,11 @@ Item {
         function onInviteReceived(invite) {
             host.push("invite", "", invite.inviteId)
         }
+        // Somebody said "I'm in". On the Friends page the card says it already.
+        function onWantsIn(userId, name) {
+            host.drop(userId, "")
+            host.push("in", userId, "")
+        }
     }
 
     Column {
@@ -97,7 +103,7 @@ Item {
                 // Stays up while something it started is still going.
                 readonly property bool holding: installing || (instance !== null && instance.launching) || (friendInvite !== null && friendInvite.state === "installing")
                 // A world that closed before anybody looked is no news any more.
-                readonly property bool gone: kind === "invite" ? invite === null : friend === null || friend.presence !== "playing" || (kind === "world" && friend.world.length === 0)
+                readonly property bool gone: kind === "in" ? friend === null : kind === "invite" ? invite === null : friend === null || friend.presence !== "playing" || (kind === "world" && friend.world.length === 0)
 
                 width: stack.width
                 height: body.height + 28
@@ -173,7 +179,7 @@ Item {
                     size: 36
                     name: card.kind !== "invite" ? (card.friend ? card.friend.name : "") : (card.invite ? card.invite.from : "")
                     image: card.kind !== "invite" ? (card.friend ? String(card.friend.avatar) : "") : (card.invite ? String(card.invite.fromAvatar) : "")
-                    presence: card.kind !== "invite" ? "playing" : ""
+                    presence: card.kind !== "invite" ? "online" : ""
                     minecraftUuid: card.kind !== "invite" && card.friend ? (card.friend.minecraftUuid || "") : ""
                     bust: true
                 }
@@ -188,7 +194,7 @@ Item {
                     Label {
                         id: titleLabel
                         width: parent.width
-                        text: card.kind === "world" ? (!card.friend ? "" : card.friend.world === "ask" ? qsTr("You can ask to join %1").arg(card.called) : qsTr("%1's world is open to you").arg(card.called))
+                        text: card.kind === "in" ? qsTr("%1 is in").arg(card.called) : card.kind === "world" ? (!card.friend ? "" : card.friend.world === "ask" ? qsTr("You can ask to join %1").arg(card.called) : qsTr("%1's world is open to you").arg(card.called))
                             : card.kind === "playing" ? (card.friend ? qsTr("%1 started playing").arg(card.called) : "")
                             : !card.invite ? "" : card.installed ? qsTr("%1 is installed").arg(card.invite.pack) : card.invite.from.length > 0 ? qsTr("%1 invited you to a pack").arg(card.invite.from) : qsTr("You are invited to a pack")
                         role: "strong"
@@ -198,7 +204,8 @@ Item {
                     Label {
                         id: detailLabel
                         width: parent.width
-                        text: card.kind !== "invite" ? (card.friend ? card.friend.playing + (card.friend.server.length > 0 ? qsTr(", on %1").arg(card.friend.server) : "") : "")
+                        text: card.kind === "in" ? (Together.hosting ? qsTr("Your world is open to them.") : qsTr("They are invited as soon as you open your world to friends."))
+                            : card.kind !== "invite" ? (card.friend ? card.friend.playing + (card.friend.server.length > 0 ? qsTr(", on %1").arg(card.friend.server) : "") : "")
                             : card.invite ? (card.installing ? card.invite.stage : card.installed ? (card.invite.from.length > 0 ? qsTr("From %1. It is in your library.").arg(card.invite.from) : qsTr("It is in your library."))
                                 : card.invite.pack) : ""
                         role: "small"
@@ -218,7 +225,7 @@ Item {
                         spacing: 6
 
                         Loader {
-                            active: card.kind !== "invite" && card.friend !== null
+                            active: card.kind !== "invite" && card.kind !== "in" && card.friend !== null
                             visible: active
                             sourceComponent: JoinButton {
                                 objectName: "toastJoin"
@@ -264,10 +271,21 @@ Item {
                             }
                         }
                         Button {
+                            objectName: "toastPack"
+                            visible: card.kind === "in"
+                            size: "sm"
+                            iconName: "users"
+                            text: qsTr("See who is in")
+                            onClicked: {
+                                host.friendsRequested()
+                                host.drop(card.userId, card.inviteId)
+                            }
+                        }
+                        Button {
                             visible: !card.installed
                             size: "sm"
                             variant: "ghost"
-                            text: qsTr("Not now")
+                            text: card.kind === "in" ? qsTr("Close") : qsTr("Not now")
                             onClicked: host.drop(card.userId, card.inviteId)
                         }
                     }
