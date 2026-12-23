@@ -667,12 +667,18 @@ void ReviewsBackend::sayAnswers()
     }
     if (newest <= told)
         return;
-    service()->box().setNote(m_account, kTold, newest);
+    // Written down as told only once every look-up has answered: with a site out of reach the next look says it
+    // again, and one the notices have already is not said twice.
+    const auto missed = std::make_shared<bool>(false);
+    const auto left = std::make_shared<int>(static_cast<int>(fresh.size()));
+    const QString account = m_account;
     for (auto it = fresh.constBegin(); it != fresh.constEnd(); ++it) {
         QStringList keys;
         for (const QVariantMap& review : it.value())
             keys.append(Discovery::keyFromReview(project(review)));
-        m_store->resolve(this, keys, it.key(), [this, reviews = it.value()](const QHash<QString, QVariantMap>& hits) {
+        const auto tell = [this, reviews = it.value(), account, newest, missed, left](const QHash<QString, QVariantMap>& hits) {
+            if (account != m_account)
+                return;
             for (const QVariantMap& review : reviews) {
                 const QString key = Discovery::keyFromReview(project(review));
                 const QVariantMap reply = review.value(QStringLiteral("reply")).toMap();
@@ -695,7 +701,10 @@ void ReviewsBackend::sayAnswers()
                 n.until = n.at + 30 * kDay;
                 NoticeCentre::tell(n);
             }
-        });
+            if (--*left == 0 && !*missed)
+                service()->box().setNote(account, kTold, newest);
+        };
+        m_store->resolve(this, keys, it.key(), tell, missed);
     }
 }
 
