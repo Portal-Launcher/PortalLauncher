@@ -78,7 +78,6 @@ Item {
     function friendOf(player) {
         return friendByPlayer[String(player.uuid || "").replace(/-/g, "").toLowerCase()] || null
     }
-    readonly property bool yourYear: Together.available && Together.signedIn && Together.prefs.stats !== false
 
     // For scripted runs: from the page being made to every instance having been read.
     property real madeAt: 0
@@ -732,31 +731,6 @@ Item {
                                 elide: Text.ElideRight
                             }
                         }
-                    }
-                }
-            }
-
-            // The year on the website, for an account that keeps statistics.
-            SectionHeading {
-                visible: page.yourYear && page.played
-                objectName: "statsYourYear"
-                width: parent.width
-                title: qsTr("Your year in Minecraft")
-                // The website needs the connection; everything above is on this PC.
-                reason: Together.online ? qsTr("Your Portal account puts the whole year together on the website.")
-                                        : qsTr("On the website once you are back online. Everything above is on this PC.")
-
-                Button {
-                    text: qsTr("See my year")
-                    trailingIconName: "arrow-up-right"
-                    // Kept as a stop while offline, so it can be heard why it waits.
-                    opacity: Together.online ? 1 : 0.5
-                    Accessible.description: Together.online ? "" : qsTr("Needs a connection")
-                    onClicked: {
-                        if (Together.online)
-                            Together.openWebsite()
-                        else
-                            Accessible.announce(qsTr("Needs a connection. Everything above is on this PC."))
                     }
                 }
             }

@@ -38303,10 +38303,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>显示你的 @名称</translation>
     </message>
     <message>
-        <source>Sign in to YouTube, and your profile shows your @name with a check mark. Others can use the same title.</source>
-        <translation>登录 YouTube 后，你的个人资料会显示你的 @名称和对勾。别人也可以使用相同的标题。</translation>
-    </message>
-    <message>
         <source>Finds %1, if you connected them on %2.</source>
         <translation>如果你在 %2 上连接过 %1，就能找到。</translation>
     </message>
@@ -38333,6 +38329,10 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>Disconnect</source>
         <translation>断开连接</translation>
+    </message>
+    <message>
+        <source>Sign in to YouTube, and your profile shows your @name. Others can use the same title.</source>
+        <translation>登录 YouTube 后，你的个人资料会显示你的 @名称。别人也可以使用相同的标题。</translation>
     </message>
     <message>
         <source>Also brings %1, if you connected them there.</source>
@@ -38822,8 +38822,8 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>%2 上的 %1</translation>
     </message>
     <message>
-        <source>%1, checked: its owner signed in there.</source>
-        <translation>%1，已验证：主人在那里登录过。</translation>
+        <source>Verified on %1</source>
+        <translation>已在 %1 认证</translation>
     </message>
     <message>
         <source>Copy the name</source>
@@ -48187,6 +48187,18 @@ Are you sure?</source>
         <translation>重新保存“%1”</translation>
     </message>
     <message>
+        <source>Play statistics</source>
+        <translation>游戏统计</translation>
+    </message>
+    <message>
+        <source>track playtime; statistics; how long did i play</source>
+        <translation>记录游戏时长; 统计; 我玩了多久</translation>
+    </message>
+    <message>
+        <source>On for a Portal account until you turn it off. Keeps each session with your account: when and how long, the pack and its mods, how long it took to start, the public servers you joined and the friends you played with, and Minecraft&apos;s own counts such as blocks mined and advancements earned. Never world names, seeds, coordinates or chat. Your profile&apos;s hours and numbers come from it, and Portal&apos;s admin can see it. Turning it off stops the recording, and Remove deletes what was kept.</source>
+        <translation>对 Portal 账户默认开启，直到你将其关闭。它会在你的账户中保存每个游戏时段：时间和时长、整合包及其 Mod、启动用时、你加入的公共服务器和一起玩的好友，以及 Minecraft 自己的计数，例如挖掘的方块和获得的进度。绝不包含世界名称、种子、坐标或聊天内容。你个人资料上的时长和数字就来自这里，Portal 的管理员也能看到。关闭后停止记录，“移除”会删除已保存的内容。</translation>
+    </message>
+    <message>
         <source>Removes your profile, statistics and everything else Portal keeps for you. Friends lose you from their lists. Reports still being looked at stay until they are decided. Your Minecraft account and everything on this PC stay as they are.</source>
         <translation>移除你的个人资料、统计，以及 Portal 为你保存的其他所有内容。你会从好友的列表中消失。仍在处理的举报会保留到有结果为止。你的 Minecraft 账户和这台电脑上的所有内容保持不变。</translation>
     </message>
@@ -48319,20 +48331,8 @@ Are you sure?</source>
         <translation>加入的好友会直接连接到这台电脑，所以你们能看到彼此的 IP 地址。Minecraft 仍会检查他们是否拥有游戏。有好友在的世界，打开菜单时不再暂停。</translation>
     </message>
     <message>
-        <source>Your year in Minecraft</source>
-        <translation>你的 Minecraft 年度回顾</translation>
-    </message>
-    <message>
         <source>Keep my play statistics</source>
         <translation>保留我的游戏统计</translation>
-    </message>
-    <message>
-        <source>wrapped; year in review; track playtime; statistics; how long did i play</source>
-        <translation>年度总结; 年度回顾; 记录游戏时长; 统计; 我玩了多久</translation>
-    </message>
-    <message>
-        <source>On for a Portal account until you turn it off. Keeps each session with your account: when and how long, the pack and its mods, how long it took to start, the public servers you joined and the friends you played with, and Minecraft&apos;s own counts such as blocks mined and advancements earned. Never world names, seeds, coordinates or chat. You can see it on the website, and so can Portal&apos;s admin. Turning it off stops the recording, and Remove deletes what was kept.</source>
-        <translation>对 Portal 账户默认开启，直到你将其关闭。它会在你的账户中保存每个游戏时段：时间和时长、整合包及其 Mod、启动用时、你加入的公共服务器和一起玩的好友，以及 Minecraft 自己的计数，例如挖掘的方块和获得的进度。绝不包含世界名称、种子、坐标或聊天内容。你可以在网站上查看，Portal 的管理员也可以。关闭后停止记录，“移除”会删除已保存的内容。</translation>
     </message>
     <message>
         <source>Deletes every session, every world and server count, and what helping make Portal better sent. The switches decide whether anything new is kept.</source>
@@ -48421,10 +48421,6 @@ Are you sure?</source>
     <message>
         <source>Friends can ask, and you answer in Portal. A yes counts until you leave that world. Until you let someone in, it is not open at all.</source>
         <translation>好友可以请求加入，你在 Portal 中回复。同意后，在你离开那个世界之前一直有效。在你允许别人进入之前，世界完全不会开放。</translation>
-    </message>
-    <message>
-        <source>See my year</source>
-        <translation>查看我的年度回顾</translation>
     </message>
     <message>
         <source>Remove my statistics</source>
@@ -54390,30 +54386,6 @@ Are you sure?</source>
     <message>
         <source>Friend</source>
         <translation>好友</translation>
-    </message>
-    <message>
-        <source>Your year in Minecraft</source>
-        <translation>你的 Minecraft 年度回顾</translation>
-    </message>
-    <message>
-        <source>Your Portal account puts the whole year together on the website.</source>
-        <translation>你的 Portal 账户会在网站上汇总全年数据。</translation>
-    </message>
-    <message>
-        <source>On the website once you are back online. Everything above is on this PC.</source>
-        <translation>重新联网后可在网站上查看。以上内容都在这台电脑上。</translation>
-    </message>
-    <message>
-        <source>See my year</source>
-        <translation>查看我的年度回顾</translation>
-    </message>
-    <message>
-        <source>Needs a connection</source>
-        <translation>需要联网</translation>
-    </message>
-    <message>
-        <source>Needs a connection. Everything above is on this PC.</source>
-        <translation>需要联网。以上内容都在这台电脑上。</translation>
     </message>
     <message>
         <source>Statistics</source>

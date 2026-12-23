@@ -38583,10 +38583,6 @@ Para substituir esse bloqueio e prosseguir com esta atualização de qualquer ma
         <translation>Mostrar seu @nome</translation>
     </message>
     <message>
-        <source>Sign in to YouTube, and your profile shows your @name with a check mark. Others can use the same title.</source>
-        <translation>Entre no YouTube e seu perfil mostrará seu @nome com uma marca de verificação. Outras pessoas podem usar o mesmo título.</translation>
-    </message>
-    <message>
         <source>Finds %1, if you connected them on %2.</source>
         <translation>Encontra %1, se você as conectou no %2.</translation>
     </message>
@@ -38613,6 +38609,10 @@ Para substituir esse bloqueio e prosseguir com esta atualização de qualquer ma
     <message>
         <source>Disconnect</source>
         <translation>Desconectar</translation>
+    </message>
+    <message>
+        <source>Sign in to YouTube, and your profile shows your @name. Others can use the same title.</source>
+        <translation>Entre no YouTube e seu perfil mostrará seu @nome. Outras pessoas podem usar o mesmo título.</translation>
     </message>
     <message>
         <source>Also brings %1, if you connected them there.</source>
@@ -39102,8 +39102,8 @@ Para substituir esse bloqueio e prosseguir com esta atualização de qualquer ma
         <translation>%1 em %2</translation>
     </message>
     <message>
-        <source>%1, checked: its owner signed in there.</source>
-        <translation>%1, verificada: o dono entrou nela.</translation>
+        <source>Verified on %1</source>
+        <translation>Verificado no %1</translation>
     </message>
     <message>
         <source>Copy the name</source>
@@ -48507,6 +48507,18 @@ Tem certeza?</numerusform>
         <translation>Salvar %1 de novo</translation>
     </message>
     <message>
+        <source>Play statistics</source>
+        <translation>Estatísticas de jogo</translation>
+    </message>
+    <message>
+        <source>track playtime; statistics; how long did i play</source>
+        <translation>acompanhar tempo de jogo; estatísticas; quanto tempo joguei</translation>
+    </message>
+    <message>
+        <source>On for a Portal account until you turn it off. Keeps each session with your account: when and how long, the pack and its mods, how long it took to start, the public servers you joined and the friends you played with, and Minecraft&apos;s own counts such as blocks mined and advancements earned. Never world names, seeds, coordinates or chat. Your profile&apos;s hours and numbers come from it, and Portal&apos;s admin can see it. Turning it off stops the recording, and Remove deletes what was kept.</source>
+        <translation>Ligado nas contas do Portal até você desligar. Guarda cada sessão com sua conta: quando foi e quanto durou, o pack e os mods dele, quanto tempo levou para iniciar, os servidores públicos em que você entrou e os amigos com quem jogou, além das contagens do próprio Minecraft, como blocos minerados e progressos obtidos. Nunca nomes de mundos, sementes, coordenadas ou chat. As horas e os números do seu perfil vêm daí, e o administrador do Portal pode ver tudo. Desligar interrompe o registro, e Remover exclui o que foi guardado.</translation>
+    </message>
+    <message>
         <source>Removes your profile, statistics and everything else Portal keeps for you. Friends lose you from their lists. Reports still being looked at stay until they are decided. Your Minecraft account and everything on this PC stay as they are.</source>
         <translation>Remove seu perfil, suas estatísticas e tudo o mais que o Portal guarda de você. Você some da lista dos seus amigos. Denúncias ainda em análise ficam até serem decididas. Sua conta do Minecraft e tudo neste PC continuam como estão.</translation>
     </message>
@@ -48639,20 +48651,8 @@ Tem certeza?</numerusform>
         <translation>Um amigo que entra se conecta direto a este PC, então vocês dois podem ver o endereço de internet um do outro. O Minecraft ainda confere se a pessoa tem o jogo. Um mundo com um amigo dentro não pausa mais quando você abre o menu.</translation>
     </message>
     <message>
-        <source>Your year in Minecraft</source>
-        <translation>Seu ano no Minecraft</translation>
-    </message>
-    <message>
         <source>Keep my play statistics</source>
         <translation>Guardar minhas estatísticas de jogo</translation>
-    </message>
-    <message>
-        <source>wrapped; year in review; track playtime; statistics; how long did i play</source>
-        <translation>retrospectiva; resumo do ano; wrapped; acompanhar tempo de jogo; estatísticas; quanto tempo joguei</translation>
-    </message>
-    <message>
-        <source>On for a Portal account until you turn it off. Keeps each session with your account: when and how long, the pack and its mods, how long it took to start, the public servers you joined and the friends you played with, and Minecraft&apos;s own counts such as blocks mined and advancements earned. Never world names, seeds, coordinates or chat. You can see it on the website, and so can Portal&apos;s admin. Turning it off stops the recording, and Remove deletes what was kept.</source>
-        <translation>Ligado nas contas do Portal até você desligar. Guarda cada sessão com sua conta: quando foi e quanto durou, o pack e os mods dele, quanto tempo levou para iniciar, os servidores públicos em que você entrou e os amigos com quem jogou, além das contagens do próprio Minecraft, como blocos minerados e progressos obtidos. Nunca nomes de mundos, sementes, coordenadas ou chat. Você pode ver tudo no site, e o administrador do Portal também. Desligar interrompe o registro, e Remover exclui o que foi guardado.</translation>
     </message>
     <message>
         <source>Deletes every session, every world and server count, and what helping make Portal better sent. The switches decide whether anything new is kept.</source>
@@ -48741,10 +48741,6 @@ Tem certeza?</numerusform>
     <message>
         <source>Friends can ask, and you answer in Portal. A yes counts until you leave that world. Until you let someone in, it is not open at all.</source>
         <translation>Os amigos podem pedir, e você responde no Portal. Um sim vale até você sair daquele mundo. Enquanto você não deixar ninguém entrar, ele não fica aberto.</translation>
-    </message>
-    <message>
-        <source>See my year</source>
-        <translation>Ver meu ano</translation>
     </message>
     <message>
         <source>Remove my statistics</source>
@@ -54784,30 +54780,6 @@ Tem certeza?</translation>
     <message>
         <source>Friend</source>
         <translation>Amigo</translation>
-    </message>
-    <message>
-        <source>Your year in Minecraft</source>
-        <translation>Seu ano no Minecraft</translation>
-    </message>
-    <message>
-        <source>Your Portal account puts the whole year together on the website.</source>
-        <translation>Sua conta do Portal reúne o ano inteiro no site.</translation>
-    </message>
-    <message>
-        <source>On the website once you are back online. Everything above is on this PC.</source>
-        <translation>No site, quando você voltar a ficar online. Tudo acima está neste PC.</translation>
-    </message>
-    <message>
-        <source>See my year</source>
-        <translation>Ver meu ano</translation>
-    </message>
-    <message>
-        <source>Needs a connection</source>
-        <translation>Precisa de conexão</translation>
-    </message>
-    <message>
-        <source>Needs a connection. Everything above is on this PC.</source>
-        <translation>Precisa de conexão. Tudo acima está neste PC.</translation>
     </message>
     <message>
         <source>Statistics</source>
