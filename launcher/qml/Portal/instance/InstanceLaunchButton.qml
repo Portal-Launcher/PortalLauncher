@@ -81,10 +81,10 @@ Item {
             bottomRightRadius: launcher.idle ? 0 : Theme.radius
             color: {
                 if (launcher.running)
-                    return main.hot ? Theme.danger : launcher.dark
+                    return main.hot ? Theme.dangerButton : launcher.dark
                 if (launcher.launching || (launcher.failed && !main.hot))
                     return launcher.dark
-                return main.down ? Theme.accentPressed : main.hovered ? Theme.accentHover : Theme.accent
+                return main.down ? Theme.buttonPressed : main.hovered ? Theme.buttonHover : Theme.button
             }
 
             Behavior on color {
@@ -126,14 +126,14 @@ Item {
                 Icon {
                     name: launcher.failed ? (main.hot ? "rotate-ccw" : "triangle-alert") : launcher.launch.blocked ? "log-in" : "play"
                     size: launcher.failed ? 16 : 18
-                    color: parent.said ? Theme.danger : Theme.accentInk
+                    color: parent.said ? Theme.danger : Theme.buttonInk
                     anchors.verticalCenter: parent.verticalCenter
                 }
                 Label {
                     id: idleWord
                     text: launcher.failed ? (main.hot ? qsTr("Try again") : qsTr("Didn't start")) : launcher.launch.word
                     role: "title"
-                    color: parent.said ? Theme.onArt : Theme.accentInk
+                    color: parent.said ? Theme.onArt : Theme.buttonInk
                     anchors.verticalCenter: parent.verticalCenter
                 }
             }
@@ -145,7 +145,7 @@ Item {
 
                 Icon {
                     visible: main.hot
-                    name: "square"
+                    name: "stop"
                     size: 14
                     color: Theme.dangerInk
                     anchors.verticalCenter: parent.verticalCenter
@@ -228,7 +228,7 @@ Item {
         background: Rectangle {
             topRightRadius: Theme.radius
             bottomRightRadius: Theme.radius
-            color: caret.down || launchMenu.visible ? Theme.accentPressed : caret.hovered ? Theme.accentHover : Theme.accent
+            color: caret.down || launchMenu.visible ? Theme.buttonPressed : caret.hovered ? Theme.buttonHover : Theme.button
 
             Behavior on color {
                 ColorAnimation { duration: Theme.fast }
@@ -242,7 +242,7 @@ Item {
                 anchors.centerIn: parent
                 name: "chevron-down"
                 size: 16
-                color: Theme.accentInk
+                color: Theme.buttonInk
             }
         }
         Tip {

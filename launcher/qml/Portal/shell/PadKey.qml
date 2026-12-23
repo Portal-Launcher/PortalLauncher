@@ -23,9 +23,9 @@ Rectangle {
     width: board.keySize
     height: board.keySize
     radius: Theme.radius
-    color: current ? (down ? Theme.accentPressed : Theme.accent) : press.pressed ? Theme.pressed : press.containsMouse ? Theme.hover : lit ? Theme.accentWash : Theme.raised
+    color: current ? (down ? Theme.buttonPressed : Theme.button) : press.pressed ? Theme.pressed : press.containsMouse ? Theme.hover : lit ? Theme.accentWash : Theme.raised
     border.width: 1
-    border.color: current ? Theme.accent : lit ? Theme.accentLine : Theme.line
+    border.color: current ? Theme.button : lit ? Theme.accentLine : Theme.line
     scale: down ? Theme.pressScaleSmall : 1
 
     Behavior on scale {
@@ -45,7 +45,7 @@ Rectangle {
             anchors.verticalCenter: parent.verticalCenter
             name: key.iconName
             size: 18
-            color: key.current ? Theme.accentInk : key.lit ? Theme.accentText : Theme.text
+            color: key.current ? Theme.buttonInk : key.lit ? Theme.accentText : Theme.text
         }
         Label {
             visible: key.text.length > 0
@@ -53,7 +53,7 @@ Rectangle {
             text: key.text
             font.pixelSize: key.text.length > 1 ? 14 : 18
             font.weight: Font.Medium
-            color: key.current ? Theme.accentInk : Theme.text
+            color: key.current ? Theme.buttonInk : Theme.text
         }
     }
 

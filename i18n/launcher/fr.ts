@@ -44668,8 +44668,8 @@ Cette opération est irréversible&#xa0;: les serveurs disparaîtront définitiv
         <translation>Six lettres ou chiffres, comme 5ccbf5.</translation>
     </message>
     <message>
-        <source>This is dark for an accent. Text on buttons may be hard to read; a lighter shade works better.</source>
-        <translation>Cette couleur est sombre pour une accentuation. Le texte des boutons risque d’être difficile à lire&#xa0;; une teinte plus claire fonctionne mieux.</translation>
+        <source>This is dark for an accent. A lighter shade is easier to see.</source>
+        <translation>Cette couleur est sombre pour une accentuation. Une teinte plus claire se voit mieux.</translation>
     </message>
     <message>
         <source>Type a hex color. It applies as soon as it is complete.</source>

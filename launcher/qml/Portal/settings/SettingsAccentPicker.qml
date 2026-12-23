@@ -164,7 +164,7 @@ Column {
             anchors.verticalCenter: parent.verticalCenter
             width: picker.width - hexField.width - 20
             text: hexField.invalid ? qsTr("Six letters or digits, like 5ccbf5.")
-                : picker.tooDark ? qsTr("This is dark for an accent. Text on buttons may be hard to read; a lighter shade works better.")
+                : picker.tooDark ? qsTr("This is dark for an accent. A lighter shade is easier to see.")
                 : qsTr("Type a hex color. It applies as soon as it is complete.")
             role: "small"
             color: hexField.invalid ? Theme.danger : picker.tooDark ? Theme.warning : Theme.textDim

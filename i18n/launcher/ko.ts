@@ -44357,8 +44357,8 @@ Are you sure?</source>
         <translation>5ccbf5처럼 영문자나 숫자 여섯 자리예요.</translation>
     </message>
     <message>
-        <source>This is dark for an accent. Text on buttons may be hard to read; a lighter shade works better.</source>
-        <translation>강조 색으로는 어두워요. 버튼 글자가 잘 안 보일 수 있으니 더 밝은 색이 좋아요.</translation>
+        <source>This is dark for an accent. A lighter shade is easier to see.</source>
+        <translation>강조 색으로는 어두워요. 더 밝은 색이 잘 보여요.</translation>
     </message>
     <message>
         <source>Type a hex color. It applies as soon as it is complete.</source>
