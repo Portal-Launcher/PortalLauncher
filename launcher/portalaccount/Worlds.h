@@ -209,6 +209,11 @@ class Worlds : public QObject {
     // Who comes in without a question. Read when it is first asked for, for the account that is signed in then.
     std::optional<WorldDoor> m_door;
     WorldDoor& door();
+    // The people of the shared world that is open here; nothing for any other world. Nobody at all while it isn't known
+    // which world it is.
+    std::optional<QSet<QString>> onlyHere() const;
+    // It turned out which world is open, or who may be in it changed.
+    void keepChanged();
     void keepDoor();
     // What was chosen for the whole PC, before each account chose for itself.
     void settleChoices();

@@ -12,7 +12,7 @@ T.AbstractButton {
     property string detail: ""
 
     implicitWidth: 200
-    implicitHeight: frame.height + 34
+    implicitHeight: frame.height + 32
     hoverEnabled: true
     focusPolicy: Qt.StrongFocus
     scale: down ? Theme.pressScaleLarge : 1
@@ -57,6 +57,7 @@ T.AbstractButton {
                     width: parent.width
                     height: parent.height
                     look: tile.look === "light" ? "light" : "dark"
+                    corner: Theme.radius - 2
                 }
                 // Match system: the right half shows the other look.
                 Item {
@@ -71,6 +72,7 @@ T.AbstractButton {
                         width: picture.width
                         height: picture.height
                         look: "light"
+                        corner: Theme.radius - 2
                     }
                 }
             }
@@ -81,45 +83,26 @@ T.AbstractButton {
             }
         }
 
-        Rectangle {
-            id: dot
-            x: 2
-            y: frame.height + 12
-            width: 16
-            height: 16
-            radius: 8
-            color: tile.selected ? Theme.accent : "transparent"
-            border.width: tile.selected ? 0 : 1
-            border.color: Theme.lineStrong
-
-            Rectangle {
-                visible: tile.selected
-                anchors.centerIn: parent
-                width: 6
-                height: 6
-                radius: 3
-                color: Theme.accentInk
-            }
-        }
         Label {
             id: name
-            anchors.left: dot.right
-            anchors.leftMargin: 8
-            anchors.verticalCenter: dot.verticalCenter
+            x: 2
+            y: frame.height + 11
             text: tile.text
             role: "strong"
             font.weight: tile.selected ? Font.DemiBold : Font.Medium
             color: tile.selected || tile.hovered ? Theme.text : Theme.textMuted
         }
         Label {
-            visible: tile.detail.length > 0
+            // The one in use says so, for those who do not see the colour of its frame.
+            readonly property string said: tile.detail.length > 0 ? tile.detail : tile.selected ? qsTr("In use") : ""
+            visible: said.length > 0
             anchors.left: name.right
             anchors.leftMargin: 8
             anchors.right: parent.right
             anchors.baseline: name.baseline
-            text: tile.detail
+            text: said
             role: "small"
-            color: Theme.textDim
+            color: tile.selected ? Theme.accentText : Theme.textDim
         }
     }
 }

@@ -44,6 +44,7 @@ class PrismExternalUpdater::Private {
     QDir appDir;
     QDir dataDir;
     QTimer updateTimer;
+    bool standingDown = false;
     bool allowBeta{};
     bool autoCheck{};
     double updateInterval{};
@@ -79,7 +80,9 @@ PrismExternalUpdater::PrismExternalUpdater(QWidget* parent, const QString& appDi
         priv->lastCheck = QDateTime::fromString(lastCheck.toString(), Qt::ISODate);
     }
     priv->parent = parent;
-    connectTimer();
+    // Every look sets the time of the next one itself, see resetAutoCheckTimer.
+    priv->updateTimer.setSingleShot(true);
+    connect(&priv->updateTimer, &QTimer::timeout, this, &PrismExternalUpdater::autoCheckTimerFired);
     resetAutoCheckTimer();
     if (priv->updateInterval == 0) {  // "On Launch"
         autoCheckTimerFired();
@@ -88,10 +91,7 @@ PrismExternalUpdater::PrismExternalUpdater(QWidget* parent, const QString& appDi
 
 PrismExternalUpdater::~PrismExternalUpdater()
 {
-    if (priv->updateTimer.isActive()) {
-        priv->updateTimer.stop();
-    }
-    disconnectTimer();
+    priv->updateTimer.stop();
     priv->settings->sync();
     delete priv;
 }
@@ -281,7 +281,7 @@ void PrismExternalUpdater::setBetaAllowed(bool allowed)
 
 void PrismExternalUpdater::resetAutoCheckTimer() const
 {
-    if (priv->autoCheck && priv->updateInterval > 0) {
+    if (!priv->standingDown && priv->autoCheck && priv->updateInterval > 0) {
         auto now = QDateTime::currentDateTime();
 
         qint64 timeoutMs = 0;
@@ -303,14 +303,12 @@ void PrismExternalUpdater::resetAutoCheckTimer() const
     }
 }
 
-void PrismExternalUpdater::connectTimer()
+void PrismExternalUpdater::standDown()
 {
-    connect(&priv->updateTimer, &QTimer::timeout, this, &PrismExternalUpdater::autoCheckTimerFired);
-}
-
-void PrismExternalUpdater::disconnectTimer()
-{
-    disconnect(&priv->updateTimer, &QTimer::timeout, this, &PrismExternalUpdater::autoCheckTimerFired);
+    // Stopped, not only unheard: a look that is due waits 0 ms, and a timer left running at that
+    // keeps a processor core busy for as long as Portal is open.
+    priv->standingDown = true;
+    priv->updateTimer.stop();
 }
 
 void PrismExternalUpdater::autoCheckTimerFired() const

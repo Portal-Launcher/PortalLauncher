@@ -29,6 +29,7 @@
 #include "InstanceItem.h"
 #include "ShellApp.h"
 #include "ShellLibrary.h"
+#include "SharedWorlds.h"
 #include "ShellBin.h"
 #include "ShellNotice.h"
 #include "minecraft/MinecraftInstance.h"
@@ -212,7 +213,7 @@ void WorldEntry::setBackups(const QVariantList& backups)
 
 QString InstanceWorlds::reasonOf(const QString& fileName)
 {
-    for (const QString& reason : { QStringLiteral("manual"), QStringLiteral("deleted"), QStringLiteral("restore") }) {
+    for (const QString& reason : { QStringLiteral("manual"), QStringLiteral("deleted"), QStringLiteral("restore"), QStringLiteral("update") }) {
         if (fileName.endsWith(QLatin1Char('-') + reason + QLatin1String(".zip")))
             return reason;
     }
@@ -482,6 +483,15 @@ void InstanceWorlds::work(WorldEntry* world, const QString& what, const QString&
     });
 }
 
+QString InstanceWorlds::backUpAs(const QString& root, const QString& worldDir, const QString& reason)
+{
+    QString error;
+    // A backup somebody asked for is never one of those that make room for newer ones.
+    if (!WorldBackup::backupOneWorld(root, worldDir, WorldBackup::KeepAll, &error, reason))
+        return error.isEmpty() ? tr("The backup could not be written.") : error;
+    return {};
+}
+
 void InstanceWorlds::backUp(QObject* world)
 {
     WorldEntry* entry = entryFor(world);
@@ -489,23 +499,27 @@ void InstanceWorlds::backUp(QObject* world)
         return;
     const QString root = rootDir();
     const QString dir = QDir(savesDir()).filePath(entry->folder());
-    const QString folder = entry->folder();
     const QString name = entry->name();
     work(
         entry, QStringLiteral("backup"), tr("%1 was not backed up").arg(name),
-        [root, dir] {
-            QString error;
-            if (!WorldBackup::backupOneWorld(root, dir, WorldBackup::KeepAll, &error, QStringLiteral("manual")))
-                return error.isEmpty() ? InstanceWorlds::tr("The backup could not be written.") : error;
-            return QString();
-        },
+        [root, dir] { return InstanceWorlds::backUpAs(root, dir, QStringLiteral("manual")); },
         [name] { say(QStringLiteral("success"), tr("Backed up %1").arg(name)); });
+}
+
+// One that friends keep going together: going back or deleting it here would change what the others get, or leave Portal
+// looking for it. Its own card does both the right way.
+bool InstanceWorlds::isShared(const WorldEntry* world) const
+{
+    if (!m_item || !SharedWorlds::isOut(m_item->instanceId(), world->folder()))
+        return false;
+    say(QStringLiteral("info"), tr("%1 is a world you keep going with friends").arg(world->name()), tr("To go back to an earlier evening, or to stop sharing it, use its own card."));
+    return true;
 }
 
 void InstanceWorlds::restore(QObject* world, const QString& backupId)
 {
     WorldEntry* entry = entryFor(world);
-    if (!entry || !m_item)
+    if (!entry || !m_item || isShared(entry))
         return;
     if (m_item->running() || m_item->launching()) {
         say(QStringLiteral("warning"), tr("Close the game first"), tr("A world cannot be replaced while Minecraft has it open."));
@@ -757,7 +771,7 @@ void InstanceWorlds::importFrom(const QVariantList& files)
 void InstanceWorlds::remove(QObject* world)
 {
     WorldEntry* entry = entryFor(world);
-    if (!entry || !m_item)
+    if (!entry || !m_item || isShared(entry))
         return;
     if (m_item->running() || m_item->launching()) {
         say(QStringLiteral("warning"), tr("Close the game first"), tr("A world cannot be deleted while Minecraft has it open."));

@@ -37,6 +37,7 @@
 #include "settings/SettingsObject.h"
 
 #include "BuildConfig.h"
+#include "portalsocial/RunNotes.h"
 
 namespace {
 
@@ -226,7 +227,9 @@ void RuntimePrepare::executeTask()
 
 void RuntimePrepare::agentChecked()
 {
-    prepareAgent();
+    // The agent tells Portal and friends who is playing; a trial is nobody's game.
+    if (!m_parent->instance()->isTrial())
+        prepareAgent();
     if (m_runtime->switches().managedMods) {
         prepareMods();
         return;
@@ -337,6 +340,9 @@ void RuntimePrepare::prepareAgent()
         if (AgentWorld* world = m_runtime->startWorld())
             PortalAccount::Worlds::get()->attach(m_parent->instance()->id(), world);
     }
+    // The meter starts its file anew. What the last game left in it is added up first.
+    if (!sw.framesFile.isEmpty())
+        PortalSocial::RunNotes(m_parent->instance()->instanceRoot()).gather(false);
     m_runtime->setAgent(m_agentJar, bridgeDir);
     say(QStringLiteral("Portal Runtime agent attached%1%2.")
             .arg(sw.launchTiming ? QStringLiteral(", launch timeline on") : QString(),

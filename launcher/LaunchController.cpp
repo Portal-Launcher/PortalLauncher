@@ -42,6 +42,7 @@
 #include "minecraft/auth/AccountList.h"
 
 #include "net/NetUtils.h"
+#include "net/Online.h"
 #include "ui/InstanceWindow.h"
 #include "ui/dialogs/CustomMessageBox.h"
 #include "ui/dialogs/MSALoginDialog.h"
@@ -241,8 +242,8 @@ LaunchDecision LaunchController::decideQuietly()
         return LaunchDecision::Abort;
     }
     const auto state = m_accountToUse->accountState();
-    // Offline play needs no sign-in, whatever state it is in.
-    if (m_wantedLaunchMode == LaunchMode::Offline) {
+    // Offline play needs no sign-in, whatever state it is in. Neither does a start nobody could sign in for.
+    if (m_wantedLaunchMode == LaunchMode::Offline || Net::Online::silent()) {
         m_actualLaunchMode = LaunchMode::Offline;
         return LaunchDecision::Continue;
     }
@@ -251,7 +252,9 @@ LaunchDecision LaunchController::decideQuietly()
             m_actualLaunchMode = LaunchMode::Normal;
             return LaunchDecision::Continue;
         case AccountState::Offline:
-            // Microsoft could not be reached: the game starts offline, as it always has.
+        case AccountState::Errored:
+            // Microsoft could not be reached, or said nothing that makes sense: the game starts offline. The account has
+            // it, and it will be looked at again with the next start.
             m_actualLaunchMode = LaunchMode::Offline;
             return LaunchDecision::Continue;
         case AccountState::Expired:

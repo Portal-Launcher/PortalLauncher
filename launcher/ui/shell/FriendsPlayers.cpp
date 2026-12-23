@@ -13,6 +13,8 @@
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
 #include <QNetworkRequest>
+#include <QPointer>
+#include <QRegularExpression>
 #include <QSaveFile>
 #include <QtConcurrent>
 
@@ -560,6 +562,24 @@ QString PlayerWatch::knownTexture(const QString& textureHash) const
         }
     }
     return {};
+}
+
+void PlayerWatch::wantCape(const QString& textureHash, QObject* ctx, std::function<void(const QString& file)> done)
+{
+    static const QRegularExpression hash(QStringLiteral("^[0-9a-f]{16,64}$"));
+    if (!hash.match(textureHash).hasMatch())
+        return;
+    if (!m_ready) {
+        m_early.append([this, textureHash, ctx = QPointer<QObject>(ctx), done] {
+            if (ctx)
+                wantCape(textureHash, ctx, done);
+        });
+        return;
+    }
+    fetchTexture(QStringLiteral("https://textures.minecraft.net/texture/") + textureHash, true, [this, ctx = QPointer<QObject>(ctx), done](const Picture& picture) {
+        if (ctx)
+            done(picture.ok ? texturePath(picture.key) : QString());
+    });
 }
 
 void PlayerWatch::fetchTexture(const QString& url, bool cape, std::function<void(const Picture&)> done)

@@ -95,6 +95,12 @@ ecm_add_test(ReleaseChecksum_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSI
 ecm_add_test(SelfUpdate_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME SelfUpdate)
 
+# A Mac with the updater in it has another one for the classic window
+if(NOT (APPLE AND Launcher_ENABLE_UPDATER))
+    ecm_add_test(ClassicUpdater_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+        TEST_NAME ClassicUpdater)
+endif()
+
 ecm_add_test(LauncherScanner_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME LauncherScanner)
 
@@ -118,6 +124,9 @@ ecm_add_test(InstanceBackend_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSI
 
 ecm_add_test(HomeSessions_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME HomeSessions)
+
+ecm_add_test(Lifetime_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME Lifetime)
 
 ecm_add_test(GameStats_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME GameStats)
@@ -290,6 +299,48 @@ ecm_add_test(Updates_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR
 ecm_add_test(StoreCause_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME StoreCause)
 
+ecm_add_test(NoticeBook_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME NoticeBook)
+
+ecm_add_test(DesktopNote_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME DesktopNote)
+
+ecm_add_test(Housekeeping_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME Housekeeping)
+
+ecm_add_test(WorldSpace_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME WorldSpace)
+
+ecm_add_test(WorldKeep_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME WorldKeep)
+
+ecm_add_test(PackChanges_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME PackChanges)
+
+ecm_add_test(PackLive_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME PackLive)
+
+ecm_add_test(RunNotes_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME RunNotes)
+
+ecm_add_test(HelpNotes_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME HelpNotes)
+
+ecm_add_test(HelpReport_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME HelpReport)
+
+ecm_add_test(Keeper_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME Keeper)
+
+ecm_add_test(Shelf_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME Shelf)
+
+ecm_add_test(Connection_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME Connection)
+
+ecm_add_test(WorldTrial_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME WorldTrial)
+
 ecm_add_test(StoreShare_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME StoreShare)
 
@@ -303,6 +354,9 @@ target_compile_definitions(SettingsRank PRIVATE SETTINGS_QML_DIR="${CMAKE_SOURCE
 
 ecm_add_test(CrashRepair_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME CrashRepair)
+
+ecm_add_test(DiscoverFront_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME DiscoverFront)
 
 ecm_add_test(WholeOrNot_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME WholeOrNot)
@@ -318,9 +372,6 @@ ecm_add_test(PlayersFiles_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_
 
 ecm_add_test(InstanceUpdate_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME InstanceUpdate)
-
-ecm_add_test(Connection_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
-    TEST_NAME Connection)
 
 ecm_add_test(KeptFile_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME KeptFile)

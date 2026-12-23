@@ -6,6 +6,8 @@
 #include <QSet>
 #include <QString>
 
+#include <optional>
+
 #include "People.h"
 
 // Who comes into the world here without a question. The service keeps the friends list; that somebody on it is really
@@ -40,6 +42,12 @@ class WorldDoor {
     // another PC or on the website: being on it again takes adding them again. True when that changed what is kept.
     bool follow(const People& people);
 
+    // The world that is open is one friends keep going together: only these come in, whoever else may otherwise. Nothing:
+    // any world of the player's own.
+    void setOnly(const std::optional<QSet<QString>>& only) { m_only = only; }
+    // Whether they may be in this world at all. Asked before every yes, the player's own included.
+    bool allows(const QString& id) const { return !m_only || m_only->contains(id); }
+
     // What the person chose: "friends", "ask" or "off". Until it is said nobody comes in. "off" takes back every yes
     // that was given: opened again, everybody asks again, and who was sent away still does as well.
     void setAudience(const QString& audience);
@@ -59,6 +67,7 @@ class WorldDoor {
     QSet<QString> m_asked;
     QSet<QString> m_welcome;
     QSet<QString> m_away;
+    std::optional<QSet<QString>> m_only;
 };
 
 }  // namespace PortalAccount

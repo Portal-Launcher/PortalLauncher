@@ -12,6 +12,7 @@
 
 #include "FileSystem.h"
 #include "modplatform/helpers/HashUtils.h"
+#include "store/StoreGuard.h"
 
 namespace ContentCache {
 
@@ -427,6 +428,20 @@ Adoption adopt(const QString& path, const QString& knownSha1)
     const QString entry = QDir(folder).filePath(sha1EntryName(out.sha1));
     out.entry = entry;
 
+    if (id->links <= 1) {
+#ifdef Q_OS_WIN
+        // One that came from a shared file by a program that copies its rights along is nobody's but this instance's.
+        StoreGuard::settle(path);
+#else
+        // Here Portal's own mark looks like the one a player sets. Theirs stays, and the file with it.
+        if (StoreGuard::isClosed(path)) {
+            out.what = Adoption::Kept;
+            out.why = StoreFiles::Link::ReadOnly;
+            return out;
+        }
+#endif
+    }
+
     {
         QMutexLocker locker(&lock());
         if (!QFileInfo::exists(entry)) {
@@ -437,8 +452,13 @@ Adoption adopt(const QString& path, const QString& knownSha1)
             // New bytes: the file itself becomes the entry, which costs nothing.
             out.why = StoreFiles::link(path, entry);
             if (out.why == StoreFiles::Link::Made) {
-                out.what = Adoption::Added;
-                return out;
+                // It may have had another name already, a snapshot for example.
+                if (StoreGuard::settle(entry)) {
+                    out.what = Adoption::Added;
+                    return out;
+                }
+                QFile::remove(entry);
+                out.why = StoreFiles::Link::Unguarded;
             }
             if (out.why != StoreFiles::Link::Exists) {
                 out.what = out.why == StoreFiles::Link::Busy ? Adoption::Busy : Adoption::Kept;
@@ -471,6 +491,7 @@ Adoption adopt(const QString& path, const QString& knownSha1)
             if (QFile::rename(entry, aside)) {
                 QFile::remove(aside);
                 if (StoreFiles::link(path, entry) == StoreFiles::Link::Made) {
+                    StoreGuard::settle(entry);
                     out.what = Adoption::Damaged;
                     return out;
                 }
@@ -493,6 +514,9 @@ Adoption adopt(const QString& path, const QString& knownSha1)
     out.why = placeFromEntry(entry, path, false, &copied);
     if (out.why == StoreFiles::Link::Made) {
         out.what = Adoption::Linked;
+        // The drive only gives the room back when that was the last name of the old file.
+        if (id->links <= 1)
+            out.freed = out.bytes;
     } else {
         out.what = out.why == StoreFiles::Link::Busy ? Adoption::Busy : Adoption::Kept;
     }

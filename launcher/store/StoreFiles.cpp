@@ -13,6 +13,8 @@
 #include <system_error>
 
 #include "CloudFolders.h"
+#include "StoreGuard.h"
+#include "net/ContentCache.h"
 
 #ifdef Q_OS_WIN
 #include <windows.h>
@@ -112,6 +114,8 @@ QString describe(Link why)
             return QStringLiteral("the file is in use");
         case Link::Missing:
             return QStringLiteral("the file is gone");
+        case Link::Unguarded:
+            return QStringLiteral("the drive cannot keep a file from being written to");
         case Link::Failed:
             break;
     }
@@ -131,6 +135,8 @@ QString code(Link why)
             return QStringLiteral("full");
         case Link::Busy:
             return QStringLiteral("busy");
+        case Link::Unguarded:
+            return QStringLiteral("unguarded");
         default:
             return QStringLiteral("failed");
     }
@@ -202,11 +208,19 @@ Link placeLinked(const QString& entry, const QString& target, bool copyIfNot, bo
         return Link::Missing;
     const QString temp = swapName(target);
     QFile::remove(temp);
-    const Link made = link(entry, temp);
+    Link made = link(entry, temp);
+    // The store's own name and one user: that user may do with it what they like. With another, writing into it is refused
+    // before the new name is there, so there is no moment in which two share a file one of them could change.
+    if (made == Link::Made && !StoreGuard::settle(temp, ContentCache::parseEntryName(QFileInfo(entry).fileName()) ? 2 : 1)) {
+        QFile::remove(temp);
+        StoreGuard::settle(entry);
+        made = Link::Unguarded;
+    }
     if (made == Link::Made) {
         if (replace(temp, target))
             return Link::Made;
         QFile::remove(temp);
+        StoreGuard::settle(entry);
         return Link::Busy;
     }
     if (!copyIfNot || made == Link::Busy || made == Link::Missing)

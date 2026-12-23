@@ -31,6 +31,9 @@ Item {
     property bool menuOpen: false
     // False for every Join but the best one on the page, which stays violet.
     property bool primaryJoin: true
+    // Under the heading that already says "Online" or "Offline" a row only says what that does not.
+    property bool grouped: false
+    readonly property string plainState: presence === "online" ? qsTr("Online") : presence === "offline" ? qsTr("Offline") : ""
 
     signal picked()
     // Enter on the row, or the press action of a screen reader: join, or open the menu.
@@ -70,7 +73,6 @@ Item {
     readonly property var instance: instanceId.length > 0 ? Library.byId(instanceId) : null
     readonly property var invite: inviteId.length > 0 ? Friends.inviteById(inviteId) : null
     readonly property bool joinable: world.length > 0 || (presence === "playing" && (instance !== null || invite !== null))
-    readonly property color backdrop: hot ? Theme.raised : Theme.window
     // The account behind them was deleted.
     property bool gone: false
     // The player's own notes: what they call them, a favourite, and whether they hear about an open world.
@@ -79,11 +81,12 @@ Item {
     property bool bell: false
     readonly property string shownName: gone ? qsTr("Deleted account") : name
 
-    implicitHeight: 56
+    implicitHeight: 62
 
     Accessible.role: Accessible.ListItem
     Accessible.name: nick.length > 0 && !gone ? qsTr("%1, %2").arg(nick).arg(shownName) : shownName
-    Accessible.description: favorite ? qsTr("Favourite. %1").arg(statusLabel.text) : statusLabel.text
+    readonly property string said: statusLabel.text.length > 0 ? statusLabel.text : plainState
+    Accessible.description: favorite ? qsTr("Favorite. %1").arg(said) : said
     Accessible.onPressAction: row.activated()
 
     onFlashAtChanged: {
@@ -138,7 +141,10 @@ Item {
             }
         }
 
+        // The row fills the list to its edge, so the ring stays inside it.
         FocusRing {
+            anchors.margins: 0
+            ringRadius: Theme.radius - 3
             visible: row.current && !row.inside
         }
     }
@@ -147,15 +153,13 @@ Item {
         id: face
         x: 10
         anchors.verticalCenter: parent.verticalCenter
-        size: 36
+        size: 42
         name: row.shownName
         image: row.gone ? "" : row.avatar
         minecraftUuid: row.minecraftUuid
         bust: true
         presence: row.presence
         away: row.presence === "online" && row.idle
-        ringColor: row.backdrop
-        opacity: row.presence === "offline" ? 0.55 : 1
     }
 
     // What the player calls them first and who they are beside it. Else their Minecraft name beside the Modrinth one,
@@ -164,26 +168,25 @@ Item {
         id: calledLabel
         readonly property bool calls: row.nick.length > 0 && !row.gone
         readonly property bool two: calls || (row.minecraftName.length > 0 && row.minecraftName.toLowerCase() !== row.name.toLowerCase())
-        x: 58
+        x: 66
         y: nameLabel.y
         width: two ? Math.min(implicitWidth, Math.max(24, nameLabel.room - nameLabel.implicitWidth)) : 0
         visible: two
         text: calls ? row.nick : row.shownName
-        role: "strong"
-        font.weight: Font.DemiBold
+        role: "title"
         color: row.presence === "offline" ? Theme.textMuted : Theme.text
     }
     Label {
         id: nameLabel
-        readonly property real room: Math.max(40, actions.x - 58 - 12 - marks.width)
-        x: 58 + calledLabel.width
+        readonly property real room: Math.max(40, actions.x - 66 - 12 - marks.width)
+        x: 66 + calledLabel.width
         // In the middle while there is nothing to say below it.
-        y: statusLabel.text.length > 0 ? 10 : (row.height - height) / 2
+        y: statusLabel.text.length > 0 ? 11 : (row.height - height) / 2
         width: Math.min(implicitWidth, room - calledLabel.width)
-        text: calledLabel.two ? "  \u00b7  " + (calledLabel.calls ? row.shownName : row.minecraftName) : row.shownName
-        role: "strong"
-        font.weight: Font.DemiBold
-        color: row.presence === "offline" ? Theme.textMuted : Theme.text
+        text: calledLabel.two ? " (" + (calledLabel.calls ? row.shownName : row.minecraftName) + ")" : row.shownName
+        role: calledLabel.two ? "body" : "title"
+        font.pixelSize: 15
+        color: calledLabel.two ? Theme.textDim : row.presence === "offline" ? Theme.textMuted : Theme.text
     }
 
     Row {
@@ -209,8 +212,8 @@ Item {
 
     Row {
         id: statusRow
-        x: 58
-        y: 30
+        x: 66
+        y: 34
         width: Math.max(40, actions.x - x - 12)
         spacing: 6
         clip: true
@@ -243,10 +246,10 @@ Item {
             id: statusLabel
             width: Math.min(implicitWidth, statusRow.width - (timeLabel.visible ? timeLabel.implicitWidth + 6 : 0) - (row.presence === "playing" ? 22 : 0))
             text: row.gone ? (Friends.source === "portal" ? qsTr("Account deleted") : qsTr("Deleted Modrinth account"))
-                : row.recentlyPlayed ? row.playing + " \u00b7 " + Social.ago(row.lastSeen)
+                : row.recentlyPlayed ? row.playing + ", " + Social.ago(row.lastSeen)
                 : row.presence === "playing" ? row.playing
-                : row.presence === "online" ? (row.idle ? qsTr("Away") : qsTr("Online"))
-                : row.lastSeen > 0 ? qsTr("Last online %1").arg(Social.ago(row.lastSeen)) : Friends.presenceKnown ? qsTr("Offline") : ""
+                : row.presence === "online" ? (row.idle ? qsTr("Away") : row.grouped ? "" : qsTr("Online"))
+                : row.lastSeen > 0 ? qsTr("Last online %1").arg(Social.ago(row.lastSeen)) : Friends.presenceKnown && !row.grouped ? qsTr("Offline") : ""
             role: "small"
             color: row.presence === "playing" ? Theme.textMuted : Theme.textDim
             anchors.verticalCenter: parent.verticalCenter

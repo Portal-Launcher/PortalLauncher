@@ -82,7 +82,8 @@ Dialog {
 
     // The whole instance is everything; a pack is for other people, so what is yours stays home unless asked for.
     function resetChoices() {
-        const state = pack ? Qt.Unchecked : Qt.Checked
+        // Asked of the format itself: while the choice changes, `pack` can still say what was chosen before.
+        const state = format === "zip" ? Qt.Checked : Qt.Unchecked
         worlds.checkState = state
         screenshots.checkState = state
         backups.checkState = state
@@ -162,7 +163,8 @@ Dialog {
             role: "caption"
             color: Theme.textMuted
         }
-        Row {
+        Flow {
+            width: parent.width
             spacing: 6
 
             Repeater {
@@ -277,6 +279,7 @@ Dialog {
             color: Theme.textMuted
         }
         CheckBox {
+            width: Math.min(implicitWidth, parent.width)
             id: worlds
             objectName: "exportWorlds"
             enabled: !dialog.busy
@@ -287,6 +290,7 @@ Dialog {
             onCheckStateChanged: privacy.restart()
         }
         CheckBox {
+            width: Math.min(implicitWidth, parent.width)
             id: screenshots
             enabled: !dialog.busy
             tristate: true
@@ -296,6 +300,7 @@ Dialog {
             onCheckStateChanged: privacy.restart()
         }
         CheckBox {
+            width: Math.min(implicitWidth, parent.width)
             id: backups
             enabled: !dialog.busy
             visible: !dialog.pack
@@ -320,6 +325,7 @@ Dialog {
             width: parent.width
 
             CheckBox {
+                width: Math.min(implicitWidth, parent.width)
                 id: playtime
                 objectName: "exportPlaytime"
                 text: qsTr("Play time")
@@ -340,6 +346,7 @@ Dialog {
             }
         }
         CheckBox {
+            width: Math.min(implicitWidth, parent.width)
             visible: dialog.pack
             text: qsTr("List switched-off mods as optional")
             enabled: !dialog.busy

@@ -152,7 +152,21 @@ void BaseEntityLoadTask::executeTask()
     // the metadata server being down does not stop launches. A refresh someone asked for still fails.
     const bool localCopyUsable = !m_forceReload && m_entity->m_loadStatus == BaseEntity::LoadStatus::Local &&
                                  (m_entity->m_sha256.isEmpty() || hashMatches);
-    if (localCopyUsable && Net::Online::unplugged()) {
+    // The file the index no longer asks for was good until a moment ago. It is worth more than none, and the right one is
+    // fetched with the next start.
+    const auto useOutdated = [this, outdated, fname] {
+        if (!outdated || m_forceReload)
+            return false;
+        const auto data = FS::read(fname);
+        if (!data || !Json::requireObject(*data, fname).and_then([this](const auto& v) { return m_entity->parse(v); }))
+            return false;
+        qWarning() << "Using the older copy of meta file" << m_entity->localFilename();
+        m_entity->m_fileSha256 = m_entity->m_sha256;
+        m_entity->m_loadStatus = BaseEntity::LoadStatus::Local;
+        return true;
+    };
+    const bool silent = Net::Online::silent();
+    if (silent && (localCopyUsable || useOutdated())) {
         emitSucceeded();
         return;
     }
@@ -177,13 +191,13 @@ void BaseEntityLoadTask::executeTask()
     dl->addValidator(new ParsingValidator(m_entity));
     m_task->addNetAction(dl);
     m_task->setAskRetry(false);
-    if (localCopyUsable) {
+    if (localCopyUsable || silent) {
         // Nobody waits long for news about something that is here: one short try, then the copy.
         dl->setPatience(4000);
         m_task->setRetries(0);
     }
-    connect(m_task.get(), &Task::failed, this, [this, localCopyUsable](const QString& reason) {
-        if (!localCopyUsable) {
+    connect(m_task.get(), &Task::failed, this, [this, localCopyUsable, useOutdated](const QString& reason) {
+        if (!localCopyUsable && !useOutdated()) {
             emitFailed(reason);
             return;
         }

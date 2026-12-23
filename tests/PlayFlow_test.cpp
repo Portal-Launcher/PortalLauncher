@@ -534,6 +534,35 @@ class PlayFlowTest : public QObject {
         QCOMPARE(rig.starts, 1);
     }
 
+    void modsThatDidNotComeAlongAreAskedAbout()
+    {
+        Rig rig;
+        rig.facts.modsMissing = true;
+        rig.facts.maxMemory = 16384;
+        rig.facts.availableMemory = 1024;
+        rig.startWhy = QStringLiteral("stop here");
+        {
+            PlayRun run(rig.hooks());
+            QSignalSpy asked(&run, &PlayRun::asked);
+            QSignalSpy wanted(&run, &PlayRun::worldModsWanted);
+            run.begin();
+            const QVariantMap question = asked.at(0).at(0).toMap();
+            QCOMPARE(question.value("what").toString(), QStringLiteral("worldMods"));
+            QCOMPARE(choiceKeys(question), QStringLiteral("go,worldMods"));
+            run.answer(question.value("id").toString(), QStringLiteral("worldMods"));
+            QCOMPARE(wanted.count(), 1);
+            QCOMPARE(rig.starts, 0);
+        }
+        {
+            PlayRun run(rig.hooks());
+            QSignalSpy asked(&run, &PlayRun::asked);
+            run.begin();
+            run.answer(asked.at(0).at(0).toMap().value("id").toString(), QStringLiteral("go"));
+            // Said once, and then the next one's turn.
+            QCOMPARE(asked.at(1).at(0).toMap().value("what").toString(), QStringLiteral("memory"));
+        }
+    }
+
     void aWaitingPackUpdateOffersBothWays()
     {
         Rig rig;
@@ -733,6 +762,52 @@ class PlayFlowTest : public QObject {
         QCOMPARE(rig.starts, 0);
         QCOMPARE(ended.at(0).at(0).toString(), QStringLiteral("failed"));
         QCOMPARE(ended.at(0).at(2).toString(), QStringLiteral("signInAgain"));
+    }
+
+    // ---- the connection goes while something waits for it ----
+
+    void aLostLineStartsTheGameWithoutTheServers()
+    {
+        Rig rig;
+        HandTask shared;
+        HandTask check;
+        HandTask game;
+        rig.shared = &shared;
+        rig.signIn = &check;
+        rig.game = &game;
+        PlayRun run(rig.hooks());
+        QSignalSpy ended(&run, &PlayRun::ended);
+        run.begin();
+        QVERIFY(run.waitsForServer());
+        // The pack's update is let go, and so is the sign-in after it. Neither is a cancel.
+        run.lineLost();
+        QCOMPARE(run.phaseName(), QStringLiteral("signingIn"));
+        run.lineLost();
+        QCOMPARE(rig.starts, 1);
+        QCOMPARE(ended.count(), 0);
+        QVERIFY(!run.waitsForServer());
+        // It cannot be lost a second time once the game starts.
+        run.lineLost();
+        QCOMPARE(rig.starts, 1);
+        game.succeed();
+    }
+
+    void aLostLineDoesNotWaitForWhatCannotStop()
+    {
+        Rig rig;
+        HandTask check;
+        HandTask game;
+        check.stoppable = false;
+        rig.signIn = &check;
+        rig.game = &game;
+        PlayRun run(rig.hooks());
+        run.begin();
+        run.lineLost();
+        QCOMPARE(rig.starts, 1);
+        // It ends by itself much later, and that starts nothing twice.
+        check.succeed();
+        QCOMPARE(rig.starts, 1);
+        game.succeed();
     }
 
     // ---- cancel at each stage ----

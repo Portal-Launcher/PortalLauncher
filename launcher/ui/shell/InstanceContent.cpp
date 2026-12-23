@@ -136,6 +136,13 @@ QString plainNotes(QString notes)
     if (notes.contains(QLatin1Char('<')) && notes.contains(QLatin1Char('>')))
         notes = QTextDocumentFragment::fromHtml(notes).toPlainText();
     static const QRegularExpression marks(QStringLiteral("(?m)^\\s{0,3}#{1,6}\\s*|\\*\\*|__|`"));
+    // A picture or a link leaves its words, and a list its lines, set in a little.
+    static const QRegularExpression pictures(QStringLiteral("!\\[[^\\]\\n]*\\]\\([^)\\n]*\\)"));
+    notes.remove(pictures);
+    static const QRegularExpression links(QStringLiteral("\\[([^\\]\\n]+)\\]\\([^)\\n]*\\)"));
+    notes.replace(links, QStringLiteral("\\1"));
+    static const QRegularExpression items(QStringLiteral("(?m)^[ \\t]*[*+-][ \\t]+"));
+    notes.replace(items, QStringLiteral("    "));
     notes.remove(marks);
     static const QRegularExpression gaps(QStringLiteral("\\n{3,}"));
     notes.replace(gaps, QStringLiteral("\n\n"));
@@ -847,7 +854,7 @@ void InstanceContent::probeRemoteIcons()
     }
     QPointer<InstanceContent> self(this);
     const auto lookup = [self](const QString& endpoint, const QStringList& paths) {
-        Discovery::fetch(self, QUrl(endpoint), [self, paths](const Discovery::Reply& reply) {
+        Discovery::fetchKept(self, QUrl(endpoint), [self, paths](const Discovery::Reply& reply) {
             if (!self || !reply.ok)
                 return;
             QJsonObject project = QJsonDocument::fromJson(reply.body).object();
@@ -1033,7 +1040,7 @@ void InstanceContent::probeAuthors()
                 if (!authors.value(it.key()).isEmpty())
                     continue;
                 const QString path = it.key();
-                Discovery::fetch(self, QUrl(Discovery::curseforgeBase() + QStringLiteral("/mods/") + it.value()),
+                Discovery::fetchKept(self, QUrl(Discovery::curseforgeBase() + QStringLiteral("/mods/") + it.value()),
                     [self, path](const Discovery::Reply& reply) {
                         if (!self || !reply.ok)
                             return;
@@ -1071,7 +1078,7 @@ void InstanceContent::probeAuthors()
                     }
                     for (auto it = projects.begin(); it != projects.end(); ++it) {
                         const QStringList files = it.value();
-                        Discovery::fetch(self, QUrl(Discovery::modrinthBase() + QStringLiteral("/project/") + it.key() + QStringLiteral("/members")),
+                        Discovery::fetchKept(self, QUrl(Discovery::modrinthBase() + QStringLiteral("/project/") + it.key() + QStringLiteral("/members")),
                             [self, files](const Discovery::Reply& members) {
                                 if (!self || !members.ok)
                                     return;

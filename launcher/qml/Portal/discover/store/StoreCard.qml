@@ -1,0 +1,114 @@
+import QtQuick
+import Portal
+import Portal.Backend
+import "../../friends"
+import ".."
+import "../DiscoverUtil.js" as Util
+
+// A project in a row: its picture, and its name and the reason it is here in plain type below.
+StoreItem {
+    id: card
+
+    readonly property var people: entry && entry.people ? entry.people : []
+    readonly property real artHeight: Math.round(width * 9 / 16)
+    // Also asked before any card exists, so the row knows its height from the start.
+    implicitHeight: artHeight + 78
+
+    // On a scene of ours nothing says whose it is, so the icon stands beside the name.
+    readonly property bool marked: picture.own && hit !== null && (hit.icon || "") !== ""
+    readonly property real inset: marked ? 46 : 0
+
+    actionItem: action
+    flightTitle: title
+
+    StoreArt {
+        id: picture
+        width: parent.width
+        height: card.artHeight
+        hit: card.hit
+        hot: card.hot
+        decodeSize: Qt.size(768, 432)
+    }
+    Rectangle {
+        anchors.fill: picture
+        radius: Theme.radiusLg
+        color: "transparent"
+        border.width: 1
+        border.color: card.hot ? Theme.lineStrong : Theme.line
+    }
+    Item {
+        anchors.fill: picture
+
+        StoreTag {
+            hit: card.hit
+            card: card.state_
+            hot: card.hot
+            inset: 10
+        }
+        StoreAction {
+            id: action
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            anchors.margins: 10
+            visible: card.hot || busy || card.state_.kind === "failed"
+            card: card.state_
+            hot: card.hot
+            size: "sm"
+            onActed: card.act()
+        }
+    }
+    Loader {
+        active: card.marked
+        y: card.artHeight + 13
+        sourceComponent: DiscoverIcon {
+            size: 36
+            source: card.hit.icon
+            name: card.hit.title
+        }
+    }
+    Label {
+        id: title
+        x: card.inset
+        y: card.artHeight + 11
+        width: parent.width - x
+        text: card.hit ? card.hit.title : ""
+        role: "title"
+    }
+    // Who loved it or plays it, when it is here because of them.
+    Row {
+        id: faces
+        x: card.inset
+        y: card.artHeight + 33
+        spacing: -7
+
+        Repeater {
+            model: card.people.slice(0, 3)
+
+            FriendAvatar {
+                required property var modelData
+
+                size: 22
+                name: modelData.name
+                minecraftUuid: modelData.id
+            }
+        }
+    }
+    Label {
+        readonly property real beside: card.people.length > 0 ? faces.width + 8 : 0
+
+        x: card.inset + beside
+        y: card.artHeight + 33 + (beside > 0 && lineCount < 2 ? 2 : 0)
+        width: parent.width - x
+        text: card.why !== "" ? card.why : card.hit ? card.hit.summary : ""
+        role: "small"
+        color: Theme.textMuted
+        wrapMode: Text.WordWrap
+        maximumLineCount: 2
+        lineHeight: 1.15
+    }
+    FocusRing {
+        visible: card.activeFocus
+        anchors.fill: picture
+        ringRadius: Theme.radiusLg
+    }
+}

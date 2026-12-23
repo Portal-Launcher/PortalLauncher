@@ -60,6 +60,12 @@ class PackStateTest : public QObject {
         QCOMPARE(updateState(-1, std::nullopt), UpdateState::NotInstalled);
         QCOMPARE(updateState(4, std::nullopt), UpdateState::Unknown);
         QCOMPARE(updateState(4, remote(4, {})), UpdateState::UpToDate);
+        // Friends changed something since, or took it back.
+        RemoteVersion changed = remote(4, {});
+        changed.live = QStringLiteral("7.0");
+        QCOMPARE(updateState(4, changed), UpdateState::Available);
+        QCOMPARE(updateState(4, changed, QStringLiteral("7.0")), UpdateState::UpToDate);
+        QCOMPARE(updateState(4, remote(4, {}), QStringLiteral("7.0")), UpdateState::Available);
         QCOMPARE(updateState(4, remote(5, {})), UpdateState::Available);
         QCOMPARE(updateState(0, remote(1, {})), UpdateState::Available);
         // Still being uploaded: whatever is installed stays, nothing is offered.

@@ -24,6 +24,8 @@ Column {
 
     visible: total > 0
     spacing: 0
+    // Air above the heading, as over every other heading in this column; none where it starts the column.
+    topPadding: y > 16 ? 14 : 0
 
     component Line: Item {
         id: line
@@ -35,8 +37,10 @@ Column {
         property bool quiet: false
         default property alias buttons: buttonRow.data
 
-        width: parent.width
-        height: 56
+        // The hover reaches past the column, so a face stands right under the heading.
+        x: -10
+        width: parent.width + 20
+        height: 62
 
         HoverHandler {
             id: hover
@@ -56,23 +60,22 @@ Column {
         FriendAvatar {
             x: 10
             anchors.verticalCenter: parent.verticalCenter
-            size: 36
+            size: 42
             name: line.name
             image: line.avatar
             opacity: line.quiet ? 0.7 : 1
         }
         Label {
-            x: 58
-            y: 10
+            x: 64
+            y: 11
             width: Math.max(40, buttonRow.x - x - 12)
             text: line.name
-            role: "strong"
-            font.weight: Font.DemiBold
+            role: "title"
             color: line.quiet ? Theme.textMuted : Theme.text
         }
         Label {
-            x: 58
-            y: 30
+            x: 64
+            y: 34
             width: Math.max(40, buttonRow.x - x - 12)
             text: line.status
             role: "small"
@@ -81,34 +84,19 @@ Column {
         Row {
             id: buttonRow
             anchors.right: parent.right
-            anchors.rightMargin: 10
+            // A word without a plate ends where the column does, its padding hanging over.
+            readonly property Item last: children.length > 0 ? children[children.length - 1] : null
+            anchors.rightMargin: 10 - (line.quiet && last ? last.rightPadding : 0)
             anchors.verticalCenter: parent.verticalCenter
             spacing: 6
         }
     }
 
-    Item {
+    SectionHeading {
         width: parent.width
-        height: 34
-
-        Row {
-            anchors.bottom: parent.bottom
-            anchors.bottomMargin: 5
-            spacing: 8
-
-            Label {
-                text: Friends.requests.length > 0 ? qsTr("Friend requests") : qsTr("Requests you sent")
-                role: "title"
-                anchors.verticalCenter: parent.verticalCenter
-            }
-            Label {
-                text: block.total
-                role: "small"
-                tabular: true
-                color: Theme.textDim
-                anchors.verticalCenter: parent.verticalCenter
-            }
-        }
+        height: 38
+        title: Friends.requests.length > 0 ? qsTr("Friend requests") : qsTr("Requests you sent")
+        count: block.total
     }
 
     Repeater {

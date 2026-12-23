@@ -174,7 +174,6 @@ Item {
                     name: card.kind !== "invite" ? (card.friend ? card.friend.name : "") : (card.invite ? card.invite.from : "")
                     image: card.kind !== "invite" ? (card.friend ? String(card.friend.avatar) : "") : (card.invite ? String(card.invite.fromAvatar) : "")
                     presence: card.kind !== "invite" ? "playing" : ""
-                    ringColor: Theme.raised
                     minecraftUuid: card.kind !== "invite" && card.friend ? (card.friend.minecraftUuid || "") : ""
                     bust: true
                 }

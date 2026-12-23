@@ -112,6 +112,8 @@
 #include <QWindow>
 #include <memory>
 
+#include "portalsocial/RunNotes.h"
+
 #ifdef Q_OS_LINUX
 #include "LibraryUtils.h"
 #endif
@@ -1261,6 +1263,8 @@ LaunchTask* MinecraftInstance::createLaunchTask(AuthSessionPtr session, Minecraf
     updateRuntimeContext();
     auto process = LaunchTask::create(this);
     auto pptr = process.get();
+    // A trial plays offline, but the version it tries is usually one that is not here yet.
+    const bool fetching = session->launchMode != LaunchMode::Offline || isTrial();
 
     // Player detection and friends' visits use the agent even when runtime tuning is turned off.
     m_runtimeLaunch.reset();
@@ -1274,6 +1278,12 @@ LaunchTask* MinecraftInstance::createLaunchTask(AuthSessionPtr session, Minecraf
         runtimeSwitches.managedMods = false;
         runtimeSwitches.keepReady = false;
         runtimeSwitches.framesFile.clear();
+    }
+    // A comma can't be passed on to the agent.
+    if (runtimeSwitches.framesFile.isEmpty() && !instanceRoot().contains(QLatin1Char(','))) {
+        // How smoothly it runs. It changes nothing about the game and stays on this PC, for the day a friend is asked for
+        // help and the player agrees to show it.
+        runtimeSwitches.framesFile = PortalSocial::RunNotes::framesPath(instanceRoot());
     }
     m_runtimeLaunch = std::make_shared<RuntimeLaunch>(this, runtimeSwitches, warm && runtimeSwitches.boost);
 
@@ -1323,21 +1333,22 @@ LaunchTask* MinecraftInstance::createLaunchTask(AuthSessionPtr session, Minecraf
 
     // load meta
     {
-        auto mode = session->launchMode != LaunchMode::Offline ? Net::Mode::Online : Net::Mode::Offline;
+        auto mode = fetching ? Net::Mode::Online : Net::Mode::Offline;
         process->appendStep(makeShared<TaskStepWrapper>(pptr, makeShared<MinecraftLoadAndCheck>(this, mode)));
     }
 
     // check java
     {
-        process->appendStep(makeShared<AutoInstallJava>(pptr, session->launchMode != LaunchMode::Offline));
+        process->appendStep(makeShared<AutoInstallJava>(pptr, fetching));
         process->appendStep(makeShared<CheckJava>(pptr));
         // verify that minimum Java requirements are met
         process->appendStep(makeShared<VerifyJavaInstall>(pptr));
     }
 
     // if we aren't in offline mode
-    if (session->launchMode != LaunchMode::Offline) {
-        process->appendStep(makeShared<ClaimAccount>(pptr, session));
+    if (fetching) {
+        if (!isTrial())
+            process->appendStep(makeShared<ClaimAccount>(pptr, session));
         for (auto t : createUpdateTask()) {
             process->appendStep(makeShared<TaskStepWrapper>(pptr, t));
         }
@@ -1389,7 +1400,7 @@ LaunchTask* MinecraftInstance::createLaunchTask(AuthSessionPtr session, Minecraf
 
     // keep the game's own settings in step with the other instances (and, once the game is gone, collect
     // what was changed); the step does nothing unless settings sync is on and this instance takes part
-    {
+    if (!isTrial()) {
         process->appendStep(makeShared<SyncLaunchStep>(pptr));
     }
 

@@ -2,6 +2,7 @@ import QtQuick
 import Portal
 import Portal.Backend
 import "../Format.js" as Format
+import "../instance/InstanceWords.js" as InstanceWords
 
 // One instance in the library's compact view: no cover, just what tells it apart,
 // so a big library fits on a screen. Same states as the card, said in fewer pixels.
@@ -56,7 +57,7 @@ Item {
 
     Accessible.role: Accessible.Button
     Accessible.name: instance ? instance.name : ""
-    Accessible.description: instance ? (instance.versionKnown ? qsTr("Minecraft %1, %2").arg(instance.mcVersion).arg(instance.loader) : qsTr("Version unknown")) + (instance.needsAttention ? ". " + qsTr("Needs attention") : "") : ""
+    Accessible.description: InstanceWords.spoken(instance)
     Accessible.selected: selected || picked
     Accessible.onPressAction: tile.clicked(0)
 
@@ -104,11 +105,13 @@ Item {
 
     Rectangle {
         id: body
+        // The icon stands on the page's own edge; the plate behind it reaches a little past.
         anchors.fill: parent
+        anchors.leftMargin: -10
         radius: Theme.radiusLg
-        color: tile.hot ? Theme.raised : Theme.surface
+        color: tile.hot ? Theme.raised : "transparent"
         border.width: tile.picked ? 2 : 1
-        border.color: tile.selected || tile.picked ? Theme.accent : tile.hot ? Theme.lineStrong : Theme.line
+        border.color: tile.selected || tile.picked ? Theme.accent : tile.hot ? Theme.line : "transparent"
 
         Behavior on color {
             ColorAnimation { duration: Theme.fast }
@@ -120,36 +123,17 @@ Item {
 
     Rectangle {
         id: icon
-        x: 12
+        x: 0
         anchors.verticalCenter: parent.verticalCenter
         width: 40
         height: 40
-        radius: 9
-        color: Theme.sunken
+        color: "transparent"
 
-        Image {
+        PackIcon {
             anchors.fill: parent
-            anchors.margins: 5
             source: tile.instance ? tile.instance.icon : ""
-            sourceSize: Qt.size(64, 64)
-            fillMode: Image.PreserveAspectFit
-            asynchronous: true
         }
-        // The marks below are built only while they show: a compact view puts a hundred
-        // tiles on screen, and hardly any of them is running or picked.
-        Loader {
-            active: tile.instance !== null && tile.instance.running
-            x: 31
-            y: 31
-            sourceComponent: Rectangle {
-                width: 11
-                height: 11
-                radius: 5.5
-                color: Theme.positive
-                border.width: 2
-                border.color: Theme.surface
-            }
-        }
+        // Built only while it shows: a compact view puts a hundred tiles on screen, and hardly any is picked.
         Loader {
             active: tile.picked || (tile.picking && tile.hot)
             x: -6
@@ -157,7 +141,7 @@ Item {
             sourceComponent: Rectangle {
                 width: 18
                 height: 18
-                radius: 9
+                radius: 5
                 color: tile.picked ? Theme.accent : Theme.window
                 border.width: tile.picked ? 0 : 1.5
                 border.color: Theme.lineStrong
@@ -175,16 +159,21 @@ Item {
     }
 
     Column {
-        x: 64
+        x: 54
         anchors.verticalCenter: parent.verticalCenter
-        width: parent.width - x - (side.visible ? side.width + 18 : 12)
+        width: parent.width - x - (play.active ? play.width + 20 : side.visible ? side.width + 18 : 12)
         spacing: 3
 
         Label {
             width: parent.width
             text: tile.instance ? tile.instance.name : ""
-            role: "strong"
-            font.weight: Font.DemiBold
+            role: "title"
+            font.pixelSize: 14
+
+            Tip {
+                text: tile.instance ? tile.instance.name : ""
+                shown: parent.truncated && tile.hot && !tile.menuOpen
+            }
         }
         Row {
             spacing: 8
@@ -195,6 +184,13 @@ Item {
                 text: tile.ended ? tile.launch.word : tile.launch.starting ? tile.launch.stage : tile.instance ? tile.instance.stage : ""
                 role: "meta"
                 color: tile.launch.phase === "failed" ? Theme.danger : Theme.textMuted
+            }
+            Label {
+                visible: tile.instance !== null && tile.instance.running
+                text: qsTr("Playing now")
+                role: "meta"
+                font.weight: Font.DemiBold
+                color: Theme.text
             }
             Label {
                 visible: !tile.launch.starting && !tile.ended && !(tile.instance !== null && tile.instance.fetching === true)

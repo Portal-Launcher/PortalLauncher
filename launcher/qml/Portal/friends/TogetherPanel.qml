@@ -39,7 +39,7 @@ Column {
         const ends = left >= 48 * 3600 * 1000 ? qsTr("ends in %n day(s)", "", Math.round(left / 86400000))
                    : left >= 2 * 3600 * 1000 ? qsTr("ends in %n hour(s)", "", Math.round(left / 3600000))
                    : qsTr("ends in %n min", "", mins)
-        return qsTr("Invited %1, %2").arg(Format.ago(sent).toLowerCase()).arg(ends)
+        return qsTr("Invited %1, %2").arg(Format.agoInside(sent)).arg(ends)
     }
 
     // How long somebody stays at the door, as the service keeps it.
@@ -54,7 +54,7 @@ Column {
             parts.push(qsTr("Minecraft %1").arg(game.minecraft))
         if (game.loaderName)
             parts.push(game.loaderName)
-        return parts.join(" · ")
+        return parts.join(", ")
     }
 
     visible: Together.signedIn && any
@@ -279,7 +279,7 @@ Column {
         readonly property int here: Together.guests.filter(g => g.playing).length
         readonly property string place: instance ? qsTr("Your world in %1").arg(instance.name) : qsTr("Your world")
 
-        title: here === 0 ? place : here === 1 ? qsTr("%1, with 1 friend in it").arg(place) : qsTr("%1, with %2 friends in it").arg(place).arg(here)
+        title: here === 0 ? place : qsTr("%1, with %Ln friends in it", "", here).arg(place)
         detail: Together.audience === "off" ? qsTr("Nobody can join. Friends do not see that it could be joined, and nobody can ask.")
               : Together.audience === "friends" ? qsTr("Friends you added on this PC come in without asking. Anybody else on your list asks once.")
               : qsTr("Friends can ask to come in. A yes counts until you leave this world.")
@@ -332,7 +332,6 @@ Column {
                             minecraftUuid: guest.modelData.uuid || ""
                             bust: (guest.modelData.uuid || "").length > 0
                             presence: guest.modelData.playing ? "playing" : ""
-                            ringColor: Theme.surface
                         }
                         Label {
                             x: 36

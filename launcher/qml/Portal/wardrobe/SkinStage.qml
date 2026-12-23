@@ -132,6 +132,33 @@ Item {
         color: Theme.sunken
     }
 
+    // The place the figure stands in, far enough behind it to be out of focus: a small picture drawn
+    // large. It sinks into the well before the ground begins, so the light on the figure stays its own.
+    Image {
+        id: place
+        anchors.fill: parent
+        anchors.margins: 1
+        source: Scenes.picture(Scenes.names.indexOf("amethyst-cave"))
+        sourceSize: Qt.size(320, 180)
+        fillMode: Image.PreserveAspectCrop
+        asynchronous: true
+        smooth: true
+        opacity: status === Image.Ready ? (Theme.dark ? 0.55 : 0.4) : 0
+
+        Behavior on opacity {
+            NumberAnimation { duration: Theme.slow }
+        }
+    }
+    Rectangle {
+        anchors.fill: place
+        gradient: Gradient {
+            GradientStop { position: 0; color: Theme.alpha(Theme.sunken, 0.7) }
+            GradientStop { position: 0.22; color: Theme.alpha(Theme.sunken, 0.15) }
+            GradientStop { position: 0.45; color: Theme.alpha(Theme.sunken, 0.3) }
+            GradientStop { position: 0.68; color: Theme.sunken }
+        }
+    }
+
     SkinView {
         id: figure
         objectName: "wardrobeFigure"
@@ -149,6 +176,8 @@ Item {
         attended: (over.hovered || Pad.within(stage)) && stage.awake
         interactive: true
         stage: true
+        // The cave is lit from the right, so the figure is too.
+        keyRight: true
         // The bar at the bottom and the tools at the top sit on the picture; the figure is framed between them.
         insetTop: stage.compact ? 30 : 46
         insetBottom: stage.compact ? 58 : 76
@@ -166,7 +195,7 @@ Item {
         elytraSpread: stage.spreadWings
         wingColor: Theme.mix(Theme.textDim, Theme.inkPale, Theme.dark ? 0.2 : 0.3)
         // The ground is lit by the figure's own light and falls away into the well behind it.
-        floorColor: Theme.dark ? Theme.hover : Theme.surface
+        floorColor: Theme.dark ? Theme.mix(Theme.hover, Theme.series[0], 0.1) : Theme.surface
         shadowColor: Theme.alpha(Theme.obsidian, Theme.dark ? 0.72 : 0.34)
         rimColor: Theme.dark ? Theme.mix(Theme.text, Theme.accent, 0.35) : Theme.surface
         glowColor: Theme.mix(Theme.onArt, Theme.accent, 0.35)

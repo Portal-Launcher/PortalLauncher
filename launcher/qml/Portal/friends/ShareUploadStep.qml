@@ -72,7 +72,7 @@ Item {
 
         Label {
             y: 54
-            text: qsTr("%1 of %2 files").arg(step.job.doneCount).arg(step.job.fileCount) + (step.job.total > 0 ? "  /  " + Social.bytes(step.job.total) : "")
+            text: qsTr("%1 of %2 files").arg(step.job.doneCount).arg(step.job.fileCount) + (step.job.total > 0 ? ", " + Social.bytes(step.job.total) : "")
             role: "small"
             tabular: true
             color: Theme.textMuted
@@ -241,14 +241,6 @@ Item {
                         sourceComponent: Spinner {
                             size: 14
                         }
-                    }
-                    Rectangle {
-                        anchors.centerIn: parent
-                        visible: file.status === "waiting"
-                        width: 5
-                        height: 5
-                        radius: 2.5
-                        color: Theme.textDisabled
                     }
                 }
                 Label {

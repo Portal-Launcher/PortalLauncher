@@ -87,7 +87,7 @@ SettingsSection {
             searchName: qsTr("Check for updates")
             answers: qsTr("what version do i have; is portal up to date; update portal; new version")
             description: phase === "unopened" ? qsTr("A start since the update closed before it opened. If it happens again, go back to %1 and stay there until a fixed version is out.").arg(PortalUpdate.backTo)
-                       : notIn && PortalUpdate.repaired ? qsTr("Something went wrong half way, so the installer repaired Portal. You're on %1.").arg(PortalUpdate.running)
+                       : notIn && PortalUpdate.repaired ? qsTr("Something went wrong halfway, so the installer repaired Portal. You're on %1.").arg(PortalUpdate.running)
                        : notIn ? qsTr("It was undone, so nothing on this PC changed. You're still on %1.").arg(PortalUpdate.running)
                        : back && phase === "failed" ? qsTr("Nothing on this PC was changed.")
                        : back ? qsTr("You stay on it until you choose to go back to updates.")
@@ -190,16 +190,16 @@ SettingsSection {
                     visible: updateRow.phase === "idle" || updateRow.phase === "checking" || updateRow.phase === "current"
                     busy: updateRow.phase === "checking"
                     tone: updateRow.phase === "current" ? "good" : "plain"
-                    iconName: updateRow.phase === "current" ? "circle-check" : "clock"
+                    iconName: updateRow.phase === "current" ? "check" : "clock"
                     text: updateRow.phase === "checking" ? qsTr("Looking for a newer version.")
-                        : updateRow.phase === "current" ? (PortalUpdate.lastCheck > 0 ? qsTr("You are up to date. Checked %1.").arg(Format.ago(PortalUpdate.lastCheck).toLowerCase()) : qsTr("You are up to date."))
-                        : PortalUpdate.lastCheck > 0 ? qsTr("Last checked %1.").arg(Format.ago(PortalUpdate.lastCheck).toLowerCase()) : qsTr("Not checked yet.")
+                        : updateRow.phase === "current" ? (PortalUpdate.lastCheck > 0 ? qsTr("You are up to date. Checked %1.").arg(Format.agoInside(PortalUpdate.lastCheck)) : qsTr("You are up to date."))
+                        : PortalUpdate.lastCheck > 0 ? qsTr("Last checked %1.").arg(Format.agoInside(PortalUpdate.lastCheck)) : qsTr("Not checked yet.")
                 },
                 SettingsNote {
                     // The version on this PC stays said while a newer one is offered.
                     visible: updateRow.phase === "ready" || updateRow.phase === "out" || updateRow.phase === "fetching" || (updateRow.phase === "failed" && updateRow.next.length > 0)
                     iconName: "info"
-                    text: PortalUpdate.lastCheck > 0 ? qsTr("You have Portal %1. Checked %2.").arg(PortalUpdate.running).arg(Format.ago(PortalUpdate.lastCheck).toLowerCase())
+                    text: PortalUpdate.lastCheck > 0 ? qsTr("You have Portal %1. Checked %2.").arg(PortalUpdate.running).arg(Format.agoInside(PortalUpdate.lastCheck))
                                                      : qsTr("You have Portal %1.").arg(PortalUpdate.running)
                 },
                 SettingsNote {
@@ -412,8 +412,10 @@ SettingsSection {
 
         SettingsToggleRow {
             label: qsTr("Keep track of play time")
-            // The total is the launcher's own count; under an hour there is nothing worth saying yet.
-            description: (Settings.totalPlayTime >= 3600 ? qsTr("%1 hours so far, across every instance that counts. ").arg(Format.hours(Settings.totalPlayTime)) : "")
+            answers: qsTr("play time; count my hours")
+            // The number Statistics leads with; under an hour there is nothing worth saying yet.
+            readonly property real played: (People.life.total || 0) >= 3600 && !People.life.shared ? People.life.total : Settings.totalPlayTime
+            description: (played >= 3600 ? qsTr("%1 hours so far, across every instance that counts. ").arg(Format.hours(played)) : "")
                          + qsTr("Portal counts the hours you play each instance and shows them on its page. Off, the counters stop where they are.")
             keywords: "playtime hours time played record statistics total"
             store: pane.more

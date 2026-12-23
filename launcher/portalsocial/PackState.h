@@ -28,7 +28,8 @@ enum class UpdateState {
     // Nothing is known about the owner's version (offline, signed out).
     Unknown
 };
-UpdateState updateState(int appliedVersion, const std::optional<RemoteVersion>& remote);
+// `live` is which changes of friends are laid over the version that is here (PackLive).
+UpdateState updateState(int appliedVersion, const std::optional<RemoteVersion>& remote, const QString& live = {});
 
 // What changed between two states of a pack, in the shape the page lists.
 struct Change {

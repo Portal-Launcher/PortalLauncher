@@ -81,6 +81,8 @@
 #include "modplatform/modrinth/shared/ModrinthSharedApi.h"
 #include "modplatform/modrinth/shared/ModrinthSharedAttachment.h"
 #include "DiscordPresence.h"
+#include "lifetime/LifeKeeper.h"
+#include "portalaccount/Keeper.h"
 #include "portalaccount/Service.h"
 #include "portalaccount/PlayStats.h"
 #include "portalaccount/Worlds.h"
@@ -1152,7 +1154,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
             m_sealed = std::make_unique<SealedStore>(
                 QDir::current().absoluteFilePath(sealed),
                 SealedStore::Sealer{ .seal = isPortable() ? SealedStore::Turn() : SealedStore::Turn(&Sealing::seal), .open = &Sealing::open });
-            static_cast<INISettingsObject*>(m_settings.get())->setSealed(m_sealed.get(), { "ModrinthToken", "FlameKeyOverride", "ProxyPass" });
+            static_cast<INISettingsObject*>(m_settings.get())->setSealed(m_sealed.get(), { "ModrinthToken", "FlameKeyOverride", "ProxyPass", "GoogleDrive" });
         }
         // The updater's own settings were renamed along with the binary
         if (!QFileInfo::exists("portallauncher_update.cfg") && QFileInfo::exists("prismlauncher_update.cfg")) {
@@ -1308,6 +1310,8 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         m_settings->registerSetting("PortalModrinthDeclined", QStringList());
         // Launcher settings that are about you rather than about this PC follow the account.
         m_settings->registerSetting("PortalKeepSettings", true);
+        // The player asked to follow the worlds in Minecraft's own folder too (lifetime/LifeKeeper).
+        m_settings->registerSetting("LifetimeOwnFolder", false);
         // The person was told once that playing in each other's worlds connects the two PCs directly.
         m_settings->registerSetting("PortalDirectTold", false);
         // Who may come into a singleplayer world: off, ask (each time) or friends.
@@ -1362,6 +1366,8 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         m_settings->registerSetting("ShowGameTime", true);
         m_settings->registerSetting("ShowGlobalGameTime", true);
         m_settings->registerSetting("RecordGameTime", true);
+        // Portal removes what it fetched and nothing needs any more, see care/Housekeeper.h
+        m_settings->registerSetting("AutoHousekeeping", true);
         m_settings->registerSetting("ShowGameTimeWithoutDays", false);
 
         // Minecraft mods
@@ -1488,6 +1494,8 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
 
         m_settings->registerSetting("FallbackMRBlockedMods", true);
         m_settings->registerSetting("ModrinthToken", "");
+        // Which Google Drive each Portal account on this PC put its shared worlds in, and the permission for it.
+        m_settings->registerSetting("GoogleDrive", "");
         m_settings->registerSetting("CheckPackUpdates", true);
         m_settings->registerSetting("UserAgentOverride", "");
 
@@ -1884,6 +1892,8 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
             PortalAccount::PlayStats::get();
             Portal::Together::startKeeping();
         }
+        StartupGuard::stage("reading the play time record");
+        Portal::Lifetime::LifeKeeper::get()->begin();
     }
     // Before any game can start, and with or without a window: it counts the time played.
     Portal::Home::SessionRecorder::ensure();
@@ -2593,6 +2603,10 @@ LaunchController* Application::startController(MinecraftInstance* instance,
     }
     connect(controller, &LaunchController::finished, this, &Application::controllerFinished);
     addRunningInstance();
+    if (instance->isTrial()) {
+        QMetaObject::invokeMethod(controller, &Task::start, Qt::QueuedConnection);
+        return controller;
+    }
     // Let Modrinth friends see what we are playing.
     if (ModrinthShared::isSignedIn()) {
         ModrinthFriends::get()->ensureConnected();
@@ -2679,9 +2693,10 @@ void Application::subRunningInstance(const QString& stoppedId, const QString& st
     m_runningInstances--;
     DiscordPresence::get()->gameOver(stoppedId);
     if (PortalAccount::Service::available()) {
+        const BaseInstance* stopped = m_instances ? m_instances->getInstanceById(stoppedId) : nullptr;
+        PortalAccount::Keeper::get()->gameStopped(stoppedId, stopped && stopped->hasCrashed());
         PortalAccount::Worlds::get()->gameStopped(stoppedId);
         PortalAccount::Service::get()->stoppedPlaying(stoppedId);
-        const BaseInstance* stopped = m_instances ? m_instances->getInstanceById(stoppedId) : nullptr;
         PortalAccount::PlayStats::get()->stopped(stoppedId, stopped && stopped->hasCrashed(), stoppedAt);
     }
     if (m_runningInstances == 0) {

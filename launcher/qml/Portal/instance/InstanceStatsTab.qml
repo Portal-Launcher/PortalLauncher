@@ -12,7 +12,7 @@ Item {
     readonly property var inst: host.instance
     readonly property string instanceId: inst ? inst.instanceId : ""
     readonly property real scrollY: flick.contentY - flick.originY + flick.topMargin
-    readonly property int gap: 16
+    readonly property int gap: 44
 
     readonly property var play: {
         Stats.revision
@@ -41,6 +41,8 @@ Item {
         return at >= 0 ? Theme.series[at] : Theme.accent
     }
     readonly property bool played: (play.total || 0) >= 60 || (play.sessions || 0) > 0
+    // Its time is known, but not when it was played: an instance that came with its hours from another launcher.
+    readonly property bool dated: (play.sessions || 0) > 0
     readonly property bool fresh: !played && game.state === "ready" && (game.counted || 0) === 0 && (game.unreadable || 0) === 0
     readonly property var thisWeek: play.weeks && play.weeks.length > 0 ? play.weeks[play.weeks.length - 1] : null
     // Not played this week nor for a fortnight: the figures say what its play was, not a zero and a date the
@@ -169,40 +171,13 @@ Item {
             spacing: tab.gap
 
             // Nothing played and nothing counted: one calm line about what will be here.
-            Panel {
+            EmptyState {
                 visible: tab.fresh
                 width: parent.width
-                height: 188
-
-                Accessible.role: Accessible.StaticText
-                Accessible.name: qsTr("Your numbers start with your next game")
-
-                Column {
-                    anchors.centerIn: parent
-                    width: Math.min(parent.width - 48, 440)
-                    spacing: 10
-
-                    Icon {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        name: "chart-column"
-                        size: 28
-                        color: tab.host.tint
-                    }
-                    Label {
-                        width: parent.width
-                        horizontalAlignment: Text.AlignHCenter
-                        text: qsTr("Your numbers start with your next game")
-                        role: "title"
-                    }
-                    Label {
-                        width: parent.width
-                        horizontalAlignment: Text.AlignHCenter
-                        text: qsTr("Play time, the days you play and what you do in each world show up here.")
-                        role: "small"
-                        color: Theme.textMuted
-                        wrapMode: Text.WordWrap
-                    }
-                }
+                height: implicitHeight + 72
+                iconName: "chart-column"
+                title: qsTr("Your numbers start with your next game")
+                detail: qsTr("Play time, the days you play and what you do in each world show up here.")
             }
 
             // Play time is not being kept for this instance, or the file of it could not be read.
@@ -228,13 +203,23 @@ Item {
                 }
             }
 
+            // Hours without a history: a row of zeros and an empty chart would say it was never played.
+            EmptyList {
+                objectName: "statsUndated"
+                visible: tab.played && !tab.dated
+                width: parent.width
+                stacked: false
+                text: qsTr("%1 played before Portal kept a history").arg(Words.span(tab.play.total || 0))
+                detail: qsTr("Sessions, streaks and charts start with your next game.")
+            }
+
             // The figures the view leads with.
-            Panel {
+            Item {
                 id: summary
-                visible: tab.played
+                visible: tab.played && tab.dated
                 objectName: "statsSummary"
                 width: parent.width
-                height: summaryGrid.height + 40
+                height: summaryGrid.height
 
                 // One stop for the keyboard, the controller and a screen reader, which hears every figure.
                 activeFocusOnTab: visible
@@ -242,6 +227,7 @@ Item {
                 Accessible.name: Words.figuresSaid(summaryGrid.children)
                 FocusRing {
                     visible: parent.activeFocus
+                    anchors.margins: -12
                     ringRadius: Theme.radiusLg
                 }
 
@@ -249,9 +235,7 @@ Item {
 
                 Grid {
                     id: summaryGrid
-                    x: 20
-                    y: 20
-                    width: parent.width - 40
+                    width: parent.width
                     columns: summary.columns
                     columnSpacing: 24
                     rowSpacing: 20
@@ -264,7 +248,12 @@ Item {
                         // The banner says how long in all; this says in how many sittings.
                         label: qsTr("Sessions")
                         value: Words.whole(tab.play.sessions || 0)
-                        detail: (tab.play.sessions || 0) > 0 ? qsTr("About %1 each").arg(Words.span((tab.play.seconds || 0) / tab.play.sessions)) : ""
+                        // How much of it the hands were on the game, once an hour and most of what was played was measured: a controller
+                        // Portal can't read leaves out the rest, and that may not pass for all of it.
+                        readonly property var hands: tab.instance && People.life !== undefined && People.life.hands ? (People.life.hands[tab.instance.instanceId] || null) : null
+                        detail: (tab.play.sessions || 0) === 0 ? ""
+                              : hands && hands.on + hands.off >= Math.max(3600, (tab.play.seconds || 0) / 2) ? qsTr("About %1 each, hands on %2% of it").arg(Words.span((tab.play.seconds || 0) / tab.play.sessions)).arg(Math.round(100 * hands.on / (hands.on + hands.off)))
+                              : qsTr("About %1 each").arg(Words.span((tab.play.seconds || 0) / tab.play.sessions))
                     }
                     StatsTile {
                         width: parent.cellWidth
@@ -287,8 +276,8 @@ Item {
                         readonly property int best: tab.play.bestStreak || 0
                         label: tab.resting ? qsTr("Best streak") : streak > 0 || since === 0 ? qsTr("Streak") : qsTr("Last played")
                         value: tab.resting ? Words.whole(best) : streak > 0 || since === 0 ? Words.whole(streak) : Words.agoParts(tab.play.lastStart)[0]
-                        unit: tab.resting ? (best === 1 ? qsTr("day") : qsTr("days"))
-                            : streak > 0 || since === 0 ? (streak === 1 ? qsTr("day") : qsTr("days")) : Words.agoParts(tab.play.lastStart)[1]
+                        unit: tab.resting ? qsTr("days", "", best)
+                            : streak > 0 || since === 0 ? qsTr("days", "", streak) : Words.agoParts(tab.play.lastStart)[1]
                         detail: tab.resting ? ((tab.play.bestStreakEnd || 0) > 0 ? qsTr("Ended %1").arg(Words.date(tab.play.bestStreakEnd)) : "")
                               : streak === 0 ? ((tab.play.bestStreak || 0) > 1 ? qsTr("Best streak %1").arg(Words.days(tab.play.bestStreak)) : "")
                               : (tab.play.bestStreak || 0) > streak ? qsTr("Best %1").arg(Words.days(tab.play.bestStreak))
@@ -308,7 +297,7 @@ Item {
 
             // The charts and lists are made a turn after the tab, so it opens at once (see InstancePage).
             Loader {
-                visible: tab.played
+                visible: tab.played && tab.dated
                 width: parent.width
                 active: tab.built
                 asynchronous: true

@@ -22,6 +22,7 @@
 #include "Application.h"
 #include "BuildConfig.h"
 #include "FileSystem.h"
+#include "KeeperHost.h"
 #include "Later.h"
 #include "PlayerSignature.h"
 #include "StatsAgent.h"
@@ -165,6 +166,11 @@ Service* Service::get()
 {
     static Service* instance = new Service(qApp);
     return instance;
+}
+
+QString Service::address()
+{
+    return serviceAddress();
 }
 
 bool Service::ownSite(const QUrl& url)
@@ -382,6 +388,8 @@ void Service::accountLeft(const QString& profileId)
         return;
     endSession(id == m_id && !m_token.isEmpty() ? m_token : m_box.token(id));
     m_box.forget(id);
+    forgetDriveOf(id);
+    emit accountDropped(id);
 }
 
 void Service::dropStrangers()
@@ -1058,6 +1066,8 @@ void Service::lineMessage(const QString& text)
         moreRequests(message.value(QStringLiteral("incomingNext")));
         // whether the stats agent goes into the next launch: kept for this account, read when a game starts
         StatsAgent::hear(*this, message);
+        m_keepsWorlds = message.value(QStringLiteral("keeps")).toBool();
+        m_looksAfterPacks = message.value(QStringLiteral("packs")).toBool();
         m_lineReady = true;
         m_lineFailures = 0;
         m_lineSince.start();
@@ -1153,6 +1163,7 @@ void Service::stoppedPlaying(const QString& instanceId)
 
 void Service::sayState(bool always)
 {
+    emit shownChanged();
     if (!always) {
         m_sayLater.start();
         return;

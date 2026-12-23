@@ -196,18 +196,27 @@ Class load is not the same as "title screen is on screen": the verifier may load
 
 `frames=FILE` counts calls to `glfwSwapBuffers` (`Display.update(boolean)` on LWJGL 2) and writes one line a second.
 It needs no mod, so it works the same under vanilla, Fabric, Quilt, Forge and NeoForge. It also works with
-`timeline=off`, and without a gate.
+`timeline=off`, and without a gate; the markers then stand in the file only and nothing is printed.
 
 ```
 # portal-frames 1 jvm-start-epoch-ms=1790000000000
 # marker jvm-start 52
 # marker window-create 1234
 1523 212 4.12 6.31 9.80
-2523 240 4.09 5.90 7.15
+# gc 2523 180 2210 4096
+2523 240 4.09 5.90 187.15
 ```
 
 - Comment lines (`#`) come first: the JVM start as epoch milliseconds, and every launch marker as printed on stdout, so
   the file is a complete record of a launch on its own, also when nobody reads the game's output.
+- `# world MILLIS` stands right before the line of a second in which a world was joined, left or changed, or the resources
+  were read anew. Every game stands still then, and the launcher leaves half a minute from there out of the long pauses.
+  It is told by the threads Minecraft starts for it ("Server thread", "Server Connector #N", "Netty ... Client IO #N",
+  "Sound engine"), looked for once a second on the `portal-frames` thread; none of them is named by a loader or a mapping.
+- `# gc MILLIS PAUSED USED MOST` stands right before the line of a second in which Java stopped the game to tidy its
+  memory: for how many milliseconds, and the megabytes of heap in use then and allowed at most. Work a collector does
+  beside the game ("ZGC Cycles", "G1 Concurrent GC") is not counted. The launcher tells the two kinds of long pauses
+  apart by it (`portalsocial/RunNotes`).
 - A data line is `MILLIS FRAMES P50 P99 MAX`. `MILLIS` is when the line was written, in milliseconds since the JVM
   started (the clock of the markers); add the header's epoch to get wall clock time. `FRAMES` is the number of swaps in
   that second. `P50`, `P99` and `MAX` are the 50th and 99th percentile (nearest rank) and the largest gap between two

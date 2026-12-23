@@ -69,6 +69,14 @@ struct Imported {
     bool operator==(const Imported& other) const = default;
 };
 
+// A friend this player compares statistics with ("on"), asked to ("asked"), or who asks them ("asks").
+struct Comparing {
+    QString id;
+    QString name;
+    QString state;
+    bool operator==(const Comparing& other) const = default;
+};
+
 class People {
    public:
     enum class Change { None, List, Presence };
@@ -91,6 +99,9 @@ class People {
     const QList<Request>& blocked() const { return m_blocked; }
     const QList<Imported>& imported() const { return m_imported; }
     QList<Invite> invites(qint64 now) const;
+    const QList<Comparing>& comparing() const { return m_comparing; }
+    // How it stands with one friend now; an empty state takes them off.
+    void setComparing(const Comparing& one);
     const Person* find(const QString& id) const;
     // A name for any id that is known in whatever way.
     QString nameOf(const QString& id) const;
@@ -107,6 +118,7 @@ class People {
     QList<Request> m_blocked;
     QList<Imported> m_imported;
     QList<Invite> m_invites;
+    QList<Comparing> m_comparing;
 };
 
 }  // namespace PortalAccount

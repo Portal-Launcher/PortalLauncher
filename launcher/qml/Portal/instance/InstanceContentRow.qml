@@ -38,7 +38,7 @@ Item {
     signal detailsWalked(Item to)
     signal detailsLeft(bool down)
 
-    readonly property int rowHeight: compact ? 34 : 56
+    readonly property int rowHeight: compact ? 34 : 64
     // The details while the row is open, for the list to walk the keyboard into.
     readonly property var details: detail.item
     readonly property bool hot: hover.hovered || menuOpen
@@ -48,8 +48,8 @@ Item {
     readonly property bool wide: width > 860
     // The mark on the picture shows while picking, or while the pointer is over the picture.
     readonly property bool picking: row.selected || row.selecting || tileHover.hovered
-    readonly property int tileSize: compact ? 22 : 36
-    readonly property real textX: compact ? 44 : 60
+    readonly property int tileSize: compact ? 22 : 44
+    readonly property real textX: compact ? 44 : 70
     // What the second line says: what is wrong when something is, else what the file is.
     readonly property string note: {
         const it = row.item
@@ -178,7 +178,7 @@ Item {
         y: Math.round((row.rowHeight - height) / 2)
         width: row.tileSize
         height: row.tileSize
-        radius: row.compact ? 6 : 8
+        radius: row.compact ? 6 : 10
         color: Theme.raised
         opacity: row.off ? 0.45 : 1
 
@@ -198,7 +198,7 @@ Item {
             sourceComponent: Cover {
                 radius: tile.radius
                 source: row.item ? row.item.icon : ""
-                decodeSize: Qt.size(72, 72)
+                decodeSize: Qt.size(96, 96)
                 placeholder: "transparent"
             }
         }
@@ -209,7 +209,7 @@ Item {
         y: tile.y - 5
         width: row.compact ? 14 : 16
         height: width
-        radius: width / 2
+        radius: 5
         color: row.selected ? Theme.accent : Theme.window
         border.width: row.selected ? 0 : 1.5
         border.color: tileHover.hovered ? Theme.textMuted : Theme.lineStrong
@@ -227,7 +227,7 @@ Item {
     Row {
         id: head
         x: row.textX
-        y: row.compact ? Math.round((row.rowHeight - height) / 2) : 9
+        y: row.compact ? Math.round((row.rowHeight - height) / 2) : 11
         width: row.width - x - cluster.width - 26
         height: 20
         spacing: 8
@@ -237,7 +237,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             width: Math.min(implicitWidth, Math.max(60, head.width - marks.width - (byline.visible ? Math.min(byline.implicitWidth, 150) + 8 : 0) - 8))
             text: row.item ? row.item.name : ""
-            role: "strong"
+            role: row.compact ? "strong" : "title"
             color: row.off ? Theme.textDim : Theme.text
         }
         Label {
@@ -334,11 +334,11 @@ Item {
     }
     Loader {
         x: row.textX
-        y: 30
+        y: 34
         width: row.width - x - cluster.width - 26
         active: !row.compact
         sourceComponent: Label {
-            role: "small"
+            role: "body"
             color: row.noteColor
             text: row.note
         }
@@ -386,7 +386,8 @@ Item {
             active: row.wide && row.item !== null && row.item.kind === "mod"
             visible: active
             sourceComponent: Label {
-                width: 78
+                width: 96
+                elide: Text.ElideRight
                 text: !row.item ? "" : row.item.source === "modrinth" ? "Modrinth" : row.item.source === "curseforge" ? "CurseForge" : qsTr("Local file")
                 role: "caption"
                 color: row.off ? Theme.textDisabled : row.item && row.item.source.length > 0 ? Theme.textMuted : Theme.textDim

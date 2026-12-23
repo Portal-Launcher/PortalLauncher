@@ -55,13 +55,25 @@
 #include "PortalUpdate.h"
 #include "SettingsSourceUpdate.h"
 #include "JoinMods.h"
+#include "HelpDesk.h"
+#include "PackCrew.h"
+#include "SharedWorlds.h"
 #include "TogetherBackend.h"
 #include "SyncedFolders.h"
 #include "ThemeShare.h"
 #include "ConnectionBackend.h"
 #include "DiagnosticsBackend.h"
+#include "NoticesBackend.h"
+#include "WorldMapImages.h"
+#include "WorldSpaceBackend.h"
+#include "WorldTrialBackend.h"
 #include "UpdatesBackend.h"
+#include "WorldMove.h"
 #include "FavoritesBackend.h"
+#include "CreatorsBackend.h"
+#include "ReviewsBackend.h"
+#include "StorefrontBackend.h"
+#include "PeopleBackend.h"
 #include "StatsBackend.h"
 #ifdef LAUNCHER_UI_DRIVER
 #include "UiDriver.h"
@@ -111,6 +123,8 @@ void registerBackend()
     qmlRegisterType<LibraryView>(uri, 1, 0, "LibraryView");
     qmlRegisterType<InstanceDetail>(uri, 1, 0, "InstanceDetail");
     qmlRegisterType<InstanceContentView>(uri, 1, 0, "InstanceContentView");
+    WorldSpaceView::registerTypes(uri);
+    WorldTrialView::registerTypes(uri);
     qmlRegisterType<InstancePackNotes>(uri, 1, 0, "InstancePackNotes");
     qmlRegisterUncreatableType<ContentItem>(uri, 1, 0, "InstanceContentItem", QStringLiteral("Files come from the instance's content"));
     qmlRegisterUncreatableType<InstanceItem>(uri, 1, 0, "Instance", QStringLiteral("Instances come from Library"));
@@ -159,9 +173,22 @@ void registerBackend()
     qmlRegisterSingletonType<UpdatesBackend>(uri, 1, 0, "Updates", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(UpdatesBackend::of(Window::active())); });
     qmlRegisterSingletonType<JoinMods>(uri, 1, 0, "JoinMods", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(JoinMods::of(Window::active())); });
     qmlRegisterSingletonType<Together>(uri, 1, 0, "Together", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Together::of(Window::active())); });
+    qmlRegisterSingletonType<HelpDesk>(uri, 1, 0, "HelpDesk", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(HelpDesk::of(Window::active())); });
+    qmlRegisterSingletonType<PackCrew>(uri, 1, 0, "Crew", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(PackCrew::of(Window::active())); });
+    qmlRegisterSingletonType<SharedWorlds>(uri, 1, 0, "SharedWorlds", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(SharedWorlds::of(Window::active())); });
     qmlRegisterSingletonType<FavoritesBackend>(uri, 1, 0, "Favorites", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(FavoritesBackend::of(Window::active())); });
+    qmlRegisterSingletonType<CreatorsBackend>(uri, 1, 0, "Creators", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(CreatorsBackend::of(Window::active())); });
+    qmlRegisterSingletonType<ReviewsBackend>(uri, 1, 0, "Reviews", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(ReviewsBackend::of(Window::active())); });
+    qmlRegisterSingletonType<StorefrontBackend>(uri, 1, 0, "Storefront", [](QQmlEngine*, QJSEngine*) -> QObject* {
+        // The creators and the people somebody follows have a section on the page, so they are there before it is.
+        CreatorsBackend::of(Window::active());
+        ReviewsBackend::of(Window::active());
+        return lend(StorefrontBackend::of(Window::active()));
+    });
+    qmlRegisterSingletonType<PeopleBackend>(uri, 1, 0, "People", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(PeopleBackend::of(Window::active())); });
     qmlRegisterSingletonType<StatsBackend>(uri, 1, 0, "Stats", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(StatsBackend::of(Window::active())); });
     qmlRegisterUncreatableType<FavoritesModel>(uri, 1, 0, "FavoritesModel", QStringLiteral("The list comes from Favorites"));
+    qmlRegisterSingletonType<NoticeCentre>(uri, 1, 0, "Notices", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(NoticeCentre::get()); });
     qmlRegisterSingletonType<Gamepad>(uri, 1, 0, "Gamepad", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Gamepad::of(Window::active())); });
 }
 
@@ -230,6 +257,14 @@ bool Window::load()
     m_wayIn = new WayIn(m_app, m_library, this);
     // Looks for mod updates on its own from the start, whether or not a page asks.
     UpdatesBackend::of(this);
+    // An instance that is on a new version and still waits for its mods.
+    new WorldMove(m_library, this);
+    // What waits for the player. Made now, so what came in without a window is said in this one.
+    NoticeCentre::get()->greet();
+    CreatorsBackend::startFor(this);
+    // A friend who asks to compare is on the bell, whether or not a page about people was opened.
+    PeopleBackend::of(this);
+    ReviewsBackend::startFor(this);
     // An outfit tied to an instance goes on as it starts, whether or not the wardrobe was opened.
     connect(m_library, &Library::launchStarting, this, [this](const QString& instanceId, const QString& accountId, bool offline) {
         if (WardrobeBackend* wardrobe = this->wardrobe())
@@ -250,6 +285,17 @@ bool Window::load()
     // set the variable themselves is left alone.
     if (!qEnvironmentVariableIsSet("QV4_GC_TIMELIMIT"))
         qputenv("QV4_GC_TIMELIMIT", "0");
+    // Working on the interface is much faster when it loads from the source
+    // tree: point PORTAL_QML_DIR at the folder that contains "Portal".
+    const QString devDir = qEnvironmentVariable("PORTAL_QML_DIR");
+    const bool fromDisk = !devDir.isEmpty() && QDir(devDir).exists();
+    // Files that get edited must not go through Qt's cache of compiled pages. Qt maps a cached page into memory
+    // and keeps module names as pointers into it. Once something the page uses was edited, Qt writes a new cache
+    // file over the mapped one, and what Windows then drops because memory is short comes back as zeros. Qt no
+    // longer knows it has set up "QtQuick", does it again ("Cannot install element ... into protected module"),
+    // and no page opens until a restart. Has to be said before the engine exists.
+    if (fromDisk && !qEnvironmentVariableIsSet("QML_DISK_CACHE"))
+        qputenv("QML_DISK_CACHE", "aot");
     m_engine = new QQmlApplicationEngine(this);
     m_engine->addImageProvider(QStringLiteral("icon"), new IconImageProvider);
     m_engine->addImageProvider(QStringLiteral("face"), new FaceImageProvider);
@@ -258,6 +304,7 @@ bool Window::load()
     SkinKit::registerProviders(m_engine);
     m_discoverImages = new DiscoverImageProvider;
     m_engine->addImageProvider(QStringLiteral("discover"), m_discoverImages);
+    m_engine->addImageProvider(QStringLiteral("worldmap"), new WorldMapImages);
 #ifdef LAUNCHER_UI_DRIVER
     // A scripted run: nothing may open outside the window, so the older
     // dialogs and the browser are left alone.
@@ -267,10 +314,7 @@ bool Window::load()
     }
 #endif
 
-    // Working on the interface is much faster when it loads from the source
-    // tree: point PORTAL_QML_DIR at the folder that contains "Portal".
-    const QString devDir = qEnvironmentVariable("PORTAL_QML_DIR");
-    if (!devDir.isEmpty() && QDir(devDir).exists()) {
+    if (fromDisk) {
         m_engine->addImportPath(devDir);
         m_engine->load(QUrl::fromLocalFile(QDir(devDir).filePath(QStringLiteral("Portal/shell/AppWindow.qml"))));
     } else {

@@ -26,6 +26,13 @@ Item {
             navigate("discover", { projectId: key, type: "modpack", projectTab: "versions", packInstanceId: instance.instanceId })
     }
 
+    // Where the pack is rated: the reviews tab of its own page.
+    function openReview() {
+        const key = InstanceWords.packProjectKey(instance ? instance.pack : null)
+        if (key.length > 0)
+            navigate("discover", { projectId: key, type: "modpack", projectTab: "reviews" })
+    }
+
     // With no instance there is nothing to play or edit; the shell says so over the page.
     enabled: instance !== null
 
@@ -34,7 +41,7 @@ Item {
     readonly property color tint: InstanceWords.tint(instance ? instance.coverColor : "transparent", Theme.dark, Theme.window, Theme.accent)
     readonly property int gutter: 28
     readonly property real usable: Math.max(240, width - gutter * 2)
-    readonly property real heroFull: height < 620 ? 148 : 232
+    readonly property real heroFull: height < 620 ? 148 : height < 760 ? 232 : 300
     readonly property real heroCompact: 64
     readonly property real tabsHeight: 44
 
@@ -185,6 +192,17 @@ Item {
     function share(view) {
         if (instance)
             ShareFlow.share(instance, view || "")
+    }
+
+    // A world whose trial is to be shown. The worlds tab takes it once it has its list. Pages are told
+    // their arguments again each time they come up, so the same ones count once.
+    property string trialWanted: ""
+    property var trialFrom: null
+    function takeTrial(folder, from) {
+        if (from === trialFrom)
+            return
+        trialFrom = from
+        trialWanted = folder
     }
 
     // Home's crash row sends the way out it offered. The files may still be being read here, so it is taken
@@ -588,6 +606,8 @@ Item {
                 anchors.fill: parent
                 visible: current
                 asynchronous: true
+                // Nothing of a tab shows before all of it is there; its stand-in has the page until then.
+                opacity: 0
                 // A tab is built when it is first wanted and let go when the page moves to another
                 // instance. One that is still being built is left to finish first: taking it away half
                 // made upsets the engine.
@@ -608,6 +628,7 @@ Item {
                         Qt.callLater(release)
                     } else {
                         source = ""
+                        opacity = 0
                     }
                 }
 
@@ -622,10 +643,12 @@ Item {
                 }
                 onStatusChanged: settle()
                 onItemChanged: slots.built++
-                onCurrentChanged: if (current) enter.restart()
+                onCurrentChanged: if (current && status === Loader.Ready) enter.restart()
                 onLoaded: {
-                    if (current)
+                    if (current) {
+                        enter.restart()
                         item.forceActiveFocus()
+                    }
                     // Lists get their rows a turn after the tab is finished, never while it is being built.
                     Qt.callLater(() => {
                         slot.fill()
@@ -661,7 +684,7 @@ Item {
         // The overview's own build: its first line, the last world, and the panel of facts beside.
         Item {
             readonly property bool wide: page.usable >= 780
-            readonly property real mainWidth: wide ? Math.round((page.usable - 16) * 0.62) : page.usable
+            readonly property real mainWidth: wide ? Math.round((page.usable - 48) * 0.62) : page.usable
 
             Item {
                 width: parent.mainWidth
@@ -671,38 +694,29 @@ Item {
                 Skeleton { x: 28; y: 3; width: 150; height: 11 }
                 Skeleton { x: 28; y: 23; width: Math.min(280, parent.width - 40); height: 9 }
             }
-            Skeleton { y: 56; width: 64; height: 14 }
-            Rectangle {
-                y: 94
+            Skeleton { y: 85; width: 76; height: 18 }
+            Item {
+                y: 118
                 width: parent.mainWidth
-                height: 84
-                radius: Theme.radiusLg
-                color: Theme.surface
-                border.width: 1
-                border.color: Theme.line
+                height: 104
 
-                Skeleton { x: 16; y: 14; width: 56; height: 56; radius: 10 }
-                Skeleton { x: 88; y: 26; width: Math.min(220, parent.width - 220); height: 12 }
-                Skeleton { x: 88; y: 48; width: Math.min(140, parent.width - 260); height: 9 }
+                Skeleton { y: 8; width: 88; height: 88; radius: 14 }
+                Skeleton { x: 108; y: 32; width: Math.min(220, parent.width - 240); height: 16 }
+                Skeleton { x: 108; y: 60; width: Math.min(140, parent.width - 280); height: 9 }
             }
-            Rectangle {
+            Item {
                 visible: parent.wide
-                x: parent.mainWidth + 16
+                x: parent.mainWidth + 48
                 width: page.usable - x
-                height: 4 * 46 + 8
-                radius: Theme.radiusLg
-                color: Theme.surface
-                border.width: 1
-                border.color: Theme.line
+                height: 4 * 46
 
                 Repeater {
                     model: 4
 
                     Item {
                         required property int index
-                        x: 16
-                        y: 4 + index * 46
-                        width: parent.width - 32
+                        y: index * 46 - 12
+                        width: parent.width
                         height: 46
 
                         Skeleton { y: 17; width: 52; height: 9 }
@@ -764,7 +778,7 @@ Item {
             tabs: [
                 { key: "overview", label: qsTr("Overview") },
                 // A count shows once its list speaks for this instance, never the one left over from the last.
-                { key: "content", label: qsTr("Content"), count: !info.ready.content || info.content.loading ? undefined : Number(info.content.count).toLocaleString(Qt.locale(), "f", 0) },
+                { key: "content", label: qsTr("Content"), count: !info.ready.content || info.content.loading || info.content.count === 0 ? undefined : Number(info.content.count).toLocaleString(Qt.locale(), "f", 0) },
                 { key: "worlds", label: qsTr("Worlds"), count: info.ready.worlds && info.worlds.all.length > 0 ? info.worlds.all.length : undefined },
                 { key: "servers", label: qsTr("Servers"), count: info.ready.servers && info.servers.all.length > 0 ? info.servers.all.length : undefined },
                 { key: "screenshots", label: qsTr("Screenshots"), count: info.ready.screenshots && info.screenshots.count > 0 ? info.screenshots.count : undefined },
@@ -793,7 +807,8 @@ Item {
         onExportRequested: page.exportInstance()
         onShareRequested: view => page.share(view)
         onDeleteRequested: page.deleteInstance()
-          onPackVersionsRequested: page.openPackVersions()
+        onPackVersionsRequested: page.openPackVersions()
+        onReviewRequested: page.openReview()
     }
 
     // Name, icon and cover are the library's own dialog, built the first time it is asked for.

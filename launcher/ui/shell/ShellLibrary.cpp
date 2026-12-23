@@ -16,6 +16,7 @@
 #include <QPixmap>
 #include <QPointer>
 #include <QUrlQuery>
+#include <QThread>
 #include <QtConcurrentRun>
 
 #include <algorithm>
@@ -27,6 +28,7 @@
 #include "DesktopServices.h"
 #include "DiscordPresence.h"
 #include "FileSystem.h"
+#include "care/Housekeeper.h"
 #include "IconImageProvider.h"
 #include "InstanceCopyPrefs.h"
 #include "InstanceCopyTask.h"
@@ -53,6 +55,7 @@
 #include "minecraft/launch/MinecraftTarget.h"
 #include "minecraft/sync/SyncService.h"
 #include "playflow/PastedThing.h"
+#include "SharedWorlds.h"
 #include "ShellBin.h"
 #include "ShellNotice.h"
 #include "tasks/SequentialTask.h"
@@ -711,6 +714,13 @@ void Library::remove(QObject* object)
     takeAway(cast(object), false);
 }
 
+void Library::removeAnyway(const QString& instanceId, bool forGood)
+{
+    m_sureOf.insert(instanceId);
+    takeAway(itemFor(instanceId), forGood);
+    m_sureOf.remove(instanceId);
+}
+
 void Library::removeForGood(QObject* object)
 {
     takeAway(cast(object), true);
@@ -728,6 +738,12 @@ void Library::takeAway(InstanceItem* item, bool forGood, int batch)
     if (FolderSwap::underWay(instance->instanceRoot())) {
         emit removeFailed(item->name());
         return;
+    }
+    if (!m_sureOf.contains(item->instanceId())) {
+        if (const QStringList worlds = SharedWorlds::onlyIn(item->instanceId()); !worlds.isEmpty()) {
+            emit worldsAtStake(item->instanceId(), item->name(), worlds, forGood);
+            return;
+        }
     }
     Leaving job;
     job.id = item->instanceId();
@@ -759,7 +775,12 @@ void Library::takeAway(InstanceItem* item, bool forGood, int batch)
             FS::deletePath(job.root);
             ok = !QDir(job.root).exists();
         } else {
+            // Whoever watched the folder lets go of it a moment after it was said to leave.
             ok = Bin::toBin(job.root, &trashPath);
+            for (int again = 0; !ok && again < 4 && QDir(job.root).exists(); ++again) {
+                QThread::msleep(200);
+                ok = Bin::toBin(job.root, &trashPath);
+            }
         }
         if (ok) {
             // A shortcut to an instance that is gone is of no use; one the bin will not take is deleted.
@@ -814,6 +835,7 @@ void Library::leavingDone(const Leaving& job, bool ok, const QString& trashPath,
         return;
     }
     m_store->forget(job.id);
+    Care::Housekeeper::forget(job.root);
     m_sizes.remove(job.id);
     if (auto* sync = Sync::Service::instance())
         sync->forget(job.id);
@@ -1182,7 +1204,9 @@ void Library::create(const QVariantMap& spec)
         prefs.copySaves = spec.value("copyWorlds", true).toBool();
         // A copy starts its own count of hours.
         prefs.keepPlaytime = false;
-        task = new InstanceCopyTask(source->instance(), prefs);
+        auto* copy = new InstanceCopyTask(source->instance(), prefs);
+        copy->setTestNote(spec.value("testNote").toByteArray());
+        task = copy;
         iconFallback = source->iconKey();
     } else if (from == QLatin1String("file")) {
         // A file on this PC, an address to download a pack from, or a CurseForge share code.

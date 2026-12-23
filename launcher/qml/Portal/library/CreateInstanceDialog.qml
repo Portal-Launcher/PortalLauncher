@@ -117,6 +117,8 @@ Dialog {
     readonly property string suggestedName: from === "instance" ? (source ? qsTr("%1 copy").arg(source.name) : "")
         : from === "file" ? ""
         : loader === "Vanilla" ? qsTr("Minecraft %1").arg(mcVersion) : qsTr("%1 %2").arg(loader).arg(mcVersion)
+    // A copy has the picture of the one it is made from.
+    readonly property string carried: sourced ? String(source.cover) : ""
     // What will be made, as the library will show it: the name, the icon, the version and the
     // cover that name would get. A plain object is enough for a card that cannot be pressed.
     readonly property string shownName: nameField.text.trim().length > 0 ? nameField.text.trim()
@@ -129,9 +131,9 @@ Dialog {
         instanceId: "preview",
         name: shownName,
         icon: sourced ? source.icon : icon,
-        cover: "",
-        coverColor: poster.ground,
-        posterMark: "",
+        cover: carried,
+        coverColor: carried.length > 0 ? source.coverColor : poster.ground,
+        posterMark: sourced ? source.posterMark : "",
         posterGround: poster.ground,
         posterAccent: poster.accent,
         posterPlate: poster.plate,

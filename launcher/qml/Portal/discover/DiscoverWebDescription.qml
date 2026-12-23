@@ -2,6 +2,7 @@ import QtQuick
 import QtWebEngine
 import Portal
 import Portal.Backend
+import "store"
 
 // The description tab: the author's page in a browser that scrolls itself. One
 // browser is made when Discover is first opened and kept; each project hands it
@@ -11,6 +12,7 @@ import Portal.Backend
 Item {
     id: desc
 
+    property Item host: null
     property var hit: null
     property var project: null
     // Where the description itself stands. CurseForge sends it apart from the project.
@@ -181,11 +183,19 @@ Item {
             else if (title.startsWith("portal-ready:"))
                 arrived(decodeURIComponent(title.slice(13)))
         }
+        // Below the author's text the page leaves as much room as what stands there needs.
+        readonly property real room: after.there ? after.implicitHeight + 76 : 40
+        onRoomChanged: makeRoom()
+        function makeRoom() {
+            if (desc.showing)
+                runJavaScript("{ const a = document.getElementById('portal-description'); if (a) a.style.paddingBottom = '" + Math.round(room) + "px'; }", WebEngineScript.ApplicationWorld)
+        }
         // The text of `id` is on the page.
         function arrived(id) {
             if (!desc.hasText || html !== handed || id !== handedId || id !== desc.project.id)
                 return
             desc.shownId = id
+            makeRoom()
             desc.shown()
         }
         onNavigationRequested: request => {
@@ -203,6 +213,40 @@ Item {
         onAuthenticationDialogRequested: request => { request.accepted = true; request.dialogReject() }
         onJavaScriptDialogRequested: request => { request.accepted = true; request.dialogReject() }
         onContextMenuRequested: request => { request.accepted = true }
+    }
+    // After the text, in the room the page leaves for it, and scrolled with it. Over it the wheel turns the page too.
+    Item {
+        anchors.fill: browser
+        clip: true
+        visible: desc.showing
+
+        StoreRelated {
+            id: after
+            y: browser.contentsSize.height - browser.scrollPosition.y - height - 40
+            width: parent.width - 14
+            height: implicitHeight
+            host: desc.host
+            hit: desc.hit
+            wanted: desc.showing && desc.enabled
+
+            WheelHandler {
+                acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+                onWheel: event => {
+                    const fine = event.pixelDelta.y !== 0
+                    const by = fine ? -event.pixelDelta.y : -event.angleDelta.y * 100 / 120
+                    browser.runJavaScript("window.scrollBy({ top: " + Math.round(by) + ", behavior: '" + (fine || Theme.reduceMotion ? "instant" : "smooth") + "' })", WebEngineScript.ApplicationWorld)
+                }
+            }
+        }
+        // Come to with the keyboard, it is brought into sight.
+        readonly property bool within: {
+            for (let p = desc.Window.activeFocusItem; p; p = p.parent) {
+                if (p === after)
+                    return true
+            }
+            return false
+        }
+        onWithinChanged: if (within) browser.runJavaScript("window.scrollTo(0, document.documentElement.scrollHeight)", WebEngineScript.ApplicationWorld)
     }
     FocusRing {
         anchors.fill: undefined

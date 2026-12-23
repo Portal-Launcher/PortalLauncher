@@ -21,6 +21,7 @@
 #include <QFileInfoList>
 #include <QFuture>
 #include <QFutureWatcher>
+#include <atomic>
 #include <memory>
 
 #include "Result.h"
@@ -48,6 +49,7 @@ class ExportToZipTask : public Task {
     // Let go of while it is packing (Portal closing): the worker stops at the next file, and is waited for.
     virtual ~ExportToZipTask()
     {
+        m_stop = true;
         m_buildZipFuture.cancel();
         m_buildZipFuture.waitForFinished();
     }
@@ -77,6 +79,10 @@ class ExportToZipTask : public Task {
     QHash<QString, QByteArray> m_extraFiles;
 
     std::shared_ptr<void> m_held;
+
+    // What the worker asks between two files. Not the future: the worker can be running before the future is put in its
+    // place, and an empty one says it was cancelled, which left an empty archive and called it done.
+    std::atomic_bool m_stop{ false };
 
     QFuture<Result<>> m_buildZipFuture;
     QFutureWatcher<Result<>> m_buildZipWatcher;

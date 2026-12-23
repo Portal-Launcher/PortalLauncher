@@ -27,6 +27,8 @@ Dialog {
             return qsTr("Waiting for files from your browser")
         if (j.waitingFor === "game")
             return qsTr("Waiting for %1 to close").arg(instance ? instance.name : "")
+        if (j.waitingFor === "internet")
+            return qsTr("Waiting for the internet")
         if (j.paused)
             return qsTr("Paused")
         return qsTr("Updating %Ln mods", "", j.files.length)
@@ -37,6 +39,8 @@ Dialog {
             return ""
         if (j.waitingFor === "game")
             return qsTr("The new files are fetched and checked. They go in as soon as the game is closed; nothing has been touched yet.")
+        if (j.waitingFor === "internet" && j.phase !== "done" && j.phase !== "failed")
+            return qsTr("What is fetched already is kept. The rest follows by itself once you are back online, and nothing in the instance has been touched.")
         if (j.phase === "done" || j.phase === "failed")
             return j.doneFiles > 0 ? qsTr("History on the Content tab puts every one of them back in one step.") : qsTr("The instance is exactly as it was.")
         return qsTr("Each file is fetched and checked first; a mod's old file is only set aside once its new one is ready. A failure or a cancel leaves that mod as it was.")

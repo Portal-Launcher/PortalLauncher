@@ -2,6 +2,7 @@
 /*
  *  Whether there is a connection, what is wrong with it, and how fast downloads may go. No network is used.
  */
+#include <QSignalSpy>
 #include <QTest>
 
 #include "net/LineCheck.h"
@@ -32,8 +33,11 @@ class ConnectionTest : public QObject {
         QVERIFY(!sense.offline());
         sense.missed.insert("a");
         QVERIFY(!sense.offline() && !sense.troubled());
-        // Two different ones, and nobody says there is a network.
+        // Two of them kept out by a filter, while Microsoft has not been asked: no reason to play without signing in.
         sense.missed.insert("b");
+        QVERIFY(!sense.silent());
+        // Everybody was asked and nobody answers, and no system says there is a network.
+        sense.deaf = true;
         QVERIFY(sense.offline());
         // The system sees one: then it is trouble, not the lack of a network.
         sense.system = LineSense::System::Online;
@@ -44,6 +48,39 @@ class ConnectionTest : public QObject {
         QVERIFY(sense.offline() && sense.unplugged());
         sense.system = LineSense::System::Local;
         QVERIFY(!sense.offline());
+    }
+
+    void aSignInPageIsTroubleOnItsOwn()
+    {
+        LineSense sense;
+        sense.system = LineSense::System::Online;
+        QVERIFY(!sense.silent());
+        // Everything seems to answer in a hotel: with the hotel's own page.
+        sense.signInPage = true;
+        QVERIFY(sense.troubled() && sense.silent() && !sense.offline());
+        // Without a network there is no page either: one sign, not two.
+        sense.system = LineSense::System::Unplugged;
+        QVERIFY(sense.offline() && !sense.troubled());
+    }
+
+    void aServerThatKeepsQuietCounts()
+    {
+        Net::Online& line = *Net::Online::get();
+        QSignalSpy changed(&line, &Net::Online::changed);
+        QSignalSpy back(&line, &Net::Online::cameBack);
+        line.pretend(true);
+        QVERIFY(line.offline());
+        QCOMPARE(changed.count(), 1);
+        QCOMPARE(back.count(), 0);
+        // What requests say does not count while the cable is out by order.
+        line.silence(QStringLiteral("example.com"));
+        QVERIFY(line.sense().missed.isEmpty());
+        line.pretend(false);
+        QVERIFY(!line.offline());
+        QCOMPARE(back.count(), 1);
+        // This PC itself is never the internet.
+        line.silence(QStringLiteral("localhost"));
+        QVERIFY(line.sense().missed.isEmpty());
     }
 
     void anyAnswerIsAnAnswer()

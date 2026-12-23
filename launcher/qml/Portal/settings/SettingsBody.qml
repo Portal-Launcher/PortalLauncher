@@ -34,16 +34,17 @@ FocusScope {
 
     readonly property int gutter: Layout.gutter
     readonly property bool narrow: Layout.narrow(width)
-    readonly property int railWidth: Layout.railWidth(width)
+    readonly property int railWidth: Layout.railWidth(width, rail.wanted)
     readonly property int railGap: Layout.railGap(width)
-    readonly property real columnX: Layout.columnX(width)
-    readonly property real columnWidth: Layout.columnWidth(width)
-    readonly property int topPad: 30
+    readonly property real columnX: Layout.columnX(width, rail.wanted)
+    readonly property real columnWidth: Layout.columnWidth(width, rail.wanted)
+    // The capitals of a section's name start level with those of the page's own.
+    readonly property int topPad: 16
 
     // estimate is the height of the section at the widest column, used until it is built.
     // Performance is all about the runtime boost, Sync about settings sync and Portal account about the account service. Each is left out
     // while its backend is not part of the build; both answers are fixed for the run, so the list is made once.
-    readonly property var sections: allSections.filter(s => (s.key !== "performance" || Runtime.available === true) && (s.key !== "sync" || Settings.syncAvailable) && (s.key !== "portal" || Together.available))
+    readonly property var sections: allSections.filter(s => (s.key !== "performance" || Runtime.available === true) && (s.key !== "sync" || Settings.syncAvailable))
     readonly property var allSections: SettingsSections.all()
 
     // One entry per section: the slot that holds it, built or not.
@@ -222,7 +223,7 @@ FocusScope {
 
     function indexOfKey(key) {
         for (let i = 0; i < sections.length; i++) {
-            if (sections[i].key === key)
+            if (sections[i].key === SettingsSections.now(key))
                 return i
         }
         return -1
@@ -689,8 +690,8 @@ FocusScope {
         x: page.gutter
         y: 86
         width: page.railWidth
-        // The narrow rail has no room for both words and the shortcut.
-        placeholderText: Layout.narrow(page.width) ? qsTr("Search") : qsTr("Search settings")
+        // The short word where the long one would be cut.
+        placeholderText: rail.lengthOf(qsTr("Search settings")) > width - 64 ? qsTr("Search") : qsTr("Search settings")
         onTextChanged: {
             page.ensureIndex()
             if (SettingsUi.query.trim().length === 0 && text.trim().length > 0)
@@ -767,6 +768,26 @@ FocusScope {
         target: SettingsUi
         function onShowRow(row) {
             page.showRow(row)
+        }
+        function onFollowRow(row) {
+            follow.row = row
+            follow.restart()
+        }
+    }
+    Timer {
+        id: follow
+        property Item row: null
+        interval: Theme.normal + 140
+        onTriggered: {
+            const it = row
+            row = null
+            if (!it || !it.visible)
+                return
+            const top = it.mapToItem(scroller, 0, 0).y
+            if (top >= 0 && top + it.height <= scroller.height)
+                return
+            page.rowToShow = it
+            page.scrollToRow()
         }
     }
 
@@ -856,7 +877,7 @@ FocusScope {
             x: 16
             y: page.topPad
             width: page.columnWidth
-            spacing: 44
+            spacing: 72
 
             // What the filter found, in place of a page header.
             Loader {

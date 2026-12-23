@@ -100,41 +100,40 @@ Item {
 
         Item {
             width: parent.width
-            height: Math.max(36, words.height)
+            height: Math.max(44, words.height)
 
             FriendAvatar {
                 visible: card.who.length > 0
-                size: 36
+                size: 44
                 name: card.who
                 minecraftUuid: card.uuid
                 bust: card.uuid.length > 0
-                ringColor: card.base
             }
             Rectangle {
                 visible: card.who.length === 0
-                width: 36
-                height: 36
+                width: 44
+                height: 44
                 radius: 10
                 color: Theme.alpha(card.ink, 0.14)
 
                 Icon {
                     anchors.centerIn: parent
                     name: card.iconName
-                    size: 18
+                    size: 20
                     color: card.tone === "danger" ? Theme.danger : Theme.accentText
                 }
             }
             Column {
                 id: words
-                x: 48
-                width: parent.width - 48 - (spin.visible ? 26 : 0) - (dismiss.visible ? 30 : 0)
+                x: 58
+                width: parent.width - 58 - (spin.visible ? 26 : 0) - (dismiss.visible ? 30 : 0)
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 2
 
                 Label {
                     width: parent.width
                     text: card.title
-                    role: "strong"
+                    role: "title"
                     wrapMode: Text.WordWrap
                     elide: Text.ElideNone
                 }
@@ -179,15 +178,15 @@ Item {
             id: extraSlot
             // Padding instead of hiding: a slot hidden for being empty would never see its children show up.
             topPadding: visibleChildren.length > 0 ? 12 : 0
-            x: 48
-            width: parent.width - 48
+            x: 58
+            width: parent.width - 58
             spacing: 8
         }
 
         Row {
             id: actionRow
             topPadding: visibleChildren.length > 0 ? 12 : 0
-            x: 48
+            x: 58
             spacing: 8
         }
     }

@@ -22,10 +22,12 @@
 #include "FileSystem.h"
 #include "InstanceItem.h"
 #include "InstancePins.h"
+#include "NoticesBackend.h"
 #include "ShellApp.h"
 #include "ShellLibrary.h"
 #include "ShellWindow.h"
 #include "UpdatesRun.h"
+#include "WorldMove.h"
 #include "discover/DiscoverFetch.h"
 #include "discover/DiscoverInstall.h"
 #include "discover/DiscoverParse.h"
@@ -48,6 +50,8 @@ namespace {
 
 const char* const kOnStart = "PortalUpdatesOnStart";
 const char* const kEvery = "PortalUpdatesEveryHours";
+// The bell's name for updates that were cut short, before the instance's id.
+const QString UNFINISHED = QStringLiteral("unfinished.");
 
 QUrl apiUrl(const QString& text)
 {
@@ -150,13 +154,15 @@ UpdatesBackend::UpdatesBackend(Library* library, App* app, QObject* parent) : QO
     connect(&m_timer, &QTimer::timeout, this, &UpdatesBackend::tick);
     m_timer.start();
 
+    connect(NoticeCentre::get(), &NoticeCentre::acted, this, [this](const QString& action, const QString& key) {
+        if (action == QLatin1String("updates.finish"))
+            finishUnfinished(key.mid(UNFINISHED.size()));
+    });
     connect(m_app, &App::toastActionTriggered, this, [this](const QString& key) {
         if (key.startsWith(QLatin1String("updates.undo:"))) {
             const QStringList parts = key.mid(13).split(QLatin1Char('|'));
             if (parts.size() == 2)
                 undoRun(parts.at(0), parts.at(1));
-        } else if (key.startsWith(QLatin1String("updates.finish:"))) {
-            finishUnfinished(key.mid(15));
         } else if (key.startsWith(QLatin1String("updates.open:"))) {
             emit m_app->navigateRequested(QStringLiteral("instance"), QVariantMap{ { "id", key.mid(13) }, { "tab", QStringLiteral("content") } });
         } else if (key.startsWith(QLatin1String("updates.retry:"))) {
@@ -1443,6 +1449,83 @@ void UpdatesBackend::changeTo(const QString& instanceId, const HandPick& pick, s
     });
 }
 
+void UpdatesBackend::bringAlong(const QString& instanceId, const QJsonArray& taken, std::function<void(int left)> done)
+{
+    const InstanceItem* item = m_library->itemFor(instanceId);
+    const auto* instance = item ? dynamic_cast<MinecraftInstance*>(item->instance()) : nullptr;
+    if (!instance || runFor(instanceId) || keptFromSites()) {
+        done(-1);
+        return;
+    }
+    ::Updates::Journal journal;
+    journal.id = QStringLiteral("run-%1-%2").arg(QDateTime::currentDateTime().toString(QStringLiteral("yyyyMMdd-HHmmss"))).arg(QRandomGenerator::global()->bounded(1000, 9999));
+    journal.dir = QDir(runsDir(instanceId)).filePath(journal.id);
+    journal.instanceId = instanceId;
+    journal.started = now();
+    Watch& watch = watchFor(instanceId);
+    watch.pins.load();
+    QHash<QString, QString> held;  // key -> the number it is held at from now on
+    const QDir mods(instance->modsRoot());
+    for (const QJsonValue& value : taken) {
+        const QJsonObject one = value.toObject();
+        const QString old = one.value(QStringLiteral("old")).toString();
+        const QString file = one.value(QStringLiteral("file")).toString();
+        // Not there any more, or there already: nothing to bring.
+        if (file.isEmpty() || (!old.isEmpty() && !QFileInfo::exists(mods.filePath(old))) || (old != file && QFileInfo::exists(mods.filePath(file))))
+            continue;
+        ::Updates::SwapStep step;
+        step.key = one.value(QStringLiteral("key")).toString();
+        step.title = one.value(QStringLiteral("title")).toString();
+        step.folder = mods.path();
+        step.indexDir = mods.filePath(QStringLiteral(".index"));
+        step.oldName = old;
+        step.newName = file;
+        const ::Updates::Told said = ::Updates::tellApart(one.value(QStringLiteral("from")).toString(), one.value(QStringLiteral("to")).toString(), step.title);
+        step.fromVersion = said.from;
+        step.toVersion = said.to;
+        step.install = { { "site", one.value(QStringLiteral("site")) },
+                         { "raw", one.value(QStringLiteral("raw")) },
+                         { "slug", one.value(QStringLiteral("slug")) },
+                         { "name", step.title },
+                         { "addonId", Discovery::rawIdOfKey(step.key) },
+                         { "origin", one.value(QStringLiteral("origin")) } };
+        if (const QString pin = ::Updates::pinKey(step.key); watch.pins.isPinned(pin)) {
+            step.install.insert(QStringLiteral("pinBefore"), watch.pins.versionOf(pin));
+            held.insert(step.key, one.value(QStringLiteral("to")).toString());
+        }
+        journal.steps.append(step);
+    }
+    if (journal.steps.isEmpty()) {
+        done(0);
+        return;
+    }
+    if (!enqueue(instanceId, journal, false) || m_runs.isEmpty()) {
+        done(-1);
+        return;
+    }
+    QPointer<UpdateRun> run(m_runs.constLast());
+    auto told = std::make_shared<bool>(false);
+    connect(run, &UpdateRun::finished, this, [this, run, told, done, instanceId, held] {
+        if (!run)
+            return;
+        *told = true;
+        int left = 0;
+        for (const ::Updates::SwapStep& step : run->journal().steps) {
+            if (!step.finished())
+                left++;
+            else if (held.contains(step.key))
+                setPin(instanceId, step.key, true, held.value(step.key));
+        }
+        done(left);
+        // What was found for the old version says nothing about this one.
+        check(instanceId);
+    });
+    connect(run, &QObject::destroyed, this, [told, done] {
+        if (!*told)
+            done(-1);
+    });
+}
+
 void UpdatesBackend::setPin(const QString& instanceId, const QString& key, bool on, const QString& version)
 {
     Watch& watch = watchFor(instanceId);
@@ -1801,13 +1884,25 @@ void UpdatesBackend::loadRuns(const QString& instanceId)
         }
         watch.runs.append(*journal);
     }
-    if (!watch.unfinished.isEmpty() && !m_toldUnfinished.contains(instanceId)) {
+    // Mods on their way after a change of version have a notice of their own, which brings all of them.
+    const bool told = WorldMove::active() && WorldMove::active()->owes(instanceId);
+    if (!watch.unfinished.isEmpty() && !told && !m_toldUnfinished.contains(instanceId)) {
         m_toldUnfinished.insert(instanceId);
         const InstanceItem* item = m_library->itemFor(instanceId);
-        m_app->toastAction(QStringLiteral("info"),
-                           watch.unfinishedCount == 1 ? tr("An update in %1 did not finish").arg(item ? item->name() : QString())
-                                                      : tr("%1 updates in %2 did not finish").arg(watch.unfinishedCount).arg(item ? item->name() : QString()),
-                           tr("Portal closed before they were in. Nothing was left halfway."), tr("Finish them"), QStringLiteral("updates.finish:") + instanceId);
+        Notices::Notice n;
+        n.key = UNFINISHED + instanceId;
+        n.stamp = watch.unfinished;
+        n.act = Notices::Act::Fix;
+        n.weight = Notices::Weight::Now;
+        n.title = watch.unfinishedCount == 1 ? tr("An update in %1 did not finish").arg(item ? item->name() : QString())
+                                             : tr("%1 updates in %2 did not finish").arg(watch.unfinishedCount).arg(item ? item->name() : QString());
+        n.detail = tr("Portal closed before they were in. Nothing was left halfway.");
+        n.image = item ? item->icon().toString() : QString();
+        n.button = tr("Finish them");
+        n.action = QStringLiteral("updates.finish");
+        NoticeCentre::tell(n);
+    } else if (watch.unfinished.isEmpty()) {
+        NoticeCentre::settle(UNFINISHED + instanceId);
     }
     bump();
 }
@@ -1913,6 +2008,7 @@ bool UpdatesBackend::undoRun(const QString& instanceId, const QString& runId)
 QObject* UpdatesBackend::finishUnfinished(const QString& instanceId)
 {
     Watch& watch = watchFor(instanceId);
+    NoticeCentre::settle(UNFINISHED + instanceId);
     if (watch.unfinished.isEmpty())
         return nullptr;
     if (QObject* running = runFor(instanceId))

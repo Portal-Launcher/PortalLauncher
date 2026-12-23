@@ -69,14 +69,13 @@ Item {
     }
 
     readonly property bool tight: height < 660
-    readonly property int gutter: tight ? 18 : 24
-    readonly property int gap: 20
+    readonly property int gutter: tight ? 18 : 28
+    readonly property int gap: tight ? 20 : 32
     readonly property real sideFull: Math.round(Math.max(316, Math.min(640, (width - gutter * 2 - gap) * 0.43)))
     // 0 with the shelf beside the stage, 1 with the stage alone.
     property real spread: wide ? 1 : 0
     readonly property real stageWidth: width - gutter * 2 - (1 - spread) * (gap + sideFull)
     readonly property real sideX: gutter + stageWidth + gap
-    readonly property bool oneRow: sideFull >= 430
     readonly property int markedCount: Object.keys(marked).length
     // What an action on the picked skins is for: a search can hide some of them, and nothing happens to those.
     readonly property var pickedIds: shownSkins.filter(s => marked[s.skinId] === true).map(s => s.skinId)
@@ -628,7 +627,7 @@ Item {
         }
         function onSkinsRemoved(token, names) {
             page.lastRemoved = token
-            const title = names.length === 1 ? qsTr("Deleted %1").arg(names[0]) : qsTr("Deleted %1 skins").arg(names.length)
+            const title = names.length === 1 ? qsTr("Deleted %1").arg(names[0]) : qsTr("Deleted %Ln skins", "", names.length)
             App.toastAction("info", title, "", qsTr("Undo"), "wardrobe.undo:" + token)
         }
         function onPhotoSaved(path) {
@@ -813,10 +812,20 @@ Item {
             // The shelf's own bar: which list, finding and ordering, adding
             Item {
                 id: shelfBar
-                y: details.visible ? details.height + 16 : 0
+                y: details.visible ? details.height + (page.tight ? 16 : 32) : 0
                 width: parent.width
-                height: page.oneRow || page.tab !== "skins" ? Theme.controlHeight : Theme.controlHeight * 2 + 8
+                // Tabs, filter, both small buttons and Add on one line; the tabs are longer in some languages.
+                readonly property real addNeeds: addWidth.implicitWidth + 60
+                readonly property bool addWord: page.sideFull >= 360 && tabs.width + 10 + addNeeds <= width
+                readonly property bool oneRow: page.sideFull >= 430 && tabs.width + 10 + 110 + 10 + 2 * Theme.controlHeight + 8 + addNeeds <= width
+                height: oneRow || page.tab !== "skins" || Wardrobe.skins.length === 0 ? Theme.controlHeight : Theme.controlHeight * 2 + 8
 
+                Label {
+                    id: addWidth
+                    visible: false
+                    role: "strong"
+                    text: page.tab === "outfits" ? newOutfitButton.word : addButton.word
+                }
                 Segmented {
                     id: tabs
                     objectName: "wardrobeTabs"
@@ -837,23 +846,27 @@ Item {
                     }
                 }
 
+                // Beside Add where the line has room for all of it, else beside the filter below.
                 Row {
-                    anchors.right: parent.right
+                    id: finders
+                    x: (shelfBar.oneRow ? shelfTools.x - 4 : parent.width) - width
+                    y: shelfBar.oneRow ? 0 : Theme.controlHeight + 8
                     height: Theme.controlHeight
                     spacing: 4
 
                     IconButton {
                         objectName: "favoritesOnly"
-                        visible: page.tab === "skins"
+                        // With no skins there is nothing to narrow down or put in order.
+                        visible: page.tab === "skins" && Wardrobe.skins.length > 0
                         iconName: "star"
                         active: page.favoritesOnly
-                        tip: page.favoritesOnly ? qsTr("Show every skin") : qsTr("Show favourites only")
+                        tip: page.favoritesOnly ? qsTr("Show every skin") : qsTr("Show favorites only")
                         onClicked: page.favoritesOnly = !page.favoritesOnly
                     }
                     IconButton {
                         id: sortButton
                         objectName: "sortButton"
-                        visible: page.tab === "skins"
+                        visible: page.tab === "skins" && Wardrobe.skins.length > 0
                         iconName: "arrow-up-down"
                         active: page.sortBy !== "recent"
                         tip: qsTr("Order")
@@ -880,12 +893,20 @@ Item {
                             }
                         }
                     }
+                }
+                Row {
+                    id: shelfTools
+                    anchors.right: parent.right
+                    height: Theme.controlHeight
+                    spacing: 4
+
                     Button {
                         id: addButton
                         objectName: "addSkinButton"
                         visible: page.tab === "skins"
                         iconName: "plus"
-                        text: page.sideFull >= 360 ? qsTr("Add") : ""
+                        readonly property string word: qsTr("Add")
+                        text: shelfBar.addWord ? word : ""
                         tip: qsTr("Add a skin. You can also drop a PNG anywhere, or paste one.")
                         onClicked: addMenu.popup(addButton, addButton.width - 250, addButton.height + 6)
 
@@ -914,7 +935,6 @@ Item {
                                 objectName: "addFromClipboard"
                                 text: qsTr("Paste from the clipboard")
                                 iconName: "clipboard-paste"
-                                shortcut: "Ctrl+V"
                                 onTriggered: page.paste()
                             }
                             MenuItem {
@@ -974,13 +994,15 @@ Item {
                         }
                     }
                     Button {
+                        id: newOutfitButton
                         objectName: "newOutfitButton"
+                        readonly property string word: qsTr("Save this look")
                         // With no outfits the place of the first one has this button in it; once is enough.
                         visible: page.tab === "outfits" && Wardrobe.outfits.length > 0
                         enabled: page.skin !== null
                         iconName: "bookmark-plus"
-                        text: qsTr("Save this look")
-                        tip: page.skin ? qsTr("Keep the skin, arm style and cape on the stage as an outfit") : ""
+                        text: shelfBar.addWord ? word : ""
+                        tip: page.skin ? qsTr("Keep the skin, arm style and cape on the stage as an outfit") : shelfBar.addWord ? "" : word
                         onClicked: page.askName("outfit", qsTr("Name this outfit"), qsTr("Save outfit"), page.skin.name, page.skin)
                     }
                 }
@@ -989,9 +1011,9 @@ Item {
                     id: search
                     objectName: "skinSearch"
                     visible: page.tab === "skins" && Wardrobe.skins.length > 0
-                    x: page.oneRow ? tabs.width + 10 : 0
-                    y: page.oneRow ? 0 : Theme.controlHeight + 8
-                    width: page.oneRow ? Math.max(90, parent.width - tabs.width - 20 - (page.sideFull >= 360 ? 168 : 120)) : parent.width
+                    x: shelfBar.oneRow ? tabs.width + 10 : 0
+                    y: shelfBar.oneRow ? 0 : Theme.controlHeight + 8
+                    width: finders.x - 10 - x
                     placeholderText: qsTr("Filter skins")
 
                     // Esc empties the filter before it does anything else.
@@ -1036,7 +1058,7 @@ Item {
 
                         IconButton {
                             iconName: "star"
-                            tip: qsTr("Favourite, or not")
+                            tip: qsTr("Favorite, or not")
                             enabled: page.pickedIds.length > 0
                             onClicked: page.favoriteMarked()
                         }
@@ -1228,7 +1250,7 @@ Item {
                     visible: page.tab === "skins" && Wardrobe.skins.length > 0 && page.shownSkins.length === 0
                     quiet: true
                     iconName: search.text.trim().length > 0 ? "search-x" : "star"
-                    title: search.text.trim().length > 0 ? qsTr("No skin is called \"%1\"").arg(search.text.trim()) : qsTr("No favourites yet")
+                    title: search.text.trim().length > 0 ? qsTr("No skin is called \"%1\"").arg(search.text.trim()) : qsTr("No favorites yet")
                     detail: search.text.trim().length > 0 ? qsTr("The filter looks at skin names only.") : qsTr("Press the star on a skin to keep it here.")
 
                     Button {
@@ -1320,7 +1342,6 @@ Item {
             text: qsTr("Wear")
             iconName: "shirt"
             enabled: Wardrobe.signedIn && !Wardrobe.applying && !Wardrobe.loading
-            shortcut: "Enter"
             onTriggered: {
                 page.select(skinMenu.skin.skinId)
                 page.wear()
@@ -1335,7 +1356,7 @@ Item {
         // The star on a card shows under the pointer; from the keyboard or a controller it is here.
         MenuItem {
             objectName: "skinMenuFavorite"
-            text: skinMenu.skin && skinMenu.skin.favorite === true ? qsTr("Remove from favourites") : qsTr("Add to favourites")
+            text: skinMenu.skin && skinMenu.skin.favorite === true ? qsTr("Remove from favorites") : qsTr("Add to favorites")
             iconName: "star"
             onTriggered: Wardrobe.setFavorite(skinMenu.skin.skinId, !(skinMenu.skin.favorite === true))
         }
@@ -1354,7 +1375,6 @@ Item {
             objectName: "skinMenuRename"
             text: qsTr("Rename")
             iconName: "pen-line"
-            shortcut: "F2"
             onTriggered: page.askName("rename", qsTr("Rename skin"), qsTr("Rename"), skinMenu.skin.name, skinMenu.skin)
         }
         MenuItem {
@@ -1380,7 +1400,6 @@ Item {
             text: qsTr("Delete")
             iconName: "trash-2"
             destructive: true
-            shortcut: "Del"
             onTriggered: deleteDialog.show(skinMenu.skin)
         }
     }
@@ -1558,7 +1577,6 @@ Item {
             text: qsTr("Wear")
             iconName: "shirt"
             enabled: historyMenu.entry !== null && !historyMenu.entry.wearing && Wardrobe.signedIn && !Wardrobe.applying && !Wardrobe.loading
-            shortcut: "Enter"
             onTriggered: page.wearFromHistory(historyMenu.key)
         }
         MenuItem {
@@ -1585,7 +1603,6 @@ Item {
             text: qsTr("Remove from the history")
             iconName: "trash-2"
             destructive: true
-            shortcut: "Del"
             onTriggered: page.history.remove(historyMenu.key)
         }
     }

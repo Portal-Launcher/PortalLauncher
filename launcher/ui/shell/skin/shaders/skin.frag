@@ -128,8 +128,10 @@ void main()
         vec3 far3 = max(t0, t1);
         float tn = max(max(near3.x, near3.y), near3.z);
         float tf = min(min(far3.x, far3.y), far3.z);
-        if (tf > max(tn, 0.0))
-            lit = 0.0;
+        // A soft light: grazing the edge of a part it is dimmed, and through the middle of it kept off. The further away
+        // that part is, the wider its edge.
+        float start = max(tn, 0.0);
+        lit = min(lit, 1.0 - smoothstep(0.0, 0.5 + 0.45 * start, tf - start));
     }
     // The cape lying on the body: the body darkens where the cape comes close, so the two read as touching, and the
     // cape keeps the key light off whatever it hangs in front of. Each panel is taken as the flat block it is.

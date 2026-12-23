@@ -49,8 +49,7 @@ HomeRow {
         size: 34
         name: row.friend ? row.friend.name : ""
         image: row.friend && row.friend.avatar ? row.friend.avatar : ""
-        presence: "online"
-        ringColor: row.hot ? Theme.raised : Theme.window
+        presence: row.friend && row.friend.idle === true && !row.playing ? "away" : "online"
     }
 
     Label {
@@ -70,7 +69,7 @@ HomeRow {
             visible: row.playing
             name: "gamepad-2"
             size: 13
-            color: Theme.positive
+            color: Theme.textMuted
             anchors.verticalCenter: parent.verticalCenter
         }
         Label {

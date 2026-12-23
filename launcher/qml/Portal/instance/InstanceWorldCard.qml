@@ -31,6 +31,9 @@ Item {
     signal playRequested()
     signal backupRequested()
     signal menuRequested(Item anchor)
+    // Friends can carry it on when nobody of you has time at the same moment.
+    property bool canShare: false
+    signal shareRequested()
 
     // Lit under the pointer, and while the keyboard is on one of its buttons.
     readonly property bool hot: hover.hovered || menuOpen || Pad.within(card)
@@ -349,6 +352,16 @@ Item {
             tip: qsTr("Back up now")
             enabled: !card.busy
             onClicked: card.backupRequested()
+        }
+        IconButton {
+            objectName: "worldTogether"
+            visible: card.canShare
+            anchors.verticalCenter: parent.verticalCenter
+            extent: 28
+            iconName: "users"
+            tip: qsTr("Keep it going together")
+            enabled: !card.busy
+            onClicked: card.shareRequested()
         }
     }
 

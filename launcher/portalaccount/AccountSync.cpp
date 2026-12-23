@@ -26,21 +26,34 @@ Kept Kept::read(const QJsonObject& body)
     Kept kept;
     kept.values = body.value(QStringLiteral("values")).toObject();
     kept.at = body.value(QStringLiteral("at")).toObject();
+    kept.cleared = std::max(0.0, body.value(QStringLiteral("cleared")).toDouble());
     return kept;
 }
 
 QJsonObject Kept::json() const
 {
-    return QJsonObject{ { QStringLiteral("values"), values }, { QStringLiteral("at"), at } };
+    QJsonObject out{ { QStringLiteral("values"), values }, { QStringLiteral("at"), at } };
+    if (cleared > 0)
+        out.insert(QStringLiteral("cleared"), cleared);
+    return out;
 }
 
-Merged mergeKept(const Kept& here, const Kept& there)
+Merged mergeKept(const Kept& here, const Kept& there, const KeepBoth& join)
 {
     Merged merged;
     merged.result = there;
+    merged.result.cleared = std::max(here.cleared, there.cleared);
     for (auto it = here.values.begin(); it != here.values.end(); ++it) {
         const QString field = it.key();
         const double mine = here.at.value(field).toDouble();
+        if (join && there.values.contains(field)) {
+            const QJsonValue has = there.values.value(field);
+            const QJsonValue both = it.value() == has ? has : join(it.value(), has);
+            merged.result.values.insert(field, both);
+            merged.result.at.insert(field, std::max(mine, there.at.value(field).toDouble()));
+            merged.sendThere |= both != has;
+            continue;
+        }
         if (!there.values.contains(field) || mine > there.at.value(field).toDouble()) {
             merged.result.values.insert(field, it.value());
             merged.result.at.insert(field, mine);
@@ -289,8 +302,17 @@ void AccountSync::applyHere(State& state, const QJsonObject& changed)
 
 void AccountSync::take(State& state, int rev, const Kept& there)
 {
+    if (there.cleared > state.here.cleared) {
+        // Emptied by the account since: nothing noted here is a change to send any more.
+        state.here = {};
+        state.here.cleared = there.cleared;
+        if (state.source.cleared)
+            state.source.cleared(there.cleared);
+    }
+    if (state.source.before)
+        state.source.before(there.values);
     look(state);
-    const Merged merged = mergeKept(state.here, there);
+    const Merged merged = mergeKept(state.here, there, state.source.join);
     QJsonObject changed;
     for (const QString& field : merged.takeHere)
         changed.insert(field, merged.result.values.value(field));
@@ -310,6 +332,8 @@ void AccountSync::take(State& state, int rev, const Kept& there)
     } else if (!merged.sendThere) {
         emit sent(state.source.key, false);
     }
+    if (state.source.heard)
+        state.source.heard();
 }
 
 void AccountSync::pull(const QString& key)

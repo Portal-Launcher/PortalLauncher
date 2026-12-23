@@ -52,7 +52,7 @@ SettingsSection {
 
             notes: [
                 Label {
-                    text: (Settings.buildCommit.length > 0 ? Settings.buildCommit + "  /  " : "") + "Qt " + Settings.qtVersion + "  /  " + Settings.platformName
+                    text: (Settings.buildCommit.length > 0 ? Settings.buildCommit + ", " : "") + "Qt " + Settings.qtVersion + ", " + Settings.platformName
                     role: "meta"
                     color: Theme.textDim
                 },
@@ -141,7 +141,7 @@ SettingsSection {
             readonly property var newest: Diagnostics.crashes.length > 0 ? Diagnostics.crashes[0] : null
 
             label: qsTr("Crash reports")
-            description: newest !== null ? qsTr("Portal last closed unexpectedly %1. %2").arg(Format.ago(newest.when).toLowerCase()).arg(newest.cause)
+            description: newest !== null ? qsTr("Portal last closed unexpectedly %1. %2").arg(Format.agoInside(newest.when)).arg(newest.cause)
                                          : qsTr("Portal has not crashed. If it ever does, a report is written as it happens and Home tells you on the next start.")
             keywords: "crash crashed crashes report reports closed unexpectedly stopped working minidump dump diagnostics"
             iconName: "triangle-alert"

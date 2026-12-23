@@ -1,0 +1,183 @@
+import QtQuick
+import Portal
+import Portal.Backend
+import "../"
+import "ReviewWords.js" as Words
+
+// The reviews tab of a project: what everybody together thinks, the player's own answer, then what others wrote, the
+// people they know first.
+Item {
+    id: tab
+
+    required property Item host
+    property var hit: null
+    property var versions: []
+    property int gutter: 28
+
+    readonly property var page: Reviews.page
+    readonly property string state_: page.state || "off"
+    readonly property var rows: page.reviews || []
+    readonly property int answer: page.answer || 0
+    readonly property var mine: page.mine && page.mine.id !== undefined ? page.mine : hit && Reviews.revision >= 0 ? Reviews.mine(hit) : ({})
+    readonly property real span: Math.min(width - gutter * 2, 860)
+    property var reported: null
+    property string reportedWhat: "words"
+    property var answered: null
+
+    function load() {
+        if (hit)
+            Reviews.open(hit)
+    }
+    readonly property string about: hit ? hit.id + "/" + (hit.alsoId || "") : ""
+    onAboutChanged: load()
+    Component.onCompleted: load()
+    Component.onDestruction: Reviews.close()
+
+    Connections {
+        target: Reviews
+        function onRefused(code, message) { App.toast("error", qsTr("That did not work"), message) }
+        function onReported() { App.toast("success", qsTr("Thank you. It will be looked at"), "") }
+    }
+
+    ListView {
+        id: list
+        objectName: "reviewList"
+        anchors.fill: parent
+        clip: true
+        boundsBehavior: Flickable.StopAtBounds
+        spacing: 12
+        // One card is a few labels; a little ahead keeps the wheel smooth.
+        cacheBuffer: 600
+        reuseItems: false
+        model: tab.state_ === "ready" ? tab.rows.length : 0
+        bottomMargin: 40
+
+        ScrollBar.vertical: ScrollBar {}
+        SmoothWheel {
+            flickable: list
+        }
+        onAtYEndChanged: if (atYEnd && tab.page.more === true) Reviews.more()
+
+        header: Item {
+            width: list.width
+            height: head.height + 16
+
+            Column {
+                id: head
+                x: tab.gutter
+                y: 4
+                width: tab.span
+                spacing: 18
+
+                ReviewSummary {
+                    width: parent.width
+                    rating: tab.hit && Reviews.revision >= 0 ? Reviews.rating(tab.hit) : ({})
+                }
+                ReviewWrite {
+                    visible: Reviews.available
+                    width: parent.width
+                    height: visible ? implicitHeight : 0
+                    hit: tab.hit
+                    mine: tab.mine
+                }
+                Segmented {
+                    objectName: "reviewFilter"
+                    visible: Reviews.available && (tab.rows.length > 1 || tab.answer > 0)
+                    value: tab.answer
+                    options: [{ value: 0, label: qsTr("All") }, { value: 3, label: Words.answer(3).label }, { value: 2, label: Words.answer(2).label }, { value: 1, label: Words.answer(1).label }]
+                    onPicked: v => {
+                        Reviews.show(v)
+                        value = Qt.binding(() => tab.answer)
+                    }
+                }
+                Column {
+                    visible: tab.state_ === "loading"
+                    width: parent.width
+                    spacing: 12
+                    Repeater {
+                        model: tab.state_ === "loading" ? 3 : 0
+                        Skeleton { width: tab.span; height: 118; radius: Theme.radiusLg }
+                    }
+                }
+                Item {
+                    visible: note.title !== ""
+                    width: parent.width
+                    height: visible ? note.implicitHeight + 40 : 0
+
+                    EmptyState {
+                        id: note
+                        anchors.centerIn: parent
+                        width: parent.width
+                        quiet: tab.state_ === "ready"
+                        iconName: tab.state_ === "off" ? "message-square" : "wifi-off"
+                        title: tab.state_ === "off" ? qsTr("Reviews are part of Portal's accounts")
+                            : tab.state_ === "offline" || tab.state_ === "failed" ? qsTr("Can't load the reviews")
+                            : tab.state_ === "ready" && tab.rows.length === 0 ? (tab.answer > 0 ? qsTr("Nobody you can read said that") : qsTr("No reviews to read yet")) : ""
+                        detail: tab.state_ === "off" ? qsTr("Sign in to read what players say and to rate what you have played. Your account is the Minecraft one you already use.")
+                            : tab.state_ === "offline" || tab.state_ === "failed" ? tab.page.message || ""
+                            : tab.answer > 0 ? "" : qsTr("Words from players show up here. Yours can be the first.")
+
+                        Button {
+                            visible: tab.state_ === "off"
+                            variant: "primary"
+                            text: qsTr("Go to Friends to sign in")
+                            onClicked: tab.host.navigate("friends", {})
+                        }
+                        Button {
+                            visible: tab.state_ === "offline" || tab.state_ === "failed"
+                            iconName: "refresh-cw"
+                            text: qsTr("Try again")
+                            onClicked: Reviews.retry()
+                        }
+                    }
+                }
+            }
+        }
+
+        delegate: Item {
+            required property int index
+            readonly property var one: tab.rows[index] || ({})
+            width: list.width
+            height: shown.implicitHeight
+
+            ReviewCard {
+                id: shown
+                x: tab.gutter
+                width: tab.span
+                height: implicitHeight
+                review: parent.one
+                type: tab.hit ? tab.hit.type : "mod"
+                versions: tab.versions
+                maker: (tab.page.makes || []).includes(parent.one.project) && parent.one.audience === undefined
+                onReportRequested: what => {
+                    tab.reported = review
+                    tab.reportedWhat = what
+                    dialogs.active = true
+                    dialogs.item.report.open()
+                }
+                onAnswerRequested: {
+                    tab.answered = review
+                    dialogs.active = true
+                    dialogs.item.begin(review.reply ? review.reply.words : "")
+                }
+            }
+        }
+        footer: Item {
+            width: list.width
+            height: tab.page.loadingMore === true ? 60 : 0
+            Spinner {
+                visible: parent.height > 0
+                anchors.centerIn: parent
+            }
+        }
+    }
+    Loader {
+        id: dialogs
+        active: false
+        sourceComponent: ReviewDialogs {
+            review: tab.reported
+            what: tab.reportedWhat
+            answered: tab.answered
+        }
+    }
+}

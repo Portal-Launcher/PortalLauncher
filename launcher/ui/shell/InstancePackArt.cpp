@@ -11,6 +11,8 @@
 #include <QNetworkReply>
 #include <QNetworkRequest>
 #include <QPointer>
+#include <QRegularExpression>
+#include <QSaveFile>
 #include <QUrlQuery>
 #include <QtConcurrentRun>
 
@@ -30,8 +32,15 @@ const QString kFlame = QStringLiteral("flame");
 // One request carries this many packs at most.
 const int kPerRequest = 40;
 const int kPicturesAtOnce = 2;
+// How many of a pack's pictures are looked at before a small one has to do.
+const int kTries = 3;
 // After the first pack is asked about. The library is on screen long before.
 const int kStartDelayMs = 2500;
+// The widest a kept picture is. Home's banner is the largest place one goes; what makers upload can be
+// several times that and would be read in full for every card.
+const int kWidest = 1920;
+// Marks the address of a picture that is kept at that size, so Discover's own copy of it stays whole.
+const QString kCoverMark = QStringLiteral("#cover");
 
 QString text(const QJsonObject& object, const char* key)
 {
@@ -56,13 +65,16 @@ PackArt::Answer PackArt::fromJson(const QJsonValue& value)
             address = Discovery::remoteImageUrl(address.mid(wrapper.size()));
         out.picture = address;
         out.iconKnown = false;
+        out.whole = false;
         return out;
     }
     const QJsonObject object = value.toObject();
     out.picture = text(object, "url");
     out.logo = object.value(QLatin1String("logo")).toBool();
     out.icon = text(object, "icon");
+    out.lead = text(object, "lead");
     out.iconKnown = object.contains(QLatin1String("icon"));
+    out.whole = object.value(QLatin1String("whole")).toBool();
     out.size = QSize(object.value(QLatin1String("w")).toInt(), object.value(QLatin1String("h")).toInt());
     if (out.size.isEmpty())
         out.size = QSize();
@@ -84,6 +96,7 @@ QJsonValue PackArt::toJson(const Answer& answer)
             object.insert(QLatin1String(key), value);
     };
     put("url", answer.picture);
+    put("lead", answer.lead);
     put("title", answer.title);
     put("author", answer.author);
     put("summary", answer.summary);
@@ -92,6 +105,8 @@ QJsonValue PackArt::toJson(const Answer& answer)
     // Written down when it is empty as well: that there is no logo is known then.
     if (answer.iconKnown)
         object.insert(QLatin1String("icon"), answer.icon);
+    if (answer.whole)
+        object.insert(QLatin1String("whole"), true);
     if (answer.logo)
         object.insert(QLatin1String("logo"), true);
     if (answer.size.isValid()) {
@@ -104,12 +119,32 @@ QJsonValue PackArt::toJson(const Answer& answer)
 bool PackArt::due(const Answer& answer, qint64 now)
 {
     // A clock that went backwards must not keep an answer alive for ever.
-    return answer.at <= 0 || !answer.iconKnown || now - answer.at >= kFreshMs || answer.at > now + kFreshMs;
+    return answer.at <= 0 || !answer.iconKnown || !answer.whole || now - answer.at >= kFreshMs || answer.at > now + kFreshMs;
+}
+
+QStringList PackArt::pictures(const QJsonObject& project, bool modrinth)
+{
+    // The one the maker put forward, then those that show the game, then those that show its menus.
+    static const QRegularExpression menus(QStringLiteral("\\b(menus?|settings?|options?|config(uration)?|gui|hud|title screen|loading screen|mod ?list|changelog|roadmap)\\b"),
+                                          QRegularExpression::CaseInsensitiveOption);
+    QStringList ranked[3];
+    for (const QJsonValue& value : project.value(modrinth ? QLatin1String("gallery") : QLatin1String("screenshots")).toArray()) {
+        const QJsonObject one = value.toObject();
+        // Modrinth's "url" is a copy 350 pixels wide, which no card can be filled with; "raw_url" is the picture itself.
+        QString url = modrinth ? text(one, "raw_url") : QString();
+        if (url.isEmpty())
+            url = text(one, "url");
+        if (url.isEmpty())
+            continue;
+        ranked[one.value(QLatin1String("featured")).toBool() ? 0 : text(one, "title").contains(menus) ? 2 : 1].append(url + kCoverMark);
+    }
+    return ranked[0] + ranked[1] + ranked[2];
 }
 
 PackArt::Answer PackArt::pick(const QJsonObject& project, bool modrinth)
 {
     Answer out;
+    out.picture = pictures(project, modrinth).value(0);
     if (modrinth) {
         out.title = text(project, "title");
         out.summary = text(project, "description");
@@ -120,17 +155,6 @@ PackArt::Answer PackArt::pick(const QJsonObject& project, bool modrinth)
         out.icon = text(project, "raw_icon_url");
         if (out.icon.isEmpty())
             out.icon = text(project, "icon_url");
-        for (const QJsonValue& value : project.value(QLatin1String("gallery")).toArray()) {
-            const QJsonObject image = value.toObject();
-            const QString url = text(image, "url");
-            if (url.isEmpty())
-                continue;
-            const bool featured = image.value(QLatin1String("featured")).toBool();
-            if (out.picture.isEmpty() || featured)
-                out.picture = url;
-            if (featured)
-                break;
-        }
         if (out.picture.isEmpty()) {
             out.picture = text(project, "icon_url");
             out.logo = !out.picture.isEmpty();
@@ -148,11 +172,6 @@ PackArt::Answer PackArt::pick(const QJsonObject& project, bool modrinth)
     }
     out.author = names.join(QLatin1String(", "));
     out.icon = text(project.value(QLatin1String("logo")).toObject(), "url");
-    for (const QJsonValue& value : project.value(QLatin1String("screenshots")).toArray()) {
-        out.picture = text(value.toObject(), "url");
-        if (!out.picture.isEmpty())
-            break;
-    }
     if (out.picture.isEmpty()) {
         out.picture = out.icon;
         out.logo = !out.picture.isEmpty();
@@ -238,15 +257,18 @@ void PackArt::ask(const QString& type, const QStringList& projects)
                 seen.insert(asked);
                 Answer found = pick(project, modrinth);
                 found.at = now;
-                // The same picture as last time has already been measured.
+                // What was picked last time has already been measured. It stands until the page puts another one first.
                 const Answer before = answer(type, asked);
-                if (before.picture == found.picture && before.size.isValid()) {
+                const QStringList others = pictures(project, modrinth);
+                if (before.size.isValid() && (before.lead.isEmpty() ? before.picture : before.lead) == found.picture) {
+                    found.picture = before.picture;
+                    found.lead = before.lead;
                     found.size = before.size;
                     found.swatches = before.swatches;
                 }
                 settle(type, asked, found);
                 if (!found.picture.isEmpty() && !found.size.isValid())
-                    m_pictures.append({ type, asked, found });
+                    m_pictures.append({ type, asked, found, others.mid(1, kTries - 1) });
             }
             // A pack the site no longer lists has no picture, and that is an answer too.
             for (const QString& project : projects) {
@@ -267,7 +289,7 @@ void PackArt::ask(const QString& type, const QStringList& projects)
         QUrlQuery query;
         query.addQueryItem(QStringLiteral("ids"), QString::fromUtf8(QUrl::toPercentEncoding(QString::fromUtf8(QJsonDocument(ids).toJson(QJsonDocument::Compact)))));
         url.setQuery(query);
-        Discovery::fetch(this, url, done);
+        Discovery::fetchKept(this, url, done);
         return;
     }
     QJsonArray ids;
@@ -336,10 +358,23 @@ void PackArt::measure(const Picture& job, const QString& file)
         reader.setAutoTransform(true);
         const QSize full = reader.size();
         if (full.isValid()) {
-            reader.setScaledSize(full.scaled(64, 64, Qt::KeepAspectRatio));
-            const QImage small = reader.read();
+            QSize shown = full;
+            QImage small;
+            if (full.width() > kWidest && job.answer.picture.endsWith(kCoverMark)) {
+                reader.setScaledSize(QSize(kWidest, qMax(1, qRound(double(full.height()) * kWidest / full.width()))));
+                const QImage kept = reader.read();
+                if (!kept.isNull()) {
+                    QSaveFile out(file);
+                    if (out.open(QIODevice::WriteOnly) && kept.convertToFormat(QImage::Format_RGB32).save(&out, "JPG", 90) && out.commit())
+                        shown = kept.size();
+                }
+                small = kept.scaled(64, 64, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+            } else {
+                reader.setScaledSize(full.scaled(64, 64, Qt::KeepAspectRatio));
+                small = reader.read();
+            }
             if (!small.isNull()) {
-                done.answer.size = full;
+                done.answer.size = shown;
                 done.answer.swatches = Poster::swatches(small);
             }
         }
@@ -357,9 +392,25 @@ void PackArt::finishPicture(const Picture& job)
 {
     m_fetching--;
     Answer found = job.answer;
-    if (!found.size.isValid()) {
+    if (!found.size.isValid() && job.first) {
+        found = *job.first;
+    } else if (!found.size.isValid()) {
         // Not there right now. The answer stays, and the picture is tried again in a few hours.
         found.at = QDateTime::currentMSecsSinceEpoch();
+    } else if (!found.logo && Poster::fit(found.size) != Poster::Fit::Fill) {
+        Picture next = job;
+        if (!next.first)
+            next.first = std::make_shared<const Answer>(found);
+        if (!next.others.isEmpty()) {
+            next.answer.lead = next.first->picture;
+            next.answer.picture = next.others.takeFirst();
+            next.answer.size = QSize();
+            next.answer.swatches.clear();
+            m_pictures.prepend(next);
+            nextPicture();
+            return;
+        }
+        found = *next.first;
     }
     settle(job.type, job.project, found);
     nextPicture();

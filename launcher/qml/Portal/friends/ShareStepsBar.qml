@@ -35,7 +35,7 @@ Item {
                 Rectangle {
                     width: 20
                     height: 20
-                    radius: 10
+                    radius: 6
                     anchors.verticalCenter: parent.verticalCenter
                     color: part.done ? Theme.accent : part.now ? Theme.accentWash : "transparent"
                     border.width: part.done ? 0 : 1
@@ -52,13 +52,13 @@ Item {
                         size: 12
                         color: Theme.accentInk
                     }
-                    Rectangle {
+                    Label {
                         anchors.centerIn: parent
-                        visible: part.now
-                        width: 6
-                        height: 6
-                        radius: 3
-                        color: Theme.accent
+                        visible: !part.done
+                        text: part.index + 1
+                        role: "caption"
+                        tabular: true
+                        color: part.now ? Theme.accentText : Theme.textDim
                     }
                 }
                 Label {

@@ -56,13 +56,13 @@ function agoParts(ms) {
     if (d < 2)
         return [d === 0 ? qsTr("Today") : qsTr("Yesterday"), ""]
     if (d < 14)
-        return [String(d), qsTr("days ago")]
+        return [String(d), qsTr("days ago", "", d)]
     if (d < 60)
-        return [String(Math.round(d / 7)), qsTr("weeks ago")]
+        return [String(Math.round(d / 7)), qsTr("weeks ago", "", Math.round(d / 7))]
     if (d < 365)
-        return [String(Math.round(d / 30)), qsTr("months ago")]
+        return [String(Math.round(d / 30)), qsTr("months ago", "", Math.round(d / 30))]
     const y = Math.round(d / 365)
-    return [String(y), y === 1 ? qsTr("year ago") : qsTr("years ago")]
+    return [String(y), qsTr("years ago", "", y)]
 }
 
 // The short form for an axis or a tight cell: 2 h, 40 min.
@@ -137,7 +137,7 @@ function distanceLike(cm) {
     if (km >= 42.195 * 0.95)
         return qsTr("About a marathon")
     if (km >= 7.5)
-        return qsTr("About %1 hours on foot").arg(whole(km / 5))
+        return qsTr("About %Ln hours on foot", "", Math.round(km / 5))
     if (km >= 4)
         return qsTr("About an hour on foot")
     return ""
@@ -149,20 +149,20 @@ function minecraftDays(seconds) {
     if (days < 1)
         return qsTr("Less than a Minecraft day")
     const n = Math.round(days)
-    return n === 1 ? qsTr("About 1 Minecraft day") : qsTr("About %1 Minecraft days").arg(whole(n))
+    return qsTr("About %Ln Minecraft days", "", n)
 }
 
 // A number of days or of something else, with the right word.
 function days(n) {
-    return n === 1 ? qsTr("1 day") : qsTr("%1 days").arg(whole(n))
+    return qsTr("%Ln days", "", Math.round(n || 0))
 }
 
 function sessions(n) {
-    return n === 1 ? qsTr("1 session") : qsTr("%1 sessions").arg(whole(n))
+    return qsTr("%Ln sessions", "", Math.round(n || 0))
 }
 
 function times(n) {
-    return n === 1 ? qsTr("once") : n === 2 ? qsTr("twice") : qsTr("%1 times").arg(whole(n))
+    return n === 1 ? qsTr("once") : n === 2 ? qsTr("twice") : qsTr("%Ln times", "", Math.round(n || 0))
 }
 
 // A date the short way, this year without the year: Mar 14, or Mar 14, 2025.

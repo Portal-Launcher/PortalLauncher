@@ -135,6 +135,11 @@ QStringList ownWorkFiles()
         QStringLiteral(".portal-updates"),        // updates under way, their undo and what the last look found
         QStringLiteral(".portal-hunt.json"),      // a search for a broken mod
         QStringLiteral("portal-pack-back.json"),  // the pack version to go back to
+        QStringLiteral("shared-worlds"),          // worlds kept going with friends: they belong to this account and this PC
+        QStringLiteral("portal-test.json"),       // which test version of a shared pack it is
+        QStringLiteral("portal-help-undo.json"),  // what a friend's help changed, and what was there before
+        QStringLiteral("portal-runs.json"),       // how the last games ran on this PC
+        QStringLiteral("portal-frames.txt"),      // and the one before they were counted
         QStringLiteral("friend-world.json"),      // whose world it was made for, and which files came from there
     };
 }

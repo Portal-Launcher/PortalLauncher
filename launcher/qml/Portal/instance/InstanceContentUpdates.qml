@@ -117,7 +117,7 @@ Dialog {
     }
     subtitle: {
         const s = review.state
-        const looked = s.checkedAt > 0 ? qsTr("Looked %1.").arg(Format.ago(s.checkedAt).toLowerCase()) : ""
+        const looked = s.checkedAt > 0 ? qsTr("Looked %1.").arg(Format.agoInside(s.checkedAt)) : ""
         return looked + " " + qsTr("Each file is fetched and checked before the one it replaces is touched, and the whole run can be undone from History.")
     }
 
@@ -482,7 +482,7 @@ Dialog {
                     bits.push(qsTr("%Ln no longer needed", "", p.drops.length))
                 if (p.risky > 0)
                     bits.push(qsTr("%Ln worth a look first", "", p.risky))
-                return bits.filter(b => b.length > 0).join("  /  ")
+                return bits.filter(b => b.length > 0).join(", ")
             }
         }
     }

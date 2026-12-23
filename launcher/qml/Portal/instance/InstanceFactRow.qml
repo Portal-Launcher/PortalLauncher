@@ -12,7 +12,9 @@ Item {
     property string detail
     property bool first: false
     property bool opens: false
-    property real labelWidth: 96
+    property real labelWidth: 112
+    // What the label needs to stand on one line; the list gives every row the widest of these.
+    readonly property real labelNeeds: Math.ceil(labelText.implicitWidth) + 14
     // A switch or a small button on the right, beside the value.
     property alias trailing: trailingRow.data
     // Buttons that belong to the fact go under its value.
@@ -20,7 +22,7 @@ Item {
 
     signal open()
 
-    implicitHeight: Math.max(46, words.implicitHeight + 24)
+    implicitHeight: Math.max(46, words.implicitHeight + 24, labelText.height + 28)
     activeFocusOnTab: opens
 
     Accessible.role: opens ? Accessible.Button : Accessible.StaticText
@@ -75,6 +77,8 @@ Item {
         text: fact.label
         role: "small"
         color: Theme.textDim
+        wrapMode: Text.WordWrap
+        maximumLineCount: 2
     }
     Column {
         id: words

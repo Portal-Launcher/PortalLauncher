@@ -5,8 +5,8 @@ import Portal
 // The section list beside the settings. It follows the page as it scrolls:
 // the marker sits on the section at the top of the view. The section in view
 // has a solid bar on the rail and a tinted fill; the one the keyboard is on has
-// an outline instead, so the two read apart. A dot means that section has a
-// value that is not the default.
+// an outline instead, so the two read apart. A number says how many values in
+// that section are not the default.
 Item {
     id: rail
 
@@ -52,6 +52,28 @@ Item {
     }
 
     implicitHeight: sections.length * rowHeight
+
+    // What the longest name needs beside its picture and the number that can follow it, measured at the weight
+    // of the chosen one, so the list never changes its width as you walk it.
+    readonly property int wanted: {
+        let widest = 0
+        for (const section of sections)
+            widest = Math.max(widest, lengthOf(section.title))
+        return Math.ceil(widest) + 8 + 35 + 34
+    }
+    function lengthOf(text) {
+        return metrics.advanceWidth(text)
+    }
+    Label {
+        id: sample
+        visible: false
+        role: "strong"
+        font.weight: Font.DemiBold
+    }
+    FontMetrics {
+        id: metrics
+        font: sample.font
+    }
 
     Accessible.role: Accessible.PageTabList
     Accessible.name: qsTr("Settings sections")
@@ -192,15 +214,15 @@ Item {
                         font.weight: entry.isBest ? Font.DemiBold : Font.Normal
                         color: entry.isBest ? Theme.accentText : Theme.textDim
                     }
-                    Rectangle {
+                    Label {
                         visible: !SettingsUi.filtering && entry.changedCount > 0
                         anchors.right: parent.right
                         anchors.rightMargin: 12
                         anchors.verticalCenter: parent.verticalCenter
-                        width: 6
-                        height: 6
-                        radius: 3
-                        color: Theme.accent
+                        text: entry.changedCount
+                        role: "small"
+                        tabular: true
+                        color: Theme.textDim
                     }
                 }
 

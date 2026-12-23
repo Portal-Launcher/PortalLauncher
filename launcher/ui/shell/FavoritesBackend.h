@@ -157,6 +157,9 @@ class FavoritesBackend : public QObject {
     // Adding many at once: what would happen, then the one job that does it.
     Q_INVOKABLE QVariantMap plan(const QString& instanceId, const QString& listId);
     Q_INVOKABLE QObject* addToInstance(const QString& instanceId, const QStringList& keys, const QString& listId);
+    // The same for projects that need not be favorites, like everything in one of Discover's collections.
+    Q_INVOKABLE QVariantMap planOf(const QString& instanceId, const QVariantList& hits);
+    Q_INVOKABLE QObject* addHits(const QString& instanceId, const QVariantList& hits, const QStringList& keys, const QString& title);
     // Instances to offer in the dialog, those played last first: [{ id, name, mcVersion, loader, icon, running }].
     Q_INVOKABLE QVariantList instances() const;
 
@@ -194,6 +197,7 @@ class FavoritesBackend : public QObject {
     void touch();
     void save();
     void writeNow();
+    QVariantMap planFor(const QString& instanceId, const QList<Favorites::Entry>& entries);
     void tellDiscover(const Favorites::Entry& entry) const;
     void saveIcons();
     void askSites(const QStringList& keys);

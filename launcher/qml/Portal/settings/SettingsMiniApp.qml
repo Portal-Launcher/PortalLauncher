@@ -11,6 +11,9 @@ Item {
     // Another accent than the one in use, for a theme that is only being looked at.
     property color accent: Theme.accent
 
+    // How round its own corners are, for a drawing that stands in a round frame.
+    property real corner: 0
+
     readonly property var tones: Theme.looks[look]
     readonly property real unit: width / 200
     readonly property real sideWidth: Math.round(46 * unit)
@@ -24,6 +27,7 @@ Item {
 
     Rectangle {
         anchors.fill: parent
+        radius: mini.corner
         color: mini.tones.sunken
     }
 
@@ -79,72 +83,73 @@ Item {
     Rectangle {
         x: mini.sideWidth
         y: mini.barHeight
-        width: parent.width - x + 8
-        height: parent.height - y + 8
+        width: parent.width - x + (mini.corner > 0 ? 0 : 8)
+        height: parent.height - y + (mini.corner > 0 ? 0 : 8)
         topLeftRadius: 5 * mini.unit
+        bottomRightRadius: mini.corner
         color: mini.tones.window
     }
-    Rectangle {
-        x: mini.sideWidth + Math.round(10 * mini.unit)
-        y: mini.barHeight + Math.round(10 * mini.unit)
-        width: Math.round(34 * mini.unit)
-        height: Math.max(3, Math.round(6 * mini.unit))
-        radius: 1.5 * mini.unit
-        color: mini.tones.text
-    }
-    Rectangle {
-        x: parent.width - width - Math.round(9 * mini.unit)
+    // The instance played last, wide, with its name and Play
+    Cover {
+        id: lead
+        x: mini.sideWidth + Math.round(8 * mini.unit)
         y: mini.barHeight + Math.round(8 * mini.unit)
-        width: Math.round(30 * mini.unit)
-        height: Math.round(10 * mini.unit)
-        radius: 2.5 * mini.unit
-        color: mini.accent
+        width: mini.width - x - Math.round(8 * mini.unit)
+        height: Math.round(50 * mini.unit)
+        radius: 3 * mini.unit
+        source: Scenes.picture(Scenes.names.indexOf("autumn-morning"))
+        decodeSize: Qt.size(384, 216)
+        scrim: 0.55
+
+        Rectangle {
+            x: Math.round(7 * mini.unit)
+            y: parent.height - Math.round(24 * mini.unit)
+            width: Math.round(46 * mini.unit)
+            height: Math.max(3, Math.round(6 * mini.unit))
+            radius: 1.5 * mini.unit
+            color: Theme.onArt
+        }
+        Rectangle {
+            x: Math.round(7 * mini.unit)
+            y: parent.height - Math.round(14 * mini.unit)
+            width: Math.round(24 * mini.unit)
+            height: Math.round(9 * mini.unit)
+            radius: 2.5 * mini.unit
+            color: mini.accent
+        }
     }
     Row {
         id: cards
-        x: mini.sideWidth + Math.round(10 * mini.unit)
-        y: mini.barHeight + Math.round(27 * mini.unit)
-        spacing: Math.round(6 * mini.unit)
+        x: lead.x
+        y: lead.y + lead.height + Math.round(7 * mini.unit)
+        spacing: Math.round(5 * mini.unit)
 
-        readonly property real cardWidth: Math.floor((mini.width - x - Math.round(9 * mini.unit) - spacing * 2) / 3)
+        readonly property real cardWidth: Math.floor((lead.width - spacing * 2) / 3)
 
         Repeater {
-            model: ["cherry-grove", "deep-dark", "nether"]
+            model: ["cherry-spring", "river-dusk", "red-canyon"]
 
-            Rectangle {
+            Item {
                 required property string modelData
 
                 width: cards.cardWidth
-                height: Math.round(width * 9 / 16) + Math.round(17 * mini.unit)
-                radius: 3 * mini.unit
-                color: mini.tones.surface
+                height: picture.height + Math.round(8 * mini.unit)
 
                 Cover {
+                    id: picture
                     width: parent.width
                     height: Math.round(width * 9 / 16)
-                    topRadius: 3 * mini.unit
-                    bottomRadius: 0
-                    source: ""
-                    pixelated: true
-                    decodeSize: Qt.size(96, 54)
+                    radius: 2.5 * mini.unit
+                    source: Scenes.picture(Scenes.names.indexOf(parent.modelData))
+                    decodeSize: Qt.size(192, 108)
                 }
                 Rectangle {
-                    x: Math.round(4 * mini.unit)
-                    y: parent.height - Math.round(12 * mini.unit)
+                    y: picture.height + Math.round(4 * mini.unit)
                     width: Math.round(parent.width * 0.6)
                     height: Math.max(2, Math.round(3 * mini.unit))
                     radius: height / 2
                     color: mini.tones.text
                     opacity: 0.85
-                }
-                Rectangle {
-                    x: Math.round(4 * mini.unit)
-                    y: parent.height - Math.round(6 * mini.unit)
-                    width: Math.round(parent.width * 0.36)
-                    height: Math.max(2, Math.round(2.5 * mini.unit))
-                    radius: height / 2
-                    color: mini.tones.textDim
-                    opacity: 0.7
                 }
             }
         }

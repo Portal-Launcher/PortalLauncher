@@ -287,6 +287,7 @@ Place readWorld(const QString& worldDir, const QStringList& uuids, const Place* 
                 place.name = level.name();
             place.mode = modeName(level.gameType());
             place.hardcore = level.hardcore();
+            place.seed = level.seed();
             if (level.lastPlayed().isValid())
                 place.lastPlayed = level.lastPlayed().toMSecsSinceEpoch();
         }

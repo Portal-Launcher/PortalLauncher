@@ -12,6 +12,8 @@ Item {
     signal navigate(string page)
     signal openInstance(var instance)
     signal accountRequested()
+    // Your own profile, from the chip's menu.
+    signal profileRequested()
     // The account cannot play: start signing it in (an empty id adds a new one).
     signal signInRequested(string accountId)
 
@@ -233,17 +235,13 @@ Item {
                     fillMode: Image.PreserveAspectFit
                     asynchronous: true
                 }
-                Rectangle {
-                    visible: pin.modelData.running
-                    anchors.right: parent.right
-                    anchors.bottom: parent.bottom
-                    anchors.margins: -2
-                    width: 10
-                    height: 10
-                    radius: 5
-                    color: Theme.positive
-                    border.width: 2
-                    border.color: Theme.sunken
+                // The lit line, as under a cover.
+                LaunchLine {
+                    y: parent.height + 1
+                    width: parent.width
+                    height: 2
+                    instance: pin.modelData
+                    stays: true
                 }
             }
             Label {
@@ -319,17 +317,41 @@ Item {
             function press() {
                 if (needsSignIn)
                     sidebar.signInRequested(block.accountId || "")
+                else if (People.available)
+                    menu.open()
                 else
                     sidebar.accountRequested()
             }
 
             Accessible.role: Accessible.Button
             Accessible.name: needsSignIn ? qsTr("Account: %1").arg(block.title) : qsTr("Account: %1").arg(Accounts.active ? Accounts.active.name : qsTr("not signed in"))
+            Accessible.description: here ? qsTr("Online") : ""
             Accessible.onPressAction: press()
 
             Keys.onReturnPressed: press()
             Keys.onEnterPressed: press()
             Keys.onSpacePressed: press()
+
+            // Your profile first, then who plays, then the settings behind both.
+            Menu {
+                id: menu
+                objectName: "accountChipMenu"
+                // Above the chip: bound, because a menu has no height before it was open once.
+                y: -height - 6
+
+                MenuItem {
+                    objectName: "chipProfile"
+                    text: qsTr("Your profile")
+                    iconName: "user-round"
+                    onTriggered: sidebar.profileRequested()
+                }
+                MenuItem {
+                    objectName: "chipAccounts"
+                    text: Accounts.all.length > 1 ? qsTr("Switch or add an account") : qsTr("Accounts and connections")
+                    iconName: "settings"
+                    onTriggered: sidebar.accountRequested()
+                }
+            }
 
             HoverHandler {
                 id: accountHover
@@ -350,6 +372,8 @@ Item {
                     ColorAnimation { duration: Theme.fast }
                 }
             }
+            // Friends see this account and can join it: Portal's own service has it signed in now.
+            readonly property bool here: Accounts.active !== null && Together.available && Together.enabled && Together.online
             // The account as its own figure, head and shoulders from its skin; the
             // face, or its first letter, until that is drawn or when there is no skin.
             readonly property var skin: Accounts.active && Busts.revision >= 0 ? Busts.account(Accounts.active.profileId) : ({})
@@ -361,7 +385,6 @@ Item {
                 size: 34
                 name: Accounts.active ? Accounts.active.name : ""
                 image: Accounts.active && Accounts.active.head ? Accounts.active.head : ""
-                presence: Accounts.active && Accounts.active.online ? "online" : ""
                 opacity: figure.ready ? 0 : 1
             }
             Bust {
@@ -373,16 +396,22 @@ Item {
                 file: account.skin.file ?? ""
                 slim: account.skin.slim === true
             }
+            // Narrow, there is no line of words to say it: the sign-in arrow stands on the corner instead.
             Rectangle {
-                visible: account.needsSignIn || (figure.ready && Accounts.active !== null && Accounts.active.online)
-                x: avatar.x + avatar.width - width + 2
-                y: avatar.y + avatar.height - height + 2
-                width: 11
-                height: 11
-                radius: 5.5
-                color: account.needsSignIn ? Theme.warning : Theme.positive
-                border.width: 2
-                border.color: accountHover.hovered ? Theme.hover : Theme.surface
+                visible: account.needsSignIn && sidebar.compact
+                x: avatar.x + avatar.width - width + 5
+                y: avatar.y + avatar.height - height + 5
+                width: 18
+                height: 18
+                radius: 5
+                color: Theme.raised
+
+                Icon {
+                    anchors.centerIn: parent
+                    name: "log-in"
+                    size: 12
+                    color: Theme.warning
+                }
             }
             FocusRing {
                 visible: account.activeFocus
@@ -403,7 +432,7 @@ Item {
                 }
                 Label {
                     width: parent.width
-                    text: account.needsSignIn ? account.block.word : Accounts.active ? qsTr("%1 account").arg(Accounts.active.kind) : qsTr("Add a Minecraft account")
+                    text: account.needsSignIn ? account.block.word : account.here ? (Together.prefs.presence === "nobody" ? qsTr("Hidden from friends") : qsTr("Online")) : Accounts.active ? qsTr("%1 account").arg(Accounts.active.kind) : qsTr("Add a Minecraft account")
                     role: "caption"
                     color: account.needsSignIn ? Theme.warning : Theme.textDim
                 }

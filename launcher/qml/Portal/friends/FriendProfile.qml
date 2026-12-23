@@ -193,14 +193,12 @@ FocusScope {
                 objectName: "profilePrevious"
                 iconName: "chevron-left"
                 tip: qsTr("Previous friend")
-                shortcut: "["
                 onClicked: profile.stepRequested(-1)
             }
             IconButton {
                 objectName: "profileNext"
                 iconName: "chevron-right"
                 tip: qsTr("Next friend")
-                shortcut: "]"
                 onClicked: profile.stepRequested(1)
             }
         }
@@ -273,7 +271,6 @@ FocusScope {
                     image: profile.gone ? "" : String(profile.who.avatar || "")
                     presence: profile.onList ? (profile.who.presence || "") : ""
                     away: presence === "online" && profile.who.idle === true
-                    ringColor: Theme.window
                 }
                 Label {
                     anchors.verticalCenter: parent.verticalCenter
@@ -307,7 +304,7 @@ FocusScope {
                 // Clear of the big letters above, which reach below their line.
                 height: visible ? 32 : 0
                 verticalAlignment: Text.AlignBottom
-                text: parts.join("  \u00b7  ")
+                text: parts.join(", ")
                 role: "body"
                 color: Theme.textMuted
             }
@@ -317,18 +314,10 @@ FocusScope {
                 spacing: 8
                 visible: presenceWords.text.length > 0
 
-                Rectangle {
-                    visible: profile.onList && profile.who.presence !== "offline" && Friends.presenceKnown
-                    width: 8
-                    height: 8
-                    radius: 4
-                    color: Theme.positive
-                    anchors.verticalCenter: parent.verticalCenter
-                }
                 Label {
                     id: presenceWords
                     anchors.verticalCenter: parent.verticalCenter
-                    width: Math.min(implicitWidth, parent.width - 16)
+                    width: Math.min(implicitWidth, parent.width)
                     role: "body"
                     color: Theme.textMuted
                     text: {
@@ -398,7 +387,7 @@ FocusScope {
                     objectName: "profileFavorite"
                     iconName: "star"
                     active: profile.who.favorite === true
-                    tip: profile.who.favorite ? qsTr("Remove from favourites") : qsTr("Add to favourites")
+                    tip: profile.who.favorite ? qsTr("Remove from favorites") : qsTr("Add to favorites")
                     onClicked: Friends.notes.setFavorite(profile.userId, !profile.who.favorite)
                 }
                 IconButton {

@@ -57,7 +57,11 @@ T.Button {
 
     readonly property bool solid: variant === "primary" || variant === "danger"
     readonly property bool bordered: variant === "secondary" || variant === "dangerQuiet"
+    // On a picture a quiet button is a dark see-through plate with white words, in either theme.
+    property bool onArt: false
     readonly property color fill: {
+        if (onArt && (variant === "secondary" || variant === "ghost"))
+            return down ? Theme.artPlateDown : hovered ? Theme.artPlateHover : Theme.artPlate
         if (!enabled)
             return variant === "ghost" ? "transparent" : Theme.raised
         if (variant === "primary")
@@ -68,7 +72,7 @@ T.Button {
             return down ? Theme.pressed : hovered ? Theme.hover : "transparent"
         return down ? Theme.pressed : hovered ? Theme.hover : Theme.raised
     }
-    readonly property color ink: !enabled ? Theme.textDisabled : variant === "primary" ? Theme.accentInk : variant === "danger" ? Theme.dangerInk : variant === "dangerQuiet" ? Theme.danger : Theme.text
+    readonly property color ink: !enabled ? Theme.textDisabled : variant === "primary" ? Theme.accentInk : variant === "danger" ? Theme.dangerInk : variant === "dangerQuiet" ? Theme.danger : onArt ? Theme.onArt : Theme.text
 
     implicitHeight: size === "lg" ? Theme.controlHeightLg : size === "sm" ? Theme.controlHeightSm : Theme.controlHeight
     // What sits beside the words: the icons and the gaps to them.
@@ -156,7 +160,7 @@ T.Button {
         radius: Theme.radius
         color: control.fill
         border.width: control.bordered && control.enabled ? 1 : 0
-        border.color: Theme.line
+        border.color: control.onArt ? Theme.onArtLine : Theme.line
 
         Behavior on color {
             ColorAnimation { duration: Theme.fast }

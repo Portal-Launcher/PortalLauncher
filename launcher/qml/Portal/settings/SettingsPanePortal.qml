@@ -2,25 +2,37 @@ import QtQuick
 import Portal
 import Portal.Backend
 
-// Your Portal account: the Minecraft account you play on, known to Portal so
-// friends can find you by name and your things follow you to another PC.
+// Everything about who you are: the accounts Portal plays and shares with, and your Portal account, which is the
+// Minecraft account you play on, known to Portal so that friends find you by name and your things follow you.
 SettingsSection {
     id: pane
 
-    title: qsTr("Portal account")
-    intro: qsTr("Friends by Minecraft name, playing in each other's worlds, and what follows you to another PC. It uses the Minecraft account you play on; there is no second account and no password.")
+    title: qsTr("Account")
+    intro: Together.available ? qsTr("Who you play as, who your friends see, and what follows you to another PC. A Portal account is the Minecraft account you play on, with no extra password.")
+                              : qsTr("Who you play as, and the Modrinth account your friends see you under.")
 
     // Not called state: every item already has one of those.
     readonly property string step: Together.state
     readonly property bool on: Together.signedIn
+    // Portal's account is in use here, also while it is still signing in or Portal is down: what it is for stays true.
+    readonly property bool uses: Together.available && Together.enabled
     readonly property var modrinth: Together.modrinth
     readonly property bool modrinthLinked: String(modrinth.name || "").length > 0
 
+    readonly property bool waiting: Accounts.signInState === "waiting"
+    readonly property bool failed: Accounts.signInState === "failed"
+    // Microsoft has answered: there is a code to enter.
+    readonly property bool hasCode: waiting && Accounts.signInCode.length > 0
+    // "microsoft.com/link", for saying where the code goes.
+    readonly property string signInPlace: Accounts.signInUrl.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "")
+
     facts: SettingsFacts {
+        visible: Together.available && shownCount > 0
+        height: visible ? implicitHeight : 0
         SettingsFact {
-            label: pane.on ? qsTr("Signed in as") : qsTr("Portal account")
+            label: qsTr("Portal account")
             display: false
-            value: pane.on ? Together.name
+            value: pane.on ? qsTr("Signed in")
                  : pane.step === "connecting" ? qsTr("Signing in")
                  : pane.step === "noAccount" ? qsTr("Needs a Minecraft account")
                  : pane.step === "failed" && Together.accountStale ? qsTr("Waiting for your Minecraft sign-in")
@@ -30,10 +42,13 @@ SettingsSection {
         SettingsFact {
             label: qsTr("Friends see")
             display: false
-            value: !pane.on ? qsTr("Nothing") : Together.prefs.presence === "nobody" ? qsTr("Nothing") : Settings.showPlaying ? qsTr("What you play") : qsTr("Only that you are online")
+            value: !pane.on ? qsTr("Nothing") : Together.prefs.presence === "nobody" ? qsTr("Nothing")
+                 // While a game runs, what they see right now.
+                 : Together.shown.state === "playing" && (Together.shown.playing || "").length > 0 ? (Together.shown.playing.length > 24 ? Together.shown.playing.slice(0, 23).trim() + "\u2026" : Together.shown.playing)
+                 : Settings.showPlaying ? qsTr("What you play") : qsTr("Only that you are online")
         }
         SettingsFact {
-            label: qsTr("Who can join your world")
+            label: qsTr("Can join your world")
             display: false
             value: !pane.on || Together.audience === "off" ? qsTr("Nobody") : Together.audience === "friends" ? qsTr("Friends") : qsTr("Ask me")
         }
@@ -111,13 +126,482 @@ SettingsSection {
         }
     }
 
+    // First, because everything else rests on it: the Minecraft account is who you are, here and on Portal. All of it
+    // works without a Portal account.
     SettingsGroup {
-        title: qsTr("Account")
+        title: qsTr("Connections")
+
+        Repeater {
+            model: Accounts.all
+
+            SettingRow {
+                id: accountRow
+
+                required property var modelData
+                required property int index
+
+                readonly property bool expired: modelData.status === "expired"
+                readonly property bool renewing: pane.waiting && Accounts.signInAccount === modelData.accountId
+
+                label: modelData.name
+                // Each row is named for its account; a search finds them all under one name.
+                searchName: qsTr("Signed-in accounts")
+                description: renewing ? qsTr("Signing in again. The code is just below.")
+                           : modelData.checking ? qsTr("Checking the sign-in with Microsoft.")
+                           : expired ? qsTr("Sign in again before you can play with this account.")
+                           : qsTr("%1 account").arg(modelData.kind)
+                keywords: "account microsoft minecraft sign in out default order move up down refresh check " + modelData.kind
+                answers: qsTr("sign out; log out; remove an account; switch account")
+                textMinimum: 200
+
+                lead: Avatar {
+                    name: accountRow.modelData.name
+                    image: accountRow.modelData.head ?? ""
+                    size: 36
+                }
+
+                badges: [
+                    SettingsTag {
+                        visible: accountRow.modelData.active
+                        text: qsTr("Default")
+                        tone: Theme.accentText
+                        filled: true
+                    },
+                    SettingsTag {
+                        visible: accountRow.expired
+                        text: qsTr("Sign-in expired")
+                        tone: Theme.warning
+                        filled: true
+                    }
+                ]
+
+                Button {
+                    visible: accountRow.expired
+                    size: "sm"
+                    enabled: !pane.waiting
+                    busy: accountRow.renewing
+                    text: qsTr("Sign in again")
+                    onClicked: Accounts.beginSignIn(accountRow.modelData.accountId)
+                }
+                Button {
+                    objectName: "accountDefault-" + accountRow.index
+                    visible: !accountRow.modelData.active && !accountRow.expired
+                    variant: "ghost"
+                    size: "sm"
+                    text: qsTr("Set default")
+                    onClicked: Accounts.setDefault(accountRow.modelData.accountId)
+                }
+                Button {
+                    objectName: "accountSignOut-" + accountRow.index
+                    variant: "ghost"
+                    size: "sm"
+                    text: qsTr("Sign out")
+                    tip: qsTr("Forget this account on this PC")
+                    onClicked: {
+                        const account = accountRow.modelData
+                        const at = accountRow.index
+                        Accounts.signOut(account.accountId)
+                        SettingsUi.offerUndo(qsTr("Signed out of %1").arg(account.name), () => Accounts.restore(account, at))
+                    }
+                }
+                // The things done once in a while: checking the sign-in, and the order the
+                // accounts are offered in.
+                IconButton {
+                    id: moreButton
+                    objectName: "accountMore-" + accountRow.index
+                    extent: Theme.controlHeightSm
+                    iconName: "ellipsis"
+                    tip: qsTr("More for %1").arg(accountRow.modelData.name)
+                    onClicked: accountMenu.popup(moreButton, moreButton.width - accountMenu.width, moreButton.height + 4)
+
+                    Menu {
+                        id: accountMenu
+
+                        MenuItem {
+                            objectName: "accountRefresh-" + accountRow.index
+                            visible: accountRow.modelData.microsoft
+                            enabled: !accountRow.modelData.checking && !pane.waiting
+                            iconName: "refresh-cw"
+                            text: qsTr("Check sign-in now")
+                            onTriggered: Accounts.refresh(accountRow.modelData.accountId)
+                        }
+                        MenuItem {
+                            objectName: "accountUp-" + accountRow.index
+                            enabled: accountRow.index > 0
+                            iconName: "arrow-up"
+                            text: qsTr("Move up")
+                            onTriggered: Accounts.move(accountRow.modelData.accountId, -1)
+                        }
+                        MenuItem {
+                            objectName: "accountDown-" + accountRow.index
+                            enabled: accountRow.index < Accounts.count - 1
+                            iconName: "arrow-down"
+                            text: qsTr("Move down")
+                            onTriggered: Accounts.move(accountRow.modelData.accountId, 1)
+                        }
+                    }
+                }
+            }
+        }
+
+        // The sign-in itself, while one is going on: first the wait for Microsoft's
+        // code, then the code and where it goes, or what went wrong.
+        SettingRow {
+            id: signInRow
+            objectName: "signInRow"
+            present: pane.waiting || pane.failed
+            label: pane.failed ? qsTr("Signing in did not work")
+                 : pane.hasCode && Pad.bigScreen ? qsTr("Enter this code on Microsoft's page")
+                 : pane.hasCode ? qsTr("Finish signing in on Microsoft's page")
+                 : qsTr("Asking Microsoft for a sign-in code")
+            description: pane.failed ? Accounts.signInError
+                       // Started from Steam's controller interface, a browser on this screen is hard to work with a pad.
+                       : pane.hasCode && Pad.bigScreen ? qsTr("Go to %1 on your phone or another computer and enter the code. Sign in there with the Microsoft account that owns Minecraft, and this page updates by itself.").arg(pane.signInPlace)
+                       : pane.hasCode ? qsTr("Your browser opened %1. Sign in there with the Microsoft account that owns Minecraft, and this page updates by itself. If it asks for a code, use this one.").arg(pane.signInPlace)
+                       : qsTr("This only takes a moment.")
+            keywords: "account microsoft sign in code device login"
+            iconName: pane.failed ? "circle-alert" : "key-round"
+            leadWidth: 36
+            // The code is what the player waits for.
+            onPresentChanged: if (present) SettingsUi.followRow(signInRow)
+            readonly property bool coded: pane.hasCode
+            onCodedChanged: if (coded) SettingsUi.followRow(signInRow)
+
+            Button {
+                visible: pane.failed
+                objectName: "signInRetry"
+                text: qsTr("Try again")
+                onClicked: Accounts.beginSignIn(Accounts.signInAccount)
+            }
+            Button {
+                objectName: "signInCancel"
+                variant: "ghost"
+                text: pane.failed ? qsTr("Close") : qsTr("Cancel")
+                onClicked: Accounts.cancelSignIn()
+            }
+
+            notes: SettingsNote {
+                visible: pane.waiting
+                busy: true
+                text: pane.hasCode ? (Pad.bigScreen ? qsTr("Waiting for you to finish signing in.") : qsTr("Waiting for you to finish in your browser.")) : qsTr("Waiting for Microsoft.")
+            }
+
+            below: Row {
+                visible: pane.hasCode
+                spacing: 10
+
+                Rectangle {
+                    width: codeText.implicitWidth + 36
+                    height: 46
+                    radius: Theme.radius
+                    color: Theme.window
+                    border.width: 1
+                    border.color: Theme.lineStrong
+
+                    Text {
+                        id: codeText
+                        objectName: "signInCode"
+                        anchors.centerIn: parent
+                        text: Accounts.signInCode
+                        textFormat: Text.PlainText
+                        color: Theme.text
+                        font.family: Theme.fontMono
+                        font.pixelSize: 22
+                        font.weight: Font.Medium
+                        font.letterSpacing: 3
+                        Accessible.role: Accessible.StaticText
+                        Accessible.name: qsTr("Sign-in code %1").arg(Accounts.signInCode.split("").join(" "))
+                    }
+                }
+                Button {
+                    objectName: "signInCopy"
+                    anchors.verticalCenter: parent.verticalCenter
+                    iconName: "copy"
+                    text: qsTr("Copy code")
+                    onClicked: {
+                        Accounts.copySignInCode()
+                        App.toast("success", qsTr("Code copied"), "")
+                    }
+                }
+                Button {
+                    objectName: "signInOpen"
+                    anchors.verticalCenter: parent.verticalCenter
+                    variant: "ghost"
+                    text: qsTr("Open the page again")
+                    trailingIconName: "arrow-up-right"
+                    tip: Accounts.signInLink
+                    onClicked: Accounts.openSignInPage()
+                }
+            }
+        }
+
+        SettingRow {
+            present: Accounts.count > 0
+            label: qsTr("Ask who is playing at every start")
+            description: Accounts.hasDefault ? qsTr("Off, a game starts with the default account unless its instance picks another.")
+                                             : qsTr("No account is the default. Portal asks which one to use each time a game starts.")
+            keywords: "no default account ask every time choose which profile start none"
+            leadWidth: 36
+            iconName: "circle-help"
+
+            Switch {
+                id: askSwitch
+                objectName: "noDefaultSwitch"
+                checked: !Accounts.hasDefault
+                Accessible.name: qsTr("Ask who is playing at every start")
+                onToggled: {
+                    if (checked)
+                        Accounts.clearDefault()
+                    else
+                        Accounts.setDefault(Accounts.all[0].accountId)
+                    checked = Qt.binding(() => !Accounts.hasDefault)
+                }
+            }
+        }
+
+        SettingRow {
+            label: Accounts.count === 0 ? qsTr("Add your Minecraft account") : qsTr("Add another account")
+            description: qsTr("Microsoft gives Portal a short code, and you enter it on Microsoft's own page in your browser. Your password goes to Microsoft and never passes through Portal.")
+            keywords: "account microsoft add sign in login new code"
+            leadWidth: 36
+            iconName: "user-round-plus"
+
+            Button {
+                objectName: "addAccountButton"
+                variant: Accounts.count === 0 ? "primary" : "secondary"
+                enabled: !pane.waiting
+                iconName: "plus"
+                text: qsTr("Add account")
+                onClicked: Accounts.beginSignIn("")
+            }
+
+            notes: [
+                SettingsNote {
+                    visible: Accounts.count === 0 && Accounts.signInState === "idle"
+                    tone: "warning"
+                    text: qsTr("You need an account that owns Minecraft before you can play.")
+                },
+                SettingsNote {
+                    objectName: "signInKeeping"
+                    readonly property string kept: Accounts.signInKeeping
+                    tone: kept === "unopened" ? "warning" : "plain"
+                    iconName: kept === "unopened" ? "triangle-alert" : kept === "sealed" ? "shield-check" : "info"
+                    text: kept === "sealed" ? qsTr("Your sign-ins are sealed by Windows. Only your own Windows user on this PC can open them.")
+                        : kept === "unopened" ? qsTr("Windows could not open the Modrinth sign-in, an API key or the proxy password saved here. It is still kept. Sign in or enter it again where you need it.")
+                        : kept === "unsealed" ? qsTr("Your sign-ins are kept in Portal's folder on this PC. Windows has not sealed all of them yet, and Portal tries again by itself.")
+                        : kept === "portable" ? qsTr("This Portal is portable, so your sign-ins travel with its folder. Whoever has the folder can use them.")
+                        : qsTr("Your sign-ins are kept in a file that only your own user on this computer can read.")
+                }
+            ]
+        }
+
+        // One row for Modrinth, wherever its name is kept: signed in on this PC, and connected to the Portal account so
+        // that friends come across and every PC knows it.
+        SettingRow {
+            id: modrinthRow
+            readonly property bool here: Accounts.modrinthSignedIn
+            readonly property bool linked: pane.uses && pane.modrinthLinked
+            // Connecting is Portal's to do, and waits until it is there. Signing in here never does.
+            readonly property bool connects: pane.uses && pane.on && !linked
+            readonly property string who: here ? Accounts.modrinthName : linked ? pane.modrinth.name : ""
+
+            label: qsTr("Modrinth")
+            answers: qsTr("sign out of modrinth; connect modrinth; modrinth friends")
+            description: Accounts.modrinthSigningIn ? qsTr("Waiting for you to finish the sign-in in your browser.")
+                       : linked && here ? qsTr("Connected as %1. Packs you share are kept there. Portal looked at your Modrinth friends once, when you connected, and does not look again.").arg(who)
+                       : linked ? qsTr("Connected as %1. Portal keeps the name and not the sign-in, so sign in here too to share packs from this PC.").arg(who)
+                       : here && pane.uses && !connects ? (pane.step === "noAccount" ? qsTr("Signed in on this PC as %1. You can connect it to Portal once you add a Minecraft account.") : pane.step === "connecting" ? qsTr("Signed in on this PC as %1. Connect it, and friends who connect theirs become friends here.") : qsTr("Signed in on this PC as %1. You can connect it to Portal once Portal is back.")).arg(who)
+                       : here && pane.uses ? qsTr("Signed in on this PC as %1. Connect it, and friends who connect theirs become friends here.").arg(who)
+                       : here ? qsTr("Signed in as %1. Friends see you under this name, and packs you share are kept there.").arg(who)
+                       : pane.uses && !connects && pane.step === "noAccount" ? qsTr("Optional. Shared packs are kept on Modrinth, so sharing needs it. Sign in now, and connect it once you add a Minecraft account.")
+                       : pane.uses && !connects && pane.step !== "connecting" ? qsTr("Optional. Shared packs are kept on Modrinth, so sharing needs it. Sign in now, and connect it once Portal is back.")
+                       : pane.uses ? qsTr("Optional. Shared packs are kept on Modrinth, so sharing needs it. Connecting also looks at your Modrinth friends once: the ones who connect theirs too become friends here.")
+                       : qsTr("Sign in to see friends, join their packs and share your own. Your friends can use any launcher that speaks Modrinth.")
+            keywords: "modrinth connect link friends import shared packs sharing account sign in sign out log out"
+
+            lead: Image {
+                width: 36
+                height: 36
+                source: "../images/launchers/modrinth.png"
+                sourceSize: Qt.size(72, 72)
+            }
+
+            Button {
+                objectName: "modrinthButton"
+                visible: !Accounts.modrinthSigningIn && !(modrinthRow.here && pane.uses && !modrinthRow.connects)
+                enabled: Together.bringing.length === 0
+                busy: Together.bringing === "modrinth"
+                iconName: modrinthRow.connects ? "link" : ""
+                variant: modrinthRow.here && !pane.uses ? "ghost" : "secondary"
+                size: modrinthRow.here && !pane.uses ? "sm" : "md"
+                text: modrinthRow.linked ? qsTr("Sign in here") : modrinthRow.connects ? qsTr("Connect") : modrinthRow.here ? qsTr("Sign out") : qsTr("Sign in")
+                onClicked: {
+                    if (modrinthRow.linked)
+                        Accounts.modrinthSignIn()
+                    else if (modrinthRow.connects)
+                        Together.connectModrinth()
+                    else if (modrinthRow.here)
+                        Accounts.modrinthSignOut()
+                    else
+                        Accounts.modrinthSignIn()
+                }
+            }
+            Button {
+                visible: Accounts.modrinthSigningIn
+                text: qsTr("Cancel")
+                onClicked: Accounts.modrinthCancelSignIn()
+            }
+            IconButton {
+                id: modrinthMore
+                objectName: "modrinthMore"
+                visible: pane.uses && (modrinthRow.here || modrinthRow.linked) && !Accounts.modrinthSigningIn
+                extent: Theme.controlHeightSm
+                iconName: "ellipsis"
+                tip: qsTr("More for Modrinth")
+                onClicked: modrinthMenu.popup(modrinthMore, modrinthMore.width - modrinthMenu.width, modrinthMore.height + 4)
+
+                Menu {
+                    id: modrinthMenu
+
+                    // Two things, and each does only what it says.
+                    MenuItem {
+                        objectName: "portalModrinth"
+                        visible: modrinthRow.linked
+                        enabled: pane.on && Together.bringing.length === 0
+                        iconName: "unlink"
+                        text: qsTr("Disconnect from Portal")
+                        onTriggered: Together.disconnectModrinth()
+                    }
+                    MenuItem {
+                        objectName: "modrinthSignOutHere"
+                        visible: modrinthRow.here
+                        iconName: "log-out"
+                        text: qsTr("Sign out on this PC")
+                        onTriggered: Accounts.modrinthSignOut()
+                    }
+                }
+            }
+
+            below: Column {
+                visible: Together.waitingFor.length > 0
+                width: parent ? parent.width : 0
+                spacing: 2
+
+                Label {
+                    width: parent.width
+                    text: qsTr("Modrinth friends who have not connected theirs yet. Taking one off this list changes nothing on Modrinth.")
+                    role: "small"
+                    color: Theme.textMuted
+                    wrapMode: Text.WordWrap
+                    elide: Text.ElideNone
+                    bottomPadding: 6
+                }
+                Repeater {
+                    model: Together.waitingFor
+
+                    Item {
+                        id: waiting
+                        required property var modelData
+
+                        width: parent.width
+                        height: 34
+
+                        Label {
+                            width: parent.width - forget.width - 10
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: waiting.modelData.name
+                        }
+                        Button {
+                            id: forget
+                            anchors.right: parent.right
+                            anchors.verticalCenter: parent.verticalCenter
+                            size: "sm"
+                            variant: "ghost"
+                            text: qsTr("Remove")
+                            Accessible.name: qsTr("Remove %1 from the waiting list").arg(waiting.modelData.name)
+                            onClicked: Together.forgetWaiting(waiting.modelData.provider, waiting.modelData.remote)
+                        }
+                    }
+                }
+            }
+        }
+
+        SettingsDriveRow {
+            label: qsTr("Google Drive")
+            searchNeeds: "drive"
+            keywords: "google drive connect cloud storage shared world offline host friends disconnect delete"
+            answers: qsTr("play while the host is offline; disconnect google drive; where are shared worlds kept")
+        }
+
+        SettingRow {
+            id: offlineRow
+
+            property string problem: ""
+
+            function add() {
+                problem = SettingsUi.more.addOfflineAccount(offlineName.text)
+                if (problem.length > 0)
+                    return
+                App.toast("success", qsTr("%1 added as an offline account").arg(offlineName.text.trim()), "")
+                offlineName.clear()
+            }
+
+            label: qsTr("Add an offline account")
+            description: qsTr("A name with no sign-in behind it, for playing alone, on a LAN, or on a test server that does not check accounts. It cannot join ordinary servers.")
+            keywords: "offline account name lan cracked test local username"
+            iconName: "wifi-off"
+            leadWidth: 36
+            advanced: true
+
+            TextField {
+                id: offlineName
+                objectName: "offlineName"
+                width: 170
+                maximumLength: 16
+                placeholderText: qsTr("Player name")
+                invalid: offlineRow.problem.length > 0
+                Accessible.name: qsTr("Name for the offline account")
+                onTextEdited: offlineRow.problem = ""
+                onAccepted: offlineRow.add()
+            }
+            Button {
+                objectName: "offlineAdd"
+                iconName: "plus"
+                text: qsTr("Add")
+                enabled: offlineName.text.trim().length > 0
+                onClicked: offlineRow.add()
+            }
+
+            notes: SettingsNote {
+                visible: offlineRow.problem.length > 0
+                tone: "danger"
+                text: offlineRow.problem
+            }
+        }
+
+        SettingsTextRow {
+            label: qsTr("Sign in to Modrinth with a token")
+            description: qsTr("A personal access token made on Modrinth's site, for when the browser sign-in cannot be used. Emptying the field signs you out.")
+            keywords: "modrinth token pat personal access api key"
+            iconName: "key-round"
+            leadWidth: 36
+            store: SettingsUi.more
+            settingKey: "modrinthToken"
+            secret: true
+            mono: true
+            fieldWidth: 250
+            placeholder: qsTr("No token")
+        }
+    }
+
+    SettingsGroup {
+        title: qsTr("Portal account")
 
         SettingsToggleRow {
+            present: Together.available
             label: qsTr("Use a Portal account")
             answers: qsTr("portal account; sign in; friends; turn off account; log out of portal")
-            description: qsTr("On, Portal's service knows your Minecraft name and ID, so friends can find you by name. It checks with Minecraft's own services that the account is yours; your Microsoft sign-in stays on this PC and Portal never sees it. It also keeps your play statistics unless you turn them off below, and Portal's admin can see them. Off, nothing about you is sent and friends see you as gone.")
+            description: qsTr("Friends find you by your Minecraft name, and your things follow you to another PC. Portal keeps your name, your ID and, unless you turn them off below, your play statistics, which Portal's admin can see. Your Microsoft sign-in never leaves this PC. Off, nothing about you is sent and friends see you as gone.")
             keywords: "portal account sign in out online friends service cloud"
             switchName: "portalAccountSwitch"
             checked: Together.enabled
@@ -126,20 +610,18 @@ SettingsSection {
             notes: SettingsNote {
                 visible: text.length > 0
                 busy: pane.step === "connecting"
-                tone: pane.step === "failed" ? "warning" : pane.step === "signedIn" ? "good" : "plain"
-                text: !Together.available ? qsTr("This build of Portal has no account service built in.")
-                    : pane.step === "noAccount" ? qsTr("Add a Minecraft account first, under Accounts.")
+                tone: pane.step === "failed" ? "warning" : pane.step === "signedIn" && Together.online ? "good" : "plain"
+                text: pane.step === "noAccount" ? qsTr("Add a Minecraft account first, above.")
                     : pane.step === "connecting" ? qsTr("Signing in.")
                     : pane.step === "failed" && Together.accountStale ? qsTr("Your Minecraft sign-in ran out. Sign in again and Portal follows by itself.")
                     : pane.step === "failed" && Together.downForAll === "portal" ? qsTr("Portal's service is down for everyone right now, not only on this PC. It signs you in again by itself when it is back.")
                     : pane.step === "failed" && Together.downForAll === "minecraft" ? qsTr("Microsoft's sign-in is down for everyone right now, not only on this PC. Portal signs you in by itself when it is back.")
                     : pane.step === "failed" ? (Together.problem.length > 0 ? Together.problem : qsTr("Portal could not be reached."))
-                    : pane.step === "signedIn" ? (Together.online ? qsTr("Signed in as %1.").arg(Together.name) : qsTr("Signed in as %1. The live line is reconnecting.").arg(Together.name))
+                    : pane.step === "signedIn" ? (Together.online ? qsTr("Signed in as %1.").arg(Together.name) : qsTr("Signed in as %1. Reconnecting, so friends see you as offline for now.").arg(Together.name))
                     : ""
                 // One way out for each state, the same one Home and Friends offer. Trying Portal again cannot
                 // help while the Minecraft sign-in itself has run out: that is signed in again instead.
-                actionText: !Together.available ? ""
-                          : pane.step === "noAccount" ? qsTr("Add an account")
+                actionText: pane.step === "noAccount" ? qsTr("Add an account")
                           : pane.step !== "failed" ? ""
                           : Together.accountStale ? qsTr("Sign in again")
                           : Together.outdated ? qsTr("Check for updates")
@@ -147,6 +629,7 @@ SettingsSection {
                 onTriggered: {
                     if (pane.step === "noAccount") {
                         SettingsUi.openSection("accounts")
+                        Accounts.beginSignIn("")
                     } else if (Together.accountStale) {
                         SettingsUi.openSection("accounts")
                         Accounts.beginSignIn((Accounts.active && Accounts.active.accountId) || "")
@@ -162,6 +645,7 @@ SettingsSection {
         }
 
         SettingRow {
+            present: Together.available
             label: qsTr("Your account on the website")
             description: qsTr("See what Portal keeps about you, download all of it, and manage it away from this PC. Opens signed in, without a password.")
             keywords: "website web account export download data portallauncher.com"
@@ -177,6 +661,7 @@ SettingsSection {
         }
 
         SettingRow {
+            present: Together.available
             label: qsTr("Sign in on the website with a code")
             description: qsTr("Opened portallauncher.com by itself, on this PC or on your phone? It shows a code. Type it here and that browser is signed in as you.")
             keywords: "website code sign in phone browser device pair link"
@@ -212,6 +697,7 @@ SettingsSection {
         }
 
         SettingRow {
+            present: Together.available
             label: qsTr("Other PCs")
             description: qsTr("Signs your Portal account out on every other PC and browser. They sign in again by themselves the next time Portal opens there with your Minecraft account.")
             keywords: "sign out everywhere devices sessions other computers"
@@ -231,6 +717,7 @@ SettingsSection {
         title: qsTr("On your other PCs")
 
         SettingsToggleRow {
+            present: Together.available
             label: qsTr("Keep my launcher settings with my account")
             answers: qsTr("sync settings between computers; new pc; restore my settings; cloud settings")
             description: qsTr("The settings that are about you travel with the account: language, theme and accent, how the library looks, what friends and Discord see. Sign in on another PC and they are there. Folders, memory, Java and window size stay with each PC. When two PCs change different settings, both changes are kept.")
@@ -242,6 +729,7 @@ SettingsSection {
         }
 
         SettingRow {
+            present: Together.available
             id: packsRow
 
             property string chosen: ""
@@ -326,7 +814,7 @@ SettingsSection {
                                         parts.push(qsTr("%Ln more only on the PC it came from", "", kept.leftOut))
                                     if (kept.here)
                                         parts.push(qsTr("saved from this PC"))
-                                    return parts.join(" \u00b7 ")
+                                    return parts.join(", ")
                                 }
                             }
                         }
@@ -381,6 +869,7 @@ SettingsSection {
         title: qsTr("Friends")
 
         SettingsChoiceRow {
+            present: Together.available
             label: qsTr("Who can send you friend requests")
             description: qsTr("With Nobody, requests stop showing up here. People who try are not told; what they sent waits unseen and shows up if you switch back.")
             keywords: "friend requests privacy who can add me strangers"
@@ -395,6 +884,7 @@ SettingsSection {
         }
 
         SettingsToggleRow {
+            present: Together.available
             label: qsTr("Let friends see when I am online")
             answers: qsTr("appear offline; invisible; hide online status from friends")
             description: qsTr("Friends see that you are online, away, or playing. Off, you look offline to everyone and nobody can ask to join your world. What is shown about the game itself is under Sharing and privacy.")
@@ -403,9 +893,32 @@ SettingsSection {
             dim: !pane.on
             checked: Together.prefs.presence !== "nobody"
             onFlipped: on => Together.setPref("presence", on ? "friends" : "nobody")
+
+            // The switch shows what it does: this is you in their list, as things are now.
+            below: Column {
+                visible: pane.on
+                width: parent ? parent.width : 0
+                spacing: 4
+
+                Label {
+                    text: qsTr("Your friends see")
+                    role: "small"
+                    color: Theme.textDim
+                }
+                PersonCard {
+                    // The row around it is the switch, and is what is pressed.
+                    opens: false
+                    width: Math.min(implicitWidth, parent.width)
+                    uuid: People.myId
+                    name: Together.name
+                    presence: Together.shown.state === "offline" ? "offline" : "online"
+                    line: ({ playing: Together.shown.playing || "", away: qsTr("Away"), online: qsTr("Online") })[Together.shown.state] ?? qsTr("Offline")
+                }
+            }
         }
 
         SettingRow {
+            present: Together.available
             label: qsTr("Friends you have in Minecraft")
             description: qsTr("Minecraft has its own friends list since 26.2. This sends each of them a Portal friend request, once, for the account you play on now. Nothing changes in Minecraft, and Portal does not keep looking at that list.")
             keywords: "minecraft friends list import bring over mojang microsoft"
@@ -422,68 +935,7 @@ SettingsSection {
         }
 
         SettingRow {
-            label: qsTr("Modrinth")
-            description: pane.modrinthLinked
-                ? qsTr("Connected as %1. Shared packs are kept on Modrinth. Portal looked at your Modrinth friends once, when you connected, and does not look again; it keeps your Modrinth name, not your Modrinth sign-in, so a new PC asks you to sign in to Modrinth there.").arg(pane.modrinth.name)
-                : qsTr("Optional. Shared packs are kept on Modrinth, so sharing needs it. Connecting also looks at your Modrinth friends once: the ones who connect theirs too become friends here.")
-            keywords: "modrinth connect link friends import shared packs"
-            dim: !pane.on
-
-            Button {
-                objectName: "portalModrinth"
-                enabled: pane.on && Together.bringing.length === 0
-                busy: Together.bringing === "modrinth"
-                iconName: pane.modrinthLinked ? "unlink" : "link"
-                text: pane.modrinthLinked ? qsTr("Disconnect") : qsTr("Connect")
-                onClicked: pane.modrinthLinked ? Together.disconnectModrinth() : Together.connectModrinth()
-            }
-
-            below: Column {
-                visible: Together.waitingFor.length > 0
-                width: parent ? parent.width : 0
-                spacing: 2
-
-                Label {
-                    width: parent.width
-                    text: qsTr("Modrinth friends who have not connected theirs yet. Taking one off this list changes nothing on Modrinth.")
-                    role: "small"
-                    color: Theme.textMuted
-                    wrapMode: Text.WordWrap
-                    elide: Text.ElideNone
-                    bottomPadding: 6
-                }
-                Repeater {
-                    model: Together.waitingFor
-
-                    Item {
-                        id: waiting
-                        required property var modelData
-
-                        width: parent.width
-                        height: 34
-
-                        Label {
-                            width: parent.width - forget.width - 10
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: waiting.modelData.name
-                        }
-                        Button {
-                            id: forget
-                            anchors.right: parent.right
-                            anchors.verticalCenter: parent.verticalCenter
-                            size: "sm"
-                            variant: "ghost"
-                            text: qsTr("Remove")
-                            Accessible.name: qsTr("Remove %1 from the waiting list").arg(waiting.modelData.name)
-                            onClicked: Together.forgetWaiting(waiting.modelData.provider, waiting.modelData.remote)
-                        }
-                    }
-                }
-            }
-        }
-
-        SettingRow {
-            present: Together.blocked.length > 0
+            present: Together.available && Together.blocked.length > 0
             label: qsTr("Blocked players")
             description: qsTr("They cannot send you requests, see when you are online or ask to join your world. They are not told.")
             keywords: "blocked block list unblock"
@@ -528,6 +980,7 @@ SettingsSection {
         title: qsTr("Your world")
 
         SettingsChoiceRow {
+            present: Together.available
             label: qsTr("Who can join the world you are playing")
             answers: qsTr("let friends join my singleplayer world; stop friends joining; world hosting; open to lan")
             description: Together.audience === "off" ? qsTr("Nobody. Friends see what you play and nothing about joining.")
@@ -555,6 +1008,7 @@ SettingsSection {
         title: qsTr("Your year in Minecraft")
 
         SettingsToggleRow {
+            present: Together.available
             label: qsTr("Keep my play statistics")
             answers: qsTr("wrapped; year in review; track playtime; statistics; how long did i play")
             description: qsTr("On for a Portal account until you turn it off. Keeps each session with your account: when and how long, the pack and its mods, how long it took to start, the public servers you joined and the friends you played with, and Minecraft's own counts such as blocks mined and advancements earned. Never world names, seeds, coordinates or chat. You can see it on the website, and so can Portal's admin. Turning it off stops the recording, and Remove deletes what was kept.")
@@ -574,6 +1028,7 @@ SettingsSection {
         }
 
         SettingRow {
+            present: Together.available
             label: qsTr("Remove my statistics")
             description: qsTr("Deletes every session, every world and server count, and what helping make Portal better sent. The switches decide whether anything new is kept.")
             keywords: "delete statistics remove stats erase history"
@@ -686,8 +1141,9 @@ SettingsSection {
         title: qsTr("Leaving")
 
         SettingRow {
+            present: Together.available
             label: qsTr("Delete your Portal account")
-            description: qsTr("Removes everything Portal keeps about you. Friends lose you from their lists. Your Minecraft account and everything on this PC stay as they are.")
+            description: qsTr("Removes your profile, statistics and everything else Portal keeps for you. Friends lose you from their lists. Reports still being looked at stay until they are decided. Your Minecraft account and everything on this PC stay as they are.")
             keywords: "delete account remove data erase gdpr close"
             dim: !pane.on
 

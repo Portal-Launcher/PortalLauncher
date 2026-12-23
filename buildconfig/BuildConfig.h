@@ -172,6 +172,15 @@ class Config {
     QString FLAME_API_KEY;
 
     /**
+     * Portal's project at Google, for keeping shared worlds in a player's own Drive. Empty: this build doesn't offer it.
+     */
+    QString GOOGLE_DRIVE_CLIENT_ID;
+    /** Google calls it a secret and says it isn't one for programs on a PC. */
+    QString GOOGLE_DRIVE_CLIENT_SECRET;
+    /** For reading a file somebody shared by link. Only the Drive API takes it. */
+    QString GOOGLE_DRIVE_API_KEY;
+
+    /**
      * Metadata repository URL prefix
      */
     QString META_URL;

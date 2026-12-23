@@ -11,7 +11,7 @@ Column {
     property var play: ({})
     // The whole library: bars split by the instances played most, with their names under the chart.
     property bool stacked: false
-    property real gap: 16
+    property real gap: 44
     // What gives each instance its color (tintOf(id)), the same as elsewhere on the page; the series by order when not given.
     property var tinter: null
     // The color of one instance's bars: the one it has on the page of every instance.
@@ -46,7 +46,6 @@ Column {
         objectName: "statsPlayTime"
         width: parent.width
         title: qsTr("Play time")
-        iconName: "chart-column"
         spacing: 14
 
         trailing: Segmented {
@@ -167,7 +166,6 @@ Column {
             width: section.wide ? Math.round((section.width - section.gap) * 0.6) : section.width
             height: section.wide ? Math.max(implicitHeight, whenPanel.implicitHeight) : implicitHeight
             title: qsTr("Days played")
-            iconName: "calendar-days"
             note: (section.play.daysPlayed || 0) > 0 ? qsTr("%1 in all").arg(Words.days(section.play.daysPlayed)) : ""
             spacing: 12
 
@@ -187,7 +185,6 @@ Column {
             width: section.wide ? section.width - section.gap - Math.round((section.width - section.gap) * 0.6) : section.width
             height: section.wide ? Math.max(implicitHeight, daysPanel.implicitHeight) : implicitHeight
             title: qsTr("When you play")
-            iconName: "clock"
             spacing: 12
 
             StatsHeat {

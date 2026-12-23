@@ -292,6 +292,7 @@ bool PeerLink::supported()
     return false;
 }
 void PeerLink::endAll() {}
+void PeerLink::beforeEnd(std::function<void()>) {}
 PeerLink* PeerLink::make(Side side, const QList<MeetingPoint>& points)
 {
     return new PeerLink(side, points);
@@ -409,6 +410,8 @@ class LinkThread : public QObject {
                 delete hand;
             hand = nullptr;
         }
+        for (const auto& other : std::exchange(others, {}))
+            other();
         // The library's own threads end here too, before the program's statics are taken down.
         rtc::Cleanup().wait_for(std::chrono::seconds(2));
     }
@@ -416,6 +419,7 @@ class LinkThread : public QObject {
     Leaving::Thread thread{ QStringLiteral("portal-link"), QThread::HighPriority };
     // Lives on the thread; what has to run there is sent to it.
     QObject* hand;
+    QList<std::function<void()>> others;
     bool stopped = false;
 };
 
@@ -710,6 +714,13 @@ void PeerLink::endAll()
 {
     if (LinkThread* made = holder().data())
         made->stop();
+}
+
+void PeerLink::beforeEnd(std::function<void()> stop)
+{
+    linkThread();
+    if (LinkThread* made = holder().data())
+        made->others.append(std::move(stop));
 }
 
 void PeerLink::admit(const QString& minecraftName)

@@ -18,6 +18,7 @@
 #include <atomic>
 #include <functional>
 #include <memory>
+#include <optional>
 
 #include "ModrinthSharedAttachment.h"
 #include "ModrinthSharedSettle.h"
@@ -47,6 +48,9 @@ class ModrinthSharedSyncTask : public Task {
     /** The version whose changes the player has just looked at. When the owner has pushed another one meanwhile, the
      *  task fails instead of putting that in unseen. */
     void setConfirmed(int version) { m_confirmedVersion = version; }
+    /** The changes of friends that were on screen with it (PortalSocial::liveMark). More of them since is another
+     *  update, too. */
+    void setConfirmedLive(const QString& mark) { m_confirmedLive = mark; }
     /** Why this instance must not be started as it is now: its files are part one version and part another, or
      *  none of them has ever arrived. Empty when it can be. */
     QString mustNotPlay() const { return m_mustNotPlay; }
@@ -125,6 +129,7 @@ class ModrinthSharedSyncTask : public Task {
     bool m_unpacked = false;
     int m_looks = 0;
     bool m_iconAsked = false;
+    std::optional<QString> m_confirmedLive;
     bool m_declined = false;
     ModrinthShared::PackAsker m_asker;
     // Waiting for the asker's answer; an abort meanwhile ends the task at once.
@@ -160,6 +165,7 @@ class ModrinthSharedSyncTask : public Task {
     QSet<QString> m_optionalFiles;
     QHash<QString, QString> m_uploadHashes;  // "type/name" of the owner's own files -> what the owner says their hash is
     QList<ServersDat::Entry> m_metaServers;  // the owner's shared server list
+    QString m_crew;                          // where the changes friends suggest are kept, as the pack says
     QStringList m_changeLog;
     // What happened to things of the player's own; comes before what the owner changed.
     QStringList m_yours;

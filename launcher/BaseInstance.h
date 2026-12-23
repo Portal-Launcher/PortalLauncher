@@ -242,6 +242,11 @@ class BaseInstance : public QObject {
     virtual void updateRuntimeContext();
     RuntimeContext runtimeContext() const { return m_runtimeContext; }
 
+    // A copy that is started once to see whether a world survives a new version (see worldtest/WorldTrial.h). It is in no
+    // list, and nobody hears of it: no hours, no statistics, no friends, no settings shared with the other instances.
+    bool isTrial() const { return m_trial; }
+    void setTrial(bool trial) { m_trial = trial; }
+
     bool hasVersionBroken() const { return m_hasBrokenVersion; }
     void setVersionBroken(bool value)
     {
@@ -355,6 +360,7 @@ class BaseInstance : public QObject {
     bool m_hasUpdate = false;
     QString m_updateAvailableVersion;
     bool m_hasBrokenVersion = false;
+    bool m_trial = false;
 
     SettingsObject* m_globalSettings;
     bool m_specificSettingsLoaded = false;

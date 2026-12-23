@@ -1,0 +1,217 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#include "RunNotes.h"
+
+#include <QDir>
+#include <QFile>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QSaveFile>
+
+#include <algorithm>
+#include <cmath>
+
+namespace PortalSocial {
+
+namespace {
+
+// A picture that stands still this long is seen by everybody.
+constexpr double PauseMs = 250;
+// Longer than this the PC was asleep, not slow.
+constexpr double AsleepMs = 30000;
+// The world is loading for about this long after the title screen.
+constexpr qint64 SettleMs = 60000;
+// So does going into another world, and reading the resources anew. Much of it is there by then.
+constexpr qint64 WorldMs = 30000;
+// A line a second for longer than anybody plays in one go.
+constexpr qint64 MostLines = 16 * 1024 * 1024;
+// Enough to say something, and all from about the same time.
+constexpr int Together = 5;
+
+int held(const QJsonValue& value, int most)
+{
+    const double n = value.toDouble();
+    return std::isfinite(n) ? static_cast<int>(std::clamp(n, 0.0, static_cast<double>(most))) : 0;
+}
+
+QString notesPath(const QString& instanceRoot)
+{
+    return QDir(instanceRoot).filePath(QStringLiteral("portal-runs.json"));
+}
+
+}  // namespace
+
+QJsonObject Run::toJson() const
+{
+    return { { QStringLiteral("at"), static_cast<double>(at) }, { QStringLiteral("measured"), measured }, { QStringLiteral("fps"), fps }, { QStringLiteral("lowFps"), lowFps },
+             { QStringLiteral("pauses"), pauses }, { QStringLiteral("memoryPauses"), memoryPauses }, { QStringLiteral("longestMs"), longestMs } };
+}
+
+bool Run::fromJson(const QJsonObject& json, Run& run)
+{
+    const double at = json.value(QStringLiteral("at")).toDouble();
+    // 2020 to 2100: anything else is no time a game was played at.
+    if (!(at > 1577836800000.0 && at < 4102444800000.0))
+        return false;
+    run = Run();
+    run.at = static_cast<qint64>(at);
+    run.measured = held(json.value(QStringLiteral("measured")), 7 * 24 * 3600);
+    if (run.measured == 0)
+        return true;
+    run.fps = held(json.value(QStringLiteral("fps")), 10000);
+    run.lowFps = held(json.value(QStringLiteral("lowFps")), 10000);
+    run.pauses = held(json.value(QStringLiteral("pauses")), 1000000);
+    run.memoryPauses = std::min(run.pauses, held(json.value(QStringLiteral("memoryPauses")), 1000000));
+    run.longestMs = held(json.value(QStringLiteral("longestMs")), static_cast<int>(AsleepMs));
+    return true;
+}
+
+Run runOf(const QByteArray& frames)
+{
+    Run run;
+    struct Second {
+        qint64 at;
+        qint64 frames;
+        double p99, longest;
+        double tidying;  // ms Java stood still for memory in it
+        qint64 world;    // when a world was last joined, left or changed; -1 before that
+    };
+    QList<Second> seconds;
+    qint64 title = -1;
+    double tidying = 0;
+    qint64 world = -1;
+    for (const QByteArray& raw : frames.split('\n')) {
+        const QList<QByteArray> words = raw.simplified().split(' ');
+        static const QByteArray began = "jvm-start-epoch-ms=";
+        if (words.size() == 4 && words[0] == "#" && words[1] == "portal-frames" && words[3].startsWith(began)) {
+            run.at = words[3].mid(began.size()).toLongLong();
+        } else if (words.size() == 4 && words[0] == "#" && words[1] == "marker" && words[2] == "title-screen") {
+            title = words[3].toLongLong();
+        } else if (words.size() == 3 && words[0] == "#" && words[1] == "world") {
+            world = words[2].toLongLong();
+        } else if (words.size() == 6 && words[0] == "#" && words[1] == "gc") {
+            tidying += std::max(0.0, words[3].toDouble());
+        } else if (words.size() == 5 && !words[0].startsWith('#')) {
+            bool ok = false;
+            const qint64 at = words[0].toLongLong(&ok);
+            if (!ok || at < 0)
+                continue;
+            seconds.append({ at, words[1].toLongLong(), words[3].toDouble(), words[4].toDouble(), tidying, world });
+            tidying = 0;
+        }
+    }
+    if (seconds.isEmpty())
+        return run;
+    const qint64 from = (title >= 0 ? title : seconds.first().at) + SettleMs;
+
+    qint64 all = 0;
+    double ms = 0;
+    QList<double> slow;
+    // A picture that stands still for longer than a second gives lines with no frame in them. The whole gap
+    // is in the line of the frame that ends it, so what Java did meanwhile is carried there.
+    double carried = 0;
+    qint64 previous = -1;
+    for (const Second& one : seconds) {
+        const double span = previous >= 0 ? std::clamp(static_cast<double>(one.at - previous), 0.0, 2000.0) : 1000.0;
+        previous = one.at;
+        if (one.at < from || (one.world >= 0 && one.at < one.world + WorldMs)) {
+            carried = 0;
+            continue;
+        }
+        ms += span;
+        run.measured++;
+        all += std::max<qint64>(0, one.frames);
+        carried += one.tidying;
+        if (one.frames <= 0)
+            continue;
+        if (one.p99 > 0)
+            slow.append(one.p99);
+        if (one.longest >= PauseMs && one.longest < AsleepMs) {
+            run.pauses++;
+            if (carried >= one.longest / 2)
+                run.memoryPauses++;
+            run.longestMs = std::max(run.longestMs, static_cast<int>(one.longest));
+        }
+        carried = 0;
+    }
+    if (run.measured > 0 && ms > 0)
+        run.fps = static_cast<int>(std::lround(static_cast<double>(all) * 1000 / ms));
+    if (!slow.isEmpty()) {
+        std::nth_element(slow.begin(), slow.begin() + slow.size() / 2, slow.end());
+        run.lowFps = std::min(run.fps, static_cast<int>(std::lround(1000 / slow[slow.size() / 2])));
+    }
+    return run;
+}
+
+RunNotes::RunNotes(const QString& instanceRoot) : m_root(instanceRoot)
+{
+    QFile file(notesPath(m_root));
+    if (!file.open(QIODevice::ReadOnly) || file.size() > 256 * 1024)
+        return;
+    for (const QJsonValue& one : QJsonDocument::fromJson(file.readAll()).object().value(QStringLiteral("runs")).toArray()) {
+        Run run;
+        if (Run::fromJson(one.toObject(), run))
+            m_runs.append(run);
+    }
+}
+
+QString RunNotes::framesPath(const QString& instanceRoot)
+{
+    return QDir(instanceRoot).filePath(QStringLiteral("portal-frames.txt"));
+}
+
+void RunNotes::forget(const QString& instanceRoot)
+{
+    (void)QFile::remove(notesPath(instanceRoot));
+    (void)QFile::remove(framesPath(instanceRoot));
+}
+
+void RunNotes::gather(bool running)
+{
+    const QString path = framesPath(m_root);
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly))
+        return;
+    const Run run = file.size() <= MostLines ? runOf(file.readAll()) : Run();
+    file.close();
+    Run checked;
+    const bool counts = run.measured > 0 && Run::fromJson(run.toJson(), checked);
+    if (counts && std::none_of(m_runs.cbegin(), m_runs.cend(), [&](const Run& one) { return one.at == checked.at; }))
+        m_runs.append(checked);
+    if (m_runs.size() > Kept)
+        m_runs = m_runs.last(Kept);
+    if (running)
+        return;
+    if (counts) {
+        QJsonArray list;
+        for (const Run& one : std::as_const(m_runs))
+            list.append(one.toJson());
+        QSaveFile notes(notesPath(m_root));
+        const QByteArray bytes = QJsonDocument(QJsonObject{ { QStringLiteral("runs"), list } }).toJson(QJsonDocument::Compact);
+        // Not written down: the lines stay for the next time.
+        if (!notes.open(QIODevice::WriteOnly) || notes.write(bytes) != bytes.size() || !notes.commit())
+            return;
+    }
+    (void)QFile::remove(path);
+}
+
+RunSum lastRuns(const QList<Run>& runs)
+{
+    RunSum sum;
+    double seconds = 0, fps = 0, low = 0;
+    for (const Run& run : runs.mid(std::max<qsizetype>(0, runs.size() - Together))) {
+        seconds += run.measured;
+        fps += static_cast<double>(run.fps) * run.measured;
+        low += static_cast<double>(run.lowFps) * run.measured;
+        sum.pauses += run.pauses;
+        sum.memoryPauses += run.memoryPauses;
+        sum.longestMs = std::max(sum.longestMs, run.longestMs);
+    }
+    if (seconds <= 0)
+        return {};
+    sum.minutes = std::max(1, static_cast<int>(std::lround(seconds / 60)));
+    sum.fps = static_cast<int>(std::lround(fps / seconds));
+    sum.lowFps = static_cast<int>(std::lround(low / seconds));
+    return sum;
+}
+
+}  // namespace PortalSocial

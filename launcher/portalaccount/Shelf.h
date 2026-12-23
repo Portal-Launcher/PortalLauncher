@@ -1,0 +1,267 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#pragma once
+
+#include <QByteArray>
+#include <QElapsedTimer>
+#include <QHash>
+#include <QJsonObject>
+#include <QList>
+#include <QObject>
+#include <QPointer>
+#include <QString>
+#include <QStringList>
+#include <QThreadPool>
+#include <QTimer>
+
+#include <atomic>
+#include <functional>
+#include <memory>
+#include <optional>
+
+#include "GoogleDrive.h"
+#include "worldkeep/Vault.h"
+#include "worldkeep/WorldSave.h"
+
+namespace PortalAccount {
+
+// Puts the newest save of a shared world into this player's own Google Drive, so friends can play on while this PC is
+// off, and fetches one from a friend's Drive the same way. What lies there is described in worldkeep/Vault.h.
+//
+// What it keeps to, whatever breaks off in between:
+// - Portal's service hears of a save only when all of it lies there, Google's own sums agree, and the cover could be read
+//   the way a friend will read it.
+// - What is written down here before anything goes up says what goes up, so a cut costs one part and not the evening.
+// - A file is deleted only by the PC that put it there, and only when no save this PC offers needs it any more. Another
+//   PC of the same player, or somebody else on the same Google account, has files of its own.
+class Shelf : public QObject {
+    Q_OBJECT
+
+   public:
+    explicit Shelf(GoogleDrive* drive, QObject* parent = nullptr);
+    ~Shelf() override;
+    void stop();
+
+    // For the player who is signed in: a folder for notes, and what this PC is called. Empty for nobody.
+    void open(const QString& notes, const QString& device);
+    // What was here when Portal closed is known.
+    bool ready() const { return m_ready; }
+
+    // ---- the key of a world
+    QByteArray key(const QString& world) const;
+    void setKey(const QString& world, const QByteArray& key);
+    enum class Found { Yes, No, Later };
+    // In this player's own Drive, where another PC of theirs may have put it.
+    void lookForKey(const QString& world, const QByteArray& print, const std::function<void(Found)>& then);
+
+    // ---- putting one up
+    struct Job {
+        QString world;
+        QString name;
+        WorldKeep::Kept save;
+        // Everybody who may carry it on. When somebody who was among them isn't any more, the cover moves to another
+        // place, and the one they may know of goes.
+        QStringList people;
+    };
+    // The newest save, said as often as wanted.
+    void put(const Job& job);
+    // It lies there, and nobody knows of it who shouldn't.
+    bool holds(const QString& world, const QByteArray& mark, const QStringList& people) const;
+    // For the service. Empty when it doesn't lie there.
+    QString placeOf(const QString& world, const QByteArray& mark) const;
+    // The service was told where this one lies.
+    bool knows(const QString& world, const QByteArray& mark) const;
+    // One of this save lies there, whoever may know of it.
+    bool covers(const QString& world, const QByteArray& mark) const;
+    // The service has the place, so what came before isn't needed any more.
+    void told(const QString& world, const QByteArray& mark);
+    // This player isn't in the world any more, or it ended: what lies there goes at that time.
+    void leave(const QString& world, qint64 when);
+    // Everything of this PC's, now. `then` hears whether all of it is gone.
+    void clear(const std::function<void(bool)>& then);
+    // Try again now, whatever it was waiting for.
+    void again();
+
+    enum class Is { Nothing, Waiting, Going, Full, Refused };
+    struct Status {
+        Is is = Is::Nothing;
+        double progress = -1;
+        qint64 secondsLeft = -1;
+        qint64 missing = 0;  // when full: how much room would do
+        bool operator==(const Status& other) const = default;
+    };
+    Status status(const QString& world) const;
+    // How much of this world lies there from this PC.
+    qint64 bytes(const QString& world) const;
+    QStringList worlds() const;
+    bool working() const;
+
+    // ---- fetching one
+    struct Fetch {
+        QString world;
+        int number = 0;
+        QByteArray mark;
+        QStringList places;
+        QList<WorldKeep::Kept> have;
+        QString incoming;
+    };
+    void get(const Fetch& fetch);
+    void stopGetting(const QString& world);
+    bool getting(const QString& world) const { return m_gets.contains(world); }
+
+    enum class Miss { Later, Lost, NoRoom, NotKept };
+
+    // Somebody plays on this PC: the game comes first.
+    void setGently(bool on) { m_gently = on; }
+
+   signals:
+    void changed(const QString& world);
+    // All of it lies there now: placeOf() is for the service.
+    void placed(const QString& world, const QByteArray& mark);
+    void moved(const QString& world, qint64 done, qint64 total);
+    // Every piece is here. `list` is for putTogether().
+    void got(const QString& world, const QByteArray& mark, const QByteArray& list);
+    // It couldn't be fetched. Lost: from none of the places it ever will be.
+    void missed(const QString& world, const QByteArray& mark, PortalAccount::Shelf::Miss why, qint64 room);
+
+   private:
+    using Answer = GoogleDrive::Answer;
+    using Trouble = GoogleDrive::Trouble;
+    struct Going {
+        WorldKeep::Pack pack;
+        QString session;
+        QByteArray sum;
+    };
+    struct Covered {
+        QByteArray mark;
+        int number = 0;
+        QString id;
+        QString resource;
+        QStringList packs;
+        QStringList people;
+        bool told = false;
+    };
+    struct Trash {
+        QString id;
+        qint64 after = 0;
+    };
+    // What this PC has in one Google account of one world. Written down before each step.
+    struct Book {
+        QString account;
+        QList<WorldKeep::Pack> packs;  // the newest first
+        QList<Going> going;
+        QList<Covered> covers;         // the newest first
+        QList<Trash> trash;
+        QString keyFile;
+        QJsonObject json() const;
+        static Book read(const QJsonObject& json);
+        bool empty() const { return packs.isEmpty() && going.isEmpty() && covers.isEmpty() && trash.isEmpty() && keyFile.isEmpty(); }
+    };
+    struct World {
+        QByteArray key;
+        // One for each Google account it was ever put into from here.
+        QHash<QString, Book> books;
+        std::optional<Job> job;
+        Is is = Is::Nothing;
+        qint64 missing = 0;
+        qint64 notBefore = 0;
+        int failures = 0;
+        bool left = false;
+    };
+    // What goes up now, one after the other.
+    struct Sending {
+        QString location;
+        QByteArray sum;
+        qint64 size = 0;
+        qint64 at = 0;
+        bool counts = false;  // it is part of what the progress is about
+        std::function<QByteArray(qint64, qint64)> read;  // on the worker
+        std::function<void(const QString& id)> then;
+        std::function<void(const QString& location)> began;
+    };
+    struct Run {
+        explicit Run(QObject* parent) : ctx(new QObject(parent)) {}
+        // Portal can close before this one was let go of, and then what it hangs on is gone already.
+        ~Run() { delete ctx.data(); }
+        Run(const Run&) = delete;
+        Run& operator=(const Run&) = delete;
+        QPointer<QObject> ctx;
+        QString world;
+        Job job;
+        bool moveOnly = false;
+        std::shared_ptr<Sending> sending;
+        qint64 done = 0;
+        qint64 total = 0;
+        qint64 before = 0;
+        QElapsedTimer since;
+    };
+    struct Get {
+        explicit Get(QObject* parent) : ctx(new QObject(parent)) {}
+        // It can go while something in there is still running.
+        ~Get()
+        {
+            if (ctx)
+                ctx->deleteLater();
+        }
+        Get(const Get&) = delete;
+        Get& operator=(const Get&) = delete;
+        QPointer<QObject> ctx;
+        // Another one whenever it begins with another place, so an answer from the one before is known as that.
+        int round = 0;
+        Fetch fetch;
+        qsizetype place = 0;
+        bool later = false;
+        std::shared_ptr<const WorldKeep::Cover> cover;
+        QList<WorldKeep::Stretch> ahead;
+        int flying = 0;
+        qint64 done = 0;
+        qint64 total = 0;
+    };
+
+    template <typename Work, typename Then>
+    void work(QObject* ctx, Work job, Then then);
+    void broke(QObject* ctx);
+    World& of(const QString& world) { return m_worlds[world]; }
+    Book& book(const QString& world);
+    const Book* bookNow(const QString& world) const;
+    void write(const QString& world);
+    void next();
+    void soon(qint64 wait = 0);
+    void finish(Is is, qint64 again, qint64 missing = 0);
+    void failed(const Answer& answer);
+    void findFolder();
+    void lookThere();
+    void plan();
+    void nextPack();
+    void sendKey();
+    void sendCover();
+    void send(const QString& name, const QJsonObject& properties, const std::shared_ptr<Sending>& what);
+    void sendPart();
+    void sent(const Answer& answer);
+    void sweep(const QString& world);
+    void checkClear();
+    QJsonObject properties(const QString& kind) const;
+    std::shared_ptr<Get> current(const QString& world, int round) const;
+    void nextPlace(const QString& world);
+    void placeFailed(const QString& world, bool forGood);
+    void fetchMore(const QString& world);
+
+    GoogleDrive* m_drive;
+    QThreadPool m_pool;
+    std::shared_ptr<std::atomic_bool> m_stop;
+    QString m_notes;
+    QString m_device;
+    bool m_ready = false;
+    int m_round = 0;
+    int m_getRound = 0;
+    bool m_gently = false;
+    QHash<QString, World> m_worlds;
+    QString m_folder;       // looked up once for each account
+    QString m_folderOf;
+    std::unique_ptr<Run> m_run;
+    QHash<QString, std::shared_ptr<Get>> m_gets;
+    QHash<QString, int> m_refused;
+    QTimer m_again;
+    std::function<void(bool)> m_cleared;
+};
+
+}  // namespace PortalAccount

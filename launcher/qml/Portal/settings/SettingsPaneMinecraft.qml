@@ -68,7 +68,7 @@ SettingsSection {
         SettingsFact {
             label: qsTr("Own values")
             value: String(pane.ownInstances)
-            detail: pane.ownInstances === 1 ? qsTr("instance sets some of its own") : qsTr("instances set some of their own")
+            detail: qsTr("instances set some of their own", "", pane.ownInstances)
             valueColor: pane.ownInstances > 0 ? Theme.accentText : Theme.text
         }
     }
@@ -369,7 +369,7 @@ SettingsSection {
                 },
                 SettingsNote {
                     visible: getJavaRow.phase === "ready" && JavaGet.present
-                    iconName: "circle-check"
+                    iconName: "check"
                     text: qsTr("%1 is already on this PC.").arg(getJavaRow.wanted)
                 }
             ]

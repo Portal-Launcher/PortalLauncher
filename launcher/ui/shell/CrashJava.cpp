@@ -17,6 +17,7 @@
 #include "InstanceHealth.h"
 #include "InstanceItem.h"
 #include "InstanceList.h"
+#include "NoticesBackend.h"
 #include "SettingsJavaGet.h"
 #include "ShellApp.h"
 #include "ShellLibrary.h"
@@ -41,6 +42,9 @@
 namespace Portal {
 
 namespace {
+
+// The bell's name for it, before the instance's id.
+const QString BUGGY = QStringLiteral("java.bug.");
 
 QString labelOf(int major)
 {
@@ -603,17 +607,33 @@ void CrashJava::warnOnce(InstanceItem* item)
     if (item->library()->store()->value(said).toString() == version)
         return;
     item->library()->store()->setValue(said, version);
-    const QString key = QStringLiteral("crashjava.replace:") + item->instanceId();
-    m_offers.insert(key, item);
-    connect(app, &App::toastActionTriggered, this, &CrashJava::replace, Qt::UniqueConnection);
-    app->toastAction(QStringLiteral("warning"), tr("Java %1 can crash the game").arg(version),
-                     tr("It has a bug in how it clears memory. A newer Java 25 fixes it."), tr("Get the fixed one"), key);
+    // The game is just starting, so the bell says it when it is over.
+    Notices::Notice n;
+    n.key = BUGGY + item->instanceId();
+    n.stamp = version;
+    n.act = Notices::Act::Fix;
+    n.weight = Notices::Weight::Now;
+    n.icon = QStringLiteral("coffee");
+    n.title = tr("Java %1 can crash the game").arg(version);
+    n.detail = tr("It has a bug in how it clears memory. A newer Java 25 fixes it.");
+    n.button = tr("Get the fixed one");
+    n.action = QStringLiteral("java.replace");
+    m_offers.insert(n.key, item);
+    connect(NoticeCentre::get(), &NoticeCentre::acted, this, &CrashJava::replace, Qt::UniqueConnection);
+    NoticeCentre::tell(n);
 }
 
-void CrashJava::replace(const QString& key)
+void CrashJava::replace(const QString& action, const QString& key)
 {
-    if (const QPointer<InstanceItem> item = m_offers.take(key))
+    if (action != QLatin1String("java.replace"))
+        return;
+    if (const QPointer<InstanceItem> item = m_offers.take(key)) {
         get(25, item, QString());
+        NoticeCentre::settle(key);
+    } else if (App* app = App::current()) {
+        // From an earlier run of Portal: the instance's settings have the same way out.
+        emit app->navigateRequested(QStringLiteral("instance"), QVariantMap{ { "id", key.mid(BUGGY.size()) }, { "tab", QStringLiteral("settings") } });
+    }
 }
 
 void CrashJava::undo(const QString& key)

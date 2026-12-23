@@ -82,7 +82,6 @@ Column {
         objectName: "statsGame"
         width: parent.width
         title: qsTr("In the game")
-        iconName: "pickaxe"
         spacing: 16
 
         trailing: Select {
@@ -231,7 +230,6 @@ Column {
         Accessible.name: qsTr("Getting around: %1").arg(movesList.Accessible.description)
         width: parent.width
         title: qsTr("Getting around")
-        iconName: "footprints"
         spacing: 12
 
         StatsMoves {
@@ -248,7 +246,6 @@ Column {
         objectName: "statsMost"
         width: parent.width
         title: qsTr("Most of all")
-        iconName: "medal"
         spacing: 0
 
         // Four lists, so a row is never left with a hole: what the game counts as mined, used (blocks placed
@@ -363,7 +360,6 @@ Column {
                          .filter(t => t.length > 0).join(". ")
         width: parent.width
         title: qsTr("Advancements")
-        iconName: "trophy"
         // Each world keeps its own, so with several they are counted in each.
         note: game.placesCounted > 1 && game.all.advancementCount > game.distinctAdvancements
             ? qsTr("%1 different, earned %2 times in %3 places").arg(Words.whole(game.distinctAdvancements)).arg(Words.whole(game.all.advancementCount)).arg(Words.whole(game.placesCounted))
@@ -456,7 +452,6 @@ Column {
         objectName: "statsPlaces"
         width: parent.width
         title: qsTr("Worlds and servers")
-        iconName: "globe"
         note: Words.whole(game.places.length)
         spacing: 2
 

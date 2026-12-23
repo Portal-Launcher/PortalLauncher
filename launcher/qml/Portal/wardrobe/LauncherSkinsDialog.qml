@@ -125,7 +125,7 @@ Dialog {
                 }
                 Label {
                     width: parent.width
-                    text: row.modelData.launcher + (row.modelData.have ? "  /  " + qsTr("in your wardrobe") : "")
+                    text: row.modelData.launcher + (row.modelData.have ? ", " + qsTr("in your wardrobe") : "")
                     role: "meta"
                     color: Theme.textDim
                 }

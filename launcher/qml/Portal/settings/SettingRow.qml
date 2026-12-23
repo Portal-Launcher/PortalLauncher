@@ -79,7 +79,10 @@ FocusScope {
     // Found by a filter while Advanced settings is off: shown, but not editable where it stands.
     readonly property bool locked: advanced && !SettingsUi.advanced
     readonly property bool shown: present && matches && (!SettingsUi.changedOnly || changed) && (!advanced || SettingsUi.advanced || SettingsUi.filtering)
-    readonly property int textInset: iconName.length > 0 ? 34 : leadSlot.children.length > 0 ? leadSlot.width + 14 : 0
+    // How wide what stands before the words is. A group with faces in it gives its icons the same room, so that all of
+    // its words begin on one line.
+    property int leadWidth: 20
+    readonly property int textInset: iconName.length > 0 ? leadWidth + 14 : leadSlot.children.length > 0 ? leadSlot.width + 14 : 0
     readonly property bool first: parent !== null && parent.firstShown === row
     // From the control and the kept place of the reset button, not from the row they sit in, which
     // lays itself out again when this flips.
@@ -241,7 +244,8 @@ FocusScope {
         visible: !row.first
         x: 16
         width: parent.width - 32
-        height: 1
+        // One whole step of the screen, wherever the row ends: at 125% a line of 1 is one step here and two there.
+        height: Math.max(1, Math.floor(Screen.devicePixelRatio)) / Math.max(1, Screen.devicePixelRatio)
         color: Theme.line
     }
 
@@ -293,6 +297,7 @@ FocusScope {
 
         Icon {
             visible: row.iconName.length > 0
+            x: (row.leadWidth - 20) / 2
             y: textColumn.y + 1
             name: row.iconName
             size: 18
@@ -366,8 +371,10 @@ FocusScope {
             }
             Column {
                 id: noteSlot
+                // Never hidden for having nothing in it: a note inside something hidden is not counted when it comes.
                 visible: !row.locked
                 width: parent.width
+                height: implicitHeight > topPadding ? implicitHeight : 0
                 topPadding: children.length > 0 ? 3 : 0
                 spacing: 6
             }

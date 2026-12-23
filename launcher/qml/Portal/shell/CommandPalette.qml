@@ -49,6 +49,7 @@ T.Popup {
         { title: qsTr("Import a file or link"), hint: qsTr(".mrpack, .zip, share code"), icon: "download", keys: "", more: "add open url curseforge modrinth mrpack zip", run: () => commander.importRequested() },
         { title: qsTr("Import from another launcher"), hint: qsTr("Prism, MultiMC, CurseForge, Modrinth and more"), icon: "arrow-right-left", keys: "", more: "import migrate copy", run: () => available("onboarding") ? Setup.begin("import") : App.openLegacy("launchers") },
         { title: qsTr("Manage accounts"), hint: qsTr("Sign in, switch or remove"), icon: "user-round", keys: "", more: "microsoft login profile", run: () => commander.accountsRequested() },
+        { title: qsTr("Your profile"), hint: qsTr("What friends and others see of you"), icon: "user-round", keys: "", more: "me badge hours lifetime capes names followers", shown: People.available, run: () => People.open(People.myId, People.myName) },
         { title: qsTr("Add a friend"), hint: Friends.source === "portal" ? qsTr("By their Minecraft name") : qsTr("By their Modrinth name"), icon: "user-round-plus", keys: "", more: "invite request", shown: available("friends"), run: () => commander.navigate("friends", { add: true }) },
         { title: qsTr("Join a friend's shared pack"), hint: qsTr("Paste the invite link they sent"), icon: "users", keys: "", more: "code invite link", shown: available("friends"), run: () => commander.navigate("friends", { invite: true }) },
         { title: qsTr("Change skin"), hint: qsTr("Open the wardrobe"), icon: "shirt", keys: available("wardrobe") ? "Ctrl 4" : "", more: "cape outfit", run: () => available("wardrobe") ? commander.navigate("wardrobe", {}) : App.openLegacy("skins") },
@@ -117,6 +118,14 @@ T.Popup {
     readonly property var settingsFallback: PaletteData.settingsEntries().map(e => ({ title: e.title, hint: e.hint, section: e.section, query: "", hay: e.title.toLowerCase(), more: e.text.toLowerCase() }))
     // Every row of every settings section, read from the section files once, so a row is found before the page was ever opened.
     property var settingsIndex: []
+    // One of the rows comes and goes with it.
+    readonly property bool driveOffered: SharedWorlds.drive.offered === true
+    onDriveOfferedChanged: {
+        if (settingsIndex.length > 0) {
+            settingsIndex = []
+            readSettingsIndex()
+        }
+    }
     readonly property var settingsList: settingsIndex.length > 0 ? settingsIndex : settingsRows.length > 0 ? settingsRows : settingsFallback
     // The same for what is searched on every key: made when the commands change, not per key.
     readonly property var commandHay: commands.map(c => c.title.toLowerCase())
@@ -237,7 +246,7 @@ T.Popup {
     function readSettingsIndex() {
         if (settingsIndex.length > 0 || Settings.searchRows === undefined)
             return
-        const sections = SettingsSections.all().filter(s => (s.key !== "performance" || Runtime.available === true) && (s.key !== "sync" || Settings.syncAvailable) && (s.key !== "portal" || Together.available))
+        const sections = SettingsSections.all().filter(s => (s.key !== "performance" || Runtime.available === true) && (s.key !== "sync" || Settings.syncAvailable))
             .map(s => ({ key: s.key, title: s.title, url: String(Qt.resolvedUrl("../settings/" + s.source)) }))
         const rows = Settings.searchRows(sections).map(r => ({
             title: r.label, hint: r.advanced ? qsTr("Advanced, in %1").arg(r.section) : qsTr("Settings, %1").arg(r.section), section: "", query: r.label,
@@ -364,7 +373,7 @@ T.Popup {
                 continue
             pageRows.push({ s: s + (typed ? 6 : -pi), title: p.title, hint: "", icon: p.icon, image: "", keys: p.keys, verb: verbOpen, altVerb: "", run: () => commander.navigate(p.page, {}), alt: null })
         }
-        add(3, qsTr("Pages"), typed ? 4 : 6, pageRows)
+        add(3, qsTr("Pages"), typed ? 4 : pageEntries.length, pageRows)
 
         const actionRows = []
         for (let ci = 0; ci < commands.length; ci++) {
@@ -428,7 +437,8 @@ T.Popup {
                     s: s, title: f.name,
                     hint: f.presence === "playing" ? qsTr("Playing now") : f.presence === "offline" ? qsTr("Offline") : qsTr("Online"),
                     icon: "user-round", image: f.avatar, keys: "", verb: verbOpen, altVerb: "",
-                    run: () => commander.navigate("friends", { userId: f.userId }), alt: null
+                    // A friend on Portal has a profile; one from Modrinth is found in the list.
+                    run: () => People.available && Friends.source === "portal" ? People.open(f.userId, f.name) : commander.navigate("friends", { userId: f.userId }), alt: null
                 })
             }
             add(7, qsTr("Friends"), 4, rows)

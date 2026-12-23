@@ -12,6 +12,7 @@
 #include <QString>
 #include <QStringList>
 #include <QTimer>
+#include <memory>
 
 namespace Portal {
 
@@ -35,6 +36,11 @@ class PackArt : public QObject {
         QString icon;
         // False for an answer an older build wrote down, which never looked at the logo.
         bool iconKnown = true;
+        // False for an answer from before the full-size picture was asked for: those hold Modrinth's
+        // 350 pixel copy, which is too small to fill a card.
+        bool whole = true;
+        // The picture the page puts first, when that one was too small and another was taken. A new one is looked at again.
+        QString lead;
         // Known once the picture has been fetched and looked at.
         QSize size;
         QList<QColor> swatches;
@@ -57,9 +63,12 @@ class PackArt : public QObject {
     static QJsonValue toJson(const Answer& answer);
     // True when the site should be asked (again).
     static bool due(const Answer& answer, qint64 now);
-    // What a project's description says its picture is: the featured gallery picture,
-    // else the first one, else the logo. `modrinth` false reads CurseForge's shape.
+    // What a project's description says its picture is: the featured gallery picture, else the
+    // first one of the game and not of its menus, else the logo. `modrinth` false reads CurseForge's shape.
     static Answer pick(const QJsonObject& project, bool modrinth);
+    // Every picture of the project's own page, the one to use first. The next is tried when one turns out
+    // too small to fill a card.
+    static QStringList pictures(const QJsonObject& project, bool modrinth);
 
     explicit PackArt(Store* store, QObject* parent = nullptr);
 
@@ -78,6 +87,9 @@ class PackArt : public QObject {
         QString type;
         QString project;
         Answer answer;
+        // What is left to try, and the first one, which stands when none is large enough.
+        QStringList others;
+        std::shared_ptr<const Answer> first = {};
     };
     void begin();
     void ask(const QString& type, const QStringList& projects);

@@ -16,6 +16,8 @@ class InstanceCopyTask : public InstanceTask {
     Q_OBJECT
    public:
     explicit InstanceCopyTask(BaseInstance* origInstance, const InstanceCopyPrefs& prefs);
+    //! Makes the copy a test version of a shared pack. It is never there without this note, or it could be shared by mistake.
+    void setTestNote(const QByteArray& note);
 
     // The folders of a game that are links to a folder elsewhere ("saves", or one world in it). A copy links to the same
     // ones, so it is not on its own there, and whoever made it is told.
@@ -42,4 +44,5 @@ class InstanceCopyTask : public InstanceTask {
     bool m_copySaves = false;
     bool m_linkRecursively = false;
     bool m_useClone = false;
+    QByteArray m_testNote;
 };

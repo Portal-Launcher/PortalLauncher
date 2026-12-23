@@ -15,8 +15,12 @@ Dialog {
     property string view: "review"
 
     readonly property var update: pack ? pack.update : null
+    readonly property var crew: pack && Crew.revision >= 0 ? Crew.of(pack.packId) : ({})
     // The member list does not always say who the owner is.
     readonly property string ownerName: pack && pack.ownerName.length > 0 ? pack.ownerName : qsTr("The owner")
+    // Friends the owner lets change the pack, whose changes are in this update.
+    readonly property string changers: update && update.liveBy ? update.liveBy.slice(0, 3).join(", ") : ""
+    readonly property bool onlyLive: update !== null && update.onlyLive === true
     readonly property bool firstInstall: update !== null && update.firstInstall === true
     readonly property var files: update ? update.externalFiles : []
     // Everything is here and waits for a yes.
@@ -63,6 +67,7 @@ Dialog {
         pack = target
         refused = false
         view = asking ? "confirm" : target && target.busy === "updating" ? "working" : "review"
+        Crew.look(target.packId)
         if (!opened)
             open()
     }
@@ -82,14 +87,17 @@ Dialog {
          : firstInstall ? qsTr("Finish installing %1").arg(Social.clip(pack.name, 32)) : update || view === "working" ? qsTr("Update for %1").arg(Social.clip(pack.name, 38))
          : Social.clip(pack.name, 48)
     subtitle: !pack ? "" : view === "confirm" ? (question.detail || "")
+            : view === "done" && changers.length > 0 ? qsTr("You have everything %1 changed.").arg(changers)
             : view === "done" ? qsTr("You are on version %1, the newest one.").arg(pack.version)
             : view === "leave" ? qsTr("You keep the instance and your worlds. It stops updating and becomes an ordinary instance.")
             : view === "working" ? qsTr("Your worlds and your own mods stay. Nothing changes until everything is here.")
             : firstInstall ? qsTr("The pack is in your library, but its files did not finish downloading. Version %1 is the newest.").arg(update.version)
+            : pack.declined && onlyLive ? qsTr("You said no to these changes, so Play leaves the pack alone. You can still bring them in here.")
+            : onlyLive ? qsTr("%1 changed the pack. %2 allows that. It comes in the next time you play, or update now and look it over first.").arg(changers.length > 0 ? changers : qsTr("A friend")).arg(dialog.ownerName)
             : pack.declined ? qsTr("You said no to version %1, so Play leaves it alone. You can still bring it in here.").arg(update.version)
             // Starting the pack pulls the owner's version in before the game opens, so this is
             // where to look at it first, not the only way it can arrive.
-            : update && update.pushedAt > 0 ? qsTr("%1 pushed version %2 %3. It comes in the next time you play, or update now and look it over first.").arg(dialog.ownerName).arg(update.version).arg(Social.ago(update.pushedAt))
+            : update && update.pushedAt > 0 ? qsTr("%1 pushed version %2 %3. It comes in the next time you play, or update now and look it over first.").arg(dialog.ownerName).arg(update.version).arg(Social.ago(update.pushedAt)) + (changers.length > 0 ? " " + qsTr("%1 changed something since, which is in it too.").arg(changers) : "")
             : update ? qsTr("%1 pushed version %2. It comes in the next time you play, or update now and look it over first.").arg(dialog.ownerName).arg(update.version)
             : pack.ended ? qsTr("This pack is not shared with you any more, or its owner took it down. It gets no more updates. You keep the instance and your worlds.")
             : pack.unchecked ? qsTr("You are on version %1. Whether there is a newer one could not be found out just now.").arg(pack.version)
@@ -398,7 +406,6 @@ Dialog {
                                 people: dialog.pack ? dialog.pack.members : []
                                 limit: 6
                                 size: 22
-                                ringColor: Theme.surface
                                 anchors.verticalCenter: parent.verticalCenter
                             }
                             Label {
@@ -507,6 +514,18 @@ Dialog {
                         anchors.right: parent.right
                         spacing: 8
 
+                        // What friends changed in it and the tests of it, once its owner looks after it with others.
+                        Button {
+                            objectName: "packCrew"
+                            visible: dialog.crew.known === true
+                            iconName: "history"
+                            text: dialog.crew.inside ? qsTr("Look after it together") : qsTr("Changes and tests")
+                            onClicked: {
+                                const id = dialog.pack.packId
+                                dialog.close()
+                                ShareFlow.showCrew(id, "changes")
+                            }
+                        }
                         Button {
                             text: dialog.update ? qsTr("Not now") : qsTr("Close")
                             onClicked: dialog.close()

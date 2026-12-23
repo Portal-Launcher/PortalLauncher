@@ -141,6 +141,8 @@ class Library : public ItemSource {
     Q_INVOKABLE void remove(QObject* instance);
     // Deletes for good. Only for after the person has been asked.
     Q_INVOKABLE void removeForGood(QObject* instance);
+    // After `worldsAtStake`: the player knows what is lost with it.
+    Q_INVOKABLE void removeAnyway(const QString& instanceId, bool forGood);
     // Brings back what one removal took: the number `removed` and `leftLibrary` gave it, or the newest one
     // when there is none. False when that has been undone already.
     Q_INVOKABLE bool undoRemove(int removal = 0);
@@ -209,6 +211,9 @@ class Library : public ItemSource {
     void leaving(const QString& instanceId);
     // The same, with the id, for whoever asked for a removal and waits to hear how it went.
     void leftLibrary(const QString& instanceId, const QString& name, int removal);
+    // It holds the only copy of the newest evening in these worlds friends keep going together, so nothing was done yet.
+    // removeAnyway() is the answer to it.
+    void worldsAtStake(const QString& instanceId, const QString& name, const QStringList& worlds, bool forGood);
     // The recycle bin would not take the instance, so it is still there.
     void removeBlocked(const QString& instanceId, const QString& name);
     void removeFailed(const QString& name);
@@ -303,6 +308,7 @@ class Library : public ItemSource {
     // Instances on their way to the recycle bin (or gone for good). Their rows leave at once;
     // the move itself runs on another thread and the list hears about it afterwards.
     QSet<QString> m_leaving;
+    QSet<QString> m_sureOf;
     // While the instances come in after the window opened, the library fills in a few times a second.
     QTimer m_fillTimer;
     QVariantMap m_scriptedLaunch;

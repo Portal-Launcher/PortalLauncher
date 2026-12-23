@@ -40,6 +40,7 @@
 #include "Request.h"
 #include "NetworkAccess.h"
 
+#include <QCoreApplication>
 #include <QDateTime>
 #include <QFileInfo>
 #include <QHttpMultiPart>
@@ -47,6 +48,7 @@
 #include <QLocale>
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
+#include <QThread>
 #include <QUrl>
 #include <algorithm>
 #include <cstdint>
@@ -60,6 +62,7 @@
 #include "net/ApiHeaderProxy.h"
 #include "net/ChecksumValidator.h"
 #include "net/MetaCacheSink.h"
+#include "net/Online.h"
 #include "net/SpeedLimit.h"
 #include "settings/SettingsObject.h"
 #else
@@ -303,6 +306,15 @@ void Request::downloadError(QNetworkReply::NetworkError error)
         // refused answer both leave the running state first. Which of the two errors it is depends on Qt's version.
         m_timedOut = m_state == State::Running;
         qCCritical(m_logCat) << getUid().toString() << (m_timedOut ? "Timed out" : "Aborted") << m_url.toString();
+#ifdef LAUNCHER_APPLICATION
+        if (m_timedOut && QThread::currentThread() == QCoreApplication::instance()->thread()) {
+            if (replyStatusCode() <= 0) {
+                Net::Online::get()->silence(m_url.host());
+            } else {
+                Net::Online::get()->wonder();
+            }
+        }
+#endif
         // A network that swallows requests is as good as none: the copy that is here will do.
         const bool localWillDo = m_timedOut && m_options.testFlag(Option::AcceptLocalFiles) && m_sink->hasLocalData();
         m_state = localWillDo ? State::Succeeded : State::Failed;

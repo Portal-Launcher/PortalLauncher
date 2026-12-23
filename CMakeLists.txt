@@ -324,6 +324,12 @@ set(Launcher_CURSEFORGE_API_KEY "$2a$10$wuAJuNZuted3NORVmpgUC.m8sI.pv1tOPKZyBgLF
 # Left empty, people who want a Discord status have to fill in the ID of an application of their own.
 set(Launcher_DISCORD_APPLICATION_ID "" CACHE STRING "ID of the Discord application the Discord status appears under")
 
+# Portal's project at Google (docs/api-keys.md), so players can keep worlds they share with friends in their own Google
+# Drive. None of the three is a secret for a program on a PC. Left empty, Google Drive isn't offered.
+set(Launcher_GOOGLE_DRIVE_CLIENT_ID "" CACHE STRING "Client ID of a desktop app from Google Cloud")
+set(Launcher_GOOGLE_DRIVE_CLIENT_SECRET "" CACHE STRING "The client secret that belongs to it")
+set(Launcher_GOOGLE_DRIVE_API_KEY "" CACHE STRING "API key from the same project, limited to the Google Drive API")
+
 set(Launcher_COMPILER_NAME ${CMAKE_CXX_COMPILER_ID})
 set(Launcher_COMPILER_VERSION ${CMAKE_CXX_COMPILER_VERSION})
 set(Launcher_COMPILER_TARGET_SYSTEM ${CMAKE_SYSTEM_NAME})
