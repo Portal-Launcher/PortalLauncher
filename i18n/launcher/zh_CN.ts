@@ -35089,6 +35089,26 @@ Are you sure?</source>
         <translation>你允许进入世界的好友会得知其中使用了哪些 Mod</translation>
     </message>
     <message>
+        <source>Test %1 here too?</source>
+        <translation>这里也测试 %1？</translation>
+    </message>
+    <message>
+        <source>Test the same versions here?</source>
+        <translation>这里也测试相同的版本？</translation>
+    </message>
+    <message>
+        <source>Get early versions here too?</source>
+        <translation>这里也用抢先版本？</translation>
+    </message>
+    <message>
+        <source>Turn on</source>
+        <translation>打开</translation>
+    </message>
+    <message>
+        <source>Your other PC does already.</source>
+        <translation>你的另一台电脑已经打开了。</translation>
+    </message>
+    <message>
         <source>This PC shares less than your account does</source>
         <translation>这台电脑分享的比你的账户少</translation>
     </message>
@@ -35099,14 +35119,6 @@ Are you sure?</source>
     <message>
         <source>Do the same here</source>
         <translation>这里也这样设置</translation>
-    </message>
-    <message>
-        <source>You turned on early versions of Portal on another PC</source>
-        <translation>你在另一台电脑上打开了 Portal 的抢先版本</translation>
-    </message>
-    <message>
-        <source>This PC keeps its own choice unless you say otherwise.</source>
-        <translation>除非你另有决定，这台电脑会保持自己的选择。</translation>
     </message>
     <message>
         <source>The website could not be opened</source>
@@ -38262,6 +38274,14 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>Check for new accounts</source>
         <translation>查找新账户</translation>
+    </message>
+    <message>
+        <source>Show your @name</source>
+        <translation>显示你的 @名称</translation>
+    </message>
+    <message>
+        <source>Sign in to YouTube, and your profile shows your @name with a check mark. Others can use the same title.</source>
+        <translation>登录 YouTube 后，你的个人资料会显示你的 @名称和对勾。别人也可以使用相同的标题。</translation>
     </message>
     <message>
         <source>Finds %1, if you connected them on %2.</source>

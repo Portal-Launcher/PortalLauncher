@@ -38,9 +38,23 @@ Column {
     property int held: -1
     property int over: -1
 
+    // The rows are made anew in the new order. Each slides there from where it was, so the eye can follow it.
+    property var was: ({})
+    property string moved: ""          // the one it was done to, which goes over the others
+    function reorder(sites, site) {
+        const from = {}
+        for (let i = 0; i < lines.count; ++i)
+            from[lines.itemAt(i).site] = lines.itemAt(i).y
+        moved = site
+        held = -1
+        was = from
+        chosen(sites)
+        was = {}
+    }
+
     function toggle(site) {
         const list = shown.filter(s => connected.some(c => c.site === s))
-        chosen(list.indexOf(site) >= 0 ? list.filter(s => s !== site) : list.concat([site]))
+        reorder(list.indexOf(site) >= 0 ? list.filter(s => s !== site) : list.concat([site]), site)
         // The rows are made anew in the new order; the keyboard stays on the switch it pressed.
         Qt.callLater(() => { const there = lines.itemAt(rows.findIndex(r => r.site === site)); if (there) there.takeSwitch() })
     }
@@ -49,7 +63,14 @@ Column {
             return
         const list = rows.slice(0, on).map(r => r.site)
         list.splice(to, 0, list.splice(from, 1)[0])
-        chosen(list)
+        reorder(list, list[to])
+    }
+    // With the keyboard, which stays on the one it moved. The list does it: the row that was pressed is gone by then.
+    function step(from, to) {
+        if (to < 0 || to >= on)
+            return
+        move(from, to)
+        Qt.callLater(() => { const there = lines.itemAt(to); if (there) there.take() })
     }
     function names(sites) {
         const said = sites.map(PeopleLinks.siteName)
@@ -99,8 +120,19 @@ Column {
 
                 width: list.width
                 height: list.step
-                y: home
-                z: drag.active ? 2 : 1
+                // How far it still is from its place, while it slides there.
+                property real away: 0
+                readonly property bool lifted: drag.active || (slide.running && accounts.moved === site)
+                y: home + away
+                z: lifted ? 2 : 1
+                function comeFrom(top) {
+                    if (top === undefined || top === home || Theme.reduceMotion)
+                        return
+                    away = top - home
+                    slide.restart()
+                }
+                Component.onCompleted: comeFrom(accounts.was[site])
+                NumberAnimation { id: slide; target: line; property: "away"; to: 0; duration: Theme.normal; easing.type: Easing.OutCubic }
                 Behavior on y {
                     enabled: !drag.active && accounts.held >= 0 && !Theme.reduceMotion
                     NumberAnimation { duration: Theme.fast; easing.type: Easing.OutCubic }
@@ -110,14 +142,14 @@ Column {
                     anchors.fill: parent
                     anchors.leftMargin: -8
                     anchors.rightMargin: -8
-                    visible: drag.active
+                    visible: line.lifted
                     radius: Theme.radius
                     color: Theme.raised
                     border.width: 1
                     border.color: Theme.lineStrong
                 }
                 Rectangle {
-                    visible: line.place > 0 && !drag.active
+                    visible: line.place > 0 && !line.lifted
                     width: parent.width
                     height: 1
                     color: Theme.line
@@ -138,16 +170,8 @@ Column {
                     Accessible.role: Accessible.Button
                     Accessible.name: qsTr("%1, place %2 of %3").arg(PeopleLinks.siteName(line.site)).arg(line.index + 1).arg(accounts.on)
                     Accessible.description: qsTr("The up and down arrow keys move it.")
-                    Keys.onUpPressed: shift(-1)
-                    Keys.onDownPressed: shift(1)
-                    function shift(by) {
-                        const to = line.index + by
-                        if (to < 0 || to >= accounts.on)
-                            return
-                        accounts.move(line.index, to)
-                        // The rows are made anew in the new order; the keyboard stays on the one it moved.
-                        Qt.callLater(() => { const there = lines.itemAt(to); if (there) there.take() })
-                    }
+                    Keys.onUpPressed: accounts.step(line.index, line.index - 1)
+                    Keys.onDownPressed: accounts.step(line.index, line.index + 1)
 
                     Icon {
                         anchors.centerIn: parent
@@ -166,14 +190,21 @@ Column {
                         yAxis.maximum: (accounts.on - 1) * list.step
                         onActiveChanged: {
                             if (active) {
+                                slide.stop()
+                                line.away = 0
                                 accounts.over = line.index
                                 accounts.held = line.index
                                 return
                             }
-                            const [from, to] = [line.index, accounts.over]
+                            const [from, to, top] = [line.index, accounts.over, line.y]
+                            if (from !== to) {
+                                accounts.move(from, to)
+                                return
+                            }
                             accounts.held = -1
-                            line.y = Qt.binding(() => line.home)
-                            accounts.move(from, to)
+                            accounts.moved = line.site
+                            line.y = Qt.binding(() => line.home + line.away)
+                            line.comeFrom(top)
                         }
                     }
                     Binding {
@@ -211,19 +242,22 @@ Column {
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 10
 
-                    // What was added there since comes along when you sign in again.
+                    // What was added there since comes along when you sign in again. A channel that came by its title alone,
+                    // which others can use too, gets its @name that way, and with it the check mark.
                     Button {
                         objectName: "accountAgain-" + line.site
-                        readonly property var way: accounts.open.find(w => w.at === line.site) || null
+                        readonly property bool title: line.site === "youtube" && line.modelData.name[0] !== "@"
+                        readonly property var way: (title ? People.mine.connect || [] : accounts.open).find(w => w.at === line.site) || null
                         visible: way !== null
                         anchors.verticalCenter: parent.verticalCenter
                         variant: "ghost"
                         size: "sm"
-                        text: qsTr("Check for new accounts")
+                        text: title ? qsTr("Show your @name") : qsTr("Check for new accounts")
                         trailingIconName: "arrow-up-right"
                         busy: People.connecting === line.site
                         enabled: People.connecting.length === 0
-                        tip: way ? qsTr("Finds %1, if you connected them on %2.").arg(accounts.names(accounts.missing(way))).arg(PeopleLinks.siteName(line.site)) : ""
+                        tip: title ? qsTr("Sign in to YouTube, and your profile shows your @name with a check mark. Others can use the same title.")
+                           : way ? qsTr("Finds %1, if you connected them on %2.").arg(accounts.names(accounts.missing(way))).arg(PeopleLinks.siteName(line.site)) : ""
                         Accessible.description: tip + " " + qsTr("Opens in your browser")
                         onClicked: accounts.connectTo(line.site)
                     }

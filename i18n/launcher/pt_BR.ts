@@ -35347,6 +35347,26 @@ Tem certeza?</translation>
         <translation>os amigos que você deixa entrar no seu mundo ficam sabendo quais mods ele usa</translation>
     </message>
     <message>
+        <source>Test %1 here too?</source>
+        <translation>Testar %1 aqui também?</translation>
+    </message>
+    <message>
+        <source>Test the same versions here?</source>
+        <translation>Testar as mesmas versões aqui?</translation>
+    </message>
+    <message>
+        <source>Get early versions here too?</source>
+        <translation>Versões antecipadas aqui também?</translation>
+    </message>
+    <message>
+        <source>Turn on</source>
+        <translation>Ligar</translation>
+    </message>
+    <message>
+        <source>Your other PC does already.</source>
+        <translation>Seu outro PC já faz isso.</translation>
+    </message>
+    <message>
         <source>This PC shares less than your account does</source>
         <translation>Este PC compartilha menos do que sua conta</translation>
     </message>
@@ -35357,14 +35377,6 @@ Tem certeza?</translation>
     <message>
         <source>Do the same here</source>
         <translation>Fazer o mesmo aqui</translation>
-    </message>
-    <message>
-        <source>You turned on early versions of Portal on another PC</source>
-        <translation>Você ligou versões antecipadas do Portal em outro PC</translation>
-    </message>
-    <message>
-        <source>This PC keeps its own choice unless you say otherwise.</source>
-        <translation>Este PC mantém a própria escolha, a menos que você diga o contrário.</translation>
     </message>
     <message>
         <source>The website could not be opened</source>
@@ -38542,6 +38554,14 @@ Para substituir esse bloqueio e prosseguir com esta atualização de qualquer ma
     <message>
         <source>Check for new accounts</source>
         <translation>Procurar contas novas</translation>
+    </message>
+    <message>
+        <source>Show your @name</source>
+        <translation>Mostrar seu @nome</translation>
+    </message>
+    <message>
+        <source>Sign in to YouTube, and your profile shows your @name with a check mark. Others can use the same title.</source>
+        <translation>Entre no YouTube e seu perfil mostrará seu @nome com uma marca de verificação. Outras pessoas podem usar o mesmo título.</translation>
     </message>
     <message>
         <source>Finds %1, if you connected them on %2.</source>
