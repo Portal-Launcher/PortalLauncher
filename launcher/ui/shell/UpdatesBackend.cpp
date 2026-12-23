@@ -136,6 +136,7 @@ struct UpdatesBackend::Sweep {
 UpdatesBackend::UpdatesBackend(Library* library, App* app, QObject* parent) : QObject(parent), m_library(library), m_app(app)
 {
     s_active = this;
+    m_since = now();
     auto settings = APPLICATION->settings();
     if (!settings->contains(QLatin1String(kOnStart)))
         settings->registerSetting(QLatin1String(kOnStart), true);
@@ -815,9 +816,7 @@ void UpdatesBackend::scanned(const QString& instanceId, const ::Updates::Scanned
     sweep->fingerprint = ::Updates::fingerprint(scan.haves, sweep->target, sweep->channels);
 
     // The same files on the same game: the last answer still stands while it is fresh.
-    const int hours = everyHours();
-    const qint64 fresh = hours > 0 ? qint64(hours) * 3600 * 1000 : std::numeric_limits<qint64>::max() / 2;
-    if (!forced && watch.saved.fingerprint == sweep->fingerprint && watch.saved.checkedAt > 0 && now() - watch.saved.checkedAt < fresh) {
+    if (!forced && watch.saved.fingerprint == sweep->fingerprint && ::Updates::stillFresh(watch.saved.checkedAt, now(), everyHours(), lookOnStart() ? m_since : 0)) {
         watch.state = QStringLiteral("ready");
         watch.cached = true;
         watch.problem.clear();

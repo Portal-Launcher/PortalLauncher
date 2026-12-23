@@ -344,6 +344,20 @@ class UpdatesTest : public QObject {
         QVERIFY(fingerprint(haves, fabric(), channelsFrom("[\"release\"]")) != saved.fingerprint);
     }
 
+    void anAnswerStandsForAsLongAsThePersonWants()
+    {
+        const qint64 hour = 3600 * 1000;
+        const qint64 now = 1000 * hour;
+        QVERIFY(stillFresh(now - 5 * hour, now, 6, now - hour));
+        QVERIFY(!stillFresh(now - 7 * hour, now, 6, now - hour));
+        QVERIFY(!stillFresh(0, now, 6, 0));
+        // Only when Portal starts: an answer from before this start is asked for again, one from after it stands.
+        QVERIFY(!stillFresh(now - 2 * hour, now, 0, now - hour));
+        QVERIFY(stillFresh(now - hour / 2, now, 0, now - hour));
+        // Not even then: it stands until the person asks.
+        QVERIFY(stillFresh(now - 900 * hour, now, 0, 0));
+    }
+
     void offlineAndThrottlingBackOff()
     {
         Backoff backoff;

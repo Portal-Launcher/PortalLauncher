@@ -166,6 +166,10 @@ class Backoff {
 // for as long as `fresh` allows.
 QString fingerprint(const QList<Have>& haves, const Discovery::Target& target, const QStringList& channels);
 
+// Whether an answer from `checkedAt` stands. `hours` is how often a person wants to be told of updates; with 0 it is only
+// when Portal starts (`startedAt`, or 0 when that is switched off too and they only ask themselves).
+bool stillFresh(qint64 checkedAt, qint64 now, int hours, qint64 startedAt);
+
 struct Saved {
     QString fingerprint;
     qint64 checkedAt = 0;

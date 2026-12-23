@@ -590,6 +590,13 @@ bool readSaved(const QByteArray& bytes, Saved* out)
     return true;
 }
 
+bool stillFresh(qint64 checkedAt, qint64 now, int hours, qint64 startedAt)
+{
+    if (checkedAt <= 0)
+        return false;
+    return hours > 0 ? now - checkedAt < qint64(hours) * 3600 * 1000 : checkedAt >= startedAt;
+}
+
 Choices Choices::parse(const QByteArray& bytes)
 {
     Choices out;

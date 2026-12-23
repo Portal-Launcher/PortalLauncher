@@ -240,6 +240,8 @@ class UpdatesBackend : public QObject {
     bool m_labHold = false;
     qint64 m_labAge = 0;
     bool m_started = false;
+    // When Portal started.
+    qint64 m_since = 0;
     // Names and slugs of projects the instance does not have, for what an update brings in.
     QHash<QString, QString> m_titles;
     QHash<QString, QString> m_slugs;
