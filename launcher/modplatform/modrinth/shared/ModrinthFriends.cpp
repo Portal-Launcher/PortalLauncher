@@ -15,6 +15,7 @@
 #include "Application.h"
 #include "ModrinthSharedApi.h"
 #include "net/NetworkAccess.h"
+#include "portalaccount/Service.h"
 #include "settings/SettingsObject.h"
 
 Q_LOGGING_CATEGORY(friendsLog, "portal.friends")
@@ -34,6 +35,8 @@ static QString socketUrl()
 static constexpr qint64 PONG_DEADLINE_MS = 35 * 1000;
 // A handshake that has not finished after this long never will.
 static constexpr int CONNECT_TIMEOUT_MS = 20 * 1000;
+// How often invites are asked for while there is no socket to bring them.
+static constexpr int INVITE_POLL_MS = 3 * 60 * 1000;
 
 ModrinthFriends* ModrinthFriends::get()
 {
@@ -74,6 +77,15 @@ ModrinthFriends::ModrinthFriends(QObject* parent) : QObject(parent)
         qCDebug(friendsLog) << "presence socket handshake timed out";
         teardownSocket();
     });
+
+    m_inviteTimer.setInterval(INVITE_POLL_MS);
+    connect(&m_inviteTimer, &QTimer::timeout, this, &ModrinthFriends::inviteNotification);
+    if (PortalAccount::Service::available()) {
+        auto* portal = PortalAccount::Service::get();
+        connect(portal, &PortalAccount::Service::meChanged, this, &ModrinthFriends::followPresence);
+        connect(portal, &PortalAccount::Service::stateChanged, this, &ModrinthFriends::followPresence);
+        connect(portal, &PortalAccount::Service::settledChanged, this, &ModrinthFriends::followPresence);
+    }
 
     // Socket-triggered refreshes can arrive in bursts; one trip to the API is
     // plenty.
@@ -222,8 +234,37 @@ void ModrinthFriends::resolveUsernames(const QStringList& ids)
     });
 }
 
+bool ModrinthFriends::appearsOffline()
+{
+    return PortalAccount::Service::available() && PortalAccount::Service::get()->appearsOffline();
+}
+
+void ModrinthFriends::followPresence()
+{
+    if (!m_wanted || !ModrinthShared::isSignedIn())
+        return;
+    if (appearsOffline()) {
+        m_reconnectTimer.stop();
+        if (m_socket)
+            teardownSocket();
+        if (!m_inviteTimer.isActive()) {
+            m_inviteTimer.start();
+            emit changed();
+        }
+    } else if (m_inviteTimer.isActive()) {
+        m_inviteTimer.stop();
+        ensureConnected();
+        emit changed();
+    }
+}
+
 void ModrinthFriends::ensureConnected()
 {
+    if (ModrinthShared::isSignedIn() && appearsOffline()) {
+        m_wanted = true;
+        followPresence();
+        return;
+    }
     // m_connecting keeps the 30 s retry timer from tearing down a socket that
     // is still mid-handshake and never letting it finish; the connect watchdog
     // is the escape hatch when the handshake itself hangs.
@@ -234,6 +275,7 @@ void ModrinthFriends::ensureConnected()
         m_socket->deleteLater();
         m_socket = nullptr;
     }
+    m_wanted = true;
 
     m_socket = new QWebSocket(QString(), QWebSocketProtocol::VersionLatest, this);
     connect(m_socket, &QWebSocket::connected, this, &ModrinthFriends::onSocketConnected);
@@ -331,6 +373,8 @@ void ModrinthFriends::reset()
     m_pingTimer.stop();
     m_connectWatchdog.stop();
     m_refreshDebounce.stop();
+    m_inviteTimer.stop();
+    m_wanted = false;
     if (m_socket) {
         m_socket->disconnect(this);
         m_socket->close();

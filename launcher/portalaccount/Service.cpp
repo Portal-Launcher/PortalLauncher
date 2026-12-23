@@ -162,6 +162,9 @@ QNetworkRequest requestTo(const QUrl& address)
 
 }  // namespace
 
+// The player's own choice, as the service said it last.
+const QString kAppearsOffline = QStringLiteral("appearsOffline");
+
 Service* Service::get()
 {
     static Service* instance = new Service(qApp);
@@ -229,6 +232,10 @@ Service::Service(QObject* parent) : Account(parent), m_box(FS::PathCombine(APPLI
 
     if (!available())
         return;
+    connect(this, &Account::meChanged, this, [this] {
+        if (m_me.value(QStringLiteral("prefs")).isObject())
+            m_box.setNote(m_id, kAppearsOffline, offlineIn(m_me, {}));
+    });
     // The switch that decides what friends see of the game takes effect at once, not at the next change of state.
     if (const auto shown = APPLICATION->settings()->getSetting("ShowWhatIPlay"))
         connect(shown.get(), &Setting::SettingChanged, this, [this] { sharingChanged(); });
@@ -720,6 +727,31 @@ void Service::addLaterSections(Later* later)
     later->add(checkIn);
 }
 
+bool Service::offlineIn(const QJsonObject& me, const QJsonValue& noted)
+{
+    const QJsonValue prefs = me.value(QStringLiteral("prefs"));
+    if (prefs.isObject())
+        return prefs.toObject().value(QStringLiteral("presence")).toString() == QLatin1String("nobody");
+    return noted.toBool();
+}
+
+bool Service::appearsOffline() const
+{
+    if (!available() || !APPLICATION->settings()->get("PortalAccountEnabled").toBool())
+        return false;
+    QString id = m_id;
+    if (id.isEmpty()) {
+        // Asked before the first look at who plays here.
+        const MinecraftAccountPtr account = APPLICATION->accounts()->defaultAccount();
+        id = account ? account->profileId().remove(QLatin1Char('-')).toLower() : QString();
+    }
+    const QJsonValue noted = m_box.note(id, kAppearsOffline);
+    // Never heard on this PC, and the first word of the line is about to say it: until then nobody is told anything.
+    if (m_me.isEmpty() && !noted.isBool() && m_box.note(id, QStringLiteral("known")).toBool() && !settled() && m_state != State::Failed)
+        return true;
+    return offlineIn(m_me, noted);
+}
+
 void Service::settle(bool known, const QJsonObject& revs)
 {
     m_settledRound = m_round;
@@ -801,8 +833,10 @@ void Service::setPrefs(QObject* ctx, const QJsonObject& body, const Callback& an
     call(this, "PATCH", QStringLiteral("/me"), body, [this, then, who = m_id](const Reply& reply) {
         // What it answers holds at once, so a switch does not go back and forth while /me is asked again.
         const QJsonValue prefs = reply.body.value(QStringLiteral("prefs"));
-        if (reply.ok && prefs.isObject() && who == m_id && !m_me.isEmpty())
+        if (reply.ok && prefs.isObject() && who == m_id && !m_me.isEmpty()) {
             m_me.insert(QStringLiteral("prefs"), prefs);
+            emit meChanged();
+        }
         // Also after a refusal, so a switch goes back to what is true.
         refreshMe();
         if (then)

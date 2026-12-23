@@ -10685,6 +10685,10 @@ Are you sure you want to do this?</source>
         <translation>&lt;b&gt;%1&lt;/b&gt; - reconnexion…</translation>
     </message>
     <message>
+        <source>&lt;b&gt;%1&lt;/b&gt; - you look offline</source>
+        <translation>&lt;b&gt;%1&lt;/b&gt; - vous apparaissez hors ligne</translation>
+    </message>
+    <message>
         <source>&lt;b&gt;%1&lt;/b&gt; - %2 online</source>
         <translation>&lt;b&gt;%1&lt;/b&gt; - %2 en ligne</translation>
     </message>
@@ -47579,8 +47583,8 @@ Cette opération est irréversible&#xa0;: les serveurs disparaîtront définitiv
         <translation>apparaître hors ligne; invisible; masquer mon statut en ligne à mes amis</translation>
     </message>
     <message>
-        <source>Friends see that you are online, away, or playing. Off, you look offline to everyone and nobody can ask to join your world. What is shown about the game itself is under Sharing and privacy.</source>
-        <translation>Vos amis voient votre statut&#xa0;: en ligne, absent ou en jeu. Désactivé, vous apparaissez hors ligne pour tout le monde et personne ne peut demander à rejoindre votre monde. Ce qui est montré du jeu lui-même se règle dans Partage et confidentialité.</translation>
+        <source>Friends see that you are online, away, or playing. Off, you look offline to everyone on Portal and on Modrinth, and nobody can ask to join your world. What is shown about the game itself is under Sharing and privacy.</source>
+        <translation>Vos amis voient votre statut&#xa0;: en ligne, absent ou en jeu. Désactivé, vous apparaissez hors ligne pour tout le monde sur Portal et sur Modrinth, et personne ne peut demander à rejoindre votre monde. Ce qui est montré du jeu lui-même se règle dans Partage et confidentialité.</translation>
     </message>
     <message>
         <source>Friends you have in Minecraft</source>

@@ -10630,6 +10630,10 @@ Are you sure you want to do this?</source>
         <translation>&lt;b&gt;%1&lt;/b&gt; - 다시 연결하는 중…</translation>
     </message>
     <message>
+        <source>&lt;b&gt;%1&lt;/b&gt; - you look offline</source>
+        <translation>&lt;b&gt;%1&lt;/b&gt; - 오프라인으로 보여요</translation>
+    </message>
+    <message>
         <source>&lt;b&gt;%1&lt;/b&gt; - %2 online</source>
         <translation>&lt;b&gt;%1&lt;/b&gt; - %2명 온라인</translation>
     </message>
@@ -47265,8 +47269,8 @@ Are you sure?</source>
         <translation>오프라인으로 표시; 숨기기; 친구에게 온라인 상태 숨기기</translation>
     </message>
     <message>
-        <source>Friends see that you are online, away, or playing. Off, you look offline to everyone and nobody can ask to join your world. What is shown about the game itself is under Sharing and privacy.</source>
-        <translation>친구에게 온라인, 자리 비움, 플레이 중 상태가 보여요. 끄면 모두에게 오프라인으로 보이고, 아무도 내 세계에 참가를 요청할 수 없어요. 게임 자체에 대해 보이는 내용은 &apos;공유 및 개인정보 보호&apos;에서 정해요.</translation>
+        <source>Friends see that you are online, away, or playing. Off, you look offline to everyone on Portal and on Modrinth, and nobody can ask to join your world. What is shown about the game itself is under Sharing and privacy.</source>
+        <translation>친구에게 온라인, 자리 비움, 플레이 중 상태가 보여요. 끄면 Portal과 Modrinth의 모두에게 오프라인으로 보이고, 아무도 내 세계에 참가를 요청할 수 없어요. 게임 자체에 대해 보이는 내용은 &apos;공유 및 개인정보 보호&apos;에서 정해요.</translation>
     </message>
     <message>
         <source>Friends you have in Minecraft</source>

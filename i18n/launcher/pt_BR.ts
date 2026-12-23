@@ -10685,6 +10685,10 @@ Tem certeza de que quer fazer isso?</translation>
         <translation>&lt;b&gt;%1&lt;/b&gt; - reconectando…</translation>
     </message>
     <message>
+        <source>&lt;b&gt;%1&lt;/b&gt; - you look offline</source>
+        <translation>&lt;b&gt;%1&lt;/b&gt; - você aparece offline</translation>
+    </message>
+    <message>
         <source>&lt;b&gt;%1&lt;/b&gt; - %2 online</source>
         <translation>&lt;b&gt;%1&lt;/b&gt; - %2 online</translation>
     </message>
@@ -47579,8 +47583,8 @@ Tem certeza?</numerusform>
         <translation>aparecer offline; invisível; esconder status online dos amigos</translation>
     </message>
     <message>
-        <source>Friends see that you are online, away, or playing. Off, you look offline to everyone and nobody can ask to join your world. What is shown about the game itself is under Sharing and privacy.</source>
-        <translation>Os amigos veem se você está online, ausente ou jogando. Desligado, você aparece offline para todos e ninguém pode pedir para entrar no seu mundo. O que é mostrado sobre o jogo em si fica em Compartilhamento e privacidade.</translation>
+        <source>Friends see that you are online, away, or playing. Off, you look offline to everyone on Portal and on Modrinth, and nobody can ask to join your world. What is shown about the game itself is under Sharing and privacy.</source>
+        <translation>Os amigos veem se você está online, ausente ou jogando. Desligado, você aparece offline para todos no Portal e no Modrinth, e ninguém pode pedir para entrar no seu mundo. O que é mostrado sobre o jogo em si fica em Compartilhamento e privacidade.</translation>
     </message>
     <message>
         <source>Friends you have in Minecraft</source>

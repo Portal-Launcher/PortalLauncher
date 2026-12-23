@@ -42,8 +42,13 @@ class ModrinthFriends : public QObject {
 
     /** Reload the friend list from the API (usernames included). */
     void refresh();
-    /** Connect the presence socket if signed in (safe to call repeatedly). */
+    /** Connect the presence socket if signed in (safe to call repeatedly).
+     *  An open socket is what makes Modrinth show somebody as online, so
+     *  while the player appears offline there is none, and what else arrives
+     *  on it (pack invites) is asked for every few minutes instead. */
     void ensureConnected();
+    /** The player chose to look offline to everybody. */
+    static bool appearsOffline();
     /** Drop the socket and cached data (used on sign-out). */
     void reset();
 
@@ -75,6 +80,7 @@ class ModrinthFriends : public QObject {
     void onSocketConnected();
     void onSocketDisconnected();
     void onSessionChanged();
+    void followPresence();
 
    private:
     explicit ModrinthFriends(QObject* parent = nullptr);
@@ -93,9 +99,11 @@ class ModrinthFriends : public QObject {
     QWebSocket* m_socket = nullptr;
     bool m_connected = false;
     bool m_connecting = false;
+    bool m_wanted = false;  // somebody asked for the socket since the sign-in
     QTimer m_pingTimer;
     QTimer m_reconnectTimer;
     QTimer m_connectWatchdog;   // aborts a handshake that never finishes
+    QTimer m_inviteTimer;       // in the place of the socket while the player appears offline
     QTimer m_refreshDebounce;   // coalesces socket-triggered refresh bursts
     QElapsedTimer m_sincePong;  // liveness: restarted on any traffic
 

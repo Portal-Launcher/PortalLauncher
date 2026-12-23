@@ -10630,6 +10630,10 @@ Are you sure you want to do this?</source>
         <translation>&lt;b&gt;%1&lt;/b&gt; - 正在重新连接…</translation>
     </message>
     <message>
+        <source>&lt;b&gt;%1&lt;/b&gt; - you look offline</source>
+        <translation>&lt;b&gt;%1&lt;/b&gt; - 显示为离线</translation>
+    </message>
+    <message>
         <source>&lt;b&gt;%1&lt;/b&gt; - %2 online</source>
         <translation>&lt;b&gt;%1&lt;/b&gt; - %2 在线</translation>
     </message>
@@ -47264,8 +47268,8 @@ Are you sure?</source>
         <translation>显示为离线; 隐身; 对好友隐藏在线状态</translation>
     </message>
     <message>
-        <source>Friends see that you are online, away, or playing. Off, you look offline to everyone and nobody can ask to join your world. What is shown about the game itself is under Sharing and privacy.</source>
-        <translation>好友能看到你在线、离开或正在游戏。关闭后，你对所有人显示为离线，也没有人能请求加入你的世界。游戏本身显示哪些信息，在“分享与隐私”中设置。</translation>
+        <source>Friends see that you are online, away, or playing. Off, you look offline to everyone on Portal and on Modrinth, and nobody can ask to join your world. What is shown about the game itself is under Sharing and privacy.</source>
+        <translation>好友能看到你在线、离开或正在游戏。关闭后，你在 Portal 和 Modrinth 上对所有人都显示为离线，也没有人能请求加入你的世界。游戏本身显示哪些信息，在“分享与隐私”中设置。</translation>
     </message>
     <message>
         <source>Friends you have in Minecraft</source>

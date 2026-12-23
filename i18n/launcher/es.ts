@@ -10685,6 +10685,10 @@ Are you sure you want to do this?</source>
         <translation>&lt;b&gt;%1&lt;/b&gt; - reconectando…</translation>
     </message>
     <message>
+        <source>&lt;b&gt;%1&lt;/b&gt; - you look offline</source>
+        <translation>&lt;b&gt;%1&lt;/b&gt; - apareces sin conexión</translation>
+    </message>
+    <message>
         <source>&lt;b&gt;%1&lt;/b&gt; - %2 online</source>
         <translation>&lt;b&gt;%1&lt;/b&gt; - %2 en línea</translation>
     </message>
@@ -47579,8 +47583,8 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
         <translation>aparecer sin conexión; invisible; ocultar mi estado a mis amigos</translation>
     </message>
     <message>
-        <source>Friends see that you are online, away, or playing. Off, you look offline to everyone and nobody can ask to join your world. What is shown about the game itself is under Sharing and privacy.</source>
-        <translation>Tus amigos ven si estás en línea, ausente o jugando. Si lo desactivas, apareces sin conexión para todos y nadie puede pedir unirse a tu mundo. Lo que se muestra sobre el juego está en Compartir y privacidad.</translation>
+        <source>Friends see that you are online, away, or playing. Off, you look offline to everyone on Portal and on Modrinth, and nobody can ask to join your world. What is shown about the game itself is under Sharing and privacy.</source>
+        <translation>Tus amigos ven si estás en línea, ausente o jugando. Si lo desactivas, apareces sin conexión para todos en Portal y en Modrinth, y nadie puede pedir unirse a tu mundo. Lo que se muestra sobre el juego está en Compartir y privacidad.</translation>
     </message>
     <message>
         <source>Friends you have in Minecraft</source>

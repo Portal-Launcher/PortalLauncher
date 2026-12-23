@@ -2684,6 +2684,21 @@ class PortalAccountTest : public QObject {
         QCOMPARE(Service::prefChange("presence", "nobody", QJsonObject{ { "help", true } }), (QJsonObject{ { "presence", "nobody" } }));
     }
 
+    // Looking offline holds before the service has answered and while it cannot, by what it said last.
+    void lookingOfflineHoldsWithoutAnAnswer()
+    {
+        using PortalAccount::Service;
+        const QJsonObject hides{ { "prefs", QJsonObject{ { "presence", "nobody" } } } };
+        const QJsonObject shows{ { "prefs", QJsonObject{ { "presence", "friends" } } } };
+        QVERIFY(Service::offlineIn(hides, {}));
+        QVERIFY(Service::offlineIn(hides, false));
+        QVERIFY(Service::offlineIn({}, true));
+        // What it says now goes before what was kept.
+        QVERIFY(!Service::offlineIn(shows, true));
+        QVERIFY(!Service::offlineIn({}, false));
+        QVERIFY(!Service::offlineIn({}, {}));
+    }
+
     void saysWhatPortalHolds()
     {
         const auto what = [](const QVariantList& all, int i) { return all.at(i).toMap().value("what").toString(); };

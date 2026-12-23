@@ -10740,6 +10740,10 @@ Are you sure you want to do this?</source>
         <translation>&lt;b&gt;%1&lt;/b&gt; — переподключение…</translation>
     </message>
     <message>
+        <source>&lt;b&gt;%1&lt;/b&gt; - you look offline</source>
+        <translation>&lt;b&gt;%1&lt;/b&gt; — для других вы не в сети</translation>
+    </message>
+    <message>
         <source>&lt;b&gt;%1&lt;/b&gt; - %2 online</source>
         <translation>&lt;b&gt;%1&lt;/b&gt; — в сети: %2</translation>
     </message>
@@ -47893,8 +47897,8 @@ Are you sure?</source>
         <translation>не в сети; невидимка; скрыть статус от друзей; appear offline</translation>
     </message>
     <message>
-        <source>Friends see that you are online, away, or playing. Off, you look offline to everyone and nobody can ask to join your world. What is shown about the game itself is under Sharing and privacy.</source>
-        <translation>Друзья видят, что вы в сети, отошли или играете. Если выключено, для всех вы не в сети и никто не может попроситься в ваш мир. Что показывается о самой игре, задаётся в разделе «Доступ и приватность».</translation>
+        <source>Friends see that you are online, away, or playing. Off, you look offline to everyone on Portal and on Modrinth, and nobody can ask to join your world. What is shown about the game itself is under Sharing and privacy.</source>
+        <translation>Друзья видят, что вы в сети, отошли или играете. Если выключено, для всех в Portal и на Modrinth вы не в сети и никто не может попроситься в ваш мир. Что показывается о самой игре, задаётся в разделе «Доступ и приватность».</translation>
     </message>
     <message>
         <source>Friends you have in Minecraft</source>

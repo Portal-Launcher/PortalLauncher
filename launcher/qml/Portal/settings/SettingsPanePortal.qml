@@ -1081,7 +1081,7 @@ SettingsSection {
             present: Together.available
             label: qsTr("Let friends see when I am online")
             answers: qsTr("appear offline; invisible; hide online status from friends")
-            description: qsTr("Friends see that you are online, away, or playing. Off, you look offline to everyone and nobody can ask to join your world. What is shown about the game itself is under Sharing and privacy.")
+            description: qsTr("Friends see that you are online, away, or playing. Off, you look offline to everyone on Portal and on Modrinth, and nobody can ask to join your world. What is shown about the game itself is under Sharing and privacy.")
             keywords: "presence online status invisible appear offline hide"
             switchName: "portalPresence"
             dim: !pane.on

@@ -101,6 +101,11 @@ class Service : public Account {
     void setPrefs(QObject* ctx, const QJsonObject& body, const Callback& then = {});
 
     const People& people() const { return m_people; }
+    // This player chose to look offline to everybody. What the service said last is kept on this PC, so it holds before
+    // there is an answer too, and while there is no connection.
+    bool appearsOffline() const;
+    // The same out of what the service says, or `noted`, what was kept of it, while it has said nothing.
+    static bool offlineIn(const QJsonObject& me, const QJsonValue& noted);
     // Asks for the whole list again. The line keeps it current; this is for after a change made here.
     void refreshPeople();
     void inviteAnswered(const QString& inviteId);

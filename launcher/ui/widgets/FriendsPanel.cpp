@@ -440,6 +440,8 @@ void FriendsPanel::rebuild()
 
     if (!service->lastError().isEmpty())
         m_headerLabel->setText(service->lastError().toHtmlEscaped());
+    else if (ModrinthFriends::appearsOffline())
+        m_headerLabel->setText(tr("<b>%1</b> - you look offline").arg(ModrinthShared::username().toHtmlEscaped()));
     else if (!service->socketConnected())
         m_headerLabel->setText(tr("<b>%1</b> - reconnecting…").arg(ModrinthShared::username().toHtmlEscaped()));
     else

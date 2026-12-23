@@ -10630,6 +10630,10 @@ Are you sure you want to do this?</source>
         <translation>&lt;b&gt;%1&lt;/b&gt; - 再接続中…</translation>
     </message>
     <message>
+        <source>&lt;b&gt;%1&lt;/b&gt; - you look offline</source>
+        <translation>&lt;b&gt;%1&lt;/b&gt; - オフラインに見えています</translation>
+    </message>
+    <message>
         <source>&lt;b&gt;%1&lt;/b&gt; - %2 online</source>
         <translation>&lt;b&gt;%1&lt;/b&gt; - %2人がオンライン</translation>
     </message>
@@ -47265,8 +47269,8 @@ Are you sure?</source>
         <translation>オフライン表示; 非表示; オンライン状態をフレンドに隠す</translation>
     </message>
     <message>
-        <source>Friends see that you are online, away, or playing. Off, you look offline to everyone and nobody can ask to join your world. What is shown about the game itself is under Sharing and privacy.</source>
-        <translation>オンライン、退席中、プレイ中かがフレンドに表示されます。オフにすると全員からオフラインに見え、誰もワールドへの参加をリクエストできません。ゲーム自体についての表示は「共有とプライバシー」で設定します。</translation>
+        <source>Friends see that you are online, away, or playing. Off, you look offline to everyone on Portal and on Modrinth, and nobody can ask to join your world. What is shown about the game itself is under Sharing and privacy.</source>
+        <translation>オンライン、退席中、プレイ中かがフレンドに表示されます。オフにするとPortalでもModrinthでも全員からオフラインに見え、誰もワールドへの参加をリクエストできません。ゲーム自体についての表示は「共有とプライバシー」で設定します。</translation>
     </message>
     <message>
         <source>Friends you have in Minecraft</source>
