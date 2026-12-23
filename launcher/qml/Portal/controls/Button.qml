@@ -74,6 +74,9 @@ T.Button {
     }
     readonly property color ink: !enabled ? Theme.textDisabled : variant === "primary" ? Theme.accentInk : variant === "danger" ? Theme.dangerInk : variant === "dangerQuiet" ? Theme.danger : onArt ? Theme.onArt : Theme.text
 
+    // The icon may say more than the words beside it, such as that it is on.
+    property color iconInk: ink
+
     implicitHeight: size === "lg" ? Theme.controlHeightLg : size === "sm" ? Theme.controlHeightSm : Theme.controlHeight
     // What sits beside the words: the icons and the gaps to them.
     readonly property real besideWords: (iconName.length > 0 ? (size === "lg" ? 18 : size === "sm" ? 14 : 16) + (size === "lg" ? 9 : 7) : 0)
@@ -120,7 +123,7 @@ T.Button {
                 visible: control.iconName.length > 0
                 name: control.iconName
                 size: control.size === "lg" ? 18 : control.size === "sm" ? 14 : 16
-                color: control.ink
+                color: control.iconInk
                 anchors.verticalCenter: parent.verticalCenter
             }
             Label {

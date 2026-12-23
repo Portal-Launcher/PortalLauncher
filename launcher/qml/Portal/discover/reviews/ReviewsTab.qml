@@ -140,6 +140,13 @@ Item {
             width: list.width
             height: shown.implicitHeight
 
+            // On screen, all of it or as much as fits, for a second: it was there to be read.
+            Timer {
+                readonly property real top: parent.y - list.contentY
+                interval: 1000
+                running: tab.visible && Qt.application.state === Qt.ApplicationActive && !shown.own && top > -40 && (top + parent.height < list.height + 40 || top < list.height * 0.3)
+                onTriggered: Reviews.saw(parent.one)
+            }
             ReviewCard {
                 id: shown
                 x: tab.gutter
