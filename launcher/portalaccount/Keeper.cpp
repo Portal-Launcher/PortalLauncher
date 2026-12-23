@@ -320,6 +320,9 @@ void Keeper::write(const RoomPtr& room)
     QJsonArray aside;
     for (const QByteArray& one : std::as_const(room->aside))
         aside.append(word(one));
+    QJsonArray chosen;
+    for (auto it = room->chosen.cbegin(); it != room->chosen.cend(); ++it)
+        chosen.append(QJsonObject{ { QStringLiteral("id"), it.key() }, { QStringLiteral("carries"), it.value() } });
     const QJsonObject json{ { QStringLiteral("format"), 1 },
                             { QStringLiteral("world"), room->told },
                             { QStringLiteral("instance"), room->instanceId },
@@ -327,6 +330,7 @@ void Keeper::write(const RoomPtr& room)
                             { QStringLiteral("asking"), word(room->asking) },
                             { QStringLiteral("sharing"), room->sharing },
                             { QStringLiteral("calledOff"), room->calledOff },
+                            { QStringLiteral("chosen"), chosen },
                             { QStringLiteral("question"), word(room->question) },
                             { QStringLiteral("damage"), QJsonArray::fromStringList(room->damage) },
                             { QStringLiteral("aside"), aside },
@@ -415,6 +419,8 @@ void Keeper::accountChanged()
             made->calledOff = it->value(QStringLiteral("calledOff")).toBool() || (made->over && !made->sharing.isEmpty());
             for (const auto& one : it->value(QStringLiteral("aside")).toArray())
                 made->aside.append(unword(one));
+            for (const auto& one : it->value(QStringLiteral("chosen")).toArray())
+                made->chosen.insert(one.toObject().value(QStringLiteral("id")).toString(), one.toObject().value(QStringLiteral("carries")).toBool());
             made->keyless = static_cast<qint64>(it->value(QStringLiteral("keyless")).toDouble());
             made->madeHere = unword(it->value(QStringLiteral("made")));
             m_rooms.insert(made->id, made);
@@ -461,6 +467,7 @@ void Keeper::lineChanged()
         one->saidWantKey = false;
         one->keyTried.clear();
         one->fetchFrom = one->placeFrom = 0;
+        one->letFrom = 0;
         one->notBefore = 0;
         one->failures = 0;
     }
@@ -643,7 +650,10 @@ void Keeper::later(const RoomPtr& room, const QString& problem, int seconds)
 
 void Keeper::settle(const RoomPtr& room)
 {
-    if (room->busy || m_stop->load() || m_rooms.value(room->id) != room)
+    if (m_stop->load() || m_rooms.value(room->id) != room)
+        return;
+    letIn(room);
+    if (room->busy)
         return;
     if (const qint64 wait = room->notBefore - nowMs(); wait > 0) {
         if (!m_again.isActive() || m_again.remainingTime() > wait)
@@ -709,8 +719,13 @@ void Keeper::settleSharing(const RoomPtr& room)
     }
     if (!drive.evening)
         return later(room, QCoreApplication::translate("WorldKeep", "The first copy of the world isn't complete."), 60);
-    if (!m_host->online() || !m_available)
+    if (!m_host->online() || !m_available) {
+        if (room->problem.isEmpty()) {
+            room->problem = tr("Portal can't be reached right now. This world is shared as soon as it can.");
+            touched();
+        }
         return;
+    }
     const auto first = drive.evening;
     room->busy = true;
     room->toldService = true;
@@ -820,6 +835,36 @@ void Keeper::tellShared(const RoomPtr& room, const QString& problem)
         told(problem);
     else
         emit news(problem.isEmpty() ? QStringLiteral("shared") : QStringLiteral("notShared"), room->id, problem);
+}
+
+// Those who were chosen when it was shared are asked now, one after the other. Portal may have been closed since.
+void Keeper::letIn(const RoomPtr& room)
+{
+    if (room->chosen.isEmpty() || room->letting || !room->sharing.isEmpty() || room->calledOff || room->leaving || room->over || !m_host->online() || !room->fresh)
+        return;
+    if (const qint64 wait = room->letFrom - nowMs(); wait > 0)
+        return settleIn(wait);
+    const QString who = room->chosen.firstKey();
+    room->letting = true;
+    say({ { QStringLiteral("t"), QStringLiteral("keep.let") },
+          { QStringLiteral("world"), room->id },
+          { QStringLiteral("who"), who },
+          { QStringLiteral("may"), room->chosen.first() ? QStringLiteral("carry") : QStringLiteral("play") } },
+        [this, room, who](const Reply& reply) {
+            room->letting = false;
+            if (m_rooms.value(room->id) != room)
+                return;
+            settleSoon();
+            if (!reply.ok && passing(reply)) {
+                room->letFrom = nowMs() + std::max(5, reply.retryAfter) * 1000LL;
+                return;
+            }
+            // Only now: whoever wasn't answered for is asked again after a restart.
+            if (room->chosen.remove(who) > 0)
+                write(room);
+            if (!reply.ok)
+                emit news(QStringLiteral("notLet"), room->id, reply.message);
+        });
 }
 
 std::function<std::unique_ptr<KeptWorld>()> Keeper::opener(const RoomPtr& room) const
@@ -2346,7 +2391,7 @@ bool Keeper::lets(const QString& world, const QString& account) const
 // ---------------------------------------------------------------------------
 // What the player does
 
-QString Keeper::share(const QString& instanceId, const QString& folder, const QString& name, const Told& then)
+QString Keeper::share(const QString& instanceId, const QString& folder, const QString& name, const Told& then, const QMap<QString, bool>& people)
 {
     const auto all = m_host->instances();
     const auto at = std::find_if(all.cbegin(), all.cend(), [&](const KeeperHost::Instance& one) { return one.id == instanceId; });
@@ -2369,6 +2414,7 @@ QString Keeper::share(const QString& instanceId, const QString& folder, const QS
     one->told = QJsonObject{ { QStringLiteral("name"), name } };
     one->toldService = false;
     one->sharedTold = then;
+    one->chosen = people;
     m_rooms.insert(one->id, one);
     SaveList about;
     about.world = one->id;
@@ -2414,6 +2460,7 @@ void Keeper::unshare(const QString& world)
         return;
     one->calledOff = true;
     one->sharedTold = {};
+    one->chosen.clear();
     one->halt->store(true);
     one->notBefore = 0;
     one->problem.clear();
@@ -2434,6 +2481,8 @@ Account::Callback plainly(const Keeper::Told& then)
 
 void Keeper::let(const QString& world, const QString& who, bool carries, const Told& then)
 {
+    if (const RoomPtr one = room(world); one && one->chosen.remove(who) > 0)
+        write(one);
     say({ { QStringLiteral("t"), QStringLiteral("keep.let") },
           { QStringLiteral("world"), world },
           { QStringLiteral("who"), who },
@@ -2443,6 +2492,8 @@ void Keeper::let(const QString& world, const QString& who, bool carries, const T
 
 void Keeper::unlet(const QString& world, const QString& who, const Told& then)
 {
+    if (const RoomPtr one = room(world); one && one->chosen.remove(who) > 0)
+        write(one);
     // Here at once, whatever the service says and when: nobody stays in a world they were taken off.
     if (const RoomPtr one = room(world); one && one->seen) {
         one->seen->people.removeIf([&](const SharedWorld::Member& member) { return member.id == who; });

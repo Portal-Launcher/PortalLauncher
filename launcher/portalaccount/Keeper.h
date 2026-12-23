@@ -5,6 +5,7 @@
 #include <QHash>
 #include <QJsonObject>
 #include <QList>
+#include <QMap>
 #include <QObject>
 #include <QPointer>
 #include <QSet>
@@ -153,8 +154,9 @@ class Keeper : public QObject {
 
     // ---- what the player does. `then` hears an empty sentence when it worked.
     using Told = std::function<void(const QString& problem)>;
-    // Shares a world of an instance here, and says under which ID. Nobody is in it yet.
-    QString share(const QString& instanceId, const QString& folder, const QString& name, const Told& then);
+    // Shares a world of an instance here, and says under which ID. `people` are asked once it is through, and whether they
+    // may carry it on; `then` doesn't wait for that.
+    QString share(const QString& instanceId, const QString& folder, const QString& name, const Told& then, const QMap<QString, bool>& people = {});
     // Not after all, while it isn't through yet: the world stays what and where it is.
     void unshare(const QString& world);
     void let(const QString& world, const QString& who, bool carries, const Told& then);
@@ -220,7 +222,8 @@ class Keeper : public QObject {
     void differs(const QString& world, const PortalAccount::WorldNeeds& needs, bool rulesOnly);
     // Something for the player to know. `kind`: "own" (an evening became a world of their own, `detail` is its name),
     // "arrived", "handOn" (`detail` is who had to go), "gone", "ended", "taken" (somebody was faster), "problem", "shared"
-    // and "notShared" (`detail` is why), when Portal was closed since somebody asked for it.
+    // and "notShared" (`detail` is why), when Portal was closed since somebody asked for it, "notLet" (`detail` is why one of
+    // those who were chosen isn't in it).
     void news(const QString& kind, const QString& world, const QString& detail);
 
    private:
@@ -274,6 +277,10 @@ class Keeper : public QObject {
         QString why;  // for the player, when it wasn't them who called it off
         std::shared_ptr<std::atomic_bool> halt = std::make_shared<std::atomic_bool>(false);
         bool leaving = false;  // what is here of it goes, and nothing else happens to it
+        // Who is to be let in once it is shared, and whether they may carry it on. Until the service has answered for them.
+        QMap<QString, bool> chosen;
+        bool letting = false;
+        qint64 letFrom = 0;
         // The evening somebody has to decide about, and what is wrong with it.
         QByteArray question;
         QStringList damage;
@@ -355,6 +362,7 @@ class Keeper : public QObject {
     void beginShared(const RoomPtr& room, const QByteArray& mark);
     void callOff(const RoomPtr& room);
     void tellShared(const RoomPtr& room, const QString& problem);
+    void letIn(const RoomPtr& room);
     void look(const RoomPtr& room);
     bool settleTaken(const RoomPtr& room);
     void settleFree(const RoomPtr& room);

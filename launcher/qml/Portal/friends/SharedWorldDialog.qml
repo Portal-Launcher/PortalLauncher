@@ -20,6 +20,8 @@ Dialog {
     property bool working: false
     // The world it is sharing right now has an ID of its own already.
     property string sharingId: ""
+    // It goes on by itself, and this is what it waits for.
+    readonly property string waiting: making && working && sharingId.length > 0 && SharedWorlds.revision >= 0 ? SharedWorlds.world(sharingId).problem || "" : ""
     property var evenings: []
     property string filter: ""
 
@@ -443,7 +445,7 @@ Dialog {
             objectName: "sharedWorldProblem"
             visible: text.length > 0
             width: parent ? parent.width : 0
-            text: dialog.problem
+            text: dialog.problem.length > 0 ? dialog.problem : dialog.waiting
             role: "small"
             color: Theme.danger
             wrapMode: Text.WordWrap
@@ -492,7 +494,7 @@ Dialog {
             visible: dialog.making
             variant: "primary"
             iconName: "users"
-            busy: dialog.working
+            busy: dialog.working && dialog.waiting.length === 0
             enabled: dialog.picked > 0 && !dialog.working
             text: qsTr("Keep it going together")
             onClicked: {

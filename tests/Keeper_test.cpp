@@ -1171,6 +1171,36 @@ class KeeperTest : public QObject {
         QCOMPARE(worldsWith(ann, "a hut"), 1);
     }
 
+    void whoWasChosenIsAskedAfterARestart()
+    {
+        FakeService service;
+        Pc ann(&service, kAnn);
+        makeWorld(ann.worlds() + "/Skyhold");
+        QTRY_VERIFY_WITH_TIMEOUT(ann.keeper->available(), kWait);
+        service.unheard = { "keep.start" };
+        const QString id = ann.keeper->share("pack", "Skyhold", "Skyhold", {}, { { kMia, true }, { kTom, false } });
+        QTRY_VERIFY_WITH_TIMEOUT(!ann.card(id).problem.isEmpty(), kWait);
+        ann.cut();
+        QVERIFY(service.worlds.empty());
+        service.unheard.clear();
+        // One of the two answers doesn't arrive, so that one is asked again.
+        service.lost = { "keep.let" };
+        ann.start();
+        QTRY_VERIFY_WITH_TIMEOUT(ann.told("shared"), kWait);
+        QTRY_COMPARE_WITH_TIMEOUT(service.worlds[id].people.size(), 2, kWait);
+        QVERIFY(service.worlds[id].people[kMia].first);
+        QVERIFY(!service.worlds[id].people[kTom].first);
+        QTRY_COMPARE_WITH_TIMEOUT(service.asked.count("keep.let"), 3, kWait);
+        // Somebody who is taken out again stays out.
+        ann.keeper->unlet(id, kTom, {});
+        QTest::qWait(500);
+        ann.cut();
+        ann.start();
+        QTRY_COMPARE_WITH_TIMEOUT(ann.is(id), Is::Free, kWait);
+        QCOMPARE(service.asked.count("keep.let"), 3);
+        QVERIFY(!service.worlds[id].people.contains(kTom));
+    }
+
     void backToBefore()
     {
         FakeService service;

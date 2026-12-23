@@ -2,6 +2,7 @@
 #include "SharedWorlds.h"
 
 #include <QDateTime>
+#include <QMap>
 #include <QUrl>
 
 #include <algorithm>
@@ -520,18 +521,19 @@ QString SharedWorlds::share(const QString& instanceId, const QString& folder, co
         emit told({}, str("share"), tr("This instance is a test version of a pack. Keep a world going from the pack itself."));
         return {};
     }
+    QMap<QString, bool> chosen;
+    for (const QVariant& one : people) {
+        const QVariantMap person = one.toMap();
+        chosen.insert(person.value(str("id")).toString(), person.value(str("carries")).toBool());
+    }
     const auto id = std::make_shared<QString>();
-    *id = Keeper::get()->share(instanceId, folder, name, [self = QPointer<SharedWorlds>(this), id, people](const QString& problem) {
-        if (!self)
-            return;
-        if (problem.isEmpty()) {
-            for (const QVariant& one : people) {
-                const QVariantMap person = one.toMap();
-                self->let(*id, person.value(str("id")).toString(), person.value(str("carries")).toBool());
-            }
-        }
-        emit self->told(*id, str("share"), problem);
-    });
+    *id = Keeper::get()->share(
+        instanceId, folder, name,
+        [self = QPointer<SharedWorlds>(this), id](const QString& problem) {
+            if (self)
+                emit self->told(*id, str("share"), problem);
+        },
+        chosen);
     return *id;
 }
 
@@ -803,6 +805,8 @@ void SharedWorlds::news(const QString& kind, const QString& world, const QString
         emit driveWanted(world);
     } else if (kind == QLatin1String("shared") || kind == QLatin1String("notShared")) {
         emit told(world, str("share"), detail);
+    } else if (kind == QLatin1String("notLet")) {
+        emit told(world, str("let"), detail);
     } else if (kind == QLatin1String("problem")) {
         m_app->toast(str("error"), tr("%1 wasn't opened").arg(name), detail);
     }
