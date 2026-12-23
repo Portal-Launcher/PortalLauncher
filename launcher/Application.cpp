@@ -2769,6 +2769,8 @@ void Application::controllerFinished()
     auto* instance = controller->instance();
 
     const bool wasSuccessful = controller->wasSuccessful();
+    // Read now: the controller is gone a few lines further on.
+    const QString stoppedAt = controller->stoppedAt();
     // on success, do...
     if (wasSuccessful && instance->settings()->get("AutoCloseConsole").toBool()) {
         if (instance->window() != nullptr) {
@@ -2776,7 +2778,7 @@ void Application::controllerFinished()
         }
     }
     instance->setLaunchController(nullptr);
-    subRunningInstance(id, controller->stoppedAt());
+    subRunningInstance(id, stoppedAt);
     // A test game that outlived its search (the page went to another instance, or the window was closed): nobody
     // else is left to switch its mods back on.
     if (!ModHold::live(instance->instanceRoot()))
