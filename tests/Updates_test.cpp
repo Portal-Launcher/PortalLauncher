@@ -541,6 +541,41 @@ class UpdatesTest : public QObject {
         QCOMPARE(Journal::load(bench.journal.dir, bench.home())->state, QStringLiteral("undone"));
     }
 
+    // Two updates of one mod, and the first is taken back: the old file must not land beside the newest one.
+    void undoLeavesAModThatWasUpdatedAgain()
+    {
+        Bench bench;
+        const FileOps ops = FileOps::real(Bench::index);
+        QCOMPARE(swapOne(bench.journal, 0, ops), FileProblem::None);
+        QCOMPARE(swapOne(bench.journal, 1, ops), FileProblem::None);
+        Journal again;
+        again.id = QStringLiteral("run-2");
+        again.dir = bench.dir.filePath(QStringLiteral("runs/run-2"));
+        SwapStep step = bench.journal.steps.at(0);
+        step.oldName = QStringLiteral("sodium-0.6.5.jar");
+        step.newName = QStringLiteral("sodium-0.7.0.jar");
+        step.staged = QDir(again.newDir()).filePath(step.newName);
+        write(step.staged, "newest sodium");
+        step.state = QStringLiteral("staged");
+        step.slot = -1;
+        again.steps.append(step);
+        QCOMPARE(swapOne(again, 0, ops), FileProblem::None);
+
+        const QStringList sodium{ QStringLiteral("sodium*") };
+        QStringList problems;
+        QVERIFY(!undo(bench.journal, ops, &problems));
+        QCOMPARE(problems.join(' '), QStringLiteral("sodium:newer"));
+        QCOMPARE(QDir(bench.mods).entryList(sodium, QDir::Files).join(' '), QStringLiteral("sodium-0.7.0.jar"));
+        QVERIFY(read(bench.mods + "/.index/sodium.pw.toml").contains("sodium-0.7.0.jar"));
+        // The other mod of that run is back as it was, and once the later update is undone the first one can be as well.
+        QVERIFY(QDir(bench.mods).exists("lithium-0.13.jar.disabled"));
+        problems.clear();
+        QVERIFY(undo(again, ops, &problems));
+        QVERIFY(undo(bench.journal, ops, &problems));
+        QVERIFY(problems.isEmpty());
+        QCOMPARE(QDir(bench.mods).entryList(sodium, QDir::Files).join(' '), QStringLiteral("sodium-0.6.0.jar"));
+    }
+
     void undoTakesAModSwitchedOffSinceAlongToo()
     {
         Bench bench;
