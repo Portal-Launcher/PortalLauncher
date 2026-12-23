@@ -190,8 +190,6 @@ class Discover : public QObject, public Discovery::Prompts {
 
     Q_INVOKABLE QVariantMap status(const QString& projectId, const QString& instanceId);
     Q_INVOKABLE QVariantList installedIn(const QString& projectId);
-    // How many of these are in an instance, or are the pack of one.
-    Q_INVOKABLE int held(const QStringList& keys);
     Q_INVOKABLE QVariantList targets(const QString& projectId, const QString& versionId = QString());
     Q_INVOKABLE QVariant plan(const QString& projectId, const QString& instanceId, const QString& versionId);
     Q_INVOKABLE QVariant updatePlan(const QString& projectId, const QString& versionId);

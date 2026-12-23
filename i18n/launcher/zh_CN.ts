@@ -28442,14 +28442,6 @@ Are you sure?</source>
         <translation>自 %1 起就在这里</translation>
     </message>
     <message>
-        <source>Curator</source>
-        <translation>鉴赏家</translation>
-    </message>
-    <message>
-        <source>Makes collections for Discover.</source>
-        <translation>为“发现”制作合集。</translation>
-    </message>
-    <message>
         <source>Tries new versions of Portal before everybody else.</source>
         <translation>比其他人更早试用 Portal 的新版本。</translation>
     </message>
@@ -28530,8 +28522,16 @@ Are you sure?</source>
         <translation>做出成为 Portal 一部分的东西。</translation>
     </message>
     <message>
-        <source>The Portal team gives it by hand. Whoever has it can make collections on Portal&apos;s website.</source>
-        <translation>由 Portal 团队亲自颁发。拥有它的人可以在 Portal 网站上制作合集。</translation>
+        <source>Guide</source>
+        <translation>引路人</translation>
+    </message>
+    <message>
+        <source>Helps other players when they are stuck.</source>
+        <translation>在其他玩家遇到困难时伸出援手。</translation>
+    </message>
+    <message>
+        <source>Help other players with Portal, again and again.</source>
+        <translation>一次又一次地帮助其他玩家使用 Portal。</translation>
     </message>
     <message>
         <source>Bug hunter</source>
@@ -28760,17 +28760,6 @@ Are you sure?</source>
     <message>
         <source>%1, %2</source>
         <translation>%1，%2</translation>
-    </message>
-</context>
-<context>
-    <name>PersonCollections</name>
-    <message>
-        <source>Collections</source>
-        <translation>合集</translation>
-    </message>
-    <message>
-        <source>Show all</source>
-        <translation>全部显示</translation>
     </message>
 </context>
 <context>
@@ -34807,20 +34796,8 @@ Are you sure?</source>
         <translation>值得认识的创作者</translation>
     </message>
     <message>
-        <source>Collections: %1</source>
-        <translation>合集：%1</translation>
-    </message>
-    <message>
-        <source>New ones every Monday</source>
-        <translation>每周一更新</translation>
-    </message>
-    <message>
         <source>Picked for this week</source>
         <translation>本周精选</translation>
-    </message>
-    <message>
-        <source>Try again in a while.</source>
-        <translation>请过一会儿再试。</translation>
     </message>
 </context>
 <context>
@@ -42277,14 +42254,6 @@ Update now?</source>
         <translation>其他</translation>
     </message>
     <message>
-        <source>It is advertising</source>
-        <translation>是广告</translation>
-    </message>
-    <message>
-        <source>It pretends to be somebody else</source>
-        <translation>冒充他人</translation>
-    </message>
-    <message>
         <source>Cancel</source>
         <translation>取消</translation>
     </message>
@@ -43046,40 +43015,16 @@ Do you want to look up the missing dependencies and add them to this update?</so
         <translation>在举报处理期间，你的回复对其他人隐藏。</translation>
     </message>
     <message>
-        <source>Like</source>
-        <translation>赞</translation>
+        <source>Helpful, %1</source>
+        <translation>有帮助，%1</translation>
     </message>
     <message>
-        <source>You like this review. Press to take it back</source>
-        <translation>你赞了这条评价。点击可撤回</translation>
+        <source>Helpful</source>
+        <translation>有帮助</translation>
     </message>
     <message>
-        <source>Like this review</source>
-        <translation>赞这条评价</translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln likes</source>
-        <translation>
-            <numerusform>%Ln 个赞</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>Dislike</source>
-        <translation>踩</translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln dislikes</source>
-        <translation>
-            <numerusform>%Ln 个踩</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>You dislike this review. Press to take it back</source>
-        <translation>你踩了这条评价。点击可撤回</translation>
-    </message>
-    <message>
-        <source>Dislike this review</source>
-        <translation>踩这条评价</translation>
+        <source>You found this helpful. Press to take it back</source>
+        <translation>你觉得这条评价有帮助。按下可撤回</translation>
     </message>
     <message>
         <source>Change your answer</source>
@@ -43494,24 +43439,6 @@ Do you want to look up the missing dependencies and add them to this update?</so
     <message>
         <source>Your friends can read it</source>
         <translation>你的好友能看到</translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln views</source>
-        <translation>
-            <numerusform>%Ln 次浏览</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln likes</source>
-        <translation>
-            <numerusform>%Ln 个赞</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln dislikes</source>
-        <translation>
-            <numerusform>%Ln 个踩</numerusform>
-        </translation>
     </message>
     <message>
         <source>Your words are hidden from others while a report about them is looked at. Your answer still counts.</source>
@@ -55147,73 +55074,30 @@ Are you sure?</source>
     </message>
 </context>
 <context>
-    <name>StoreCard</name>
-    <message>
-        <source>Modpack</source>
-        <translation>整合包</translation>
-    </message>
-    <message>
-        <source>Mod</source>
-        <translation>Mod</translation>
-    </message>
-    <message>
-        <source>Shader</source>
-        <translation>光影</translation>
-    </message>
-    <message>
-        <source>Resource pack</source>
-        <translation>资源包</translation>
-    </message>
-    <message>
-        <source>Data pack</source>
-        <translation>数据包</translation>
-    </message>
-</context>
-<context>
     <name>StoreCollection</name>
-    <message numerus="yes">
-        <source>%Ln modpacks</source>
-        <translation>
-            <numerusform>%Ln 个整合包</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln mods</source>
-        <translation>
-            <numerusform>%Ln 个 Mod</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln shaders</source>
-        <translation>
-            <numerusform>%Ln 个光影</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln resource packs</source>
-        <translation>
-            <numerusform>%Ln 个资源包</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln data packs</source>
-        <translation>
-            <numerusform>%Ln 个数据包</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln projects</source>
-        <translation>
-            <numerusform>%Ln 个项目</numerusform>
-        </translation>
+    <message>
+        <source>%1 modpacks</source>
+        <translation>%1 个整合包</translation>
     </message>
     <message>
-        <source>%1, you have %2</source>
-        <translation>%1，你已有 %2 个</translation>
+        <source>%1 mods</source>
+        <translation>%1 个 Mod</translation>
     </message>
     <message>
-        <source>Picked by %1</source>
-        <translation>由 %1 精选</translation>
+        <source>%1 shaders</source>
+        <translation>%1 个光影</translation>
+    </message>
+    <message>
+        <source>%1 resource packs</source>
+        <translation>%1 个资源包</translation>
+    </message>
+    <message>
+        <source>%1 data packs</source>
+        <translation>%1 个数据包</translation>
+    </message>
+    <message>
+        <source>%1 projects</source>
+        <translation>%1 个项目</translation>
     </message>
 </context>
 <context>
@@ -55307,13 +55191,6 @@ Are you sure?</source>
     </message>
 </context>
 <context>
-    <name>StoreMaker</name>
-    <message>
-        <source>Picked by %1</source>
-        <translation>由 %1 精选</translation>
-    </message>
-</context>
-<context>
     <name>StorePerson</name>
     <message>
         <source>Nothing new lately</source>
@@ -55333,10 +55210,6 @@ Are you sure?</source>
     <message>
         <source>Small sets that belong together, each put together by hand.</source>
         <translation>搭配得当的小合集，每一个都由人工挑选。</translation>
-    </message>
-    <message>
-        <source>From the last eight weeks</source>
-        <translation>最近八周的合集</translation>
     </message>
     <message>
         <source>New releases show up on Discover&apos;s front page and in your notifications. Only you can see who is here.</source>
@@ -55363,20 +55236,12 @@ Are you sure?</source>
         <translation>。这里显示最知名的和最新的。</translation>
     </message>
     <message>
-        <source>You have %1 of %2</source>
-        <translation>%2 个中你已有 %1 个</translation>
+        <source>Picked by %1</source>
+        <translation>由 %1 精选</translation>
     </message>
     <message>
         <source>Add to an instance</source>
         <translation>添加到实例</translation>
-    </message>
-    <message>
-        <source>Add %1 of %2 to an instance</source>
-        <translation>将 %2 个中的 %1 个添加到实例</translation>
-    </message>
-    <message>
-        <source>A modpack makes an instance of its own</source>
-        <translation>整合包会创建自己的实例</translation>
     </message>
     <message>
         <source>In your favorites</source>
@@ -55391,10 +55256,6 @@ Are you sure?</source>
         <translation>它们会成为名为 %1 的列表</translation>
     </message>
     <message>
-        <source>More</source>
-        <translation>更多</translation>
-    </message>
-    <message>
         <source>Everybody you follow</source>
         <translation>你关注的所有人</translation>
     </message>
@@ -55405,14 +55266,6 @@ Are you sure?</source>
     <message>
         <source>Front page</source>
         <translation>发现首页</translation>
-    </message>
-    <message>
-        <source>This week</source>
-        <translation>本周</translation>
-    </message>
-    <message>
-        <source>Earlier weeks</source>
-        <translation>往期</translation>
     </message>
     <message>
         <source>Best known</source>
@@ -55427,32 +55280,8 @@ Are you sure?</source>
         <translation>全部</translation>
     </message>
     <message>
-        <source>Report this collection</source>
-        <translation>举报此合集</translation>
-    </message>
-    <message>
-        <source>Report this collection?</source>
-        <translation>举报此合集？</translation>
-    </message>
-    <message>
-        <source>Portal&apos;s team looks at its name, its words and its cover. Whoever made it is not told who reported it.</source>
-        <translation>Portal 团队会查看它的名称、文字和封面。制作者不会知道是谁举报的。</translation>
-    </message>
-    <message>
-        <source>Thank you. It will be looked at</source>
-        <translation>谢谢，我们会查看</translation>
-    </message>
-    <message>
-        <source>That did not work</source>
-        <translation>出了点问题</translation>
-    </message>
-    <message>
         <source>You follow nobody yet</source>
         <translation>你还没有关注任何人</translation>
-    </message>
-    <message>
-        <source>Nothing from earlier weeks yet</source>
-        <translation>还没有往期合集</translation>
     </message>
     <message>
         <source>Nothing published yet</source>
@@ -55465,10 +55294,6 @@ Are you sure?</source>
     <message>
         <source>This is not on the page any more</source>
         <translation>此内容已不在页面上</translation>
-    </message>
-    <message>
-        <source>This collection is no longer there</source>
-        <translation>此合集已不存在</translation>
     </message>
     <message>
         <source>No connection</source>
@@ -55489,10 +55314,6 @@ Are you sure?</source>
     <message>
         <source>The front page is new every day. What was here is still in the search.</source>
         <translation>发现首页每天都会更新。之前显示的内容仍可通过搜索找到。</translation>
-    </message>
-    <message>
-        <source>Whoever made it may have taken it back.</source>
-        <translation>可能是制作者把它撤下了。</translation>
     </message>
     <message>
         <source>Check your connection and try again.</source>

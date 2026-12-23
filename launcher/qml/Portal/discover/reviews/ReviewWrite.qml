@@ -178,37 +178,6 @@ Item {
                         color: Theme.textMuted
                         wrapMode: Text.WordWrap
                     }
-                    // How it does. Views are only counted where everybody can read it.
-                    Row {
-                        objectName: "reviewSeen"
-                        visible: write.has && write.mine.audience !== "nobody"
-                        topPadding: 4
-                        spacing: 18
-
-                        Repeater {
-                            model: !write.has ? [] : [
-                                { icon: "eye", count: write.mine.seen, says: qsTr("%Ln views", "", write.mine.seen || 0) },
-                                { icon: "thumbs-up", count: write.mine.helpful || 0, says: qsTr("%Ln likes", "", write.mine.helpful || 0) },
-                                { icon: "thumbs-down", count: write.mine.nays || 0, says: qsTr("%Ln dislikes", "", write.mine.nays || 0) }
-                            ].filter(one => one.count !== undefined)
-
-                            Row {
-                                required property var modelData
-                                spacing: 7
-
-                                Icon {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    name: modelData.icon
-                                    size: 15
-                                    color: Theme.textMuted
-                                }
-                                Label {
-                                    text: modelData.says
-                                    role: "small"
-                                }
-                            }
-                        }
-                    }
                     Label {
                         visible: write.mine.hidden === true
                         width: Math.min(parent.width, 720)

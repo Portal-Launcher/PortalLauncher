@@ -9,16 +9,10 @@ import "../DiscoverUtil.js" as Util
 StoreItem {
     id: card
 
-    // `why` is what a curator wrote about it: their own words are read, a site's summary is glanced at.
-    property bool noted: false
-    property int lines: 2
-    // Said beside the name where different kinds stand side by side.
-    property string kind: ""
-    readonly property var kinds: ({ modpack: qsTr("Modpack"), mod: qsTr("Mod"), shader: qsTr("Shader"), resourcepack: qsTr("Resource pack"), datapack: qsTr("Data pack") })
     readonly property var people: entry && entry.people ? entry.people : []
     readonly property real artHeight: Math.round(width * 9 / 16)
     // Also asked before any card exists, so the row knows its height from the start.
-    implicitHeight: artHeight + 78 + (lines - 2) * 18
+    implicitHeight: artHeight + 78
 
     // On a scene of ours nothing says whose it is, so the icon stands beside the name.
     readonly property bool marked: picture.own && hit !== null && (hit.icon || "") !== ""
@@ -50,7 +44,6 @@ StoreItem {
             card: card.state_
             hot: card.hot
             inset: 10
-            anywhere: card.noted
         }
         StoreAction {
             id: action
@@ -77,19 +70,9 @@ StoreItem {
         id: title
         x: card.inset
         y: card.artHeight + 11
-        width: Math.min(implicitWidth, parent.width - x - (sort.visible ? sort.width + 8 : 0))
+        width: parent.width - x
         text: card.hit ? card.hit.title : ""
         role: "title"
-    }
-    Label {
-        id: sort
-        visible: text !== ""
-        anchors.left: title.right
-        anchors.leftMargin: 8
-        anchors.baseline: title.baseline
-        text: card.kinds[card.kind] || ""
-        role: "small"
-        color: Theme.textMuted
     }
     // Who loved it or plays it, when it is here because of them.
     Row {
@@ -107,7 +90,6 @@ StoreItem {
                 size: 22
                 name: modelData.name
                 minecraftUuid: modelData.id
-                bust: true
             }
         }
     }
@@ -119,9 +101,9 @@ StoreItem {
         width: parent.width - x
         text: card.why !== "" ? card.why : card.hit ? card.hit.summary : ""
         role: "small"
-        color: card.noted && card.why !== "" ? Theme.text : Theme.textMuted
+        color: Theme.textMuted
         wrapMode: Text.WordWrap
-        maximumLineCount: card.noted && card.why !== "" ? card.lines : 2
+        maximumLineCount: 2
         lineHeight: 1.15
     }
     FocusRing {

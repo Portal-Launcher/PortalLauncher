@@ -1355,14 +1355,6 @@ QVariantMap Discover::status(const QString& projectId, const QString& instanceId
     return out;
 }
 
-int Discover::held(const QStringList& keys)
-{
-    int n = 0;
-    for (const QString& key : keys)
-        n += packInstance(key) || !installedIn(key).isEmpty() ? 1 : 0;
-    return n;
-}
-
 QVariantList Discover::installedIn(const QString& projectId)
 {
     ensureAllContent();
