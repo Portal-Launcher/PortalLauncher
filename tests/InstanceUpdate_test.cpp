@@ -345,6 +345,31 @@ class InstanceUpdateTest : public QObject {
         QCOMPARE(bytesOf(root("Copy") + "/minecraft/mods/old.jar"), QByteArray("old"));
     }
 
+    // A test of a pack stands beside it: no world of the pack goes along, no backup of one, and nobody played it yet.
+    void aTestHasNoWorldOfThePack()
+    {
+        put(root("pack") + "/minecraft/saves/Home/level.dat", "my world");
+        put(root("pack") + "/backups/worlds/Home.zip", "my world, last week");
+        m_list->getInstanceById("pack")->setLastLaunch(1'700'000'000'000);
+        InstanceCopyPrefs prefs;
+        prefs.copySaves = false;
+        auto* copy = new InstanceCopyTask(m_list->getInstanceById("pack"), prefs);
+        copy->setName("Test");
+        copy->setTestNote("{}");
+        std::unique_ptr<Task> task(m_list->wrapInstanceTask(copy));
+        QSignalSpy ended(task.get(), &Task::finished);
+        task->start();
+        QTRY_COMPARE_WITH_TIMEOUT(ended.size(), 1, 20000);
+        QVERIFY2(task->wasSuccessful(), qPrintable(task->failReason()));
+        QCOMPARE(bytesOf(root("Test") + "/portal-test.json"), QByteArray("{}"));
+        QCOMPARE(bytesOf(root("Test") + "/minecraft/mods/old.jar"), QByteArray("old"));
+        QVERIFY(!QFileInfo::exists(root("Test") + "/minecraft/saves/Home"));
+        QVERIFY(!QFileInfo::exists(root("Test") + "/backups/worlds/Home.zip"));
+        QVERIFY(!bytesOf(root("Test") + "/instance.cfg").contains("lastLaunchTime=1700000000000"));
+        QCOMPARE(bytesOf(root("pack") + "/minecraft/saves/Home/level.dat"), QByteArray("my world"));
+        QCOMPARE(m_list->getInstanceById("pack")->lastLaunch(), qint64(1'700'000'000'000));
+    }
+
     // The player went back from a newer Portal. Its groups are not damaged, and not to be lost either.
     void groupsOfANewerPortalAreKept()
     {
