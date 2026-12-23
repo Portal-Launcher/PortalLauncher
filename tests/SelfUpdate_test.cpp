@@ -758,7 +758,8 @@ class SelfUpdateTest : public QObject {
         QVERIFY(flow.notIn().isEmpty());
     }
 
-    // 14: it could not be undone, and the installer repaired Portal. 3: closed while it waited, so nothing to say.
+    // 14: it could not be undone, and the installer repaired Portal. 3: closed while it waited, and 4: the installer
+    // was at work, so nothing was tried: nothing to say, and it goes in at the next close.
     void aRepairIsSaidAndAClosedWaitIsNot()
     {
         {
@@ -779,13 +780,17 @@ class SelfUpdateTest : public QObject {
             in.begin();
             QVERIFY(in.notIn().isEmpty());
         }
-        {
+        for (const int code : { 3, 4 }) {
             World w;
             handOverAtClose(w);
-            w.port.exitCode = 3;
+            w.port.exitCode = code;
+            w.port.started.clear();
             Flow flow(&w.settings, &w.port, w.places);
             flow.begin();
             QVERIFY(flow.notIn().isEmpty());
+            QCOMPARE(flow.state(), Flow::State::Ready);
+            flow.closing();
+            QCOMPARE(w.port.started.size(), 1);
         }
     }
 
@@ -832,7 +837,8 @@ class SelfUpdateTest : public QObject {
         QDir().mkpath(local.filePath(QStringLiteral("PortalLauncher")));
         const QString file = local.filePath(QStringLiteral("PortalLauncher/result-4242.json"));
         const qint64 handed = 1'900'000'000;
-        const auto write = [&](const QString& to, int code, qint64 finished) {
+        const auto write = [&](const QString& to, int code, qint64 finished,
+                               const QString& error = QStringLiteral("apply.rolledBack")) {
             QFile out(file);
             QVERIFY(out.open(QIODevice::WriteOnly));
             out.write(QJsonDocument(QJsonObject{ { QStringLiteral("format"), 1 },
@@ -841,7 +847,7 @@ class SelfUpdateTest : public QObject {
                                                  { QStringLiteral("exit"), code },
                                                  { QStringLiteral("finished"),
                                                    QDateTime::fromSecsSinceEpoch(finished, QTimeZone::UTC).toString(Qt::ISODate) },
-                                                 { QStringLiteral("error"), QStringLiteral("apply.rolledBack") } })
+                                                 { QStringLiteral("error"), error } })
                           .toJson());
         };
         EnginePort port(temp.path(), temp.filePath(QStringLiteral("PortalUpdate.exe")), QString(), temp.path());
@@ -852,6 +858,12 @@ class SelfUpdateTest : public QObject {
         QCOMPARE(port.applyExit(4242, QStringLiteral("2.2.1"), handed), 14);
         QVERIFY(!QFile::exists(file));  // said once
         QCOMPARE(port.applyExit(4242, QStringLiteral("2.2.1"), handed), -1);
+
+        // 7 because Portal was open tried nothing, like a cancelled wait; 7 because of a held file was undone.
+        write(QStringLiteral("2.2.1"), 7, handed + 40, QStringLiteral("launcher.running"));
+        QCOMPARE(port.applyExit(4242, QStringLiteral("2.2.1"), handed), 3);
+        write(QStringLiteral("2.2.1"), 7, handed + 40, QStringLiteral("file.locked"));
+        QCOMPARE(port.applyExit(4242, QStringLiteral("2.2.1"), handed), 7);
 
         // Finished before this launcher handed over: another launcher's with the same pid, and swept.
         write(QStringLiteral("2.2.1"), 13, handed - 3600);

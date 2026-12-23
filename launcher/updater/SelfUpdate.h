@@ -83,7 +83,8 @@ class Port {
     // The language Portal speaks now ("en_US", "de"), for the words PortalUpdate.exe shows. Empty: English.
     virtual QString language() const { return {}; }
     // How the PortalUpdate.exe that the launcher with this pid started, at `handedAt` (unix seconds), to put in
-    // `to`, ended: its exit code, or -1 when that is not known (still going, nothing written, another system).
+    // `to`, ended: its exit code, or -1 when that is not known (still going, nothing written, another system). A run
+    // that gave up because Portal was still open says 3 here: like one that was cancelled, it tried nothing.
     virtual int applyExit(qint64 /*launcherPid*/, const QString& /*to*/, qint64 /*handedAt*/) const { return -1; }
     // Windows is logging off or shutting down: nothing is handed over then, because it would be cut off half way.
     virtual bool sessionEnding() const { return false; }

@@ -421,6 +421,9 @@ int EnginePort::applyExit(qint64 launcherPid, const QString& to, qint64 handedAt
         if (fresh && r.value(QStringLiteral("pid")).toInteger() == launcherPid &&
             sameVersion(r.value(QStringLiteral("to")).toString(), to) && code.isDouble()) {
             result.remove();
+            // 7 is two things: Portal stayed open, so nothing was tried, or another program held a file and it was undone.
+            if (code.toInt() == 7 && r.value(QStringLiteral("error")).toString() == QLatin1String("launcher.running"))
+                return 3;
             return code.toInt();
         }
         if (!fresh)

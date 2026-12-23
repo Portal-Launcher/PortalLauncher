@@ -246,9 +246,11 @@ void Flow::readApplied()
     if (bare(to) != bare(m_places.running)) {
         writeApplied({}, {}, 0);
         // PortalUpdate.exe says why (tools/dev/INSTALLER.md): 13, undone; 14, not undone, so the installer repaired
-        // it; 3, you closed its window while it waited. Without a code, another version came some other way.
+        // it. 3 (you closed its window while it waited, or Portal was open) and 4 (the installer was at work) tried
+        // nothing, so it goes in at the next close as if never handed over. Without a code, another version came some
+        // other way.
         const int code = appliedPid > 0 ? m_port->applyExit(appliedPid, to, appliedAt) : -1;
-        if (code > 0 && code != 3) {
+        if (code > 0 && code != 3 && code != 4) {
             writeNotIn(to, code == 14);
             m_sayNotIn = true;
         }
