@@ -754,8 +754,6 @@ FocusScope {
                                         text: qsTr("All friends")
                                         trailingIconName: "arrow-right"
                                         onClicked: page.navigate("friends", {})
-                                        Keys.onReturnPressed: clicked()
-                                        Keys.onEnterPressed: clicked()
                                         Accessible.onPressAction: clicked()
                                     }
                                 }

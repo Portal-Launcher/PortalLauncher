@@ -402,8 +402,6 @@ Item {
                             Accessible.name: qsTr("%1: %2").arg(row.launcher.name).arg(tip)
                             rotation: head.open ? 0 : -90
                             onClicked: panel.toggle(row.launcher, activeFocus)
-                            Keys.onReturnPressed: clicked()
-                            Keys.onEnterPressed: clicked()
 
                             // The rows were rebuilt under the focused arrow: take focus back
                             // once the new row is in the window.

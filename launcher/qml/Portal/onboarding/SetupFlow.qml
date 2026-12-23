@@ -734,8 +734,6 @@ FocusScope {
                 variant: "primary"
                 text: qsTr("Skip setup")
                 focus: true
-                Keys.onReturnPressed: clicked()
-                Keys.onEnterPressed: clicked()
                 onClicked: {
                     skipDialog.close()
                     flow.leave(true)
