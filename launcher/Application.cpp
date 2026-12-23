@@ -2388,7 +2388,7 @@ void Application::messageReceived(const QByteArray& message)
         if (started)
             tell(Cli::Ok, {}, instance);
         else
-            tell(Cli::Failed, QStringLiteral("%1 cannot be started right now.").arg(instance->name()), instance);
+            tell(Cli::Failed, QStringLiteral("%1 cannot be started right now.").arg(instance->name()) + (why.isEmpty() ? QString() : QLatin1Char(' ') + why), instance);
     } else if (command == "release") {
         QString reply;
         const bool released = releaseWarm(received.args["id"], &reply);
