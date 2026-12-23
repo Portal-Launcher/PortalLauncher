@@ -2,6 +2,7 @@ import QtQuick
 import Portal
 import Portal.Backend
 import "../Format.js" as Format
+import "../instance/InstanceWords.js" as InstanceWords
 import "DiscoverUtil.js" as Util
 
 // The versions tab: every release of the project, newest first, with the one
@@ -218,7 +219,7 @@ Item {
                 }
 
                 Accessible.role: Accessible.ListItem
-                Accessible.name: qsTr("%1, %2").arg(version.name).arg(version.channel)
+                Accessible.name: qsTr("%1, %2").arg(version.name).arg(InstanceWords.channel(version.channel))
 
                 Rectangle {
                     x: 16
@@ -249,7 +250,7 @@ Item {
                     id: tag
                     x: parent.width - slot.width - 32 - width
                     anchors.baseline: number.baseline
-                    text: entry.version.channel === "release" && entry.index === 0 && (versions.channel === "all" || versions.channel === "release") ? qsTr("Latest") : entry.version.channel
+                    text: entry.version.channel === "release" && entry.index === 0 && (versions.channel === "all" || versions.channel === "release") ? qsTr("Latest") : InstanceWords.channel(entry.version.channel)
                     role: "meta"
                     color: entry.channelColor
                 }
