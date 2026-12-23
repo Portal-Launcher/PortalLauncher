@@ -81,6 +81,13 @@ Item {
             pages.focusPage(page)
     }
 
+    // After setup or the import over the page is gone. What has taken the keyboard since keeps it.
+    function takeBackFocus() {
+        const w = Window.window
+        if (w && !Setup.needed && (w.activeFocusItem === null || w.activeFocusItem === w.contentItem))
+            giveFocus()
+    }
+
     // Ctrl+N, the palette and the Library's button all open the one create
     // dialog, over whatever page is showing. It is built the first time it is asked for.
     function newInstance(preset) {
@@ -1537,6 +1544,8 @@ Item {
         active: Setup.needed
         source: active ? "../onboarding/OnboardingFlow.qml" : ""
         onLoaded: item.forceActiveFocus()
+        // The keyboard was in it, and Qt hands it to the window itself: the page gets it back.
+        onActiveChanged: if (!active) Qt.callLater(shell.takeBackFocus)
     }
 
     // Scripted runs only (see lab): never running otherwise.
