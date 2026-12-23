@@ -712,9 +712,7 @@ InstanceList::Discovery InstanceList::scanInstanceDirs(const QStringList& dirs, 
                 QFileInfo targetInfo(dirInfo.symLinkTarget());
                 QString targetCanonical = targetInfo.canonicalFilePath();
                 bool pointsIntoAnyRoot = std::ranges::any_of(dirs, [&targetCanonical](const QString& otherRoot) {
-                    // Nothing when that folder is not there; and "instances-old" is not in "instances".
-                    const QString root = QFileInfo(otherRoot).canonicalFilePath();
-                    return !root.isEmpty() && (targetCanonical == root || targetCanonical.startsWith(root.endsWith('/') ? root : root + '/'));
+                    return SafeNames::isInside(otherRoot, targetCanonical);
                 });
                 if (pointsIntoAnyRoot) {
                     qDebug() << "Ignoring symlink" << subDir << "that leads into a configured instance root";
