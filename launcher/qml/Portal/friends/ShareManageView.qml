@@ -596,7 +596,7 @@ Item {
                             }
                         }
                         Button {
-                            visible: person.modelData.kind === "pending" && person.modelData.accepted !== true
+                            visible: person.modelData.kind === "pending"
                             anchors.right: parent.right
                             anchors.rightMargin: 18
                             anchors.verticalCenter: parent.verticalCenter

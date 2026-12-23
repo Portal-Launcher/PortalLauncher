@@ -16,11 +16,6 @@ qint64 number(const QJsonObject& from, const char* key)
     return static_cast<qint64>(from.value(QLatin1String(key)).toDouble());
 }
 
-Request readRequest(const QJsonObject& from)
-{
-    return { text(from, "id"), text(from, "name"), number(from, "created") };
-}
-
 // The invites this launcher has a screen for. Any other kind is not shown and cannot be accepted: an invite
 // starts the game, and nothing a friend sends may start it somewhere the person was never shown.
 bool offered(const Invite& invite)
@@ -100,6 +95,11 @@ qint64 People::aheadOf(qint64 theirs, qint64 here)
     return theirs > 0 ? qRound64(static_cast<double>(theirs - here) / minute) * minute : 0;
 }
 
+bool People::clockMoved(qint64 then, qint64 here, qint64 passed)
+{
+    return qAbs(here - then - passed) > 30 * 1000;
+}
+
 Person People::readPerson(const QJsonObject& from) const
 {
     Person out = Person::read(from);
@@ -112,6 +112,14 @@ Invite People::readInvite(const QJsonObject& from) const
 {
     return { text(from, "id"),   text(from, "from"), text(from, "name"), text(from, "kind"), Game::read(from.value(QStringLiteral("game")).toObject()),
              number(from, "expires") - m_ahead };
+}
+
+Request People::readRequest(const QJsonObject& from) const
+{
+    Request out{ text(from, "id"), text(from, "name"), number(from, "created") };
+    if (out.created > 0)
+        out.created -= m_ahead;
+    return out;
 }
 
 void People::clear()
