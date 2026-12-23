@@ -441,6 +441,48 @@ class SyncLaunchTest : public QObject {
         QCOMPARE(Testing::valueOf(Rig::read(b, file), QStringLiteral("fov")), QStringLiteral("0.5"));
     }
 
+    // Its next launch would write what was never in the list.
+    void aKindSwitchedOnWaitsForAnInstanceThatIsRunning()
+    {
+        Fixture f;
+        f.turnOn([](Options& o) { o.categories.setFlag(Category::Video, false); });
+        const QString file = QStringLiteral("options.txt");
+        const Participant a = f.instance(QStringLiteral("a"));
+        const Participant b = f.instance(QStringLiteral("b"));
+        f.service->beforeLaunch(toFacts(a));
+        f.service->beforeLaunch(toFacts(b));
+        Rig::write(a, file, setLine(Rig::read(a, file), "fov", "0.25"));
+        f.service->switchOn(Category::Video, toFacts(a));
+
+        Facts running = toFacts(b);
+        running.busy = true;
+        const Review withoutB = f.service->check({ toFacts(a), running });
+        QVERIFY(withoutB.groups.isEmpty());
+        QCOMPARE(withoutB.seen, Categories());
+        QCOMPARE(f.service->syncNow({ toFacts(a), running }, {}).seen, Categories());
+
+        // the same while its pack is being updated
+        const QList<Facts> all = { toFacts(a), toFacts(b) };
+        f.service->setInUse(b.id, true);
+        QCOMPARE(f.service->check(all).seen, Categories());
+        QCOMPARE(f.service->syncNow(all, {}).seen, Categories());
+        f.service->setInUse(b.id, false);
+        QCOMPARE(f.service->beforeLaunch(toFacts(b)).changed, 0);
+
+        const Review whole = f.service->check(all);
+        QCOMPARE(whole.groups.size(), 1);
+        QCOMPARE(whole.seen, Categories(Category::Video));
+
+        // the one instance everything comes from is not one that gets anything
+        f.turnOn([&](Options& o) {
+            o.rule = QStringLiteral("fixed");
+            o.fixedSource = a.id;
+        });
+        Facts source = toFacts(a);
+        source.busy = true;
+        QCOMPARE(f.service->check({ source, toFacts(b) }).seen, Categories(Category::Video));
+    }
+
     // One instance nobody can read right now is no reason to give up on the others.
     void aFirstLookTellsTheSourceFromAnotherInstanceThatCannotBeRead()
     {
