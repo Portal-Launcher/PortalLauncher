@@ -419,16 +419,5 @@ SettingsSection {
             fieldWidth: 290
             placeholder: qsTr("Portal's own")
         }
-
-        SettingsTextRow {
-            label: qsTr("Technic client ID")
-            description: qsTr("Sent along when Portal asks the Technic platform for a modpack.")
-            keywords: "technic solder client id api"
-            store: pane.more
-            settingKey: "technicClientId"
-            mono: true
-            fieldWidth: 290
-            placeholder: qsTr("Portal's own")
-        }
     }
 }

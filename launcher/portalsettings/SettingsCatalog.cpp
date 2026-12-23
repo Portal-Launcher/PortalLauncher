@@ -124,7 +124,6 @@ const QList<CatalogEntry>& launcherCatalog()
         { "userAgent", "UserAgentOverride", Kind::Text, A },
         { "msaClientId", "MSAClientIDOverride", Kind::ClientId, A },
         { "curseforgeKey", "FlameKeyOverride", Kind::Text, A },
-        { "technicClientId", "TechnicClientID", Kind::Text, A },
         { "modrinthToken", "ModrinthToken", Kind::Text, A },
     };
     return table;
