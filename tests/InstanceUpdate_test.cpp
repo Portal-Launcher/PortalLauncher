@@ -9,6 +9,7 @@
 #include <QFileInfo>
 #include <QJsonObject>
 #include <QScopeGuard>
+#include <QSet>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
@@ -391,6 +392,20 @@ class InstanceUpdateTest : public QObject {
         QCOMPARE(bytesOf(m_dir->filePath("instgroups.json.bad")), theirs);
         QVERIFY(SetAside::take().isEmpty());
     }
+
+#ifndef Q_OS_WIN
+    // A link that leads into another instances folder is that instance, but "instances-old" is not one of the folders.
+    void aLinkedInstanceShowsUnlessItLeadsIntoAnInstancesFolder()
+    {
+        const QString cfg = "/instance.cfg";
+        put(m_home + "-old/Linked" + cfg, "[General]\nname=Linked\n");
+        QVERIFY(QFile::link(m_home + "-old/Linked", root("Linked")));
+        QVERIFY(QFile::link(root("pack"), root("Twice")));
+        const QString gone = m_dir->filePath("not-there");
+        const auto found = InstanceList::scanInstanceDirs({ m_home, gone }, false);
+        QCOMPARE(QSet<QString>(found.ids.begin(), found.ids.end()), QSet<QString>({ "pack", "Linked" }));
+    }
+#endif
 
 #ifdef Q_OS_WIN
     // A virus scanner that never lets go of a file: the folder cannot be moved, but it can be copied.
