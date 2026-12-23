@@ -300,6 +300,8 @@ class FakeAccount : public PortalAccount::Account {
     QList<Call> calls;
     // The kept documents, by "account/key": the number each stands at, and what it holds.
     QHash<QString, QPair<int, QJsonObject>> kept;
+    // Documents this service has never heard of.
+    QStringList unknown;
     // How many of the next sends are told that another PC was first.
     int othersFirst = 0;
     QJsonArray plays;
@@ -321,6 +323,11 @@ class FakeAccount : public PortalAccount::Account {
             return reply;
         if (path.startsWith("/sync/")) {
             const QString slot = m_id + "/" + path.mid(6);
+            if (unknown.contains(path.mid(6))) {
+                reply.status = 404;
+                reply.error = "no_document";
+                return reply;
+            }
             if (verb == "GET") {
                 if (!kept.contains(slot)) {
                     reply.status = 404;
@@ -3062,6 +3069,52 @@ class PortalAccountTest : public QObject {
         QCOMPARE(account.kept.value(a + "/settings").second.value("at").toObject().value("showPlaying").toDouble(), 500.0);
         pc.set("showPlaying", false);
         QTRY_COMPARE(onAccount("showPlaying").toBool(), false);
+    }
+
+    // A service from before that document: it is asked once and then left alone, and what is here stays.
+    void leavesAnOlderServiceAlone()
+    {
+        QTemporaryDir dir;
+        FakeAccount account(dir.filePath("box.json"));
+        PortalAccount::AccountSync sync(&account);
+        sync.setPace(10, 40);
+        FakePc pc;
+        pc.sync = &sync;
+        pc.values = QJsonObject{ { "theme", "dark" } };
+        account.unknown = QStringList{ "settings" };
+        sync.add(pc.source());
+        const QString a(32, 'a');
+        account.signIn(a);
+        QTRY_COMPARE(account.count("GET", "/sync/settings"), 1);
+        QTest::qWait(60);
+        pc.set("theme", "light");
+        QTest::qWait(150);
+        QCOMPARE(account.count("GET", "/sync/settings"), 1);
+        QCOMPARE(account.count("PUT", "/sync/settings"), 0);
+        QCOMPARE(pc.values.value("theme").toString(), QString("light"));
+    }
+
+    // What this PC was found with is no choice against the account: both keep theirs until somebody changes one.
+    void whatWasFoundHereIsHeld()
+    {
+        QTemporaryDir dir;
+        FakeAccount account(dir.filePath("box.json"));
+        PortalAccount::AccountSync sync(&account);
+        sync.setPace(10, 40);
+        FakePc pc;
+        pc.sync = &sync;
+        const QString a(32, 'a');
+        account.kept.insert(a + "/settings", { 3, QJsonObject{ { "values", QJsonObject{ { "theme", "light" } } }, { "at", QJsonObject{ { "theme", 100.0 } } } } });
+        sync.add(pc.source());
+        account.signIn(a);
+        QTRY_COMPARE(pc.values.value("theme").toString(), QString("light"));
+        pc.values.insert("theme", "dark");
+        sync.asFound("settings");
+        QTest::qWait(150);
+        QCOMPARE(account.count("PUT", "/sync/settings"), 0);
+        QCOMPARE(account.keptValues(a, "settings").value("theme").toString(), QString("light"));
+        pc.set("theme", "sepia");
+        QTRY_COMPARE(account.keptValues(a, "settings").value("theme").toString(), QString("sepia"));
     }
 
     // Other PCs keep being first. It rests and comes back; what changed here still arrives.

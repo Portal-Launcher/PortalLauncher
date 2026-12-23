@@ -20,6 +20,7 @@
 #include "BaseInstance.h"
 #include "BuildConfig.h"
 #include "CrashWatch.h"
+#include "FreezeWatch.h"
 #include "InstanceItem.h"
 #include "SafeNames.h"
 #include "ShellLibrary.h"
@@ -364,8 +365,10 @@ void GoodSetRecorder::watch(BaseInstance* instance)
         m_upSince.remove(instance);
     });
     connect(instance, &BaseInstance::minecraftRunningChanged, this, [this, instance](bool up) {
-        if (up)
-            m_upSince.insert(instance, static_cast<double>(QDateTime::currentMSecsSinceEpoch()));
+        if (!up)
+            return;
+        m_upSince.insert(instance, static_cast<double>(QDateTime::currentMSecsSinceEpoch()));
+        FreezeWatch::get()->watch(instance);
     });
     connect(instance, &BaseInstance::launchTaskChanged, this, [this, instance](LaunchTask* task) { attach(instance, task); });
     attach(instance, instance->getLaunchTask());

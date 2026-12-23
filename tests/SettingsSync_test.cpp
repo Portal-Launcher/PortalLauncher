@@ -590,6 +590,30 @@ class SettingsSyncTest : public QObject {
         QCOMPARE(stale.notStored.first().reason, SkipReason::StoreNewer);
         QCOMPARE(l.sync->store().find(kOptions, QStringLiteral("fov"))->value, QStringLiteral("1.0"));
     }
+
+    void whatAnotherPcSetComesWithTheNextStartAndCanBeUndone()
+    {
+        Launcher l;
+        const Participant a = l.rig.instanceFrom("a", "1.21.1", "options-1.21.1.txt");
+        QCOMPARE(l.sync->beforeLaunch(a).apply.outcome, Outcome::Ok);
+        const QByteArray before = Rig::read(a, kOptions);
+
+        l.clock.advance(1800);
+        SharedValue jump;
+        jump.file = kOptions;
+        jump.key = QStringLiteral("key_key.jump");
+        jump.value.value = QStringLiteral("key.keyboard.right.control");
+        jump.value.sourceId = AccountSource;
+        jump.value.sourceName = QStringLiteral("Laptop");
+        jump.value.updatedAt = l.clock.now;
+        QVERIFY(l.sync->takeFrom({ jump }, false));
+
+        l.clock.advance(60);
+        QCOMPARE(keysOf(l.sync->beforeLaunch(a).apply.applied), QStringList{ "key_key.jump" });
+        QCOMPARE(Testing::valueOf(Rig::read(a, kOptions), QStringLiteral("key_key.jump")), jump.value.value);
+        QCOMPARE(l.sync->undo(l.sync->history().first().id).outcome, Outcome::Ok);
+        QCOMPARE(Rig::read(a, kOptions), before);
+    }
 };
 
 PORTAL_TEST_MAIN(SettingsSyncTest)

@@ -110,8 +110,10 @@ double timeOfReport(const QString& name, double changed)
 
 bool within(const Run& run, double when)
 {
-    // The report is written at the very end, now and then after the last line of the log.
-    return run.start > 0 && run.seconds >= 0 && when >= run.start - 1000 && when <= run.start + run.seconds * 1000.0 + 60000;
+    // The report is written at the very end, now and then after the last line of the log. A game that stood still said
+    // nothing for minutes before it was ended.
+    const double after = run.end == End::Fine ? 60000 : 10 * 60000;
+    return run.start > 0 && run.seconds >= 0 && when >= run.start - 1000 && when <= run.start + run.seconds * 1000.0 + after;
 }
 
 QString whenOf(double when, const QDateTime& now, bool begins)

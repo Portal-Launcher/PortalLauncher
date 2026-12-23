@@ -873,6 +873,28 @@ class WardrobeTest : public QObject {
         QVERIFY(store.wayBack().skin.isEmpty());
     }
 
+    // Ids are given again, so whoever goes by them has to hear of every one that goes.
+    void saysWhichOutfitsWentAndDressesTheRest()
+    {
+        QTemporaryDir dir;
+        OutfitStore store(dir.filePath("w.json"));
+        const QString farm = store.add("Farm", "Steve", false, QString()).id;
+        const QString party = store.add("Party", "Alex", true, "cape").id;
+        QSignalSpy removed(&store, &OutfitStore::removed);
+        QVERIFY(store.dress(farm, "Alex", true, "cape"));
+        QCOMPARE(store.find(farm)->skin, QString("Alex"));
+        QCOMPARE(store.find(farm)->capeId, QString("cape"));
+        QVERIFY(!store.dress("nobody", "Alex", true, QString()));
+        QVERIFY(store.skinRemoved("Steve").isEmpty());
+        QCOMPARE(removed.count(), 0);
+        QCOMPARE(store.skinRemoved("Alex").size(), 2);
+        QCOMPARE(removed.count(), 2);
+        const QString again = store.add("Farm", "Steve", false, QString()).id;
+        QVERIFY(store.remove(again));
+        QCOMPARE(removed.last().first().toString(), again);
+        Q_UNUSED(party);
+    }
+
     void aLaunchPlaysAsTheAccountTheLauncherWouldPick()
     {
         QCOMPARE(Wardrobe::launchProfile("named", "own", true, "default"), QString("named"));

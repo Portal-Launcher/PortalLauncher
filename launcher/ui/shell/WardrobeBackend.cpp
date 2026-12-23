@@ -340,6 +340,8 @@ QVariantMap WardrobeBackend::skinMap(const SkinModel& model) const
 
 void WardrobeBackend::refreshSkins()
 {
+    if (m_inOneGo)
+        return;  // once, when all of it is done
     struct Row {
         qint64 added;
         QVariantMap map;

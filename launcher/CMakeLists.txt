@@ -1469,6 +1469,8 @@ SET(LAUNCHER_SOURCES
     ui/shell/InstanceHealth.h
     ui/shell/InstanceItem.cpp
     ui/shell/InstanceItem.h
+    ui/shell/FreezeWatch.cpp
+    ui/shell/FreezeWatch.h
     ui/shell/InstanceLog.cpp
     ui/shell/InstanceLog.h
     ui/shell/InstanceScreenshots.cpp
@@ -2136,6 +2138,8 @@ set(LAUNCHER_SOURCES
     crashfix/PlaySetup.cpp
     crashfix/PlaySetup.h
     crashfix/RunStage.cpp
+    crashfix/Standstill.cpp
+    crashfix/Standstill.h
     crashfix/RunStage.h
     # Portal's own crashes: the handler that writes a report as Portal goes down, reading it in plain
     # words on the next start, and the page's way to pass logs and reports on.

@@ -48,6 +48,9 @@ Item {
     readonly property var playsToo: detail.health.crash !== null && inst !== null && HelpDesk.revision >= 0 ? HelpDesk.playsToo(inst.instanceId) : ({})
     readonly property string askText: !playsToo.name ? qsTr("Ask a friend")
                                       : playsToo.same ? qsTr("Compare with %1, who plays this version").arg(playsToo.name) : qsTr("Compare with %1, who plays this pack").arg(playsToo.name)
+    // Whoever made the pack, when they can be told; and what friends told about a pack of one's own.
+    readonly property var packOwner: detail.health.crash !== null && inst !== null && HelpDesk.revision >= 0 ? HelpDesk.owner(inst.instanceId) : ({})
+    readonly property var toldCrashes: inst !== null && sharing.role === "owner" && HelpDesk.revision >= 0 ? HelpDesk.crashesOf(inst.instanceId) : []
     // What the launcher can do about the crash, best first. The first is the one the row offers.
     readonly property var crashWays: detail.health.crashActions
     readonly property string crashWay: crashWays.length > 0 ? crashWays[0].key : ""
@@ -111,6 +114,8 @@ Item {
             keys.push("signIn")
         if (tested)
             keys.push("test")
+        if (toldCrashes.length > 0)
+            keys.push("told")
         if (helped.length > 0)
             keys.push("helped")
         if (sharing.busy)
@@ -155,6 +160,12 @@ Item {
         function onInstanceChanged() {
             flick.contentY = flick.originY - flick.topMargin
         }
+    }
+
+    Loader {
+        id: tellDialog
+        active: false
+        sourceComponent: InstanceTellDialog {}
     }
 
     InstancePackNotes {
@@ -460,6 +471,17 @@ Item {
                                             onTriggered: tab.host.openTab("logs", logs => logs.showPost())
                                         }
                                         MenuItem {
+                                            objectName: "overviewWay-tell"
+                                            visible: tab.packOwner.name !== undefined
+                                            enabled: tab.packOwner.told !== true
+                                            text: tab.packOwner.told === true ? qsTr("%1 knows about this crash").arg(tab.packOwner.name) : qsTr("Tell %1").arg(tab.packOwner.name || "")
+                                            iconName: "send"
+                                            onTriggered: {
+                                                tellDialog.active = true
+                                                tellDialog.item.look(tab.inst.instanceId, tab.packOwner)
+                                            }
+                                        }
+                                        MenuItem {
                                             objectName: "overviewWay-friend"
                                             visible: HelpDesk.available
                                             text: tab.askText
@@ -596,6 +618,32 @@ Item {
                             width: Math.min(360, parent.width)
                             tone: tab.host.tint
                             value: tab.testJob ? tab.testJob.progress : 0
+                        }
+                    }
+
+                    // What friends told about this pack, one row for each version and mod, the newest version alone.
+                    InstanceAttentionRow {
+                        id: toldRow
+                        objectName: "toldRow"
+                        readonly property var told: tab.toldCrashes.length > 0 ? tab.toldCrashes[0] : null
+                        readonly property int many: told ? told.names.length : 0
+                        // The owner is one of the members and does not count.
+                        readonly property int friends: Math.max(many, tab.sharing.members.length - 1)
+                        visible: told !== null
+                        width: rows.width
+                        first: tab.rowKeys[0] === "told"
+                        iconName: "circle-alert"
+                        tone: tab.host.tint
+                        title: !told ? "" : many === 1 ? qsTr("Version %1 crashed for %2").arg(told.version).arg(told.names[0])
+                                                       : qsTr("Version %1 crashed for %2 of %3 friends").arg(told.version).arg(many).arg(friends)
+                        detail: !told ? "" : told.mod.length > 0 ? qsTr("The crash points at %1. You can update it, or go back to the version before.").arg(told.mod)
+                                                                 : qsTr("The reports name no single mod.")
+                        actions: Button {
+                            objectName: "toldShow"
+                            size: "sm"
+                            variant: "ghost"
+                            text: qsTr("Take a look")
+                            onClicked: HelpDesk.showWanted(toldRow.told.letter)
                         }
                     }
 

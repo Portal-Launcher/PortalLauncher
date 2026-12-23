@@ -65,7 +65,6 @@ class PackShelf : public QObject {
     void send(const QString& instanceId, bool byHand, const QString& account, const QByteArray& index, QStringList left, const std::function<void(const Made&)>& then);
     bool quiet() const;
     void round();
-    void marked(const QHash<QString, QString>& marks);
     void next();
     void finishRound();
     void tidy();

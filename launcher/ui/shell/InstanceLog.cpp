@@ -20,6 +20,7 @@
 #include "CrashWatch.h"
 #include "DesktopServices.h"
 #include "FileSystem.h"
+#include "FreezeWatch.h"
 #include "GZip.h"
 #include "InstanceItem.h"
 #include "InstanceLogText.h"
@@ -28,9 +29,6 @@
 #include "ShellStore.h"
 #include "ShellNotice.h"
 #include "launch/LaunchTask.h"
-#include "java/JavaInstall.h"
-#include "java/JavaInstallList.h"
-#include "java/JavaUtils.h"
 #include "java/ThreadDump.h"
 #include "launch/LogModel.h"
 #include "minecraft/MinecraftInstance.h"
@@ -973,22 +971,10 @@ void InstanceLog::dumpThreads()
                                      : tr("The game did not answer. It may have closed, or be too stuck to reply."));
         });
     }
-    ThreadDump::Game game;
-    game.pid = task->pid();
-    game.java = FS::ResolveExecutable(m_item->instance()->settings()->get("JavaPath").toString());
-    game.direct = m_item->instance()->getWrapperCommand().trimmed().isEmpty() &&
-                  !m_item->instance()->settings()->get("JvmArgs").toString().contains(QLatin1String("-Xrs"));
-    if (JavaInstallList* known = APPLICATION->javalist(); known->isLoaded()) {
-        for (int i = 0; i < known->count(); i++) {
-            if (const auto java = std::dynamic_pointer_cast<JavaInstall>(known->at(i)))
-                game.otherJavas.append(java->path);
-        }
-    }
-    game.findOthers = [] { return QStringList(JavaUtils().FindJavaPaths()); };
     m_dumpTask = task;
     m_dumping = true;
     emit dumpingChanged();
-    m_dump->start(game);
+    m_dump->start(FreezeWatch::gameOf(m_item->instance()));
 }
 
 void InstanceLog::writeDump(const QStringList& lines)

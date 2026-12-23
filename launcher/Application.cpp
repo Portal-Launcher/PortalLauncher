@@ -66,6 +66,7 @@
 #include "ui/MainWindow.h"
 #include <QQuickWindow>
 #include "ui/shell/CrashWatch.h"
+#include "ui/shell/FreezeWatch.h"
 #include "ui/shell/ShellWindow.h"
 #include "ui/shell/SettingsBackend.h"
 #include "ui/shell/TogetherBackend.h"
@@ -2715,6 +2716,7 @@ void Application::subRunningInstance(const QString& stoppedId, const QString& st
     // How it went is read here and not on the instance's page: nobody has to have that open.
     if (m_instances)
         Portal::CrashWatch::get()->gameOver(m_instances->getInstanceById(stoppedId));
+    Portal::FreezeWatch::get()->over(stoppedId);
     if (m_runningInstances == 0) {
         emit updateAllowedChanged(true);
         // This can run during shutdown; do not resurrect the friends

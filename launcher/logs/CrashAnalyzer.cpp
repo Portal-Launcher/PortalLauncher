@@ -12,6 +12,7 @@
 
 #include "Version.h"
 #include "crashfix/CrashTrace.h"
+#include "crashfix/Standstill.h"
 
 namespace CrashAnalyzer {
 
@@ -1056,6 +1057,28 @@ QList<Finding> analyze(const QString& logText, const QList<::Runtime::ModFile>& 
             place(f, logText, match.capturedStart());
             findings.append(f);
         }
+    }
+
+    // --- A game that stood still until the player ended it ------------------
+    if (const qsizetype at = logText.lastIndexOf(QLatin1String(Standstill::kHead)); at >= 0) {
+        Finding f;
+        f.kind = QStringLiteral("froze");
+        // What it was waiting in is a fact. That it is the reason is not.
+        f.namedCause = false;
+        const CrashTrace::Place where = CrashTrace::placeOf(crash, owners);
+        if (where.file.isEmpty()) {
+            f.title = QObject::tr("The game stood still until you ended it");
+            f.explanation = QObject::tr("There was no new picture for a minute or longer. Nothing says which mod it was waiting for.");
+            f.suggestion = QObject::tr("If it happens again, look at what was changed last.");
+        } else {
+            addCulprit(f, idOrFile(where.file));
+            f.culpritFile = where.file;
+            f.title = QObject::tr("The game stood still until you ended it, waiting in %1").arg(where.mod);
+            f.explanation = QObject::tr("It was running code of this mod when it stopped answering. That is where it waited, not always why.");
+            f.suggestion = QObject::tr("Update %1 if there is a newer version; if not, try without it.").arg(where.mod);
+        }
+        place(f, logText, where.at >= 0 ? where.at : at);
+        findings.append(f);
     }
 
     // --- A mod the report suspects, and where it happened --------------------

@@ -250,7 +250,8 @@ void CrashWatch::say(const Ask& ask, const Look& look)
     n.icon = QStringLiteral("circle-alert");
     // Where it was says more than the time: a pack that never gets past the loading screen is another trouble than one that
     // goes down after an hour.
-    n.title = look.read.stage >= RunStage::World    ? tr("%1 crashed while you played").arg(ask.name)
+    n.title = crash && crash->kind == QLatin1String("froze") ? tr("%1 stood still").arg(ask.name)
+              : look.read.stage >= RunStage::World    ? tr("%1 crashed while you played").arg(ask.name)
               : look.read.stage >= RunStage::Title ? tr("%1 crashed").arg(ask.name)
                                                    : tr("%1 crashed while it was starting").arg(ask.name);
     n.detail = crash && !crash->title.isEmpty() ? crash->title : tr("It closed with an error and left no reason.");
