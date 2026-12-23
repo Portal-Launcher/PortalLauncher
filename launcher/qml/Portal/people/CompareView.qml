@@ -62,7 +62,7 @@ FocusScope {
     readonly property bool small: across < 760
     readonly property int barHeight: small ? 100 : 58
     readonly property int over: 22                     // how far the heads reach over the edge
-    readonly property int stageHeight: Math.round(Math.max(270, Math.min(430, (height - barHeight) * 0.5)))
+    readonly property int stageHeight: Math.round(Math.max(270, Math.min(430, (height - barHeight) * (small ? 0.43 : 0.5))))
     // The number of whoever is behind: there to read, and never louder than the other.
     readonly property color mineInk: Theme.accent
     readonly property color theirInk: Theme.dark ? Theme.inkPale : Theme.textMuted
@@ -507,7 +507,7 @@ FocusScope {
                     width: parent.width
                     visible: who.modelData.hours !== null
                     horizontalAlignment: who.modelData.left ? Text.AlignLeft : Text.AlignRight
-                    text: !visible ? "" : who.modelData.hours.since > 0 && !view.small ? qsTr("%1 since %2").arg(PeopleWords.hoursLong(who.modelData.hours.total)).arg(PeopleWords.month(who.modelData.hours.since))
+                    text: !visible ? "" : who.modelData.hours.since > 0 && !view.small && !PeopleWords.split(who.modelData.hours) ? qsTr("%1 since %2").arg(PeopleWords.hoursLong(who.modelData.hours.total)).arg(PeopleWords.month(who.modelData.hours.since))
                                                                    : PeopleWords.hoursLong(who.modelData.hours.total)
                     color: Theme.onArtMuted
                 }
@@ -546,7 +546,7 @@ FocusScope {
                 // Whoever leads is larger, both on one line; a number that is too long for its half makes both smaller.
                 readonly property int large: view.small ? 40 : 66
                 readonly property int little: view.small ? 30 : 46
-                readonly property real fit: Math.min(1, room / Math.max(1, mineSize.advanceWidth * mineAt / 100), room / Math.max(1, theirSize.advanceWidth * theirAt / 100))
+                readonly property real fit: Math.min(1, room * 0.9 / Math.max(1, mineSize.advanceWidth * mineAt / 100), room * 0.9 / Math.max(1, theirSize.advanceWidth * theirAt / 100))
                 readonly property int mineAt: lead === "them" ? little : lead === "me" ? large : Math.round((large + little) / 2)
                 readonly property int theirAt: lead === "me" ? little : lead === "them" ? large : Math.round((large + little) / 2)
                 readonly property font measure: Qt.font({ family: Theme.fontDisplay, pixelSize: 100, letterSpacing: 1 })

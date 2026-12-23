@@ -159,6 +159,8 @@ def prepare(args):
         else:
             released = [x["loader"]["version"] for x in loaders if "-" not in x["loader"]["version"]]
             loader = max(released, key=vkey)
+            if (1, 17) <= vkey(args.version) < (1, 18, 2):  # the newest cannot join any server: "BlockListSupplier ... not a subtype"
+                loader = QUILT_OLDER[int(os.environ.get("E2E_TRY", "1")) - 1]
         profile = json.loads(fetch(meta_url + "/" + loader + "/profile/json"))
         args.build = loader
         say(args.loader, "loader", loader)
@@ -277,6 +279,17 @@ def modlauncher(args, info, named, client, extra):
     say(args.loader, full)
     installer = os.path.join(args.work, "installer", os.path.basename(url))
     fetch(url, installer)
+    if vkey(args.version) < (1, 15):  # these installers want the game's own files there, as its launcher leaves them
+        own = os.path.join(root, "versions", args.version, args.version)
+        os.makedirs(os.path.dirname(own), exist_ok=True)
+        with open(own + ".json", "w", encoding="utf-8") as f:
+            json.dump(info, f)
+        shutil.copyfile(client, own + ".jar")
+        for ga, p in named:
+            if ga == "com.mojang:realms":
+                there = os.path.join(root, "libraries", os.path.relpath(p, os.path.join(args.shared, "libraries")))
+                os.makedirs(os.path.dirname(there), exist_ok=True)
+                shutil.copyfile(p, there)
     with open(os.path.join(args.work, "installer.log"), "w") as log:
         done = subprocess.run([args.java, "-jar", installer, "--installClient", root], cwd=os.path.dirname(installer),
                               stdout=log, stderr=subprocess.STDOUT, timeout=900)
@@ -364,12 +377,34 @@ def java_for(version, loader):
     return 25 if v >= (26,) else 21 if v >= (1, 20, 5) else 17 if v >= (1, 17) else 8
 
 
+# Told to join on starting, 1.17 crashes (it draws the screen for that before it has its shaders), and Forge for 1.15 and
+# 1.15.1 joins again with every step of loading, hundreds of times. These join from the menu, as a player does.
+BY_MENU = {("vanilla", "1.17"), ("fabric", "1.17"), ("quilt", "1.17"), ("forge", "1.15"), ("forge", "1.15.1")}
+QUILT_OLDER = ["0.26.4", "0.19.2"]
+
+
+def by_menu():
+    """Multiplayer, Direct Connection (the address is there already: lastServer in options.txt), Join Server; the places are
+    those of a window of 854 by 480, whose menus are drawn at twice their size."""
+    windows = xdo("search", "--onlyvisible", "--name", "Minecraft").stdout.split()
+    if not windows:
+        return
+    xdo("windowactivate", windows[-1])
+    for x, y in ((427, 284), (427, 396), (427, 356)):
+        xdo("mousemove", "--window", windows[-1], x, y)
+        time.sleep(0.7)
+        xdo("click", 1)
+        time.sleep(1.5)
+
+
 class Door:
     """Where the client joins: it lets the connection through to the server once the game has finished loading, which is
-    when it has said nothing for a few seconds."""
+    when its log has the last of what it loads, or, where nothing says so, has been silent for a few seconds."""
 
-    def __init__(self, address, port, to, log):
-        self.to, self.log = to, log
+    HOLD = 27  # seconds; the client gives a server 30 to say something
+
+    def __init__(self, address, port, to, log, last):
+        self.to, self.log, self.last = to, log, last
         self.listen = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         self.listen.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         self.listen.bind((address, port))
@@ -378,9 +413,18 @@ class Door:
         threading.Thread(target=self.run, daemon=True).start()
 
     def loaded(self):
-        end = time.time() + 25
-        while time.time() < end and time.time() - os.path.getmtime(self.log) < 4:
+        began = time.time()
+        while time.time() - began < self.HOLD:
+            silent = time.time() - os.path.getmtime(self.log)
+            if self.last:
+                with open(self.log, errors="replace") as f:
+                    if silent > 1.5 and self.last in f.read():
+                        break
+            elif silent >= 4:
+                break
             time.sleep(0.25)
+        else:
+            say("the game was still loading after %d s: let in as it is" % self.HOLD)
 
     def run(self):
         while True:
@@ -420,7 +464,7 @@ class Door:
 
 
 def xdo(*words):
-    subprocess.run(["xdotool"] + [str(w) for w in words], capture_output=True, timeout=20)
+    return subprocess.run(["xdotool"] + [str(w) for w in words], capture_output=True, text=True, timeout=20)
 
 
 def held(kind, what, seconds):
@@ -432,6 +476,35 @@ def held(kind, what, seconds):
 # Counts that go on by themselves while the player does nothing: not the same from one second to the next
 MOVING = re.compile(r"(play_time|play_one_minute|total_world_time|time_since_|playOneMinute|timeSinceDeath|sneak_time|sneakTime)")
 JUMPS, DUG = 3, {"grass": 1, "dirt": 2}
+DUG_BEFORE_1_13 = {"dirt": 3}  # there the game itself counts grass as dirt
+
+
+def take_hands(args):
+    """Gives the game the keyboard and the mouse, and looks whether it has them. The pointer goes into the window first: a game
+    that was closed before can leave it outside, and then the first click is one on the desktop, which takes the keyboard
+    away again."""
+    said = None
+    for _ in range(5):
+        windows = xdo("search", "--onlyvisible", "--name", "Minecraft").stdout.split()
+        if not windows:  # SDL's, from 26.3 on, has its name where this search does not look; it is the one in front
+            windows = xdo("getactivewindow").stdout.split()
+        for window in reversed(windows):
+            place = dict(re.findall(r"(\w+)=(\d+)", xdo("getwindowgeometry", "--shell", window).stdout))
+            if int(place.get("WIDTH", 0)) < 400:
+                continue  # not the game's own
+            xdo("mousemove", "--window", window, int(place["WIDTH"]) // 2, int(place["HEIGHT"]) // 2)
+            xdo("windowactivate", window)
+            time.sleep(0.5)
+            xdo("windowfocus", window)
+            time.sleep(0.5)
+            has = xdo("getwindowfocus").stdout.strip()
+            if has in windows:
+                return
+            said = "window %s %s, the keyboard is with %s" % (window, place, has or "none")
+        time.sleep(1)
+    if not said:
+        fail("the game has no window to play in")
+    say("the keyboard may not be the game's: " + said)  # what play() does is counted in any case
 
 
 def play(args, server):
@@ -442,11 +515,7 @@ def play(args, server):
     def to(x, y):
         command(server, "tp %s %s %s %s" % (NAME, x, y, x))
     time.sleep(3)
-    window = subprocess.run(["xdotool", "search", "--onlyvisible", "--name", "Minecraft"], capture_output=True, text=True).stdout.split()
-    if not window:
-        fail("the game has no window to play in")
-    xdo("windowactivate", "--sync", window[-1])
-    xdo("windowfocus", window[-1])
+    take_hands(args)
     to(100.5, ground)
     time.sleep(2)
     xdo("click", 1)  # the first click only gives the mouse to the game, where it does not have it yet
@@ -527,7 +596,7 @@ def compare(args, record, server_dir, player):
                "mobs": custom("mob_kills", "mobKills"), "deaths": custom("deaths", "deaths")}
     want = {"jumps": JUMPS, "blocks": sum(DUG.values()), "mobs": 1, "deaths": 1}
     off = {k: (figures[k], n) for k, n in want.items() if figures[k] != n}
-    if off or mined != DUG or killed != 1 or not 200 <= figures["walked_cm"] <= 3000:
+    if off or mined != (DUG_BEFORE_1_13 if old else DUG) or killed != 1 or not 200 <= figures["walked_cm"] <= 3000:
         fail("not what was done: %s, dug %s, killed %s" % (figures, mined, killed))
     figures["compared"] = len(set(ours) | set(theirs))
     return figures
@@ -539,8 +608,8 @@ def start_server(args, server_jar, java):
         f.write("eula=true\n")
     flat = "minecraft\\:flat" if vkey(args.version) >= (1, 19) else "flat"
     with open(os.path.join(sdir, "server.properties"), "w") as f:
-        f.write("\n".join(["online-mode=false", "enforce-secure-profile=false", "level-type=" + flat,
-                           "generate-structures=false", "spawn-monsters=false", "spawn-animals=false", "view-distance=3",
+        f.write("\n".join(["online-mode=false", "white-list=false", "enforce-secure-profile=false", "level-type=" + flat,
+                           "generate-structures=false", "spawn-monsters=false", "spawn-animals=true", "view-distance=3",
                            "simulation-distance=3", "server-port=25566", "server-ip=127.0.0.1", "motd=Portal stats agent e2e", "allow-flight=true",
                            "spawn-protection=0", "op-permission-level=4", ""]))
     log = open(os.path.join(args.work, "server.log"), "w")
@@ -584,6 +653,12 @@ def render_cpu(java, pid):
         return None, ""
     dump = subprocess.run([jstack, str(pid)], capture_output=True, text=True).stdout
     r = re.search(r'"(?:Render|Client) thread"[^\n]*cpu=([0-9.]+)ms', dump)
+    if not r:  # Java 8 does not say it: the system does, by the thread's number
+        n = re.search(r'"(?:Render|Client) thread"[^\n]*nid=0x([0-9a-f]+)', dump)
+        if n:
+            with open("/proc/%d/task/%d/stat" % (pid, int(n.group(1), 16))) as f:
+                used = f.read().rsplit(")", 1)[1].split()
+            return (int(used[11]) + int(used[12])) * 1000.0 / os.sysconf("SC_CLK_TCK"), dump
     return (float(r.group(1)) if r else None), dump
 
 
@@ -646,6 +721,10 @@ def one(args):
         server.kill()
         fail("the server did not start")
     say("server up")
+    # Nothing comes by itself. Not with spawn-animals=false: with that a server takes away the cow play() brings as well.
+    for rule in ("doMobSpawning", "spawn_mobs"):  # one name each time is unknown to the version, and only says so
+        command(server, "gamerule %s false" % rule)
+    command(server, "whitelist off")  # from 26.3 on a new server starts with it
 
     game = os.path.join(args.work, "game")
     os.makedirs(game, exist_ok=True)
@@ -654,15 +733,21 @@ def one(args):
     with open(os.path.join(game, "options.txt"), "w") as f:
         f.write("\n".join(["onboardAccessibility:false", "skipMultiplayerWarning:true", "joinedFirstServer:true",
                            "tutorialStep:none", "renderDistance:2", "simulationDistance:5", "maxFps:30", "soundDevice:\"\"",
-                           "narrator:0", "pauseOnLostFocus:false", "graphicsMode:0", "fancyGraphics:false", ""]))
+                           "narrator:0", "pauseOnLostFocus:false", "graphicsMode:0", "fancyGraphics:false",
+                           "lastServer:%s:25565" % own_address(), ""]))
     address = own_address()
     say("joining", address + ":25565")
     player = offline_uuid(NAME)
     log_path = os.path.join(args.work, "client.log")
     client_log = open(log_path, "w")
-    door = Door(address, 25565, ("127.0.0.1", 25566), log_path)
     newer = "quickPlay" in json.dumps(info.get("arguments", {}))
+    # From 1.14 on the game says which textures it has put together, these last; with --server it joins long before that
+    last = "textures/atlas/mob_effects.png-atlas" if not newer and vkey(args.version) >= (1, 14) else None
+    door = Door(address, 25565, ("127.0.0.1", 25566), log_path, last)
     join = ["--quickPlayMultiplayer", address + ":25565"] if newer else ["--server", address, "--port", "25565"]
+    menu = (args.loader, args.version) in BY_MENU
+    if menu:
+        join = []
     # Before 1.20 a token the services refuse (401) turns multiplayer off, and the game then passes over --server;
     # services it cannot reach at all leave it on, as for any player whose connection to Mojang is down.
     offline = [] if newer else ["-Dminecraft.api.%s.host=https://unreachable.invalid" % k for k in ("auth", "account", "session", "services")]
@@ -688,15 +773,28 @@ def one(args):
                      "--versionType", "release", "--gameDir", game, "--assetsDir", assets, "--assetIndex", index]
     cmd = [java, "-Xmx2G"] + agent + ["-Djava.library.path=" + natives] + offline + extra["jvm"] + [
         "-cp", os.pathsep.join(cp), main_class] + arguments + ["--width", "854", "--height", "480"] + extra["game"] + join
-    env = dict(os.environ, LIBGL_ALWAYS_SOFTWARE="1")
+    # From 26.3 on the window is SDL's, which finds nothing it wants through GLX on Xvfb; 26.4 passes over a Vulkan with no
+    # graphics card behind it, so OpenGL through EGL is what there is
+    env = dict(os.environ, LIBGL_ALWAYS_SOFTWARE="1", SDL_VIDEO_FORCE_EGL="1", SDL_VIDEO_X11_FORCE_EGL="1")
     started = time.time()
     client = subprocess.Popen(cmd, cwd=game, stdout=client_log, stderr=subprocess.STDOUT, env=env)
     stats_dir = os.path.join(game, ".portal", "stats")
     try:
         end = time.time() + 300
+        clicked = 0
         while not server_said(args, NAME + " joined the game", 2):
             if client.poll() is not None:
                 fail("the game stopped before it was on the server (exit %s, client.log has why)" % client.returncode)
+            with open(log_path, errors="replace") as f:
+                said = f.read()
+            if all("Failed to create backend " + b in said for b in ("Vulkan", "OpenGL")):  # it stays up with nothing to see
+                for look in (["glxinfo", "-B"], ["eglinfo", "-B"], ["glxinfo", "-t"]):
+                    if shutil.which(look[0]):
+                        say(subprocess.run(look, capture_output=True, text=True, timeout=60).stdout[:6000])
+                fail("the game has nothing to draw with here: " + "; ".join(re.findall(r"BackendCreationException: ([^\n]*)", said)))
+            if menu and last in said and time.time() - os.path.getmtime(log_path) > 4 and time.time() - clicked > 25:
+                by_menu()
+                clicked = time.time()
             if time.time() > end:
                 jstack = jdk_tool(java, "jstack")
                 if jstack:
@@ -861,7 +959,7 @@ def main():
                 os.remove(out)
             shutil.rmtree(work, ignore_errors=True)
             try:
-                subprocess.run(cmd, timeout=600)
+                subprocess.run(cmd, timeout=600, env=dict(os.environ, E2E_TRY=str(attempt)))
             except subprocess.TimeoutExpired:
                 say("more than ten minutes")
             result = json.load(open(out)) if os.path.isfile(out) else {"loader": loader, "version": version, "ok": False, "why": "no result"}

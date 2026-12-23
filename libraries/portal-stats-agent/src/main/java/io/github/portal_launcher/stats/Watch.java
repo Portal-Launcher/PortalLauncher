@@ -41,6 +41,7 @@ final class Watch implements Runnable {
 
     static final String STATS_SCREEN = "net/minecraft/client/gui/screens/achievement/StatsScreen";
     static final String COMMAND = "net/minecraft/network/protocol/game/ServerboundClientCommandPacket";
+    static final String SERVER_ENTRY = "net/minecraft/client/multiplayer/ServerData";
 
     /** The whole agent. Once true it stays true until the game ends. */
     static volatile boolean off;
@@ -57,6 +58,9 @@ final class Watch implements Runnable {
     Executor gameThread;
     Disk disk;
     private Session session; // the connection now
+    private Object joining; // a connection that is not decided yet, since when, and whether the check's log has it
+    private long joiningSince;
+    private boolean joiningTold;
     private volatile Session last; // the newest session whose last copy is not written yet
     private String statsScreen;
     private long nextTry; // when files that could not be written are tried again; 0 when there are none
@@ -191,8 +195,13 @@ final class Watch implements Runnable {
             version = options.mc; // a game before 1.14 has no version.json; the launcher knows what it starts
         if (version == null)
             return stop("the game does not say which version it is");
-        InputStream table = Watch.class.getResourceAsStream("/portal-stats/names.txt");
-        Names names = Names.read(table, version);
+        Names names = Names.read(Watch.class.getResourceAsStream("/portal-stats/names.txt"), version);
+        if (names == null && options.mc != null && !options.mc.equals(version)) {
+            // Forge 1.7.10 has a version.json of its own, "1.7.10-Forge10.13.4.1614-1.7.10": the launcher's word, then
+            names = Names.read(Watch.class.getResourceAsStream("/portal-stats/names.txt"), options.mc);
+            if (names != null)
+                version = options.mc;
+        }
         if (names == null)
             return stop("Minecraft " + version + " is not one the agent knows");
         // The Minecraft class is loaded by now; give it a minute in case a loader is slow to get there.
@@ -206,13 +215,17 @@ final class Watch implements Runnable {
         if (game == null)
             return stop("Minecraft " + version + " runs with names the agent does not know");
         // Only a version and loader that was played in the real-game check. Forge and NeoForge are told by a class each has
-        // loaded by now in the game's own loader (nothing is loaded for it), the others by the launcher.
+        // in the game's own loader (nothing is loaded for it), the others by the launcher.
         ClassLoader own = game.minecraft.getClassLoader();
-        String brand;
+        String brand = null;
         if (modLauncher(own == null ? null : own.getClass().getName(), game.classNaming, game.memberNaming)) {
-            brand = own == null ? null
-                : Game.loaded(own, NEOFORGE_MARK.replace('.', '/')) != null ? "neoforge"
-                : Game.loaded(own, FORGE_MARK.replace('.', '/')) != null ? "forge" : null;
+            // The Minecraft class can be there well before the loader's own (Forge 1.18.2): the loader has two minutes.
+            for (int i = 0; own != null && brand == null && i < 120; i++) {
+                brand = Game.loaded(own, NEOFORGE_MARK.replace('.', '/')) != null ? "neoforge"
+                    : Game.loaded(own, FORGE_MARK.replace('.', '/')) != null ? "forge" : null;
+                if (brand == null)
+                    Thread.sleep(Math.max(5, 1000 / q));
+            }
             if (brand == null)
                 return stop("a modded game " + version + " the agent does not know");
         } else {
@@ -302,12 +315,28 @@ final class Watch implements Runnable {
             end(session);
             session = null;
         }
-        if (connection == null)
+        if (connection == null) {
+            joining = null;
             return;
+        }
         if (session == null) {
+            if (joining != connection) {
+                joining = connection;
+                joiningSince = System.nanoTime();
+                joiningTold = false;
+            }
             session = begin(connection);
-            if (session == null)
-                return; // not decided yet: a class it needs is not loaded so far
+            if (session == null) {
+                // not decided yet: a class it needs is not loaded so far
+                if (options.time && !joiningTold && System.nanoTime() - joiningSince > 60_000_000_000L / q) {
+                    joiningTold = true;
+                    disk.log("a minute on a server and still not loaded: " + missing());
+                }
+                return;
+            }
+            joining = null;
+            if (options.time && session.ignored != null)
+                disk.log("nothing is kept: " + session.ignored);
             last = session.ignored == null ? session : last;
         }
         Session s = session;
@@ -429,9 +458,9 @@ final class Watch implements Runnable {
             return s;
         }
         MethodHandle current = game.handle("mc.currentServer");
-        if (current == null)
+        if (current == null && !noEntries())
             return null;
-        Object server = Game.call(current, mc);
+        Object server = current == null ? null : Game.call(current, mc);
         // A game started with --server (before 1.20, how a launcher joins a server on start) has no entry for it
         String typed = server == null ? startedWith(System.getProperty("sun.java.command")) : null;
         if (server == null && typed == null) {
@@ -469,12 +498,12 @@ final class Watch implements Runnable {
                 return s;
             }
         }
-        MethodHandle ip = game.handle("server.ip");
+        MethodHandle ip = server == null ? null : game.handle("server.ip");
         MethodHandle net = game.handle(require(game.either("listener.connection", "common.connection")));
         MethodHandle remote = game.handle("connection.remote");
         MethodHandle user = game.handle("mc.user");
         MethodHandle uuid = game.handle(require(game.either("user.uuid", "user.profileId")));
-        if (ip == null || net == null || remote == null || user == null || uuid == null)
+        if (server != null && ip == null || net == null || remote == null || user == null || uuid == null)
             return null;
         Object address = Game.call(remote, Game.call(net, connection));
         InetAddress to = address instanceof InetSocketAddress ? ((InetSocketAddress) address).getAddress() : null;
@@ -493,6 +522,28 @@ final class Watch implements Runnable {
         s.host = place.host;
         s.uuid = id;
         return s;
+    }
+
+    /**
+     * Whether the game has not one server entry: its class is not loaded, and a game started with --server before 1.19 never
+     * loads it. Where the agent sees loaded classes in a list that may be some seconds old ({@link Game.Initiated}), only
+     * once the list was made again since the connection came.
+     */
+    private boolean noEntries() throws Exception {
+        return game.type(SERVER_ENTRY) == null
+            && (!Game.Initiated.NEEDED || System.nanoTime() - joiningSince > 2 * Game.Initiated.againAfterNs);
+    }
+
+    /** For the real-game check's log: what {@link #begin} waits for. */
+    private String missing() throws Exception {
+        StringBuilder out = new StringBuilder();
+        for (String key : new String[] { "mc.isLocalServer", "mc.hasSingleplayerServer", "mc.currentServer", "mc.isConnectedToRealms",
+                 "server.isRealm", "server.isLan", "server.ip", "listener.connection", "common.connection", "connection.remote", "mc.user",
+                 "user.uuid", "user.profileId" }) {
+            if (game.has(key) && game.handle(key) == null)
+                out.append(out.length() == 0 ? "" : ", ").append(key);
+        }
+        return out.toString();
     }
 
     private static String require(String key) throws Game.Mismatch {
