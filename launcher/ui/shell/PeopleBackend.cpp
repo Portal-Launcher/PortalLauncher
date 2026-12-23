@@ -829,13 +829,22 @@ void PeopleBackend::texture(const QString& hash, bool cape, QHash<QString, QUrl>
         return;
     asked.insert(hash);
     auto* const table = &into;
+    auto* const once = &asked;
     // A turn later: this is reached from a binding.
     QMetaObject::invokeMethod(
         this,
-        [this, hash, cape, table] {
-            const auto done = [this, hash, table](const QString& file) {
-                if (file.isEmpty())
+        [this, hash, cape, table, once] {
+            const auto done = [this, hash, table, once](const QString& file) {
+                if (file.isEmpty()) {
+                    // The picture host did not answer: a few times more, for whoever is still looking.
+                    if (++m_textureTries[hash] > 4)
+                        return;
+                    QTimer::singleShot(30 * 1000, this, [this, hash, once] {
+                        once->remove(hash);
+                        bump();
+                    });
                     return;
+                }
                 table->insert(hash, QUrl::fromLocalFile(file));
                 bump();
             };

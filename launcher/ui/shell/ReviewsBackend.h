@@ -2,6 +2,8 @@
 #pragma once
 
 #include <QHash>
+#include <QJsonArray>
+#include <QJsonObject>
 #include <QObject>
 #include <QSet>
 #include <QTimer>
@@ -33,6 +35,8 @@ class ReviewsBackend : public QObject {
     Q_PROPERTY(bool offered READ offered NOTIFY accountChanged)
     // Signed in to Portal as well: only then can reviews be read or written. The rating itself needs no account.
     Q_PROPERTY(bool available READ available NOTIFY accountChanged)
+    // The service takes a thumb with one press, and says which friends recommend something.
+    Q_PROPERTY(bool thumbs READ thumbs NOTIFY accountChanged)
     // Goes up whenever something one of the functions answers may have changed.
     Q_PROPERTY(int revision READ revision NOTIFY changed)
     // The project whose reviews are on screen: { key, state, message, mine, reviews, more, loadingMore, answer, makes }.
@@ -52,6 +56,7 @@ class ReviewsBackend : public QObject {
 
     bool offered() const { return m_offered; }
     bool available() const { return m_signedIn && m_offered; }
+    bool thumbs() const;
     int revision() const { return m_revision; }
     QVariantMap page() const { return m_page; }
     bool sending() const { return m_sending; }
@@ -125,6 +130,9 @@ class ReviewsBackend : public QObject {
     void loadMine(bool force = false);
     void takeMine(const QVariantList& reviews);
     void sendSaid();
+    // Writes down what is not sent yet: Portal may be closed right after a press.
+    void keepSaid();
+    void takeUpSaid();
     void askFriends();
     void setMine(const QVariantMap& review);
     void sayAnswers();
@@ -153,6 +161,7 @@ class ReviewsBackend : public QObject {
     QHash<QString, QVariantMap> m_drafts;
     // Answers pressed and not sent yet, by project, and what each was before.
     QHash<QString, QJsonObject> m_said;
+    QJsonArray m_sayingWhat;  // on its way
     QHash<QString, QVariantMap> m_saidBefore;
     QTimer m_saidSoon;
     bool m_sayingNow = false;

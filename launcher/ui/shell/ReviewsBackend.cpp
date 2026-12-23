@@ -37,6 +37,7 @@ constexpr int kPeopleKept = 100;
 const QString kWrote = QStringLiteral("reviews.wrote");
 const QString kAsked = QStringLiteral("reviews.asked");
 const QString kTold = QStringLiteral("reviews.told");
+const QString kWaiting = QStringLiteral("reviews.waiting");
 
 qint64 now()
 {
@@ -85,6 +86,11 @@ ReviewsBackend::ReviewsBackend(Library* library, Discover* discover, StorefrontB
     m_friendlySoon.setInterval(60);
     connect(&m_friendlySoon, &QTimer::timeout, this, &ReviewsBackend::askFriends);
     startOver();
+    connect(service(), &PortalAccount::Service::socialChanged, this, [this] {
+        emit accountChanged();
+        bump();
+        takeUpSaid();
+    });
     connect(service(), &PortalAccount::Service::stateChanged, this, [this] {
         if (service()->signedIn() != m_signedIn || service()->id() != m_account)
             startOver();
@@ -213,6 +219,7 @@ void ReviewsBackend::startOver()
     m_said.clear();
     m_saidBefore.clear();
     m_sayingNow = false;
+    m_sayingWhat = {};
     m_friendly.clear();
     m_friendlyWanted.clear();
     m_loved.clear();
@@ -223,6 +230,7 @@ void ReviewsBackend::startOver()
     bump();
     if (available() && service()->box().note(m_account, kWrote).toBool())
         loadMine();
+    takeUpSaid();
     if (!m_hit.isEmpty())
         open(m_hit);
 }
@@ -522,6 +530,7 @@ void ReviewsBackend::say(const QVariantMap& hit, int answer)
     if (!m_said.contains(key))
         m_saidBefore.insert(key, before);
     m_said.insert(key, body);
+    keepSaid();
     QVariantMap shown = before;
     if (answer == 0 && str(before, "words").isEmpty()) {
         for (const QString& one : keys)
@@ -537,6 +546,30 @@ void ReviewsBackend::say(const QVariantMap& hit, int answer)
     m_saidSoon.start();
 }
 
+bool ReviewsBackend::thumbs() const
+{
+    return available() && service()->social();
+}
+
+void ReviewsBackend::keepSaid()
+{
+    QJsonArray waiting = m_sayingWhat;
+    for (const QJsonObject& one : std::as_const(m_said))
+        waiting.append(one);
+    service()->box().setNote(m_account, kWaiting, waiting.isEmpty() ? QJsonValue() : QJsonValue(waiting));
+}
+
+// Pressed the last time, just before Portal was closed.
+void ReviewsBackend::takeUpSaid()
+{
+    if (!thumbs() || !m_said.isEmpty() || m_sayingNow)
+        return;
+    for (const QJsonValue& one : service()->box().note(m_account, kWaiting).toArray())
+        m_said.insert(one.toObject().value(QStringLiteral("project")).toString(), one.toObject());
+    if (!m_said.isEmpty())
+        m_saidSoon.start();
+}
+
 void ReviewsBackend::sendSaid()
 {
     // As many as the service takes at once. The rest goes with the next round.
@@ -550,10 +583,13 @@ void ReviewsBackend::sendSaid()
         before.insert(key, m_saidBefore.take(key));
     }
     m_sayingNow = true;
+    m_sayingWhat = answers;
     service()->call(this, "PUT", QStringLiteral("/reviews/answers"), { { "answers", answers } }, [this, before, account = m_account](const PortalAccount::Reply& reply) {
         if (account != m_account)
             return;
         m_sayingNow = false;
+        m_sayingWhat = {};
+        keepSaid();
         const auto putBack = [this, &before](const QString& key) {
             // Pressed again since: that is on its way, and not to be undone by this.
             if (m_said.contains(key))
@@ -597,7 +633,7 @@ void ReviewsBackend::sendSaid()
 
 QVariantMap ReviewsBackend::friendsSay(const QVariantMap& hit)
 {
-    if (!available())
+    if (!thumbs())
         return {};
     QVariantMap out;
     for (const QString& key : keysOf(hit)) {

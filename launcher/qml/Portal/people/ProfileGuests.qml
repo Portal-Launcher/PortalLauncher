@@ -20,6 +20,26 @@ ProfileSection {
     property string problem: ""
     property int shown: 6
 
+    // A line begun for one person is never left standing on the page of the next; it waits on theirs.
+    property var drafts: ({})
+    property string whose: ""
+    function turnTo() {
+        if (whose === page.personId)
+            return
+        if (whose.length > 0)
+            drafts[whose] = field.text
+        whose = page.personId
+        sending = false
+        problem = ""
+        shown = 6
+        field.text = drafts[whose] || ""
+    }
+    Component.onCompleted: turnTo()
+    Connections {
+        target: book.page
+        function onPersonIdChanged() { book.turnTo() }
+    }
+
     visible: said.state === "ready" && open && (lines.length > 0 || mayWrite || page.own)
     title: qsTr("Guest book")
 
@@ -37,14 +57,15 @@ ProfileSection {
     Connections {
         target: People
         function onGuestWritten(id) {
-            if (id !== book.page.personId)
+            delete book.drafts[id]
+            if (id !== book.whose)
                 return
             book.sending = false
             book.problem = ""
             field.clear()
         }
         function onGuestRefused(id, message) {
-            if (id !== book.page.personId)
+            if (id !== book.whose)
                 return
             book.sending = false
             book.problem = message

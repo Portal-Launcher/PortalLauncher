@@ -15,6 +15,13 @@ QtObject {
         "glowing-reef", "village-evening", "ember-hall", "cherry-spring", "desert-night", "blue-fungus",
         "brass-works", "hollow-woods"]
     readonly property int count: names.length
+    // What each shows, for whoever hears the page instead of seeing it.
+    function title(name) {
+        return ({ "river-dusk": qsTr("A river at dusk"), "meadow-noon": qsTr("A meadow at noon"), "amethyst-cave": qsTr("An amethyst cave"), "red-canyon": qsTr("A red canyon"),
+                  "snow-peaks": qsTr("Snowy peaks"), "autumn-morning": qsTr("An autumn morning"), "glowing-reef": qsTr("A glowing reef"), "village-evening": qsTr("A village in the evening"),
+                  "ember-hall": qsTr("A hall in the Nether"), "cherry-spring": qsTr("Cherry trees in spring"), "desert-night": qsTr("A desert at night"), "blue-fungus": qsTr("A blue fungus forest"),
+                  "brass-works": qsTr("A brass workshop"), "hollow-woods": qsTr("Dark woods") })[name] || qsTr("A place")
+    }
     // Words in a pack's name, and the places that suit them, the best first. What is meant to frighten never
     // gets a sunny meadow, however often the dark ones are in use.
     // Whole words where a short one hides in others: "raft" is in Minecraft, and Forge is a loader.

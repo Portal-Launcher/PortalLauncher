@@ -297,6 +297,13 @@ Item {
                 }
             }
 
+            InstanceAskMods {
+                width: parent.width
+                inst: tab.inst
+                items: tab.detail.content.loading ? [] : tab.detail.content.items
+                playing: tab.gameOpen || tab.fetching
+            }
+
             // What stands in the way of the next launch, then what is waiting. Only there when something is.
             Panel {
                 id: attention

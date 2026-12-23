@@ -55,6 +55,11 @@ Row {
             Keys.onEnterPressed: thumb.click()
             onClicked: {
                 const answer = on ? 0 : modelData
+                // Words hang on it: they are asked about, never dropped with a thumb.
+                if (on && (rate.mine.words || "").length > 0) {
+                    takeBack.open()
+                    return
+                }
                 Reviews.say(rate.hit, answer)
                 rate.said(answer)
             }
@@ -89,6 +94,31 @@ Row {
                         role: rate.large ? "strong" : "small"
                         color: !thumb.enabled ? Theme.textDisabled : thumb.on ? Theme.text : Theme.textMuted
                     }
+                }
+            }
+            LazyDialog {
+                id: takeBack
+                dialog: Dialog {
+                    id: takeBackDialog
+                    objectName: "rateTakeBack"
+                    title: qsTr("Remove your review?")
+                    subtitle: qsTr("You wrote something with this answer. Taking it back removes both, for good.")
+                    actions: [
+                        Button {
+                            text: qsTr("Keep it")
+                            onClicked: takeBackDialog.close()
+                        },
+                        Button {
+                            objectName: "rateTakeBackConfirm"
+                            variant: "danger"
+                            text: qsTr("Remove")
+                            onClicked: {
+                                takeBackDialog.close()
+                                Reviews.remove(rate.mine)
+                                rate.said(0)
+                            }
+                        }
+                    ]
                 }
             }
             Tip {

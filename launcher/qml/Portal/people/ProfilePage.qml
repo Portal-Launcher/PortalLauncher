@@ -481,7 +481,7 @@ FocusScope {
                     }
                     Button {
                         objectName: "personIn"
-                        visible: page.up
+                        visible: page.up && Friends.told[page.personId] !== page.friend.upUntil
                         variant: "primary"
                         iconName: "hand"
                         text: qsTr("I'm in")
@@ -630,6 +630,19 @@ FocusScope {
                     own: page.own && page.seenAs === "self"
                     onListRequested: followers => page.openFollows(followers)
                     onCopyRequested: text => player.copy(text)
+                }
+
+                // Looked at as somebody else, a page with nothing on it says why instead of only being empty.
+                Label {
+                    objectName: "personBare"
+                    visible: page.own && page.seenAs !== "self" && page.looks.length === 0 && page.reviewed.length === 0 && page.packs.length === 0 && page.capes.length === 0 && !page.life
+                    width: Math.min(parent.width, 760)
+                    text: page.seenAs === "everyone" ? qsTr("Somebody who is not your friend sees no more than this. What is open to whom is in Settings, under Your profile.")
+                                                     : qsTr("Your friends see no more than this. What is open to whom is in Settings, under Your profile.")
+                    color: Theme.textMuted
+                    wrapMode: Text.WordWrap
+                    elide: Text.ElideNone
+                    lineHeight: 1.3
                 }
 
                 // What the two of you have together, before anything they have alone: your friends, then your days.
@@ -1373,7 +1386,7 @@ FocusScope {
         dialog: Dialog {
             id: removeDialog
             title: qsTr("Remove %1 from your friends?").arg(page.name)
-            subtitle: qsTr("You stop seeing each other online, and comparing ends. Packs you share with them stay shared. Undo on the message takes it back; after that, adding them again sends a request they have to accept.")
+            subtitle: qsTr("You stop seeing each other online, and comparing ends. Packs you share with them stay shared. Lines you wrote in each other's guest books go for good. Undo on the message takes it back; after that, adding them again sends a request they have to accept.")
             actions: [
                 Button {
                     text: qsTr("Cancel")
@@ -1399,7 +1412,7 @@ FocusScope {
             objectName: "personBlockDialog"
             readonly property bool open_: Object.keys(page.who).some(part => page.who[part] === "everyone")
             title: qsTr("Block %1?").arg(page.name)
-            subtitle: qsTr("They come off your friends list. They can no longer send you requests, follow you, compare with you, see your profile or read your reviews, and you do not see theirs. They are not told.")
+            subtitle: qsTr("They come off your friends list. They can no longer send you requests, follow you, compare with you, see your profile or read your reviews, and you do not see theirs. Lines you wrote in each other's guest books go for good. They are not told.")
                       + (open_ ? "\n\n" + qsTr("Parts of your profile are open to everyone, so somebody with a second account could still read those.") : "")
             property bool reports: false
             onAboutToShow: {

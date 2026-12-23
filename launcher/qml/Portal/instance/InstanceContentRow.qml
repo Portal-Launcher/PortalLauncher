@@ -360,7 +360,7 @@ Item {
         Loader {
             objectName: "contentRate"
             anchors.verticalCenter: parent.verticalCenter
-            active: Reviews.available && row.wide && !row.off && row.item !== null && row.item.favoriteKey.length > 0 && row.item.kind !== "datapack"
+            active: Reviews.thumbs && row.wide && !row.off && row.item !== null && row.item.favoriteKey.length > 0 && row.item.kind !== "datapack"
             visible: active && item !== null && (item.answer > 0 || !item.resting)
             sourceComponent: RateButtons {
                 hit: ({ id: row.item.favoriteKey, type: row.item.kind === "shaderpack" ? "shader" : row.item.kind })

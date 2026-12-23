@@ -34,22 +34,36 @@ Item {
     }
 
     // Up for a game: whoever said "I'm in" is invited as soon as the world is open to friends. Playing ends "up for a
-    // game" itself, so who was in is kept here until then, and no longer than that evening.
+    // game" itself, so who was in is kept here until then, and no longer than that evening. Taking it back forgets them.
     property var promised: []
     function keepPromise() {
-        if (!Together.hosting || promised.length === 0)
+        if (!Together.hosting || Together.audience !== "friends" || promised.length === 0)
             return
         const people = promised.filter(p => p.until > Date.now())
         promised = []
         for (const one of people)
             Together.inviteToWorld(one.id, one.name)
     }
+    function promise(userId, name) {
+        promised = promised.filter(p => p.id !== userId).concat([{ id: userId, name: name, until: Friends.myUp.until || Date.now() + 12 * 3600 * 1000 }])
+    }
     Connections {
         target: Friends
         function onWantsIn(userId, name) {
-            overlay.promised = overlay.promised.filter(p => p.id !== userId).concat([{ id: userId, name: name, until: Friends.myUp.until || Date.now() + 12 * 3600 * 1000 }])
+            overlay.promise(userId, name)
             overlay.keepPromise()
         }
+        // Who was in before Portal was closed is in still.
+        function onMyUpChanged() {
+            for (const one of Friends.myUp.wanted || [])
+                overlay.promise(one.id, one.name)
+            overlay.endUp()
+        }
+        function onUpTakenBack() { overlay.promised = [] }
+    }
+    function endUp() {
+        if (Library.running.length > 0 && (Friends.myUp.until || 0) > Date.now())
+            Friends.sayUp(false)
     }
     Connections {
         target: Together
@@ -57,10 +71,7 @@ Item {
     }
     Connections {
         target: Library
-        function onRunningChanged() {
-            if (Library.running.length > 0 && (Friends.myUp.until || 0) > Date.now())
-                Friends.sayUp(false)
-        }
+        function onRunningChanged() { overlay.endUp() }
     }
 
     // An update that was left to run in the background has something to ask.

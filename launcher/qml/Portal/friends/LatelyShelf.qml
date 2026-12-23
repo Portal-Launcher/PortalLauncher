@@ -16,13 +16,27 @@ Column {
 
     readonly property var said: People.lately
     readonly property var items: said.items || []
-    property int shown: 6
+    property int shown: 5
 
     function load() {
         if (visible && Friends.source === "portal")
             People.loadLately()
     }
     onVisibleChanged: load()
+    // It says that it fills in by itself: asked again while somebody is looking, and at once when the line is back.
+    Timer {
+        interval: 30000
+        repeat: true
+        running: shelf.visible && Window.active && (shelf.said.state === "failed" || shelf.said.state === "offline")
+        onTriggered: shelf.load()
+    }
+    Connections {
+        target: Together
+        function onAccountChanged() {
+            if (Together.online && (shelf.said.state === "failed" || shelf.said.state === "offline"))
+                shelf.load()
+        }
+    }
     Component.onCompleted: load()
 
     spacing: 10

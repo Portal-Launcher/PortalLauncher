@@ -798,7 +798,7 @@ Item {
         Button {
             id: upButton
             objectName: "upForGame"
-            visible: Friends.signedIn && page.portal && page.hasFriends && !((Friends.myUp.until || 0) > Date.now()) && Library.running.length === 0
+            visible: Friends.signedIn && Friends.social && page.portal && page.hasFriends && !((Friends.myUp.until || 0) > Date.now()) && Library.running.length === 0
             x: page.railX
             y: 28
             iconName: "hand"
@@ -1255,6 +1255,7 @@ Item {
                 FriendRow {
                     objectName: "friend-" + slot.userId
                     grouped: true
+                    up: page.ups[slot.userId] || ""
                     primaryJoin: page.primaryKey === "join:" + slot.userId
                     userId: slot.userId
                     name: slot.name
@@ -1575,7 +1576,7 @@ Item {
             }
             LatelyShelf {
                 objectName: "lately"
-                visible: page.latelyOn
+                visible: page.latelyOn && Friends.social
                 width: railColumn.width
                 onNavigate: (name, args) => page.navigate(name, args)
             }

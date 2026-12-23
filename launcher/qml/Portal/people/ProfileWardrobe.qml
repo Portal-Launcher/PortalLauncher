@@ -39,18 +39,15 @@ Item {
         picked = key
         changed()
     }
-    // What was put on from here, and what was on before, for the way back.
-    property string wearing: ""
-    property string before: ""
-    property bool done: false
+    // Whether you wear what is on the stage is read from your wardrobe, never remembered here: it holds when the page is
+    // read again, after a restart, and when it was on already.
+    readonly property bool done: !(own && look && look.now) && look !== null && look.file.length > 0 && Wardrobe.signedIn && !Wardrobe.applying
+                                 && Wardrobe.current.skinId.length > 0 && Wardrobe.keptLook(look.file) === Wardrobe.current.skinId && Wardrobe.current.slim === look.slim
+    property bool asking: false        // from here, until it is on or was refused
     function wear() {
-        const old = Wardrobe.history ? Wardrobe.history.wearingKey : ""
-        const skin = Wardrobe.keepLook(look.file, own ? qsTr("My older skin") : qsTr("From %1").arg(who), look.slim, true)
-        if (!skin)
-            return
-        wearing = skin.skinId
-        before = old
-        done = false
+        asking = true
+        if (!Wardrobe.keepLook(look.file, own ? qsTr("My older skin") : qsTr("From %1").arg(who), look.slim, true))
+            asking = false
     }
     function keep() {
         const had = Wardrobe.keptLook(look.file).length > 0
@@ -60,18 +57,14 @@ Item {
     }
     Connections {
         target: Wardrobe
-        function onWearSucceeded(skin) {
-            if (skin && skin.skinId === place.wearing)
-                place.done = true
-        }
+        function onWearSucceeded() { place.asking = false }
         function onWearFailed(skin, reason) {
-            if (skin && skin.skinId === place.wearing) {
-                place.wearing = ""
-                App.toast("error", qsTr("That skin was not put on"), reason)
-            }
+            if (!place.asking)
+                return
+            place.asking = false
+            App.toast("error", qsTr("That skin was not put on"), reason)
         }
     }
-    onLookChanged: { done = false; wearing = "" }
 
     implicitHeight: wide ? Math.max(stage.height, lists.height) : stage.height + 28 + lists.height
 
@@ -83,7 +76,7 @@ Item {
         y: place.wide ? Math.max(0, Math.min(place.scrolled + Math.min(84, place.roomHigh - height - 24), lists.height - height)) : 0
         width: place.wide ? Math.round(Math.min(440, place.width * 0.38)) : place.width
         // In a small window the buttons under them must be there without scrolling far.
-        height: place.wide ? 600 : Math.max(400, Math.min(500, place.roomHigh * 0.68))
+        height: place.wide ? 600 : Math.max(360, Math.min(460, place.roomHigh * 0.55))
 
         // Calm: their own picture, far out of focus and dark, so nothing competes with the clothes.
         Item {
@@ -236,26 +229,22 @@ Item {
                     enabled: place.canWear
                     variant: "primary"
                     iconName: "shirt"
-                    busy: Wardrobe.applying && place.wearing.length > 0
+                    busy: Wardrobe.applying && place.asking
                     text: qsTr("Wear it")
                     tip: Wardrobe.signedIn ? "" : qsTr("Sign in with your Minecraft account first.")
                     onClicked: wearAsk.open()
                 }
                 Button {
                     objectName: "wardrobeBack"
-                    visible: place.done && place.before.length > 0
+                    visible: place.done && place.cape.length === 0 && Wardrobe.wayBack.length > 0
                     onArt: true
                     iconName: "rotate-ccw"
                     text: qsTr("Put mine back on")
-                    onClicked: {
-                        Wardrobe.wearFromHistory(place.before)
-                        place.done = false
-                        place.wearing = ""
-                    }
+                    onClicked: Wardrobe.wearFromHistory(Wardrobe.wayBack)
                 }
                 Button {
                     objectName: "wardrobeKeep"
-                    visible: place.cape.length === 0 && place.look !== null && place.look.file.length > 0
+                    visible: place.cape.length === 0 && !place.done && place.look !== null && place.look.file.length > 0
                     onArt: true
                     iconName: "bookmark"
                     text: qsTr("Keep it")
