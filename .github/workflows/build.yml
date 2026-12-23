@@ -105,9 +105,11 @@ jobs:
       ui-driver: ${{ inputs.ui-driver || false }}
     secrets: inherit
 
+  # A release sent out without macOS on purpose (PORTAL_RELEASE_WITHOUT, see release.yml) does not ask for a Mac
+  # either: a Mac that never comes would stop it. add-to-release.yml adds the download afterwards.
   macos:
     name: Build (macOS)
-    if: ${{ !inputs.ui-driver }}
+    if: ${{ !inputs.ui-driver && !(github.ref_type == 'tag' && contains(vars.PORTAL_RELEASE_WITHOUT, 'macos')) }}
     uses: $/.github/workflows/build-one.yml
     permissions:
       contents: read
@@ -169,7 +171,7 @@ jobs:
   macos_missing:
     name: Build (macOS) is missing
     needs: macos
-    if: ${{ !cancelled() && !inputs.ui-driver && needs.macos.result != 'success' }}
+    if: ${{ !cancelled() && !inputs.ui-driver && needs.macos.result != 'success' && needs.macos.result != 'skipped' }}
     runs-on: ubuntu-slim
     steps:
       - name: Say what to do
