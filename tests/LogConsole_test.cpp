@@ -266,6 +266,14 @@ class LogConsoleTest : public QObject {
         QVERIFY(LogUpload::linkOf(QStringLiteral("pack"), old, run.get()).address.isEmpty());
         QVERIFY(LogUpload::linkOf(QStringLiteral("other"), console, run.get()).address.isEmpty());
 
+        // It was uploaded while the game ran, so a note about the crash has to do without it.
+        QVERIFY(LogUpload::linkOfEnd(QStringLiteral("pack"), run.get()).isEmpty());
+        link.over = true;
+        LogUpload::keep(QStringLiteral("pack"), old, link);
+        QVERIFY(LogUpload::linkOfEnd(QStringLiteral("pack"), run.get()).isEmpty());
+        LogUpload::keep(QStringLiteral("pack"), QStringLiteral("logs/latest.log"), link);
+        QCOMPARE(LogUpload::linkOfEnd(QStringLiteral("pack"), run.get()), link.address);
+
         // The next run takes the place of this one.
         auto next = std::make_unique<BareRun>();
         run.reset();

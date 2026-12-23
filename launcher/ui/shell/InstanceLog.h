@@ -187,6 +187,8 @@ class InstanceLog : public QObject {
     void recompute();
     // Where the run that is over went wrong, once its last lines are here.
     void findCrash();
+    // Whether the end of the run is among the lines.
+    bool hasEnd() const;
     // All lines this log has had, also those that made room.
     qint64 seenLines() const;
     void checkUpload();
@@ -229,6 +231,8 @@ class InstanceLog : public QObject {
     LogUpload* m_upload = nullptr;
     QString m_uploadError;
     bool m_uploadBehind = false;
+    // The log on screen was read from disk after the run it is of had ended.
+    bool m_readAfter = false;
     // The instance, log and run the upload under way was made from.
     QString m_uploadFor;
     QString m_uploadLog;

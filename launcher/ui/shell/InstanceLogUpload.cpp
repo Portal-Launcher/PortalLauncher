@@ -79,7 +79,17 @@ void LogUpload::keep(const QString& instanceId, const QString& log, const Link& 
     s_links.insert(keyOf(instanceId, log), link);
 }
 
-void LogUpload::start(const QString& text, const QString& instanceId, const QString& log, LaunchTask* run, qint64 lines)
+QString LogUpload::linkOfEnd(const QString& instanceId, LaunchTask* run)
+{
+    for (const QString& log : { QString(), QStringLiteral("logs/latest.log") }) {
+        const Link link = linkOf(instanceId, log, run);
+        if (link.over && !link.address.isEmpty())
+            return link.address;
+    }
+    return {};
+}
+
+void LogUpload::start(const QString& text, const QString& instanceId, const QString& log, LaunchTask* run, qint64 lines, bool over)
 {
     if (m_running)
         return;
@@ -97,6 +107,7 @@ void LogUpload::start(const QString& text, const QString& instanceId, const QStr
     Link link;
     link.run = run;
     link.lines = lines;
+    link.over = over;
     auto* preparing = new QFutureWatcher<QString>(this);
     connect(preparing, &QFutureWatcher<QString>::finished, this, [this, preparing, instanceId, log, link] {
         preparing->deleteLater();
