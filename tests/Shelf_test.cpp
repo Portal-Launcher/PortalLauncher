@@ -385,6 +385,25 @@ class ShelfTest : public QObject {
         QCOMPARE(mia.gets(second, ann.placesOf(second)), QString());
     }
 
+    void aSaveThatCantBeRead()
+    {
+        FakeGoogle google;
+        Pc ann(&google, "ann", "ann1");
+        QTRY_VERIFY_WITH_TIMEOUT(ann.shelf->ready(), kWait);
+        ann.shelf->setKey(kWorld, freshKey());
+        const Kept save = ann.evening({ { "region/r.0.0.mca", noise(13, 600'000) } });
+        QVERIFY(QFile::remove(save.world() + "/region/r.0.0.mca"));
+        // It is brought again whenever something changed, as long as it is the newest.
+        const Shelf::Job job{ kWorld, "Skyhold", save, kBoth };
+        connect(ann.shelf.get(), &Shelf::changed, this, [&ann, job] { ann.shelf->put(job); });
+        ann.shelf->put(job);
+        QTRY_COMPARE_WITH_TIMEOUT(ann.shelf->status(kWorld).is, Shelf::Is::Waiting, kWait);
+        const qsizetype asked = google.asked.size();
+        QTest::qWait(2000);
+        QCOMPARE(google.asked.size(), asked);
+        disconnect(ann.shelf.get(), nullptr, this, nullptr);
+    }
+
     void somebodyIsTakenOff()
     {
         FakeGoogle google;

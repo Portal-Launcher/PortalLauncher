@@ -813,14 +813,15 @@ void Shelf::nextPack()
     work(
         m_run->ctx, [reader, stop = m_stop] { return reader->sum(WorldKeep::Watch{ stop.get(), {} }); },
         [this, world, what](const QByteArray& sum) {
-            // The save isn't on this PC any more, or the drive changed something in it. A newer one comes, or nothing does.
+            // The save isn't on this PC any more, or the drive changed something in it. A newer one comes, or it can be
+            // read again later.
             if (sum.isEmpty()) {
                 qCWarning(shelfLog) << "a save can't be read";
                 Book& book = this->book(world);
                 book.going.clear();
                 write(world);
-                of(world).job.reset();
-                return finish(Is::Nothing, 0);
+                // Longer each time: the Keeper brings the same save again as long as it is the newest.
+                return failed(Answer{ .trouble = Trouble::Away });
             }
             book(world).going.first().sum = sum;
             write(world);
@@ -874,8 +875,7 @@ void Shelf::sendCover()
         [this, world](const Made& made) {
             if (made.bytes.isEmpty()) {
                 qCWarning(shelfLog) << "no cover for this save";
-                of(world).job.reset();
-                return finish(Is::Nothing, 0);
+                return failed(Answer{ .trouble = Trouble::Away });
             }
             const auto what = std::make_shared<Sending>();
             what->size = made.bytes.size();
