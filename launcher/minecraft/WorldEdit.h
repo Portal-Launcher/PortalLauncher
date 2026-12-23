@@ -39,8 +39,12 @@ bool linked(const QString& worldDir);
 // level.dat stays as it was, and the file is replaced in one step.
 QString setName(const QString& worldDir, const QString& name);
 
-// A second world with everything of the first, called `name`. It is made in a folder beside the worlds that the game passes
-// over and only gets its own when it is complete. `folder` says which folder it became.
+// Copies a world in among the worlds of `savesDir`, of this instance or of another. It is made in a folder beside them that
+// the game passes over and only gets its own when it is complete. `folder` is what that should be called, `made` says what
+// it became. With a `name` the game shows that one, else the name the world has. Not while a game has the world open.
+QString copyTo(const QString& worldDir, const QString& savesDir, const QString& folder, const QString& name = {}, QString* made = nullptr);
+
+// A second world with everything of the first, called `name`, beside it.
 QString duplicate(const QString& savesDir, const QString& folder, const QString& name, QString* made = nullptr);
 
 // Throws away copies a crash or a power cut left half made.

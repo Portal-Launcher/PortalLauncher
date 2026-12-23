@@ -106,15 +106,24 @@ void clearUnfinished(const QString& savesDir)
 
 QString duplicate(const QString& savesDir, const QString& folder, const QString& name, QString* made)
 {
+    return copyTo(QDir(savesDir).filePath(folder), savesDir, name, name, made);
+}
+
+QString copyTo(const QString& worldDir, const QString& savesDir, const QString& folder, const QString& name, QString* made)
+{
     const QDir saves(savesDir);
-    const QString from = saves.filePath(folder);
-    if (!QFileInfo::exists(QDir(from).filePath(QStringLiteral("level.dat"))))
+    if (!QFileInfo::exists(QDir(worldDir).filePath(QStringLiteral("level.dat"))))
         return QObject::tr("The world is not there any more.");
-    if (linked(from))
+    // Half of what the game is about to write would be missing from the copy.
+    if (inUse(worldDir))
+        return QObject::tr("A world cannot be copied while Minecraft has it open.");
+    if (!QDir().mkpath(savesDir))
+        return QObject::tr("The copy could not be put with the other worlds.");
+    if (linked(worldDir))
         return QObject::tr("Part of it is a link to another folder, and both worlds would share that part.");
-    const Before before(from);
+    const Before before(worldDir);
     qint64 needs = 0;
-    QDirIterator it(from, QDir::Files | QDir::Hidden, QDirIterator::Subdirectories);
+    QDirIterator it(worldDir, QDir::Files | QDir::Hidden, QDirIterator::Subdirectories);
     while (it.hasNext()) {
         it.next();
         needs += it.fileInfo().size();
@@ -128,17 +137,17 @@ QString duplicate(const QString& savesDir, const QString& folder, const QString&
     // One level down: the game lists every folder in here that has a level.dat, whatever it is called.
     const QString outer = saves.filePath(kWorkPrefix + QUuid::createUuid().toString(QUuid::Id128));
     const QString work = QDir(outer).filePath(QStringLiteral("world"));
-    FS::copy copier(from, work);
+    FS::copy copier(worldDir, work);
     copier.copyDirectories(true).matcher(Filters::equals("session.lock"));
     QString why;
     if (!copier())
         why = QObject::tr("The world could not be copied completely, so nothing was added.");
     if (why.isEmpty() && before.touched())
         why = QObject::tr("Minecraft opened the world while it was being copied. Close the game and try again.");
-    if (why.isEmpty())
+    if (why.isEmpty() && !name.isEmpty())
         why = setName(work, name);
     if (why.isEmpty()) {
-        const QString target = FS::DirNameFromString(name, { savesDir });
+        const QString target = FS::DirNameFromString(folder, { savesDir });
         if (target.isEmpty() || !QDir().rename(work, saves.filePath(target)))
             why = QObject::tr("The copy could not be put with the other worlds.");
         else if (made)

@@ -86,15 +86,16 @@ void CopyWorldTask::executeTask()
 
     QThreadPool::globalInstance()->start([self, args]() mutable {
         World world(args.sourceFile);
-        const bool ok = world.isValid() && world.install(args.targetDir, args.targetName);
+        QString why;
+        const bool ok = world.isValid() && world.install(args.targetDir, args.targetName, &why);
 
-        invokeOnMainThread([self, worlds = args.worlds, ok]() {
+        invokeOnMainThread([self, worlds = args.worlds, ok, why]() {
             if (!self) {
                 return;
             }
 
             if (!ok) {
-                self->emitFailed(tr("Failed to copy world."));
+                self->emitFailed(why.isEmpty() ? tr("Failed to copy world.") : why);
                 return;
             }
 

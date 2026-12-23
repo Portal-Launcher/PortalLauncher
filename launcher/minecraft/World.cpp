@@ -54,10 +54,9 @@
 #include <algorithm>
 #include <optional>
 
-#include "Filter.h"
-
 #include "FileSystem.h"
 #include "PSaveFile.h"
+#include "WorldEdit.h"
 #include "archive/ArchiveReader.h"
 
 Q_STATIC_LOGGING_CATEGORY(worldLogC, "launcher.world")
@@ -317,6 +316,16 @@ void World::readFromZip(const QFileInfo& file)
 
 bool World::install(const QString& to, const QString& name, QString* error)
 {
+    if (m_containerFile.isDir()) {
+        // Whole or not at all, and not while a game is writing into it.
+        const QString folder = !name.isEmpty() ? name : !m_actualName.isEmpty() ? m_actualName : m_folderName;
+        const QString why = WorldEdit::copyTo(m_containerFile.filePath(), to, folder, name);
+        if (!why.isEmpty())
+            qWarning() << "Failed to copy the world" << m_containerFile.filePath() << ":" << why;
+        if (error)
+            *error = why;
+        return why.isEmpty();
+    }
     const QString folder = FS::DirNameFromString(m_actualName, { to });
     if (folder.isEmpty())
         return false;
@@ -334,10 +343,6 @@ bool World::install(const QString& to, const QString& name, QString* error)
             if (error)
                 *error = unpacked.error();
         }
-    } else if (m_containerFile.isDir()) {
-        QString from = m_containerFile.filePath();
-        // The lock belongs to the game that has the world open, and cannot be read meanwhile.
-        ok = FS::copy(from, finalPath).matcher(Filters::equals("session.lock"))();
     }
     if (!ok) {
         // The folder was made for this world a moment ago. Part of a world is not left to look like one.

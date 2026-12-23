@@ -181,14 +181,6 @@ QList<Found> scanDeleted(const QList<Found>& worlds, const QString& root)
     return out;
 }
 
-QString uniqueName(const QDir& dir, const QString& base)
-{
-    QString name = base;
-    for (int n = 2; dir.exists(name); n++)
-        name = QStringLiteral("%1 (%2)").arg(base).arg(n);
-    return name;
-}
-
 }  // namespace
 
 void WorldEntry::assign(const Facts& facts)
@@ -542,7 +534,7 @@ void InstanceWorlds::copyTo(QObject* world, QObject* target)
     WorldEntry* entry = entryFor(world);
     auto* other = qobject_cast<InstanceItem*>(target);
     auto* otherInstance = other ? dynamic_cast<MinecraftInstance*>(other->instance()) : nullptr;
-    if (!entry || !otherInstance)
+    if (!entry || !otherInstance || isOpen(entry, tr("A world cannot be copied while Minecraft has it open.")))
         return;
     const QString from = QDir(savesDir()).filePath(entry->folder());
     const QString targetSaves = otherInstance->worldDir();
@@ -552,18 +544,7 @@ void InstanceWorlds::copyTo(QObject* world, QObject* target)
     QPointer<InstanceItem> otherItem(other);
     work(
         entry, QStringLiteral("copy"), tr("%1 was not copied to %2").arg(name, targetName),
-        [from, targetSaves, folder] {
-            QDir().mkpath(targetSaves);
-            const QString to = QDir(targetSaves).filePath(uniqueName(QDir(targetSaves), folder));
-            FS::copy copier(from, to);
-            copier.followSymlinks(false).copyDirectories(true).matcher(Filters::equals("session.lock"));
-            if (!copier()) {
-                // The name was free a moment ago: this is only what was copied.
-                FS::deletePath(to);
-                return InstanceWorlds::tr("The world could not be copied completely, so nothing was added.");
-            }
-            return QString();
-        },
+        [from, targetSaves, folder] { return WorldEdit::copyTo(from, targetSaves, folder); },
         [name, targetName] { say(QStringLiteral("success"), tr("Copied %1").arg(name), tr("It is now in %1 as well.").arg(targetName)); });
 }
 
