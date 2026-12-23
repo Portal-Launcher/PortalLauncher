@@ -463,6 +463,7 @@ QVariantMap SharedWorlds::mapOf(const Keeper::Shown& one) const
         { str("damage"), one.damage },
         { str("number"), world.save ? world.save->number : 0 },
         { str("here"), one.here.number },
+        { str("unsure"), one.unsure },
         { str("lastBy"), world.save ? (world.save->by == me ? tr("you") : world.save->byName) : QString() },
         { str("lastMine"), world.save && world.save->by == me },
         { str("lastAt"), world.save ? static_cast<double>(world.save->at) : 0.0 },
@@ -871,7 +872,7 @@ void SharedWorlds::lab(const QVariantMap& command)
                              { str("whoUuid"), QString() }, { str("whoIsFriend"), true }, { str("without"), false }, { str("withoutFrom"), 0.0 }, { str("alone"), false }, { str("progress"), -1.0 },
                              { str("left"), QString() }, { str("givingTo"), QString() }, { str("givingProgress"), -1.0 }, { str("givingLeft"), QString() }, { str("problem"), QString() }, { str("gone"), false },
                              { str("sealed"), false }, { str("unasked"), false }, { str("shelf"), QString() }, { str("shelfLeft"), QString() }, { str("shelved"), false }, { str("shelfless"), false }, { str("aside"), QVariantList() },
-                             { str("damage"), QStringList() }, { str("number"), 1 }, { str("here"), 1 }, { str("lastBy"), QString() }, { str("lastMine"), false }, { str("lastAt"), 0.0 },
+                             { str("damage"), QStringList() }, { str("number"), 1 }, { str("here"), 1 }, { str("unsure"), false }, { str("lastBy"), QString() }, { str("lastMine"), false }, { str("lastAt"), 0.0 },
                              { str("bytes"), 0.0 }, { str("onlyHere"), false }, { str("picture"), QUrl() }, { str("folder"), QString() }, { str("people"), QVariantList() } };
     for (const QVariant& value : command.value(str("worlds")).toList()) {
         const QVariantMap given = value.toMap();

@@ -125,6 +125,9 @@ class Keeper : public QObject {
         bool unasked = false;
         // It is only about to be shared. Until it is, that can be called off at any time.
         bool sharing = false;
+        // There can be more of it here than is seen: its instance or its copy can't be found or read right now, or a sharing
+        // that was called off isn't cleared away yet.
+        bool unsure = false;
         bool operator==(const Shown& other) const = default;
     };
     QList<Shown> worlds() const;
@@ -244,6 +247,7 @@ class Keeper : public QObject {
         QString picture;
         bool untouched = false;
         bool lost = false;        // the folder is nowhere any more
+        bool unread = false;      // copies lie here, and not one can be read
         WorldKeep::KeptWorld::Source source = WorldKeep::KeptWorld::Source::There;  // while it is about to be shared
         QList<QByteArray> waiting;
         QList<QByteArray> marks;  // of what is complete here, newest first
