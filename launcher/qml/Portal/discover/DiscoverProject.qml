@@ -436,14 +436,11 @@ FocusScope {
             scrimTone: Theme.obsidian
             fade: true
         }
-        // Under the name and the line beneath it, the picture steps back further, from the
-        // side the words start on, so they read on the busiest art.
+        // The picture steps back further from the side the words start on, so they read on the
+        // busiest art. All of it: a layer that ends below the top draws a line across the picture.
         Rectangle {
             visible: view.art
-            anchors.left: parent.left
-            anchors.bottom: parent.bottom
-            width: parent.width
-            height: Math.min(parent.height, identity.height + 90)
+            anchors.fill: parent
             radius: Theme.radiusLg
             gradient: Gradient {
                 orientation: Gradient.Horizontal
