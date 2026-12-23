@@ -348,7 +348,9 @@ class Planner {
         const ValueShape currentShape = shapeOf(key, current);
         // only look through the whole file for modifier support when it decides the answer
         const bool needsProof = sharedShape == ValueShape::KeyNameWithModifier || sharedShape == ValueShape::KeyCodeWithModifier;
-        if (!shapesCompatible(sharedShape, currentShape, needsProof && m_view.writesKeyModifiers())) {
+        const bool threeWords = isSwitchWithThirdWord(key, shared.value, current) &&
+                                (shared.value != QLatin1String("fast") || readsFastClouds(m_instance.minecraftVersion));
+        if (!threeWords && !shapesCompatible(sharedShape, currentShape, needsProof && m_view.writesKeyModifiers())) {
             m_plan.skipped.append(makeSkip(file, key, category, SkipReason::ShapeMismatch, shared.value, current,
                                            QObject::tr("This instance writes it as %1, the shared value is %2.")
                                                .arg(shapeText(currentShape), shapeText(sharedShape))));

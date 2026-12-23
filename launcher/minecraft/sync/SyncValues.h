@@ -41,6 +41,12 @@ ValueShape shapeOf(const QString& key, const QString& value);
  */
 bool shapesCompatible(ValueShape stored, ValueShape current, bool targetWritesKeyModifiers);
 
+/**
+ * A switch with a third word, all three written without quotes: the clouds (true, false, fast) and two lights of
+ * OptiFine's shaders (true, false, default). There a word and a true are written in the same way.
+ */
+bool isSwitchWithThirdWord(const QString& key, const QString& stored, const QString& current);
+
 /** "a named key", "a number with decimals": for the sentence that explains a skip. */
 QString shapeText(ValueShape shape);
 

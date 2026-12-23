@@ -531,6 +531,25 @@ class SyncEngineTest : public QObject {
         QCOMPARE(Rig::read(a, kOptions), Testing::fixture(fixtureName));
     }
 
+    void cloudsSetToFastReachTheVersionsThatKnowTheWord()
+    {
+        Harness h;
+        const Participant a = h.inst("a", "1.16.5", "options-1.12.2.txt");
+        const Participant old = h.inst("old", "1.7.10", "options-1.8.9.txt");
+        const QString clouds = QStringLiteral("renderClouds");
+        h.share(kOptions, clouds, "fast", "src", "1.16.5");
+        const Plan plan = h.plan(a);
+        QCOMPARE(keysOf(plan.changes), QStringList{ clouds });
+        QCOMPARE(plan.changes.first().to, QStringLiteral("fast"));
+        // 1.7.10 would take the word for off
+        QVERIFY(h.plan(old).changes.isEmpty());
+        QVERIFY(findSkip(h.plan(old).skipped, clouds, SkipReason::ShapeMismatch));
+        // and the way back
+        QCOMPARE(h.engine->apply(plan).outcome, Outcome::Ok);
+        h.share(kOptions, clouds, "false", "src", "1.16.5");
+        QCOMPARE(keysOf(h.plan(a).changes), QStringList{ clouds });
+    }
+
     void keyModifiersTravelOnlyToLoadersThatReadThem()
     {
         Harness h;

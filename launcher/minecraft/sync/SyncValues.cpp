@@ -110,6 +110,21 @@ bool shapesCompatible(ValueShape stored, ValueShape current, bool targetWritesKe
     return false;
 }
 
+bool isSwitchWithThirdWord(const QString& key, const QString& stored, const QString& current)
+{
+    QLatin1String third;
+    if (key == QLatin1String("renderClouds"))
+        third = QLatin1String("fast");
+    else if (key == QLatin1String("oldLighting") || key == QLatin1String("oldHandLight"))
+        third = QLatin1String("default");
+    else
+        return false;
+    const auto known = [third](const QString& value) {
+        return value == QLatin1String("true") || value == QLatin1String("false") || value == third;
+    };
+    return known(stored) && known(current);
+}
+
 QString shapeText(ValueShape shape)
 {
     switch (shape) {
