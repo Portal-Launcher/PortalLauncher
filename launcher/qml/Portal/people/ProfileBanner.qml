@@ -148,7 +148,7 @@ Item {
             id: hero
             readonly property int most: banner.narrow ? 52 : 78
             readonly property real full: nameSize.advanceWidth(banner.name) + banner.name.length * 0.5 + 6
-            readonly property bool under: badgeRow.width > 0 && full * 0.6 > width - badgeRow.width - 16
+            readonly property bool under: badgeRow.width > 0 && full * 0.9 > width - badgeRow.width - 16
             // The face has much air over and under its letters. The row is as high as the letters are.
             readonly property int foot: Math.round(most * 1.0)
             readonly property int line: Math.round(most * 1.2)

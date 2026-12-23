@@ -93,10 +93,7 @@ FocusScope {
         if (!isFriend)
             return ""
         const said = []
-        const from = facts.friendsSince || friend.friendSince || 0
         const met = player.met.length > 0 ? player.met[0] : null
-        if (from > 0)
-            said.push(qsTr("Friends since %1.").arg(PeopleWords.month(from)))
         if (met)
             said.push(met.instance ? qsTr("Last played together %1, in %2.").arg(PeopleWords.dayAgo(met.last)).arg(met.instance) : qsTr("Last played together %1.").arg(PeopleWords.dayAgo(met.last)))
         if (shared.length === 1)
@@ -421,10 +418,9 @@ FocusScope {
                         visible: !page.own && !page.isFriend && !page.asks && !page.blocked && page.name.length > 0 && !page.unanswered
                         variant: page.asked ? "secondary" : "primary"
                         onArt: page.asked
-                        iconName: page.asked ? "clock" : "user-plus"
-                        enabled: !page.asked
-                        text: page.asked ? qsTr("Asked") : qsTr("Add friend")
-                        onClicked: Friends.add(page.name, page.personId)
+                        iconName: page.asked ? "x" : "user-plus"
+                        text: page.asked ? qsTr("Take back request") : qsTr("Add friend")
+                        onClicked: page.asked ? Friends.cancelRequest(page.personId) : Friends.add(page.name, page.personId)
                     }
                     Button {
                         objectName: "personFollow"
@@ -496,6 +492,7 @@ FocusScope {
                 ProfileFacts {
                     width: parent.width
                     profile: page.facts
+                    friendsSince: page.isFriend ? page.facts.friendsSince || page.friend.friendSince || 0 : 0
                     own: page.own && page.seenAs === "self"
                     onListRequested: followers => page.openFollows(followers)
                     onCopyRequested: text => player.copy(text)
