@@ -240,7 +240,7 @@ Tally tally(const QHash<QString, Offer>& offers, const std::function<bool(const 
 
 // What taking some of the offered updates would do.
 struct Risk {
-    QString kind;  // pack, needsOld, browser, channel, game, loader, withdrawn
+    QString kind;  // pack, needsOld, needsMissing, browser, channel, game, loader, withdrawn
     QString text;
     QString by;    // the project the risk comes from, when it is another one
 };
@@ -278,6 +278,8 @@ struct PlanInput {
     // An instance made from a modpack: its files' versions are the pack's.
     bool packManaged = false;
     Discovery::Target target;
+    // False when somebody wants to install what a mod needs themselves.
+    bool bringsNeeds = true;
     std::function<QString(const QString& key)> titleOf;
 };
 

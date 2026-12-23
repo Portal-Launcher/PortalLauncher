@@ -410,6 +410,14 @@ class UpdatesTest : public QObject {
         QCOMPARE(made.drops, QStringList{ "flk" });
         QCOMPARE(made.risky, 0);
 
+        // With "Install what a mod needs" off nothing is promised, and what will be missing is said beforehand.
+        PlanInput alone = input;
+        alone.bringsNeeds = false;
+        const Plan left = plan(alone);
+        QVERIFY(left.adds.isEmpty());
+        QCOMPARE(left.rows.first().risks.size(), 1);
+        QVERIFY(left.rows.first().risks.first().text.contains("YetAnotherConfigLib"));
+
         // Something else still needing the old library keeps it from being "no longer needed".
         input.current.insert("other", modrinthBuild(modrinthVersion("other", "o1", "1", "o", "release", "2026-01-01T00:00:00Z", { need("flk") })));
         QVERIFY(plan(input).drops.isEmpty());

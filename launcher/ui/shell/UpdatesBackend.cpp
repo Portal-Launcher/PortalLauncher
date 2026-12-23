@@ -80,6 +80,12 @@ bool keptFromSites()
 #endif
 }
 
+// "Install what a mod needs" of the settings.
+bool bringsNeeds()
+{
+    return !APPLICATION->settings()->get("ModDependenciesDisabled").toBool();
+}
+
 QString problemText(const QString& problem, const QString& site)
 {
     if (problem == QLatin1String("scripted"))
@@ -583,6 +589,7 @@ QVariantMap UpdatesBackend::plan(const QString& instanceId, const QStringList& k
     input.chosen = keys.isEmpty() ? countedKeys(instanceId) : keys;
     input.packManaged = packManaged(instanceId);
     input.target = targetOf(item);
+    input.bringsNeeds = bringsNeeds();
     QHash<QString, QString> titles;
     for (const ::Updates::Have& have : watch->haves)
         titles.insert(have.key, have.title);
@@ -1740,7 +1747,7 @@ void UpdatesBackend::lookForNeeds(UpdateRun* run, const std::shared_ptr<Search>&
             const bool there = have != haves.constEnd() && (off || !have->disabled || have->type != QLatin1String("mod"));
             if (inRun.contains(key)) {
                 needs.append(key);
-                if (have != haves.constEnd() && !there)
+                if (have != haves.constEnd() && !there && bringsNeeds())
                     run->switchOn(key);
                 if (!inRun.value(key) && !search->asked.contains(key) && !wanted.contains(key))
                     wanted.append(key);
@@ -1748,6 +1755,11 @@ void UpdatesBackend::lookForNeeds(UpdateRun* run, const std::shared_ptr<Search>&
             }
             if (there || search->asked.contains(key))
                 continue;
+            if (!bringsNeeds()) {
+                search->asked.insert(key);
+                search->missing.append(key);
+                continue;
+            }
             if (have != haves.constEnd()) {
                 ::Updates::SwapStep wake;
                 wake.key = key;
@@ -1773,12 +1785,15 @@ void UpdatesBackend::lookForNeeds(UpdateRun* run, const std::shared_ptr<Search>&
 
     const QPointer<UpdateRun> guard(run);
     if (wanted.isEmpty()) {
-        const auto finish = [this, guard, search] {
+        QHash<QString, QString> titles;
+        for (const ::Updates::Have& have : std::as_const(haves))
+            titles.insert(have.key, have.title.isEmpty() ? have.fileName : have.title);
+        const auto finish = [this, guard, search, titles] {
             if (!guard || guard->ended())
                 return;
             QStringList names;
             for (const QString& key : std::as_const(search->missing))
-                names.append(m_titles.value(key, tr("A library it needs")));
+                names.append(titles.contains(key) ? titles.value(key) : m_titles.value(key, tr("A library it needs")));
             if (guard->job() && !names.isEmpty())
                 guard->job()->setMissing(names);
             search->then();

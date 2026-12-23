@@ -886,8 +886,15 @@ Plan plan(const PlanInput& input)
 
         const QStringList newNeeds = offer.to.requiredKeys(input.target.loader);
         for (const QString& need : newNeeds) {
-            if (!haves.contains(need) && !row.adds.contains(need))
+            if (haves.contains(need))
+                continue;
+            if (input.bringsNeeds) {
                 row.adds.append(need);
+                continue;
+            }
+            const QString name = input.titleOf ? input.titleOf(need) : QString();
+            row.risks.append({ QStringLiteral("needsMissing"),
+                               name.isEmpty() ? tr("It needs a library that is not in this instance.") : tr("It needs %1, which is not in this instance.").arg(name), QString() });
         }
         for (const QString& old : input.current.value(key).requiredKeys(input.target.loader)) {
             if (newNeeds.contains(old) || !haves.contains(old) || chosen.contains(old))
