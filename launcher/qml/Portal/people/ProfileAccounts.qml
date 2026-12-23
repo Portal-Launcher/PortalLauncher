@@ -37,8 +37,6 @@ Column {
     // While one is dragged: which, and the place it would have now.
     property int held: -1
     property int over: -1
-    // An account that came or went meanwhile makes the rows anew, and the one in hand is gone.
-    onRowsChanged: held = -1
     // Room for the handles, which are there once two have an order.
     property real indent: on > 1 ? 34 : 0
     Behavior on indent {
@@ -61,13 +59,13 @@ Column {
         was = {}
     }
 
-    function toggle(site) {
+    function toggle(site, byKeyboard) {
         const list = shown.filter(s => connected.some(c => c.site === s))
         flipped = site
         reorder(list.indexOf(site) >= 0 ? list.filter(s => s !== site) : list.concat([site]), site)
         flipped = ""
         // The rows are made anew in the new order; the keyboard stays on the switch it pressed.
-        Qt.callLater(() => { const there = lines.itemAt(rows.findIndex(r => r.site === site)); if (there) there.takeSwitch() })
+        Qt.callLater(() => { const there = lines.itemAt(rows.findIndex(r => r.site === site)); if (there) there.takeSwitch(byKeyboard) })
     }
     function move(from, to) {
         if (to < 0 || to >= on || from === to)
@@ -115,6 +113,8 @@ Column {
         Repeater {
             id: lines
             model: accounts.rows
+            // An account that came or went meanwhile makes the rows anew, and the one in hand is gone.
+            onItemRemoved: accounts.held = -1
 
             Item {
                 id: line
@@ -233,7 +233,7 @@ Column {
                     }
                 }
                 function take() { grip.forceActiveFocus(Qt.TabFocusReason) }
-                function takeSwitch() { shows.forceActiveFocus(Qt.OtherFocusReason) }
+                function takeSwitch(byKeyboard) { shows.forceActiveFocus(byKeyboard ? Qt.TabFocusReason : Qt.OtherFocusReason) }
 
                 SiteMark {
                     id: brand
@@ -284,7 +284,7 @@ Column {
                         anchors.verticalCenter: parent.verticalCenter
                         checked: line.isOn !== line.turning
                         Accessible.name: qsTr("Show %1 on your profile").arg(PeopleLinks.siteName(line.site))
-                        onToggled: accounts.toggle(line.site)
+                        onToggled: accounts.toggle(line.site, shows.visualFocus)
                     }
                     // Modrinth is connected for the whole launcher, and taken off there.
                     IconButton {
