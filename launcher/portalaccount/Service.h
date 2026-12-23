@@ -247,6 +247,10 @@ class Service : public Account {
     int m_pushedOut = 0;
     QElapsedTimer m_lineSince;
     QElapsedTimer m_lineHeard;
+    // This PC's clock when it was last compared with the service's, and the time since; 0 when the service did not say.
+    void compareClocks(const QJsonObject& said);
+    qint64 m_clockThen = 0;
+    QElapsedTimer m_clockSince;
     QTimer m_lineAgain;
     QTimer m_beat;
     // Ends the wait for answers on the line that never came.

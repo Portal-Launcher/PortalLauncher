@@ -86,6 +86,9 @@ class People {
     // each time; nothing for a PC whose clock is right, or when the service does not say the time.
     static qint64 aheadOf(qint64 theirs, qint64 here);
     void setAhead(qint64 ahead) { m_ahead = ahead; }
+    // Whether this PC's clock was put right, or wrong, since it was compared with the service's: it moved on by something
+    // else than the time that passed.
+    static bool clockMoved(qint64 then, qint64 here, qint64 passed);
     // Everything at once: the first message of the line, or the answer to GET /friends.
     void reset(const QJsonObject& all);
     void clear();

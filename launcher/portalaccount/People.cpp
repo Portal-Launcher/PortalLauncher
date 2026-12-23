@@ -92,6 +92,11 @@ qint64 People::aheadOf(qint64 theirs, qint64 here)
     return theirs > 0 ? qRound64(static_cast<double>(theirs - here) / minute) * minute : 0;
 }
 
+bool People::clockMoved(qint64 then, qint64 here, qint64 passed)
+{
+    return qAbs(here - then - passed) > 30 * 1000;
+}
+
 Person People::readPerson(const QJsonObject& from) const
 {
     Person out = Person::read(from);

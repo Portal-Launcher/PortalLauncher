@@ -217,6 +217,9 @@ Service::Service(QObject* parent) : Account(parent), m_box(FS::PathCombine(APPLI
             return;
         }
         m_line->sendTextMessage(QStringLiteral("ping"));
+        // The clock was set, or the PC slept: the times on the list are read again, with the difference there is now.
+        if (m_clockThen > 0 && People::clockMoved(m_clockThen, QDateTime::currentMSecsSinceEpoch(), m_clockSince.elapsed()))
+            refreshPeople();
         const bool idle = m_playing.isEmpty() && m_touched.elapsed() > kIdleAfter;
         if (idle != m_idle) {
             m_idle = idle;
@@ -1050,7 +1053,7 @@ void Service::lineMessage(const QString& text)
         return;
     }
     if (kind == QLatin1String("hello"))
-        m_people.setAhead(People::aheadOf(static_cast<qint64>(message.value(QStringLiteral("now")).toDouble()), QDateTime::currentMSecsSinceEpoch()));
+        compareClocks(message);
     const People::Change change = m_people.apply(message);
     // the admin's switch for the stats agent, sent to every open line the moment it is flipped
     if (kind == QLatin1String("statsAgent"))
@@ -1108,11 +1111,21 @@ void Service::ask(QObject* ctx, QJsonObject message, const Callback& then)
     m_line->sendTextMessage(QString::fromUtf8(QJsonDocument(message).toJson(QJsonDocument::Compact)));
 }
 
+void Service::compareClocks(const QJsonObject& said)
+{
+    const qint64 theirs = static_cast<qint64>(said.value(QStringLiteral("now")).toDouble());
+    const qint64 here = QDateTime::currentMSecsSinceEpoch();
+    m_people.setAhead(People::aheadOf(theirs, here));
+    m_clockThen = theirs > 0 ? here : 0;
+    m_clockSince.start();
+}
+
 void Service::refreshPeople()
 {
     call(this, "GET", QStringLiteral("/friends"), {}, [this, round = m_round](const Reply& reply) {
         if (round != m_round || !reply.ok)
             return;
+        compareClocks(reply.body);
         m_people.reset(reply.body);
         if (!m_lineReady)
             m_people.lineLost();

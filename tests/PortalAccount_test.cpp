@@ -848,6 +848,10 @@ class PortalAccountTest : public QObject {
         QCOMPARE(People::aheadOf(here - 2 * hour - 900, here), -2 * hour);
         QCOMPARE(People::aheadOf(here + 2500, here), qint64(0));
         QCOMPARE(People::aheadOf(0, here), qint64(0));
+        // ten minutes passed, on a clock left alone and on one set right meanwhile
+        QVERIFY(!People::clockMoved(here, here + hour / 6 + 900, hour / 6));
+        QVERIFY(People::clockMoved(here, here + 2 * hour + hour / 6, hour / 6));
+        QVERIFY(People::clockMoved(here, here - 2 * hour + hour / 6, hour / 6));
 
         for (const qint64 ahead : { 2 * hour, -2 * hour }) {
             const double theirs = static_cast<double>(here + ahead);
@@ -864,6 +868,12 @@ class PortalAccountTest : public QObject {
             QCOMPARE(people.invites(here + hour).size(), 0);
             people.apply({ { "t", "presence" }, { "id", kBob }, { "state", "playing" }, { "since", theirs + 1000 } });
             QCOMPARE(people.find(kBob)->since, here + 1000);
+            // the clock is set right, and the list is read again
+            people.setAhead(People::aheadOf(here + ahead, here + ahead));
+            people.reset({ { "friends", QJsonArray{ QJsonObject{ { "id", kBob }, { "name", "Bob" }, { "state", "playing" }, { "since", theirs } } } },
+                           { "invites", QJsonArray{ invite } } });
+            QCOMPARE(people.find(kBob)->since, here + ahead);
+            QCOMPARE(people.invites(here + ahead).size(), 1);
         }
     }
 
