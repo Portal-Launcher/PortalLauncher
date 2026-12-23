@@ -4,7 +4,7 @@ Each of these works by itself. "Take it out" says what to remove when it is not 
 
 ## Profiles
 
-**What you get.** Everybody on Portal has a page like on a social site: they stand in their own skin in front of the pack they play most, with their name and badges, what they wrote about themselves, where else to find them, their hours by year with the firsts beside them, their packs, what they are known for, capes, names, and friends in common. You choose who sees all of it or each part in Settings, and "See it as" shows your page the way a friend or a stranger gets it. Nobody sees any of it until you say so once, on whichever PC; from then on everything starts at friends only.
+**What you get.** Everybody on Portal has a page like on a social site: they stand in their own skin in front of the pack they play most, with their name and badges, what they wrote about themselves, where else to find them, their hours by year with the firsts beside them, their packs, what they are known for, capes, names, and friends in common. You choose who sees all of it or each part in Settings, and "See it as" shows your page the way a friend or a stranger gets it. Everything starts at friends only, and friends see it without asking.
 
 **Where.** Your face at the bottom of the sidebar, any person's face or name, and the search bar.
 
@@ -76,7 +76,7 @@ Each of these works by itself. "Take it out" says what to remove when it is not 
 
 ## Comparing with a friend
 
-**What you get.** Both say yes first, and either can stop. Then you stand on one side of a page and your friend on the other, with every number you both show between you: yours, theirs, and a bar for each. The number you point at becomes the duel at the top, with one sentence that says what the two are to each other; the light moves to whoever leads, as far as they lead, and both players act it out where they can. In total or for every hour played, for everything or for one pack you both play. Below: who was there first, and the hours year by year. Deaths have no winner.
+**What you get.** Any two friends can compare, without asking first. You stand on one side of a page and your friend on the other, with every number you both show between you: yours, theirs, and a bar for each. The number you point at becomes the duel at the top, with one sentence that says what the two are to each other; the light moves to whoever leads, as far as they lead, and both players act it out where they can. In total or for every hour played, for everything or for one pack you both play. Below: who was there first, and the hours year by year. Deaths have no winner.
 
 **Where.** Compare on a friend's profile.
 
