@@ -184,8 +184,12 @@ FocusScope {
                     width: parent.width
                     height: view.ofCollection ? Math.max(340, crown.height + 64) : crown.height
 
+                    // A picture shown whole stands on the right, and the words end before it.
+                    readonly property real wordsEnd: coverArt.item && coverArt.item.framed ? Math.max(280, width * 0.56 - 32 - 24) : width
+
                     // A collection opens with its picture.
                     Loader {
+                        id: coverArt
                         anchors.fill: parent
                         active: view.ofCollection
                         sourceComponent: StoreArt {
@@ -220,13 +224,13 @@ FocusScope {
                             spacing: 6
 
                             Label {
-                                width: parent.width
+                                width: Math.min(parent.width, crown.parent.wordsEnd - crown.x)
                                 text: view.title
                                 role: "display"
                                 font.pixelSize: 40
                                 color: view.ofCollection ? Theme.onArt : Theme.text
                                 wrapMode: Text.WordWrap
-                                maximumLineCount: 2
+                                maximumLineCount: view.ofCollection ? 4 : 2
                                 lineHeightMode: Text.FixedHeight
                                 lineHeight: 46
                                 Accessible.role: Accessible.Heading
@@ -257,7 +261,7 @@ FocusScope {
                             }
                             Label {
                                 visible: text !== ""
-                                width: Math.min(parent.width, view.ofCollection ? 520 : 720)
+                                width: Math.min(parent.width, view.ofCollection ? Math.min(520, crown.parent.wordsEnd - crown.x) : 720)
                                 text: view.about
                                 role: view.ofCollection ? "title" : "body"
                                 font.weight: Font.Normal
