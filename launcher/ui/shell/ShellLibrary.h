@@ -46,6 +46,8 @@ class Library : public ItemSource {
     // False while the instances are still coming in after the window opened. Until it is
     // true an empty library only means "not read yet".
     Q_PROPERTY(bool loaded READ loaded NOTIFY loadedChanged)
+    // The folder new instances go into, while it is not there (its drive is not connected). Empty while it is.
+    Q_PROPERTY(QString missingFolder READ missingFolder NOTIFY missingFolderChanged)
     // What count will come to once loaded, or -1 while that is not known yet.
     Q_PROPERTY(int expected READ expected NOTIFY changed)
     // Goes up when the colours of an icon have been worked out, so a preview made with posterFor can be made again.
@@ -73,6 +75,7 @@ class Library : public ItemSource {
     int revision() const { return m_revision; }
     bool creating() const { return m_creating; }
     bool loaded() const;
+    QString missingFolder() const;
     int expected() const;
     int looks() const { return m_looks; }
     bool trashWorks() const;
@@ -222,6 +225,7 @@ class Library : public ItemSource {
     // A pack update changed files the player had changed too. Theirs were copied to `folder` first.
     void settingsKept(const QString& name, const QString& folder);
     void loadedChanged();
+    void missingFolderChanged();
     void looksChanged();
     void trashWorksChanged();
     void sizesChanged();

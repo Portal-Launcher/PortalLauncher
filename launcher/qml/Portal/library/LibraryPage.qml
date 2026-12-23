@@ -1622,16 +1622,19 @@ Item {
         width: parent.width
         visible: page.empty
         art: true
-        title: qsTr("Your library is empty")
-        detail: qsTr("An instance is one copy of Minecraft with its own version, mods and worlds.")
+        title: Library.missingFolder ? qsTr("Your instances cannot be reached") : qsTr("Your library is empty")
+        detail: Library.missingFolder ? qsTr("The instance folder %1 is not there. Is its drive connected?").arg(Library.missingFolder)
+              : qsTr("An instance is one copy of Minecraft with its own version, mods and worlds.")
 
         Button {
+            visible: !Library.missingFolder
             variant: "primary"
             iconName: "plus"
             text: qsTr("Create an instance")
             onClicked: page.create("create")
         }
         Button {
+            visible: !Library.missingFolder
             iconName: "arrow-right-left"
             text: qsTr("Import from another launcher")
             onClicked: App.pages.indexOf("onboarding") >= 0 ? Setup.begin("import") : page.createRequested("launchers")

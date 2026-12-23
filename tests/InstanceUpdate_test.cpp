@@ -445,6 +445,29 @@ class InstanceUpdateTest : public QObject {
         QVERIFY(SetAside::take().isEmpty());
     }
 
+    // The drive with the instances is not connected: another folder does not take its place, and nothing is written beside
+    // Portal's own files, where the instance would never be found. Once the folder is back it is the main one again.
+    void nothingIsMadeWhileTheInstancesFolderIsNotThere()
+    {
+        const QString drive = m_dir->filePath("unplugged");
+        put(drive, "no folder can be made below a file");
+        const QString gone = drive + "/instances";
+        InstanceList list(m_globals.get(), QStringList{ gone, m_home });
+        QCOMPARE(list.missingMainDir(), gone);
+        QVERIFY(list.primaryDir().isEmpty());
+        QVERIFY(list.getStagedInstancePath({}).isEmpty());
+        QVERIFY(!list.getStagedInstancePath(list.instanceDirs().first()).isEmpty());
+
+        QVERIFY(QFile::remove(drive));
+        QVERIFY(QDir().mkpath(gone));
+        QSignalSpy told(&list, &InstanceList::foldersChanged);
+        list.lookForFolders();
+        QTRY_COMPARE(told.size(), 1);
+        QVERIFY(list.missingMainDir().isEmpty());
+        QCOMPARE(list.primaryDir(), QDir(gone).canonicalPath());
+        QVERIFY(!list.getStagedInstancePath({}).isEmpty());
+    }
+
 #ifndef Q_OS_WIN
     // A link that leads into another instances folder is that instance, but "instances-old" is not one of the folders.
     void aLinkedInstanceShowsUnlessItLeadsIntoAnInstancesFolder()

@@ -210,7 +210,10 @@ class InstanceList : public QAbstractListModel {
 
     QStringList getLinkedInstancesById(const QString& id) const;
 
-    QString primaryDir() const { return m_instDirs.isEmpty() ? QString() : m_instDirs.first(); }
+    /// Where new instances go. Empty while it is not there (its drive is not connected).
+    QString primaryDir() const { return m_instDirs.isEmpty() || !m_missingMain.isEmpty() ? QString() : m_instDirs.first(); }
+    /// That folder, while it is not there; empty while it is.
+    QString missingMainDir() const;
     const QStringList& instanceDirs() const { return m_instDirs; }
 
    signals:
@@ -221,8 +224,12 @@ class InstanceList : public QAbstractListModel {
     void groupsChanged(QSet<QString> groups);
     /// The load that loadListLater() started is complete.
     void loaded();
+    /// An instance folder is not there any more, or is there again, or others were chosen.
+    void foldersChanged();
 
    public slots:
+    /// Looks again for the instance folders that were not there, on another thread.
+    void lookForFolders();
     void on_InstFolderChanged(const Setting& setting, const QVariant& value);
     void on_GroupStateChanged(const QString& group, bool collapsed);
 
@@ -248,6 +255,9 @@ class InstanceList : public QAbstractListModel {
     InstListError applyDiscovered(const QList<InstanceId>& ids, bool log);
     void scanLater();
     void scanArrived(const Discovery& found);
+    void noteChange();
+    QStringList takeFolders(const QStringList& wanted);
+    void foldersLookedFor(const QStringList& asked, const QHash<QString, QString>& there);
     void loadStep();
 
     void increaseGroupCount(const QString& group);
@@ -268,6 +278,12 @@ class InstanceList : public QAbstractListModel {
 
     SettingsObject* m_globalSettings;
     QStringList m_instDirs;
+    // Folders that are chosen and were not there, as they are written in the settings, and the main one when it is among them.
+    QStringList m_missingDirs;
+    QString m_missingMain;
+    // Folders of m_instDirs that have gone away since.
+    QStringList m_lostDirs;
+    bool m_looking = false;
     QHash<InstanceId, QString> m_instanceRootDirMap;
     QString rootDirOf(const InstanceId& id) const;
     QFileSystemWatcher* m_watcher;

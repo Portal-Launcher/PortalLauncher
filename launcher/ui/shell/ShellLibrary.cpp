@@ -188,6 +188,7 @@ Library::Library(Store* store, QObject* parent) : ItemSource(parent), m_store(st
     connect(list, &QAbstractItemModel::rowsRemoved, this, &Library::rebuild);
     connect(list, &QAbstractItemModel::modelReset, this, &Library::rebuild);
     connect(list, &InstanceList::groupsChanged, this, &Library::touch);
+    connect(list, &InstanceList::foldersChanged, this, &Library::missingFolderChanged);
     // The list announces a freshly committed instance by id, which is how a
     // creation finds out which of the rows is the new one.
     connect(list, &InstanceList::instanceSelectRequest, this, [this](const QString& id) {
@@ -331,6 +332,11 @@ void Library::rowsArrived()
         rebuild();
     else if (!m_fillTimer.isActive())
         m_fillTimer.start(breather(120));
+}
+
+QString Library::missingFolder() const
+{
+    return QDir::toNativeSeparators(APPLICATION->instances()->missingMainDir());
 }
 
 bool Library::loaded() const
