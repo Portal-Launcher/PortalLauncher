@@ -9,6 +9,7 @@
 #include <QHash>
 #include <QMutex>
 #include <QPair>
+#include <QThread>
 #include <QWaitCondition>
 
 #include <algorithm>
@@ -22,6 +23,7 @@
 #include "archive/Staging.h"
 #include "archive/Unpack.h"
 #include "worldspace/PackTighter.h"
+#include "worldspace/WorldFiles.h"
 
 namespace WorldBackup {
 
@@ -246,6 +248,11 @@ bool zipTo(const QString& worldDir, const QString& zipPath, QString* error, cons
 
 bool backupOneWorld(const QString& instanceRoot, const QString& worldDir, int keep, QString* error, const QString& reason)
 {
+    if (WorldSpace::heldByPortal(worldDir)) {
+        if (error)
+            *error = QObject::tr("This world is busy. Try again in a moment.");
+        return false;
+    }
     // What the game is writing meanwhile would be half in it, half not. Windows does not even let it be read.
     if (WorldEdit::inUse(worldDir)) {
         if (error)
@@ -279,6 +286,9 @@ bool backupOneWorld(const QString& instanceRoot, const QString& worldDir, int ke
 
 Result backupChangedWorlds(const QString& instanceRoot, const QString& worldsDir, int keep)
 {
+    // Packing stops for a game that starts, once it is done with the file it is at.
+    constexpr int waits = 50;
+    constexpr int waitMs = 100;
     settle(worldsDir);
     Result result;
     QDir dir(worldsDir);
@@ -287,6 +297,8 @@ Result backupChangedWorlds(const QString& instanceRoot, const QString& worldsDir
         // and probably not a world at all.
         if (!QFile::exists(FS::PathCombine(info.absoluteFilePath(), "level.dat")))
             continue;
+        for (int i = 0; i < waits && WorldSpace::heldByPortal(info.absoluteFilePath()); i++)
+            QThread::msleep(waitMs);
         if (const auto backups = listBackups(instanceRoot, info.fileName()); !backups.isEmpty() && isHeld(backups, stateOf(info.absoluteFilePath()))) {
             result.skipped++;
             continue;

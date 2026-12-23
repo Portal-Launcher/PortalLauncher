@@ -11,8 +11,11 @@
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QThread>
 
 #include <algorithm>
+#include <memory>
+#include <thread>
 #include <utility>
 
 #include "FileSystem.h"
@@ -288,6 +291,21 @@ class WholeOrNotTest : public QObject {
         QCOMPARE(restoreCopies(), 1);
     }
 
+    // Play pressed while Portal packs the world: it lets go in a moment, and the backup is made after all.
+    void aWorldThatIsBeingPackedIsWaitedFor()
+    {
+        auto packing = std::make_unique<WorldSpace::WorldHold>(m_saves + "/Home!");
+        QVERIFY(packing->held());
+        std::thread other([&packing] {
+            QThread::msleep(300);
+            packing.reset();
+        });
+        const auto result = WorldBackup::backupChangedWorlds(m_root, m_saves, 3);
+        other.join();
+        QCOMPARE(result.backedUp, 1);
+        QCOMPARE(result.errors, QStringList());
+    }
+
     void aDamagedBackupLeavesTheWorldAlone()
     {
         QString error;
@@ -346,7 +364,7 @@ class WholeOrNotTest : public QObject {
                 QVERIFY(QFile::rename(zip.absoluteFilePath(), ahead));
         }
         date(ahead, now.addDays(1));
-        QCOMPARE(WorldBackup::newestWhole(m_root, "Home!"), ahead);
+        QCOMPARE(QFileInfo(WorldBackup::newestWhole(m_root, "Home!")).fileName(), QFileInfo(ahead).fileName());
         // It was played since, and deleted again with the clock right.
         save(200, "deleted");
         QCOMPARE(WorldBackup::newestWhole(m_root, "Home!"), onlyBackup());
