@@ -28871,6 +28871,22 @@ Are you sure?</source>
         <translation>Здесь с %1</translation>
     </message>
     <message>
+        <source>Curator</source>
+        <translation>Куратор</translation>
+    </message>
+    <message>
+        <source>Makes collections for Discover.</source>
+        <translation>Составляет подборки для каталога.</translation>
+    </message>
+    <message>
+        <source>Curator since %1</source>
+        <translation>Куратор с %1</translation>
+    </message>
+    <message>
+        <source>The Portal team gives it to players who know what is good. With this badge you can make collections on Portal&apos;s website.</source>
+        <translation>Команда Portal даёт его игрокам, которые знают, что хорошо. С этим значком можно составлять подборки на сайте Portal.</translation>
+    </message>
+    <message>
         <source>Tries new versions of Portal before everybody else.</source>
         <translation>Пробует новые версии Portal раньше всех.</translation>
     </message>
@@ -28949,18 +28965,6 @@ Are you sure?</source>
     <message>
         <source>Make something that becomes a part of Portal.</source>
         <translation>Сделайте то, что станет частью Portal.</translation>
-    </message>
-    <message>
-        <source>Guide</source>
-        <translation>Наставник</translation>
-    </message>
-    <message>
-        <source>Helps other players when they are stuck.</source>
-        <translation>Помогает другим игрокам, когда у них что-то не получается.</translation>
-    </message>
-    <message>
-        <source>Help other players with Portal, again and again.</source>
-        <translation>Помогайте другим игрокам с Portal, снова и снова.</translation>
     </message>
     <message>
         <source>Bug hunter</source>
@@ -35307,8 +35311,16 @@ Are you sure?</source>
         <translation>Автор, которого стоит знать</translation>
     </message>
     <message>
+        <source>New ones every Monday</source>
+        <translation>Новые каждый понедельник</translation>
+    </message>
+    <message>
         <source>Picked for this week</source>
         <translation>Выбор этой недели</translation>
+    </message>
+    <message>
+        <source>Try again in a while.</source>
+        <translation>Попробуйте ещё раз чуть позже.</translation>
     </message>
 </context>
 <context>
@@ -42837,6 +42849,14 @@ Update now?</source>
         <translation>Другое</translation>
     </message>
     <message>
+        <source>It is advertising</source>
+        <translation>Это реклама</translation>
+    </message>
+    <message>
+        <source>It pretends to be somebody else</source>
+        <translation>Выдаёт себя за кого-то другого</translation>
+    </message>
+    <message>
         <source>Cancel</source>
         <translation>Отмена</translation>
     </message>
@@ -43610,16 +43630,36 @@ Do you want to look up the missing dependencies and add them to this update?</so
         <translation>Пока жалобу на ваш ответ рассматривают, другие его не видят.</translation>
     </message>
     <message>
-        <source>Helpful, %1</source>
-        <translation>Полезно, %1</translation>
+        <source>You like this review. Press to take it back</source>
+        <translation>Вам нравится этот отзыв. Нажмите, чтобы отменить</translation>
     </message>
     <message>
-        <source>Helpful</source>
-        <translation>Полезно</translation>
+        <source>Like this review</source>
+        <translation>Нравится этот отзыв</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln likes</source>
+        <translation>
+            <numerusform>Нравится %Ln игроку</numerusform>
+            <numerusform>Нравится %Ln игрокам</numerusform>
+            <numerusform>Нравится %Ln игрокам</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln dislikes</source>
+        <translation>
+            <numerusform>Не нравится %Ln игроку</numerusform>
+            <numerusform>Не нравится %Ln игрокам</numerusform>
+            <numerusform>Не нравится %Ln игрокам</numerusform>
+        </translation>
     </message>
     <message>
-        <source>You found this helpful. Press to take it back</source>
-        <translation>Вы отметили отзыв как полезный. Нажмите, чтобы снять отметку</translation>
+        <source>You dislike this review. Press to take it back</source>
+        <translation>Вам не нравится этот отзыв. Нажмите, чтобы отменить</translation>
+    </message>
+    <message>
+        <source>Dislike this review</source>
+        <translation>Не нравится этот отзыв</translation>
     </message>
     <message>
         <source>Change your answer</source>
@@ -44034,6 +44074,30 @@ Do you want to look up the missing dependencies and add them to this update?</so
     <message>
         <source>Your friends can read it</source>
         <translation>Прочитать могут друзья</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln views</source>
+        <translation>
+            <numerusform>%Ln просмотр</numerusform>
+            <numerusform>%Ln просмотра</numerusform>
+            <numerusform>%Ln просмотров</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln likes</source>
+        <translation>
+            <numerusform>Нравится %Ln игроку</numerusform>
+            <numerusform>Нравится %Ln игрокам</numerusform>
+            <numerusform>Нравится %Ln игрокам</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln dislikes</source>
+        <translation>
+            <numerusform>Не нравится %Ln игроку</numerusform>
+            <numerusform>Не нравится %Ln игрокам</numerusform>
+            <numerusform>Не нравится %Ln игрокам</numerusform>
+        </translation>
     </message>
     <message>
         <source>Your words are hidden from others while a report about them is looked at. Your answer still counts.</source>
@@ -55902,6 +55966,10 @@ Are you sure?</source>
         <source>%1 projects</source>
         <translation>Проектов: %1</translation>
     </message>
+    <message>
+        <source>Picked by %1</source>
+        <translation>Выбор: %1</translation>
+    </message>
 </context>
 <context>
     <name>StoreCreator</name>
@@ -55994,6 +56062,13 @@ Are you sure?</source>
     </message>
 </context>
 <context>
+    <name>StoreMaker</name>
+    <message>
+        <source>Picked by %1</source>
+        <translation>Выбор: %1</translation>
+    </message>
+</context>
+<context>
     <name>StorePerson</name>
     <message>
         <source>Nothing new lately</source>
@@ -56039,10 +56114,6 @@ Are you sure?</source>
         <translation>. Здесь самые известные и новые.</translation>
     </message>
     <message>
-        <source>Picked by %1</source>
-        <translation>Выбор: %1</translation>
-    </message>
-    <message>
         <source>Add to an instance</source>
         <translation>Добавить в экземпляр</translation>
     </message>
@@ -56057,6 +56128,10 @@ Are you sure?</source>
     <message>
         <source>They become a list called %1</source>
         <translation>Всё попадёт в список «%1»</translation>
+    </message>
+    <message>
+        <source>More</source>
+        <translation>Ещё</translation>
     </message>
     <message>
         <source>Everybody you follow</source>
@@ -56081,6 +56156,26 @@ Are you sure?</source>
     <message>
         <source>Everything</source>
         <translation>Всё</translation>
+    </message>
+    <message>
+        <source>Report this collection...</source>
+        <translation>Пожаловаться на эту подборку...</translation>
+    </message>
+    <message>
+        <source>Report this collection?</source>
+        <translation>Пожаловаться на эту подборку?</translation>
+    </message>
+    <message>
+        <source>Portal&apos;s team looks at its name, its words and its cover. Whoever made it is not told who reported it.</source>
+        <translation>Команда Portal посмотрит на название, тексты и обложку. Автору подборки не скажут, кто пожаловался.</translation>
+    </message>
+    <message>
+        <source>Thank you. It will be looked at</source>
+        <translation>Спасибо. Мы посмотрим</translation>
+    </message>
+    <message>
+        <source>That did not work</source>
+        <translation>Не получилось</translation>
     </message>
     <message>
         <source>You follow nobody yet</source>

@@ -28442,6 +28442,22 @@ Are you sure?</source>
         <translation>自 %1 起就在这里</translation>
     </message>
     <message>
+        <source>Curator</source>
+        <translation>鉴赏家</translation>
+    </message>
+    <message>
+        <source>Makes collections for Discover.</source>
+        <translation>为“发现”制作合集。</translation>
+    </message>
+    <message>
+        <source>Curator since %1</source>
+        <translation>自 %1 起成为鉴赏家</translation>
+    </message>
+    <message>
+        <source>The Portal team gives it to players who know what is good. With this badge you can make collections on Portal&apos;s website.</source>
+        <translation>由 Portal 团队颁给懂得什么是好东西的玩家。有了这枚徽章，你可以在 Portal 网站上制作合集。</translation>
+    </message>
+    <message>
         <source>Tries new versions of Portal before everybody else.</source>
         <translation>比其他人更早试用 Portal 的新版本。</translation>
     </message>
@@ -28520,18 +28536,6 @@ Are you sure?</source>
     <message>
         <source>Make something that becomes a part of Portal.</source>
         <translation>做出成为 Portal 一部分的东西。</translation>
-    </message>
-    <message>
-        <source>Guide</source>
-        <translation>引路人</translation>
-    </message>
-    <message>
-        <source>Helps other players when they are stuck.</source>
-        <translation>在其他玩家遇到困难时伸出援手。</translation>
-    </message>
-    <message>
-        <source>Help other players with Portal, again and again.</source>
-        <translation>一次又一次地帮助其他玩家使用 Portal。</translation>
     </message>
     <message>
         <source>Bug hunter</source>
@@ -34796,8 +34800,16 @@ Are you sure?</source>
         <translation>值得认识的创作者</translation>
     </message>
     <message>
+        <source>New ones every Monday</source>
+        <translation>每周一更新</translation>
+    </message>
+    <message>
         <source>Picked for this week</source>
         <translation>本周精选</translation>
+    </message>
+    <message>
+        <source>Try again in a while.</source>
+        <translation>请过一会儿再试。</translation>
     </message>
 </context>
 <context>
@@ -42254,6 +42266,14 @@ Update now?</source>
         <translation>其他</translation>
     </message>
     <message>
+        <source>It is advertising</source>
+        <translation>是广告</translation>
+    </message>
+    <message>
+        <source>It pretends to be somebody else</source>
+        <translation>冒充他人</translation>
+    </message>
+    <message>
         <source>Cancel</source>
         <translation>取消</translation>
     </message>
@@ -43015,16 +43035,32 @@ Do you want to look up the missing dependencies and add them to this update?</so
         <translation>在举报处理期间，你的回复对其他人隐藏。</translation>
     </message>
     <message>
-        <source>Helpful, %1</source>
-        <translation>有帮助，%1</translation>
+        <source>You like this review. Press to take it back</source>
+        <translation>你赞了这条评价。点击可撤回</translation>
     </message>
     <message>
-        <source>Helpful</source>
-        <translation>有帮助</translation>
+        <source>Like this review</source>
+        <translation>赞这条评价</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln likes</source>
+        <translation>
+            <numerusform>%Ln 个赞</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln dislikes</source>
+        <translation>
+            <numerusform>%Ln 个踩</numerusform>
+        </translation>
     </message>
     <message>
-        <source>You found this helpful. Press to take it back</source>
-        <translation>你觉得这条评价有帮助。按下可撤回</translation>
+        <source>You dislike this review. Press to take it back</source>
+        <translation>你踩了这条评价。点击可撤回</translation>
+    </message>
+    <message>
+        <source>Dislike this review</source>
+        <translation>踩这条评价</translation>
     </message>
     <message>
         <source>Change your answer</source>
@@ -43439,6 +43475,24 @@ Do you want to look up the missing dependencies and add them to this update?</so
     <message>
         <source>Your friends can read it</source>
         <translation>你的好友能看到</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln views</source>
+        <translation>
+            <numerusform>%Ln 次浏览</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln likes</source>
+        <translation>
+            <numerusform>%Ln 个赞</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln dislikes</source>
+        <translation>
+            <numerusform>%Ln 个踩</numerusform>
+        </translation>
     </message>
     <message>
         <source>Your words are hidden from others while a report about them is looked at. Your answer still counts.</source>
@@ -55099,6 +55153,10 @@ Are you sure?</source>
         <source>%1 projects</source>
         <translation>%1 个项目</translation>
     </message>
+    <message>
+        <source>Picked by %1</source>
+        <translation>由 %1 精选</translation>
+    </message>
 </context>
 <context>
     <name>StoreCreator</name>
@@ -55191,6 +55249,13 @@ Are you sure?</source>
     </message>
 </context>
 <context>
+    <name>StoreMaker</name>
+    <message>
+        <source>Picked by %1</source>
+        <translation>由 %1 精选</translation>
+    </message>
+</context>
+<context>
     <name>StorePerson</name>
     <message>
         <source>Nothing new lately</source>
@@ -55236,10 +55301,6 @@ Are you sure?</source>
         <translation>。这里显示最知名的和最新的。</translation>
     </message>
     <message>
-        <source>Picked by %1</source>
-        <translation>由 %1 精选</translation>
-    </message>
-    <message>
         <source>Add to an instance</source>
         <translation>添加到实例</translation>
     </message>
@@ -55254,6 +55315,10 @@ Are you sure?</source>
     <message>
         <source>They become a list called %1</source>
         <translation>它们会成为名为 %1 的列表</translation>
+    </message>
+    <message>
+        <source>More</source>
+        <translation>更多</translation>
     </message>
     <message>
         <source>Everybody you follow</source>
@@ -55278,6 +55343,26 @@ Are you sure?</source>
     <message>
         <source>Everything</source>
         <translation>全部</translation>
+    </message>
+    <message>
+        <source>Report this collection...</source>
+        <translation>举报此合集...</translation>
+    </message>
+    <message>
+        <source>Report this collection?</source>
+        <translation>举报此合集？</translation>
+    </message>
+    <message>
+        <source>Portal&apos;s team looks at its name, its words and its cover. Whoever made it is not told who reported it.</source>
+        <translation>Portal 团队会查看它的名称、文字和封面。制作者不会知道是谁举报的。</translation>
+    </message>
+    <message>
+        <source>Thank you. It will be looked at</source>
+        <translation>谢谢，我们会查看</translation>
+    </message>
+    <message>
+        <source>That did not work</source>
+        <translation>出了点问题</translation>
     </message>
     <message>
         <source>You follow nobody yet</source>

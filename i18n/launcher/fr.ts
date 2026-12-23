@@ -28657,6 +28657,22 @@ Ce journal sera envoyé vers votre %2 si possible&#x202f;; dans le cas contraire
         <translation>Ici depuis %1</translation>
     </message>
     <message>
+        <source>Curator</source>
+        <translation>Curateur</translation>
+    </message>
+    <message>
+        <source>Makes collections for Discover.</source>
+        <translation>Crée des collections pour Découvrir.</translation>
+    </message>
+    <message>
+        <source>Curator since %1</source>
+        <translation>Curateur depuis %1</translation>
+    </message>
+    <message>
+        <source>The Portal team gives it to players who know what is good. With this badge you can make collections on Portal&apos;s website.</source>
+        <translation>L’équipe de Portal le donne aux joueurs qui savent ce qui est bon. Avec ce badge, vous pouvez créer des collections sur le site de Portal.</translation>
+    </message>
+    <message>
         <source>Tries new versions of Portal before everybody else.</source>
         <translation>Essaie les nouvelles versions de Portal avant tout le monde.</translation>
     </message>
@@ -28735,18 +28751,6 @@ Ce journal sera envoyé vers votre %2 si possible&#x202f;; dans le cas contraire
     <message>
         <source>Make something that becomes a part of Portal.</source>
         <translation>Créez quelque chose qui devient une partie de Portal.</translation>
-    </message>
-    <message>
-        <source>Guide</source>
-        <translation>Guide</translation>
-    </message>
-    <message>
-        <source>Helps other players when they are stuck.</source>
-        <translation>Aide les autres joueurs quand ils sont bloqués.</translation>
-    </message>
-    <message>
-        <source>Help other players with Portal, again and again.</source>
-        <translation>Aidez d’autres joueurs avec Portal, encore et encore.</translation>
     </message>
     <message>
         <source>Bug hunter</source>
@@ -35052,8 +35056,16 @@ Ce journal sera envoyé vers votre %2 si possible&#x202f;; dans le cas contraire
         <translation>Un créateur à connaître</translation>
     </message>
     <message>
+        <source>New ones every Monday</source>
+        <translation>De nouvelles chaque lundi</translation>
+    </message>
+    <message>
         <source>Picked for this week</source>
         <translation>Choisi pour cette semaine</translation>
+    </message>
+    <message>
+        <source>Try again in a while.</source>
+        <translation>Réessayez un peu plus tard.</translation>
     </message>
 </context>
 <context>
@@ -42546,6 +42558,14 @@ Mettre à jour maintenant&#xa0;?</translation>
         <translation>Autre chose</translation>
     </message>
     <message>
+        <source>It is advertising</source>
+        <translation>C’est de la publicité</translation>
+    </message>
+    <message>
+        <source>It pretends to be somebody else</source>
+        <translation>Ça se fait passer pour quelqu’un d’autre</translation>
+    </message>
+    <message>
         <source>Cancel</source>
         <translation>Annuler</translation>
     </message>
@@ -43313,16 +43333,34 @@ Voulez-vous rechercher les dépendances manquantes et les ajouter à cette mise 
         <translation>Votre réponse est masquée aux autres pendant l’examen d’un signalement.</translation>
     </message>
     <message>
-        <source>Helpful, %1</source>
-        <translation>Utile, %1</translation>
+        <source>You like this review. Press to take it back</source>
+        <translation>Vous aimez cet avis. Appuyez pour annuler</translation>
     </message>
     <message>
-        <source>Helpful</source>
-        <translation>Utile</translation>
+        <source>Like this review</source>
+        <translation>J’aime cet avis</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln likes</source>
+        <translation>
+            <numerusform>%Ln j’aime</numerusform>
+            <numerusform>%Ln j’aime</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln dislikes</source>
+        <translation>
+            <numerusform>%Ln je n’aime pas</numerusform>
+            <numerusform>%Ln je n’aime pas</numerusform>
+        </translation>
     </message>
     <message>
-        <source>You found this helpful. Press to take it back</source>
-        <translation>Vous avez trouvé cet avis utile. Appuyez pour annuler</translation>
+        <source>You dislike this review. Press to take it back</source>
+        <translation>Vous n’aimez pas cet avis. Appuyez pour annuler</translation>
+    </message>
+    <message>
+        <source>Dislike this review</source>
+        <translation>Je n’aime pas cet avis</translation>
     </message>
     <message>
         <source>Change your answer</source>
@@ -43737,6 +43775,27 @@ Voulez-vous rechercher les dépendances manquantes et les ajouter à cette mise 
     <message>
         <source>Your friends can read it</source>
         <translation>Vos amis peuvent le lire</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln views</source>
+        <translation>
+            <numerusform>%Ln vue</numerusform>
+            <numerusform>%Ln vues</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln likes</source>
+        <translation>
+            <numerusform>%Ln j’aime</numerusform>
+            <numerusform>%Ln j’aime</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln dislikes</source>
+        <translation>
+            <numerusform>%Ln je n’aime pas</numerusform>
+            <numerusform>%Ln je n’aime pas</numerusform>
+        </translation>
     </message>
     <message>
         <source>Your words are hidden from others while a report about them is looked at. Your answer still counts.</source>
@@ -55501,6 +55560,10 @@ Are you sure?</source>
         <source>%1 projects</source>
         <translation>%1 projets</translation>
     </message>
+    <message>
+        <source>Picked by %1</source>
+        <translation>Choisi par %1</translation>
+    </message>
 </context>
 <context>
     <name>StoreCreator</name>
@@ -55593,6 +55656,13 @@ Are you sure?</source>
     </message>
 </context>
 <context>
+    <name>StoreMaker</name>
+    <message>
+        <source>Picked by %1</source>
+        <translation>Choisi par %1</translation>
+    </message>
+</context>
+<context>
     <name>StorePerson</name>
     <message>
         <source>Nothing new lately</source>
@@ -55638,10 +55708,6 @@ Are you sure?</source>
         <translation>. Voici les plus connus et les plus récents.</translation>
     </message>
     <message>
-        <source>Picked by %1</source>
-        <translation>Choisi par %1</translation>
-    </message>
-    <message>
         <source>Add to an instance</source>
         <translation>Ajouter à une instance</translation>
     </message>
@@ -55656,6 +55722,10 @@ Are you sure?</source>
     <message>
         <source>They become a list called %1</source>
         <translation>Ils deviennent une liste nommée %1</translation>
+    </message>
+    <message>
+        <source>More</source>
+        <translation>Plus</translation>
     </message>
     <message>
         <source>Everybody you follow</source>
@@ -55680,6 +55750,26 @@ Are you sure?</source>
     <message>
         <source>Everything</source>
         <translation>Tout</translation>
+    </message>
+    <message>
+        <source>Report this collection...</source>
+        <translation>Signaler cette collection...</translation>
+    </message>
+    <message>
+        <source>Report this collection?</source>
+        <translation>Signaler cette collection ?</translation>
+    </message>
+    <message>
+        <source>Portal&apos;s team looks at its name, its words and its cover. Whoever made it is not told who reported it.</source>
+        <translation>L’équipe de Portal regarde son nom, ses textes et son image. La personne qui l’a créée ne saura pas qui l’a signalée.</translation>
+    </message>
+    <message>
+        <source>Thank you. It will be looked at</source>
+        <translation>Merci. Quelqu’un va regarder</translation>
+    </message>
+    <message>
+        <source>That did not work</source>
+        <translation>Ça n’a pas marché</translation>
     </message>
     <message>
         <source>You follow nobody yet</source>
