@@ -541,6 +541,9 @@ class DiscoverTest : public QObject {
         QCOMPARE(Discovery::freeInstanceName(pack, { pack }), pack + " (2)");
         QCOMPARE(Discovery::freeInstanceName(pack, { pack.toLower(), pack + " (2)" }), pack + " (3)");
         QCOMPARE(Discovery::freeInstanceName("Pack (2)", { "Pack (2)" }), QString("Pack (2) (2)"));
+        // A name with a percent sign and a digit is a name, and no place for the number.
+        QCOMPARE(Discovery::freeInstanceName("Speed 50%2", { "Speed 50%2" }), QString("Speed 50%2 (2)"));
+        QVERIFY(Discovery::downloadProblem("lantern%2B1.jar", 500, {}).contains("lantern%2B1.jar"));
     }
 
     // Packs installed before their version was written down have none to replace; the

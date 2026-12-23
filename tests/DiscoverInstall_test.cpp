@@ -198,6 +198,15 @@ class DiscoverInstallTest : public QObject {
         QCOMPARE(bytesOf(mods() + "/lantern-2.jar"), bytesOf(same.local));
         QCOMPARE(bytesOf(mods() + "/lantern-2 (2).jar.disabled"), byHand);
         QVERIFY(QFile::exists(mods() + "/lantern-2.jar.disabled"));
+
+        // A plus sign as links write it stays as it is in the name.
+        jar(mods() + "/map-1%2B2.jar", "map", "by-hand");
+        jar(mods() + "/map-1%2B2.jar.disabled", "map", "older");
+        InstallStep coded = step("map", "1%2B2");
+        coded.previousFile = "map-1%2B2.jar";
+        coded.switchOff = true;
+        QCOMPARE(install({ coded }), QString());
+        QVERIFY(QFile::exists(mods() + "/map-1%2B2 (2).jar.disabled"));
     }
 
     // It was the right file when it was found among the downloads, and is another one by the time it goes in.
