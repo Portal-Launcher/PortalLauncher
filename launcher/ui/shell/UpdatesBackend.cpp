@@ -2028,8 +2028,12 @@ void UpdatesBackend::runFinished(UpdateRun* run)
         const QString comma = QStringLiteral(", ");
         if (!missing.isEmpty())
             detail = tr("Still needs %1.").arg(missing.join(comma)) + QLatin1Char(' ') + detail;
+        // With nothing updated there is nobody that needs it.
         if (!woken.isEmpty())
-            detail = (done == 1 ? tr("Switched on %1, which it needs.") : tr("Switched on %1, which they need.")).arg(woken.join(comma)) + QLatin1Char(' ') + detail;
+            detail = (done == 0 ? tr("Switched on %1").arg(woken.join(comma)) + QLatin1Char('.')
+                      : done == 1 ? tr("Switched on %1, which it needs.").arg(woken.join(comma))
+                                  : tr("Switched on %1, which they need.").arg(woken.join(comma)))
+                     + QLatin1Char(' ') + detail;
         m_app->toastAction(failed > 0 || !missing.isEmpty() ? QStringLiteral("warning") : QStringLiteral("success"), heading, detail, tr("Undo"),
                            QStringLiteral("updates.undo:") + instanceId + QLatin1Char('|') + journal.id);
     } else if (journal.state == QLatin1String("cancelled")) {
