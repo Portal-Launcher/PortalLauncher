@@ -393,7 +393,7 @@ T.Popup {
             if (s < 0)
                 continue
             actionRows.push({
-                s: s, title: title, hint: inst.running ? qsTr("Playing now") : qsTr("Starting"), icon: "square", image: "", keys: "", verb: qsTr("Stop"), altVerb: "",
+                s: s, title: title, hint: inst.running ? qsTr("Playing now") : qsTr("Starting"), icon: "stop", image: "", keys: "", verb: qsTr("Stop"), altVerb: "",
                 run: () => Library.stop(inst), alt: null
             })
         }

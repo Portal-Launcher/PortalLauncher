@@ -116,7 +116,7 @@ Item {
         menu: Menu {
             MenuItem {
                 text: actions.busy ? qsTr("Stop") : qsTr("Play")
-                iconName: actions.busy ? "square" : "play"
+                iconName: actions.busy ? "stop" : "play"
                 onTriggered: actions.busy ? Library.stop(actions.instance) : Library.launch(actions.instance)
             }
             MenuItem {

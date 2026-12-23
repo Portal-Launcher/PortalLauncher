@@ -150,7 +150,7 @@ SetupStep {
                 width: 44
                 height: 44
                 radius: 22
-                color: vanilla.hovered ? Theme.accentHover : Theme.accent
+                color: vanilla.hovered ? Theme.buttonHover : Theme.button
                 border.width: 3
                 border.color: vanilla.hovered ? Theme.raised : Theme.surface
 
@@ -159,7 +159,7 @@ SetupStep {
                     anchors.horizontalCenterOffset: 1
                     name: "play"
                     size: 17
-                    color: Theme.accentInk
+                    color: Theme.buttonInk
                 }
             }
             Column {

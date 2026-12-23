@@ -19,7 +19,7 @@ T.Button {
     readonly property bool busy: launch.busy
     readonly property bool failed: launch.phase === "failed"
     readonly property bool hot: hovered || visualFocus
-    readonly property color ink: running ? (hot ? Theme.dangerInk : Theme.onArt) : launching || failed ? Theme.onArt : Theme.accentInk
+    readonly property color ink: running ? (hot ? Theme.dangerInk : Theme.onArt) : launching || failed ? Theme.onArt : Theme.buttonInk
 
     // What its words need, for a language with longer ones.
     readonly property real needed: Math.ceil(says.implicitWidth) + 40
@@ -51,9 +51,9 @@ T.Button {
 
     background: Rectangle {
         radius: Theme.radius
-        color: control.running ? (control.hot ? Theme.danger : Theme.artTag)
+        color: control.running ? (control.hot ? Theme.dangerButton : Theme.artTag)
              : control.launching || control.failed ? Theme.artTag
-             : control.down ? Theme.accentPressed : control.hovered ? Theme.accentHover : Theme.accent
+             : control.down ? Theme.buttonPressed : control.hovered ? Theme.buttonHover : Theme.button
         border.width: control.busy || control.failed ? 1 : 0
         border.color: control.failed ? Theme.danger : Theme.onArtLine
 
@@ -83,7 +83,7 @@ T.Button {
 
             Icon {
                 visible: !(control.running && !control.hot)
-                name: control.running ? "square" : control.launching ? "x" : control.failed ? (control.hot ? "rotate-ccw" : "triangle-alert") : control.launch.blocked ? "log-in" : "play"
+                name: control.running ? "stop" : control.launching ? "x" : control.failed ? (control.hot ? "rotate-ccw" : "triangle-alert") : control.launch.blocked ? "log-in" : "play"
                 size: control.busy ? 15 : 18
                 color: control.failed && !control.hot ? Theme.danger : control.ink
                 anchors.verticalCenter: parent.verticalCenter

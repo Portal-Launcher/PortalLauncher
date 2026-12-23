@@ -44590,8 +44590,8 @@ Tem certeza?</numerusform>
         <translation>Seis letras ou dígitos, como 5ccbf5.</translation>
     </message>
     <message>
-        <source>This is dark for an accent. Text on buttons may be hard to read; a lighter shade works better.</source>
-        <translation>Esta cor é escura para destaque. O texto nos botões pode ficar difícil de ler; um tom mais claro funciona melhor.</translation>
+        <source>This is dark for an accent. A lighter shade is easier to see.</source>
+        <translation>Esta cor é escura para destaque. Um tom mais claro aparece melhor.</translation>
     </message>
     <message>
         <source>Type a hex color. It applies as soon as it is complete.</source>
