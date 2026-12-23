@@ -28443,6 +28443,22 @@ Are you sure?</source>
         <translation>%1부터 함께함</translation>
     </message>
     <message>
+        <source>Curator</source>
+        <translation>큐레이터</translation>
+    </message>
+    <message>
+        <source>Makes collections for Discover.</source>
+        <translation>탐색에 나오는 모음을 만들어요.</translation>
+    </message>
+    <message>
+        <source>Curator since %1</source>
+        <translation>%1부터 큐레이터</translation>
+    </message>
+    <message>
+        <source>The Portal team gives it to players who know what is good. With this badge you can make collections on Portal&apos;s website.</source>
+        <translation>좋은 것을 잘 아는 플레이어에게 Portal 팀이 줘요. 이 배지가 있으면 Portal 웹사이트에서 모음을 만들 수 있어요.</translation>
+    </message>
+    <message>
         <source>Tries new versions of Portal before everybody else.</source>
         <translation>Portal의 새 버전을 누구보다 먼저 써 봅니다.</translation>
     </message>
@@ -28521,18 +28537,6 @@ Are you sure?</source>
     <message>
         <source>Make something that becomes a part of Portal.</source>
         <translation>Portal의 한 부분이 될 무언가를 만들어 주세요.</translation>
-    </message>
-    <message>
-        <source>Guide</source>
-        <translation>길잡이</translation>
-    </message>
-    <message>
-        <source>Helps other players when they are stuck.</source>
-        <translation>막힌 플레이어를 도와줘요.</translation>
-    </message>
-    <message>
-        <source>Help other players with Portal, again and again.</source>
-        <translation>다른 플레이어가 Portal을 잘 쓰도록 꾸준히 도와주세요.</translation>
     </message>
     <message>
         <source>Bug hunter</source>
@@ -34797,8 +34801,16 @@ Are you sure?</source>
         <translation>알아 둘 만한 제작자</translation>
     </message>
     <message>
+        <source>New ones every Monday</source>
+        <translation>매주 월요일마다 새로 바뀌어요</translation>
+    </message>
+    <message>
         <source>Picked for this week</source>
         <translation>이번 주 추천</translation>
+    </message>
+    <message>
+        <source>Try again in a while.</source>
+        <translation>잠시 후에 다시 시도해 보세요.</translation>
     </message>
 </context>
 <context>
@@ -42255,6 +42267,14 @@ Update now?</source>
         <translation>다른 이유</translation>
     </message>
     <message>
+        <source>It is advertising</source>
+        <translation>광고예요</translation>
+    </message>
+    <message>
+        <source>It pretends to be somebody else</source>
+        <translation>다른 사람인 척해요</translation>
+    </message>
+    <message>
         <source>Cancel</source>
         <translation>취소</translation>
     </message>
@@ -43016,16 +43036,32 @@ Do you want to look up the missing dependencies and add them to this update?</so
         <translation>신고를 검토하는 동안 내 답변이 다른 사람에게 보이지 않아요.</translation>
     </message>
     <message>
-        <source>Helpful, %1</source>
-        <translation>도움이 돼요, %1</translation>
+        <source>You like this review. Press to take it back</source>
+        <translation>이 리뷰에 좋아요를 눌렀어요. 다시 누르면 취소돼요</translation>
     </message>
     <message>
-        <source>Helpful</source>
-        <translation>도움이 돼요</translation>
+        <source>Like this review</source>
+        <translation>이 리뷰가 좋아요</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln likes</source>
+        <translation>
+            <numerusform>좋아요 %Ln개</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln dislikes</source>
+        <translation>
+            <numerusform>싫어요 %Ln개</numerusform>
+        </translation>
     </message>
     <message>
-        <source>You found this helpful. Press to take it back</source>
-        <translation>도움이 된다고 했어요. 누르면 취소해요</translation>
+        <source>You dislike this review. Press to take it back</source>
+        <translation>이 리뷰에 싫어요를 눌렀어요. 다시 누르면 취소돼요</translation>
+    </message>
+    <message>
+        <source>Dislike this review</source>
+        <translation>이 리뷰가 싫어요</translation>
     </message>
     <message>
         <source>Change your answer</source>
@@ -43440,6 +43476,24 @@ Do you want to look up the missing dependencies and add them to this update?</so
     <message>
         <source>Your friends can read it</source>
         <translation>친구가 읽을 수 있음</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln views</source>
+        <translation>
+            <numerusform>조회 %Ln회</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln likes</source>
+        <translation>
+            <numerusform>좋아요 %Ln개</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln dislikes</source>
+        <translation>
+            <numerusform>싫어요 %Ln개</numerusform>
+        </translation>
     </message>
     <message>
         <source>Your words are hidden from others while a report about them is looked at. Your answer still counts.</source>
@@ -55100,6 +55154,10 @@ Are you sure?</source>
         <source>%1 projects</source>
         <translation>프로젝트 %1개</translation>
     </message>
+    <message>
+        <source>Picked by %1</source>
+        <translation>%1 추천</translation>
+    </message>
 </context>
 <context>
     <name>StoreCreator</name>
@@ -55192,6 +55250,13 @@ Are you sure?</source>
     </message>
 </context>
 <context>
+    <name>StoreMaker</name>
+    <message>
+        <source>Picked by %1</source>
+        <translation>%1 추천</translation>
+    </message>
+</context>
+<context>
     <name>StorePerson</name>
     <message>
         <source>Nothing new lately</source>
@@ -55237,10 +55302,6 @@ Are you sure?</source>
         <translation>. 가장 유명한 것과 최신 항목을 보여 줘요.</translation>
     </message>
     <message>
-        <source>Picked by %1</source>
-        <translation>%1 추천</translation>
-    </message>
-    <message>
         <source>Add to an instance</source>
         <translation>인스턴스에 추가</translation>
     </message>
@@ -55255,6 +55316,10 @@ Are you sure?</source>
     <message>
         <source>They become a list called %1</source>
         <translation>%1 목록으로 만들어져요</translation>
+    </message>
+    <message>
+        <source>More</source>
+        <translation>더 보기</translation>
     </message>
     <message>
         <source>Everybody you follow</source>
@@ -55279,6 +55344,26 @@ Are you sure?</source>
     <message>
         <source>Everything</source>
         <translation>전체</translation>
+    </message>
+    <message>
+        <source>Report this collection...</source>
+        <translation>이 모음 신고...</translation>
+    </message>
+    <message>
+        <source>Report this collection?</source>
+        <translation>이 모음을 신고할까요?</translation>
+    </message>
+    <message>
+        <source>Portal&apos;s team looks at its name, its words and its cover. Whoever made it is not told who reported it.</source>
+        <translation>Portal 팀이 이름, 글, 표지를 살펴봐요. 누가 신고했는지 만든 사람에게 알리지 않아요.</translation>
+    </message>
+    <message>
+        <source>Thank you. It will be looked at</source>
+        <translation>고마워요. 살펴볼게요</translation>
+    </message>
+    <message>
+        <source>That did not work</source>
+        <translation>잘 되지 않았어요</translation>
     </message>
     <message>
         <source>You follow nobody yet</source>

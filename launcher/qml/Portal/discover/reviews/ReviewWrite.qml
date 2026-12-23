@@ -2,7 +2,6 @@ import QtQuick
 import Portal
 import Portal.Backend
 import "../../friends"
-import "../../Format.js" as Format
 import "ReviewWords.js" as Words
 
 // The player's own answer about a project: two to choose from, then as much more as they like. What was begun stays
@@ -186,8 +185,8 @@ Item {
                         text: {
                             if (!write.has || write.mine.seen === undefined)
                                 return ""
-                            return [Format.count(write.mine.seen, qsTr("1 view"), qsTr("%1 views")), Format.count(write.mine.helpful || 0, qsTr("1 like"), qsTr("%1 likes")),
-                                Format.count(write.mine.nays || 0, qsTr("1 dislike"), qsTr("%1 dislikes"))].join("   ")
+                            return [qsTr("%Ln views", "", write.mine.seen), qsTr("%Ln likes", "", write.mine.helpful || 0),
+                                qsTr("%Ln dislikes", "", write.mine.nays || 0)].join("   ")
                         }
                         role: "small"
                         color: Theme.textMuted

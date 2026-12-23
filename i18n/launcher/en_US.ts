@@ -2344,6 +2344,47 @@ Are you sure?</numerusform>
     </message>
 </context>
 <context>
+    <name>ReviewCard</name>
+    <message numerus="yes">
+        <source>%Ln likes</source>
+        <translation>
+            <numerusform>%Ln like</numerusform>
+            <numerusform>%Ln likes</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln dislikes</source>
+        <translation>
+            <numerusform>%Ln dislike</numerusform>
+            <numerusform>%Ln dislikes</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>ReviewWrite</name>
+    <message numerus="yes">
+        <source>%Ln views</source>
+        <translation>
+            <numerusform>%Ln view</numerusform>
+            <numerusform>%Ln views</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln likes</source>
+        <translation>
+            <numerusform>%Ln like</numerusform>
+            <numerusform>%Ln likes</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln dislikes</source>
+        <translation>
+            <numerusform>%Ln dislike</numerusform>
+            <numerusform>%Ln dislikes</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
     <name>ScreenshotsPage</name>
     <message numerus="yes">
         <source>You are about to delete %n screenshots.

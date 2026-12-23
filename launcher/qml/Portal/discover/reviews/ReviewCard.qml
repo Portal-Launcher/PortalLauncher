@@ -185,7 +185,7 @@ Item {
                 text: card.review.helpful > 0 ? card.review.helpful.toLocaleString(Qt.locale(), "f", 0) : ""
                 tip: card.review.marked ? qsTr("You like this review. Press to take it back") : qsTr("Like this review")
                 Accessible.name: qsTr("Like this review")
-                Accessible.description: Format.count(card.review.helpful || 0, qsTr("1 like"), qsTr("%1 likes"))
+                Accessible.description: qsTr("%Ln likes", "", card.review.helpful || 0)
                 Accessible.checkable: true
                 Accessible.checked: card.review.marked === true
                 onClicked: Reviews.vote(card.review, card.review.marked === true ? 0 : 1)
@@ -199,7 +199,7 @@ Item {
                 text: card.review.nays > 0 ? card.review.nays.toLocaleString(Qt.locale(), "f", 0) : ""
                 tip: card.review.disliked ? qsTr("You dislike this review. Press to take it back") : qsTr("Dislike this review")
                 Accessible.name: qsTr("Dislike this review")
-                Accessible.description: Format.count(card.review.nays || 0, qsTr("1 dislike"), qsTr("%1 dislikes"))
+                Accessible.description: qsTr("%Ln dislikes", "", card.review.nays || 0)
                 Accessible.checkable: true
                 Accessible.checked: card.review.disliked === true
                 onClicked: Reviews.vote(card.review, card.review.disliked === true ? 0 : -1)

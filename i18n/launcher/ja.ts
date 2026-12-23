@@ -28443,6 +28443,22 @@ Are you sure?</source>
         <translation>%1から利用</translation>
     </message>
     <message>
+        <source>Curator</source>
+        <translation>キュレーター</translation>
+    </message>
+    <message>
+        <source>Makes collections for Discover.</source>
+        <translation>「探す」のコレクションを作ります。</translation>
+    </message>
+    <message>
+        <source>Curator since %1</source>
+        <translation>%1からキュレーター</translation>
+    </message>
+    <message>
+        <source>The Portal team gives it to players who know what is good. With this badge you can make collections on Portal&apos;s website.</source>
+        <translation>良いものを知っているプレイヤーに、Portalチームが渡します。このバッジがあると、Portalのウェブサイトでコレクションを作れます。</translation>
+    </message>
+    <message>
         <source>Tries new versions of Portal before everybody else.</source>
         <translation>Portalの新しいバージョンを、だれよりも早く試します。</translation>
     </message>
@@ -28521,18 +28537,6 @@ Are you sure?</source>
     <message>
         <source>Make something that becomes a part of Portal.</source>
         <translation>Portalの一部になるものを作ってください。</translation>
-    </message>
-    <message>
-        <source>Guide</source>
-        <translation>ガイド</translation>
-    </message>
-    <message>
-        <source>Helps other players when they are stuck.</source>
-        <translation>困っているプレイヤーを助けています。</translation>
-    </message>
-    <message>
-        <source>Help other players with Portal, again and again.</source>
-        <translation>Portalのことで困っているプレイヤーを、何度も助けてください。</translation>
     </message>
     <message>
         <source>Bug hunter</source>
@@ -34797,8 +34801,16 @@ Are you sure?</source>
         <translation>注目のクリエイター</translation>
     </message>
     <message>
+        <source>New ones every Monday</source>
+        <translation>毎週月曜日に新しくなります</translation>
+    </message>
+    <message>
         <source>Picked for this week</source>
         <translation>今週のおすすめ</translation>
+    </message>
+    <message>
+        <source>Try again in a while.</source>
+        <translation>しばらくしてからもう一度試してください。</translation>
     </message>
 </context>
 <context>
@@ -42255,6 +42267,14 @@ Update now?</source>
         <translation>その他</translation>
     </message>
     <message>
+        <source>It is advertising</source>
+        <translation>宣伝である</translation>
+    </message>
+    <message>
+        <source>It pretends to be somebody else</source>
+        <translation>ほかの人になりすましている</translation>
+    </message>
+    <message>
         <source>Cancel</source>
         <translation>キャンセル</translation>
     </message>
@@ -43016,16 +43036,32 @@ Do you want to look up the missing dependencies and add them to this update?</so
         <translation>返答は、報告の確認が終わるまでほかの人には表示されません。</translation>
     </message>
     <message>
-        <source>Helpful, %1</source>
-        <translation>参考になった：%1</translation>
+        <source>You like this review. Press to take it back</source>
+        <translation>高評価を付けています。押すと取り消します</translation>
     </message>
     <message>
-        <source>Helpful</source>
-        <translation>参考になった</translation>
+        <source>Like this review</source>
+        <translation>このレビューに高評価を付ける</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln likes</source>
+        <translation>
+            <numerusform>高評価 %Ln件</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln dislikes</source>
+        <translation>
+            <numerusform>低評価 %Ln件</numerusform>
+        </translation>
     </message>
     <message>
-        <source>You found this helpful. Press to take it back</source>
-        <translation>「参考になった」を付けています。押すと取り消します</translation>
+        <source>You dislike this review. Press to take it back</source>
+        <translation>低評価を付けています。押すと取り消します</translation>
+    </message>
+    <message>
+        <source>Dislike this review</source>
+        <translation>このレビューに低評価を付ける</translation>
     </message>
     <message>
         <source>Change your answer</source>
@@ -43440,6 +43476,24 @@ Do you want to look up the missing dependencies and add them to this update?</so
     <message>
         <source>Your friends can read it</source>
         <translation>フレンドが読めます</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln views</source>
+        <translation>
+            <numerusform>表示 %Ln回</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln likes</source>
+        <translation>
+            <numerusform>高評価 %Ln件</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln dislikes</source>
+        <translation>
+            <numerusform>低評価 %Ln件</numerusform>
+        </translation>
     </message>
     <message>
         <source>Your words are hidden from others while a report about them is looked at. Your answer still counts.</source>
@@ -55100,6 +55154,10 @@ Are you sure?</source>
         <source>%1 projects</source>
         <translation>プロジェクト%1件</translation>
     </message>
+    <message>
+        <source>Picked by %1</source>
+        <translation>選んだ人：%1</translation>
+    </message>
 </context>
 <context>
     <name>StoreCreator</name>
@@ -55192,6 +55250,13 @@ Are you sure?</source>
     </message>
 </context>
 <context>
+    <name>StoreMaker</name>
+    <message>
+        <source>Picked by %1</source>
+        <translation>選んだ人：%1</translation>
+    </message>
+</context>
+<context>
     <name>StorePerson</name>
     <message>
         <source>Nothing new lately</source>
@@ -55237,10 +55302,6 @@ Are you sure?</source>
         <translation>。代表作と最新作を表示しています。</translation>
     </message>
     <message>
-        <source>Picked by %1</source>
-        <translation>選んだ人：%1</translation>
-    </message>
-    <message>
         <source>Add to an instance</source>
         <translation>起動構成に追加</translation>
     </message>
@@ -55255,6 +55316,10 @@ Are you sure?</source>
     <message>
         <source>They become a list called %1</source>
         <translation>「%1」というリストにまとまります</translation>
+    </message>
+    <message>
+        <source>More</source>
+        <translation>その他</translation>
     </message>
     <message>
         <source>Everybody you follow</source>
@@ -55279,6 +55344,26 @@ Are you sure?</source>
     <message>
         <source>Everything</source>
         <translation>すべて</translation>
+    </message>
+    <message>
+        <source>Report this collection...</source>
+        <translation>このコレクションを報告...</translation>
+    </message>
+    <message>
+        <source>Report this collection?</source>
+        <translation>このコレクションを報告しますか？</translation>
+    </message>
+    <message>
+        <source>Portal&apos;s team looks at its name, its words and its cover. Whoever made it is not told who reported it.</source>
+        <translation>Portalチームが名前、文章、カバー画像を確認します。誰が報告したかは、作った人に伝わりません。</translation>
+    </message>
+    <message>
+        <source>Thank you. It will be looked at</source>
+        <translation>ありがとうございます。内容を確認します</translation>
+    </message>
+    <message>
+        <source>That did not work</source>
+        <translation>うまくいきませんでした</translation>
     </message>
     <message>
         <source>You follow nobody yet</source>
