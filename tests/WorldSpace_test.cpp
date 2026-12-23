@@ -624,6 +624,47 @@ class WorldSpaceTest : public QObject {
         }
     }
 
+    // The folder of a deleted world, or of one that was taken back to an older state.
+    void theMapOfAnotherWorldGoes()
+    {
+        QTemporaryDir dir;
+        QTemporaryDir cache;
+        const QString home = dir.filePath("region/r.0.0.mca");
+        const QString away = dir.filePath("region/r.-3.7.mca");
+        writeRegion(home, { { 0, chunk("minecraft:sand", 200) } });
+        writeRegion(away, { { 0, chunk("minecraft:sand", 20 * 36000) } });
+        Blocks blocks;
+        {
+            MapBook book(cache.path());
+            // Written by a Portal that did not say whose it is: it stays.
+            book.put(0, regionFile(home), lookAt(regionFile(home), blocks, nullptr));
+            book.put(0, regionFile(away), lookAt(regionFile(away), blocks, nullptr));
+            book.save();
+        }
+        {
+            MapBook book(cache.path());
+            book.belongsTo(42);
+            QVERIFY(book.known(0, { -3, 7 }));
+            book.only(0, { { 0, 0 } });
+            QVERIFY(book.known(0, { 0, 0 }));
+            QVERIFY(!book.known(0, { -3, 7 }));
+            QVERIFY(!book.recall(0, regionFile(away)));
+            QCOMPARE(book.longest(0)->chunkX, 0);
+            book.save();
+        }
+        {
+            MapBook book(cache.path());
+            book.belongsTo(42);
+            QVERIFY(book.known(0, { 0, 0 }));
+            QVERIFY(!book.known(0, { -3, 7 }));
+        }
+        MapBook book(cache.path());
+        book.belongsTo(43);
+        QVERIFY(!book.known(0, { 0, 0 }));
+        QVERIFY(!book.recall(0, regionFile(home)));
+        QVERIFY(book.tile(0, Layer::Land, 0, 0, 0).isNull());
+    }
+
     void wordsSizesLikeThePages()
     {
         QLocale::setDefault(QLocale::c());

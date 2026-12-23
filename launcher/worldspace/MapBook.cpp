@@ -15,6 +15,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <utility>
 #include <vector>
 
 #include "ChunkLook.h"
@@ -270,6 +271,65 @@ void MapBook::setNames(const QStringList& names)
     m_names.clear();
     for (const QString& name : names)
         m_names.append(QLatin1Char('d') + QString::fromLatin1(QCryptographicHash::hash(name.toUtf8(), QCryptographicHash::Sha1).toHex().first(12)));
+}
+
+void MapBook::belongsTo(qint64 seed)
+{
+    const QString path = m_folder + QStringLiteral("/seed");
+    const QByteArray now = QByteArray::number(seed);
+    QByteArray was;
+    if (QFile kept(path); kept.open(QIODevice::ReadOnly))
+        was = kept.readAll();
+    if (was == now)
+        return;
+    if (!was.isEmpty()) {
+        // Pictures Portal drew itself, in a folder only it writes to.
+        QFile::remove(overview());
+        const QStringList dimensions = QDir(m_folder).entryList(QDir::Dirs | QDir::NoDotAndDotDot);
+        for (const QString& dimension : dimensions)
+            QDir(m_folder + QLatin1Char('/') + dimension).removeRecursively();
+        const QMutexLocker locked(&m_lock);
+        m_small.clear();
+        m_brief.clear();
+        m_files.clear();
+        m_loaded.clear();
+    }
+    if (QSaveFile kept(path); QDir().mkpath(m_folder) && kept.open(QIODevice::WriteOnly)) {
+        kept.write(now);
+        kept.commit();
+    }
+}
+
+void MapBook::only(int dimension, const QList<RegionPlace>& there)
+{
+    open();
+    QSet<Key> keep;
+    for (const RegionPlace& place : there)
+        keep.insert(keyOf(dimension, place.x, place.z));
+    const auto over = [dimension, &keep](const Key& key) { return key.first == dimension && !keep.contains(key); };
+    QSet<Key> gone;
+    {
+        const QMutexLocker locked(&m_lock);
+        for (const Key& key : std::as_const(m_files)) {
+            if (over(key))
+                gone.insert(key);
+        }
+        for (auto it = m_small.cbegin(); it != m_small.cend(); ++it) {
+            if (over(it.key()))
+                gone.insert(it.key());
+        }
+        for (const Key& key : std::as_const(gone)) {
+            m_files.remove(key);
+            m_small.remove(key);
+            m_loaded.remove(key);
+            if (m_brief.remove(key) > 0)
+                m_changed = true;
+        }
+    }
+    for (const Key& key : std::as_const(gone)) {
+        const RegionPlace place{ static_cast<int>(static_cast<qint32>(key.second >> 32)), static_cast<int>(static_cast<qint32>(key.second & 0xffffffffU)) };
+        QFile::remove(fileOf(dimension, place));
+    }
 }
 
 QString MapBook::nameOf(int dimension) const

@@ -72,6 +72,8 @@ class WorldScan : public QObject {
         std::atomic_int left{ 0 };
         QMutex lock;
         QList<Work> todo;
+        // Every region of each dimension, until the book has been held against it. Empty when not all could be listed.
+        QList<QList<RegionPlace>> there;
         QList<Totals> totals;
         Colours colours;
         QHash<int, QByteArray> numbers;
