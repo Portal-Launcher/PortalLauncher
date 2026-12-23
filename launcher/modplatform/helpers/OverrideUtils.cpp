@@ -1,5 +1,6 @@
 #include "OverrideUtils.h"
 
+#include <QDir>
 #include <QDirListing>
 
 #include "FileSystem.h"
@@ -21,12 +22,11 @@ void createOverrides(const QString& name, const QString& parentFolder, const QSt
         return;
     }
 
+    const QDir overrides(overridePath);
     for (const auto& entry : QDirListing(overridePath, QDirListing::IteratorFlag::FilesOnly | QDirListing::IteratorFlag::ResolveSymlinks |
-                                                           QDirListing::IteratorFlag::Recursive)) {
+                                                           QDirListing::IteratorFlag::IncludeHidden | QDirListing::IteratorFlag::Recursive)) {
         // Absolute path with temp directory -> relative path
-        auto overrideFilePath = entry.absoluteFilePath().split(name).last().remove(0, 1);
-
-        file.write(overrideFilePath.toUtf8());
+        file.write(overrides.relativeFilePath(entry.absoluteFilePath()).toUtf8());
         file.write("\n");
     }
 

@@ -24,6 +24,7 @@
 #include "minecraft/InstanceReady.h"
 #include "minecraft/MinecraftInstance.h"
 #include "minecraft/PlayersFiles.h"
+#include "modplatform/helpers/OverrideUtils.h"
 #include "settings/INISettingsObject.h"
 #include "settings/Setting.h"
 #include "SetAside.h"
@@ -200,6 +201,21 @@ class InstanceUpdateTest : public QObject {
         QTRY_COMPARE_WITH_TIMEOUT(ended.size(), 1, 20000);
         QCOMPARE(m_list->getInstanceById("pack")->name(), QStringLiteral("Ours"));
         QCOMPARE(m_list->getInstanceById("pack")->settings()->get("ManagedPackVersionName").toString(), QStringLiteral("2"));
+    }
+
+    // What a version of a pack brought is written down by where it lies in the game, whatever its folders are called.
+    void theFilesOfAPackAreNotedByTheirPath()
+    {
+        for (const char* folder : { "overrides", "files" }) {
+            const QString from = m_dir->filePath(folder);
+            put(from + "/config/somemod/material_overrides/iron.json", "{}");
+            put(from + "/overrides.json", "{}");
+            Override::createOverrides("overrides", m_dir->filePath("flame"), from);
+            QStringList noted = Override::readOverrides("overrides", m_dir->filePath("flame"));
+            noted.removeAll(QString());
+            noted.sort();
+            QCOMPARE(noted, QStringList({ "config/somemod/material_overrides/iron.json", "overrides.json" }));
+        }
     }
 
     void anUpdateWaitsForACopyAndCanBeStoppedMeanwhile()
