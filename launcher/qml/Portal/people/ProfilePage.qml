@@ -3,7 +3,9 @@ import Portal
 import Portal.Backend
 import "PeopleWords.js" as PeopleWords
 import "../friends"
+import "../discover/reviews"
 import "../friends/Social.js" as Social
+import "Looks.js" as Looks
 
 // Somebody's profile, or your own, laid over whatever page is open: who they are, what they have made of Minecraft and
 // what the two of you have together. The service sends only what this player may see, so a part that is not here was not
@@ -16,6 +18,16 @@ FocusScope {
 
     property string personId
     property string personName
+
+    // Which place of the profile is open: overview, wardrobe, played or reviews. The way back remembers it.
+    property string place: "overview"
+    // Going there from a tab or a link; from something further down it begins at the top again.
+    function openPlace(name) {
+        if (place === name)
+            return
+        place = name
+        side.contentY = 0
+    }
 
     signal closeRequested()
     signal navigate(string to, var args)
@@ -57,6 +69,7 @@ FocusScope {
     readonly property string name: facts.name || (friend ? friend.name : "") || player.name || personName
     readonly property var badges: facts.badges || []
     readonly property var who: mine.who || ({})
+    readonly property var seen: player
     // The page by another name, for what is built later: there `page: page` would mean itself.
     readonly property var here: page
     readonly property bool stranger: !own && !isFriend || seenAs === "everyone"
@@ -116,8 +129,58 @@ FocusScope {
     readonly property color keyLight: light.key ? light.key : Theme.accent
     readonly property color fillLight: light.fill ? light.fill : keyLight
 
-    property string capeOn: ""         // a cape of theirs picked from the row, on the figure
-    property var skinOn: null
+    // ---- What they have worn
+
+    readonly property var looks: {
+        const said = People.revision >= 0 ? facts.skins || [] : []
+        const all = Looks.list(said, own ? [] : player.skins, hash => People.skin(hash))
+        const now = all.length > 0 && all[0].now ? all[0] : null
+        // What is worn is known first hand: from the account here, or from Minecraft a moment ago.
+        if (page.worn.file && page.worn.fallback !== true) {
+            if (now)
+                all[0] = Object.assign({}, now, { file: String(page.worn.file), slim: page.worn.slim === true })
+            else
+                all.unshift({ key: "now", hash: "", file: String(page.worn.file), slim: page.worn.slim === true, title: qsTr("Now"), now: true, own: false, hidden: false, seen: true })
+        }
+        return all
+    }
+    readonly property var earlier: looks.filter(l => !l.now)
+    readonly property var reviewed: Reviews.revision >= 0 && personId !== "" ? Reviews.person(personId).reviews : []
+    readonly property var recommended: reviewed.filter(r => r.answer > 1)
+    readonly property var places: {
+        const out = [{ key: "overview", label: qsTr("Overview") }]
+        if (looks.length > 0 || capes.length > 0)
+            out.push(looks.length > 1 ? { key: "wardrobe", label: qsTr("Wardrobe"), count: looks.length } : { key: "wardrobe", label: qsTr("Wardrobe") })
+        if (packs.length > 0 || traits.length > 0)
+            out.push({ key: "played", label: qsTr("Played") })
+        if (reviewed.length > 0)
+            out.push({ key: "reviews", label: qsTr("Reviews"), count: reviewed.length })
+        return out
+    }
+    // Seen by somebody else a place may not be there at all.
+    onSeenAsChanged: place = "overview"
+    readonly property bool first: place === "overview" || editing
+    readonly property string stagePicture: banner.picture
+    // Up for a game, as friends see it.
+    readonly property bool up: friend !== null && (friend.upUntil || 0) > Date.now() && friend.presence !== "offline" && friend.presence !== "playing"
+
+    // From Lately: that one skin on their stage.
+    property string lookAsked: ""
+    function showLook(hash) {
+        lookAsked = hash
+        openPlace("wardrobe")
+        Qt.callLater(page.placeLook)
+    }
+    function placeLook() {
+        if (lookAsked.length === 0 || !wardrobe.item)
+            return
+        const there = looks.find(l => l.hash === lookAsked)
+        if (there) {
+            wardrobe.item.show(there.key)
+            lookAsked = ""
+        }
+    }
+    onLooksChanged: if (lookAsked.length > 0) Qt.callLater(page.placeLook)
 
     function openPack(key) {
         const known = People.pack(key)
@@ -167,8 +230,6 @@ FocusScope {
     function edit(on) {
         toEdit = false
         finishing = false
-        capeOn = ""
-        skinOn = null
         editing = on
         side.contentY = 0
         if (on) {
@@ -181,15 +242,15 @@ FocusScope {
     function openPrivacy() {
         page.navigate("settings", { section: "portal", row: "profile" })
     }
-    // What is put on the figure is looked at up there.
-    function lookUp() {
-        if (side.contentY > 60)
-            glide.restart()
+    function link() {
+        // By the id: a name changes hands.
+        player.copy("https://portallauncher.com/player/" + personId)
+        App.toast("success", qsTr("Copied the link to this profile"), qsTr("Whoever opens it signs in, and sees only what this profile shows them."))
     }
 
     // For scripted runs.
     function probe() {
-        return { person: personId, name: name, state: state_, shown: shown, own: own, friend: isFriend, editing: editing, seenAs: seenAs,
+        return { person: personId, name: name, state: state_, place: place, looks: looks.length, reviews: reviewed.length, shown: shown, own: own, friend: isFriend, editing: editing, seenAs: seenAs,
                  badges: badges.map(b => b.id), traits: traits.length, packs: packs.length, capes: capes.length, names: names.length,
                  light: String(keyLight), narrow: narrow, compare: versusHost.item ? versusHost.item.probe() : null, height: Math.round(side.contentHeight) }
     }
@@ -205,9 +266,10 @@ FocusScope {
         finishing = false
         toEdit = false
         seenAs = "self"
-        capeOn = ""
-        skinOn = null
         versus = false
+        place = "overview"
+        lookAsked = ""
+        bookAsked = false
         side.contentY = 0
         // As it is now, when it was looked at before.
         if (personId === People.myId && mine.state && mine.state !== "loading")
@@ -219,7 +281,11 @@ FocusScope {
     }
     // Opened: `byKey` shows where the keyboard is, `toCompare` came from somebody's question, `writing` wants the form,
     // and `as` shows your own page the way a friend or everyone gets it.
-    function arrive(byKey, toCompare, writing, as) {
+    function arrive(byKey, toCompare, writing, as, look, book) {
+        if (look)
+            showLook(look)
+        if (book)
+            Qt.callLater(page.toBook)
         if (own && (as === "friend" || as === "everyone") && People.available)
             seenAs = as
         if (writing && own && People.available) {
@@ -234,6 +300,36 @@ FocusScope {
             Qt.callLater(compare)
     }
 
+    function atBook() {
+        side.contentY = Math.max(0, Math.min(side.contentHeight - side.height, parts.y + guestBook.y - 90))
+    }
+    // What stands above it may still be coming in: it stays in view until that has settled, or until they scroll.
+    Timer { id: bookStill; interval: 1500 }
+    Connections {
+        target: bookStill.running ? guestBook : null
+        function onYChanged() { Qt.callLater(page.atBook) }
+    }
+    Connections {
+        target: bookStill.running ? side : null
+        function onContentHeightChanged() { Qt.callLater(page.atBook) }
+        function onMovementStarted() { bookStill.stop() }
+    }
+
+    // Down to the guest book, once it is there.
+    property bool bookAsked: false
+    function toBook() {
+        if (place !== "overview")
+            openPlace("overview")
+        bookAsked = !guestBook.visible
+        if (guestBook.visible) {
+            bookStill.restart()
+            Qt.callLater(() => {
+                page.atBook()
+                guestBook.write()
+            })
+        }
+    }
+
     property real reveal: 0
     Behavior on reveal {
         enabled: !Theme.reduceMotion
@@ -245,10 +341,7 @@ FocusScope {
     Accessible.name: qsTr("Profile of %1").arg(page.name)
 
     Keys.onEscapePressed: {
-        if (page.capeOn.length > 0 || page.skinOn !== null) {
-            page.capeOn = ""
-            page.skinOn = null
-        } else if (page.editing) {
+        if (page.editing) {
             // What was typed is kept, and is there again with the next Edit.
             page.edit(false)
         } else if (page.seenAs !== "self") {
@@ -300,14 +393,6 @@ FocusScope {
 
         SmoothWheel { flickable: side }
         ScrollBar.vertical: ScrollBar {}
-        NumberAnimation {
-            id: glide
-            target: side
-            property: "contentY"
-            to: 0
-            duration: Theme.reduceMotion ? 0 : 420
-            easing.type: Easing.OutCubic
-        }
 
         Column {
             id: body
@@ -322,7 +407,9 @@ FocusScope {
             ProfileBanner {
                 id: banner
                 objectName: "personBanner"
+                visible: page.first
                 width: parent.width
+                scene: page.typed ? page.typed.scene : page.facts.pins && page.facts.pins.scene ? page.facts.pins.scene : ""
                 uuid: page.personId
                 name: page.name
                 badges: page.badges
@@ -332,7 +419,6 @@ FocusScope {
                 words: page.typed ? page.typed.words : page.facts.words || ""
                 pack: page.wornPack
                 tone: page.keyLight
-                aside: page.capeOn.length > 0 || page.skinOn !== null
                 playing: page.friend !== null && page.friend.presence === "playing"
                 standing: {
                     if (page.own)
@@ -343,6 +429,8 @@ FocusScope {
                         const p = page.friend.presence
                         if (p === "playing")
                             return page.friend.playing.length > 0 ? qsTr("Playing %1").arg(page.friend.playing) : qsTr("In game")
+                        if (page.up)
+                            return page.friend.upGame ? qsTr("Up for %1").arg(page.friend.upGame) : qsTr("Up for a game")
                         if (p === "online")
                             return page.friend.idle === true ? qsTr("Away") : qsTr("Online")
                         return Friends.presenceKnown ? qsTr("Offline") : ""
@@ -352,18 +440,12 @@ FocusScope {
                     return page.asked ? qsTr("You asked to be friends") : page.facts.follows === true ? qsTr("You follow them") : ""
                 }
                 onPackOpened: if (page.wornPack) page.openPack(page.wornPack.key)
-                onFigureBack: {
-                    page.capeOn = ""
-                    page.skinOn = null
-                }
 
                 figure.player: player
                 figure.keyLight: page.keyLight
                 figure.fillLight: page.fillLight
-                figure.skinOn: page.skinOn
                 figure.ownSkin: page.ownSkin
-                figure.capeFile: People.revision < 0 ? "" : page.capeOn.length > 0 ? People.cape(page.capeOn) : page.pinnedCape.length > 0 ? People.cape(page.pinnedCape) : ""
-                figure.capePicked: page.capeOn.length > 0
+                figure.capeFile: People.revision < 0 ? "" : page.pinnedCape.length > 0 ? People.cape(page.pinnedCape) : ""
                 figure.wings: lifeLine.held === "elytra"
 
                 actions: Flow {
@@ -396,6 +478,14 @@ FocusScope {
                         world: page.friend ? (page.friend.world || "") : ""
                         friendId: page.personId
                         onClicked: Friends.join(page.personId)
+                    }
+                    Button {
+                        objectName: "personIn"
+                        visible: page.up && Friends.told[page.personId] !== page.friend.upUntil
+                        variant: "primary"
+                        iconName: "hand"
+                        text: qsTr("I'm in")
+                        onClicked: Friends.sayIn(page.personId)
                     }
                     Button {
                         objectName: "personAccept"
@@ -468,6 +558,52 @@ FocusScope {
                 }
             }
 
+            ProfileHead {
+                objectName: "personHead"
+                visible: !page.first
+                width: parent.width
+                uuid: page.personId
+                name: page.name
+                goesBy: page.facts.as || ""
+                standing: banner.standing
+                playing: banner.playing
+                picture: banner.picture
+                onFaceOpened: page.openPlace("overview")
+                actions: [
+                    JoinButton {
+                        height: Theme.controlHeight
+                        visible: page.friend !== null && Friends.canJoin(page.friend) && page.seenAs === "self"
+                        primary: page.place !== "wardrobe"
+                        instance: page.friend && page.friend.instanceId.length > 0 ? Library.byId(page.friend.instanceId) : null
+                        invite: page.friend && page.friend.inviteId.length > 0 ? Friends.inviteById(page.friend.inviteId) : null
+                        friendName: page.name
+                        packName: page.friend ? page.friend.playing : ""
+                        server: page.friend ? page.friend.server : ""
+                        world: page.friend ? (page.friend.world || "") : ""
+                        friendId: page.personId
+                        onClicked: Friends.join(page.personId)
+                    },
+                    Button {
+                        id: headMore
+                        visible: page.seenAs === "self" && People.available
+                        onArt: true
+                        iconName: "ellipsis"
+                        tip: qsTr("More")
+                        onClicked: (page.own ? ownWays : moreWays).popup(headMore, 0, headMore.height + 6)
+                    }
+                ]
+            }
+            Item { width: 1; height: 18; visible: placeTabs.visible }
+            Tabs {
+                id: placeTabs
+                objectName: "personPlaces"
+                visible: !page.editing && page.places.length > 1
+                width: parent.width
+                tabs: page.places
+                current: page.place
+                onPicked: key => page.openPlace(key)
+            }
+
             // ---- While you write, the form is the page
 
             Item { width: 1; height: 36; visible: page.editing }
@@ -482,7 +618,7 @@ FocusScope {
             // ---- Who they are, in a line or two
 
             Column {
-                visible: !page.editing
+                visible: page.place === "overview" && !page.editing
                 width: parent.width
                 topPadding: 20
                 spacing: 16
@@ -494,6 +630,19 @@ FocusScope {
                     own: page.own && page.seenAs === "self"
                     onListRequested: followers => page.openFollows(followers)
                     onCopyRequested: text => player.copy(text)
+                }
+
+                // Looked at as somebody else, a page with nothing on it says why instead of only being empty.
+                Label {
+                    objectName: "personBare"
+                    visible: page.own && page.seenAs !== "self" && page.earlier.length === 0 && page.reviewed.length === 0 && page.packs.length === 0 && page.capes.length === 0 && !page.life
+                    width: Math.min(parent.width, 760)
+                    text: page.seenAs === "everyone" ? qsTr("Somebody who is not your friend sees no more than this. What is open to whom is in Settings, under Your profile.")
+                                                     : qsTr("Your friends see no more than this. What is open to whom is in Settings, under Your profile.")
+                    color: Theme.textMuted
+                    wrapMode: Text.WordWrap
+                    elide: Text.ElideNone
+                    lineHeight: 1.3
                 }
 
                 // What the two of you have together, before anything they have alone: your friends, then your days.
@@ -651,13 +800,52 @@ FocusScope {
                 id: parts
                 visible: !page.editing
                 width: parent.width
-                topPadding: 36
+                topPadding: page.place === "overview" ? 36 : 26
                 spacing: 44
+
+                // ---- The wardrobe
+
+                Loader {
+                    id: wardrobe
+                    objectName: "personWardrobe"
+                    active: page.place === "wardrobe" && !page.editing
+                    visible: active
+                    width: parent.width
+                    height: item ? item.implicitHeight : 0
+                    sourceComponent: ProfileWardrobe {
+                        page: here
+                        player: here.seen
+                        looks: here.looks
+                        scrolled: side.contentY - parts.y - wardrobe.y
+                        roomHigh: side.height
+                    }
+                    onLoaded: page.placeLook()
+                }
+
+                // ---- What they think of what they played
+
+                Loader {
+                    objectName: "personReviews"
+                    active: page.place === "reviews" && !page.editing
+                    visible: active
+                    width: parent.width
+                    height: item ? item.implicitHeight : 0
+                    sourceComponent: PersonReviews {
+                        personId: page.personId
+                        most: 30
+                        title: {
+                            const yes = page.recommended.length
+                            const no = page.reviewed.length - yes
+                            return no === 0 ? qsTr("Recommends %1").arg(yes) : yes === 0 ? qsTr("Doesn't recommend %1").arg(no) : qsTr("Recommends %1, doesn't recommend %2").arg(yes).arg(no)
+                        }
+                        onOpened: hit => page.navigate("discover", { projectId: hit.id, type: hit.type })
+                    }
+                }
 
                 // ---- A life in Minecraft
 
                 ProfileSection {
-                    visible: page.life !== null || page.firsts.length > 0
+                    visible: page.place === "overview" && (page.life !== null || page.firsts.length > 0)
                     title: qsTr("A life in Minecraft")
 
                     Row {
@@ -716,11 +904,56 @@ FocusScope {
                     }
                 }
 
-                // ---- What they play
+                // ---- What they wore before: what they wear now stands at the top already
 
                 ProfileSection {
-                    visible: page.packs.length > 0
+                    visible: page.place === "overview" && page.earlier.length > 0
+                    title: page.own ? qsTr("What you wore before") : qsTr("What they wore before")
+                    action: qsTr("See the wardrobe")
+                    onActed: page.openPlace("wardrobe")
+
+                    Row {
+                        id: lookRow
+                        readonly property int fit: Math.max(2, Math.min(7, Math.floor((width + 10) / 150)))
+                        width: parent.width
+                        spacing: 10
+                        Repeater {
+                            model: page.earlier.slice(0, lookRow.fit)
+                            LookTile {
+                                required property var modelData
+                                required property int index
+                                objectName: "personLook-" + index
+                                width: Math.min(190, Math.floor((lookRow.width - (lookRow.fit - 1) * 10) / lookRow.fit))
+                                height: 236
+                                look: modelData
+                                onClicked: {
+                                    page.openPlace("wardrobe")
+                                    Qt.callLater(() => { if (wardrobe.item) wardrobe.item.show(modelData.key) })
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // ---- What they would tell a friend to play
+
+                PersonRecommends {
+                    readonly property bool here: page.place === "overview" && shown.length > 0
+                    visible: here
+                    personId: page.personId
+                    rows: page.reviewed
+                    action: page.reviewed.length > shown.length ? qsTr("All reviews") : ""
+                    onActed: page.openPlace("reviews")
+                    onOpened: hit => page.navigate("discover", { projectId: hit.id, type: hit.type })
+                }
+
+                // ---- What they play: a line of it at first, all of it in its own place
+
+                ProfileSection {
+                    visible: (page.place === "overview" || page.place === "played") && page.packs.length > 0
                     title: page.own ? qsTr("What you play") : qsTr("What they play")
+                    action: page.place === "overview" && (page.packs.length > packGrid.columns || page.traits.length > 0) ? page.own ? qsTr("Everything you play") : qsTr("Everything they play") : ""
+                    onActed: page.openPlace("played")
 
                     Grid {
                         id: packGrid
@@ -731,7 +964,7 @@ FocusScope {
 
                         Repeater {
                             // Whole rows, unless there are fewer.
-                            model: page.packs.slice(0, packGrid.columns === 3 ? 6 : page.packs.length >= 8 ? 8 : packGrid.columns === 4 && page.packs.length > 4 && page.packs.length < 7 ? 4 : 8)
+                            model: page.place === "overview" ? page.packs.slice(0, packGrid.columns) : page.packs.slice(0, packGrid.columns === 3 ? 6 : page.packs.length >= 8 ? 8 : packGrid.columns === 4 && page.packs.length > 4 && page.packs.length < 7 ? 4 : 8)
 
                             ProfilePackCard {
                                 required property var modelData
@@ -749,7 +982,7 @@ FocusScope {
                 // ---- What they are good at
 
                 ProfileSection {
-                    visible: page.traits.length > 0
+                    visible: page.place === "played" && page.traits.length > 0
                     title: page.own ? qsTr("What you are known for") : qsTr("Known for")
 
                     Grid {
@@ -800,118 +1033,20 @@ FocusScope {
                     }
                 }
 
-                // ---- What they think of what they played. Discover's own part, where this Portal has it: it takes no
-                // room while there is nothing the reader may see.
+                // ---- What friends left here
 
-                Loader {
-                    id: reviews
-                    objectName: "personReviews"
-                    width: parent.width
-                    height: item && item.visible ? item.implicitHeight : 0
-                    visible: height > 0
-                    active: typeof Reviews !== "undefined" && page.personId !== ""
-                    source: active ? "../discover/reviews/PersonReviews.qml" : ""
-                    onLoaded: {
-                        item.personId = Qt.binding(() => page.personId)
-                        item.opened.connect(hit => page.navigate("discover", { projectId: hit.id, type: hit.type }))
-                    }
-                }
-
-                // ---- Capes, and names beside them where there is room
-
-                Flow {
-                    id: pair
-                    readonly property bool capesShown: page.capes.length > 0
-                    readonly property bool namesShown: nameSection.count > 1
-                    readonly property bool beside: body.wide && capesShown && namesShown
-                    readonly property int half: Math.floor((width - 48) / 2)
-                    visible: capesShown || namesShown
-                    width: parent.width
-                    spacing: beside ? 48 : 44
-
-                    ProfileSection {
-                        visible: pair.capesShown
-                        width: pair.beside ? pair.half : pair.width
-                        title: page.own ? qsTr("Your capes") : qsTr("Capes")
-
-                        Flow {
-                            width: parent.width
-                            spacing: 8
-
-                            Repeater {
-                                model: page.capes
-
-                                ProfileCape {
-                                    required property var modelData
-                                    objectName: "personCape-" + modelData.hash
-                                    hash: modelData.hash
-                                    name: modelData.name || qsTr("A cape")
-                                    on: page.capeOn === modelData.hash
-                                    onPicked: {
-                                        page.capeOn = on ? "" : modelData.hash
-                                        page.lookUp()
-                                    }
-                                }
-                            }
-                        }
-                        Label {
-                            visible: page.own && page.seenAs === "self"
-                            topPadding: 10
-                            width: parent.width
-                            text: qsTr("Wear a cape once and it joins your profile.")
-                            role: "small"
-                            color: Theme.textDim
-                        }
-                    }
-                    ProfileNames {
-                        id: nameSection
-                        visible: pair.namesShown
-                        width: pair.beside ? pair.half : pair.width
-                        own: page.own
-                        player: player
-                        said: page.names
-                        current: page.name
-                    }
-                }
-
-                // ---- What this PC has seen of them
-
-                ProfileSection {
-                    visible: !page.own && !page.blocked && player.skins.length > 1
-                    title: qsTr("Skins you have seen on them")
-
-                    Flow {
-                        id: skinWall
-                        width: parent.width
-                        spacing: 8
-
-                        Repeater {
-                            model: player.skins.slice(0, 12)
-
-                            ProfileLookTile {
-                                required property var modelData
-                                width: 104
-                                height: 172
-                                skin: modelData
-                                selected: page.skinOn !== null && page.skinOn.key === modelData.key
-                                onClicked: {
-                                    page.skinOn = modelData.current || selected ? null : modelData
-                                    page.lookUp()
-                                }
-                            }
-                        }
-                    }
-                    Label {
-                        topPadding: 10
-                        width: parent.width
-                        text: qsTr("Kept on this PC only, from the day Portal first saw them.")
-                        role: "small"
-                        color: Theme.textDim
-                    }
+                ProfileGuests {
+                    id: guestBook
+                    objectName: "personGuests"
+                    readonly property bool there: said.state === "ready" && open && (lines.length > 0 || mayWrite || page.own)
+                    visible: page.place === "overview" && page.seenAs === "self" && there
+                    page: here
+                    onVisibleChanged: if (visible && page.bookAsked) Qt.callLater(page.toBook)
+                    inSight: visible && side.contentY + side.height > parts.y + y + 80
                 }
 
                 Label {
-                    visible: !page.own && page.facts.at > 0
+                    visible: page.place === "overview" && !page.own && page.facts.at > 0
                     width: parent.width
                     text: qsTr("Last brought up to date %1").arg(PeopleWords.dayAgo(page.facts.at || 0))
                     role: "small"
@@ -1064,6 +1199,11 @@ FocusScope {
             }
             MenuSeparator {}
             MenuItem {
+                text: qsTr("Copy link to your profile")
+                iconName: "link"
+                onTriggered: page.link()
+            }
+            MenuItem {
                 objectName: "personFollows"
                 text: qsTr("Followers and following")
                 iconName: "rss"
@@ -1076,6 +1216,12 @@ FocusScope {
         menu: Menu {
             id: moreMenu
 
+            MenuItem {
+                objectName: "personLink"
+                text: qsTr("Copy link to this profile")
+                iconName: "link"
+                onTriggered: page.link()
+            }
             MenuItem {
                 text: qsTr("Copy Minecraft name")
                 iconName: "copy"
@@ -1091,13 +1237,6 @@ FocusScope {
                     player.copy(player.dashedUuid)
                     App.toast("success", qsTr("Copied the UUID"), player.dashedUuid)
                 }
-            }
-            MenuItem {
-                objectName: "personSaveSkin"
-                enabled: !!page.worn.file && page.worn.fallback !== true
-                text: page.skinOn ? qsTr("Save this skin to your wardrobe") : qsTr("Save their skin to your wardrobe")
-                iconName: "shirt"
-                onTriggered: page.saveSkin()
             }
             MenuItem {
                 text: qsTr("Look up on NameMC")
@@ -1154,16 +1293,6 @@ FocusScope {
         for (const link of facts.links || [])
             lines.push(link.site + ": " + link.name)
         return lines.join("\n")
-    }
-
-    function saveSkin() {
-        const skin = skinOn || page.worn
-        const saved = Wardrobe.addFromFile(skin.file, name)
-        // The wardrobe says itself why a file could not go in.
-        if (!saved)
-            return
-        Wardrobe.setArmStyle(saved.id, skin.slim === true)
-        App.toast("success", qsTr("Saved %1's skin to your wardrobe").arg(name), qsTr("It is called %1 there, so it stays clear whose design it is.").arg(saved.name || name))
     }
 
     LazyDialog {
@@ -1257,7 +1386,7 @@ FocusScope {
         dialog: Dialog {
             id: removeDialog
             title: qsTr("Remove %1 from your friends?").arg(page.name)
-            subtitle: qsTr("You stop seeing each other online, and comparing ends. Packs you share with them stay shared. Undo on the message takes it back; after that, adding them again sends a request they have to accept.")
+            subtitle: qsTr("You stop seeing each other online, and comparing ends. Packs you share with them stay shared. Lines you wrote in each other's guest books go for good. Undo on the message takes it back; after that, adding them again sends a request they have to accept.")
             actions: [
                 Button {
                     text: qsTr("Cancel")
@@ -1283,7 +1412,7 @@ FocusScope {
             objectName: "personBlockDialog"
             readonly property bool open_: Object.keys(page.who).some(part => page.who[part] === "everyone")
             title: qsTr("Block %1?").arg(page.name)
-            subtitle: qsTr("They come off your friends list. They can no longer send you requests, follow you, compare with you, see your profile or read your reviews, and you do not see theirs. They are not told.")
+            subtitle: qsTr("They come off your friends list. They can no longer send you requests, follow you, compare with you, see your profile or read your reviews, and you do not see theirs. Lines you wrote in each other's guest books go for good. They are not told.")
                       + (open_ ? "\n\n" + qsTr("Parts of your profile are open to everyone, so somebody with a second account could still read those.") : "")
             property bool reports: false
             onAboutToShow: {

@@ -4,6 +4,7 @@ import Portal
 import Portal.Backend
 import "../Format.js" as Format
 import "InstanceWords.js" as InstanceWords
+import "../discover/reviews"
 
 // One mod, resource pack, shader pack or data pack in the content list: what
 // it is, where it came from and whether it is on, with its details underneath
@@ -353,6 +354,21 @@ Item {
         y: Math.round((row.rowHeight - height) / 2)
         height: 28
         spacing: 12
+
+        // Recommend it or don't: on the row that is pointed at; an answer already given stays. Portal's own answers, so
+        // not without the account.
+        Loader {
+            objectName: "contentRate"
+            anchors.verticalCenter: parent.verticalCenter
+            active: Reviews.thumbs && row.wide && !row.off && row.item !== null && row.item.favoriteKey.length > 0 && row.item.kind !== "datapack"
+            visible: active && item !== null && (item.answer > 0 || !item.resting)
+            sourceComponent: RateButtons {
+                hit: ({ id: row.item.favoriteKey, type: row.item.kind === "shaderpack" ? "shader" : row.item.kind })
+                resting: !row.hot && !row.current
+                roomy: false
+                stops: false
+            }
+        }
 
         // Only for a file a site knows, by its record or by its bytes: a file nobody lists cannot be found again.
         Loader {

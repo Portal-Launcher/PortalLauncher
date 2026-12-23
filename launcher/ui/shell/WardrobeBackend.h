@@ -52,6 +52,8 @@ class WardrobeBackend : public QObject {
     Q_PROPERTY(QVariantMap current READ current NOTIFY currentChanged)
     Q_PROPERTY(QVariant editing READ editing NOTIFY editingChanged)
     Q_PROPERTY(QString currentOutfitId READ currentOutfitId NOTIFY currentChanged)
+    // The history's key of what was on before a skin was put on from a profile; empty when that skin is not on any more.
+    Q_PROPERTY(QString wayBack READ wayBack NOTIFY wayBackChanged)
     Q_PROPERTY(bool applying READ applying NOTIFY applyingChanged)
     Q_PROPERTY(QString applyingSkinId READ applyingSkinId NOTIFY applyingChanged)
     Q_PROPERTY(double applyProgress READ applyProgress NOTIFY applyProgressChanged)
@@ -105,6 +107,7 @@ class WardrobeBackend : public QObject {
     Q_INVOKABLE QVariant keepFromHistory(const QString& key);
     // Keeps it (as above) and puts it on the account, with the cape it had if the account still owns it.
     Q_INVOKABLE void wearFromHistory(const QString& key);
+    QString wayBack() const;
     // Looks for skins this PC has that could go in the history. Reads only; the answer is history.candidates.
     Q_INVOKABLE void scanForHistory();
 
@@ -141,6 +144,13 @@ class WardrobeBackend : public QObject {
     // Adding skins. Each ends in skinAdded, or addFailed with a reason to show.
     Q_INVOKABLE void chooseFile(const QString& purpose);
     Q_INVOKABLE QVariant addFromFile(const QUrl& file, const QString& name = QString());
+    // Somebody's skin from a picture Portal has: kept in the wardrobe under `name`, once, however often this is asked. `wear`
+    // puts it on as well, with the cape that is on now.
+    Q_INVOKABLE QVariant keepLook(const QUrl& file, const QString& name, bool slim, bool wear = false);
+    // The skin in the wardrobe with that picture, or nothing.
+    Q_INVOKABLE QString keptLook(const QUrl& file) const;
+    // Asks where to, and writes the picture there.
+    Q_INVOKABLE void saveLook(const QUrl& file, const QString& name);
     Q_INVOKABLE void lookupPlayer(const QString& name);
     Q_INVOKABLE void clearLookup();
     Q_INVOKABLE QVariant addFromLookup();
@@ -201,6 +211,7 @@ class WardrobeBackend : public QObject {
     void capesChanged();
     void outfitsChanged();
     void currentChanged();
+    void wayBackChanged();
     void editingChanged();
     void applyingChanged();
     void applyProgressChanged();
@@ -226,6 +237,7 @@ class WardrobeBackend : public QObject {
         QString capeId;
         QString outfitId;
         QString forInstance;  // the instance whose launch asked for it, if one did
+        QString before;       // put on from a profile: what was on until then, in the history
         Wardrobe::WearPlan plan;
         QByteArray png;               // the skin's file as it was sent
         MinecraftAccountPtr account;  // who gets it: another one can be picked while it is on its way
@@ -340,6 +352,7 @@ class WardrobeBackend : public QObject {
 
     bool m_applying = false;
     QString m_applyingSkin;
+    QString m_before;  // for the next WearJob
     double m_applyProgress = 0;
     QString m_applyStage;
     QString m_applyError;

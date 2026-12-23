@@ -318,21 +318,21 @@ Item {
                 if (needsSignIn)
                     sidebar.signInRequested(block.accountId || "")
                 else if (People.available)
-                    menu.open()
+                    sidebar.profileRequested()
                 else
                     sidebar.accountRequested()
             }
 
             Accessible.role: Accessible.Button
             Accessible.name: needsSignIn ? qsTr("Account: %1").arg(block.title) : qsTr("Account: %1").arg(Accounts.active ? Accounts.active.name : qsTr("not signed in"))
-            Accessible.description: here ? qsTr("Online") : ""
+            Accessible.description: People.available && !needsSignIn ? qsTr("Opens your profile") : ""
             Accessible.onPressAction: press()
 
             Keys.onReturnPressed: press()
             Keys.onEnterPressed: press()
             Keys.onSpacePressed: press()
 
-            // Your profile first, then who plays, then the settings behind both.
+            // The face opens your profile; who plays, and the settings behind both, are at the arrow.
             Menu {
                 id: menu
                 objectName: "accountChipMenu"
@@ -359,6 +359,11 @@ Item {
             }
             TapHandler {
                 onTapped: account.press()
+            }
+            TapHandler {
+                enabled: People.available
+                acceptedButtons: Qt.RightButton
+                onTapped: menu.open()
             }
 
             Rectangle {
@@ -437,8 +442,20 @@ Item {
                     color: account.needsSignIn ? Theme.warning : Theme.textDim
                 }
             }
+            IconButton {
+                objectName: "accountChipArrow"
+                visible: !sidebar.compact && People.available && !account.needsSignIn
+                anchors.right: parent.right
+                anchors.rightMargin: 5
+                anchors.verticalCenter: parent.verticalCenter
+                extent: 30
+                iconName: "chevrons-up-down"
+                iconSize: 14
+                tip: qsTr("Accounts")
+                onClicked: menu.open()
+            }
             Icon {
-                visible: !sidebar.compact
+                visible: !sidebar.compact && (!People.available || account.needsSignIn)
                 anchors.right: parent.right
                 anchors.rightMargin: 10
                 anchors.verticalCenter: parent.verticalCenter

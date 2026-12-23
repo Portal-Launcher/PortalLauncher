@@ -9988,6 +9988,14 @@ Are you sure you want to do this?</source>
         <translation>Удалённая учётная запись Modrinth</translation>
     </message>
     <message>
+        <source>Up for %1</source>
+        <translation>Хочет поиграть в %1</translation>
+    </message>
+    <message>
+        <source>Up for a game</source>
+        <translation>Хочет поиграть</translation>
+    </message>
+    <message>
         <source>Away</source>
         <translation>Нет на месте</translation>
     </message>
@@ -10029,6 +10037,61 @@ Are you sure you want to do this?</source>
     <message>
         <source>Expanded</source>
         <translation>Развёрнуто</translation>
+    </message>
+</context>
+<context>
+    <name>FriendTile</name>
+    <message>
+        <source>Deleted account</source>
+        <translation>Удалённая учётная запись</translation>
+    </message>
+    <message>
+        <source>Account deleted</source>
+        <translation>Учётная запись удалена</translation>
+    </message>
+    <message>
+        <source>Deleted Modrinth account</source>
+        <translation>Удалённая учётная запись Modrinth</translation>
+    </message>
+    <message>
+        <source>Up for %1</source>
+        <translation>Хочет поиграть в %1</translation>
+    </message>
+    <message>
+        <source>Up for a game</source>
+        <translation>Хочет поиграть</translation>
+    </message>
+    <message>
+        <source>Away</source>
+        <translation>Нет на месте</translation>
+    </message>
+    <message>
+        <source>Online</source>
+        <translation>В сети</translation>
+    </message>
+    <message>
+        <source>Last online %1</source>
+        <translation>В сети %1</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1, %2</translation>
+    </message>
+    <message>
+        <source>Offline</source>
+        <translation>Не в сети</translation>
+    </message>
+    <message>
+        <source>Favorite. %1</source>
+        <translation>В избранном. %1</translation>
+    </message>
+    <message>
+        <source>More</source>
+        <translation>Ещё</translation>
+    </message>
+    <message>
+        <source>Invite to a pack</source>
+        <translation>Пригласить в сборку</translation>
     </message>
 </context>
 <context>
@@ -10353,12 +10416,40 @@ Are you sure you want to do this?</source>
         <translation>Выйти из Modrinth</translation>
     </message>
     <message>
+        <source>Up for a game?</source>
+        <translation>Хотите поиграть?</translation>
+    </message>
+    <message>
+        <source>Your friends see it until you play, or for 12 hours</source>
+        <translation>Друзья видят это, пока вы не начнёте играть, но не дольше 12 часов</translation>
+    </message>
+    <message>
+        <source>Any game</source>
+        <translation>Во что угодно</translation>
+    </message>
+    <message>
         <source>Add friend</source>
         <translation>Добавить друга</translation>
     </message>
     <message>
-        <source>Filter friends</source>
-        <translation>Фильтр друзей</translation>
+        <source>Show friends as people</source>
+        <translation>Показать друзей фигурками</translation>
+    </message>
+    <message>
+        <source>Show friends in lines</source>
+        <translation>Показать друзей списком</translation>
+    </message>
+    <message numerus="yes">
+        <source>Find one of %Ln friends, or anybody</source>
+        <translation>
+            <numerusform>Найти одного из %Ln друга или кого угодно</numerusform>
+            <numerusform>Найти одного из %Ln друзей или кого угодно</numerusform>
+            <numerusform>Найти одного из %Ln друзей или кого угодно</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Find a friend, or anybody</source>
+        <translation>Найти друга или кого угодно</translation>
     </message>
     <message>
         <source>Nobody matches &quot;%1&quot;</source>
@@ -10375,6 +10466,18 @@ Are you sure you want to do this?</source>
     <message>
         <source>Check the spelling, or search by the pack someone is playing.</source>
         <translation>Проверьте написание или ищите по сборке, в которую кто-то играет.</translation>
+    </message>
+    <message>
+        <source>Not one of your friends. Is that somebody&apos;s Minecraft name?</source>
+        <translation>Среди ваших друзей такого имени нет. Это чьё-то имя в Minecraft?</translation>
+    </message>
+    <message>
+        <source>Open %1&apos;s profile</source>
+        <translation>Открыть профиль %1</translation>
+    </message>
+    <message>
+        <source>Add as a friend</source>
+        <translation>Добавить в друзья</translation>
     </message>
     <message>
         <source>Loading your friends</source>
@@ -10399,6 +10502,14 @@ Are you sure you want to do this?</source>
     <message>
         <source>Add someone by their Modrinth username. You will see when they are online and what they are playing.</source>
         <translation>Добавьте человека по имени пользователя Modrinth. Вы увидите, когда он в сети и во что играет.</translation>
+    </message>
+    <message>
+        <source>Lately</source>
+        <translation>Недавнее</translation>
+    </message>
+    <message>
+        <source>Shared with friends</source>
+        <translation>Общее с друзьями</translation>
     </message>
     <message>
         <source>Worlds you keep going</source>
@@ -10579,14 +10690,6 @@ Are you sure you want to do this?</source>
     <message>
         <source>Account settings</source>
         <translation>Настройки учётной записи</translation>
-    </message>
-    <message numerus="yes">
-        <source>Filter %Ln friends</source>
-        <translation>
-            <numerusform>Поиск среди %Ln друга</numerusform>
-            <numerusform>Поиск среди %Ln друзей</numerusform>
-            <numerusform>Поиск среди %Ln друзей</numerusform>
-        </translation>
     </message>
     <message>
         <source>Favorites</source>
@@ -13417,6 +13520,25 @@ What would you like to do with %2?</source>
     </message>
 </context>
 <context>
+    <name>InstanceAskMods</name>
+    <message>
+        <source>Would you tell a friend to try it?</source>
+        <translation>Посоветуете другу попробовать?</translation>
+    </message>
+    <message>
+        <source>Thank you. Your friends see it beside the mod.</source>
+        <translation>Спасибо. Друзья увидят это рядом с модом.</translation>
+    </message>
+    <message>
+        <source>One press each. Friends see your answer beside the mod and on your profile.</source>
+        <translation>Одно нажатие на каждый. Друзья увидят ваш ответ рядом с модом и в вашем профиле.</translation>
+    </message>
+    <message>
+        <source>Not now</source>
+        <translation>Не сейчас</translation>
+    </message>
+</context>
+<context>
     <name>InstanceBulkBar</name>
     <message>
         <source>Clear selection</source>
@@ -14257,6 +14379,18 @@ What would you like to do with %2?</source>
             <numerusform>Удалено %Ln файла</numerusform>
             <numerusform>Удалено %Ln файлов</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Rate mods</source>
+        <translation>Оценить моды</translation>
+    </message>
+    <message>
+        <source>Say which mods you recommend</source>
+        <translation>Отметьте, какие моды вы рекомендуете</translation>
+    </message>
+    <message>
+        <source>That did not work</source>
+        <translation>Не получилось</translation>
     </message>
     <message>
         <source>Browse Modrinth and CurseForge for this instance</source>
@@ -20356,6 +20490,37 @@ You can change the Java version in the settings later.
     </message>
 </context>
 <context>
+    <name>LatelyShelf</name>
+    <message>
+        <source>Portal can&apos;t be reached right now. This fills in by itself when it answers.</source>
+        <translation>Portal сейчас недоступен. Когда он ответит, всё появится здесь само.</translation>
+    </message>
+    <message>
+        <source>Nothing new. When a friend wears a new skin or recommends something, it shows up here.</source>
+        <translation>Ничего нового. Когда друг наденет новый скин или что-то порекомендует, это появится здесь.</translation>
+    </message>
+    <message>
+        <source>%1 has a new skin</source>
+        <translation>У %1 новый скин</translation>
+    </message>
+    <message>
+        <source>%1 recommends %2</source>
+        <translation>%1 рекомендует %2</translation>
+    </message>
+    <message>
+        <source>%1 doesn&apos;t recommend %2</source>
+        <translation>%1 не рекомендует %2</translation>
+    </message>
+    <message>
+        <source>%1 wrote in your guest book</source>
+        <translation>Новая запись в вашей гостевой книге от %1</translation>
+    </message>
+    <message>
+        <source>Show more</source>
+        <translation>Показать ещё</translation>
+    </message>
+</context>
+<context>
     <name>LaunchAsk</name>
     <message>
         <source>Portal can fix this</source>
@@ -22225,6 +22390,40 @@ Reason:
     </message>
 </context>
 <context>
+    <name>LookTile</name>
+    <message>
+        <source>Skin, %1</source>
+        <translation>Скин, %1</translation>
+    </message>
+</context>
+<context>
+    <name>Looks</name>
+    <message>
+        <source>Now</source>
+        <translation>Сейчас</translation>
+    </message>
+    <message>
+        <source>Until %1</source>
+        <translation>До %1</translation>
+    </message>
+    <message>
+        <source>Earlier</source>
+        <translation>Раньше</translation>
+    </message>
+    <message>
+        <source>Until lately</source>
+        <translation>До недавних пор</translation>
+    </message>
+    <message>
+        <source>From earlier</source>
+        <translation>Из прежних</translation>
+    </message>
+    <message>
+        <source>%1 to %2</source>
+        <translation>%1 – %2</translation>
+    </message>
+</context>
+<context>
     <name>MMCZip::ExportToZipTask</name>
     <message>
         <source>Adding files...</source>
@@ -22464,6 +22663,14 @@ Reason:
     <message>
         <source>Show in folder</source>
         <translation>Показать в папке</translation>
+    </message>
+    <message>
+        <source>The skin is on your profile</source>
+        <translation>Скин добавлен в ваш профиль</translation>
+    </message>
+    <message>
+        <source>%1 skins are on your profile</source>
+        <translation>Добавлено скинов в ваш профиль: %1</translation>
     </message>
     <message>
         <source>%1 is ready</source>
@@ -26559,6 +26766,30 @@ Your own files are never modified.</source>
         <source>You have a new badge: %1</source>
         <translation>У вас новый значок: %1</translation>
     </message>
+    <message>
+        <source>A new line in your guest book</source>
+        <translation>Новая запись в вашей гостевой книге</translation>
+    </message>
+    <message>
+        <source>%1 new lines in your guest book</source>
+        <translation>Новых записей в вашей гостевой книге: %1</translation>
+    </message>
+    <message>
+        <source>Read</source>
+        <translation>Прочитать</translation>
+    </message>
+    <message>
+        <source>Friends can now see the skins you wear, and write in your guest book</source>
+        <translation>Теперь друзья видят скины, которые вы носите, и могут писать в вашу гостевую книгу</translation>
+    </message>
+    <message>
+        <source>Portal notes each skin you put on from today, for your profile. You can turn either off in Settings.</source>
+        <translation>С сегодняшнего дня Portal отмечает для вашего профиля каждый скин, который вы надеваете. И то, и другое можно выключить в «Настройках».</translation>
+    </message>
+    <message>
+        <source>Settings</source>
+        <translation>Настройки</translation>
+    </message>
 </context>
 <context>
     <name>Notices</name>
@@ -26683,6 +26914,33 @@ Your own files are never modified.</source>
     <message>
         <source>Unknown instance type</source>
         <translation>Неизвестный тип экземпляра</translation>
+    </message>
+</context>
+<context>
+    <name>OlderSkinsDialog</name>
+    <message>
+        <source>Add older skins to your profile</source>
+        <translation>Добавить в профиль прежние скины</translation>
+    </message>
+    <message>
+        <source>Portal remembers these on this PC. Pick the ones you want on your profile; they go there without a date. The rest stays here.</source>
+        <translation>Эти скины Portal помнит на этом ПК. Выберите те, которые хотите видеть в своём профиле: они появятся там без даты. Остальные останутся только здесь.</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Отмена</translation>
+    </message>
+    <message>
+        <source>Add to my profile</source>
+        <translation>Добавить в мой профиль</translation>
+    </message>
+    <message>
+        <source>Add 1 skin</source>
+        <translation>Добавить 1 скин</translation>
+    </message>
+    <message>
+        <source>Add %1 skins</source>
+        <translation>Добавить скины: %1</translation>
     </message>
 </context>
 <context>
@@ -28936,6 +29194,13 @@ Are you sure?</source>
     </message>
 </context>
 <context>
+    <name>PersonRecommends</name>
+    <message>
+        <source>Recommends</source>
+        <translation>Рекомендует</translation>
+    </message>
+</context>
+<context>
     <name>PersonReviews</name>
     <message>
         <source>Reviews</source>
@@ -30641,6 +30906,22 @@ Are you sure?</source>
     <message>
         <source>Showing the last list. Check your connection.</source>
         <translation>Показан последний список. Проверьте подключение.</translation>
+    </message>
+    <message>
+        <source>Your friends were not told</source>
+        <translation>Не удалось сообщить друзьям</translation>
+    </message>
+    <message>
+        <source>%1 knows you are in</source>
+        <translation>%1 знает, что вы в деле</translation>
+    </message>
+    <message>
+        <source>Their invite shows up here.</source>
+        <translation>Приглашение появится здесь.</translation>
+    </message>
+    <message>
+        <source>%1 was not told</source>
+        <translation>Не удалось сообщить: %1</translation>
     </message>
     <message>
         <source>Could not accept %1</source>
@@ -33475,6 +33756,30 @@ Are you sure?</source>
         <translation>Portal не ответил. Ваш выбор сейчас перечитывается.</translation>
     </message>
     <message>
+        <source>Those skins were not added</source>
+        <translation>Эти скины не добавлены</translation>
+    </message>
+    <message>
+        <source>That skin is still on your profile</source>
+        <translation>Этот скин всё ещё в вашем профиле</translation>
+    </message>
+    <message>
+        <source>Portal could not be reached. Your line was not sent.</source>
+        <translation>Не удалось связаться с Portal. Ваша запись не отправлена.</translation>
+    </message>
+    <message>
+        <source>That line is still there</source>
+        <translation>Запись не удалена</translation>
+    </message>
+    <message>
+        <source>The line is off your page, and somebody at Portal looks at it. Whoever wrote it is not told.</source>
+        <translation>Запись убрана с вашей страницы, и её посмотрит кто-то из команды Portal. Автору записи об этом не сообщат.</translation>
+    </message>
+    <message>
+        <source>Somebody at Portal looks at it. Whoever wrote it is not told.</source>
+        <translation>Жалобу посмотрит кто-то из команды Portal. Автору записи об этом не сообщат.</translation>
+    </message>
+    <message>
         <source>Portal did not answer. Whether your friends see your page is read again as soon as it does.</source>
         <translation>Portal не ответил. Видят ли друзья вашу страницу, выяснится, как только он ответит.</translation>
     </message>
@@ -33861,6 +34166,14 @@ Are you sure?</source>
     <message>
         <source>Portal could not do that just now. Try again in a moment.</source>
         <translation>Сейчас у Portal это не получилось. Попробуйте снова чуть позже.</translation>
+    </message>
+    <message>
+        <source>You make this one. Players rate it.</source>
+        <translation>Это ваша работа. Оценивают её игроки.</translation>
+    </message>
+    <message>
+        <source>Play it for half an hour first.</source>
+        <translation>Сначала поиграйте полчаса.</translation>
     </message>
     <message>
         <source>The maker of %1 answered your review</source>
@@ -35936,12 +36249,20 @@ Are you sure?</source>
         <translation>Не удалось записать файл в %1.</translation>
     </message>
     <message>
+        <source>Skin</source>
+        <translation>Скин</translation>
+    </message>
+    <message>
         <source>Export skin</source>
         <translation>Экспорт скина</translation>
     </message>
     <message>
         <source>PNG images (*.png)</source>
         <translation>Изображения PNG (*.png)</translation>
+    </message>
+    <message>
+        <source>%1 is saved</source>
+        <translation>Сохранено: %1</translation>
     </message>
     <message>
         <source>%1 was not exported</source>
@@ -38474,10 +38795,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
 <context>
     <name>ProfileBanner</name>
     <message>
-        <source>As they look now</source>
-        <translation>Текущий вид</translation>
-    </message>
-    <message>
         <source>In %1, %2</source>
         <translation>В %1, %2</translation>
     </message>
@@ -38652,8 +38969,12 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>Фон профиля</translation>
     </message>
     <message>
-        <source>From the packs you play most.</source>
-        <translation>Из сборок, в которые вы играете чаще всего.</translation>
+        <source>A pack you play most, or one of Portal&apos;s own places.</source>
+        <translation>Сборка, в которую вы играете чаще всего, или одно из мест, нарисованных Portal.</translation>
+    </message>
+    <message>
+        <source>One of Portal&apos;s own places. Packs you play join them.</source>
+        <translation>Одно из мест, нарисованных Portal. Сборки, в которые вы играете, появятся рядом.</translation>
     </message>
     <message>
         <source>A pack</source>
@@ -38828,9 +39149,60 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <source>Left and Right turn the figure.</source>
         <translation>Стрелки влево и вправо поворачивают фигуру.</translation>
     </message>
+</context>
+<context>
+    <name>ProfileGuests</name>
     <message>
-        <source>Worn until %1</source>
-        <translation>Носился до: %1</translation>
+        <source>Guest book</source>
+        <translation>Гостевая книга</translation>
+    </message>
+    <message>
+        <source>Leave a line for %1</source>
+        <translation>Оставьте пару слов для %1</translation>
+    </message>
+    <message>
+        <source>Too long by %1</source>
+        <translation>Лишних символов: %1</translation>
+    </message>
+    <message>
+        <source>Whoever sees this page can read it, with your name.</source>
+        <translation>Это прочитает каждый, кто видит эту страницу, и увидит ваше имя.</translation>
+    </message>
+    <message>
+        <source>Write it</source>
+        <translation>Написать</translation>
+    </message>
+    <message>
+        <source>Nobody has written yet. Friends can leave you a line here when they visit.</source>
+        <translation>Пока никто ничего не написал. Когда друзья заглянут сюда, они смогут оставить вам пару слов.</translation>
+    </message>
+    <message>
+        <source>Write back</source>
+        <translation>Ответить</translation>
+    </message>
+    <message>
+        <source>More</source>
+        <translation>Ещё</translation>
+    </message>
+    <message>
+        <source>Show more</source>
+        <translation>Показать ещё</translation>
+    </message>
+    <message>
+        <source>Take my line back</source>
+        <translation>Удалить мою запись</translation>
+    </message>
+    <message>
+        <source>Remove this line</source>
+        <translation>Удалить эту запись</translation>
+    </message>
+    <message>
+        <source>Report this line...</source>
+        <translation>Пожаловаться на эту запись...</translation>
+    </message>
+    <message>
+        <source>Report this line?</source>
+        <translation>Пожаловаться на эту запись?</translation>
     </message>
 </context>
 <context>
@@ -39059,12 +39431,48 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>Вы заблокировали этого игрока</translation>
     </message>
     <message>
+        <source>Now</source>
+        <translation>Сейчас</translation>
+    </message>
+    <message>
+        <source>Overview</source>
+        <translation>Обзор</translation>
+    </message>
+    <message>
+        <source>Wardrobe</source>
+        <translation>Гардероб</translation>
+    </message>
+    <message>
+        <source>Played</source>
+        <translation>Сыграно</translation>
+    </message>
+    <message>
+        <source>Reviews</source>
+        <translation>Отзывы</translation>
+    </message>
+    <message>
+        <source>Copied the link to this profile</source>
+        <translation>Ссылка на профиль скопирована</translation>
+    </message>
+    <message>
+        <source>Whoever opens it signs in, and sees only what this profile shows them.</source>
+        <translation>Тот, кто откроет ссылку, войдёт в учётную запись и увидит только то, что этот профиль ему показывает.</translation>
+    </message>
+    <message>
         <source>Playing %1</source>
         <translation>Играет в %1</translation>
     </message>
     <message>
         <source>In game</source>
         <translation>В игре</translation>
+    </message>
+    <message>
+        <source>Up for %1</source>
+        <translation>Хочет поиграть в %1</translation>
+    </message>
+    <message>
+        <source>Up for a game</source>
+        <translation>Хочет поиграть</translation>
     </message>
     <message>
         <source>Away</source>
@@ -39089,6 +39497,10 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>You follow them</source>
         <translation>Вы подписаны на этого игрока</translation>
+    </message>
+    <message>
+        <source>I&apos;m in</source>
+        <translation>Я в деле</translation>
     </message>
     <message>
         <source>Accept</source>
@@ -39129,6 +39541,14 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>More</source>
         <translation>Ещё</translation>
+    </message>
+    <message>
+        <source>Somebody who is not your friend sees no more than this. What is open to whom is in Settings, under Your profile.</source>
+        <translation>Тот, кто с вами не дружит, видит только это. Что и кому открыто, выбирается в «Настройках», в разделе «Ваш профиль».</translation>
+    </message>
+    <message>
+        <source>Your friends see no more than this. What is open to whom is in Settings, under Your profile.</source>
+        <translation>Ваши друзья видят только это. Что и кому открыто, выбирается в «Настройках», в разделе «Ваш профиль».</translation>
     </message>
     <message>
         <source>One friend in common</source>
@@ -39199,6 +39619,18 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>Друзьям здесь пока нечего показать</translation>
     </message>
     <message>
+        <source>Recommends %1</source>
+        <translation>Рекомендует: %1</translation>
+    </message>
+    <message>
+        <source>Doesn&apos;t recommend %1</source>
+        <translation>Не рекомендует: %1</translation>
+    </message>
+    <message>
+        <source>Recommends %1, doesn&apos;t recommend %2</source>
+        <translation>Рекомендует: %1, не рекомендует: %2</translation>
+    </message>
+    <message>
         <source>A life in Minecraft</source>
         <translation>Жизнь в Minecraft</translation>
     </message>
@@ -39223,6 +39655,30 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>Возможно, ваших часов больше</translation>
     </message>
     <message>
+        <source>What you wore before</source>
+        <translation>Ваши прежние скины</translation>
+    </message>
+    <message>
+        <source>What they wore before</source>
+        <translation>Прежние скины</translation>
+    </message>
+    <message>
+        <source>See the wardrobe</source>
+        <translation>Открыть гардероб</translation>
+    </message>
+    <message>
+        <source>All reviews</source>
+        <translation>Все отзывы</translation>
+    </message>
+    <message>
+        <source>Everything you play</source>
+        <translation>Показать всё</translation>
+    </message>
+    <message>
+        <source>Everything they play</source>
+        <translation>Показать всё</translation>
+    </message>
+    <message>
         <source>What you are known for</source>
         <translation>Чем вы известны</translation>
     </message>
@@ -39231,20 +39687,12 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>Чем известен этот игрок</translation>
     </message>
     <message>
-        <source>Capes</source>
-        <translation>Плащи</translation>
+        <source>You stop seeing each other online, and comparing ends. Packs you share with them stay shared. Lines you wrote in each other&apos;s guest books go for good. Undo on the message takes it back; after that, adding them again sends a request they have to accept.</source>
+        <translation>Вы перестанете видеть друг друга в сети, и сравнение прекратится. Общие сборки останутся общими. Записи, которые вы оставили в гостевых книгах друг друга, исчезнут навсегда. Кнопка «Отменить» в сообщении всё вернёт; позже, чтобы снова подружиться, понадобится новая заявка и согласие на неё.</translation>
     </message>
     <message>
-        <source>A cape</source>
-        <translation>Плащ</translation>
-    </message>
-    <message>
-        <source>Skins you have seen on them</source>
-        <translation>Скины, в которых вы видели этого игрока</translation>
-    </message>
-    <message>
-        <source>Kept on this PC only, from the day Portal first saw them.</source>
-        <translation>Хранятся только на этом ПК, с того дня, как Portal впервые их увидел.</translation>
+        <source>They come off your friends list. They can no longer send you requests, follow you, compare with you, see your profile or read your reviews, and you do not see theirs. Lines you wrote in each other&apos;s guest books go for good. They are not told.</source>
+        <translation>Этот игрок исчезнет из списка друзей и больше не сможет отправлять вам заявки, подписываться на вас, сравниваться с вами, видеть ваш профиль и читать ваши отзывы, а вы не увидите его профиль и отзывы. Записи, которые вы оставили в гостевых книгах друг друга, исчезнут навсегда. Ему об этом не сообщат.</translation>
     </message>
     <message>
         <source>Last brought up to date %1</source>
@@ -39267,14 +39715,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>UUID скопирован</translation>
     </message>
     <message>
-        <source>Save this skin to your wardrobe</source>
-        <translation>Сохранить этот скин в свой гардероб</translation>
-    </message>
-    <message>
-        <source>Save their skin to your wardrobe</source>
-        <translation>Сохранить этот скин в свой гардероб</translation>
-    </message>
-    <message>
         <source>Look up on NameMC</source>
         <translation>Найти на NameMC</translation>
     </message>
@@ -39293,14 +39733,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>Remove friend...</source>
         <translation>Удалить из друзей...</translation>
-    </message>
-    <message>
-        <source>Saved %1&apos;s skin to your wardrobe</source>
-        <translation>Скин %1 сохранён в ваш гардероб</translation>
-    </message>
-    <message>
-        <source>It is called %1 there, so it stays clear whose design it is.</source>
-        <translation>Там он называется %1, чтобы было понятно, чей это дизайн.</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -39371,14 +39803,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>Во что играет этот игрок</translation>
     </message>
     <message>
-        <source>Your capes</source>
-        <translation>Ваши плащи</translation>
-    </message>
-    <message>
-        <source>Wear a cape once and it joins your profile.</source>
-        <translation>Наденьте плащ хотя бы раз, и он появится в профиле.</translation>
-    </message>
-    <message>
         <source>Not saved yet</source>
         <translation>Ещё не сохранено</translation>
     </message>
@@ -39399,8 +39823,16 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>Кто видит ваш профиль</translation>
     </message>
     <message>
+        <source>Copy link to your profile</source>
+        <translation>Копировать ссылку на ваш профиль</translation>
+    </message>
+    <message>
         <source>Followers and following</source>
         <translation>Подписчики и подписки</translation>
+    </message>
+    <message>
+        <source>Copy link to this profile</source>
+        <translation>Копировать ссылку на профиль</translation>
     </message>
     <message>
         <source>Report what %1 wrote</source>
@@ -39447,20 +39879,12 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>Удалить %1 из друзей?</translation>
     </message>
     <message>
-        <source>You stop seeing each other online, and comparing ends. Packs you share with them stay shared. Undo on the message takes it back; after that, adding them again sends a request they have to accept.</source>
-        <translation>Вы перестанете видеть друг друга в сети, а сравнение закончится. Общие сборки останутся общими. Кнопка «Отменить» в сообщении всё вернёт; потом придётся снова отправлять заявку и ждать, пока её примут.</translation>
-    </message>
-    <message>
         <source>Remove</source>
         <translation>Удалить</translation>
     </message>
     <message>
         <source>Block %1?</source>
         <translation>Заблокировать %1?</translation>
-    </message>
-    <message>
-        <source>They come off your friends list. They can no longer send you requests, follow you, compare with you, see your profile or read your reviews, and you do not see theirs. They are not told.</source>
-        <translation>Этот игрок исчезнет из списка друзей. Он больше не сможет отправлять вам заявки, подписываться на вас, сравниваться с вами, видеть ваш профиль и читать ваши отзывы, а вы не увидите его отзывов. Ему об этом не сообщат.</translation>
     </message>
     <message>
         <source>Parts of your profile are open to everyone, so somebody with a second account could still read those.</source>
@@ -39561,6 +39985,169 @@ HTTP Status: %2</source>
     <message>
         <source>The server responded with the following error:</source>
         <translation>Сервер ответил со следующей ошибкой:</translation>
+    </message>
+</context>
+<context>
+    <name>ProfileWardrobe</name>
+    <message>
+        <source>My older skin</source>
+        <translation>Мой прежний скин</translation>
+    </message>
+    <message>
+        <source>From %1</source>
+        <translation>Скин %1</translation>
+    </message>
+    <message>
+        <source>It is in your wardrobe already</source>
+        <translation>Этот скин уже есть в вашем гардеробе</translation>
+    </message>
+    <message>
+        <source>Kept in your wardrobe</source>
+        <translation>Скин сохранён в ваш гардероб</translation>
+    </message>
+    <message>
+        <source>It is called %1 there.</source>
+        <translation>Там он называется «%1».</translation>
+    </message>
+    <message>
+        <source>That skin was not put on</source>
+        <translation>Этот скин не надет</translation>
+    </message>
+    <message>
+        <source>You, wearing it</source>
+        <translation>Вы в этом скине</translation>
+    </message>
+    <message>
+        <source>What you wear now</source>
+        <translation>Что сейчас на вас</translation>
+    </message>
+    <message>
+        <source>What %1 wears now</source>
+        <translation>Что сейчас на %1</translation>
+    </message>
+    <message>
+        <source>You wear it now. Minecraft shows it the next time you join a world.</source>
+        <translation>Теперь этот скин на вас. В Minecraft он появится, когда вы в следующий раз зайдёте в мир.</translation>
+    </message>
+    <message>
+        <source>You have this one too. Put it on in your wardrobe.</source>
+        <translation>Такой плащ есть и у вас. Надеть его можно в гардеробе.</translation>
+    </message>
+    <message>
+        <source>Only to look at: a cape can&apos;t be copied to your account.</source>
+        <translation>Только посмотреть: скопировать плащ в свою учётную запись нельзя.</translation>
+    </message>
+    <message>
+        <source>Only you see this one here.</source>
+        <translation>Этот скин здесь видите только вы.</translation>
+    </message>
+    <message>
+        <source>Seen on this PC.</source>
+        <translation>Замечен на этом ПК.</translation>
+    </message>
+    <message>
+        <source>Wear it</source>
+        <translation>Надеть</translation>
+    </message>
+    <message>
+        <source>Sign in with your Minecraft account first.</source>
+        <translation>Сначала войдите в учётную запись Minecraft.</translation>
+    </message>
+    <message>
+        <source>Put mine back on</source>
+        <translation>Вернуть мой скин</translation>
+    </message>
+    <message>
+        <source>Keep it</source>
+        <translation>Сохранить</translation>
+    </message>
+    <message>
+        <source>Puts a copy in your wardrobe</source>
+        <translation>Сохраняет копию в ваш гардероб</translation>
+    </message>
+    <message>
+        <source>Take the cape off</source>
+        <translation>Снять плащ</translation>
+    </message>
+    <message>
+        <source>Only %1</source>
+        <translation>Только %1</translation>
+    </message>
+    <message>
+        <source>Try it on</source>
+        <translation>Примерить</translation>
+    </message>
+    <message>
+        <source>More</source>
+        <translation>Ещё</translation>
+    </message>
+    <message>
+        <source>A cape</source>
+        <translation>Плащ</translation>
+    </message>
+    <message>
+        <source>Skins</source>
+        <translation>Скины</translation>
+    </message>
+    <message>
+        <source>Portal does not note your skins now. You can turn that on in Settings, under Your profile.</source>
+        <translation>Сейчас Portal не отмечает ваши скины. Включить это можно в «Настройках», в разделе «Ваш профиль».</translation>
+    </message>
+    <message>
+        <source>Each new skin you put on joins this list. You can take any of them off.</source>
+        <translation>Каждый новый скин, который вы наденете, попадёт в этот список. Любой из них можно убрать.</translation>
+    </message>
+    <message>
+        <source>The skins %1 was seen in since Portal began to note them, not every one they ever had.</source>
+        <translation>Скины, в которых Portal видел %1 с тех пор, как начал их отмечать, а не все, что были когда-либо.</translation>
+    </message>
+    <message>
+        <source>Add my older skins</source>
+        <translation>Добавить мои прежние скины</translation>
+    </message>
+    <message>
+        <source>Your capes</source>
+        <translation>Ваши плащи</translation>
+    </message>
+    <message>
+        <source>Capes seen on them</source>
+        <translation>Замеченные плащи</translation>
+    </message>
+    <message>
+        <source>Save as a picture...</source>
+        <translation>Сохранить как картинку...</translation>
+    </message>
+    <message>
+        <source>Take it off my profile</source>
+        <translation>Убрать из моего профиля</translation>
+    </message>
+    <message>
+        <source>Report this skin...</source>
+        <translation>Пожаловаться на этот скин...</translation>
+    </message>
+    <message>
+        <source>Wear this skin again?</source>
+        <translation>Снова надеть этот скин?</translation>
+    </message>
+    <message>
+        <source>Wear this skin of %1&apos;s?</source>
+        <translation>Надеть этот скин %1?</translation>
+    </message>
+    <message>
+        <source>It goes on your Minecraft account, so everybody sees you in it. A copy stays in your wardrobe, and the skin you wear now can be put back on.</source>
+        <translation>Скин установится на вашу учётную запись Minecraft, и вас в нём увидят все. Копия останется в вашем гардеробе, а нынешний скин можно будет вернуть.</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Отмена</translation>
+    </message>
+    <message>
+        <source>Report this skin?</source>
+        <translation>Пожаловаться на этот скин?</translation>
+    </message>
+    <message>
+        <source>Somebody at Portal looks at it. The player is not told who reported them.</source>
+        <translation>Её посмотрит кто-то из команды Portal. Игроку не скажут, кто пожаловался.</translation>
     </message>
 </context>
 <context>
@@ -42052,6 +42639,80 @@ Update now?</source>
     </message>
 </context>
 <context>
+    <name>RateButtons</name>
+    <message>
+        <source>Play it for half an hour and you can rate it.</source>
+        <translation>Поиграйте полчаса — и сможете оценить.</translation>
+    </message>
+    <message>
+        <source>Play 1 more minute to rate it.</source>
+        <translation>Поиграйте ещё 1 минуту, чтобы оценить.</translation>
+    </message>
+    <message>
+        <source>Play %1 more minutes to rate it.</source>
+        <translation>Поиграйте ещё %1 мин, чтобы оценить.</translation>
+    </message>
+    <message>
+        <source>Remove your review?</source>
+        <translation>Удалить ваш отзыв?</translation>
+    </message>
+    <message>
+        <source>You wrote something with this answer. Taking it back removes both, for good.</source>
+        <translation>К этой оценке вы написали отзыв. Если её отменить, навсегда исчезнет и то, и другое.</translation>
+    </message>
+    <message>
+        <source>Keep it</source>
+        <translation>Оставить</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Удалить</translation>
+    </message>
+    <message>
+        <source>Press again to take it back</source>
+        <translation>Нажмите ещё раз, чтобы отменить</translation>
+    </message>
+</context>
+<context>
+    <name>RateModsDialog</name>
+    <message>
+        <source>What would you recommend?</source>
+        <translation>Что вы порекомендуете?</translation>
+    </message>
+    <message>
+        <source>Friends see your answers on your profile and beside the mod. Nobody sees which instance it was.</source>
+        <translation>Друзья видят ваши ответы в вашем профиле и рядом с модом. Какой это был экземпляр, не видит никто.</translation>
+    </message>
+    <message>
+        <source>The pack itself</source>
+        <translation>Сама сборка</translation>
+    </message>
+    <message>
+        <source>Find a mod</source>
+        <translation>Найти мод</translation>
+    </message>
+    <message>
+        <source>1 of %1 rated</source>
+        <translation>Оценено 1 из %1</translation>
+    </message>
+    <message>
+        <source>%1 of %2 rated</source>
+        <translation>Оценено %1 из %2</translation>
+    </message>
+    <message>
+        <source>Show the one that is only there for other mods</source>
+        <translation>Показать мод, который нужен только другим модам</translation>
+    </message>
+    <message>
+        <source>Show %1 that are only there for other mods</source>
+        <translation>Показать моды, которые нужны только другим модам: %1</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>Готово</translation>
+    </message>
+</context>
+<context>
     <name>RecentPlayerTile</name>
     <message>
         <source>Linked to %1</source>
@@ -42076,6 +42737,33 @@ Update now?</source>
     <message>
         <source>Seen in %1, %2. Select to link them to a friend.</source>
         <translation>Замечен в «%1», %2. Выберите, чтобы привязать к другу.</translation>
+    </message>
+</context>
+<context>
+    <name>ReportDialog</name>
+    <message>
+        <source>It is mean or hateful</source>
+        <translation>Злое или оскорбительное</translation>
+    </message>
+    <message>
+        <source>It is sexual</source>
+        <translation>Сексуальное содержание</translation>
+    </message>
+    <message>
+        <source>It gives away something private</source>
+        <translation>Выдаёт личные сведения</translation>
+    </message>
+    <message>
+        <source>Something else</source>
+        <translation>Другое</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Отмена</translation>
+    </message>
+    <message>
+        <source>Report</source>
+        <translation>Пожаловаться</translation>
     </message>
 </context>
 <context>
@@ -43022,16 +43710,40 @@ Do you want to look up the missing dependencies and add them to this update?</so
 <context>
     <name>ReviewWords</name>
     <message>
-        <source>Loved it</source>
-        <translation>В восторге</translation>
+        <source>Recommended</source>
+        <translation>Рекомендую</translation>
     </message>
     <message>
-        <source>Liked it</source>
-        <translation>Понравилось</translation>
+        <source>Not recommended</source>
+        <translation>Не рекомендую</translation>
     </message>
     <message>
-        <source>Not for me</source>
-        <translation>Не для меня</translation>
+        <source>Recommend</source>
+        <translation>Рекомендую</translation>
+    </message>
+    <message>
+        <source>Don&apos;t recommend</source>
+        <translation>Не рекомендую</translation>
+    </message>
+    <message>
+        <source>%1 recommends it</source>
+        <translation>%1 рекомендует</translation>
+    </message>
+    <message>
+        <source>%1 and %2 recommend it</source>
+        <translation>Рекомендуют %1 и %2</translation>
+    </message>
+    <message>
+        <source>%1 and %2 other friends recommend it</source>
+        <translation>Рекомендуют друзья: %1 и ещё %2</translation>
+    </message>
+    <message>
+        <source>%1 doesn&apos;t recommend it</source>
+        <translation>%1 не рекомендует</translation>
+    </message>
+    <message>
+        <source>%1 friends don&apos;t recommend it</source>
+        <translation>Не рекомендуют друзья: %1</translation>
     </message>
     <message>
         <source>Exploration</source>
@@ -43206,8 +43918,8 @@ Do you want to look up the missing dependencies and add them to this update?</so
         <translation>Сыграно: %1</translation>
     </message>
     <message>
-        <source>%1 in instances with it</source>
-        <translation>%1 в экземплярах с ним</translation>
+        <source>%1 in packs that have it</source>
+        <translation>%1 в сборках, где это есть</translation>
     </message>
     <message>
         <source>Under an hour</source>
@@ -43265,8 +43977,8 @@ Do you want to look up the missing dependencies and add them to this update?</so
         <translation>Изменить свой отзыв</translation>
     </message>
     <message>
-        <source>What did you think of it?</source>
-        <translation>Как вам?</translation>
+        <source>Would you recommend it?</source>
+        <translation>Вы бы это порекомендовали?</translation>
     </message>
     <message>
         <source>Up to three words for it</source>
@@ -43370,6 +44082,69 @@ Do you want to look up the missing dependencies and add them to this update?</so
     <message>
         <source>Try again</source>
         <translation>Повторить</translation>
+    </message>
+</context>
+<context>
+    <name>Scenes</name>
+    <message>
+        <source>A river at dusk</source>
+        <translation>Река в сумерках</translation>
+    </message>
+    <message>
+        <source>A meadow at noon</source>
+        <translation>Луг в полдень</translation>
+    </message>
+    <message>
+        <source>An amethyst cave</source>
+        <translation>Аметистовая пещера</translation>
+    </message>
+    <message>
+        <source>A red canyon</source>
+        <translation>Красный каньон</translation>
+    </message>
+    <message>
+        <source>Snowy peaks</source>
+        <translation>Снежные вершины</translation>
+    </message>
+    <message>
+        <source>An autumn morning</source>
+        <translation>Осеннее утро</translation>
+    </message>
+    <message>
+        <source>A glowing reef</source>
+        <translation>Светящийся риф</translation>
+    </message>
+    <message>
+        <source>A village in the evening</source>
+        <translation>Вечерняя деревня</translation>
+    </message>
+    <message>
+        <source>A hall in the Nether</source>
+        <translation>Зал в Незере</translation>
+    </message>
+    <message>
+        <source>Cherry trees in spring</source>
+        <translation>Вишни весной</translation>
+    </message>
+    <message>
+        <source>A desert at night</source>
+        <translation>Ночная пустыня</translation>
+    </message>
+    <message>
+        <source>A blue fungus forest</source>
+        <translation>Лес синих грибов</translation>
+    </message>
+    <message>
+        <source>A brass workshop</source>
+        <translation>Латунная мастерская</translation>
+    </message>
+    <message>
+        <source>Dark woods</source>
+        <translation>Тёмный лес</translation>
+    </message>
+    <message>
+        <source>A place</source>
+        <translation>Место</translation>
     </message>
 </context>
 <context>
@@ -47619,6 +48394,22 @@ Are you sure?</source>
     <message>
         <source>Your most played ones. Only packs from Modrinth and CurseForge, never your own.</source>
         <translation>Те, в которые вы играете больше всего. Только с Modrinth и CurseForge, собственные — никогда.</translation>
+    </message>
+    <message>
+        <source>Skins</source>
+        <translation>Скины</translation>
+    </message>
+    <message>
+        <source>Each skin you put on is noted with its day, and people can wear it or keep a copy. Only you turns the noting off.</source>
+        <translation>Каждый скин, который вы надеваете, отмечается вместе с датой, и другие могут надеть его или сохранить себе копию. «Только вы» отключает эти отметки.</translation>
+    </message>
+    <message>
+        <source>Guest book</source>
+        <translation>Гостевая книга</translation>
+    </message>
+    <message>
+        <source>Friends can leave you a line, and you can take any of them away. Only you closes the book.</source>
+        <translation>Друзья могут оставить вам пару слов, а вы можете удалить любую запись. «Только вы» закрывает книгу.</translation>
     </message>
     <message>
         <source>Capes</source>
@@ -52088,8 +52879,16 @@ Are you sure?</source>
         <translation>вход не выполнен</translation>
     </message>
     <message>
+        <source>Opens your profile</source>
+        <translation>Открывает ваш профиль</translation>
+    </message>
+    <message>
         <source>Online</source>
         <translation>В сети</translation>
+    </message>
+    <message>
+        <source>Accounts</source>
+        <translation>Учётные записи</translation>
     </message>
     <message>
         <source>Your profile</source>
@@ -52807,8 +53606,8 @@ Are you sure?</source>
         <translation>Скины, которые носит %1</translation>
     </message>
     <message>
-        <source>Kept on this PC only. Portal adds a skin each time it sees %1 wearing one, and nothing is sent anywhere to build this.</source>
-        <translation>Хранится только на этом ПК. Portal добавляет скин каждый раз, когда видит его на %1, и ничего для этого никуда не отправляет.</translation>
+        <source>This list stays on this PC. Portal adds a skin each time it sees %1 wearing one. The skins on your profile are a list of their own.</source>
+        <translation>Этот список остаётся на этом ПК. Portal добавляет скин каждый раз, когда видит его на %1. Скины в вашем профиле — отдельный список.</translation>
     </message>
     <message>
         <source>Skins from before Portal kept this</source>
@@ -52875,8 +53674,8 @@ Are you sure?</source>
         <translation>Теперь Portal будет добавлять сюда скин каждый раз, когда увидит новый скин на %1. Прежние скины можно найти на этом ПК: они могут быть в папке скинов Portal и в других лаунчерах.</translation>
     </message>
     <message>
-        <source>Portal keeps the skins your Microsoft account wears, on this PC only.</source>
-        <translation>Portal хранит скины, которые носит ваша учётная запись Microsoft, — только на этом ПК.</translation>
+        <source>Portal keeps the skins your Microsoft account wears, in a list that stays on this PC.</source>
+        <translation>Portal запоминает скины, которые носит ваша учётная запись Microsoft, в списке, который остаётся на этом ПК.</translation>
     </message>
     <message>
         <source>Sign in</source>
@@ -53469,6 +54268,10 @@ Are you sure?</source>
         <translation>Мир %1 открыт для вас</translation>
     </message>
     <message>
+        <source>%1 is in</source>
+        <translation>%1 в деле</translation>
+    </message>
+    <message>
         <source>%1 started playing</source>
         <translation>%1 начинает играть</translation>
     </message>
@@ -53483,6 +54286,14 @@ Are you sure?</source>
     <message>
         <source>You are invited to a pack</source>
         <translation>Вас приглашают в сборку</translation>
+    </message>
+    <message>
+        <source>Your world is open to them.</source>
+        <translation>Вход в ваш мир уже открыт.</translation>
+    </message>
+    <message>
+        <source>They are invited as soon as you open your world to friends.</source>
+        <translation>Приглашение отправится, как только вы откроете свой мир для друзей.</translation>
     </message>
     <message>
         <source>, on %1</source>
@@ -53509,8 +54320,16 @@ Are you sure?</source>
         <translation>Открыть</translation>
     </message>
     <message>
+        <source>See who is in</source>
+        <translation>Кто в деле</translation>
+    </message>
+    <message>
         <source>Not now</source>
         <translation>Не сейчас</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Закрыть</translation>
     </message>
     <message>
         <source>Dismiss</source>
@@ -57035,6 +57854,65 @@ Are you sure?</source>
     <message>
         <source>I trust this modpack and wish to proceed regardless</source>
         <translation>Я доверяю этой сборке модов и хочу продолжать, несмотря ни на что</translation>
+    </message>
+</context>
+<context>
+    <name>UpForGame</name>
+    <message>
+        <source>%1 and %2</source>
+        <translation>%1 и %2</translation>
+    </message>
+    <message>
+        <source>%1 and %2 others</source>
+        <translation>%1 и ещё %2</translation>
+    </message>
+    <message>
+        <source>%1 is in</source>
+        <translation>%1 в деле</translation>
+    </message>
+    <message>
+        <source>%1 are in</source>
+        <translation>%1 в деле</translation>
+    </message>
+    <message>
+        <source>You are up for %1</source>
+        <translation>Вы хотите поиграть в %1</translation>
+    </message>
+    <message>
+        <source>You are up for a game</source>
+        <translation>Вы хотите поиграть</translation>
+    </message>
+    <message>
+        <source>They are invited by themselves as soon as you open your world to friends.</source>
+        <translation>Приглашения отправятся сами, как только вы откроете свой мир для друзей.</translation>
+    </message>
+    <message>
+        <source>Your friends see it here until %1.</source>
+        <translation>Друзья видят это здесь до %1.</translation>
+    </message>
+    <message>
+        <source>Take it back</source>
+        <translation>Отменить</translation>
+    </message>
+    <message>
+        <source>%1 is up for %2</source>
+        <translation>%1 хочет поиграть в %2</translation>
+    </message>
+    <message>
+        <source>%1 is up for a game</source>
+        <translation>%1 хочет поиграть</translation>
+    </message>
+    <message>
+        <source>They know you are in. Their invite shows up here.</source>
+        <translation>Ваш ответ передан. Приглашение появится здесь.</translation>
+    </message>
+    <message>
+        <source>Until %1</source>
+        <translation>До %1</translation>
+    </message>
+    <message>
+        <source>I&apos;m in</source>
+        <translation>Я в деле</translation>
     </message>
 </context>
 <context>

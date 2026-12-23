@@ -566,17 +566,27 @@ QString PlayerWatch::knownTexture(const QString& textureHash) const
 
 void PlayerWatch::wantCape(const QString& textureHash, QObject* ctx, std::function<void(const QString& file)> done)
 {
+    wantTexture(textureHash, true, ctx, done);
+}
+
+void PlayerWatch::wantSkin(const QString& textureHash, QObject* ctx, std::function<void(const QString& file)> done)
+{
+    wantTexture(textureHash, false, ctx, done);
+}
+
+void PlayerWatch::wantTexture(const QString& textureHash, bool cape, QObject* ctx, std::function<void(const QString& file)> done)
+{
     static const QRegularExpression hash(QStringLiteral("^[0-9a-f]{16,64}$"));
     if (!hash.match(textureHash).hasMatch())
         return;
     if (!m_ready) {
-        m_early.append([this, textureHash, ctx = QPointer<QObject>(ctx), done] {
+        m_early.append([this, textureHash, cape, ctx = QPointer<QObject>(ctx), done] {
             if (ctx)
-                wantCape(textureHash, ctx, done);
+                wantTexture(textureHash, cape, ctx, done);
         });
         return;
     }
-    fetchTexture(QStringLiteral("https://textures.minecraft.net/texture/") + textureHash, true, [this, ctx = QPointer<QObject>(ctx), done](const Picture& picture) {
+    fetchTexture(QStringLiteral("https://textures.minecraft.net/texture/") + textureHash, cape, [this, ctx = QPointer<QObject>(ctx), done](const Picture& picture) {
         if (ctx)
             done(picture.ok ? texturePath(picture.key) : QString());
     });
