@@ -495,7 +495,7 @@ QString InstanceWorlds::backUpAs(const QString& root, const QString& worldDir, c
 void InstanceWorlds::backUp(QObject* world)
 {
     WorldEntry* entry = entryFor(world);
-    if (!entry || !m_item)
+    if (!entry || !m_item || isOpen(entry, tr("A world cannot be backed up while Minecraft has it open.")))
         return;
     const QString root = rootDir();
     const QString dir = QDir(savesDir()).filePath(entry->folder());
@@ -519,12 +519,8 @@ bool InstanceWorlds::isShared(const WorldEntry* world) const
 void InstanceWorlds::restore(QObject* world, const QString& backupId)
 {
     WorldEntry* entry = entryFor(world);
-    if (!entry || !m_item || isShared(entry))
+    if (!entry || !m_item || isShared(entry) || isOpen(entry, tr("A world cannot be replaced while Minecraft has it open.")))
         return;
-    if (m_item->running() || m_item->launching()) {
-        say(QStringLiteral("warning"), tr("Close the game first"), tr("A world cannot be replaced while Minecraft has it open."));
-        return;
-    }
     const QString root = rootDir();
     const QString saves = savesDir();
     const QString folder = entry->folder();
@@ -771,12 +767,8 @@ void InstanceWorlds::importFrom(const QVariantList& files)
 void InstanceWorlds::remove(QObject* world)
 {
     WorldEntry* entry = entryFor(world);
-    if (!entry || !m_item || isShared(entry))
+    if (!entry || !m_item || isShared(entry) || isOpen(entry, tr("A world cannot be deleted while Minecraft has it open.")))
         return;
-    if (m_item->running() || m_item->launching()) {
-        say(QStringLiteral("warning"), tr("Close the game first"), tr("A world cannot be deleted while Minecraft has it open."));
-        return;
-    }
     const QString root = rootDir();
     const QString dir = QDir(savesDir()).filePath(entry->folder());
     const QString folder = entry->folder();

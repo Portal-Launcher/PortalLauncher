@@ -21,6 +21,7 @@
 #include "archive/ExportToZipTask.h"
 #include "minecraft/World.h"
 #include "minecraft/WorldBackup.h"
+#include "worldspace/PackTighter.h"
 
 namespace {
 
@@ -233,6 +234,32 @@ class WholeOrNotTest : public QObject {
         QCOMPARE(zips.at(0).fileName(), QString("2026-03-04-101112-manual.zip"));
         QCOMPARE(zips.at(2).fileName(), QString("2026-03-02-101112.zip"));
         QCOMPARE(WorldBackup::madeAt(zips.at(0)), QDateTime(QDate(2026, 3, 4), QTime(10, 11, 12)));
+    }
+
+    // What a game does with session.lock is what WorldHold does with it.
+    void anOpenWorldIsNeitherBackedUpNorReplaced()
+    {
+        QString error;
+        QVERIFY(WorldBackup::backupOneWorld(m_root, m_saves + "/Home!", WorldBackup::KeepAll, &error));
+        const QString zip = onlyBackup();
+        put(m_saves + "/Home!/level.dat", "played on");
+        const auto world = tree(m_saves + "/Home!/region");
+        {
+            const WorldSpace::WorldHold open(m_saves + "/Home!");
+            QVERIFY(open.held());
+            QVERIFY(!WorldBackup::backupOneWorld(m_root, m_saves + "/Home!", WorldBackup::KeepAll, &error, "manual"));
+            QVERIFY(!error.isEmpty());
+            error.clear();
+            QVERIFY(!WorldBackup::restoreBackup(m_root, m_saves, "Home!", zip, &error));
+            QVERIFY(!error.isEmpty());
+            QCOMPARE(WorldBackup::backupChangedWorlds(m_root, m_saves, 5).errors.size(), 1);
+        }
+        QVERIFY(!WorldBackup::restoring(m_saves));
+        QCOMPARE(WorldBackup::listBackups(m_root, "Home!").size(), 1);
+        QCOMPARE(bytesOf(m_saves + "/Home!/level.dat"), QByteArray("played on"));
+        QCOMPARE(tree(m_saves + "/Home!/region"), world);
+        QVERIFY2(WorldBackup::restoreBackup(m_root, m_saves, "Home!", zip, &error), qPrintable(error));
+        QCOMPARE(restoreCopies(), 1);
     }
 
     void aDamagedBackupLeavesTheWorldAlone()

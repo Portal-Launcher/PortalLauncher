@@ -7,13 +7,16 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QHash>
+#include <QMutex>
 #include <QPair>
+#include <QWaitCondition>
 
 #include <algorithm>
 
 #include "FileSystem.h"
 #include "GZip.h"
 #include "SafeNames.h"
+#include "WorldEdit.h"
 #include "archive/ArchiveReader.h"
 #include "archive/ArchiveWriter.h"
 #include "archive/Staging.h"
@@ -213,6 +216,16 @@ bool zipTo(const QString& worldDir, const QString& zipPath, QString* error, cons
 
 bool backupOneWorld(const QString& instanceRoot, const QString& worldDir, int keep, QString* error, const QString& reason)
 {
+    // What the game is writing meanwhile would be half in it, half not. Windows does not even let it be read.
+    if (WorldEdit::inUse(worldDir)) {
+        if (error)
+            *error = QObject::tr("A world cannot be backed up while Minecraft has it open.");
+        return false;
+    }
+    const WorldEdit::Before before(worldDir);
+    const auto touched = [&before] {
+        return before.touched() ? QObject::tr("Minecraft opened the world while it was being backed up. Close the game and try again.") : QString();
+    };
     const QString worldName = QFileInfo(worldDir).fileName();
     const QString backupDir = FS::PathCombine(backupsRoot(instanceRoot), worldName);
     if (!FS::ensureFolderPathExists(backupDir)) {
@@ -227,7 +240,7 @@ bool backupOneWorld(const QString& instanceRoot, const QString& worldDir, int ke
     QString zipPath = FS::PathCombine(backupDir, stamp + tag + ".zip");
     for (int n = 2; QFile::exists(zipPath); n++)
         zipPath = FS::PathCombine(backupDir, QString("%1.%2%3.zip").arg(stamp).arg(n).arg(tag));
-    if (!zipWorld(worldDir, zipPath, error))
+    if (!zipWorld(worldDir, zipPath, error, touched))
         return false;
     if (keep != KeepAll && reason.isEmpty())
         pruneBackups(backupDir, qMax(1, keep), QFileInfo(zipPath).fileName());
@@ -276,7 +289,50 @@ QStringList workFolders(const QString& worldsDir)
     return folders;
 }
 
+// The folders with worlds in them of which one is being replaced right now.
+QMutex s_restoringLock;
+QWaitCondition s_restored;
+QStringList s_restoring;
+
+QString restoringKey(const QString& worldsDir)
+{
+    return QDir::cleanPath(QDir(worldsDir).absolutePath());
+}
+
+class Restoring {
+   public:
+    explicit Restoring(const QString& worldsDir) : m_key(restoringKey(worldsDir))
+    {
+        const QMutexLocker locked(&s_restoringLock);
+        s_restoring.append(m_key);
+    }
+    ~Restoring()
+    {
+        const QMutexLocker locked(&s_restoringLock);
+        s_restoring.removeOne(m_key);
+        s_restored.wakeAll();
+    }
+    Q_DISABLE_COPY_MOVE(Restoring)
+
+   private:
+    QString m_key;
+};
+
 }  // namespace
+
+bool restoring(const QString& worldsDir)
+{
+    const QMutexLocker locked(&s_restoringLock);
+    return s_restoring.contains(restoringKey(worldsDir));
+}
+
+void waitForRestore(const QString& worldsDir)
+{
+    const QString key = restoringKey(worldsDir);
+    const QMutexLocker locked(&s_restoringLock);
+    while (s_restoring.contains(key))
+        s_restored.wait(&s_restoringLock);
+}
 
 bool needsSettling(const QString& worldsDir)
 {
@@ -299,10 +355,14 @@ bool restoreBackup(const QString& instanceRoot, const QString& worldsDir, const 
     };
     if (!SafeNames::isPlain(worldFolderName))
         return failed(QObject::tr("It is not known which world this backup belongs to, so nothing was changed."));
+    const Restoring underWay(worldsDir);
     settle(worldsDir);
 
     // A world that is a link to another place is restored there, and stays a link.
     const QString worldDir = FS::PathCombine(worldsDir, worldFolderName);
+    if (WorldEdit::inUse(worldDir))
+        return failed(QObject::tr("A world cannot be replaced while Minecraft has it open."));
+    const WorldEdit::Before before(worldDir);
     const QFileInfo place(worldDir);
     MMCZip::Staging work(MMCZip::Staging::folderOf(worldDir));
     if (!work.isValid())
@@ -328,6 +388,10 @@ bool restoreBackup(const QString& instanceRoot, const QString& worldsDir, const 
         if (!kept && !backupOneWorld(instanceRoot, worldDir, KeepAll, error, QStringLiteral("restore")))
             return false;
     }
+    // A big world took minutes until here. A game that has opened it since goes on writing into the folder that would be
+    // taken away, and what was played would go with it.
+    if (before.touched())
+        return failed(QObject::tr("Minecraft opened the world while its backup was being unpacked. Close the game and try again."));
     if (const auto swapped = work.swapFolder(from, place.exists() ? QFileInfo(place.canonicalFilePath()).fileName() : worldFolderName); !swapped)
         return failed(swapped.error());
     return true;

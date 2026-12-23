@@ -622,10 +622,14 @@ void WorldListPage::backupSelectedWorld()
     const QString worldDir = m_worlds->data(index, WorldList::FolderRole).toString();
     const QString worldName = m_worlds->data(index, WorldList::NameRole).toString();
     const QString instanceRoot = m_inst->instanceRoot();
-    const int keep = m_inst->settings()->get("WorldBackupKeep").toInt();
+    if (!isWorldSafe(index)) {
+        QMessageBox::warning(this, tr("Back up world"), tr("A world cannot be backed up while Minecraft has it open."));
+        return;
+    }
 
-    WorldBackupTask task(tr("Backing up \"%1\"…").arg(worldName), [instanceRoot, worldDir, keep](QString* error) {
-        return WorldBackup::backupOneWorld(instanceRoot, worldDir, keep, error);
+    WorldBackupTask task(tr("Backing up \"%1\"…").arg(worldName), [instanceRoot, worldDir](QString* error) {
+        // Somebody asked for this one, so it never makes room for the ones made before a launch.
+        return WorldBackup::backupOneWorld(instanceRoot, worldDir, WorldBackup::KeepAll, error, QStringLiteral("manual"));
     });
     ProgressDialog dialog(this);
     if (dialog.execWithTask(&task) == QDialog::Accepted)
@@ -643,6 +647,10 @@ void WorldListPage::restoreWorldBackup()
     const QString folderName = QFileInfo(worldDir).fileName();
     const QString worldName = m_worlds->data(index, WorldList::NameRole).toString();
     const QString instanceRoot = m_inst->instanceRoot();
+    if (!isWorldSafe(index)) {
+        QMessageBox::warning(this, tr("Restore world"), tr("A world cannot be replaced while Minecraft has it open."));
+        return;
+    }
 
     const auto backups = WorldBackup::listBackups(instanceRoot, folderName);
     if (backups.isEmpty())
