@@ -187,7 +187,7 @@ Service::Service(QObject* parent) : QObject(parent), m_scripted(scriptedRun())
         // made just after the window. From here on this checks; the classic one only answers its
         // own menu.
         if (auto* classic = dynamic_cast<PrismExternalUpdater*>(APPLICATION->updater()))
-            classic->disconnectTimer();
+            classic->standDown();
 #endif
         gameMoved();
         m_flow->begin();
