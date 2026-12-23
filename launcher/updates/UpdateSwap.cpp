@@ -622,6 +622,8 @@ int repair(Journal& journal, const FileOps& ops)
         SwapStep& step = journal.steps[at];
         if (step.state != QLatin1String("out") && step.state != QLatin1String("in"))
             continue;
+        // Found by the file it keeps, so before that is moved.
+        step.slot = slotOf(journal, at);
         const QDir folder(step.folder);
         const QString kept = QDir(keptFor(journal, at)).filePath(step.oldName);
         if (step.state == QLatin1String("in"))
@@ -682,6 +684,8 @@ bool undo(Journal& journal, const FileOps& ops, QStringList* problems)
         SwapStep& step = journal.steps[at];
         if (!step.finished())
             continue;
+        // Found by the file it keeps, so before that is moved: its index entries lie under the same number.
+        step.slot = slotOf(journal, at);
         const QDir folder(step.folder);
         const QString kept = QDir(keptFor(journal, at)).filePath(step.oldName);
         // The new file may have been switched on or off since; it goes whichever way it is now.
