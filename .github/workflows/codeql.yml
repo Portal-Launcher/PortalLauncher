@@ -47,7 +47,8 @@ jobs:
 
       - name: Configure and Build
         run: |
-          cmake --preset ci -DLauncher_USE_PCH=OFF
+          # Two links at a time, as in test-one.yml: four in a Debug build take more memory than the machine has
+          cmake --preset ci -DLauncher_USE_PCH=OFF -DCMAKE_JOB_POOLS=link=2 -DCMAKE_JOB_POOL_LINK=link
           # Every compile error at once: without precompiled headers a file that forgets an include fails here only
           cmake --build --preset ci --config Debug -- -k 0
 
