@@ -130,7 +130,8 @@ Dialog {
     readonly property var preview: ({
         instanceId: "preview",
         name: shownName,
-        icon: sourced ? source.icon : icon,
+        // A file brings its own picture, and nobody has seen it yet.
+        icon: sourced ? source.icon : from === "file" ? "" : icon,
         cover: carried,
         coverColor: carried.length > 0 ? source.coverColor : poster.ground,
         posterMark: sourced ? source.posterMark : "",
@@ -165,6 +166,7 @@ Dialog {
         error = ""
         wanted = null
         loader = "Vanilla"
+        icon = Catalog.icons[0].url
         snapshots.checked = false
         mcVersion = shownVersions.length > 0 ? shownVersions[0].id : ""
         nameField.text = ""
@@ -217,7 +219,7 @@ Dialog {
             mcVersion: mcVersion,
             loader: loader,
             loaderVersion: loaderVersion,
-            icon: sourced ? "" : icon,
+            icon: scratch ? icon : "",
             group: groupSelect.currentIndex > 0 ? groups[groupSelect.currentIndex - 1].name : "",
             memoryMb: advanced && ownMemory ? memoryMb : 0,
             from: from
