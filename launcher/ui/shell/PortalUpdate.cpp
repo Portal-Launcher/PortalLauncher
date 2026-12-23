@@ -5,6 +5,7 @@
 #include <QUrl>
 #include <algorithm>
 
+#include "ActivityLedger.h"
 #include "ShellApp.h"
 #include "ShellWindow.h"
 #include "updater/SelfUpdate.h"
@@ -21,6 +22,11 @@ PortalUpdate::PortalUpdate(QObject* parent) : QObject(parent)
     connect(updates, &SelfUpdate::Service::changed, this, &PortalUpdate::changed);
     connect(updates, &SelfUpdate::Service::changed, this, &PortalUpdate::sayHeld);
     connect(updates, &SelfUpdate::Service::announce, this, &PortalUpdate::announce);
+    // The rule AppWindow's onClosing asks by.
+    updates->setCloseWaits([] {
+        const Activity* activity = Activity::current();
+        return activity && activity->busy() > 0 && !activity->leaving();
+    });
     if (App* shell = app()) {
         connect(shell, &App::toastActionTriggered, this, [this](const QString& key) {
             if (key == QLatin1String("portal.update.restart")) {
@@ -229,6 +235,11 @@ void PortalUpdate::update()
 void PortalUpdate::restartNow()
 {
     service()->flow()->restartNow();
+}
+
+void PortalUpdate::stay()
+{
+    service()->flow()->stay();
 }
 
 void PortalUpdate::cancelRestart()
