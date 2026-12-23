@@ -1419,8 +1419,8 @@ bool UpdatesBackend::scriptedWithoutStandIn()
     return keptFromSites();
 }
 
-void UpdatesBackend::versionsOf(const QString& instanceId, const QString& key, const QString& type,
-                                std::function<void(bool ok, const QList<::Updates::Build>& builds)> done)
+void UpdatesBackend::versionsOf(const QString& instanceId, const QString& key, const QString& type, const QString& installedId,
+                                const std::function<void(bool ok, const QList<::Updates::Build>& builds)>& done)
 {
     const InstanceItem* item = m_library->itemFor(instanceId);
     if (!item || key.isEmpty() || keptFromSites()) {
@@ -1428,38 +1428,63 @@ void UpdatesBackend::versionsOf(const QString& instanceId, const QString& key, c
         return;
     }
     const bool flame = Discovery::sourceOfKey(key) == QLatin1String("curseforge");
+    const QString raw = Discovery::rawIdOfKey(key);
     const Discovery::Target target = targetOf(item);
     const QStringList loaders = type == QLatin1String("mod") ? ::Updates::loadersThatRun(target.loader, target.mcVersion) : QStringList();
-    QString url;
+    QList<QUrl> urls;
     if (flame) {
-        url = Discovery::curseforgeBase() + QStringLiteral("/mods/%1/files?pageSize=50").arg(Discovery::rawIdOfKey(key));
-        // It takes one loader; an instance that runs two kinds of builds asks for all and picks them out below.
-        if (const int loader = loaders.size() == 1 ? Discovery::curseforgeLoaderId(loaders.constFirst()) : 0; loader > 0)
-            url += QStringLiteral("&modLoaderType=%1").arg(loader);
+        // It gives out its newest fifty and no more. Those can all be for other games, so the ones for this game are
+        // asked for on their own.
+        urls.append(Discovery::curseforgeFilesUrl(Discovery::curseforgeBase(), raw, { QString(), loaders }));
+        if (!target.mcVersion.isEmpty())
+            urls.append(Discovery::curseforgeFilesUrl(Discovery::curseforgeBase(), raw, { target.mcVersion, loaders }));
     } else {
-        url = Discovery::modrinthBase() + QStringLiteral("/project/%1/version").arg(Discovery::rawIdOfKey(key));
+        QString url = Discovery::modrinthBase() + QStringLiteral("/project/%1/version").arg(raw);
         if (!loaders.isEmpty())
             url += QStringLiteral("?loaders=") +
                    QString::fromLatin1(QUrl::toPercentEncoding(QStringLiteral("[\"%1\"]").arg(loaders.join(QStringLiteral("\",\"")))));
+        urls.append(apiUrl(url));
     }
-    Discovery::fetch(this, apiUrl(url), [flame, loaders, done](const Discovery::Reply& reply) {
-        if (!reply.ok) {
-            done(false, {});
-            return;
-        }
-        const QJsonDocument document = QJsonDocument::fromJson(reply.body);
+
+    struct Answers {
+        qsizetype open = 0;
+        bool ok = true;
+        QHash<QString, ::Updates::Build> builds;
+    };
+    const auto answers = std::make_shared<Answers>();
+    answers->open = urls.size();
+    const auto finish = [answers, target, installedId, done] { done(answers->ok, ::Updates::versionsToShow(answers->builds.values(), target.mcVersion, installedId)); };
+    const auto buildFrom = [flame](const QJsonObject& one) { return flame ? ::Updates::flameBuild(one) : ::Updates::modrinthBuild(one); };
+    const auto taken = [this, answers, flame, raw, loaders, installedId, buildFrom, finish](const Discovery::Reply& reply) {
+        answers->ok = answers->ok && reply.ok;
+        const QJsonDocument document = QJsonDocument::fromJson(reply.ok ? reply.body : QByteArray());
         const QJsonArray list = flame ? document.object().value(QStringLiteral("data")).toArray() : document.array();
-        QList<::Updates::Build> builds;
         for (const QJsonValue& value : list) {
-            const ::Updates::Build build = flame ? ::Updates::flameBuild(value.toObject()) : ::Updates::modrinthBuild(value.toObject());
+            const ::Updates::Build build = buildFrom(value.toObject());
             const bool runs = loaders.isEmpty() || build.loaders.isEmpty() ||
                               std::any_of(loaders.cbegin(), loaders.cend(), [&build](const QString& loader) { return build.loaders.contains(loader); });
-            if (runs && build.valid() && build.listed() && !build.fileName.isEmpty())
-                builds.append(build);
+            if (build.valid() && !build.fileName.isEmpty() && (build.id == installedId || (runs && build.listed())))
+                answers->builds.insert(build.id, build);
         }
-        std::stable_sort(builds.begin(), builds.end(), [](const ::Updates::Build& a, const ::Updates::Build& b) { return a.published > b.published; });
-        done(true, builds);
-    });
+        if (--answers->open > 0)
+            return;
+        if (!answers->ok || installedId.isEmpty() || answers->builds.contains(installedId)) {
+            finish();
+            return;
+        }
+        // The one that is there is older than all of these, or for another loader.
+        const QString id = QString::fromLatin1(QUrl::toPercentEncoding(installedId));
+        const QString url = flame ? Discovery::curseforgeBase() + QStringLiteral("/mods/") + raw + QStringLiteral("/files/") + id : Discovery::modrinthBase() + QStringLiteral("/version/") + id;
+        Discovery::fetch(this, apiUrl(url), [answers, flame, buildFrom, finish](const Discovery::Reply& there) {
+            const QJsonObject body = QJsonDocument::fromJson(there.ok ? there.body : QByteArray()).object();
+            const ::Updates::Build build = buildFrom(flame ? body.value(QStringLiteral("data")).toObject() : body);
+            if (build.valid() && !build.fileName.isEmpty())
+                answers->builds.insert(build.id, build);
+            finish();
+        });
+    };
+    for (const QUrl& url : std::as_const(urls))
+        Discovery::fetch(this, url, taken);
 }
 
 void UpdatesBackend::changeTo(const QString& instanceId, const HandPick& pick, std::function<void(bool ok, const QString& why)> done)

@@ -94,6 +94,28 @@ QStringList loadersThatRun(const QString& loader, const QString& mcVersion)
     return out;
 }
 
+bool fitsGame(const Build& build, const QString& mcVersion)
+{
+    return build.gameVersions.isEmpty() || mcVersion.isEmpty() || build.gameVersions.contains(mcVersion)
+           || build.gameVersions.contains(Discovery::modrinthGameVersion(mcVersion));
+}
+
+QList<Build> versionsToShow(QList<Build> builds, const QString& mcVersion, const QString& installedId, qsizetype most)
+{
+    std::stable_sort(builds.begin(), builds.end(), [&mcVersion](const Build& a, const Build& b) {
+        const bool fits = fitsGame(a, mcVersion);
+        return fits == fitsGame(b, mcVersion) ? a.published > b.published : fits;
+    });
+    QList<Build> out = builds.mid(0, most);
+    const auto isInstalled = [&installedId](const Build& build) { return build.id == installedId; };
+    const auto installed = std::find_if(builds.cbegin(), builds.cend(), isInstalled);
+    if (installed != builds.cend() && std::none_of(out.cbegin(), out.cend(), isInstalled)) {
+        out.removeLast();
+        out.append(*installed);
+    }
+    return out;
+}
+
 QString filePage(const Build& build, const QString& type, const QString& folder, const QString& slug)
 {
     const QString kind = type.isEmpty() ? folder.section(QLatin1Char('/'), -1, -1, QString::SectionSkipEmpty) : type;

@@ -90,6 +90,13 @@ QString needOn(const QString& key, const QString& loader);
 // start without it. Not valid when none is for one of these loaders.
 Build buildForNeed(const QList<Build>& builds, const QString& versionId, const QStringList& loaders, const QStringList& channels);
 
+// Whether a build is for this version of the game. One that does not say is taken to be.
+bool fitsGame(const Build& build, const QString& mcVersion);
+
+// The builds of a project worth a place in a list to pick from: the ones that fit the game, newest first, then the
+// newest of the others, `most` in all. The installed one is always among them.
+QList<Build> versionsToShow(QList<Build> builds, const QString& mcVersion, const QString& installedId, qsizetype most = 80);
+
 // Where a person gets a build's file by hand. `type` is what kind of content it is, or empty with `folder` the folder it
 // lies in, for a run written down before the kind was. Without a `slug` it is the project's own page.
 QString filePage(const Build& build, const QString& type, const QString& folder, const QString& slug);

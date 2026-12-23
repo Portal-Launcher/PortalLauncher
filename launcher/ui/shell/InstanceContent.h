@@ -248,7 +248,8 @@ class InstanceContent : public QObject {
     Q_PROPERTY(QVariantList history READ history NOTIFY historyChanged)
     // The sets saved at each clean exit of the game, newest first: [{ snapshotId, when, reason, modCount, enabledCount }]
     Q_PROPERTY(QVariantList snapshots READ snapshots NOTIFY snapshotsChanged)
-    // The version list last asked for with versionsFor: "", "loading", "ready", "failed", or "untracked" for a file no site knows.
+    // The version list last asked for with versionsFor: "", "loading", "ready", "failed", "empty" when its site has none for
+    // this instance, or "untracked" for a file no site knows.
     Q_PROPERTY(QString versionsState READ versionsState NOTIFY versionsChanged)
     // True in an instance made from a pack whose file list the launcher still has: rows then say
     // whether the pack brought them or they were added later.
@@ -330,7 +331,7 @@ class InstanceContent : public QObject {
     Q_INVOKABLE QObject* byUpdateKey(const QString& key) const;
     // The file in its folder, selected where the system can do that.
     Q_INVOKABLE void reveal(QObject* item);
-    // Every version the site has of a file, newest first:
+    // The versions the site has of a file, the ones for this game first and each lot newest first:
     // [{ id, version, gameVersion, loader, channel, date, compatible, current, latest }]
     // The site is asked the first time, so the list is empty until versionsState is "ready".
     Q_INVOKABLE QVariantList versionsFor(QObject* item);

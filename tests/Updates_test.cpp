@@ -1148,6 +1148,29 @@ class UpdatesTest : public QObject {
         QCOMPARE(twin->fileName, QStringLiteral("lib-from-elsewhere.jar.disabled"));
     }
 
+    // A mod with a hundred newer builds for other games: the ones for this game are what the list is for.
+    void versionsThatFitComeBeforeNewerOnes()
+    {
+        QList<Build> builds;
+        for (int i = 0; i < 100; i++) {
+            Build build;
+            build.key = QStringLiteral("jei");
+            build.id = QString::number(i);
+            build.published = i;
+            build.gameVersions = QStringList{ i < 10 ? QStringLiteral("1.18.2") : QStringLiteral("1.21.1") };
+            builds.append(build);
+        }
+        const QList<Build> shown = versionsToShow(builds, QStringLiteral("1.18.2"), QStringLiteral("12"), 20);
+        QCOMPARE(shown.size(), 20);
+        QCOMPARE(shown.at(0).id, QStringLiteral("9"));
+        QCOMPARE(shown.at(9).id, QStringLiteral("0"));
+        QCOMPARE(shown.at(10).id, QStringLiteral("99"));
+        // The installed one is for another game and old, and it is there all the same.
+        QCOMPARE(shown.last().id, QStringLiteral("12"));
+        QCOMPARE(versionsToShow(builds, QStringLiteral("1.18.2"), QStringLiteral("5"), 20).last().id, QStringLiteral("90"));
+        QVERIFY(versionsToShow({}, QStringLiteral("1.18.2"), QStringLiteral("5")).isEmpty());
+    }
+
     void aNeededLibraryIsTheOneForThisLoader()
     {
         const QString fabricApi = QStringLiteral("P7dR8mSH");

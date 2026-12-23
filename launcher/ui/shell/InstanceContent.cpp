@@ -2168,13 +2168,10 @@ QVariantList InstanceContent::versionRows() const
     QVariantList out;
     if (!m_versions)
         return out;
-    // Hundreds of builds are no use in a list; the newest ones are.
-    const qsizetype count = std::min<qsizetype>(m_versions->builds.size(), 80);
     // "Newest" is the newest one this instance can run.
     bool newestSeen = false;
-    for (qsizetype i = 0; i < count; i++) {
-        const ::Updates::Build& v = m_versions->builds.at(i);
-        const bool fits = v.gameVersions.isEmpty() || m_versions->game.isEmpty() || v.gameVersions.contains(m_versions->game);
+    for (const ::Updates::Build& v : std::as_const(m_versions->builds)) {
+        const bool fits = ::Updates::fitsGame(v, m_versions->game);
         const bool newest = fits && !newestSeen;
         newestSeen = newestSeen || fits;
         out.append(QVariantMap{ { "id", v.id },
@@ -2260,11 +2257,14 @@ void InstanceContent::loadVersions(ContentItem* item, int lookup)
     }
     finish(QStringLiteral("loading"));
     QPointer<InstanceContent> self(this);
-    updates->versionsOf(m_item->instanceId(), m_versions->key, item->kind(), [self, serial](bool ok, const QList<::Updates::Build>& builds) {
+    updates->versionsOf(m_item->instanceId(), m_versions->key, item->kind(), m_versions->currentId, [self, serial](bool ok, const QList<::Updates::Build>& builds) {
         if (!self || serial != self->m_versionsSerial || !self->m_versions)
             return;
-        self->m_versions->builds = builds;
-        self->m_versionsState = ok && !builds.isEmpty() ? QStringLiteral("ready") : QStringLiteral("failed");
+        VersionChoice& versions = *self->m_versions;
+        versions.builds = builds;
+        if (std::none_of(builds.cbegin(), builds.cend(), [&versions](const ::Updates::Build& build) { return build.id == versions.currentId; }))
+            versions.currentId.clear();
+        self->m_versionsState = !ok ? QStringLiteral("failed") : builds.isEmpty() ? QStringLiteral("empty") : QStringLiteral("ready");
         emit self->versionsChanged();
     });
 }

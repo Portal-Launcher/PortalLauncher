@@ -122,9 +122,11 @@ class UpdatesBackend : public QObject {
     // The newest run of the instance still in the queue, finished or not: a failed one stays to be looked at.
     Q_INVOKABLE QObject* lastRun(const QString& instanceId) const;
 
-    // The builds of one project a file could be moved to, newest first, from the same sites (or the
-    // stand-in) an update is looked for on. Only builds for the instance's loader when it is a mod.
-    void versionsOf(const QString& instanceId, const QString& key, const QString& type, std::function<void(bool ok, const QList<::Updates::Build>& builds)> done);
+    // The builds of one project a file could be moved to, as Updates::versionsToShow puts them, from the same sites (or
+    // the stand-in) an update is looked for on. Only builds for the instance's loader when it is a mod, and the one that
+    // is installed.
+    void versionsOf(const QString& instanceId, const QString& key, const QString& type, const QString& installedId,
+                    const std::function<void(bool ok, const QList<::Updates::Build>& builds)>& done);
 
     // A file moved by hand to a version picked from that list. It goes through the same queue, swap,
     // run record and History as an update, so it can be paused, cancelled and undone the same way.
