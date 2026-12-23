@@ -3,10 +3,13 @@
 
 #include <QHash>
 #include <QObject>
+#include <QPointer>
 #include <QString>
 
 #include "crashfix/LogScrub.h"
 #include "net/NetJob.h"
+
+class LaunchTask;
 
 namespace Portal {
 
@@ -24,21 +27,32 @@ class LogUpload : public QObject {
     static QString prepared(const QString& text);
     // Who uses this PC and plays on it, to be taken out of a log.
     static LogScrub::Known known();
-    // The last link made for an instance in this run of the launcher, for a note to a pack's owner.
-    static QString lastLink(const QString& instanceId) { return s_links.value(instanceId); }
+
+    // What an upload made: the address, the run of the game the log belonged to, and how many lines the log had.
+    struct Link {
+        QString address;
+        QPointer<LaunchTask> run;
+        qint64 lines = 0;
+    };
+    // The link of one log of an instance (its place under the game's folder, empty for the console), or an empty one.
+    // A new run writes a new log, so a link only counts while `run` is still the one it was made in. Null is the time
+    // before the first run in this session.
+    static Link linkOf(const QString& instanceId, const QString& log, LaunchTask* run);
+    static void keep(const QString& instanceId, const QString& log, const Link& link);
 
     bool busy() const { return m_running; }
-    void start(const QString& text, const QString& instanceId);
+    void start(const QString& text, const QString& instanceId, const QString& log = {}, LaunchTask* run = nullptr, qint64 lines = 0);
 
    signals:
     void finished(const QString& link, const QString& error);
 
    private:
-    void send(const QString& text, const QString& instanceId);
+    // `link` has no address yet.
+    void send(const QString& text, const QString& instanceId, const QString& log, const Link& link);
 
     NetJob::Ptr m_job;
     bool m_running = false;
-    static QHash<QString, QString> s_links;
+    static QHash<QString, Link> s_links;
 };
 
 }  // namespace Portal

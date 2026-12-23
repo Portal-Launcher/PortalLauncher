@@ -6,10 +6,14 @@
 #include <QTemporaryDir>
 #include <QTest>
 
+#include <memory>
+
 #include "java/ThreadDump.h"
+#include "launch/LaunchTask.h"
 #include "launch/LogModel.h"
 #include "ui/shell/InstanceLog.h"
 #include "ui/shell/InstanceLogText.h"
+#include "ui/shell/InstanceLogUpload.h"
 
 using namespace Portal;
 
@@ -21,6 +25,12 @@ bool put(const QString& path, const QByteArray& bytes = "x")
     QFile file(path);
     return file.open(QIODevice::WriteOnly) && file.write(bytes) == bytes.size();
 }
+
+// A run of the game, as far as a link has to know it.
+class BareRun : public LaunchTask {
+   public:
+    BareRun() : LaunchTask(nullptr) {}
+};
 
 #ifdef Q_OS_WIN
 const QString kExe = QStringLiteral(".exe");
@@ -225,6 +235,34 @@ class LogConsoleTest : public QObject {
         const QStringList lines = ThreadDump::linesOf("345:\r\n2026-01-01\r\nFull thread dump OpenJDK\r\n\r\n\"main\" #1\r\n\r\n");
         QCOMPARE(lines, (QStringList{ "Full thread dump OpenJDK", "", "\"main\" #1" }));
         QVERIFY(ThreadDump::linesOf("com.sun.tools.attach.AttachNotSupportedException").isEmpty());
+    }
+
+    // The link of an upload is for one log of one run: the next run, and another log, have none.
+    void aLinkIsForItsOwnLog()
+    {
+        const QString console;
+        const QString old = QStringLiteral("logs/2026-01-01-1.log.gz");
+        auto run = std::make_unique<BareRun>();
+        LogUpload::Link link;
+        link.address = QStringLiteral("https://example.com/first");
+        link.run = run.get();
+        link.lines = 12;
+        LogUpload::keep(QStringLiteral("pack"), console, link);
+        QCOMPARE(LogUpload::linkOf(QStringLiteral("pack"), console, run.get()).address, link.address);
+        QCOMPARE(LogUpload::linkOf(QStringLiteral("pack"), console, run.get()).lines, qint64(12));
+        QVERIFY(LogUpload::linkOf(QStringLiteral("pack"), old, run.get()).address.isEmpty());
+        QVERIFY(LogUpload::linkOf(QStringLiteral("other"), console, run.get()).address.isEmpty());
+
+        // The next run takes the place of this one.
+        auto next = std::make_unique<BareRun>();
+        run.reset();
+        QVERIFY(LogUpload::linkOf(QStringLiteral("pack"), console, next.get()).address.isEmpty());
+
+        // A log from before the first run counts until there is one.
+        link.run = nullptr;
+        LogUpload::keep(QStringLiteral("pack"), console, link);
+        QCOMPARE(LogUpload::linkOf(QStringLiteral("pack"), console, nullptr).address, link.address);
+        QVERIFY(LogUpload::linkOf(QStringLiteral("pack"), console, next.get()).address.isEmpty());
     }
 
     // Against a real Java, where there is a JDK to be had.

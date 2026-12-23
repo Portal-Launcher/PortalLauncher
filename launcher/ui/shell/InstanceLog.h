@@ -84,6 +84,8 @@ class InstanceLog : public QObject {
     // The link the last upload of this log made, the service uploads go to, and whether the person has
     // already said yes to sending logs there (the page asks once per service).
     Q_PROPERTY(QString uploadLink READ uploadLink NOTIFY uploadChanged)
+    // The log went on after that upload, so it is worth sending again.
+    Q_PROPERTY(bool uploadBehind READ uploadBehind NOTIFY uploadChanged)
     Q_PROPERTY(QString uploadHost READ uploadHost NOTIFY uploadChanged)
     Q_PROPERTY(bool uploadAgreed READ uploadAgreed NOTIFY uploadChanged)
     Q_PROPERTY(QString uploadError READ uploadError NOTIFY uploadChanged)
@@ -106,7 +108,8 @@ class InstanceLog : public QObject {
     double droppedLines() const { return static_cast<double>(m_dropped); }
     bool dumping() const { return m_dumping; }
     bool uploading() const;
-    QString uploadLink() const { return m_uploadLink; }
+    QString uploadLink() const;
+    bool uploadBehind() const { return m_uploadBehind; }
     QString uploadHost() const;
     bool uploadAgreed() const;
     QString uploadError() const { return m_uploadError; }
@@ -181,6 +184,11 @@ class InstanceLog : public QObject {
     QString whole() const;
     void writeDump(const QStringList& lines);
     void recompute();
+    // All lines this log has had, also those that made room.
+    qint64 seenLines() const;
+    void checkUpload();
+    // Another log is on screen, or a new run began: its upload is another one.
+    void resetUpload();
 
     QPointer<InstanceItem> m_item;
     LogLines* m_lines;
@@ -216,11 +224,12 @@ class InstanceLog : public QObject {
     QString m_dumpMark;
     int m_dumpLines = 0;
     LogUpload* m_upload = nullptr;
-    QString m_uploadLink;
     QString m_uploadError;
-    // The instance and log the upload under way was made from.
+    bool m_uploadBehind = false;
+    // The instance, log and run the upload under way was made from.
     QString m_uploadFor;
     QString m_uploadLog;
+    QPointer<LaunchTask> m_uploadRun;
 };
 
 }  // namespace Portal

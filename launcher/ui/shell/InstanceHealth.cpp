@@ -35,6 +35,7 @@
 #include "java/JavaInstall.h"
 #include "java/JavaInstallList.h"
 #include "logs/CrashAnalyzer.h"
+#include "launch/LaunchTask.h"
 #include "minecraft/LaunchProfile.h"
 #include "minecraft/MinecraftInstance.h"
 #include "minecraft/PackProfile.h"
@@ -1040,7 +1041,11 @@ void InstanceHealth::copyNote()
         lines.append(tr("Portal found it runs without %1 %2.").arg(found, hunt.toMap().value(QStringLiteral("culpritVersion")).toString()));
     else if (!m_crash.value(QStringLiteral("suspect")).toString().isEmpty())
         lines.append(tr("The suspect is %1 %2.").arg(m_crash.value(QStringLiteral("suspect")).toString(), m_crash.value(QStringLiteral("suspectVersion")).toString()).trimmed());
-    const QString link = LogUpload::lastLink(m_item->instanceId());
+    // Only a log of the run that crashed: not one from an earlier run, nor an old one picked from the list.
+    LaunchTask* run = m_item->instance() ? m_item->instance()->getLaunchTask() : nullptr;
+    QString link = LogUpload::linkOf(m_item->instanceId(), QString(), run).address;
+    if (link.isEmpty())
+        link = LogUpload::linkOf(m_item->instanceId(), QStringLiteral("logs/latest.log"), run).address;
     if (!link.isEmpty())
         lines.append(tr("The log: %1").arg(link));
     QGuiApplication::clipboard()->setText(lines.join(QLatin1Char('\n')));

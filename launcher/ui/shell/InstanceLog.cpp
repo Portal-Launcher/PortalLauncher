@@ -32,6 +32,17 @@
 
 namespace Portal {
 
+namespace {
+
+LogUpload::Link linkFor(InstanceItem* item, const QString& log)
+{
+    if (!item || !item->instance())
+        return {};
+    return LogUpload::linkOf(item->instanceId(), log, item->instance()->getLaunchTask());
+}
+
+}  // namespace
+
 QVariant LogLines::data(const QModelIndex& index, int role) const
 {
     if (!index.isValid() || index.row() < 0 || index.row() >= m_text.size())
@@ -175,10 +186,7 @@ void InstanceLog::setInstance(QObject* instance)
     m_source = nullptr;
     m_item = item;
     m_selectedLog.clear();
-    // A link is for the log it was made from.
-    m_uploadLink.clear();
-    m_uploadError.clear();
-    emit uploadChanged();
+    resetUpload();
     refreshLogs();
     emit selectedLogChanged();
     ++m_generation;
@@ -190,6 +198,7 @@ void InstanceLog::setInstance(QObject* instance)
 
     BaseInstance* base = m_item->instance();
     connect(base, &BaseInstance::launchTaskChanged, this, [this](LaunchTask* task) {
+        resetUpload();
         if (m_active && m_selectedLog.isEmpty())
             follow(task);
     });
@@ -240,9 +249,7 @@ void InstanceLog::setSelectedLog(const QString& id)
     ++m_generation;
     clear();
     m_selectedLog = id;
-    m_uploadLink.clear();
-    m_uploadError.clear();
-    emit uploadChanged();
+    resetUpload();
     emit selectedLogChanged();
     emit liveChanged();
     if (m_active)
@@ -404,6 +411,29 @@ void InstanceLog::push(const QStringList& lines, const QList<int>& levels, const
             emit dumped(at, last);
         }
     }
+    checkUpload();
+}
+
+qint64 InstanceLog::seenLines() const
+{
+    return std::max<qint64>(m_dropped, 0) + m_lines->count();
+}
+
+void InstanceLog::checkUpload()
+{
+    const LogUpload::Link link = linkFor(m_item, m_selectedLog);
+    const bool behind = !link.address.isEmpty() && seenLines() > link.lines;
+    if (behind == m_uploadBehind)
+        return;
+    m_uploadBehind = behind;
+    emit uploadChanged();
+}
+
+void InstanceLog::resetUpload()
+{
+    m_uploadError.clear();
+    m_uploadBehind = false;
+    emit uploadChanged();
 }
 
 void InstanceLog::setDropped(qint64 lines)
@@ -599,6 +629,11 @@ void InstanceLog::copyAll()
     say(QStringLiteral("success"), tr("Log copied"), tr("%n line(s) are on your clipboard.", nullptr, m_lines->count()));
 }
 
+QString InstanceLog::uploadLink() const
+{
+    return linkFor(m_item, m_selectedLog).address;
+}
+
 bool InstanceLog::uploading() const
 {
     return m_upload && m_upload->busy();
@@ -627,10 +662,10 @@ void InstanceLog::upload(bool agree)
         m_upload = new LogUpload(this);
         connect(m_upload, &LogUpload::finished, this, [this](const QString& link, const QString& error) {
             // A link is for the log it was made from, not whatever is shown when it comes back.
-            if (m_item && m_item->instanceId() == m_uploadFor && m_selectedLog == m_uploadLog) {
-                m_uploadLink = link;
+            if (m_item && m_item->instance() && m_item->instanceId() == m_uploadFor && m_selectedLog == m_uploadLog &&
+                m_item->instance()->getLaunchTask() == m_uploadRun.data())
                 m_uploadError = error;
-            }
+            checkUpload();
             emit uploadChanged();
             if (!link.isEmpty()) {
                 QGuiApplication::clipboard()->setText(link);
@@ -643,16 +678,18 @@ void InstanceLog::upload(bool agree)
     m_uploadError.clear();
     m_uploadFor = m_item->instanceId();
     m_uploadLog = m_selectedLog;
-    m_upload->start(whole(), m_item->instanceId());
+    m_uploadRun = m_item->instance() ? m_item->instance()->getLaunchTask() : nullptr;
+    m_upload->start(whole(), m_uploadFor, m_uploadLog, m_uploadRun, seenLines());
     emit uploadChanged();
 }
 
 void InstanceLog::copyLink()
 {
-    if (m_uploadLink.isEmpty())
+    const QString link = uploadLink();
+    if (link.isEmpty())
         return;
-    QGuiApplication::clipboard()->setText(m_uploadLink);
-    say(QStringLiteral("success"), tr("Link copied"), m_uploadLink);
+    QGuiApplication::clipboard()->setText(link);
+    say(QStringLiteral("success"), tr("Link copied"), link);
 }
 
 void InstanceLog::copyLine(int index)
