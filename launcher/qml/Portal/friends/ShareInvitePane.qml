@@ -32,7 +32,7 @@ Item {
     function standing(userId) {
         if (!pack)
             return ""
-        if (pack.members.some(m => m.userId === userId))
+        if (pack.members.some(m => m.userId === userId || m.friendId === userId))
             return "joined"
         if (pack.pending.some(m => m.userId === userId))
             return "invited"

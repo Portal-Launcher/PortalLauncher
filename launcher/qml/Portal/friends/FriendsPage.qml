@@ -490,7 +490,7 @@ Item {
 
             delegate: MenuItem {
                 required property var modelData
-                readonly property bool joined: inviteMenu.friend !== null && modelData.members.some(m => m.userId === inviteMenu.friend.userId)
+                readonly property bool joined: inviteMenu.friend !== null && modelData.members.some(m => m.userId === inviteMenu.friend.userId || m.friendId === inviteMenu.friend.userId)
                 readonly property bool asked: inviteMenu.friend !== null && modelData.pending.some(m => m.userId === inviteMenu.friend.userId)
                 text: Social.clip(modelData.name, 34)
                 iconName: joined ? "check" : "send"

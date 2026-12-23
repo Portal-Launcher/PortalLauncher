@@ -25,7 +25,7 @@ Menu {
 
         delegate: MenuItem {
             required property var modelData
-            readonly property bool joined: modelData.members.some(m => m.userId === menu.personId)
+            readonly property bool joined: modelData.members.some(m => m.userId === menu.personId || m.friendId === menu.personId)
             readonly property bool asked: modelData.pending.some(m => m.userId === menu.personId)
             text: joined ? qsTr("%1, joined").arg(Social.clip(modelData.name, 34)) : asked ? qsTr("%1, invited").arg(Social.clip(modelData.name, 34)) : Social.clip(modelData.name, 34)
             iconName: joined ? "check" : "send"

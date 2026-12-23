@@ -49,11 +49,13 @@ class SharedPack : public QObject {
     Q_PROPERTY(QString ownerId READ ownerId NOTIFY changed)
     Q_PROPERTY(QString ownerName READ ownerName NOTIFY changed)
     Q_PROPERTY(QUrl ownerAvatar READ ownerAvatar NOTIFY changed)
-    // [{ userId, name, avatar, role, you, via, version, lastPlayed, shares, crash }]; the last five are always empty.
+    // [{ userId, name, avatar, role, you, via, version, lastPlayed, shares, crash, friendId }]; from `via` to `crash` they
+    // are always empty. friendId: the Portal friend who came in with an invite from here, as Modrinth does not say who that is.
     Q_PROPERTY(QVariantList members READ members NOTIFY changed)
     // False until Modrinth has answered with the member list.
     Q_PROPERTY(bool membersKnown READ membersKnown NOTIFY changed)
-    // People invited from this window who have not shown up in the member list yet.
+    // People invited from this window who have not shown up in the member list yet:
+    // [{ userId, name, avatar, sentAt, inviteId, accepted }]; the last two for an invite through Portal.
     Q_PROPERTY(QVariantList pending READ pending NOTIFY changed)
     Q_PROPERTY(QString link READ link NOTIFY changed)
     // 0 when the link was made somewhere that did not write down its limits.
@@ -165,6 +167,8 @@ class SharedPack : public QObject {
     bool m_membersKnown = false;
     QVariantList m_members;
     QVariantList m_pending;
+    // Modrinth's id of a member to their id at Portal, for those who came in with an invite from here.
+    QHash<QString, QString> m_friendOf;
     bool m_linkBusy = false;
     // Owner
     bool m_unpushed = false;
@@ -387,6 +391,8 @@ class Sharing : public QObject {
     void askMembers(SharedPack* pack);
     void inviteThroughPortal(SharedPack* pack, const QString& friendId, const std::function<void(bool)>& then);
     void invitesAnswered(SharedPack* pack, const QStringList& out, const QStringList& failed);
+    // What a friend said to an invite that was sent through Portal.
+    void inviteHeard(const QJsonObject& message);
     static void addPending(SharedPack* pack, const QVariantMap& row);
     void applyMembers(SharedPack* pack, const QStringList& ids, const QString& ownerId);
     void askVersion(SharedPack* pack);

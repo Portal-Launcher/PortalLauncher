@@ -284,6 +284,7 @@ Sharing::Sharing(Friends* friends, Library* library, App* app, QObject* parent)
         reload(true);
     });
     connect(m_friends, &Friends::packInstalled, this, [this] { reload(true); });
+    connect(PortalAccount::Service::get(), &PortalAccount::Service::heard, this, &Sharing::inviteHeard);
 
     if (m_friends->packsSignedIn())
         m_pollTimer.start();
@@ -629,7 +630,7 @@ void Sharing::applyMembers(SharedPack* pack, const QStringList& ids, const QStri
     const bool knewBefore = pack->m_membersKnown;
 
     QList<QVariantMap> members;
-    QStringList joined;
+    QMap<QString, QString> joined;
     for (const QString& id : ids) {
         const UserInfo info = m_friends->user(id);
         const QString name = info.username.isEmpty() ? id : info.username;
@@ -644,8 +645,14 @@ void Sharing::applyMembers(SharedPack* pack, const QStringList& ids, const QStri
                                     { QStringLiteral("shares"), false },
                                     { QStringLiteral("crash"), jsNull() } });
         if (knewBefore && !before.contains(id) && id != me)
-            joined.append(name);
+            joined.insert(id, name);
     }
+    // Someone invited from here who is in the list now is no longer waiting.
+    const QHash<QString, QString> friends = settleInvites(pack->m_pending, joined, nowMs());
+    pack->m_friendOf.insert(friends);
+    pack->m_pending.removeIf([&](const QVariant& one) { return ids.contains(one.toMap().value(QStringLiteral("userId")).toString()); });
+    for (QVariantMap& member : members)
+        member.insert(QStringLiteral("friendId"), pack->m_friendOf.value(member.value(QStringLiteral("userId")).toString()));
     // The owner, then you, then everyone by name.
     std::stable_sort(members.begin(), members.end(), [](const QVariantMap& a, const QVariantMap& b) {
         const auto rank = [](const QVariantMap& m) { return m.value(QStringLiteral("role")).toString() == QLatin1String("owner") ? 0 : m.value(QStringLiteral("you")).toBool() ? 1 : 2; };
@@ -664,13 +671,6 @@ void Sharing::applyMembers(SharedPack* pack, const QStringList& ids, const QStri
         pack->m_ownerName = info.username;
         pack->m_ownerAvatar = QUrl(info.avatar);
     }
-    // Someone invited from here who is in the list now is no longer waiting.
-    QVariantList waiting;
-    for (const QVariant& one : std::as_const(pack->m_pending)) {
-        if (!ids.contains(one.toMap().value(QStringLiteral("userId")).toString()))
-            waiting.append(one);
-    }
-    pack->m_pending = waiting;
     emit pack->changed();
     emit changed();
     m_friends->packsChanged();
@@ -1143,7 +1143,8 @@ void Sharing::invite(QObject* object, const QStringList& userIds)
         return;
     QStringList ids;
     for (const QString& id : userIds) {
-        if (!pack->m_memberIds.contains(id))
+        const bool in = std::any_of(pack->m_memberIds.cbegin(), pack->m_memberIds.cend(), [&](const QString& member) { return member == id || pack->m_friendOf.value(member) == id; });
+        if (!in)
             ids.append(id);
     }
     if (ids.isEmpty())
@@ -1196,6 +1197,32 @@ void Sharing::addPending(SharedPack* pack, const QVariantMap& row)
     pack->m_pending.append(row);
 }
 
+void Sharing::inviteHeard(const QJsonObject& message)
+{
+    const QString kind = message.value(QStringLiteral("t")).toString();
+    const bool accepted = kind == QLatin1String("invite.accepted");
+    if (!accepted && kind != QLatin1String("invite.declined"))
+        return;
+    const QString id = message.value(QStringLiteral("id")).toString();
+    if (id.isEmpty())
+        return;
+    for (SharedPack* pack : std::as_const(m_packs)) {
+        const auto at = std::find_if(pack->m_pending.begin(), pack->m_pending.end(), [&](const QVariant& one) { return one.toMap().value(QStringLiteral("inviteId")).toString() == id; });
+        if (at == pack->m_pending.end())
+            continue;
+        if (accepted) {
+            // On their way, and in the pack once Modrinth's list of members has them.
+            QVariantMap row = at->toMap();
+            row.insert(QStringLiteral("accepted"), true);
+            *at = row;
+        } else {
+            pack->m_pending.erase(at);
+        }
+        emit pack->changed();
+        return;
+    }
+}
+
 // Every answer is here. Why one did not go out was said already.
 void Sharing::invitesAnswered(SharedPack* pack, const QStringList& out, const QStringList& failed)
 {
@@ -1244,7 +1271,9 @@ void Sharing::inviteThroughPortal(SharedPack* pack, const QString& friendId, con
             addPending(guard, QVariantMap{ { QStringLiteral("userId"), friendId },
                                            { QStringLiteral("name"), name },
                                            { QStringLiteral("avatar"), QString() },
-                                           { QStringLiteral("sentAt"), nowMs() } });
+                                           { QStringLiteral("sentAt"), nowMs() },
+                                           { QStringLiteral("inviteId"), reply.body.value(QStringLiteral("id")).toString() },
+                                           { QStringLiteral("accepted"), false } });
             emit guard->changed();
             then(true);
         });
