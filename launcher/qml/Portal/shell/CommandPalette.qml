@@ -464,8 +464,9 @@ T.Popup {
                 out.push(r)
         }
 
-        // One word that could be a player's name: found when it is chosen, never while it is typed.
-        if (typed && offers.length === 0 && /^[A-Za-z0-9_]{3,16}$/.test(text.trim()) && !Friends.all.some(f => f.name.toLowerCase() === text.trim().toLowerCase()))
+        // One word that could be a player's name: found when it is chosen, never while it is typed. "Basalt_Bee" is also
+        // what a share code looks like, so both are offered.
+        if (typed && /^[A-Za-z0-9_]{3,16}$/.test(text.trim()) && !Friends.all.some(f => f.name.toLowerCase() === text.trim().toLowerCase()))
             out.push({ s: 0, section: qsTr("Players"), title: qsTr("Find the player %1").arg(text.trim()), hint: qsTr("In all of Minecraft"), icon: "user-round", image: "", keys: "", verb: verbSearch, altVerb: "", run: () => People.lookUp(text.trim()), alt: null })
 
         // Always last, whatever else matched: the same words, looked for among what can be installed.
