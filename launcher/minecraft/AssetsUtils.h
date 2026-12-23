@@ -39,6 +39,10 @@ struct AssetsIndex {
 
 /// FIXME: this is absolutely horrendous. REDO!!!!
 namespace AssetsUtils {
+/// The folder all sounds, languages and icons are kept in, by their checksum
+QString objectsPath();
+
+/// False for a list that cannot be read, or that names something else than checksums and plain paths
 bool loadAssetsIndexJson(const QString& assetsId, const QString& path, AssetsIndex& index);
 
 QDir getAssetsDir(const QString& assetsId, const QString& resourcesFolder);

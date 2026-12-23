@@ -36,6 +36,7 @@
 #include "HttpMetaCache.h"
 #include "FileSystem.h"
 #include "Json.h"
+#include "SafeNames.h"
 
 #include <QCryptographicHash>
 #include <QDateTime>
@@ -85,6 +86,11 @@ auto HttpMetaCache::getEntry(QString base, QString resource_path) -> MetaEntryPt
 auto HttpMetaCache::resolveEntry(QString base, QString resource_path, QString expected_etag) -> MetaEntryPtr
 {
     resource_path = FS::RemoveInvalidPathChars(resource_path);
+    // Packs and sites have a say in this path. One that leads out of the base becomes the name of a file in it.
+    if (!SafeNames::staysWithin(resource_path)) {
+        qCWarning(taskHttpMetaCacheLogC) << "Path leads out of" << base << ":" << resource_path;
+        resource_path = SafeNames::plain(resource_path);
+    }
     auto entry = getEntry(base, resource_path);
     // it's not present? generate a default stale entry
     if (!entry) {

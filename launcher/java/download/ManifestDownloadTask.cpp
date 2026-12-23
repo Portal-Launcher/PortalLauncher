@@ -162,7 +162,7 @@ void ManifestDownloadTask::check(const QList<GameFiles::Wanted>& files, bool tid
             }
         }
         const auto findings = GameFiles::check(files, GameFiles::Depth::Full, step);
-        GameFiles::removeDamaged(findings);
+        GameFiles::removeDamaged(findings, staging);
         return findings;
     });
     auto* task = check.get();

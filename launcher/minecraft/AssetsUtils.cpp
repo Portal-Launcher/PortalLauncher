@@ -41,11 +41,13 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QJsonParseError>
+#include <QRegularExpression>
 #include <QVariant>
 #include "Json.h"
 
 #include "AssetsUtils.h"
 #include "FileSystem.h"
+#include "SafeNames.h"
 #include "net/ApiRequest.h"
 #include "net/ChecksumValidator.h"
 
@@ -74,6 +76,11 @@ QSet<QString> collectPathsFromDir(const QString& dirPath)
 }  // namespace
 
 namespace AssetsUtils {
+
+QString objectsPath()
+{
+    return QStringLiteral("assets/objects");
+}
 
 /*
  * Returns true on success, with index populated
@@ -130,6 +137,8 @@ bool loadAssetsIndexJson(const QString& assetsId, const QString& path, AssetsInd
 
     QJsonValue objects = root.value("objects");
     QVariantMap map = objects.toVariant().toMap();
+    // Both become places on the disk: the checksum where the file is kept, the name where older games want a copy.
+    static const QRegularExpression s_sha1(QRegularExpression::anchoredPattern(QStringLiteral("[0-9a-fA-F]{40}")));
 
     for (QVariantMap::const_iterator iter = map.begin(); iter != map.end(); ++iter) {
         // qDebug() << iter.key();
@@ -151,6 +160,10 @@ bool loadAssetsIndexJson(const QString& assetsId, const QString& path, AssetsInd
             }
         }
 
+        if (!s_sha1.match(object.hash).hasMatch() || !SafeNames::isPlainPath(iter.key())) {
+            qCritical() << "Assets index file" << path << "has a broken entry:" << iter.key() << object.hash;
+            return false;
+        }
         index.objects.insert(iter.key(), object);
     }
 
@@ -282,7 +295,7 @@ Net::Request::Ptr AssetObject::getDownloadAction() const
 
 QString AssetObject::getLocalPath() const
 {
-    return "assets/objects/" + getRelPath();
+    return AssetsUtils::objectsPath() + "/" + getRelPath();
 }
 
 QUrl AssetObject::getUrl() const

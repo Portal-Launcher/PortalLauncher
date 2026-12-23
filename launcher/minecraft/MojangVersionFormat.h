@@ -24,4 +24,6 @@ class MojangVersionFormat {
     // libraries
     static Result<LibraryPtr> libraryFromJson(ProblemContainer& problems, const QJsonObject& libObj, const QString& filename);
     static QJsonObject libraryToJson(Library* library);
+    // refuses one whose files would land outside the folder for libraries
+    static Result<> checkLibrary(const Library& library);
 };

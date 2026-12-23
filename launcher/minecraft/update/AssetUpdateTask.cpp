@@ -139,7 +139,7 @@ void AssetUpdateTask::assetsChecked()
 
     // One that will not go is still there and still damaged. Nothing downloads over it, so going on would call
     // the game repaired with the broken file still in it.
-    const QStringList stuck = GameFiles::removeDamaged(findings);
+    const QStringList stuck = GameFiles::removeDamaged(findings, AssetsUtils::objectsPath());
     if (!stuck.isEmpty()) {
         for (const QString& path : stuck)
             qWarning() << "Could not replace the damaged file" << path << "because something is using it";

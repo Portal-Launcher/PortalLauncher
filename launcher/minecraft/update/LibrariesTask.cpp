@@ -123,7 +123,7 @@ void LibrariesTask::filesChecked()
     }
     // One that will not go is still there and still damaged. Nothing downloads over it, so going on would call
     // the game repaired and start it on the very file that is broken.
-    const QStringList stuck = GameFiles::removeDamaged(bad);
+    const QStringList stuck = GameFiles::removeDamaged(bad, APPLICATION->metacache()->getBasePath("libraries"));
     if (!stuck.isEmpty()) {
         for (const QString& path : stuck)
             qWarning() << "Could not replace the damaged file" << path << "because something is using it";

@@ -137,6 +137,9 @@ class Library {
     /// Returns true if the library is contained in an instance and false if it is shared
     bool isLocal() const;
 
+    /// Whether every file this library can mean, whatever the system, lies in the folder libraries are kept in
+    bool staysInItsFolder() const;
+
     /// Returns true if the library is to always be checked for updates
     bool isAlwaysStale() const;
 

@@ -4,11 +4,14 @@
 #include <QCoreApplication>
 #include <QCryptographicHash>
 #include <QDebug>
+#include <QDir>
 #include <QFile>
 #include <QFileInfo>
 
 #include <algorithm>
 #include <utility>
+
+#include "SafeNames.h"
 
 namespace GameFiles {
 
@@ -56,6 +59,13 @@ std::pair<QString, QCryptographicHash::Algorithm> sumFor(const Wanted& file)
     if (!file.sha1.isEmpty())
         return { file.sha1, QCryptographicHash::Sha1 };
     return { file.md5, QCryptographicHash::Md5 };
+}
+
+// By the names alone: a folder the player has replaced with a link is still that folder.
+bool liesIn(const QDir& folder, const QString& path)
+{
+    const QString within = folder.relativeFilePath(QFileInfo(path).absoluteFilePath());
+    return QDir::isRelativePath(within) && SafeNames::staysWithin(within);
 }
 
 }  // namespace
@@ -136,12 +146,18 @@ QList<Finding> check(const QList<Wanted>& files, Depth depth, const Step& step)
     return out;
 }
 
-QStringList removeDamaged(const QList<Finding>& findings)
+QStringList removeDamaged(const QList<Finding>& findings, const QString& folder)
 {
+    const QDir within(folder);
     QStringList stuck;
     for (const Finding& finding : findings) {
         if (finding.trouble != Trouble::Damaged)
             continue;
+        if (!liesIn(within, finding.file.path)) {
+            qWarning() << "Left alone, because it is not in" << folder << ":" << finding.file.path;
+            stuck.append(finding.file.path);
+            continue;
+        }
         QFile file(finding.file.path);
         if (!file.remove() && file.exists())
             stuck.append(finding.file.path);

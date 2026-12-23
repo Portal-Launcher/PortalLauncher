@@ -86,7 +86,7 @@ void EnsureOfflineLibraries::checked()
         // Only sounds and languages get here. A damaged one is taken away, so from now on it is simply missing: the
         // quick look of every start sees that without reading anything, and the first start with a connection
         // downloads it. Nothing of the player's is in these files.
-        const QStringList stuck = GameFiles::removeDamaged(findings);
+        const QStringList stuck = GameFiles::removeDamaged(findings, AssetsUtils::objectsPath());
         for (const QString& path : stuck)
             qWarning() << "Could not take away the damaged file" << path << "because something is using it";
         // What is wrong is known now. Without this every start without a connection would read every file again;

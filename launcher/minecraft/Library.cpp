@@ -35,6 +35,7 @@
 
 #include "Library.h"
 #include "MinecraftInstance.h"
+#include "SafeNames.h"
 #include "net/Request.h"
 
 #include <BuildConfig.h>
@@ -282,6 +283,32 @@ bool Library::isActive(const RuntimeContext& runtimeContext) const
 bool Library::isLocal() const
 {
     return m_hint == "local";
+}
+
+/**
+ * @brief Check that no part of the library's description leads out of the folder it is stored in.
+ *
+ * Looks at every native classifier, not only the one for this system, with ${arch} replaced as it is for a download.
+ *
+ * @return bool True if all of its files stay in there, false otherwise.
+ */
+bool Library::staysInItsFolder() const
+{
+    QList<GradleSpecifier> names{ m_name };
+    for (const QString& classifier : m_nativeClassifiers) {
+        GradleSpecifier native = m_name;
+        native.setClassifier(classifier);
+        names.append(native);
+    }
+    for (const GradleSpecifier& name : names) {
+        for (const char* arch : { "32", "64" }) {
+            QString path = name.toPath(m_filename);
+            path.replace("${arch}", arch);
+            if (!SafeNames::staysWithin(path))
+                return false;
+        }
+    }
+    return true;
 }
 
 /**

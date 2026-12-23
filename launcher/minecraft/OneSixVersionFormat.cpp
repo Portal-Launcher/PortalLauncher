@@ -60,6 +60,7 @@ Result<LibraryPtr> OneSixVersionFormat::libraryFromJson(ProblemContainer& proble
     TRY_INTO(out->m_absoluteURL, optionalString(libObj, "MMC-absoluteUrl"))
     TRY_INTO(out->m_filename, optionalString(libObj, "MMC-filename"))
     TRY_INTO(out->m_displayname, optionalString(libObj, "MMC-displayname"))
+    TRY(MojangVersionFormat::checkLibrary(*out))
     return out;
 }
 
@@ -247,6 +248,7 @@ Result<VersionFilePtr> OneSixVersionFormat::versionFileFromJson(const QJsonDocum
                 ProblemSeverity::Error,
                 QObject::tr("URL for the main jar could not be determined - Mojang removed the server that we used as fallback."));
         }
+        TRY(MojangVersionFormat::checkLibrary(*lib))
         out->mainJar = lib;
     }
 
@@ -403,6 +405,7 @@ Result<LibraryPtr> OneSixVersionFormat::plusJarModFromJson([[maybe_unused]] Prob
     } else {
         out->setDisplayName(displayName);
     }
+    TRY(MojangVersionFormat::checkLibrary(*out))
     return out;
 }
 

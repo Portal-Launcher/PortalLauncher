@@ -18,6 +18,10 @@ bool isPlain(const QString& name);
 // The same for a path within a folder, "mods/a.jar": every part of it is a plain name.
 bool isPlainPath(const QString& path);
 
+// The looser question, for a path that is put behind a folder: whether it stays in there. "a//b" does, and so does a name
+// this system could not give a file.
+bool staysWithin(const QString& path);
+
 // The name to save a file under when a site or a pack names it. A plain name stays as it is; anything a file cannot be
 // called is replaced, so "../../a.jar" becomes "..-..-a.jar", a file in the folder it was meant for.
 QString plain(const QString& name);

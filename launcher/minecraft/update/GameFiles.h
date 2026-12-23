@@ -65,8 +65,8 @@ QList<Finding> check(const QList<Wanted>& files, Depth depth, const Step& step =
 
 // Takes damaged files away so they are downloaded whole. Asking a server "has this changed?"
 // about a file that broke on this side gets the answer no, and it would stay broken.
-// Returns the ones that would not go.
-QStringList removeDamaged(const QList<Finding>& findings);
+// Only files in `folder` are taken away. Returns the ones that would not go.
+QStringList removeDamaged(const QList<Finding>& findings, const QString& folder);
 
 // Without these the game does not come up. A few missing sounds it can live with; when a good part of
 // them is gone the download never finished.

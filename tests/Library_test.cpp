@@ -33,6 +33,9 @@
  *      limitations under the License.
  */
 
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QTemporaryDir>
 #include <QTest>
 #include "Json.h"
@@ -348,6 +351,77 @@ class LibraryTest : public QObject {
                  QUrl("https://libraries.minecraft.net/tv/twitch/twitch-platform/5.16/twitch-platform-5.16-natives-windows-32.jar"));
         QCOMPARE(dls[1]->url(),
                  QUrl("https://libraries.minecraft.net/tv/twitch/twitch-platform/5.16/twitch-platform-5.16-natives-windows-64.jar"));
+    }
+
+    void aLibraryStaysInItsFolder_data()
+    {
+        QTest::addColumn<QJsonObject>("library");
+        QTest::addColumn<bool>("taken");
+
+        auto native = [](const QString& classifier) {
+            return QJsonObject{ { "name", "a.b:c:1" }, { "natives", QJsonObject{ { "beos", classifier } } } };
+        };
+        QTest::newRow("a plus in the version") << QJsonObject{ { "name", "net.fabricmc:sponge-mixin:0.15.4+mixin.0.8.7" } } << true;
+        QTest::newRow("spaces in the version") << QJsonObject{ { "name", "com.mojang:minecraft:1.14 Pre-Release 1:client" } } << true;
+        QTest::newRow("another ending") << QJsonObject{ { "name", "de.oceanlabs.mcp:mcp_config:1.20.1@zip" } } << true;
+        QTest::newRow("a file name of its own") << QJsonObject{ { "name", "a.b:c:1" }, { "MMC-filename", "c 1..2.jar" }, { "MMC-hint", "local" } } << true;
+        QTest::newRow("a native for each width") << native("natives-windows-${arch}") << true;
+
+        QTest::newRow("artifact") << QJsonObject{ { "name", "a.b:../../../../c:1" } } << false;
+        QTest::newRow("version") << QJsonObject{ { "name", "a.b:c:..\\..\\..\\..\\1" } } << false;
+        QTest::newRow("classifier") << QJsonObject{ { "name", "a.b:c:1:/../../../../../d" } } << false;
+        QTest::newRow("ending") << QJsonObject{ { "name", "a.b:c:1@/../../../../../d" } } << false;
+        QTest::newRow("file name") << QJsonObject{ { "name", "a.b:c:1" }, { "MMC-filename", "../../../../../d.exe" } } << false;
+        QTest::newRow("a native for another system") << native("/../../../../../d") << false;
+        QTest::newRow("a native for each width, elsewhere") << native("${arch}/../../../../../d") << false;
+    }
+    void aLibraryStaysInItsFolder()
+    {
+        QFETCH(QJsonObject, library);
+        QFETCH(bool, taken);
+        ProblemContainer problems;
+        QCOMPARE(OneSixVersionFormat::libraryFromJson(problems, library, "test.json").has_value(), taken);
+
+        // And in every list of a component
+        for (const char* list : { "libraries", "+libraries", "mavenFiles", "+agents", "jarMods", "mods" }) {
+            const QJsonObject component{ { "formatVersion", 1 }, { "uid", "test" }, { list, QJsonArray{ library } } };
+            const auto read = OneSixVersionFormat::versionFileFromJson(QJsonDocument(component), "test.json", false);
+            QVERIFY2(read.has_value() == taken, list);
+        }
+    }
+
+    void aComponentNamesPlacesOfItsOwn_data()
+    {
+        QTest::addColumn<QJsonObject>("part");
+        QTest::addColumn<bool>("taken");
+        auto index = [](const QString& id) {
+            return QJsonObject{ { "assetIndex", QJsonObject{ { "id", id }, { "sha1", "" }, { "size", 1 }, { "totalSize", 1 }, { "url", "" } } } };
+        };
+        QTest::newRow("an old version") << QJsonObject{ { "id", "1.14 Pre-Release 1" }, { "assets", "1.14" } } << true;
+        QTest::newRow("the oldest sounds") << index("pre-1.6") << true;
+        QTest::newRow("the main jar") << QJsonObject{ { "id", "../../../../../a" } } << false;
+        QTest::newRow("the list of sounds") << index("../../a") << false;
+        QTest::newRow("the list of sounds, short") << QJsonObject{ { "assets", "..\\..\\a/b" } } << false;
+    }
+    void aComponentNamesPlacesOfItsOwn()
+    {
+        QFETCH(QJsonObject, part);
+        QFETCH(bool, taken);
+        part.insert("formatVersion", 1);
+        part.insert("uid", "net.minecraft");
+        QCOMPARE(OneSixVersionFormat::versionFileFromJson(QJsonDocument(part), "test.json", false).has_value(), taken);
+    }
+
+    void theCacheKeepsToItsFolder()
+    {
+        const QString base = cache->getBasePath("libraries");
+        // A host and the path of an address, the way downloads are named
+        for (const char* path : { "example.com//packs/a.zip", "a/b/1.0+build 2/c.jar", "a/b..c/d.jar" })
+            QCOMPARE(cache->resolveEntry("libraries", path)->getFullPath(), FS::PathCombine(base, path));
+        for (const char* path : { "../a.jar", "a/../../../b.jar", "a\\..\\..\\..\\b.jar", "a/../b/../../../c.jar" }) {
+            const QString full = cache->resolveEntry("libraries", path)->getFullPath();
+            QVERIFY2(QDir::cleanPath(full).startsWith(base + "/"), qPrintable(full));
+        }
     }
 
    private:

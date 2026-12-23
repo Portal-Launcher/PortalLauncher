@@ -511,6 +511,10 @@ bool PackInstallTask::createLibrariesComponent(const QString& instanceRoot, Pack
 
         auto library = std::make_shared<Library>();
         library->setRawName(libName);
+        if (!library->staysInItsFolder()) {
+            emitFailed(tr("Blocked path traversal in %1").arg(libName));
+            return false;
+        }
 
         switch (lib.download) {
             case DownloadType::Server:

@@ -2,11 +2,14 @@
 #include <QCryptographicHash>
 #include <QDir>
 #include <QFile>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
 #include <QThread>
 
+#include <minecraft/AssetsUtils.h>
 #include <minecraft/update/FileCheckTask.h>
 #include <minecraft/update/GameFiles.h>
 #include <minecraft/update/LibrariesTask.h>
@@ -125,10 +128,48 @@ class GameFilesTest : public QObject {
     {
         const Wanted bad = file("bad.jar", "x", "abcdef");
         const Wanted good = file("good.jar", "abcdef", "abcdef");
-        QVERIFY(removeDamaged(check({ bad, good }, Depth::Quick)).isEmpty());
+        QVERIFY(removeDamaged(check({ bad, good }, Depth::Quick), m_dir.path()).isEmpty());
         QVERIFY(!QFile::exists(bad.path));
         QVERIFY(QFile::exists(good.path));
-        QVERIFY(removeDamaged({ missing("never.jar") }).isEmpty());
+        QVERIFY(removeDamaged({ missing("never.jar") }, m_dir.path()).isEmpty());
+    }
+
+    void onlyFilesInTheFolderAreTakenAway()
+    {
+        QVERIFY(QDir(m_dir.path()).mkpath("libraries/a"));
+        const Wanted within = file("libraries/a/within.jar", "x", "abcdef");
+        const Wanted beside = file("beside.txt", "x", "abcdef");
+        Wanted around = beside;
+        around.path = m_dir.filePath("libraries/a/../../beside.txt");
+        const QStringList stuck = removeDamaged(check({ within, beside, around }, Depth::Quick), m_dir.filePath("libraries"));
+        QCOMPARE(stuck, QStringList({ beside.path, around.path }));
+        QVERIFY(!QFile::exists(within.path));
+        QVERIFY(QFile::exists(beside.path));
+    }
+
+    void aListOfSoundsNamesSumsAndPlainPaths_data()
+    {
+        QTest::addColumn<QString>("name");
+        QTest::addColumn<QString>("hash");
+        QTest::addColumn<bool>("taken");
+        const QString whole = QStringLiteral("bdf48ef6b5d0d23bbb02e17d04865216179f510a");
+        QTest::newRow("as published") << "minecraft/sounds/records/C418 - 13.ogg" << whole << true;
+        QTest::newRow("no sum") << "icons/icon_16x16.png" << "" << false;
+        QTest::newRow("a path for a sum") << "icons/icon_16x16.png" << "../../../../accounts.json" << false;
+        QTest::newRow("a sum and more") << "icons/icon_16x16.png" << whole + "\n" << false;
+        QTest::newRow("a name that leads out") << "../../icon_16x16.png" << whole << false;
+        QTest::newRow("a name from the top of the disk") << "/icon_16x16.png" << whole << false;
+    }
+    void aListOfSoundsNamesSumsAndPlainPaths()
+    {
+        QFETCH(QString, name);
+        QFETCH(QString, hash);
+        QFETCH(bool, taken);
+        const QJsonObject objects{ { name, QJsonObject{ { "hash", hash }, { "size", 5 } } } };
+        const QByteArray list = QJsonDocument(QJsonObject{ { "objects", objects } }).toJson();
+        AssetsIndex index;
+        QCOMPARE(AssetsUtils::loadAssetsIndexJson("5", file("5.json", list, list).path, index), taken);
+        QCOMPARE(index.objects.size(), taken ? 1 : 0);
     }
 
 #ifdef Q_OS_WIN
@@ -139,7 +180,7 @@ class GameFilesTest : public QObject {
         const Wanted loose = file("loose.jar", "x", "abcdef");
         QFile held(bad.path);
         QVERIFY(held.open(QIODevice::ReadOnly));
-        const QStringList stuck = removeDamaged(check({ bad, loose }, Depth::Quick));
+        const QStringList stuck = removeDamaged(check({ bad, loose }, Depth::Quick), m_dir.path());
         held.close();
         QCOMPARE(stuck, QStringList(bad.path));
         QVERIFY(QFile::exists(bad.path));

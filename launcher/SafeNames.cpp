@@ -72,6 +72,12 @@ bool isPlainPath(const QString& path)
     return std::all_of(parts.begin(), parts.end(), isPlain);
 }
 
+bool staysWithin(const QString& path)
+{
+    const QStringList parts = QString(path).replace(QLatin1Char('\\'), QLatin1Char('/')).split(QLatin1Char('/'));
+    return std::none_of(parts.begin(), parts.end(), [](const QString& part) { return part.trimmed() == QLatin1String(".."); });
+}
+
 QString plain(const QString& name)
 {
     // "!" too: Java reads what follows it in a path as a file inside a jar

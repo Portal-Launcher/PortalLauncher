@@ -36,6 +36,7 @@
 #include "MojangVersionFormat.h"
 #include "MojangDownloadInfo.h"
 #include "OneSixVersionFormat.h"
+#include "SafeNames.h"
 
 #include "Json.h"
 using namespace Json;
@@ -64,10 +65,20 @@ Result<> readDownloadInfo(MojangDownloadInfo::Ptr out, const QJsonObject& obj)
     return {};
 }
 
+// The list of sounds and languages is saved under this name.
+Result<> checkAssetsId(const QString& id)
+{
+    if (!id.isEmpty() && !SafeNames::isPlain(id)) {
+        return std::unexpected("'" + id + "' is not a name for an assets index");
+    }
+    return {};
+}
+
 Result<> readAssetIndex(MojangAssetIndexInfo::Ptr out, const QJsonObject& obj)
 {
     TRY_INTO(out->totalSize, requireInteger(obj, "totalSize"))
     TRY_INTO(out->id, requireString(obj, "id"))
+    TRY(checkAssetsId(out->id))
     // out->known = true;
     return {};
 }
@@ -155,6 +166,7 @@ Result<> MojangVersionFormat::readVersionProperties(const QJsonObject& in, Versi
     TRY_INTO(out->type, optionalString(in, "type"))
 
     TRY_INTO(out->assets, optionalString(in, "assets"))
+    TRY(checkAssetsId(out->assets))
     if (in.contains("assetIndex")) {
         TRY_INTO(out->mojangAssetIndex, requireObject(in, "assetIndex").and_then(assetIndexFromJson))
     } else if (!out->assets.isNull()) {
@@ -285,6 +297,14 @@ QJsonDocument MojangVersionFormat::versionFileToJson(const VersionFilePtr& patch
     }
 }
 
+Result<> MojangVersionFormat::checkLibrary(const Library& library)
+{
+    if (!library.staysInItsFolder()) {
+        return std::unexpected(QObject::tr("Library %1 name is broken and cannot be processed.").arg(library.rawName().serialize()));
+    }
+    return {};
+}
+
 Result<LibraryPtr> MojangVersionFormat::libraryFromJson(ProblemContainer& problems, const QJsonObject& libObj, const QString& filename)
 {
     LibraryPtr out(new Library());
@@ -317,6 +337,7 @@ Result<LibraryPtr> MojangVersionFormat::libraryFromJson(ProblemContainer& proble
             out->m_nativeClassifiers[it.key()] = it.value().toString();
         }
     }
+    TRY(checkLibrary(*out))
     if (libObj.contains("rules")) {
         out->applyRules = true;
 
