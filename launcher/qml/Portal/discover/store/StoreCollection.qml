@@ -110,10 +110,14 @@ Item {
         }
         Item { width: 1; height: 14 }
         Row {
+            id: inside
+            width: parent.width
             spacing: 6
+            // As many icons as leave room for the count.
+            readonly property int most: Math.min(6, Math.max(1, Math.floor((width - count.implicitWidth) / 32)))
 
             Repeater {
-                model: panel.entry ? panel.entry.items.slice(0, panel.large ? 6 : Math.max(2, Math.floor((panel.width - 140) / 32))).map(i => i.hit) : []
+                model: panel.entry ? panel.entry.items.slice(0, inside.most).map(i => i.hit) : []
 
                 DiscoverIcon {
                     required property var modelData
@@ -124,6 +128,7 @@ Item {
                 }
             }
             Label {
+                id: count
                 leftPadding: 6
                 height: 26
                 verticalAlignment: Text.AlignVCenter
