@@ -12,6 +12,7 @@
 #include <QtConcurrentRun>
 
 #include <algorithm>
+#include <memory>
 
 #include "ActivityLedger.h"
 #include "Application.h"
@@ -83,6 +84,14 @@ void ImportCandidateItem::setSelected(bool on)
     emit selectedChanged();
 }
 
+Onboarding::ImportCandidate ImportCandidateItem::remembered() const
+{
+    Onboarding::ImportCandidate now = m_data;
+    now.selected = m_selected;
+    now.done = m_status == QLatin1String("done");
+    return now;
+}
+
 void ImportCandidateItem::setState(const QString& status, double progress, const QString& error)
 {
     const bool moved = m_status != status || m_error != error;
@@ -142,7 +151,14 @@ double ImportLauncherItem::totalBytes() const
 
 int ImportLauncherItem::doneCount() const
 {
-    return static_cast<int>(std::count_if(m_items.begin(), m_items.end(), [](const ImportCandidateItem* i) { return i->status() == QLatin1String("done"); }));
+    return static_cast<int>(
+        std::count_if(m_items.begin(), m_items.end(), [](const ImportCandidateItem* i) { return i->selected() && i->status() == QLatin1String("done"); }));
+}
+
+int ImportLauncherItem::offeredCount() const
+{
+    return static_cast<int>(
+        std::count_if(m_items.begin(), m_items.end(), [](const ImportCandidateItem* i) { return i->selected() || i->status() != QLatin1String("done"); }));
 }
 
 // ---------------------------------------------------------------- the controller
@@ -244,18 +260,21 @@ void OnboardingImport::setLinkShared(bool on)
 }
 
 OnboardingImport::Scanned OnboardingImport::scanNow(const QStringList& extras, const QStringList& own, const QString& instanceDir, bool defaults,
-                                                    const QStringList& roots)
+                                                    const QStringList& roots, const QString& lookedIn)
 {
+    Scanned out;
     QList<LauncherImport::FoundInstance> found;
     if (defaults)
         found = LauncherImport::scanDefaultLocations();
     for (const QString& path : roots + extras) {
-        for (const auto& inst : LauncherImport::scanPath(path))
+        const QList<LauncherImport::FoundInstance> here = LauncherImport::scanPath(path);
+        if (path == lookedIn)
+            out.nothingThere = Onboarding::withoutInside(here, own).isEmpty();
+        for (const auto& inst : here)
             LauncherImport::addUnique(found, inst);
     }
     found = Onboarding::withoutInside(found, own);
 
-    Scanned out;
     out.groups = Onboarding::groupFound(found);
     for (Onboarding::ImportGroup& group : out.groups) {
         for (Onboarding::ImportCandidate& candidate : group.instances) {
@@ -280,6 +299,7 @@ void OnboardingImport::scan()
         return;
     }
     m_scanning = true;
+    m_emptyFolder.clear();
     emit launchersChanged();
 
     const QStringList extras = APPLICATION->settings()->get("ImportLauncherPaths").toString().split(';', Qt::SkipEmptyParts);
@@ -289,15 +309,28 @@ void OnboardingImport::scan()
     // A scripted run looks only where it is told to.
     const bool defaults = !scriptedScan();
     const QStringList roots = overrideRoots();
-    m_watcher.setFuture(QtConcurrent::run(QThreadPool::globalInstance(), [extras, own, instanceDir, defaults, roots] { return scanNow(extras, own, instanceDir, defaults, roots); }));
+    const QString lookedIn = m_lookFolder;
+    m_watcher.setFuture(QtConcurrent::run(QThreadPool::globalInstance(), [extras, own, instanceDir, defaults, roots, lookedIn] {
+        return scanNow(extras, own, instanceDir, defaults, roots, lookedIn);
+    }));
 }
 
 void OnboardingImport::adopt(const Scanned& scanned)
 {
+    // Everything is found again, also what was unticked or came in already: that is not to be done over.
+    putBack();
+    QList<Onboarding::ImportCandidate> before;
+    for (const ImportLauncherItem* launcher : std::as_const(m_launchers)) {
+        for (const ImportCandidateItem* item : launcher->items())
+            before.append(item->remembered());
+    }
+    QList<Onboarding::ImportGroup> groups = scanned.groups;
+    Onboarding::keepChoices(groups, before);
+
     qDeleteAll(m_launchers);
     m_launchers.clear();
     m_launcherList.clear();
-    for (const Onboarding::ImportGroup& group : scanned.groups) {
+    for (const Onboarding::ImportGroup& group : std::as_const(groups)) {
         auto* launcher = new ImportLauncherItem(group, this);
         connect(launcher, &ImportLauncherItem::changed, this, &OnboardingImport::selectionChanged);
         m_launchers.append(launcher);
@@ -305,23 +338,41 @@ void OnboardingImport::adopt(const Scanned& scanned)
     }
     m_notFound = Onboarding::launchersNotFound(scanned.groups);
     m_freeBytes = scanned.freeBytes;
+    // Another folder was asked for meanwhile: the look for that one is still to come.
+    if (!m_rescan) {
+        if (scanned.nothingThere)
+            m_emptyFolder = Onboarding::shortPlace(m_lookFolder, Onboarding::Places::ofThisPc());
+        m_lookFolder.clear();
+    }
     m_state = QStringLiteral("idle");
     m_progress = 0;
     m_current.clear();
     m_result = jsNull();
 }
 
+void OnboardingImport::putBack()
+{
+    for (ImportLauncherItem* launcher : std::as_const(m_launchers)) {
+        for (ImportCandidateItem* item : launcher->items()) {
+            if (item->status() == QLatin1String("failed")) {
+                item->setState(QString());
+            } else if (item->status() == QLatin1String("done")) {
+                // Neither counted nor copied again.
+                item->setSelected(false);
+                // Deleted from the library since: it can be brought in once more.
+                const QString id = item->data().madeId;
+                if (!id.isEmpty() && !APPLICATION->instances()->getInstanceById(id))
+                    item->setState(QString());
+            }
+        }
+    }
+}
+
 void OnboardingImport::reset()
 {
     if (m_state == QLatin1String("running"))
         return;
-    for (ImportLauncherItem* launcher : std::as_const(m_launchers)) {
-        for (ImportCandidateItem* item : launcher->items()) {
-            // What already came in stays ticked off; a failure may be tried again.
-            if (item->status() == QLatin1String("failed"))
-                item->setState(QString());
-        }
-    }
+    putBack();
     m_state = QStringLiteral("idle");
     m_progress = 0;
     m_current.clear();
@@ -348,6 +399,7 @@ void OnboardingImport::lookIn(const QString& folder)
         paths << folder;
         APPLICATION->settings()->set("ImportLauncherPaths", paths.join(';'));
     }
+    m_lookFolder = folder;
     scan();
 }
 
@@ -433,11 +485,15 @@ void OnboardingImport::next()
         m_progress = m_totalBytes > 0 ? std::min(1.0, (m_doneBytes + item->bytes() * fraction) / m_totalBytes) : 0.0;
         emit progressChanged();
     });
-    connect(staged, &Task::succeeded, this, [this, item] {
+    // The instance list names what it made as it commits it, right before the task says it succeeded.
+    auto made = std::make_shared<QString>();
+    connect(APPLICATION->instances(), &InstanceList::instanceSelectRequest, staged, [made](const QString& id) { *made = id; });
+    connect(staged, &Task::succeeded, this, [this, item, made] {
         if (m_importTask) {
             m_stored += m_importTask->storedBytes();
             m_linked += m_importTask->linkedBytes();
         }
+        item->setMadeId(*made);
         item->setState(QStringLiteral("done"), 1);
         m_doneBytes += item->bytes();
         m_at++;

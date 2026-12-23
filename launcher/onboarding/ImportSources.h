@@ -16,6 +16,9 @@ struct ImportCandidate {
     qint64 bytes = 0;        // what a copy would take
     qint64 sharedBytes = 0;  // the part of it linking would not store again
     bool sameDrive = false;  // linking is possible: it sits on the same drive as our instances
+    bool selected = true;    // ticked to come along
+    bool done = false;       // it came in already, while Portal has been open
+    QString madeId;          // the instance it became, when that is known
 };
 
 // The instances of one launcher.
@@ -41,6 +44,10 @@ QList<ImportGroup> groupFound(const QList<LauncherImport::FoundInstance>& found)
 // Drops instances that live inside any of `folders`: our own library is not
 // something to bring in again.
 QList<LauncherImport::FoundInstance> withoutInside(const QList<LauncherImport::FoundInstance>& found, const QStringList& folders);
+
+// After another look: what was found before keeps its tick and whether it came in already.
+// Only what is new starts ticked.
+void keepChoices(QList<ImportGroup>& groups, const QList<ImportCandidate>& before);
 
 // A filesystem-safe key for the icon an instance had in the other launcher: the
 // readable part of its name and a short hash of the picture, so two instances

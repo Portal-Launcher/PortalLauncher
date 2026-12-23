@@ -32,7 +32,12 @@ class ImportCandidateItem : public QObject {
     Q_PROPERTY(QString error READ error NOTIFY statusChanged)
 
    public:
-    explicit ImportCandidateItem(Onboarding::ImportCandidate data, QObject* parent = nullptr) : QObject(parent), m_data(std::move(data)) {}
+    explicit ImportCandidateItem(Onboarding::ImportCandidate data, QObject* parent = nullptr)
+        : QObject(parent),
+          m_data(std::move(data)),
+          m_selected(m_data.selected),
+          m_status(m_data.done ? QStringLiteral("done") : QString())
+    {}
 
     QString name() const { return m_data.found.name; }
     QString mcVersion() const { return m_data.found.mcVersion; }
@@ -44,6 +49,10 @@ class ImportCandidateItem : public QObject {
     QString error() const { return m_error; }
 
     const Onboarding::ImportCandidate& data() const { return m_data; }
+    // The same with its tick and whether it came in as they are now, for the next look to keep.
+    Onboarding::ImportCandidate remembered() const;
+    // The instance this became.
+    void setMadeId(const QString& instanceId) { m_data.madeId = instanceId; }
     void setSelected(bool on);
     void setState(const QString& status, double progress = 0, const QString& error = QString());
 
@@ -75,7 +84,10 @@ class ImportLauncherItem : public QObject {
     Q_PROPERTY(int selectedCount READ selectedCount NOTIFY changed)
     Q_PROPERTY(double selectedBytes READ selectedBytes NOTIFY changed)
     Q_PROPERTY(double totalBytes READ totalBytes CONSTANT)
+    // Of what was chosen, how many are in.
     Q_PROPERTY(int doneCount READ doneCount NOTIFY changed)
+    // What can still be chosen, or was chosen for this run: all but what an earlier run brought in.
+    Q_PROPERTY(int offeredCount READ offeredCount NOTIFY changed)
 
    public:
     ImportLauncherItem(const Onboarding::ImportGroup& group, QObject* parent = nullptr);
@@ -91,6 +103,7 @@ class ImportLauncherItem : public QObject {
     double selectedBytes() const;
     double totalBytes() const;
     int doneCount() const;
+    int offeredCount() const;
 
     const QList<ImportCandidateItem*>& items() const { return m_items; }
 
@@ -116,6 +129,8 @@ class OnboardingImport : public QObject {
     // interface is not rebuilt while a copy reports its progress.
     Q_PROPERTY(QVariantList launchers READ launchers NOTIFY launchersChanged)
     Q_PROPERTY(QStringList notFound READ notFound NOTIFY launchersChanged)
+    // The folder that was just looked in and holds nothing to import, the way a person reads it; empty otherwise.
+    Q_PROPERTY(QString emptyFolder READ emptyFolder NOTIFY launchersChanged)
     Q_PROPERTY(int candidateCount READ candidateCount NOTIFY launchersChanged)
     Q_PROPERTY(double freeBytes READ freeBytes NOTIFY launchersChanged)
     Q_PROPERTY(bool scanning READ scanning NOTIFY launchersChanged)
@@ -136,6 +151,7 @@ class OnboardingImport : public QObject {
 
     QVariantList launchers() const { return m_launcherList; }
     QStringList notFound() const { return m_notFound; }
+    QString emptyFolder() const { return m_emptyFolder; }
     int candidateCount() const;
     int selectedCount() const;
     double selectedBytes() const;
@@ -180,10 +196,14 @@ class OnboardingImport : public QObject {
     struct Scanned {
         QList<Onboarding::ImportGroup> groups;
         qint64 freeBytes = 0;
+        bool nothingThere = false;  // the folder the look was for held nothing
     };
-    static Scanned scanNow(const QStringList& extras, const QStringList& own, const QString& instanceDir, bool defaults, const QStringList& roots);
+    static Scanned scanNow(const QStringList& extras, const QStringList& own, const QString& instanceDir, bool defaults, const QStringList& roots,
+                           const QString& lookedIn);
 
     void adopt(const Scanned& scanned);
+    // After a run: what came in is ticked off, a failure may be tried again.
+    void putBack();
     void next();
     void finishRun();
     ImportCandidateItem* itemAt(int index) const;
@@ -191,6 +211,8 @@ class OnboardingImport : public QObject {
     QList<ImportLauncherItem*> m_launchers;
     QVariantList m_launcherList;
     QStringList m_notFound;
+    QString m_lookFolder;   // the folder the look under way is for, when it is for one
+    QString m_emptyFolder;
     qint64 m_freeBytes = 0;
     QString m_state = QStringLiteral("idle");  // idle, running, done
     double m_progress = 0;
