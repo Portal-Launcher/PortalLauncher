@@ -1299,29 +1299,6 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
 </context>
 <context>
-    <name>AudienceChip</name>
-    <message>
-        <source>Only you</source>
-        <translation>나만</translation>
-    </message>
-    <message>
-        <source>Friends</source>
-        <translation>친구</translation>
-    </message>
-    <message>
-        <source>Everyone</source>
-        <translation>모두</translation>
-    </message>
-    <message>
-        <source>Who sees %1</source>
-        <translation>%1 공개 대상</translation>
-    </message>
-    <message>
-        <source>Who sees %1: %2</source>
-        <translation>%1 공개 대상: %2</translation>
-    </message>
-</context>
-<context>
     <name>AuthFlow</name>
     <message>
         <source>Finished all authentication steps</source>
@@ -1525,6 +1502,109 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     <message>
         <source>World backup problem: %1</source>
         <translation>세계 백업 문제: %1</translation>
+    </message>
+</context>
+<context>
+    <name>BadgeObject</name>
+    <message>
+        <source>See every badge</source>
+        <translation>모든 배지 보기</translation>
+    </message>
+</context>
+<context>
+    <name>BadgePicker</name>
+    <message>
+        <source>Badges</source>
+        <translation>배지</translation>
+    </message>
+    <message>
+        <source>Show up to five on your profile. Drag them into the order you like.</source>
+        <translation>프로필에 다섯 개까지 보여 줄 수 있어요. 끌어서 원하는 순서로 놓으세요.</translation>
+    </message>
+    <message>
+        <source>What each one is for, and how to get it.</source>
+        <translation>어떤 배지인지, 어떻게 받는지 알아보세요.</translation>
+    </message>
+    <message>
+        <source>Portal staff, always shown</source>
+        <translation>Portal 스태프, 항상 표시</translation>
+    </message>
+    <message>
+        <source>%1, place %2 of %3</source>
+        <translation>%1, %3개 중 %2번째</translation>
+    </message>
+    <message>
+        <source>Takes it off your profile. The left and right arrow keys move it.</source>
+        <translation>프로필에서 빼요. 왼쪽, 오른쪽 화살표 키로 옮길 수 있어요.</translation>
+    </message>
+    <message>
+        <source>You show none. Press one of yours to put it here.</source>
+        <translation>보여 주는 배지가 없어요. 받은 배지를 누르면 여기에 놓여요.</translation>
+    </message>
+    <message>
+        <source>You have none yet. Below is how to get one.</source>
+        <translation>아직 받은 배지가 없어요. 아래에서 받는 방법을 볼 수 있어요.</translation>
+    </message>
+    <message>
+        <source>Your badges are set to &quot;Only you&quot;, so nobody else sees these.</source>
+        <translation>배지 공개 대상이 &quot;나만&quot;이라서 다른 사람에게는 보이지 않아요.</translation>
+    </message>
+    <message>
+        <source>Portal can&apos;t be reached, so yours are not marked.</source>
+        <translation>Portal에 연결할 수 없어서 내 배지를 구분해 표시하지 못했어요.</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>다시 시도</translation>
+    </message>
+    <message>
+        <source>Connect your Modrinth account first.</source>
+        <translation>먼저 Modrinth 계정을 연결하세요.</translation>
+    </message>
+    <message>
+        <source>Others</source>
+        <translation>다른 배지</translation>
+    </message>
+    <message>
+        <source>New</source>
+        <translation>새로 받음</translation>
+    </message>
+    <message>
+        <source>Show %1 on your profile</source>
+        <translation>프로필에 %1 보여 주기</translation>
+    </message>
+    <message>
+        <source>Five are shown already. Take one off first.</source>
+        <translation>이미 다섯 개를 보여 주고 있어요. 먼저 하나를 빼세요.</translation>
+    </message>
+    <message>
+        <source>Connect</source>
+        <translation>연결</translation>
+    </message>
+    <message>
+        <source>Check</source>
+        <translation>확인</translation>
+    </message>
+    <message>
+        <source>Modrinth</source>
+        <translation>Modrinth</translation>
+    </message>
+</context>
+<context>
+    <name>BadgeShelf</name>
+    <message>
+        <source>New badge</source>
+        <translation>새 배지</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln new badges</source>
+        <translation>
+            <numerusform>새 배지 %Ln개</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Badges</source>
+        <translation>배지</translation>
     </message>
 </context>
 <context>
@@ -1888,6 +1968,22 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     <message>
         <source>What friends and others see of you</source>
         <translation>친구와 다른 사람에게 보이는 내 모습</translation>
+    </message>
+    <message>
+        <source>Find a player</source>
+        <translation>플레이어 찾기</translation>
+    </message>
+    <message>
+        <source>Any Minecraft name: their skin, cape and profile</source>
+        <translation>Minecraft 이름으로 스킨, 망토, 프로필 보기</translation>
+    </message>
+    <message>
+        <source>Badges</source>
+        <translation>배지</translation>
+    </message>
+    <message>
+        <source>Every badge, and which of yours you show</source>
+        <translation>모든 배지와 프로필에 보여 줄 배지</translation>
     </message>
     <message>
         <source>Add a friend</source>
@@ -2314,6 +2410,22 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
         <translation>붙여 넣은 항목</translation>
     </message>
     <message>
+        <source>Import</source>
+        <translation>가져오기</translation>
+    </message>
+    <message>
+        <source>Players</source>
+        <translation>플레이어</translation>
+    </message>
+    <message>
+        <source>Find the player %1</source>
+        <translation>플레이어 %1 찾기</translation>
+    </message>
+    <message>
+        <source>In all of Minecraft</source>
+        <translation>Minecraft 전체에서 찾기</translation>
+    </message>
+    <message>
         <source>Find mods called &quot;%1&quot;</source>
         <translation>&quot;%1&quot; 모드 찾기</translation>
     </message>
@@ -2685,6 +2797,42 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
         <translation>1시간 기준: %1</translation>
     </message>
     <message>
+        <source>On the very same day</source>
+        <translation>바로 같은 날이에요</translation>
+    </message>
+    <message>
+        <source>You, %1 earlier</source>
+        <translation>내가 %1 먼저</translation>
+    </message>
+    <message>
+        <source>%1, %2 earlier</source>
+        <translation>%1 님이 %2 먼저</translation>
+    </message>
+    <message>
+        <source>Exactly the same</source>
+        <translation>똑같아요</translation>
+    </message>
+    <message>
+        <source>You</source>
+        <translation>나</translation>
+    </message>
+    <message>
+        <source>Only %1</source>
+        <translation>%1만</translation>
+    </message>
+    <message>
+        <source>you</source>
+        <translation>나</translation>
+    </message>
+    <message>
+        <source>Neck and neck</source>
+        <translation>막상막하예요</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1: %2</translation>
+    </message>
+    <message>
         <source>Counted over the hours in your own worlds, without servers.</source>
         <translation>각자 자기 세계에서 보낸 시간을 기준으로 하고, 서버는 빼고 계산해요.</translation>
     </message>
@@ -2749,14 +2897,22 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
 </context>
 <context>
-    <name>CompareRow</name>
+    <name>CompareTile</name>
     <message>
         <source>%1. You: %2. %3: %4.</source>
         <translation>%1. 나: %2. %3: %4.</translation>
     </message>
     <message>
         <source>not shown</source>
-        <translation>표시 안 함</translation>
+        <translation>표시 안 됨</translation>
+    </message>
+    <message>
+        <source>You</source>
+        <translation>나</translation>
+    </message>
+    <message>
+        <source>Not shown</source>
+        <translation>표시 안 됨</translation>
     </message>
 </context>
 <context>
@@ -2798,10 +2954,6 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
         <translation>나</translation>
     </message>
     <message>
-        <source>Ahead in %1</source>
-        <translation>%1개 항목에서 앞섬</translation>
-    </message>
-    <message>
         <source>Back</source>
         <translation>뒤로</translation>
     </message>
@@ -2820,6 +2972,18 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     <message>
         <source>Stop comparing</source>
         <translation>비교 그만하기</translation>
+    </message>
+    <message>
+        <source>You are ahead in %1, %2 in %3.</source>
+        <translation>내가 앞선 항목은 %1개, %2 님이 앞선 항목은 %3개예요.</translation>
+    </message>
+    <message>
+        <source>What either of you hides from friends is not here.</source>
+        <translation>둘 중 한 사람이라도 친구에게 숨긴 것은 여기에 나오지 않아요.</translation>
+    </message>
+    <message>
+        <source>%1 since %2</source>
+        <translation>%2부터 %1</translation>
     </message>
     <message>
         <source>%1, for every hour</source>
@@ -2852,6 +3016,25 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     <message>
         <source>Every number of you two</source>
         <translation>두 사람의 모든 기록</translation>
+    </message>
+</context>
+<context>
+    <name>CompareYears</name>
+    <message>
+        <source>Hours, year by year</source>
+        <translation>연도별 플레이 시간</translation>
+    </message>
+    <message>
+        <source>You</source>
+        <translation>나</translation>
+    </message>
+    <message>
+        <source>%1. You: %2. %3: %4.</source>
+        <translation>%1. 나: %2. %3: %4.</translation>
+    </message>
+    <message>
+        <source>Earlier, or without a date: you %1, %2 %3 hours.</source>
+        <translation>그 이전 또는 날짜 없음: 나 %1시간, %2 님 %3시간.</translation>
     </message>
 </context>
 <context>
@@ -8386,6 +8569,45 @@ Are you sure you want to do this?</source>
     </message>
 </context>
 <context>
+    <name>FindPlayer</name>
+    <message>
+        <source>Minecraft names are 16 characters or shorter.</source>
+        <translation>Minecraft 이름은 16자 이하예요.</translation>
+    </message>
+    <message>
+        <source>Minecraft names only use letters, numbers and _.</source>
+        <translation>Minecraft 이름에는 영문자, 숫자, _만 쓸 수 있어요.</translation>
+    </message>
+    <message>
+        <source>Minecraft has no player called &quot;%1&quot;. They may have changed their name.</source>
+        <translation>Minecraft에 &quot;%1&quot;(이)라는 플레이어가 없어요. 이름을 바꿨을 수도 있어요.</translation>
+    </message>
+    <message>
+        <source>Mojang is turning away questions for a moment. Try again in a minute.</source>
+        <translation>Mojang이 잠시 요청을 받지 않고 있어요. 1분 뒤에 다시 시도하세요.</translation>
+    </message>
+    <message>
+        <source>Mojang could not be reached. Try again in a moment.</source>
+        <translation>Mojang에 연결하지 못했어요. 잠시 후 다시 시도하세요.</translation>
+    </message>
+    <message>
+        <source>Find a player</source>
+        <translation>플레이어 찾기</translation>
+    </message>
+    <message>
+        <source>By their Minecraft name, whether they use Portal or not.</source>
+        <translation>Portal을 쓰지 않는 사람도 Minecraft 이름으로 찾을 수 있어요.</translation>
+    </message>
+    <message>
+        <source>Minecraft name</source>
+        <translation>Minecraft 이름</translation>
+    </message>
+    <message>
+        <source>Find</source>
+        <translation>찾기</translation>
+    </message>
+</context>
+<context>
     <name>FirstInstanceStep</name>
     <message>
         <source>Your first instance</source>
@@ -9002,8 +9224,16 @@ Are you sure you want to do this?</source>
         <translation>나도 팔로우하는 사람</translation>
     </message>
     <message>
-        <source>Shows nothing to followers now</source>
-        <translation>지금은 팔로워에게 공개한 것이 없음</translation>
+        <source>Nothing public yet</source>
+        <translation>아직 공개한 내용 없음</translation>
+    </message>
+    <message>
+        <source>Nobody yet. Set a part of your profile to Everyone, and there is something to follow you for.</source>
+        <translation>아직 아무도 없어요. 프로필의 일부를 &apos;모두&apos;에게 공개하면 팔로우해서 볼 소식이 생겨요.</translation>
+    </message>
+    <message>
+        <source>Nobody yet. Find a player by their Minecraft name and press Follow.</source>
+        <translation>아직 아무도 없어요. Minecraft 이름으로 플레이어를 찾아 팔로우를 누르세요.</translation>
     </message>
     <message>
         <source>Remove</source>
@@ -9030,16 +9260,12 @@ Are you sure you want to do this?</source>
         <translation>목록을 읽지 못했어요. 잠시 후 다시 시도하세요.</translation>
     </message>
     <message>
-        <source>Nobody yet. Only people who can see something of you can follow you: set a part of your profile to Everyone and they can.</source>
-        <translation>아직 아무도 없어요. 내 프로필을 조금이라도 볼 수 있는 사람만 나를 팔로우할 수 있어요. 프로필의 한 부분을 모두에게 공개하면 돼요.</translation>
-    </message>
-    <message>
-        <source>Nobody yet. On the profile of somebody who isn&apos;t your friend, press Follow.</source>
-        <translation>아직 아무도 없어요. 친구가 아닌 사람의 프로필에서 팔로우를 누르세요.</translation>
-    </message>
-    <message>
         <source>Choose who sees what</source>
         <translation>항목별 공개 대상 고르기</translation>
+    </message>
+    <message>
+        <source>Find a player</source>
+        <translation>플레이어 찾기</translation>
     </message>
     <message>
         <source>Try again</source>
@@ -25937,6 +26163,10 @@ Your own files are never modified.</source>
         <source>Look</source>
         <translation>살펴보기</translation>
     </message>
+    <message>
+        <source>You have a new badge: %1</source>
+        <translation>새 배지를 받았어요: %1</translation>
+    </message>
 </context>
 <context>
     <name>Notices</name>
@@ -27574,6 +27804,97 @@ Are you sure?</source>
     </message>
 </context>
 <context>
+    <name>PeopleLinks</name>
+    <message>
+        <source>Building</source>
+        <translation>건축</translation>
+    </message>
+    <message>
+        <source>building</source>
+        <translation>건축</translation>
+    </message>
+    <message>
+        <source>Redstone</source>
+        <translation>레드스톤</translation>
+    </message>
+    <message>
+        <source>redstone</source>
+        <translation>레드스톤</translation>
+    </message>
+    <message>
+        <source>Exploring</source>
+        <translation>탐험</translation>
+    </message>
+    <message>
+        <source>exploring</source>
+        <translation>탐험</translation>
+    </message>
+    <message>
+        <source>Fighting</source>
+        <translation>전투</translation>
+    </message>
+    <message>
+        <source>fighting</source>
+        <translation>전투</translation>
+    </message>
+    <message>
+        <source>Farming</source>
+        <translation>농사</translation>
+    </message>
+    <message>
+        <source>farming</source>
+        <translation>농사</translation>
+    </message>
+    <message>
+        <source>Speedrunning</source>
+        <translation>스피드런</translation>
+    </message>
+    <message>
+        <source>speedrunning</source>
+        <translation>스피드런</translation>
+    </message>
+    <message>
+        <source>Making mods</source>
+        <translation>모드 제작</translation>
+    </message>
+    <message>
+        <source>making mods</source>
+        <translation>모드 제작</translation>
+    </message>
+    <message>
+        <source>Running servers</source>
+        <translation>서버 운영</translation>
+    </message>
+    <message>
+        <source>running servers</source>
+        <translation>서버 운영</translation>
+    </message>
+    <message>
+        <source>Roleplay</source>
+        <translation>롤플레이</translation>
+    </message>
+    <message>
+        <source>roleplay</source>
+        <translation>롤플레이</translation>
+    </message>
+    <message>
+        <source>Collecting</source>
+        <translation>수집</translation>
+    </message>
+    <message>
+        <source>collecting</source>
+        <translation>수집</translation>
+    </message>
+    <message>
+        <source>Into %1</source>
+        <translation>좋아하는 활동: %1</translation>
+    </message>
+    <message>
+        <source>Into %1 and %2</source>
+        <translation>좋아하는 활동: %1, %2</translation>
+    </message>
+</context>
+<context>
     <name>PeopleWords</name>
     <message>
         <source>%1 billion</source>
@@ -27852,20 +28173,12 @@ Are you sure?</source>
         <translation>Portal 스태프</translation>
     </message>
     <message>
-        <source>Works on Portal. Only Portal itself can give this, and it can&apos;t be hidden.</source>
-        <translation>Portal을 만드는 사람이에요. Portal만 줄 수 있고 숨길 수 없어요.</translation>
-    </message>
-    <message>
         <source>On the team since %1</source>
         <translation>%1부터 팀원</translation>
     </message>
     <message>
         <source>Early supporter</source>
         <translation>초기 서포터</translation>
-    </message>
-    <message>
-        <source>Was here before almost anybody else. No longer given out once that time is over.</source>
-        <translation>거의 누구보다 먼저 여기에 있었어요. 그 시기가 끝나면 더 이상 주지 않아요.</translation>
     </message>
     <message>
         <source>Here since %1</source>
@@ -27882,6 +28195,176 @@ Are you sure?</source>
     <message>
         <source>Since %1</source>
         <translation>%1부터</translation>
+    </message>
+    <message>
+        <source>Works on Portal.</source>
+        <translation>Portal을 만들어요.</translation>
+    </message>
+    <message>
+        <source>Only for the people who make Portal. It always shows, so nobody can pretend to be one.</source>
+        <translation>Portal을 만드는 사람만 받아요. 아무도 사칭할 수 없도록 항상 표시돼요.</translation>
+    </message>
+    <message>
+        <source>Was here before almost anybody else.</source>
+        <translation>거의 누구보다 먼저 Portal에 왔어요.</translation>
+    </message>
+    <message>
+        <source>For the first players to join Portal. Once that time is over, nobody new can get it.</source>
+        <translation>Portal에 처음으로 가입한 플레이어들을 위한 배지예요. 그 기간이 끝나면 더는 받을 수 없어요.</translation>
+    </message>
+    <message>
+        <source>Years on Portal</source>
+        <translation>Portal과 함께한 햇수</translation>
+    </message>
+    <message>
+        <source>A candle for being here this long.</source>
+        <translation>이만큼 오래 함께했다는 뜻의 촛불이에요.</translation>
+    </message>
+    <message>
+        <source>Reached in %1</source>
+        <translation>%1에 달성</translation>
+    </message>
+    <message>
+        <source>Comes by itself when you have been on Portal for a year, and counts on every year after.</source>
+        <translation>Portal을 쓴 지 1년이 되면 자동으로 받고, 그 뒤로 해마다 숫자가 올라가요.</translation>
+    </message>
+    <message>
+        <source>Creator</source>
+        <translation>제작자</translation>
+    </message>
+    <message>
+        <source>Makes mods or packs that other people play.</source>
+        <translation>다른 사람들이 플레이하는 모드나 팩을 만들어요.</translation>
+    </message>
+    <message>
+        <source>Creator since %1</source>
+        <translation>%1부터 제작자</translation>
+    </message>
+    <message>
+        <source>Have a mod or a pack on Modrinth that everybody can see, connect that account, and press Check.</source>
+        <translation>모두가 볼 수 있는 모드나 팩을 Modrinth에 올리고, 그 계정을 연결한 다음 확인을 누르세요.</translation>
+    </message>
+    <message>
+        <source>Contributor</source>
+        <translation>기여자</translation>
+    </message>
+    <message>
+        <source>Made a part of Portal: code, art or words.</source>
+        <translation>코드, 그림, 글 등 Portal의 한 부분을 만들었어요.</translation>
+    </message>
+    <message>
+        <source>Make something that becomes a part of Portal.</source>
+        <translation>Portal의 한 부분이 될 무언가를 만들어 주세요.</translation>
+    </message>
+    <message>
+        <source>Guide</source>
+        <translation>길잡이</translation>
+    </message>
+    <message>
+        <source>Helps other players when they are stuck.</source>
+        <translation>막힌 플레이어를 도와줘요.</translation>
+    </message>
+    <message>
+        <source>Help other players with Portal, again and again.</source>
+        <translation>다른 플레이어가 Portal을 잘 쓰도록 꾸준히 도와주세요.</translation>
+    </message>
+    <message>
+        <source>Bug hunter</source>
+        <translation>버그 사냥꾼</translation>
+    </message>
+    <message>
+        <source>Found a bug and helped get it fixed.</source>
+        <translation>버그를 찾고 고치는 데 도움을 줬어요.</translation>
+    </message>
+    <message>
+        <source>Report a bug well enough that it gets fixed because of you.</source>
+        <translation>버그를 고칠 수 있을 만큼 자세히 신고해 주세요.</translation>
+    </message>
+    <message>
+        <source>Translator</source>
+        <translation>번역가</translation>
+    </message>
+    <message>
+        <source>Helped Portal speak another language.</source>
+        <translation>Portal이 다른 언어로도 말할 수 있게 도왔어요.</translation>
+    </message>
+    <message>
+        <source>Translate Portal, or make a translation better.</source>
+        <translation>Portal을 번역하거나 기존 번역을 더 좋게 다듬어 주세요.</translation>
+    </message>
+    <message>
+        <source>Tester</source>
+        <translation>테스터</translation>
+    </message>
+    <message>
+        <source>Tried new versions first and said what broke.</source>
+        <translation>새 버전을 먼저 써 보고 문제를 알려 줬어요.</translation>
+    </message>
+    <message>
+        <source>Starts with the first public test round.</source>
+        <translation>첫 공개 테스트가 시작되면 받을 수 있어요.</translation>
+    </message>
+    <message>
+        <source>Locksmith</source>
+        <translation>자물쇠 장인</translation>
+    </message>
+    <message>
+        <source>Found a weak spot and told us privately, so it could be fixed.</source>
+        <translation>보안 약점을 찾아 Portal 팀에만 알려 준 덕분에 고칠 수 있었어요.</translation>
+    </message>
+    <message>
+        <source>Find a way around Portal&apos;s security, and tell the Portal team and nobody else.</source>
+        <translation>Portal의 보안을 뚫는 방법을 찾아 다른 사람에게는 말하지 않고 Portal 팀에만 알려 주세요.</translation>
+    </message>
+    <message>
+        <source>1 year on Portal</source>
+        <translation>Portal과 함께한 1년</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln years on Portal</source>
+        <translation>
+            <numerusform>Portal과 함께한 %Ln년</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>One candle for every year.</source>
+        <translation>한 해에 촛불 하나씩이에요.</translation>
+    </message>
+    <message>
+        <source>Portal team only</source>
+        <translation>Portal 팀 전용</translation>
+    </message>
+    <message>
+        <source>No longer given</source>
+        <translation>더는 받을 수 없음</translation>
+    </message>
+    <message>
+        <source>For now</source>
+        <translation>지금만 받을 수 있음</translation>
+    </message>
+    <message>
+        <source>Not given yet</source>
+        <translation>아직 받을 수 없음</translation>
+    </message>
+    <message>
+        <source>Given by the Portal team</source>
+        <translation>Portal 팀이 수여</translation>
+    </message>
+    <message>
+        <source>Ask for it here</source>
+        <translation>여기서 신청</translation>
+    </message>
+    <message>
+        <source>Comes by itself</source>
+        <translation>자동으로 받음</translation>
+    </message>
+    <message>
+        <source>Playing since %1</source>
+        <translation>%1부터 플레이</translation>
+    </message>
+    <message>
+        <source>On Portal since %1</source>
+        <translation>%1부터 Portal 사용</translation>
     </message>
     <message>
         <source>today</source>
@@ -32490,8 +32973,8 @@ Are you sure?</source>
         <translation>%1 팔로우 중</translation>
     </message>
     <message>
-        <source>Their public reviews come first in Discover. They can see that you follow them.</source>
-        <translation>탐색에서 이 사람의 공개 리뷰가 먼저 나와요. 내가 팔로우하는 것을 상대방이 볼 수 있어요.</translation>
+        <source>What they make public comes first for you, such as reviews in Discover. They can see that you follow them.</source>
+        <translation>탐색의 리뷰처럼 상대방이 모두에게 공개한 것이 먼저 보여요. 내가 팔로우하는 것은 상대방도 볼 수 있어요.</translation>
     </message>
     <message>
         <source>They could not be taken off your followers</source>
@@ -32532,6 +33015,10 @@ Are you sure?</source>
     <message>
         <source>Look</source>
         <translation>살펴보기</translation>
+    </message>
+    <message>
+        <source>Portal could not be reached.</source>
+        <translation>Portal에 연결하지 못했어요.</translation>
     </message>
     <message>
         <source>Portal did not answer. What you chose is being read again.</source>
@@ -37467,73 +37954,18 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     </message>
 </context>
 <context>
-    <name>ProfileAudience</name>
+    <name>ProfileBanner</name>
     <message>
-        <source>Who sees your profile</source>
-        <translation>내 프로필 공개 대상</translation>
+        <source>As they look now</source>
+        <translation>지금 모습 보기</translation>
     </message>
     <message>
-        <source>Your friends on Portal, and nobody else.</source>
-        <translation>Portal의 내 친구만 볼 수 있어요.</translation>
+        <source>In %1, %2</source>
+        <translation>%1에서 %2</translation>
     </message>
     <message>
-        <source>Only you.</source>
-        <translation>나만 볼 수 있어요.</translation>
-    </message>
-    <message>
-        <source>Every player with a Portal account.</source>
-        <translation>Portal 계정이 있는 모든 플레이어예요.</translation>
-    </message>
-    <message>
-        <source>You chose for each part. %1 of 8 are open to everyone.</source>
-        <translation>항목마다 따로 골랐어요. 8개 중 %1개를 모두에게 공개해요.</translation>
-    </message>
-    <message>
-        <source>You chose for each part.</source>
-        <translation>항목마다 따로 골랐어요.</translation>
-    </message>
-    <message>
-        <source>Nobody has seen it yet. That starts when you press Done.</source>
-        <translation>아직 아무도 보지 못했어요. 완료를 누르면 그때부터 보여요.</translation>
-    </message>
-    <message>
-        <source>Only you</source>
-        <translation>나만</translation>
-    </message>
-    <message>
-        <source>Friends</source>
-        <translation>친구</translation>
-    </message>
-    <message>
-        <source>Everyone</source>
-        <translation>모두</translation>
-    </message>
-    <message>
-        <source>Mixed</source>
-        <translation>항목별로 다름</translation>
-    </message>
-    <message>
-        <source>your whole profile</source>
-        <translation>내 프로필 전체</translation>
-    </message>
-    <message>
-        <source>Badges</source>
-        <translation>배지</translation>
-    </message>
-    <message>
-        <source>your badges</source>
-        <translation>내 배지</translation>
-    </message>
-</context>
-<context>
-    <name>ProfileCape</name>
-    <message>
-        <source>Wear what is on the account</source>
-        <translation>계정에 설정된 망토 착용</translation>
-    </message>
-    <message>
-        <source>Always wear this one here</source>
-        <translation>여기서는 항상 이 망토 착용</translation>
+        <source>In %1</source>
+        <translation>%1에서</translation>
     </message>
 </context>
 <context>
@@ -37561,6 +37993,212 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>Put on %1 times</source>
         <translation>%1번 착용</translation>
+    </message>
+</context>
+<context>
+    <name>ProfileEdit</name>
+    <message>
+        <source>You also changed %1 somewhere else since. Save puts what is here in its place.</source>
+        <translation>그사이 다른 곳에서도 바꾼 항목이 있어요: %1. 저장을 누르면 여기 있는 내용으로 바뀌어요.</translation>
+    </message>
+    <message>
+        <source>You also changed %1 parts of this somewhere else since. Save puts what is here in their place.</source>
+        <translation>그사이 다른 곳에서도 %1개 항목을 바꿨어요. 저장을 누르면 여기 있는 내용으로 바뀌어요.</translation>
+    </message>
+    <message>
+        <source>A description has up to 4 lines. This one has %1.</source>
+        <translation>소개는 4줄까지 쓸 수 있어요. 지금은 %1줄이에요.</translation>
+    </message>
+    <message>
+        <source>A description has up to 300 letters. This one has %1.</source>
+        <translation>소개는 300자까지 쓸 수 있어요. 지금은 %1자예요.</translation>
+    </message>
+    <message>
+        <source>That isn&apos;t the address of somebody&apos;s page. Paste your own, or type your name there.</source>
+        <translation>개인 페이지 주소가 아니에요. 내 페이지 주소를 붙여 넣거나 그 사이트에서 쓰는 이름을 입력하세요.</translation>
+    </message>
+    <message>
+        <source>%1 is not a name on %2.</source>
+        <translation>%1은(는) %2에서 쓸 수 있는 이름이 아니에요.</translation>
+    </message>
+    <message>
+        <source>%1 is there twice. There is room for one link to each site.</source>
+        <translation>%1 링크가 두 개 있어요. 사이트마다 링크를 하나만 넣을 수 있어요.</translation>
+    </message>
+    <message>
+        <source>the name you go by</source>
+        <translation>활동명</translation>
+    </message>
+    <message>
+        <source>your pronouns</source>
+        <translation>성별 대명사</translation>
+    </message>
+    <message>
+        <source>your description</source>
+        <translation>소개</translation>
+    </message>
+    <message>
+        <source>your location</source>
+        <translation>지역</translation>
+    </message>
+    <message>
+        <source>what you like to do</source>
+        <translation>좋아하는 활동</translation>
+    </message>
+    <message>
+        <source>your links</source>
+        <translation>링크</translation>
+    </message>
+    <message>
+        <source>the picture behind you</source>
+        <translation>배경 그림</translation>
+    </message>
+    <message>
+        <source>your cape</source>
+        <translation>망토</translation>
+    </message>
+    <message>
+        <source>You can&apos;t change what you wrote right now</source>
+        <translation>지금은 내가 쓴 글을 바꿀 수 없어요</translation>
+    </message>
+    <message>
+        <source>Somebody at Portal took it off your profile. What you like, your picture and your cape can still be changed.</source>
+        <translation>Portal 담당자가 프로필에서 내렸어요. 좋아하는 활동, 배경 그림, 망토는 계속 바꿀 수 있어요.</translation>
+    </message>
+    <message>
+        <source>About you</source>
+        <translation>내 정보</translation>
+    </message>
+    <message>
+        <source>Your Minecraft name always stands above it.</source>
+        <translation>Minecraft 이름은 항상 그 위에 표시돼요.</translation>
+    </message>
+    <message>
+        <source>Name you go by</source>
+        <translation>활동명</translation>
+    </message>
+    <message>
+        <source>Pronouns</source>
+        <translation>성별 대명사</translation>
+    </message>
+    <message>
+        <source>Description</source>
+        <translation>소개</translation>
+    </message>
+    <message>
+        <source>%1 of 4 lines</source>
+        <translation>%1/4줄</translation>
+    </message>
+    <message>
+        <source>%1 of 300</source>
+        <translation>%1/300자</translation>
+    </message>
+    <message>
+        <source>Location</source>
+        <translation>지역</translation>
+    </message>
+    <message>
+        <source>What you like to do</source>
+        <translation>좋아하는 활동</translation>
+    </message>
+    <message>
+        <source>Pick up to 4.</source>
+        <translation>4개까지 고르세요.</translation>
+    </message>
+    <message>
+        <source>Links</source>
+        <translation>링크</translation>
+    </message>
+    <message>
+        <source>Where else people find you. You can paste the address of your page.</source>
+        <translation>나를 찾을 수 있는 다른 곳이에요. 내 페이지 주소를 붙여 넣어도 돼요.</translation>
+    </message>
+    <message>
+        <source>Site</source>
+        <translation>사이트</translation>
+    </message>
+    <message>
+        <source>Your name there</source>
+        <translation>그 사이트에서 쓰는 이름</translation>
+    </message>
+    <message>
+        <source>Take it off</source>
+        <translation>빼기</translation>
+    </message>
+    <message>
+        <source>Add a link</source>
+        <translation>링크 추가</translation>
+    </message>
+    <message>
+        <source>The picture behind you</source>
+        <translation>배경 그림</translation>
+    </message>
+    <message>
+        <source>From the packs you play most.</source>
+        <translation>가장 많이 플레이한 팩에서 골라요.</translation>
+    </message>
+    <message>
+        <source>A pack</source>
+        <translation>팩</translation>
+    </message>
+    <message>
+        <source>The cape you wear here</source>
+        <translation>프로필에서 착용할 망토</translation>
+    </message>
+    <message>
+        <source>Pick one to always wear it on your profile, or none to wear what is on your account.</source>
+        <translation>하나를 고르면 프로필에서 항상 그 망토를 착용해요. 고르지 않으면 계정에서 착용 중인 망토가 보여요.</translation>
+    </message>
+    <message>
+        <source>A cape</source>
+        <translation>망토</translation>
+    </message>
+    <message>
+        <source>Names you had</source>
+        <translation>내 예전 이름</translation>
+    </message>
+    <message>
+        <source>One you take out is gone for good, at once.</source>
+        <translation>이름을 빼면 바로 완전히 사라져요.</translation>
+    </message>
+    <message>
+        <source>Take it out</source>
+        <translation>빼기</translation>
+    </message>
+    <message>
+        <source>Take out %1</source>
+        <translation>%1 빼기</translation>
+    </message>
+</context>
+<context>
+    <name>ProfileFacts</name>
+    <message>
+        <source>friend</source>
+        <translation>친구</translation>
+    </message>
+    <message>
+        <source>friends</source>
+        <translation>친구</translation>
+    </message>
+    <message>
+        <source>follower</source>
+        <translation>팔로워</translation>
+    </message>
+    <message>
+        <source>followers</source>
+        <translation>팔로워</translation>
+    </message>
+    <message>
+        <source>following</source>
+        <translation>팔로잉</translation>
+    </message>
+    <message>
+        <source>Friends since %1</source>
+        <translation>%1부터 친구</translation>
+    </message>
+    <message>
+        <source>Copied %1</source>
+        <translation>%1 복사함</translation>
     </message>
 </context>
 <context>
@@ -37753,6 +38391,17 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     </message>
 </context>
 <context>
+    <name>ProfileLink</name>
+    <message>
+        <source>%1 on %2</source>
+        <translation>%2의 %1</translation>
+    </message>
+    <message>
+        <source>Copy the name</source>
+        <translation>이름 복사</translation>
+    </message>
+</context>
+<context>
     <name>ProfileLookTile</name>
     <message>
         <source>Now</source>
@@ -37798,16 +38447,12 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
 <context>
     <name>ProfileNames</name>
     <message>
-        <source>Names</source>
-        <translation>이름</translation>
+        <source>Names you had</source>
+        <translation>내 예전 이름</translation>
     </message>
     <message>
-        <source>your earlier names</source>
-        <translation>내 이전 이름</translation>
-    </message>
-    <message>
-        <source>New ones join from now on</source>
-        <translation>앞으로 새 이름이 여기에 더해져요</translation>
+        <source>Names they had</source>
+        <translation>예전 이름</translation>
     </message>
     <message>
         <source>Now</source>
@@ -37826,46 +38471,27 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>Portal이 날짜를 기록하기 전</translation>
     </message>
     <message>
-        <source>Take it out for good</source>
-        <translation>완전히 지우기</translation>
-    </message>
-    <message>
         <source>Mojang stopped telling anyone a player&apos;s old names in 2022. Portal has kept each new one since it first met the player.</source>
         <translation>Mojang은 2022년부터 플레이어의 옛 이름을 알려 주지 않아요. Portal은 그 플레이어를 처음 만난 뒤로 새 이름을 하나씩 기록해 왔어요.</translation>
     </message>
 </context>
 <context>
-    <name>ProfilePack</name>
+    <name>ProfilePackCard</name>
     <message>
         <source>A pack no longer listed</source>
         <translation>더 이상 목록에 없는 팩</translation>
     </message>
     <message>
-        <source>No longer first</source>
-        <translation>맨 앞에서 내리기</translation>
+        <source>%1, shown first</source>
+        <translation>%1, 맨 앞에 표시</translation>
     </message>
     <message>
-        <source>Show it first</source>
-        <translation>맨 앞에 표시</translation>
-    </message>
-</context>
-<context>
-    <name>ProfilePackLead</name>
-    <message>
-        <source>No longer first</source>
-        <translation>맨 앞에서 내리기</translation>
-    </message>
-    <message>
-        <source>Show it first</source>
+        <source>Shown first</source>
         <translation>맨 앞에 표시</translation>
     </message>
 </context>
 <context>
     <name>ProfilePage</name>
-    <message>
-        <source>Friends since %1.</source>
-        <translation>%1부터 친구예요.</translation>
-    </message>
     <message>
         <source>Last played together %1, in %2.</source>
         <translation>마지막으로 함께 플레이: %1, %2.</translation>
@@ -37907,28 +38533,8 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>모두</translation>
     </message>
     <message>
-        <source>Followers</source>
-        <translation>팔로워</translation>
-    </message>
-    <message>
         <source>Saving</source>
         <translation>저장 중</translation>
-    </message>
-    <message>
-        <source>Done</source>
-        <translation>완료</translation>
-    </message>
-    <message>
-        <source>Edit</source>
-        <translation>편집</translation>
-    </message>
-    <message>
-        <source>What a friend sees</source>
-        <translation>친구에게 보이는 모습</translation>
-    </message>
-    <message>
-        <source>What everyone on Portal sees</source>
-        <translation>Portal의 모두에게 보이는 모습</translation>
     </message>
     <message>
         <source>You blocked them</source>
@@ -37975,10 +38581,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>거절</translation>
     </message>
     <message>
-        <source>Asked</source>
-        <translation>요청함</translation>
-    </message>
-    <message>
         <source>Add friend</source>
         <translation>친구 추가</translation>
     </message>
@@ -37993,10 +38595,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>Stop following</source>
         <translation>팔로우 취소</translation>
-    </message>
-    <message>
-        <source>Their public reviews come first for you. They can see that you follow them.</source>
-        <translation>이 사람의 공개 리뷰가 먼저 보여요. 내가 팔로우하는 것을 상대방이 볼 수 있어요.</translation>
     </message>
     <message>
         <source>Invite to your world</source>
@@ -38075,24 +38673,8 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>이 페이지를 친구에게 공개할까요?</translation>
     </message>
     <message>
-        <source>They would see your line, badges, capes, earlier names and the friends you share.</source>
-        <translation>친구는 내 한 줄 소개, 배지, 망토, 이전 이름, 함께 아는 친구를 볼 수 있게 돼요.</translation>
-    </message>
-    <message>
-        <source>They would see your line, hours, firsts, statistics and packs, and your badges, capes, earlier names and the friends you share.</source>
-        <translation>친구는 내 한 줄 소개, 플레이 시간, 첫 순간, 통계, 팩과 함께 배지, 망토, 이전 이름, 함께 아는 친구를 볼 수 있게 돼요.</translation>
-    </message>
-    <message>
-        <source>Nobody else will unless you say so, and nobody has seen any of it yet. You can change every part now or any time.</source>
-        <translation>직접 허락하지 않으면 다른 사람은 볼 수 없고, 아직 아무도 보지 못했어요. 지금이든 나중이든 항목마다 바꿀 수 있어요.</translation>
-    </message>
-    <message>
         <source>Show my friends</source>
         <translation>친구에게 공개</translation>
-    </message>
-    <message>
-        <source>Choose who sees what</source>
-        <translation>항목별 공개 대상 고르기</translation>
     </message>
     <message>
         <source>Only you see your hours and statistics</source>
@@ -38107,32 +38689,12 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>플레이 통계 보관</translation>
     </message>
     <message>
-        <source>Your line is not shown for now</source>
-        <translation>한 줄 소개가 지금은 보이지 않아요</translation>
-    </message>
-    <message>
-        <source>Several players reported it, so somebody at Portal reads it first. Nobody else sees it until then. Writing another one does not change that.</source>
-        <translation>여러 플레이어가 신고해서 Portal에서 먼저 읽어 봐요. 그때까지 다른 사람에게는 보이지 않아요. 새로 써도 달라지지 않아요.</translation>
-    </message>
-    <message>
         <source>Nothing here for friends yet</source>
         <translation>아직 친구에게 보이는 것이 없어요</translation>
     </message>
     <message>
-        <source>Nothing public here</source>
-        <translation>모두에게 공개한 것이 없어요</translation>
-    </message>
-    <message>
-        <source>Players choose who sees each part of their profile.</source>
-        <translation>프로필의 각 부분을 누가 볼지는 플레이어가 직접 정해요.</translation>
-    </message>
-    <message>
         <source>A life in Minecraft</source>
         <translation>Minecraft 속 발자취</translation>
-    </message>
-    <message>
-        <source>your hours</source>
-        <translation>내 플레이 시간</translation>
     </message>
     <message>
         <source>hours since %1</source>
@@ -38151,10 +38713,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>날짜가 있는 기록 %1, 그 전이나 다른 곳에서 %2</translation>
     </message>
     <message>
-        <source>Your hours show here once Portal has counted some.</source>
-        <translation>Portal이 플레이 시간을 기록하면 여기에 나타나요.</translation>
-    </message>
-    <message>
         <source>There may be more hours of yours</source>
         <translation>플레이한 시간이 더 있을 수 있어요</translation>
     </message>
@@ -38167,48 +38725,8 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>돋보이는 점</translation>
     </message>
     <message>
-        <source>your statistics and firsts</source>
-        <translation>내 통계와 첫 순간</translation>
-    </message>
-    <message>
-        <source>The few things that stand out in your worlds show here.</source>
-        <translation>내 세계에서 돋보이는 몇 가지가 여기에 나타나요.</translation>
-    </message>
-    <message>
-        <source>Packs</source>
-        <translation>팩</translation>
-    </message>
-    <message>
-        <source>which packs you play</source>
-        <translation>플레이하는 팩</translation>
-    </message>
-    <message>
-        <source>Any from Modrinth or CurseForge you have played for an hour</source>
-        <translation>Modrinth나 CurseForge의 팩 중 1시간 이상 플레이한 팩</translation>
-    </message>
-    <message>
-        <source>Friends in common</source>
-        <translation>함께 아는 친구</translation>
-    </message>
-    <message>
-        <source>friends you have in common</source>
-        <translation>함께 아는 친구</translation>
-    </message>
-    <message>
-        <source>Which of their own friends are yours too, never the rest</source>
-        <translation>상대방의 친구 중 나와도 친구인 사람만 보이고, 나머지는 보이지 않아요</translation>
-    </message>
-    <message>
         <source>Capes</source>
         <translation>망토</translation>
-    </message>
-    <message>
-        <source>Wear a cape once and it joins your profile</source>
-        <translation>망토를 한 번 착용하면 프로필에 더해져요</translation>
-    </message>
-    <message>
-        <source>your capes</source>
-        <translation>내 망토</translation>
     </message>
     <message>
         <source>A cape</source>
@@ -38283,22 +38801,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>옷장에서는 %1(이)라는 이름이라 누구의 디자인인지 알 수 있어요.</translation>
     </message>
     <message>
-        <source>Show %1 to everyone?</source>
-        <translation>%1을(를) 모두에게 공개할까요?</translation>
-    </message>
-    <message>
-        <source>Every player with a Portal account can see it then, also people you do not know. You can change it back any time; what somebody already saw, they saw.</source>
-        <translation>모르는 사람을 포함해 Portal 계정이 있는 모든 플레이어가 볼 수 있게 돼요. 언제든 되돌릴 수 있지만, 이미 본 것은 없던 일로 할 수 없어요.</translation>
-    </message>
-    <message>
-        <source>Keep it as it is</source>
-        <translation>그대로 두기</translation>
-    </message>
-    <message>
-        <source>Show to everyone</source>
-        <translation>모두에게 공개</translation>
-    </message>
-    <message>
         <source>Compare with %1?</source>
         <translation>%1 님과 비교할까요?</translation>
     </message>
@@ -38317,6 +38819,102 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>Cancel</source>
         <translation>취소</translation>
+    </message>
+    <message>
+        <source>Your profile is saved</source>
+        <translation>프로필을 저장했어요</translation>
+    </message>
+    <message>
+        <source>This is what a friend sees</source>
+        <translation>친구에게 보이는 모습이에요</translation>
+    </message>
+    <message>
+        <source>This is what everyone on Portal sees</source>
+        <translation>Portal 사용자 모두에게 보이는 모습이에요</translation>
+    </message>
+    <message>
+        <source>Edit profile</source>
+        <translation>프로필 편집</translation>
+    </message>
+    <message>
+        <source>Take back request</source>
+        <translation>요청 취소</translation>
+    </message>
+    <message>
+        <source>You hear about what they make public. They can see that you follow them.</source>
+        <translation>상대방이 모두에게 공개한 소식을 받아 봐요. 내가 팔로우하는 것은 상대방도 볼 수 있어요.</translation>
+    </message>
+    <message>
+        <source>They would see what you wrote, your badges, capes, earlier names and the friends you share.</source>
+        <translation>친구는 내가 쓴 글, 배지, 망토, 예전 이름, 함께 아는 친구를 볼 수 있게 돼요.</translation>
+    </message>
+    <message>
+        <source>They would see what you wrote, your hours, firsts, statistics and packs, and your badges, capes, earlier names and the friends you share.</source>
+        <translation>친구는 내가 쓴 글, 플레이 시간, 첫 순간, 통계, 팩과 함께 배지, 망토, 예전 이름, 함께 아는 친구를 볼 수 있게 돼요.</translation>
+    </message>
+    <message>
+        <source>Nobody else will unless you say so, and nobody has seen any of it yet. You can change that any time.</source>
+        <translation>직접 공개하지 않는 한 다른 사람은 볼 수 없고, 아직 아무도 보지 않았어요. 언제든 바꿀 수 있어요.</translation>
+    </message>
+    <message>
+        <source>Choose who sees it</source>
+        <translation>공개 대상 고르기</translation>
+    </message>
+    <message>
+        <source>What you wrote is not shown for now</source>
+        <translation>내가 쓴 글이 지금은 보이지 않아요</translation>
+    </message>
+    <message>
+        <source>Several players reported it, so somebody at Portal reads it first. Nobody else sees it until then. Writing something else does not change that.</source>
+        <translation>여러 플레이어가 신고해서 Portal 담당자가 먼저 읽어 봐요. 그때까지 다른 사람에게는 보이지 않아요. 글을 바꿔 써도 마찬가지예요.</translation>
+    </message>
+    <message>
+        <source>Nothing public on Portal</source>
+        <translation>Portal에서 모두에게 공개한 내용이 없어요</translation>
+    </message>
+    <message>
+        <source>Players choose who sees each part of their profile, and many have never opened Portal. Their skin and cape are what Minecraft shows.</source>
+        <translation>프로필의 항목마다 누가 볼지는 플레이어가 직접 정하고, Portal을 한 번도 열지 않은 사람도 많아요. 스킨과 망토는 Minecraft에서 보이는 모습이에요.</translation>
+    </message>
+    <message>
+        <source>What you play</source>
+        <translation>내가 플레이하는 팩</translation>
+    </message>
+    <message>
+        <source>What they play</source>
+        <translation>플레이하는 팩</translation>
+    </message>
+    <message>
+        <source>Your capes</source>
+        <translation>내 망토</translation>
+    </message>
+    <message>
+        <source>Wear a cape once and it joins your profile.</source>
+        <translation>망토를 한 번 착용하면 프로필에 추가돼요.</translation>
+    </message>
+    <message>
+        <source>Not saved yet</source>
+        <translation>아직 저장 안 됨</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation>저장</translation>
+    </message>
+    <message>
+        <source>See it as a friend</source>
+        <translation>친구에게 보이는 모습 보기</translation>
+    </message>
+    <message>
+        <source>See it as everyone</source>
+        <translation>모두에게 보이는 모습 보기</translation>
+    </message>
+    <message>
+        <source>Who sees your profile</source>
+        <translation>내 프로필 공개 대상</translation>
+    </message>
+    <message>
+        <source>Followers and following</source>
+        <translation>팔로워와 팔로잉</translation>
     </message>
     <message>
         <source>Yes, compare</source>
@@ -38416,13 +39014,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     </message>
 </context>
 <context>
-    <name>ProfileSection</name>
-    <message>
-        <source>Only you</source>
-        <translation>나만</translation>
-    </message>
-</context>
-<context>
     <name>ProfileSelectDialog</name>
     <message>
         <source>Select an Account</source>
@@ -38500,25 +39091,6 @@ HTTP 상태: %2</translation>
     <message>
         <source>The server responded with the following error:</source>
         <translation>서버가 다음 오류로 응답했어요:</translation>
-    </message>
-</context>
-<context>
-    <name>ProfileWords</name>
-    <message>
-        <source>You can&apos;t change your line right now</source>
-        <translation>지금은 한 줄 소개를 바꿀 수 없어요</translation>
-    </message>
-    <message>
-        <source>One line about you</source>
-        <translation>나를 소개하는 한 줄</translation>
-    </message>
-    <message>
-        <source>your line</source>
-        <translation>내 한 줄 소개</translation>
-    </message>
-    <message>
-        <source>%1 characters left</source>
-        <translation>%1자 남음</translation>
     </message>
 </context>
 <context>
@@ -46441,6 +47013,206 @@ Are you sure?</source>
     <message>
         <source>Sign out elsewhere</source>
         <translation>다른 곳에서 로그아웃</translation>
+    </message>
+    <message>
+        <source>Your profile</source>
+        <translation>내 프로필</translation>
+    </message>
+    <message>
+        <source>Description</source>
+        <translation>소개</translation>
+    </message>
+    <message>
+        <source>What you wrote about yourself.</source>
+        <translation>나에 대해 쓴 글이에요.</translation>
+    </message>
+    <message>
+        <source>Name you go by and pronouns</source>
+        <translation>활동명과 성별 대명사</translation>
+    </message>
+    <message>
+        <source>Your Minecraft name always shows.</source>
+        <translation>Minecraft 이름은 항상 표시돼요.</translation>
+    </message>
+    <message>
+        <source>Location</source>
+        <translation>지역</translation>
+    </message>
+    <message>
+        <source>As you typed it. Portal never looks up where you are.</source>
+        <translation>입력한 그대로 보여요. Portal은 내 위치를 절대 조회하지 않아요.</translation>
+    </message>
+    <message>
+        <source>Links</source>
+        <translation>링크</translation>
+    </message>
+    <message>
+        <source>Your names on other sites.</source>
+        <translation>다른 사이트에서 쓰는 이름이에요.</translation>
+    </message>
+    <message>
+        <source>What you like to do</source>
+        <translation>좋아하는 활동</translation>
+    </message>
+    <message>
+        <source>Hours of Minecraft</source>
+        <translation>Minecraft 플레이 시간</translation>
+    </message>
+    <message>
+        <source>How long you have played, year by year.</source>
+        <translation>얼마나 플레이했는지 연도별로 보여요.</translation>
+    </message>
+    <message>
+        <source>Statistics and firsts</source>
+        <translation>통계와 첫 순간</translation>
+    </message>
+    <message>
+        <source>What you are known for, and the days of your first times.</source>
+        <translation>내가 돋보이는 점과 첫 순간의 날짜예요.</translation>
+    </message>
+    <message>
+        <source>Packs you play</source>
+        <translation>내가 플레이하는 팩</translation>
+    </message>
+    <message>
+        <source>Your most played ones. Only packs from Modrinth and CurseForge, never your own.</source>
+        <translation>가장 많이 플레이한 팩이에요. Modrinth와 CurseForge의 팩만 보이고, 내가 만든 팩은 보이지 않아요.</translation>
+    </message>
+    <message>
+        <source>Capes</source>
+        <translation>망토</translation>
+    </message>
+    <message>
+        <source>The capes you own.</source>
+        <translation>내가 가진 망토예요.</translation>
+    </message>
+    <message>
+        <source>Names you had</source>
+        <translation>내 예전 이름</translation>
+    </message>
+    <message>
+        <source>Minecraft names from before, and until when.</source>
+        <translation>예전에 쓴 Minecraft 이름과 언제까지 썼는지 보여요.</translation>
+    </message>
+    <message>
+        <source>Friends in common, and how many you have</source>
+        <translation>함께 아는 친구와 내 친구 수</translation>
+    </message>
+    <message>
+        <source>Names only of who is a friend of both of you, never your whole list.</source>
+        <translation>두 사람 모두의 친구인 사람만 이름이 보여요. 전체 목록은 절대 보이지 않아요.</translation>
+    </message>
+    <message>
+        <source>When you joined Minecraft and Portal</source>
+        <translation>Minecraft와 Portal을 시작한 때</translation>
+    </message>
+    <message>
+        <source>By the month for strangers, by the day for friends.</source>
+        <translation>모르는 사람에게는 월까지만, 친구에게는 날짜까지 보여요.</translation>
+    </message>
+    <message>
+        <source>Badges</source>
+        <translation>배지</translation>
+    </message>
+    <message>
+        <source>The badge of Portal&apos;s own staff always shows.</source>
+        <translation>Portal 스태프 배지는 항상 표시돼요.</translation>
+    </message>
+    <message>
+        <source>Who sees your profile</source>
+        <translation>내 프로필 공개 대상</translation>
+    </message>
+    <message>
+        <source>profile privacy; make my profile private; hide my profile; who can see my hours</source>
+        <translation>프로필 공개 범위; 내 프로필 비공개로 하기; 내 프로필 숨기기; 내 플레이 시간을 누가 볼 수 있나</translation>
+    </message>
+    <message>
+        <source>Nobody has seen your profile yet. It opens to the people chosen here when you say so.</source>
+        <translation>아직 아무도 내 프로필을 보지 않았어요. 공개하면 여기서 고른 사람이 볼 수 있어요.</translation>
+    </message>
+    <message>
+        <source>Every player with a Portal account can open all of it.</source>
+        <translation>Portal 계정이 있는 모든 플레이어가 전부 볼 수 있어요.</translation>
+    </message>
+    <message>
+        <source>Your friends on Portal can open all of it, and nobody else.</source>
+        <translation>Portal 친구는 전부 볼 수 있고, 다른 사람은 볼 수 없어요.</translation>
+    </message>
+    <message>
+        <source>Nobody but you sees any of it. Your Minecraft name and skin are public anyway.</source>
+        <translation>나 말고는 아무도 볼 수 없어요. Minecraft 이름과 스킨은 원래 공개돼 있어요.</translation>
+    </message>
+    <message>
+        <source>You chose for each part.</source>
+        <translation>항목마다 따로 골랐어요.</translation>
+    </message>
+    <message>
+        <source>Friends only</source>
+        <translation>친구만</translation>
+    </message>
+    <message>
+        <source>Only you</source>
+        <translation>나만</translation>
+    </message>
+    <message>
+        <source>Custom</source>
+        <translation>직접 선택</translation>
+    </message>
+    <message>
+        <source>your whole profile</source>
+        <translation>내 프로필 전체</translation>
+    </message>
+    <message>
+        <source>Open my profile</source>
+        <translation>내 프로필 공개</translation>
+    </message>
+    <message>
+        <source>Only you: your play statistics are not kept with your account.</source>
+        <translation>나만 볼 수 있어요. 플레이 통계를 계정에 보관하지 않고 있어요.</translation>
+    </message>
+    <message>
+        <source>See your profile as somebody else</source>
+        <translation>다른 사람에게 보이는 내 프로필</translation>
+    </message>
+    <message>
+        <source>Exactly what they get, asked of Portal the way they would.</source>
+        <translation>그 사람이 보는 것과 똑같이 Portal에서 가져와 보여 줘요.</translation>
+    </message>
+    <message>
+        <source>As a friend</source>
+        <translation>친구에게</translation>
+    </message>
+    <message>
+        <source>As everyone</source>
+        <translation>모두에게</translation>
+    </message>
+    <message>
+        <source>What stands on it</source>
+        <translation>프로필 내용</translation>
+    </message>
+    <message>
+        <source>A name to go by, a description, where you are, what you like and where else people find you. You can write it here or on portallauncher.com.</source>
+        <translation>활동명, 소개, 지역, 좋아하는 활동, 나를 찾을 수 있는 다른 곳이에요. 여기나 portallauncher.com에서 쓸 수 있어요.</translation>
+    </message>
+    <message>
+        <source>Edit profile</source>
+        <translation>프로필 편집</translation>
+    </message>
+    <message>
+        <source>Show it to everyone?</source>
+        <translation>모두에게 공개할까요?</translation>
+    </message>
+    <message>
+        <source>%1: every player with a Portal account can see it then, also people you do not know. You can change it back any time; what somebody already saw, they saw.</source>
+        <translation>%1: 공개하면 모르는 사람을 포함해 Portal 계정이 있는 모든 플레이어가 볼 수 있어요. 언제든 되돌릴 수 있지만, 이미 본 사람이 있다면 그건 되돌릴 수 없어요.</translation>
+    </message>
+    <message>
+        <source>Keep it as it is</source>
+        <translation>그대로 두기</translation>
+    </message>
+    <message>
+        <source>Show to everyone</source>
+        <translation>모두에게 공개</translation>
     </message>
     <message>
         <source>On your other PCs</source>
