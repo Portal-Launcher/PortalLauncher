@@ -146,6 +146,7 @@
 #include <QLockFile>
 #include <QNetworkAccessManager>
 #include <QPushButton>
+#include <QScopeGuard>
 #include <QStringList>
 #include <QStringLiteral>
 #include <QStyle>
@@ -2465,7 +2466,16 @@ bool Application::launch(MinecraftInstance* instance,
         // The game would write to a folder that is being copied.
         qWarning() << "Not starting" << instance->name() << "while the instance folder is being moved.";
         *why = tr("Your instances are being moved. Play once that is done.");
+    } else if (m_beingStarted.contains(instance->id()) || (instance->launchController() && !instance->isRunning())) {
+        // A second press while the first is still on its way, or asking something. That one goes on, and this one has
+        // nothing to add: a start in its place would take away the one that is at work.
+        qDebug() << "Not starting" << instance->name() << "again, it is already starting.";
+        return true;
     } else if (instance->canLaunch()) {
+        // The questions below let other events in, and with them another press for the same instance.
+        const QString beingStarted = instance->id();
+        m_beingStarted.insert(beingStarted);
+        const auto begun = qScopeGuard([this, beingStarted] { m_beingStarted.remove(beingStarted); });
         // While a search for a broken mod is open, any start is a test of the half that is on: that half is never
         // updated, pulled over or pushed to friends. A search left behind has its mods switched back on here.
         const bool test = ModHold::live(instance->instanceRoot());
@@ -2495,8 +2505,10 @@ bool Application::launch(MinecraftInstance* instance,
                 if (updateTask.wasSuccessful()) {
                     // The update rebuilds the instance object; launch the fresh
                     // one and let this call end here.
-                    if (auto* fresh = m_instances->getInstanceById(instanceId); fresh && fresh != instance)
+                    if (auto* fresh = m_instances->getInstanceById(instanceId); fresh && fresh != instance) {
+                        m_beingStarted.remove(beingStarted);
                         return launch(fresh, mode, targetToJoin, accountToUse, offlineName, warm, why);
+                    }
                 }
             }
         }
@@ -2566,6 +2578,12 @@ LaunchController* Application::startController(MinecraftInstance* instance,
     if (FolderMove::underWay()) {
         qWarning() << "Not starting" << instance->name() << "while the instance folder is being moved.";
         *why = tr("Your instances are being moved. Play once that is done.");
+        return nullptr;
+    }
+    // Its controller is the start that is on its way. A new one would take its place and end it halfway.
+    if (instance->launchController()) {
+        qWarning() << "Not starting" << instance->name() << "again, it is already starting.";
+        *why = tr("It is already starting.");
         return nullptr;
     }
     // Every start comes through here, so no game ever loads half an update, or half its mods because of a search nobody is
@@ -2639,6 +2657,8 @@ LaunchController* Application::launchQuietly(MinecraftInstance* instance,
         reason = tr("Your instances are being moved. Play once that is done.");
     else if (instance->isRunning())
         reason = tr("It is already running.");
+    else if (m_beingStarted.contains(instance->id()))
+        reason = tr("It is already starting.");
     else if (!instance->canLaunch())
         reason = tr("Its version files need repairing first.");
     else

@@ -45,6 +45,7 @@
 #include <QFlag>
 #include <QIcon>
 #include <QMutex>
+#include <QSet>
 #include <QUrl>
 
 #include "QObjectPtr.h"
@@ -347,6 +348,8 @@ class Application : public QApplication {
     // main state variables
     size_t m_openWindows = 0;
     size_t m_runningInstances = 0;
+    // The ids of the instances whose start is still asking something (launch), before there is a controller for it.
+    QSet<QString> m_beingStarted;
     bool m_updateRunning = false;
 
     // main window, if any
