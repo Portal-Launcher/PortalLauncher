@@ -370,6 +370,78 @@ class SyncLaunchTest : public QObject {
         QVERIFY(review.groups.isEmpty());
     }
 
+    // Its game writes what it thinks best, and nobody has picked that for all the others.
+    void aNewInstanceWithTheNameOfTheOneToCopyFromIsNotCopiedFrom()
+    {
+        Fixture f;
+        const QString file = QStringLiteral("options.txt");
+        const Participant a = f.instance(QStringLiteral("a"));
+        const Participant b = f.instance(QStringLiteral("b"));
+        f.turnOn([&](Options& o) {
+            o.rule = QStringLiteral("fixed");
+            o.fixedSource = a.id;
+        });
+        f.service->setExists([](const QString& id) { return id == QLatin1String("a") || id == QLatin1String("b"); });
+        f.service->beforeLaunch(toFacts(a));
+        f.service->beforeLaunch(toFacts(b));
+
+        f.service->forget(a.id);
+        // taken back, it is still the one
+        QCOMPARE(f.service->options().fixedSource, a.id);
+        f.service->made(a.id);
+        Rig::write(a, file, setLine(Rig::read(a, file), "fov", "0.0"));
+        QCOMPARE(f.service->afterExit(toFacts(a)).changed, 0);
+
+        const QByteArray before = Rig::read(b, file);
+        const HookReport launch = f.service->beforeLaunch(toFacts(b));
+        QCOMPARE(launch.changed, 0);
+        QCOMPARE(launch.lines.size(), 1);
+        QVERIFY(launch.lines.first().warning);
+        QCOMPARE(Rig::read(b, file), before);
+        // the page asks for another one
+        QVERIFY(!f.service->options().fixedSource.isEmpty());
+        QVERIFY(f.service->check({ toFacts(a), toFacts(b) }).sourceFailed);
+
+        // the new one can be picked like any other
+        f.turnOn([&](Options& o) { o.fixedSource = a.id; });
+        f.service->afterExit(toFacts(a));
+        QCOMPARE(f.service->beforeLaunch(toFacts(b)).changed, 1);
+        QCOMPARE(Testing::valueOf(Rig::read(b, file), QStringLiteral("fov")), QStringLiteral("0.0"));
+
+        // the same for one that takes over the name
+        f.turnOn([](Options& o) { o.fixedSource = QStringLiteral("gone"); });
+        f.service->renamed(QStringLiteral("c"), QStringLiteral("gone"), f.rig.dir.filePath(QStringLiteral("c")), f.rig.dir.filePath(QStringLiteral("gone")));
+        QCOMPARE(f.service->options().fixedSource, LostSource);
+        // while the instance played last has the say, nothing is asked for
+        f.turnOn([&](Options& o) {
+            o.rule = QStringLiteral("lastPlayed");
+            o.fixedSource = a.id;
+        });
+        f.service->made(a.id);
+        QVERIFY(f.service->options().fixedSource.isEmpty());
+    }
+
+    void whatWasTurnedDownForADeletedInstanceIsNotAboutANewOneOfItsName()
+    {
+        Fixture f;
+        f.turnOn();
+        const Participant a = f.instance(QStringLiteral("a"));
+        const Participant b = f.instance(QStringLiteral("b"));
+        f.service->beforeLaunch(toFacts(a));
+        f.service->beforeLaunch(toFacts(b));
+        Rig::write(a, QStringLiteral("options.txt"), setLine(Rig::read(a, QStringLiteral("options.txt")), "fov", "0.25"));
+        f.service->afterExit(toFacts(a));
+        QCOMPARE(f.service->beforeLaunch(toFacts(b)).changed, 1);
+        QCOMPARE(f.service->undo(f.service->batches().first().syncId).restored, 1);
+
+        // deleted and taken back: still turned down
+        f.service->forget(b.id);
+        QCOMPARE(f.service->beforeLaunch(toFacts(b)).changed, 0);
+        f.service->forget(b.id);
+        f.service->made(b.id);
+        QCOMPARE(f.service->beforeLaunch(toFacts(b)).changed, 1);
+    }
+
     // Values from before sync was switched off would come back in where the source has nothing to say.
     void aFirstCopyDoesNotMixInWhatWasSharedBefore()
     {

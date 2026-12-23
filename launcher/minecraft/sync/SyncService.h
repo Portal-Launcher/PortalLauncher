@@ -41,6 +41,12 @@ namespace Sync {
 /** The switches a fresh install starts with. */
 Categories defaultCategories();
 
+/**
+ * In Options::fixedSource when the chosen instance is gone and another one has its name now. No instance can have this id,
+ * as it is no name for a folder, so it reads as one that is gone, also to versions that do not know it.
+ */
+inline const QString LostSource = QStringLiteral("/");
+
 /** What the person chose in Settings, as plain data. */
 struct Options {
     bool enabled = false;
@@ -60,6 +66,8 @@ struct Options {
 
     /** One instance goes its own way. When all took part until now, the others in `everybody` go on. */
     void leaveOut(const QString& instanceId, const QStringList& everybody);
+    /** The id belongs to another instance from now on. What was chosen for the one before, which is gone, is not about it. */
+    void startOver(const QString& instanceId);
     bool takesPart(const QString& instanceId) const { return scope != QLatin1String("chosen") || chosen.contains(instanceId); }
     bool operator==(const Options&) const = default;
 };

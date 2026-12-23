@@ -172,6 +172,16 @@ void Options::leaveOut(const QString& instanceId, const QStringList& everybody)
     chosen.removeAll(instanceId);
 }
 
+void Options::startOver(const QString& instanceId)
+{
+    chosen.removeAll(instanceId);
+    optOuts.remove(instanceId);
+    // Nobody picked this one to copy from. While the rule asks for a source it stays gone until one is picked: an empty
+    // one would mean the instance played last. firstSource needs nothing, as its list is looked through before a copy.
+    if (fixedSource == instanceId)
+        fixedSource = rule == QLatin1String("fixed") ? LostSource : QString();
+}
+
 Facts factsOf(BaseInstance* instance)
 {
     Facts facts;
@@ -449,7 +459,9 @@ bool Service::inUse(const QString& instanceId) const
 
 bool Service::sourceGone(const Options& options) const
 {
-    return options.rule == QLatin1String("fixed") && !options.fixedSource.isEmpty() && m_exists && !m_exists(options.fixedSource);
+    if (options.rule != QLatin1String("fixed") || options.fixedSource.isEmpty())
+        return false;
+    return options.fixedSource == LostSource || (m_exists && !m_exists(options.fixedSource));
 }
 
 void Service::forget(const QString& instanceId)
@@ -462,8 +474,15 @@ void Service::forget(const QString& instanceId)
 void Service::made(const QString& instanceId)
 {
     Options options = this->options();
-    options.chosen.removeAll(instanceId);
-    options.optOuts.remove(instanceId);
+    options.startOver(instanceId);
+    if (QDir(m_dir).exists()) {
+        later([this, instanceId] {
+            QMutexLocker held(&m_holdLock);
+            if (m_holds.remove(instanceId))
+                saveHolds();
+            return true;
+        });
+    }
     setOptions(options);
 }
 
@@ -472,12 +491,11 @@ void Service::renamed(const QString& oldId, const QString& newId, const QString&
     if (oldId == newId)
         return;
     Options options = this->options();
-    options.chosen.removeAll(newId);
+    options.startOver(newId);
     for (QString& id : options.chosen) {
         if (id == oldId)
             id = newId;
     }
-    options.optOuts.remove(newId);
     if (options.optOuts.contains(oldId))
         options.optOuts.insert(newId, options.optOuts.take(oldId));
     if (options.fixedSource == oldId)
@@ -496,10 +514,12 @@ void Service::renamed(const QString& oldId, const QString& newId, const QString&
                 return false;
             }
             QMutexLocker held(&m_holdLock);
-            if (m_holds.contains(oldId)) {
-                m_holds.insert(newId, m_holds.take(oldId));
+            const bool left = m_holds.remove(newId);
+            const QList<Hold> holds = m_holds.take(oldId);
+            if (!holds.isEmpty())
+                m_holds.insert(newId, holds);
+            if (left || !holds.isEmpty())
                 saveHolds();
-            }
             return true;
         });
     }
