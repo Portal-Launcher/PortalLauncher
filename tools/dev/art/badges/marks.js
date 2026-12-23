@@ -56,13 +56,12 @@ export const marks = {
     g.fillStyle = deep; g.beginPath(); for (const p of [[6.5, 6.4], [9.5, 6.4], [12.6, 9.6], [12.6, 11.6], [10.8, 14], [5.2, 14], [3.4, 11.6], [3.4, 9.6]]) g.lineTo(...p); g.closePath(); g.fill();
     g.fillStyle = glow; g.beginPath(); for (const p of [[3.4, 9.6], [12.6, 9.6], [12.6, 11.6], [10.8, 14], [5.2, 14], [3.4, 11.6]]) g.lineTo(...p); g.closePath(); g.fill();
   },
+  // The bench from above: nine fields, and what is being made in the middle one.
   creator(g, onLight) {
-    const { pale, deep, glow } = inks(g, onLight);
-    // the new block, seen from its corner
-    const side = (c, ...p) => { g.fillStyle = c; g.beginPath(); for (let i = 0; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); g.closePath(); g.fill(); };
-    side(onLight ? '#e09af2' : '#ffd0ff', 8, 0, 11.6, 1.9, 8, 3.8, 4.4, 1.9); side(glow, 4.4, 1.9, 8, 3.8, 8, 7.8, 4.4, 5.9); side(onLight ? '#8a35c4' : '#a94fe6', 11.6, 1.9, 8, 3.8, 8, 7.8, 11.6, 5.9);
-    g.fillStyle = pale; g.fillRect(.6, 8.2, 14.8, 2.6); g.fillRect(1.6, 10, 2.6, 6); g.fillRect(11.8, 10, 2.6, 6);
-    g.fillStyle = deep; g.fillRect(4.2, 10.8, 7.6, 3.4);
+    const { pale, glow } = inks(g, onLight);
+    g.fillStyle = pale; g.beginPath(); g.roundRect(1, 1, 14, 14, 1); g.fill();
+    for (let i = 0; i < 9; i++) { g.fillStyle = i === 4 ? glow : onLight ? '#d9c8ff' : '#5a34b4'; g.fillRect(2.5 + (i % 3) * 4, 2.5 + Math.floor(i / 3) * 4, 3, 3); }
+    g.fillStyle = onLight ? '#ffe6ff' : '#ffffff'; g.fillRect(7.25, 7.25, 1.5, 1.5);
   },
   years(g, onLight) {
     const { pale, deep, glow } = inks(g, onLight);
@@ -70,13 +69,13 @@ export const marks = {
     g.fillStyle = pale; g.fillRect(7, 5.4, 2, 3); g.fillStyle = deep; g.fillRect(1.6, 10, 12.8, 4.4); g.fillStyle = pale; g.fillRect(1, 8, 14, 3);
     g.fillRect(2.6, 10, 2, 2.4); g.fillRect(7, 10, 2, 1.6); g.fillRect(11, 10, 2, 2.8); g.fillRect(.4, 14.2, 15.2, 1.4);
   },
-  // A lantern: a ring to hold it by, a small roof, and one window alight.
+  // A lantern: a small ring, a roof wider than the rest, and four panes alight.
   guide(g, onLight) {
     const { pale, glow } = inks(g, onLight);
-    g.strokeStyle = pale; g.lineWidth = 1.4; g.beginPath(); g.arc(8, 3, 2.3, 0, 7); g.stroke();
-    g.fillStyle = pale; g.beginPath(); for (const p of [[5.6, 4.6], [10.4, 4.6], [13, 7.4], [3, 7.4]]) g.lineTo(...p); g.closePath(); g.fill();
-    g.fillRect(3.6, 7, 8.8, 7.4); g.fillRect(2.6, 13.8, 10.8, 1.9);
-    g.fillStyle = glow; g.fillRect(5.2, 8.2, 5.6, 5); g.fillStyle = onLight ? '#ffd6ff' : '#ffffff'; g.fillRect(6.8, 9.4, 2.4, 2.8);
+    g.strokeStyle = pale; g.lineWidth = 1; g.strokeRect(6.5, .5, 3, 2.5);
+    g.fillStyle = pale; g.fillRect(5, 2.8, 6, 1.2); g.fillRect(1.5, 4, 13, 1.8); g.fillRect(2, 13.6, 12, 2);
+    g.fillStyle = ramp(g, [[0, onLight ? '#f0a0ff' : '#ffffff'], [.5, glow], [1, onLight ? '#8f2bff' : '#a94fe6']], 8, 9.8, 0, 8, 9.8, 6); g.fillRect(3.5, 5.8, 9, 7.8);
+    g.fillStyle = onLight ? '#33225e' : '#24123f'; g.fillRect(7.6, 5.8, .9, 7.8); g.fillRect(3.5, 9.3, 9, .9);
   },
   // Sprung open: a closed one beside a name says that something is private.
   lock(g, onLight) {
