@@ -5,6 +5,8 @@
     plan.py changed          the few a change to the agent is checked with (one of each kind of game there is)
     plan.py packs            the versions modpacks use most, on every loader each has
     plan.py newest           the newest release on every loader, and the one before it
+    plan.py wide             one game of every kind that is not on the list yet: each loader with each network protocol
+    plan.py extra            only what "changed" has besides: big mods, the real times, the agent failing on purpose
     plan.py missing          every game there is that is not "played" in played.txt
     plan.py all              every game there is
     plan.py forge:1.12.2,... just these
@@ -19,6 +21,8 @@ import os
 import re
 import sys
 import urllib.request
+
+from table import SAME_PROTOCOL
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TABLES = os.path.join(HERE, "..", "src", "main", "resources", "portal-stats")
@@ -114,6 +118,16 @@ def main():
             games = [loader + ":" + v for v in PACKS for loader in every if v in every[loader]]
         elif what == "newest":
             games = [loader + ":" + v for loader in every for v in every[loader][-2:]]
+        elif what == "wide":
+            have, kinds = played(), {v: group[-1] for group in SAME_PROTOCOL for v in group}
+            games, seen = [], {(g.split(":")[0], kinds.get(g.split(":")[1], g.split(":")[1])) for g in have}
+            for loader in every:
+                for v in reversed(every[loader]):
+                    if (loader, kinds.get(v, v)) not in seen:
+                        seen.add((loader, kinds.get(v, v)))
+                        games.append(loader + ":" + v)
+        elif what == "extra":
+            games = []
         elif what in ("all", "missing"):
             have = played() if what == "missing" else {}
             games = [loader + ":" + v for loader in every for v in reversed(every[loader]) if have.get(loader + ":" + v) != "played"]
@@ -123,9 +137,10 @@ def main():
     if bad:
         sys.exit("not games: %s" % bad)
     # a loader's versions stay together, neighbours in one job: they share most of their files
+    at_most = 1 if ":" in what and len(games) <= 10 else PER_JOB  # a few to look at: side by side
     jobs, now = [], []
     for g in games:
-        if now and (len(now) == PER_JOB or what in ("all", "missing", "newest") and now[-1].split(":")[0] != g.split(":")[0]):
+        if now and (len(now) == at_most or what in ("all", "missing", "newest", "wide") and now[-1].split(":")[0] != g.split(":")[0]):
             jobs.append(now)
             now = []
         now.append(g)
@@ -133,7 +148,7 @@ def main():
         jobs.append(now)
     out = [{"name": j[0].replace(":", " ") + (" to " + j[-1].replace(":", " ") if len(j) > 1 else ""), "games": ",".join(j), "args": ""}
            for j in jobs]
-    if what in ("changed", "all"):
+    if what in ("changed", "extra", "all"):
         out += [{"name": g.replace(":", " ").replace(",", ", ") + " " + name, "games": g, "args": args} for name, g, args in EXTRA]
     print(json.dumps([dict(x, n=i + 1) for i, x in enumerate(out)]))
     print("%d games in %d jobs" % (len(games), len(jobs)), file=sys.stderr)

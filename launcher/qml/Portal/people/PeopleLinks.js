@@ -22,22 +22,34 @@ function good(site, name) {
     return typeof name === "string" && Object.prototype.hasOwnProperty.call(sites, site) && sites[site].is.test(name)
 }
 
-// The { site, name } in the address of somebody's page on one of those sites, or null for anything else.
+// Letters as somebody counts them: a smiley is one.
+function letters(text) {
+    return Array.from(text)
+}
+
+// Pages of these sites that stand where a name could.
+const nobody = /^(about|explore|hashtag|home|i|login|p|reel|reels|search|settings|share|shorts|stories|tv|watch)$/i
+
+// What was typed: null when it is no address, { site, name } for the address of somebody's page on one of those sites, and
+// {} for any other address. Only the page itself counts: a channel by its number, a post or a mod has no name.
 function inAddress(typed) {
     const parts = /^(?:https?:\/\/)?(?:www\.|m\.)?([\w-]+(?:\.[\w-]+)+)\/([^?#\s]+)/i.exec(typed.trim())
     if (!parts)
         return null
     const host = parts[1].toLowerCase().replace(/^twitter\.com$/, "x.com")
+    const theirs = parts[2].split("/").filter(step => step.length > 0)
     for (const site of Object.keys(sites)) {
-        const ours = /^https:\/\/(?:www\.)?([^/]+)\/(.*)%1/.exec(sites[site].at)
+        const ours = /^https:\/\/(?:www\.)?([^/]+)\/(.+)$/.exec(sites[site].at)
         if (!ours || ours[1] !== host)
             continue
-        const lead = ours[2].replace("@", "")
-        const path = parts[2].indexOf(lead) === 0 ? parts[2].slice(lead.length) : parts[2]
-        const name = path.split("/")[0].replace(/^@/, "")
-        return good(site, name) ? { site: site, name: name } : null
+        // It has to look as the address made here does. The tabs of a page may follow the name.
+        const steps = ours[2].split("/").filter(step => step.length > 0)
+        const at = steps.findIndex(step => step.indexOf("%1") >= 0)
+        const name = (theirs[at] || "").replace(/^@/, "")
+        const whole = steps.every((step, i) => i === at ? step[0] !== "@" || (theirs[i] || "")[0] === "@" : step === theirs[i])
+        return whole && theirs.length <= steps.length + 1 && !nobody.test(name) && good(site, name) ? { site: site, name: name } : {}
     }
-    return null
+    return {}
 }
 
 // [{ site, label, name, address }]; the address is empty where there is no page to open.

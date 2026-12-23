@@ -17,13 +17,31 @@ FocusScope {
     // ---- What is typed
 
     property var draft: fresh()
+    // What it was begun from: only what differs from that was changed here, and only that is sent. Everything else is as
+    // the account has it, also when the website or another PC changed it since.
+    property var was: fresh()
+    // What was changed here and somewhere else as well. Said before it is saved over.
+    property var clash: []
     readonly property bool dirty: Object.keys(change()).length > 0
+    readonly property string warning: clash.length === 0 ? "" : clash.length === 1
+        ? qsTr("You also changed %1 somewhere else since. Save puts what is here in its place.").arg(called(clash[0]))
+        : qsTr("You also changed %1 parts of this somewhere else since. Save puts what is here in their place.").arg(clash.length)
     readonly property string wrong: {
+        const words = PeopleLinks.letters(draft.words.trim()).length
+        const lines = draft.words.split("\n").filter(line => line.trim().length > 0).length
+        if (lines > 4)
+            return qsTr("A description has up to 4 lines. This one has %1.").arg(lines)
+        if (words > 300)
+            return qsTr("A description has up to 300 letters. This one has %1.").arg(words)
         for (const link of draft.links) {
             const name = link.name.trim()
             if (name.length > 0 && !PeopleLinks.good(link.site, name))
-                return qsTr("%1 is not a name on %2.").arg(name).arg(PeopleLinks.sites[link.site].name)
+                return PeopleLinks.inAddress(name) ? qsTr("That isn't the address of somebody's page. Paste your own, or type your name there.")
+                                                   : qsTr("%1 is not a name on %2.").arg(name).arg(PeopleLinks.sites[link.site].name)
         }
+        const twice = tidyLinks(draft.links).find((l, i, all) => all.findIndex(o => o.site === l.site) !== i)
+        if (twice)
+            return qsTr("%1 is there twice. There is room for one link to each site.").arg(PeopleLinks.sites[twice.site].name)
         return ""
     }
 
@@ -36,9 +54,38 @@ FocusScope {
     function tidyLinks(links) {
         return links.map(l => ({ site: l.site, name: l.name.trim() })).filter(l => l.name.length > 0)
     }
-    // Only what is different from what the account has.
+    function called(key) {
+        return key === "as" ? qsTr("the name you go by") : key === "pronouns" ? qsTr("your pronouns") : key === "words" ? qsTr("your description")
+             : key === "place" ? qsTr("your location") : key === "likes" ? qsTr("what you like to do") : key === "links" ? qsTr("your links")
+             : key === "pack" ? qsTr("the picture behind you") : qsTr("your cape")
+    }
+    // The account has something newer: what was typed here goes on top of it.
+    function meet() {
+        if (page.finishing || page.mine.saving === true || page.mine.state !== "ready")
+            return
+        const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
+        const is = fresh()
+        if (same(is, was))
+            return
+        const next = Object.assign({}, is)
+        const both = clash.filter(key => !same(draft[key], is[key]))
+        for (const key of Object.keys(was)) {
+            if (same(draft[key], was[key]))
+                continue
+            next[key] = draft[key]
+            if (!same(was[key], is[key]) && !same(draft[key], is[key]) && both.indexOf(key) < 0)
+                both.push(key)
+        }
+        was = is
+        draft = next
+        clash = both
+        keep()
+    }
+    function keep() {
+        PeopleLinks.keepDraft(People.myId, dirty ? { draft: draft, was: was, clash: clash } : null)
+    }
+    // Only what was changed here.
     function change() {
-        const was = fresh()
         const out = {}
         for (const key of ["as", "pronouns", "place"]) {
             const now = draft[key].replace(/\s+/g, " ").trim()
@@ -54,14 +101,14 @@ FocusScope {
         if (JSON.stringify(links) !== JSON.stringify(was.links))
             out.links = links
         if (draft.pack !== was.pack || draft.cape !== was.cape)
-            out.pins = { pack: draft.pack, cape: draft.cape }
+            out.pins = Object.assign({}, draft.pack !== was.pack ? { pack: draft.pack } : {}, draft.cape !== was.cape ? { cape: draft.cape } : {})
         return out
     }
     function set(key, value) {
         if (draft[key] === value)
             return
         draft = Object.assign({}, draft, { [key]: value })
-        PeopleLinks.keepDraft(People.myId, dirty ? draft : null)
+        keep()
     }
     function toggleLike(key) {
         const has = draft.likes.indexOf(key) >= 0
@@ -93,9 +140,22 @@ FocusScope {
         PeopleLinks.keepDraft(People.myId, null)
     }
     Component.onCompleted: {
+        // From here on they change only when somebody types or meet() says so.
         const kept = PeopleLinks.draft(People.myId)
-        if (kept)
-            draft = kept
+        was = kept ? kept.was : fresh()
+        draft = kept ? kept.draft : fresh()
+        clash = kept ? kept.clash : []
+        meet()
+        People.loadMine()
+    }
+    Connections {
+        target: People
+        function onMineChanged() { Qt.callLater(form.meet) }
+    }
+    // Back from the browser, where the same profile can be edited.
+    Connections {
+        target: Qt.application
+        function onStateChanged() { if (Qt.application.state === Qt.ApplicationActive && !form.page.finishing) People.loadMine() }
     }
 
     implicitHeight: column.height
@@ -229,12 +289,8 @@ FocusScope {
                     readonly property string outside: form.draft.words
                     onOutsideChanged: if (outside !== text) text = outside
                     onTextChanged: {
-                        // As much as a profile holds: 300 letters on up to four lines.
-                        let kept = text
-                        const lines = kept.split("\n")
-                        if (lines.length > 4)
-                            kept = lines.slice(0, 3).concat([lines.slice(3).join(" ")]).join("\n")
-                        kept = kept.slice(0, 300)
+                        // Too long is said below and not cut off; only a whole book is.
+                        const kept = text.slice(0, 2000)
                         if (kept !== text) {
                             const at = cursorPosition
                             text = kept
@@ -248,10 +304,12 @@ FocusScope {
                     y: words.height + 6
                     width: parent.width
                     horizontalAlignment: Text.AlignRight
-                    text: qsTr("%1 of 300").arg(form.draft.words.length)
+                    readonly property int letters: PeopleLinks.letters(form.draft.words.trim()).length
+                    readonly property int lines: form.draft.words.split("\n").filter(line => line.trim().length > 0).length
+                    text: lines > 4 ? qsTr("%1 of 4 lines").arg(lines) : qsTr("%1 of 300").arg(letters)
                     role: "small"
                     tabular: true
-                    color: Theme.textDim
+                    color: lines > 4 || letters > 300 ? Theme.danger : Theme.textDim
                 }
             }
             Named {
@@ -339,7 +397,7 @@ FocusScope {
                             placeholderText: qsTr("Your name there")
                             onTextEdited: {
                                 const found = PeopleLinks.inAddress(text)
-                                form.setLink(linkRow.index, found ? found.site : linkRow.link.site, found ? found.name : text)
+                                form.setLink(linkRow.index, found && found.site ? found.site : linkRow.link.site, found && found.site ? found.name : text)
                                 text = Qt.binding(() => linkRow.link.name)
                             }
                         }

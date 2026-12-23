@@ -3,9 +3,260 @@
 #   like <version>  the same network protocol as that version, which was played with the same loader
 # Written by tools/table.py from the results of the real-game check (.github/workflows/stats-agent.yml). The agent and the
 # launcher both read it: a game that is not here is started without the agent.
+vanilla 1.7.10 played
+vanilla 1.8 played
+vanilla 1.8.1 played
+vanilla 1.8.2 played
+vanilla 1.8.3 played
+vanilla 1.8.4 played
+vanilla 1.8.5 played
+vanilla 1.8.6 played
+vanilla 1.8.7 played
+vanilla 1.8.8 played
+vanilla 1.8.9 played
+vanilla 1.9 played
+vanilla 1.9.1 played
+vanilla 1.9.2 played
+vanilla 1.9.3 played
+vanilla 1.9.4 played
+vanilla 1.10 played
+vanilla 1.10.1 played
+vanilla 1.10.2 played
+vanilla 1.11 played
+vanilla 1.11.1 played
+vanilla 1.11.2 played
+vanilla 1.12 played
+vanilla 1.12.1 played
+vanilla 1.12.2 played
+vanilla 1.13 played
+vanilla 1.13.1 played
+vanilla 1.13.2 played
+vanilla 1.14 played
+vanilla 1.14.1 played
+vanilla 1.14.2 played
+vanilla 1.14.3 played
+vanilla 1.14.4 played
+vanilla 1.15 played
+vanilla 1.15.1 played
+vanilla 1.15.2 played
+vanilla 1.16 played
+vanilla 1.16.1 played
+vanilla 1.16.2 played
+vanilla 1.16.3 played
+vanilla 1.16.4 like 1.16.5
+vanilla 1.16.5 played
+vanilla 1.17 played
+vanilla 1.17.1 played
+vanilla 1.18 like 1.18.1
+vanilla 1.18.1 played
+vanilla 1.18.2 played
+vanilla 1.19 played
+vanilla 1.19.1 like 1.19.2
 vanilla 1.19.2 played
+vanilla 1.19.3 played
+vanilla 1.19.4 played
+vanilla 1.20 like 1.20.1
+vanilla 1.20.1 played
+vanilla 1.20.2 played
+vanilla 1.20.3 like 1.20.4
+vanilla 1.20.4 played
+vanilla 1.20.5 like 1.20.6
+vanilla 1.20.6 played
+vanilla 1.21 like 1.21.1
+vanilla 1.21.1 played
+vanilla 1.21.2 like 1.21.3
+vanilla 1.21.3 played
 vanilla 1.21.4 played
+vanilla 1.21.5 played
+vanilla 1.21.6 played
+vanilla 1.21.7 like 1.21.8
+vanilla 1.21.8 played
+vanilla 1.21.9 like 1.21.10
+vanilla 1.21.10 played
+vanilla 1.21.11 played
 vanilla 26.1 played
+vanilla 26.1.1 like 26.1
+vanilla 26.1.2 like 26.1
+vanilla 26.2 played
+vanilla 26.3 played
+vanilla 26.4 played
+vanilla 26.4.1 played
+fabric 1.14 played
+fabric 1.14.1 played
+fabric 1.14.2 played
+fabric 1.14.3 played
+fabric 1.14.4 played
+fabric 1.15 played
+fabric 1.15.1 played
+fabric 1.15.2 played
+fabric 1.16 played
+fabric 1.16.1 played
+fabric 1.16.2 played
+fabric 1.16.3 played
+fabric 1.16.4 like 1.16.5
+fabric 1.16.5 played
+fabric 1.17 played
+fabric 1.17.1 played
+fabric 1.18 like 1.18.1
+fabric 1.18.1 played
+fabric 1.18.2 played
+fabric 1.19 played
+fabric 1.19.1 like 1.19.2
+fabric 1.19.2 played
+fabric 1.19.3 played
+fabric 1.19.4 played
+fabric 1.20 like 1.20.1
 fabric 1.20.1 played
+fabric 1.20.2 played
+fabric 1.20.3 like 1.20.4
+fabric 1.20.4 played
+fabric 1.20.5 like 1.20.6
+fabric 1.20.6 played
+fabric 1.21 like 1.21.1
+fabric 1.21.1 played
+fabric 1.21.2 like 1.21.3
+fabric 1.21.3 played
+fabric 1.21.4 played
+fabric 1.21.5 played
+fabric 1.21.6 played
+fabric 1.21.7 like 1.21.8
+fabric 1.21.8 played
+fabric 1.21.9 like 1.21.10
+fabric 1.21.10 played
+fabric 1.21.11 played
+fabric 26.1 like 26.1.2
+fabric 26.1.1 like 26.1.2
+fabric 26.1.2 played
+fabric 26.2 played
+fabric 26.3 played
+fabric 26.4 played
+fabric 26.4.1 played
+quilt 1.14.4 played
+quilt 1.15 played
+quilt 1.15.1 played
+quilt 1.15.2 played
+quilt 1.16 played
+quilt 1.16.1 played
+quilt 1.16.2 played
+quilt 1.16.3 played
+quilt 1.16.4 like 1.16.5
+quilt 1.16.5 played
+quilt 1.17 played
+quilt 1.17.1 played
+quilt 1.18 like 1.18.1
+quilt 1.18.1 played
+quilt 1.18.2 played
+quilt 1.19 played
+quilt 1.19.1 like 1.19.2
+quilt 1.19.2 played
+quilt 1.19.3 played
+quilt 1.19.4 played
+quilt 1.20 like 1.20.1
+quilt 1.20.1 played
+quilt 1.20.2 played
+quilt 1.20.3 like 1.20.4
+quilt 1.20.4 played
+quilt 1.20.5 like 1.20.6
+quilt 1.20.6 played
+quilt 1.21 like 1.21.1
+quilt 1.21.1 played
+quilt 1.21.2 like 1.21.3
+quilt 1.21.3 played
+quilt 1.21.4 played
+quilt 1.21.5 played
+quilt 1.21.6 played
+quilt 1.21.7 like 1.21.8
+quilt 1.21.8 played
+quilt 1.21.9 like 1.21.10
+quilt 1.21.10 played
+quilt 1.21.11 played
+quilt 26.1 like 26.1.2
+quilt 26.1.1 like 26.1.2
+quilt 26.1.2 played
+quilt 26.2 played
+quilt 26.3 played
+forge 1.7.10 played
+forge 1.8 played
+forge 1.8.8 played
+forge 1.8.9 played
+forge 1.9 played
+forge 1.9.4 played
+forge 1.10 played
+forge 1.10.2 played
+forge 1.11 played
+forge 1.11.2 played
+forge 1.12 played
+forge 1.12.1 played
+forge 1.12.2 played
+forge 1.13.2 played
+forge 1.14.2 played
+forge 1.14.3 played
+forge 1.14.4 played
+forge 1.15 played
+forge 1.15.1 played
+forge 1.15.2 played
+forge 1.16.1 played
+forge 1.16.2 played
+forge 1.16.3 played
+forge 1.16.4 like 1.16.5
+forge 1.16.5 played
+forge 1.17.1 played
+forge 1.18 like 1.18.1
+forge 1.18.1 played
+forge 1.18.2 played
+forge 1.19 played
+forge 1.19.1 like 1.19.2
+forge 1.19.2 played
+forge 1.19.3 played
+forge 1.19.4 played
+forge 1.20 like 1.20.1
 forge 1.20.1 played
+forge 1.20.2 played
+forge 1.20.3 like 1.20.4
+forge 1.20.4 played
+forge 1.20.5 like 1.20.6
+forge 1.20.6 played
+forge 1.21 like 1.21.1
+forge 1.21.1 played
+forge 1.21.2 like 1.21.3
+forge 1.21.3 played
+forge 1.21.4 played
+forge 1.21.5 played
+forge 1.21.6 played
+forge 1.21.7 like 1.21.8
+forge 1.21.8 played
+forge 1.21.9 like 1.21.10
+forge 1.21.10 played
+forge 1.21.11 played
+forge 26.1 like 26.1.2
+forge 26.1.1 like 26.1.2
+forge 26.1.2 played
+forge 26.2 played
+forge 26.3 played
+forge 26.4 played
+forge 26.4.1 played
+neoforge 1.20.1 played
+neoforge 1.20.2 played
+neoforge 1.20.3 like 1.20.4
+neoforge 1.20.4 played
+neoforge 1.20.5 like 1.20.6
+neoforge 1.20.6 played
+neoforge 1.21 like 1.21.1
 neoforge 1.21.1 played
+neoforge 1.21.2 like 1.21.3
+neoforge 1.21.3 played
+neoforge 1.21.4 played
+neoforge 1.21.5 played
+neoforge 1.21.6 played
+neoforge 1.21.7 like 1.21.8
+neoforge 1.21.8 played
+neoforge 1.21.9 like 1.21.10
+neoforge 1.21.10 played
+neoforge 1.21.11 played
+neoforge 26.1 like 26.1.2
+neoforge 26.1.1 like 26.1.2
+neoforge 26.1.2 played
+neoforge 26.2 played
+neoforge 26.3 played
+neoforge 26.4 played
+neoforge 26.4.1 played

@@ -727,18 +727,18 @@ SettingsSection {
         title: qsTr("Your profile")
 
         readonly property var parts: [
-            { key: "words", label: qsTr("What you wrote about yourself") },
-            { key: "name", label: qsTr("Name you go by and pronouns") },
-            { key: "place", label: qsTr("Location") },
-            { key: "links", label: qsTr("Links") },
+            { key: "words", label: qsTr("Description"), note: qsTr("What you wrote about yourself.") },
+            { key: "name", label: qsTr("Name you go by and pronouns"), note: qsTr("Your Minecraft name always shows.") },
+            { key: "place", label: qsTr("Location"), note: qsTr("As you typed it. Portal never looks up where you are.") },
+            { key: "links", label: qsTr("Links"), note: qsTr("Your names on other sites.") },
             { key: "likes", label: qsTr("What you like to do") },
-            { key: "hours", label: qsTr("Hours of Minecraft"), counted: true },
-            { key: "stats", label: qsTr("Statistics and firsts"), counted: true },
-            { key: "packs", label: qsTr("Packs you play"), counted: true },
-            { key: "capes", label: qsTr("Capes") },
-            { key: "names", label: qsTr("Names you had") },
-            { key: "friends", label: qsTr("Friends in common"), note: qsTr("Only who is a friend of both of you, never your whole list.") },
-            { key: "joined", label: qsTr("When you joined Minecraft and Portal") },
+            { key: "hours", label: qsTr("Hours of Minecraft"), counted: true, note: qsTr("How long you have played, year by year.") },
+            { key: "stats", label: qsTr("Statistics and firsts"), counted: true, note: qsTr("What you are known for, and the days of your first times.") },
+            { key: "packs", label: qsTr("Packs you play"), counted: true, note: qsTr("Your most played ones. Only packs from Modrinth and CurseForge, never your own.") },
+            { key: "capes", label: qsTr("Capes"), note: qsTr("The capes you own.") },
+            { key: "names", label: qsTr("Names you had"), note: qsTr("Minecraft names from before, and until when.") },
+            { key: "friends", label: qsTr("Friends in common, and how many you have"), note: qsTr("Names only of who is a friend of both of you, never your whole list.") },
+            { key: "joined", label: qsTr("When you joined Minecraft and Portal"), note: qsTr("By the month for strangers, by the day for friends.") },
             { key: "badges", label: qsTr("Badges"), note: qsTr("The badge of Portal's own staff always shows.") }
         ]
         readonly property var who: People.mine.who || ({})
@@ -773,7 +773,8 @@ SettingsSection {
             present: Together.available
             label: qsTr("Who sees your profile")
             answers: qsTr("profile privacy; make my profile private; hide my profile; who can see my hours")
-            description: seen.all === "everyone" ? qsTr("Every player with a Portal account can open all of it.")
+            description: People.life.tell === true ? qsTr("Nobody has seen your profile yet. It opens to the people chosen here when you say so.")
+                       : seen.all === "everyone" ? qsTr("Every player with a Portal account can open all of it.")
                        : seen.all === "friends" ? qsTr("Your friends on Portal can open all of it, and nobody else.")
                        : seen.all === "nobody" ? qsTr("Nobody but you sees any of it. Your Minecraft name and skin are public anyway.")
                        : qsTr("You chose for each part.")
@@ -802,13 +803,6 @@ SettingsSection {
                 width: parent ? parent.width : 0
                 spacing: 8
 
-                Label {
-                    width: parent.width
-                    text: qsTr("Nobody has seen your profile yet. It opens to the people chosen here when you say so.")
-                    color: Theme.textMuted
-                    wrapMode: Text.WordWrap
-                    elide: Text.ElideNone
-                }
                 Button {
                     objectName: "profileTold"
                     // What was just chosen is with the account first.
