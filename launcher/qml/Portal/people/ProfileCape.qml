@@ -10,6 +10,7 @@ T.AbstractButton {
     property string hash
     property string name
     property bool on: false
+    property bool large: false
 
     signal picked()
 
@@ -45,9 +46,9 @@ T.AbstractButton {
     contentItem: Item {
         Image {
             anchors.horizontalCenter: parent.horizontalCenter
-            y: 12
-            width: 40
-            height: 64
+            y: tile.large ? 16 : 12
+            width: tile.large ? 60 : 40
+            height: tile.large ? 96 : 64
             source: tile.file.toString().length > 0 ? "image://capeface/" + encodeURIComponent(tile.file) : ""
             smooth: false
             mipmap: false
@@ -56,7 +57,7 @@ T.AbstractButton {
         Label {
             x: 6
             width: parent.width - 12
-            y: 84
+            y: tile.large ? 122 : 84
             height: 34
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter
@@ -64,7 +65,7 @@ T.AbstractButton {
             wrapMode: Text.WordWrap
             maximumLineCount: 2
             role: "caption"
-            color: Theme.textMuted
+            color: tile.on ? Theme.text : Theme.textMuted
         }
     }
 }

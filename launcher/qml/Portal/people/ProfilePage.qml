@@ -803,6 +803,8 @@ FocusScope {
                         page: here
                         player: here.seen
                         looks: here.looks
+                        scrolled: side.contentY - parts.y - wardrobe.y
+                        roomHigh: side.height
                     }
                     onLoaded: page.placeLook()
                 }

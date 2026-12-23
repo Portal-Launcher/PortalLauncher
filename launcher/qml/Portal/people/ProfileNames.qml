@@ -1,7 +1,7 @@
 import QtQuick
 import Portal
 import Portal.Backend
-import "../friends/Social.js" as Social
+import "PeopleWords.js" as PeopleWords
 
 // The names somebody went by: those Portal was there to see, and those this PC has met them under. Nobody can be asked
 // for the rest, and the page says so instead of looking complete.
@@ -12,6 +12,7 @@ ProfileSection {
     property bool own: false
     property var said: []              // [{ name, until }] from the service
     property string current
+    property bool byMonth: false       // a stranger is told the month only
 
     readonly property var all: {
         const out = []
@@ -58,7 +59,7 @@ ProfileSection {
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
                 text: row.modelData.now ? qsTr("Now")
-                    : row.modelData.until > 0 ? (row.modelData.said ? qsTr("Until %1") : qsTr("You met them under it, %1")).arg(Social.day(row.modelData.until))
+                    : row.modelData.until > 0 ? (row.modelData.said ? qsTr("Until %1") : qsTr("You met them under it, %1")).arg(section.byMonth && row.modelData.said ? PeopleWords.month(row.modelData.until) : PeopleWords.day(row.modelData.until))
                     : qsTr("Before Portal kept dates")
                 horizontalAlignment: Text.AlignRight
                 color: Theme.textMuted
