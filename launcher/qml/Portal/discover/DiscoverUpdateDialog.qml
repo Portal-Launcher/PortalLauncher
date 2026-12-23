@@ -64,7 +64,7 @@ Dialog {
         case "removed": return plan.removed.map(m => ({ title: m.title, change: m.version, tone: "remove" }))
         case "updated": return plan.updated.map(m => ({ title: m.title, change: qsTr("%1 to %2").arg(m.from).arg(m.to), tone: "update" }))
         }
-        const out = [{ title: qsTr("%1 config files change").arg(plan.configChanged), change: "", tone: "file" }]
+        const out = [{ title: qsTr("%Ln config files change", "", plan.configChanged), change: "", tone: "file" }]
         for (const f of plan.configKept)
             out.push({ title: f, change: qsTr("Yours is kept"), tone: "keep" })
         return out
@@ -446,7 +446,7 @@ Dialog {
                             return ""
                         if (p.changesKnown === false)
                             return qsTr("%1 is now on %2.").arg(p.instanceName).arg(p.to)
-                        return p.configChanged >= 0 ? qsTr("%1 added, %2 removed, %3 updated. %4 config files changed, yours kept.").arg(p.added.length).arg(p.removed.length).arg(p.updated.length).arg(p.configChanged)
+                        return p.configChanged >= 0 ? qsTr("%1 added, %2 removed, %3 updated.").arg(p.added.length).arg(p.removed.length).arg(p.updated.length) + " " + qsTr("%Ln config files changed, yours kept.", "", p.configChanged)
                             : qsTr("%1 added, %2 removed, %3 updated.").arg(p.added.length).arg(p.removed.length).arg(p.updated.length)
                     }
                     wrapMode: Text.WordWrap
