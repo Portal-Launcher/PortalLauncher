@@ -376,9 +376,8 @@ class DiscoverInstallTest : public QObject {
             QFile file(path);
             return file.open(QIODevice::WriteOnly) && file.write(bytes) == bytes.size();
         };
-        const auto sha1 = [](const QByteArray& bytes) { return QString::fromLatin1(QCryptographicHash::hash(bytes, QCryptographicHash::Sha1).toHex()); };
         const auto wanted = [&](const QString& name, qint64 size, const QByteArray& bytes) {
-            return QList<Discovery::HandFile>{ { "0", name, size, "sha1", bytes.isEmpty() ? QString() : sha1(bytes) } };
+            return QList<Discovery::HandFile>{ { "0", name, size, "sha1", bytes.isEmpty() ? QString() : sha1Of(bytes) } };
         };
         const QList<Discovery::HandFolder> flat{ { downloads, false, false }, { shared, true, true } };
         const QList<Discovery::HandFolder> deep{ { downloads, true, false }, { shared, true, true } };
