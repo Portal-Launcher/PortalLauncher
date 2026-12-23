@@ -120,11 +120,11 @@ QString accountWord(const MinecraftAccountPtr& account)
             return QStringLiteral("expired");
         case AccountState::Online:
             if (!account->ownsMinecraft())
-                return QStringLiteral("noGame");
+                return account->shouldRefresh() ? QStringLiteral("check") : QStringLiteral("noGame");
             return account->shouldRefresh() ? QStringLiteral("check") : QStringLiteral("ready");
         default:
             if (!account->ownsMinecraft())
-                return QStringLiteral("noGame");
+                return account->shouldRefresh() ? QStringLiteral("check") : QStringLiteral("noGame");
             return QStringLiteral("check");
     }
 }
