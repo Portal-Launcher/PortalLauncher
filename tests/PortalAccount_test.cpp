@@ -825,6 +825,20 @@ class PortalAccountTest : public QObject {
         QVERIFY(people.invites(0).isEmpty());
     }
 
+    // Declined or taken back on another PC of the same account: it goes here too, whichever of the two asked.
+    void requestsThatAreOverGo()
+    {
+        People people;
+        people.reset({ { "incoming", QJsonArray{ QJsonObject{ { "id", kBob }, { "name", "Bob" } } } },
+                       { "outgoing", QJsonArray{ QJsonObject{ { "id", kAlice }, { "name", "Alice" } } } } });
+        QCOMPARE(people.apply({ { "t", "request.gone" }, { "id", kAlice } }), People::Change::List);
+        QVERIFY(people.outgoing().isEmpty());
+        QCOMPARE(people.incoming().size(), 1);
+        QCOMPARE(people.apply({ { "t", "request.gone" }, { "id", kBob } }), People::Change::List);
+        QVERIFY(people.incoming().isEmpty());
+        QCOMPARE(people.apply({ { "t", "request.gone" }, { "id", kBob } }), People::Change::None);
+    }
+
     // The service's times are its own: on a PC whose clock is two hours wrong an invite still stands as long as it says.
     void timesOfTheServiceCountOnAWrongClock()
     {

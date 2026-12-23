@@ -208,8 +208,11 @@ People::Change People::apply(const QJsonObject& message)
         m_incoming.prepend(readRequest(message));
         return Change::List;
     }
-    if (kind == QLatin1String("request.gone"))
-        return dropById(m_incoming, id) ? Change::List : Change::None;
+    // theirs, or one sent from here that was taken back on another PC
+    if (kind == QLatin1String("request.gone")) {
+        const bool theirs = dropById(m_incoming, id);
+        return dropById(m_outgoing, id) || theirs ? Change::List : Change::None;
+    }
     if (kind == QLatin1String("invite")) {
         const Invite invite = readInvite(message);
         if (!offered(invite))
