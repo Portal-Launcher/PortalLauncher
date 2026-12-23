@@ -65,6 +65,13 @@ def click(x, y):
         time.sleep(2.5)
 
 
+def press_key(name):
+    e2e.xdo("keydown", name)
+    time.sleep(0.15)
+    e2e.xdo("keyup", name)
+    time.sleep(2.5)
+
+
 def picture(path):
     subprocess.run(["import", "-window", "root", path], capture_output=True)
 
@@ -86,6 +93,7 @@ def main():
     args.java = dict(j.split("=", 1) for j in args.javas.split(","))[str(e2e.java_for(args.version, args.loader))]
     info, main_class, cp, natives, _, extra = e2e.prepare(args)
     listed = e2e.vkey(args.version) < (1, 16)  # Singleplayer shows the list of worlds, also when there is none
+    sdl = e2e.vkey(args.version) >= (26, 3)
     game = os.path.join(args.work, "game")
     os.makedirs(game, exist_ok=True)
     with open(os.path.join(game, "options.txt"), "w") as f:
@@ -138,6 +146,13 @@ def main():
             click(586, 396)
             shot("3-create")
         click(276, 446)
+        if sdl:
+            # the window takes no presses of a made-up mouse here, with or without Portal: the keys do the same
+            shot("3-mouse")
+            press_key("Tab")
+            press_key("Return")
+            shot("3-create")
+            press_key("Return")
         shot("4-made")
         end = time.time() + 90
         while time.time() < end and client.poll() is None and not re.search(IN_WORLD, read(log)):
