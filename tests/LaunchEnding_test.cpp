@@ -5,6 +5,7 @@
  */
 // the launcher's headers come first: the test support pulls in windows.h, whose macros break some of them
 #include "QObjectPtr.h"
+#include "LoggedProcess.h"
 #include "home/HomeRecorder.h"
 #include "launch/LaunchStep.h"
 #include "launch/LaunchTask.h"
@@ -266,6 +267,34 @@ class LaunchEndingTest : public QObject {
         QVERIFY2(said.contains(QStringLiteral("java-two")), qPrintable(said));
         QVERIFY(!said.contains(QStringLiteral("java-one")));
     }
+
+#ifdef Q_OS_WIN
+    // The same for Linux and macOS is in UnixLaunch_test.
+    void stopReachesTheGameBehindAScript()
+    {
+        QTemporaryDir place;
+        const QString said = place.filePath("game.txt");
+        LoggedProcess process;
+        process.setKillsChildren();
+        process.setWorkingDirectory(place.path());
+        process.start("cmd.exe", { "/c", "ping -n 120 127.0.0.1 > game.txt" });
+        QVERIFY(process.waitForStarted());
+        // It writes, so it was let go, and what the script started is up.
+        QTRY_VERIFY_WITH_TIMEOUT(
+            [&] {
+                QFile file(said);
+                return file.open(QIODevice::ReadOnly) && !file.readAll().isEmpty();
+            }(),
+            20000);
+        // While it runs nobody can take its file away.
+        QVERIFY(!QFile::remove(said));
+
+        process.kill();
+        QVERIFY(process.waitForFinished());
+        QTRY_VERIFY_WITH_TIMEOUT(QFile::remove(said), 10000);
+        QCOMPARE(process.state(), LoggedProcess::Aborted);
+    }
+#endif
 
     void stoppingTheServerLookupEndsTheStart()
     {

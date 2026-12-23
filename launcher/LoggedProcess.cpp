@@ -43,6 +43,12 @@
 #include <signal.h>
 #endif
 
+#ifdef Q_OS_WIN
+#include <windows.h>
+
+#include <tlhelp32.h>
+#endif
+
 LoggedProcess::LoggedProcess(const QStringConverter::Encoding output_codec, QObject* parent)
     : QProcess(parent), m_err_decoder(output_codec), m_out_decoder(output_codec)
 {
@@ -59,6 +65,11 @@ LoggedProcess::~LoggedProcess()
     if (m_is_detachable) {
         setProcessState(QProcess::NotRunning);
     }
+#ifdef Q_OS_WIN
+    // The job has no limits: what still runs in it goes on without it.
+    if (m_job)
+        CloseHandle(m_job);
+#endif
 }
 
 QStringList LoggedProcess::reprocess(const QByteArray& data, QStringDecoder& decoder)
@@ -140,8 +151,55 @@ void LoggedProcess::setKillsChildren()
     how.flags |= QProcess::UnixProcessFlag::CreateNewSession;
     setUnixProcessParameters(how);
     m_kills_children = true;
+#elif defined(Q_OS_WIN)
+    // It waits until it is in its job (letRunInJob). Put there later, it could have started something outside of it.
+    setCreateProcessArgumentsModifier([](QProcess::CreateProcessArguments* arguments) { arguments->flags |= CREATE_SUSPENDED; });
+    m_kills_children = true;
 #endif
 }
+
+#ifdef Q_OS_WIN
+void LoggedProcess::letRunInJob()
+{
+    const auto pid = static_cast<DWORD>(processId());
+    if (m_job)
+        CloseHandle(m_job);
+    m_job = CreateJobObjectW(nullptr, nullptr);
+    if (m_job) {
+        // What a program in a job starts is in that job too.
+        const HANDLE process = OpenProcess(PROCESS_SET_QUOTA | PROCESS_TERMINATE, FALSE, pid);
+        if (!process || !AssignProcessToJobObject(m_job, process)) {
+            qWarning() << "Stopping process" << pid << "will not stop what it starts, error" << GetLastError();
+            CloseHandle(m_job);
+            m_job = nullptr;
+        }
+        if (process)
+            CloseHandle(process);
+    }
+
+    bool goes = false;
+    const HANDLE threads = CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD, 0);
+    if (threads != INVALID_HANDLE_VALUE) {
+        THREADENTRY32 entry{};
+        entry.dwSize = sizeof(entry);
+        for (BOOL more = Thread32First(threads, &entry); more; more = Thread32Next(threads, &entry)) {
+            if (entry.th32OwnerProcessID != pid)
+                continue;
+            if (const HANDLE thread = OpenThread(THREAD_SUSPEND_RESUME, FALSE, entry.th32ThreadID)) {
+                if (ResumeThread(thread) != static_cast<DWORD>(-1))
+                    goes = true;
+                CloseHandle(thread);
+            }
+        }
+        CloseHandle(threads);
+    }
+    if (!goes) {
+        // It would wait for ever.
+        qCritical() << "Process" << pid << "could not be let go, error" << GetLastError();
+        QProcess::kill();
+    }
+}
+#endif
 
 void LoggedProcess::kill()
 {
@@ -149,6 +207,10 @@ void LoggedProcess::kill()
 #ifdef Q_OS_UNIX
     if (m_kills_children && processId() > 0)
         ::killpg(static_cast<pid_t>(processId()), SIGKILL);
+#elif defined(Q_OS_WIN)
+    // The same exit code QProcess gives a process it kills.
+    if (m_job)
+        TerminateJobObject(m_job, 0xf291);
 #endif
     QProcess::kill();
 }
@@ -187,6 +249,10 @@ void LoggedProcess::on_stateChange(QProcess::ProcessState state)
             if (m_state != LoggedProcess::Starting) {
                 qWarning() << "Wrong state change for process from state" << m_state << "to" << (int)LoggedProcess::Running;
             }
+#ifdef Q_OS_WIN
+            if (m_kills_children)
+                letRunInJob();
+#endif
             changeState(LoggedProcess::Running);
             return;
         }

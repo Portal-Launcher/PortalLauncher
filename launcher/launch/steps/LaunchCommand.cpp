@@ -43,6 +43,8 @@ LaunchCommand::LaunchCommand(LaunchTask* parent, QString command, QString phaseN
 {
     connect(&m_process, &LoggedProcess::log, this, &LaunchCommand::logLines);
     connect(&m_process, &LoggedProcess::stateChanged, this, &LaunchCommand::onState);
+    // A script that starts something and waits for it: Stop is about both.
+    m_process.setKillsChildren();
 }
 
 void LaunchCommand::executeTask()
