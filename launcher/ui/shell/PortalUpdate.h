@@ -4,6 +4,7 @@
 #include <QObject>
 #include <QString>
 #include <QStringList>
+#include <QVariantList>
 
 namespace SelfUpdate {
 class Service;
@@ -61,6 +62,14 @@ class PortalUpdate : public QObject {
     Q_PROPERTY(bool restartArmed READ restartArmed NOTIFY changed)
     // When Portal or the installer last looked, in milliseconds since 1970; 0 for never.
     Q_PROPERTY(double lastCheck READ lastCheck NOTIFY changed)
+    // This player tests Portal: early versions are offered in Settings, and to nobody else.
+    Q_PROPERTY(bool tester READ tester NOTIFY changed)
+    // What they follow: "stable" (finished versions only), "beta" (every early one) or the name of one test.
+    Q_PROPERTY(QString following READ following WRITE follow NOTIFY changed)
+    // The tests that are running: [{ name, version, about }], the one that moved last first.
+    Q_PROPERTY(QVariantList tests READ tests NOTIFY changed)
+    // The version that runs is an early one.
+    Q_PROPERTY(bool runsEarly READ runsEarly CONSTANT)
     // Something is waiting on you: the bell's dot counts it.
     Q_PROPERTY(bool waiting READ waiting NOTIFY changed)
 
@@ -98,6 +107,11 @@ class PortalUpdate : public QObject {
     bool restartArmed() const;
     double lastCheck() const;
     bool waiting() const;
+    bool tester() const;
+    QString following() const;
+    void follow(const QString& what);
+    QVariantList tests() const;
+    bool runsEarly() const;
 
     Q_INVOKABLE void check();
     // "Update": fetch it now (or, without the installer, hand over to the old updater).
@@ -127,6 +141,7 @@ class PortalUpdate : public QObject {
     SelfUpdate::Service* service() const;
     void announce(const QString& what);
     void sayHeld();
+    void askAccount();
     App* app() const;
 
     // A toast that waits for the game to close.

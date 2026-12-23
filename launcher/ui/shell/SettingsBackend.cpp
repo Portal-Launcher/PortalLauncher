@@ -548,11 +548,13 @@ QString Settings::updateChannel() const
 void Settings::setUpdateChannel(const QString& channel)
 {
     const bool beta = channel == QLatin1String("beta");
-    SelfUpdate::Service::get()->settings()->setChannel(beta ? QStringLiteral("beta") : QStringLiteral("stable"));
-    // The classic window's updater reads the launcher's own copy.
+    // From another PC of theirs, or by hand: which of the tests is chosen in PortalUpdate alone.
+    SelfUpdate::Service* updates = SelfUpdate::Service::get();
+    if (beta != (updates->settings()->channel() == QLatin1String("beta")))
+        updates->follow(beta ? QStringLiteral("beta") : QStringLiteral("stable"));
     put("UpdaterBetaChannel", beta);
     if (ExternalUpdater* updater = APPLICATION->updater())
-        updater->setBetaAllowed(beta);
+        updater->setBetaAllowed(beta && updates->flow()->tester());
 }
 
 bool Settings::autoUpdate() const

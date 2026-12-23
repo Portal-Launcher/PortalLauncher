@@ -1321,6 +1321,9 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
 
         // Update channel: also offer GitHub pre-releases when set
         m_settings->registerSetting("UpdaterBetaChannel", false);
+        // The account has the tester badge, and the one test that is followed (empty: every early version)
+        m_settings->registerSetting("PortalTester", false);
+        m_settings->registerSetting("PortalTest", "");
 
         // Shrink resource packs before uploading them to a shared instance
         m_settings->registerSetting("OptimizeSharedPacks", true);
@@ -3381,7 +3384,7 @@ void Application::triggerUpdateCheck()
 {
     if (m_updater) {
         qDebug() << "Checking for updates.";
-        m_updater->setBetaAllowed(m_settings->get("UpdaterBetaChannel").toBool());
+        m_updater->setBetaAllowed(m_settings->get("UpdaterBetaChannel").toBool() && m_settings->get("PortalTester").toBool());
         m_updater->checkForUpdates();
     } else {
         qDebug() << "Updater not available.";

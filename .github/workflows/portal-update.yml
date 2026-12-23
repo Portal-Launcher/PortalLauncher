@@ -261,11 +261,11 @@ jobs:
       - name: release.yml signs release tags alone
         run: |
           tag() { python .github/scripts/manifest-keys.py check-tag "$1"; }
-          for good in 2.2.0 0.1.0 10.20.30 2.3.0-beta.1 2.3.0-rc.12 3.0.0-alpha.0 refs/tags/2.2.0 refs/tags/2.3.0-beta.2; do
+          for good in 2.2.0 0.1.0 10.20.30 2.3.0-beta.1 2.3.0-rc.12 3.0.0-alpha.0 2.4.0-worlds.1 refs/tags/2.2.0 refs/tags/2.3.0-beta.2; do
             tag "$good" || { echo "::error::check-tag refused $good"; exit 1; }
           done
           # what the Manifest environment's rule [0-9]*.[0-9]*.[0-9]* lets deploy, and more, that is never signed
-          for bad in 1.2.3-x 1.2.3.4 1.2.3-beta 1.2.3-beta.01 01.2.3 1.2 v1.2.3 1.2.3-BETA.1 1.2.3+build installer \
+          for bad in 1.2.3-x 1.2.3.4 1.2.3-beta 1.2.3-beta.01 01.2.3 1.2 v1.2.3 1.2.3-BETA.1 1.2.3-my-test.1 1.2.3-a.1 1.2.3-worlds2.1 1.2.3+build installer \
                      refs/heads/main refs/heads/1.2.3 refs/pull/1/merge; do
             if tag "$bad" 2> /dev/null; then echo "::error::check-tag took $bad"; exit 1; fi
           done

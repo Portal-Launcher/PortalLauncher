@@ -121,7 +121,8 @@ PeopleBackend::PeopleBackend(App* app, QObject* parent) : QObject(parent), m_app
             m_comparisons.remove(id);
             bump();
         }
-        if (kind == QLatin1String("badge"))
+        // A badge was given, or an account was connected in the browser.
+        if (kind == QLatin1String("badge") || kind == QLatin1String("links"))
             loadMine();
         if (kind == QLatin1String("guest")) {
             m_guests.remove(m_account);
@@ -527,6 +528,39 @@ void PeopleBackend::checkCreator()
     });
 }
 
+void PeopleBackend::connectSite(const QString& site)
+{
+    if (!available() || !m_connecting.isEmpty())
+        return;
+    m_connecting = site;
+    emit connectingChanged();
+    service()->call(this, "POST", str("/connect/") + QString::fromLatin1(QUrl::toPercentEncoding(site)), {}, [this, site](const Reply& reply) {
+        m_connecting.clear();
+        emit connectingChanged();
+        const QUrl url(reply.body.value(str("url")).toString(), QUrl::StrictMode);
+        const bool good = reply.ok && url.isValid() && url.scheme() == QLatin1String("https");
+        if (good)
+            m_app->openExternal(url.toString(QUrl::FullyEncoded));
+        emit connectAnswered(site, good                ? QString()
+                                   : reply.status == 0 ? tr("Portal could not be reached.")
+                                   : reply.message.isEmpty() ? tr("That did not work. Try again in a moment.")
+                                                             : reply.message);
+    });
+}
+
+void PeopleBackend::disconnectSite(const QString& site)
+{
+    if (!available())
+        return;
+    service()->call(this, "DELETE", str("/connect/") + QString::fromLatin1(QUrl::toPercentEncoding(site)), {}, [this, account = m_account](const Reply& reply) {
+        if (account != m_account)
+            return;
+        if (!reply.ok)
+            sayProblem(tr("The account is still connected"), reply);
+        loadMine();
+    });
+}
+
 // When this player's Minecraft profile was made. Mojang tells that to its owner alone, so it is asked with their own
 // sign-in, once, and only after they said that their page may be seen. Who sees it is a part of the page like any other.
 void PeopleBackend::tellMinecraft()
@@ -639,7 +673,19 @@ void PeopleBackend::showMine()
         for (const char* key : { "words", "as", "pronouns", "place", "links", "likes" }) {
             if (!change.contains(str(key)))
                 continue;
-            const QVariant value = change.value(str(key));
+            QVariant value = change.value(str(key));
+            // Links are sent as the sites in their order; who the player is there is known from what is connected.
+            if (qstrcmp(key, "links") == 0) {
+                QVariantList links;
+                const QVariantList connected = m_mineKept.value(str("connections")).toList();
+                for (const QVariant& site : value.toList()) {
+                    for (const QVariant& one : connected) {
+                        if (one.toMap().value(str("site")) == site)
+                            links.append(one);
+                    }
+                }
+                value = links;
+            }
             const bool list = value.canConvert<QVariantList>() && value.typeId() != QMetaType::QString;
             if (list ? value.toList().isEmpty() : value.toString().isEmpty())
                 profile.remove(str(key));

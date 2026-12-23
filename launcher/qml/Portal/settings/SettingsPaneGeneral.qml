@@ -96,7 +96,7 @@ SettingsSection {
                        : (phase === "ready" || phase === "out" || phase === "fetching") && PortalUpdate.summary.length > 0 ? PortalUpdate.summary
                        : phase === "ready" ? qsTr("Fetched and checked.")
                        : phase === "out" || phase === "fetching" ? qsTr("A newer version of Portal.")
-                       : qsTr("The version of Portal on this PC, on the %1 channel.").arg(Settings.updateChannel === "beta" ? qsTr("beta") : qsTr("stable"))
+                       : PortalUpdate.runsEarly ? qsTr("An early version of Portal, for testers.") : qsTr("The version of Portal on this PC.")
             keywords: "update version new release install check upgrade restart latest current"
             present: Settings.has.updates === true
 
@@ -314,18 +314,42 @@ SettingsSection {
             ]
         }
 
-        SettingsChoiceRow {
-            label: qsTr("Update channel")
-            answers: qsTr("beta updates; get new versions early; preview builds")
-            description: qsTr("Stable gets finished releases. Beta gets new features a few weeks early and can have rough edges.")
-            keywords: "release preview version beta stable"
-            present: Settings.has.updates === true
-            store: Settings
-            settingKey: "updateChannel"
-            choiceName: "updateChannel"
-            options: [
-                { value: "stable", label: qsTr("Stable") },
-                { value: "beta", label: qsTr("Beta") }
+        // Only for testers: who has the badge chooses which versions that are not finished come to this Portal.
+        SettingsSelectRow {
+            id: earlyRow
+            objectName: "earlyVersionsRow"
+            readonly property var running: PortalUpdate.tests
+            readonly property var followed: running.find(t => t.name === PortalUpdate.following) || null
+            // One that is followed stays in the list while nothing new of it is out.
+            readonly property bool quiet: PortalUpdate.following !== "stable" && PortalUpdate.following !== "beta" && followed === null
+            function called(name) { return name === "beta" ? qsTr("Next version") : name.charAt(0).toUpperCase() + name.slice(1) }
+            label: qsTr("Early versions")
+            answers: qsTr("beta updates; get new versions early; preview builds; test portal")
+            description: qsTr("You test Portal, so you can choose what comes early. Early versions can break: back up worlds you care about.")
+            keywords: "release preview version beta stable tester test channel update"
+            present: Settings.has.updates === true && PortalUpdate.tester
+            selectName: "earlyVersions"
+            selectWidth: 260
+            value: PortalUpdate.following === "beta" && running.length === 0 ? "beta" : PortalUpdate.following
+            options: [{ value: "stable", label: qsTr("Finished versions only") }, { value: "beta", label: qsTr("Every early version") }]
+                .concat(running.filter(t => t.name !== "beta").map(t => ({ value: t.name, label: called(t.name) + "  " + t.version })))
+                .concat(quiet ? [{ value: PortalUpdate.following, label: called(PortalUpdate.following) }] : [])
+            onPicked: v => PortalUpdate.following = v
+
+            notes: [
+                SettingsNote {
+                    visible: earlyRow.followed !== null && earlyRow.followed.about.length > 0
+                    text: earlyRow.followed ? earlyRow.followed.about : ""
+                },
+                SettingsNote {
+                    visible: earlyRow.quiet
+                    text: qsTr("Nothing new of this test is out. When the finished version comes, you get it.")
+                },
+                SettingsNote {
+                    visible: PortalUpdate.runsEarly && PortalUpdate.following === "stable"
+                    iconName: "info"
+                    text: qsTr("You're on %1, an early version, and stay on it until a newer finished one is out. To leave it now, choose another version below.").arg(PortalUpdate.running)
+                }
             ]
         }
 

@@ -1,0 +1,280 @@
+import QtQuick
+import Portal
+import Portal.Backend
+import "../instance"
+import "PeopleLinks.js" as PeopleLinks
+
+// The accounts on your profile. None is typed: you sign in at the site, and it tells Portal who you are there. Here they
+// are connected and taken off again, shown or not, and put in order, by dragging or with the arrow keys.
+Column {
+    id: accounts
+
+    // The sites on the profile, in order. chosen() says what they should be.
+    property var shown: []
+    signal chosen(var sites)
+
+    readonly property var connected: People.mine.connections || []
+    // Those on the profile first, in their order, then the others.
+    readonly property var rows: {
+        const of = site => connected.find(c => c.site === site)
+        const on = shown.filter(site => of(site) !== undefined)
+        return on.concat(connected.map(c => c.site).filter(site => on.indexOf(site) < 0)).map(of)
+    }
+    readonly property int on: shown.filter(site => connected.some(c => c.site === site)).length
+    // Where another account can come from. One that brings several stays until it brought them all.
+    readonly property var ways: (People.mine.connect || []).filter(way => way.gives.some(site => !connected.some(c => c.site === site)))
+
+    property string waiting: ""        // the site that is open in the browser
+    property string problem: ""
+    // While one is dragged: which, and the place it would have now.
+    property int held: -1
+    property int over: -1
+
+    function toggle(site) {
+        const list = shown.filter(s => connected.some(c => c.site === s))
+        chosen(list.indexOf(site) >= 0 ? list.filter(s => s !== site) : list.concat([site]))
+        // The rows are made anew in the new order; the keyboard stays on the switch it pressed.
+        Qt.callLater(() => { const there = lines.itemAt(rows.findIndex(r => r.site === site)); if (there) there.takeSwitch() })
+    }
+    function move(from, to) {
+        if (to < 0 || to >= on || from === to)
+            return
+        const list = rows.slice(0, on).map(r => r.site)
+        list.splice(to, 0, list.splice(from, 1)[0])
+        chosen(list)
+    }
+    function names(sites) {
+        const said = sites.map(PeopleLinks.siteName)
+        return said.length < 2 ? said.join("") : qsTr("%1 and %2").arg(said.slice(0, -1).join(", ")).arg(said[said.length - 1])
+    }
+    // For scripted runs.
+    function probe() { return { rows: rows.map(r => r.site), on: on, ways: ways.map(w => w.at), waiting: waiting, problem: problem } }
+
+    spacing: 16
+
+    onConnectedChanged: if (waiting.length > 0 && connected.some(c => c.site === waiting)) waiting = ""
+
+    Connections {
+        target: People
+        function onConnectAnswered(site, problem) {
+            accounts.problem = problem
+            accounts.waiting = problem.length > 0 ? "" : site
+        }
+    }
+
+    Item {
+        id: list
+        readonly property int step: 60
+        width: parent.width
+        height: accounts.rows.length * step
+        visible: accounts.rows.length > 0
+
+        Repeater {
+            id: lines
+            model: accounts.rows
+
+            Item {
+                id: line
+                required property var modelData
+                required property int index
+                readonly property string site: modelData.site
+                readonly property bool isOn: index < accounts.on
+                // The others make room for the one that is dragged.
+                readonly property int place: accounts.held < 0 || accounts.held === index ? index
+                                           : accounts.held < index && index <= accounts.over ? index - 1
+                                           : accounts.over <= index && index < accounts.held ? index + 1 : index
+                readonly property real home: place * list.step
+                objectName: "account-" + site
+
+                width: list.width
+                height: list.step
+                y: home
+                z: drag.active ? 2 : 1
+                Behavior on y {
+                    enabled: !drag.active && accounts.held >= 0 && !Theme.reduceMotion
+                    NumberAnimation { duration: Theme.fast; easing.type: Easing.OutCubic }
+                }
+
+                Rectangle {
+                    anchors.fill: parent
+                    anchors.leftMargin: -8
+                    anchors.rightMargin: -8
+                    visible: drag.active
+                    radius: Theme.radius
+                    color: Theme.raised
+                    border.width: 1
+                    border.color: Theme.lineStrong
+                }
+                Rectangle {
+                    visible: line.place > 0 && !drag.active
+                    width: parent.width
+                    height: 1
+                    color: Theme.line
+                }
+
+                Item {
+                    id: grip
+                    objectName: "accountMove-" + line.site
+                    width: 30
+                    height: 40
+                    x: -6
+                    anchors.verticalCenter: parent.verticalCenter
+                    // Only what is on the profile has a place there.
+                    enabled: line.isOn && accounts.on > 1
+                    opacity: enabled ? 1 : 0
+                    activeFocusOnTab: enabled
+
+                    Accessible.role: Accessible.Button
+                    Accessible.name: qsTr("%1, place %2 of %3").arg(PeopleLinks.siteName(line.site)).arg(line.index + 1).arg(accounts.on)
+                    Accessible.description: qsTr("The up and down arrow keys move it.")
+                    Keys.onUpPressed: shift(-1)
+                    Keys.onDownPressed: shift(1)
+                    function shift(by) {
+                        const to = line.index + by
+                        if (to < 0 || to >= accounts.on)
+                            return
+                        accounts.move(line.index, to)
+                        // The rows are made anew in the new order; the keyboard stays on the one it moved.
+                        Qt.callLater(() => { const there = lines.itemAt(to); if (there) there.take() })
+                    }
+
+                    Icon {
+                        anchors.centerIn: parent
+                        name: "grip-vertical"
+                        size: 18
+                        color: hover.hovered || drag.active ? Theme.text : Theme.textDim
+                    }
+                    FocusRing { visible: grip.activeFocus }
+                    HoverHandler { id: hover; cursorShape: drag.active ? Qt.ClosedHandCursor : Qt.OpenHandCursor }
+                    DragHandler {
+                        id: drag
+                        target: line
+                        xAxis.enabled: false
+                        yAxis.enabled: true
+                        yAxis.minimum: 0
+                        yAxis.maximum: (accounts.on - 1) * list.step
+                        onActiveChanged: {
+                            if (active) {
+                                accounts.over = line.index
+                                accounts.held = line.index
+                                return
+                            }
+                            const [from, to] = [line.index, accounts.over]
+                            accounts.held = -1
+                            line.y = Qt.binding(() => line.home)
+                            accounts.move(from, to)
+                        }
+                    }
+                    Binding {
+                        target: accounts
+                        property: "over"
+                        value: Math.max(0, Math.min(accounts.on - 1, Math.round(line.y / list.step)))
+                        when: drag.active
+                        restoreMode: Binding.RestoreNone
+                    }
+                }
+                function take() { grip.forceActiveFocus(Qt.TabFocusReason) }
+                function takeSwitch() { shows.forceActiveFocus(Qt.OtherFocusReason) }
+
+                Column {
+                    x: 32
+                    width: parent.width - x - tools.width - 16
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 2
+                    opacity: line.isOn ? 1 : 0.6
+                    Label { width: parent.width; text: PeopleLinks.siteName(line.site); role: "strong" }
+                    Label { width: parent.width; text: line.modelData.name; textFormat: Text.PlainText; color: Theme.textMuted }
+                }
+                Row {
+                    id: tools
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 10
+
+                    Switch {
+                        id: shows
+                        objectName: "accountOn-" + line.site
+                        anchors.verticalCenter: parent.verticalCenter
+                        checked: line.isOn
+                        Accessible.name: qsTr("Show %1 on your profile").arg(PeopleLinks.siteName(line.site))
+                        onToggled: accounts.toggle(line.site)
+                    }
+                    // Modrinth is connected for the whole launcher, and taken off there.
+                    IconButton {
+                        objectName: "accountDrop-" + line.site
+                        anchors.verticalCenter: parent.verticalCenter
+                        opacity: line.site === "modrinth" ? 0 : 1
+                        enabled: line.site !== "modrinth"
+                        iconName: "unlink"
+                        tip: qsTr("Disconnect %1").arg(PeopleLinks.siteName(line.site))
+                        onClicked: {
+                            const site = line.site
+                            sure.build().ask(qsTr("Disconnect %1?").arg(PeopleLinks.siteName(site)),
+                                             qsTr("%1 goes from your profile at once. To show it again, you sign in there again.").arg(line.modelData.name),
+                                             qsTr("Disconnect"), () => People.disconnectSite(site))
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    Repeater {
+        model: accounts.ways
+
+        Column {
+            id: way
+            required property var modelData
+            readonly property var also: modelData.gives.filter(site => site !== modelData.at)
+            width: accounts.width
+            spacing: 8
+
+            Button {
+                objectName: "accountConnect-" + way.modelData.at
+                busy: People.connecting === way.modelData.at
+                enabled: People.connecting.length === 0
+                text: qsTr("Connect %1").arg(PeopleLinks.siteName(way.modelData.at))
+                trailingIconName: "arrow-up-right"
+                Accessible.description: qsTr("Opens in your browser")
+                onClicked: {
+                    accounts.problem = ""
+                    accounts.waiting = ""
+                    People.connectSite(way.modelData.at)
+                }
+            }
+            Label {
+                visible: way.also.length > 0
+                width: parent.width
+                text: qsTr("Also brings the %1 accounts you connected to %2.").arg(accounts.names(way.also)).arg(PeopleLinks.siteName(way.modelData.at))
+                role: "small"
+                color: Theme.textMuted
+                wrapMode: Text.WordWrap
+                elide: Text.ElideNone
+                lineHeight: 1.2
+            }
+        }
+    }
+    Label {
+        visible: accounts.waiting.length > 0 || accounts.problem.length > 0
+        width: parent.width
+        text: accounts.problem.length > 0 ? accounts.problem : qsTr("Go on in your browser. When you are done there, the account shows up here by itself.")
+        color: accounts.problem.length > 0 ? Theme.danger : Theme.text
+        wrapMode: Text.WordWrap
+        elide: Text.ElideNone
+        Accessible.role: Accessible.AlertMessage
+        Accessible.name: text
+    }
+    Label {
+        visible: accounts.rows.length === 0 && accounts.ways.length === 0
+        width: parent.width
+        text: qsTr("There is nothing to connect at the moment.")
+        color: Theme.textMuted
+        wrapMode: Text.WordWrap
+        elide: Text.ElideNone
+    }
+
+    LazyDialog {
+        id: sure
+        dialog: InstanceConfirm { objectName: "accountDropDialog" }
+    }
+}

@@ -41,6 +41,11 @@ class Service : public QObject {
     bool scripted() const { return m_scripted; }
     bool offered() const;
     bool hasInstaller() const;
+    // What the account says about testing Portal, and what a tester follows: "stable" for finished versions only, "beta"
+    // for every early one, or the name of one test. Both are kept for the next start, which has no account at first.
+    void setTester(bool on);
+    QString following() const;
+    void follow(const QString& what);
     // The page with a release's full notes.
     QString notesUrl(const QString& version) const;
     // Opens the installer to pick another version, or to check every file. False when it could

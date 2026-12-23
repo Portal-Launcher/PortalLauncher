@@ -122,7 +122,7 @@ Service::Service(QObject* parent) : QObject(parent), m_scripted(scriptedRun())
     const QString data = APPLICATION->dataRoot();
 
     Places places;
-    places.running = BuildConfig.printableVersionString().section(QLatin1Char('-'), 0, 0);
+    places.running = BuildConfig.releaseVersionString();
     places.installDir = root;
     places.dataDir = data;
 #ifdef Q_OS_WIN
@@ -136,11 +136,15 @@ Service::Service(QObject* parent) : QObject(parent), m_scripted(scriptedRun())
     places.cacheFile = FS::PathCombine(data, QStringLiteral("portallauncher_update.cfg"));
     places.notesBase = BuildConfig.UPDATER_GITHUB_REPO + QStringLiteral("/releases/tag/");
     places.pid = QCoreApplication::applicationPid();
+    places.tester = APPLICATION->settings()->get(QStringLiteral("PortalTester")).toBool();
+    places.test = APPLICATION->settings()->get(QStringLiteral("PortalTest")).toString();
 
     if (m_scripted) {
         m_settings = makeUpdateSettings(labKey());
         places.stagingRoot = FS::PathCombine(data, QStringLiteral("lab-update"));
         places.startDelayMs = 1200;
+        if (qEnvironmentVariableIsSet("PORTAL_UPDATE_TESTER"))
+            places.tester = qEnvironmentVariable("PORTAL_UPDATE_TESTER") == QLatin1String("1");
         if (const QString running = qEnvironmentVariable("PORTAL_UPDATE_RUNNING"); !running.isEmpty())
             places.running = running;
         QString way = qEnvironmentVariable("PORTAL_UPDATE_WAY");
@@ -260,6 +264,31 @@ bool Service::startInstaller(const QStringList& args)
 {
     m_ownStart = QStringList{ m_flow->places().installer } + args;
     return m_port->start(m_flow->places().installer, args);
+}
+
+void Service::setTester(bool on)
+{
+    // A scripted run may say it itself, without an account that has the badge.
+    if (m_flow->tester() == on || (m_scripted && qEnvironmentVariableIsSet("PORTAL_UPDATE_TESTER")))
+        return;
+    APPLICATION->settings()->set(QStringLiteral("PortalTester"), on);
+    m_flow->setTester(on);
+}
+
+QString Service::following() const
+{
+    return !m_flow->early() ? QStringLiteral("stable") : m_flow->following().isEmpty() ? QStringLiteral("beta") : m_flow->following();
+}
+
+void Service::follow(const QString& what)
+{
+    const bool early = what != QLatin1String("stable");
+    const QString test = early && what != QLatin1String("beta") ? what : QString();
+    // The classic window's updater reads the launcher's own copy.
+    APPLICATION->settings()->set(QStringLiteral("UpdaterBetaChannel"), early);
+    APPLICATION->settings()->set(QStringLiteral("PortalTest"), test);
+    m_flow->follow(test);
+    m_settings->setChannel(early ? QStringLiteral("beta") : QStringLiteral("stable"));
 }
 
 bool Service::chooseVersion(QString* why)

@@ -8,6 +8,7 @@
 #include "ActivityLedger.h"
 #include "ShellApp.h"
 #include "ShellWindow.h"
+#include "portalaccount/Service.h"
 #include "updater/SelfUpdate.h"
 #include "updater/SelfUpdateService.h"
 #include "updater/UpdateSettings.h"
@@ -27,6 +28,11 @@ PortalUpdate::PortalUpdate(QObject* parent) : QObject(parent)
         const Activity* activity = Activity::current();
         return activity && activity->busy() > 0 && !activity->leaving();
     });
+    if (PortalAccount::Service* account = PortalAccount::Service::get()) {
+        connect(account, &PortalAccount::Service::meChanged, this, &PortalUpdate::askAccount);
+        connect(account, &PortalAccount::Service::stateChanged, this, &PortalUpdate::askAccount);
+        askAccount();
+    }
     if (App* shell = app()) {
         connect(shell, &App::toastActionTriggered, this, [this](const QString& key) {
             if (key == QLatin1String("portal.update.restart")) {
@@ -39,6 +45,46 @@ PortalUpdate::PortalUpdate(QObject* parent) : QObject(parent)
             }
         });
     }
+}
+
+// Whether this player tests Portal. While nobody has been asked yet (a start, no connection) what was known stands;
+// without an account there is no badge.
+void PortalUpdate::askAccount()
+{
+    const PortalAccount::Service* account = PortalAccount::Service::get();
+    using State = PortalAccount::Service::State;
+    if (account->state() == State::Off || account->state() == State::NoAccount)
+        service()->setTester(false);
+    else if (account->signedIn() && !account->me().isEmpty())
+        service()->setTester(account->me().value(QStringLiteral("tester")).toBool());
+}
+
+bool PortalUpdate::tester() const
+{
+    return service()->flow()->tester();
+}
+
+QString PortalUpdate::following() const
+{
+    return service()->following();
+}
+
+void PortalUpdate::follow(const QString& what)
+{
+    service()->follow(what);
+}
+
+QVariantList PortalUpdate::tests() const
+{
+    QVariantList out;
+    for (const SelfUpdate::Release& one : service()->flow()->tests())
+        out.append(QVariantMap{ { "name", SelfUpdate::testOf(one.version) }, { "version", one.version }, { "about", SelfUpdate::summaryOf(one.notes) } });
+    return out;
+}
+
+bool PortalUpdate::runsEarly() const
+{
+    return !SelfUpdate::testOf(running()).isEmpty();
 }
 
 PortalUpdate* PortalUpdate::of(QObject* window)
