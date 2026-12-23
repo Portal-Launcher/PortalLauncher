@@ -397,8 +397,11 @@ void StatsBackend::pump()
         m_current = id;
         QHash<QString, GameStats::Place> cached;
         const Read before = m_read.value(id);
-        for (const GameStats::Place& place : before.places)
-            cached.insert(place.key, place);
+        // One that could not be read is tried again: a virus scanner may have held its file for a moment.
+        for (const GameStats::Place& place : before.places) {
+            if (place.state == QLatin1String("ok") || place.state == QLatin1String("none"))
+                cached.insert(place.key, place);
+        }
         const QString gameRoot = instance->gameRoot();
         const QString instanceRoot = instance->instanceRoot();
         const QStringList players = ownPlayers();
