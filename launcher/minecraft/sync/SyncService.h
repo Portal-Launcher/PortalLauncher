@@ -58,6 +58,8 @@ struct Options {
     bool automatic = true;               // copy at launch and at exit, without being asked
     QHash<QString, Categories> optOuts;  // per instance: categories it sits out
 
+    /** One instance goes its own way. When all took part until now, the others in `everybody` go on. */
+    void leaveOut(const QString& instanceId, const QStringList& everybody);
     bool takesPart(const QString& instanceId) const { return scope != QLatin1String("chosen") || chosen.contains(instanceId); }
     bool operator==(const Options&) const = default;
 };

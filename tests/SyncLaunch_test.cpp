@@ -486,6 +486,21 @@ class SyncLaunchTest : public QObject {
         QCOMPARE(Rig::read(b, QStringLiteral("options.txt")), bBefore);
     }
 
+    void leavingOneInstanceOutLeavesTheOthersIn()
+    {
+        const QStringList everybody = { QStringLiteral("a"), QStringLiteral("b"), QStringLiteral("c") };
+        Options options;
+        // chosen once, and back to all of them since
+        options.chosen = { QStringLiteral("a") };
+        options.leaveOut(QStringLiteral("a"), everybody);
+        QVERIFY(!options.takesPart(QStringLiteral("a")));
+        QVERIFY(options.takesPart(QStringLiteral("b")));
+        QVERIFY(options.takesPart(QStringLiteral("c")));
+        // from a list that is in use, only the one goes
+        options.leaveOut(QStringLiteral("b"), everybody);
+        QCOMPARE(options.chosen, QStringList{ QStringLiteral("c") });
+    }
+
     void aKindOfSettingCanBeLeftOutPerInstance()
     {
         Fixture f;

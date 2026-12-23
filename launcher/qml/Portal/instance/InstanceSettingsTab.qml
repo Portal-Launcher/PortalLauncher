@@ -217,12 +217,10 @@ Item {
     readonly property bool syncMember: host.detail.has("sync") && SettingsSync.enabled && inst !== null && SettingsSync.isMember(inst.instanceId)
 
     function setSyncMember(on) {
-        if (SettingsSync.scope === "all") {
-            if (on)
-                return
-            SettingsSync.setScope("chosen")
-        }
-        SettingsSync.setMember(inst.instanceId, on)
+        if (!on)
+            SettingsSync.leaveOut(inst.instanceId)
+        else if (SettingsSync.scope !== "all")
+            SettingsSync.setMember(inst.instanceId, true)
     }
 
     function gigabytes(mb) {

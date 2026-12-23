@@ -163,6 +163,15 @@ Categories defaultCategories()
     return Category::Controls | Category::Video | Category::Audio | Category::Accessibility | Category::Skin | Category::ServerList;
 }
 
+void Options::leaveOut(const QString& instanceId, const QStringList& everybody)
+{
+    // A list from an earlier choice says nothing about who takes part now.
+    if (scope != QLatin1String("chosen"))
+        chosen = everybody;
+    scope = QStringLiteral("chosen");
+    chosen.removeAll(instanceId);
+}
+
 Facts factsOf(BaseInstance* instance)
 {
     Facts facts;

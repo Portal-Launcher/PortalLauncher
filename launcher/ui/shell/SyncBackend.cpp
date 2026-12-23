@@ -278,6 +278,16 @@ void SettingsSyncBackend::setScope(const QString& scope)
     });
 }
 
+void SettingsSyncBackend::leaveOut(const QString& instanceId)
+{
+    QStringList everybody;
+    if (m_library) {
+        for (InstanceItem* item : m_library->instances())
+            everybody.append(item->instanceId());
+    }
+    changeOptions([&](Sync::Options& o) { o.leaveOut(instanceId, everybody); });
+}
+
 bool SettingsSyncBackend::automatic() const
 {
     return m_service->options().automatic;

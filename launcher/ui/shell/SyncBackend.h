@@ -128,6 +128,8 @@ class SettingsSyncBackend : public QObject {
     Q_INVOKABLE bool isMember(const QString& instanceId) const;
     Q_INVOKABLE void setMember(const QString& instanceId, bool on);
     Q_INVOKABLE void setScope(const QString& scope);
+    // This instance only: whoever takes part besides it goes on doing so. Written from the instance page.
+    Q_INVOKABLE void leaveOut(const QString& instanceId);
     Q_INVOKABLE void setSkipped(const QStringList& changeIds, bool on);
 
     // The categories an instance sits out of: { key: true }. Written from the instance page.
