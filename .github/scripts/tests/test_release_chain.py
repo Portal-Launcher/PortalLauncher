@@ -324,8 +324,10 @@ class Workflows(unittest.TestCase):
             self.assertIn("without-mac-tests: true", given[build_job])
             self.assertRegex(given[publish], rf"(?m)^    needs: {build_job}$")
             self.assertNotRegex(given[publish], r"(?m)^    if:")
-            self.assertEqual({n for n, job in given.items() if "may-fail" in job}, {"test_macos"})
-            self.assertIn("artifact-name: macOS", given["test_macos"])
+            # Adding a download asks for one Mac only, the one that builds it
+            self.assertEqual({n for n, job in given.items() if "may-fail" in job}, {"test_macos"} if name == "release.yml" else set())
+            if name == "release.yml":
+                self.assertIn("artifact-name: macOS", given["test_macos"])
 
     def test_a_release_is_compiled_from_scratch(self):
         self.assertIn("from-scratch: ${{ github.ref_type == 'tag' || inputs.for-release != '' }}", self.text("workflows/build-one.yml"))

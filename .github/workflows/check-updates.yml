@@ -114,6 +114,11 @@ jobs:
       - name: The Mac app's update download is there
         if: steps.which.outputs.skip != '1'
         run: |
+          # A release may go out without macOS on purpose (PORTAL_RELEASE_WITHOUT). Its notes then say so
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json body --jq .body | grep -q "newest build for macOS is further down"; then
+            echo "::warning::$TAG has no macOS download yet: add-to-release.yml adds it"
+            exit 0
+          fi
           url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$TAG/PortalLauncher-macOS-$TAG.dmg"
           curl -fsSL --range 0-0 -o /dev/null "$url"
           echo "$url answers"
