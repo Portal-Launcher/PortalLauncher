@@ -568,6 +568,8 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             variant: "ghost"
             size: "sm"
+            // Nothing is looked for while instances come in: the list they come from would be replaced.
+            enabled: panel.phase !== "running"
             iconName: "folder-search"
             text: qsTr("Look in another folder")
             onClicked: panel.backend.lookElsewhere()
