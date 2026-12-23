@@ -188,6 +188,20 @@ Item {
         return place
     }
 
+    // Whether `args` ask for what is showing. What Discover's list is narrowed to is part of its step and not of the
+    // place, and Discover without a word more is the list that is open there.
+    function isHere(name, args) {
+        if (trailIndex < 0 || name !== page)
+            return false
+        const now = placeOf(pageArgs)
+        const next = placeOf(args)
+        delete now.browse
+        delete next.browse
+        if (name === "discover" && Object.keys(args || {}).length === 0)
+            return !now.projectId && !now.project && !now.place && !now.instanceId
+        return JSON.stringify(next) === JSON.stringify(now)
+    }
+
     function go(name, args) {
         // Not a page: the one way a run-out Minecraft sign-in is renewed, wherever it is offered.
         if (name === "signInAgain") {
@@ -215,7 +229,7 @@ Item {
         }
         const place = JSON.stringify(placeOf(args))
         const ordered = place !== JSON.stringify(args || {})
-        const here = trailIndex >= 0 && name === page && place === JSON.stringify(placeOf(pageArgs))
+        const here = isHere(name, args)
         if (here && ordered) {
             // Something to do where the window already is: no new step in the history either.
             show(name, args)
