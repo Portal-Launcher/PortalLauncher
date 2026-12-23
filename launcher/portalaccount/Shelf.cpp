@@ -139,6 +139,12 @@ Shelf::Book Shelf::Book::read(const QJsonObject& json)
     return out;
 }
 
+bool Shelf::Book::uses(const QString& id) const
+{
+    return keyFile == id || std::any_of(packs.cbegin(), packs.cend(), [&id](const Pack& one) { return one.id == id; })
+           || std::any_of(covers.cbegin(), covers.cend(), [&id](const Covered& one) { return one.id == id; });
+}
+
 Shelf::Shelf(GoogleDrive* drive, QObject* parent) : QObject(parent), m_drive(drive), m_stop(std::make_shared<std::atomic_bool>(false))
 {
     m_pool.setMaxThreadCount(1);
@@ -740,10 +746,10 @@ void Shelf::plan()
             // Most of what lies there is from long ago: the world goes up whole once more, and the old files go after.
             if (const qint64 all = sumOf(there), needed = WorldKeep::neededOf(list, there); all - needed > kWaste && needed * 2 < all)
                 there.clear();
-            // What was begun goes on when this save has something in it.
+            // What was begun goes on when this save has all of it. What only an older one has can't be read any more.
             QList<Pack> begun;
             for (const Going& one : now.going) {
-                if (WorldKeep::neededOf(list, { one.pack }) * 2 > one.pack.bytes()) {
+                if (WorldKeep::neededOf(list, { one.pack }) == one.pack.bytes()) {
                     out.going.append(one);
                     begun.append(one.pack);
                 }
@@ -802,6 +808,8 @@ void Shelf::nextPack()
             done.id = id;
             done.resource = answer.json.value(QStringLiteral("resourceKey")).toString();
             book.packs.prepend(done);
+            // Portal was interrupted when it had just arrived, and took it for a file nobody knows.
+            book.trash.removeIf([&id](const Trash& one) { return one.id == id; });
             write(world);
             nextPack();
         });
@@ -813,14 +821,15 @@ void Shelf::nextPack()
     work(
         m_run->ctx, [reader, stop = m_stop] { return reader->sum(WorldKeep::Watch{ stop.get(), {} }); },
         [this, world, what](const QByteArray& sum) {
-            // The save isn't on this PC any more, or the drive changed something in it. A newer one comes, or nothing does.
+            // The save isn't on this PC any more, or the drive changed something in it. A newer one comes, or it can be
+            // read again later.
             if (sum.isEmpty()) {
                 qCWarning(shelfLog) << "a save can't be read";
                 Book& book = this->book(world);
                 book.going.clear();
                 write(world);
-                of(world).job.reset();
-                return finish(Is::Nothing, 0);
+                // Longer each time: the Keeper brings the same save again as long as it is the newest.
+                return failed(Answer{ .trouble = Trouble::Away });
             }
             book(world).going.first().sum = sum;
             write(world);
@@ -874,8 +883,7 @@ void Shelf::sendCover()
         [this, world](const Made& made) {
             if (made.bytes.isEmpty()) {
                 qCWarning(shelfLog) << "no cover for this save";
-                of(world).job.reset();
-                return finish(Is::Nothing, 0);
+                return failed(Answer{ .trouble = Trouble::Away });
             }
             const auto what = std::make_shared<Sending>();
             what->size = made.bytes.size();
@@ -962,6 +970,11 @@ void Shelf::sendPart()
         [this, what, length](const QByteArray& bytes) {
             if (bytes.size() != length) {
                 qCWarning(shelfLog) << "a save can't be read any more";
+                // Whatever it is, the same pack would stop at the same place again.
+                if (Book& book = this->book(m_run->world); what->counts && !book.going.isEmpty()) {
+                    book.going.removeFirst();
+                    write(m_run->world);
+                }
                 return failed(Answer{ .trouble = Trouble::Away });
             }
             m_drive->part(m_run->ctx, what->location, bytes, what->at, what->size, [this, what](const Answer& answer) {
@@ -1013,6 +1026,9 @@ void Shelf::sent(const Answer& answer)
 
 void Shelf::sweep(const QString& world)
 {
+    // Whatever was written down once: what is needed stays.
+    if (Book& book = this->book(world); book.trash.removeIf([&book](const Trash& one) { return book.uses(one.id); }) > 0)
+        write(world);
     const Book now = book(world);
     const auto it = std::find_if(now.trash.cbegin(), now.trash.cend(), [](const Trash& one) { return one.after <= nowMs(); });
     if (it == now.trash.cend()) {

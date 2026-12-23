@@ -15,6 +15,7 @@
 #include "KeptFile.h"
 #include "SafeNames.h"
 #include "store/StoreFiles.h"
+#include "worldspace/Nbt.h"
 #include "worldspace/WorldFiles.h"
 
 namespace WorldKeep {
@@ -193,19 +194,78 @@ std::expected<Made, QString> KeptWorld::first(const QString& world, SaveList abo
     return makeSave(world, saves(), std::move(about), std::nullopt, true, watch);
 }
 
+KeptWorld::Source KeptWorld::source(const QString& folder) const
+{
+    if (!m_readable)
+        return Source::Unclear;
+    // Only begin() puts it there, and it is through before the note says so.
+    if (m_taken || QFileInfo::exists(home(QStringLiteral("played/level.dat"))))
+        return Source::Begun;
+    // Without the folder of all the worlds nothing is said about one of them.
+    if (!QFileInfo(m_worlds).isDir())
+        return Source::Unclear;
+    const QString at = m_worlds + QLatin1Char('/') + folder;
+    if (!QFileInfo::exists(at + QStringLiteral("/level.dat")) && !QFileInfo::exists(at + QStringLiteral("/level.dat_old")))
+        return Source::Gone;
+    const auto kept = all();
+    if (kept.isEmpty() || isExactly(kept.constLast(), at))
+        return Source::There;
+    // It may have been played since. The land tells, and that a world only gets older.
+    const WorldSpace::LevelFacts now = WorldSpace::readLevel(at);
+    const WorldSpace::LevelFacts then = WorldSpace::readLevel(kept.constLast().world());
+    if (!now.valid || !then.valid)
+        return Source::Unclear;
+    return now.seed == then.seed && (now.time == 0 || now.time >= then.time) ? Source::There : Source::Other;
+}
+
 KeptWorld::PutAway KeptWorld::begin(const QString& world, const QByteArray& mark)
 {
     const QFileInfo info(world);
-    if (!m_readable || !save(mark))
-        return { tr("The first copy of the world isn't complete."), false };
     if (QDir(info.path()).absolutePath() != QDir(m_worlds).absolutePath())
         return { tr("The world isn't among the worlds of this instance."), false };
+    const Source from = source(info.fileName());
+    if (from == Source::Begun && (m_taken || m_folder.isEmpty()))
+        return {};
+    if (!m_readable || !save(mark))
+        return { tr("The first copy of the world isn't complete."), false };
+    if (from == Source::Begun) {
+        // Cut off between the move and the note. What has its name among the worlds by now is none of this.
+        m_same = mark;
+        m_folder.clear();
+        m_given.clear();
+        return { write() ? QString() : tr("Portal can't write its note about this world."), false };
+    }
+    if (from != Source::There)
+        return { tr("The folder of this world isn't where Portal left it."), false };
     m_folder = info.fileName();
     called(m_folder);
     m_waiting.clear();
     if (!write())
         return { tr("Portal can't write its note about this world."), false };
     return accepted(mark);
+}
+
+KeptWorld::CalledOff KeptWorld::callOff(const QString& folder, const QString& name, const Watch& watch)
+{
+    const Source from = source(folder);
+    if (from == Source::Unclear)
+        return { tr("The folder of this world isn't where Portal left it.") };
+    if (from == Source::There || (from == Source::Begun && m_taken && QFileInfo::exists(playing() + QStringLiteral("/level.dat"))))
+        return {};
+    if (const QString played = home(QStringLiteral("played")); QFileInfo::exists(played + QStringLiteral("/level.dat")))
+        return { letOut(played, name) };
+    removeUnfinished(saves());
+    const auto kept = all();
+    if (kept.isEmpty()) {
+        // One that can't be read right now is no reason to remove it.
+        if (!QDir(saves()).entryList(QDir::Dirs | QDir::NoDotAndDotDot).isEmpty())
+            return { tr("That state of the world isn't on this PC.") };
+        return {};
+    }
+    const auto made = asOwnWorld(kept.constFirst(), name, watch);
+    if (!made)
+        return { made.error().isEmpty() ? tr("The world can't be put into Minecraft's list.") : made.error() };
+    return { {}, true };
 }
 
 KeptWorld::Opened KeptWorld::open(const Taken& taken, const QString& uuid, const QString& name, const Watch& watch)

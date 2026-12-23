@@ -66,10 +66,18 @@ Item {
                 SharedWorlds.getMods(id)
         }
         function onTold(id, what, problem) {
+            const taken = people.item !== null && people.item.heard(id, what, problem)
             if (what === "agree" && problem.length === 0) {
                 sheets.placing = id
                 sheets.placeNow()
-            } else if (problem.length > 0 && !(people.item && people.item.opened)) {
+            } else if (!taken && what === "share" && SharedWorlds.world(id).id !== undefined) {
+                // Its window was closed meanwhile, or shows another world by now.
+                const name = SharedWorlds.world(id).name
+                if (problem.length === 0)
+                    App.toast("success", qsTr("%1 is a world you keep going together now").arg(name))
+                else
+                    App.toast("error", qsTr("%1 wasn't shared").arg(name), problem)
+            } else if (!taken && problem.length > 0) {
                 App.toast("error", qsTr("That didn't work"), problem)
             }
         }

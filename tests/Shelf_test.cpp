@@ -6,6 +6,9 @@
 #include <QDataStream>
 #include <QDir>
 #include <QFile>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
 #include <QRandomGenerator>
@@ -358,6 +361,91 @@ class ShelfTest : public QObject {
         // The two parts were not sent again.
         const qint64 whole = google.of("ann", "pack").first().bytes.size();
         QVERIFY(google.uploaded - whole < 100'000);
+    }
+
+    void playedBeforeTheFirstWasUp()
+    {
+        FakeGoogle google;
+        Pc ann(&google, "ann", "ann1");
+        Pc mia(&google, {}, "mia1");
+        QTRY_VERIFY_WITH_TIMEOUT(ann.shelf->ready() && mia.shelf->ready(), kWait);
+        const QByteArray key = freshKey();
+        ann.shelf->setKey(kWorld, key);
+        mia.shelf->setKey(kWorld, key);
+        ann.shelf->setGently(true);  // parts of one MB
+        QByteArray region = noise(12, 5'000'000);
+        const Kept first = ann.evening({ { "region/r.0.0.mca", region } });
+        google.partsLeft = 2;
+        ann.shelf->put({ kWorld, "Skyhold", first, kBoth });
+        QTRY_COMPARE_WITH_TIMEOUT(google.partsLeft, 0, kWait);
+        QTest::qWait(300);
+        // Most of what was begun is in the next evening too, but not all of it.
+        region.replace(4'600'000, 5, "tower");
+        const Kept second = ann.evening({ { "region/r.0.0.mca", region } });
+        google.partsLeft = -1;
+        ann.shelf->setGently(false);
+        QVERIFY(ann.puts(second, kBoth));
+        QCOMPARE(mia.gets(second, ann.placesOf(second)), QString());
+    }
+
+    void aSaveThatCantBeRead()
+    {
+        FakeGoogle google;
+        Pc ann(&google, "ann", "ann1");
+        QTRY_VERIFY_WITH_TIMEOUT(ann.shelf->ready(), kWait);
+        ann.shelf->setKey(kWorld, freshKey());
+        const Kept save = ann.evening({ { "region/r.0.0.mca", noise(13, 600'000) } });
+        QVERIFY(QFile::remove(save.world() + "/region/r.0.0.mca"));
+        // It is brought again whenever something changed, as long as it is the newest.
+        const Shelf::Job job{ kWorld, "Skyhold", save, kBoth };
+        connect(ann.shelf.get(), &Shelf::changed, this, [&ann, job] { ann.shelf->put(job); });
+        ann.shelf->put(job);
+        QTRY_COMPARE_WITH_TIMEOUT(ann.shelf->status(kWorld).is, Shelf::Is::Waiting, kWait);
+        const qsizetype asked = google.asked.size();
+        QTest::qWait(2000);
+        QCOMPARE(google.asked.size(), asked);
+        disconnect(ann.shelf.get(), nullptr, this, nullptr);
+    }
+
+    void whatJustArrivedIsNotThrownAway()
+    {
+        FakeGoogle google;
+        Pc ann(&google, "ann", "ann1");
+        QTRY_VERIFY_WITH_TIMEOUT(ann.shelf->ready(), kWait);
+        ann.shelf->setKey(kWorld, freshKey());
+        const Kept save = ann.evening({ { "region/r.0.0.mca", noise(14, 600'000) } });
+        // It is there, and then something goes wrong.
+        google.linksDown = true;
+        ann.shelf->put({ kWorld, "Skyhold", save, kBoth });
+        QTRY_COMPARE_WITH_TIMEOUT(ann.shelf->status(kWorld).is, Shelf::Is::Waiting, kWait);
+        QCOMPARE(google.of("ann", "pack").size(), 1);
+        const QString id = google.of("ann", "pack").first().id;
+        google.linksDown = false;
+        ann.shelf->again();
+        QVERIFY(ann.puts(save, kBoth));
+        QCOMPARE(google.of("ann", "pack").size(), 1);
+        QCOMPARE(google.of("ann", "pack").first().id, id);
+        QTest::qWait(300);
+        ann.cut();
+
+        const QDir notes(ann.dir.path() + "/notes");
+        const QStringList names = notes.entryList({ "*.shelf" });
+        QCOMPARE(names.size(), 1);
+        const QString note = notes.filePath(names.first());
+        const auto read = [&note] {
+            QFile file(note);
+            return file.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(file.readAll()).object() : QJsonObject();
+        };
+        QJsonObject json = read();
+        QCOMPARE(json["packs"].toArray().size(), 1);
+        QCOMPARE(json["trash"].toArray().size(), 0);
+        // What Portal wrote down wrongly before puts itself right.
+        json["trash"] = QJsonArray{ QJsonObject{ { "id", id }, { "after", 1 } } };
+        put(note, QJsonDocument(json).toJson());
+        ann.start();
+        QTRY_VERIFY_WITH_TIMEOUT(!read().isEmpty() && read()["trash"].toArray().isEmpty(), kWait);
+        QVERIFY(google.files.contains(id));
+        QVERIFY(ann.shelf->holds(kWorld, save.mark, kBoth));
     }
 
     void somebodyIsTakenOff()

@@ -21,6 +21,7 @@
 #include "GoogleDrive.h"
 #include "KeepLink.h"
 #include "KeptFile.h"
+#include "SetAside.h"
 #include "worldkeep/KeepTalk.h"
 #include "worldspace/Nbt.h"
 #include "worldspace/WorldFiles.h"
@@ -55,6 +56,7 @@ constexpr qint64 kDay = 24LL * 60 * 60 * 1000;
 constexpr qint64 kAfterLeaving = 30 * kDay;
 // The key can be on a PC that is only off. After this long its owner makes another.
 constexpr qint64 kKeyless = 7 * kDay;
+constexpr int kReadAgain = 10 * 1000;
 
 qint64 nowMs()
 {
@@ -74,6 +76,34 @@ QString word(const QByteArray& bytes)
 QByteArray unword(const QJsonValue& value)
 {
     return QByteArray::fromHex(value.toString().toLatin1());
+}
+
+// What Portal wrote down about the shared worlds on this PC, by world.
+struct Notes {
+    QHash<QString, QJsonObject> read;
+    QSet<QString> unreadable;  // there, but not to be read right now
+};
+// `only`: just these. Empty: all of them.
+Notes notesIn(const QString& folder, const QSet<QString>& only)
+{
+    Notes out;
+    const auto files = QDir(folder).entryInfoList({ QStringLiteral("*.place") }, QDir::Files);
+    for (const QFileInfo& file : files) {
+        const QString id = file.completeBaseName();
+        if (!isWorldId(id) || (!only.isEmpty() && !only.contains(id)))
+            continue;
+        KeptFile::State state = KeptFile::State::NotRead;
+        const auto bytes = KeptFile::bytesOf(file.filePath(), &state);
+        if (state == KeptFile::State::Missing)
+            continue;
+        const QJsonObject json = bytes ? QJsonDocument::fromJson(*bytes).object() : QJsonObject();
+        if (json.value(QStringLiteral("format")).toInt() == 1)
+            out.read.insert(id, json);
+        // One that makes no sense is kept beside the new one. Until that worked nothing is written over it.
+        else if (!bytes || !SetAside::moveAside(file.filePath(), {}))
+            out.unreadable.insert(id);
+    }
+    return out;
 }
 
 QString homeIn(const QString& root, const QString& world)
@@ -290,7 +320,7 @@ WorldKeep::Watch Keeper::watch(const RoomPtr& room)
                         touched();
                     },
                     Qt::QueuedConnection);
-            } };
+            }, room->halt };
 }
 
 void Keeper::say(const QJsonObject& message, const Callback& then)
@@ -320,12 +350,17 @@ void Keeper::write(const RoomPtr& room)
     QJsonArray aside;
     for (const QByteArray& one : std::as_const(room->aside))
         aside.append(word(one));
+    QJsonArray chosen;
+    for (auto it = room->chosen.cbegin(); it != room->chosen.cend(); ++it)
+        chosen.append(QJsonObject{ { QStringLiteral("id"), it.key() }, { QStringLiteral("carries"), it.value() } });
     const QJsonObject json{ { QStringLiteral("format"), 1 },
                             { QStringLiteral("world"), room->told },
                             { QStringLiteral("instance"), room->instanceId },
                             { QStringLiteral("key"), room->key },
                             { QStringLiteral("asking"), word(room->asking) },
                             { QStringLiteral("sharing"), room->sharing },
+                            { QStringLiteral("calledOff"), room->calledOff },
+                            { QStringLiteral("chosen"), chosen },
                             { QStringLiteral("question"), word(room->question) },
                             { QStringLiteral("damage"), QJsonArray::fromStringList(room->damage) },
                             { QStringLiteral("aside"), aside },
@@ -345,6 +380,7 @@ void Keeper::write(const RoomPtr& room)
 void Keeper::remove(const RoomPtr& room)
 {
     hangUp(room);
+    room->leaving = true;
     const auto all = m_host->instances();
     work(
         room, WorldHere::Doing::Saving,
@@ -369,6 +405,7 @@ void Keeper::drop(const RoomPtr& room)
 {
     hangUp(room);
     m_rooms.remove(room->id);
+    emit dropped(room->id);
     touched();
 }
 
@@ -381,6 +418,7 @@ void Keeper::accountChanged()
     for (const RoomPtr& one : std::as_const(m_rooms))
         hangUp(one);
     m_rooms.clear();
+    m_unread.clear();
     m_listed = false;
     m_available = false;
     ++m_line;
@@ -391,31 +429,17 @@ void Keeper::accountChanged()
     if (account.isEmpty())
         return;
     // What was here when Portal closed.
-    auto* watcher = new QFutureWatcher<QHash<QString, QJsonObject>>(this);
+    auto* watcher = new QFutureWatcher<Notes>(this);
     connect(watcher, &QFutureWatcherBase::finished, this, [this, watcher, account] {
         watcher->deleteLater();
         if (m_account != account || m_stop->load())
             return;
-        const auto notes = watcher->result();
-        for (auto it = notes.cbegin(); it != notes.cend(); ++it) {
-            const auto made = std::make_shared<Room>();
-            made->id = it.key();
-            made->told = it->value(QStringLiteral("world")).toObject();
-            made->seen = SharedWorld::read(made->told);
-            made->instanceId = it->value(QStringLiteral("instance")).toString();
-            made->key = it->value(QStringLiteral("key")).toString();
-            made->asking = unword(it->value(QStringLiteral("asking")));
-            made->sharing = it->value(QStringLiteral("sharing")).toString();
-            made->question = unword(it->value(QStringLiteral("question")));
-            for (const auto& one : it->value(QStringLiteral("damage")).toArray())
-                made->damage.append(one.toString());
-            made->over = it->value(QStringLiteral("over")).toBool();
-            for (const auto& one : it->value(QStringLiteral("aside")).toArray())
-                made->aside.append(unword(one));
-            made->keyless = static_cast<qint64>(it->value(QStringLiteral("keyless")).toDouble());
-            made->madeHere = unword(it->value(QStringLiteral("made")));
-            m_rooms.insert(made->id, made);
-        }
+        const Notes notes = watcher->result();
+        for (auto it = notes.read.cbegin(); it != notes.read.cend(); ++it)
+            enter(it.key(), it.value());
+        m_unread = notes.unreadable;
+        if (!m_unread.isEmpty())
+            QTimer::singleShot(kReadAgain, this, &Keeper::readAgain);
         m_listed = true;
         touched();
         lineChanged();
@@ -426,19 +450,63 @@ void Keeper::accountChanged()
             worldEntered(one);
         emit openChanged({});
     });
-    watcher->setFuture(QtConcurrent::run(&m_pool, [folder = m_host->notes()] {
-        QHash<QString, QJsonObject> out;
-        const auto files = QDir(folder).entryInfoList({ QStringLiteral("*.place") }, QDir::Files);
-        for (const QFileInfo& file : files) {
-            const QString id = file.completeBaseName();
-            KeptFile::State state = KeptFile::State::NotRead;
-            const auto bytes = KeptFile::bytesOf(file.filePath(), &state);
-            const QJsonObject json = bytes ? QJsonDocument::fromJson(*bytes).object() : QJsonObject();
-            if (isWorldId(id) && json.value(QStringLiteral("format")).toInt() == 1)
-                out.insert(id, json);
-        }
-        return out;
-    }));
+    watcher->setFuture(QtConcurrent::run(&m_pool, [folder = m_host->notes()] { return notesIn(folder, {}); }));
+}
+
+// What was here of one world when Portal closed.
+void Keeper::enter(const QString& id, const QJsonObject& note)
+{
+    const auto made = std::make_shared<Room>();
+    made->id = id;
+    made->told = note.value(QStringLiteral("world")).toObject();
+    made->seen = SharedWorld::read(made->told);
+    made->instanceId = note.value(QStringLiteral("instance")).toString();
+    made->key = note.value(QStringLiteral("key")).toString();
+    made->asking = unword(note.value(QStringLiteral("asking")));
+    made->sharing = note.value(QStringLiteral("sharing")).toString();
+    made->question = unword(note.value(QStringLiteral("question")));
+    for (const auto& one : note.value(QStringLiteral("damage")).toArray())
+        made->damage.append(one.toString());
+    made->over = note.value(QStringLiteral("over")).toBool();
+    made->calledOff = note.value(QStringLiteral("calledOff")).toBool() || (made->over && !made->sharing.isEmpty());
+    for (const auto& one : note.value(QStringLiteral("aside")).toArray())
+        made->aside.append(unword(one));
+    for (const auto& one : note.value(QStringLiteral("chosen")).toArray())
+        made->chosen.insert(one.toObject().value(QStringLiteral("id")).toString(), one.toObject().value(QStringLiteral("carries")).toBool());
+    made->keyless = static_cast<qint64>(note.value(QStringLiteral("keyless")).toDouble());
+    made->madeHere = unword(note.value(QStringLiteral("made")));
+    m_rooms.insert(id, made);
+}
+
+// Another program had some of the notes open. Until they are read, nothing is said about those worlds, and nothing written.
+void Keeper::readAgain()
+{
+    if (m_unread.isEmpty() || m_stop->load())
+        return;
+    auto* watcher = new QFutureWatcher<Notes>(this);
+    connect(watcher, &QFutureWatcherBase::finished, this, [this, watcher, account = m_account, before = m_unread] {
+        watcher->deleteLater();
+        // Looked at twice at a time, the first one has them already.
+        if (m_account != account || m_unread != before || m_stop->load())
+            return;
+        const Notes notes = watcher->result();
+        m_unread = notes.unreadable;
+        if (!m_unread.isEmpty())
+            QTimer::singleShot(kReadAgain, this, &Keeper::readAgain);
+        if (m_unread == before)
+            return;
+        for (auto it = notes.read.cbegin(); it != notes.read.cend(); ++it)
+            enter(it.key(), it.value());
+        touched();
+        settleSoon();
+        // What the service said about them was passed over.
+        askList();
+        const auto entered = m_entered.values();
+        for (const QString& one : entered)
+            tellApart(one, 0);
+        emit openChanged({});
+    });
+    watcher->setFuture(QtConcurrent::run(&m_pool, [folder = m_host->notes(), only = m_unread] { return notesIn(folder, only); }));
 }
 
 void Keeper::lineChanged()
@@ -446,7 +514,7 @@ void Keeper::lineChanged()
     // What this PC has comes first, so nothing the service says is taken for new.
     if (!m_listed)
         return;
-    const int line = ++m_line;
+    ++m_line;
     for (const RoomPtr& one : std::as_const(m_rooms)) {
         one->fresh = false;
         one->looking = true;
@@ -458,15 +526,21 @@ void Keeper::lineChanged()
         one->saidWantKey = false;
         one->keyTried.clear();
         one->fetchFrom = one->placeFrom = 0;
+        one->letFrom = 0;
         one->notBefore = 0;
         one->failures = 0;
     }
     if (m_host->online() && !m_host->offered())
         m_available = false;
     touched();
+    askList();
+}
+
+void Keeper::askList()
+{
     if (!m_host->online() || !m_host->offered())
         return;
-    say({ { QStringLiteral("t"), QStringLiteral("keep.list") }, { QStringLiteral("device"), m_host->device() } }, [this, line](const Reply& reply) {
+    say({ { QStringLiteral("t"), QStringLiteral("keep.list") }, { QStringLiteral("device"), m_host->device() } }, [this, line = m_line](const Reply& reply) {
         if (line == m_line)
             listed(reply);
     });
@@ -495,13 +569,15 @@ void Keeper::listed(const Reply& reply)
     }
     const auto rooms = m_rooms.values();
     for (const RoomPtr& one : rooms) {
-        if (!there.contains(one->id) && one->sharing.isEmpty() && !one->over)
-            gone(one->id, QStringLiteral("missing"));
         // Shared before Portal closed, and the service never heard of it: it is told again.
+        if (!there.contains(one->id) && (one->sharing.isEmpty() || one->seen) && !one->over)
+            gone(one->id, QStringLiteral("missing"));
     }
     // What still lies in the player's Google Drive of a world they were taken out of while this PC was off.
     const QStringList shelved = m_shelf ? m_shelf->worlds() : QStringList();
     for (const QString& one : shelved) {
+        if (m_unread.contains(one))
+            continue;
         if (const RoomPtr room = this->room(one); !room || room->over)
             m_shelf->leave(one, nowMs() + kAfterLeaving);
     }
@@ -512,7 +588,8 @@ void Keeper::listed(const Reply& reply)
 void Keeper::take(const QJsonObject& json)
 {
     const auto world = SharedWorld::read(json);
-    if (!world)
+    // One whose note can't be read is here already, and Portal only can't say how much of it.
+    if (!world || m_unread.contains(world->id))
         return;
     RoomPtr one = room(world->id);
     if (!one) {
@@ -548,6 +625,9 @@ void Keeper::take(const QJsonObject& json)
                 QMetaObject::invokeMethod(giving.link.data(), &KeepLink::hangUp, Qt::QueuedConnection);
         }
     }
+    // Shared again before it was cleared away here.
+    if (one->over)
+        one->leaving = false;
     if (std::exchange(one->over, false) || news)
         write(one);
     if (people && one->open)
@@ -565,6 +645,15 @@ void Keeper::gone(const QString& id, const QString& why)
     // Over for everybody, it goes from this player's Google Drive too. Otherwise the others may still need it.
     if (m_shelf)
         m_shelf->leave(id, why == QLatin1String("ended") ? 0 : nowMs() + kAfterLeaving);
+    // Ended while it was only about to be shared: it isn't told to the service once more.
+    if (one->calledOff || !one->sharing.isEmpty()) {
+        one->calledOff = true;
+        one->toldService = false;
+        write(one);
+        touched();
+        settleSoon();
+        return;
+    }
     const QString name = one->seen ? one->seen->name : QString();
     const bool mine = one->seen && one->seen->mine();
     const bool nothing = one->instanceId.isEmpty();
@@ -628,19 +717,28 @@ void Keeper::later(const RoomPtr& room, const QString& problem, int seconds)
 
 void Keeper::settle(const RoomPtr& room)
 {
-    if (room->busy || m_stop->load() || m_rooms.value(room->id) != room)
+    if (m_stop->load() || m_rooms.value(room->id) != room)
+        return;
+    letIn(room);
+    if (room->busy)
         return;
     if (const qint64 wait = room->notBefore - nowMs(); wait > 0) {
         if (!m_again.isActive() || m_again.remainingTime() > wait)
             m_again.start(static_cast<int>(std::min<qint64>(wait, 60'000)) + 20);
         return;
     }
+    if (room->leaving)
+        return remove(room);
+    if (room->calledOff)
+        return callOff(room);
     if (room->instanceId.isEmpty())
         return;
     if (std::exchange(room->looking, false) || !room->drive)
         return look(room);
     if (!room->drive->found)
         return;
+    if (!room->sharing.isEmpty())
+        return settleSharing(room);
     // Nothing lies among Minecraft's worlds any more, so nobody plays it. What was put away goes where it belongs.
     if (room->drive->lost && !m_unknownOpen.contains(room->instanceId)) {
         if (room->open || room->starting)
@@ -659,63 +757,181 @@ void Keeper::settle(const RoomPtr& room)
         room->notBefore = nowMs() + 60'000;
         return settleSoon();
     }
-    if (!room->sharing.isEmpty()) {
-        if (!m_host->online() || !m_available || !room->drive->evening)
-            return;
-        const auto first = room->drive->evening;
-        room->busy = true;
-        say({ { QStringLiteral("t"), QStringLiteral("keep.start") },
-              { QStringLiteral("world"), room->id },
-              { QStringLiteral("name"), room->told.value(QStringLiteral("name")) },
-              { QStringLiteral("game"), m_host->gameOf(room->instanceId).json() },
-              { QStringLiteral("mark"), word(first->mark) },
-              { QStringLiteral("bytes"), static_cast<double>(first->list.bytes()) } },
-            [this, room, mark = first->mark](const Reply& reply) {
-                room->busy = false;
-                if (m_rooms.value(room->id) != room)
-                    return;
-                const Told told = room->sharedTold;
-                if (!reply.ok) {
-                    if (passing(reply)) {
-                        later(room, tr("Portal can't be reached right now. This world is shared as soon as it can."), reply.retryAfter);
-                    } else {
-                        // Nothing happened to the world: it is where it always was.
-                        room->sharedTold = {};
-                        remove(room);
-                        if (told)
-                            told(reply.message);
-                    }
-                    settleSoon();
-                    return;
-                }
-                take(reply.body.value(QStringLiteral("world")).toObject());
-                room->madeHere = mark;
-                work(
-                    room, WorldHere::Doing::Saving,
-                    [open = opener(room), folder = room->sharing, mark] {
-                        const auto kept = open();
-                        return kept ? kept->begin(kept->worlds() + QLatin1Char('/') + folder, mark).problem : tr("The instance isn't there any more.");
-                    },
-                    [this, room, told](const QString& problem) {
-                        if (!problem.isEmpty())
-                            return later(room, problem);
-                        room->sharing.clear();
-                        room->sharedTold = {};
-                        room->problem.clear();
-                        room->failures = 0;
-                        room->looking = true;
-                        write(room);
-                        if (told)
-                            told({});
-                    });
-            });
-        return;
-    }
     if (room->drive->taken) {
         settleTaken(room);
         return;
     }
     settleFree(room);
+}
+
+// A world of the player's own on its way to being a shared one: copied already, and the service has to hear of it.
+void Keeper::settleSharing(const RoomPtr& room)
+{
+    using Source = KeptWorld::Source;
+    const Drive& drive = *room->drive;
+    if (drive.source == Source::Unclear) {
+        room->looking = true;
+        room->notBefore = nowMs() + 60'000;
+        return settleSoon();
+    }
+    // Put away already, and the service has it: only the note about it is behind.
+    if (drive.source == Source::Begun && room->seen)
+        return beginShared(room, drive.evening ? drive.evening->mark : QByteArray());
+    // Whatever gets that name later is another world, so nothing waits for it.
+    if (drive.source == Source::Gone || drive.source == Source::Other) {
+        room->calledOff = true;
+        room->why = tr("The world isn't where it was any more, so it wasn't shared.");
+        write(room);
+        return callOff(room);
+    }
+    if (!drive.evening)
+        return later(room, QCoreApplication::translate("WorldKeep", "The first copy of the world isn't complete."), 60);
+    if (!m_host->online() || !m_available) {
+        if (room->problem.isEmpty()) {
+            room->problem = tr("Portal can't be reached right now. This world is shared as soon as it can.");
+            touched();
+        }
+        return;
+    }
+    const auto first = drive.evening;
+    room->busy = true;
+    room->toldService = true;
+    say({ { QStringLiteral("t"), QStringLiteral("keep.start") },
+          { QStringLiteral("world"), room->id },
+          { QStringLiteral("name"), room->told.value(QStringLiteral("name")) },
+          { QStringLiteral("game"), m_host->gameOf(room->instanceId).json() },
+          { QStringLiteral("mark"), word(first->mark) },
+          { QStringLiteral("bytes"), static_cast<double>(first->list.bytes()) } },
+        [this, room, mark = first->mark](const Reply& reply) {
+            room->busy = false;
+            if (m_rooms.value(room->id) != room)
+                return;
+            settleSoon();
+            // Not wanted any more: if the service has it now, it hears that next.
+            if (room->calledOff)
+                return;
+            if (!reply.ok) {
+                if (passing(reply))
+                    return later(room, tr("Portal can't be reached right now. This world is shared as soon as it can."), reply.retryAfter);
+                // Nothing happened to the world: it is where it always was.
+                room->calledOff = true;
+                room->toldService = false;
+                room->why = reply.message.isEmpty() ? tr("Portal can't be reached right now.") : reply.message;
+                write(room);
+                return;
+            }
+            take(reply.body.value(QStringLiteral("world")).toObject());
+            room->madeHere = mark;
+            beginShared(room, mark);
+        });
+}
+
+void Keeper::beginShared(const RoomPtr& room, const QByteArray& mark)
+{
+    work(
+        room, WorldHere::Doing::Saving,
+        [open = opener(room), folder = room->sharing, mark] {
+            const auto kept = open();
+            return kept ? kept->begin(kept->worlds() + QLatin1Char('/') + folder, mark).problem : tr("The instance isn't there any more.");
+        },
+        [this, room](const QString& problem) {
+            if (!problem.isEmpty())
+                return later(room, problem);
+            room->sharing.clear();
+            room->problem.clear();
+            room->failures = 0;
+            room->looking = true;
+            write(room);
+            // Called off too late to stop it: it is shared, and ends like any other.
+            if (!room->calledOff)
+                tellShared(room, {});
+        });
+}
+
+// First the service forgets it, so that nobody waits for it. Then what is here of it goes, unless it is all there is.
+void Keeper::callOff(const RoomPtr& room)
+{
+    if (!room->over && room->toldService) {
+        if (!m_host->online() || !m_available)
+            return;
+        room->busy = true;
+        say({ { QStringLiteral("t"), QStringLiteral("keep.end") }, { QStringLiteral("world"), room->id } }, [this, room](const Reply& reply) {
+            room->busy = false;
+            if (m_rooms.value(room->id) != room)
+                return;
+            settleSoon();
+            // It may never have heard of the world, which is as good.
+            if (!reply.ok && reply.error != QLatin1String("no_world"))
+                return later(room, passing(reply) ? QString() : reply.message, reply.retryAfter);
+            room->toldService = false;
+        });
+        return;
+    }
+    room->over = true;
+    if (room->sharing.isEmpty()) {
+        room->calledOff = false;
+        write(room);
+        return keepAsOwn(room->id);
+    }
+    // What is cleared away now isn't called off as well.
+    room->halt = std::make_shared<std::atomic_bool>(false);
+    const QString name = room->told.value(QStringLiteral("name")).toString();
+    work(
+        room, WorldHere::Doing::Saving,
+        [open = opener(room), folder = room->sharing, name = name.isEmpty() ? tr("World") : name, look = watch(room)] {
+            const auto kept = open();
+            return kept ? kept->callOff(folder, name, look) : KeptWorld::CalledOff{};
+        },
+        [this, room](const KeptWorld::CalledOff& done) {
+            if (!done.problem.isEmpty())
+                return later(room, done.problem);
+            const QString why = done.kept ? tr("The world isn't where it was any more, so it wasn't shared. The copy Portal had made of it is among your worlds now.") : room->why;
+            room->calledOff = false;
+            room->sharing.clear();
+            room->problem.clear();
+            write(room);
+            if (!why.isEmpty())
+                tellShared(room, why);
+            remove(room);
+        });
+}
+
+void Keeper::tellShared(const RoomPtr& room, const QString& problem)
+{
+    if (const Told told = std::exchange(room->sharedTold, {}))
+        told(problem);
+    else
+        emit news(problem.isEmpty() ? QStringLiteral("shared") : QStringLiteral("notShared"), room->id, problem);
+}
+
+// Those who were chosen when it was shared are asked now, one after the other. Portal may have been closed since.
+void Keeper::letIn(const RoomPtr& room)
+{
+    if (room->chosen.isEmpty() || room->letting || !room->sharing.isEmpty() || room->calledOff || room->leaving || room->over || !m_host->online() || !room->fresh)
+        return;
+    if (const qint64 wait = room->letFrom - nowMs(); wait > 0)
+        return settleIn(wait);
+    const QString who = room->chosen.firstKey();
+    room->letting = true;
+    say({ { QStringLiteral("t"), QStringLiteral("keep.let") },
+          { QStringLiteral("world"), room->id },
+          { QStringLiteral("who"), who },
+          { QStringLiteral("may"), room->chosen.first() ? QStringLiteral("carry") : QStringLiteral("play") } },
+        [this, room, who](const Reply& reply) {
+            room->letting = false;
+            if (m_rooms.value(room->id) != room)
+                return;
+            settleSoon();
+            if (!reply.ok && passing(reply)) {
+                room->letFrom = nowMs() + std::max(5, reply.retryAfter) * 1000LL;
+                return;
+            }
+            // Only now: whoever wasn't answered for is asked again after a restart.
+            if (room->chosen.remove(who) > 0)
+                write(room);
+            if (!reply.ok)
+                emit news(QStringLiteral("notLet"), room->id, reply.message);
+        });
 }
 
 std::function<std::unique_ptr<KeptWorld>()> Keeper::opener(const RoomPtr& room) const
@@ -734,7 +950,8 @@ void Keeper::look(const RoomPtr& room)
     const auto doing = room->doing;
     work(
         room, doing,
-        [all = m_host->instances(), id = room->id, instance = room->instanceId, key = room->key, open = opener(room), wanted, number, aside = room->aside, sharing = !room->sharing.isEmpty()] {
+        [all = m_host->instances(), id = room->id, instance = room->instanceId, key = room->key, open = opener(room), wanted, number, aside = room->aside, folder = room->sharing] {
+            const bool sharing = !folder.isEmpty();
             Drive out;
             const auto at = locate(all, instance, key, id);
             const auto kept = open();
@@ -751,6 +968,8 @@ void Keeper::look(const RoomPtr& room)
             if (out.taken)
                 out.untouched = kept->untouched();
             out.lost = kept->lost();
+            if (sharing)
+                out.source = kept->source(folder);
             for (const WorldKeep::Kept& one : kept->all()) {
                 out.marks.append(one.mark);
                 out.numbers.insert(one.mark, one.list.number);
@@ -769,6 +988,9 @@ void Keeper::look(const RoomPtr& room)
         },
         [this, room](const Drive& drive) {
             room->drive = drive;
+            // The game is gone, and nothing of this one is out: that was all there was to know about it.
+            if (!room->looking && !drive.taken)
+                room->stopped = false;
             if (drive.found)
                 room->instanceId = drive.instanceId;
             // Whether friends may come in can hang on what was found.
@@ -1024,11 +1246,17 @@ void Keeper::takeAfterAll(const RoomPtr& room)
             ownEvening(room, tr("Somebody else played it while Portal couldn't be reached."));
         touched();
     };
-    if (!room->seen || !room->seen->save || room->seen->out || room->seen->save->mark != taken.from)
+    // Out to this very PC, the service heard it the last time and only its answer got lost.
+    const std::optional<SharedWorld::Out> out = room->seen ? room->seen->out : std::nullopt;
+    const bool here = out && out->id == m_account && out->device == m_host->device();
+    if (!room->seen || !room->seen->save || (out && !here) || room->seen->save->mark != taken.from)
         return late();
-    const QByteArray random = freshRandom();
-    room->asking = random;
-    write(room);
+    // It gives the turn once more only to who asks with the same number.
+    if (room->asking.isEmpty()) {
+        room->asking = freshRandom();
+        write(room);
+    }
+    const QByteArray random = room->asking;
     room->busy = true;
     say({ { QStringLiteral("t"), QStringLiteral("keep.take") },
           { QStringLiteral("world"), room->id },
@@ -2240,12 +2468,19 @@ bool Keeper::lets(const QString& world, const QString& account) const
 // ---------------------------------------------------------------------------
 // What the player does
 
-QString Keeper::share(const QString& instanceId, const QString& folder, const QString& name, const Told& then)
+QString Keeper::share(const QString& instanceId, const QString& folder, const QString& name, const Told& then, const QMap<QString, bool>& people)
 {
     const auto all = m_host->instances();
     const auto at = std::find_if(all.cbegin(), all.cend(), [&](const KeeperHost::Instance& one) { return one.id == instanceId; });
     if (at == all.cend() || !m_available || !m_host->online()) {
         then(tr("Portal can't be reached right now. Sharing a world needs it once, at the beginning."));
+        return {};
+    }
+    // Two of one folder would both wait for it, and one of them for ever.
+    if (std::any_of(m_rooms.cbegin(), m_rooms.cend(), [&](const RoomPtr& other) {
+            return other->instanceId == instanceId && !other->calledOff && !other->leaving && other->sharing.compare(folder, Qt::CaseInsensitive) == 0;
+        })) {
+        then(tr("This world is being shared already."));
         return {};
     }
     const auto one = std::make_shared<Room>();
@@ -2254,7 +2489,9 @@ QString Keeper::share(const QString& instanceId, const QString& folder, const QS
     one->key = word(freshRandom());
     one->sharing = folder;
     one->told = QJsonObject{ { QStringLiteral("name"), name } };
+    one->toldService = false;
     one->sharedTold = then;
+    one->chosen = people;
     m_rooms.insert(one->id, one);
     SaveList about;
     about.world = one->id;
@@ -2277,6 +2514,9 @@ QString Keeper::share(const QString& instanceId, const QString& folder, const QS
             return {};
         },
         [this, one](const QString& problem) {
+            // Called off in the middle, there is only something to clear away.
+            if (one->calledOff)
+                return;
             if (problem.isEmpty()) {
                 write(one);
                 return;
@@ -2288,6 +2528,22 @@ QString Keeper::share(const QString& instanceId, const QString& folder, const QS
                 told(problem);
         });
     return one->id;
+}
+
+void Keeper::unshare(const QString& world)
+{
+    const RoomPtr one = room(world);
+    if (!one || one->sharing.isEmpty() || one->calledOff || one->leaving)
+        return;
+    one->calledOff = true;
+    one->sharedTold = {};
+    one->chosen.clear();
+    one->halt->store(true);
+    one->notBefore = 0;
+    one->problem.clear();
+    write(one);
+    touched();
+    settleSoon();
 }
 
 namespace {
@@ -2302,6 +2558,8 @@ Account::Callback plainly(const Keeper::Told& then)
 
 void Keeper::let(const QString& world, const QString& who, bool carries, const Told& then)
 {
+    if (const RoomPtr one = room(world); one && one->chosen.remove(who) > 0)
+        write(one);
     say({ { QStringLiteral("t"), QStringLiteral("keep.let") },
           { QStringLiteral("world"), world },
           { QStringLiteral("who"), who },
@@ -2311,6 +2569,8 @@ void Keeper::let(const QString& world, const QString& who, bool carries, const T
 
 void Keeper::unlet(const QString& world, const QString& who, const Told& then)
 {
+    if (const RoomPtr one = room(world); one && one->chosen.remove(who) > 0)
+        write(one);
     // Here at once, whatever the service says and when: nobody stays in a world they were taken off.
     if (const RoomPtr one = room(world); one && one->seen) {
         one->seen->people.removeIf([&](const SharedWorld::Member& member) { return member.id == who; });
@@ -2342,6 +2602,12 @@ void Keeper::rename(const QString& world, const QString& name, const Told& then)
 
 void Keeper::end(const QString& world, const Told& then)
 {
+    if (const RoomPtr one = room(world); one && !one->sharing.isEmpty()) {
+        unshare(world);
+        if (then)
+            then({});
+        return;
+    }
     say({ { QStringLiteral("t"), QStringLiteral("keep.end") }, { QStringLiteral("world"), world } }, [this, world, then](const Reply& reply) {
         plainly(then)(reply);
         if (!reply.ok)
@@ -2694,14 +2960,18 @@ Keeper::Shown Keeper::shown(const Room& room) const
         out.shelfless = room.seen->print.isEmpty();
     }
     out.unasked = room.unasked;
+    out.sharing = !room.sharing.isEmpty();
     return out;
 }
 
 QList<Keeper::Shown> Keeper::worlds() const
 {
     QList<Shown> out;
-    for (const RoomPtr& one : std::as_const(m_rooms))
-        out.append(shown(*one));
+    for (const RoomPtr& one : std::as_const(m_rooms)) {
+        // On its way out, and only there still to be cleared away.
+        if (!(one->calledOff || one->leaving) || !one->problem.isEmpty())
+            out.append(shown(*one));
+    }
     // The one played last first, and the same order every time.
     std::sort(out.begin(), out.end(), [](const Shown& a, const Shown& b) {
         const qint64 left = a.world.save ? a.world.save->at : 0;
@@ -2742,6 +3012,9 @@ bool Keeper::settled() const
     if (working())
         return false;
     return std::none_of(m_rooms.cbegin(), m_rooms.cend(), [this](const RoomPtr& one) {
+        // Nothing of it is on this PC, or it is only about to be shared, and still the player's own where it always was.
+        if (one->instanceId.isEmpty() || !one->sharing.isEmpty())
+            return one->busy;
         if (one->busy || one->open || one->starting || one->stopped || one->looking || !one->drive)
             return true;
         // What waits for the player or for the line is kept, and that is all that can be done now.

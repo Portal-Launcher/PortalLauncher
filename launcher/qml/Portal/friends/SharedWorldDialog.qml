@@ -18,6 +18,11 @@ Dialog {
     property var picks: ({})
     property string problem: ""
     property bool working: false
+    // The world it is sharing right now has an ID of its own already. Empty until it does, and what is said at once is
+    // said without one.
+    property string sharingId: ""
+    // It goes on by itself, and this is what it waits for.
+    readonly property string waiting: making && working && sharingId.length > 0 && SharedWorlds.revision >= 0 ? SharedWorlds.world(sharingId).problem || "" : ""
     property var evenings: []
     property string filter: ""
 
@@ -59,8 +64,10 @@ Dialog {
     function begin() {
         problem = ""
         working = false
+        sharingId = ""
         evenings = []
         filter = ""
+        search.text = ""
         open()
     }
     function mayOf(person) {
@@ -82,25 +89,34 @@ Dialog {
         }
     }
 
+    // Whether an answer is for what this window shows. The others are somebody else's to say.
+    function heard(id, what, problem) {
+        if (!opened)
+            return false
+        if (making) {
+            if (what !== "share" || !working || id !== sharingId)
+                return false
+            working = false
+            if (problem.length > 0) {
+                dialog.problem = problem
+            } else {
+                close()
+                App.toast("success", qsTr("%1 is a world you keep going together now").arg(fresh.name),
+                          picked === 1 ? qsTr("Your friend hears of it and says yes or no.") : qsTr("Your friends hear of it and say yes or no."))
+            }
+            return true
+        }
+        if (id !== worldId || what === "share")
+            return false
+        working = false
+        dialog.problem = problem
+        if (problem.length === 0 && (what === "decline" || what === "end" || what === "agree"))
+            close()
+        return true
+    }
+
     Connections {
         target: SharedWorlds
-        function onTold(id, what, problem) {
-            if (dialog.making && what === "share") {
-                dialog.working = false
-                if (problem.length > 0) {
-                    dialog.problem = problem
-                } else {
-                    dialog.close()
-                    App.toast("success", qsTr("%1 is a world you keep going together now").arg(dialog.fresh.name),
-                              dialog.picked === 1 ? qsTr("Your friend hears of it and says yes or no.") : qsTr("Your friends hear of it and say yes or no."))
-                }
-            } else if (id === dialog.worldId) {
-                dialog.working = false
-                dialog.problem = problem
-                if (problem.length === 0 && (what === "decline" || what === "end" || what === "agree"))
-                    dialog.close()
-            }
-        }
         function onPastKnown(id, evenings) {
             if (id === dialog.worldId)
                 dialog.evenings = evenings
@@ -440,7 +456,7 @@ Dialog {
             objectName: "sharedWorldProblem"
             visible: text.length > 0
             width: parent ? parent.width : 0
-            text: dialog.problem
+            text: dialog.problem.length > 0 ? dialog.problem : dialog.waiting
             role: "small"
             color: Theme.danger
             wrapMode: Text.WordWrap
@@ -454,7 +470,7 @@ Dialog {
             visible: !dialog.making && dialog.there && !dialog.offered && dialog.world.state !== "over"
             variant: "dangerQuiet"
             text: dialog.there && dialog.world.mine ? qsTr("Stop sharing") : qsTr("Leave this world")
-            enabled: dialog.there && dialog.world.state !== "open" && dialog.world.state !== "starting" && dialog.world.state !== "saving"
+            enabled: dialog.there && dialog.world.state !== "open" && dialog.world.state !== "starting" && (dialog.world.state !== "saving" || dialog.world.sharing)
             onClicked: dialog.askRequested(dialog.worldId, dialog.world.mine ? "end" : "leave", null)
         },
         Button {
@@ -478,20 +494,25 @@ Dialog {
         Button {
             visible: !dialog.offered
             text: dialog.making ? qsTr("Cancel") : qsTr("Close")
-            onClicked: dialog.close()
+            onClicked: {
+                if (dialog.making && dialog.working)
+                    SharedWorlds.unshare(dialog.sharingId)
+                dialog.close()
+            }
         },
         Button {
             objectName: "sharedWorldShare"
             visible: dialog.making
             variant: "primary"
             iconName: "users"
-            busy: dialog.working
+            busy: dialog.working && dialog.waiting.length === 0
             enabled: dialog.picked > 0 && !dialog.working
             text: qsTr("Keep it going together")
             onClicked: {
                 dialog.problem = ""
                 dialog.working = true
-                SharedWorlds.share(dialog.instanceId, dialog.fresh.folder, dialog.fresh.name, Object.keys(dialog.picks).map(id => ({ id: id, carries: dialog.picks[id] === "carry" })))
+                dialog.sharingId = ""
+                dialog.sharingId = SharedWorlds.share(dialog.instanceId, dialog.fresh.folder, dialog.fresh.name, Object.keys(dialog.picks).map(id => ({ id: id, carries: dialog.picks[id] === "carry" })))
             }
         }
     ]

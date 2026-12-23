@@ -72,9 +72,25 @@ class KeptWorld {
 
     // The first save of a world of the player's own. It stays where it is and theirs until begin() is through.
     std::expected<Made, QString> first(const QString& world, SaveList about, const Watch& watch = {});
+    // What the folder the first save was made from is by now. Another world can have its name.
+    enum class Source {
+        There,
+        Begun,    // begin() was through with it, or had it moved already
+        Gone,     // no folder of that name
+        Other,    // there is one, and it is not that world
+        Unclear,  // that can't be told right now
+    };
+    Source source(const QString& folder) const;
     // The service has it: from now on the world lives beside its saves. `world` is the folder it was made from, which goes
     // there as it is.
     PutAway begin(const QString& world, const QByteArray& mark);
+    // It isn't shared after all, and what is here of it may go. When the folder isn't that world any more, the copy is
+    // all there is of it: then it becomes a world of the player's own first, and `kept` is set.
+    struct CalledOff {
+        QString problem;  // empty when it worked; else it is asked again
+        bool kept = false;
+    };
+    CalledOff callOff(const QString& folder, const QString& name, const Watch& watch = {});
 
     // The world is out to this PC. Brings the played folder to that save, makes `uuid` its host and gives it to the game.
     // Can be asked again after it was interrupted.
