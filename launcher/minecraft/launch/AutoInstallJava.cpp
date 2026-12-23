@@ -161,7 +161,8 @@ void AutoInstallJava::chooseInstalled()
         emitSucceeded();
         return;
     }
-    auto wantedJavaName = packProfile->getProfile()->getCompatibleJavaName();
+    // A folder of Portal's Java folder and nothing else, since a component of the instance can have named it.
+    const QString wantedJavaName = JavaCare::safeFolder(packProfile->getProfile()->getCompatibleJavaName());
     if (wantedJavaName.isEmpty()) {
         emit logLine(tr("Your meta information is out of date or doesn't have the information necessary to determine what installation of "
                         "Java should be used. "

@@ -38,6 +38,9 @@ class CrashJavaTest : public QObject {
         QTest::newRow("drive") << "C:" << "";
         QTest::newRow("nested") << "java/inner" << "";
         QTest::newRow("hidden") << ".cache" << "";
+        QTest::newRow("from the root") << "/usr/lib/jvm/java" << "";
+        QTest::newRow("another PC") << "//server/share" << "";
+        QTest::newRow("another PC, backslashes") << "\\\\server\\share" << "";
     }
     void folderNamesStayInside()
     {
