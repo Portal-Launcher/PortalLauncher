@@ -120,6 +120,8 @@ class AccountSync : public QObject {
         bool busy = false;
         bool again = false;
         int tries = 0;
+        bool resting = false;  // the last call was not taken, and is made again when it has rested
+        int misses = 0;        // how many in a row were not
         bool fromAccount = false;  // the next load starts from the account's copy
     };
 
@@ -132,6 +134,9 @@ class AccountSync : public QObject {
     bool look(State& state);
     void pull(const QString& key);
     void push(const QString& key);
+    // After a call the service did not get, or could not take now: again once it has rested, at least as long as the
+    // service said. What it will never take is not sent again. False for that.
+    bool tryAgain(const QString& key, const Reply& reply);
     void take(State& state, int rev, const Kept& there);
     // Hands values to the source. What the source says about its own changes meanwhile is not a change made here.
     void applyHere(State& state, const QJsonObject& changed);

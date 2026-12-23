@@ -253,7 +253,7 @@ class FakeAccount : public PortalAccount::Account {
     QString id() const override { return m_id; }
     const QJsonObject& me() const override { return m_me; }
     bool settled() const override { return m_in; }
-    bool revsKnown() const override { return false; }
+    bool revsKnown() const override { return m_revsKnown; }
     const QJsonObject& revs() const override { return m_revs; }
     PortalAccount::AccountStore& box() override { return m_box; }
     void call(QObject* ctx, const QByteArray& verb, const QString& path, const QJsonObject& body, const Callback& then) override
@@ -290,6 +290,13 @@ class FakeAccount : public PortalAccount::Account {
         m_me = {};
         emit stateChanged();
     }
+    // The live line is back, and says where the kept documents stand.
+    void says(const QJsonObject& revs)
+    {
+        m_revs = revs;
+        m_revsKnown = true;
+        emit settledChanged();
+    }
     int count(const QByteArray& verb, const QString& path) const
     {
         return static_cast<int>(std::count_if(calls.begin(), calls.end(), [&](const Call& one) { return one.verb == verb && one.path == path; }));
@@ -301,6 +308,10 @@ class FakeAccount : public PortalAccount::Account {
     QHash<QString, QPair<int, QJsonObject>> kept;
     // How many of the next sends are told that another PC was first.
     int othersFirst = 0;
+    // How many of the next calls for a kept document fail, with what status, and the seconds the service says to wait.
+    int syncFails = 0;
+    int syncStatus = 503;
+    int syncRetryAfter = 0;
     QJsonArray plays;
     // Every round of what can wait, as it was sent.
     QList<QJsonObject> bundles;
@@ -322,6 +333,12 @@ class FakeAccount : public PortalAccount::Account {
             return reply;
         if (path.startsWith("/sync/")) {
             const QString slot = m_id + "/" + path.mid(6);
+            if (syncFails > 0) {
+                --syncFails;
+                reply.status = syncStatus;
+                reply.retryAfter = syncRetryAfter;
+                return reply;
+            }
             if (verb == "GET") {
                 if (!kept.contains(slot)) {
                     reply.status = 404;
@@ -370,6 +387,7 @@ class FakeAccount : public PortalAccount::Account {
     QString m_id;
     QJsonObject m_me;
     QJsonObject m_revs;
+    bool m_revsKnown = false;
     bool m_in = false;
 };
 
@@ -3081,6 +3099,63 @@ class PortalAccountTest : public QObject {
         // And the one after that is an ordinary send again.
         pc.set("theme", "sepia");
         QTRY_COMPARE(account.keptValues(a, "settings").value("theme").toString(), QString("sepia"));
+    }
+
+    // A change the service did not get, or could not take just then, goes without waiting for the next change.
+    void sendsAgainWhatDidNotGetThere()
+    {
+        QTemporaryDir dir;
+        FakeAccount account(dir.filePath("box.json"));
+        PortalAccount::AccountSync sync(&account);
+        sync.setPace(10, 40);
+        FakePc pc;
+        pc.sync = &sync;
+        pc.values = QJsonObject{ { "theme", "dark" } };
+        sync.add(pc.source());
+        const QString a(32, 'a');
+        const auto theme = [&] { return account.keptValues(a, "settings").value("theme").toString(); };
+        const auto puts = [&] { return account.count("PUT", "/sync/settings"); };
+        account.signIn(a);
+        QTRY_COMPARE(theme(), QString("dark"));
+
+        account.syncFails = 2;
+        account.syncStatus = 0;
+        const int before = puts();
+        pc.set("theme", "light");
+        QTRY_COMPARE(theme(), QString("light"));
+        QCOMPARE(puts(), before + 3);
+        QTest::qWait(200);
+        QCOMPARE(puts(), before + 3);
+
+        // Held: not before the time the service said.
+        account.syncFails = 1;
+        account.syncStatus = 503;
+        account.syncRetryAfter = 1;
+        pc.set("theme", "sepia");
+        QTRY_COMPARE(account.syncFails, 0);
+        QTest::qWait(300);
+        QCOMPARE(puts(), before + 4);
+        QTRY_COMPARE(theme(), QString("sepia"));
+
+        // One the service will not take is not sent over and over, and once more when the line comes back.
+        account.syncFails = 1;
+        account.syncStatus = 413;
+        account.syncRetryAfter = 0;
+        pc.set("theme", "green");
+        QTRY_COMPARE(account.syncFails, 0);
+        const int refused = puts();
+        QTest::qWait(300);
+        QCOMPARE(puts(), refused);
+        account.says(QJsonObject{ { "settings", account.kept.value(a + "/settings").first } });
+        QTRY_COMPARE(theme(), QString("green"));
+
+        // The account's copy could not be read: that is tried again too.
+        const QString b(32, 'b');
+        account.kept.insert(b + "/settings", { 3, QJsonObject{ { "values", QJsonObject{ { "theme", "blue" } } }, { "at", QJsonObject{ { "theme", 100.0 } } } } });
+        account.syncFails = 1;
+        account.syncStatus = 500;
+        account.signIn(b);
+        QTRY_COMPARE(pc.values.value("theme").toString(), QString("blue"));
     }
 
     // ---- play statistics on their bad days
