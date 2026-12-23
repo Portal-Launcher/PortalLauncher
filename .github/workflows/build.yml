@@ -26,6 +26,10 @@ on:
         description: Build the files for this existing release, named and versioned as its own (add-to-release.yml)
         type: string
         default: ''
+      without-mac-tests:
+        description: For a workflow that publishes. It runs the Mac tests beside this one, so that nothing waits for them
+        type: boolean
+        default: false
     # The files each platform's own job made, for release-files.py: ids and SHA-256s, as JSON
     outputs:
       linux-files:
@@ -161,19 +165,26 @@ jobs:
           test -f taken/zip/portallauncher.exe && test -f taken/setup/PortalLauncher-Setup.exe
           test -f taken/dmg/PortalLauncher.dmg && ls taken/appimage taken/zsync
 
-  # The tests build in their own job, side by side with the one that makes the
-  # downloads, and without whole-program optimization. With it, every test
-  # program re-optimized the whole launcher while linking: over 80 minutes of
-  # each release build. What gets shipped is still fully optimized.
+  # A download that is missing stops a release. GitHub gives up a job it has no Mac for, and only starting it again helps.
+  macos_missing:
+    name: Build (macOS) is missing
+    needs: macos
+    if: ${{ !cancelled() && !inputs.ui-driver && needs.macos.result != 'success' }}
+    runs-on: ubuntu-slim
+    steps:
+      - name: Say what to do
+        env:
+          RESULT: ${{ needs.macos.result }}
+        run: |
+          echo "::error title=Build (macOS)::There is no macOS download ($RESULT). A release waits for it."
+          printf '### :x: Build (macOS)\n\nThere is no macOS download (%s), and a release waits for it. If the job has no steps, GitHub had no Mac for it: choose "Re-run failed jobs", as often as it takes. What the other platforms made is kept.\n' "$RESULT" >> "$GITHUB_STEP_SUMMARY"
+
   test:
     name: Test (${{ matrix.artifact-name }})
     if: ${{ !inputs.ui-driver }}
-
     permissions:
       contents: read
-      # Reads the vcpkg binary cache the build jobs fill
       packages: read
-
     strategy:
       fail-fast: false
       matrix:
@@ -181,88 +192,33 @@ jobs:
         include:
           - os: ubuntu-24.04
             artifact-name: Linux
-            qt-version: 6.11.2
 
           - os: windows-2022
             artifact-name: Windows-MSVC
             vcvars-arch: amd64
-            qt-version: 6.11.2
+    uses: $/.github/workflows/test-one.yml
+    with:
+      os: ${{ matrix.os }}
+      artifact-name: ${{ matrix.artifact-name }}
+      vcvars-arch: ${{ matrix.vcvars-arch || '' }}
+      qt-version: 6.11.2
+      build-type: ${{ inputs.build-type || (github.event_name == 'push' && 'Release') || 'Debug' }}
+      keep-going: ${{ inputs.keep-going || false }}
 
-          - os: macos-26
-            artifact-name: macOS
-            macosx-deployment-target: 13.0
-            qt-version: 6.11.2
-
-    runs-on: ${{ matrix.os }}
-
-    defaults:
-      run:
-        shell: ${{ matrix.msystem != '' && 'msys2 {0}' || 'bash' }}
-
-    env:
-      ARTIFACT_NAME: ${{ matrix.artifact-name }}-Qt6
-      BUILD_PLATFORM: official
-      BUILD_TYPE: ${{ inputs.build-type || (github.event_name == 'push' && 'Release') || 'Debug' }}
-      CMAKE_PRESET: ci
-      # The tests build for the machine's own architecture only; the downloads are universal
-      MACOSX_DEPLOYMENT_TARGET: ${{ matrix.macosx-deployment-target }}
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7.0.1
-        with:
-          submodules: true
-
-      - name: Setup dependencies
-        uses: $/.github/actions/setup-dependencies
-        with:
-          build-type: ${{ env.BUILD_TYPE }}
-          artifact-name: ${{ matrix.artifact-name }}
-          cache-name: ${{ matrix.artifact-name }}-tests
-          msystem: ${{ matrix.msystem }}
-          vcvars-arch: ${{ matrix.vcvars-arch }}
-          qt-version: ${{ matrix.qt-version }}
-
-      - name: Configure project
-        run: |
-          cmake --preset "$CMAKE_PRESET" -D VCPKG_HOST_TRIPLET="$VCPKG_TRIPLET" -D VCPKG_TARGET_TRIPLET="$VCPKG_TRIPLET" -D ENABLE_LTO=OFF
-
-      - name: Build
-        id: build
-        run: |
-          cmake --build --preset "$CMAKE_PRESET" --config "$BUILD_TYPE" ${{ inputs.keep-going && '-- -k 0' || '' }}
-
-      - name: Show compile cache stats
-        if: ${{ !cancelled() && runner.os == 'Windows' && matrix.msystem == '' }}
-        run: |
-          ccache --show-stats --verbose
-
-      - name: Save compile cache
-        if: ${{ !cancelled() && steps.build.outcome == 'success' && github.ref_type != 'tag' && runner.os == 'Windows' && matrix.msystem == '' }}
-        uses: actions/cache/save@v6.1.0
-        with:
-          path: ${{ env.CCACHE_DIR }}
-          key: ${{ env.COMPILE_CACHE_SAVE_KEY }}
-
-      - name: Run tests
-        env:
-          MSYS2_PATH_TYPE: inherit
-        run: |
-          # A Linux CI machine has no display: anything a test shows is drawn off screen
-          if [ "$RUNNER_OS" = Linux ]; then export QT_QPA_PLATFORM=offscreen; fi
-          ctest --preset "$CMAKE_PRESET" --build-config "$BUILD_TYPE"
-
-      # ctest shows nothing a Qt test prints on Windows, so the failed ones run once more into a file
-      - name: Print what the failed tests said
-        if: ${{ failure() && runner.os == 'Windows' }}
-        run: |
-          list=build/Testing/Temporary/LastTestsFailed.log
-          [ -f "$list" ] || exit 0
-          while IFS=: read -r _ name; do
-            name=${name%$'\r'}
-            # most tests share one program, which takes the name of the one to run
-            run=("./build/$BUILD_TYPE/$name.exe")
-            [ -f "${run[0]}" ] || run=("./build/$BUILD_TYPE/LauncherTests.exe" "${name}_test")
-            "${run[@]}" -o "$name.txt,txt" || true
-            cat "$name.txt" || true
-          done < "$list"
+  # Apart from the others: the Mac tests may fail, by the owner's choice, and GitHub often has no Mac for them. What
+  # publishes files runs them beside this workflow instead (without-mac-tests), so that it does not even wait for them.
+  test_macos:
+    name: Test (macOS)
+    if: ${{ !inputs.ui-driver && !inputs.without-mac-tests }}
+    permissions:
+      contents: read
+      packages: read
+    uses: $/.github/workflows/test-one.yml
+    with:
+      os: macos-26
+      artifact-name: macOS
+      macosx-deployment-target: '13'
+      qt-version: 6.11.2
+      build-type: ${{ inputs.build-type || (github.event_name == 'push' && 'Release') || 'Debug' }}
+      keep-going: ${{ inputs.keep-going || false }}
+      may-fail: true
