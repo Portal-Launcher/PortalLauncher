@@ -255,6 +255,35 @@ class UpdatesTest : public QObject {
         QCOMPARE(flameNewest(body, forge, channelsFrom("[]")).value("cf:238222"), QStringLiteral("600"));
     }
 
+    // NeoForge for 1.20.1 was still Forge under another name, and most mods for it are only marked for Forge.
+    void neoForgeOnTheFirstVersionTakesForgesBuilds()
+    {
+        QCOMPARE(loadersThatRun("neoforge", "1.20.1").join(' '), QStringLiteral("neoforge forge"));
+        QCOMPARE(loadersThatRun("neoforge", "1.21.1").join(' '), QStringLiteral("neoforge"));
+        QCOMPARE(loadersThatRun("quilt", "1.20.1").join(' '), QStringLiteral("quilt fabric"));
+        QCOMPARE(loadersThatRun("forge", "1.20.1").join(' '), QStringLiteral("forge"));
+        QVERIFY(loadersThatRun("", "1.20.1").isEmpty());
+
+        const QJsonObject mod{ { "id", 238222 },
+                               { "latestFilesIndexes", QJsonArray{ QJsonObject{ { "gameVersion", "1.20.1" }, { "fileId", 500 }, { "releaseType", 1 }, { "modLoader", 1 } },
+                                                                   QJsonObject{ { "gameVersion", "1.21.1" }, { "fileId", 900 }, { "releaseType", 1 }, { "modLoader", 1 } } } } };
+        const QByteArray body = QJsonDocument(QJsonObject{ { "data", QJsonArray{ mod } } }).toJson();
+        QCOMPARE(flameNewest(body, { QStringLiteral("1.20.1"), QStringLiteral("neoforge") }, channelsFrom("[]")).value("cf:238222"), QStringLiteral("500"));
+        QVERIFY(flameNewest(body, { QStringLiteral("1.21.1"), QStringLiteral("neoforge") }, channelsFrom("[]")).isEmpty());
+
+        // The same version for Forge, sent up after the one for NeoForge that is here, is no update. The next version is.
+        const QList<Have> haves{ have("jei", "v1", "15.3-neoforge", "h1") };
+        auto build = [](const QString& id, const QString& number, const QString& loader, const QString& date) {
+            QJsonObject version = modrinthVersion("jei", id, number, id, "release", date);
+            version.insert("loaders", QJsonArray{ loader });
+            return modrinthBuild(version);
+        };
+        const QHash<QString, Build> current{ { "jei", build("v1", "15.3-neoforge", "neoforge", "2026-10-01T10:00:00Z") } };
+        const Discovery::Target target{ QStringLiteral("1.20.1"), QStringLiteral("neoforge") };
+        QVERIFY(settle(haves, current, { { "jei", build("v2", "15.3-forge", "forge", "2026-10-01T10:05:00Z") } }, channelsFrom("[]"), target).offers.isEmpty());
+        QVERIFY(settle(haves, current, { { "jei", build("v3", "15.4-forge", "forge", "2026-10-02T10:00:00Z") } }, channelsFrom("[]"), target).offers.contains("jei"));
+    }
+
     void curseforgeVersionsAreReadOutOfFileNames()
     {
         QCOMPARE(flameVersionNumber("create-forge-1.20.1-0.5.1.j", { "1.20.1" }), QStringLiteral("0.5.1.j"));

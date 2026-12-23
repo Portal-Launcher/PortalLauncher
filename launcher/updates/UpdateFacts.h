@@ -76,6 +76,10 @@ Build flameBuild(const QJsonObject& file);
 // The version a CurseForge file is of, from a display name that is often its whole file name.
 QString flameVersionNumber(const QString& displayName, const QStringList& gameVersions);
 
+// The loaders whose builds an instance on `loader` runs, its own first: Fabric's too on Quilt, and Forge's too on NeoForge
+// for Minecraft 1.20.1, which was still Forge under another name then. Empty for an instance with none.
+QStringList loadersThatRun(const QString& loader, const QString& mcVersion);
+
 // The release channels a person accepts, from the launcher's ModUpdateReleaseTypes
 // setting (a JSON list; empty means every kind).
 QStringList channelsFrom(const QString& setting);

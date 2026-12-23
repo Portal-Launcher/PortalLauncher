@@ -64,10 +64,14 @@ QJsonArray loadersFor(const QString& type, const Discovery::Target& target)
         return { QStringLiteral("iris"), QStringLiteral("optifine"), QStringLiteral("canvas"), QStringLiteral("vanilla") };
     if (type == QLatin1String("datapack"))
         return { QStringLiteral("datapack") };
-    QJsonArray out{ target.loader };
-    if (target.loader == QLatin1String("quilt"))
-        out.append(QStringLiteral("fabric"));
-    return out;
+    // An instance with no loader asks for a build with no loader, which there is none of.
+    const QStringList run = loadersThatRun(target.loader, target.mcVersion);
+    return run.isEmpty() ? QJsonArray{ target.loader } : QJsonArray::fromStringList(run);
+}
+
+bool sharesOne(const QStringList& a, const QStringList& b)
+{
+    return std::any_of(a.cbegin(), a.cend(), [&b](const QString& one) { return b.contains(one); });
 }
 
 QByteArray json(const QJsonObject& object)
@@ -76,6 +80,18 @@ QByteArray json(const QJsonObject& object)
 }
 
 }  // namespace
+
+QStringList loadersThatRun(const QString& loader, const QString& mcVersion)
+{
+    if (loader.isEmpty())
+        return {};
+    QStringList out{ loader };
+    if (loader == QLatin1String("quilt"))
+        out.append(QStringLiteral("fabric"));
+    else if (loader == QLatin1String("neoforge") && mcVersion == QLatin1String("1.20.1"))
+        out.append(QStringLiteral("forge"));
+    return out;
+}
 
 QString flameVersionNumber(const QString& displayName, const QStringList& gameVersions)
 {
@@ -330,8 +346,8 @@ QHash<QString, QString> flameNewest(const QByteArray& body, const Discovery::Tar
 {
     QHash<QString, QString> out;
     QList<int> loaders;
-    for (const QString& loader : { target.loader, target.loader == QLatin1String("quilt") ? QStringLiteral("fabric") : QString() }) {
-        const int id = loader.isEmpty() ? 0 : Discovery::curseforgeLoaderId(loader);
+    for (const QString& loader : loadersThatRun(target.loader, target.mcVersion)) {
+        const int id = Discovery::curseforgeLoaderId(loader);
         if (id > 0)
             loaders.append(id);
     }
@@ -376,7 +392,6 @@ Found settle(const QList<Have>& haves,
              const QStringList& channels,
              const Discovery::Target& target)
 {
-    Q_UNUSED(target)
     Found found;
     for (const Have& have : haves) {
         const auto current = currentByKey.constFind(have.key);
@@ -400,6 +415,10 @@ Found settle(const QList<Have>& haves,
             continue;
         // A newer build of an older line is no update: someone on a beta is not offered the release before it.
         if (current != currentByKey.constEnd() && current->published > 0 && to.published > 0 && to.published < current->published)
+            continue;
+        // Nor is the same version for the other loader this one runs, sent up a minute after the one that is here.
+        if (current != currentByKey.constEnd() && current->loaders.contains(target.loader) && !to.loaders.isEmpty() && !to.loaders.contains(target.loader) &&
+            shownVersion(shownName(current.value()), have.title).compare(shownVersion(shownName(to), have.title), Qt::CaseInsensitive) == 0)
             continue;
         Offer offer;
         offer.have = have;
@@ -838,8 +857,7 @@ Plan plan(const PlanInput& input)
         if (!offer.to.gameVersions.isEmpty() && !input.target.mcVersion.isEmpty() && !offer.to.gameVersions.contains(input.target.mcVersion)) {
             row.risks.append({ QStringLiteral("game"), tr("Made for Minecraft %1, and this instance runs %2.").arg(offer.to.gameVersions.constFirst(), input.target.mcVersion), QString() });
         } else if (offer.have.type == QLatin1String("mod") && !offer.to.loaders.isEmpty() && !input.target.loader.isEmpty()
-                   && !Discovery::versionFits(QStringLiteral("mod"), offer.to.gameVersions.isEmpty() ? QStringList{ input.target.mcVersion } : offer.to.gameVersions,
-                                              offer.to.loaders, input.target)) {
+                   && !sharesOne(loadersThatRun(input.target.loader, input.target.mcVersion), offer.to.loaders)) {
             row.risks.append({ QStringLiteral("loader"), tr("Made for %1, and this instance runs %2.").arg(offer.to.loaders.join(QStringLiteral(", ")), input.target.loader), QString() });
         }
         if (!offer.to.listed())

@@ -1385,23 +1385,20 @@ void UpdatesBackend::versionsOf(const QString& instanceId, const QString& key, c
     }
     const bool flame = Discovery::sourceOfKey(key) == QLatin1String("curseforge");
     const Discovery::Target target = targetOf(item);
-    const bool mod = type == QLatin1String("mod");
+    const QStringList loaders = type == QLatin1String("mod") ? ::Updates::loadersThatRun(target.loader, target.mcVersion) : QStringList();
     QString url;
     if (flame) {
         url = Discovery::curseforgeBase() + QStringLiteral("/mods/%1/files?pageSize=50").arg(Discovery::rawIdOfKey(key));
-        if (const int loader = Discovery::curseforgeLoaderId(target.loader); mod && loader > 0)
+        // It takes one loader; an instance that runs two kinds of builds asks for all and picks them out below.
+        if (const int loader = loaders.size() == 1 ? Discovery::curseforgeLoaderId(loaders.constFirst()) : 0; loader > 0)
             url += QStringLiteral("&modLoaderType=%1").arg(loader);
     } else {
         url = Discovery::modrinthBase() + QStringLiteral("/project/%1/version").arg(Discovery::rawIdOfKey(key));
-        if (mod && !target.loader.isEmpty()) {
-            QStringList loaders{ target.loader };
-            if (target.loader == QLatin1String("quilt"))
-                loaders.append(QStringLiteral("fabric"));
+        if (!loaders.isEmpty())
             url += QStringLiteral("?loaders=") +
                    QString::fromLatin1(QUrl::toPercentEncoding(QStringLiteral("[\"%1\"]").arg(loaders.join(QStringLiteral("\",\"")))));
-        }
     }
-    Discovery::fetch(this, apiUrl(url), [flame, done](const Discovery::Reply& reply) {
+    Discovery::fetch(this, apiUrl(url), [flame, loaders, done](const Discovery::Reply& reply) {
         if (!reply.ok) {
             done(false, {});
             return;
@@ -1411,7 +1408,9 @@ void UpdatesBackend::versionsOf(const QString& instanceId, const QString& key, c
         QList<::Updates::Build> builds;
         for (const QJsonValue& value : list) {
             const ::Updates::Build build = flame ? ::Updates::flameBuild(value.toObject()) : ::Updates::modrinthBuild(value.toObject());
-            if (build.valid() && build.listed() && !build.fileName.isEmpty())
+            const bool runs = loaders.isEmpty() || build.loaders.isEmpty() ||
+                              std::any_of(loaders.cbegin(), loaders.cend(), [&build](const QString& loader) { return build.loaders.contains(loader); });
+            if (runs && build.valid() && build.listed() && !build.fileName.isEmpty())
                 builds.append(build);
         }
         std::stable_sort(builds.begin(), builds.end(), [](const ::Updates::Build& a, const ::Updates::Build& b) { return a.published > b.published; });
