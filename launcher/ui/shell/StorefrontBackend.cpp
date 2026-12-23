@@ -1413,7 +1413,7 @@ QVariantMap StorefrontBackend::collection(const QString& id)
 
 void StorefrontBackend::retryCollection(const QString& id)
 {
-    if (m_opened.remove(id) > 0) {
+    if (m_opened.remove(id)) {
         m_collected++;
         emit collectedChanged();
     }

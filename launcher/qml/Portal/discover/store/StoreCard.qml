@@ -106,6 +106,7 @@ StoreItem {
                 size: 22
                 name: modelData.name
                 minecraftUuid: modelData.id
+                bust: true
             }
         }
     }
