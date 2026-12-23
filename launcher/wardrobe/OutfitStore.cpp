@@ -306,12 +306,12 @@ void OutfitStore::setOrigin(const QString& skin, const QString& origin)
     touch(false);
 }
 
-void OutfitStore::setWayBack(const QString& skin, const QString& before)
+void OutfitStore::wore(const QString& skin, const QString& before)
 {
-    m_wayBackSaid = true;
-    if (m_wayBack.skin == skin && m_wayBack.before == before)
+    if (m_wayBack.skin == skin && (before.isEmpty() || m_wayBack.before == before))
         return;
-    m_wayBack = { skin, before };
+    m_wayBackSaid = true;
+    m_wayBack = before.isEmpty() ? WayBack{} : WayBack{ skin, before };
     touch(false);
 }
 
