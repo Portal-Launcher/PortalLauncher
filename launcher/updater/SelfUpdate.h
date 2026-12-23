@@ -234,6 +234,8 @@ class Flow : public QObject {
     void watchOpen();
     void wasOpened();
     void lookForInstaller();
+    // The staged files are gone: the update is not ready any more. `lookAgain`: it is looked for and fetched again.
+    bool lostStaged(bool lookAgain);
     // A hand-over in the cache: from, to, and how many starts of `to` began.
     void readApplied();
     void writeApplied(const QString& from, const QString& to, int starts, bool back = false);

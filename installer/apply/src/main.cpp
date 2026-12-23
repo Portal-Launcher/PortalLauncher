@@ -13,8 +13,9 @@
 // than a second (update_window.h). The exit codes are the installer's (args.h); each run also leaves
 // %LOCALAPPDATA%\PortalLauncher\result-<launcher pid>.json for the launcher (writeResult).
 //
-// Portal opened again meanwhile ends the wait: the update stays staged, and goes in when that Portal closes. One run at
-// a time for each install (Turn): a newer one takes over from one that still waits, and waits for one that swaps.
+// Portal opened again meanwhile ends the wait: the update stays staged, and goes in when that Portal closes. With
+// --relaunch that Portal is brought forward. One run at a time for each install (Turn): a newer one takes over from one
+// that still waits, and waits for one that swaps.
 //
 // It takes the installer's lock only for the swap itself, so the installer is never shut out while a game runs. While
 // files move, Windows is asked to wait before shutting down, and a RunOnce entry finishes the swap at the next sign-in
@@ -57,10 +58,10 @@ constexpr wchar_t kUsage[] =
     L"PortalUpdate.exe --apply <install>\\.portal-update\\<version> --pid <launcher pid> [--relaunch]\r\n"
     L"PortalUpdate.exe --recover <install>\r\n"
     L"\r\n"
-    L"Exit codes: 0 done, 2 bad arguments, 3 stopped while waiting: cancelled, Portal opened again, or a newer run took\r\n"
-    L"over (the update stays staged), 4 the installer is at work, 7 Portal Launcher stayed open for a minute, 8 a\r\n"
-    L"staged file did not match, 9 nothing is installed there, 13 it failed half way and was undone, 14 it failed and\r\n"
-    L"could not be undone (the installer's repair puts it right), 1 anything else.\r\n";
+    L"Exit codes: 0 done, 2 bad arguments, 3 stopped while waiting: cancelled, Portal opened again, a newer run took\r\n"
+    L"over, or Windows is closing (the update stays staged), 4 the installer is at work, 7 Portal Launcher stayed open\r\n"
+    L"for a minute, 8 a staged file did not match, 9 nothing is installed there, 13 it failed half way and was undone,\r\n"
+    L"14 it failed and could not be undone (the installer's repair puts it right), 1 anything else.\r\n";
 
 Options parse(const wchar_t* commandLine)
 {
@@ -401,10 +402,13 @@ int apply(const Options& o, const fs::path& dir, const Turn& turn, HMONITOR moni
         else
             fn();
     };
-    // Cancel was pressed, or a newer run took over (Turn).
+    // Cancel was pressed, a newer run took over (Turn), or Windows is logging off or shutting down: that ends the game
+    // this may wait for, and a swap begun then would be cut off half way.
     auto halted = [&stop, &turn] {
         if (!turn.newest() && stop.request_stop())
             logLine(L"a newer update run takes over");
+        if (GetSystemMetrics(SM_SHUTTINGDOWN) != 0 && stop.request_stop())
+            logLine(L"Windows is closing: the update waits for next time");
         return stop.stop_requested();
     };
     auto pause = [&halted](DWORD ms) {
@@ -423,7 +427,8 @@ int apply(const Options& o, const fs::path& dir, const Turn& turn, HMONITOR moni
         std::expected<void, up::Error> r;
         if (!halted() && !waitForProcess(o.pid, 0))
             r = std::unexpected(makeError(up::codes::running, "Portal Launcher did not close.", true));
-        const bool in = r && !halted() && alreadyIn(dir, o.staging);
+        bool openAgain = false;  // the wait ended because Portal is open again
+        bool in = r && !halted() && alreadyIn(dir, o.staging);
         if (in)
             logLine(L"the update is in already");
         // Then whatever still holds Portal's files (a game's java.exe holds its agent jars): as long as it takes, since
@@ -442,6 +447,7 @@ int apply(const Options& o, const fs::path& dir, const Turn& turn, HMONITOR moni
                     if (!openSince)
                         openSince = now;
                     if (now - openSince >= kOpenAgain) {
+                        openAgain = true;
                         r = std::unexpected(makeError(up::codes::cancelled, "Portal Launcher is open again. Nothing was changed."));
                         break;
                     }
@@ -488,6 +494,13 @@ int apply(const Options& o, const fs::path& dir, const Turn& turn, HMONITOR moni
                                                           : makeError(up::codes::busy, "The installer is at work on Portal.", true));
             }
         }
+        // Asked again now that nobody else changes the install: the installer may have put this version in meanwhile.
+        if (r && !in && alreadyIn(dir, o.staging)) {
+            logLine(L"the update came in while this run waited");
+            in = true;
+        }
+        if (r && !in && halted())
+            r = std::unexpected(makeError(up::codes::cancelled, "Stopped. Nothing was changed."));
         if (r && !in) {
             fs::path running = stepAside(dir);
             armRecovery(running, dir);
@@ -541,6 +554,10 @@ int apply(const Options& o, const fs::path& dir, const Turn& turn, HMONITOR moni
                 after.opened = opened ? *opened : Opened{ "crashed", {}, {} };
             }
         } else if (code == exitcode::ok || code == exitcode::cancelled) {
+            // What runs from this install may have no window (an export from a terminal, a Portal that hangs as it
+            // closes) or use another data folder. An open Portal only comes forward.
+            if (openAgain && o.relaunch && !halted())
+                launchPortal(dir);
             ui([&win] { win.close(); });
         } else if (code == exitcode::rollbackFailed) {
             after.then = After::Then::Repair;

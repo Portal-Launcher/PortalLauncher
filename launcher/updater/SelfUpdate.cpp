@@ -681,7 +681,22 @@ void Flow::lookForInstaller()
     m_installerTimer.stop();
     m_handedOver = false;
     m_leftToInstaller = false;
+    lostStaged(true);
     emit changed();
+}
+
+bool Flow::lostStaged(bool lookAgain)
+{
+    // The installer takes every staged update away when it is done, and leaves Portal open when it had nothing to change.
+    if (!m_stagedReady || m_port->complete(stagingFor(m_release.version)))
+        return false;
+    dropStaged();
+    if (lookAgain) {
+        check(true);
+        if (!m_checking)
+            decide();
+    }
+    return true;
 }
 
 void Flow::cancelRestart()
@@ -798,6 +813,9 @@ bool Flow::handOver(bool relaunch, bool atClose)
     // Never while Portal is still starting: a hand-over then could leave nothing open.
     if (m_handedOver || way() != Way::Helper || !m_stagedReady || !opened())
         return false;
+    // With Portal closing for a restart it is handed over all the same: PortalUpdate.exe then opens Portal again.
+    if (!atClose && lostStaged(relaunch))
+        return false;
     if (relaunch && leftForClose(atClose))
         return true;
     QStringList args{ QStringLiteral("--apply"), QDir::toNativeSeparators(stagingFor(m_release.version)), QStringLiteral("--pid"),
@@ -869,6 +887,10 @@ void Flow::closing()
     // Closing because Windows is logging off or shutting down: it would be cut off half way. It stays staged
     // and goes in at the next close.
     if (m_port->sessionEnding())
+        return;
+    // The installer is open, and may be closing Portal to change this install itself. The update goes in at the next
+    // close, if it is still wanted then.
+    if (m_port->installerOpen())
         return;
     handOver(false);
 }

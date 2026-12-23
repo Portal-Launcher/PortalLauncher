@@ -965,6 +965,60 @@ class SelfUpdateTest : public QObject {
         }
     }
 
+    // The installer had nothing to change, took the staged files away and closed: the update is fetched again, never
+    // handed over as an empty folder. The same when it was opened by hand and only Restart now or the close finds out.
+    void stagedFilesTheInstallerTookAreFetchedAgain()
+    {
+        for (const bool fromPortal : { true, false }) {
+            World w;
+            Flow flow(&w.settings, &w.port, w.places);
+            flow.begin();
+            flow.check(false);
+            w.port.answer({ release(QStringLiteral("2.2.1")) });
+            w.port.finishStage();
+            if (fromPortal)
+                flow.leave();
+            QVERIFY(QDir(QDir(w.places.stagingRoot).filePath(QStringLiteral("2.2.1"))).removeRecursively());
+            if (fromPortal) {
+                QTRY_VERIFY(!flow.leftToInstaller());
+            } else {
+                flow.restartNow();
+            }
+            QVERIFY(w.port.started.isEmpty());
+            QCOMPARE(w.port.quits, 0);
+            QCOMPARE(w.port.asked, 2);
+            w.port.answer({ release(QStringLiteral("2.2.1")) });
+            QCOMPARE(w.port.stages, 2);
+            w.port.finishStage();
+            QCOMPARE(flow.state(), Flow::State::Ready);
+            QVERIFY(QDir(QDir(w.places.stagingRoot).filePath(QStringLiteral("2.2.1"))).removeRecursively());
+            flow.closing();
+            QVERIFY(w.port.started.isEmpty());
+        }
+    }
+
+    // The installer was opened by hand (from Start): a close starts nothing beside it, and the update waits. After Restart
+    // now it is started all the same, since that opens Portal again.
+    void nothingGoesInWhileTheInstallerIsOpen()
+    {
+        World w;
+        Flow flow(&w.settings, &w.port, w.places);
+        flow.begin();
+        flow.check(false);
+        w.port.answer({ release(QStringLiteral("2.2.1")) });
+        w.port.finishStage();
+        w.port.installerRuns = true;
+        flow.closing();
+        QVERIFY(w.port.started.isEmpty());
+        QCOMPARE(flow.state(), Flow::State::Ready);
+        w.port.busy = true;
+        flow.restartNow();
+        QVERIFY(w.port.started.isEmpty());
+        flow.closing();
+        QCOMPARE(w.port.started.size(), 1);
+        QCOMPARE(w.port.started.at(0).constLast(), QStringLiteral("--relaunch"));
+    }
+
     // A fetch held for a game goes on after it, even when the check that waited for the game fails.
     void aHeldFetchGoesOnAfterAFailedCheck()
     {

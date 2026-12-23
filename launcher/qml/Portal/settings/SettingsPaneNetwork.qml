@@ -122,7 +122,7 @@ SettingsSection {
             label: qsTr("Proxy")
             description: pane.more === null ? "" : pane.more.proxyType === "system" ? (Qt.platform.os === "windows" ? qsTr("Portal uses the proxy Windows is set up with, if there is one.") : qsTr("Portal uses the proxy your system is set up with, if there is one."))
                        : pane.more.proxyType === "none" ? (Qt.platform.os === "windows" ? qsTr("Portal talks to the internet directly, whatever Windows says.") : qsTr("Portal talks to the internet directly, whatever your system says."))
-                       : pane.more.proxyType === "socks5" && Qt.platform.os === "windows" ? qsTr("Everything Portal downloads goes through the server below, except Portal's own updates, which go out directly. The game makes its own connections.")
+                       : pane.more.proxyType === "socks5" && Qt.platform.os === "windows" ? qsTr("Everything Portal downloads goes through the server below, except Portal's own updates. The game makes its own connections.")
                        : qsTr("Everything Portal downloads goes through the server below. The game makes its own connections.")
             keywords: "proxy socks5 http network vpn connection firewall"
             store: pane.more
