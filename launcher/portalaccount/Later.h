@@ -36,7 +36,8 @@ class Later : public QObject {
         // What the service said about what was sent: `answer` is this section's part of the reply. When the section
         // as a whole failed it holds { error, message }.
         std::function<void(const QString& account, const QJsonValue& sent, const QJsonValue& answer)> done;
-        // Whether what waits should go soon instead of with the next round (a new day's check-in). Optional.
+        // Whether what waits should go soon instead of with the next round (a new day's check-in). Counts only while
+        // something does wait. Optional.
         std::function<bool(const QString& account)> soon;
     };
 
