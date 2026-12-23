@@ -515,8 +515,10 @@ std::function<void(const QString&)> SharedWorlds::teller(const QString& id, cons
 
 QString SharedWorlds::share(const QString& instanceId, const QString& folder, const QString& name, const QVariantList& people)
 {
-    if (!Service::available())
+    if (!Service::available()) {
+        emit told({}, str("share"), Keeper::tr("Portal can't be reached right now."));
         return {};
+    }
     if (isTest(instanceId)) {
         emit told({}, str("share"), tr("This instance is a test version of a pack. Keep a world going from the pack itself."));
         return {};

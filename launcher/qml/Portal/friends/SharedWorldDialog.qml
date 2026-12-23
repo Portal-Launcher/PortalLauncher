@@ -18,7 +18,8 @@ Dialog {
     property var picks: ({})
     property string problem: ""
     property bool working: false
-    // The world it is sharing right now has an ID of its own already.
+    // The world it is sharing right now has an ID of its own already. Empty until it does, and what is said at once is
+    // said without one.
     property string sharingId: ""
     // It goes on by itself, and this is what it waits for.
     readonly property string waiting: making && working && sharingId.length > 0 && SharedWorlds.revision >= 0 ? SharedWorlds.world(sharingId).problem || "" : ""
@@ -87,25 +88,34 @@ Dialog {
         }
     }
 
+    // Whether an answer is for what this window shows. The others are somebody else's to say.
+    function heard(id, what, problem) {
+        if (!opened)
+            return false
+        if (making) {
+            if (what !== "share" || !working || id !== sharingId)
+                return false
+            working = false
+            if (problem.length > 0) {
+                dialog.problem = problem
+            } else {
+                close()
+                App.toast("success", qsTr("%1 is a world you keep going together now").arg(fresh.name),
+                          picked === 1 ? qsTr("Your friend hears of it and says yes or no.") : qsTr("Your friends hear of it and say yes or no."))
+            }
+            return true
+        }
+        if (id !== worldId || what === "share")
+            return false
+        working = false
+        dialog.problem = problem
+        if (problem.length === 0 && (what === "decline" || what === "end" || what === "agree"))
+            close()
+        return true
+    }
+
     Connections {
         target: SharedWorlds
-        function onTold(id, what, problem) {
-            if (dialog.making && what === "share") {
-                dialog.working = false
-                if (problem.length > 0) {
-                    dialog.problem = problem
-                } else {
-                    dialog.close()
-                    App.toast("success", qsTr("%1 is a world you keep going together now").arg(dialog.fresh.name),
-                              dialog.picked === 1 ? qsTr("Your friend hears of it and says yes or no.") : qsTr("Your friends hear of it and say yes or no."))
-                }
-            } else if (id === dialog.worldId) {
-                dialog.working = false
-                dialog.problem = problem
-                if (problem.length === 0 && (what === "decline" || what === "end" || what === "agree"))
-                    dialog.close()
-            }
-        }
         function onPastKnown(id, evenings) {
             if (id === dialog.worldId)
                 dialog.evenings = evenings
