@@ -1,9 +1,17 @@
 #version 300 es
 precision highp float; precision highp int;
 out vec4 col;
-uniform vec2 size; uniform float turn; uniform int pass_, which;
+uniform vec2 size; uniform float turn; uniform int pass_;    // WHICH, the badge, is written in before this is compiled
 //SCENES
-vec2 map(vec3 p) { grain_ = which == 0 ? 1. : 2.; return which == 0 ? map_early(p) : which == 1 ? map_staff(p) : map_pixels(p); }
+vec2 map(vec3 p) {
+#if WHICH == 0
+    return map_early(p);
+#elif WHICH == 1
+    grain_ = 2.; return map_staff(p);
+#else
+    grain_ = WHICH == 3 || WHICH == 5 ? 1.4 : WHICH == 8 ? 1.7 : WHICH == 9 ? 2. : WHICH == 6 ? 1. : 3.; return map_parts(p);
+#endif
+}
 
 uint seed;
 float rnd() { seed = seed * 747796405u + 2891336453u; uint w = ((seed >> ((seed >> 28u) + 4u)) ^ seed) * 277803737u; return float((w >> 22u) ^ w) / 4294967296.; }
@@ -32,7 +40,7 @@ vec3 normal(vec3 p, float e) {
     return normalize(h.xyy * map(p + h.xyy).x + h.yyx * map(p + h.yyx).x + h.yxy * map(p + h.yxy).x + h.xxx * map(p + h.xxx).x);
 }
 float march(vec3 o, vec3 d, float side, out int what) {
-    float b = dot(o, d), c = dot(o, o) - (which > 1 ? 2.4 : 1.56); float q = b * b - c;
+    float b = dot(o, d), c = dot(o, o) - 1.56; float q = b * b - c;
     what = 0; if (q < 0.) return -1.;
     float t = max(.0, -b - sqrt(q)), end = -b + sqrt(q);
     for (int i = 0; i < 220 && t < end; i++) {
@@ -67,21 +75,38 @@ void main() {
         float cosi = max(0., dot(-rd, n));
         map(p); vec4 w = at;
         if (what == PORTAL) {
+            float glow_ = power;
             // behind glass, so it catches the lamps as well as making its own light
             float fr = .04 + .96 * pow(1. - cosi, 5.);
             // the vortex goes in: its eye lies far behind the glass, its rim just behind it
             map(p + rd * .004); vec3 into = at.xyz - w.xyz; vec2 lean_ = into.xy / max(abs(into.z), .001); float ll = length(lean_); lean_ /= sqrt(2.25 + 1.25 * ll * ll);    // bent as glass bends it
             vec2 q = w.xy; for (int k = 0; k < 16; k++) q = w.xy + lean_ * 16. * pow(1. - clamp(length(q) / 23., 0., 1.), 1.3);
-            sum += thr * (1. - fr) * vortex(q, 3.2) * (which == 0 ? 1.85 - .4 * apart() : 1.5);
+            sum += thr * (1. - fr) * vortex(q, 3.2) * (WHICH == 0 ? 1.85 - .4 * apart() : 1.5 * glow_);
             thr *= fr; most = .15; rd = reflect(rd, n); ro = p + n * .002; continue;
         }
-        if (what == SPARK) { sum += thr * vec3(1., .10, .66) * 1.5; break; }
+        if (what == SPARK) { sum += thr * (WHICH == 0 ? vec3(1., .10, .66) : ink) * 1.5; break; }
         vec3 base; float rough; vec2 lean = vec2(0.); vec3 light = vec3(0.);
         vec3 u1 = normalize(abs(n.y) < .99 ? cross(n, vec3(0, 1, 0)) : cross(n, vec3(1, 0, 0))), u2 = cross(n, u1);
-        if (what == PIXEL) {
-            ivec2 c = ivec2(w.xy); vec3 ink = pow(texelFetch(drawing, c, 0).rgb, vec3(2.2)); float of = texelFetch(drawing, c + ivec2(16, 0), 0).g * 2.55;
-            if (of > 1.5) { sum += thr * ink * 2.2; if (b > 0) break; }
-            base = ink * (.95 + .1 * hash12(w.xy + 5.)); rough = of > .5 ? .16 + .1 * hash12(w.xy + 11.) : .62;
+        if (what == TINT || what == CRACKED) {
+            // the same small squares on everything, a little lighter or darker, so ten things look cut by one hand
+            // the way the side looks in the part's own directions, however the part is turned
+            vec3 own = ink; float rough_ = gloss; int runs = run_; float reaches = reach_;
+            map(p + n * .01); vec3 an = abs(at.xyz - w.xyz); an = max(an.x, max(an.y, an.z)) > .02 ? normalize(an) : abs(n);
+            ink = own; gloss = rough_; run_ = runs; reach_ = reaches;
+            vec2 ip = floor((an.z > .6 ? w.xy : an.y > .6 ? w.xz : w.yz));
+            float blot = hash12(floor(ip / 2.) + w.w * 13.), fleck = hash12(ip + w.w * 7.);
+            base = ink * (blot < .35 ? .80 : blot < .8 ? 1. : 1.22) * (fleck > .93 ? 1.35 : fleck < .1 ? .8 : 1.);
+            rough = clamp(gloss + .12 * (hash12(ip + 7.) - .5), .08, 1.);
+            lean = (vec2(hash12(ip + 17.), hash12(ip + 43.)) - .5) * .06;
+            if (what == CRACKED) {
+                // one crack from end to end, bent every few pixels, on the sides it runs along
+                int side = an.x > .6 ? 0 : an.y > .6 ? 1 : 2;
+                if (side != run_) {
+                    float along = floor(w[run_]), over = floor(w[3 - side - run_]) + .5, seg = along * .25 + 40.;
+                    float mid = (mix(hash12(vec2(floor(seg), w.w)), hash12(vec2(floor(seg) + 1., w.w)), fract(seg)) - .5) * 7.;
+                    light = crack(abs(over - mid), .34 + .62 * fract(along * .02 + w.w * .13), .85 * smoothstep(reach_, reach_ - 3., w[run_]), .3 * step(w[run_], reach_));
+                }
+            }
         } else if (what == OBSIDIAN) {
             // the face, in the block's own directions: along, out, depth
             vec4 a0; vec3 e = vec3(.0, .0, .0); map(p + n * .01); a0 = at;
@@ -107,7 +132,7 @@ void main() {
         if (dot(light, vec3(1.)) > 1.) { sum += thr * light; break; }
         sum += thr * light;
         n = normalize(n + u1 * lean.x + u2 * lean.y); cosi = max(.001, dot(-rd, n));
-        float fr = .05 + .95 * pow(1. - cosi, 5.), pick = max(fr, what == PIXEL ? .12 : .3);
+        float fr = .05 + .95 * pow(1. - cosi, 5.), pick = max(fr, what == TINT || what == CRACKED ? .2 : .3);
         if (rnd() < pick) {
             // a flat face that turns past the lamp catches it, and does not flash
             most = what == OBSIDIAN ? 1.3 : 20.; thr *= fr / pick * (what == OBSIDIAN ? vec3(1., .7, 1.6) : vec3(1.)); vec3 h = ggx(n, rough); rd = reflect(rd, h); if (dot(rd, n) < 0.) rd = reflect(rd, n); }

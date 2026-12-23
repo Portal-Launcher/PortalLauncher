@@ -460,25 +460,15 @@ FocusScope {
                     font.family: Theme.fontDisplay
                     font.pixelSize: 80
                 }
-                Row {
+                BadgeShelf {
                     id: badgeRow
                     x: hero.under ? -4 : heroName.width + 18
                     // On the line the name stands on, whatever size the name came out at.
                     y: hero.under ? 94 : Math.round(heroName.baselineOffset) + 4 - height
-                    spacing: 4
-
-                    Repeater {
-                        model: page.badges
-
-                        BadgeObject {
-                            required property var modelData
-                            objectName: "badge-" + modelData.id
-                            badge: modelData.id
-                            at: modelData.at || 0
-                            size: 64
-                            tone: page.keyLight
-                        }
-                    }
+                    badges: page.badges
+                    size: 64
+                    tone: page.keyLight
+                    own: page.own && page.seenAs === "self"
                 }
             }
 
@@ -521,6 +511,18 @@ FocusScope {
                         return page.asked ? qsTr("You asked to be friends") : page.facts.follows === true ? qsTr("You follow them") : ""
                     }
                 }
+            }
+
+            // Since when they play, and since when they are here.
+            Label {
+                readonly property var since: PeopleWords.joined(page.facts.minecraft || 0, page.facts.joined || 0)
+                objectName: "personJoined"
+                visible: text.length > 0 && !page.editing
+                width: parent.width
+                height: visible ? 26 : 0
+                verticalAlignment: Text.AlignVCenter
+                text: since.minecraft.length > 0 && since.portal.length > 0 ? qsTr("%1. %2").arg(since.minecraft).arg(since.portal) : since.minecraft || since.portal
+                color: Theme.textMuted
             }
 
             Item { width: 1; height: actions.visible ? 12 : 0 }
@@ -572,11 +574,11 @@ FocusScope {
                 }
                 Button {
                     objectName: "personFollow"
-                    // Only of somebody who made something public: following shows that and nothing else.
-                    visible: !page.isFriend && !page.blocked && (page.facts.follows === true || page.facts.mayFollow === true)
+                    // Anybody, also somebody who shows nothing yet or does not use Portal: the service gives one answer for all.
+                    visible: !page.isFriend && !page.blocked && page.name.length > 0 && !page.unanswered
                     iconName: page.facts.follows === true ? "check" : "rss"
                     text: page.facts.follows === true ? qsTr("Following") : qsTr("Follow")
-                    tip: page.facts.follows === true ? qsTr("Stop following") : qsTr("Their public reviews come first for you. They can see that you follow them.")
+                    tip: page.facts.follows === true ? qsTr("Stop following") : qsTr("You hear about what they make public. They can see that you follow them.")
                     onClicked: People.follow(page.personId, page.name, page.facts.follows !== true)
                 }
                 Button {
@@ -755,13 +757,13 @@ FocusScope {
                 spacing: 4
 
                 Label {
-                    text: page.isFriend ? qsTr("Nothing here for friends yet") : qsTr("Nothing public here")
+                    text: page.isFriend ? qsTr("Nothing here for friends yet") : qsTr("Nothing public on Portal")
                     role: "title"
                 }
                 Label {
                     width: Math.min(parent.width, 460)
                     visible: !page.isFriend
-                    text: qsTr("Players choose who sees each part of their profile.")
+                    text: qsTr("Players choose who sees each part of their profile, and many have never opened Portal. Their skin and cape are what Minecraft shows.")
                     color: Theme.textMuted
                     wrapMode: Text.WordWrap
                     elide: Text.ElideNone
@@ -1030,7 +1032,7 @@ FocusScope {
                 player: player
                 said: page.names
                 current: page.name
-                visible: page.shown && count > 1 || page.editing
+                visible: count > 1 || page.editing
             }
 
             // ---- What this PC has seen of them

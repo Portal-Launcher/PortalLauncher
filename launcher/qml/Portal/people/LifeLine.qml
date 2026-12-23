@@ -4,7 +4,7 @@ import "PeopleWords.js" as PeopleWords
 
 // A life in Minecraft as one picture: a bar for every year on one ground, the fullest named. A life of under three years
 // is told by the month, as far as the months are known; with fewer than three bars there is no picture, and the firsts
-// carry it. Under it stand the firsts, as things: pointing at one shows its bar, and pointing at a bar lifts its firsts.
+// carry it. Under it stand the firsts, with their day: pointing at one shows its bar, and pointing at a bar lifts its firsts.
 // Read the bars with the pointer or the arrow keys. Where the bars leave half the width free, the firsts stand beside them.
 Item {
     id: line
@@ -248,7 +248,7 @@ Item {
                 readonly property bool lifted: over.hovered || activeFocus || bar >= 0 && bar === line.shown
 
                 width: Math.floor((shelf.width - (shelf.columns - 1) * shelf.columnSpacing) / shelf.columns)
-                height: 48
+                height: 40
 
                 activeFocusOnTab: true
                 onActiveFocusChanged: attend(activeFocus)
@@ -268,21 +268,8 @@ Item {
                     anchors.margins: -4
                 }
 
-                Image {
-                    id: thing
-                    width: 48
-                    height: 48
-                    source: "../images/firsts/" + first.modelData.key + ".webp"
-                    sourceSize: Qt.size(160, 160)
-                    mipmap: true
-                    asynchronous: true
-                    scale: first.lifted && !Theme.reduceMotion ? 1.14 : 1
-                    Behavior on scale { NumberAnimation { duration: Theme.fast; easing.type: Easing.OutCubic } }
-                }
                 Column {
-                    anchors.left: thing.right
-                    anchors.leftMargin: 10
-                    anchors.right: parent.right
+                    width: parent.width
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 1
 
@@ -290,6 +277,8 @@ Item {
                         width: parent.width
                         text: first.modelData.about.label
                         role: "strong"
+                        color: first.lifted ? line.tone : Theme.text
+                        Behavior on color { enabled: !Theme.reduceMotion; ColorAnimation { duration: Theme.fast } }
                     }
                     Label {
                         id: when

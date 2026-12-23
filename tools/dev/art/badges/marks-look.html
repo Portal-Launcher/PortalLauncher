@@ -1,0 +1,5 @@
+<!doctype html><meta charset="utf8"><body style="margin:0;font:600 15px Inter,sans-serif"><script type="module">
+import { marks } from './marks.js';
+for (const light of [false,true]) { const d=document.createElement('div'); d.style.cssText=`background:${light?'#f6f4fb':'#100d18'};color:${light?'#221a35':'#fff'};padding:16px;display:flex;flex-wrap:wrap;gap:14px;align-items:center`; document.body.append(d);
+ for (const big of [96,32,16]) for (const [id,draw] of Object.entries(marks)) { const c=document.createElement('canvas'); c.width=c.height=96; const g=c.getContext('2d'); g.scale(6,6); draw(g,light); const i=document.createElement('img'); i.src=c.toDataURL(); i.width=big; if(big===16){const s=document.createElement('span'); s.style.cssText='display:flex;gap:6px;align-items:center'; s.append(id,i); d.append(s);} else d.append(i);} }
+</script>

@@ -1,6 +1,7 @@
 import QtQuick
 import Portal
 import Portal.Backend
+import "../people/PeopleWords.js" as PeopleWords
 
 // What the older parts of Portal have waiting, handed to the bell each time it changes: a new
 // Portal, invites, friend requests and instances with updates. Newer parts tell the bell
@@ -60,6 +61,12 @@ QtObject {
         title: qsTr("Show your profile to your friends?"), detail: qsTr("Nobody sees it until you say so. Have a look, and choose who sees what."), icon: "user-round",
         button: qsTr("Look"), page: "person", args: { id: "me" } }]
     onProfileChanged: Notices.publish("profile", profile)
+
+    // A badge the service gave. It is told to its owner alone, and shows once they put it on.
+    readonly property var badges: !People.available || !People.mine || !People.mine.badges ? [] : People.mine.badges.filter(b => b.isNew).map(b => ({
+        key: "badge." + b.id, stamp: String(b.n || 1), act: "see", weight: "soon", title: qsTr("You have a new badge: %1").arg(PeopleWords.badge(b.id, b.n).name),
+        detail: PeopleWords.badge(b.id, b.n).says, icon: "award", button: qsTr("Look"), page: "badges" }))
+    onBadgesChanged: Notices.publish("badges", badges)
 
     onTogetherChanged: Notices.publish("together", together)
     onInvitesChanged: Notices.publish("invites", invites)

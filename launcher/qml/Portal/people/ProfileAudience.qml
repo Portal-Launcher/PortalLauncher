@@ -9,7 +9,7 @@ Item {
 
     property var page: null
 
-    readonly property var parts: ["words", "hours", "stats", "packs", "capes", "names", "friends", "badges"]
+    readonly property var parts: ["words", "hours", "stats", "packs", "capes", "names", "friends", "badges", "joined"]
     readonly property var choices: parts.map(part => page.who[part] || "friends")
     readonly property string value: choices.every(c => c === choices[0]) ? choices[0] : ""
     readonly property int open_: choices.filter(c => c === "everyone").length
@@ -54,7 +54,7 @@ Item {
                         text: lead.value === "friends" ? qsTr("Your friends on Portal, and nobody else.")
                             : lead.value === "nobody" ? qsTr("Only you.")
                             : lead.value === "everyone" ? qsTr("Every player with a Portal account.")
-                            : lead.open_ > 0 ? qsTr("You chose for each part. %1 of 8 are open to everyone.").arg(lead.open_) : qsTr("You chose for each part.")
+                            : lead.open_ > 0 ? qsTr("You chose for each part. %1 of %2 are open to everyone.").arg(lead.open_).arg(lead.parts.length) : qsTr("You chose for each part.")
                         color: Theme.textMuted
                         wrapMode: Text.WordWrap
                         elide: Text.ElideNone
@@ -103,6 +103,21 @@ Item {
                     audience: lead.page.who.badges || "friends"
                     onPicked: audience => lead.page.choose("badges", audience)
                     onAskEveryone: lead.page.askEveryone(["badges"], about)
+                }
+            }
+            Item {
+                width: parent.width
+                height: 32
+                Label { anchors.verticalCenter: parent.verticalCenter; text: qsTr("When you joined Minecraft and Portal"); role: "strong" }
+                AudienceChip {
+                    objectName: "audience-joined"
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    usual: lead.page ? lead.page.usual : ""
+                    about: qsTr("when you joined")
+                    audience: lead.page.who.joined || "friends"
+                    onPicked: audience => lead.page.choose("joined", audience)
+                    onAskEveryone: lead.page.askEveryone(["joined"], about)
                 }
             }
         }

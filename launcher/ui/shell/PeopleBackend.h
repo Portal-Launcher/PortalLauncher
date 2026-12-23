@@ -48,6 +48,11 @@ class PeopleBackend : public QObject {
     // hands: { instance: { on, off } }, doubts: [{ instance, name, of, seconds }], folder: { there, on }, tell }. `tell`: nothing of it has gone to the
     // profile yet, and the player is to be told who will see it first.
     Q_PROPERTY(QVariantMap life READ life NOTIFY lifeChanged)
+    // Somebody being looked up by their Minecraft name: { name, state: "" | "asking" | "nobody" | "limited" | "offline" }.
+    // Found, their profile opens and this is empty again.
+    Q_PROPERTY(QVariantMap looking READ looking NOTIFY lookingChanged)
+    // Modrinth is being asked whether you make anything there.
+    Q_PROPERTY(bool checkingCreator READ checkingCreator NOTIFY checkingCreatorChanged)
 
    public:
     PeopleBackend(App* app, QObject* parent);
@@ -61,12 +66,22 @@ class PeopleBackend : public QObject {
     QVariantMap follows() const { return m_follows; }
     QVariantList compares() const;
     QVariantMap life() const;
+    QVariantMap looking() const { return m_looking; }
+    bool checkingCreator() const { return m_checkingCreator; }
 
     // Lays a profile over the page. `name` is shown until the profile says it.
     Q_INVOKABLE void open(const QString& id, const QString& name = {});
     // { state: "off" | "loading" | "ready" | "offline" | "failed", at, message, profile }. Asks for it when it is not
     // here or older than ten minutes; what is known stays while it is asked again. Read `revision` beside it.
     Q_INVOKABLE QVariantMap person(const QString& id);
+    // Finds a Minecraft player by name, whether they use Portal or not, and opens their profile. Mojang is asked, and only
+    // when this is called: never while a name is still being typed.
+    Q_INVOKABLE void lookUp(const QString& name);
+    // What was looked up last is no longer waited for or shown.
+    Q_INVOKABLE void stopLooking();
+    // Opens the window that asks for a name; and the one with every badge, where you choose which of yours to show.
+    Q_INVOKABLE void findPlayer() { emit findRequested(); }
+    Q_INVOKABLE void showBadges() { emit badgesRequested(); }
     // Asks again now.
     Q_INVOKABLE void refresh(const QString& id);
 
@@ -87,7 +102,9 @@ class PeopleBackend : public QObject {
     Q_INVOKABLE void report(const QString& id, const QString& why, const QString& version);
 
     Q_INVOKABLE void loadMine();
-    // Any of { who, words, pins, capeNames, forgetName }. Shown at once, and put back when the service says no.
+    // Has the service ask Modrinth whether this player makes something there; the answer is creatorChecked().
+    Q_INVOKABLE void checkCreator();
+    // Any of { who, words, pins, capeNames, forgetName, badgesSeen }. Shown at once, and put back when the service says no.
     Q_INVOKABLE void change(const QVariantMap& change);
     // Your profile as a "friend" or "everyone" gets it, asked of the service: { state, profile }.
     Q_INVOKABLE QVariantMap seenAs(const QString& who);
@@ -128,6 +145,12 @@ class PeopleBackend : public QObject {
     void comparesChanged();
     void lifeChanged();
     void openRequested(const QString& id, const QString& name);
+    void findRequested();
+    void badgesRequested();
+    void lookingChanged();
+    void checkingCreatorChanged();
+    // `problem`: "" when the badge is yours now, "not_linked" without a Modrinth account, or why not; `message` says it.
+    void creatorChecked(const QString& problem, const QString& message);
     // Your words or a choice could not be saved; `message` says why.
     void refused(const QString& message);
 
@@ -151,6 +174,9 @@ class PeopleBackend : public QObject {
     void takeMine(const QVariantMap& body);
     void nameCapes();
     void lookUpPacks();
+    void setLooking(const QString& name, const QString& state);
+    void tellMinecraft();
+    void setCheckingCreator(bool on);
     void noticeAsking();
 
     App* m_app;
@@ -167,6 +193,10 @@ class PeopleBackend : public QObject {
     int m_sending = 0;  // the one the account is asked about right now
     void showMine();
     void sendChoice();
+    QVariantMap m_looking;
+    int m_look = 0;  // which question to Mojang is the one waited for
+    bool m_checkingCreator = false;
+    bool m_minecraftAsked = false;
     QVariantMap m_follows;
     bool m_followsAsking = false;
     QHash<QString, QVariantMap> m_packs;
