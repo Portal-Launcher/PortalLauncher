@@ -8,6 +8,8 @@ name: Add Linux and macOS to a release
 #
 #   gh workflow run add-to-release.yml -f tag=2.2.0
 #
+# A Linux file the release already has stays the one people downloaded: then only macOS is added.
+#
 # Run it from a commit whose CMakeLists.txt has that version. A new release needs none of this: release.yml
 # builds and publishes every platform.
 on:
@@ -61,24 +63,9 @@ jobs:
     with:
       build-type: Release
       for-release: ${{ inputs.tag }}
+      # GitHub often has no Mac at all, so the one it finds goes to the download
       without-mac-tests: true
     secrets: inherit
-
-  # Beside the release, which neither waits for them nor needs them to pass; the run's summary says when they did not
-  test_macos:
-    name: Test (macOS)
-    needs: check
-    permissions:
-      contents: read
-      packages: read
-    uses: $/.github/workflows/test-one.yml
-    with:
-      os: macos-26
-      artifact-name: macOS
-      macosx-deployment-target: '13'
-      qt-version: 6.11.2
-      build-type: Release
-      may-fail: true
 
   publish:
     name: Attach them to ${{ inputs.tag }}
@@ -106,7 +93,14 @@ jobs:
           LINUX: ${{ needs.build.outputs.linux-files }}
           MACOS: ${{ needs.build.outputs.macos-files }}
         run: |
-          python3 source/.github/scripts/release-files.py "$LINUX" appimage=built/appimage zsync=built/zsync
+          names=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" --jq '.assets[].name')
+          if grep -qx "PortalLauncher-Linux-x86_64.AppImage" <<<"$names"; then
+            echo "$TAG has its Linux file, which stays"
+            echo "ADDED=macOS file was" >> "$GITHUB_ENV"
+          else
+            python3 source/.github/scripts/release-files.py "$LINUX" appimage=built/appimage zsync=built/zsync
+            echo "ADDED=macOS and Linux files were" >> "$GITHUB_ENV"
+          fi
           python3 source/.github/scripts/release-files.py "$MACOS" dmg=built/dmg
 
       - name: Name them as the release does
@@ -117,8 +111,10 @@ jobs:
           appimage=built/appimage/PortalLauncher-Linux-x86_64.AppImage
           zsync=built/zsync/PortalLauncher-Linux-x86_64.AppImage.zsync
           dmg=built/dmg/PortalLauncher.dmg
-          cp "$appimage" out/PortalLauncher-Linux-x86_64.AppImage
-          cp "$zsync" out/PortalLauncher-Linux-x86_64.AppImage.zsync
+          if [ -d built/appimage ]; then
+            cp "$appimage" out/PortalLauncher-Linux-x86_64.AppImage
+            cp "$zsync" out/PortalLauncher-Linux-x86_64.AppImage.zsync
+          fi
           cp "$dmg" "out/PortalLauncher-macOS-$TAG.dmg"
           ls -la out
 
@@ -131,13 +127,12 @@ jobs:
         uses: actions/attest-build-provenance@v4.2.2
         with:
           subject-path: |
-            out/PortalLauncher-Linux-x86_64.AppImage
+            out/PortalLauncher-*.AppImage
             out/PortalLauncher-macOS-*.dmg
 
       - name: Attach them
         run: |
-          gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber \
-            out/PortalLauncher-Linux-x86_64.AppImage out/PortalLauncher-Linux-x86_64.AppImage.zsync "out/PortalLauncher-macOS-$TAG.dmg"
+          gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber out/*
 
       # The part of the notes CI writes, again, now with macOS and Linux: their sections and checksums. The notes
       # written by hand above its marker stay as they are, and so do the Windows checksums the updater reads.
@@ -149,31 +144,31 @@ jobs:
         run: |
           gh release view "$TAG" --repo "$REPO" --json body --jq .body > body.md
           python3 - "$TAG" body.md human.md checksums.txt << 'EOF'
-          import re, sys
+          import os, re, sys
           tag, body, human, sums = sys.argv[1:5]
           text = open(body, encoding="utf-8").read().replace("\r\n", "\n")
           at = text.find("<!--\n  Release notes go above this comment")
           if at < 0:
               sys.exit("::error::The release notes have no generated part to replace")
           open(human, "w", encoding="utf-8").write(text[:at])
-          # the Windows files' checksums, as the release first published them
+          # the checksums of what stays, as the release first published them
           kept = re.findall(r"(?m)^sha256 (\S+) ([0-9a-f]{64})$", text)
-          kept = [(name, h) for name, h in kept if "Linux" not in name and "macOS" not in name]
+          kept = [(name, h) for name, h in kept if not os.path.exists(f"out/{name}")]
           if not any(name.endswith(".zip") for name, _ in kept):
               sys.exit("::error::The release notes carry no checksum for the Windows zip")
           with open(sums, "w", encoding="utf-8") as out:
               for name, h in kept:
                   out.write(f"{h}  {name}\n")
           EOF
-          (cd out && sha256sum "PortalLauncher-macOS-$TAG.dmg" PortalLauncher-Linux-x86_64.AppImage) >> checksums.txt
+          (cd out && for f in *.dmg *.AppImage; do if [ -e "$f" ]; then sha256sum "$f"; fi; done) >> checksums.txt
           cat checksums.txt
           python3 source/.github/scripts/write-release-body.py "$TAG" "$REPO" checksums.txt > generated.md
           added=$(date -u '+%B %-d, %Y')
-          python3 - generated.md "$added" "$GITHUB_SERVER_URL/$REPO/actions/runs/$GITHUB_RUN_ID" << 'EOF'
+          python3 - generated.md "$added" "$ADDED" "$GITHUB_SERVER_URL/$REPO/actions/runs/$GITHUB_RUN_ID" << 'EOF'
           import sys
-          path, day, run = sys.argv[1:4]
+          path, day, what, run = sys.argv[1:5]
           text = open(path, encoding="utf-8").read()
-          note = f"\nThe macOS and Linux files were added on {day}, built from the same version ([build]({run})).\n"
+          note = f"\nThe {what} added on {day}, built from the same version ([build]({run})).\n"
           head = "Pick the one for your computer. You only ever need one file.\n"
           open(path, "w", encoding="utf-8").write(text.replace(head, head + note, 1))
           EOF
