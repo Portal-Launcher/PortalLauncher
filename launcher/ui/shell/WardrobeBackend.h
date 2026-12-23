@@ -142,6 +142,7 @@ class WardrobeBackend : public QObject {
     Q_INVOKABLE void chooseFile(const QString& purpose);
     // A web address is fetched as addFromUrl does, and nothing is returned for it.
     Q_INVOKABLE QVariant addFromFile(const QUrl& file, const QString& name = QString());
+    Q_INVOKABLE void addFromFiles(const QList<QUrl>& files);
     Q_INVOKABLE void lookupPlayer(const QString& name);
     Q_INVOKABLE void clearLookup();
     Q_INVOKABLE QVariant addFromLookup();
@@ -255,6 +256,9 @@ class WardrobeBackend : public QObject {
     // Puts a new skin in the folder. `write` fills the file at the path it is given.
     QVariant keep(const QString& wantedName, const std::function<bool(const QString&)>& write, bool slim, const QString& capeId, const QString& url,
                   const QString& origin, QString* problem);
+    // Between these two keep() leaves the index, the shelf and skinAdded to the end, where they are done once for all.
+    void beginMany();
+    void endMany();
     QString freeName(const QString& wanted) const;
     void fail(const QString& what, const QString& reason);
     void note(const QString& kind, const QString& title, const QString& detail = QString());
@@ -302,6 +306,10 @@ class WardrobeBackend : public QObject {
     bool m_historyShown = false;
     int m_shelfSerial = 0;
     bool m_keepQuiet = false;  // a skin kept on the way to something else does not take the page to the shelf
+
+    bool m_many = false;
+    QStringList m_manyKept;    // what was kept since beginMany()
+    QStringList m_manySaid;    // those of them the page is told about
 
     App* m_app;
     Wardrobe::OutfitStore* m_store;

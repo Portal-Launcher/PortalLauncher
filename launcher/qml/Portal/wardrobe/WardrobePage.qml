@@ -1666,8 +1666,7 @@ Item {
         keys: ["text/uri-list", "text/plain"]
         onDropped: event => {
             if (event.hasUrls) {
-                for (const url of event.urls)
-                    page.addFile(url)
+                Wardrobe.addFromFiles(event.urls)
             } else if (event.hasText) {
                 // A player name or a link dragged in as text.
                 const got = Wardrobe.addFromText(event.text)

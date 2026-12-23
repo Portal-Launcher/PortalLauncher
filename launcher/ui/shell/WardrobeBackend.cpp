@@ -354,14 +354,11 @@ void WardrobeBackend::refreshSkins()
     const QString accountUrl = accountSkinUrl();
     // An account whose skin came without an address is known by its picture alone.
     const bool byPicture = accountUrl.isEmpty() && m_hasAccount && signedIn() && Wardrobe::checkData(m_account->accountData()->minecraftProfile.skin.data).ok;
-    for (int i = 0; i < m_list->rowCount(); i++) {
-        const QString name = m_list->index(i).data(Qt::UserRole).toString();
-        const SkinModel* model = m_list->skin(name);
-        if (!model)
-            continue;
-        if (worn.isEmpty() && (accountUrl.isEmpty() ? byPicture : model->getURL() == accountUrl) && showsWorn(*model))
-            worn = name;
-        const QVariantMap map = skinMap(*model);
+    const QList<SkinModel> models = m_list->skins();
+    for (const SkinModel& model : models) {
+        if (worn.isEmpty() && (accountUrl.isEmpty() ? byPicture : model.getURL() == accountUrl) && showsWorn(model))
+            worn = model.name();
+        const QVariantMap map = skinMap(model);
         rows.append({ static_cast<qint64>(map.value("added").toDouble()), map });
     }
     // Newest first, so a skin that was just added is at the top.
@@ -644,8 +641,25 @@ QString WardrobeBackend::freeName(const QString& wanted) const
             if (it.key().compare(name, Qt::CaseInsensitive) == 0)
                 return true;
         }
-        return false;
+        return m_manyKept.contains(name, Qt::CaseInsensitive);
     });
+}
+
+void WardrobeBackend::beginMany()
+{
+    m_many = true;
+    m_list->holdIndex(true);
+}
+
+void WardrobeBackend::endMany()
+{
+    m_many = false;
+    m_list->holdIndex(false);
+    m_manyKept.clear();
+    refreshAll();
+    const QStringList said = std::exchange(m_manySaid, QStringList());
+    for (const QString& name : said)
+        emit skinAdded(skinById(name));
 }
 
 QVariant WardrobeBackend::keep(const QString& wantedName, const std::function<bool(const QString&)>& write, bool slim, const QString& capeId,
@@ -670,6 +684,12 @@ QVariant WardrobeBackend::keep(const QString& wantedName, const std::function<bo
     model.setURL(url);
     m_list->updateSkin(&model);
     m_store->setOrigin(name, origin);
+    if (m_many) {
+        m_manyKept.append(name);
+        if (!m_keepQuiet)
+            m_manySaid.append(name);
+        return skinMap(model);
+    }
     refreshSkins();
     refreshOutfits();
     refreshCurrent();
@@ -719,6 +739,14 @@ QVariant WardrobeBackend::addFromFile(const QUrl& file, const QString& name)
     if (isNone(skin))
         fail(shown, problem);
     return skin;
+}
+
+void WardrobeBackend::addFromFiles(const QList<QUrl>& files)
+{
+    beginMany();
+    for (const QUrl& file : files)
+        addFromFile(file);
+    endMany();
 }
 
 void WardrobeBackend::addFromUrl(const QString& link)
@@ -986,6 +1014,7 @@ int WardrobeBackend::removeMany(const QStringList& skinIds)
 void WardrobeBackend::undoRemove(int token)
 {
     const QList<Removed> back = m_removed.take(token);
+    beginMany();
     for (const Removed& kept : back) {
         QString problem;
         const QVariant skin = keep(
@@ -1008,7 +1037,7 @@ void WardrobeBackend::undoRemove(int token)
                 m_store->assign(again.id, outfit.instances);
         }
     }
-    refreshAll();
+    endMany();
 }
 
 // ---- the clipboard and dropped text
@@ -1152,6 +1181,7 @@ void WardrobeBackend::foundRead(int serial, const QList<Wardrobe::FoundSkin>& sk
 int WardrobeBackend::importFound(const QStringList& keys)
 {
     int added = 0;
+    beginMany();
     for (const QString& key : keys) {
         const auto it = m_foundSkins.constFind(key);
         if (it == m_foundSkins.constEnd())
@@ -1170,6 +1200,7 @@ int WardrobeBackend::importFound(const QStringList& keys)
         else
             added++;
     }
+    endMany();
     if (added > 0) {
         for (int i = 0; i < m_found.size(); i++) {
             QVariantMap row = m_found.at(i).toMap();

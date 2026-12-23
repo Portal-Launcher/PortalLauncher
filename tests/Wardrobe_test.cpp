@@ -741,6 +741,28 @@ class WardrobeTest : public QObject {
         QVERIFY(!readAll(dir.filePath("index.json")).contains("Gone"));
     }
 
+    void manySkinsAtOnceWriteTheIndexOnce()
+    {
+        QTemporaryDir dir;
+        SkinList list(nullptr, MinecraftAccount::createBlankMSA(), SkinList::Deferred{});
+        list.adopt(dir.path(), SkinList::readFolder(dir.path(), {}));
+        list.holdIndex(true);
+        for (const char* name : { "Fox", "Owl" }) {
+            const QString path = dir.filePath(QString::fromLatin1(name) + ".png");
+            write(path, pngOf(skinPicture(64, 64, qRgb(0, 0, 200))));
+            SkinModel model(path);
+            model.setModel(SkinModel::SLIM);
+            list.updateSkin(&model);
+        }
+        QCOMPARE(list.rowCount(), 2);
+        QVERIFY(!readAll(dir.filePath("index.json")).contains("Fox"));
+        list.holdIndex(false);
+        const QByteArray index = readAll(dir.filePath("index.json"));
+        QVERIFY(index.contains("Fox"));
+        QVERIFY(index.contains("Owl"));
+        QVERIFY(index.contains("SLIM"));
+    }
+
     void whatChangedInTheFolderIsSeenWithTheListFromBefore()
     {
         QTemporaryDir dir;
