@@ -176,6 +176,42 @@ class LogScrubTest : public QObject {
         QCOMPARE(LogScrub::hide(log, LogScrub::Known()), log);
     }
 
+    // Four numbers can also be the version of a mod, which is what a helper reads a log for. A log says which ones are.
+    void uploadsKeepVersions_data()
+    {
+        QTest::addColumn<QString>("log");
+        QTest::addColumn<QString>("sent");
+
+        const auto row = [](const char* name, const char* log, const char* sent) { QTest::newRow(name) << QString(log) << QString(sent); };
+        const auto same = [&row](const char* name, const char* log) { row(name, log, log); };
+
+        same("fabric's list", "[12:00:00] [main/INFO]: Loading 3 mods:\n\t- jei 15.20.0.106\n\t   |-- inner 10.4.6.20 via jei\n\t   \\-- last 1.2.3.4\n");
+        same("fabric's crash report", "\tFabric Mods: \n\t\tjei: Just Enough Items 15.20.0.106\r\n\t\tminecraft: Minecraft 1.20.1\n");
+        same("forge's table", "\tjei-1.20.1-forge-15.20.0.106.jar |Just Enough Items |jei |15.20.0.106 |DONE |Manifest: NOSIGNATURE\n");
+        same("older table", "\t| LCH | jei | 4.16.1.30 | jei_1.12.2.jar | None |\n");
+        same("said once, meant everywhere", "Found mod file jei-1.20.1-15.20.0.106.jar\nMod 'JEI' (jei) 15.20.0.106, at jei@15.20.0.106/mezz.jei.X");
+        same("needed", "Mod 'A' (a) 1.0 requires version 15.2.0.27 or later of jei, which is missing!");
+        same("range", "Expected range: '[15.2.0.27,)', or (,10.4.6.20]");
+        same("java", "Java is version 17.0.8.1, using 64-bit\nopenjdk version \"17.0.8.1\" (17.0.8.1+1)");
+
+        row("address beside a version", "requires version 1.20.1, joined 203.0.113.7", "requires version 1.20.1, joined <ip>");
+        row("address below the list", "Loading 1 mod:\n\t- jei 15.20.0.106\nserver 203.0.113.7\n\t- jei 203.0.113.8",
+            "Loading 1 mod:\n\t- jei 15.20.0.106\nserver <ip>\n\t- jei <ip>");
+        row("address in a mod's sentence", "- jei 203.0.113.7 is here | 203.0.113.8 |", "- jei <ip> is here | <ip> |");
+        row("a list of addresses", "[203.0.113.7, 203.0.113.8] (203.0.113.9)", "[<ip>, <ip>] (<ip>)");
+        row("the same numbers as an address", "mekanism-1.20.1-10.4.6.20.jar\nConnecting to 10.4.6.20:25565, x/10.4.6.20 and 10.4.6.20, 25565",
+            "mekanism-1.20.1-10.4.6.20.jar\nConnecting to <ip>:25565, x/<ip> and <ip>, 25565");
+        row("ip version", "ip version 203.0.113.7", "ip version <ip>");
+    }
+    void uploadsKeepVersions()
+    {
+        QFETCH(QString, log);
+        QFETCH(QString, sent);
+        const QString out = LogScrub::scrub(log, LogScrub::Known());
+        QCOMPARE(out, sent);
+        QCOMPARE(LogScrub::scrub(out, LogScrub::Known()), sent);
+    }
+
     // Read as a form, the body gives the log back letter for letter: a plus sign is no space, "%41" no "A".
     void anUploadArrivesAsItWas()
     {
@@ -222,6 +258,8 @@ class LogScrubTest : public QObject {
             QStringLiteral("token").repeated(100000),
             QStringLiteral("a:").repeated(200000),
             QStringLiteral("1.").repeated(200000),
+            QStringLiteral("1.2.3.4 ").repeated(50000),
+            QStringLiteral("Loading 1 mods:\n\t- a 1.2.3.4\n").repeated(15000),
             QStringLiteral("ann.").repeated(100000),
             QString(400000, QLatin1Char('f')) + QStringLiteral("::1"),
         };

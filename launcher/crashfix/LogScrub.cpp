@@ -4,9 +4,12 @@
 #include <QDir>
 #include <QHostAddress>
 #include <QRegularExpression>
+#include <QSet>
 #include <QSysInfo>
 
+#include <algorithm>
 #include <functional>
+#include <utility>
 
 #include "PrivateServers.h"
 #include "SecretShapes.h"
@@ -109,13 +112,95 @@ const QList<Rule>& tokenRules()
     return rules;
 }
 
+// A number up to 255. Four of them are an address, or the version of a mod ("jei 15.20.0.106").
+const QString kOctet = QStringLiteral("(?:25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])");
+
+const QRegularExpression& fourNumbers()
+{
+    static const QRegularExpression v4(QStringLiteral("(?<![A-Za-z0-9_.-])(") + kOctet + QStringLiteral(")(?:\\.") + kOctet +
+                                       QStringLiteral("){3}(?![A-Za-z0-9_-])(?!\\.[0-9])"));
+    return v4;
+}
+
+// True where four numbers can only be an address: behind a slash ("example.com/203.0.113.7"), or with a port after them
+// (":25565", and ", 25565" as the game writes it).
+bool addressForSure(const QString& text, qsizetype start, qsizetype end)
+{
+    static const QRegularExpression port(QStringLiteral("^(?::[0-9]|, ?[0-9]{4,5}(?![0-9.]))"));
+    return (start > 0 && text.at(start - 1) == QLatin1Char('/')) || port.match(text.mid(end, 8)).hasMatch();
+}
+
+// The parts of a log where a loader or a crash report lists the mods, one on each line: "Loading 2 mods:" with
+// "- jei 15.20.0.106" under it, and "Fabric Mods:" with "jei: Just Enough Items 15.20.0.106".
+QList<std::pair<qsizetype, qsizetype>> modLists(const QString& text)
+{
+    static const QRegularExpression head(QStringLiteral("\\b(?:Loading [0-9]+ mods?|(Fabric Mods)):[ \\t]*\\r?\\n"));
+    static const QRegularExpression ofLoader(QStringLiteral("^[ \\t]+(?:- |[|\\\\]-+ ?)[a-z][a-z0-9_-]+ "));
+    static const QRegularExpression ofReport(QStringLiteral("^\\t\\t+[a-z][a-z0-9_-]+: "));
+    QList<std::pair<qsizetype, qsizetype>> lists;
+    QRegularExpressionMatchIterator it = head.globalMatch(text);
+    while (it.hasNext()) {
+        const QRegularExpressionMatch match = it.next();
+        const QRegularExpression& entry = match.hasCaptured(1) ? ofReport : ofLoader;
+        const qsizetype from = match.capturedEnd();
+        qsizetype to = from;
+        while (to < text.size() && entry.match(text.mid(to, 100)).hasMatch()) {
+            const qsizetype end = text.indexOf(QLatin1Char('\n'), to);
+            to = end < 0 ? text.size() : end + 1;
+        }
+        if (to > from)
+            lists.append(std::pair<qsizetype, qsizetype>(from, to));
+    }
+    return lists;
+}
+
+// The versions of four numbers a log names where nothing but a version can stand: in the name of a mod's file, in the
+// loader's list or table of mods, right after the word "version", and in a range open to one side ("[15.2.0.27,)").
+// Only these very numbers are left alone, everything else that looks like an address is taken for one.
+QSet<QString> versionsIn(const QString& text)
+{
+    QSet<QString> versions;
+    static const QRegularExpression inFile(QStringLiteral("(?<=-)") + kOctet + QStringLiteral("(?:\\.") + kOctet + QStringLiteral("){3}(?=\\.jar\\b)"));
+    QRegularExpressionMatchIterator files = inFile.globalMatch(text);
+    while (files.hasNext())
+        versions.insert(files.next().captured(0));
+
+    static const QRegularExpression afterTheWord(QStringLiteral("(?<!\\bip )\\bversions?(?: between)?(?: ?[:=] ?| )[\"']?$"), kAnyCase);
+    static const QRegularExpression openEnd(QStringLiteral("^, ?[)\\]]"));
+    // More of a line than this is not a line of a list, and is not looked at again for each match on it.
+    constexpr qsizetype kLook = 400;
+    const auto lists = modLists(text);
+    qsizetype list = 0;
+    QRegularExpressionMatchIterator it = fourNumbers().globalMatch(text);
+    while (it.hasNext()) {
+        const QRegularExpressionMatch match = it.next();
+        const qsizetype start = match.capturedStart();
+        const qsizetype end = match.capturedEnd();
+        if (addressForSure(text, start, end))
+            continue;
+        QString before = text.mid(std::max<qsizetype>(0, start - kLook), std::min(start, kLook));
+        before = before.mid(before.lastIndexOf(QLatin1Char('\n')) + 1);
+        QString after = text.mid(end, kLook);
+        if (const qsizetype stop = after.indexOf(QLatin1Char('\n')); stop >= 0)
+            after.truncate(stop);
+        while (list < lists.size() && lists.at(list).second <= start)
+            list++;
+        const QString rest = after.trimmed();
+        const bool listed = list < lists.size() && lists.at(list).first <= start && (rest.isEmpty() || rest.startsWith(QLatin1String("via ")));
+        const bool inTable = before.trimmed().endsWith(QLatin1Char('|')) && rest.startsWith(QLatin1Char('|')) &&
+                             (before.contains(QLatin1String(".jar")) || after.contains(QLatin1String(".jar")));
+        const bool ranged = ((before.endsWith(QLatin1Char('[')) || before.endsWith(QLatin1Char('('))) && openEnd.match(after).hasMatch()) ||
+                            (before.endsWith(QLatin1String("(,")) && (after.startsWith(QLatin1Char(')')) || after.startsWith(QLatin1Char(']'))));
+        if (listed || inTable || ranged || afterTheWord.match(before.right(32)).hasMatch())
+            versions.insert(match.captured(0));
+    }
+    return versions;
+}
+
 // An address on the internet or on the person's network, as an uploaded log is read by anybody who has its link.
 // What is this PC to itself (127.0.0.1, ::1, 0.0.0.0) says nothing and stays.
 void hideAddresses(QString& text)
 {
-    static const QString octet = QStringLiteral("(?:25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])");
-    static const QRegularExpression v4(QStringLiteral("(?<![A-Za-z0-9_.-])(") + octet + QStringLiteral(")(?:\\.") + octet +
-                                       QStringLiteral("){3}(?![A-Za-z0-9_-])(?!\\.[0-9])"));
     // a run of hex digits and colons with at least two colons, then asked whether it really is an address
     static const QRegularExpression v6(QStringLiteral("(?<![A-Za-z0-9_:.])[0-9A-Fa-f]{0,4}(?::[0-9A-Fa-f]{0,4}){2,7}(?![A-Za-z0-9_:.])"));
     const auto replaceEach = [&text](const QRegularExpression& re, const std::function<bool(const QRegularExpressionMatch&)>& hidden) {
@@ -135,9 +220,12 @@ void hideAddresses(QString& text)
         out += QStringView(text).mid(from);
         text = out;
     };
-    replaceEach(v4, [](const QRegularExpressionMatch& match) {
-        const QStringView address = match.capturedView(0);
-        return match.capturedView(1) != QLatin1String("127") && address != QLatin1String("0.0.0.0");
+    const QSet<QString> versions = versionsIn(text);
+    replaceEach(fourNumbers(), [&text, &versions](const QRegularExpressionMatch& match) {
+        const QString address = match.captured(0);
+        if (match.capturedView(1) == QLatin1String("127") || address == QLatin1String("0.0.0.0"))
+            return false;
+        return !versions.contains(address) || addressForSure(text, match.capturedStart(), match.capturedEnd());
     });
     replaceEach(v6, [](const QRegularExpressionMatch& match) {
         const QString address = match.captured(0);
