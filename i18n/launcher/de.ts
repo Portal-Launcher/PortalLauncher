@@ -1299,29 +1299,6 @@ Du kannst das beheben, indem du /tmp mit &apos;exec&apos; neu einhängst oder da
     </message>
 </context>
 <context>
-    <name>AudienceChip</name>
-    <message>
-        <source>Only you</source>
-        <translation>Nur du</translation>
-    </message>
-    <message>
-        <source>Friends</source>
-        <translation>Freunde</translation>
-    </message>
-    <message>
-        <source>Everyone</source>
-        <translation>Alle</translation>
-    </message>
-    <message>
-        <source>Who sees %1</source>
-        <translation>Wer %1 sieht</translation>
-    </message>
-    <message>
-        <source>Who sees %1: %2</source>
-        <translation>Wer %1 sieht: %2</translation>
-    </message>
-</context>
-<context>
     <name>AuthFlow</name>
     <message>
         <source>Finished all authentication steps</source>
@@ -1526,6 +1503,110 @@ Du kannst das beheben, indem du /tmp mit &apos;exec&apos; neu einhängst oder da
     <message>
         <source>World backup problem: %1</source>
         <translation>Problem bei der Weltsicherung: %1</translation>
+    </message>
+</context>
+<context>
+    <name>BadgeObject</name>
+    <message>
+        <source>See every badge</source>
+        <translation>Alle Abzeichen ansehen</translation>
+    </message>
+</context>
+<context>
+    <name>BadgePicker</name>
+    <message>
+        <source>Badges</source>
+        <translation>Abzeichen</translation>
+    </message>
+    <message>
+        <source>Show up to five on your profile. Drag them into the order you like.</source>
+        <translation>Zeig bis zu fünf in deinem Profil. Zieh sie in die Reihenfolge, die dir gefällt.</translation>
+    </message>
+    <message>
+        <source>What each one is for, and how to get it.</source>
+        <translation>Wofür jedes steht und wie du es bekommst.</translation>
+    </message>
+    <message>
+        <source>Portal staff, always shown</source>
+        <translation>Portal-Team, immer zu sehen</translation>
+    </message>
+    <message>
+        <source>%1, place %2 of %3</source>
+        <translation>%1, Platz %2 von %3</translation>
+    </message>
+    <message>
+        <source>Takes it off your profile. The left and right arrow keys move it.</source>
+        <translation>Nimmt es aus deinem Profil. Mit den Pfeiltasten links und rechts verschiebst du es.</translation>
+    </message>
+    <message>
+        <source>You show none. Press one of yours to put it here.</source>
+        <translation>Du zeigst gerade keins. Klicke auf eins von deinen, dann steht es hier.</translation>
+    </message>
+    <message>
+        <source>You have none yet. Below is how to get one.</source>
+        <translation>Du hast noch keins. Unten steht, wie du eins bekommst.</translation>
+    </message>
+    <message>
+        <source>Your badges are set to &quot;Only you&quot;, so nobody else sees these.</source>
+        <translation>Deine Abzeichen stehen auf „Nur du“, daher sieht sie sonst niemand.</translation>
+    </message>
+    <message>
+        <source>Portal can&apos;t be reached, so yours are not marked.</source>
+        <translation>Portal ist nicht erreichbar, daher sind deine nicht markiert.</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>Erneut versuchen</translation>
+    </message>
+    <message>
+        <source>Connect your Modrinth account first.</source>
+        <translation>Verbinde zuerst dein Modrinth-Konto.</translation>
+    </message>
+    <message>
+        <source>Others</source>
+        <translation>Weitere</translation>
+    </message>
+    <message>
+        <source>New</source>
+        <translation>Neu</translation>
+    </message>
+    <message>
+        <source>Show %1 on your profile</source>
+        <translation>%1 in deinem Profil zeigen</translation>
+    </message>
+    <message>
+        <source>Five are shown already. Take one off first.</source>
+        <translation>Fünf werden schon gezeigt. Nimm erst eins heraus.</translation>
+    </message>
+    <message>
+        <source>Connect</source>
+        <translation>Verbinden</translation>
+    </message>
+    <message>
+        <source>Check</source>
+        <translation>Prüfen</translation>
+    </message>
+    <message>
+        <source>Modrinth</source>
+        <translation>Modrinth</translation>
+    </message>
+</context>
+<context>
+    <name>BadgeShelf</name>
+    <message>
+        <source>New badge</source>
+        <translation>Neues Abzeichen</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln new badges</source>
+        <translation>
+            <numerusform>%Ln neues Abzeichen</numerusform>
+            <numerusform>%Ln neue Abzeichen</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Badges</source>
+        <translation>Abzeichen</translation>
     </message>
 </context>
 <context>
@@ -1890,6 +1971,22 @@ Du kannst das beheben, indem du /tmp mit &apos;exec&apos; neu einhängst oder da
     <message>
         <source>What friends and others see of you</source>
         <translation>Was Freunde und andere von dir sehen</translation>
+    </message>
+    <message>
+        <source>Find a player</source>
+        <translation>Spieler finden</translation>
+    </message>
+    <message>
+        <source>Any Minecraft name: their skin, cape and profile</source>
+        <translation>Jeder Minecraft-Name: Skin, Umhang und Profil</translation>
+    </message>
+    <message>
+        <source>Badges</source>
+        <translation>Abzeichen</translation>
+    </message>
+    <message>
+        <source>Every badge, and which of yours you show</source>
+        <translation>Alle Abzeichen und welche von deinen du zeigst</translation>
     </message>
     <message>
         <source>Add a friend</source>
@@ -2316,6 +2413,22 @@ Du kannst das beheben, indem du /tmp mit &apos;exec&apos; neu einhängst oder da
         <translation>Eingefügt</translation>
     </message>
     <message>
+        <source>Import</source>
+        <translation>Importieren</translation>
+    </message>
+    <message>
+        <source>Players</source>
+        <translation>Spieler</translation>
+    </message>
+    <message>
+        <source>Find the player %1</source>
+        <translation>Spieler %1 finden</translation>
+    </message>
+    <message>
+        <source>In all of Minecraft</source>
+        <translation>In ganz Minecraft</translation>
+    </message>
+    <message>
         <source>Find mods called &quot;%1&quot;</source>
         <translation>Mods namens „%1“ suchen</translation>
     </message>
@@ -2689,6 +2802,42 @@ Du kannst das beheben, indem du /tmp mit &apos;exec&apos; neu einhängst oder da
         <translation>In einer Stunde: %1</translation>
     </message>
     <message>
+        <source>On the very same day</source>
+        <translation>Genau am selben Tag</translation>
+    </message>
+    <message>
+        <source>You, %1 earlier</source>
+        <translation>Du, %1 früher</translation>
+    </message>
+    <message>
+        <source>%1, %2 earlier</source>
+        <translation>%1, %2 früher</translation>
+    </message>
+    <message>
+        <source>Exactly the same</source>
+        <translation>Genau gleich</translation>
+    </message>
+    <message>
+        <source>You</source>
+        <translation>Du</translation>
+    </message>
+    <message>
+        <source>Only %1</source>
+        <translation>Nur %1</translation>
+    </message>
+    <message>
+        <source>you</source>
+        <translation>du</translation>
+    </message>
+    <message>
+        <source>Neck and neck</source>
+        <translation>Kopf an Kopf</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1, %2</translation>
+    </message>
+    <message>
         <source>Counted over the hours in your own worlds, without servers.</source>
         <translation>Gerechnet auf die Stunden in euren eigenen Welten, ohne Server.</translation>
     </message>
@@ -2753,7 +2902,7 @@ Du kannst das beheben, indem du /tmp mit &apos;exec&apos; neu einhängst oder da
     </message>
 </context>
 <context>
-    <name>CompareRow</name>
+    <name>CompareTile</name>
     <message>
         <source>%1. You: %2. %3: %4.</source>
         <translation>%1. Du: %2. %3: %4.</translation>
@@ -2761,6 +2910,14 @@ Du kannst das beheben, indem du /tmp mit &apos;exec&apos; neu einhängst oder da
     <message>
         <source>not shown</source>
         <translation>nicht gezeigt</translation>
+    </message>
+    <message>
+        <source>You</source>
+        <translation>Du</translation>
+    </message>
+    <message>
+        <source>Not shown</source>
+        <translation>Nicht gezeigt</translation>
     </message>
 </context>
 <context>
@@ -2802,10 +2959,6 @@ Du kannst das beheben, indem du /tmp mit &apos;exec&apos; neu einhängst oder da
         <translation>Du</translation>
     </message>
     <message>
-        <source>Ahead in %1</source>
-        <translation>Vorn in %1</translation>
-    </message>
-    <message>
         <source>Back</source>
         <translation>Zurück</translation>
     </message>
@@ -2822,8 +2975,16 @@ Du kannst das beheben, indem du /tmp mit &apos;exec&apos; neu einhängst oder da
         <translation>Pro Stunde</translation>
     </message>
     <message>
-        <source>Stop comparing</source>
-        <translation>Nicht mehr vergleichen</translation>
+        <source>You are ahead in %1, %2 in %3.</source>
+        <translation>Du liegst bei %1 vorn, %2 bei %3.</translation>
+    </message>
+    <message>
+        <source>What either of you hides from friends is not here.</source>
+        <translation>Was einer von euch vor Freunden verbirgt, steht hier nicht.</translation>
+    </message>
+    <message>
+        <source>%1 since %2</source>
+        <translation>%1 seit %2</translation>
     </message>
     <message>
         <source>%1, for every hour</source>
@@ -2856,6 +3017,25 @@ Du kannst das beheben, indem du /tmp mit &apos;exec&apos; neu einhängst oder da
     <message>
         <source>Every number of you two</source>
         <translation>Alle eure Zahlen</translation>
+    </message>
+</context>
+<context>
+    <name>CompareYears</name>
+    <message>
+        <source>Hours, year by year</source>
+        <translation>Stunden, Jahr für Jahr</translation>
+    </message>
+    <message>
+        <source>You</source>
+        <translation>Du</translation>
+    </message>
+    <message>
+        <source>%1. You: %2. %3: %4.</source>
+        <translation>%1. Du: %2. %3: %4.</translation>
+    </message>
+    <message>
+        <source>Earlier, or without a date: you %1, %2 %3 hours.</source>
+        <translation>Früher oder ohne Datum: du %1, %2 %3 Stunden.</translation>
     </message>
 </context>
 <context>
@@ -8432,6 +8612,45 @@ Bist du dir sicher, du willst das tun?</translation>
     </message>
 </context>
 <context>
+    <name>FindPlayer</name>
+    <message>
+        <source>Minecraft names are 16 characters or shorter.</source>
+        <translation>Minecraft-Namen haben höchstens 16 Zeichen.</translation>
+    </message>
+    <message>
+        <source>Minecraft names only use letters, numbers and _.</source>
+        <translation>Minecraft-Namen bestehen nur aus Buchstaben, Ziffern und _.</translation>
+    </message>
+    <message>
+        <source>Minecraft has no player called &quot;%1&quot;. They may have changed their name.</source>
+        <translation>In Minecraft gibt es keinen Spieler namens „%1“. Vielleicht wurde der Name geändert.</translation>
+    </message>
+    <message>
+        <source>Mojang is turning away questions for a moment. Try again in a minute.</source>
+        <translation>Mojang nimmt gerade keine Anfragen an. Versuch es in einer Minute noch einmal.</translation>
+    </message>
+    <message>
+        <source>Mojang could not be reached. Try again in a moment.</source>
+        <translation>Mojang war nicht erreichbar. Versuch es gleich noch einmal.</translation>
+    </message>
+    <message>
+        <source>Find a player</source>
+        <translation>Spieler finden</translation>
+    </message>
+    <message>
+        <source>By their Minecraft name, whether they use Portal or not.</source>
+        <translation>Über den Minecraft-Namen, egal ob die Person Portal nutzt.</translation>
+    </message>
+    <message>
+        <source>Minecraft name</source>
+        <translation>Minecraft-Name</translation>
+    </message>
+    <message>
+        <source>Find</source>
+        <translation>Finden</translation>
+    </message>
+</context>
+<context>
     <name>FirstInstanceStep</name>
     <message>
         <source>Your first instance</source>
@@ -9048,8 +9267,16 @@ Bist du dir sicher, du willst das tun?</translation>
         <translation>Du folgst zurück</translation>
     </message>
     <message>
-        <source>Shows nothing to followers now</source>
-        <translation>Zeigt Followern gerade nichts</translation>
+        <source>Nothing public yet</source>
+        <translation>Noch nichts öffentlich</translation>
+    </message>
+    <message>
+        <source>Nobody yet. Set a part of your profile to Everyone, and there is something to follow you for.</source>
+        <translation>Noch niemand. Stell einen Teil deines Profils auf „Alle“, dann gibt es etwas, wofür man dir folgen kann.</translation>
+    </message>
+    <message>
+        <source>Nobody yet. Find a player by their Minecraft name and press Follow.</source>
+        <translation>Noch niemand. Finde einen Spieler über den Minecraft-Namen und klicke auf „Folgen“.</translation>
     </message>
     <message>
         <source>Remove</source>
@@ -9076,16 +9303,12 @@ Bist du dir sicher, du willst das tun?</translation>
         <translation>Die Liste konnte nicht gelesen werden. Versuch es gleich noch einmal.</translation>
     </message>
     <message>
-        <source>Nobody yet. Only people who can see something of you can follow you: set a part of your profile to Everyone and they can.</source>
-        <translation>Noch niemand. Nur wer etwas von dir sehen kann, kann dir folgen: Stell einen Teil deines Profils auf „Alle“, dann geht es.</translation>
-    </message>
-    <message>
-        <source>Nobody yet. On the profile of somebody who isn&apos;t your friend, press Follow.</source>
-        <translation>Noch niemand. Drück im Profil von jemandem, mit dem du nicht befreundet bist, auf „Folgen“.</translation>
-    </message>
-    <message>
         <source>Choose who sees what</source>
         <translation>Wählen, wer was sieht</translation>
+    </message>
+    <message>
+        <source>Find a player</source>
+        <translation>Spieler finden</translation>
     </message>
     <message>
         <source>Try again</source>
@@ -26134,6 +26357,10 @@ Deine eigenen Dateien werden nie verändert.</translation>
         <source>Look</source>
         <translation>Ansehen</translation>
     </message>
+    <message>
+        <source>You have a new badge: %1</source>
+        <translation>Du hast ein neues Abzeichen: %1</translation>
+    </message>
 </context>
 <context>
     <name>Notices</name>
@@ -27787,6 +28014,97 @@ Bist du sicher?</translation>
     </message>
 </context>
 <context>
+    <name>PeopleLinks</name>
+    <message>
+        <source>Building</source>
+        <translation>Bauen</translation>
+    </message>
+    <message>
+        <source>building</source>
+        <translation>Bauen</translation>
+    </message>
+    <message>
+        <source>Redstone</source>
+        <translation>Redstone</translation>
+    </message>
+    <message>
+        <source>redstone</source>
+        <translation>Redstone</translation>
+    </message>
+    <message>
+        <source>Exploring</source>
+        <translation>Erkunden</translation>
+    </message>
+    <message>
+        <source>exploring</source>
+        <translation>Erkunden</translation>
+    </message>
+    <message>
+        <source>Fighting</source>
+        <translation>Kämpfen</translation>
+    </message>
+    <message>
+        <source>fighting</source>
+        <translation>Kämpfen</translation>
+    </message>
+    <message>
+        <source>Farming</source>
+        <translation>Landwirtschaft</translation>
+    </message>
+    <message>
+        <source>farming</source>
+        <translation>Landwirtschaft</translation>
+    </message>
+    <message>
+        <source>Speedrunning</source>
+        <translation>Speedruns</translation>
+    </message>
+    <message>
+        <source>speedrunning</source>
+        <translation>Speedruns</translation>
+    </message>
+    <message>
+        <source>Making mods</source>
+        <translation>Modden</translation>
+    </message>
+    <message>
+        <source>making mods</source>
+        <translation>Modden</translation>
+    </message>
+    <message>
+        <source>Running servers</source>
+        <translation>Server betreiben</translation>
+    </message>
+    <message>
+        <source>running servers</source>
+        <translation>Server betreiben</translation>
+    </message>
+    <message>
+        <source>Roleplay</source>
+        <translation>Rollenspiel</translation>
+    </message>
+    <message>
+        <source>roleplay</source>
+        <translation>Rollenspiel</translation>
+    </message>
+    <message>
+        <source>Collecting</source>
+        <translation>Sammeln</translation>
+    </message>
+    <message>
+        <source>collecting</source>
+        <translation>Sammeln</translation>
+    </message>
+    <message>
+        <source>Into %1</source>
+        <translation>Mag %1</translation>
+    </message>
+    <message>
+        <source>Into %1 and %2</source>
+        <translation>Mag %1 und %2</translation>
+    </message>
+</context>
+<context>
     <name>PeopleWords</name>
     <message>
         <source>%1 billion</source>
@@ -28065,20 +28383,12 @@ Bist du sicher?</translation>
         <translation>Portal-Team</translation>
     </message>
     <message>
-        <source>Works on Portal. Only Portal itself can give this, and it can&apos;t be hidden.</source>
-        <translation>Arbeitet an Portal. Nur Portal selbst kann das vergeben, und es lässt sich nicht ausblenden.</translation>
-    </message>
-    <message>
         <source>On the team since %1</source>
         <translation>Im Team seit %1</translation>
     </message>
     <message>
         <source>Early supporter</source>
         <translation>Früher Unterstützer</translation>
-    </message>
-    <message>
-        <source>Was here before almost anybody else. No longer given out once that time is over.</source>
-        <translation>War vor fast allen anderen hier. Wird nicht mehr vergeben, sobald diese Zeit vorbei ist.</translation>
     </message>
     <message>
         <source>Here since %1</source>
@@ -28095,6 +28405,177 @@ Bist du sicher?</translation>
     <message>
         <source>Since %1</source>
         <translation>Seit %1</translation>
+    </message>
+    <message>
+        <source>Works on Portal.</source>
+        <translation>Arbeitet an Portal.</translation>
+    </message>
+    <message>
+        <source>Only for the people who make Portal. It always shows, so nobody can pretend to be one.</source>
+        <translation>Nur für die Leute, die Portal machen. Es ist immer zu sehen, damit sich niemand als einer von ihnen ausgeben kann.</translation>
+    </message>
+    <message>
+        <source>Was here before almost anybody else.</source>
+        <translation>War vor fast allen anderen hier.</translation>
+    </message>
+    <message>
+        <source>For the first players to join Portal. Once that time is over, nobody new can get it.</source>
+        <translation>Für die ersten Spieler auf Portal. Ist diese Zeit vorbei, kann es niemand mehr neu bekommen.</translation>
+    </message>
+    <message>
+        <source>Years on Portal</source>
+        <translation>Jahre auf Portal</translation>
+    </message>
+    <message>
+        <source>A candle for being here this long.</source>
+        <translation>Eine Kerze für die lange Zeit hier.</translation>
+    </message>
+    <message>
+        <source>Reached in %1</source>
+        <translation>Erreicht im %1</translation>
+    </message>
+    <message>
+        <source>Comes by itself when you have been on Portal for a year, and counts on every year after.</source>
+        <translation>Kommt von selbst, wenn du ein Jahr auf Portal bist, und zählt danach jedes Jahr weiter.</translation>
+    </message>
+    <message>
+        <source>Creator</source>
+        <translation>Ersteller</translation>
+    </message>
+    <message>
+        <source>Makes mods or packs that other people play.</source>
+        <translation>Macht Mods oder Pakete, die andere spielen.</translation>
+    </message>
+    <message>
+        <source>Creator since %1</source>
+        <translation>Ersteller seit %1</translation>
+    </message>
+    <message>
+        <source>Have a mod or a pack on Modrinth with more than 10,000 downloads, connect that account, and press Check.</source>
+        <translation>Hab auf Modrinth einen Mod oder ein Paket mit mehr als 10.000 Downloads, verbinde das Konto und klicke auf „Prüfen“.</translation>
+    </message>
+    <message>
+        <source>Contributor</source>
+        <translation>Mitwirkender</translation>
+    </message>
+    <message>
+        <source>Made a part of Portal: code, art or words.</source>
+        <translation>Hat einen Teil von Portal gemacht: Code, Bilder oder Texte.</translation>
+    </message>
+    <message>
+        <source>Make something that becomes a part of Portal.</source>
+        <translation>Mach etwas, das ein Teil von Portal wird.</translation>
+    </message>
+    <message>
+        <source>Guide</source>
+        <translation>Wegweiser</translation>
+    </message>
+    <message>
+        <source>Helps other players when they are stuck.</source>
+        <translation>Hilft anderen Spielern, wenn sie nicht weiterkommen.</translation>
+    </message>
+    <message>
+        <source>Help other players with Portal, again and again.</source>
+        <translation>Hilf anderen Spielern immer wieder mit Portal.</translation>
+    </message>
+    <message>
+        <source>Bug hunter</source>
+        <translation>Bugjäger</translation>
+    </message>
+    <message>
+        <source>Found a bug and helped get it fixed.</source>
+        <translation>Hat einen Bug gefunden und geholfen, ihn zu beheben.</translation>
+    </message>
+    <message>
+        <source>Report a bug well enough that it gets fixed because of you.</source>
+        <translation>Melde einen Bug so gut, dass er dank dir behoben wird.</translation>
+    </message>
+    <message>
+        <source>Translator</source>
+        <translation>Übersetzer</translation>
+    </message>
+    <message>
+        <source>Helped Portal speak another language.</source>
+        <translation>Hat geholfen, Portal eine weitere Sprache beizubringen.</translation>
+    </message>
+    <message>
+        <source>Translate Portal, or make a translation better.</source>
+        <translation>Übersetze Portal oder mach eine Übersetzung besser.</translation>
+    </message>
+    <message>
+        <source>Tester</source>
+        <translation>Tester</translation>
+    </message>
+    <message>
+        <source>Tried new versions first and said what broke.</source>
+        <translation>Hat neue Versionen zuerst ausprobiert und gesagt, was nicht ging.</translation>
+    </message>
+    <message>
+        <source>Starts with the first public test round.</source>
+        <translation>Beginnt mit der ersten öffentlichen Testrunde.</translation>
+    </message>
+    <message>
+        <source>Locksmith</source>
+        <translation>Schlüsseldienst</translation>
+    </message>
+    <message>
+        <source>Found a weak spot and told us privately, so it could be fixed.</source>
+        <translation>Hat eine Schwachstelle gefunden und uns vertraulich davon erzählt, damit sie behoben werden konnte.</translation>
+    </message>
+    <message>
+        <source>Find a way around Portal&apos;s security, and tell the Portal team and nobody else.</source>
+        <translation>Finde einen Weg an Portals Sicherheit vorbei und erzähl es nur dem Portal-Team, sonst niemandem.</translation>
+    </message>
+    <message>
+        <source>1 year on Portal</source>
+        <translation>1 Jahr auf Portal</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln years on Portal</source>
+        <translation>
+            <numerusform>%Ln Jahr auf Portal</numerusform>
+            <numerusform>%Ln Jahre auf Portal</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>One candle for every year.</source>
+        <translation>Eine Kerze für jedes Jahr.</translation>
+    </message>
+    <message>
+        <source>Portal team only</source>
+        <translation>Nur für das Portal-Team</translation>
+    </message>
+    <message>
+        <source>No longer given</source>
+        <translation>Wird nicht mehr vergeben</translation>
+    </message>
+    <message>
+        <source>For now</source>
+        <translation>Derzeit noch</translation>
+    </message>
+    <message>
+        <source>Not given yet</source>
+        <translation>Wird noch nicht vergeben</translation>
+    </message>
+    <message>
+        <source>Given by the Portal team</source>
+        <translation>Vom Portal-Team verliehen</translation>
+    </message>
+    <message>
+        <source>Ask for it here</source>
+        <translation>Hol es dir hier</translation>
+    </message>
+    <message>
+        <source>Comes by itself</source>
+        <translation>Kommt von selbst</translation>
+    </message>
+    <message>
+        <source>Playing since %1</source>
+        <translation>Spielt seit %1</translation>
+    </message>
+    <message>
+        <source>On Portal since %1</source>
+        <translation>Auf Portal seit %1</translation>
     </message>
     <message>
         <source>today</source>
@@ -32733,48 +33214,16 @@ Bist du sicher?</translation>
         <translation>Du folgst %1</translation>
     </message>
     <message>
-        <source>Their public reviews come first in Discover. They can see that you follow them.</source>
-        <translation>Öffentliche Bewertungen dieser Person stehen in „Entdecken“ ganz oben. Sie kann sehen, dass du ihr folgst.</translation>
+        <source>What they make public comes first for you, such as reviews in Discover. They can see that you follow them.</source>
+        <translation>Was die Person öffentlich macht, siehst du zuerst, zum Beispiel Bewertungen in „Entdecken“. Sie kann sehen, dass du ihr folgst.</translation>
     </message>
     <message>
         <source>They could not be taken off your followers</source>
         <translation>Die Person konnte nicht von deinen Followern entfernt werden</translation>
     </message>
     <message>
-        <source>%1 could not be asked</source>
-        <translation>%1 konnte nicht gefragt werden</translation>
-    </message>
-    <message>
-        <source>That did not go through</source>
-        <translation>Das ist nicht angekommen</translation>
-    </message>
-    <message>
-        <source>Asked %1</source>
-        <translation>%1 angefragt</translation>
-    </message>
-    <message>
-        <source>You both see it once they say yes.</source>
-        <translation>Ihr seht es beide, sobald die Person ja sagt.</translation>
-    </message>
-    <message>
-        <source>You and %1 no longer compare</source>
-        <translation>Du und %1 vergleicht euch nicht mehr</translation>
-    </message>
-    <message>
-        <source>It is gone for both of you.</source>
-        <translation>Für euch beide ist es weg.</translation>
-    </message>
-    <message>
-        <source>%1 wants to compare with you</source>
-        <translation>%1 möchte sich mit dir vergleichen</translation>
-    </message>
-    <message>
-        <source>Only if you say yes, and either of you can stop it.</source>
-        <translation>Nur wenn du ja sagst, und ihr könnt es beide jederzeit beenden.</translation>
-    </message>
-    <message>
-        <source>Look</source>
-        <translation>Ansehen</translation>
+        <source>Portal could not be reached.</source>
+        <translation>Portal war nicht erreichbar.</translation>
     </message>
     <message>
         <source>Portal did not answer. What you chose is being read again.</source>
@@ -37744,73 +38193,18 @@ Um diese Sperre zu überschreiben und trotzdem mit diesem Update fortzufahren, k
     </message>
 </context>
 <context>
-    <name>ProfileAudience</name>
+    <name>ProfileBanner</name>
     <message>
-        <source>Who sees your profile</source>
-        <translation>Wer dein Profil sieht</translation>
+        <source>As they look now</source>
+        <translation>Aktueller Look</translation>
     </message>
     <message>
-        <source>Your friends on Portal, and nobody else.</source>
-        <translation>Deine Freunde auf Portal, und sonst niemand.</translation>
+        <source>In %1, %2</source>
+        <translation>In %1, %2</translation>
     </message>
     <message>
-        <source>Only you.</source>
-        <translation>Nur du.</translation>
-    </message>
-    <message>
-        <source>Every player with a Portal account.</source>
-        <translation>Jeder Spieler mit einem Portal-Konto.</translation>
-    </message>
-    <message>
-        <source>You chose for each part. %1 of 8 are open to everyone.</source>
-        <translation>Du hast für jeden Teil gewählt. %1 von 8 sind für alle offen.</translation>
-    </message>
-    <message>
-        <source>You chose for each part.</source>
-        <translation>Du hast für jeden Teil gewählt.</translation>
-    </message>
-    <message>
-        <source>Nobody has seen it yet. That starts when you press Done.</source>
-        <translation>Noch hat es niemand gesehen. Das beginnt erst, wenn du auf „Fertig“ drückst.</translation>
-    </message>
-    <message>
-        <source>Only you</source>
-        <translation>Nur du</translation>
-    </message>
-    <message>
-        <source>Friends</source>
-        <translation>Freunde</translation>
-    </message>
-    <message>
-        <source>Everyone</source>
-        <translation>Alle</translation>
-    </message>
-    <message>
-        <source>Mixed</source>
-        <translation>Gemischt</translation>
-    </message>
-    <message>
-        <source>your whole profile</source>
-        <translation>dein ganzes Profil</translation>
-    </message>
-    <message>
-        <source>Badges</source>
-        <translation>Abzeichen</translation>
-    </message>
-    <message>
-        <source>your badges</source>
-        <translation>deine Abzeichen</translation>
-    </message>
-</context>
-<context>
-    <name>ProfileCape</name>
-    <message>
-        <source>Wear what is on the account</source>
-        <translation>Den vom Konto tragen</translation>
-    </message>
-    <message>
-        <source>Always wear this one here</source>
-        <translation>Hier immer diesen tragen</translation>
+        <source>In %1</source>
+        <translation>In %1</translation>
     </message>
 </context>
 <context>
@@ -37838,6 +38232,212 @@ Um diese Sperre zu überschreiben und trotzdem mit diesem Update fortzufahren, k
     <message>
         <source>Put on %1 times</source>
         <translation>%1-mal angezogen</translation>
+    </message>
+</context>
+<context>
+    <name>ProfileEdit</name>
+    <message>
+        <source>You also changed %1 somewhere else since. Save puts what is here in its place.</source>
+        <translation>Du hast %1 inzwischen auch woanders geändert. „Speichern“ ersetzt das durch das, was hier steht.</translation>
+    </message>
+    <message>
+        <source>You also changed %1 parts of this somewhere else since. Save puts what is here in their place.</source>
+        <translation>Du hast %1 Teile davon inzwischen auch woanders geändert. „Speichern“ ersetzt sie durch das, was hier steht.</translation>
+    </message>
+    <message>
+        <source>A description has up to 4 lines. This one has %1.</source>
+        <translation>Eine Beschreibung hat höchstens 4 Zeilen. Diese hat %1.</translation>
+    </message>
+    <message>
+        <source>A description has up to 300 letters. This one has %1.</source>
+        <translation>Eine Beschreibung hat höchstens 300 Zeichen. Diese hat %1.</translation>
+    </message>
+    <message>
+        <source>That isn&apos;t the address of somebody&apos;s page. Paste your own, or type your name there.</source>
+        <translation>Das ist nicht die Adresse einer Profilseite. Füge die von deiner eigenen ein oder nur deinen Namen auf der Website.</translation>
+    </message>
+    <message>
+        <source>%1 is not a name on %2.</source>
+        <translation>%1 ist kein gültiger Name auf %2.</translation>
+    </message>
+    <message>
+        <source>%1 is there twice. There is room for one link to each site.</source>
+        <translation>%1 ist zweimal dabei. Pro Website ist Platz für einen Link.</translation>
+    </message>
+    <message>
+        <source>the name you go by</source>
+        <translation>deinen Rufnamen</translation>
+    </message>
+    <message>
+        <source>your pronouns</source>
+        <translation>deine Pronomen</translation>
+    </message>
+    <message>
+        <source>your description</source>
+        <translation>deine Beschreibung</translation>
+    </message>
+    <message>
+        <source>your location</source>
+        <translation>deinen Ort</translation>
+    </message>
+    <message>
+        <source>what you like to do</source>
+        <translation>deine Vorlieben</translation>
+    </message>
+    <message>
+        <source>your links</source>
+        <translation>deine Links</translation>
+    </message>
+    <message>
+        <source>the picture behind you</source>
+        <translation>das Bild hinter dir</translation>
+    </message>
+    <message>
+        <source>your cape</source>
+        <translation>deinen Umhang</translation>
+    </message>
+    <message>
+        <source>You can&apos;t change what you wrote right now</source>
+        <translation>Du kannst deine Texte gerade nicht ändern</translation>
+    </message>
+    <message>
+        <source>Somebody at Portal took it off your profile. What you like, your picture and your cape can still be changed.</source>
+        <translation>Jemand bei Portal hat deine Texte aus deinem Profil genommen. Was du gern machst, dein Bild und deinen Umhang kannst du weiterhin ändern.</translation>
+    </message>
+    <message>
+        <source>About you</source>
+        <translation>Über dich</translation>
+    </message>
+    <message>
+        <source>Your Minecraft name always stands above it.</source>
+        <translation>Dein Minecraft-Name steht immer darüber.</translation>
+    </message>
+    <message>
+        <source>Name you go by</source>
+        <translation>Rufname</translation>
+    </message>
+    <message>
+        <source>Pronouns</source>
+        <translation>Pronomen</translation>
+    </message>
+    <message>
+        <source>Description</source>
+        <translation>Beschreibung</translation>
+    </message>
+    <message>
+        <source>%1 of 4 lines</source>
+        <translation>%1 von 4 Zeilen</translation>
+    </message>
+    <message>
+        <source>%1 of 300</source>
+        <translation>%1 von 300</translation>
+    </message>
+    <message>
+        <source>Location</source>
+        <translation>Ort</translation>
+    </message>
+    <message>
+        <source>What you like to do</source>
+        <translation>Was du gern machst</translation>
+    </message>
+    <message>
+        <source>Pick up to 4.</source>
+        <translation>Wähle bis zu 4.</translation>
+    </message>
+    <message>
+        <source>Links</source>
+        <translation>Links</translation>
+    </message>
+    <message>
+        <source>Where else people find you. You can paste the address of your page.</source>
+        <translation>Wo man dich sonst noch findet. Du kannst die Adresse deiner Seite einfügen.</translation>
+    </message>
+    <message>
+        <source>Site</source>
+        <translation>Website</translation>
+    </message>
+    <message>
+        <source>Your name there</source>
+        <translation>Dein Name dort</translation>
+    </message>
+    <message>
+        <source>Take it off</source>
+        <translation>Entfernen</translation>
+    </message>
+    <message>
+        <source>Add a link</source>
+        <translation>Link hinzufügen</translation>
+    </message>
+    <message>
+        <source>The picture behind you</source>
+        <translation>Das Bild hinter dir</translation>
+    </message>
+    <message>
+        <source>From the packs you play most.</source>
+        <translation>Aus den Paketen, die du am meisten spielst.</translation>
+    </message>
+    <message>
+        <source>A pack</source>
+        <translation>Ein Paket</translation>
+    </message>
+    <message>
+        <source>The cape you wear here</source>
+        <translation>Der Umhang, den du hier trägst</translation>
+    </message>
+    <message>
+        <source>Pick one to always wear it on your profile, or none to wear what is on your account.</source>
+        <translation>Wähle einen, um ihn in deinem Profil immer zu tragen, oder keinen, dann trägst du den von deinem Konto.</translation>
+    </message>
+    <message>
+        <source>A cape</source>
+        <translation>Ein Umhang</translation>
+    </message>
+    <message>
+        <source>Names you had</source>
+        <translation>Deine früheren Namen</translation>
+    </message>
+    <message>
+        <source>One you take out is gone for good, at once.</source>
+        <translation>Ein Name, den du entfernst, ist sofort und für immer weg.</translation>
+    </message>
+    <message>
+        <source>Take it out</source>
+        <translation>Entfernen</translation>
+    </message>
+    <message>
+        <source>Take out %1</source>
+        <translation>%1 entfernen</translation>
+    </message>
+</context>
+<context>
+    <name>ProfileFacts</name>
+    <message>
+        <source>friend</source>
+        <translation>Freund</translation>
+    </message>
+    <message>
+        <source>friends</source>
+        <translation>Freunde</translation>
+    </message>
+    <message>
+        <source>follower</source>
+        <translation>Follower</translation>
+    </message>
+    <message>
+        <source>followers</source>
+        <translation>Follower</translation>
+    </message>
+    <message>
+        <source>following</source>
+        <translation>gefolgt</translation>
+    </message>
+    <message>
+        <source>Friends since %1</source>
+        <translation>Befreundet seit %1</translation>
+    </message>
+    <message>
+        <source>Copied %1</source>
+        <translation>%1 kopiert</translation>
     </message>
 </context>
 <context>
@@ -38030,6 +38630,17 @@ Um diese Sperre zu überschreiben und trotzdem mit diesem Update fortzufahren, k
     </message>
 </context>
 <context>
+    <name>ProfileLink</name>
+    <message>
+        <source>%1 on %2</source>
+        <translation>%1 auf %2</translation>
+    </message>
+    <message>
+        <source>Copy the name</source>
+        <translation>Name kopieren</translation>
+    </message>
+</context>
+<context>
     <name>ProfileLookTile</name>
     <message>
         <source>Now</source>
@@ -38075,16 +38686,12 @@ Um diese Sperre zu überschreiben und trotzdem mit diesem Update fortzufahren, k
 <context>
     <name>ProfileNames</name>
     <message>
-        <source>Names</source>
-        <translation>Namen</translation>
+        <source>Names you had</source>
+        <translation>Deine früheren Namen</translation>
     </message>
     <message>
-        <source>your earlier names</source>
-        <translation>deine früheren Namen</translation>
-    </message>
-    <message>
-        <source>New ones join from now on</source>
-        <translation>Neue kommen ab jetzt dazu</translation>
+        <source>Names they had</source>
+        <translation>Frühere Namen</translation>
     </message>
     <message>
         <source>Now</source>
@@ -38103,46 +38710,27 @@ Um diese Sperre zu überschreiben und trotzdem mit diesem Update fortzufahren, k
         <translation>Bevor Portal das Datum notiert hat</translation>
     </message>
     <message>
-        <source>Take it out for good</source>
-        <translation>Für immer entfernen</translation>
-    </message>
-    <message>
         <source>Mojang stopped telling anyone a player&apos;s old names in 2022. Portal has kept each new one since it first met the player.</source>
         <translation>Seit 2022 verrät Mojang niemandem mehr die alten Namen eines Spielers. Portal merkt sich jeden neuen, seit es dem Spieler zum ersten Mal begegnet ist.</translation>
     </message>
 </context>
 <context>
-    <name>ProfilePack</name>
+    <name>ProfilePackCard</name>
     <message>
         <source>A pack no longer listed</source>
         <translation>Ein Paket, das nicht mehr gelistet ist</translation>
     </message>
     <message>
-        <source>No longer first</source>
-        <translation>Nicht mehr zuerst</translation>
+        <source>%1, shown first</source>
+        <translation>%1, steht vorn</translation>
     </message>
     <message>
-        <source>Show it first</source>
-        <translation>Zuerst zeigen</translation>
-    </message>
-</context>
-<context>
-    <name>ProfilePackLead</name>
-    <message>
-        <source>No longer first</source>
-        <translation>Nicht mehr zuerst</translation>
-    </message>
-    <message>
-        <source>Show it first</source>
-        <translation>Zuerst zeigen</translation>
+        <source>Shown first</source>
+        <translation>Steht vorn</translation>
     </message>
 </context>
 <context>
     <name>ProfilePage</name>
-    <message>
-        <source>Friends since %1.</source>
-        <translation>Freunde seit %1.</translation>
-    </message>
     <message>
         <source>Last played together %1, in %2.</source>
         <translation>Zuletzt %1 zusammen gespielt, in %2.</translation>
@@ -38184,28 +38772,8 @@ Um diese Sperre zu überschreiben und trotzdem mit diesem Update fortzufahren, k
         <translation>Alle</translation>
     </message>
     <message>
-        <source>Followers</source>
-        <translation>Follower</translation>
-    </message>
-    <message>
         <source>Saving</source>
         <translation>Wird gespeichert</translation>
-    </message>
-    <message>
-        <source>Done</source>
-        <translation>Fertig</translation>
-    </message>
-    <message>
-        <source>Edit</source>
-        <translation>Bearbeiten</translation>
-    </message>
-    <message>
-        <source>What a friend sees</source>
-        <translation>Was ein Freund sieht</translation>
-    </message>
-    <message>
-        <source>What everyone on Portal sees</source>
-        <translation>Was alle auf Portal sehen</translation>
     </message>
     <message>
         <source>You blocked them</source>
@@ -38252,10 +38820,6 @@ Um diese Sperre zu überschreiben und trotzdem mit diesem Update fortzufahren, k
         <translation>Ablehnen</translation>
     </message>
     <message>
-        <source>Asked</source>
-        <translation>Angefragt</translation>
-    </message>
-    <message>
         <source>Add friend</source>
         <translation>Freund hinzufügen</translation>
     </message>
@@ -38272,10 +38836,6 @@ Um diese Sperre zu überschreiben und trotzdem mit diesem Update fortzufahren, k
         <translation>Nicht mehr folgen</translation>
     </message>
     <message>
-        <source>Their public reviews come first for you. They can see that you follow them.</source>
-        <translation>Öffentliche Bewertungen dieser Person stehen für dich ganz oben. Sie kann sehen, dass du ihr folgst.</translation>
-    </message>
-    <message>
         <source>Invite to your world</source>
         <translation>In deine Welt einladen</translation>
     </message>
@@ -38286,18 +38846,6 @@ Um diese Sperre zu überschreiben und trotzdem mit diesem Update fortzufahren, k
     <message>
         <source>Compare</source>
         <translation>Vergleichen</translation>
-    </message>
-    <message>
-        <source>Asked to compare</source>
-        <translation>Vergleich angefragt</translation>
-    </message>
-    <message>
-        <source>They want to compare</source>
-        <translation>Möchte sich mit dir vergleichen</translation>
-    </message>
-    <message>
-        <source>Waiting for their yes. Press to take it back.</source>
-        <translation>Wartet auf ein Ja. Drück hier, um die Anfrage zurückzunehmen.</translation>
     </message>
     <message>
         <source>More</source>
@@ -38352,24 +38900,8 @@ Um diese Sperre zu überschreiben und trotzdem mit diesem Update fortzufahren, k
         <translation>Diese Seite deinen Freunden zeigen?</translation>
     </message>
     <message>
-        <source>They would see your line, badges, capes, earlier names and the friends you share.</source>
-        <translation>Zu sehen wären deine Zeile, Abzeichen, Umhänge, früheren Namen und eure gemeinsamen Freunde.</translation>
-    </message>
-    <message>
-        <source>They would see your line, hours, firsts, statistics and packs, and your badges, capes, earlier names and the friends you share.</source>
-        <translation>Zu sehen wären deine Zeile, Stunden, Premieren, Statistiken und Pakete, dazu deine Abzeichen, Umhänge, früheren Namen und eure gemeinsamen Freunde.</translation>
-    </message>
-    <message>
-        <source>Nobody else will unless you say so, and nobody has seen any of it yet. You can change every part now or any time.</source>
-        <translation>Niemand sonst sieht es, bis du es sagst, und bisher hat niemand etwas davon gesehen. Du kannst jeden Teil jetzt oder später ändern.</translation>
-    </message>
-    <message>
         <source>Show my friends</source>
         <translation>Meinen Freunden zeigen</translation>
-    </message>
-    <message>
-        <source>Choose who sees what</source>
-        <translation>Wählen, wer was sieht</translation>
     </message>
     <message>
         <source>Only you see your hours and statistics</source>
@@ -38384,32 +38916,12 @@ Um diese Sperre zu überschreiben und trotzdem mit diesem Update fortzufahren, k
         <translation>Meine Spielstatistiken speichern</translation>
     </message>
     <message>
-        <source>Your line is not shown for now</source>
-        <translation>Deine Zeile wird vorerst nicht gezeigt</translation>
-    </message>
-    <message>
-        <source>Several players reported it, so somebody at Portal reads it first. Nobody else sees it until then. Writing another one does not change that.</source>
-        <translation>Mehrere Spieler haben sie gemeldet, daher liest jemand bei Portal sie zuerst. Bis dahin sieht sie niemand sonst. Eine neue zu schreiben ändert daran nichts.</translation>
-    </message>
-    <message>
         <source>Nothing here for friends yet</source>
         <translation>Hier ist für Freunde noch nichts</translation>
     </message>
     <message>
-        <source>Nothing public here</source>
-        <translation>Hier ist nichts öffentlich</translation>
-    </message>
-    <message>
-        <source>Players choose who sees each part of their profile.</source>
-        <translation>Spieler wählen selbst, wer welchen Teil ihres Profils sieht.</translation>
-    </message>
-    <message>
         <source>A life in Minecraft</source>
         <translation>Ein Leben in Minecraft</translation>
-    </message>
-    <message>
-        <source>your hours</source>
-        <translation>deine Stunden</translation>
     </message>
     <message>
         <source>hours since %1</source>
@@ -38428,10 +38940,6 @@ Um diese Sperre zu überschreiben und trotzdem mit diesem Update fortzufahren, k
         <translation>%1 mit Datum, %2 von früher oder anderswo</translation>
     </message>
     <message>
-        <source>Your hours show here once Portal has counted some.</source>
-        <translation>Deine Stunden erscheinen hier, sobald Portal welche gezählt hat.</translation>
-    </message>
-    <message>
         <source>There may be more hours of yours</source>
         <translation>Vielleicht gibt es noch mehr Stunden von dir</translation>
     </message>
@@ -38444,48 +38952,8 @@ Um diese Sperre zu überschreiben und trotzdem mit diesem Update fortzufahren, k
         <translation>Bekannt für</translation>
     </message>
     <message>
-        <source>your statistics and firsts</source>
-        <translation>deine Statistiken und Premieren</translation>
-    </message>
-    <message>
-        <source>The few things that stand out in your worlds show here.</source>
-        <translation>Hier erscheinen die paar Dinge, die in deinen Welten herausragen.</translation>
-    </message>
-    <message>
-        <source>Packs</source>
-        <translation>Pakete</translation>
-    </message>
-    <message>
-        <source>which packs you play</source>
-        <translation>deine gespielten Pakete</translation>
-    </message>
-    <message>
-        <source>Any from Modrinth or CurseForge you have played for an hour</source>
-        <translation>Alle von Modrinth oder CurseForge, die du eine Stunde gespielt hast</translation>
-    </message>
-    <message>
-        <source>Friends in common</source>
-        <translation>Gemeinsame Freunde</translation>
-    </message>
-    <message>
-        <source>friends you have in common</source>
-        <translation>gemeinsame Freunde</translation>
-    </message>
-    <message>
-        <source>Which of their own friends are yours too, never the rest</source>
-        <translation>Welche Freunde ihr gemeinsam habt, nie die übrigen</translation>
-    </message>
-    <message>
         <source>Capes</source>
         <translation>Umhänge</translation>
-    </message>
-    <message>
-        <source>Wear a cape once and it joins your profile</source>
-        <translation>Trag einen Umhang einmal, und er kommt in dein Profil</translation>
-    </message>
-    <message>
-        <source>your capes</source>
-        <translation>deine Umhänge</translation>
     </message>
     <message>
         <source>A cape</source>
@@ -38536,10 +39004,6 @@ Um diese Sperre zu überschreiben und trotzdem mit diesem Update fortzufahren, k
         <translation>Text melden …</translation>
     </message>
     <message>
-        <source>Stop comparing</source>
-        <translation>Nicht mehr vergleichen</translation>
-    </message>
-    <message>
         <source>Block...</source>
         <translation>Blockieren …</translation>
     </message>
@@ -38560,56 +39024,104 @@ Um diese Sperre zu überschreiben und trotzdem mit diesem Update fortzufahren, k
         <translation>Dort heißt er %1, damit klar bleibt, von wem er stammt.</translation>
     </message>
     <message>
-        <source>Show %1 to everyone?</source>
-        <translation>Allen %1 zeigen?</translation>
-    </message>
-    <message>
-        <source>Every player with a Portal account can see it then, also people you do not know. You can change it back any time; what somebody already saw, they saw.</source>
-        <translation>Jeder Spieler mit einem Portal-Konto kann es dann sehen, auch Leute, die du nicht kennst. Du kannst es jederzeit zurückstellen; was jemand schon gesehen hat, hat er gesehen.</translation>
-    </message>
-    <message>
-        <source>Keep it as it is</source>
-        <translation>Lassen, wie es ist</translation>
-    </message>
-    <message>
-        <source>Show to everyone</source>
-        <translation>Allen zeigen</translation>
-    </message>
-    <message>
-        <source>Compare with %1?</source>
-        <translation>Mit %1 vergleichen?</translation>
-    </message>
-    <message>
-        <source>Ask %1 to compare?</source>
-        <translation>%1 nach einem Vergleich fragen?</translation>
-    </message>
-    <message>
-        <source>You both see your numbers side by side: your hours, what you did and your first times, also in packs you both play. What you hide from friends stays hidden here too. Either of you can stop it any time, and it is gone for both.</source>
-        <translation>Ihr seht beide eure Zahlen nebeneinander: eure Stunden, was ihr gemacht habt und eure Premieren, auch in Packs, die ihr beide spielt. Was du vor Freunden verbirgst, bleibt auch hier verborgen. Jeder von euch kann es jederzeit beenden, dann ist es für beide weg.</translation>
-    </message>
-    <message>
-        <source>No</source>
-        <translation>Nein</translation>
-    </message>
-    <message>
         <source>Cancel</source>
         <translation>Abbrechen</translation>
     </message>
     <message>
-        <source>Yes, compare</source>
-        <translation>Ja, vergleichen</translation>
+        <source>Your profile is saved</source>
+        <translation>Dein Profil ist gespeichert</translation>
     </message>
     <message>
-        <source>Ask</source>
-        <translation>Fragen</translation>
+        <source>This is what a friend sees</source>
+        <translation>Das sieht ein Freund</translation>
     </message>
     <message>
-        <source>Stop comparing with %1?</source>
-        <translation>Nicht mehr mit %1 vergleichen?</translation>
+        <source>This is what everyone on Portal sees</source>
+        <translation>Das sehen alle auf Portal</translation>
     </message>
     <message>
-        <source>It ends for both of you. To compare again, one of you asks and the other says yes.</source>
-        <translation>Es endet für euch beide. Um euch wieder zu vergleichen, fragt einer von euch, und der andere sagt ja.</translation>
+        <source>Edit profile</source>
+        <translation>Profil bearbeiten</translation>
+    </message>
+    <message>
+        <source>Take back request</source>
+        <translation>Anfrage zurückziehen</translation>
+    </message>
+    <message>
+        <source>You hear about what they make public. They can see that you follow them.</source>
+        <translation>Du erfährst, was die Person öffentlich macht. Sie kann sehen, dass du ihr folgst.</translation>
+    </message>
+    <message>
+        <source>They would see what you wrote, your badges, capes, earlier names and the friends you share.</source>
+        <translation>Sie würden deine Texte, Abzeichen, Umhänge und früheren Namen sehen, dazu eure gemeinsamen Freunde.</translation>
+    </message>
+    <message>
+        <source>They would see what you wrote, your hours, firsts, statistics and packs, and your badges, capes, earlier names and the friends you share.</source>
+        <translation>Sie würden deine Texte, Stunden, Premieren, Statistiken und Pakete sehen, dazu deine Abzeichen, Umhänge, früheren Namen und eure gemeinsamen Freunde.</translation>
+    </message>
+    <message>
+        <source>Nobody else will unless you say so, and nobody has seen any of it yet. You can change that any time.</source>
+        <translation>Sonst sieht es niemand, solange du es nicht erlaubst, und bisher hat niemand etwas davon gesehen. Du kannst das jederzeit ändern.</translation>
+    </message>
+    <message>
+        <source>Choose who sees it</source>
+        <translation>Wählen, wer es sieht</translation>
+    </message>
+    <message>
+        <source>What you wrote is not shown for now</source>
+        <translation>Deine Texte werden vorerst nicht gezeigt</translation>
+    </message>
+    <message>
+        <source>Several players reported it, so somebody at Portal reads it first. Nobody else sees it until then. Writing something else does not change that.</source>
+        <translation>Mehrere Spieler haben es gemeldet, daher liest es zuerst jemand bei Portal. Bis dahin sieht es sonst niemand. Etwas anderes zu schreiben, ändert daran nichts.</translation>
+    </message>
+    <message>
+        <source>Nothing public on Portal</source>
+        <translation>Nichts Öffentliches auf Portal</translation>
+    </message>
+    <message>
+        <source>Players choose who sees each part of their profile, and many have never opened Portal. Their skin and cape are what Minecraft shows.</source>
+        <translation>Spieler wählen selbst, wer welchen Teil ihres Profils sieht, und viele haben Portal noch nie geöffnet. Skin und Umhang kommen von Minecraft.</translation>
+    </message>
+    <message>
+        <source>What you play</source>
+        <translation>Was du spielst</translation>
+    </message>
+    <message>
+        <source>What they play</source>
+        <translation>Was gespielt wird</translation>
+    </message>
+    <message>
+        <source>Your capes</source>
+        <translation>Deine Umhänge</translation>
+    </message>
+    <message>
+        <source>Wear a cape once and it joins your profile.</source>
+        <translation>Trag einen Umhang einmal, dann kommt er in dein Profil.</translation>
+    </message>
+    <message>
+        <source>Not saved yet</source>
+        <translation>Noch nicht gespeichert</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation>Speichern</translation>
+    </message>
+    <message>
+        <source>See it as a friend</source>
+        <translation>Ansehen wie ein Freund</translation>
+    </message>
+    <message>
+        <source>See it as everyone</source>
+        <translation>Ansehen wie alle</translation>
+    </message>
+    <message>
+        <source>Who sees your profile</source>
+        <translation>Wer dein Profil sieht</translation>
+    </message>
+    <message>
+        <source>Followers and following</source>
+        <translation>Follower und wem du folgst</translation>
     </message>
     <message>
         <source>Report what %1 wrote</source>
@@ -38693,13 +39205,6 @@ Um diese Sperre zu überschreiben und trotzdem mit diesem Update fortzufahren, k
     </message>
 </context>
 <context>
-    <name>ProfileSection</name>
-    <message>
-        <source>Only you</source>
-        <translation>Nur du</translation>
-    </message>
-</context>
-<context>
     <name>ProfileSelectDialog</name>
     <message>
         <source>Select an Account</source>
@@ -38777,25 +39282,6 @@ HTTP Status: %2</translation>
     <message>
         <source>The server responded with the following error:</source>
         <translation>Der server hat mit folgendem Fehler geantwortet:</translation>
-    </message>
-</context>
-<context>
-    <name>ProfileWords</name>
-    <message>
-        <source>You can&apos;t change your line right now</source>
-        <translation>Du kannst deine Zeile gerade nicht ändern</translation>
-    </message>
-    <message>
-        <source>One line about you</source>
-        <translation>Eine Zeile über dich</translation>
-    </message>
-    <message>
-        <source>your line</source>
-        <translation>deine Zeile</translation>
-    </message>
-    <message>
-        <source>%1 characters left</source>
-        <translation>Noch %1 Zeichen</translation>
     </message>
 </context>
 <context>
@@ -46752,6 +47238,210 @@ Bist du sicher?</numerusform>
     <message>
         <source>Sign out elsewhere</source>
         <translation>Überall sonst abmelden</translation>
+    </message>
+    <message>
+        <source>Your profile</source>
+        <translation>Dein Profil</translation>
+    </message>
+    <message>
+        <source>Description</source>
+        <translation>Beschreibung</translation>
+    </message>
+    <message>
+        <source>What you wrote about yourself.</source>
+        <translation>Was du über dich geschrieben hast.</translation>
+    </message>
+    <message>
+        <source>Name you go by and pronouns</source>
+        <translation>Rufname und Pronomen</translation>
+    </message>
+    <message>
+        <source>Your Minecraft name always shows.</source>
+        <translation>Dein Minecraft-Name ist immer zu sehen.</translation>
+    </message>
+    <message>
+        <source>Location</source>
+        <translation>Ort</translation>
+    </message>
+    <message>
+        <source>As you typed it. Portal never looks up where you are.</source>
+        <translation>So, wie du ihn eingegeben hast. Portal sieht nie nach, wo du bist.</translation>
+    </message>
+    <message>
+        <source>Links</source>
+        <translation>Links</translation>
+    </message>
+    <message>
+        <source>Your names on other sites.</source>
+        <translation>Deine Namen auf anderen Websites.</translation>
+    </message>
+    <message>
+        <source>What you like to do</source>
+        <translation>Was du gern machst</translation>
+    </message>
+    <message>
+        <source>Hours of Minecraft</source>
+        <translation>Stunden in Minecraft</translation>
+    </message>
+    <message>
+        <source>How long you have played, year by year.</source>
+        <translation>Wie lange du gespielt hast, Jahr für Jahr.</translation>
+    </message>
+    <message>
+        <source>Statistics and firsts</source>
+        <translation>Statistiken und Premieren</translation>
+    </message>
+    <message>
+        <source>What you are known for, and the days of your first times.</source>
+        <translation>Wofür du bekannt bist und die Tage deiner Premieren.</translation>
+    </message>
+    <message>
+        <source>Packs you play</source>
+        <translation>Pakete, die du spielst</translation>
+    </message>
+    <message>
+        <source>Your most played ones. Only packs from Modrinth and CurseForge, never your own.</source>
+        <translation>Deine meistgespielten. Nur Pakete von Modrinth und CurseForge, nie deine eigenen.</translation>
+    </message>
+    <message>
+        <source>Capes</source>
+        <translation>Umhänge</translation>
+    </message>
+    <message>
+        <source>The capes you own.</source>
+        <translation>Die Umhänge, die du besitzt.</translation>
+    </message>
+    <message>
+        <source>Names you had</source>
+        <translation>Deine früheren Namen</translation>
+    </message>
+    <message>
+        <source>Minecraft names from before, and until when.</source>
+        <translation>Frühere Minecraft-Namen und bis wann du sie hattest.</translation>
+    </message>
+    <message>
+        <source>Friends in common, and how many you have</source>
+        <translation>Gemeinsame Freunde und wie viele du hast</translation>
+    </message>
+    <message>
+        <source>Names only of who is a friend of both of you, never your whole list.</source>
+        <translation>Nur die Namen eurer gemeinsamen Freunde, nie deine ganze Liste.</translation>
+    </message>
+    <message>
+        <source>When you joined Minecraft and Portal</source>
+        <translation>Seit wann du bei Minecraft und Portal bist</translation>
+    </message>
+    <message>
+        <source>By the month for strangers, by the day for friends.</source>
+        <translation>Fremde sehen den Monat, Freunde den Tag.</translation>
+    </message>
+    <message>
+        <source>Badges</source>
+        <translation>Abzeichen</translation>
+    </message>
+    <message>
+        <source>The badge of Portal&apos;s own staff always shows.</source>
+        <translation>Das Abzeichen des Portal-Teams ist immer zu sehen.</translation>
+    </message>
+    <message>
+        <source>Who sees your profile</source>
+        <translation>Wer dein Profil sieht</translation>
+    </message>
+    <message>
+        <source>profile privacy; make my profile private; hide my profile; who can see my hours</source>
+        <translation>profil privatsphäre; mein profil privat machen; mein profil verbergen; wer kann meine stunden sehen</translation>
+    </message>
+    <message>
+        <source>Nobody has seen your profile yet. It opens to the people chosen here when you say so.</source>
+        <translation>Noch hat niemand dein Profil gesehen. Wer es laut deiner Auswahl hier sehen darf, sieht es, sobald du es freigibst.</translation>
+    </message>
+    <message>
+        <source>Every player with a Portal account can open all of it.</source>
+        <translation>Jeder Spieler mit einem Portal-Konto kann alles ansehen.</translation>
+    </message>
+    <message>
+        <source>Your friends on Portal can open all of it, and nobody else.</source>
+        <translation>Deine Freunde auf Portal können alles ansehen, sonst niemand.</translation>
+    </message>
+    <message>
+        <source>Nobody but you sees any of it. Your Minecraft name and skin are public anyway.</source>
+        <translation>Außer dir sieht niemand etwas davon. Dein Minecraft-Name und dein Skin sind ohnehin öffentlich.</translation>
+    </message>
+    <message>
+        <source>You chose for each part.</source>
+        <translation>Du hast für jeden Teil einzeln gewählt.</translation>
+    </message>
+    <message>
+        <source>Friends only</source>
+        <translation>Nur Freunde</translation>
+    </message>
+    <message>
+        <source>Only you</source>
+        <translation>Nur du</translation>
+    </message>
+    <message>
+        <source>Custom</source>
+        <translation>Individuell</translation>
+    </message>
+    <message>
+        <source>your whole profile</source>
+        <translation>dein ganzes Profil</translation>
+    </message>
+    <message>
+        <source>Open my profile</source>
+        <translation>Mein Profil freigeben</translation>
+    </message>
+    <message>
+        <source>Who sees which part of your profile</source>
+        <translation>Wer welchen Teil deines Profils sieht</translation>
+    </message>
+    <message>
+        <source>Only you: your play statistics are not kept with your account.</source>
+        <translation>Nur du: Deine Spielstatistiken werden nicht in deinem Konto gespeichert.</translation>
+    </message>
+    <message>
+        <source>See your profile as somebody else</source>
+        <translation>Dein Profil mit anderen Augen sehen</translation>
+    </message>
+    <message>
+        <source>Exactly what they get, asked of Portal the way they would.</source>
+        <translation>Genau das, was andere sehen, so bei Portal abgefragt, wie sie es tun würden.</translation>
+    </message>
+    <message>
+        <source>As a friend</source>
+        <translation>Wie ein Freund</translation>
+    </message>
+    <message>
+        <source>As everyone</source>
+        <translation>Wie alle</translation>
+    </message>
+    <message>
+        <source>What stands on it</source>
+        <translation>Was darin steht</translation>
+    </message>
+    <message>
+        <source>A name to go by, a description, where you are, what you like and where else people find you. You can write it here or on portallauncher.com.</source>
+        <translation>Ein Rufname, eine Beschreibung, dein Ort, was du magst und wo man dich sonst noch findet. Schreiben kannst du das hier oder auf portallauncher.com.</translation>
+    </message>
+    <message>
+        <source>Edit profile</source>
+        <translation>Profil bearbeiten</translation>
+    </message>
+    <message>
+        <source>Show it to everyone?</source>
+        <translation>Allen zeigen?</translation>
+    </message>
+    <message>
+        <source>%1: every player with a Portal account can see it then, also people you do not know. You can change it back any time; what somebody already saw, they saw.</source>
+        <translation>%1: Das kann dann jeder Spieler mit einem Portal-Konto sehen, auch Leute, die du nicht kennst. Du kannst es jederzeit zurückstellen, aber was jemand schon gesehen hat, hat er gesehen.</translation>
+    </message>
+    <message>
+        <source>Keep it as it is</source>
+        <translation>Lassen, wie es ist</translation>
+    </message>
+    <message>
+        <source>Show to everyone</source>
+        <translation>Allen zeigen</translation>
     </message>
     <message>
         <source>On your other PCs</source>

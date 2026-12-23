@@ -451,12 +451,10 @@ FocusScope {
                     }
                     Button {
                         objectName: "personCompare"
-                        visible: page.isFriend
-                        onArt: page.comparing !== "asks"
-                        variant: page.comparing === "asks" ? "primary" : "secondary"
-                        iconName: page.comparing === "asked" ? "clock" : "scale"
-                        text: page.comparing === "on" ? qsTr("Compare") : page.comparing === "asked" ? qsTr("Asked to compare") : page.comparing === "asks" ? qsTr("They want to compare") : qsTr("Compare")
-                        tip: page.comparing === "asked" ? qsTr("Waiting for their yes. Press to take it back.") : ""
+                        visible: page.isFriend && page.comparing === "on"
+                        onArt: true
+                        iconName: "scale"
+                        text: qsTr("Compare")
                         onClicked: page.compare()
                     }
                     Button {
@@ -1031,12 +1029,6 @@ FocusScope {
     function compare() {
         if (comparing === "on")
             versus = true
-        else if (comparing === "asks")
-            compareQuestion.open()
-        else if (comparing === "asked")
-            People.compare(personId, name, false)
-        else
-            compareQuestion.open()
     }
 
     // ---- Menus and questions
@@ -1122,14 +1114,6 @@ FocusScope {
                 onTriggered: reportAsk.build().ask()
             }
             MenuItem {
-                objectName: "personStopCompare"
-                visible: page.comparing === "on"
-                height: visible ? implicitHeight : 0
-                text: qsTr("Stop comparing")
-                iconName: "scale"
-                onTriggered: page.askStop()
-            }
-            MenuItem {
                 objectName: "personBlock"
                 visible: !page.blocked
                 height: visible ? implicitHeight : 0
@@ -1182,64 +1166,6 @@ FocusScope {
         App.toast("success", qsTr("Saved %1's skin to your wardrobe").arg(name), qsTr("It is called %1 there, so it stays clear whose design it is.").arg(saved.name || name))
     }
 
-    LazyDialog {
-        id: compareQuestion
-        dialog: Dialog {
-            id: compareAsk
-            objectName: "compareAsk"
-            title: page.comparing === "asks" ? qsTr("Compare with %1?").arg(page.name) : qsTr("Ask %1 to compare?").arg(page.name)
-            subtitle: qsTr("You both see your numbers side by side: your hours, what you did and your first times, also in packs you both play. What you hide from friends stays hidden here too. Either of you can stop it any time, and it is gone for both.")
-            actions: [
-                Button {
-                    text: page.comparing === "asks" ? qsTr("No") : qsTr("Cancel")
-                    onClicked: {
-                        if (page.comparing === "asks")
-                            People.compare(page.personId, page.name, false)
-                        compareAsk.close()
-                    }
-                },
-                Button {
-                    objectName: "compareYes"
-                    variant: "primary"
-                    iconName: "scale"
-                    text: page.comparing === "asks" ? qsTr("Yes, compare") : qsTr("Ask")
-                    onClicked: {
-                        People.compare(page.personId, page.name, true)
-                        compareAsk.close()
-                    }
-                }
-            ]
-        }
-    }
-    // It ends for the other one too, so it is asked once.
-    function askStop() {
-        stopAsk.open()
-    }
-    LazyDialog {
-        id: stopAsk
-        dialog: Dialog {
-            id: stopDialog
-            objectName: "compareStopAsk"
-            title: qsTr("Stop comparing with %1?").arg(page.name)
-            subtitle: qsTr("It ends for both of you. To compare again, one of you asks and the other says yes.")
-            actions: [
-                Button {
-                    variant: "ghost"
-                    text: qsTr("Cancel")
-                    onClicked: stopDialog.close()
-                },
-                Button {
-                    objectName: "compareStopYes"
-                    text: qsTr("Stop comparing")
-                    onClicked: {
-                        People.compare(page.personId, page.name, false)
-                        stopDialog.close()
-                        page.leaveCompare()
-                    }
-                }
-            ]
-        }
-    }
     LazyDialog {
         id: reportAsk
         dialog: Dialog {

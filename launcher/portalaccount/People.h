@@ -69,7 +69,7 @@ struct Imported {
     bool operator==(const Imported& other) const = default;
 };
 
-// A friend this player compares statistics with ("on"), asked to ("asked"), or who asks them ("asks").
+// A friend this player can compare statistics with: the service says so ("on") once they are one in their own launcher too.
 struct Comparing {
     QString id;
     QString name;
