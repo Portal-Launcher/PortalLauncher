@@ -61,6 +61,15 @@ workflows:
     '.github/workflows/release.yml':
         - 'actions/attest-build-provenance@v4.2.2'
         - 'actions/checkout@v7.0.1'
+    '.github/workflows/test-one.yml':
+        - 'actions/cache@v6.1.0'
+        - 'actions/checkout@v7.0.1'
+        - 'actions/setup-java@v6.3.0'
+        - 'actions/setup-python@v7.1.0'
+        - 'hendrikmuhs/ccache-action@v1.2.23'
+        - 'ilammy/msvc-dev-cmd@v1.13.0'
+        - 'jurplel/install-qt-action@v4.5.0'
+        - 'msys2/setup-msys2@v2.34.0'
     '.github/workflows/translations.yml':
         - 'actions/checkout@v7.0.1'
     '.github/workflows/web-installer.yml':
