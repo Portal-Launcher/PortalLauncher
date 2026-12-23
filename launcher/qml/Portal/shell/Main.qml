@@ -379,6 +379,8 @@ Item {
         if (trailIndex <= 0)
             return
         keepPerson()
+        // Forward has the page that was left now, not a profile that was closed on it.
+        personAhead = null
         trailIndex--
         show(trail[trailIndex].page, trail[trailIndex].args)
         if (trail[trailIndex].person)
@@ -674,15 +676,15 @@ Item {
     // LB and RB on a page with no tabs: the page before or after it in the sidebar.
     function stepPage(step) {
         const list = ["home", "library", "discover", "wardrobe", "profile", "friends", "stats", "settings"]
-            .filter(p => p === "profile" ? People.myId.length > 0 : available(p))
+            .filter(p => p === "profile" || available(p))
         const mine = person !== null && person.id === People.myId
         const here = list.indexOf(mine ? "profile" : page === "instance" ? "library" : page)
         const at = Math.max(0, Math.min(list.length - 1, here + step))
         if (at === here)
             return false
         if (list[at] === "profile") {
-            // It lies over the page, and takes the focus by itself.
-            People.open(People.myId, People.myName)
+            // As its entry in the menu does. It lies over the page, and takes the focus by itself.
+            sidebar.openProfile()
             return false
         }
         go(list[at])
