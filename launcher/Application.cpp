@@ -2116,10 +2116,10 @@ void Application::performMainStartupAction()
                     notStarted = noAccountNamed(m_profileToUse);
             }
 
-            if (notStarted.isEmpty())
-                launch(inst, m_launchOffline ? LaunchMode::Offline : LaunchMode::Normal, targetToJoin, accountToUse, m_offlineName, m_warmLaunch, &notStarted);
+            const bool started = notStarted.isEmpty() && launch(inst, m_launchOffline ? LaunchMode::Offline : LaunchMode::Normal, targetToJoin, accountToUse,
+                                                                m_offlineName, m_warmLaunch, &notStarted);
 
-            if (!m_showMainWindow && notStarted.isEmpty()) {
+            if (started && !m_showMainWindow) {
                 reachedOpen();  // a game started from a shortcut: no window is wanted
                 return;
             }
@@ -2457,6 +2457,8 @@ bool Application::launch(MinecraftInstance* instance,
                          QString* why)
 {
     QString ignored;
+    // Whoever asks for the reason says it. Nobody else would, so it is said here then.
+    const bool asked = why != nullptr;
     if (!why)
         why = &ignored;
     if (m_updateRunning) {
@@ -2507,7 +2509,7 @@ bool Application::launch(MinecraftInstance* instance,
                     // one and let this call end here.
                     if (auto* fresh = m_instances->getInstanceById(instanceId); fresh && fresh != instance) {
                         m_beingStarted.remove(beingStarted);
-                        return launch(fresh, mode, targetToJoin, accountToUse, offlineName, warm, why);
+                        return launch(fresh, mode, targetToJoin, accountToUse, offlineName, warm, asked ? why : nullptr);
                     }
                 }
             }
@@ -2516,8 +2518,10 @@ bool Application::launch(MinecraftInstance* instance,
         // Shared instances: joined packs pull the owner's latest changes right
         // before launch; owners with auto-push publish their changes. Failures
         // never block playing what is whole, and nothing runs when signed out.
-        const auto refuse = [this, instance](const QString& why) {
-            QMessageBox::warning(m_mainWindow, tr("%1 can't be started yet").arg(instance->name()), why);
+        const auto refuse = [this, instance, asked, why](const QString& reason) {
+            *why = reason;
+            if (!asked)
+                QMessageBox::warning(m_mainWindow, tr("%1 can't be started yet").arg(instance->name()), reason);
             return false;
         };
         if (const QString half = InstanceReady::whole(instance); !half.isEmpty())
@@ -2561,6 +2565,8 @@ bool Application::launch(MinecraftInstance* instance,
     } else if (instance->canEdit()) {
         showInstanceWindow(instance);
         return true;
+    } else {
+        *why = tr("Its version files need repairing first.");
     }
     return false;
 }
