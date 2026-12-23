@@ -35,6 +35,7 @@
 #include "java/JavaInstall.h"
 #include "java/JavaInstallList.h"
 #include "logs/CrashAnalyzer.h"
+#include "logs/GameLogText.h"
 #include "launch/LaunchTask.h"
 #include "minecraft/LaunchProfile.h"
 #include "minecraft/MinecraftInstance.h"
@@ -54,7 +55,7 @@ QString tailOf(const QString& path, qint64 bytes)
         return {};
     if (file.size() > bytes)
         file.seek(file.size() - bytes);
-    return QString::fromUtf8(file.readAll());
+    return gameLogText(file.readAll());
 }
 
 // "accelerated_decay", "Accelerated Decay" and "accelerated-decay-neoforge-1.0.jar" all name the same thing.

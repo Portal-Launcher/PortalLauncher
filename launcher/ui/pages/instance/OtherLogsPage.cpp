@@ -39,6 +39,7 @@
 
 #include <QMessageBox>
 
+#include "logs/GameLogText.h"
 #include "ui/GuiUtil.h"
 #include "ui/themes/ThemeManager.h"
 
@@ -323,7 +324,7 @@ void OtherLogsPage::reload()
 
                 qsizetype newlineIndex = -1;
                 while ((newlineIndex = view.indexOf('\n')) != -1) {
-                    if (handleLine(QString::fromUtf8(view.first(newlineIndex)))) {
+                    if (handleLine(gameLogText(view.first(newlineIndex)))) {
                         buffer.clear();
                         return false;
                     }
@@ -339,10 +340,10 @@ void OtherLogsPage::reload()
                 return;
             }
             if (!buffer.isEmpty()) {
-                handleLine(QString::fromUtf8(buffer));
+                handleLine(gameLogText(buffer));
             }
         } else {
-            while (!file.atEnd() && !handleLine(QString::fromUtf8(file.readLine()))) {
+            while (!file.atEnd() && !handleLine(gameLogText(file.readLine()))) {
             }
         }
 

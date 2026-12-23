@@ -213,6 +213,8 @@ set(LAUNCH_SOURCES
     launch/LogModel.h
     launch/TaskStepWrapper.cpp
     launch/TaskStepWrapper.h
+    logs/GameLogText.cpp
+    logs/GameLogText.h
     logs/LogParser.cpp
     logs/LogParser.h
     logs/CrashAnalyzer.cpp

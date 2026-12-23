@@ -17,6 +17,7 @@
 #include <tag_string.h>
 
 #include "GZip.h"
+#include "logs/GameLogText.h"
 #include "minecraft/NbtText.h"
 #include "minecraft/WorldBackup.h"
 #include "minecraft/WorldEdit.h"
@@ -174,6 +175,64 @@ class ShotsTest : public QObject {
         bool ok = true;
         QVERIFY(Shots::readLog(dir.filePath("none.log"), &ok).isEmpty());
         QVERIFY(!ok);
+    }
+
+    // Java up to 17 writes its log in the PC's own encoding, later ones in UTF-8.
+    void aLogIsReadInTheEncodingItHas()
+    {
+        const QString name = QStringLiteral("M\u00fchle");
+        QCOMPARE(gameLogText(name.toUtf8()), name);
+        // A line in another encoding changes nothing about the others.
+        const QStringList lines = gameLogText(name.toUtf8() + "\nM\xFChle\n" + name.toUtf8()).split(QLatin1Char('\n'));
+        QCOMPARE(lines.size(), 3);
+        QCOMPARE(lines.at(0), name);
+        QCOMPARE(lines.at(1), QString::fromLocal8Bit("M\xFChle"));
+        QCOMPARE(lines.at(2), name);
+
+        // As this PC writes it, which on Windows is not UTF-8.
+        const QByteArray own = name.toLocal8Bit();
+        if (QString::fromLocal8Bit(own) != name)
+            QSKIP("this PC's encoding does not have the letter");
+        QTemporaryDir dir;
+        QVERIFY(put(dir.filePath("latest.log"), "[14:30:00] [Server thread/INFO]: Starting integrated minecraft server version 1.20.1\n" + shot(kOne).toUtf8() +
+                                                    "\n[14:40:00] [Server thread/INFO]: Saving chunks for level 'ServerLevel[" + own + "]'/minecraft:overworld\n"));
+        QCOMPARE(Shots::readLog(dir.filePath("latest.log")).value(kOne), (Place{ Place::Kind::World, name }));
+    }
+
+    // A game on an older Java writes a question mark for a letter the PC's own encoding lacks.
+    void lettersThePcLacksAreQuestionMarks()
+    {
+        const QString house = QString::fromUtf8("\xF0\x9F\x8F\xA0");
+        if (QString::fromLocal8Bit(house.toLocal8Bit()) == house)
+            QSKIP("this PC's encoding has every letter");
+        const qint64 taken = 2'000'000'000;
+        const qint64 later = 2'500'000'000;
+        const Book::World home{ "Home", "Home " + house, 1'000'000'000, "42", later };
+        // Only together with the moment it was left: a question mark could be anything.
+        const auto world = Book::worldOf("Home ?", taken, { home }, {}, later);
+        QVERIFY(world);
+        QCOMPARE(world->folder, QString("Home"));
+        QVERIFY(!Book::worldOf("Home ?", taken, { home }, {}));
+        QVERIFY(!Book::worldOf("House ?", taken, { home }, {}, later));
+    }
+
+    // A name that was read in the wrong encoding is asked about again, once.
+    void aBrokenNameIsReadAgain()
+    {
+        QTemporaryDir dir;
+        const QByteArray broken = R"({"formatVersion":1,"favorites":[],"places":{")" + kOne.toUtf8() + R"(":{"kind":"world","name":"M)" + "\xEF\xBF\xBD" +
+                                  R"(hle"}},"logs":{"latest.log":{"size":5,"modified":6}}})";
+        QVERIFY(put(dir.filePath(Book::kFile), broken));
+        {
+            Book book(dir.path());
+            book.load();
+            QVERIFY(book.logs().isEmpty());
+            book.learn({}, { { "latest.log", { 5, 6 } } }, {}, {});
+            QVERIFY(book.save().isEmpty());
+        }
+        Book book(dir.path());
+        book.load();
+        QCOMPARE(book.logs().size(), 1);
     }
 
     void aNameIsAWorldOnlyWhenThatIsCertain()

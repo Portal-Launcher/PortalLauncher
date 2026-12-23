@@ -22,6 +22,7 @@
 #include "crashfix/ModHold.h"
 #include "crashfix/RunStage.h"
 #include "logs/CrashAnalyzer.h"
+#include "logs/GameLogText.h"
 #include "minecraft/MinecraftInstance.h"
 #include "minecraft/mod/ModFolderModel.h"
 #include "minecraft/mod/Resource.h"
@@ -52,7 +53,7 @@ QString tailOf(const QString& path, qint64 bytes)
         return {};
     if (file.size() > bytes)
         file.seek(file.size() - bytes);
-    return QString::fromUtf8(file.readAll());
+    return gameLogText(file.readAll());
 }
 
 // Every file in the mods folder, by the name it has when switched on.
