@@ -1357,7 +1357,9 @@ void InstanceContent::recount(){
     int trouble = 0;
     QVariantList updatable;
     QSet<QString> tags;
+    size_t files = 0;
     for (ContentItem* item : std::as_const(m_all)) {
+        files ^= qHash(item->fileId(), item->enabled() ? size_t(1) : size_t(2));
         const QString state = item->state();
         if (state != QLatin1String("on") && state != QLatin1String("off"))
             trouble++;
@@ -1380,6 +1382,12 @@ void InstanceContent::recount(){
     // Once the list is read, the banner, the card and the Library's list say the same number.
     if (!m_loading && m_item)
         m_item->correctModCount(counts.value(QStringLiteral("mod")).toInt());
+    // One switched, removed or put back, here or in the folder: which updates there are changes with it.
+    if (!m_loading && m_item && files != m_filesTold) {
+        m_filesTold = files;
+        if (UpdatesBackend* updates = UpdatesBackend::active())
+            updates->filesChanged(m_item->instanceId());
+    }
     if (enabled != m_enabledCount) {
         m_enabledCount = enabled;
         emit enabledCountChanged();

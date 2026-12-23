@@ -463,6 +463,28 @@ class UpdatesTest : public QObject {
 
     // ---- putting files in place ----
 
+    void aRemovedModsUpdateIsNotCountedUntilItIsBack()
+    {
+        QList<Have> haves{ have("sodium", "v1", "0.6.0", "h1"), have("lithium", "v2", "0.13", "h2") };
+        QHash<QString, Offer> offers;
+        for (const Have& one : std::as_const(haves)) {
+            Offer offer;
+            offer.have = one;
+            offer.to = modrinthBuild(modrinthVersion(one.key, "newer", "9.9", "hash"));
+            offers.insert(one.key, offer);
+        }
+        QCOMPARE(offersHere(offers, haves).size(), 2);
+        // Switched off since: still an update, for the file as it is now.
+        haves[1].disabled = true;
+        QVERIFY(offersHere(offers, haves).value("lithium").have.disabled);
+        // Removed, and another version put in by hand: neither has this update.
+        const Have gone = haves.takeFirst();
+        haves[0].versionId = QStringLiteral("v3");
+        QVERIFY(offersHere(offers, haves).isEmpty());
+        haves.append(gone);
+        QCOMPARE(QStringList(offersHere(offers, haves).keys()).join(' '), QStringLiteral("sodium"));
+    }
+
     void aRunPutsEveryModInPlace()
     {
         Bench bench;
@@ -583,6 +605,23 @@ class UpdatesTest : public QObject {
         const FileOps ops = FileOps::real(Bench::index);
         QCOMPARE(swapOne(bench.journal, 0, ops), FileProblem::None);
         QVERIFY(QFile::rename(bench.mods + "/sodium-0.6.5.jar", bench.mods + "/sodium-0.6.5.jar.disabled"));
+        QVERIFY(undo(bench.journal, ops));
+        QCOMPARE(snapshot(bench.mods), before);
+    }
+
+    // Switched off or on in the list after the update was found: it is updated the way it is now, and stays that way.
+    void aModSwitchedSinceTheLookIsUpdatedAsItIs()
+    {
+        Bench bench;
+        const FileOps ops = FileOps::real(Bench::index);
+        QVERIFY(QFile::rename(bench.mods + "/sodium-0.6.0.jar", bench.mods + "/sodium-0.6.0.jar.disabled"));
+        QVERIFY(QFile::rename(bench.mods + "/lithium-0.13.jar.disabled", bench.mods + "/lithium-0.13.jar"));
+        const auto before = snapshot(bench.mods);
+        QCOMPARE(swapOne(bench.journal, 0, ops), FileProblem::None);
+        QCOMPARE(swapOne(bench.journal, 1, ops), FileProblem::None);
+        QVERIFY(QDir(bench.mods).exists("sodium-0.6.5.jar.disabled"));
+        QVERIFY(!QDir(bench.mods).exists("sodium-0.6.5.jar"));
+        QVERIFY(QDir(bench.mods).exists("lithium-0.14.jar"));
         QVERIFY(undo(bench.journal, ops));
         QCOMPARE(snapshot(bench.mods), before);
     }

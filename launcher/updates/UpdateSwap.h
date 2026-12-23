@@ -96,7 +96,8 @@ struct FileOps {
 // The index entries in `indexDir` that name `fileName`.
 QStringList entriesNaming(const QString& indexDir, const QString& fileName);
 
-// Puts one staged file in place of the old one. On any failure the folder and its
+// Puts one staged file in place of the old one. An old file switched on or off since the step was written is taken as it
+// is now, and the new one goes in the same way. On any failure the folder and its
 // index are as they were before the call, and the step says why.
 FileProblem swapOne(Journal& journal, int step, const FileOps& ops);
 

@@ -466,6 +466,8 @@ class InstanceContent : public QObject {
     // Rows that changed in place since the last pass, by kind. A change in the set of files makes the next pass read everything.
     QHash<QString, QSet<int>> m_dirty;
     bool m_everything = true;
+    // The files and which are on, as one number, when the updates backend was last told about them.
+    size_t m_filesTold = 0;
     // A name was read from a file since the views last put the rows in order.
     bool m_namesMoved = false;
     // Whether the logo a file names is really inside it. Mods that name a logo they do not ship are common,

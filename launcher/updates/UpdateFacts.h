@@ -210,6 +210,9 @@ struct Tally {
     // they are held from), skipped and pack-set ones left out.
     QHash<QString, QString> rowVersions;
 };
+// The offers whose mod is in the instance as the build they were made against, each with the file as it is now. A mod that
+// was removed keeps its offer, for when it is put back, and is not counted, shown or taken until then.
+QHash<QString, Offer> offersHere(const QHash<QString, Offer>& offers, const QList<Have>& haves);
 Tally tally(const QHash<QString, Offer>& offers, const std::function<bool(const QString& pinKey)>& pinned, const Choices& choices, bool packManaged);
 
 // What taking some of the offered updates would do.

@@ -360,13 +360,19 @@ void UpdatesBackend::reloadChoices(const QString& instanceId)
     publish(instanceId);
 }
 
+// The offers for what is in the folders now. Before they were read once, what was saved is all there is to go by.
+QHash<QString, ::Updates::Offer> UpdatesBackend::offersOf(const Watch& watch)
+{
+    return watch.scanned ? ::Updates::offersHere(watch.saved.found.offers, watch.haves) : watch.saved.found.offers;
+}
+
 ::Updates::Tally UpdatesBackend::tallyFor(const QString& instanceId) const
 {
     const Watch* watch = watchOf(instanceId);
     if (!watch)
         return {};
     const Pins& pins = watch->pins;
-    return ::Updates::tally(watch->saved.found.offers, [&pins](const QString& pin) { return pins.isPinned(pin); }, watch->choices, packManaged(instanceId));
+    return ::Updates::tally(offersOf(*watch), [&pins](const QString& pin) { return pins.isPinned(pin); }, watch->choices, packManaged(instanceId));
 }
 
 QStringList UpdatesBackend::countedKeys(const QString& instanceId) const
@@ -448,8 +454,9 @@ QVariantList UpdatesBackend::offers(const QString& instanceId) const
     const Watch* watch = watchOf(instanceId);
     if (!watch)
         return out;
+    const QHash<QString, ::Updates::Offer> here = offersOf(*watch);
     QList<const ::Updates::Offer*> sorted;
-    for (const ::Updates::Offer& one : watch->saved.found.offers)
+    for (const ::Updates::Offer& one : here)
         sorted.append(&one);
     std::sort(sorted.begin(), sorted.end(), [](const ::Updates::Offer* a, const ::Updates::Offer* b) { return a->have.title.compare(b->have.title, Qt::CaseInsensitive) < 0; });
     for (const ::Updates::Offer* one : std::as_const(sorted))
@@ -466,6 +473,8 @@ QVariantMap UpdatesBackend::offer(const QString& instanceId, const QString& key)
     if (found == watch->saved.found.offers.constEnd())
         return {};
     const ::Updates::Offer& o = found.value();
+    if (watch->scanned && std::none_of(watch->haves.cbegin(), watch->haves.cend(), [&o](const ::Updates::Have& have) { return have.key == o.have.key && have.versionId == o.have.versionId; }))
+        return {};
     const QString pin = ::Updates::pinKey(key);
     const bool held = watch->pins.isPinned(pin);
     const bool skipped = !held && watch->choices.skips.value(pin) == o.to.id;
@@ -1165,17 +1174,19 @@ void UpdatesBackend::refreshLocal(const QString& instanceId)
         loadSaved(watch, instanceId);
         watch.haves = scan.haves;
         watch.untracked = scan.untracked;
+        watch.scanned = true;
         QHash<QString, const ::Updates::Have*> now;
         for (const ::Updates::Have& have : watch.haves)
             now.insert(have.key, &have);
         for (auto it = watch.saved.found.offers.begin(); it != watch.saved.found.offers.end();) {
             const ::Updates::Have* have = now.value(it.key());
-            // Gone, or no longer the version the offer was made against: that offer is over.
-            if (!have || have->versionId != it->have.versionId) {
+            // No longer the version the offer was made against: that offer is over. One that is gone may be put back.
+            if (have && have->versionId != it->have.versionId) {
                 it = watch.saved.found.offers.erase(it);
                 continue;
             }
-            it->have = *have;
+            if (have)
+                it->have = *have;
             ++it;
         }
         const InstanceItem* item = m_library->itemFor(instanceId);
@@ -1189,6 +1200,28 @@ void UpdatesBackend::refreshLocal(const QString& instanceId)
                 out.commit();
             }
         }
+        publish(instanceId);
+    });
+    watcher->setFuture(QtConcurrent::run([places] { return ::Updates::scanPlaces(places); }));
+}
+
+// The answer of the last look stays as it is, fingerprint and all: a mod that is put back finds its offer again, and
+// one that is new in the folder is asked about by the next look.
+void UpdatesBackend::filesChanged(const QString& instanceId)
+{
+    const InstanceItem* item = m_library->itemFor(instanceId);
+    const Watch* watch = watchOf(instanceId);
+    // Never read yet, or a run is swapping files: the look, or the end of the run, reads them.
+    if (!item || !watch || !watch->scanned || runFor(instanceId))
+        return;
+    const QList<::Updates::Place> places = placesOf(item);
+    auto* watcher = new QFutureWatcher<::Updates::Scanned>(this);
+    connect(watcher, &QFutureWatcherBase::finished, this, [this, watcher, instanceId] {
+        const ::Updates::Scanned scan = watcher->result();
+        watcher->deleteLater();
+        Watch& now = watchFor(instanceId);
+        now.haves = scan.haves;
+        now.untracked = scan.untracked;
         publish(instanceId);
     });
     watcher->setFuture(QtConcurrent::run([places] { return ::Updates::scanPlaces(places); }));
@@ -1297,10 +1330,11 @@ QObject* UpdatesBackend::start(const QString& instanceId, const QStringList& key
     }
     Watch& watch = watchFor(instanceId);
     const QStringList chosen = keys.isEmpty() ? countedKeys(instanceId) : keys;
+    const QHash<QString, ::Updates::Offer> here = offersOf(watch);
     QList<const ::Updates::Offer*> offers;
     for (const QString& key : chosen) {
-        const auto found = watch.saved.found.offers.constFind(key);
-        if (found != watch.saved.found.offers.constEnd())
+        const auto found = here.constFind(key);
+        if (found != here.constEnd())
             offers.append(&found.value());
     }
     if (offers.isEmpty())

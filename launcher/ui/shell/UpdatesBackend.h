@@ -159,6 +159,8 @@ class UpdatesBackend : public QObject {
 
     // Files of an instance changed here (an install, a run, an undo): offers follow without asking the sites.
     void refreshLocal(const QString& instanceId);
+    // Files switched, removed or put back by hand: what is counted and offered follows the folder at once.
+    void filesChanged(const QString& instanceId);
     // Pins changed somewhere else (the instance's own version dialog).
     void reloadChoices(const QString& instanceId);
     // For the instance's rows, cheaply: project key -> the newer version, for every offer that is not
@@ -192,6 +194,7 @@ class UpdatesBackend : public QObject {
     void loadChoices(Watch& watch, const QString& instanceId);
     void loadSaved(Watch& watch, const QString& instanceId);
     void saveChoices(const QString& instanceId);
+    static QHash<QString, ::Updates::Offer> offersOf(const Watch& watch);
     ::Updates::Tally tallyFor(const QString& instanceId) const;
     QStringList countedKeys(const QString& instanceId) const;
 

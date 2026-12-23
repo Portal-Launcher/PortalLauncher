@@ -428,6 +428,10 @@ FileProblem swapOne(Journal& journal, int at, const FileOps& ops)
         return FileProblem::Other;
     }
     const QDir folder(step.folder);
+    if (!step.oldName.isEmpty() && !QFileInfo::exists(folder.filePath(step.oldName)) && QFileInfo::exists(folder.filePath(otherWay(step.oldName)))) {
+        step.oldName = otherWay(step.oldName);
+        step.newName = step.oldName.endsWith(QLatin1String(".disabled")) ? plainName(step.newName) + QStringLiteral(".disabled") : plainName(step.newName);
+    }
     if (step.slot < 0) {
         int slot = at;
         while (std::any_of(journal.steps.cbegin(), journal.steps.cend(), [slot](const SwapStep& other) { return other.slot == slot; }))

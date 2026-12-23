@@ -717,6 +717,20 @@ Told told(const Offer& offer)
     return tellApart(offer.have.versionNumber, shownName(offer.to), offer.have.title);
 }
 
+QHash<QString, Offer> offersHere(const QHash<QString, Offer>& offers, const QList<Have>& haves)
+{
+    QHash<QString, Offer> out;
+    for (const Have& have : haves) {
+        const auto found = offers.constFind(have.key);
+        if (found == offers.constEnd() || found->have.versionId != have.versionId)
+            continue;
+        Offer offer = found.value();
+        offer.have = have;
+        out.insert(have.key, offer);
+    }
+    return out;
+}
+
 Tally tally(const QHash<QString, Offer>& offers, const std::function<bool(const QString& pinKey)>& pinned, const Choices& choices, bool packManaged)
 {
     Tally out;
