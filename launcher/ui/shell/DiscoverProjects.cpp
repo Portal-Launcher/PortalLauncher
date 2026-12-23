@@ -24,6 +24,7 @@
 #include "UpdatesBackend.h"
 #include "discover/DiscoverFetch.h"
 #include "minecraft/MinecraftInstance.h"
+#include "modplatform/PackUpdateChecker.h"
 
 namespace Portal {
 
@@ -1249,6 +1250,17 @@ InstanceItem* Discover::packInstance(const QString& key) const
     return first;
 }
 
+int Discover::packUpdateIn(const QList<Discovery::ParsedVersion>& versions, const BaseInstance* instance)
+{
+    if (!instance)
+        return -1;
+    QVector<ModPlatform::IndexedVersion> all;
+    all.reserve(versions.size());
+    for (const Discovery::ParsedVersion& version : versions)
+        all.append(version.indexed);
+    return PackUpdateChecker::newerVersion(all, instance->getManagedPackType(), instance->getManagedPackVersionID(), instance->getManagedPackVersionName());
+}
+
 Discovery::Fit Discover::fitFor(const QString& key, const InstanceItem* item) const
 {
     const QVariantMap hit = m_hits.value(key);
@@ -1269,19 +1281,18 @@ Discovery::Fit Discover::fitFor(const QString& key, const InstanceItem* item) co
 QPair<QString, QString> Discover::latestFor(const QString& key, const QString& instanceId, const InstanceItem* item) const
 {
     const auto content = m_content.constFind(instanceId);
-    if (content != m_content.constEnd()) {
-        // What the updates backend found decides. A held or skipped update, or one the instance's pack
-        // sets, reads as nothing newer: the card says "Installed", as the instance's own lists do.
-        if (const Discovery::Installed* have = installedOf(content.value(), key); have && UpdatesBackend::active()) {
-            const QVariantMap offer = UpdatesBackend::active()->offer(instanceId, have->key);
-            if (!offer.isEmpty()) {
-                if (offer.value(QStringLiteral("counted")).toBool())
-                    return { offer.value(QStringLiteral("toId")).toString(), offer.value(QStringLiteral("to")).toString() };
-                return { have->versionId, have->versionNumber };
-            }
-            if (UpdatesBackend::active()->stateFor(instanceId).value(QStringLiteral("state")).toString() == QLatin1String("ready"))
-                return { have->versionId, have->versionNumber };
+    const Discovery::Installed* have = content == m_content.constEnd() ? nullptr : installedOf(content.value(), key);
+    // What the updates backend found decides. A held or skipped update, or one the instance's pack
+    // sets, reads as nothing newer: the card says "Installed", as the instance's own lists do.
+    if (have && UpdatesBackend::active()) {
+        const QVariantMap offer = UpdatesBackend::active()->offer(instanceId, have->key);
+        if (!offer.isEmpty()) {
+            if (offer.value(QStringLiteral("counted")).toBool())
+                return { offer.value(QStringLiteral("toId")).toString(), offer.value(QStringLiteral("to")).toString() };
+            return { have->versionId, have->versionNumber };
         }
+        if (UpdatesBackend::active()->stateFor(instanceId).value(QStringLiteral("state")).toString() == QLatin1String("ready"))
+            return { have->versionId, have->versionNumber };
     }
     // Only a list that holds every build this instance could take says which is newest.
     const auto data = m_projects.constFind(key);
@@ -1290,9 +1301,9 @@ QPair<QString, QString> Discover::latestFor(const QString& key, const QString& i
     QVariantList rows;
     for (const Discovery::ParsedVersion& version : data.value().versions)
         rows.append(version.row);
-    const int at = Discovery::pickVersion(rows, typeOf(key), targetOf(item));
+    const int at = have ? Discovery::pickNewer(rows, typeOf(key), targetOf(item), have->versionId) : Discovery::pickVersion(rows, typeOf(key), targetOf(item));
     if (at < 0)
-        return {};
+        return have ? QPair<QString, QString>(have->versionId, have->versionNumber) : QPair<QString, QString>();
     const QVariantMap row = rows.at(at).toMap();
     return { row.value(QStringLiteral("id")).toString(), row.value(QStringLiteral("number")).toString() };
 }
@@ -1310,28 +1321,20 @@ QVariantMap Discover::status(const QString& projectId, const QString& instanceId
             return out;
         const BaseInstance* instance = item->instance();
         const QString have = instance->getManagedPackVersionName();
-        QString latestId;
-        QString latest;
+        QVariantMap newer;
         const auto data = m_projects.constFind(projectId);
         if (data != m_projects.constEnd() && data.value().versionsLoaded) {
-            // The newest release, or the newest of anything when the pack has none.
-            for (const Discovery::ParsedVersion& version : data.value().versions) {
-                if (latestId.isEmpty() || version.row.value(QStringLiteral("channel")).toString() == QLatin1String("release")) {
-                    latestId = version.row.value(QStringLiteral("id")).toString();
-                    latest = version.row.value(QStringLiteral("number")).toString();
-                    if (version.row.value(QStringLiteral("channel")).toString() == QLatin1String("release"))
-                        break;
-                }
-            }
+            const int at = packUpdateIn(data.value().versions, instance);
+            if (at >= 0)
+                newer = data.value().versions.at(at).row;
         }
-        const bool newer = !latestId.isEmpty() && latestId != instance->getManagedPackVersionID();
-        out.insert(QStringLiteral("state"), newer ? QStringLiteral("update") : QStringLiteral("installed"));
+        out.insert(QStringLiteral("state"), newer.isEmpty() ? QStringLiteral("installed") : QStringLiteral("update"));
         out.insert(QStringLiteral("instanceId"), item->instanceId());
         out.insert(QStringLiteral("instanceName"), item->name());
         out.insert(QStringLiteral("installed"), have);
         out.insert(QStringLiteral("installedId"), instance->getManagedPackVersionID());
-        out.insert(QStringLiteral("latestId"), latestId);
-        out.insert(QStringLiteral("latest"), newer ? latest : have);
+        out.insert(QStringLiteral("latestId"), newer.isEmpty() ? instance->getManagedPackVersionID() : newer.value(QStringLiteral("id")).toString());
+        out.insert(QStringLiteral("latest"), newer.isEmpty() ? have : newer.value(QStringLiteral("number")).toString());
         return out;
     }
 
@@ -1707,14 +1710,19 @@ QVariant Discover::updatePlan(const QString& projectId, const QString& versionId
         return jsNull();
     const BaseInstance* instance = item->instance();
     QVariantMap to;
+    bool newest = false;
     if (data != m_projects.constEnd()) {
-        for (const Discovery::ParsedVersion& version : data.value().versions) {
-            const QString id = version.row.value(QStringLiteral("id")).toString();
-            if (versionId.isEmpty() ? (to.isEmpty() || version.row.value(QStringLiteral("channel")).toString() == QLatin1String("release")) : id == versionId) {
+        const QList<Discovery::ParsedVersion>& versions = data.value().versions;
+        if (versionId.isEmpty()) {
+            const int at = packUpdateIn(versions, instance);
+            if (at >= 0)
+                to = versions.at(at).row;
+            else
+                newest = data.value().versionsCurrent(QDateTime::currentMSecsSinceEpoch());
+        }
+        for (const Discovery::ParsedVersion& version : versions) {
+            if (!versionId.isEmpty() && version.row.value(QStringLiteral("id")).toString() == versionId)
                 to = version.row;
-                if (!versionId.isEmpty() || version.row.value(QStringLiteral("channel")).toString() == QLatin1String("release"))
-                    break;
-            }
         }
     }
     const QString fromId = instance->getManagedPackVersionID();
@@ -1733,6 +1741,9 @@ QVariant Discover::updatePlan(const QString& projectId, const QString& versionId
         { "instanceName", item->name() },
         { "from", instance->getManagedPackVersionName() },
         { "to", to.value(QStringLiteral("number")).toString() },
+        // Empty when nothing newer is listed; `newest` when that is sure, and not a list that may be old.
+        { "versionId", toId },
+        { "newest", newest },
         { "size", to.value(QStringLiteral("size"), 0) },
         { "added", changes.added },
         { "removed", changes.removed },

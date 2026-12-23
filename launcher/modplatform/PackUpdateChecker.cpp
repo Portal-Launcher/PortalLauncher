@@ -21,9 +21,12 @@
 #include <QDebug>
 #include <QTimer>
 
+#include <algorithm>
+
 #include "Application.h"
 #include "BaseInstance.h"
 #include "InstanceList.h"
+#include "Version.h"
 
 PackUpdateChecker* PackUpdateChecker::get()
 {
@@ -114,47 +117,132 @@ void PackUpdateChecker::startOne(const QString& instanceId)
     job->start();
 }
 
+namespace {
+
+QDateTime dateOf(const ModPlatform::IndexedVersion& version)
+{
+    QDateTime date = QDateTime::fromString(version.date, Qt::ISODateWithMs);
+    if (!date.isValid())
+        date = QDateTime::fromString(version.date, Qt::ISODate);
+    return date;
+}
+
+// Whether the one at `a` came out after the one at `b`; without dates, the lists have the newest first.
+bool cameLater(const QVector<ModPlatform::IndexedVersion>& versions, int a, int b)
+{
+    const QDateTime one = dateOf(versions[a]);
+    const QDateTime other = dateOf(versions[b]);
+    return one.isValid() && other.isValid() ? one > other : a < b;
+}
+
+// 1 for a release, 2 for a beta, 3 for an alpha. One that does not say counts as a release.
+int channelOf(const ModPlatform::IndexedVersion& version)
+{
+    if (version.versionType.value() == ModPlatform::IndexedVersionTypeValue::Alpha)
+        return 3;
+    return version.versionType.value() == ModPlatform::IndexedVersionTypeValue::Beta ? 2 : 1;
+}
+
+Version newestGame(const QStringList& games)
+{
+    Version newest;
+    for (const QString& game : games) {
+        const Version one(game);
+        if (newest.isEmpty() || newest < one)
+            newest = one;
+    }
+    return newest;
+}
+
+bool sameGame(const QStringList& a, const QStringList& b)
+{
+    // A list that names no Minecraft gives nothing to go by.
+    if (a.isEmpty() || b.isEmpty())
+        return true;
+    return std::any_of(a.cbegin(), a.cend(), [&b](const QString& game) { return b.contains(game); });
+}
+
+// Where the installed version is in the list, or -1.
+int installedIn(const QVector<ModPlatform::IndexedVersion>& versions, const QString& type, const QString& versionId, const QString& versionName)
+{
+    const int count = static_cast<int>(versions.size());
+    for (int i = 0; i < count && !versionId.isEmpty(); i++) {
+        if (versions[i].fileId.toString() == versionId)
+            return i;
+    }
+    // The version id in a Modrinth pack's own index is unreliable, so its name counts too, as on the Managed Pack page.
+    if (type != "modrinth" || versionName.isEmpty())
+        return -1;
+    for (int i = 0; i < count; i++) {
+        if (versions[i].version == versionName)
+            return i;
+    }
+    for (int i = 0; i < count; i++) {
+        if (versions[i].versionNumber == versionName)
+            return i;
+    }
+    return -1;
+}
+
+// CurseForge gives the newest fifty files and numbers them as they come in: a number below
+// all of those is an older file of the pack, not one that was never on the site.
+bool olderThanAll(const QVector<ModPlatform::IndexedVersion>& versions, const QString& versionId)
+{
+    const qint64 number = versionId.toLongLong();
+    return number > 0 && std::all_of(versions.cbegin(), versions.cend(),
+                                     [number](const ModPlatform::IndexedVersion& version) { return version.fileId.toLongLong() > number; });
+}
+
+}  // namespace
+
+int PackUpdateChecker::newerVersion(const QVector<ModPlatform::IndexedVersion>& versions,
+                                    const QString& type,
+                                    const QString& versionId,
+                                    const QString& versionName)
+{
+    const int count = static_cast<int>(versions.size());
+    const int installed = installedIn(versions, type, versionId, versionName);
+    if (installed < 0) {
+        // A custom or unlisted version, don't guess.
+        if (type != "flame" || !olderThanAll(versions, versionId))
+            return -1;
+        int newest = -1;
+        for (int i = 0; i < count; i++) {
+            if (channelOf(versions[i]) == 1 && (newest < 0 || cameLater(versions, i, newest)))
+                newest = i;
+        }
+        return newest;
+    }
+    const ModPlatform::IndexedVersion& have = versions[installed];
+    const int channel = channelOf(have);
+    const Version game = newestGame(have.mcVersion);
+
+    int best = -1;
+    bool bestSame = false;
+    for (int i = 0; i < count; i++) {
+        if (i == installed || channelOf(versions[i]) > channel || !cameLater(versions, i, installed))
+            continue;
+        const bool same = sameGame(have.mcVersion, versions[i].mcVersion);
+        if (!same && newestGame(versions[i].mcVersion) < game)
+            continue;
+        if (best < 0 || (same != bestSame ? same : cameLater(versions, i, best))) {
+            best = i;
+            bestSame = same;
+        }
+    }
+    return best;
+}
+
 std::optional<ModPlatform::IndexedVersion> PackUpdateChecker::findNewerVersion(BaseInstance* inst,
                                                                               const QString& type,
                                                                               const QVector<ModPlatform::IndexedVersion>& versions)
 {
-    if (!inst || versions.isEmpty())
+    if (!inst)
         return std::nullopt;
-
-    int currentIndex = -1;
-    for (int i = 0; i < versions.size(); i++) {
-        // Same matching the Managed Pack page uses: Modrinth by version name
-        // (the version id in the modpack index is unreliable), Flame by file id.
-        bool matches = type == "modrinth" ? versions[i].version == inst->getManagedPackVersionName()
-                                          : versions[i].fileId.toString() == inst->getManagedPackVersionID();
-        if (matches) {
-            currentIndex = i;
-            break;
-        }
-    }
-    if (currentIndex < 0) {
-        // Custom or unlisted version, don't guess.
+    const int newer = newerVersion(versions, type, inst->getManagedPackVersionID(), inst->getManagedPackVersionName());
+    if (newer < 0)
         return std::nullopt;
-    }
-
-    auto parseDate = [](const ModPlatform::IndexedVersion& v) {
-        auto date = QDateTime::fromString(v.date, Qt::ISODateWithMs);
-        if (!date.isValid())
-            date = QDateTime::fromString(v.date, Qt::ISODate);
-        return date;
-    };
-
-    int newestIndex = currentIndex;
-    for (int i = 0; i < versions.size(); i++) {
-        auto date = parseDate(versions[i]);
-        auto newestDate = parseDate(versions[newestIndex]);
-        if (date.isValid() && newestDate.isValid() ? date > newestDate : i < newestIndex)
-            newestIndex = i;
-    }
-
-    if (newestIndex == currentIndex)
-        return std::nullopt;
-    return versions[newestIndex];
+    return versions[newer];
 }
 
 void PackUpdateChecker::evaluate(const QString& instanceId, const QString& type, const QVector<ModPlatform::IndexedVersion>& versions)

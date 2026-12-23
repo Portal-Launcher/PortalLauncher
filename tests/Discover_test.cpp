@@ -169,6 +169,26 @@ class DiscoverTest : public QObject {
         QCOMPARE(pickVersion(versions, "mod", target), -1);
     }
 
+    // An update is a build that came out after the one that is there, not merely another one.
+    void anInstalledBetaIsNotUpdatedToTheReleaseBeforeIt()
+    {
+        const Target target{ "1.21.1", "fabric" };
+        auto dated = [](const QString& id, const QString& channel, double published) {
+            QVariantMap row = version(id, channel, { "1.21.1" }, { "fabric" });
+            row.insert("published", published);
+            return row;
+        };
+        QVariantList versions = { dated("beta", "beta", 500), dated("release", "release", 400), dated("old", "release", 300) };
+        QCOMPARE(pickNewer(versions, "mod", target, "beta"), -1);
+        QCOMPARE(pickNewer(versions, "mod", target, "release"), -1);
+        QCOMPARE(pickNewer(versions, "mod", target, "old"), 1);
+        // Not in the list: nothing to compare it with.
+        QCOMPARE(pickNewer(versions, "mod", target, "withdrawn"), -1);
+        QCOMPARE(pickNewer(versions, "mod", target, QString()), -1);
+        versions.prepend(dated("next", "release", 600));
+        QCOMPARE(pickNewer(versions, "mod", target, "beta"), 0);
+    }
+
     void statusFollowsWhatIsInstalled()
     {
         Installed have;

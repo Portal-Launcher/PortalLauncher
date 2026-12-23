@@ -198,6 +198,20 @@ int pickVersion(const QVariantList& versions, const QString& type, const Target&
     return firstFit;
 }
 
+int pickNewer(const QVariantList& versions, const QString& type, const Target& target, const QString& installedId)
+{
+    const int at = pickVersion(versions, type, target);
+    if (at < 0 || installedId.isEmpty())
+        return -1;
+    const double picked = versions.at(at).toMap().value(QStringLiteral("published")).toDouble();
+    for (const QVariant& entry : versions) {
+        const QVariantMap version = entry.toMap();
+        if (version.value(QStringLiteral("id")).toString() == installedId)
+            return picked > version.value(QStringLiteral("published")).toDouble() ? at : -1;
+    }
+    return -1;
+}
+
 Status statusFor(const Installed* have, const QString& latestId, const QString& latestNumber, const Fit& fit)
 {
     Status status;

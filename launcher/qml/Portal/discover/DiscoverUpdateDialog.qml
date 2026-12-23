@@ -85,7 +85,8 @@ Dialog {
     }
 
     function start() {
-        job = Discover.updatePack(hit.id, versionId)
+        // The version that is shown, also when a newer list of them came in meanwhile.
+        job = Discover.updatePack(hit.id, plan && plan.versionId ? plan.versionId : versionId)
     }
 
     function rollBack() {
@@ -506,7 +507,7 @@ Dialog {
         },
         Button {
             objectName: "packUpdateConfirm"
-            visible: dialog.mode === "review" && dialog.plan !== null
+            visible: dialog.mode === "review" && dialog.plan !== null && dialog.plan.versionId !== ""
             variant: "primary"
             iconName: "arrow-up"
             text: dialog.plan ? qsTr("Update to %1").arg(Util.versionLabel(dialog.plan.to)) : ""

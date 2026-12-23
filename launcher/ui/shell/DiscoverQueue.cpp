@@ -334,18 +334,29 @@ QObject* Discover::updatePack(const QString& projectId, const QString& versionId
     const QVariantMap what = updatePlan(projectId, versionId).toMap();
     if (!item || what.isEmpty())
         return nullptr;
+    const QString toId = what.value(QStringLiteral("versionId")).toString();
+    if (what.value(QStringLiteral("newest")).toBool()) {
+        // Nothing to do, and whatever said there was an update no longer says so.
+        item->instance()->setUpdateAvailableVersion(QString());
+        item->instance()->setUpdateAvailable(false);
+        return nullptr;
+    }
+    if (!toId.isEmpty() && toId == item->instance()->getManagedPackVersionID())
+        return nullptr;
     for (DiscoverJob* job : std::as_const(m_queue)) {
         if (job->projectId() == projectId && job->phase() != QLatin1String("done") && job->phase() != QLatin1String("failed"))
             return job;
     }
     DiscoverJob* job = makeJob(projectId, QStringLiteral("update"), item->instanceId(), m_hits.value(projectId).value(QStringLiteral("title")).toString(), QStringLiteral("modpack"));
-    job->setVersion(versionId, what.value(QStringLiteral("to")).toString());
+    // The version the player was shown. Without one the run asks for the list first, and picks from that.
+    const QString wanted = toId.isEmpty() ? versionId : toId;
+    job->setVersion(wanted, what.value(QStringLiteral("to")).toString());
     job->setFromVersion(what.value(QStringLiteral("from")).toString());
     auto run = std::make_shared<Run>();
     run->job = job;
     run->key = projectId;
     run->instanceId = item->instanceId();
-    run->versionId = versionId;
+    run->versionId = wanted;
     run->type = QStringLiteral("modpack");
     run->fromId = item->instance()->getManagedPackVersionID();
     run->fromName = item->instance()->getManagedPackVersionName();
@@ -759,7 +770,9 @@ void Discover::resolveOne(const std::shared_ptr<Run>& run,
         });
     };
 
-    auto choose = [this, key, versionId, type, target, withPack, done](const QList<Discovery::ParsedVersion>& versions) {
+    // A pack's update is not simply its newest release: it has to be newer than the version that is there.
+    const QString updating = versionId.isEmpty() && type == QLatin1String("modpack") && run->job->kind() == QLatin1String("update") ? run->instanceId : QString();
+    auto choose = [this, key, versionId, type, target, updating, withPack, done](const QList<Discovery::ParsedVersion>& versions) {
         Resolved resolved;
         resolved.key = key;
         QVariantList rows;
@@ -770,8 +783,17 @@ void Discover::resolveOne(const std::shared_ptr<Run>& run,
             if (rows.at(i).toMap().value(QStringLiteral("id")).toString() == versionId)
                 at = i;
         }
-        if (at < 0 && versionId.isEmpty())
+        if (!updating.isEmpty()) {
+            const InstanceItem* item = m_library->itemFor(updating);
+            at = item ? packUpdateIn(versions, item->instance()) : -1;
+            if (at < 0) {
+                resolved.error = tr("No newer pack version could be found.");
+                done(resolved);
+                return;
+            }
+        } else if (at < 0 && versionId.isEmpty()) {
             at = Discovery::pickVersion(rows, type, target);
+        }
         if (at < 0) {
             const QString name = titleOf(key).isEmpty() ? tr("This") : titleOf(key);
             if (type == QLatin1String("modpack") || !versionId.isEmpty())

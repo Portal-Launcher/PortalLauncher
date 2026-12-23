@@ -660,8 +660,24 @@ FocusScope {
         }
         if (Discover.projectState !== "ready" || !project || project.id !== projectId)
             return
+        const next = want.update ? Discover.updatePlan(project.id, "") : null
+        const none = next !== null && next.versionId === ""
+        // Nothing newer in the versions kept from last time: the list on its way may have it.
+        if (none && !next.newest && Discover.projectParts.busy)
+            return
         pendingOpen = null
-        if (want.update) {
+        if (none && next.newest) {
+            // It has the newest already, so the notice that led here is over.
+            Discover.updatePack(project.id, "")
+            const inst = want.thenPlay.length > 0 ? Library.byId(want.thenPlay) : null
+            if (inst)
+                Library.launch(inst, Object.assign({}, want.playTarget, { packChecked: true }))
+            else
+                App.toast("info", qsTr("No newer pack version could be found."))
+        } else if (none && want.thenPlay.length === 0) {
+            // The versions could not be read, and the page says so.
+            return
+        } else if (want.update) {
             withPopup("update", "DiscoverUpdateDialog.qml", d => {
                 d.openFor(asHit(project), "", "")
                 // The player already chose to update and play: it starts at once.
@@ -681,6 +697,9 @@ FocusScope {
         target: Discover
         enabled: page.pendingOpen !== null
         function onProjectChanged() {
+            page.openPending()
+        }
+        function onProjectPartsChanged() {
             page.openPending()
         }
     }
@@ -791,10 +810,12 @@ FocusScope {
         hit = asHit(hit)
         if (hit.type === "modpack") {
             const made = Discover.status(hit.id, "")
-            if (made.state === "update")
-                openUpdate(hit, versionId)
-            else if (made.state !== "installed")
+            if (made.state === "available")
                 Discover.install(hit.id, "", versionId)
+            else if (versionId === made.installedId)
+                openInstance(Library.byId(made.instanceId))
+            else
+                openUpdate(hit, versionId)
         } else if (contextId !== "") {
             Discover.install(hit.id, contextId, versionId)
         } else {

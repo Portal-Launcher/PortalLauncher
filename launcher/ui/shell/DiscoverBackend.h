@@ -457,6 +457,8 @@ class Discover : public QObject, public Discovery::Prompts {
     QString folderFor(const InstanceItem* item, const QString& type) const;
     const Discovery::Installed* installedOf(const Content& content, const QString& key) const;
     InstanceItem* packInstance(const QString& key) const;
+    // Where in the pack's versions the one is that this instance can update to, or -1 when it has the newest.
+    static int packUpdateIn(const QList<Discovery::ParsedVersion>& versions, const BaseInstance* instance);
     Discovery::Fit fitFor(const QString& key, const InstanceItem* item) const;
     QPair<QString, QString> latestFor(const QString& key, const QString& instanceId, const InstanceItem* item) const;
     void bump();
