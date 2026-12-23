@@ -208,7 +208,7 @@ Item {
         if (person !== null && trailIndex >= 0)
             trail[trailIndex].person = person
         personAhead = null
-        closePerson()
+        closePerson(true)
         if (!available(name)) {
             if (name === "settings")
                 App.openLegacy("settings")
@@ -245,13 +245,26 @@ Item {
     property var personAhead: null     // the one Back came from, for Forward
     // Where the keyboard was, to give it back.
     property var personFrom: null
+    // It got there by a click, with no outline to show: it goes back without one too.
+    property bool personFromClick: false
 
+    function inside(item, box) {
+        for (let i = item; i; i = i.parent) {
+            if (i === box)
+                return true
+        }
+        return false
+    }
+    function seeFocus() {
+        personFrom = Window.window ? Window.window.activeFocusItem : null
+        personFromClick = personFrom !== null && personFrom.visualFocus === false
+    }
     function showPerson(id, name, how) {
         if (!id)
             return
         const there = personHost.item
         if (person === null)
-            personFrom = Window.window ? Window.window.activeFocusItem : null
+            seeFocus()
         const plain = id === "me" ? People.myId : String(id).replace(/-/g, "").toLowerCase()
         const under = person === null ? null : person.id === plain ? person.from : person
         personAhead = null
@@ -290,18 +303,22 @@ Item {
         if (personHost.item)
             personHost.item.place = place
     }
-    function closePerson() {
+    // `left` when it closes because of a press somewhere else, in the menu for one: the keyboard stays there.
+    function closePerson(left) {
         if (person === null)
             return
         personAhead = null
         const from = personFrom
+        const at = Window.window ? Window.window.activeFocusItem : null
+        const stays = left === true && at !== null && inside(at, sidebar)
+        const reason = personFromClick && !Pad.active ? Qt.OtherFocusReason : Qt.BacktabFocusReason
         person = null
         personFrom = null
         Qt.callLater(() => {
-            if (shell.person !== null)
+            if (shell.person !== null || stays)
                 return
             if (from && from.visible && from.enabled)
-                from.forceActiveFocus(Qt.BacktabFocusReason)
+                from.forceActiveFocus(reason)
             else
                 pages.focusPage(shell.page)
         })

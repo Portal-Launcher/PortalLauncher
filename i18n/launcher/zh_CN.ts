@@ -44283,8 +44283,8 @@ Are you sure?</source>
         <translation>六个字母或数字，例如 5ccbf5。</translation>
     </message>
     <message>
-        <source>This is dark for an accent. Text on buttons may be hard to read; a lighter shade works better.</source>
-        <translation>这个颜色作为强调色偏暗。按钮上的文字可能不易看清；浅一些的颜色效果更好。</translation>
+        <source>This is dark for an accent. A lighter shade is easier to see.</source>
+        <translation>这个颜色作为强调色偏暗。浅一些的颜色更容易看清。</translation>
     </message>
     <message>
         <source>Type a hex color. It applies as soon as it is complete.</source>

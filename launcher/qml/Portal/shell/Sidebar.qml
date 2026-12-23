@@ -23,11 +23,12 @@ Item {
         { page: "library", label: qsTr("Library"), icon: "library-big", shortcut: "Ctrl 2" },
         { page: "discover", label: qsTr("Discover"), icon: "compass", shortcut: "Ctrl 3" },
         { page: "wardrobe", label: qsTr("Wardrobe"), icon: "shirt", shortcut: "Ctrl 4" },
-        // Who you are to other people. It lies over the page, as anybody's profile does.
+        // Who you are to other people. It lies over the page, as anybody's profile does. Before
+        // there is one to show, a press goes where the account chip's goes: to signing in.
         { page: "profile", label: qsTranslate("SettingsPanePortal", "Your profile"), icon: "user-round", shortcut: "" },
         { page: "friends", label: qsTr("Friends"), icon: "users", shortcut: "Ctrl 5" },
         { page: "stats", label: qsTr("Statistics"), icon: "chart-column", shortcut: "Ctrl 6" }
-    ].filter(d => d.page === "profile" ? People.available : App.pages.indexOf(d.page) >= 0)
+    ].filter(d => d.page === "profile" || App.pages.indexOf(d.page) >= 0)
     readonly property int currentIndex: {
         for (let i = 0; i < destinations.length; i++) {
             if (destinations[i].page === current)
@@ -145,7 +146,7 @@ Item {
                     compact: sidebar.compact
                     current: sidebar.currentIndex === index
                     badge: modelData.page === "library" && Library.count > 0 ? String(Library.count) : ""
-                    onClicked: modelData.page === "profile" ? sidebar.profileRequested() : sidebar.navigate(modelData.page)
+                    onClicked: modelData.page === "profile" ? account.press() : sidebar.navigate(modelData.page)
                 }
             }
         }

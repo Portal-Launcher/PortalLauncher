@@ -75,15 +75,14 @@ QtObject {
     readonly property color accentHover: Qt.lighter(accent, 1.1)
     readonly property color accentPressed: Qt.darker(accent, 1.14)
     readonly property color accentInk: "#150a24"
-    // A button in the accent has white words on it. The accent is taken down as far as that needs
-    // and no further. One that stays too light for white (gold, turquoise) is left as it is, with
-    // the dark words.
-    readonly property color accentDeep: Qt.hsla(Math.max(0, accent.hslHue), Math.min(accent.hslSaturation, 0.8), Math.min(accent.hslLightness, 0.595), 1)
-    readonly property bool accentTakesWhite: 1.05 / (luminance(accentDeep) + 0.05) >= 4.5
-    readonly property color button: accentTakesWhite ? accentDeep : accent
-    readonly property color buttonHover: accentTakesWhite ? Qt.lighter(button, 1.07) : accentHover
-    readonly property color buttonPressed: accentTakesWhite ? Qt.darker(button, 1.16) : accentPressed
-    readonly property color buttonInk: accentTakesWhite ? "#ffffff" : accentInk
+    // A button in the accent has white words on it, and the accent is taken down as far as they
+    // need (deepened). One that would no longer be itself by then (gold, turquoise) is left as it
+    // is, with the dark words.
+    readonly property color button: deepened(accent)
+    readonly property bool buttonTakesWhite: takesWhite(button)
+    readonly property color buttonHover: buttonTakesWhite ? Qt.darker(button, 1.09) : accentHover
+    readonly property color buttonPressed: buttonTakesWhite ? Qt.darker(button, 1.22) : accentPressed
+    readonly property color buttonInk: buttonTakesWhite ? "#ffffff" : accentInk
     // The same for the red ones: Delete, and Stop.
     readonly property color dangerButton: dark ? "#d63657" : "#c9234a"
     readonly property color accentText: dark ? Qt.lighter(accent, 1.12) : Qt.darker(accent, 1.5)
@@ -215,6 +214,20 @@ QtObject {
     readonly property var emphasized: [0.2, 0.0, 0.0, 1.0, 1.0, 1.0]
     readonly property var standard: [0.3, 0.0, 0.3, 1.0, 1.0, 1.0]
     readonly property var exit: [0.4, 0.0, 1.0, 1.0, 1.0, 1.0]
+
+    function takesWhite(c) {
+        return 1.05 / (luminance(c) + 0.05) >= 4.5
+    }
+    // The colour of a button for this accent.
+    function deepened(c) {
+        const hue = Math.max(0, c.hslHue), full = Math.min(c.hslSaturation, 0.8)
+        for (let l = Math.min(c.hslLightness, 0.595); l > c.hslLightness - 0.2; l -= 0.01) {
+            const deep = Qt.hsla(hue, full, l, 1)
+            if (takesWhite(deep))
+                return deep
+        }
+        return c
+    }
 
     // How bright a colour is, 0 to 1, as contrast is reckoned.
     function luminance(c) {

@@ -67,7 +67,7 @@ T.Button {
         if (variant === "primary")
             return down ? Theme.buttonPressed : hovered ? Theme.buttonHover : Theme.button
         if (variant === "danger")
-            return down ? Qt.darker(Theme.dangerButton, 1.15) : hovered ? Qt.lighter(Theme.dangerButton, 1.05) : Theme.dangerButton
+            return down ? Qt.darker(Theme.dangerButton, 1.2) : hovered ? Qt.darker(Theme.dangerButton, 1.07) : Theme.dangerButton
         if (variant === "ghost")
             return down ? Theme.pressed : hovered ? Theme.hover : "transparent"
         return down ? Theme.pressed : hovered ? Theme.hover : Theme.raised
