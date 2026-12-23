@@ -185,6 +185,11 @@ SettingsSection {
                         Settings.windowWidth = Number.fromLocaleString(Qt.locale(validator.locale), text)
                     text = Qt.binding(() => Settings.windowWidth)
                 }
+                // Text that is no such number never counts as finished: the old one comes back.
+                onActiveFocusChanged: {
+                    if (!activeFocus && !acceptableInput)
+                        text = Qt.binding(() => Settings.windowWidth)
+                }
             }
             Label {
                 anchors.verticalCenter: parent.verticalCenter
@@ -203,6 +208,10 @@ SettingsSection {
                     if (acceptableInput)
                         Settings.windowHeight = Number.fromLocaleString(Qt.locale(validator.locale), text)
                     text = Qt.binding(() => Settings.windowHeight)
+                }
+                onActiveFocusChanged: {
+                    if (!activeFocus && !acceptableInput)
+                        text = Qt.binding(() => Settings.windowHeight)
                 }
             }
         }

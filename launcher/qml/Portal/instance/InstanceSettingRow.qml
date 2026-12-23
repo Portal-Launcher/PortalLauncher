@@ -422,6 +422,11 @@ FocusScope {
                     }
                     text = Qt.binding(() => row.value !== undefined ? row.value : "")
                 }
+                // Text that is no such number never counts as finished: the old one comes back.
+                onActiveFocusChanged: {
+                    if (!activeFocus && !acceptableInput)
+                        text = Qt.binding(() => row.value !== undefined ? row.value : "")
+                }
 
                 Label {
                     id: numberUnit

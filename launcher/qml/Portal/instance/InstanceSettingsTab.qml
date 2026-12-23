@@ -98,7 +98,10 @@ Item {
 
     Component.onCompleted: Qt.callLater(takeLanding)
     onVisibleChanged: Qt.callLater(takeLanding)
-    onInstChanged: Qt.callLater(takeLanding)
+    onInstChanged: {
+        nameField.keep()
+        Qt.callLater(takeLanding)
+    }
 
     Connections {
         target: SettingsUi
@@ -432,10 +435,22 @@ Item {
                         onTextChanged: if (!activeFocus) cursorPosition = 0
                         onActiveFocusChanged: if (!activeFocus) cursorPosition = 0
                         invalid: text.trim().length === 0
-                        onTextEdited: {
-                            if (text.trim().length > 0)
-                                tab.inst.name = text
+                        // Kept once the field is left, or another instance takes the page. Left empty, the old name comes back.
+                        property var typedFor: null
+                        property string typed: ""
+                        function keep() {
+                            if (typedFor === null)
+                                return
+                            if (typed.trim().length > 0)
+                                typedFor.name = typed
+                            typedFor = null
+                            text = Qt.binding(() => tab.inst ? tab.inst.name : "")
                         }
+                        onTextEdited: {
+                            typedFor = tab.inst
+                            typed = text
+                        }
+                        onEditingFinished: keep()
                         Accessible.name: qsTr("Name")
                     }
                 }
@@ -1116,6 +1131,11 @@ Item {
                                 tab.prefs.windowWidth = Number.fromLocaleString(Qt.locale(validator.locale), text)
                             text = Qt.binding(() => tab.prefs.windowWidth)
                         }
+                        // Text that is no such number never counts as finished: the old one comes back.
+                        onActiveFocusChanged: {
+                            if (!activeFocus && !acceptableInput)
+                                text = Qt.binding(() => tab.prefs.windowWidth)
+                        }
                         Accessible.name: qsTr("Window width")
                     }
                     Label {
@@ -1133,6 +1153,10 @@ Item {
                             if (acceptableInput)
                                 tab.prefs.windowHeight = Number.fromLocaleString(Qt.locale(validator.locale), text)
                             text = Qt.binding(() => tab.prefs.windowHeight)
+                        }
+                        onActiveFocusChanged: {
+                            if (!activeFocus && !acceptableInput)
+                                text = Qt.binding(() => tab.prefs.windowHeight)
                         }
                         Accessible.name: qsTr("Window height")
                     }
