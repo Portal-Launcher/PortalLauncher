@@ -611,6 +611,7 @@ void ReviewsBackend::answer(const QVariantMap& review, const QString& words)
                         else
                             answered.remove(QStringLiteral("reply"));
                         putInPage(answered);
+                        emit answerKept(answered);
                     });
 }
 
