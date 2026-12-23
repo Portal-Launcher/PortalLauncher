@@ -350,7 +350,10 @@ class Keeper : public QObject {
     using Callback = Account::Callback;
 
     void accountChanged();
+    void enter(const QString& id, const QJsonObject& note);
+    void readAgain();
     void lineChanged();
+    void askList();
     void heard(const QJsonObject& message);
     void listed(const Reply& reply);
     void take(const QJsonObject& world);
@@ -419,6 +422,8 @@ class Keeper : public QObject {
     // Every line has a number, so an answer from the one before is known as that.
     int m_line = 0;
     QHash<QString, RoomPtr> m_rooms;
+    // Worlds that are here, and what Portal wrote down about them can't be read right now.
+    QSet<QString> m_unread;
     QList<MeetingPoint> m_points;
     // Instances with a world open that hasn't been told apart yet.
     QSet<QString> m_unknownOpen;

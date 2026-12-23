@@ -21,6 +21,7 @@
 #include "GoogleDrive.h"
 #include "KeepLink.h"
 #include "KeptFile.h"
+#include "SetAside.h"
 #include "worldkeep/KeepTalk.h"
 #include "worldspace/Nbt.h"
 #include "worldspace/WorldFiles.h"
@@ -55,6 +56,7 @@ constexpr qint64 kDay = 24LL * 60 * 60 * 1000;
 constexpr qint64 kAfterLeaving = 30 * kDay;
 // The key can be on a PC that is only off. After this long its owner makes another.
 constexpr qint64 kKeyless = 7 * kDay;
+constexpr int kReadAgain = 10 * 1000;
 
 qint64 nowMs()
 {
@@ -74,6 +76,34 @@ QString word(const QByteArray& bytes)
 QByteArray unword(const QJsonValue& value)
 {
     return QByteArray::fromHex(value.toString().toLatin1());
+}
+
+// What Portal wrote down about the shared worlds on this PC, by world.
+struct Notes {
+    QHash<QString, QJsonObject> read;
+    QSet<QString> unreadable;  // there, but not to be read right now
+};
+// `only`: just these. Empty: all of them.
+Notes notesIn(const QString& folder, const QSet<QString>& only)
+{
+    Notes out;
+    const auto files = QDir(folder).entryInfoList({ QStringLiteral("*.place") }, QDir::Files);
+    for (const QFileInfo& file : files) {
+        const QString id = file.completeBaseName();
+        if (!isWorldId(id) || (!only.isEmpty() && !only.contains(id)))
+            continue;
+        KeptFile::State state = KeptFile::State::NotRead;
+        const auto bytes = KeptFile::bytesOf(file.filePath(), &state);
+        if (state == KeptFile::State::Missing)
+            continue;
+        const QJsonObject json = bytes ? QJsonDocument::fromJson(*bytes).object() : QJsonObject();
+        if (json.value(QStringLiteral("format")).toInt() == 1)
+            out.read.insert(id, json);
+        // One that makes no sense is kept beside the new one. Until that worked nothing is written over it.
+        else if (!bytes || !SetAside::moveAside(file.filePath(), {}))
+            out.unreadable.insert(id);
+    }
+    return out;
 }
 
 QString homeIn(const QString& root, const QString& world)
@@ -387,6 +417,7 @@ void Keeper::accountChanged()
     for (const RoomPtr& one : std::as_const(m_rooms))
         hangUp(one);
     m_rooms.clear();
+    m_unread.clear();
     m_listed = false;
     m_available = false;
     ++m_line;
@@ -397,34 +428,17 @@ void Keeper::accountChanged()
     if (account.isEmpty())
         return;
     // What was here when Portal closed.
-    auto* watcher = new QFutureWatcher<QHash<QString, QJsonObject>>(this);
+    auto* watcher = new QFutureWatcher<Notes>(this);
     connect(watcher, &QFutureWatcherBase::finished, this, [this, watcher, account] {
         watcher->deleteLater();
         if (m_account != account || m_stop->load())
             return;
-        const auto notes = watcher->result();
-        for (auto it = notes.cbegin(); it != notes.cend(); ++it) {
-            const auto made = std::make_shared<Room>();
-            made->id = it.key();
-            made->told = it->value(QStringLiteral("world")).toObject();
-            made->seen = SharedWorld::read(made->told);
-            made->instanceId = it->value(QStringLiteral("instance")).toString();
-            made->key = it->value(QStringLiteral("key")).toString();
-            made->asking = unword(it->value(QStringLiteral("asking")));
-            made->sharing = it->value(QStringLiteral("sharing")).toString();
-            made->question = unword(it->value(QStringLiteral("question")));
-            for (const auto& one : it->value(QStringLiteral("damage")).toArray())
-                made->damage.append(one.toString());
-            made->over = it->value(QStringLiteral("over")).toBool();
-            made->calledOff = it->value(QStringLiteral("calledOff")).toBool() || (made->over && !made->sharing.isEmpty());
-            for (const auto& one : it->value(QStringLiteral("aside")).toArray())
-                made->aside.append(unword(one));
-            for (const auto& one : it->value(QStringLiteral("chosen")).toArray())
-                made->chosen.insert(one.toObject().value(QStringLiteral("id")).toString(), one.toObject().value(QStringLiteral("carries")).toBool());
-            made->keyless = static_cast<qint64>(it->value(QStringLiteral("keyless")).toDouble());
-            made->madeHere = unword(it->value(QStringLiteral("made")));
-            m_rooms.insert(made->id, made);
-        }
+        const Notes notes = watcher->result();
+        for (auto it = notes.read.cbegin(); it != notes.read.cend(); ++it)
+            enter(it.key(), it.value());
+        m_unread = notes.unreadable;
+        if (!m_unread.isEmpty())
+            QTimer::singleShot(kReadAgain, this, &Keeper::readAgain);
         m_listed = true;
         touched();
         lineChanged();
@@ -435,19 +449,63 @@ void Keeper::accountChanged()
             worldEntered(one);
         emit openChanged({});
     });
-    watcher->setFuture(QtConcurrent::run(&m_pool, [folder = m_host->notes()] {
-        QHash<QString, QJsonObject> out;
-        const auto files = QDir(folder).entryInfoList({ QStringLiteral("*.place") }, QDir::Files);
-        for (const QFileInfo& file : files) {
-            const QString id = file.completeBaseName();
-            KeptFile::State state = KeptFile::State::NotRead;
-            const auto bytes = KeptFile::bytesOf(file.filePath(), &state);
-            const QJsonObject json = bytes ? QJsonDocument::fromJson(*bytes).object() : QJsonObject();
-            if (isWorldId(id) && json.value(QStringLiteral("format")).toInt() == 1)
-                out.insert(id, json);
-        }
-        return out;
-    }));
+    watcher->setFuture(QtConcurrent::run(&m_pool, [folder = m_host->notes()] { return notesIn(folder, {}); }));
+}
+
+// What was here of one world when Portal closed.
+void Keeper::enter(const QString& id, const QJsonObject& note)
+{
+    const auto made = std::make_shared<Room>();
+    made->id = id;
+    made->told = note.value(QStringLiteral("world")).toObject();
+    made->seen = SharedWorld::read(made->told);
+    made->instanceId = note.value(QStringLiteral("instance")).toString();
+    made->key = note.value(QStringLiteral("key")).toString();
+    made->asking = unword(note.value(QStringLiteral("asking")));
+    made->sharing = note.value(QStringLiteral("sharing")).toString();
+    made->question = unword(note.value(QStringLiteral("question")));
+    for (const auto& one : note.value(QStringLiteral("damage")).toArray())
+        made->damage.append(one.toString());
+    made->over = note.value(QStringLiteral("over")).toBool();
+    made->calledOff = note.value(QStringLiteral("calledOff")).toBool() || (made->over && !made->sharing.isEmpty());
+    for (const auto& one : note.value(QStringLiteral("aside")).toArray())
+        made->aside.append(unword(one));
+    for (const auto& one : note.value(QStringLiteral("chosen")).toArray())
+        made->chosen.insert(one.toObject().value(QStringLiteral("id")).toString(), one.toObject().value(QStringLiteral("carries")).toBool());
+    made->keyless = static_cast<qint64>(note.value(QStringLiteral("keyless")).toDouble());
+    made->madeHere = unword(note.value(QStringLiteral("made")));
+    m_rooms.insert(id, made);
+}
+
+// Another program had some of the notes open. Until they are read, nothing is said about those worlds, and nothing written.
+void Keeper::readAgain()
+{
+    if (m_unread.isEmpty() || m_stop->load())
+        return;
+    auto* watcher = new QFutureWatcher<Notes>(this);
+    connect(watcher, &QFutureWatcherBase::finished, this, [this, watcher, account = m_account, before = m_unread] {
+        watcher->deleteLater();
+        // Looked at twice at a time, the first one has them already.
+        if (m_account != account || m_unread != before || m_stop->load())
+            return;
+        const Notes notes = watcher->result();
+        m_unread = notes.unreadable;
+        if (!m_unread.isEmpty())
+            QTimer::singleShot(kReadAgain, this, &Keeper::readAgain);
+        if (m_unread == before)
+            return;
+        for (auto it = notes.read.cbegin(); it != notes.read.cend(); ++it)
+            enter(it.key(), it.value());
+        touched();
+        settleSoon();
+        // What the service said about them was passed over.
+        askList();
+        const auto entered = m_entered.values();
+        for (const QString& one : entered)
+            tellApart(one, 0);
+        emit openChanged({});
+    });
+    watcher->setFuture(QtConcurrent::run(&m_pool, [folder = m_host->notes(), only = m_unread] { return notesIn(folder, only); }));
 }
 
 void Keeper::lineChanged()
@@ -455,7 +513,7 @@ void Keeper::lineChanged()
     // What this PC has comes first, so nothing the service says is taken for new.
     if (!m_listed)
         return;
-    const int line = ++m_line;
+    ++m_line;
     for (const RoomPtr& one : std::as_const(m_rooms)) {
         one->fresh = false;
         one->looking = true;
@@ -474,9 +532,14 @@ void Keeper::lineChanged()
     if (m_host->online() && !m_host->offered())
         m_available = false;
     touched();
+    askList();
+}
+
+void Keeper::askList()
+{
     if (!m_host->online() || !m_host->offered())
         return;
-    say({ { QStringLiteral("t"), QStringLiteral("keep.list") }, { QStringLiteral("device"), m_host->device() } }, [this, line](const Reply& reply) {
+    say({ { QStringLiteral("t"), QStringLiteral("keep.list") }, { QStringLiteral("device"), m_host->device() } }, [this, line = m_line](const Reply& reply) {
         if (line == m_line)
             listed(reply);
     });
@@ -512,6 +575,8 @@ void Keeper::listed(const Reply& reply)
     // What still lies in the player's Google Drive of a world they were taken out of while this PC was off.
     const QStringList shelved = m_shelf ? m_shelf->worlds() : QStringList();
     for (const QString& one : shelved) {
+        if (m_unread.contains(one))
+            continue;
         if (const RoomPtr room = this->room(one); !room || room->over)
             m_shelf->leave(one, nowMs() + kAfterLeaving);
     }
@@ -522,7 +587,8 @@ void Keeper::listed(const Reply& reply)
 void Keeper::take(const QJsonObject& json)
 {
     const auto world = SharedWorld::read(json);
-    if (!world)
+    // One whose note can't be read is here already, and Portal only can't say how much of it.
+    if (!world || m_unread.contains(world->id))
         return;
     RoomPtr one = room(world->id);
     if (!one) {

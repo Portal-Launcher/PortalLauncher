@@ -26,6 +26,12 @@
 #include "worldspace/PackTighter.h"
 #include "worldspace/WorldFiles.h"
 
+#ifdef Q_OS_WIN
+#include <fcntl.h>
+#include <io.h>
+#include <share.h>
+#endif
+
 using namespace PortalAccount;
 using WorldSpace::Nbt;
 using Is = WorldCard::Is;
@@ -523,6 +529,39 @@ void makeWorld(const QString& world)
     put(world + "/level.dat", level());
     put(world + "/data/built.txt", "a hut\n");
 }
+// Another program that has the file and lets nobody else near it.
+class Held {
+   public:
+    explicit Held(const QString& path) : m_path(path)
+    {
+#ifdef Q_OS_WIN
+        if (_wsopen_s(&m_file, reinterpret_cast<const wchar_t*>(QDir::toNativeSeparators(path).utf16()), _O_RDONLY, _SH_DENYRW, 0) != 0)
+            m_file = -1;
+#else
+        QFile::setPermissions(path, {});
+#endif
+    }
+    Held(const Held&) = delete;
+    Held& operator=(const Held&) = delete;
+    ~Held() { release(); }
+    bool works() const { return !QFile(m_path).open(QIODevice::ReadOnly); }
+    void release()
+    {
+#ifdef Q_OS_WIN
+        if (m_file >= 0)
+            _close(m_file);
+        m_file = -1;
+#else
+        QFile::setPermissions(m_path, QFile::ReadOwner | QFile::WriteOwner);
+#endif
+    }
+
+   private:
+    QString m_path;
+#ifdef Q_OS_WIN
+    int m_file = -1;
+#endif
+};
 // Every world among Minecraft's that holds this.
 int worldsWith(const Pc& pc, const QByteArray& what)
 {
@@ -1110,6 +1149,37 @@ class KeeperTest : public QObject {
         ann.keeper->worldEntered("pack");
         QTest::qWait(3000);
         QVERIFY(!ann.keeper->openIn("pack").known);
+    }
+
+    void aNoteThatCantBeReadIsNotWrittenOver()
+    {
+        FakeService service;
+        Pc ann(&service, kAnn);
+        const QString id = shared(service, ann, {});
+        QVERIFY(!id.isEmpty());
+        ann.cut();
+        const QString note = ann.dir.path() + "/data/" + id + ".place";
+        const QByteArray written = get(note);
+        QVERIFY(!written.isEmpty());
+        Held held(note);
+        if (!held.works())
+            QSKIP("Files cannot be locked here");
+        ann.start();
+        QTRY_VERIFY_WITH_TIMEOUT(ann.keeper->available(), kWait);
+        QTest::qWait(500);
+        QVERIFY(!ann.keeper->world(id));
+        held.release();
+        QCOMPARE(get(note), written);
+        // It is looked at again, and the world is where it was.
+        QTRY_COMPARE_WITH_TIMEOUT(ann.is(id), Is::Free, kWait);
+        QCOMPARE(ann.card(id).instanceId, QString("pack"));
+
+        // One that makes no sense any more is kept beside the new one.
+        ann.cut();
+        put(note, "{");
+        ann.start();
+        QTRY_COMPARE_WITH_TIMEOUT(ann.is(id), Is::NoPlace, kWait);
+        QCOMPARE(get(note + ".bad"), QByteArray("{"));
     }
 
     void deletedInTheGamesOwnList()
